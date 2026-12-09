@@ -10347,7 +10347,7 @@ export function App() {
     new URLSearchParams(window.location.search).get("termo") ?? "";
   if (termoToken) {
     return (
-      <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <PublicTermView token={termoToken} />
       </div>
@@ -10355,7 +10355,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[var(--bg)] text-[var(--text)]">
+    <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
       {!logged ? (
         <LoginScreen

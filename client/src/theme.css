@@ -56,6 +56,15 @@
 }
 
 @layer base {
+  /* O fundo da página é a cor do app (não branco): no iOS Safari, ao
+     rolar até o fim, o navegador expõe o fundo do html/body abaixo da
+     raiz do app (barra do Safari + área do home indicator) — sem isso
+     essa faixa aparecia branca. Segue claro/escuro via --bg. */
+  html,
+  body {
+    background-color: var(--bg);
+  }
+
   button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
     min-height: 2.25rem;
   }
@@ -69,6 +78,16 @@
     outline: 2px solid var(--brand-orange);
     outline-offset: 2px;
   }
+}
+
+/* Raiz do app: altura mínima da viewport DINÂMICA (100dvh), não 100vh.
+   No iOS Safari, 100vh é a viewport "grande" (com a barra do Safari
+   recolhida) — com a barra visível ela é maior que a área visível e
+   cria uma faixa rolável branca abaixo do conteúdo. 100dvh acompanha
+   a viewport visível; o 100vh antes dele é só fallback. */
+.tf-app-root {
+  min-height: 100vh;
+  min-height: 100dvh;
 }
 
 /* Faixa oficial da marca: azul-marinho com profundidade (topo da área do
