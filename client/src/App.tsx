@@ -2,7 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Reac
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { IcpTermoSign } from "./IcpTermoSign";
-import { renderPdfPagesToImages } from "./pdfPages";
+import { baixarArquivo, buscarBytesImagem, gerarPdfTermoComAnexo, nomeArquivoTermoPdf, type TermoPdfDados } from "./icpSign";
 import {
   Award,
   BookOpen,
@@ -13,6 +13,7 @@ import {
   ChevronDown,
   ClipboardList,
   Crosshair,
+  Download,
   Dumbbell,
   Eye,
   FileText,
@@ -9008,6 +9009,22 @@ const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(
   );
 });
 
+// Imprimir UM documento só (termo, ranking ou regras): marca no <html>
+// qual é, para o CSS de impressão esconder todo o resto com
+// display: none, e tira a marca no afterprint (com um prazo de
+// segurança, porque no iOS o afterprint nem sempre dispara). Sem a
+// marca, o print do navegador imprimiria os três documentos juntos e
+// o conteúdo escondido com visibility voltaria a gerar páginas em
+// branco — foi o que deu 5 páginas no iPhone do Felipe.
+function imprimirDocumento(classe: "print-termo" | "print-ranking" | "print-regras"): void {
+  const raiz = document.documentElement;
+  raiz.classList.add(classe);
+  const limpar = () => raiz.classList.remove(classe);
+  window.addEventListener("afterprint", limpar, { once: true });
+  window.setTimeout(limpar, 8000);
+  window.print();
+}
+
 // O documento do termo já preenchido, formatado para impressão (1 pág.
 // A4): dados do cliente, cláusulas aceitas e linhas de assinatura.
 // Fonte e espaçamento compactos para caber numa folha só, com as duas
@@ -9121,12 +9138,16 @@ function TermDocument({
   );
 }
 
-// Anexo do documento com foto para a impressão do termo: sai depois do
-// termo, numa página nova. Se for imagem, imprime a imagem. Se for PDF,
-// renderiza as páginas como imagens (o print do iOS não imprime as
-// páginas de um iframe de PDF). Na tela o anexo fica escondido
-// (hidden print:block) porque o documento já aparece no visualizador
-// abaixo do termo; na impressão ele aparece.
+// Anexo do documento com foto para a impressão do termo. Se for
+// imagem, imprime a imagem numa página nova, depois do termo. Se for
+// PDF, NÃO tenta renderizar aqui: a conversão com pdfjs-dist falhava
+// no iOS e só saía a mensagem de erro, sem a foto da CNH — foi o que
+// da CNH — foi o que o Felipe viu no iPhone. O documento em PDF segue
+// junto no botão "Baixar PDF do termo + documento" (páginas originais
+// copiadas com pdf-lib); na impressão sai só um aviso curto, sem
+// quebra de página, apontando para o botão. Na tela o anexo fica
+// escondido (hidden print:block) porque o documento já aparece no
+// visualizador abaixo do termo; na impressão ele aparece.
 function TermoDocumentoAnexo({
   documentoUrl,
   documentoTipo,
@@ -9136,23 +9157,8 @@ function TermoDocumentoAnexo({
   documentoTipo: string | null | undefined;
   documentoNome: string | null | undefined;
 }) {
-  const [paginas, setPaginas] = useState<string[]>([]);
-  const [erro, setErro] = useState(false);
-  const [carregando, setCarregando] = useState(false);
   const isPdf = documentoTipo === "application/pdf";
   const isImagem = !!documentoTipo && documentoTipo.startsWith("image/");
-  useEffect(() => {
-    if (!isPdf || !documentoUrl) return;
-    let vivo = true;
-    setCarregando(true);
-    setErro(false);
-    setPaginas([]);
-    renderPdfPagesToImages(documentoUrl)
-      .then((imgs) => { if (vivo) setPaginas(imgs); })
-      .catch(() => { if (vivo) setErro(true); })
-      .finally(() => { if (vivo) setCarregando(false); });
-    return () => { vivo = false; };
-  }, [documentoUrl, isPdf]);
   if (!documentoUrl || (!isImagem && !isPdf)) return null;
   if (isImagem) {
     return (
@@ -9164,29 +9170,86 @@ function TermoDocumentoAnexo({
       </div>
     );
   }
-  if (erro) {
-    return (
-      <div className="termo-anexo hidden print:block">
-        <p className="text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "PDF anexado pelo aluno"})</p>
-        <p className="mt-2 text-[11px]">O documento em PDF não pôde ser convertido para impressão automática: imprima o arquivo original junto com este termo.</p>
-      </div>
-    );
-  }
-  if (carregando || !paginas.length) {
-    return (
-      <div className="termo-anexo hidden print:block">
-        <p className="text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "PDF anexado pelo aluno"})</p>
-      </div>
-    );
-  }
   return (
-    <div className="termo-anexo hidden print:block">
-      <p className="mb-2 text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "PDF anexado pelo aluno"})</p>
-      {paginas.map((src, i) => (
-        <div key={i} className="termo-anexo-pagina">
-          <img src={src} alt={`Documento com foto anexado pelo aluno — página ${i + 1} de ${paginas.length}`} className="mx-auto bg-white object-contain" />
-        </div>
-      ))}
+    <p className="mt-2 hidden text-[11px] print:block">
+      Anexo — documento com foto em PDF ({documentoNome || "PDF anexado pelo aluno"}): o documento segue junto no PDF baixado com o botão “Baixar PDF do termo + documento” — imprima esse arquivo, que já vem com o termo e o documento.
+    </p>
+  );
+}
+
+// Botão "Baixar PDF do termo + documento": gera UM único PDF para
+// baixar — página 1 é o termo completo em A4 e as páginas seguintes
+// são o documento anexado do aluno (PDF copiado página a página com
+// pdf-lib, imagem embutida escalada para A4). É o caminho recomendado
+// no iPhone: o Felipe imprime esse PDF pronto, em vez de usar o print
+// do navegador. Se o documento não estiver disponível, baixa só o
+// termo e avisa — nunca falha silenciosamente.
+function BaixarPdfTermoButton({
+  termo,
+  documentoUrl,
+  documentoTipo,
+  documentoNome,
+  btnSecondaryCls,
+}: {
+  termo: TermoPdfDados;
+  documentoUrl: string | null | undefined;
+  documentoTipo: string | null | undefined;
+  documentoNome: string | null | undefined;
+  btnSecondaryCls: string;
+}) {
+  const [estado, setEstado] = useState("");
+  const [erro, setErro] = useState("");
+  const [ocupado, setOcupado] = useState(false);
+
+  const handleClick = async () => {
+    setErro("");
+    setEstado("");
+    setOcupado(true);
+    try {
+      let anexo: { bytes: Uint8Array; tipo: string; nome?: string } | null = null;
+      let semDocumento = false;
+      if (documentoUrl) {
+        setEstado("Baixando o documento anexado…");
+        const bytes = await buscarBytesImagem(documentoUrl);
+        if (bytes) {
+          anexo = { bytes, tipo: documentoTipo ?? "", nome: documentoNome ?? "" };
+        } else {
+          semDocumento = true;
+        }
+      } else {
+        semDocumento = true;
+      }
+      setEstado("Gerando o PDF do termo + documento…");
+      const res = await gerarPdfTermoComAnexo(termo, anexo);
+      baixarArquivo(res.bytes, nomeArquivoTermoPdf(termo.nome), "application/pdf");
+      if (res.aviso) {
+        setEstado(`PDF do termo baixado. ${res.aviso}`);
+      } else if (res.paginasAnexo > 0) {
+        setEstado(`PDF baixado: termo (1 página) + documento (${res.paginasAnexo} página${res.paginasAnexo > 1 ? "s" : ""}). Imprima este arquivo — não use o botão Imprimir do navegador.`);
+      } else if (semDocumento) {
+        setEstado("PDF do termo baixado (sem documento anexado — nenhum arquivo estava junto deste termo). Imprima este arquivo.");
+      } else {
+        setEstado("PDF do termo baixado. Imprima este arquivo.");
+      }
+    } catch {
+      setErro("Não foi possível gerar o PDF. Tente de novo.");
+    } finally {
+      setOcupado(false);
+    }
+  };
+
+  return (
+    <div>
+      <button type="button" onClick={() => void handleClick()} disabled={ocupado} className={`${btnSecondaryCls} w-full`}>
+        <Download aria-hidden="true" className="h-5 w-5" />
+        {ocupado ? "Gerando o PDF…" : "Baixar PDF do termo + documento"}
+      </button>
+      {estado && (
+        <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">{estado}</p>
+      )}
+      {erro && (
+        <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">{erro}</p>
+      )}
     </div>
   );
 }
@@ -9671,11 +9734,17 @@ function ModalidadePanel({
   // impressão do ranking ou do termo.
   useEffect(() => {
     if (!printRegras) return;
+    document.documentElement.classList.add("print-regras");
     const raf = requestAnimationFrame(() => window.print());
-    const done = () => setPrintRegras(false);
+    const done = () => {
+      document.documentElement.classList.remove("print-regras");
+      setPrintRegras(false);
+    };
     window.addEventListener("afterprint", done);
+    const prazo = window.setTimeout(done, 8000);
     return () => {
       cancelAnimationFrame(raf);
+      window.clearTimeout(prazo);
       window.removeEventListener("afterprint", done);
     };
   }, [printRegras]);
@@ -10098,9 +10167,9 @@ function ModalidadePanel({
                 onClick={() => {
                   if (printRegras) {
                     setPrintRegras(false);
-                    window.setTimeout(() => window.print(), 60);
+                    window.setTimeout(() => imprimirDocumento("print-ranking"), 60);
                   } else {
-                    window.print();
+                    imprimirDocumento("print-ranking");
                   }
                 }}
                 className={`${clubeBtnSecondaryCls} flex-1`}
@@ -11298,18 +11367,40 @@ function ClubeView() {
                           ))}
                         <button
                           type="button"
-                          onClick={() => window.print()}
+                          onClick={() => imprimirDocumento("print-termo")}
                           className={`${clubeBtnPrimaryCls} w-full`}
                         >
                           <Printer aria-hidden="true" className="h-5 w-5" />
                           Imprimir / salvar o termo em PDF
                         </button>
+                        <BaixarPdfTermoButton
+                          termo={{
+                            nome: detailDados.nome,
+                            cpf: detailDados.cpf,
+                            whatsapp: detail.data.whatsapp,
+                            clube: detailDados.clube || detail.data.clubeNome || "",
+                            clubeCnpj: detail.data.clubeCnpj || "",
+                            clubeCr: detail.data.clubeCr || "",
+                            submittedAt: detail.data.submittedAt,
+                            clausulas: TERMO_CLAUSULAS,
+                            assinaturaAlunoUrl: detail.data.assinaturaUrl,
+                            assinaturaInstrutorUrl: detail.data.assinaturaInstrutorUrl,
+                            clubeLogoUrl: detail.data.clubeLogoUrl,
+                          }}
+                          documentoUrl={detail.data.documentoUrl}
+                          documentoTipo={detail.data.documentoTipo}
+                          documentoNome={detail.data.documentoNome}
+                          btnSecondaryCls={clubeBtnSecondaryCls}
+                        />
                         <p className="text-xs text-[var(--dim)]">
-                          Imprima o termo — ele já sai com a assinatura do
-                          aluno feita na tela do celular
+                          No iPhone, prefira “Baixar PDF do termo +
+                          documento”: o arquivo já vem pronto para
+                          imprimir, com o termo em 1 página e o documento
+                          anexado junto. O botão Imprimir também sai só o
+                          termo
                           {detail.data.assinaturaInstrutorUrl
-                            ? " e com a assinatura cadastrada do instrutor/clube — pronto para arquivar, sem assinar de novo no papel."
-                            : "; só falta a assinatura do instrutor no papel — cadastre a assinatura do clube/instrutor no bloco do clube acima para o termo já sair assinado."}{" "}
+                            ? " — ele já sai com a assinatura do aluno feita na tela do celular e com a assinatura cadastrada do instrutor/clube, pronto para arquivar, sem assinar de novo no papel."
+                            : " — ele já sai com a assinatura do aluno feita na tela do celular; só falta a assinatura do instrutor no papel — cadastre a assinatura do clube/instrutor no bloco do clube acima para o termo já sair assinado."}{" "}
                           Confira o documento anexado.
                         </p>
                         <IcpTermoSign

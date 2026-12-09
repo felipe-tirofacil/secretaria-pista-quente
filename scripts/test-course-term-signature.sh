@@ -93,6 +93,8 @@ check "reuso do token recusado" "echo '$R' | grep -q 'já foi preenchido'"
 say "9. bundle no ar contem a caixa de assinatura"
 grep -q "Caixa de assinatura" client/dist/main-*.js && echo "OK: bundle contem 'Caixa de assinatura'" || { echo "FALHOU: bundle sem a caixa"; fail=1; }
 grep -q "Assine com o dedo" client/dist/main-*.js && echo "OK: bundle contem 'Assine com o dedo'" || { echo "FALHOU: bundle sem o texto"; fail=1; }
+grep -q "Baixar PDF do termo + documento" client/dist/main-*.js && echo "OK: bundle contem o botao 'Baixar PDF do termo + documento'" || { echo "FALHOU: bundle sem o botao de baixar o PDF"; fail=1; }
+grep -q "print-termo" client/dist/main-*.css && echo "OK: CSS contem 'print-termo'" || { echo "FALHOU: CSS sem 'print-termo'"; fail=1; }
 
 echo
 if [ "$fail" -eq 0 ]; then echo "FIM — todos os passos passaram."; else echo "FIM — HOUVE FALHA(S)."; exit 1; fi

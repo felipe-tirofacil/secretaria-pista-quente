@@ -215,13 +215,19 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
 function lerTlv(bytes: Uint8Array, offset: number): { tag: number; headerLen: number; len: number; end: number } | null {
   if (offset + 2 > bytes.length) return null;
   const tag = bytes[offset];
+  if (tag === undefined) return null;
   let p = offset + 1;
   let len = bytes[p++];
+  if (len === undefined) return null;
   if (len & 0x80) {
     const n = len & 0x7f;
     if (n === 0 || n > 4 || p + n > bytes.length) return null;
     len = 0;
-    for (let i = 0; i < n; i++) len = (len << 8) | bytes[p++];
+    for (let i = 0; i < n; i++) {
+      const b = bytes[p++];
+      if (b === undefined) return null;
+      len = (len << 8) | b;
+    }
   }
   const headerLen = p - offset;
   return { tag, headerLen, len, end: p + len };
@@ -232,7 +238,7 @@ function decodificarValorString(bytes: Uint8Array, tag: number, inicio: number, 
   if (tag === 0x1e) {
     // BMPString: UTF-16BE
     let s = "";
-    for (let i = 0; i + 1 < fatia.length; i += 2) s += String.fromCharCode((fatia[i] << 8) | fatia[i + 1]);
+    for (let i = 0; i + 1 < fatia.length; i += 2) s += String.fromCharCode(((fatia[i] ?? 0) << 8) | (fatia[i + 1] ?? 0));
     return s;
   }
   return new TextDecoder("utf-8").decode(fatia);
@@ -338,4 +344,165 @@ export function baixarArquivo(bytes: Uint8Array, nomeArquivo: string, tipo: stri
   a.click();
   a.remove();
   window.setTimeout(() => URL.revokeObjectURL(url), 5000);
+}
+
+/** Nome do arquivo do PDF do termo: termo-curso-<nome-do-aluno>.pdf */
+export function nomeArquivoTermoPdf(nome: string): string {
+  const base = (nome || "termo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "termo";
+  return `termo-curso-${base}.pdf`;
+}
+
+// ---------------------------------------------------------------------------
+// PDF único do termo + documento anexado (botão "Baixar PDF do termo +
+// documento", guia Clube de Tiro) — o caminho que NÃO depende do print do
+// navegador, que no iOS Safari se mostrou frágil: o termo saía em 5
+// páginas e o anexo em PDF não aparecia (o pdfjs-dist falhava no aparelho
+// e só saía a mensagem de erro). Aqui tudo é pdf-lib, sem worker:
+//
+//   página 1 = o termo completo em A4 (gerarPdfTermo, com nome, CPF,
+//   clube, CNPJ/CR, logo, assinaturas do aluno e do instrutor);
+//   páginas seguintes = o documento anexado, copiado página a página
+//   com copyPages (vetorial, sem re-renderizar — funciona no iOS) e
+//   redimensionado para caber numa A4; imagem (JPG/PNG) é embutida
+//   escalada para a mesma A4. Máximo de 10 páginas de anexo.
+//
+// O anexo é passado já como bytes (o botão baixa o arquivo com
+// buscarBytesImagem antes de chamar aqui), então a função é pura e
+// testável fora do navegador. Se o anexo falhar (arquivo corrompido,
+// formato sem suporte), o termo sai sozinho e o `aviso` explica —
+// nunca falha silenciosamente e nunca bloqueia o termo.
+export interface TermoAnexo {
+  bytes: Uint8Array;
+  tipo: string;
+  nome?: string;
+}
+
+export interface TermoComAnexoResultado {
+  bytes: Uint8Array;
+  paginasAnexo: number;
+  aviso: string | null;
+}
+
+const PDF_ANEXO_MAX_PAGINAS = 10;
+
+function isWebp(bytes: Uint8Array): boolean {
+  return bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
+    bytes[8] === 0x57 && bytes[9] === 0x45 && bytes[10] === 0x42 && bytes[11] === 0x50;
+}
+
+/** Converte uma imagem (ex.: WebP, que o pdf-lib não embute) para JPEG
+    via canvas — só existe no navegador; fora dele devolve null. */
+async function converterImagemParaJpeg(bytes: Uint8Array): Promise<Uint8Array | null> {
+  if (typeof document === "undefined" || typeof Image === "undefined") return null;
+  try {
+    const blob = new Blob([bytes as unknown as BlobPart], { type: "image/webp" });
+    const url = URL.createObjectURL(blob);
+    try {
+      const img = await new Promise<HTMLImageElement>((resolve, reject) => {
+        const el = new Image();
+        el.onload = () => resolve(el);
+        el.onerror = () => reject(new Error("imagem"));
+        el.src = url;
+      });
+      const canvas = document.createElement("canvas");
+      canvas.width = img.naturalWidth || 1;
+      canvas.height = img.naturalHeight || 1;
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return null;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0);
+      const dataUrl = canvas.toDataURL("image/jpeg", 0.92);
+      const bin = atob(dataUrl.split(",")[1] ?? "");
+      const out = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+      return out;
+    } finally {
+      URL.revokeObjectURL(url);
+    }
+  } catch {
+    return null;
+  }
+}
+
+export async function gerarPdfTermoComAnexo(
+  dados: TermoPdfDados,
+  anexo: TermoAnexo | null,
+): Promise<TermoComAnexoResultado> {
+  const { PDFDocument } = await import("pdf-lib");
+  const termoBytes = await gerarPdfTermo(dados);
+  const doc = await PDFDocument.load(termoBytes);
+
+  if (!anexo || !anexo.bytes.length) {
+    return { bytes: await doc.save(), paginasAnexo: 0, aviso: null };
+  }
+
+  const LARGURA = 595.28; // A4
+  const ALTURA = 841.89;
+  const MARGEM = 36;
+  const LARGURA_UTIL = LARGURA - MARGEM * 2;
+  const ALTURA_UTIL = ALTURA - MARGEM * 2;
+
+  try {
+    if (anexo.tipo === "application/pdf") {
+      const docAnexo = await PDFDocument.load(anexo.bytes);
+      const total = Math.min(docAnexo.getPageCount(), PDF_ANEXO_MAX_PAGINAS);
+      if (total === 0) throw new Error("PDF do documento sem páginas.");
+      const indices = Array.from({ length: total }, (_, i) => i);
+      // embedPdf copia as páginas como objetos vetoriais (sem
+      // re-renderizar) e devolve o tamanho de cada uma para escalar.
+      const embutidas = await doc.embedPdf(anexo.bytes, indices);
+      for (const embutida of embutidas) {
+        const escala = Math.min(LARGURA_UTIL / embutida.width, ALTURA_UTIL / embutida.height);
+        const largura = embutida.width * escala;
+        const altura = embutida.height * escala;
+        const pagina = doc.addPage([LARGURA, ALTURA]);
+        pagina.drawPage(embutida, {
+          x: MARGEM + (LARGURA_UTIL - largura) / 2,
+          y: MARGEM + (ALTURA_UTIL - altura) / 2,
+          width: largura,
+          height: altura,
+        });
+      }
+      return { bytes: await doc.save(), paginasAnexo: total, aviso: null };
+    }
+
+    if (anexo.tipo.startsWith("image/")) {
+      let bytesImg = anexo.bytes;
+      let jpeg = isJpeg(bytesImg);
+      if (!jpeg && !isPng(bytesImg)) {
+        // Só o WebP chega aqui na prática (o servidor só aceita JPG,
+        // PNG e WebP como documento); converte via canvas no navegador.
+        if (!isWebp(bytesImg)) throw new Error("formato de imagem sem suporte (só JPG, PNG e WebP).");
+        const convertido = await converterImagemParaJpeg(bytesImg);
+        if (!convertido) throw new Error("não foi possível converter a imagem WebP neste aparelho.");
+        bytesImg = convertido;
+        jpeg = true;
+      }
+      const img = jpeg ? await doc.embedJpg(bytesImg) : await doc.embedPng(bytesImg);
+      const escala = Math.min(LARGURA_UTIL / img.width, ALTURA_UTIL / img.height);
+      const largura = img.width * escala;
+      const altura = img.height * escala;
+      const pagina = doc.addPage([LARGURA, ALTURA]);
+      pagina.drawImage(img, {
+        x: MARGEM + (LARGURA_UTIL - largura) / 2,
+        y: MARGEM + (ALTURA_UTIL - altura) / 2,
+        width: largura,
+        height: altura,
+      });
+      return { bytes: await doc.save(), paginasAnexo: 1, aviso: null };
+    }
+
+    throw new Error("tipo de documento sem suporte (só PDF ou imagem).");
+  } catch (e: any) {
+    // Anexo inválido: o termo sai sozinho, do zero (sem nenhuma página
+    // parcial do anexo), com o motivo no aviso — o instrutor baixa o
+    // documento original e imprime junto.
+    const limpo = await PDFDocument.load(termoBytes);
+    return {
+      bytes: await limpo.save(),
+      paginasAnexo: 0,
+      aviso: `O documento anexado (${anexo.nome || "arquivo do aluno"}) não pôde ser incluído neste PDF: ${e?.message || "arquivo inválido."} Baixe o documento original e imprima junto com o termo.`,
+    };
+  }
 }
