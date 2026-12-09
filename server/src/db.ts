@@ -153,6 +153,8 @@ function migrate(sqliteDb: Database) {
     sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN access_until INTEGER;");
   if (!names.has("two_factor_enabled"))
     sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN two_factor_enabled INTEGER NOT NULL DEFAULT 0;");
+  if (!names.has("security_card_dismissed"))
+    sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN security_card_dismissed INTEGER NOT NULL DEFAULT 0;");
   const pageCols = sqliteDb
     .query("PRAGMA table_info(instructor_pages)")
     .all() as { name: string }[];

@@ -54,9 +54,15 @@ curl -s -X POST "$B/api/login" -H 'Content-Type: application/json' -d '{"email":
 echo "login senha nova (deve dar ok:true):"
 curl -s -c $JAR -X POST "$B/api/login" -H 'Content-Type: application/json' -d '{"email":"testeconfig@exemplo.com","password":"NovaSenha456"}'; echo
 
-say "9. sem login, dispensar/trocar senha -> 401"
+say "9. trocar o nome -> /api/me mostra o nome novo; nome curto -> 400"
+curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/me/nome" -H 'Content-Type: application/json' -d '{"nome":"Jo"}'
+curl -s -b $JAR -X POST "$B/api/me/nome" -H 'Content-Type: application/json' -d '{"nome":"João da Silva"}'; echo
+curl -s -b $JAR "$B/api/me"; echo
+
+say "10. sem login, dispensar/trocar senha -> 401"
 curl -s -o /dev/null -w "dismiss sem login: %{http_code}\n" -X POST "$B/api/me/dismiss-security-card"
 curl -s -o /dev/null -w "troca sem login: %{http_code}\n" -X POST "$B/api/me/change-password" -H 'Content-Type: application/json' -d '{"currentPassword":"x","newPassword":"NovaSenha789"}'
+curl -s -o /dev/null -w "nome sem login: %{http_code}\n" -X POST "$B/api/me/nome" -H 'Content-Type: application/json' -d '{"nome":"Fulano"}'
 
 echo
-echo "FIM — tudo acima deve mostrar: dismissed false->true->false, 400 senha errada/curta, troca ok, login so com a senha nova, 401 sem login."
+echo "FIM — tudo acima deve mostrar: dismissed false->true->false, 400 senha errada/curta, troca ok, login so com a senha nova, nome salvo 'João da Silva', 401 sem login."

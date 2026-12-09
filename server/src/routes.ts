@@ -401,12 +401,72 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({
       ok: true,
       email: auth.email,
-      nome: auth.nome,
+      // Conta do Felipe criada por ativação manual, sem nome salvo:
+      // mostra "Felipe Cruz" até ele salvar outro nome em Configurações.
+      nome: auth.nome || (auth.email === FELIPE_EMAIL ? "Felipe Cruz" : ""),
       status: auth.status,
       plano: auth.plano,
       accessUntil: auth.accessUntil?.toISOString() ?? null,
       twoFactorEnabled: !!auth.twoFactorEnabled,
+      securityCardDismissed: !!auth.securityCardDismissed,
     });
+  }
+
+  // --- Configuracoes do perfil -------------------------------------------
+  // Dispensar o cartao de seguranca/2FA do topo (X): guardado por
+  // assinante, nao volta a aparecer; a 2FA continua em Configuracoes.
+  if (path === "/api/me/dismiss-security-card" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    await db.update(schema.subscribers).set({ securityCardDismissed: 1, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
+    return json({ ok: true, message: "Aviso de segurança dispensado. A verificação em duas etapas continua em Configurações." });
+  }
+
+  // Mostrar o aviso de seguranca de novo (a partir de Configuracoes).
+  if (path === "/api/me/show-security-card" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    await db.update(schema.subscribers).set({ securityCardDismissed: 0, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
+    return json({ ok: true, message: "O aviso de segurança volta a aparecer no topo." });
+  }
+
+  // Trocar a senha (logado): confirma a senha atual, grava só o hash da nova.
+  if (path === "/api/me/change-password" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const currentPassword = String(b.currentPassword ?? "");
+    const newPassword = String(b.newPassword ?? "");
+    if (!(await checkPassword(currentPassword, auth.senhaHash))) {
+      return json({ ok: false, message: "Senha atual incorreta. Confira a senha e tente de novo." }, 400);
+    }
+    if (newPassword.length < 8) {
+      return json({ ok: false, message: "A senha nova precisa ter pelo menos 8 caracteres." }, 400);
+    }
+    if (newPassword === currentPassword) {
+      return json({ ok: false, message: "A senha nova precisa ser diferente da atual." }, 400);
+    }
+    const db = getDb();
+    await db.update(schema.subscribers).set({ senhaHash: await hashPassword(newPassword), updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
+    return json({ ok: true, message: "Senha trocada. No próximo login, use a senha nova." });
+  }
+
+  // Trocar o nome do perfil (logado): fica guardado no cadastro de
+  // assinante e passa a aparecer em Configurações e como nome do
+  // instrutor embaixo da assinatura no termo.
+  if (path === "/api/me/nome" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const nome = String(b.nome ?? "").trim().slice(0, 120);
+    if (nome.length < 3) {
+      return json({ ok: false, message: "Informe o seu nome completo." }, 400);
+    }
+    const db = getDb();
+    await db.update(schema.subscribers).set({ nome, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
+    return json({ ok: true, nome, message: "Nome salvo." });
   }
 
   // --- Verificacao em duas etapas (2FA por codigo no e-mail, opt-in) -------

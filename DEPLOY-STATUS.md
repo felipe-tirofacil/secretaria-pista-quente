@@ -1,3 +1,11 @@
+## Nome editável em Configurações + Configurações restauradas no ar — 09/12/2026
+
+- Pedido do Felipe (foto às 17:44 -03): em Configurações > Meu perfil, o Nome ficou em branco ("—"); deve ser editável.
+- Causa: o nome vem de `subscribers.nome`, e a conta do Felipe foi criada por ativação manual gratuita sem nome salvo. O fallback "Felipe Cruz" do termo usava Minha página/premium, não resolvia Configurações.
+- Correção: campo Nome editável em Configurações > Meu perfil, com botão Salvar, rota nova `POST /api/me/nome` (mínimo 3 caracteres, grava `subscribers.nome`); `/api/me` mostra "Felipe Cruz" para a conta dele até ele salvar outro nome; o nome salvo passa a ser o fallback do nome do instrutor embaixo da assinatura no termo. Teste `scripts/test-configuracoes.sh` ampliado: nome curto dá 400, nome novo salvo aparece no `/api/me`, sem login dá 401.
+- Atenção: o deploy anterior do nome do instrutor (remoto 3acbcfb) foi feito a partir de uma base antiga e tirou o código de Configurações da árvore remota — este deploy restaura as Configurações (cherry-pick de f295e48 sobre origin/main) junto com o nome editável.
+- Testes: `bun install`, `build:client` OK, `bun test` 24 pass, `tsc` OK, `test-configuracoes.sh` OK.
+
 ## Configurações do perfil: X no cartão de segurança + menu Configurações — no ar em 09/12/2026 ~17:55 -03
 
 - Pedido do Felipe (foto da tela às 17:34 -03): a mensagem de segurança/2FA no topo da área logada não tinha como fechar; e pediu um menu de configuração do perfil (e-mail, senha, etc.).

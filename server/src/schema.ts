@@ -158,6 +158,9 @@ export const subscribers = sqliteTable(
     // Verificacao em duas etapas (2FA por codigo no e-mail): 0 = desligado
     // (padrao), 1 = ligado. Opt-in pelo assinante; ninguem e travado sem ativar.
     twoFactorEnabled: integer("two_factor_enabled").notNull().default(0),
+    // Cartao de seguranca/2FA dispensado com o X no topo da area logada:
+    // 1 = nao mostrar mais (a 2FA continua em Configuracoes).
+    securityCardDismissed: integer("security_card_dismissed").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
