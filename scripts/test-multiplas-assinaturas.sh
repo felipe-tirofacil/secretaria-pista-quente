@@ -73,7 +73,7 @@ say "5. migracao preguicosa: apaga a tabela nova e o GET recria a partir da colu
 bun -e 'const {Database}=require("bun:sqlite");const db=new Database(process.env.DATA_DIR+"/app.db");db.exec("DELETE FROM club_signatures");console.log("linhas restantes:",db.query("SELECT COUNT(*) c FROM club_signatures").get().c);'
 R=$(curl -s -b $JAR "$B/api/club/settings")
 echo "$R"
-check "GET recria o instrutor a partir da coluna legada" "echo '$R' | python3 -c \"import sys,json;d=json.load(sys.stdin);sys.exit(0 if len(d['assinaturasInstrutores'])==1 and d['assinaturasInstrutores'][0]['nome']=='Instrutor responsável' else 1)\""
+check "GET recria o instrutor a partir da coluna legada, com o nome do assinante (Multi Sig) em vez do genérico" "echo '$R' | python3 -c \"import sys,json;d=json.load(sys.stdin);sys.exit(0 if len(d['assinaturasInstrutores'])==1 and d['assinaturasInstrutores'][0]['nome']=='Multi Sig' else 1)\""
 ID1=$(echo "$R" | python3 -c "import sys,json;print(json.load(sys.stdin)['assinaturasInstrutores'][0]['id'])")
 
 say "6. renomear o 1o instrutor para Felipe Cruz"

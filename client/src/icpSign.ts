@@ -44,6 +44,12 @@ export interface TermoPdfDados {
   assinaturaInstrutorUrl?: string | null;
   /** Assinaturas de instrutores cadastradas (até 5): {nome, url}. */
   assinaturasInstrutores?: { nome: string; url: string | null }[] | null;
+  /** Nome real do instrutor logado (da Minha página): aparece embaixo
+   *  da assinatura dele no termo quando a assinatura cadastrada não
+   *  tem nome — ou só tem o genérico "Instrutor responsável" da
+   *  migração da assinatura única antiga. Igual ao nome do aluno
+   *  embaixo da assinatura dele. */
+  nomeInstrutor?: string;
   /** Assinatura do clube: {rotulo, url}. */
   assinaturaClube?: { rotulo: string; url: string | null } | null;
   /** URL (mesma origem) da logo do clube. */
@@ -243,11 +249,13 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
     }
     return linhas;
   };
+  const resolverNomeInstrutor = (nome: string | null | undefined): string =>
+    nome && nome !== "Instrutor responsável" ? nome : (dados.nomeInstrutor?.trim() || "Instrutor responsável");
   const instrutores: { nome: string; url: string | null }[] =
     dados.assinaturasInstrutores && dados.assinaturasInstrutores.length > 0
-      ? dados.assinaturasInstrutores
+      ? dados.assinaturasInstrutores.map((i) => ({ nome: resolverNomeInstrutor(i.nome), url: i.url }))
       : dados.assinaturaInstrutorUrl
-        ? [{ nome: "Instrutor responsável", url: dados.assinaturaInstrutorUrl }]
+        ? [{ nome: resolverNomeInstrutor(null), url: dados.assinaturaInstrutorUrl }]
         : [];
   const clube: { nome: string; url: string | null } | null =
     dados.assinaturaClube && dados.assinaturaClube.url
@@ -306,7 +314,7 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
     yFim = Math.min(yFim, ySegundo);
   } else {
     // Sem assinatura cadastrada: linha em branco do instrutor, como antes.
-    const ySegundo = await assinarBloco(MARGEM + 309, null, "Instrutor responsável", "Assinatura do instrutor / clube");
+    const ySegundo = await assinarBloco(MARGEM + 309, null, resolverNomeInstrutor(null), "Assinatura do instrutor / clube");
     yFim = Math.min(yFim, ySegundo);
   }
   // Grade compacta com os demais instrutores + o clube (quando o clube

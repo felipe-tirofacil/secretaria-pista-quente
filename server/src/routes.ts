@@ -967,23 +967,44 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // sincronizada com o 1º instrutor, para compatibilidade.
   type ClubSignatureRow = typeof schema.clubSignatures.$inferSelect;
 
+  // Nome real do instrutor logado, para usar embaixo da assinatura
+  // dele no termo quando a assinatura cadastrada não tem nome (ou só
+  // tem o genérico "Instrutor responsável" da migração da assinatura
+  // única antiga): primeiro o nome da página dele (Minha página),
+  // depois o nome do cadastro de assinante; para o Felipe, a premium
+  // já publicada (ver felipeExistingPage) tem o nome dele mesmo sem
+  // cadastro salvo na Secretaria. Sem nome conhecido, devolve "" e
+  // quem chama mantém "Instrutor responsável" como fallback.
+  async function nomeInstrutorPadrao(db: ReturnType<typeof getDb>, email: string): Promise<string> {
+    if (email === FELIPE_EMAIL) return "Felipe Cruz";
+    const pagina = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, email)).limit(1);
+    if (pagina[0]?.nome?.trim()) return pagina[0].nome.trim();
+    const assinante = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    if (assinante[0]?.nome?.trim()) return assinante[0].nome.trim();
+    return "";
+  }
+
   async function listarAssinaturasClube(db: ReturnType<typeof getDb>, email: string) {
     const settingsRows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, email)).limit(1);
     const settings = settingsRows[0];
+    const padrao = await nomeInstrutorPadrao(db, email);
     let rows = await db.select().from(schema.clubSignatures).where(eq(schema.clubSignatures.subscriberEmail, email)).orderBy(asc(schema.clubSignatures.id));
     if (rows.length === 0 && settings?.assinaturaInstrutorPath) {
       const inserted = await db.insert(schema.clubSignatures).values({
-        subscriberEmail: email, kind: "instrutor", nome: "Instrutor responsável", path: settings.assinaturaInstrutorPath,
+        subscriberEmail: email, kind: "instrutor", nome: padrao || "Instrutor responsável", path: settings.assinaturaInstrutorPath,
       }).returning();
       rows = inserted;
     }
-    return { settings, rows };
+    return { settings, rows, nomeInstrutorPadrao: padrao };
   }
 
-  function assinaturasClubeJson(rows: ClubSignatureRow[]) {
+  function assinaturasClubeJson(rows: ClubSignatureRow[], nomePadrao = "") {
     const instrutores = rows
       .filter((r) => r.kind === "instrutor")
-      .map((r) => ({ id: r.id, nome: r.nome || "Instrutor responsável", url: uploadUrl(r.path) }));
+      // Sem nome cadastrado (ou só o genérico da migração antiga), usa
+      // o nome real do instrutor logado — é ele que aparece embaixo da
+      // assinatura no termo, igual ao nome do aluno embaixo da dele.
+      .map((r) => ({ id: r.id, nome: (r.nome && r.nome !== "Instrutor responsável") ? r.nome : (nomePadrao || "Instrutor responsável"), url: uploadUrl(r.path) }));
     const clubeRow = rows.find((r) => r.kind === "clube");
     return {
       assinaturasInstrutores: instrutores,
@@ -1012,14 +1033,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
 
   async function clubSettingsResponse(email: string) {
     const db = getDb();
-    const { settings: s, rows } = await listarAssinaturasClube(db, email);
+    const { settings: s, rows, nomeInstrutorPadrao: padrao } = await listarAssinaturasClube(db, email);
     return {
       ok: true,
       clube: s?.clubeNome ?? "",
       cnpj: s?.clubeCnpj ?? "",
       cr: s?.clubeCr ?? "",
       logoUrl: s?.clubeLogoPath ? uploadUrl(s.clubeLogoPath) : null,
-      ...assinaturasClubeJson(rows),
+      ...assinaturasClubeJson(rows, padrao),
     };
   }
 
@@ -1097,14 +1118,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (auth instanceof Response) return auth;
     const b = await bodyJson(req);
     const db = getDb();
-    const { rows } = await listarAssinaturasClube(db, auth.email);
+    const { rows, nomeInstrutorPadrao: padrao } = await listarAssinaturasClube(db, auth.email);
     const instrutores = rows.filter((r) => r.kind === "instrutor");
     if (b.remover === true) {
       const alvo = instrutores.find((r) => r.nome === "Instrutor responsável") ?? instrutores[0];
       if (alvo) await db.delete(schema.clubSignatures).where(eq(schema.clubSignatures.id, alvo.id));
       await sincronizarAssinaturaLegada(db, auth.email);
       const apos = await listarAssinaturasClube(db, auth.email);
-      return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
+      return json({ ok: true, ...assinaturasClubeJson(apos.rows, apos.nomeInstrutorPadrao) });
     }
     const b64 = String(b.dataBase64 ?? "");
     if (b64.length < 100) return json({ ok: false, message: "Assine na caixa para salvar a assinatura do clube/instrutor." }, 400);
@@ -1115,8 +1136,13 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const detected = detectImage(bytes);
     if (!detected) return json({ ok: false, message: "A assinatura não foi reconhecida. Assine de novo na caixa." }, 400);
     const rel = saveUpload("clube", bytes, detected.ext);
-    const nome = String(b.nome ?? "").trim().slice(0, 80) || "Instrutor responsável";
-    const alvo = instrutores.find((r) => r.nome === nome) ?? (nome === "Instrutor responsável" ? instrutores[0] : undefined);
+    // Sem nome digitado, usa o nome real do instrutor logado (não o
+    // genérico): é ele que aparece embaixo da assinatura no termo.
+    // A linha antiga migrada tem o nome genérico gravado, então sem
+    // nome digitado o alvo é o 1º instrutor, não uma 2ª assinatura.
+    const nomeDigitado = String(b.nome ?? "").trim().slice(0, 80);
+    const nome = nomeDigitado || padrao || "Instrutor responsável";
+    const alvo = instrutores.find((r) => r.nome === nome) ?? (nomeDigitado ? undefined : instrutores[0]);
     if (alvo) {
       await db.update(schema.clubSignatures).set({ nome, path: rel }).where(eq(schema.clubSignatures.id, alvo.id));
     } else if (instrutores.length < 5) {
@@ -1126,7 +1152,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
     await sincronizarAssinaturaLegada(db, auth.email);
     const apos = await listarAssinaturasClube(db, auth.email);
-    return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
+    return json({ ok: true, ...assinaturasClubeJson(apos.rows, apos.nomeInstrutorPadrao) });
   }
 
   // Assinaturas do clube/instrutores (JSON {id?, kind, nome?, rotulo?,
@@ -1143,11 +1169,11 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const b = await bodyJson(req);
     const db = getDb();
     const kind = String(b.kind ?? "instrutor") === "clube" ? "clube" : "instrutor";
-    const nome = (kind === "clube"
-      ? String(b.rotulo ?? b.nome ?? "").trim().slice(0, 80) || "Assinatura do clube"
-      : String(b.nome ?? "").trim().slice(0, 80) || "Instrutor responsável");
+    const nomeDigitado = (kind === "clube"
+      ? String(b.rotulo ?? b.nome ?? "").trim()
+      : String(b.nome ?? "").trim()).slice(0, 80);
     const id = Number(b.id ?? 0);
-    const { rows } = await listarAssinaturasClube(db, auth.email);
+    const { rows, nomeInstrutorPadrao: padrao } = await listarAssinaturasClube(db, auth.email);
     let alvo = Number.isInteger(id) && id > 0
       ? rows.find((r) => r.id === id)
       : undefined;
@@ -1157,6 +1183,12 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (alvo && alvo.kind !== kind) {
       return json({ ok: false, message: "Essa assinatura é de outro tipo." }, 400);
     }
+    // Nome que aparece embaixo da assinatura no termo: o digitado; se
+    // não houver, mantém o já gravado; para um instrutor novo sem nome,
+    // usa o nome real do instrutor logado (não o genérico).
+    const nome = nomeDigitado
+      || (alvo && alvo.nome && alvo.nome !== "Instrutor responsável" ? alvo.nome : "")
+      || (kind === "instrutor" ? (padrao || "Instrutor responsável") : "Assinatura do clube");
     const b64 = String(b.dataBase64 ?? "");
     let rel: string | null = null;
     if (b64) {
@@ -1187,7 +1219,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
     await sincronizarAssinaturaLegada(db, auth.email);
     const apos = await listarAssinaturasClube(db, auth.email);
-    return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
+    return json({ ok: true, ...assinaturasClubeJson(apos.rows, apos.nomeInstrutorPadrao) });
   }
 
   // Remove UMA assinatura cadastrada (JSON {id}): so a do proprio assinante.
@@ -1204,7 +1236,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     await db.delete(schema.clubSignatures).where(eq(schema.clubSignatures.id, id));
     await sincronizarAssinaturaLegada(db, auth.email);
     const apos = await listarAssinaturasClube(db, auth.email);
-    return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
+    return json({ ok: true, ...assinaturasClubeJson(apos.rows, apos.nomeInstrutorPadrao) });
   }
   if (path === "/api/club/terms" && req.method === "POST") {
     const auth = await requireAuth(req);
@@ -1307,8 +1339,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     // Dados atuais do clube (logo e assinaturas cadastradas sao as de
     // agora; nome/CNPJ/CR sao os gravados no termo, com fallback para
     // a configuracao atual em termos antigos).
-    const { settings: s, rows: sigRows } = await listarAssinaturasClube(db, auth.email);
-    const sigJson = assinaturasClubeJson(sigRows);
+    const { settings: s, rows: sigRows, nomeInstrutorPadrao: padrao } = await listarAssinaturasClube(db, auth.email);
+    const sigJson = assinaturasClubeJson(sigRows, padrao);
     return json({
       ok: true, found: true, whatsapp: row.whatsapp,
       status: row.status === "encerrado" ? "expirado" : row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
