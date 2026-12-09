@@ -1582,7 +1582,12 @@
          pessoa em qualquer ponto da página. Com "reduzir movimento"
          ativo no sistema, nada baixa
          nem toca sozinho: aparece o botão grande de play. Se tudo falhar,
-         mostra o aviso com tentar de novo e o link para baixar o vídeo. */
+         mostra o aviso com tentar de novo e o link para baixar o vídeo.
+         A reprodução só começa 2,5s depois de a página abrir: o download
+         começa na hora, mas o play fica segurado até completar o prazo —
+         se o arquivo ainda não estiver pronto aos 2,5s, toca assim que
+         ficar pronto. O atraso é só no autoplay inicial; tocar no botão
+         (play ou "Assistir novamente") começa na hora. */
       (function () {
         var video = document.getElementById('video-apresentacao');
         if (!video) return;
@@ -1599,6 +1604,9 @@
         var gestoVisto = false;
         var querTocar = false;     /* intenção de tocar (autoplay ou play) */
         var temporizador = null;
+        var DELAY_INICIO_MS = 2500; /* autoplay só 2,5s após abrir a página */
+        var inicioEm = Date.now();  /* instante em que a página abriu */
+        var delayTimer = null;      /* play do autoplay já agendado */
 
         function setStatus(t) {
           if (!statusBox) return;
@@ -1629,6 +1637,22 @@
           }
         }
 
+        /* Autoplay com atraso: segura o play até completar 2,5s desde a
+           abertura da página. Se a fonte já estiver pronta antes, agenda
+           para o instante exato; se só ficar pronta depois, o tempo já
+           terá passado e toca na hora. Só vale para o autoplay inicial —
+           cliques no botão de play/"Assistir novamente" chamam tocar()
+           direto, sem atraso. */
+        function tocarComDelay() {
+          var restante = DELAY_INICIO_MS - (Date.now() - inicioEm);
+          if (restante <= 0) { tocar(); return; }
+          if (delayTimer) return; /* já agendado */
+          delayTimer = setTimeout(function () {
+            delayTimer = null;
+            if (querTocar && (fontePronta || viaStreaming)) tocar();
+          }, restante);
+        }
+
         function usarBlob(b) {
           if (viaStreaming || fontePronta) return; /* plano B já assumiu */
           var t = 0;
@@ -1640,7 +1664,7 @@
             video.removeEventListener('loadedmetadata', onReady);
             try { if (t > 0 && t < (video.duration || 0)) video.currentTime = t; } catch (e) {}
             setStatus('');
-            if (querTocar) tocar();
+            if (querTocar) tocarComDelay();
           };
           video.addEventListener('loadedmetadata', onReady);
           video.src = blobUrl;
@@ -1653,7 +1677,7 @@
           setStatus('');
           video.src = SRC;
           try { video.load(); } catch (e) { mostrarErro(); return; }
-          if (querTocar) tocar();
+          if (querTocar) tocarComDelay();
         }
 
         function baixarBlob() {
@@ -1688,7 +1712,7 @@
           gestoVisto = true;
           if (video.muted) {
             video.muted = false;
-            if (video.paused && querTocar && (fontePronta || viaStreaming)) tocar();
+            if (video.paused && querTocar && (fontePronta || viaStreaming)) tocarComDelay();
           }
         }
         document.addEventListener('pointerdown', noGesto);
