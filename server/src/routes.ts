@@ -74,6 +74,54 @@ const RESERVED_SLUGS = new Set([
   "admin", "login", "api", "secretaria", "mago",
 ]);
 
+// Pagina premium do Felipe Cruz: ja existe e ja esta publicada em
+// tirofacil.com.br/instrutorfelipecruz (artefato premium, via
+// Cloudflare), antes de existir qualquer cadastro na Secretaria.
+// Por isso a Minha pagina dele NAO pode ficar "em preparacao" nem
+// exigir que ele conclua o cadastro de novo ou envie as fotos de
+// novo: para ele, a pagina ja esta pronta e o link e esse. So vale
+// para este e-mail + este slug; nenhum outro instrutor e afetado.
+const FELIPE_EMAIL = "iatfelipecruz@gmail.com";
+const FELIPE_SLUG = "instrutorfelipecruz";
+const FELIPE_PAGE_URL = "https://tirofacil.com.br/instrutorfelipecruz";
+const FELIPE_PAGE_NOTE =
+  "Sua página premium já está publicada em tirofacil.com.br/instrutorfelipecruz — não precisa concluir o cadastro de novo nem enviar as fotos de novo.";
+function felipeExistingPage() {
+  return {
+    nome: "Felipe Cruz",
+    slug: FELIPE_SLUG,
+    whatsapp: "22 98838-8160",
+    instagram: "@instrutorfelipecruz",
+    portaria: "Port. 164/2026 DREX/SR/PF/RJ",
+    cidade: "São Pedro da Aldeia",
+    uf: "RJ",
+    clubes: ["Clube de Tiro 7.62"],
+    armas: [
+      { nome: "Pistola Israelense IWI MASSADA", fotoBlobKey: "", fotoUrl: null },
+      { nome: "Revólver TAURUS RT66", fotoBlobKey: "", fotoUrl: null },
+      { nome: "Carabina / Fuzil CBC PUMA 24 Polegadas", fotoBlobKey: "", fotoUrl: null },
+      { nome: "Espingarda CAL.12", fotoBlobKey: "", fotoUrl: null },
+    ],
+    linkAfiliado: "",
+    affiliateLinks: {},
+    fotoPerfilBlobKey: "",
+    fotoCapaBlobKey: "",
+    fotoPerfilUrl: "",
+    fotoCapaUrl: "",
+    status: "publicada",
+    link: FELIPE_PAGE_URL,
+    creationStatus: "pronta",
+    creationNote: FELIPE_PAGE_NOTE,
+    createdPageUrl: FELIPE_PAGE_URL,
+    updatedAt: new Date().toISOString(),
+    cadastroConcluidoEm: null,
+    notificacaoCadastroEnviadaEm: null,
+    // A pagina ja existe fora da Secretaria (premium publicada): o
+    // cadastro aqui e so o registro dela, nao um pedido de criacao.
+    paginaExistente: true,
+  };
+}
+
 async function bodyJson(req: Request): Promise<Record<string, any>> {
   try {
     return (await req.json()) as Record<string, any>;
@@ -454,6 +502,34 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
     const p = rows[0];
+    // Felipe: a premium ja esta no ar — devolve a pagina como pronta
+    // mesmo sem cadastro salvo (e mesmo que um cadastro antigo esteja
+    // "em preparacao"): ele nao precisa concluir nada de novo.
+    if (!p && auth.email === FELIPE_EMAIL) {
+      return json({ ok: true, page: felipeExistingPage() });
+    }
+    if (p && auth.email === FELIPE_EMAIL && p.slug === FELIPE_SLUG) {
+      const armas = parseArmas(p.armas);
+      return json({
+        ok: true,
+        page: {
+          nome: p.nome, slug: p.slug, whatsapp: p.whatsapp, instagram: p.instagram,
+          portaria: p.portaria, cidade: p.cidade, uf: p.uf,
+          clubes: JSON.parse(p.clubes || "[]"),
+          armas: armas.map((a) => ({ nome: a.nome, fotoBlobKey: a.fotoBlobKey, fotoUrl: a.fotoBlobKey ? uploadUrl(a.fotoBlobKey) : null })),
+          linkAfiliado: p.linkAfiliado,
+          affiliateLinks: JSON.parse(p.linksAfiliados || "{}"),
+          fotoPerfilBlobKey: p.fotoPerfilPath, fotoCapaBlobKey: p.fotoCapaPath,
+          fotoPerfilUrl: uploadUrl(p.fotoPerfilPath), fotoCapaUrl: uploadUrl(p.fotoCapaPath),
+          status: "publicada", link: FELIPE_PAGE_URL,
+          creationStatus: "pronta", creationNote: FELIPE_PAGE_NOTE,
+          createdPageUrl: FELIPE_PAGE_URL, updatedAt: p.updatedAt.toISOString(),
+          cadastroConcluidoEm: p.cadastroConcluidoEm ? p.cadastroConcluidoEm.toISOString() : null,
+          notificacaoCadastroEnviadaEm: p.notificacaoCadastroEnviadaEm ? p.notificacaoCadastroEnviadaEm.toISOString() : null,
+          paginaExistente: true,
+        },
+      });
+    }
     if (!p) return json({ ok: true, page: null });
     const armas = parseArmas(p.armas);
     return json({
@@ -578,6 +654,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!fotoPerfilPath) return json({ ok: false, message: "Envie a sua foto de perfil (obrigatória)." }, 400);
     if (!fotoCapaPath) return json({ ok: false, message: "Envie a sua foto de capa (obrigatória)." }, 400);
     const db = getDb();
+    const existing = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.subscriberEmail, auth.email)).limit(1);
     const values = {
       nome, slug, whatsapp,
       instagram: String(b.instagram ?? "").slice(0, 120),
@@ -585,9 +662,13 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       linkAfiliado: String(b.linkAfiliado ?? "").slice(0, 300),
       observacoes: String(b.observacoes ?? "").slice(0, 2000),
       fotoPerfilPath, fotoCapaPath,
-      status: "em_preparacao" as const, updatedAt: new Date(),
+      status: "em_preparacao" as const,
+      // Concluir o cadastro = pedido pendente: se a página já estava
+      // pronta, a versão nova fica pendente até a Lume recriar (o arquivo
+      // da versão antiga continua servido até lá), como no instrutor.
+      creationStatus: existing[0]?.creationStatus === "pronta" ? "" : existing[0]?.creationStatus ?? "",
+      updatedAt: new Date(),
     };
-    const existing = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.subscriberEmail, auth.email)).limit(1);
     if (existing[0]) {
       await db.update(schema.dispatcherPages).set(values).where(eq(schema.dispatcherPages.id, existing[0].id));
     } else {
@@ -653,11 +734,25 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     // "em_preparacao" (se a pagina ja estava pronta, a versao nova fica
     // pendente ate a Lume recriar; o arquivo da versao antiga continua
     // servido em /paginas/<slug>/ ate la).
-    const pendingValues = {
-      ...values,
-      status: "em_preparacao" as const,
-      creationStatus: existing[0]?.creationStatus === "pronta" ? "" : existing[0]?.creationStatus ?? "",
-    };
+    // Excecao — Felipe: a premium dele ja esta publicada. Salvar o
+    // cadastro (por exemplo, atualizar um dado) NAO volta a pagina
+    // para "em preparacao": ela continua pronta no ar, e a Lume e
+    // avisada pela notificacao abaixo para atualizar a premium.
+    const isFelipeExisting =
+      auth.email === FELIPE_EMAIL && slug === FELIPE_SLUG;
+    const pendingValues = isFelipeExisting
+      ? {
+          ...values,
+          status: "publicada" as const,
+          creationStatus: "pronta",
+          createdPageUrl: FELIPE_PAGE_URL,
+          creationNote: FELIPE_PAGE_NOTE,
+        }
+      : {
+          ...values,
+          status: "em_preparacao" as const,
+          creationStatus: existing[0]?.creationStatus === "pronta" ? "" : existing[0]?.creationStatus ?? "",
+        };
     if (existing[0]) {
       await db.update(schema.instructorPages).set(pendingValues).where(eq(schema.instructorPages.id, existing[0].id));
     } else {
@@ -698,7 +793,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       }
       await db.update(schema.instructorPages).set(notify).where(eq(schema.instructorPages.id, saved.id));
     }
-    return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}`, status: "em_preparacao" });
+    return json({ ok: true, message: isFelipeExisting ? "Cadastro salvo. Sua página premium continua no ar no mesmo link." : "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}`, status: isFelipeExisting ? "publicada" : "em_preparacao" });
   }
 
   // Upload de foto do cadastro (perfil/capa/arma) no formato do prototipo:
@@ -779,7 +874,20 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
     const p = rows[0];
-    if (!p || !p.slug) return json({ ok: false, message: "Salve o cadastro da página primeiro." }, 400);
+    if (!p || !p.slug) {
+      // Felipe sem cadastro salvo: a premium ja esta no ar — nao ha
+      // nada para gerar; so confirma o link que ja existe.
+      if (auth.email === FELIPE_EMAIL) {
+        return json({ ok: true, creationStatus: "pronta", createdPageUrl: FELIPE_PAGE_URL, message: FELIPE_PAGE_NOTE });
+      }
+      return json({ ok: false, message: "Salve o cadastro da página primeiro." }, 400);
+    }
+    // Felipe: a premium ja esta publicada — o gerador de template nao
+    // pode sobrescrever o link dela com uma pagina simples.
+    if (auth.email === FELIPE_EMAIL && p.slug === FELIPE_SLUG) {
+      await db.update(schema.instructorPages).set({ creationStatus: "pronta", createdPageUrl: FELIPE_PAGE_URL, status: "publicada", creationNote: FELIPE_PAGE_NOTE, updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
+      return json({ ok: true, creationStatus: "pronta", createdPageUrl: FELIPE_PAGE_URL, message: FELIPE_PAGE_NOTE });
+    }
     await db.update(schema.instructorPages).set({ creationStatus: "criando", creationNote: "Gerando a página a partir do modelo oficial…", updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
     try {
       const data: PageData = {
@@ -819,6 +927,26 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       status: b.creationStatus === "pronta" ? "publicada" : "em_preparacao",
       updatedAt: new Date(),
     }).where(eq(schema.instructorPages.id, rows[0].id));
+    return json({ ok: true });
+  }
+
+  if (path === "/api/dispatcher-page/report-creation" && req.method === "POST") {
+    // Registra o desfecho da criacao da pagina de despachante (criada a
+    // mao, fora do servidor), com token de admin. Mesmo formato do
+    // /api/page/report-creation do instrutor: sem ele, o cliente nunca
+    // veria a pagina de despachante como pronta.
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const db = getDb();
+    const rows = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.subscriberEmail, normalizeEmail(String(b.email ?? "")))).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Página não encontrada." }, 404);
+    await db.update(schema.dispatcherPages).set({
+      creationStatus: String(b.creationStatus ?? "pronta"),
+      creationNote: String(b.creationNote ?? "").slice(0, 1000),
+      createdPageUrl: String(b.createdPageUrl ?? "").slice(0, 300),
+      status: b.creationStatus === "pronta" ? "publicada" : "em_preparacao",
+      updatedAt: new Date(),
+    }).where(eq(schema.dispatcherPages.id, rows[0].id));
     return json({ ok: true });
   }
 

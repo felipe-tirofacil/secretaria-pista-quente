@@ -59,5 +59,16 @@ curl -s "$B/api/admin/dispatcher-page-requests" | head -c 200; echo " <- sem tok
 say "9. pendentes de instrutor nao misturam com os de despachante"
 curl -s "$B/api/admin/page-requests" -H 'x-admin-token: admin-teste-despachante'; echo
 
+say "10. marcar a pagina como pronta (admin) sem token -> recusado"
+curl -s -X POST "$B/api/dispatcher-page/report-creation" -H 'Content-Type: application/json' -d '{"email":"despachante-notif@exemplo.com","creationStatus":"pronta","createdPageUrl":"http://localhost:3107/paginas/despachantenotif/"}'; echo " <- sem token, esperado: nao autorizado"
+
+say "11. marcar a pagina como pronta (admin) -> GET mostra publicada + pronta + URL"
+curl -s -X POST "$B/api/dispatcher-page/report-creation" -H "x-admin-token: $ADMIN_TOKEN" -H 'Content-Type: application/json' -d '{"email":"despachante-notif@exemplo.com","creationStatus":"pronta","createdPageUrl":"http://localhost:3107/paginas/despachantenotif/","creationNote":"Pagina criada no modelo oficial."}'; echo
+curl -s -b $JAR "$B/api/dispatcher-page"; echo
+
+say "12. concluir o cadastro de novo -> volta para em_preparacao (pendente ate recriar)"
+curl -s -b $JAR -X POST "$B/api/dispatcher-page" -H 'Content-Type: application/json' -d "$PAGE"; echo
+curl -s -b $JAR "$B/api/dispatcher-page"; echo
+
 echo
-echo "FIM — esperado: recusa sem foto, 1 notificacao na conclusao, sem duplicata no reenvio igual, 2a notificacao ao mudar a cidade, cadastro salvo em_preparacao e pendente listado no admin."
+echo "FIM — esperado: recusa sem foto, 1 notificacao na conclusao, sem duplicata no reenvio igual, 2a notificacao ao mudar a cidade, cadastro salvo em_preparacao e pendente listado no admin, report-creation sem token recusado, pagina marcada pronta (publicada) e, ao concluir de novo, volta para em_preparacao."
