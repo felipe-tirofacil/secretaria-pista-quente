@@ -62,7 +62,7 @@ export const BLOCKED_MESSAGES: Record<string, string> = {
   reembolsada:
     "A compra desta assinatura foi reembolsada, por isso o acesso está bloqueado. Assine de novo para voltar.",
   chargeback:
-    "Houve uma contestação do pagamento (chargeback) e o acesso está bloqueado. Fale com o suporte pelo e-mail iatfelipecruz@gmail.com ou assine de novo.",
+    "Houve uma contestação do pagamento (chargeback) e o acesso está bloqueado. Fale com o suporte pelo e-mail suporte@tirofacil.com.br ou assine de novo.",
 };
 
 export async function createSession(

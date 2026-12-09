@@ -1,47 +1,276 @@
+@import url('https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700;800&family=Barlow:wght@600;700&family=Barlow+Condensed:wght@700&display=swap');
 @import "tailwindcss";
+@import "tailwindcss-safe-area";
+
+@theme {
+  --text-xs: 12px;
+  --text-xs--line-height: 16px;
+  --text-sm: 14px;
+  --text-sm--line-height: 20px;
+  --text-base: 16px;
+  --text-base--line-height: 24px;
+  --text-lg: 18px;
+  --text-lg--line-height: 28px;
+  --text-xl: 20px;
+  --text-xl--line-height: 28px;
+  --text-2xl: 24px;
+  --text-2xl--line-height: 32px;
+  --text-3xl: 30px;
+  --text-3xl--line-height: 36px;
+  --font-display: "Archivo", system-ui, sans-serif;
+}
 
 :root {
+  color-scheme: light dark;
+  --bg: #e9eef4;
+  --surface: #ffffff;
+  --text: #0b2239;
+  --dim: #54687c;
+  --border: #ccd8e4;
+  --accent: #0b2239;
+  --on-accent: #ffffff;
+  /* Cores oficiais da Tiro Fácil: azul-marinho + âmbar/dourado */
   --navy: #0b2239;
-  --navy-2: #12365a;
-  --amber: #f59e0b;
+  --navy-deep: #061627;
+  --navy-soft: #173d5f;
+  --brand-orange: #f59e0b;
+  --gold: #d9a441;
+  --radius: 14px;
+  --space-surface: var(--surface);
+  --space-surface-alt: var(--surface);
+  --space-muted: var(--dim);
+  --space-border: var(--border);
+  --space-accent: var(--accent);
 }
 
-html,
-body {
-  background: #f1f5f9;
-  color: #0f172a;
-  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
-  -webkit-tap-highlight-color: transparent;
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #081826;
+    --surface: #0e2a42;
+    --text: #eef4f9;
+    --dim: #9db4c6;
+    --border: #1e4258;
+    --accent: #f59e0b;
+    --on-accent: #0b2239;
+  }
 }
 
-#root {
-  min-height: 100dvh;
+@layer base {
+  button, [role="button"], select, summary, input:not([type="checkbox"], [type="radio"]) {
+    min-height: 2.25rem;
+  }
+
+  ::selection {
+    background: var(--brand-orange);
+    color: #0b2239;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--brand-orange);
+    outline-offset: 2px;
+  }
 }
 
 /* Faixa oficial da marca: azul-marinho com profundidade (topo da área do
-   assinante, login e termo público). */
+   assinante, login e tela de assinatura bloqueada). */
 .tf-brand-band {
   background-image: linear-gradient(128deg, #061627 0%, #0b2239 46%, #173d5f 100%);
 }
 
 /* Filete dourado sob a faixa da marca. */
 .tf-gold-rule {
-  background-image: linear-gradient(90deg, #f59e0b, #d9a441 55%, rgba(217, 164, 65, 0.15));
+  background-image: linear-gradient(90deg, var(--brand-orange), var(--gold) 55%, rgba(217, 164, 65, 0.15));
 }
 
-.tab-bar {
-  padding-bottom: env(safe-area-inset-bottom, 0px);
+/* ============================================================
+   Refinamento DENTRO de cada guia (pedido 2026-12-08)
+   Mesmo padrão do topo — azul-marinho + âmbar/dourado, cartões
+   com borda e sombra refinadas, títulos com filete dourado e
+   campos com foco âmbar — aplicado a todos os cartões, listas,
+   perguntas e respostas, botões e telas internas das 8 guias.
+   As regras abaixo vivem na <main class="tf-main">, que envolve
+   o conteúdo de todas as guias, sem mudar conteúdo nem funções.
+   ============================================================ */
+
+/* Cartão refinado reutilizável (aplicado também via classe). */
+.tf-card {
+  position: relative;
+  border-color: #cbd9e6 !important;
+  box-shadow:
+    inset 0 3px 0 0 rgba(217, 164, 65, 0.9),
+    0 2px 6px rgba(11, 34, 57, 0.06),
+    0 20px 38px -20px rgba(11, 34, 57, 0.38) !important;
+}
+.tf-card-sm {
+  position: relative;
+  border-color: #cbd9e6 !important;
+  box-shadow:
+    inset 0 2px 0 0 rgba(217, 164, 65, 0.55),
+    0 1px 3px rgba(11, 34, 57, 0.05),
+    0 14px 28px -18px rgba(11, 34, 57, 0.32) !important;
+}
+@media (prefers-color-scheme: dark) {
+  .tf-card, .tf-card-sm { border-color: #23405a !important; }
 }
 
-input,
-select,
-textarea {
-  font-size: 16px;
+/* --- Cartões, listas e acordeões dentro das guias --- */
+.tf-main :where(section, div)[class*="rounded-"][class*="shadow-"] {
+  border-color: #cbd9e6;
+  box-shadow:
+    inset 0 3px 0 0 rgba(217, 164, 65, 0.85),
+    0 2px 6px rgba(11, 34, 57, 0.06),
+    0 20px 38px -20px rgba(11, 34, 57, 0.38);
+}
+.tf-main :where(div)[class*="rounded-2xl"][class*="border"] {
+  border-color: #cbd9e6;
+}
+@media (prefers-color-scheme: dark) {
+  .tf-main :where(section, div)[class*="rounded-"][class*="shadow-"],
+  .tf-main :where(div)[class*="rounded-2xl"][class*="border"] {
+    border-color: #23405a;
+  }
 }
 
-details > summary {
-  list-style: none;
+/* --- Títulos dentro das guias: filete dourado --- */
+.tf-main h2 {
+  padding-bottom: 10px;
+  background-image: linear-gradient(90deg, var(--brand-orange), var(--gold) 58%, rgba(217, 164, 65, 0));
+  background-size: 76px 3px;
+  background-repeat: no-repeat;
+  background-position: left bottom;
 }
-details > summary::-webkit-details-marker {
-  display: none;
+.tf-main h3 {
+  padding-bottom: 7px;
+  background-image: linear-gradient(90deg, var(--brand-orange), var(--gold) 58%, rgba(217, 164, 65, 0));
+  background-size: 44px 2.5px;
+  background-repeat: no-repeat;
+  background-position: left bottom;
+}
+/* Títulos dentro de cartões escuros / faixas da marca não ganham filete claro */
+.tf-main .tf-brand-band h2,
+.tf-main .tf-brand-band h3 {
+  background-image: none;
+  padding-bottom: 0;
+}
+
+/* --- Campos em todas as guias: foco âmbar, borda e sombra refinadas --- */
+.tf-main :where(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]) {
+  border-color: #c4d2df;
+  box-shadow: 0 1px 2px rgba(11, 34, 57, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.65);
+  transition: border-color 0.18s ease, box-shadow 0.18s ease;
+}
+.tf-main :where(input, textarea, select):not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):focus {
+  border-color: var(--brand-orange) !important;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.30), 0 2px 8px rgba(11, 34, 57, 0.08) !important;
+  outline: none;
+}
+.tf-main :where(input[type="checkbox"], input[type="radio"]) {
+  accent-color: var(--brand-orange);
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.tf-main label {
+  color: var(--text);
+}
+
+/* --- Botões dentro das guias: azul-marinho refinado + toque âmbar --- */
+.tf-main button {
+  transition: transform 0.15s ease, box-shadow 0.18s ease, border-color 0.18s ease, background-color 0.18s ease, opacity 0.18s ease;
+}
+.tf-main button:active { transform: translateY(1px); }
+.tf-main :where(button, a)[class*="bg-[var(--accent)]"],
+.tf-main :where(button, a)[class*="bg-[#0b2239]"] {
+  box-shadow: 0 12px 24px -12px rgba(11, 34, 57, 0.75), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+.tf-main :where(button, a)[class*="bg-[var(--brand-orange)]"] {
+  box-shadow: 0 12px 24px -12px rgba(180, 110, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.35);
+}
+.tf-main :where(button)[class*="border"][class*="rounded"] {
+  box-shadow: 0 1px 3px rgba(11, 34, 57, 0.06);
+}
+.tf-main :where(button)[class*="border"][class*="rounded"]:hover {
+  border-color: var(--brand-orange);
+}
+
+/* --- Perguntas e respostas / itens de lista --- */
+.tf-main :where(div, li)[class*="bg-[var(--bg)]"] {
+  box-shadow: inset 0 0 0 1px rgba(11, 34, 57, 0.04);
+}
+.tf-main hr, .tf-main [class*="border-t"] {
+  border-color: #d3dee9;
+}
+
+/* ============================================================
+   Layout de PC (tela larga, 2026-12-08): a tela de login vira
+   duas colunas (faixa da marca ao lado do formulário), então o
+   respiro vertical do formulário do celular sai no desktop.
+   Todo o resto do layout de PC é feito com classes lg: no
+   App.tsx (conteúdo em max-w-6xl, barra superior de guias,
+   cartões em duas colunas) — o celular não muda em nada.
+   ============================================================ */
+@media (min-width: 1024px) {
+  .tf-login form { margin-top: 0; }
+}
+@media (prefers-color-scheme: dark) {
+  .tf-main hr, .tf-main [class*="border-t"] { border-color: #1e4258; }
+}
+
+/* ============================================================
+   Tela de login refinada (2026-12-08, pedido do responsável —
+   só visual, o fluxo de login/senha/primeiro acesso/ativação
+   manual não muda): o formulário de cada modo vira um cartão
+   com filete dourado no topo e sombra em camadas, os rótulos
+   ganham caixa alta firme e o botão de envio (Entrar e os
+   demais envios da tela) fica azul-marinho com filete âmbar
+   embaixo, bem visível no claro e no escuro.
+   ============================================================ */
+.tf-login form {
+  background: var(--surface);
+  border: 1px solid #cbd9e6;
+  border-radius: 26px;
+  padding: 24px 20px;
+  box-shadow:
+    inset 0 3px 0 0 rgba(217, 164, 65, 0.9),
+    0 2px 6px rgba(11, 34, 57, 0.06),
+    0 26px 46px -22px rgba(11, 34, 57, 0.42);
+}
+@media (prefers-color-scheme: dark) {
+  .tf-login form { border-color: #23405a; }
+}
+.tf-login form label {
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.07em;
+  text-transform: uppercase;
+}
+.tf-login form button[type="submit"] {
+  background: var(--navy);
+  color: #ffffff;
+  border-radius: 16px;
+  padding-top: 0.9rem;
+  padding-bottom: 0.9rem;
+  box-shadow:
+    0 14px 28px -12px rgba(11, 34, 57, 0.8),
+    inset 0 -3px 0 0 var(--brand-orange);
+}
+.tf-login form button[type="submit"]:hover {
+  background: var(--navy-soft);
+}
+
+/* Impressão na guia Clube de Tiro: ao imprimir, sai SÓ o documento
+   pedido — o Termo de Curso (termo-print-area), o ranking da prova
+   (ranking-print-area) ou as regras da modalidade (regras-print-area) —
+   em branco, sem guias, cartões ou botões. */
+@media print {
+  body * { visibility: hidden; }
+  .termo-print-area, .termo-print-area *,
+  .ranking-print-area, .ranking-print-area *,
+  .regras-print-area, .regras-print-area * { visibility: visible; }
+  .termo-print-area, .ranking-print-area, .regras-print-area {
+    position: absolute;
+    inset: 0 auto auto 0;
+    width: 100%;
+    box-shadow: none !important;
+    border-radius: 0 !important;
+  }
 }

@@ -317,7 +317,24 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     } else {
       await db.insert(schema.instructorPages).values({ ...values, subscriberEmail: auth.email });
     }
-    return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}` });
+    return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}`, status: "em_preparacao" });
+  }
+
+  // Upload de foto do cadastro (perfil/capa/arma) no formato do prototipo:
+  // recebe {dataBase64}, guarda o arquivo e devolve a chave; o cadastro
+  // liga a chave ao salvar (nao toca no cadastro aqui).
+  if (path === "/api/page/photo-raw" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const b64 = String(b.dataBase64 ?? "");
+    if (b64.length < 100) return json({ ok: false, message: "Envie uma imagem." }, 400);
+    const bytes = new Uint8Array(Buffer.from(b64, "base64"));
+    const detected = detectImage(bytes);
+    if (!detected) return json({ ok: false, message: "Envie uma imagem JPG, PNG ou WebP." }, 400);
+    if (bytes.length > 10 * 1024 * 1024) return json({ ok: false, message: "A imagem pode ter no máximo 10 MB." }, 400);
+    const rel = saveUpload("fotos", bytes, detected.ext);
+    return json({ ok: true, blobKey: rel, fotoUrl: uploadUrl(rel) });
   }
 
   if (path === "/api/page/photo" && req.method === "POST") {
@@ -493,7 +510,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       ok: true,
       terms: rows.map((r) => ({
         id: r.id, whatsapp: r.whatsapp,
-        status: r.status === "pendente" && r.expiresAt.getTime() < now ? "expirado" : r.status,
+        status: r.status === "encerrado" ? "expirado" : r.status === "pendente" && r.expiresAt.getTime() < now ? "expirado" : r.status,
         nomeCliente: r.nome, createdAt: r.createdAt.toISOString(),
         expiresAt: r.expiresAt.toISOString(),
         submittedAt: r.submittedAt ? r.submittedAt.toISOString() : "",
@@ -515,7 +532,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
     return json({
       ok: true, found: true, whatsapp: row.whatsapp,
-      status: row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
+      status: row.status === "encerrado" ? "expirado" : row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
       nomeCliente: row.nome, dados: row.dados,
       documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
       documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,

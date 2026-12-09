@@ -81,6 +81,6 @@ export async function sendFirstAccessEmail(email: string, token: string): Promis
     <p><a href="${link}">${link}</a></p>
     <p>Use o mesmo e-mail da compra na Kiwify. O link vale por 7 dias.</p>
     <p>Se você não assinou, ignore este e-mail.</p>
-    <p>Suporte: iatfelipecruz@gmail.com</p>`;
+    <p>Suporte: suporte@tirofacil.com.br</p>`;
   return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html);
 }

@@ -1,7 +1,9 @@
 // ---------------------------------------------------------------------------
 // Cliente de API REST — SUBSTITUI o api.ts original do artefato, que usava
 // createActionClient do @hatch/space-sdk (POST ./actions).
-// Mesmos metodos e mesmos formatos de resposta; App.tsx nao muda as chamadas.
+// Mesmos metodos e mesmos formatos de resposta do protótipo; as diferencas
+// de transporte (base64 x multipart, nomes de campos) sao adaptadas aqui,
+// para o App.tsx — copiado do prototipo — nao precisar mudar as chamadas.
 // ---------------------------------------------------------------------------
 
 async function post(path: string, body?: unknown): Promise<any> {
@@ -23,54 +25,95 @@ async function get(path: string): Promise<any> {
   return res.json();
 }
 
+function base64ToFile(b64: string, filename: string, type: string): File {
+  const bin = atob(b64);
+  const bytes = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+  return new File([bytes], filename, { type });
+}
+
 export const api = {
   login: (args: { email: string; password: string }) =>
     post("/api/login", args),
   logout: () => post("/api/logout"),
-  getMySubscription: () => get("/api/me"),
+  // O prototipo recebe {found, status, plano, nome}; /api/me devolve
+  // {ok, email, nome, status, plano, accessUntil}.
+  getMySubscription: async (args?: { email?: string }) => {
+    const me = await get("/api/me");
+    if (!me || me.ok === false || !me.status) {
+      return { found: false, status: "", plano: "", nome: "" };
+    }
+    return { found: true, status: me.status, plano: me.plano ?? "", nome: me.nome ?? "" };
+  },
   requestFirstAccess: (args: { email: string }) =>
     post("/api/request-first-access", args),
-  setPassword: (args: { email: string; token: string; password: string }) =>
-    post("/api/set-password", args),
-  requestManualActivation: (args: { email: string; message?: string }) =>
-    post("/api/request-manual-activation", args),
-  listCirculars: () => get("/api/circulars"),
-  submitCircular: (file: File) => {
+  // O prototipo manda `newPassword`; o servidor espera `password`.
+  setPassword: (args: { email: string; token: string; newPassword: string }) =>
+    post("/api/set-password", { email: args.email, token: args.token, password: args.newPassword }),
+  requestManualActivation: (args: { email: string; nome?: string; message?: string }) =>
+    post("/api/request-manual-activation", { email: args.email, message: args.message ?? args.nome ?? "" }),
+  listCirculars: async (_args?: Record<string, unknown>) => get("/api/circulars"),
+  // O prototipo manda {filename, dataBase64}; o servidor recebe multipart.
+  submitCircular: (args: { filename: string; dataBase64: string }) => {
+    const file = base64ToFile(args.dataBase64, args.filename, "application/pdf");
     const form = new FormData();
     form.append("file", file);
     return postForm("/api/circulars", form);
   },
-  getMyPage: () => get("/api/page"),
+  getMyPage: async (_args?: Record<string, unknown>) => get("/api/page"),
   saveInstructorPage: (args: Record<string, unknown>) =>
     post("/api/page", args),
   saveAffiliateLink: (args: { linkAfiliado: string }) =>
     post("/api/page/affiliate-link", args),
-  saveProductAffiliateLink: (args: { product: string; link: string }) =>
-    post("/api/page/product-affiliate-link", args),
-  uploadPagePhoto: (args: {
-    file: File;
-    kind: "perfil" | "capa" | "arma";
-    armaNome?: string;
-  }) => {
-    const form = new FormData();
-    form.append("file", args.file);
-    form.append("kind", args.kind);
-    if (args.armaNome) form.append("armaNome", args.armaNome);
-    return postForm("/api/page/photo", form);
+  saveProductAffiliateLink: (args: { product: string; linkAfiliado: string }) =>
+    post("/api/page/product-affiliate-link", { product: args.product, link: args.linkAfiliado }),
+  // O prototipo manda {dataBase64} e recebe {blobKey}; o servidor guarda
+  // o arquivo sem tocar no cadastro (o cadastro liga a chave ao salvar).
+  uploadPagePhoto: (args: { dataBase64: string }) =>
+    post("/api/page/photo-raw", args),
+  requestPageCreation: async (_args?: Record<string, unknown>) => {
+    const res = await post("/api/page/request-creation");
+    return { ok: res.ok, message: res.message ?? "", creationStatus: res.creationStatus ?? "", createdPageUrl: res.createdPageUrl ?? "" };
   },
-  requestPageCreation: () => post("/api/page/request-creation"),
   // --- Clube de Tiro — Termo de Curso de Fundamentos Práticos -------------
+  // Nomes do prototipo adaptados para as rotas hospedadas (mesmo retorno).
+  getFixedClubName: async (_args?: Record<string, unknown>) => get("/api/club/settings"),
+  saveFixedClubName: (args: { clube: string }) =>
+    post("/api/club/settings", args),
   getClubSettings: () => get("/api/club/settings"),
   saveClubSettings: (args: { clube: string }) =>
     post("/api/club/settings", args),
   createCourseTerm: (args: { whatsapp: string }) =>
     post("/api/club/terms", args),
-  listCourseTerms: () => get("/api/club/terms"),
+  listCourseTerms: async (_args?: Record<string, unknown>) => get("/api/club/terms"),
   getCourseTermDetail: (args: { id: number }) =>
     get(`/api/club/terms/${args.id}`),
+  expireCourseTerm: (args: { id: number }) =>
+    post(`/api/club/terms/${args.id}/close`),
   closeCourseTerm: (args: { id: number }) =>
     post(`/api/club/terms/${args.id}/close`),
   // --- Página pública do termo (link único, sem login) --------------------
+  getCourseTermByToken: (args: { token: string }) =>
+    get(`/api/public/term/${encodeURIComponent(args.token)}`),
+  submitCourseTerm: (args: {
+    token: string;
+    nome: string;
+    cpf: string;
+    aceite: boolean;
+    documentoNome: string;
+    documentoBase64: string;
+  }) => {
+    const type = args.documentoNome.toLowerCase().endsWith(".pdf")
+      ? "application/pdf"
+      : "image/jpeg";
+    const file = base64ToFile(args.documentoBase64, args.documentoNome, type);
+    const form = new FormData();
+    form.append("nome", args.nome);
+    form.append("cpf", args.cpf);
+    form.append("aceite", "true");
+    form.append("documento", file);
+    return postForm(`/api/public/term/${encodeURIComponent(args.token)}/submit`, form);
+  },
   getPublicTerm: (token: string) =>
     get(`/api/public/term/${encodeURIComponent(token)}`),
   submitPublicTerm: (args: {
