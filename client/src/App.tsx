@@ -3819,6 +3819,10 @@ const WEEKDAYS_PT = [
 function MontageView({ embedded = false }: { embedded?: boolean }) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const [model, setModel] = useState<MontageModel>("atual");
+  // Modelo de laudo escolhido por último (atual ou original): guardado à
+  // parte para, ao ir para a chamada de curso e voltar para a de laudo, a
+  // seleção NÃO voltar sozinha para o Modelo 1.
+  const [laudoModel, setLaudoModel] = useState<"atual" | "original">("atual");
   const [img, setImg] = useState<HTMLImageElement | null>(null);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
@@ -3848,6 +3852,39 @@ function MontageView({ embedded = false }: { embedded?: boolean }) {
     image.onload = () => setBrandLogo(image);
     image.src = tiroFacilLogoUrl;
   }, []);
+  // Prévia com os dados do instrutor logado: quando ele já salvou o
+  // cadastro na guia Minha página, o nome, o clube e a cidade da montagem
+  // (e o nome de quem ministra o curso) começam preenchidos com os dados
+  // salvos dele — o texto genérico e o clube padrão só aparecem quando
+  // não há nada salvo. Só preenche campo ainda no valor inicial: o que o
+  // instrutor já digitou nesta tela nunca é sobrescrito.
+  const myPageQuery = useQuery({
+    queryKey: ["my-page"],
+    queryFn: () => api.getMyPage({}),
+  });
+  const profileFilledRef = useRef(false);
+  useEffect(() => {
+    const saved = myPageQuery.data?.page;
+    if (!saved || profileFilledRef.current) return;
+    profileFilledRef.current = true;
+    if (saved.nome.trim()) {
+      setName((prev) => (prev.trim() ? prev : saved.nome));
+      setCourseTeacher((prev) => (prev.trim() ? prev : saved.nome));
+    }
+    const clubeSalvo = saved.clubes.find((c: string) => c.trim());
+    if (clubeSalvo) {
+      setClub((prev) => (prev === "Clube de Tiro 7.62" ? clubeSalvo : prev));
+    }
+    if (saved.cidade.trim()) {
+      setCity((prev) =>
+        prev === "São Pedro da Aldeia / RJ"
+          ? saved.uf.trim()
+            ? `${saved.cidade} / ${saved.uf}`
+            : saved.cidade
+          : prev,
+      );
+    }
+  }, [myPageQuery.data]);
   const [courseAccent, setCourseAccent] = useState("#c9a86a");
   const [coursePriceColor, setCoursePriceColor] = useState("#f59e0b");
   const [courseBgColor, setCourseBgColor] = useState("#0a1931");
@@ -4556,7 +4593,7 @@ function MontageView({ embedded = false }: { embedded?: boolean }) {
             <button
               type="button"
               onClick={() => {
-                if (model === "curso") setModel("atual");
+                if (model === "curso") setModel(laudoModel);
               }}
               aria-pressed={model !== "curso"}
               className={`tf-card flex min-h-[148px] flex-col gap-3 rounded-[24px] border p-5 text-left shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)] transition-colors ${
@@ -4599,7 +4636,10 @@ function MontageView({ embedded = false }: { embedded?: boolean }) {
                 >
                   <button
                     type="button"
-                    onClick={() => setModel("atual")}
+                    onClick={() => {
+                      setModel("atual");
+                      setLaudoModel("atual");
+                    }}
                     aria-pressed={model === "atual"}
                     className={`rounded-xl border px-3 py-2.5 text-center transition-colors ${
                       model === "atual"
@@ -4613,7 +4653,10 @@ function MontageView({ embedded = false }: { embedded?: boolean }) {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setModel("original")}
+                    onClick={() => {
+                      setModel("original");
+                      setLaudoModel("original");
+                    }}
                     aria-pressed={model === "original"}
                     className={`rounded-xl border px-3 py-2.5 text-center transition-colors ${
                       model === "original"
@@ -5376,7 +5419,7 @@ function PagePhotoField({
   );
 }
 
-function MyPageView() {
+function MyPageView({ email }: { email: string }) {
   const queryClient = useQueryClient();
   const pageQuery = useQuery({
     queryKey: ["my-page"],
@@ -5412,9 +5455,40 @@ function MyPageView() {
   const [creationMessage, setCreationMessage] = useState("");
   const hydratedRef = useRef(false);
 
+  // A guia abre sempre no topo (antes podia abrir já rolada até o termo,
+  // no fim do formulário, herdando a rolagem da guia anterior).
   useEffect(() => {
-    if (!page || hydratedRef.current) return;
+    window.scrollTo({ top: 0 });
+  }, []);
+
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    if (pageQuery.isPending || !pageQuery.data) return;
     hydratedRef.current = true;
+    if (!page) {
+      // Ainda não há página salva: se quem está logado é o Felipe Cruz,
+      // pré-preenche o formulário com os dados conhecidos dele, para ele
+      // só conferir, enviar as fotos, aceitar o termo e concluir. Nada é
+      // salvo automaticamente e dado já salvo nunca é sobrescrito (este
+      // ramo só roda quando NÃO existe página salva).
+      if (email.trim().toLowerCase() === "iatfelipecruz@gmail.com") {
+        setNome("Felipe Cruz");
+        setSlug("instrutorfelipecruz");
+        setWhatsapp("22 98838-8160");
+        setInstagram("@instrutorfelipecruz");
+        setPortaria("Port. 164/2026 DREX/SR/PF/RJ");
+        setCidade("São Pedro da Aldeia");
+        setUf("RJ");
+        setClubes(["Clube de Tiro 7.62"]);
+        setArmas([
+          { nome: "Pistola Israelense IWI MASSADA", foto: null },
+          { nome: "Revólver TAURUS RT66", foto: null },
+          { nome: "Carabina / Fuzil CBC PUMA 24 Polegadas", foto: null },
+          { nome: "Espingarda CAL.12", foto: null },
+        ]);
+      }
+      return;
+    }
     setNome(page.nome);
     setSlug(page.slug);
     setWhatsapp(page.whatsapp);
@@ -5446,7 +5520,7 @@ function MyPageView() {
       });
     }
     setTermo(true);
-  }, [page]);
+  }, [page, pageQuery.isPending, pageQuery.data, email]);
 
   const upload = useMutation({
     mutationFn: async (file: File) =>
@@ -6660,8 +6734,8 @@ function TurmasSection() {
               className={cursoInputCls}
             />
           </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
+          <div className="grid grid-cols-1 gap-3 min-[480px]:grid-cols-2">
+            <div className="min-w-0">
               <label htmlFor="turma-data" className="text-sm font-medium">
                 Data
               </label>
@@ -6671,10 +6745,10 @@ function TurmasSection() {
                 aria-label="Data da turma"
                 value={data}
                 onChange={(e) => setData(e.target.value)}
-                className={cursoInputCls}
+                className={`${cursoInputCls} min-w-0`}
               />
             </div>
-            <div>
+            <div className="min-w-0">
               <label htmlFor="turma-hora" className="text-sm font-medium">
                 Hora
               </label>
@@ -6685,7 +6759,7 @@ function TurmasSection() {
                 onChange={(e) => setHora(e.target.value)}
                 maxLength={5}
                 inputMode="numeric"
-                className={cursoInputCls}
+                className={`${cursoInputCls} min-w-0`}
               />
             </div>
           </div>
@@ -10710,7 +10784,7 @@ export function App() {
             {tab === "estudos" && <EstudosView />}
             {tab === "cursos" && <CursosView />}
             {tab === "clube" && <ClubeView />}
-            {tab === "pagina" && <MyPageView />}
+            {tab === "pagina" && <MyPageView email={email} />}
             {tab === "simulado" && <SimuladoView />}
             {tab === "marketing" && <MarketingView />}
             {tab === "circulares" && <CircularsView />}
