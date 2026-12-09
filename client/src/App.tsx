@@ -6742,8 +6742,9 @@ const cursoInputCls =
 const cursoCardCls =
   "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]";
 
-// Padrão ÚNICO de botões da guia Clube de Tiro: as duas ferramentas da
-// guia (Termo de Curso e Acervo de Competições) usam exatamente os
+// Padrão ÚNICO de botões da guia Clube de Tiro: as três ferramentas da
+// guia (Termo de Curso, Acervo de Competições e Página de despachante),
+// abertas pelo menu do painel, usam exatamente os
 // mesmos botões — ação principal azul-marinho (âmbar no modo escuro),
 // ação secundária com borda, WhatsApp verde e a versão pequena para
 // listas e painéis. Nada de botão solto fora deste padrão na guia.
@@ -10235,12 +10236,23 @@ function ModalidadePanel({
 // grandes recolhíveis, um por modalidade, no mesmo padrão das guias
 // Cursos e Marketing. As provas registradas ficam neste aparelho
 // (localStorage "iat-competicoes-clube").
-function CompeticoesSection({ clubeNome }: { clubeNome: string }) {
-  // A guia Clube de Tiro mostra só DOIS botões (pedido do responsável):
-  // o do Termo de Curso e o das Competições — cada um abre e diminui o
-  // seu painel, para a página não ficar grande. Esta seção começa
-  // recolhida, igual ao Termo.
-  const [sectionOpen, setSectionOpen] = useState(false);
+function CompeticoesSection({
+  clubeNome,
+  open,
+  onToggle,
+}: {
+  clubeNome: string;
+  open?: boolean;
+  onToggle?: () => void;
+}) {
+  // Aberta pelo menu do painel da guia Clube de Tiro (open/onToggle):
+  // sem essas props, o cartão abre e fecha sozinho, como antes.
+  const [internalOpen, setInternalOpen] = useState(false);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
   const [openId, setOpenId] = useState<string>("");
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [provas, setProvas] = useState<Record<string, ProvaClube>>(() => {
@@ -10301,7 +10313,7 @@ function CompeticoesSection({ clubeNome }: { clubeNome: string }) {
         type="button"
         aria-expanded={sectionOpen}
         aria-label="Acervo de competições — provas regionais do clube"
-        onClick={() => setSectionOpen((o) => !o)}
+        onClick={toggleSection}
         className="flex w-full items-center gap-3 text-left"
       >
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
@@ -10389,15 +10401,28 @@ function CompeticoesSection({ clubeNome }: { clubeNome: string }) {
   );
 }
 
-// Página de despachante — terceiro botão da guia Clube de Tiro, no
-// mesmo padrão recolhível do Termo e das Competições. É o mesmo
-// formulário de cadastro de despachante (Google Forms), aqui dentro da
-// Secretaria: não precisa de segunda página de venda só para
+// Página de despachante — ferramenta do menu do painel da guia Clube
+// de Tiro, no mesmo padrão recolhível do Termo e das Competições. É o
+// mesmo formulário de cadastro de despachante (Google Forms), aqui
+// dentro da Secretaria: não precisa de segunda página de venda só para
 // despachante. Ao concluir, o cadastro fica salvo no servidor como
 // "em preparação" e a Lume é notificada na hora por e-mail.
-function DispatcherPageSection() {
+function DispatcherPageSection({
+  open,
+  onToggle,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+}) {
   const queryClient = useQueryClient();
-  const [sectionOpen, setSectionOpen] = useState(false);
+  // Aberta pelo menu do painel da guia Clube de Tiro (open/onToggle):
+  // sem essas props, o cartão abre e fecha sozinho, como antes.
+  const [internalOpen, setInternalOpen] = useState(false);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
   const [nome, setNome] = useState("");
   const [slug, setSlug] = useState("");
   const [whatsapp, setWhatsapp] = useState("");
@@ -10535,13 +10560,16 @@ function DispatcherPageSection() {
   const readyLink = createdPageUrl || (isPronta ? currentLink : null);
   const inputCls = cursoInputCls;
 
-  // Quando a página já está pronta, abre a seção sozinha para o
-  // destaque (link + prévia) aparecer sem precisar procurar.
+  // Quando a página já está pronta e a seção abre sozinha (só no modo
+  // sem menu), o destaque (link + prévia) aparece sem precisar
+  // procurar. No painel com menu, quem abre é o menu — nada abre
+  // sozinho ao entrar na guia.
   useEffect(() => {
+    if (onToggle) return;
     if (openedProntaRef.current || pageQuery.isPending || !page) return;
     if (page.creationStatus === "pronta" || page.status === "publicada") {
       openedProntaRef.current = true;
-      setSectionOpen(true);
+      setInternalOpen(true);
     }
   }, [page, pageQuery.isPending]);
 
@@ -10573,7 +10601,7 @@ function DispatcherPageSection() {
         type="button"
         aria-expanded={sectionOpen}
         aria-label="Criar minha página de despachante"
-        onClick={() => setSectionOpen((o) => !o)}
+        onClick={toggleSection}
         className="flex w-full items-center gap-3 text-left"
       >
         <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
@@ -10720,11 +10748,16 @@ function ClubeView() {
   const [created, setCreated] = useState<{ token: string; whatsapp: string } | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showPreview, setShowPreview] = useState(false);
-  // Termo de Curso + painel em UM cartão recolhível (pedido do
-  // responsável): o título "Termo de Curso de Fundamentos Práticos" é um
-  // botão que abre e diminui todo o painel (criação do termo + painel de
-  // termos), no mesmo padrão dos cartões das competições logo abaixo.
-  const [termoOpen, setTermoOpen] = useState(false);
+  // Painel da guia Clube de Tiro (pedido do responsável): abre enxuto,
+  // só com o menu das 3 ferramentas — Termo de Curso, Competições e
+  // Página de despachante. Tocar numa ferramenta abre só ela; as outras
+  // ficam recolhidas no menu. Nenhuma ferramenta fica solta na tela.
+  type ClubeTool = "termo" | "competicoes" | "despachante";
+  const [activeTool, setActiveTool] = useState<ClubeTool | null>(null);
+  const termoOpen = activeTool === "termo";
+  function toggleTool(tool: ClubeTool) {
+    setActiveTool((cur) => (cur === tool ? null : tool));
+  }
   const { copied, copy } = useCopyText();
 
   // Nome do clube FIXO, definido uma vez só pelo assinante dono da área:
@@ -10919,6 +10952,45 @@ function ClubeView() {
     ? parseTermoDados(detail.data.dados)
     : null;
 
+  // Itens do menu do painel do clube: título, descrição curta e ícone
+  // de cada ferramenta. O selo do Termo mostra quantos termos já
+  // estão no painel (a lista já é carregada aqui no ClubeView).
+  const clubeMenuItems: {
+    id: ClubeTool;
+    titulo: string;
+    descricao: string;
+    badge: string;
+    Icon: LucideIcon;
+  }[] = [
+    {
+      id: "termo",
+      titulo: "Termo de Curso de Fundamentos Práticos",
+      descricao:
+        "Link único pelo WhatsApp do cliente; o termo preenchido volta para o painel",
+      badge:
+        list.data && list.data.terms.length > 0
+          ? `${list.data.terms.length} termo(s) no painel`
+          : "",
+      Icon: FileText,
+    },
+    {
+      id: "competicoes",
+      titulo: "Acervo de competições — provas regionais do clube",
+      descricao:
+        "Modalidades com alvo A4 a 7 metros, regras para imprimir e ranking pronto para publicar",
+      badge: "",
+      Icon: Trophy,
+    },
+    {
+      id: "despachante",
+      titulo: "Criar minha página de despachante",
+      descricao:
+        "O mesmo cadastro do despachante, aqui dentro — sem segunda página de venda",
+      badge: "",
+      Icon: ClipboardList,
+    },
+  ];
+
   return (
     <div className="px-4 pb-6 pt-5 sm:px-5">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
@@ -10929,12 +11001,84 @@ function ClubeView() {
         Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui, já com a assinatura do cliente, pronto para imprimir — e crie a sua página de despachante aqui mesmo.
       </p>
 
+      {/* Painel do clube: menu das 3 ferramentas. Abre enxuto — tocar
+          numa ferramenta abre só ela; as outras ficam recolhidas aqui. */}
+      <section className={`${cursoCardCls} mt-6`} aria-label="Painel do clube — menu de ferramentas">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+            <Building2 aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+              Painel do clube
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+              Escolha uma ferramenta abaixo — só ela abre; as outras ficam
+              aqui no menu
+            </span>
+          </span>
+        </div>
+        <div className="mt-4 flex flex-col gap-2" role="group" aria-label="Ferramentas do clube">
+          {clubeMenuItems.map((item) => {
+            const active = activeTool === item.id;
+            const ItemIcon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-expanded={active}
+                aria-label={item.titulo}
+                onClick={() => toggleTool(item.id)}
+                className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
+                  active
+                    ? "border-[#0b2239] bg-[var(--bg)] dark:border-[var(--brand-orange)]"
+                    : "border-[var(--border)] bg-[var(--surface)]"
+                }`}
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+                  <ItemIcon aria-hidden="true" className="h-6 w-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
+                    {item.titulo}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+                    {item.descricao}
+                    {item.badge ? ` • ${item.badge}` : ""}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${active ? "rotate-180" : ""}`}
+                />
+              </button>
+            );
+          })}
+        </div>
+        {activeTool === null && (
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Nenhuma ferramenta aberta — toque em uma acima para usar.
+          </p>
+        )}
+      </section>
+
+      {activeTool !== null && (
+        <button
+          type="button"
+          onClick={() => setActiveTool(null)}
+          className={`${clubeBtnSecondaryCls} mt-5 w-full`}
+        >
+          ← Voltar ao menu do painel
+        </button>
+      )}
+
+      {activeTool === "termo" && (
       <section className={`${cursoCardCls} mt-6`} aria-label="Termo de Curso de Fundamentos Práticos">
         <button
           type="button"
           aria-expanded={termoOpen}
           aria-label="Termo de Curso de Fundamentos Práticos"
-          onClick={() => setTermoOpen((o) => !o)}
+          onClick={() => toggleTool("termo")}
           className="flex w-full items-center gap-3 text-left"
         >
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
@@ -11449,11 +11593,22 @@ function ClubeView() {
         </div>
         </div>
         )}
-      </section>
+      </section>)}
 
-      <CompeticoesSection clubeNome={fixedClub.data?.clube ?? clubeFixo} />
+      <div hidden={activeTool !== "competicoes"}>
+        <CompeticoesSection
+          clubeNome={fixedClub.data?.clube ?? clubeFixo}
+          open={activeTool === "competicoes"}
+          onToggle={() => toggleTool("competicoes")}
+        />
+      </div>
 
-      <DispatcherPageSection />
+      <div hidden={activeTool !== "despachante"}>
+        <DispatcherPageSection
+          open={activeTool === "despachante"}
+          onToggle={() => toggleTool("despachante")}
+        />
+      </div>
 
       {showPreview && (
         <div
