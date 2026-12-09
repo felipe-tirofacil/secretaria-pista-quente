@@ -6,7 +6,7 @@
 - Resumo da guia Clube de Tiro revertido no protótipo e na hospedagem para o texto anterior ("Ferramentas do clube: envie o Termo...") — o texto "Ferramentas rápidas..." era para a página principal, não para a guia.
 - Adaptações só de transporte (sem mudar visual/conteúdo): `api.ts` com aliases (`getFixedClubName`, `saveFixedClubName`, `expireCourseTerm`, `getCourseTermByToken`, `submitCourseTerm`, `setPassword` com `newPassword`, `getMySubscription` com `found`), nova rota `POST /api/page/photo-raw` (base64, como o protótipo), `PdfViewer` substituído por iframe, `SafeAreaTopScrim` e `FIELDS` recriados localmente.
 - Testes locais em 09/12/2026: `bun install`, `build:client`, `bun test` 9 pass, `tsc` (servidor e cliente) OK; fluxo local completo: webhook → conta → senha → login → /api/me → salvar página → photo-raw → criar termo → termo público (pendente → preenchido) → encerrar.
-- Commit remoto (push via API GitHub): ver `git log` / helper `push_secretaria.py`.
+- Commit remoto (push via API GitHub): **4a2801fb310421a6ae534f74336f652ddac64942** (commit local c0ef601), deploy Railway confirmado no ar em 09/12/2026 ~10:27 -03 — bundle JS ao vivo com md5 idêntico ao build local.
 
 ## Resumo (estado anterior, 09/12/2026 00:07 -03)
 
