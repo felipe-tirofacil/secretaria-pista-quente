@@ -5929,33 +5929,6 @@ function MyPageView({ email }: { email: string }) {
         />
       )}
 
-      {isPronta && readyLink && (
-        <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-          <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-            Prévia da sua página
-          </h3>
-          <p className="mt-1 text-sm text-[var(--dim)]">
-            É a sua página real, aberta aqui dentro — do jeito que o aluno
-            vê. Se a prévia aparecer em branco aqui, toque em “Abrir minha
-            página”.
-          </p>
-          <iframe
-            src={readyLink}
-            title="Prévia da sua página de agendamento"
-            loading="lazy"
-            className="mt-3 h-[480px] w-full rounded-xl border border-[var(--border)] bg-white"
-          />
-          <a
-            href={readyLink}
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 block rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
-          >
-            Abrir minha página
-          </a>
-        </div>
-      )}
-
       {currentLink && (
         <div className="tf-card-sm mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
