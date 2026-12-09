@@ -2,6 +2,7 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Reac
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { IcpTermoSign } from "./IcpTermoSign";
+import { renderPdfPagesToImages } from "./pdfPages";
 import {
   Award,
   BookOpen,
@@ -8837,11 +8838,11 @@ function MarketingView() {
 // ou vencido não abre mais para ninguém.
 // ---------------------------------------------------------------------------
 const TERMO_CLAUSULAS = [
-  "Participarei do Curso de Fundamentos Práticos de Tiro ministrado pelo clube, com parte teórica e prática em estande, sempre sob a supervisão do instrutor responsável.",
-  "Cumprirei todas as regras de segurança do estande e os comandos do instrutor: manusear a arma somente na linha de tiro e sob comando, manter o dedo fora do gatilho até o comando de fogo, manter a arma apontada sempre para o alvo/berma e usar os equipamentos de proteção (óculos e protetor auricular) durante toda a prática.",
-  "Não farei uso de bebida alcoólica ou de qualquer substância que altere a percepção antes ou durante o curso, e informarei ao instrutor qualquer condição de saúde ou medicamento que possa interferir na prática.",
-  "Estou ciente de que o descumprimento das regras de segurança pode interromper a minha participação no curso, sem devolução de valores, e de que respondo pelos meus atos durante a instrução.",
-  "Autorizo o registro dos meus dados neste termo para fins de controle interno do clube e de comprovação da minha participação no curso.",
+  "Participarei do Curso de Fundamentos Práticos de Tiro do clube, com teoria e prática em estande, sempre sob supervisão do instrutor responsável.",
+  "Cumprirei as regras de segurança do estande e os comandos do instrutor: manusear a arma só na linha de tiro e sob comando, dedo fora do gatilho até o comando de fogo, arma sempre apontada para o alvo/berma e óculos e protetor auricular durante toda a prática.",
+  "Não usarei bebida alcoólica nem substância que altere a percepção antes ou durante o curso, e informarei ao instrutor qualquer condição de saúde ou medicamento que possa interferir na prática.",
+  "Sei que o descumprimento das regras de segurança pode encerrar minha participação no curso, sem devolução de valores, e que respondo pelos meus atos durante a instrução.",
+  "Autorizo o registro dos meus dados neste termo, para controle interno do clube e comprovação da minha participação no curso.",
 ];
 
 type TermoDados = {
@@ -9007,10 +9008,14 @@ const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(
   );
 });
 
-// O documento do termo já preenchido, formatado para impressão (A4):
-// dados do cliente, cláusulas aceitas e linhas de assinatura. Mostra a
-// logo do clube (se houver), o nome do clube com CNPJ e CR, a assinatura
-// do aluno feita com o dedo e a assinatura cadastrada do instrutor/clube.
+// O documento do termo já preenchido, formatado para impressão (1 pág.
+// A4): dados do cliente, cláusulas aceitas e linhas de assinatura.
+// Fonte e espaçamento compactos para caber numa folha só, com as duas
+// assinaturas na mesma página. Mostra a logo do clube (se houver), o
+// nome do clube com CNPJ e CR, a assinatura do aluno feita com o dedo
+// e a assinatura cadastrada do instrutor/clube. O anexo do documento
+// com foto (prop `anexo`, renderizado por TermoDocumentoAnexo) sai
+// depois do termo, numa página nova, e não conta na página do termo.
 function TermDocument({
   dados,
   whatsapp,
@@ -9020,6 +9025,7 @@ function TermDocument({
   clubeCnpj,
   clubeCr,
   assinaturaInstrutorUrl,
+  anexo,
 }: {
   dados: TermoDados;
   whatsapp: string;
@@ -9029,76 +9035,69 @@ function TermDocument({
   clubeCnpj?: string;
   clubeCr?: string;
   assinaturaInstrutorUrl?: string | null;
+  anexo?: ReactNode;
 }) {
-  const localData = dados.clube ? `${dados.clube}` : "";
   const clubeIdent = [
     dados.clube || "",
     clubeCnpj ? `CNPJ ${clubeCnpj}` : "",
     clubeCr ? `CR ${clubeCr}` : "",
   ].filter(Boolean).join(" — ");
   return (
-    <div className="termo-print-area rounded-xl bg-white p-6 text-[13px] leading-relaxed text-black shadow-inner sm:p-8">
-      <div className="flex items-center gap-3 border-b-2 border-black pb-3">
+    <div className="termo-print-area rounded-xl bg-white p-4 text-[12px] leading-snug text-black shadow-inner sm:p-5">
+      <div className="termo-cabecalho flex items-center gap-3 border-b-2 border-black pb-2">
         <img
           src={tiroFacilLogoUrl}
           alt="Logo da Tiro Fácil"
-          className="h-11 w-11 rounded-full bg-white ring-1 ring-black/20"
+          className="h-9 w-9 rounded-full bg-white ring-1 ring-black/20"
         />
         {clubeLogoUrl ? (
           <img
             src={clubeLogoUrl}
             alt="Logo do clube de tiro"
-            className="h-11 w-auto max-w-[88px] bg-white object-contain"
+            className="h-9 w-auto max-w-[72px] bg-white object-contain"
           />
         ) : null}
         <div>
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-wide">
+          <p className="font-[family-name:var(--font-display)] text-[13px] font-extrabold tracking-wide">
             TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO
           </p>
-          <p className="text-xs">Clube de tiro — termo de ciência e responsabilidade do aluno</p>
+          <p className="text-[11px]">Clube de tiro — termo de ciência e responsabilidade do aluno</p>
           {clubeIdent ? (
-            <p className="mt-0.5 text-xs font-semibold">{clubeIdent}</p>
+            <p className="mt-0.5 text-[11px] font-semibold">{clubeIdent}</p>
           ) : null}
         </div>
       </div>
-      <p className="mt-4">
+      <p className="mt-2">
         Eu, <strong>{dados.nome || "—"}</strong>
         {dados.cpf ? <>, CPF <strong>{dados.cpf}</strong></> : null}
         {clubeIdent ? <>, do clube de tiro <strong>{clubeIdent}</strong></> : null}
         {whatsapp ? <>, WhatsApp {whatsapp}</> : null},
-        declaro que li, entendi e aceito as condições abaixo para participar
-        do curso:
+        declaro que li e aceito as condições abaixo para participar do curso:
       </p>
-      <ol className="mt-3 list-decimal space-y-2 pl-5">
+      <ol className="mt-2 list-decimal space-y-1 pl-5">
         {TERMO_CLAUSULAS.map((c) => (
           <li key={c.slice(0, 24)}>{c}</li>
         ))}
       </ol>
-      <p className="mt-4">
-        Documento com foto anexado pelo aluno neste termo (foto/PDF enviada
-        junto do preenchimento).
+      <p className="mt-2">
+        Documento com foto anexado pelo aluno neste termo.{" "}
+        <strong>Enviado em:</strong>{" "}
+        {fmtDateTimeBR(submittedAt) || "—"} — data e hora registradas
+        automaticamente no envio; aceite registrado eletronicamente,
+        junto da assinatura feita com o dedo na tela do celular.
       </p>
-      <p className="mt-4">
-        <strong>Data e hora do envio:</strong>{" "}
-        {fmtDateTimeBR(submittedAt) || "—"} — registradas automaticamente
-        pelo sistema no momento em que o cliente enviou o formulário (o
-        cliente não informa data nem hora). Aceite registrado
-        eletronicamente nesse mesmo momento, junto da assinatura feita
-        com o dedo na tela do celular.
-      </p>
-      {localData && <p className="mt-6">{localData}.</p>}
-      <div className="mt-12 grid gap-10 sm:grid-cols-2">
+      <div className="termo-assinaturas mt-6 grid gap-6 sm:grid-cols-2">
         <div className="text-center">
           {assinaturaUrl ? (
             <img
               src={assinaturaUrl}
               alt="Assinatura do aluno feita com o dedo na tela do celular"
-              className="mx-auto h-16 w-auto max-w-full bg-white object-contain"
+              className="mx-auto h-12 w-auto max-w-full bg-white object-contain"
             />
           ) : null}
-          <div className="border-t border-black pt-2">
+          <div className="border-t border-black pt-1">
             <p className="font-semibold">{dados.nome || "Aluno(a)"}</p>
-            <p className="text-xs">Assinatura do(a) aluno(a)</p>
+            <p className="text-[11px]">Assinatura do(a) aluno(a)</p>
           </div>
         </div>
         <div className="text-center">
@@ -9106,17 +9105,88 @@ function TermDocument({
             <img
               src={assinaturaInstrutorUrl}
               alt="Assinatura cadastrada do instrutor / clube"
-              className="mx-auto h-16 w-auto max-w-full bg-white object-contain"
+              className="mx-auto h-12 w-auto max-w-full bg-white object-contain"
             />
           ) : assinaturaUrl ? (
-            <div aria-hidden="true" className="h-16" />
+            <div aria-hidden="true" className="h-12" />
           ) : null}
-          <div className="border-t border-black pt-2">
+          <div className="border-t border-black pt-1">
             <p className="font-semibold">Instrutor responsável</p>
-            <p className="text-xs">Assinatura do instrutor / clube</p>
+            <p className="text-[11px]">Assinatura do instrutor / clube</p>
           </div>
         </div>
       </div>
+      {anexo}
+    </div>
+  );
+}
+
+// Anexo do documento com foto para a impressão do termo: sai depois do
+// termo, numa página nova. Se for imagem, imprime a imagem. Se for PDF,
+// renderiza as páginas como imagens (o print do iOS não imprime as
+// páginas de um iframe de PDF). Na tela o anexo fica escondido
+// (hidden print:block) porque o documento já aparece no visualizador
+// abaixo do termo; na impressão ele aparece.
+function TermoDocumentoAnexo({
+  documentoUrl,
+  documentoTipo,
+  documentoNome,
+}: {
+  documentoUrl: string | null | undefined;
+  documentoTipo: string | null | undefined;
+  documentoNome: string | null | undefined;
+}) {
+  const [paginas, setPaginas] = useState<string[]>([]);
+  const [erro, setErro] = useState(false);
+  const [carregando, setCarregando] = useState(false);
+  const isPdf = documentoTipo === "application/pdf";
+  const isImagem = !!documentoTipo && documentoTipo.startsWith("image/");
+  useEffect(() => {
+    if (!isPdf || !documentoUrl) return;
+    let vivo = true;
+    setCarregando(true);
+    setErro(false);
+    setPaginas([]);
+    renderPdfPagesToImages(documentoUrl)
+      .then((imgs) => { if (vivo) setPaginas(imgs); })
+      .catch(() => { if (vivo) setErro(true); })
+      .finally(() => { if (vivo) setCarregando(false); });
+    return () => { vivo = false; };
+  }, [documentoUrl, isPdf]);
+  if (!documentoUrl || (!isImagem && !isPdf)) return null;
+  if (isImagem) {
+    return (
+      <div className="termo-anexo hidden print:block">
+        <p className="mb-2 text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "anexado pelo aluno"})</p>
+        <div className="termo-anexo-pagina">
+          <img src={documentoUrl} alt="Documento com foto anexado pelo aluno" className="mx-auto bg-white object-contain" />
+        </div>
+      </div>
+    );
+  }
+  if (erro) {
+    return (
+      <div className="termo-anexo hidden print:block">
+        <p className="text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "PDF anexado pelo aluno"})</p>
+        <p className="mt-2 text-[11px]">O documento em PDF não pôde ser convertido para impressão automática: imprima o arquivo original junto com este termo.</p>
+      </div>
+    );
+  }
+  if (carregando || !paginas.length) {
+    return (
+      <div className="termo-anexo hidden print:block">
+        <p className="text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "PDF anexado pelo aluno"})</p>
+      </div>
+    );
+  }
+  return (
+    <div className="termo-anexo hidden print:block">
+      <p className="mb-2 text-[11px] font-bold">Anexo — documento com foto ({documentoNome || "PDF anexado pelo aluno"})</p>
+      {paginas.map((src, i) => (
+        <div key={i} className="termo-anexo-pagina">
+          <img src={src} alt={`Documento com foto anexado pelo aluno — página ${i + 1} de ${paginas.length}`} className="mx-auto bg-white object-contain" />
+        </div>
+      ))}
     </div>
   );
 }
@@ -11185,6 +11255,13 @@ function ClubeView() {
                           clubeCnpj={detail.data.clubeCnpj}
                           clubeCr={detail.data.clubeCr}
                           assinaturaInstrutorUrl={detail.data.assinaturaInstrutorUrl}
+                          anexo={
+                            <TermoDocumentoAnexo
+                              documentoUrl={detail.data.documentoUrl}
+                              documentoTipo={detail.data.documentoTipo}
+                              documentoNome={detail.data.documentoNome}
+                            />
+                          }
                         />
                         {detail.data.documentoUrl &&
                           (detail.data.documentoTipo === "application/pdf" ? (

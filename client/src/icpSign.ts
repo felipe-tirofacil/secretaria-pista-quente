@@ -168,9 +168,9 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
     desenharParagrafo(`${i + 1}. ${clausula}`, 11, helvetica, 16);
   });
   y -= 4;
-  desenharParagrafo("Documento com foto anexado pelo aluno neste termo (foto/PDF enviada junto do preenchimento).", 11, helvetica, 16);
+  desenharParagrafo("Documento com foto anexado pelo aluno neste termo.", 11, helvetica, 16);
   if (dados.submittedAt) {
-    desenharParagrafo(`Data e hora do envio: ${formatarDataHoraBR(dados.submittedAt)} — registradas automaticamente pelo sistema no momento em que o cliente enviou o formulário. Aceite registrado eletronicamente nesse mesmo momento, junto da assinatura feita com o dedo na tela do celular.`, 11, helvetica, 16);
+    desenharParagrafo(`Enviado em: ${formatarDataHoraBR(dados.submittedAt)} — data e hora registradas automaticamente no envio. Aceite registrado eletronicamente, junto da assinatura feita com o dedo na tela do celular.`, 11, helvetica, 16);
   }
 
   // Assinaturas desenhadas (imagens) sobre as linhas.
