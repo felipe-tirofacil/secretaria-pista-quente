@@ -8,6 +8,7 @@
 - Vídeo: o vídeo "No Dia da Prova" não tem URL direta verificada — na página de acesso ele aparece como comprado, com o aviso de assistir na área de membros da Kiwify. Essencial e Avançado abrem direto; Combo libera os 3.
 - Compras de antes do sistema: rota admin `POST /api/admin/simulado/compra` (token de admin) registra a compra e envia o e-mail com o código — cobre o Edgard (Essencial, 08/12/2026, pedido EKGZTCN). O acesso pago dele continua valendo pelo código; o que expirou foi só o link aberto.
 - Testes: `bun install`, `build:client` OK, `bun test` 30 pass, `tsc` OK; novo `scripts/test-acesso-simulado.sh` OK — webhook Essencial registra sem criar conta, acesso válido só com o Essencial, código/e-mail errado dá 404, Combo libera os 3, reembolso revoga, Edgard pelo admin acessa, assinatura não vira simulado; `/acesso-simulado` e `/simulado-essencial` servem 200 localmente com os textos no bundle.
+- Deploy: commit local `7c09a57` + push via API GitHub, commit remoto `3049e2d5250dcfd3f4feff0e452460e56aab3023`. Verificado no ar: `/healthz` 200, bundle ao vivo `main-qs15h8aw.js` com md5 idêntico ao build local (`7a0317d50d1a7577acaf8af6b54e4c3f`), contendo "Acesso ao simulado" e "Link expirado"; `https://tirofacil.com.br/acesso-simulado` abre 200.
 
 ## Nome editável em Configurações + Configurações restauradas no ar — 09/12/2026
 
