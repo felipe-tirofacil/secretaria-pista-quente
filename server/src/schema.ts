@@ -274,6 +274,10 @@ export const courseTerms = sqliteTable(
     documentoPath: text("documento_path").notNull().default(""),
     documentoNome: text("documento_nome").notNull().default(""),
     documentoTipo: text("documento_tipo").notNull().default(""),
+    // Assinatura manual do cliente, feita com o dedo na tela do celular
+    // (canvas no formulario): PNG salvo em uploads/termos, mostrado no
+    // termo impresso/PDF no lugar da linha em branco — o clube só imprime.
+    assinaturaPath: text("assinatura_path").notNull().default(""),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })

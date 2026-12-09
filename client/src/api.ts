@@ -114,16 +114,19 @@ export const api = {
     aceite: boolean;
     documentoNome: string;
     documentoBase64: string;
+    assinaturaBase64: string;
   }) => {
     const type = args.documentoNome.toLowerCase().endsWith(".pdf")
       ? "application/pdf"
       : "image/jpeg";
     const file = base64ToFile(args.documentoBase64, args.documentoNome, type);
+    const assinatura = base64ToFile(args.assinaturaBase64, "assinatura.png", "image/png");
     const form = new FormData();
     form.append("nome", args.nome);
     form.append("cpf", args.cpf);
     form.append("aceite", "true");
     form.append("documento", file);
+    form.append("assinatura", assinatura);
     return postForm(`/api/public/term/${encodeURIComponent(args.token)}/submit`, form);
   },
   getPublicTerm: (token: string) =>
@@ -133,12 +136,14 @@ export const api = {
     nome: string;
     cpf: string;
     documento: File;
+    assinatura: File;
   }) => {
     const form = new FormData();
     form.append("nome", args.nome);
     form.append("cpf", args.cpf);
     form.append("aceite", "true");
     form.append("documento", args.documento);
+    form.append("assinatura", args.assinatura);
     return postForm(`/api/public/term/${encodeURIComponent(args.token)}/submit`, form);
   },
 };

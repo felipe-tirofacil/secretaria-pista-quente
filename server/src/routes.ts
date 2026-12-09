@@ -957,8 +957,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // token unico de 48 caracteres (link de uso unico, valido por 72h).
   // A Secretaria abre o wa.me do cliente com a mensagem pronta. O
   // cliente abre o link, preenche nome e CPF, anexa o documento com
-  // foto e envia: o termo fica "preenchido" no painel do clube, pronto
-  // para imprimir e assinar, e o link e consumido (expira).
+  // foto, assina com o dedo na tela e envia: o termo fica "preenchido"
+  // no painel do clube, ja com a assinatura do aluno, pronto para
+  // imprimir, e o link e consumido (expira).
   if (path === "/api/club/settings" && req.method === "GET") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
@@ -1039,7 +1040,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       .where(and(eq(schema.courseTerms.id, id), eq(schema.courseTerms.subscriberEmail, auth.email))).limit(1);
     const row = rows[0];
     if (!row) {
-      return json({ ok: true, found: false, whatsapp: "", status: "", nomeCliente: "", dados: "{}", documentoUrl: null, documentoNome: "", documentoTipo: "", submittedAt: "" });
+      return json({ ok: true, found: false, whatsapp: "", status: "", nomeCliente: "", dados: "{}", documentoUrl: null, documentoNome: "", documentoTipo: "", assinaturaUrl: null, submittedAt: "" });
     }
     return json({
       ok: true, found: true, whatsapp: row.whatsapp,
@@ -1047,6 +1048,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       nomeCliente: row.nome, dados: row.dados,
       documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
       documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,
+      assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,
       submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
     });
   }
@@ -1104,6 +1106,7 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     let cpf = "";
     let aceite = false;
     let file: File | null = null;
+    let assinatura: File | null = null;
     try {
       const form = await req.formData();
       nome = String(form.get("nome") ?? "").trim();
@@ -1112,6 +1115,8 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
       aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
       const f = form.get("documento");
       if (f instanceof File) file = f;
+      const a = form.get("assinatura");
+      if (a instanceof File) assinatura = a;
     } catch {
       return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
     }
@@ -1127,6 +1132,17 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     if (!file) {
       return json({ ok: false, message: "Anexe uma foto do seu documento (ou o PDF dele) para enviar." }, 400);
     }
+    if (!assinatura) {
+      return json({ ok: false, message: "Assine com o dedo na caixa de assinatura para enviar o termo." }, 400);
+    }
+    const assinaturaBytes = new Uint8Array(await assinatura.arrayBuffer());
+    if (assinaturaBytes.length > 2 * 1024 * 1024) {
+      return json({ ok: false, message: "A assinatura ficou grande demais. Toque em Limpar e assine de novo." }, 400);
+    }
+    const assinaturaImage = detectImage(assinaturaBytes);
+    if (!assinaturaImage) {
+      return json({ ok: false, message: "A assinatura não foi reconhecida. Toque em Limpar e assine de novo com o dedo." }, 400);
+    }
     const bytes = new Uint8Array(await file.arrayBuffer());
     if (bytes.length > 10 * 1024 * 1024) {
       return json({ ok: false, message: "O documento pode ter no máximo 10 MB." }, 400);
@@ -1139,6 +1155,7 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     const ext = image ? image.ext : "pdf";
     const contentType = image ? image.contentType : "application/pdf";
     const docPath = saveUpload("termos", bytes, ext);
+    const assinaturaPath = saveUpload("termos", assinaturaBytes, assinaturaImage.ext);
     // Clube fixado pelo assinante: o que foi gravado no termo na
     // criacao (ou a configuracao atual, para termos antigos sem a
     // coluna preenchida). O cliente nunca informa o clube.
@@ -1147,16 +1164,17 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
       const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, row.subscriberEmail)).limit(1);
       clubeFixo = settings[0]?.clubeNome ?? "";
     }
-    const dados = { nome, cpf, clube: clubeFixo, aceite: true };
+    const dados = { nome, cpf, clube: clubeFixo, aceite: true, assinatura: true };
     await db.update(schema.courseTerms).set({
       status: "preenchido", clube: clubeFixo, dados: JSON.stringify(dados),
       nome, cpf, documentoPath: docPath,
       documentoNome: file.name.slice(0, 200), documentoTipo: contentType,
+      assinaturaPath,
       submittedAt: new Date(),
     }).where(eq(schema.courseTerms.id, row.id));
     return json({
       ok: true,
-      message: "Termo enviado! O clube já recebeu o seu termo preenchido. É só comparecer ao curso — a assinatura é colhida na hora, no termo impresso.",
+      message: "Termo enviado! O clube já recebeu o seu termo preenchido e assinado. É só comparecer ao curso — o termo já vai com a sua assinatura, o clube só imprime.",
     });
   }
 

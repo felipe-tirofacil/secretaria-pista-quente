@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import {
@@ -8830,9 +8830,10 @@ function MarketingView() {
 // O clube informa só o WhatsApp do cliente e toca em enviar: a Secretaria
 // cria o termo com um link único (uso único, válido por 72 horas) e abre
 // o wa.me do cliente com a mensagem pronta. O cliente abre o link,
-// preenche os dados, anexa o documento com foto e envia; o termo
-// preenchido volta para o painel do clube, pronto para imprimir e
-// assinar. O link usado ou vencido não abre mais para ninguém.
+// preenche os dados, anexa o documento com foto, assina com o dedo
+// na tela e envia; o termo preenchido volta para o painel do clube,
+// já com a assinatura do aluno, pronto para imprimir. O link usado
+// ou vencido não abre mais para ninguém.
 // ---------------------------------------------------------------------------
 const TERMO_CLAUSULAS = [
   "Participarei do Curso de Fundamentos Práticos de Tiro ministrado pelo clube, com parte teórica e prática em estande, sempre sob a supervisão do instrutor responsável.",
@@ -8883,16 +8884,140 @@ function fmtDateTimeBR(iso: string): string {
   return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
 }
 
+// Caixa de assinatura manual com o dedo na tela do celular (canvas):
+// funciona com toque (Pointer Events) e com mouse, em fundo branco.
+// O pai lê a assinatura por ref (isEmpty/toDataURL) e limpa por ref.
+// O desenho é salvo como PNG e vai junto do termo — no termo impresso
+// a imagem aparece no lugar da linha em branco do aluno.
+export type SignaturePadHandle = {
+  isEmpty: () => boolean;
+  toDataURL: () => string;
+  clear: () => void;
+};
+
+const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(
+  _props,
+  ref,
+) {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const drawingRef = useRef(false);
+  const hasInkRef = useRef(false);
+  const lastRef = useRef<{ x: number; y: number } | null>(null);
+
+  function paintWhite(ctx: CanvasRenderingContext2D, w: number, h: number) {
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, w, h);
+  }
+
+  // Redimensiona para a largura real da tela (com devicePixelRatio para
+  // o traço não ficar serrilhado) e preserva o que já foi assinado.
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    const resize = () => {
+      const prev = hasInkRef.current ? canvas.toDataURL("image/png") : "";
+      const dpr = window.devicePixelRatio || 1;
+      const w = canvas.clientWidth;
+      const h = canvas.clientHeight;
+      if (!w || !h) return;
+      canvas.width = Math.round(w * dpr);
+      canvas.height = Math.round(h * dpr);
+      const ctx = canvas.getContext("2d");
+      if (!ctx) return;
+      ctx.scale(dpr, dpr);
+      paintWhite(ctx, w, h);
+      if (prev) {
+        const img = new Image();
+        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        img.src = prev;
+      }
+    };
+    resize();
+    const ro = new ResizeObserver(resize);
+    ro.observe(canvas);
+    return () => ro.disconnect();
+  }, []);
+
+  useImperativeHandle(ref, () => ({
+    isEmpty: () => !hasInkRef.current,
+    toDataURL: () => canvasRef.current?.toDataURL("image/png") ?? "",
+    clear: () => {
+      const canvas = canvasRef.current;
+      const ctx = canvas?.getContext("2d");
+      if (!canvas || !ctx) return;
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      paintWhite(ctx, canvas.clientWidth, canvas.clientHeight);
+      hasInkRef.current = false;
+      lastRef.current = null;
+    },
+  }));
+
+  function point(e: React.PointerEvent<HTMLCanvasElement>) {
+    const rect = e.currentTarget.getBoundingClientRect();
+    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+  }
+
+  function strokeTo(ctx: CanvasRenderingContext2D, p: { x: number; y: number }) {
+    const last = lastRef.current;
+    ctx.strokeStyle = "#111111";
+    ctx.lineWidth = 2.5;
+    ctx.lineCap = "round";
+    ctx.lineJoin = "round";
+    ctx.beginPath();
+    if (last) ctx.moveTo(last.x, last.y);
+    else ctx.moveTo(p.x, p.y);
+    ctx.lineTo(p.x, p.y);
+    ctx.stroke();
+    lastRef.current = p;
+    hasInkRef.current = true;
+  }
+
+  return (
+    <canvas
+      ref={canvasRef}
+      aria-label="Caixa de assinatura: assine com o dedo na tela"
+      className="h-60 w-full cursor-crosshair touch-none rounded-xl border-2 border-[var(--border)] bg-white"
+      onPointerDown={(e) => {
+        e.preventDefault();
+        e.currentTarget.setPointerCapture(e.pointerId);
+        drawingRef.current = true;
+        const ctx = e.currentTarget.getContext("2d");
+        if (ctx) strokeTo(ctx, point(e));
+      }}
+      onPointerMove={(e) => {
+        if (!drawingRef.current) return;
+        e.preventDefault();
+        const ctx = e.currentTarget.getContext("2d");
+        if (ctx) strokeTo(ctx, point(e));
+      }}
+      onPointerUp={() => {
+        drawingRef.current = false;
+        lastRef.current = null;
+      }}
+      onPointerCancel={() => {
+        drawingRef.current = false;
+        lastRef.current = null;
+      }}
+      onPointerLeave={() => {
+        drawingRef.current = false;
+        lastRef.current = null;
+      }}
+    />
+  );
+});
+
 // O documento do termo já preenchido, formatado para impressão (A4):
 // dados do cliente, cláusulas aceitas e linhas de assinatura.
 function TermDocument({
   dados,
   whatsapp,
   submittedAt,
+  assinaturaUrl,
 }: {
   dados: TermoDados;
   whatsapp: string;
   submittedAt: string;
+  assinaturaUrl?: string | null;
 }) {
   const localData = dados.clube ? `${dados.clube}` : "";
   return (
@@ -8932,17 +9057,30 @@ function TermDocument({
         {fmtDateTimeBR(submittedAt) || "—"} — registradas automaticamente
         pelo sistema no momento em que o cliente enviou o formulário (o
         cliente não informa data nem hora). Aceite registrado
-        eletronicamente nesse mesmo momento.
+        eletronicamente nesse mesmo momento, junto da assinatura feita
+        com o dedo na tela do celular.
       </p>
       {localData && <p className="mt-6">{localData}.</p>}
       <div className="mt-12 grid gap-10 sm:grid-cols-2">
-        <div className="border-t border-black pt-2 text-center">
-          <p className="font-semibold">{dados.nome || "Aluno(a)"}</p>
-          <p className="text-xs">Assinatura do(a) aluno(a)</p>
+        <div className="text-center">
+          {assinaturaUrl ? (
+            <img
+              src={assinaturaUrl}
+              alt="Assinatura do aluno feita com o dedo na tela do celular"
+              className="mx-auto h-16 w-auto max-w-full bg-white object-contain"
+            />
+          ) : null}
+          <div className="border-t border-black pt-2">
+            <p className="font-semibold">{dados.nome || "Aluno(a)"}</p>
+            <p className="text-xs">Assinatura do(a) aluno(a)</p>
+          </div>
         </div>
-        <div className="border-t border-black pt-2 text-center">
-          <p className="font-semibold">Instrutor responsável</p>
-          <p className="text-xs">Assinatura do instrutor / clube</p>
+        <div className="text-center">
+          {assinaturaUrl ? <div aria-hidden="true" className="h-16" /> : null}
+          <div className="border-t border-black pt-2">
+            <p className="font-semibold">Instrutor responsável</p>
+            <p className="text-xs">Assinatura do instrutor / clube</p>
+          </div>
         </div>
       </div>
     </div>
@@ -10505,7 +10643,7 @@ function ClubeView() {
 
   const createdLink = created ? termoLinkPara(created.token) : "";
   const createdWaText = created
-    ? `Olá! Para participar do Curso de Fundamentos Práticos de Tiro, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha os seus dados, anexe uma foto do seu documento e toque em enviar. O termo preenchido volta para a secretaria do clube, que imprime para você assinar no dia do curso. 🎯`
+    ? `Olá! Para participar do Curso de Fundamentos Práticos de Tiro, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha os seus dados, anexe uma foto do seu documento, assine com o dedo na tela e toque em enviar. O termo preenchido volta para a secretaria do clube, já com a sua assinatura — o clube só imprime. 🎯`
     : "";
 
   const detailDados = detail.data?.found
@@ -10519,7 +10657,7 @@ function ClubeView() {
         Clube de Tiro
       </h2>
       <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui para imprimir e assinar — e crie a sua página de despachante aqui mesmo.
+        Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui, já com a assinatura do cliente, pronto para imprimir — e crie a sua página de despachante aqui mesmo.
       </p>
 
       <section className={`${cursoCardCls} mt-6`} aria-label="Termo de Curso de Fundamentos Práticos">
@@ -10687,8 +10825,8 @@ function ClubeView() {
           Painel de termos
         </h4>
         <p className="mt-1 text-sm text-[var(--dim)]">
-          Os termos preenchidos voltam para cá, prontos para imprimir e
-          assinar.
+          Os termos preenchidos voltam para cá, já com a assinatura do
+          aluno, prontos para imprimir.
         </p>
         {list.isLoading && (
           <p className="mt-3 text-sm text-[var(--dim)]">Carregando os termos…</p>
@@ -10764,6 +10902,7 @@ function ClubeView() {
                           dados={detailDados}
                           whatsapp={detail.data.whatsapp}
                           submittedAt={detail.data.submittedAt}
+                          assinaturaUrl={detail.data.assinaturaUrl}
                         />
                         {detail.data.documentoUrl &&
                           (detail.data.documentoTipo === "application/pdf" ? (
@@ -10807,8 +10946,9 @@ function ClubeView() {
                           Imprimir / salvar o termo em PDF
                         </button>
                         <p className="text-xs text-[var(--dim)]">
-                          Imprima o termo, confira o documento anexado e colha
-                          a assinatura do aluno e do instrutor no papel.
+                          Imprima o termo — ele já sai com a assinatura do
+                          aluno feita na tela do celular. Confira o documento
+                          anexado; só falta a assinatura do instrutor no papel.
                         </p>
                       </div>
                     )}
@@ -10864,6 +11004,7 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
   });
   const [aceite, setAceite] = useState(false);
   const [file, setFile] = useState<File | null>(null);
+  const signatureRef = useRef<SignaturePadHandle>(null);
   const [error, setError] = useState("");
   const [doneMessage, setDoneMessage] = useState("");
   const [previewNotice, setPreviewNotice] = useState("");
@@ -10883,6 +11024,11 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
         aceite: true,
         documentoNome: f.name,
         documentoBase64: await fileToBase64(f),
+        assinaturaBase64: (() => {
+          const url = signatureRef.current?.toDataURL() ?? "";
+          const comma = url.indexOf(",");
+          return comma >= 0 ? url.slice(comma + 1) : url;
+        })(),
       }),
     onSuccess: (res) => {
       if (res.ok) {
@@ -10922,6 +11068,10 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
     }
     if (!file) {
       setError("Anexe uma foto do seu documento (ou o PDF dele) para enviar.");
+      return;
+    }
+    if (!signatureRef.current || signatureRef.current.isEmpty()) {
+      setError("Assine com o dedo na caixa de assinatura para enviar o termo.");
       return;
     }
     if (!aceite) {
@@ -11011,8 +11161,8 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
               {preview
-                ? "Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento e envie — o termo preenchido volta para a secretaria do clube, que imprime para você assinar no dia do curso. O nome do clube já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
-                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento e envie — o termo preenchido volta para a secretaria do clube, que imprime para você assinar no dia do curso. O nome do clube já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
+                ? "Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento e envie — o termo preenchido volta para a secretaria do clube, que imprime já com a sua assinatura. O nome do clube já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
+                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento e envie — o termo preenchido volta para a secretaria do clube, que imprime já com a sua assinatura. O nome do clube já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
             </p>
             <div className="mt-4 flex flex-col gap-3">
               <div>
@@ -11070,6 +11220,32 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
             )}
           </section>
 
+          <section className={`${cursoCardCls} mt-4`} aria-label="Sua assinatura">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Sua assinatura
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Assine com o dedo na caixa em branco abaixo, na própria tela
+              do celular. A sua assinatura vai no termo impresso — o clube
+              só imprime, você não precisa assinar de novo no papel.
+            </p>
+            <div className="mt-3">
+              <SignaturePad ref={signatureRef} />
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-[var(--dim)]">
+                Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
+              </p>
+              <button
+                type="button"
+                onClick={() => signatureRef.current?.clear()}
+                className={`${clubeBtnSecondarySmCls} shrink-0`}
+              >
+                Limpar
+              </button>
+            </div>
+          </section>
+
           <section className={`${cursoCardCls} mt-4`} aria-label="Termo e aceite">
             <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
               Termo de Curso de Fundamentos Práticos de Tiro
@@ -11088,8 +11264,8 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
                 className="mt-0.5 h-5 w-5 shrink-0"
               />
               <span>
-                Li e aceito o termo acima. A assinatura é colhida no termo
-                impresso, no dia do curso.
+                Li e aceito o termo acima e confirmo que a assinatura feita
+                na caixa acima é minha.
               </span>
             </label>
             {error && (

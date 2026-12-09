@@ -117,6 +117,7 @@ CREATE TABLE IF NOT EXISTS course_terms (
   dados TEXT NOT NULL DEFAULT '{}', nome TEXT NOT NULL DEFAULT '',
   cpf TEXT NOT NULL DEFAULT '', documento_path TEXT NOT NULL DEFAULT '',
   documento_nome TEXT NOT NULL DEFAULT '', documento_tipo TEXT NOT NULL DEFAULT '',
+  assinatura_path TEXT NOT NULL DEFAULT '',
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS course_terms_token_unique ON course_terms (token);
@@ -161,4 +162,10 @@ function migrate(sqliteDb: Database) {
     sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN notificacao_cadastro_enviada_em INTEGER;");
   if (!pageNames.has("notificacao_cadastro_hash"))
     sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN notificacao_cadastro_hash TEXT NOT NULL DEFAULT '';");
+  const termCols = sqliteDb
+    .query("PRAGMA table_info(course_terms)")
+    .all() as { name: string }[];
+  const termNames = new Set(termCols.map((c) => c.name));
+  if (!termNames.has("assinatura_path"))
+    sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN assinatura_path TEXT NOT NULL DEFAULT '';");
 }
