@@ -90,11 +90,27 @@ export const api = {
   // --- Clube de Tiro — Termo de Curso de Fundamentos Práticos -------------
   // Nomes do prototipo adaptados para as rotas hospedadas (mesmo retorno).
   getFixedClubName: async (_args?: Record<string, unknown>) => get("/api/club/settings"),
-  saveFixedClubName: (args: { clube: string }) =>
+  saveFixedClubName: (args: { clube: string; cnpj?: string; cr?: string }) =>
     post("/api/club/settings", args),
   getClubSettings: () => get("/api/club/settings"),
-  saveClubSettings: (args: { clube: string }) =>
+  saveClubSettings: (args: { clube: string; cnpj?: string; cr?: string }) =>
     post("/api/club/settings", args),
+  // Logo do clube (multipart) e assinatura cadastrada do instrutor
+  // (PNG do SignaturePad em base64) — salvas por assinante.
+  uploadClubLogo: (file: File) => {
+    const form = new FormData();
+    form.append("logo", file);
+    return postForm("/api/club/settings/logo", form);
+  },
+  removeClubLogo: () => {
+    const form = new FormData();
+    form.append("remover", "1");
+    return postForm("/api/club/settings/logo", form);
+  },
+  saveClubSignature: (args: { dataBase64: string }) =>
+    post("/api/club/settings/assinatura", args),
+  removeClubSignature: () =>
+    post("/api/club/settings/assinatura", { remover: true }),
   createCourseTerm: (args: { whatsapp: string }) =>
     post("/api/club/terms", args),
   listCourseTerms: async (_args?: Record<string, unknown>) => get("/api/club/terms"),

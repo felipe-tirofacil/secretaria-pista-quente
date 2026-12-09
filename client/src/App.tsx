@@ -69,7 +69,7 @@ const FIELDS = {
     uf: f("uf", "mp-uf"),
   },
   saveProductAffiliateLink: { linkAfiliado: f("linkAfiliado", "sim-link-afiliado", "url") },
-  saveFixedClubName: { clube: f("clube", "termo-clube-fixo") },
+  saveFixedClubName: { clube: f("clube", "termo-clube-fixo"), cnpj: f("cnpj", "termo-clube-cnpj"), cr: f("cr", "termo-clube-cr") },
   saveDispatcherPage: {
     nome: f("nome", "dp-nome"),
     slug: f("slug", "dp-slug"),
@@ -9007,19 +9007,34 @@ const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(
 });
 
 // O documento do termo já preenchido, formatado para impressão (A4):
-// dados do cliente, cláusulas aceitas e linhas de assinatura.
+// dados do cliente, cláusulas aceitas e linhas de assinatura. Mostra a
+// logo do clube (se houver), o nome do clube com CNPJ e CR, a assinatura
+// do aluno feita com o dedo e a assinatura cadastrada do instrutor/clube.
 function TermDocument({
   dados,
   whatsapp,
   submittedAt,
   assinaturaUrl,
+  clubeLogoUrl,
+  clubeCnpj,
+  clubeCr,
+  assinaturaInstrutorUrl,
 }: {
   dados: TermoDados;
   whatsapp: string;
   submittedAt: string;
   assinaturaUrl?: string | null;
+  clubeLogoUrl?: string | null;
+  clubeCnpj?: string;
+  clubeCr?: string;
+  assinaturaInstrutorUrl?: string | null;
 }) {
   const localData = dados.clube ? `${dados.clube}` : "";
+  const clubeIdent = [
+    dados.clube || "",
+    clubeCnpj ? `CNPJ ${clubeCnpj}` : "",
+    clubeCr ? `CR ${clubeCr}` : "",
+  ].filter(Boolean).join(" — ");
   return (
     <div className="termo-print-area rounded-xl bg-white p-6 text-[13px] leading-relaxed text-black shadow-inner sm:p-8">
       <div className="flex items-center gap-3 border-b-2 border-black pb-3">
@@ -9028,17 +9043,27 @@ function TermDocument({
           alt="Logo da Tiro Fácil"
           className="h-11 w-11 rounded-full bg-white ring-1 ring-black/20"
         />
+        {clubeLogoUrl ? (
+          <img
+            src={clubeLogoUrl}
+            alt="Logo do clube de tiro"
+            className="h-11 w-auto max-w-[88px] bg-white object-contain"
+          />
+        ) : null}
         <div>
           <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-wide">
             TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO
           </p>
           <p className="text-xs">Clube de tiro — termo de ciência e responsabilidade do aluno</p>
+          {clubeIdent ? (
+            <p className="mt-0.5 text-xs font-semibold">{clubeIdent}</p>
+          ) : null}
         </div>
       </div>
       <p className="mt-4">
         Eu, <strong>{dados.nome || "—"}</strong>
         {dados.cpf ? <>, CPF <strong>{dados.cpf}</strong></> : null}
-        {dados.clube ? <>, do clube de tiro <strong>{dados.clube}</strong></> : null}
+        {clubeIdent ? <>, do clube de tiro <strong>{clubeIdent}</strong></> : null}
         {whatsapp ? <>, WhatsApp {whatsapp}</> : null},
         declaro que li, entendi e aceito as condições abaixo para participar
         do curso:
@@ -9076,7 +9101,15 @@ function TermDocument({
           </div>
         </div>
         <div className="text-center">
-          {assinaturaUrl ? <div aria-hidden="true" className="h-16" /> : null}
+          {assinaturaInstrutorUrl ? (
+            <img
+              src={assinaturaInstrutorUrl}
+              alt="Assinatura cadastrada do instrutor / clube"
+              className="mx-auto h-16 w-auto max-w-full bg-white object-contain"
+            />
+          ) : assinaturaUrl ? (
+            <div aria-hidden="true" className="h-16" />
+          ) : null}
           <div className="border-t border-black pt-2">
             <p className="font-semibold">Instrutor responsável</p>
             <p className="text-xs">Assinatura do instrutor / clube</p>
@@ -10551,11 +10584,23 @@ function ClubeView() {
 
   // Nome do clube FIXO, definido uma vez só pelo assinante dono da área:
   // fica gravado no servidor, entra em todos os termos e o cliente nunca
-  // preenche clube (ele só informa nome e CPF).
+  // preenche clube (ele só informa nome e CPF). Junto do nome ficam o
+  // CNPJ e o CR do clube, a logo do clube e a assinatura cadastrada do
+  // instrutor/clube — tudo aparece no termo do cliente e no impresso.
   const [clubeFixo, setClubeFixo] = useState("");
+  const [clubeCnpj, setClubeCnpj] = useState("");
+  const [clubeCr, setClubeCr] = useState("");
+  const [clubeLogoUrl, setClubeLogoUrl] = useState<string | null>(null);
+  const [instrutorSigUrl, setInstrutorSigUrl] = useState<string | null>(null);
   const [clubeMsg, setClubeMsg] = useState("");
   const [clubeError, setClubeError] = useState("");
+  const [logoMsg, setLogoMsg] = useState("");
+  const [logoError, setLogoError] = useState("");
+  const [instrutorSigMsg, setInstrutorSigMsg] = useState("");
+  const [instrutorSigError, setInstrutorSigError] = useState("");
   const clubeLoadedRef = useRef(false);
+  const instrutorSignatureRef = useRef<SignaturePadHandle>(null);
+  const clubeLogoInputRef = useRef<HTMLInputElement>(null);
 
   const fixedClub = useQuery({
     queryKey: ["fixed-club-name"],
@@ -10565,14 +10610,18 @@ function ClubeView() {
   useEffect(() => {
     if (!clubeLoadedRef.current && fixedClub.data) {
       clubeLoadedRef.current = true;
-      setClubeFixo(fixedClub.data.clube);
+      setClubeFixo(fixedClub.data.clube ?? "");
+      setClubeCnpj(fixedClub.data.cnpj ?? "");
+      setClubeCr(fixedClub.data.cr ?? "");
+      setClubeLogoUrl(fixedClub.data.logoUrl ?? null);
+      setInstrutorSigUrl(fixedClub.data.assinaturaInstrutorUrl ?? null);
     }
   }, [fixedClub.data]);
 
   const saveClub = useMutation({
-    mutationFn: async () => await api.saveFixedClubName({ clube: clubeFixo }),
+    mutationFn: async () => await api.saveFixedClubName({ clube: clubeFixo, cnpj: clubeCnpj, cr: clubeCr }),
     onSuccess: (res) => {
-      setClubeMsg(`Nome do clube fixado: ${res.clube}. Os termos novos (e os ainda aguardando preenchimento) já saem com ele — o cliente não preenche o clube.`);
+      setClubeMsg(`Dados do clube fixados: ${res.clube}${res.cnpj ? ` — CNPJ ${res.cnpj}` : ""}${res.cr ? ` — CR ${res.cr}` : ""}. Os termos novos (e os ainda aguardando preenchimento) já saem com eles — o cliente não preenche o clube.`);
       setClubeError("");
       queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
       queryClient.invalidateQueries({ queryKey: ["course-terms"] });
@@ -10581,7 +10630,7 @@ function ClubeView() {
       setClubeError(
         e instanceof Error && e.message
           ? e.message
-          : "Não foi possível salvar o nome do clube. Tente de novo.",
+          : "Não foi possível salvar os dados do clube. Tente de novo.",
       ),
   });
 
@@ -10594,6 +10643,81 @@ function ClubeView() {
     setClubeError("");
     setClubeMsg("");
     saveClub.mutate();
+  }
+
+  const uploadLogo = useMutation({
+    mutationFn: async (file: File) => await api.uploadClubLogo(file),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setClubeLogoUrl(res.logoUrl ?? null);
+        setLogoMsg("Logo do clube salva — ela já aparece no termo do cliente e no termo impresso.");
+        setLogoError("");
+        queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+      } else {
+        setLogoError(res.message || "Não foi possível salvar a logo. Tente de novo.");
+        setLogoMsg("");
+      }
+    },
+    onError: (e) => {
+      setLogoError(e instanceof Error && e.message ? e.message : "Não foi possível salvar a logo. Tente de novo.");
+      setLogoMsg("");
+    },
+  });
+
+  const removeLogo = useMutation({
+    mutationFn: async () => await api.removeClubLogo(),
+    onSuccess: () => {
+      setClubeLogoUrl(null);
+      setLogoMsg("Logo do clube removida.");
+      setLogoError("");
+      queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+    },
+  });
+
+  const saveInstrutorSig = useMutation({
+    mutationFn: async () => {
+      const url = instrutorSignatureRef.current?.toDataURL() ?? "";
+      const comma = url.indexOf(",");
+      const b64 = comma >= 0 ? url.slice(comma + 1) : url;
+      return await api.saveClubSignature({ dataBase64: b64 });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        setInstrutorSigUrl(res.assinaturaInstrutorUrl ?? null);
+        instrutorSignatureRef.current?.clear();
+        setInstrutorSigMsg("Assinatura do clube/instrutor salva — ela já aparece automaticamente no termo impresso, na linha do instrutor, junto da assinatura do aluno.");
+        setInstrutorSigError("");
+        queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+      } else {
+        setInstrutorSigError(res.message || "Não foi possível salvar a assinatura. Tente de novo.");
+        setInstrutorSigMsg("");
+      }
+    },
+    onError: (e) => {
+      setInstrutorSigError(e instanceof Error && e.message ? e.message : "Não foi possível salvar a assinatura. Tente de novo.");
+      setInstrutorSigMsg("");
+    },
+  });
+
+  const removeInstrutorSig = useMutation({
+    mutationFn: async () => await api.removeClubSignature(),
+    onSuccess: () => {
+      setInstrutorSigUrl(null);
+      setInstrutorSigMsg("Assinatura do clube/instrutor removida — os termos voltam a sair só com a linha em branco para assinar no papel.");
+      setInstrutorSigError("");
+      queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+    },
+  });
+
+  function handleSaveInstrutorSig() {
+    if (!instrutorSignatureRef.current || instrutorSignatureRef.current.isEmpty()) {
+      setInstrutorSigError("Assine na caixa para salvar a assinatura do clube/instrutor.");
+      setInstrutorSigMsg("");
+      return;
+    }
+    setInstrutorSigError("");
+    setInstrutorSigMsg("");
+    saveInstrutorSig.mutate();
   }
 
   const list = useQuery({
@@ -10705,24 +10829,53 @@ function ClubeView() {
             Você define uma vez só e ele fica fixo em todos os termos — o
             cliente não preenche o clube, só o nome completo e o CPF. Pode
             editar aqui quando precisar: termos novos e os ainda aguardando
-            preenchimento passam a sair com o nome novo.
+            preenchimento passam a sair com os dados novos.
           </p>
-          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+          <div className="mt-3 flex flex-col gap-2">
             <input
               id="termo-clube-fixo"
               {...FIELDS.saveFixedClubName.clube}
               value={clubeFixo}
               onChange={(e) => setClubeFixo(e.target.value)}
               placeholder="Ex.: Clube de Tiro 7.62"
-              className={`${cursoInputCls} flex-1`}
+              className={cursoInputCls}
             />
+            <div className="flex flex-col gap-2 sm:flex-row">
+              <div className="flex-1">
+                <label htmlFor="termo-clube-cnpj" className="text-sm font-medium">
+                  CNPJ do clube
+                </label>
+                <input
+                  id="termo-clube-cnpj"
+                  {...FIELDS.saveFixedClubName.cnpj}
+                  value={clubeCnpj}
+                  onChange={(e) => setClubeCnpj(e.target.value)}
+                  placeholder="Ex.: 12.345.678/0001-90"
+                  inputMode="numeric"
+                  className={`${cursoInputCls} mt-1`}
+                />
+              </div>
+              <div className="flex-1">
+                <label htmlFor="termo-clube-cr" className="text-sm font-medium">
+                  CR do clube
+                </label>
+                <input
+                  id="termo-clube-cr"
+                  {...FIELDS.saveFixedClubName.cr}
+                  value={clubeCr}
+                  onChange={(e) => setClubeCr(e.target.value)}
+                  placeholder="Ex.: CR 123456 — PF"
+                  className={`${cursoInputCls} mt-1`}
+                />
+              </div>
+            </div>
             <button
               type="button"
               onClick={handleSaveClub}
               disabled={saveClub.isPending}
               className={clubeBtnPrimaryCls}
             >
-              {saveClub.isPending ? "Salvando…" : "Fixar nome do clube"}
+              {saveClub.isPending ? "Salvando…" : "Fixar dados do clube"}
             </button>
           </div>
           {fixedClub.data && !fixedClub.data.clube && (
@@ -10741,6 +10894,130 @@ function ClubeView() {
               {clubeError}
             </p>
           )}
+          <div className="mt-4 border-t border-[var(--border)] pt-4">
+            <p className="text-sm font-bold">Logo do clube</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              A logo aparece no termo do cliente e no topo do termo impresso,
+              ao lado da logo da Tiro Fácil.
+            </p>
+            {clubeLogoUrl ? (
+              <div className="mt-3 flex items-center gap-3">
+                <img
+                  src={clubeLogoUrl}
+                  alt="Logo do clube cadastrada"
+                  className="h-16 w-auto max-w-[160px] rounded-lg border border-[var(--border)] bg-white object-contain p-1"
+                />
+                <button
+                  type="button"
+                  onClick={() => removeLogo.mutate()}
+                  disabled={removeLogo.isPending}
+                  className={clubeBtnSecondarySmCls}
+                >
+                  Remover a logo
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3">
+                <label
+                  htmlFor="termo-clube-logo"
+                  className="block cursor-pointer rounded-xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm font-semibold"
+                >
+                  {uploadLogo.isPending ? "Enviando a logo…" : "Tocar para enviar a logo do clube (JPG, PNG ou WebP, até 2 MB)"}
+                </label>
+                <input
+                  ref={clubeLogoInputRef}
+                  id="termo-clube-logo"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  aria-label="Enviar a logo do clube"
+                  className="sr-only"
+                  onChange={(e) => {
+                    const f = e.target.files?.[0];
+                    if (f) uploadLogo.mutate(f);
+                    e.target.value = "";
+                  }}
+                />
+              </div>
+            )}
+            {logoMsg && (
+              <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                {logoMsg}
+              </p>
+            )}
+            {logoError && (
+              <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+                {logoError}
+              </p>
+            )}
+          </div>
+          <div className="mt-4 border-t border-[var(--border)] pt-4">
+            <p className="text-sm font-bold">Assinatura do clube / instrutor</p>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              Assine uma vez só na caixa abaixo, com o dedo ou o mouse. A
+              assinatura fica cadastrada e aparece automaticamente em todos
+              os termos impressos, na linha do instrutor — junto da
+              assinatura do aluno, o termo já sai completo para imprimir.
+            </p>
+            {instrutorSigUrl ? (
+              <div className="mt-3">
+                <img
+                  src={instrutorSigUrl}
+                  alt="Assinatura cadastrada do clube / instrutor"
+                  className="h-16 w-auto max-w-full rounded-lg border border-[var(--border)] bg-white object-contain"
+                />
+                <div className="mt-2 flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => removeInstrutorSig.mutate()}
+                    disabled={removeInstrutorSig.isPending}
+                    className={clubeBtnSecondarySmCls}
+                  >
+                    Remover a assinatura
+                  </button>
+                </div>
+                <p className="mt-2 text-xs text-[var(--dim)]">
+                  Para trocar, assine de novo na caixa abaixo e toque em
+                  salvar — a nova assinatura substitui esta em todos os termos.
+                </p>
+              </div>
+            ) : (
+              <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+                Nenhuma assinatura cadastrada ainda — sem ela, o termo
+                impresso sai com a linha do instrutor em branco para assinar
+                no papel.
+              </p>
+            )}
+            <div className="mt-3">
+              <SignaturePad ref={instrutorSignatureRef} />
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <button
+                type="button"
+                onClick={() => instrutorSignatureRef.current?.clear()}
+                className={`${clubeBtnSecondarySmCls} shrink-0`}
+              >
+                Limpar
+              </button>
+              <button
+                type="button"
+                onClick={handleSaveInstrutorSig}
+                disabled={saveInstrutorSig.isPending}
+                className={clubeBtnPrimarySmCls}
+              >
+                {saveInstrutorSig.isPending ? "Salvando…" : "Salvar assinatura do clube/instrutor"}
+              </button>
+            </div>
+            {instrutorSigMsg && (
+              <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                {instrutorSigMsg}
+              </p>
+            )}
+            {instrutorSigError && (
+              <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+                {instrutorSigError}
+              </p>
+            )}
+          </div>
         </div>
         <div className="mt-4 flex flex-col gap-3">
           <div>
@@ -10903,6 +11180,10 @@ function ClubeView() {
                           whatsapp={detail.data.whatsapp}
                           submittedAt={detail.data.submittedAt}
                           assinaturaUrl={detail.data.assinaturaUrl}
+                          clubeLogoUrl={detail.data.clubeLogoUrl}
+                          clubeCnpj={detail.data.clubeCnpj}
+                          clubeCr={detail.data.clubeCr}
+                          assinaturaInstrutorUrl={detail.data.assinaturaInstrutorUrl}
                         />
                         {detail.data.documentoUrl &&
                           (detail.data.documentoTipo === "application/pdf" ? (
@@ -10947,8 +11228,11 @@ function ClubeView() {
                         </button>
                         <p className="text-xs text-[var(--dim)]">
                           Imprima o termo — ele já sai com a assinatura do
-                          aluno feita na tela do celular. Confira o documento
-                          anexado; só falta a assinatura do instrutor no papel.
+                          aluno feita na tela do celular
+                          {detail.data.assinaturaInstrutorUrl
+                            ? " e com a assinatura cadastrada do instrutor/clube — pronto para arquivar, sem assinar de novo no papel."
+                            : "; só falta a assinatura do instrutor no papel — cadastre a assinatura do clube/instrutor no bloco do clube acima para o termo já sair assinado."}{" "}
+                          Confira o documento anexado.
                         </p>
                       </div>
                     )}
@@ -10987,7 +11271,7 @@ function ClubeView() {
               Fechar prévia
             </button>
           </div>
-          <PublicTermView token="" preview previewClube={fixedClub.data?.clube ?? clubeFixo} />
+          <PublicTermView token="" preview previewClubeInfo={{ clube: fixedClub.data?.clube ?? clubeFixo, cnpj: fixedClub.data?.cnpj ?? clubeCnpj, cr: fixedClub.data?.cr ?? clubeCr, logoUrl: fixedClub.data?.logoUrl ?? clubeLogoUrl }} />
         </div>
       )}
     </div>
@@ -10997,7 +11281,7 @@ function ClubeView() {
 // Página pública do termo: aberta pelo cliente a partir do link único
 // (?termo=<token>), sem login. Mostra o formulário só enquanto o link
 // está válido e ainda não foi usado.
-function PublicTermView({ token, preview = false, previewClube = "" }: { token: string; preview?: boolean; previewClube?: string }) {
+function PublicTermView({ token, preview = false, previewClubeInfo }: { token: string; preview?: boolean; previewClubeInfo?: { clube: string; cnpj: string; cr: string; logoUrl: string | null } }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     nome: "", cpf: "",
@@ -11173,12 +11457,36 @@ function PublicTermView({ token, preview = false, previewClube = "" }: { token: 
                 <label htmlFor="pt-cpf" className="text-sm font-medium">CPF</label>
                 <input id="pt-cpf" {...FIELDS.submitCourseTerm.cpf} value={form.cpf} onChange={(e) => setField("cpf", e.target.value)} placeholder="000.000.000-00" inputMode="numeric" className={inputCls} />
               </div>
-              {(preview ? previewClube : status.data?.clube) ? (
-                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-                  <p className="text-xs font-medium text-[var(--dim)]">Clube de tiro (já fixado no termo)</p>
-                  <p className="mt-0.5 text-sm font-bold">{preview ? previewClube : status.data?.clube}</p>
-                </div>
-              ) : null}
+              {(() => {
+                const info = preview
+                  ? previewClubeInfo
+                  : {
+                      clube: status.data?.clube ?? "",
+                      cnpj: status.data?.clubeCnpj ?? "",
+                      cr: status.data?.clubeCr ?? "",
+                      logoUrl: status.data?.clubeLogoUrl ?? null,
+                    };
+                if (!info?.clube) return null;
+                const ident = [info.cnpj ? `CNPJ ${info.cnpj}` : "", info.cr ? `CR ${info.cr}` : ""].filter(Boolean).join(" — ");
+                return (
+                  <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
+                    <p className="text-xs font-medium text-[var(--dim)]">Clube de tiro (já fixado no termo)</p>
+                    <div className="mt-1 flex items-center gap-3">
+                      {info.logoUrl ? (
+                        <img
+                          src={info.logoUrl}
+                          alt="Logo do clube de tiro"
+                          className="h-11 w-auto max-w-[88px] rounded-lg border border-[var(--border)] bg-white object-contain p-0.5"
+                        />
+                      ) : null}
+                      <div>
+                        <p className="text-sm font-bold">{info.clube}</p>
+                        {ident ? <p className="mt-0.5 text-xs text-[var(--dim)]">{ident}</p> : null}
+                      </div>
+                    </div>
+                  </div>
+                );
+              })()}
               <p className="text-xs leading-relaxed text-[var(--dim)]">
                 Você não precisa informar o clube, a data nem a hora: o nome
                 do clube já está fixado no termo pelo clube, e o sistema

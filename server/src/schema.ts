@@ -238,6 +238,18 @@ export const clubSettings = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     subscriberEmail: text("subscriber_email").notNull(),
     clubeNome: text("clube_nome").notNull().default(""),
+    // Logo do clube (imagem enviada pelo assinante): caminho relativo
+    // em uploads/clube/ (ex.: "clube/abc123.png"); aparece no termo do
+    // cliente e no termo impresso/PDF.
+    clubeLogoPath: text("clube_logo_path").notNull().default(""),
+    // CNPJ e CR do clube: aparecem no termo junto do nome do clube.
+    clubeCnpj: text("clube_cnpj").notNull().default(""),
+    clubeCr: text("clube_cr").notNull().default(""),
+    // Assinatura cadastrada do Clube/Instrutor (feita uma vez com o
+    // dedo/mouse no SignaturePad): PNG em uploads/clube/; aparece
+    // automaticamente no termo impresso/PDF, na linha do instrutor,
+    // junto da assinatura do aluno.
+    assinaturaInstrutorPath: text("assinatura_instrutor_path").notNull().default(""),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -263,6 +275,10 @@ export const courseTerms = sqliteTable(
     // Nome do clube fixado pelo assinante no momento da criacao do termo
     // (copia de club_settings.clube_nome); o cliente nunca digita o clube.
     clube: text("clube").notNull().default(""),
+    // CNPJ e CR do clube na epoca da criacao do termo (copia de
+    // club_settings); aparecem no termo junto do nome do clube.
+    clubeCnpj: text("clube_cnpj").notNull().default(""),
+    clubeCr: text("clube_cr").notNull().default(""),
     status: text("status", { enum: ["pendente", "preenchido", "encerrado"] })
       .notNull()
       .default("pendente"),

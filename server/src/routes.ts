@@ -960,12 +960,25 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // foto, assina com o dedo na tela e envia: o termo fica "preenchido"
   // no painel do clube, ja com a assinatura do aluno, pronto para
   // imprimir, e o link e consumido (expira).
+  // Dados do clube no termo: nome, CNPJ, CR, logo e assinatura
+  // cadastrada do instrutor/clube (uma por assinante).
+  function clubSettingsResponse(s: typeof schema.clubSettings.$inferSelect | undefined) {
+    return {
+      ok: true,
+      clube: s?.clubeNome ?? "",
+      cnpj: s?.clubeCnpj ?? "",
+      cr: s?.clubeCr ?? "",
+      logoUrl: s?.clubeLogoPath ? uploadUrl(s.clubeLogoPath) : null,
+      assinaturaInstrutorUrl: s?.assinaturaInstrutorPath ? uploadUrl(s.assinaturaInstrutorPath) : null,
+    };
+  }
+
   if (path === "/api/club/settings" && req.method === "GET") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
     const db = getDb();
     const rows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
-    return json({ ok: true, clube: rows[0]?.clubeNome ?? "" });
+    return json(clubSettingsResponse(rows[0]));
   }
 
   if (path === "/api/club/settings" && req.method === "POST") {
@@ -976,18 +989,83 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (clube.length < 2 || clube.length > 120) {
       return json({ ok: false, message: "Informe o nome do clube de tiro para fixar no termo." }, 400);
     }
+    const cnpj = String(b.cnpj ?? "").trim().slice(0, 30);
+    const cr = String(b.cr ?? "").trim().slice(0, 60);
     const db = getDb();
     const existing = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
     if (existing[0]) {
-      await db.update(schema.clubSettings).set({ clubeNome: clube, updatedAt: new Date() }).where(eq(schema.clubSettings.id, existing[0].id));
+      await db.update(schema.clubSettings).set({ clubeNome: clube, clubeCnpj: cnpj, clubeCr: cr, updatedAt: new Date() }).where(eq(schema.clubSettings.id, existing[0].id));
     } else {
-      await db.insert(schema.clubSettings).values({ subscriberEmail: auth.email, clubeNome: clube });
+      await db.insert(schema.clubSettings).values({ subscriberEmail: auth.email, clubeNome: clube, clubeCnpj: cnpj, clubeCr: cr });
     }
-    // Termos ainda pendentes passam a sair com o nome novo; os ja
-    // preenchidos guardam o clube da epoca do envio.
-    await db.update(schema.courseTerms).set({ clube })
+    // Termos ainda pendentes passam a sair com os dados novos; os ja
+    // preenchidos guardam os dados da epoca do envio.
+    await db.update(schema.courseTerms).set({ clube, clubeCnpj: cnpj, clubeCr: cr })
       .where(and(eq(schema.courseTerms.subscriberEmail, auth.email), eq(schema.courseTerms.status, "pendente")));
-    return json({ ok: true, clube });
+    return json({ ok: true, clube, cnpj, cr });
+  }
+
+  // Logo do clube (multipart, imagem JPG/PNG/WebP ate 2 MB): fica salva
+  // por assinante e aparece no termo do cliente e no termo impresso.
+  // Com remover=1, apaga a logo cadastrada.
+  if (path === "/api/club/settings/logo" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const form = await req.formData();
+    if (String(form.get("remover") ?? "") === "1") {
+      await db.update(schema.clubSettings).set({ clubeLogoPath: "", updatedAt: new Date() })
+        .where(eq(schema.clubSettings.subscriberEmail, auth.email));
+      return json({ ok: true, logoUrl: null });
+    }
+    const file = form.get("logo");
+    if (!(file instanceof File)) return json({ ok: false, message: "Envie a imagem da logo do clube." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length > 2 * 1024 * 1024) {
+      return json({ ok: false, message: "A logo pode ter no máximo 2 MB." }, 400);
+    }
+    const detected = detectImage(bytes);
+    if (!detected) return json({ ok: false, message: "A logo precisa ser uma imagem JPG, PNG ou WebP." }, 400);
+    const rel = saveUpload("clube", bytes, detected.ext);
+    const existing = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.clubSettings).set({ clubeLogoPath: rel, updatedAt: new Date() }).where(eq(schema.clubSettings.id, existing[0].id));
+    } else {
+      await db.insert(schema.clubSettings).values({ subscriberEmail: auth.email, clubeLogoPath: rel });
+    }
+    return json({ ok: true, logoUrl: uploadUrl(rel) });
+  }
+
+  // Assinatura cadastrada do Clube/Instrutor (JSON {dataBase64} com o
+  // PNG do SignaturePad, ate 2 MB): fica salva por assinante e aparece
+  // automaticamente no termo impresso/PDF, na linha do instrutor/clube.
+  // Com {remover:true}, apaga a assinatura cadastrada.
+  if (path === "/api/club/settings/assinatura" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const db = getDb();
+    if (b.remover === true) {
+      await db.update(schema.clubSettings).set({ assinaturaInstrutorPath: "", updatedAt: new Date() })
+        .where(eq(schema.clubSettings.subscriberEmail, auth.email));
+      return json({ ok: true, assinaturaInstrutorUrl: null });
+    }
+    const b64 = String(b.dataBase64 ?? "");
+    if (b64.length < 100) return json({ ok: false, message: "Assine na caixa para salvar a assinatura do clube/instrutor." }, 400);
+    const bytes = new Uint8Array(Buffer.from(b64, "base64"));
+    if (bytes.length > 2 * 1024 * 1024) {
+      return json({ ok: false, message: "A assinatura ficou grande demais. Toque em Limpar e assine de novo." }, 400);
+    }
+    const detected = detectImage(bytes);
+    if (!detected) return json({ ok: false, message: "A assinatura não foi reconhecida. Assine de novo na caixa." }, 400);
+    const rel = saveUpload("clube", bytes, detected.ext);
+    const existing = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.clubSettings).set({ assinaturaInstrutorPath: rel, updatedAt: new Date() }).where(eq(schema.clubSettings.id, existing[0].id));
+    } else {
+      await db.insert(schema.clubSettings).values({ subscriberEmail: auth.email, assinaturaInstrutorPath: rel });
+    }
+    return json({ ok: true, assinaturaInstrutorUrl: uploadUrl(rel) });
   }
 
   if (path === "/api/club/terms" && req.method === "POST") {
@@ -1001,10 +1079,12 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
     const clube = settings[0]?.clubeNome ?? "";
+    const clubeCnpj = settings[0]?.clubeCnpj ?? "";
+    const clubeCr = settings[0]?.clubeCr ?? "";
     const token = randomToken(24); // 24 bytes = 48 caracteres hex
     const expiresAt = new Date(Date.now() + TERM_TTL_MS);
     const inserted = await db.insert(schema.courseTerms).values({
-      subscriberEmail: auth.email, token, whatsapp: digits, clube, expiresAt,
+      subscriberEmail: auth.email, token, whatsapp: digits, clube, clubeCnpj, clubeCr, expiresAt,
     }).returning({ id: schema.courseTerms.id });
     if (!inserted[0]) return json({ ok: false, message: "Não foi possível criar o termo. Tente de novo." }, 500);
     return json({ ok: true, id: inserted[0].id, token, whatsapp: digits, clube, expiresAt: expiresAt.toISOString() });
@@ -1042,10 +1122,19 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!row) {
       return json({ ok: true, found: false, whatsapp: "", status: "", nomeCliente: "", dados: "{}", documentoUrl: null, documentoNome: "", documentoTipo: "", assinaturaUrl: null, submittedAt: "" });
     }
+    // Dados atuais do clube (logo e assinatura cadastrada do instrutor
+    // sao os de agora; nome/CNPJ/CR sao os gravados no termo, com
+    // fallback para a configuracao atual em termos antigos).
+    const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
+    const s = settings[0];
     return json({
       ok: true, found: true, whatsapp: row.whatsapp,
       status: row.status === "encerrado" ? "expirado" : row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
       nomeCliente: row.nome, dados: row.dados,
+      clubeCnpj: row.clubeCnpj || s?.clubeCnpj || "",
+      clubeCr: row.clubeCr || s?.clubeCr || "",
+      clubeLogoUrl: s?.clubeLogoPath ? uploadUrl(s.clubeLogoPath) : null,
+      assinaturaInstrutorUrl: s?.assinaturaInstrutorPath ? uploadUrl(s.assinaturaInstrutorPath) : null,
       documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
       documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,
       assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,
@@ -1089,7 +1178,16 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
 
   if (req.method === "GET" && !m[2]) {
     if (!row) return json({ status: "invalido", whatsapp: "", clube: "" });
-    return json({ status: termPublicStatus(row), whatsapp: row.whatsapp, clube: row.clube });
+    // Logo/CNPJ/CR do clube para o cliente ver no formulario (nome,
+    // CNPJ e CR sao os gravados no termo; a logo e a atual do clube).
+    const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+    const s = settings[0];
+    return json({
+      status: termPublicStatus(row), whatsapp: row.whatsapp, clube: row.clube,
+      clubeCnpj: row.clubeCnpj || s?.clubeCnpj || "",
+      clubeCr: row.clubeCr || s?.clubeCr || "",
+      clubeLogoUrl: s?.clubeLogoPath ? uploadUrl(s.clubeLogoPath) : null,
+    });
   }
 
   if (req.method === "POST" && m[2] === "/submit") {
@@ -1160,13 +1258,17 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     // criacao (ou a configuracao atual, para termos antigos sem a
     // coluna preenchida). O cliente nunca informa o clube.
     let clubeFixo = row.clube;
-    if (!clubeFixo) {
+    let clubeCnpj = row.clubeCnpj;
+    let clubeCr = row.clubeCr;
+    if (!clubeFixo || !clubeCnpj || !clubeCr) {
       const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, row.subscriberEmail)).limit(1);
-      clubeFixo = settings[0]?.clubeNome ?? "";
+      if (!clubeFixo) clubeFixo = settings[0]?.clubeNome ?? "";
+      if (!clubeCnpj) clubeCnpj = settings[0]?.clubeCnpj ?? "";
+      if (!clubeCr) clubeCr = settings[0]?.clubeCr ?? "";
     }
     const dados = { nome, cpf, clube: clubeFixo, aceite: true, assinatura: true };
     await db.update(schema.courseTerms).set({
-      status: "preenchido", clube: clubeFixo, dados: JSON.stringify(dados),
+      status: "preenchido", clube: clubeFixo, clubeCnpj, clubeCr, dados: JSON.stringify(dados),
       nome, cpf, documentoPath: docPath,
       documentoNome: file.name.slice(0, 200), documentoTipo: contentType,
       assinaturaPath,

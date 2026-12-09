@@ -108,12 +108,15 @@ CREATE TABLE IF NOT EXISTS manual_activations (
   created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS club_settings (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
-  clube_nome TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL);
+  clube_nome TEXT NOT NULL DEFAULT '', clube_logo_path TEXT NOT NULL DEFAULT '',
+  clube_cnpj TEXT NOT NULL DEFAULT '', clube_cr TEXT NOT NULL DEFAULT '',
+  assinatura_instrutor_path TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS club_settings_subscriber_email_unique ON club_settings (subscriber_email);
 CREATE TABLE IF NOT EXISTS course_terms (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
   token TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '',
-  clube TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
+  clube TEXT NOT NULL DEFAULT '', clube_cnpj TEXT NOT NULL DEFAULT '',
+  clube_cr TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
   dados TEXT NOT NULL DEFAULT '{}', nome TEXT NOT NULL DEFAULT '',
   cpf TEXT NOT NULL DEFAULT '', documento_path TEXT NOT NULL DEFAULT '',
   documento_nome TEXT NOT NULL DEFAULT '', documento_tipo TEXT NOT NULL DEFAULT '',
@@ -168,4 +171,21 @@ function migrate(sqliteDb: Database) {
   const termNames = new Set(termCols.map((c) => c.name));
   if (!termNames.has("assinatura_path"))
     sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN assinatura_path TEXT NOT NULL DEFAULT '';");
+  if (!termNames.has("clube_cnpj"))
+    sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN clube_cnpj TEXT NOT NULL DEFAULT '';");
+  if (!termNames.has("clube_cr"))
+    sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN clube_cr TEXT NOT NULL DEFAULT '';");
+  // Colunas novas de club_settings em bancos antigos (volume /data):
+  const clubCols = sqliteDb
+    .query("PRAGMA table_info(club_settings)")
+    .all() as { name: string }[];
+  const clubNames = new Set(clubCols.map((c) => c.name));
+  if (!clubNames.has("clube_logo_path"))
+    sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN clube_logo_path TEXT NOT NULL DEFAULT '';");
+  if (!clubNames.has("clube_cnpj"))
+    sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN clube_cnpj TEXT NOT NULL DEFAULT '';");
+  if (!clubNames.has("clube_cr"))
+    sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN clube_cr TEXT NOT NULL DEFAULT '';");
+  if (!clubNames.has("assinatura_instrutor_path"))
+    sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN assinatura_instrutor_path TEXT NOT NULL DEFAULT '';");
 }
