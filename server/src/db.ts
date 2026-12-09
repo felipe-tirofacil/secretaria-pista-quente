@@ -49,6 +49,8 @@ CREATE TABLE IF NOT EXISTS instructor_pages (
   status TEXT NOT NULL DEFAULT 'em_preparacao',
   creation_status TEXT NOT NULL DEFAULT '', creation_note TEXT NOT NULL DEFAULT '',
   creation_task_id TEXT NOT NULL DEFAULT '', created_page_url TEXT NOT NULL DEFAULT '',
+  cadastro_concluido_em INTEGER, notificacao_cadastro_enviada_em INTEGER,
+  notificacao_cadastro_hash TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS subscribers (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
@@ -139,4 +141,10 @@ function migrate(sqliteDb: Database) {
     sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN foto_perfil_path TEXT NOT NULL DEFAULT '';");
   if (!pageNames.has("foto_capa_path"))
     sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN foto_capa_path TEXT NOT NULL DEFAULT '';");
+  if (!pageNames.has("cadastro_concluido_em"))
+    sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN cadastro_concluido_em INTEGER;");
+  if (!pageNames.has("notificacao_cadastro_enviada_em"))
+    sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN notificacao_cadastro_enviada_em INTEGER;");
+  if (!pageNames.has("notificacao_cadastro_hash"))
+    sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN notificacao_cadastro_hash TEXT NOT NULL DEFAULT '';");
 }

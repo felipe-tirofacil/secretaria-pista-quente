@@ -9,6 +9,7 @@
 //   + POST /webhooks/kiwify (em kiwify.ts, montado no index.ts)
 // ---------------------------------------------------------------------------
 import { and, desc, eq } from "drizzle-orm";
+import { createHash } from "node:crypto";
 import { getDb } from "./db";
 import * as schema from "./schema";
 import {
@@ -27,7 +28,7 @@ import {
   sessionCookieHeader,
   type SubscriberRow,
 } from "./auth";
-import { sendFirstAccessEmail, sendTwoFactorCodeEmail } from "./email";
+import { sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type PageRegistrationData } from "./email";
 import { listBackups, runBackup } from "./backup";
 import {
   checkLoginAllowed,
@@ -469,7 +470,34 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         status: p.status, link: p.slug ? `https://tirofacil.com.br/${p.slug}` : "",
         creationStatus: p.creationStatus, creationNote: p.creationNote,
         createdPageUrl: p.createdPageUrl, updatedAt: p.updatedAt.toISOString(),
+        cadastroConcluidoEm: p.cadastroConcluidoEm ? p.cadastroConcluidoEm.toISOString() : null,
+        notificacaoCadastroEnviadaEm: p.notificacaoCadastroEnviadaEm ? p.notificacaoCadastroEnviadaEm.toISOString() : null,
       },
+    });
+  }
+
+  // --- Cadastros de pagina pendentes (so admin, com token) -----------------
+  // Lista os cadastros concluidos e ainda em preparacao, para a Lume ver
+  // o que falta criar sem depender so do e-mail de notificacao.
+  if (path === "/api/admin/page-requests" && req.method === "GET") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages)
+      .where(eq(schema.instructorPages.status, "em_preparacao"))
+      .orderBy(desc(schema.instructorPages.cadastroConcluidoEm)).limit(100);
+    return json({
+      ok: true,
+      requests: rows.map((p) => ({
+        email: p.subscriberEmail, nome: p.nome, slug: p.slug,
+        link: p.slug ? `https://tirofacil.com.br/${p.slug}` : "",
+        whatsapp: p.whatsapp, instagram: p.instagram, portaria: p.portaria,
+        cidade: p.cidade, uf: p.uf, clubes: JSON.parse(p.clubes || "[]"),
+        armas: parseArmas(p.armas).map((a) => a.nome),
+        status: p.status, creationStatus: p.creationStatus,
+        cadastroConcluidoEm: p.cadastroConcluidoEm ? p.cadastroConcluidoEm.toISOString() : null,
+        notificacaoCadastroEnviadaEm: p.notificacaoCadastroEnviadaEm ? p.notificacaoCadastroEnviadaEm.toISOString() : null,
+        createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString(),
+      })),
     });
   }
 
@@ -497,10 +525,54 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       termoAceito: 1, updatedAt: new Date(),
     };
     const existing = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    // Concluir o cadastro = pedido de criacao pendente: status volta para
+    // "em_preparacao" (se a pagina ja estava pronta, a versao nova fica
+    // pendente ate a Lume recriar; o arquivo da versao antiga continua
+    // servido em /paginas/<slug>/ ate la).
+    const pendingValues = {
+      ...values,
+      status: "em_preparacao" as const,
+      creationStatus: existing[0]?.creationStatus === "pronta" ? "" : existing[0]?.creationStatus ?? "",
+    };
     if (existing[0]) {
-      await db.update(schema.instructorPages).set(values).where(eq(schema.instructorPages.id, existing[0].id));
+      await db.update(schema.instructorPages).set(pendingValues).where(eq(schema.instructorPages.id, existing[0].id));
     } else {
-      await db.insert(schema.instructorPages).values({ ...values, subscriberEmail: auth.email });
+      await db.insert(schema.instructorPages).values({ ...pendingValues, subscriberEmail: auth.email });
+    }
+    // --- Notificacao instantanea para a Lume (so na conclusao) -----------
+    // O cadastro fica registrado com a data/hora da conclusao. O e-mail
+    // so vai se os dados mudaram desde a ultima notificacao: reenviar o
+    // mesmo cadastro sem mudanca nao gera outro e-mail (fotos e links de
+    // afiliado usam outras rotas e nem passam por aqui). Se o e-mail
+    // falhar, o cadastro continua salvo — o erro so fica no log e o
+    // pendente continua listado em /api/admin/page-requests.
+    const saved = (await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1))[0];
+    const concluidoEm = new Date();
+    if (saved) {
+      const hash = createHash("sha256")
+        .update(JSON.stringify({
+          nome: values.nome, slug, whatsapp: values.whatsapp, instagram: values.instagram,
+          portaria: values.portaria, cidade: values.cidade, uf: values.uf,
+          clubes, armas: armas.map((a) => a.nome),
+        }))
+        .digest("hex");
+      const notify: Record<string, unknown> = { cadastroConcluidoEm: concluidoEm, updatedAt: concluidoEm };
+      if (saved.notificacaoCadastroHash !== hash) {
+        const data: PageRegistrationData = {
+          nome: values.nome, email: auth.email, slug, whatsapp: values.whatsapp,
+          instagram: values.instagram, portaria: values.portaria,
+          cidade: values.cidade, uf: values.uf, clubes,
+          armas: armas.map((a) => a.nome), concluidoEm,
+        };
+        const sent = await sendPageRegistrationEmail(data);
+        if (sent.ok) {
+          notify.notificacaoCadastroEnviadaEm = concluidoEm;
+          notify.notificacaoCadastroHash = hash;
+        } else {
+          console.error(`[cadastro-pagina] notificacao FALHOU para ${auth.email}: ${sent.detail}`);
+        }
+      }
+      await db.update(schema.instructorPages).set(notify).where(eq(schema.instructorPages.id, saved.id));
     }
     return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}`, status: "em_preparacao" });
   }

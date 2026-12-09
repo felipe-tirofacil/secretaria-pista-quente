@@ -103,3 +103,77 @@ export async function sendTwoFactorCodeEmail(
     <p>Suporte: suporte@tirofacil.com.br</p>`;
   return sendEmail(email, "Seu código de verificação — Secretaria Pista Quente", html);
 }
+
+// ---------------------------------------------------------------------------
+// Notificacao de cadastro de pagina concluido — para a Lume criar a pagina
+// na hora que for notificada. Disparada so na conclusao do cadastro
+// (POST /api/page), nunca em salvamento parcial (fotos e links de afiliado
+// usam outras rotas e nao passam por aqui). Deduplicacao por hash dos
+// dados: reenviar o mesmo cadastro sem mudanca nao gera outro e-mail;
+// mudar nome/slug/clube/cidade/armas gera uma notificacao nova.
+// O destino padrao e suporte@tirofacil.com.br (encaminha para o Gmail
+// iatfelipecruz@gmail.com, que a Lume le); pode ser trocado por
+// PAGE_NOTIFICATION_EMAIL. Sem senha no e-mail, nunca.
+// ---------------------------------------------------------------------------
+
+export interface PageRegistrationData {
+  nome: string;
+  email: string;
+  slug: string;
+  whatsapp: string;
+  instagram: string;
+  portaria: string;
+  cidade: string;
+  uf: string;
+  clubes: string[];
+  armas: string[];
+  concluidoEm: Date;
+}
+
+export function pageNotificationRecipient(): string {
+  return process.env.PAGE_NOTIFICATION_EMAIL ?? "suporte@tirofacil.com.br";
+}
+
+function escapeHtml(raw: string): string {
+  return raw
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .replace(/"/g, "&quot;");
+}
+
+export function buildPageRegistrationEmail(data: PageRegistrationData): {
+  subject: string;
+  html: string;
+} {
+  const link = `https://tirofacil.com.br/${data.slug}`;
+  const clubes = data.clubes.length > 0 ? data.clubes.join(", ") : "—";
+  const armas = data.armas.length > 0 ? data.armas.join(", ") : "—";
+  const cidade = [data.cidade, data.uf].filter(Boolean).join(" / ") || "—";
+  const subject = `[Tiro Fácil] Novo cadastro de página — ${data.nome}`;
+  const html = `
+    <p>Olá, Lume!</p>
+    <p>Um instrutor concluiu o cadastro da página dele na Secretaria Pista Quente. Crie a página dele no modelo oficial (o mesmo layout da premium do Felipe Cruz) e avise o Felipe — o prazo prometido ao instrutor é de até 24 horas.</p>
+    <ul>
+      <li><strong>Instrutor:</strong> ${escapeHtml(data.nome)}</li>
+      <li><strong>E-mail da assinatura:</strong> ${escapeHtml(data.email)}</li>
+      <li><strong>Link pretendido:</strong> <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></li>
+      <li><strong>WhatsApp:</strong> ${escapeHtml(data.whatsapp || "—")}</li>
+      <li><strong>Instagram:</strong> ${escapeHtml(data.instagram || "—")}</li>
+      <li><strong>Portaria:</strong> ${escapeHtml(data.portaria || "—")}</li>
+      <li><strong>Cidade/UF:</strong> ${escapeHtml(cidade)}</li>
+      <li><strong>Clube(s):</strong> ${escapeHtml(clubes)}</li>
+      <li><strong>Armas:</strong> ${escapeHtml(armas)}</li>
+      <li><strong>Cadastro concluído em:</strong> ${escapeHtml(data.concluidoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }))}</li>
+    </ul>
+    <p>Os dados completos e as fotos estão no cadastro salvo na Secretaria (pendentes em GET /api/admin/page-requests, com o token de admin).</p>
+    <p>Suporte: suporte@tirofacil.com.br</p>`;
+  return { subject, html };
+}
+
+export async function sendPageRegistrationEmail(
+  data: PageRegistrationData,
+): Promise<SendResult> {
+  const { subject, html } = buildPageRegistrationEmail(data);
+  return sendEmail(pageNotificationRecipient(), subject, html);
+}

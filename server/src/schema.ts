@@ -64,6 +64,15 @@ export const instructorPages = sqliteTable("instructor_pages", {
   creationNote: text("creation_note").notNull().default(""),
   creationTaskId: text("creation_task_id").notNull().default(""),
   createdPageUrl: text("created_page_url").notNull().default(""),
+  // Notificacao de cadastro concluido (para a Lume criar a pagina na
+  // hora que for notificada): quando o cadastro foi concluido pela
+  // primeira/ultima vez, quando a notificacao foi enviada e o hash dos
+  // dados notificados (reenviar sem mudanca nao gera outro e-mail).
+  cadastroConcluidoEm: integer("cadastro_concluido_em", { mode: "timestamp_ms" }),
+  notificacaoCadastroEnviadaEm: integer("notificacao_cadastro_enviada_em", {
+    mode: "timestamp_ms",
+  }),
+  notificacaoCadastroHash: text("notificacao_cadastro_hash").notNull().default(""),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
