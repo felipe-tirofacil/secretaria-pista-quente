@@ -1,0 +1,428 @@
+// ---------------------------------------------------------------------------
+// Rotas REST — substituem as 16 acoes do artefato original
+// (server/src/actions.ts). Mesmos nomes, mesmos retornos, sem ctx.*:
+//   login, requestFirstAccess, setPassword, requestManualActivation,
+//   activateSubscriber (admin), getMySubscription, submitCircular,
+//   listCirculars, uploadPagePhoto, getMyPage, saveInstructorPage,
+//   saveAffiliateLink, saveProductAffiliateLink, requestPageCreation,
+//   reportPageCreationOutcome (admin/interno)
+//   + POST /webhooks/kiwify (em kiwify.ts, montado no index.ts)
+// ---------------------------------------------------------------------------
+import { eq } from "drizzle-orm";
+import { getDb } from "./db";
+import * as schema from "./schema";
+import {
+  BLOCKED_MESSAGES,
+  FIRST_ACCESS_TTL_MS,
+  checkPassword,
+  clearSessionCookieHeader,
+  createSession,
+  destroySession,
+  getSessionSubscriber,
+  hashPassword,
+  isAccessActive,
+  isAdminToken,
+  normalizeEmail,
+  randomToken,
+  sessionCookieHeader,
+  type SubscriberRow,
+} from "./auth";
+import { sendFirstAccessEmail } from "./email";
+import { detectImage, isPdf, saveUpload, uploadUrl } from "./storage";
+import { generateInstructorPage, type PageData } from "./pageGenerator";
+
+const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
+const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
+
+export function json(data: unknown, status = 200, headers?: Record<string, string>): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json", ...headers },
+  });
+}
+
+function loginResult(ok: boolean, status: string, message: string) {
+  return { ok, status, message, renewMensal: RENEW_MENSAL, renewAnual: RENEW_ANUAL };
+}
+
+function normalizeSlug(raw: string): string {
+  return raw
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 60);
+}
+
+const RESERVED_SLUGS = new Set([
+  "instrutorfelipecruz", "simulado", "despachante-demo", "demonstracao-despachante",
+  "admin", "login", "api", "secretaria", "mago",
+]);
+
+async function bodyJson(req: Request): Promise<Record<string, any>> {
+  try {
+    return (await req.json()) as Record<string, any>;
+  } catch {
+    return {};
+  }
+}
+
+async function requireAuth(req: Request): Promise<SubscriberRow | Response> {
+  const sub = await getSessionSubscriber(req);
+  if (!sub) return json({ ok: false, message: "Sessão expirada. Entre de novo." }, 401);
+  if (!isAccessActive(sub)) {
+    return json(
+      { ok: false, status: sub.status, message: BLOCKED_MESSAGES[sub.status] ?? "Assinatura não está ativa." },
+      403,
+    );
+  }
+  return sub;
+}
+
+function parseArmas(raw: unknown): { nome: string; fotoBlobKey: string }[] {
+  if (typeof raw === "string") {
+    try {
+      const arr = JSON.parse(raw);
+      if (Array.isArray(arr)) return arr.map((a) => ({ nome: String(a?.nome ?? ""), fotoBlobKey: String(a?.fotoBlobKey ?? a?.fotoPath ?? "") }));
+    } catch { return []; }
+  }
+  if (Array.isArray(raw)) return raw.map((a) => ({ nome: String(a?.nome ?? ""), fotoBlobKey: String(a?.fotoBlobKey ?? a?.fotoPath ?? "") }));
+  return [];
+}
+
+export async function handleApi(req: Request, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+
+  // --- Login ---------------------------------------------------------------
+  if (path === "/api/login" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const password = String(b.password ?? "");
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    if (!sub) {
+      return json(loginResult(false, "nao_encontrado", "Não encontramos uma assinatura com este e-mail. Use o mesmo e-mail da compra na Kiwify. Se você assinou e o acesso não chegou, peça a ativação manual aqui embaixo."));
+    }
+    if (sub.status === "aguardando_primeiro_acesso" || !sub.senhaHash) {
+      return json(loginResult(false, "aguardando_primeiro_acesso", "Sua assinatura está ativa, mas você ainda não criou a sua senha. Use o link de primeiro acesso aqui embaixo para criar a senha e entrar."));
+    }
+    if (sub.status === "pendente_manual") {
+      return json(loginResult(false, "pendente_manual", "Seu pedido de ativação manual foi registrado e está com a equipe Tiro Fácil. Assim que a assinatura for conferida na Kiwify, o seu acesso é liberado e você recebe o link de primeiro acesso neste e-mail."));
+    }
+    if (!isAccessActive(sub)) {
+      return json(loginResult(false, sub.status, BLOCKED_MESSAGES[sub.status] ?? "Sua assinatura não está ativa no momento. Renove para voltar a entrar."));
+    }
+    if (!(await checkPassword(password, sub.senhaHash))) {
+      return json(loginResult(false, "senha_incorreta", "Senha incorreta. Confira a senha e tente de novo."));
+    }
+    // Cancelada mas ainda dentro do periodo pago: entra, avisando ate quando.
+    if (sub.status === "cancelada" && sub.accessUntil) {
+      const { token, expiresAt } = await createSession(sub);
+      return json(
+        loginResult(true, "cancelada", `Assinatura cancelada, mas o acesso continua até ${sub.accessUntil.toLocaleDateString("pt-BR")} (fim do período já pago).`),
+        200,
+        { "Set-Cookie": sessionCookieHeader(token, expiresAt) },
+      );
+    }
+    const { token, expiresAt } = await createSession(sub);
+    return json(loginResult(true, "ativa", "Assinatura ativa. Bem-vindo(a)!"), 200, {
+      "Set-Cookie": sessionCookieHeader(token, expiresAt),
+    });
+  }
+
+  if (path === "/api/logout" && req.method === "POST") {
+    await destroySession(req);
+    return json({ ok: true }, 200, { "Set-Cookie": clearSessionCookieHeader() });
+  }
+
+  // --- Primeiro acesso ------------------------------------------------------
+  if (path === "/api/request-first-access" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    // Nao revelar se o e-mail existe: resposta generica nos dois casos.
+    if (!sub || (sub.status !== "aguardando_primeiro_acesso" && sub.status !== "ativa")) {
+      return json({ ok: true, message: "Se houver uma assinatura ativa com este e-mail, o link de primeiro acesso foi enviado." });
+    }
+    if (sub.senhaHash) {
+      return json({ ok: true, message: "Você já criou a sua senha. É só entrar com o e-mail e a senha." });
+    }
+    const token = randomToken(24);
+    await db.update(schema.subscribers).set({
+      accessToken: token,
+      accessTokenExpiresAt: new Date(Date.now() + FIRST_ACCESS_TTL_MS),
+      updatedAt: new Date(),
+    }).where(eq(schema.subscribers.id, sub.id));
+    const sent = await sendFirstAccessEmail(email, token);
+    if (!sent.ok) console.error(`[primeiro-acesso] e-mail FALHOU para ${email}: ${sent.detail}`);
+    return json({ ok: true, message: "Se houver uma assinatura ativa com este e-mail, o link de primeiro acesso foi enviado." });
+  }
+
+  if (path === "/api/set-password" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const token = String(b.token ?? "");
+    const password = String(b.password ?? "");
+    if (password.length < 8) return json({ ok: false, message: "A senha precisa ter pelo menos 8 caracteres." }, 400);
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    if (!sub || !sub.accessToken || sub.accessToken !== token) {
+      return json({ ok: false, message: "Link inválido ou expirado. Peça um novo link de primeiro acesso." }, 400);
+    }
+    if (sub.accessTokenExpiresAt && sub.accessTokenExpiresAt < new Date()) {
+      return json({ ok: false, message: "Link expirado. Peça um novo link de primeiro acesso." }, 400);
+    }
+    await db.update(schema.subscribers).set({
+      senhaHash: await hashPassword(password),
+      accessToken: "",
+      accessTokenExpiresAt: null,
+      status: "ativa",
+      updatedAt: new Date(),
+    }).where(eq(schema.subscribers.id, sub.id));
+    return json({ ok: true, message: "Senha criada. Agora é só entrar." });
+  }
+
+  // --- Ativacao manual ------------------------------------------------------
+  if (path === "/api/request-manual-activation" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const message = String(b.message ?? "").slice(0, 1000);
+    if (!email.includes("@")) return json({ ok: false, message: "Informe um e-mail válido." }, 400);
+    const db = getDb();
+    await db.insert(schema.manualActivations).values({ email, message });
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    if (rows[0]) {
+      await db.update(schema.subscribers).set({ status: "pendente_manual", updatedAt: new Date() }).where(eq(schema.subscribers.id, rows[0].id));
+    } else {
+      await db.insert(schema.subscribers).values({ email, status: "pendente_manual" });
+    }
+    return json({ ok: true, message: "Pedido registrado. A equipe confere a assinatura na Kiwify e libera o seu acesso." });
+  }
+
+  if (path === "/api/admin/activate" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    if (!sub) return json({ ok: false, message: "Assinante não encontrado." }, 404);
+    const token = randomToken(24);
+    await db.update(schema.subscribers).set({
+      status: "aguardando_primeiro_acesso",
+      accessToken: token,
+      accessTokenExpiresAt: new Date(Date.now() + FIRST_ACCESS_TTL_MS),
+      updatedAt: new Date(),
+    }).where(eq(schema.subscribers.id, sub.id));
+    const sent = await sendFirstAccessEmail(email, token);
+    return json({ ok: true, email, status: "aguardando_primeiro_acesso", emailSent: sent.ok, detail: sent.detail });
+  }
+
+  // --- Assinatura (quem sou eu) ----------------------------------------------
+  if (path === "/api/me" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    return json({
+      ok: true,
+      email: auth.email,
+      nome: auth.nome,
+      status: auth.status,
+      plano: auth.plano,
+      accessUntil: auth.accessUntil?.toISOString() ?? null,
+    });
+  }
+
+  // --- Circulares -------------------------------------------------------------
+  if (path === "/api/circulars" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.circulars);
+    return json({ ok: true, circulars: rows.map((r) => ({ id: r.id, filename: r.filename, sizeBytes: r.sizeBytes, status: r.status, createdAt: r.createdAt.toISOString() })) });
+  }
+
+  if (path === "/api/circulars" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const form = await req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return json({ ok: false, message: "Envie um PDF." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (!isPdf(bytes)) return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
+    if (bytes.length > 10 * 1024 * 1024) return json({ ok: false, message: "O PDF pode ter no máximo 10 MB." }, 400);
+    const rel = saveUpload("circulares", bytes, "pdf");
+    const db = getDb();
+    await db.insert(schema.circulars).values({ filename: file.name.slice(0, 200), sizeBytes: bytes.length, filePath: rel });
+    return json({ ok: true, message: "Circular enviada para revisão. Ela só entra na base depois de aprovada pela equipe." });
+  }
+
+  // --- Minha pagina -----------------------------------------------------------
+  if (path === "/api/page" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    const p = rows[0];
+    if (!p) return json({ ok: true, page: null });
+    const armas = parseArmas(p.armas);
+    return json({
+      ok: true,
+      page: {
+        nome: p.nome, slug: p.slug, whatsapp: p.whatsapp, instagram: p.instagram,
+        portaria: p.portaria, cidade: p.cidade, uf: p.uf,
+        clubes: JSON.parse(p.clubes || "[]"),
+        armas: armas.map((a) => ({ nome: a.nome, fotoBlobKey: a.fotoBlobKey, fotoUrl: a.fotoBlobKey ? uploadUrl(a.fotoBlobKey) : null })),
+        linkAfiliado: p.linkAfiliado,
+        affiliateLinks: JSON.parse(p.linksAfiliados || "{}"),
+        fotoPerfilBlobKey: p.fotoPerfilPath, fotoCapaBlobKey: p.fotoCapaPath,
+        fotoPerfilUrl: uploadUrl(p.fotoPerfilPath), fotoCapaUrl: uploadUrl(p.fotoCapaPath),
+        status: p.status, link: p.slug ? `https://tirofacil.com.br/${p.slug}` : "",
+        creationStatus: p.creationStatus, creationNote: p.creationNote,
+        createdPageUrl: p.createdPageUrl, updatedAt: p.updatedAt.toISOString(),
+      },
+    });
+  }
+
+  if (path === "/api/page" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const slug = normalizeSlug(String(b.slug ?? b.nome ?? ""));
+    if (!slug || RESERVED_SLUGS.has(slug)) return json({ ok: false, message: "Escolha outro nome para o link da sua página." }, 400);
+    if (!b.termoAceito && !b.termo) return json({ ok: false, message: "É preciso aceitar o termo de uso da página personalizada." }, 400);
+    const db = getDb();
+    const clubes = Array.isArray(b.clubes) ? b.clubes.map(String) : [];
+    const armas = parseArmas(b.armas);
+    const values = {
+      nome: String(b.nome ?? "").slice(0, 120),
+      slug, whatsapp: String(b.whatsapp ?? "").slice(0, 40),
+      instagram: String(b.instagram ?? "").slice(0, 120),
+      portaria: String(b.portaria ?? "").slice(0, 120),
+      cidade: String(b.cidade ?? "").slice(0, 120),
+      uf: String(b.uf ?? "").slice(0, 10),
+      clubes: JSON.stringify(clubes),
+      armas: JSON.stringify(armas.map((a) => ({ nome: a.nome, fotoBlobKey: a.fotoBlobKey }))),
+      linkAfiliado: String(b.linkAfiliado ?? "").slice(0, 300),
+      linksAfiliados: JSON.stringify(b.affiliateLinks ?? b.linksAfiliados ?? {}),
+      termoAceito: 1, updatedAt: new Date(),
+    };
+    const existing = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.instructorPages).set(values).where(eq(schema.instructorPages.id, existing[0].id));
+    } else {
+      await db.insert(schema.instructorPages).values({ ...values, subscriberEmail: auth.email });
+    }
+    return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}` });
+  }
+
+  if (path === "/api/page/photo" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const form = await req.formData();
+    const file = form.get("file");
+    const kind = String(form.get("kind") ?? "perfil"); // perfil | capa | arma
+    const armaNome = String(form.get("armaNome") ?? "");
+    if (!(file instanceof File)) return json({ ok: false, message: "Envie uma imagem." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const detected = detectImage(bytes);
+    if (!detected) return json({ ok: false, message: "Envie uma imagem JPG, PNG ou WebP." }, 400);
+    if (bytes.length > 10 * 1024 * 1024) return json({ ok: false, message: "A imagem pode ter no máximo 10 MB." }, 400);
+    const rel = saveUpload("fotos", bytes, detected.ext);
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    const p = rows[0];
+    if (!p) return json({ ok: false, message: "Salve o cadastro da página antes de enviar a foto." }, 400);
+    if (kind === "capa") {
+      await db.update(schema.instructorPages).set({ fotoCapaPath: rel, updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
+    } else if (kind === "arma") {
+      const armas = parseArmas(p.armas);
+      const idx = armas.findIndex((a) => a.nome === armaNome);
+      if (idx >= 0) armas[idx].fotoBlobKey = rel;
+      await db.update(schema.instructorPages).set({ armas: JSON.stringify(armas), updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
+    } else {
+      await db.update(schema.instructorPages).set({ fotoPerfilPath: rel, updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
+    }
+    return json({ ok: true, fotoBlobKey: rel, fotoUrl: uploadUrl(rel) });
+  }
+
+  if (path === "/api/page/affiliate-link" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Salve o cadastro da página primeiro." }, 400);
+    await db.update(schema.instructorPages).set({ linkAfiliado: String(b.linkAfiliado ?? "").slice(0, 300), updatedAt: new Date() }).where(eq(schema.instructorPages.id, rows[0].id));
+    return json({ ok: true });
+  }
+
+  if (path === "/api/page/product-affiliate-link" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Salve o cadastro da página primeiro." }, 400);
+    const links = JSON.parse(rows[0].linksAfiliados || "{}");
+    links[String(b.product ?? "")] = String(b.link ?? "").slice(0, 300);
+    await db.update(schema.instructorPages).set({ linksAfiliados: JSON.stringify(links), updatedAt: new Date() }).where(eq(schema.instructorPages.id, rows[0].id));
+    return json({ ok: true });
+  }
+
+  // --- Criacao da pagina (gerador de template, sem agente) -------------------
+  if (path === "/api/page/request-creation" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    const p = rows[0];
+    if (!p || !p.slug) return json({ ok: false, message: "Salve o cadastro da página primeiro." }, 400);
+    await db.update(schema.instructorPages).set({ creationStatus: "criando", creationNote: "Gerando a página a partir do modelo oficial…", updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
+    try {
+      const data: PageData = {
+        nome: p.nome, slug: p.slug, whatsapp: p.whatsapp, instagram: p.instagram,
+        portaria: p.portaria, cidade: p.cidade, uf: p.uf,
+        clubes: JSON.parse(p.clubes || "[]"),
+        armas: parseArmas(p.armas).map((a) => ({ nome: a.nome, fotoUrl: a.fotoBlobKey ? uploadUrl(a.fotoBlobKey) : null })),
+        fotoPerfilUrl: uploadUrl(p.fotoPerfilPath), fotoCapaUrl: uploadUrl(p.fotoCapaPath),
+        linkAfiliado: p.linkAfiliado, affiliateLinks: JSON.parse(p.linksAfiliados || "{}"),
+      };
+      const { url } = generateInstructorPage(data);
+      await db.update(schema.instructorPages).set({
+        creationStatus: "pronta", createdPageUrl: url, status: "publicada",
+        creationNote: "Página gerada a partir do modelo oficial da premium. Confira as seções antes de divulgar.",
+        updatedAt: new Date(),
+      }).where(eq(schema.instructorPages.id, p.id));
+      return json({ ok: true, creationStatus: "pronta", createdPageUrl: url });
+    } catch (e) {
+      await db.update(schema.instructorPages).set({ creationStatus: "nao_concluida", creationNote: String(e), updatedAt: new Date() }).where(eq(schema.instructorPages.id, p.id));
+      return json({ ok: false, message: "Não foi possível gerar a página. Tente de novo." }, 500);
+    }
+  }
+
+  if (path === "/api/page/report-creation" && req.method === "POST") {
+    // Compatibilidade com o cliente original (reportPageCreationOutcome).
+    // Na hospedagem a criacao e sincrona (gerador de template), entao este
+    // endpoint so registra um desfecho vindo de fora, com token de admin.
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, normalizeEmail(String(b.email ?? "")))).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Página não encontrada." }, 404);
+    await db.update(schema.instructorPages).set({
+      creationStatus: String(b.creationStatus ?? "pronta"),
+      creationNote: String(b.creationNote ?? "").slice(0, 1000),
+      createdPageUrl: String(b.createdPageUrl ?? "").slice(0, 300),
+      status: b.creationStatus === "pronta" ? "publicada" : "em_preparacao",
+      updatedAt: new Date(),
+    }).where(eq(schema.instructorPages.id, rows[0].id));
+    return json({ ok: true });
+  }
+
+  return null; // nao e rota de API conhecida
+}

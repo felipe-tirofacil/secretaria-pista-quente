@@ -1,0 +1,191 @@
+import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+
+// ---------------------------------------------------------------------------
+// Esquema adaptado de ~/workspace/ts-spaces/assistente-iat/server/src/schema.ts
+// (lido para mapear as tabelas; reescrito aqui sem ctx.db / ctx.blobs).
+// Tabelas legadas (tiro_connections, schedules) sao mantidas so para
+// preservar o historico ja gravado — nenhuma rota nova as usa.
+// Novas tabelas: sessions (sessao de verdade) e webhook_events
+// (idempotencia do webhook da Kiwify).
+// ---------------------------------------------------------------------------
+
+export const circulars = sqliteTable("circulars", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  filename: text("filename").notNull(),
+  sizeBytes: integer("size_bytes").notNull(),
+  // Antes era uma chave de blob do Muse; aqui e o caminho relativo do
+  // arquivo dentro de DATA_DIR/uploads (ex.: "circulares/abc123.pdf").
+  filePath: text("file_path").notNull(),
+  status: text("status", { enum: ["aguardando_revisao"] })
+    .notNull()
+    .default("aguardando_revisao"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export const tiroConnections = sqliteTable("tiro_connections", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  email: text("email").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export const instructorPages = sqliteTable("instructor_pages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  // Um cadastro por assinante: identificado pelo e-mail do assinante.
+  subscriberEmail: text("subscriber_email").notNull().default(""),
+  nome: text("nome").notNull().default(""),
+  slug: text("slug").notNull().default(""),
+  whatsapp: text("whatsapp").notNull().default(""),
+  instagram: text("instagram").notNull().default(""),
+  portaria: text("portaria").notNull().default(""),
+  cidade: text("cidade").notNull().default(""),
+  uf: text("uf").notNull().default(""),
+  clubes: text("clubes").notNull().default("[]"),
+  armas: text("armas").notNull().default("[]"),
+  fotoPerfilPath: text("foto_perfil_path").notNull().default(""),
+  fotoCapaPath: text("foto_capa_path").notNull().default(""),
+  termoAceito: integer("termo_aceito").notNull().default(0),
+  linkAfiliado: text("link_afiliado").notNull().default(""),
+  linksAfiliados: text("links_afiliados").notNull().default("{}"),
+  status: text("status", { enum: ["em_preparacao", "publicada"] })
+    .notNull()
+    .default("em_preparacao"),
+  // Criacao da pagina publica: na hospedagem nao ha agente Muse
+  // (ctx.agent.spawnTask). O fluxo vira gerador de template
+  // (server/src/pageGenerator.ts). creationStatus: "" | "criando" |
+  // "pronta" | "nao_concluida" | "falha_ao_acionar".
+  creationStatus: text("creation_status").notNull().default(""),
+  creationNote: text("creation_note").notNull().default(""),
+  creationTaskId: text("creation_task_id").notNull().default(""),
+  createdPageUrl: text("created_page_url").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+export const subscribers = sqliteTable(
+  "subscribers",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    email: text("email").notNull().unique(),
+    nome: text("nome").notNull().default(""),
+    status: text("status", {
+      enum: [
+        "aguardando_primeiro_acesso",
+        "ativa",
+        "atrasada",
+        "cancelada",
+        "reembolsada",
+        "chargeback",
+        "pendente_manual",
+      ],
+    })
+      .notNull()
+      .default("aguardando_primeiro_acesso"),
+    // bcrypt via Bun.password.hash (nunca texto puro, nunca SHA-256 simples).
+    senhaHash: text("senha_hash").notNull().default(""),
+    // Token do link de primeiro acesso; limpo quando a senha e criada.
+    // Expira em 7 dias (ver auth.ts).
+    accessToken: text("access_token").notNull().default(""),
+    accessTokenExpiresAt: integer("access_token_expires_at", {
+      mode: "timestamp_ms",
+    }),
+    plano: text("plano").notNull().default(""),
+    kiwifyOrderId: text("kiwify_order_id").notNull().default(""),
+    kiwifySubscriptionId: text("kiwify_subscription_id").notNull().default(""),
+    lastEvent: text("last_event").notNull().default(""),
+    lastEventAt: integer("last_event_at", { mode: "timestamp_ms" }),
+    // Fim do periodo ja pago, quando a Kiwify informa
+    // (customer_access.access_until). Quem cancela mantem o acesso ate aqui.
+    accessUntil: integer("access_until", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("subscribers_email_unique").on(t.email)],
+);
+
+export const schedules = sqliteTable("schedules", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  nome: text("nome").notNull().default(""),
+  cpf: text("cpf").notNull().default(""),
+  telefone: text("telefone").notNull().default(""),
+  email: text("email").notNull().default(""),
+  cep: text("cep").notNull().default(""),
+  endereco: text("endereco").notNull().default(""),
+  numero: text("numero").notNull().default(""),
+  complemento: text("complemento").notNull().default(""),
+  bairro: text("bairro").notNull().default(""),
+  cidade: text("cidade").notNull().default(""),
+  uf: text("uf").notNull().default(""),
+  dataLaudo: text("data_laudo").notNull().default(""),
+  horario: text("horario").notNull().default(""),
+  local: text("local").notNull().default(""),
+  finalidade: text("finalidade").notNull().default(""),
+  arma: text("arma").notNull().default(""),
+  despachante: text("despachante").notNull().default(""),
+  laudoPsicologico: text("laudo_psicologico").notNull().default(""),
+  status: text("status", { enum: ["parado_para_validacao"] })
+    .notNull()
+    .default("parado_para_validacao"),
+  agentTaskId: text("agent_task_id").notNull().default(""),
+  agentStatus: text("agent_status").notNull().default(""),
+  agentNote: text("agent_note").notNull().default(""),
+  warnings: text("warnings").notNull().default("[]"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// NOVA — sessao de verdade (antes era so um flag em localStorage).
+export const sessions = sqliteTable("sessions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tokenHash: text("token_hash").notNull().unique(),
+  subscriberId: integer("subscriber_id").notNull(),
+  email: text("email").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// NOVA — idempotencia do webhook: (order_id + evento) processado 1x.
+export const webhookEvents = sqliteTable(
+  "webhook_events",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    orderId: text("order_id").notNull().default(""),
+    eventType: text("event_type").notNull(),
+    email: text("email").notNull().default(""),
+    receivedAt: integer("received_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("webhook_events_unique").on(t.orderId, t.eventType)],
+);
+
+// NOVA — pedidos de ativacao manual (antes so existia o status
+// "pendente_manual" no assinante; agora o pedido fica registrado).
+export const manualActivations = sqliteTable("manual_activations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  email: text("email").notNull(),
+  message: text("message").notNull().default(""),
+  status: text("status", { enum: ["pendente", "resolvida"] })
+    .notNull()
+    .default("pendente"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

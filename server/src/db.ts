@@ -1,0 +1,116 @@
+import { mkdirSync } from "node:fs";
+import { Database } from "bun:sqlite";
+import { drizzle, type BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
+import * as schema from "./schema";
+
+export type DB = BunSQLiteDatabase<typeof schema>;
+
+let db: DB | null = null;
+let sqlite: Database | null = null;
+
+export function getDb(): DB {
+  if (db) return db;
+  const dataDir = process.env.DATA_DIR ?? "./data";
+  mkdirSync(dataDir, { recursive: true });
+  const path = `${dataDir.replace(/\/$/, "")}/app.db`;
+  sqlite = new Database(path, { create: true });
+  sqlite.exec("PRAGMA journal_mode = WAL;");
+  sqlite.exec("PRAGMA foreign_keys = ON;");
+  db = drizzle(sqlite, { schema });
+  migrate(sqlite);
+  return db;
+}
+
+export function dataDir(): string {
+  return (process.env.DATA_DIR ?? "./data").replace(/\/$/, "");
+}
+
+// Migracao consolidada (equivale as drizzle/0001-0009 do artefato +
+// as tabelas novas). Arquivo SQL em drizzle/0001_secretaria.sql —
+// este codigo aplica o mesmo conteudo se as tabelas ainda nao existirem,
+// para o deploy nao depender de ferramenta de migracao.
+const MIGRATION_SQL = `
+CREATE TABLE IF NOT EXISTS circulars (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, filename TEXT NOT NULL,
+  size_bytes INTEGER NOT NULL, file_path TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'aguardando_revisao', created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS tiro_connections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS instructor_pages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
+  nome TEXT NOT NULL DEFAULT '', slug TEXT NOT NULL DEFAULT '',
+  whatsapp TEXT NOT NULL DEFAULT '', instagram TEXT NOT NULL DEFAULT '',
+  portaria TEXT NOT NULL DEFAULT '', cidade TEXT NOT NULL DEFAULT '',
+  uf TEXT NOT NULL DEFAULT '', clubes TEXT NOT NULL DEFAULT '[]',
+  armas TEXT NOT NULL DEFAULT '[]', foto_perfil_path TEXT NOT NULL DEFAULT '',
+  foto_capa_path TEXT NOT NULL DEFAULT '', termo_aceito INTEGER NOT NULL DEFAULT 0,
+  link_afiliado TEXT NOT NULL DEFAULT '', links_afiliados TEXT NOT NULL DEFAULT '{}',
+  status TEXT NOT NULL DEFAULT 'em_preparacao',
+  creation_status TEXT NOT NULL DEFAULT '', creation_note TEXT NOT NULL DEFAULT '',
+  creation_task_id TEXT NOT NULL DEFAULT '', created_page_url TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS subscribers (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
+  nome TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'aguardando_primeiro_acesso',
+  senha_hash TEXT NOT NULL DEFAULT '', access_token TEXT NOT NULL DEFAULT '',
+  access_token_expires_at INTEGER, plano TEXT NOT NULL DEFAULT '',
+  kiwify_order_id TEXT NOT NULL DEFAULT '',
+  kiwify_subscription_id TEXT NOT NULL DEFAULT '',
+  last_event TEXT NOT NULL DEFAULT '', last_event_at INTEGER,
+  access_until INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS subscribers_email_unique ON subscribers (email);
+CREATE TABLE IF NOT EXISTS schedules (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL DEFAULT '',
+  cpf TEXT NOT NULL DEFAULT '', telefone TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '', cep TEXT NOT NULL DEFAULT '',
+  endereco TEXT NOT NULL DEFAULT '', numero TEXT NOT NULL DEFAULT '',
+  complemento TEXT NOT NULL DEFAULT '', bairro TEXT NOT NULL DEFAULT '',
+  cidade TEXT NOT NULL DEFAULT '', uf TEXT NOT NULL DEFAULT '',
+  data_laudo TEXT NOT NULL DEFAULT '', horario TEXT NOT NULL DEFAULT '',
+  local TEXT NOT NULL DEFAULT '', finalidade TEXT NOT NULL DEFAULT '',
+  arma TEXT NOT NULL DEFAULT '', despachante TEXT NOT NULL DEFAULT '',
+  laudo_psicologico TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'parado_para_validacao',
+  agent_task_id TEXT NOT NULL DEFAULT '', agent_status TEXT NOT NULL DEFAULT '',
+  agent_note TEXT NOT NULL DEFAULT '', warnings TEXT NOT NULL DEFAULT '[]',
+  created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL,
+  subscriber_id INTEGER NOT NULL, email TEXT NOT NULL,
+  expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS sessions_token_hash_unique ON sessions (token_hash);
+CREATE TABLE IF NOT EXISTS webhook_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL DEFAULT '',
+  event_type TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',
+  received_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS webhook_events_unique ON webhook_events (order_id, event_type);
+CREATE TABLE IF NOT EXISTS manual_activations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
+  message TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
+  created_at INTEGER NOT NULL);
+`;
+
+function migrate(sqliteDb: Database) {
+  sqliteDb.exec(MIGRATION_SQL);
+  // Colunas novas em bancos antigos (se o app.db do artefato for copiado):
+  const cols = sqliteDb
+    .query("PRAGMA table_info(subscribers)")
+    .all() as { name: string }[];
+  const names = new Set(cols.map((c) => c.name));
+  if (!names.has("access_token_expires_at"))
+    sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN access_token_expires_at INTEGER;");
+  if (!names.has("access_until"))
+    sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN access_until INTEGER;");
+  const pageCols = sqliteDb
+    .query("PRAGMA table_info(instructor_pages)")
+    .all() as { name: string }[];
+  const pageNames = new Set(pageCols.map((c) => c.name));
+  if (!pageNames.has("subscriber_email"))
+    sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN subscriber_email TEXT NOT NULL DEFAULT '';");
+  if (!pageNames.has("foto_perfil_path"))
+    sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN foto_perfil_path TEXT NOT NULL DEFAULT '';");
+  if (!pageNames.has("foto_capa_path"))
+    sqliteDb.exec("ALTER TABLE instructor_pages ADD COLUMN foto_capa_path TEXT NOT NULL DEFAULT '';");
+}
