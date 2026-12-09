@@ -196,7 +196,9 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
   pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
   y -= 14;
 
-  const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}${clubeIdent ? `, do clube de tiro ${clubeIdent}` : ""}${dados.whatsapp ? `, WhatsApp ${dados.whatsapp}` : ""}, declaro que li, entendi e aceito as condições abaixo para participar do curso:`;
+  // O aluno FAZ o curso NO clube — não "é do clube": a frase antiga
+  // ("do clube de tiro ...") dava a entender que ele era do clube.
+  const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}, aluno do Curso de Fundamentos Práticos de Tiro realizado no ${clubeIdent ? `${clubeIdent}` : "clube de tiro"}${dados.whatsapp ? `, WhatsApp ${dados.whatsapp}` : ""}, declaro que li, entendi e aceito as condições abaixo para participar do curso:`;
   desenharParagrafo(intro, 9.5, helvetica, 13);
   y -= 3;
   dados.clausulas.forEach((clausula, i) => {
@@ -523,9 +525,10 @@ export async function gerarPdfTermoComAnexo(
   anexo: TermoAnexo | null,
 ): Promise<TermoComAnexoResultado> {
   // Tudo numa única folha A4: o termo em cima e o documento com foto
-  // reduzido embaixo, na mesma página. O documento (PDF ou imagem) é
-  // desenhado no espaço que sobra entre as assinaturas e o rodapé,
-  // em tamanho padrão pequeno — nunca numa página nova.
+  // embaixo, na mesma página, GRANDE — o documento ocupa todo o espaço
+  // que sobra entre as assinaturas e o rodapé (largura total da folha
+  // e altura disponível), sem deixar a folha com um terço em branco.
+  // Nunca numa página nova.
   const { PDFDocument } = await import("pdf-lib");
 
   if (!anexo || !anexo.bytes.length) {
@@ -539,7 +542,7 @@ export async function gerarPdfTermoComAnexo(
 
   try {
     const { doc, pagina, helvetica, helveticaBold, rgb, yFim } = await montarTermo(dados);
-    const chao = 52; // acima da linha do rodapé (40 pt)
+    const chao = 48; // acima da linha do rodapé (40 pt)
     const rotuloY = yFim - 10;
     const topoAnexo = rotuloY - 14;
     const alturaDisp = Math.max(90, topoAnexo - chao);
@@ -560,7 +563,10 @@ export async function gerarPdfTermoComAnexo(
       incluidos = Math.min(totalAnexo, 2);
       const indices = Array.from({ length: incluidos }, (_, i) => i);
       const embutidas = await doc.embedPdf(anexo.bytes, indices);
-      const larguraCaixa = incluidos === 2 ? (LARGURA_TEXTO - 12) / 2 : Math.min(320, LARGURA_TEXTO);
+      // Página única do documento: usa a LARGURA TOTAL da folha (o teto
+      // antigo de 320 pt deixava a CNH pequena no meio da folha, com um
+      // terço da página em branco embaixo); a altura que sobra é o limite.
+      const larguraCaixa = incluidos === 2 ? (LARGURA_TEXTO - 12) / 2 : LARGURA_TEXTO;
       const medidas = embutidas.map((e: any) => {
         const escala = Math.min(larguraCaixa / e.width, alturaDisp / e.height);
         return { largura: e.width * escala, altura: e.height * escala };
@@ -588,7 +594,7 @@ export async function gerarPdfTermoComAnexo(
         jpeg = true;
       }
       const img = jpeg ? await doc.embedJpg(bytesImg) : await doc.embedPng(bytesImg);
-      const escala = Math.min(Math.min(320, LARGURA_TEXTO) / img.width, alturaDisp / img.height);
+      const escala = Math.min(LARGURA_TEXTO / img.width, alturaDisp / img.height);
       const largura = img.width * escala;
       const altura = img.height * escala;
       pagina.drawImage(img, {

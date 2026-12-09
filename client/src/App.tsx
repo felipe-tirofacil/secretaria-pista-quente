@@ -9087,7 +9087,8 @@ function TermDocument({
       <p className="mt-2">
         Eu, <strong>{dados.nome || "—"}</strong>
         {dados.cpf ? <>, CPF <strong>{dados.cpf}</strong></> : null}
-        {clubeIdent ? <>, do clube de tiro <strong>{clubeIdent}</strong></> : null}
+        , aluno do Curso de Fundamentos Práticos de Tiro realizado no{" "}
+        {clubeIdent ? <strong>{clubeIdent}</strong> : "clube de tiro"}
         {whatsapp ? <>, WhatsApp {whatsapp}</> : null},
         declaro que li e aceito as condições abaixo para participar do curso:
       </p>

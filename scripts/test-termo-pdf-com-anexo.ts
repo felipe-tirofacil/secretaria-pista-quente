@@ -177,5 +177,32 @@ check("CSS atual marca o documento (print-termo)", css.includes("print-termo"));
 check("CSS atual esconde o resto com display:none no print", css.includes("display:none!important"));
 check("CSS atual não usa mais 'body *{visibility:hidden}' no print", !css.includes("body *{visibility:hidden}"));
 
+// 8. Frase de abertura corrigida: o aluno FAZ o curso NO clube —
+// não "é do clube". Vale para o PDF (icpSign.ts) e para o HTML
+// (TermDocument em App.tsx), nos dois.
+const icpTxt = await Bun.file("client/src/icpSign.ts").text();
+check("PDF: abertura diz 'aluno do Curso ... realizado no'", icpTxt.includes("aluno do Curso de Fundamentos Práticos de Tiro realizado no"));
+check("PDF: abertura não duplica 'Clube de tiro Clube'", !icpTxt.includes("Clube de tiro ${clubeIdent}") && !app.includes("Clube de tiro <strong>{clubeIdent}</strong>"));
+check("PDF: abertura não diz mais 'do clube de tiro' + clube", !icpTxt.includes("`, do clube de tiro ${clubeIdent}`"));
+check("HTML: abertura diz 'aluno do Curso ... realizado no'", app.includes("aluno do Curso de Fundamentos Práticos de Tiro realizado no"));
+check("HTML: abertura não diz mais 'do clube de tiro' + clube", !app.includes("<>, do clube de tiro <strong>{clubeIdent}</strong></>") && !app.includes("<>, do clube de tiro <strong>{dados.clube}</strong></>"));
+
+// 9. CNH em PDF paisagem (como a CNH digital do gov.br): o documento
+// tem que ocupar o espaço que sobra — maior que o teto antigo de 320 pt
+// de largura — e continuar em 1 única folha.
+async function pdfPaisagem(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const pg = doc.addPage([841.89, 595.28]);
+  pg.drawRectangle({ x: 0, y: 0, width: 841.89, height: 595.28, borderColor: rgb(0, 0, 0), borderWidth: 2 });
+  pg.drawText("CNH DIGITAL — paisagem", { x: 40, y: 540, size: 20, font: await doc.embedFont(StandardFonts.Helvetica), color: rgb(0, 0, 0) });
+  return doc.save();
+}
+const cnhPaisagem = await pdfPaisagem();
+const comPaisagem = await gerarPdfTermoComAnexo(termo, { bytes: cnhPaisagem, tipo: "application/pdf", nome: "CNH.pdf" });
+const pdfPaisagemDoc = await PDFDocument.load(comPaisagem.bytes);
+check("termo + CNH paisagem: 1 única folha A4", pdfPaisagemDoc.getPageCount() === 1, `${pdfPaisagemDoc.getPageCount()} página(s)`);
+check("termo + CNH paisagem: sem aviso", comPaisagem.aviso === null);
+await Bun.write("/tmp/spq-termo-cnh-paisagem.pdf", comPaisagem.bytes);
+
 if (fail) { console.log("RESULTADO: FALHOU"); process.exit(1); }
 console.log("RESULTADO: PDF do termo + documento em 1 folha OK (exemplo em /tmp/spq-termo-1-folha.pdf)");
