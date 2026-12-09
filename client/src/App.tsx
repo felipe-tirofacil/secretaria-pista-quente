@@ -748,6 +748,12 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             Assinei e meu acesso não chegou
           </button>
         )}
+        <a
+          href="/acesso-simulado"
+          className="px-4 py-2 text-sm font-bold text-[var(--text)] underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
+        >
+          Comprou o simulado? Acesse com o código da compra
+        </a>
         <p className="mt-1 px-4 text-sm text-[var(--dim)]">
           Suporte:{" "}
           <a
@@ -12678,6 +12684,246 @@ const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["circulares", "Circ.", "Circulares", ScrollText],
 ];
 
+// ---------------------------------------------------------------------------
+// Acesso ao simulado com codigo por compra — pagina publica, sem login e
+// sem area de membros da Kiwify. O aluno digita o e-mail da compra + o
+// codigo que chegou no e-mail dele e ve so os produtos que comprou.
+// ---------------------------------------------------------------------------
+type GrantedProduct = {
+  key: string;
+  nome: string;
+  preco: string;
+  url: string | null;
+};
+
+function SimuladoAccessView() {
+  const [email, setEmail] = useState("");
+  const [codigo, setCodigo] = useState("");
+  const [err, setErr] = useState("");
+  const [produtos, setProdutos] = useState<GrantedProduct[] | null>(null);
+  const [nome, setNome] = useState("");
+  const [resendMsg, setResendMsg] = useState("");
+
+  const acesso = useMutation({
+    mutationFn: async () => await api.simuladoAcesso({ email, codigo }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setErr("");
+        setProdutos(res.produtos ?? []);
+        setNome(res.nome ?? "");
+      } else {
+        setProdutos(null);
+        setErr(res.message);
+      }
+    },
+    onError: () => {
+      setProdutos(null);
+      setErr("Não foi possível conferir o acesso. Tente de novo.");
+    },
+  });
+
+  const reenviar = useMutation({
+    mutationFn: async () => await api.simuladoReenviarCodigo({ email }),
+    onSuccess: (res) => setResendMsg(res.message),
+    onError: () => setResendMsg("Não foi possível reenviar o código. Tente de novo."),
+  });
+
+  return (
+    <div className="mx-auto flex min-h-[80vh] w-full max-w-sm flex-col justify-center px-5 py-8 lg:max-w-2xl">
+      <BrandHero>
+        <h1 className="mt-3 text-center font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight text-white">
+          Acesso ao simulado
+        </h1>
+        <p className="mt-3 text-center text-sm leading-relaxed text-[#b9cbdc]">
+          Digite o e-mail da compra e o código que chegou no seu e-mail para
+          abrir o simulado que você comprou — sem precisar entrar na área de
+          membros da Kiwify.
+        </p>
+      </BrandHero>
+
+      {produtos === null ? (
+        <form
+          className="mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErr("");
+            setResendMsg("");
+            if (!email.trim() || !codigo.trim()) {
+              setErr("Informe o e-mail da compra e o código de acesso.");
+              return;
+            }
+            acesso.mutate();
+          }}
+        >
+          <div>
+            <label htmlFor="sim-acesso-email" className="text-sm font-medium">
+              E-mail da compra
+            </label>
+            <input
+              id="sim-acesso-email"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="o mesmo e-mail usado na compra"
+              className={loginInputCls}
+            />
+          </div>
+          <div>
+            <label htmlFor="sim-acesso-codigo" className="text-sm font-medium">
+              Código de acesso
+            </label>
+            <input
+              id="sim-acesso-codigo"
+              type="text"
+              autoComplete="one-time-code"
+              value={codigo}
+              onChange={(e) => setCodigo(e.target.value.toUpperCase())}
+              placeholder="o código que chegou no seu e-mail"
+              className={loginInputCls}
+            />
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
+              O código chegou no e-mail da compra logo após o pagamento ser
+              aprovado. Ele também pode ser o ID do pedido da Kiwify.
+            </p>
+          </div>
+          {err && (
+            <p role="alert" className="text-sm text-red-600">
+              {err}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={acesso.isPending}
+            className="rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
+          >
+            {acesso.isPending ? "Conferindo…" : "Acessar o simulado"}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setResendMsg("");
+              if (!email.trim()) {
+                setErr("Informe o e-mail da compra para reenviar o código.");
+                return;
+              }
+              reenviar.mutate();
+            }}
+            disabled={reenviar.isPending}
+            className="px-4 py-2 text-sm font-bold text-[var(--text)] underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4 disabled:opacity-60"
+          >
+            {reenviar.isPending ? "Enviando…" : "Não recebi o código — reenviar"}
+          </button>
+          {resendMsg && (
+            <p className="text-center text-sm font-medium text-green-700 dark:text-green-400">
+              {resendMsg}
+            </p>
+          )}
+        </form>
+      ) : (
+        <div className="mt-5 flex flex-col gap-3">
+          <p className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm font-medium">
+            Acesso liberado{ nome ? ` — olá, ${nome}!` : "!"} Estes são os
+            produtos da sua compra:
+          </p>
+          {produtos.map((p) => (
+            <div
+              key={p.key}
+              className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm"
+            >
+              <div className="flex items-start justify-between gap-3">
+                <h2 className="font-[family-name:var(--font-display)] text-base font-bold">
+                  {p.nome}
+                </h2>
+                <span className="shrink-0 font-[family-name:var(--font-display)] text-base font-bold">
+                  {p.preco}
+                </span>
+              </div>
+              {p.url ? (
+                <a
+                  href={p.url}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-3 block rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+                >
+                  Abrir o simulado
+                </a>
+              ) : (
+                <p className="mt-3 rounded-xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
+                  Vídeo “No Dia da Prova”: assista na área de membros da
+                  Kiwify, com o mesmo e-mail e senha da compra.
+                </p>
+              )}
+            </div>
+          ))}
+          <p className="text-center text-sm text-[var(--dim)]">
+            Suporte:{" "}
+            <a
+              href="mailto:suporte@tirofacil.com.br"
+              className="font-bold text-[var(--text)] underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
+            >
+              suporte@tirofacil.com.br
+            </a>
+          </p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Link direto antigo do Essencial (tirofacil.com.br/simulado-essencial):
+// cancelado a pedido do Felipe em 09/12/2026 — o aluno Edgard ja usou
+// o simulado, ja fez a prova que precisava e ja foi. Quem abre o link
+// antigo ve "link expirado", com o preco e o caminho para comprar e
+// acessar com o codigo. Para o link mostrar isto, a regra de
+// redirecionamento do Cloudflare para /simulado-essencial precisa
+// estar desativada, para o pedido chegar aqui.
+function ExpiredSimuladoLinkView() {
+  return (
+    <div className="mx-auto flex min-h-[80vh] w-full max-w-sm flex-col justify-center px-5 py-8 lg:max-w-2xl">
+      <BrandHero>
+        <h1 className="mt-3 text-center font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight text-white">
+          Link expirado
+        </h1>
+        <p className="mt-3 text-center text-sm leading-relaxed text-[#b9cbdc]">
+          Este link de acesso ao Simulado Essencial expirou.
+        </p>
+      </BrandHero>
+      <div className="mt-5 flex flex-col gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm">
+        <p className="text-sm leading-relaxed">
+          O Simulado Essencial custa <strong>R$ 49,97</strong> — e este link
+          já foi bastante utilizado gratuitamente. Para acessar o simulado,
+          compre pelo botão abaixo: o pagamento é confirmado na hora e o
+          código de acesso chega no seu e-mail.
+        </p>
+        <a
+          href="https://pay.kiwify.com.br/GXoQADC"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+        >
+          Comprar o Simulado Essencial — R$ 49,97
+        </a>
+        <a
+          href="/acesso-simulado"
+          className="rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm"
+        >
+          Já comprei — acessar com o código
+        </a>
+        <p className="text-center text-sm text-[var(--dim)]">
+          Suporte:{" "}
+          <a
+            href="mailto:suporte@tirofacil.com.br"
+            className="font-bold text-[var(--text)] underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
+          >
+            suporte@tirofacil.com.br
+          </a>
+        </p>
+      </div>
+    </div>
+  );
+}
+
 export function App() {
   const [logged, setLogged] = useState(
     () => localStorage.getItem("iat-logged") === "1",
@@ -12708,6 +12954,29 @@ export function App() {
     localStorage.removeItem("iat-email");
     setLogged(false);
     setEmail("");
+  }
+
+  // Acesso ao simulado com codigo por compra (pagina publica, sem
+  // login): /acesso-simulado. O link direto antigo do Essencial
+  // (/simulado-essencial, ou ?expirado=1) mostra "link expirado".
+  const pathName = window.location.pathname;
+  const expiredParam =
+    new URLSearchParams(window.location.search).get("expirado") ?? "";
+  if (pathName === "/acesso-simulado" || pathName === "/acesso-simulado/") {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        {expiredParam === "1" ? <ExpiredSimuladoLinkView /> : <SimuladoAccessView />}
+      </div>
+    );
+  }
+  if (pathName === "/simulado-essencial" || pathName === "/simulado-essencial/") {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <ExpiredSimuladoLinkView />
+      </div>
+    );
   }
 
   // Link público do termo do curso (guia Clube de Tiro): quem abre o

@@ -84,6 +84,11 @@ export const api = {
     post("/api/page/affiliate-link", args),
   saveProductAffiliateLink: (args: { product: string; linkAfiliado: string }) =>
     post("/api/page/product-affiliate-link", { product: args.product, link: args.linkAfiliado }),
+  // --- Acesso ao simulado com codigo por compra (publico, sem login) ------
+  simuladoAcesso: (args: { email: string; codigo: string }) =>
+    post("/api/simulado/acesso", args),
+  simuladoReenviarCodigo: (args: { email: string }) =>
+    post("/api/simulado/reenviar-codigo", args),
   // O prototipo manda {dataBase64} e recebe {blobKey}; o servidor guarda
   // o arquivo sem tocar no cadastro (o cadastro liga a chave ao salvar).
   uploadPagePhoto: (args: { dataBase64: string }) =>

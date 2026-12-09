@@ -97,6 +97,14 @@ CREATE TABLE IF NOT EXISTS sessions (
   subscriber_id INTEGER NOT NULL, email TEXT NOT NULL,
   expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS sessions_token_hash_unique ON sessions (token_hash);
+CREATE TABLE IF NOT EXISTS simulado_purchases (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
+  nome TEXT NOT NULL DEFAULT '', product_key TEXT NOT NULL,
+  product_name TEXT NOT NULL DEFAULT '', order_id TEXT NOT NULL,
+  order_ref TEXT NOT NULL DEFAULT '', code_hash TEXT NOT NULL,
+  status TEXT NOT NULL DEFAULT 'aprovada',
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS simulado_purchases_order_unique ON simulado_purchases (order_id);
 CREATE TABLE IF NOT EXISTS webhook_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT, order_id TEXT NOT NULL DEFAULT '',
   event_type TEXT NOT NULL, email TEXT NOT NULL DEFAULT '',

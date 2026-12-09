@@ -85,6 +85,36 @@ export async function sendFirstAccessEmail(email: string, token: string): Promis
   return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html);
 }
 
+// ---------------------------------------------------------------------------
+// Codigo de acesso ao simulado (compra na Kiwify, sem area de membros):
+// enviado quando o pagamento e aprovado. O aluno abre
+// tirofacil.com.br/acesso-simulado (ou secretaria.tirofacil.com.br/
+// acesso-simulado), digita o e-mail da compra + este codigo e ve so
+// os produtos que comprou.
+// ---------------------------------------------------------------------------
+export function simuladoAccessLink(): string {
+  const base = (process.env.BASE_URL ?? "https://secretaria.tirofacil.com.br").replace(/\/$/, "");
+  return `${base}/acesso-simulado`;
+}
+
+export async function sendSimuladoAccessEmail(
+  email: string,
+  nome: string,
+  produtoNome: string,
+  codigo: string,
+): Promise<SendResult> {
+  const link = simuladoAccessLink();
+  const html = `
+    <p>Olá${nome ? `, ${nome}` : ""}!</p>
+    <p>Sua compra do <strong>${produtoNome}</strong> na <strong>Tiro Fácil</strong> foi confirmada. Para acessar, abra a página abaixo e digite o e-mail desta compra + o código:</p>
+    <p><a href="${link}">${link}</a></p>
+    <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">${codigo}</p>
+    <p>Use o mesmo e-mail da compra na Kiwify. Guarde este código — é ele que libera o seu acesso ao simulado, sem precisar entrar na área de membros da Kiwify.</p>
+    <p>Se você não comprou, ignore este e-mail.</p>
+    <p>Suporte: suporte@tirofacil.com.br</p>`;
+  return sendEmail(email, "Seu código de acesso ao simulado — Tiro Fácil", html);
+}
+
 export async function sendTwoFactorCodeEmail(
   email: string,
   code: string,

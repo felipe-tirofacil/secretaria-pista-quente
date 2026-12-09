@@ -29,6 +29,12 @@ import {
   type SubscriberRow,
 } from "./auth";
 import { sendDispatcherPageRegistrationEmail, sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type DispatcherPageRegistrationData, type PageRegistrationData } from "./email";
+import {
+  checkSimuladoAccess,
+  identifyKiwifyProduct,
+  recordSimuladoPurchase,
+  resendSimuladoCode,
+} from "./simulado";
 import { listBackups, runBackup } from "./backup";
 import {
   checkLoginAllowed,
@@ -467,6 +473,44 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     await db.update(schema.subscribers).set({ nome, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
     return json({ ok: true, nome, message: "Nome salvo." });
+  }
+
+  // --- Acesso ao simulado com codigo por compra (publico, sem login) -----
+  // O aluno digita o e-mail da compra + o codigo que chegou no e-mail
+  // dele e ve so os produtos que comprou. Quem nao pagou recebe a
+  // mensagem generica de compra nao encontrada.
+  if (path === "/api/simulado/acesso" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const res = await checkSimuladoAccess(String(b.email ?? ""), String(b.codigo ?? ""));
+    return json(res, res.ok ? 200 : 404);
+  }
+
+  if (path === "/api/simulado/reenviar-codigo" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const res = await resendSimuladoCode(String(b.email ?? ""));
+    return json(res);
+  }
+
+  // Cadastrar uma compra de simulado de antes deste sistema (admin):
+  // ex.: Edgard, 08/12/2026. O aluno recebe o e-mail com o codigo.
+  if (path === "/api/admin/simulado/compra" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const key = identifyKiwifyProduct(String(b.produto ?? b.productName ?? ""));
+    const orderId = String(b.orderId ?? b.order_id ?? "").trim();
+    const email = normalizeEmail(String(b.email ?? ""));
+    if (!key || key === "assinatura" || !orderId || !email) {
+      return json({ ok: false, message: "Informe e-mail, produto (Essencial, Avançado, vídeo ou Combo) e ID do pedido." }, 400);
+    }
+    const rec = await recordSimuladoPurchase({
+      email,
+      nome: String(b.nome ?? ""),
+      productKey: key,
+      productName: String(b.produto ?? b.productName ?? ""),
+      orderId,
+      orderRef: String(b.orderRef ?? b.order_ref ?? ""),
+    });
+    return json({ ok: true, created: rec.created, emailSent: rec.emailSent, message: rec.created ? "Compra registrada e e-mail com o código enviado." : "Compra já estava registrada." });
   }
 
   // --- Verificacao em duas etapas (2FA por codigo no e-mail, opt-in) -------

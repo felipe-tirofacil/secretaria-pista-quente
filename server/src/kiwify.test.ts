@@ -53,6 +53,18 @@ describe("webhook Kiwify — eventos", () => {
     expect(p?.orderId).toBe("ord_123");
     expect(p?.accessUntil?.toISOString()).toBe("2027-01-08T00:00:00.000Z");
   });
+  test("extrai produto e order_ref do corpo da Kiwify", () => {
+    const p = parseKiwifyPayload({
+      webhook_event_type: "order_approved",
+      order_id: "ord_999",
+      order_ref: "UOcHGBY",
+      Product: { product_id: "prod-1", product_name: "Simulado Essencial — 250 Questões" },
+      Customer: { email: "aluno@exemplo.com", full_name: "Aluno Teste" },
+    });
+    expect(p?.productName).toBe("Simulado Essencial — 250 Questões");
+    expect(p?.productId).toBe("prod-1");
+    expect(p?.orderRef).toBe("UOcHGBY");
+  });
   test("sem e-mail ou evento, payload invalido", () => {
     expect(parseKiwifyPayload({ webhook_event_type: "order_approved" })).toBeNull();
     expect(parseKiwifyPayload({})).toBeNull();

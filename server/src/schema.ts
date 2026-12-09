@@ -215,6 +215,38 @@ export const sessions = sqliteTable("sessions", {
     .$defaultFn(() => new Date()),
 });
 
+// NOVA — compras de simulado com codigo de acesso (sem area de
+// membros da Kiwify): uma linha por pedido aprovado (Essencial,
+// Avancado, video ou Combo). O codigo em texto puro nunca fica
+// guardado: so o SHA-256 dele (codeHash). O order_ref da Kiwify e
+// o codigo quando existe; sem ele, o codigo e derivado do order_id
+// (ver simulado.ts). Reembolso/chargeback muda o status e revoga o
+// acesso. Compras de antes deste sistema sao cadastradas pelo admin
+// (POST /api/admin/simulado/compra).
+export const simuladoPurchases = sqliteTable(
+  "simulado_purchases",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    email: text("email").notNull(),
+    nome: text("nome").notNull().default(""),
+    productKey: text("product_key").notNull(),
+    productName: text("product_name").notNull().default(""),
+    orderId: text("order_id").notNull(),
+    orderRef: text("order_ref").notNull().default(""),
+    codeHash: text("code_hash").notNull(),
+    status: text("status", { enum: ["aprovada", "reembolsada", "chargeback"] })
+      .notNull()
+      .default("aprovada"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("simulado_purchases_order_unique").on(t.orderId)],
+);
+
 // NOVA — idempotencia do webhook: (order_id + evento) processado 1x.
 export const webhookEvents = sqliteTable(
   "webhook_events",

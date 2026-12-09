@@ -18,6 +18,11 @@ import { getDb } from "./db";
 import * as schema from "./schema";
 import { FIRST_ACCESS_TTL_MS, normalizeEmail, randomToken } from "./auth";
 import { sendFirstAccessEmail } from "./email";
+import {
+  identifyKiwifyProduct,
+  recordSimuladoPurchase,
+  revokeSimuladoPurchase,
+} from "./simulado";
 
 export type KiwifyStatus =
   | "aguardando_primeiro_acesso"
@@ -74,6 +79,11 @@ export interface KiwifyPayload {
   orderId: string;
   subscriptionId: string;
   accessUntil: Date | null;
+  // Produto comprado (venda avulsa de simulado ou assinatura): a
+  // Kiwify manda Product.product_name / product_id e order_ref.
+  productName: string;
+  productId: string;
+  orderRef: string;
   raw: Record<string, unknown>;
 }
 
@@ -97,6 +107,7 @@ export function parseKiwifyPayload(body: unknown): KiwifyPayload | null {
     b.customer_access?.access_until ?? b.access_until ?? b.accessUntil ?? null;
   const accessUntil = accessRaw ? new Date(String(accessRaw)) : null;
   if (!eventType || !email) return null;
+  const product = (b.Product ?? b.product ?? {}) as Record<string, any>;
   return {
     eventType: String(eventType),
     email,
@@ -105,6 +116,9 @@ export function parseKiwifyPayload(body: unknown): KiwifyPayload | null {
     orderId,
     subscriptionId,
     accessUntil: accessUntil && !isNaN(accessUntil.getTime()) ? accessUntil : null,
+    productName: String(product.product_name ?? product.name ?? b.product_name ?? ""),
+    productId: String(product.product_id ?? product.id ?? b.product_id ?? ""),
+    orderRef: String(b.order_ref ?? b.orderRef ?? b.order_ref_code ?? ""),
     raw: b,
   };
 }
@@ -152,6 +166,55 @@ export async function handleKiwifyEvent(
     eventType: payload.eventType,
     email: payload.email,
   });
+
+  // --- Compras avulsas de simulado (Essencial, Avancado, video, Combo):
+  // NAO criam conta na Secretaria nem e-mail de primeiro acesso — o
+  // aluno entra pelo codigo em /acesso-simulado. So a assinatura
+  // (Pagina de Agendamentos) segue o fluxo de assinante abaixo.
+  // Identificacao pelo nome do produto no webhook; sem nome conhecido,
+  // mantem o fluxo antigo (assinatura) para nao quebrar nada.
+  const simuladoKey = identifyKiwifyProduct(payload.productName);
+  if (simuladoKey && simuladoKey !== "assinatura") {
+    if (target === "reembolsada" || target === "chargeback") {
+      const revoked = await revokeSimuladoPurchase(
+        payload.orderId,
+        target === "reembolsada" ? "reembolsada" : "chargeback",
+      );
+      return {
+        ok: true,
+        email: payload.email,
+        status: target,
+        message: revoked
+          ? `Compra de simulado ${target}: acesso ao simulado revogado.`
+          : `Evento "${payload.eventType}" recebido, mas nao havia compra de simulado registrada para este pedido.`,
+      };
+    }
+    if (target !== "aguardando_primeiro_acesso" && target !== "ativa") {
+      return {
+        ok: false,
+        email: payload.email,
+        status: "evento_ignorado",
+        message: `Evento "${payload.eventType}" de simulado sem compra aprovada — nenhuma alteracao foi feita.`,
+      };
+    }
+    const rec = await recordSimuladoPurchase({
+      email: payload.email,
+      nome: payload.nome,
+      productKey: simuladoKey,
+      productName: payload.productName,
+      orderId: payload.orderId,
+      orderRef: payload.orderRef,
+    });
+    return {
+      ok: true,
+      email: payload.email,
+      status: "simulado_aprovado",
+      message: rec.created
+        ? "Compra de simulado aprovada: acesso por codigo registrado e e-mail com o codigo enviado ao comprador."
+        : "Compra de simulado ja registrada: nenhum e-mail novo enviado.",
+      emailSent: rec.emailSent,
+    };
+  }
 
   const now = new Date();
   const rows = await db
