@@ -5430,6 +5430,171 @@ function PagePhotoField({
   );
 }
 
+
+// Prévia da página pronta — destaque com o link final e a prévia do layout.
+// O iframe usa a URL gerada no mesmo servidor (/paginas/<slug>/), que pode
+// ser embutida. Quando a página pronta mora fora (link de artefato, por
+// exemplo), o iframe costuma vir bloqueado — aí a prévia embutida com os
+// dados do cadastro (capa, perfil, nome, clube/serviços e armas) garante
+// que o layout apareça mesmo assim. Leve no celular: o iframe carrega com
+// loading="lazy" e altura fixa.
+type ReadyPageHero = {
+  fotoCapaUrl: string;
+  fotoPerfilUrl: string;
+  nome: string;
+  linha1: string;
+  linha2: string;
+  itens: string[];
+  cta: string;
+};
+
+function isIframeablePageUrl(url: string): boolean {
+  return url.startsWith("/") || url.includes("secretaria.tirofacil.com.br");
+}
+
+function PageReadyPreview({
+  titulo,
+  linkFinal,
+  previewUrl,
+  hero,
+  copied,
+  onCopy,
+  abrirLabel,
+  whatsappHref,
+}: {
+  titulo: string;
+  linkFinal: string;
+  previewUrl: string;
+  hero: ReadyPageHero;
+  copied: boolean;
+  onCopy: () => void;
+  abrirLabel: string;
+  whatsappHref?: string;
+}) {
+  const showIframe = isIframeablePageUrl(previewUrl);
+  return (
+    <div className="mt-4 rounded-2xl border-2 border-[var(--brand-orange)] bg-[var(--surface)] p-4">
+      <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+        {titulo}
+      </h3>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Sua página está pronta e no ar. Envie este link aos seus alunos.
+      </p>
+      <a
+        href={linkFinal}
+        target="_blank"
+        rel="noreferrer"
+        className="mt-2 block break-all font-[family-name:var(--font-display)] text-lg font-bold text-[var(--brand-orange)] underline"
+      >
+        {linkFinal}
+      </a>
+      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+        <button
+          type="button"
+          onClick={onCopy}
+          className="flex-1 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+        >
+          {copied ? "Link copiado ✓" : "Copiar o link"}
+        </button>
+        <a
+          href={linkFinal}
+          target="_blank"
+          rel="noreferrer"
+          className="flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+        >
+          {abrirLabel}
+        </a>
+      </div>
+      {whatsappHref && (
+        <a
+          href={whatsappHref}
+          target="_blank"
+          rel="noreferrer"
+          className="mt-2 block rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+        >
+          Enviar pelo WhatsApp
+        </a>
+      )}
+      <div className="mt-4">
+        <p className="text-sm font-bold">Prévia da sua página</p>
+        {showIframe ? (
+          <>
+            <iframe
+              src={previewUrl}
+              title="Prévia da sua página"
+              loading="lazy"
+              className="mt-2 h-[520px] w-full rounded-xl border border-[var(--border)] bg-white"
+            />
+            <p className="mt-1 text-xs text-[var(--dim)]">
+              Se a prévia não carregar aqui, toque em “{abrirLabel}”.
+            </p>
+          </>
+        ) : (
+          <>
+            <div className="mt-2 overflow-hidden rounded-xl border border-[var(--border)]">
+              {hero.fotoCapaUrl ? (
+                <img
+                  src={hero.fotoCapaUrl}
+                  alt=""
+                  className="h-32 w-full object-cover"
+                />
+              ) : (
+                <div className="h-32 w-full bg-[#0b2239]" aria-hidden="true" />
+              )}
+              <div className="bg-[#0b2239] px-4 pb-4 text-white">
+                <div className="-mt-8 flex items-end gap-3">
+                  {hero.fotoPerfilUrl ? (
+                    <img
+                      src={hero.fotoPerfilUrl}
+                      alt=""
+                      className="h-16 w-16 shrink-0 rounded-full border-2 border-white object-cover"
+                    />
+                  ) : (
+                    <span
+                      className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/20 text-xl font-bold"
+                      aria-hidden="true"
+                    >
+                      {hero.nome.charAt(0)}
+                    </span>
+                  )}
+                  <p className="pb-1 font-[family-name:var(--font-display)] text-base font-bold leading-tight">
+                    {hero.nome}
+                  </p>
+                </div>
+                {hero.linha1 && (
+                  <p className="mt-2 text-xs opacity-80">{hero.linha1}</p>
+                )}
+                {hero.linha2 && (
+                  <p className="mt-0.5 text-xs opacity-80">{hero.linha2}</p>
+                )}
+                {hero.itens.length > 0 && (
+                  <ul className="mt-3 flex flex-col gap-1">
+                    {hero.itens.map((item) => (
+                      <li
+                        key={item}
+                        className="rounded-lg bg-white/10 px-3 py-2 text-xs font-medium"
+                      >
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <p className="mt-3 rounded-xl bg-[var(--brand-orange)] px-4 py-2 text-center text-sm font-bold text-white">
+                  {hero.cta}
+                </p>
+              </div>
+            </div>
+            <p className="mt-1 text-xs text-[var(--dim)]">
+              Prévia do topo da sua página, com os dados do seu cadastro —
+              toque em “{abrirLabel}” para ver a página completa.
+            </p>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function MyPageView({ email }: { email: string }) {
   const queryClient = useQueryClient();
   const pageQuery = useQuery({
@@ -5462,6 +5627,7 @@ function MyPageView({ email }: { email: string }) {
   );
   const [copied, setCopied] = useState(false);
   const [copiedCreated, setCopiedCreated] = useState(false);
+  const [formOpen, setFormOpen] = useState(false);
   const [creationError, setCreationError] = useState("");
   const [creationMessage, setCreationMessage] = useState("");
   const hydratedRef = useRef(false);
@@ -5627,8 +5793,13 @@ function MyPageView({ email }: { email: string }) {
       return "Informe pelo menos um clube onde você aplica os laudos.";
     if (armas.every((a) => !a.nome.trim()))
       return "Informe pelo menos uma arma que você usa nos laudos.";
-    if (!fotoPerfil) return "Envie a sua foto de perfil (obrigatória).";
-    if (!fotoCapa) return "Envie a sua foto de capa (obrigatória).";
+    // Pagina ja existente (a premium do Felipe, ja publicada): as fotos
+    // dela ja estao na pagina no ar — nao exigir enviar de novo para
+    // salvar/atualizar o cadastro aqui.
+    if (!page?.paginaExistente) {
+      if (!fotoPerfil) return "Envie a sua foto de perfil (obrigatória).";
+      if (!fotoCapa) return "Envie a sua foto de capa (obrigatória).";
+    }
     if (!termo) return "Para concluir, marque que leu e aceita o termo de uso.";
     return "";
   }
@@ -5683,7 +5854,7 @@ function MyPageView({ email }: { email: string }) {
         <p className="mt-3 text-sm text-[var(--dim)]">Carregando…</p>
       )}
 
-      {currentLink && (
+      {currentLink && !isPronta && (
         <div className="mt-4 rounded-2xl border-2 border-[var(--brand-orange)] bg-[var(--surface)] p-4">
           <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
             O link da sua página de agendamento
@@ -5713,7 +5884,7 @@ function MyPageView({ email }: { email: string }) {
               ? "Sua página está pronta e no ar. Envie este link aos seus alunos."
               : creationStatus === "criando"
                 ? "A Lume está criando a sua página agora, com tudo do seu cadastro. O link pronto aparece aqui assim que ela terminar — pode deixar esta guia aberta, ela atualiza sozinha."
-                : "Cadastro recebido — sua página está em preparação. Toque em “Criar minha página agora” aqui embaixo e a Lume cria a sua página na hora, com tudo do seu cadastro. Você pode atualizar os dados no formulário abaixo quando quiser."}
+                : "Cadastro recebido — sua página está em preparação e ficará pronta em até 24 horas. Toque em “Criar minha página agora” aqui embaixo e a Lume cria a sua página na hora, com tudo do seu cadastro. Você pode atualizar os dados no formulário abaixo quando quiser."}
           </p>
           <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
@@ -5732,6 +5903,56 @@ function MyPageView({ email }: { email: string }) {
               Enviar pelo WhatsApp
             </a>
           </div>
+        </div>
+      )}
+
+      {currentLink && isPronta && (
+        <PageReadyPreview
+          titulo="Sua página está pronta ✓"
+          linkFinal={currentLink}
+          previewUrl={readyLink ?? currentLink}
+          hero={{
+            fotoCapaUrl: fotoCapa?.url ?? "",
+            fotoPerfilUrl: fotoPerfil?.url ?? "",
+            nome,
+            linha1: portaria,
+            linha2: [cidade && uf ? `${cidade}/${uf}` : cidade || uf, clubes[0] ?? ""]
+              .filter(Boolean)
+              .join(" • "),
+            itens: armas.map((a) => a.nome).filter(Boolean),
+            cta: "Preencher a ficha",
+          }}
+          copied={copied}
+          onCopy={() => void copyLink()}
+          abrirLabel="Abrir minha página"
+          whatsappHref={`https://wa.me/?text=${encodeURIComponent(`Agende seu laudo de tiro comigo: ${currentLink}`)}`}
+        />
+      )}
+
+      {isPronta && readyLink && (
+        <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+            Prévia da sua página
+          </h3>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            É a sua página real, aberta aqui dentro — do jeito que o aluno
+            vê. Se a prévia aparecer em branco aqui, toque em “Abrir minha
+            página”.
+          </p>
+          <iframe
+            src={readyLink}
+            title="Prévia da sua página de agendamento"
+            loading="lazy"
+            className="mt-3 h-[480px] w-full rounded-xl border border-[var(--border)] bg-white"
+          />
+          <a
+            href={readyLink}
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 block rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+          >
+            Abrir minha página
+          </a>
         </div>
       )}
 
@@ -5796,20 +6017,28 @@ function MyPageView({ email }: { email: string }) {
                   </a>
                 )}
               </div>
-              <button
-                type="button"
-                disabled={createPage.isPending}
-                onClick={() => {
-                  setCreationError("");
-                  setCreationMessage("");
-                  createPage.mutate();
-                }}
-                className="mt-3 w-full rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold disabled:opacity-50 bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
-              >
-                {createPage.isPending
-                  ? "Enviando para a Lume…"
-                  : "Recriar minha página com os dados atuais"}
-              </button>
+              {page?.paginaExistente ? (
+                <p className="mt-3 text-sm text-[var(--dim)]">
+                  Sua página premium já está no ar neste link. Se mudar
+                  algum dado no formulário abaixo e salvar, a Lume atualiza
+                  a sua página premium com os dados novos.
+                </p>
+              ) : (
+                <button
+                  type="button"
+                  disabled={createPage.isPending}
+                  onClick={() => {
+                    setCreationError("");
+                    setCreationMessage("");
+                    createPage.mutate();
+                  }}
+                  className="mt-3 w-full rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold disabled:opacity-50 bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+                >
+                  {createPage.isPending
+                    ? "Enviando para a Lume…"
+                    : "Recriar minha página com os dados atuais"}
+                </button>
+              )}
             </>
           ) : (
             <>
@@ -5886,6 +6115,36 @@ function MyPageView({ email }: { email: string }) {
         </div>
       )}
 
+      {isPronta && !formOpen && (
+        <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+            Seus dados
+          </h3>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            Seus dados estão salvos e a página está no ar. Para mudar algo,
+            abra o cadastro — ao salvar, a página volta para “em preparação”
+            até ser recriada com os dados novos.
+          </p>
+          <button
+            type="button"
+            onClick={() => setFormOpen(true)}
+            className="mt-3 w-full rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+          >
+            Editar meus dados
+          </button>
+        </div>
+      )}
+      {isPronta && formOpen && (
+        <button
+          type="button"
+          onClick={() => setFormOpen(false)}
+          className="mt-4 text-left text-sm font-bold text-[var(--brand-orange)]"
+        >
+          ↑ Recolher o cadastro
+        </button>
+      )}
+
+      {(!isPronta || formOpen) && (
       <form
         className="mt-4 flex flex-col gap-4"
         onSubmit={(e) => {
@@ -6253,6 +6512,7 @@ function MyPageView({ email }: { email: string }) {
                 : "Concluir cadastro e ver meu link"}
         </button>
       </form>
+      )}
     </div>
   );
 }
@@ -9978,7 +10238,9 @@ function DispatcherPageSection() {
   const [formError, setFormError] = useState("");
   const [saved, setSaved] = useState<{ link: string; status: string } | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedReady, setCopiedReady] = useState(false);
   const hydratedRef = useRef(false);
+  const openedProntaRef = useRef(false);
 
   const pageQuery = useQuery({
     queryKey: ["dispatcher-page"],
@@ -10091,7 +10353,22 @@ function DispatcherPageSection() {
 
   const currentLink = saved?.link ?? page?.link ?? null;
   const currentStatus = saved?.status ?? page?.status ?? null;
+  const creationStatus = page?.creationStatus ?? "";
+  const createdPageUrl = page?.createdPageUrl ?? "";
+  const isPronta =
+    creationStatus === "pronta" || currentStatus === "publicada";
+  const readyLink = createdPageUrl || (isPronta ? currentLink : null);
   const inputCls = cursoInputCls;
+
+  // Quando a página já está pronta, abre a seção sozinha para o
+  // destaque (link + prévia) aparecer sem precisar procurar.
+  useEffect(() => {
+    if (openedProntaRef.current || pageQuery.isPending || !page) return;
+    if (page.creationStatus === "pronta" || page.status === "publicada") {
+      openedProntaRef.current = true;
+      setSectionOpen(true);
+    }
+  }, [page, pageQuery.isPending]);
 
   async function copyLink() {
     if (!currentLink) return;
@@ -10099,6 +10376,17 @@ function DispatcherPageSection() {
       await navigator.clipboard.writeText(currentLink);
       setCopied(true);
       window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setFormError("Não foi possível copiar. Selecione o link e copie manualmente.");
+    }
+  }
+
+  async function copyReadyLink() {
+    if (!currentLink) return;
+    try {
+      await navigator.clipboard.writeText(currentLink);
+      setCopiedReady(true);
+      window.setTimeout(() => setCopiedReady(false), 2500);
     } catch {
       setFormError("Não foi possível copiar. Selecione o link e copie manualmente.");
     }
@@ -10123,7 +10411,11 @@ function DispatcherPageSection() {
           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
             O mesmo cadastro do despachante, aqui dentro — sem segunda
             página de venda
-            {currentLink ? " • cadastro salvo" : ""}
+            {currentLink
+              ? isPronta
+                ? " • página pronta ✓"
+                : " • cadastro salvo"
+              : ""}
           </span>
         </span>
         <ChevronDown
@@ -10213,10 +10505,38 @@ function DispatcherPageSection() {
             >
               {save.isPending ? "Salvando…" : "Concluir cadastro e ver meu link"}
             </button>
-            {currentLink && (
+            {currentLink && isPronta && (
+              <PageReadyPreview
+                titulo="Sua página de despachante está pronta ✓"
+                linkFinal={currentLink}
+                previewUrl={readyLink ?? currentLink}
+                hero={{
+                  fotoCapaUrl: fotoCapa?.url ?? "",
+                  fotoPerfilUrl: fotoPerfil?.url ?? "",
+                  nome,
+                  linha1: servicos,
+                  linha2: [cidade, uf].filter(Boolean).join("/"),
+                  itens: servicos
+                    .split(",")
+                    .map((s) => s.trim())
+                    .filter(Boolean)
+                    .slice(0, 6),
+                  cta: "Falar com o despachante",
+                }}
+                copied={copiedReady}
+                onCopy={() => void copyReadyLink()}
+                abrirLabel="Abrir minha página"
+              />
+            )}
+            {currentLink && !isPronta && (
               <div className="rounded-2xl border-2 border-[var(--brand-orange)] bg-[var(--surface)] p-4">
-                <p className="text-sm font-bold">
-                  {currentStatus === "publicada" ? "Sua página está no ar:" : "Cadastro salvo — sua página ficará pronta em até 24 horas."}
+                <p>
+                  <span className="inline-block rounded-full px-3 py-1 text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
+                    Status: em preparação
+                  </span>
+                </p>
+                <p className="mt-2 text-sm font-bold">
+                  Cadastro salvo — sua página ficará pronta em até 24 horas.
                 </p>
                 <p className="mt-1 break-all text-sm text-[var(--dim)]">{currentLink}</p>
                 <button type="button" onClick={() => void copyLink()} className={`${clubeBtnSecondaryCls} mt-3 w-full`}>

@@ -711,7 +711,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (auth instanceof Response) return auth;
     const b = await bodyJson(req);
     const slug = normalizeSlug(String(b.slug ?? b.nome ?? ""));
-    if (!slug || RESERVED_SLUGS.has(slug)) return json({ ok: false, message: "Escolha outro nome para o link da sua página." }, 400);
+    // "instrutorfelipecruz" e reservado para ninguem mais pegar — mas
+    // e o slug do proprio Felipe; so ele pode usa-lo.
+    if (!slug || (RESERVED_SLUGS.has(slug) && !(auth.email === FELIPE_EMAIL && slug === FELIPE_SLUG))) return json({ ok: false, message: "Escolha outro nome para o link da sua página." }, 400);
     if (!b.termoAceito && !b.termo) return json({ ok: false, message: "É preciso aceitar o termo de uso da página personalizada." }, 400);
     const db = getDb();
     const clubes = Array.isArray(b.clubes) ? b.clubes.map(String) : [];
