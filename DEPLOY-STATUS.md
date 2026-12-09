@@ -1,5 +1,5 @@
 # Status do deploy — Secretaria Pista Quente na Railway
-**Atualizado em 09/12/2026, ~15:00 -03. NO AR em https://secretaria.tirofacil.com.br** — prévia falsa da Minha página removida (09/12/2026, commit remoto a confirmar após o push).
+**Atualizado em 09/12/2026, ~15:05 -03. NO AR em https://secretaria.tirofacil.com.br** — prévia falsa da Minha página removida (09/12/2026, commit remoto 9a8ec3647def7a2cadf6f2b8f99c4eff132da38b; bundle no ar `main-gb1spnpq.js`, md5 idêntico ao build local).
 
 ## Minha página: prévia falsa removida — sem inventar layout (09/12/2026)
 - **Pedido do Felipe (fotos da tela):** a "Prévia da sua página" não tinha nada a ver — era só um bloco azul-marinho genérico com a inicial "F", nome, portaria e lista de armas, não o layout verdadeiro da premium dele.
