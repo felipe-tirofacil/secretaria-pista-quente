@@ -4,13 +4,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
-  BadgeCheck, BookOpen, Camera, Check, ChevronDown, Copy, Download,
-  FileText, GraduationCap, LayoutTemplate, LogOut, Megaphone, Palette,
-  Search, Send, Target, Users, Video, Award, ClipboardList, MessageCircle,
+  BadgeCheck, BookOpen, Building2, Camera, Check, ChevronDown, Copy, Download,
+  Eye, FileText, GraduationCap, LayoutTemplate, LogOut, Megaphone, Palette,
+  Printer, Search, Send, Target, Users, Video, Award, ClipboardList, MessageCircle,
   ExternalLink, AlertTriangle, FileCheck, ChevronRight, X,
 } from "lucide-react";
 import { PieChart, Pie, Cell } from "recharts";
 import { api } from "./api";
+import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 
 const NAVY = "#0b2239";
 const AMBER = "#f59e0b";
@@ -296,7 +297,26 @@ function Field({ label, children, hint }: { label: string; children: React.React
     </label>
   );
 }
-const inputCls = "w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-[#0b2239] focus:ring-2 focus:ring-[#0b2239]/20";
+const inputCls = "w-full rounded-xl border border-slate-300 bg-white px-3 py-3 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/40";
+
+// Faixa oficial da marca (login e termo público): azul-marinho com a logo
+// oficial da Tiro Fácil, o nome da marca e o filete dourado.
+function BrandBand({ title, subtitle }: { title: string; subtitle: string }) {
+  return (
+    <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-lg ring-1 ring-white/10">
+      <div className="flex flex-col items-center px-6 pb-6 pt-7 text-center">
+        <img src={tiroFacilLogoUrl} alt="Logo da Tiro Fácil"
+          className="h-20 w-20 rounded-full bg-white p-1 shadow-lg ring-2 ring-amber-500" />
+        <p className="mt-4 text-sm font-extrabold tracking-[0.3em] text-white">
+          TIRO <span className="text-amber-500">FÁCIL</span>
+        </p>
+        <p className="mt-3 text-2xl font-black leading-tight text-white">{title}</p>
+        <p className="mt-1 text-sm text-slate-300">{subtitle}</p>
+      </div>
+      <div aria-hidden="true" className="tf-gold-rule h-1 w-full" />
+    </div>
+  );
+}
 
 function CopyBtn({ text, label = "Copiar" }: { text: string; label?: string }) {
   const [ok, setOk] = useState(false);
@@ -606,7 +626,7 @@ function CertificadosCard() {
   );
 }
 
-function CursosTab({ irParaArte }: { irParaArte: () => void }) {
+function CursosTab() {
   const [turma, setTurma] = useLocal<Aluno[]>("spq-turma", []);
   const [nomeAluno, setNomeAluno] = useState("");
   const [zapAluno, setZapAluno] = useState("");
@@ -633,7 +653,7 @@ function CursosTab({ irParaArte }: { irParaArte: () => void }) {
   };
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
       <Card>
         <div className="flex items-center gap-2"><Users size={20} className="text-amber-500" /><H2>Agenda e Turmas</H2></div>
         <p className="mt-1 text-sm text-slate-500">Cadastre o aluno com nome e WhatsApp (com DDD) e envie o lembrete pronto.</p>
@@ -658,8 +678,6 @@ function CursosTab({ irParaArte }: { irParaArte: () => void }) {
           ))}
         </div>
       </Card>
-
-      <CertificadosCard />
 
       <Card>
         <div className="flex items-center gap-2"><FileText size={20} className="text-amber-500" /><H2>Modelos prontos</H2></div>
@@ -715,22 +733,6 @@ function CursosTab({ irParaArte }: { irParaArte: () => void }) {
             </div>
           ))}
         </div>
-      </Card>
-
-      <Card>
-        <div className="flex items-center gap-2"><Megaphone size={20} className="text-amber-500" /><H2>Marketing</H2></div>
-        <p className="mt-1 text-sm text-slate-500">Posts prontos para copiar e publicar. Para montar a arte da chamada, use a aba Arte.</p>
-        <div className="mt-3 space-y-2">
-          {POSTS_MARKETING.map((p, i) => (
-            <div key={i} className="rounded-xl border border-slate-200 p-3">
-              <p className="text-sm leading-relaxed text-slate-700">{p}</p>
-              <div className="mt-2"><CopyBtn text={p} label="Copiar post" /></div>
-            </div>
-          ))}
-        </div>
-        <Btn variant="amber" onClick={irParaArte} className="mt-3 w-full">
-          <span className="inline-flex items-center gap-2"><Palette size={16} /> Criar arte da chamada</span>
-        </Btn>
       </Card>
     </div>
   );
@@ -1109,7 +1111,7 @@ async function desenharMontagemLaudo(opts: {
   return cv.toDataURL("image/png");
 }
 
-function ArteTab() {
+function ArtesDeChamada() {
   const pageQ = useQuery({ queryKey: ["page"], queryFn: async () => { const r = await api.getMyPage(); return r?.page ?? null; } });
   const page = pageQ.data as any;
   const [foto, setFoto] = useState<string | null>(null);
@@ -1287,6 +1289,47 @@ function ArteTab() {
 }
 
 // ---------------------------------------------------------------------------
+// MARKETING — artes de chamada + certificado + textos prontos
+// Reúne tudo de divulgação num lugar só: as artes de chamada de laudo e
+// de curso (a antiga guia Arte, com os modelos 1 e 2 do laudo), o gerador
+// de certificado e os textos prontos — os dois últimos vieram da guia
+// Cursos, sem perder nada.
+// ---------------------------------------------------------------------------
+function MarketingView() {
+  const irParaArtes = () => {
+    document.getElementById("marketing-artes")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+  return (
+    <div className="space-y-3">
+      <p className="px-1 text-sm leading-relaxed text-slate-600">
+        Divulgue o seu trabalho: artes de chamada de laudo e de curso, o certificado dos alunos e textos prontos para postar.
+      </p>
+      <div id="marketing-artes">
+        <ArtesDeChamada />
+      </div>
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+        <CertificadosCard />
+        <Card>
+          <div className="flex items-center gap-2"><Megaphone size={20} className="text-amber-500" /><H2>Textos prontos</H2></div>
+          <p className="mt-1 text-sm text-slate-500">Posts prontos para copiar e publicar.</p>
+          <div className="mt-3 space-y-2">
+            {POSTS_MARKETING.map((p, i) => (
+              <div key={i} className="rounded-xl border border-slate-200 p-3">
+                <p className="text-sm leading-relaxed text-slate-700">{p}</p>
+                <div className="mt-2"><CopyBtn text={p} label="Copiar post" /></div>
+              </div>
+            ))}
+          </div>
+          <Btn variant="amber" onClick={irParaArtes} className="mt-3 w-full">
+            <span className="inline-flex items-center gap-2"><Palette size={16} /> Criar arte da chamada</span>
+          </Btn>
+        </Card>
+      </div>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // CIRCULARES
 // ---------------------------------------------------------------------------
 function CircTab() {
@@ -1344,6 +1387,535 @@ function CircTab() {
         </div>
       </Card>
     </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// CLUBE DE TIRO — Termo de Curso de Fundamentos Práticos
+// O clube informa só o WhatsApp do cliente e toca em criar o termo: a
+// Secretaria gera um link único (uso único, válido por 72 horas) e abre
+// o wa.me do cliente com a mensagem pronta. O cliente abre o link,
+// preenche os dados, anexa o documento com foto e envia; o termo
+// preenchido volta para o painel do clube, pronto para imprimir e
+// assinar. O link usado ou vencido não abre mais para ninguém.
+// ---------------------------------------------------------------------------
+const TERMO_CLAUSULAS = [
+  "Participarei do Curso de Fundamentos Práticos de Tiro ministrado pelo clube, com parte teórica e prática em estande, sempre sob a supervisão do instrutor responsável.",
+  "Cumprirei todas as regras de segurança do estande e os comandos do instrutor: manusear a arma somente na linha de tiro e sob comando, manter o dedo fora do gatilho até o comando de fogo, manter a arma apontada sempre para o alvo/berma e usar os equipamentos de proteção (óculos e protetor auricular) durante toda a prática.",
+  "Não farei uso de bebida alcoólica ou de qualquer substância que altere a percepção antes ou durante o curso, e informarei ao instrutor qualquer condição de saúde ou medicamento que possa interferir na prática.",
+  "Estou ciente de que o descumprimento das regras de segurança pode interromper a minha participação no curso, sem devolução de valores, e de que respondo pelos meus atos durante a instrução.",
+  "Autorizo o registro dos meus dados neste termo para fins de controle interno do clube e de comprovação da minha participação no curso.",
+];
+
+type TermoDados = { nome: string; cpf: string; clube: string; aceite: boolean };
+
+function parseTermoDados(raw: string): TermoDados {
+  const base: TermoDados = { nome: "", cpf: "", clube: "", aceite: false };
+  try {
+    const p: unknown = JSON.parse(raw);
+    if (p && typeof p === "object") {
+      const rec = p as Record<string, unknown>;
+      for (const k of Object.keys(base) as (keyof TermoDados)[]) {
+        const v = rec[k];
+        if (k === "aceite") base.aceite = v === true;
+        else if (typeof v === "string") base[k] = v;
+      }
+    }
+  } catch { /* dados ilegíveis: devolve vazio */ }
+  return base;
+}
+
+function termoLinkPara(token: string): string {
+  const url = new URL(window.location.href);
+  url.search = `?termo=${token}`;
+  url.hash = "";
+  return url.toString();
+}
+
+function fmtDateTimeBR(iso: string): string {
+  if (!iso) return "";
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "";
+  return d.toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" });
+}
+
+const TERMO_STATUS_LABEL: Record<string, string> = {
+  pendente: "Aguardando preenchimento",
+  preenchido: "Preenchido — pronto para imprimir",
+  expirado: "Link expirado / encerrado",
+  encerrado: "Link expirado / encerrado",
+};
+
+// O documento do termo já preenchido, formatado para impressão (A4):
+// dados do cliente, cláusulas aceitas e linhas de assinatura.
+function TermDocument({ dados, whatsapp, submittedAt }: {
+  dados: TermoDados; whatsapp: string; submittedAt: string;
+}) {
+  return (
+    <div className="rounded-xl bg-white p-6 text-[13px] leading-relaxed text-black shadow-inner sm:p-8">
+      <div className="flex items-center gap-3 border-b-2 border-black pb-3">
+        <img src={tiroFacilLogoUrl} alt="Logo da Tiro Fácil" className="h-11 w-11 rounded-full bg-white ring-1 ring-black/20" />
+        <div>
+          <p className="text-base font-extrabold tracking-wide">TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO</p>
+          <p className="text-xs">Clube de tiro — termo de ciência e responsabilidade do aluno</p>
+        </div>
+      </div>
+      <p className="mt-4">
+        Eu, <strong>{dados.nome || "—"}</strong>
+        {dados.cpf ? <>, CPF <strong>{dados.cpf}</strong></> : null}
+        {dados.clube ? <>, do clube de tiro <strong>{dados.clube}</strong></> : null}
+        {whatsapp ? <>, WhatsApp {whatsapp}</> : null},
+        declaro que li, entendi e aceito as condições abaixo para participar do curso:
+      </p>
+      <ol className="mt-3 list-decimal space-y-2 pl-5">
+        {TERMO_CLAUSULAS.map((c) => (
+          <li key={c.slice(0, 24)}>{c}</li>
+        ))}
+      </ol>
+      <p className="mt-4">Documento com foto anexado pelo aluno neste termo (foto/PDF enviada junto do preenchimento).</p>
+      <p className="mt-4">
+        <strong>Data e hora do envio:</strong>{" "}
+        {fmtDateTimeBR(submittedAt) || "—"} — registradas automaticamente pelo sistema no momento em que o cliente enviou o formulário (o cliente não informa data nem hora). Aceite registrado eletronicamente nesse mesmo momento.
+      </p>
+      {dados.clube && <p className="mt-6">{dados.clube}.</p>}
+      <div className="mt-12 grid gap-10 sm:grid-cols-2">
+        <div className="border-t border-black pt-2 text-center">
+          <p className="font-semibold">{dados.nome || "Aluno(a)"}</p>
+          <p className="text-xs">Assinatura do(a) aluno(a)</p>
+        </div>
+        <div className="border-t border-black pt-2 text-center">
+          <p className="font-semibold">Instrutor responsável</p>
+          <p className="text-xs">Assinatura do instrutor / clube</p>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function ClubeTab() {
+  const qc = useQueryClient();
+  const [whatsapp, setWhatsapp] = useState("");
+  const [formError, setFormError] = useState("");
+  const [created, setCreated] = useState<{ token: string; whatsapp: string } | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [clubeFixo, setClubeFixo] = useState("");
+  const [clubeMsg, setClubeMsg] = useState("");
+  const [clubeError, setClubeError] = useState("");
+  const clubeLoadedRef = useRef(false);
+
+  const fixedClub = useQuery({
+    queryKey: ["club-settings"],
+    queryFn: async () => { const r: any = await api.getClubSettings(); return r?.clube ?? ""; },
+  });
+
+  useEffect(() => {
+    if (!clubeLoadedRef.current && fixedClub.data !== undefined) {
+      clubeLoadedRef.current = true;
+      setClubeFixo(fixedClub.data ?? "");
+    }
+  }, [fixedClub.data]);
+
+  const saveClub = useMutation({
+    mutationFn: async () => api.saveClubSettings({ clube: clubeFixo }),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setClubeMsg(`Nome do clube fixado: ${res.clube}. Os termos novos (e os ainda aguardando preenchimento) já saem com ele — o cliente não preenche o clube.`);
+        setClubeError("");
+        qc.invalidateQueries({ queryKey: ["club-settings"] });
+        qc.invalidateQueries({ queryKey: ["course-terms"] });
+      } else {
+        setClubeError(res?.message ?? "Não foi possível salvar o nome do clube. Tente de novo.");
+        setClubeMsg("");
+      }
+    },
+    onError: () => { setClubeError("Não foi possível salvar o nome do clube. Tente de novo."); setClubeMsg(""); },
+  });
+
+  const handleSaveClub = () => {
+    if (!clubeFixo.trim() || clubeFixo.trim().length < 2) {
+      setClubeError("Informe o nome do clube de tiro para fixar no termo.");
+      setClubeMsg("");
+      return;
+    }
+    setClubeError("");
+    setClubeMsg("");
+    saveClub.mutate();
+  };
+
+  const list = useQuery({
+    queryKey: ["course-terms"],
+    queryFn: async () => { const r: any = await api.listCourseTerms(); return r?.terms ?? []; },
+    refetchInterval: 5000,
+  });
+
+  const detail = useQuery({
+    queryKey: ["course-term-detail", selectedId],
+    queryFn: async () => { const r: any = await api.getCourseTermDetail({ id: selectedId ?? 0 }); return r; },
+    enabled: selectedId !== null,
+  });
+
+  const create = useMutation({
+    mutationFn: async () => api.createCourseTerm({ whatsapp }),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setCreated({ token: res.token, whatsapp: res.whatsapp });
+        setWhatsapp("");
+        qc.invalidateQueries({ queryKey: ["course-terms"] });
+      } else {
+        setFormError(res?.message ?? "Não foi possível criar o termo. Tente de novo.");
+      }
+    },
+    onError: () => setFormError("Não foi possível criar o termo. Tente de novo."),
+  });
+
+  const expire = useMutation({
+    mutationFn: async (id: number) => api.closeCourseTerm({ id }),
+    onSuccess: () => { qc.invalidateQueries({ queryKey: ["course-terms"] }); },
+  });
+
+  const handleCreate = () => {
+    const digits = whatsapp.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setFormError("Informe o WhatsApp do cliente com DDD, ex.: 22 98888-7777.");
+      return;
+    }
+    setFormError("");
+    setCreated(null);
+    create.mutate();
+  };
+
+  const createdLink = created ? termoLinkPara(created.token) : "";
+  const createdWaText = created
+    ? `Olá! Para participar do Curso de Fundamentos Práticos de Tiro, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha os seus dados, anexe uma foto do seu documento e toque em enviar. O termo preenchido volta para a secretaria do clube, que imprime para você assinar no dia do curso. 🎯`
+    : "";
+
+  const detailDados = detail.data?.found ? parseTermoDados(detail.data.dados) : null;
+  const terms = (list.data ?? []) as any[];
+
+  return (
+    <div className="space-y-3">
+      <p className="px-1 text-sm leading-relaxed text-slate-600">
+        Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui para imprimir e assinar.
+      </p>
+      <div className="space-y-3 lg:grid lg:grid-cols-2 lg:items-start lg:gap-4 lg:space-y-0">
+        <Card>
+          <div className="flex items-center gap-2"><Building2 size={20} className="text-amber-500" /><H2>Termo de Curso de Fundamentos Práticos</H2></div>
+          <p className="mt-1 text-sm leading-relaxed text-slate-500">
+            Informe só o WhatsApp do cliente e toque em criar o termo. A Secretaria gera um link único (uso único, válido por 72 horas) e o botão abre o WhatsApp do cliente com a mensagem pronta — é só confirmar o envio lá. Quando o cliente preencher e anexar o documento, o termo pronto aparece no painel ao lado.
+          </p>
+          <div className="mt-4 rounded-2xl border border-slate-200 bg-slate-50 p-4">
+            <label htmlFor="termo-clube-fixo" className="text-sm font-bold text-[#0b2239]">Nome do clube de tiro (fixo no termo)</label>
+            <p className="mt-1 text-xs leading-relaxed text-slate-500">
+              Você define uma vez só e ele fica fixo em todos os termos — o cliente não preenche o clube, só o nome completo e o CPF. Pode editar aqui quando precisar: termos novos e os ainda aguardando preenchimento passam a sair com o nome novo.
+            </p>
+            <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+              <input id="termo-clube-fixo" className={`${inputCls} flex-1`} value={clubeFixo}
+                onChange={(e) => setClubeFixo(e.target.value)} placeholder="Ex.: Clube de Tiro 7.62" />
+              <Btn onClick={handleSaveClub} disabled={saveClub.isPending}>
+                {saveClub.isPending ? "Salvando…" : "Fixar nome do clube"}
+              </Btn>
+            </div>
+            {fixedClub.data !== undefined && !fixedClub.data && (
+              <p className="mt-2 text-xs font-medium text-amber-700">Nenhum clube fixado ainda — fixe o nome acima para o termo já sair com o seu clube.</p>
+            )}
+            {clubeMsg && <p className="mt-2 text-xs font-medium text-emerald-700">{clubeMsg}</p>}
+            {clubeError && <p className="mt-2 text-xs font-medium text-red-600">{clubeError}</p>}
+          </div>
+          <div className="mt-4 flex flex-col gap-3">
+            <Field label="WhatsApp do cliente (com DDD)">
+              <input className={inputCls} type="tel" inputMode="tel" value={whatsapp}
+                onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 22 98888-7777" />
+            </Field>
+            {formError && <p className="text-sm font-medium text-red-600">{formError}</p>}
+            <Btn onClick={handleCreate} disabled={create.isPending} className="w-full">
+              {create.isPending ? "Criando o termo…" : "Criar termo do curso"}
+            </Btn>
+            <Btn variant="ghost" onClick={() => setShowPreview(true)} className="w-full">
+              <span className="inline-flex items-center gap-2"><Eye size={16} /> Ver como o cliente vê</span>
+            </Btn>
+            <p className="text-xs leading-relaxed text-slate-400">
+              Abre a prévia do formulário que o cliente responde — com os campos, o anexo do documento com foto e o botão enviar — sem precisar de link único e sem consumir nenhum termo. A prévia é só visualização: nada é enviado.
+            </p>
+          </div>
+          {created && (
+            <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4">
+              <p className="text-sm font-semibold text-emerald-900">
+                Termo criado para o WhatsApp {created.whatsapp}. Agora envie o link único ao cliente:
+              </p>
+              <p className="mt-2 break-all rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-900">{createdLink}</p>
+              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+                <a href={waLink(created.whatsapp, createdWaText)} target="_blank" rel="noreferrer"
+                  className="flex-1 rounded-xl bg-[#25d366] px-4 py-3 text-center text-base font-bold text-[#06351b]">
+                  Enviar termo pelo WhatsApp
+                </a>
+                <CopyBtn text={createdLink} label="Copiar o link" />
+              </div>
+              <p className="mt-2 text-xs text-emerald-800">O link é de uso único: depois que o cliente enviar o termo, ele expira e não abre mais.</p>
+            </div>
+          )}
+        </Card>
+
+        <Card>
+          <H2>Painel de termos</H2>
+          <p className="mt-1 text-sm text-slate-500">Os termos preenchidos voltam para cá, prontos para imprimir e assinar.</p>
+          {list.isLoading && <p className="mt-3 text-sm text-slate-500">Carregando os termos…</p>}
+          {!list.isLoading && terms.length === 0 && (
+            <p className="mt-3 text-sm text-slate-500">Nenhum termo criado ainda. Crie o primeiro termo ao lado com o WhatsApp do cliente.</p>
+          )}
+          <div className="mt-3 space-y-2">
+            {terms.map((t: any) => {
+              const badge = t.status === "preenchido"
+                ? "bg-emerald-100 text-emerald-900"
+                : t.status === "pendente"
+                  ? "bg-amber-100 text-amber-900"
+                  : "bg-slate-200 text-slate-700";
+              const isSelected = selectedId === t.id;
+              return (
+                <div key={t.id} className="rounded-2xl border border-slate-200 bg-white px-4 py-3 shadow-sm">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="truncate text-sm font-bold text-[#0b2239]">{t.nomeCliente || `Cliente ${t.whatsapp}`}</p>
+                      <p className="text-xs text-slate-500">
+                        WhatsApp {t.whatsapp} • criado em {fmtDateTimeBR(t.createdAt)}
+                        {t.status === "pendente" && ` • link vale até ${fmtDateTimeBR(t.expiresAt)}`}
+                        {t.status === "preenchido" && t.submittedAt && ` • enviado em ${fmtDateTimeBR(t.submittedAt)}`}
+                      </p>
+                    </div>
+                    <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${badge}`}>
+                      {TERMO_STATUS_LABEL[t.status] ?? t.status}
+                    </span>
+                  </div>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    {t.status === "preenchido" && (
+                      <button type="button" onClick={() => setSelectedId(isSelected ? null : t.id)}
+                        className="rounded-lg bg-[#0b2239] px-3 py-2 text-xs font-bold text-white">
+                        {isSelected ? "Fechar o termo" : "Ver termo e imprimir"}
+                      </button>
+                    )}
+                    {t.status === "pendente" && (
+                      <button type="button" onClick={() => expire.mutate(t.id)} disabled={expire.isPending}
+                        className="rounded-lg border border-slate-300 px-3 py-2 text-xs font-bold text-[#0b2239]">
+                        Encerrar link
+                      </button>
+                    )}
+                  </div>
+                  {isSelected && t.status === "preenchido" && (
+                    <div className="mt-3 border-t border-slate-100 pt-3">
+                      {detail.isLoading && <p className="text-sm text-slate-500">Carregando o termo…</p>}
+                      {detail.data?.found && detailDados && (
+                        <div className="flex flex-col gap-3">
+                          <TermDocument dados={detailDados} whatsapp={detail.data.whatsapp} submittedAt={detail.data.submittedAt} />
+                          {detail.data.documentoUrl && (
+                            <div>
+                              <p className="mb-1 text-sm font-semibold text-[#0b2239]">Documento com foto anexado ({detail.data.documentoNome})</p>
+                              {detail.data.documentoTipo === "application/pdf" ? (
+                                <a href={detail.data.documentoUrl} target="_blank" rel="noreferrer"
+                                  className="flex items-center gap-2 rounded-xl border border-slate-200 p-3 text-sm font-bold text-[#0b2239]">
+                                  <FileText size={18} className="text-amber-500" /> Abrir documento (PDF)
+                                </a>
+                              ) : (
+                                <img src={detail.data.documentoUrl} alt="Documento com foto anexado pelo aluno"
+                                  className="max-h-96 w-auto rounded-lg border border-slate-200 bg-white object-contain" />
+                              )}
+                            </div>
+                          )}
+                          <Btn onClick={() => window.print()} className="w-full">
+                            <span className="inline-flex items-center gap-2"><Printer size={16} /> Imprimir / salvar o termo em PDF</span>
+                          </Btn>
+                          <p className="text-xs text-slate-400">Imprima o termo, confira o documento anexado e colha a assinatura do aluno e do instrutor no papel.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              );
+            })}
+          </div>
+        </Card>
+      </div>
+
+      {showPreview && (
+        <div className="fixed inset-0 z-50 overflow-y-auto bg-slate-100" role="dialog" aria-modal="true" aria-label="Prévia do formulário do cliente">
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-slate-200 bg-white px-4 py-3 shadow-sm">
+            <p className="min-w-0 text-sm font-bold text-[#0b2239]">Prévia — como o cliente vê o formulário</p>
+            <button type="button" onClick={() => setShowPreview(false)}
+              className="flex shrink-0 items-center gap-1.5 rounded-lg bg-[#0b2239] px-3 py-2 text-sm font-bold text-white">
+              <X size={16} /> Fechar prévia
+            </button>
+          </div>
+          <PublicTermView token="" preview previewClube={fixedClub.data ?? clubeFixo} />
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Página pública do termo: aberta pelo cliente a partir do link único
+// (?termo=<token>), sem login. Mostra o formulário só enquanto o link
+// está válido e ainda não foi usado.
+function PublicTermView({ token, preview = false, previewClube = "" }: {
+  token: string; preview?: boolean; previewClube?: string;
+}) {
+  const qc = useQueryClient();
+  const [form, setForm] = useState({ nome: "", cpf: "" });
+  const [aceite, setAceite] = useState(false);
+  const [file, setFile] = useState<File | null>(null);
+  const [filePreview, setFilePreview] = useState<string | null>(null);
+  const [error, setError] = useState("");
+  const [doneMessage, setDoneMessage] = useState("");
+  const [previewNotice, setPreviewNotice] = useState("");
+
+  const status = useQuery({
+    queryKey: ["course-term-token", token],
+    queryFn: async () => { const r: any = await api.getPublicTerm(token); return r; },
+    enabled: !preview,
+  });
+
+  const submit = useMutation({
+    mutationFn: async (f: File) =>
+      api.submitPublicTerm({ token, nome: form.nome, cpf: form.cpf, documento: f }),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setDoneMessage(res.message);
+        qc.invalidateQueries({ queryKey: ["course-term-token", token] });
+      } else {
+        setError(res?.message ?? "Não foi possível enviar o termo. Tente de novo.");
+      }
+    },
+    onError: () => setError("Não foi possível enviar o termo. Tente de novo."),
+  });
+
+  const setField = (key: keyof typeof form, value: string) => setForm((prev) => ({ ...prev, [key]: value }));
+
+  const handleSubmit = () => {
+    if (preview) {
+      setError("");
+      setPreviewNotice("Isto é só uma prévia: nenhum dado foi enviado e nenhum termo foi consumido. Feche a prévia para voltar ao painel do clube.");
+      return;
+    }
+    if (!form.nome.trim() || form.nome.trim().length < 3) { setError("Informe o seu nome completo."); return; }
+    if (form.cpf.replace(/\D/g, "").length < 11) { setError("Informe o seu CPF completo."); return; }
+    if (!file) { setError("Anexe uma foto do seu documento (ou o PDF dele) para enviar."); return; }
+    if (!aceite) { setError("Marque o aceite do termo para enviar."); return; }
+    setError("");
+    submit.mutate(file);
+  };
+
+  const isLoading = !preview && status.isLoading;
+  const st = preview ? "pendente" : status.data?.status;
+
+  return (
+    <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
+      <BrandBand title="Termo de Curso de Fundamentos Práticos" subtitle="Tiro Fácil — termo de ciência e responsabilidade do aluno" />
+
+      {isLoading && <p className="mt-6 text-sm text-slate-500">Conferindo o seu link…</p>}
+
+      {!isLoading && doneMessage && (
+        <Card className="mt-6">
+          <h2 className="text-xl font-extrabold text-[#0b2239]">Termo enviado ✓</h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-slate-700">{doneMessage}</p>
+          <p className="mt-2 text-sm text-slate-500">Este link era só seu e já expirou — ele não pode ser usado de novo.</p>
+        </Card>
+      )}
+
+      {!isLoading && !doneMessage && st && st !== "pendente" && (
+        <Card className="mt-6">
+          <h2 className="text-xl font-extrabold text-[#0b2239]">
+            {st === "preenchido" ? "Este termo já foi enviado" : st === "expirado" ? "Este link expirou" : "Link não encontrado"}
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-slate-500">
+            {st === "preenchido"
+              ? "O termo deste link já foi preenchido e enviado ao clube. O link era de uso único e não abre mais. Se precisar de um termo novo, peça um link novo ao clube."
+              : st === "expirado"
+                ? "O prazo deste link acabou (ele vale por 72 horas) ou o clube encerrou o link. Peça um link novo ao clube para preencher o termo."
+                : "Este link de termo não é válido. Confira se você abriu o link completo que o clube enviou, ou peça um link novo ao clube."}
+          </p>
+        </Card>
+      )}
+
+      {!isLoading && !doneMessage && st === "pendente" && (
+        <>
+          {preview && (
+            <div className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium leading-relaxed text-amber-900">
+              Prévia do formulário do cliente — é exatamente assim que ele vê e preenche o termo. Você pode tocar nos campos e anexar um documento para conferir, mas nada aqui é enviado e nenhum termo é consumido.
+            </div>
+          )}
+          <Card className="mt-6">
+            <h2 className="text-xl font-extrabold text-[#0b2239]">Preencha o seu termo</h2>
+            <p className="mt-1 text-sm leading-relaxed text-slate-500">
+              {preview
+                ? "Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento e envie — o termo preenchido volta para a secretaria do clube, que imprime para você assinar no dia do curso. O nome do clube já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
+                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento e envie — o termo preenchido volta para a secretaria do clube, que imprime para você assinar no dia do curso. O nome do clube já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
+            </p>
+            <div className="mt-4 flex flex-col gap-3">
+              <Field label="Nome completo">
+                <input className={inputCls} value={form.nome} onChange={(e) => setField("nome", e.target.value)} autoComplete="name" />
+              </Field>
+              <Field label="CPF">
+                <input className={inputCls} value={form.cpf} onChange={(e) => setField("cpf", e.target.value)} placeholder="000.000.000-00" inputMode="numeric" />
+              </Field>
+              {(preview ? previewClube : status.data?.clube) ? (
+                <div className="rounded-xl border border-slate-200 bg-slate-50 px-4 py-3">
+                  <p className="text-xs font-medium text-slate-500">Clube de tiro (já fixado no termo)</p>
+                  <p className="mt-0.5 text-sm font-bold text-[#0b2239]">{preview ? previewClube : status.data?.clube}</p>
+                </div>
+              ) : null}
+              <p className="text-xs leading-relaxed text-slate-400">
+                Você não precisa informar o clube, a data nem a hora: o nome do clube já está fixado no termo pelo clube, e o sistema registra automaticamente a data e a hora do momento do envio — elas aparecem no termo impresso.
+              </p>
+            </div>
+          </Card>
+
+          <Card className="mt-4">
+            <h3 className="text-base font-bold text-[#0b2239]">Documento com foto</h3>
+            <p className="mt-1 text-sm text-slate-500">
+              Anexe uma foto legível do seu documento com foto (RG, CNH ou outro documento oficial) ou o PDF dele. Ele vai junto do termo para a secretaria do clube.
+            </p>
+            <label htmlFor="pt-documento" className="mt-3 block cursor-pointer rounded-xl border border-dashed border-slate-300 px-4 py-4 text-center text-sm font-semibold text-[#0b2239]">
+              {file ? `Documento escolhido: ${file.name}` : "Tocar para anexar o documento"}
+            </label>
+            <input id="pt-documento" type="file" accept="image/jpeg,image/png,image/webp,application/pdf"
+              aria-label="Anexar documento com foto" className="sr-only"
+              onChange={(e) => {
+                const f = e.target.files?.[0] ?? null;
+                setFile(f);
+                if (f && f.type.startsWith("image/")) {
+                  const url = URL.createObjectURL(f);
+                  setFilePreview(url);
+                } else setFilePreview(null);
+              }} />
+            {filePreview && (
+              <img src={filePreview} alt="Prévia do documento anexado" className="mt-3 max-h-64 w-auto rounded-lg border border-slate-200 bg-white object-contain" />
+            )}
+          </Card>
+
+          <Card className="mt-4">
+            <h3 className="text-base font-bold text-[#0b2239]">Termo de Curso de Fundamentos Práticos de Tiro</h3>
+            <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed text-slate-700">
+              {TERMO_CLAUSULAS.map((c) => (
+                <li key={c.slice(0, 24)}>{c}</li>
+              ))}
+            </ol>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm font-medium text-slate-700">
+              <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)}
+                aria-label="Li e aceito o Termo de Curso de Fundamentos Práticos de Tiro" className="mt-0.5 h-5 w-5 shrink-0 accent-amber-500" />
+              <span>Li e aceito o termo acima. A assinatura é colhida no termo impresso, no dia do curso.</span>
+            </label>
+            {error && <p className="mt-3 text-sm font-medium text-red-600">{error}</p>}
+            {previewNotice && (
+              <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900">{previewNotice}</p>
+            )}
+            <Btn onClick={handleSubmit} disabled={submit.isPending} className="mt-4 w-full">
+              {submit.isPending ? "Enviando o termo…" : "Enviar o termo preenchido"}
+            </Btn>
+            {preview && (
+              <p className="mt-2 text-center text-xs text-slate-400">Na prévia, o botão Enviar não envia nada — ele só mostra este aviso.</p>
+            )}
+          </Card>
+        </>
+      )}
+    </main>
   );
 }
 
@@ -1411,22 +1983,23 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   };
 
   return (
-    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-8">
-      <div className="mb-6 text-center">
-        <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-[#0b2239] text-3xl">🔥</div>
-        <h1 className="mt-3 text-2xl font-black text-[#0b2239]">Secretaria Pista Quente</h1>
-        <p className="text-sm text-slate-500">Área do assinante Tiro Fácil</p>
+    <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-8 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-8">
+      <div>
+        <BrandBand title="Secretaria Pista Quente 🔥" subtitle="Área do assinante Tiro Fácil" />
+        <p className="mt-4 hidden text-center text-sm leading-relaxed text-slate-500 lg:block">
+          Assinatura de R$ 17,77/mês ou R$ 177,70/ano — inclui a sua página de agendamento e a Secretaria Pista Quente 🔥, sem produto separado.
+        </p>
       </div>
 
-      <Card>
+      <Card className="mt-6 border-slate-200 shadow-lg lg:mt-0">
         {modo === "login" && (
           <div className="space-y-3">
             <Field label="E-mail"><input className={inputCls} type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="O mesmo e-mail da compra" autoComplete="email" /></Field>
             <Field label="Senha"><input className={inputCls} type="password" value={senha} onChange={(e) => setSenha(e.target.value)} placeholder="Sua senha" autoComplete="current-password" onKeyDown={(e) => { if (e.key === "Enter") entrar(); }} /></Field>
-            <Btn className="w-full" disabled={busy || !email.trim() || !senha} onClick={entrar}>{busy ? "Entrando…" : "Entrar"}</Btn>
-            <div className="flex justify-between text-xs">
-              <button className="font-bold text-[#0b2239] underline" onClick={() => setModo("primeiro")}>Primeiro acesso</button>
-              <button className="font-bold text-[#0b2239] underline" onClick={() => setModo("manual")}>Assinei e não consigo entrar</button>
+            <Btn className="w-full border-b-4 border-amber-500 shadow-lg" disabled={busy || !email.trim() || !senha} onClick={entrar}>{busy ? "Entrando…" : "Entrar"}</Btn>
+            <div className="flex flex-col gap-1 text-center text-sm">
+              <button className="font-bold text-[#0b2239] underline" onClick={() => setModo("primeiro")}>Primeiro acesso — criar minha senha</button>
+              <button className="font-bold text-[#0b2239] underline" onClick={() => setModo("manual")}>Assinei e meu acesso não chegou</button>
             </div>
           </div>
         )}
@@ -1476,9 +2049,9 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
         )}
       </Card>
 
-      <p className="mt-4 text-center text-xs text-slate-400">
+      <p className="mt-4 text-center text-xs text-slate-400 lg:col-span-2">
         Ainda não é assinante? Assine a Tiro Fácil e tenha a Secretaria + sua página de agendamentos.
-        Suporte: {SUPORTE_EMAIL}
+        Suporte: <a className="font-bold text-[#0b2239] underline" href={`mailto:${SUPORTE_EMAIL}`}>{SUPORTE_EMAIL}</a>
       </p>
     </div>
   );
@@ -1487,21 +2060,46 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
 // ---------------------------------------------------------------------------
 // APP
 // ---------------------------------------------------------------------------
-type TabId = "guia" | "cred" | "estudos" | "cursos" | "pagina" | "simul" | "arte" | "circ";
-const TABS: { id: TabId; label: string; icon: React.ReactNode }[] = [
-  { id: "guia", label: "Guia", icon: <BookOpen size={20} /> },
-  { id: "cred", label: "Cred.", icon: <BadgeCheck size={20} /> },
-  { id: "estudos", label: "Estudos", icon: <GraduationCap size={20} /> },
-  { id: "cursos", label: "Cursos", icon: <Video size={20} /> },
-  { id: "pagina", label: "Página", icon: <LayoutTemplate size={20} /> },
-  { id: "simul", label: "Simul.", icon: <Target size={20} /> },
-  { id: "arte", label: "Arte", icon: <Palette size={20} /> },
-  { id: "circ", label: "Circ.", icon: <FileText size={20} /> },
+type TabId = "guia" | "cred" | "estudos" | "cursos" | "clube" | "pagina" | "simul" | "marketing" | "circ";
+const TABS: { id: TabId; label: string; fullLabel: string; icon: React.ReactNode }[] = [
+  { id: "guia", label: "Guia", fullLabel: "Guia", icon: <BookOpen size={20} /> },
+  { id: "cred", label: "Cred.", fullLabel: "Credenciamento", icon: <BadgeCheck size={20} /> },
+  { id: "estudos", label: "Estudos", fullLabel: "Estudos", icon: <GraduationCap size={20} /> },
+  { id: "cursos", label: "Cursos", fullLabel: "Cursos", icon: <Video size={20} /> },
+  { id: "clube", label: "Clube", fullLabel: "Clube de Tiro", icon: <Building2 size={20} /> },
+  { id: "pagina", label: "Página", fullLabel: "Minha página", icon: <LayoutTemplate size={20} /> },
+  { id: "simul", label: "Simul.", fullLabel: "Simulado", icon: <Target size={20} /> },
+  { id: "marketing", label: "Mkt.", fullLabel: "Marketing", icon: <Megaphone size={20} /> },
+  { id: "circ", label: "Circ.", fullLabel: "Circulares", icon: <FileText size={20} /> },
 ];
 const TAB_TITLES: Record<TabId, string> = {
   guia: "Guia do IAT", cred: "Credenciamento", estudos: "Estudos — virar IAT",
-  cursos: "Cursos", pagina: "Minha página", simul: "Simulado", arte: "Arte", circ: "Circulares",
+  cursos: "Cursos", clube: "Clube de Tiro", pagina: "Minha página", simul: "Simulado", marketing: "Marketing", circ: "Circulares",
 };
+
+// Barra de guias do layout de PC (tela larga): as mesmas 9 guias da barra
+// inferior do celular, em faixa azul-marinho fixa no topo do conteúdo, com
+// os nomes completos. Só aparece em lg+; no celular quem manda é a barra
+// inferior de sempre (que some em lg+).
+function DesktopTabBar({ tab, onSelect }: { tab: TabId; onSelect: (t: TabId) => void }) {
+  return (
+    <nav aria-label="Seções da Secretaria Pista Quente" className="sticky top-[57px] z-20 mx-auto hidden max-w-6xl px-3 pt-3 lg:block">
+      <div className="tf-brand-band grid grid-cols-9 overflow-hidden rounded-2xl shadow-lg ring-1 ring-white/10">
+        {TABS.map((t) => {
+          const active = tab === t.id;
+          return (
+            <button key={t.id} type="button" onClick={() => onSelect(t.id)} aria-label={t.fullLabel} aria-current={active ? "page" : undefined}
+              className={`relative flex min-w-0 flex-col items-center gap-1 px-1 pb-2.5 pt-3 text-xs font-bold leading-tight transition-colors ${active ? "text-amber-500" : "text-slate-300 hover:text-white"}`}>
+              {active && <span aria-hidden="true" className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-amber-500" />}
+              <span className="flex h-5 items-center justify-center">{t.icon}</span>
+              <span className="whitespace-nowrap">{t.fullLabel}</span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
 
 export function App() {
   const qc = useQueryClient();
@@ -1522,6 +2120,18 @@ export function App() {
     await qc.invalidateQueries();
   };
 
+  // Link público do termo do curso (guia Clube de Tiro): quem abre o
+  // endereço com ?termo=<token> vê SÓ o formulário do termo — sem login,
+  // sem as guias. O token é único, de uso único e expira em 72 horas.
+  const termoToken = new URLSearchParams(window.location.search).get("termo") ?? "";
+  if (termoToken) {
+    return (
+      <div className="min-h-dvh bg-slate-100">
+        <PublicTermView token={termoToken} />
+      </div>
+    );
+  }
+
   if (authed === null) {
     return <div className="flex min-h-dvh items-center justify-center bg-[#0b2239] text-white"><p className="text-lg font-bold">🔥 Carregando…</p></div>;
   }
@@ -1529,10 +2139,10 @@ export function App() {
 
   const me = meQ.data as any;
   return (
-    <div className="min-h-dvh bg-slate-100 pb-24">
+    <div className="min-h-dvh bg-slate-100 pb-24 lg:pb-10">
       <header className="sticky top-0 z-20 bg-[#0b2239] text-white shadow">
-        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3">
-          <span className="text-xl">🔥</span>
+        <div className="mx-auto flex max-w-3xl items-center gap-2 px-4 py-3 lg:max-w-6xl">
+          <img src={tiroFacilLogoUrl} alt="Logo da Tiro Fácil" className="h-8 w-8 shrink-0 rounded-full bg-white p-0.5 ring-1 ring-amber-500" />
           <div className="min-w-0 flex-1">
             <p className="truncate text-base font-black leading-tight">Secretaria Pista Quente</p>
             <p className="truncate text-xs text-slate-300">{TAB_TITLES[tab]}{me?.email ? ` · ${me.email}` : ""}</p>
@@ -1546,19 +2156,22 @@ export function App() {
         </div>
       </header>
 
-      <main className="mx-auto max-w-3xl px-3 py-4">
+      <DesktopTabBar tab={tab} onSelect={setTab} />
+
+      <main className="mx-auto max-w-3xl px-3 py-4 lg:max-w-6xl">
         {tab === "guia" && <GuiaTab />}
         {tab === "cred" && <CredTab />}
         {tab === "estudos" && <EstudosTab />}
-        {tab === "cursos" && <CursosTab irParaArte={() => setTab("arte")} />}
+        {tab === "cursos" && <CursosTab />}
+        {tab === "clube" && <ClubeTab />}
         {tab === "pagina" && <PaginaTab />}
         {tab === "simul" && <SimulTab />}
-        {tab === "arte" && <ArteTab />}
+        {tab === "marketing" && <MarketingView />}
         {tab === "circ" && <CircTab />}
       </main>
 
-      <nav className="tab-bar fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(0,0,0,0.06)]">
-        <div className="mx-auto grid max-w-3xl grid-cols-8">
+      <nav className="tab-bar fixed bottom-0 left-0 right-0 z-20 border-t border-slate-200 bg-white shadow-[0_-2px_12px_rgba(0,0,0,0.06)] lg:hidden">
+        <div className="mx-auto grid max-w-3xl grid-cols-9">
           {TABS.map((t) => {
             const active = tab === t.id;
             return (

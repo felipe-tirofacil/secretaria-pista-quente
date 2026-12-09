@@ -176,6 +176,62 @@ export const webhookEvents = sqliteTable(
   (t) => [uniqueIndex("webhook_events_unique").on(t.orderId, t.eventType)],
 );
 
+// NOVA — configuracao da guia "Clube de Tiro": o nome do clube de tiro
+// FIXO, definido uma vez so pelo assinante e editavel por ele na guia
+// Clube. Uma linha por assinante (subscriber_email unico). Todo termo
+// nasce com esse nome gravado (course_terms.clube) e o cliente NUNCA
+// preenche clube — ele so informa nome e CPF.
+export const clubSettings = sqliteTable(
+  "club_settings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    clubeNome: text("clube_nome").notNull().default(""),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("club_settings_subscriber_email_unique").on(t.subscriberEmail)],
+);
+
+// NOVA — Termos do Curso de Fundamentos Praticos (guia "Clube de Tiro").
+// O clube cria um termo informando so o WhatsApp do cliente: nasce um
+// token unico de 48 caracteres (link de uso unico, valido por 72 horas).
+// O cliente abre o link, preenche nome e CPF e anexa o documento com
+// foto; ao enviar, o termo vira "preenchido", o token e consumido (o link
+// expira) e o termo pronto fica no painel do clube para imprimir e
+// assinar. Data/hora do envio sao o submittedAt automatico — o cliente
+// nao informa data nem hora.
+export const courseTerms = sqliteTable(
+  "course_terms",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    token: text("token").notNull(),
+    whatsapp: text("whatsapp").notNull().default(""),
+    // Nome do clube fixado pelo assinante no momento da criacao do termo
+    // (copia de club_settings.clube_nome); o cliente nunca digita o clube.
+    clube: text("clube").notNull().default(""),
+    status: text("status", { enum: ["pendente", "preenchido", "encerrado"] })
+      .notNull()
+      .default("pendente"),
+    // Dados do termo (JSON): nome e cpf preenchidos pelo cliente, clube
+    // fixado pelo assinante, aceite (true).
+    dados: text("dados").notNull().default("{}"),
+    nome: text("nome").notNull().default(""),
+    cpf: text("cpf").notNull().default(""),
+    documentoPath: text("documento_path").notNull().default(""),
+    documentoNome: text("documento_nome").notNull().default(""),
+    documentoTipo: text("documento_tipo").notNull().default(""),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("course_terms_token_unique").on(t.token)],
+);
+
 // NOVA — pedidos de ativacao manual (antes so existia o status
 // "pendente_manual" no assinante; agora o pedido fica registrado).
 export const manualActivations = sqliteTable("manual_activations", {

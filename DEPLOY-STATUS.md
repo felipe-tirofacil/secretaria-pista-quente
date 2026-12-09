@@ -1,10 +1,12 @@
 # Status do deploy — Secretaria Pista Quente 🔥 na Railway
-**Atualizado em 08/12/2026, 20:40 -03. Nada implantado em produção ainda.**
+**Atualizado em 08/12/2026, 23:13 -03. NO AR.**
 
 ## Resumo
-- **NÃO está no ar.** Não existe URL pública da Secretaria ainda.
-- O que está pronto: servidor reescrito + cliente React reimplementado + repositório Git local com 2 commits + Railway CLI instalada + testes locais de ponta a ponta passando.
-- O que trava o deploy: **login na Railway e repositório remoto** — precisam do agente com navegador (ou de um token da conta do Felipe). Nada foi cobrado além dos US$ 5 do Hobby, já pagos e confirmados ativos.
+- **NO AR:** https://secretaria-pista-quente-production.up.railway.app/ — abre a tela de login "Área do assinante Tiro Fácil"; `/healthz` responde `{"ok":true,"service":"secretaria-pista-quente"}` (verificado 08/12/2026 23:13 -03).
+- Deploy anterior (commit 12c5a80f) falhou no Build: Nixpacks instalava Node 18 por padrão e o Node 18.x foi removido do nixpkgs (EOL).
+- Correção (commit remoto 8fcc4197, 08/12/2026 23:08 -03): novo `nixpacks.toml` instalando SOMENTE Bun no setup (o projeto não usa Node em runtime/build), `engines.node: 22` + `packageManager: bun@1.4.4` no package.json e `.nvmrc` com 22. Testes locais OK (build cliente, 9 testes, typecheck).
+- Não verificado via API da Railway: a API GraphQL retornou 403 (token/escopo) — status confirmado pela URL pública, não pelo painel. Para ver o log do deploy no painel, abrir a Railway no navegador.
+- O que já foi feito (antes desta atualização): servidor reescrito + cliente React reimplementado + repositório Git local com 2 commits + Railway CLI instalada + testes locais de ponta a ponta passando.
 
 ## O que já foi feito
 - [x] Conta Railway criada no nome do Felipe (iatfelipecruz@gmail.com), plano **Hobby ativo**, US$ 5 pagos em 08/12/2026 (fatura H6NOLJME-0001), workspace "Felipe Cruz's Projects", sem projetos ainda.
@@ -19,7 +21,7 @@
 ## O que falta — na ordem
 1. **Login na Railway** (agente com navegador ou `railway login` no terminal do Felipe): entrar na conta iatfelipecruz@gmail.com.
 2. **Repositório remoto**: criar repo no GitHub (ex.: `tiro-facil/secretaria-pista-quente`, privado) e `git push`. O `gh` não está logado aqui (`gh auth login` precisa do Felipe).
-3. **Criar o projeto na Railway** ("secretaria-pista-quente", workspace Felipe Cruz's Projects), conectar o repo GitHub (deploy automático) ou `railway up`. Confirmar o domínio temporário `*.up.railway.app` que a Railway der.
+3. **Criar o projeto na Railway** — FEITO em 08/12/2026: projeto "secretaria-pista-quente", serviço conectado ao repo GitHub (deploy automático), domínio temporário confirmado e NO AR: `https://secretaria-pista-quente-production.up.railway.app`.
 4. **Volume persistente**: criar volume na Railway e apontar `DATA_DIR=/data` (banco SQLite + uploads + páginas geradas).
 5. **Variáveis de ambiente** (Service > Variables): copiar de `.env.railway` (SESSION_SECRET e ADMIN_TOKEN já gerados) + preencher:
    - `KIWIFY_WEBHOOK_TOKEN` — só depois do passo 7 (webhook na Kiwify).

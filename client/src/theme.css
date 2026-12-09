@@ -18,6 +18,17 @@ body {
   min-height: 100dvh;
 }
 
+/* Faixa oficial da marca: azul-marinho com profundidade (topo da área do
+   assinante, login e termo público). */
+.tf-brand-band {
+  background-image: linear-gradient(128deg, #061627 0%, #0b2239 46%, #173d5f 100%);
+}
+
+/* Filete dourado sob a faixa da marca. */
+.tf-gold-rule {
+  background-image: linear-gradient(90deg, #f59e0b, #d9a441 55%, rgba(217, 164, 65, 0.15));
+}
+
 .tab-bar {
   padding-bottom: env(safe-area-inset-bottom, 0px);
 }

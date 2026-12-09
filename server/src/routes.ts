@@ -8,7 +8,7 @@
 //   reportPageCreationOutcome (admin/interno)
 //   + POST /webhooks/kiwify (em kiwify.ts, montado no index.ts)
 // ---------------------------------------------------------------------------
-import { eq } from "drizzle-orm";
+import { and, desc, eq } from "drizzle-orm";
 import { getDb } from "./db";
 import * as schema from "./schema";
 import {
@@ -424,5 +424,213 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({ ok: true });
   }
 
+  // --- Clube de Tiro — Termo de Curso de Fundamentos Praticos -----------
+  // O clube informa so o WhatsApp do cliente e cria o termo: nasce um
+  // token unico de 48 caracteres (link de uso unico, valido por 72h).
+  // A Secretaria abre o wa.me do cliente com a mensagem pronta. O
+  // cliente abre o link, preenche nome e CPF, anexa o documento com
+  // foto e envia: o termo fica "preenchido" no painel do clube, pronto
+  // para imprimir e assinar, e o link e consumido (expira).
+  if (path === "/api/club/settings" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
+    return json({ ok: true, clube: rows[0]?.clubeNome ?? "" });
+  }
+
+  if (path === "/api/club/settings" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const clube = String(b.clube ?? "").trim();
+    if (clube.length < 2 || clube.length > 120) {
+      return json({ ok: false, message: "Informe o nome do clube de tiro para fixar no termo." }, 400);
+    }
+    const db = getDb();
+    const existing = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.clubSettings).set({ clubeNome: clube, updatedAt: new Date() }).where(eq(schema.clubSettings.id, existing[0].id));
+    } else {
+      await db.insert(schema.clubSettings).values({ subscriberEmail: auth.email, clubeNome: clube });
+    }
+    // Termos ainda pendentes passam a sair com o nome novo; os ja
+    // preenchidos guardam o clube da epoca do envio.
+    await db.update(schema.courseTerms).set({ clube })
+      .where(and(eq(schema.courseTerms.subscriberEmail, auth.email), eq(schema.courseTerms.status, "pendente")));
+    return json({ ok: true, clube });
+  }
+
+  if (path === "/api/club/terms" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const digits = String(b.whatsapp ?? "").replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 13) {
+      return json({ ok: false, message: "Informe o WhatsApp do cliente com DDD, ex.: 22 98888-7777." }, 400);
+    }
+    const db = getDb();
+    const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
+    const clube = settings[0]?.clubeNome ?? "";
+    const token = randomToken(24); // 24 bytes = 48 caracteres hex
+    const expiresAt = new Date(Date.now() + TERM_TTL_MS);
+    const inserted = await db.insert(schema.courseTerms).values({
+      subscriberEmail: auth.email, token, whatsapp: digits, clube, expiresAt,
+    }).returning({ id: schema.courseTerms.id });
+    if (!inserted[0]) return json({ ok: false, message: "Não foi possível criar o termo. Tente de novo." }, 500);
+    return json({ ok: true, id: inserted[0].id, token, whatsapp: digits, clube, expiresAt: expiresAt.toISOString() });
+  }
+
+  if (path === "/api/club/terms" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.courseTerms)
+      .where(eq(schema.courseTerms.subscriberEmail, auth.email))
+      .orderBy(desc(schema.courseTerms.id)).limit(100);
+    const now = Date.now();
+    return json({
+      ok: true,
+      terms: rows.map((r) => ({
+        id: r.id, whatsapp: r.whatsapp,
+        status: r.status === "pendente" && r.expiresAt.getTime() < now ? "expirado" : r.status,
+        nomeCliente: r.nome, createdAt: r.createdAt.toISOString(),
+        expiresAt: r.expiresAt.toISOString(),
+        submittedAt: r.submittedAt ? r.submittedAt.toISOString() : "",
+      })),
+    });
+  }
+
+  if (path.startsWith("/api/club/terms/") && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/club/terms/".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.courseTerms)
+      .where(and(eq(schema.courseTerms.id, id), eq(schema.courseTerms.subscriberEmail, auth.email))).limit(1);
+    const row = rows[0];
+    if (!row) {
+      return json({ ok: true, found: false, whatsapp: "", status: "", nomeCliente: "", dados: "{}", documentoUrl: null, documentoNome: "", documentoTipo: "", submittedAt: "" });
+    }
+    return json({
+      ok: true, found: true, whatsapp: row.whatsapp,
+      status: row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
+      nomeCliente: row.nome, dados: row.dados,
+      documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
+      documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,
+      submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
+    });
+  }
+
+  if (path.startsWith("/api/club/terms/") && path.endsWith("/close") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/club/terms/".length, -"/close".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    const db = getDb();
+    await db.update(schema.courseTerms).set({ status: "encerrado" })
+      .where(and(eq(schema.courseTerms.id, id), eq(schema.courseTerms.subscriberEmail, auth.email)));
+    return json({ ok: true });
+  }
+
   return null; // nao e rota de API conhecida
+}
+
+const TERM_TTL_MS = 72 * 60 * 60 * 1000; // 72 horas
+
+function termPublicStatus(row: { status: string; expiresAt: Date | null }): string {
+  if (row.status === "preenchido") return "preenchido";
+  if (row.status === "encerrado") return "expirado";
+  if (row.expiresAt && row.expiresAt.getTime() < Date.now()) return "expirado";
+  return "pendente";
+}
+
+// --- Pagina publica do termo (link unico do cliente, sem login) ----------
+// Montada em server/src/index.ts, antes das rotas autenticadas.
+export async function handlePublicTerm(req: Request, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  const m = path.match(/^\/api\/public\/term\/([^/]+)(\/submit)?$/);
+  if (!m) return null;
+  const token = decodeURIComponent(m[1]);
+  const db = getDb();
+  const rows = await db.select().from(schema.courseTerms).where(eq(schema.courseTerms.token, token)).limit(1);
+  const row = rows[0];
+
+  if (req.method === "GET" && !m[2]) {
+    if (!row) return json({ status: "invalido", whatsapp: "", clube: "" });
+    return json({ status: termPublicStatus(row), whatsapp: row.whatsapp, clube: row.clube });
+  }
+
+  if (req.method === "POST" && m[2] === "/submit") {
+    if (!row) {
+      return json({ ok: false, message: "Este link de termo não é válido. Peça um link novo ao clube." }, 400);
+    }
+    if (row.status === "preenchido") {
+      return json({ ok: false, message: "Este termo já foi preenchido e enviado. O link era de uso único e já expirou." }, 400);
+    }
+    if (row.status === "encerrado" || (row.expiresAt && row.expiresAt.getTime() < Date.now())) {
+      return json({ ok: false, message: "Este link de termo expirou. Peça um link novo ao clube." }, 400);
+    }
+    let nome = "";
+    let cpf = "";
+    let aceite = false;
+    let file: File | null = null;
+    try {
+      const form = await req.formData();
+      nome = String(form.get("nome") ?? "").trim();
+      cpf = String(form.get("cpf") ?? "").trim();
+      const aceiteRaw = String(form.get("aceite") ?? "");
+      aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
+      const f = form.get("documento");
+      if (f instanceof File) file = f;
+    } catch {
+      return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
+    }
+    if (nome.length < 3 || nome.length > 120) {
+      return json({ ok: false, message: "Informe o seu nome completo." }, 400);
+    }
+    if (cpf.replace(/\D/g, "").length < 11) {
+      return json({ ok: false, message: "Informe o seu CPF completo." }, 400);
+    }
+    if (!aceite) {
+      return json({ ok: false, message: "Marque o aceite do termo para enviar." }, 400);
+    }
+    if (!file) {
+      return json({ ok: false, message: "Anexe uma foto do seu documento (ou o PDF dele) para enviar." }, 400);
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O documento pode ter no máximo 10 MB." }, 400);
+    }
+    const image = detectImage(bytes);
+    const pdf = isPdf(bytes);
+    if (!image && !pdf) {
+      return json({ ok: false, message: "O documento anexado precisa ser uma foto (JPG, PNG ou WebP) ou um PDF do documento." }, 400);
+    }
+    const ext = image ? image.ext : "pdf";
+    const contentType = image ? image.contentType : "application/pdf";
+    const docPath = saveUpload("termos", bytes, ext);
+    // Clube fixado pelo assinante: o que foi gravado no termo na
+    // criacao (ou a configuracao atual, para termos antigos sem a
+    // coluna preenchida). O cliente nunca informa o clube.
+    let clubeFixo = row.clube;
+    if (!clubeFixo) {
+      const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+      clubeFixo = settings[0]?.clubeNome ?? "";
+    }
+    const dados = { nome, cpf, clube: clubeFixo, aceite: true };
+    await db.update(schema.courseTerms).set({
+      status: "preenchido", clube: clubeFixo, dados: JSON.stringify(dados),
+      nome, cpf, documentoPath: docPath,
+      documentoNome: file.name.slice(0, 200), documentoTipo: contentType,
+      submittedAt: new Date(),
+    }).where(eq(schema.courseTerms.id, row.id));
+    return json({
+      ok: true,
+      message: "Termo enviado! O clube já recebeu o seu termo preenchido. É só comparecer ao curso — a assinatura é colhida na hora, no termo impresso.",
+    });
+  }
+
+  return null;
 }

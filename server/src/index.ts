@@ -8,7 +8,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { getDb, dataDir } from "./db";
-import { handleApi, json } from "./routes";
+import { handleApi, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
 import { uploadPath } from "./storage";
 
@@ -67,6 +67,13 @@ const server = Bun.serve({
       if (!payload) return json({ ok: false, message: "Webhook sem e-mail ou evento." }, 400);
       const result = await handleKiwifyEvent(payload);
       return json(result, result.ok ? 200 : 400);
+    }
+
+    // --- Pagina publica do termo do curso (link unico, sem login) --------
+    if (path.startsWith("/api/public/term/")) {
+      const res = await handlePublicTerm(req, url);
+      if (res) return res;
+      return json({ ok: false, message: "Rota não encontrada." }, 404);
     }
 
     // --- API -----------------------------------------------------------------
