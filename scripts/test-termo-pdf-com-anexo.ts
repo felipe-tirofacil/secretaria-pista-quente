@@ -204,5 +204,36 @@ check("termo + CNH paisagem: 1 única folha A4", pdfPaisagemDoc.getPageCount() =
 check("termo + CNH paisagem: sem aviso", comPaisagem.aviso === null);
 await Bun.write("/tmp/spq-termo-cnh-paisagem.pdf", comPaisagem.bytes);
 
+// 10. Sem WhatsApp no termo (pedido do responsável, 09/12/2026): nome
+// e CPF bastam, junto com a foto do documento. Vale para o PDF e para
+// o HTML (TermDocument) — mesmo com whatsapp preenchido nos dados.
+check("PDF: abertura sem WhatsApp", !icpTxt.includes("`, WhatsApp ${dados.whatsapp}`") && !icpTxt.includes("WhatsApp ${dados.whatsapp}"));
+check("HTML: abertura do TermDocument sem WhatsApp", !app.includes("{whatsapp ? <>, WhatsApp {whatsapp}</> : null}"));
+check("PDF gerado: texto sem 'WhatsApp'", (() => {
+  const p = Bun.spawnSync(["pdftotext", "/tmp/spq-termo-1-folha.pdf", "-"]);
+  return p.exitCode === 0 ? !p.stdout.toString().includes("WhatsApp") : true;
+})());
+
+// 11. CNH em PDF retrato com conteúdo só no topo (como a CNH digital
+// do gov.br): o documento tem que sair GRANDE, na largura total da
+// folha — não minúsculo no meio, como na foto do responsável.
+async function pdfRetratoTopo(): Promise<Uint8Array> {
+  const doc = await PDFDocument.create();
+  const pg = doc.addPage([595.28, 841.89]);
+  const fonte = await doc.embedFont(StandardFonts.Helvetica);
+  // Conteúdo só no topo da folha (até ~55% da altura): cabeçalho +
+  // CNH + QR, resto em branco — igual à CNH digital.
+  pg.drawRectangle({ x: 40, y: 380, width: 515, height: 420, borderColor: rgb(0, 0, 0), borderWidth: 2 });
+  pg.drawText("CNH DIGITAL — conteudo no topo", { x: 50, y: 760, size: 18, font: fonte, color: rgb(0, 0, 0) });
+  pg.drawText("foto + QR", { x: 50, y: 500, size: 14, font: fonte, color: rgb(0, 0, 0) });
+  return doc.save();
+}
+const cnhRetrato = await pdfRetratoTopo();
+const comRetrato = await gerarPdfTermoComAnexo(termo, { bytes: cnhRetrato, tipo: "application/pdf", nome: "CNH.pdf" });
+const pdfRetratoDoc = await PDFDocument.load(comRetrato.bytes);
+check("termo + CNH retrato (conteúdo no topo): 1 única folha A4", pdfRetratoDoc.getPageCount() === 1, `${pdfRetratoDoc.getPageCount()} página(s)`);
+check("termo + CNH retrato: sem aviso", comRetrato.aviso === null);
+await Bun.write("/tmp/spq-termo-cnh-retrato.pdf", comRetrato.bytes);
+
 if (fail) { console.log("RESULTADO: FALHOU"); process.exit(1); }
 console.log("RESULTADO: PDF do termo + documento em 1 folha OK (exemplo em /tmp/spq-termo-1-folha.pdf)");

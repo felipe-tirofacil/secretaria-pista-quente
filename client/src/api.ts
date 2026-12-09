@@ -107,10 +107,17 @@ export const api = {
     form.append("remover", "1");
     return postForm("/api/club/settings/logo", form);
   },
-  saveClubSignature: (args: { dataBase64: string }) =>
+  saveClubSignature: (args: { dataBase64: string; nome?: string }) =>
     post("/api/club/settings/assinatura", args),
   removeClubSignature: () =>
     post("/api/club/settings/assinatura", { remover: true }),
+  // Várias assinaturas: até 5 de instrutores (kind "instrutor", com o
+  // nome do instrutor) e 1 do clube (kind "clube", com rótulo).
+  // Com {id}, atualiza a assinatura daquele id; sem {id}, adiciona.
+  saveClubSignatureExtra: (args: { id?: number; kind: "instrutor" | "clube"; nome?: string; rotulo?: string; dataBase64?: string }) =>
+    post("/api/club/settings/assinaturas", args),
+  removeClubSignatureById: (id: number) =>
+    post("/api/club/settings/assinaturas/remover", { id }),
   createCourseTerm: (args: { whatsapp: string }) =>
     post("/api/club/terms", args),
   listCourseTerms: async (_args?: Record<string, unknown>) => get("/api/club/terms"),

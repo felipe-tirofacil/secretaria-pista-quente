@@ -265,6 +265,31 @@ export const clubSettings = sqliteTable(
 // expira) e o termo pronto fica no painel do clube para imprimir e
 // assinar. Data/hora do envio sao o submittedAt automatico — o cliente
 // nao informa data nem hora.
+// NOVA — assinaturas cadastradas do clube/instrutores para o Termo de
+// Curso (guia "Clube de Tiro"): até 5 de instrutores (kind "instrutor",
+// cada uma com o nome do instrutor) e 1 do clube (kind "clube", com
+// rótulo, ex. "Assinatura do clube"). Uma linha por assinatura, por
+// assinante; o PNG fica em uploads/clube/. A assinatura única antiga
+// (club_settings.assinatura_instrutor_path) é migrada para cá na
+// primeira leitura (ver routes.ts) e continua sincronizada com o
+// 1º instrutor, para compatibilidade. Nenhuma é obrigatória: o termo
+// sai com 0, 1 ou várias assinaturas.
+export const clubSignatures = sqliteTable("club_signatures", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberEmail: text("subscriber_email").notNull(),
+  kind: text("kind", { enum: ["instrutor", "clube"] })
+    .notNull()
+    .default("instrutor"),
+  // Instrutor: nome do instrutor (aparece no termo, embaixo da
+  // assinatura). Clube: rótulo (ex.: "Assinatura do clube").
+  nome: text("nome").notNull().default(""),
+  // Caminho relativo em uploads/clube/ (ex.: "clube/abc123.png").
+  path: text("path").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export const courseTerms = sqliteTable(
   "course_terms",
   {

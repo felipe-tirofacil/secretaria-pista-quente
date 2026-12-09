@@ -9043,6 +9043,8 @@ function TermDocument({
   clubeCnpj,
   clubeCr,
   assinaturaInstrutorUrl,
+  assinaturasInstrutores,
+  assinaturaClube,
   anexo,
 }: {
   dados: TermoDados;
@@ -9053,6 +9055,11 @@ function TermDocument({
   clubeCnpj?: string;
   clubeCr?: string;
   assinaturaInstrutorUrl?: string | null;
+  // Assinaturas cadastradas: até 5 instrutores (nome + url) e 1 do
+  // clube (rótulo + url). A assinatura única antiga
+  // (assinaturaInstrutorUrl) vale como o 1º instrutor.
+  assinaturasInstrutores?: { nome: string; url: string | null }[] | null;
+  assinaturaClube?: { rotulo: string; url: string | null } | null;
   anexo?: ReactNode;
 }) {
   const clubeIdent = [
@@ -9060,6 +9067,21 @@ function TermDocument({
     clubeCnpj ? `CNPJ ${clubeCnpj}` : "",
     clubeCr ? `CR ${clubeCr}` : "",
   ].filter(Boolean).join(" — ");
+  const instrutores: { nome: string; url: string | null }[] =
+    assinaturasInstrutores && assinaturasInstrutores.length > 0
+      ? assinaturasInstrutores
+      : assinaturaInstrutorUrl
+        ? [{ nome: "Instrutor responsável", url: assinaturaInstrutorUrl }]
+        : [];
+  const clube: { nome: string; url: string | null } | null =
+    assinaturaClube && assinaturaClube.url
+      ? { nome: assinaturaClube.rotulo || "Assinatura do clube", url: assinaturaClube.url }
+      : null;
+  const segundo = instrutores[0] ?? clube;
+  const extras: { nome: string; url: string | null; rotulo: string }[] = [
+    ...instrutores.slice(1).map((i) => ({ nome: i.nome, url: i.url, rotulo: "Assinatura do instrutor" })),
+    ...(clube && instrutores[0] ? [{ nome: clube.nome, url: clube.url, rotulo: "Assinatura do clube" }] : []),
+  ];
   return (
     <div className="termo-print-area rounded-xl bg-white p-4 text-[12px] leading-snug text-black shadow-inner sm:p-5">
       <div className="termo-cabecalho flex items-center gap-3 border-b-2 border-black pb-2">
@@ -9089,8 +9111,7 @@ function TermDocument({
         Eu, <strong>{dados.nome || "—"}</strong>
         {dados.cpf ? <>, CPF <strong>{dados.cpf}</strong></> : null}
         , aluno do Curso de Fundamentos Práticos de Tiro realizado no{" "}
-        {clubeIdent ? <strong>{clubeIdent}</strong> : "clube de tiro"}
-        {whatsapp ? <>, WhatsApp {whatsapp}</> : null},
+        {clubeIdent ? <strong>{clubeIdent}</strong> : "clube de tiro"},
         declaro que li e aceito as condições abaixo para participar do curso:
       </p>
       <ol className="mt-2 list-decimal space-y-1 pl-5">
@@ -9120,21 +9141,40 @@ function TermDocument({
           </div>
         </div>
         <div className="text-center">
-          {assinaturaInstrutorUrl ? (
+          {segundo?.url ? (
             <img
-              src={assinaturaInstrutorUrl}
-              alt="Assinatura cadastrada do instrutor / clube"
+              src={segundo.url}
+              alt={instrutores[0] ? "Assinatura cadastrada do instrutor" : "Assinatura cadastrada do clube"}
               className="mx-auto h-12 w-auto max-w-full bg-white object-contain"
             />
           ) : assinaturaUrl ? (
             <div aria-hidden="true" className="h-12" />
           ) : null}
           <div className="border-t border-black pt-1">
-            <p className="font-semibold">Instrutor responsável</p>
-            <p className="text-[11px]">Assinatura do instrutor / clube</p>
+            <p className="font-semibold">{segundo?.nome ?? "Instrutor responsável"}</p>
+            <p className="text-[11px]">{instrutores[0] ? "Assinatura do instrutor" : "Assinatura do instrutor / clube"}</p>
           </div>
         </div>
       </div>
+      {extras.length > 0 ? (
+        <div className="termo-assinaturas-extras mt-4 grid grid-cols-2 gap-4 sm:grid-cols-3">
+          {extras.map((e) => (
+            <div key={`${e.rotulo}-${e.nome}`} className="text-center">
+              {e.url ? (
+                <img
+                  src={e.url}
+                  alt={e.rotulo}
+                  className="mx-auto h-8 w-auto max-w-full bg-white object-contain"
+                />
+              ) : null}
+              <div className="border-t border-black pt-1">
+                <p className="text-[11px] font-semibold">{e.nome}</p>
+                <p className="text-[10px]">{e.rotulo}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      ) : null}
       <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/20 pt-2 text-[10px] text-neutral-600">
         <img src={tiroFacilLogoUrl} alt="" className="h-4 w-4 rounded-full bg-white object-contain ring-1 ring-black/10" />
         <span>Documento emitido por tirofacil.com.br</span>
@@ -10769,7 +10809,24 @@ function ClubeView() {
   const [clubeCnpj, setClubeCnpj] = useState("");
   const [clubeCr, setClubeCr] = useState("");
   const [clubeLogoUrl, setClubeLogoUrl] = useState<string | null>(null);
+  // Assinaturas do termo: até 5 de instrutores (cada uma com o nome
+  // do instrutor) + 1 do clube (com rótulo). A 1ª da lista é a
+  // assinatura que já existia (a única antiga); as demais ficam
+  // recolhidas na lista compacta abaixo, com Remover. Nenhuma é
+  // obrigatória — o termo sai com 0, 1 ou várias.
+  type AssinaturaInstrutorCad = { id: number; nome: string; url: string };
+  type AssinaturaClubeCad = { id: number; rotulo: string; url: string };
   const [instrutorSigUrl, setInstrutorSigUrl] = useState<string | null>(null);
+  const [instrutorSigId, setInstrutorSigId] = useState<number | null>(null);
+  const [instrutorSigNome, setInstrutorSigNome] = useState("");
+  const [instrutoresExtras, setInstrutoresExtras] = useState<AssinaturaInstrutorCad[]>([]);
+  const [assinaturaClube, setAssinaturaClube] = useState<AssinaturaClubeCad | null>(null);
+  const [mostrarNovoInstrutor, setMostrarNovoInstrutor] = useState(false);
+  const [novoInstrutorNome, setNovoInstrutorNome] = useState("");
+  const novoInstrutorSigRef = useRef<SignaturePadHandle>(null);
+  const [clubeSigRotulo, setClubeSigRotulo] = useState("Assinatura do clube");
+  const [editandoClubeSig, setEditandoClubeSig] = useState(false);
+  const clubeSigRef = useRef<SignaturePadHandle>(null);
   const [clubeMsg, setClubeMsg] = useState("");
   const [clubeError, setClubeError] = useState("");
   const [logoMsg, setLogoMsg] = useState("");
@@ -10785,6 +10842,25 @@ function ClubeView() {
     queryFn: () => api.getFixedClubName({}),
   });
 
+  // Aplica a lista de assinaturas que o servidor devolve (GET
+  // /api/club/settings e as respostas de salvar/remover): a 1ª é a
+  // assinatura principal do instrutor; o resto vai para a lista
+  // compacta; o clube fica no bloco próprio.
+  function aplicarAssinaturasDoServidor(res: {
+    assinaturasInstrutores?: { id: number; nome: string; url: string }[];
+    assinaturaClube?: { id: number; rotulo: string; url: string } | null;
+    assinaturaInstrutorUrl?: string | null;
+  }) {
+    const lista = res.assinaturasInstrutores ?? [];
+    const primeira = lista[0];
+    setInstrutorSigUrl(primeira?.url ?? res.assinaturaInstrutorUrl ?? null);
+    setInstrutorSigId(primeira?.id ?? null);
+    setInstrutorSigNome(primeira?.nome ?? "");
+    setInstrutoresExtras(lista.slice(1));
+    setAssinaturaClube(res.assinaturaClube ?? null);
+    setClubeSigRotulo(res.assinaturaClube?.rotulo ?? "Assinatura do clube");
+  }
+
   useEffect(() => {
     if (!clubeLoadedRef.current && fixedClub.data) {
       clubeLoadedRef.current = true;
@@ -10792,7 +10868,7 @@ function ClubeView() {
       setClubeCnpj(fixedClub.data.cnpj ?? "");
       setClubeCr(fixedClub.data.cr ?? "");
       setClubeLogoUrl(fixedClub.data.logoUrl ?? null);
-      setInstrutorSigUrl(fixedClub.data.assinaturaInstrutorUrl ?? null);
+      aplicarAssinaturasDoServidor(fixedClub.data);
     }
   }, [fixedClub.data]);
 
@@ -10857,13 +10933,18 @@ function ClubeView() {
       const url = instrutorSignatureRef.current?.toDataURL() ?? "";
       const comma = url.indexOf(",");
       const b64 = comma >= 0 ? url.slice(comma + 1) : url;
-      return await api.saveClubSignature({ dataBase64: b64 });
+      return await api.saveClubSignatureExtra({
+        ...(instrutorSigId ? { id: instrutorSigId } : {}),
+        kind: "instrutor",
+        nome: instrutorSigNome.trim() || "Instrutor responsável",
+        dataBase64: b64,
+      });
     },
     onSuccess: (res) => {
       if (res.ok) {
-        setInstrutorSigUrl(res.assinaturaInstrutorUrl ?? null);
+        aplicarAssinaturasDoServidor(res);
         instrutorSignatureRef.current?.clear();
-        setInstrutorSigMsg("Assinatura do clube/instrutor salva — ela já aparece automaticamente no termo impresso, na linha do instrutor, junto da assinatura do aluno.");
+        setInstrutorSigMsg("Assinatura do instrutor salva — ela já aparece automaticamente no termo impresso, na linha do instrutor, junto da assinatura do aluno.");
         setInstrutorSigError("");
         queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
       } else {
@@ -10878,18 +10959,138 @@ function ClubeView() {
   });
 
   const removeInstrutorSig = useMutation({
-    mutationFn: async () => await api.removeClubSignature(),
-    onSuccess: () => {
-      setInstrutorSigUrl(null);
-      setInstrutorSigMsg("Assinatura do clube/instrutor removida — os termos voltam a sair só com a linha em branco para assinar no papel.");
+    mutationFn: async () =>
+      instrutorSigId
+        ? await api.removeClubSignatureById(instrutorSigId)
+        : await api.removeClubSignature(),
+    onSuccess: (res) => {
+      if (res && res.assinaturasInstrutores !== undefined) aplicarAssinaturasDoServidor(res);
+      else {
+        setInstrutorSigUrl(null);
+        setInstrutorSigId(null);
+        setInstrutorSigNome("");
+      }
+      setInstrutorSigMsg("Assinatura do instrutor removida — os termos voltam a sair só com a linha em branco para assinar no papel.");
       setInstrutorSigError("");
       queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
     },
   });
 
+  // Mais uma assinatura de instrutor (até 5 no total): o botãozinho
+  // "+ Adicionar mais uma assinatura de instrutor" abre só uma caixinha
+  // com nome + SignaturePad; depois de salva, ela fica recolhida na
+  // lista compacta, com Remover.
+  const saveExtraInstrutorSig = useMutation({
+    mutationFn: async () => {
+      const url = novoInstrutorSigRef.current?.toDataURL() ?? "";
+      const comma = url.indexOf(",");
+      const b64 = comma >= 0 ? url.slice(comma + 1) : url;
+      return await api.saveClubSignatureExtra({
+        kind: "instrutor",
+        nome: novoInstrutorNome.trim() || "Instrutor responsável",
+        dataBase64: b64,
+      });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        aplicarAssinaturasDoServidor(res);
+        novoInstrutorSigRef.current?.clear();
+        setNovoInstrutorNome("");
+        setMostrarNovoInstrutor(false);
+        setInstrutorSigMsg("Mais uma assinatura de instrutor salva — ela já aparece no termo impresso, com o nome do instrutor embaixo.");
+        setInstrutorSigError("");
+        queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+      } else {
+        setInstrutorSigError(res.message || "Não foi possível salvar a assinatura. Tente de novo.");
+        setInstrutorSigMsg("");
+      }
+    },
+    onError: (e) => {
+      setInstrutorSigError(e instanceof Error && e.message ? e.message : "Não foi possível salvar a assinatura. Tente de novo.");
+      setInstrutorSigMsg("");
+    },
+  });
+
+  const removeExtraInstrutorSig = useMutation({
+    mutationFn: async (id: number) => await api.removeClubSignatureById(id),
+    onSuccess: (res) => {
+      if (res.ok) aplicarAssinaturasDoServidor(res);
+      setInstrutorSigMsg("Assinatura de instrutor removida.");
+      setInstrutorSigError("");
+      queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+    },
+  });
+
+  function handleSaveExtraInstrutorSig() {
+    if (!novoInstrutorSigRef.current || novoInstrutorSigRef.current.isEmpty()) {
+      setInstrutorSigError("Assine na caixa para salvar a assinatura do instrutor.");
+      setInstrutorSigMsg("");
+      return;
+    }
+    setInstrutorSigError("");
+    setInstrutorSigMsg("");
+    saveExtraInstrutorSig.mutate();
+  }
+
+  // Assinatura do clube (1 só, com rótulo): fica embaixo no termo,
+  // na grade de assinaturas, com o rótulo embaixo da assinatura.
+  const saveClubeSig = useMutation({
+    mutationFn: async () => {
+      const url = clubeSigRef.current?.toDataURL() ?? "";
+      const comma = url.indexOf(",");
+      const b64 = comma >= 0 ? url.slice(comma + 1) : url;
+      return await api.saveClubSignatureExtra({
+        ...(assinaturaClube ? { id: assinaturaClube.id } : {}),
+        kind: "clube",
+        rotulo: clubeSigRotulo.trim() || "Assinatura do clube",
+        dataBase64: b64,
+      });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        aplicarAssinaturasDoServidor(res);
+        clubeSigRef.current?.clear();
+        setEditandoClubeSig(false);
+        setInstrutorSigMsg("Assinatura do clube salva — ela já aparece no termo impresso, embaixo, com o rótulo.");
+        setInstrutorSigError("");
+        queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+      } else {
+        setInstrutorSigError(res.message || "Não foi possível salvar a assinatura do clube. Tente de novo.");
+        setInstrutorSigMsg("");
+      }
+    },
+    onError: (e) => {
+      setInstrutorSigError(e instanceof Error && e.message ? e.message : "Não foi possível salvar a assinatura do clube. Tente de novo.");
+      setInstrutorSigMsg("");
+    },
+  });
+
+  const removeClubeSig = useMutation({
+    mutationFn: async () =>
+      assinaturaClube ? await api.removeClubSignatureById(assinaturaClube.id) : Promise.resolve({ ok: true }),
+    onSuccess: (res) => {
+      if (res && (res as any).assinaturasInstrutores !== undefined) aplicarAssinaturasDoServidor(res as any);
+      else setAssinaturaClube(null);
+      setInstrutorSigMsg("Assinatura do clube removida.");
+      setInstrutorSigError("");
+      queryClient.invalidateQueries({ queryKey: ["fixed-club-name"] });
+    },
+  });
+
+  function handleSaveClubeSig() {
+    if (!clubeSigRef.current || clubeSigRef.current.isEmpty()) {
+      setInstrutorSigError("Assine na caixa para salvar a assinatura do clube.");
+      setInstrutorSigMsg("");
+      return;
+    }
+    setInstrutorSigError("");
+    setInstrutorSigMsg("");
+    saveClubeSig.mutate();
+  }
+
   function handleSaveInstrutorSig() {
     if (!instrutorSignatureRef.current || instrutorSignatureRef.current.isEmpty()) {
-      setInstrutorSigError("Assine na caixa para salvar a assinatura do clube/instrutor.");
+      setInstrutorSigError("Assine na caixa para salvar a assinatura do instrutor.");
       setInstrutorSigMsg("");
       return;
     }
@@ -11240,18 +11441,35 @@ function ClubeView() {
             )}
           </div>
           <div className="mt-4 border-t border-[var(--border)] pt-4">
-            <p className="text-sm font-bold">Assinatura do clube / instrutor</p>
+            <p className="text-sm font-bold">Assinaturas do termo — instrutores e clube</p>
             <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
               Assine uma vez só na caixa abaixo, com o dedo ou o mouse. A
               assinatura fica cadastrada e aparece automaticamente em todos
               os termos impressos, na linha do instrutor — junto da
               assinatura do aluno, o termo já sai completo para imprimir.
+              Dá para cadastrar até 5 instrutores (cada um com o nome
+              embaixo da assinatura) e 1 assinatura do clube. Nenhuma é
+              obrigatória: sem elas, o termo sai com a linha em branco
+              para assinar no papel.
             </p>
+            <div className="mt-3">
+              <label htmlFor="termo-instrutor-nome" className="text-sm font-medium">
+                Nome do instrutor (aparece no termo, embaixo da assinatura)
+              </label>
+              <input
+                id="termo-instrutor-nome"
+                value={instrutorSigNome}
+                onChange={(e) => setInstrutorSigNome(e.target.value)}
+                placeholder="Ex.: Felipe Cruz"
+                maxLength={80}
+                className={`${cursoInputCls} mt-1`}
+              />
+            </div>
             {instrutorSigUrl ? (
               <div className="mt-3">
                 <img
                   src={instrutorSigUrl}
-                  alt="Assinatura cadastrada do clube / instrutor"
+                  alt="Assinatura cadastrada do instrutor"
                   className="h-16 w-auto max-w-full rounded-lg border border-[var(--border)] bg-white object-contain"
                 />
                 <div className="mt-2 flex flex-wrap gap-2">
@@ -11271,7 +11489,7 @@ function ClubeView() {
               </div>
             ) : (
               <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
-                Nenhuma assinatura cadastrada ainda — sem ela, o termo
+                Nenhuma assinatura de instrutor cadastrada ainda — sem ela, o termo
                 impresso sai com a linha do instrutor em branco para assinar
                 no papel.
               </p>
@@ -11293,8 +11511,173 @@ function ClubeView() {
                 disabled={saveInstrutorSig.isPending}
                 className={clubeBtnPrimarySmCls}
               >
-                {saveInstrutorSig.isPending ? "Salvando…" : "Salvar assinatura do clube/instrutor"}
+                {saveInstrutorSig.isPending ? "Salvando…" : "Salvar assinatura do instrutor"}
               </button>
+            </div>
+            {instrutoresExtras.length > 0 ? (
+              <ul className="mt-3 flex flex-col gap-2">
+                {instrutoresExtras.map((extra) => (
+                  <li key={extra.id} className="flex items-center gap-3 rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3 py-2">
+                    <img
+                      src={extra.url}
+                      alt={`Assinatura cadastrada de ${extra.nome}`}
+                      className="h-10 w-auto max-w-[120px] rounded bg-white object-contain"
+                    />
+                    <span className="min-w-0 flex-1 truncate text-sm font-semibold">{extra.nome}</span>
+                    <button
+                      type="button"
+                      onClick={() => removeExtraInstrutorSig.mutate(extra.id)}
+                      disabled={removeExtraInstrutorSig.isPending}
+                      className={clubeBtnSecondarySmCls}
+                    >
+                      Remover
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            {1 + instrutoresExtras.length < 5 && !mostrarNovoInstrutor ? (
+              <button
+                type="button"
+                onClick={() => setMostrarNovoInstrutor(true)}
+                className={`${clubeBtnSecondarySmCls} mt-3`}
+              >
+                + Adicionar mais uma assinatura de instrutor
+              </button>
+            ) : null}
+            {mostrarNovoInstrutor ? (
+              <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
+                <label htmlFor="termo-novo-instrutor-nome" className="text-sm font-medium">
+                  Nome do instrutor
+                </label>
+                <input
+                  id="termo-novo-instrutor-nome"
+                  value={novoInstrutorNome}
+                  onChange={(e) => setNovoInstrutorNome(e.target.value)}
+                  placeholder="Ex.: Ana Souza"
+                  maxLength={80}
+                  className={`${cursoInputCls} mt-1`}
+                />
+                <div className="mt-3">
+                  <SignaturePad ref={novoInstrutorSigRef} />
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <button
+                    type="button"
+                    onClick={() => novoInstrutorSigRef.current?.clear()}
+                    className={`${clubeBtnSecondarySmCls} shrink-0`}
+                  >
+                    Limpar
+                  </button>
+                  <div className="flex gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setMostrarNovoInstrutor(false);
+                        setNovoInstrutorNome("");
+                        setInstrutorSigError("");
+                      }}
+                      className={clubeBtnSecondarySmCls}
+                    >
+                      Cancelar
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleSaveExtraInstrutorSig}
+                      disabled={saveExtraInstrutorSig.isPending}
+                      className={clubeBtnPrimarySmCls}
+                    >
+                      {saveExtraInstrutorSig.isPending ? "Salvando…" : "Salvar esta assinatura"}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ) : null}
+            {1 + instrutoresExtras.length >= 5 ? (
+              <p className="mt-2 text-xs text-[var(--dim)]">
+                5 assinaturas de instrutores cadastradas (o máximo) — remova uma para adicionar outra.
+              </p>
+            ) : null}
+            <div className="mt-4 border-t border-[var(--border)] pt-4">
+              <p className="text-sm font-bold">Assinatura do clube</p>
+              <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+                A assinatura do clube sai embaixo no termo, com o rótulo
+                embaixo dela. Assine na caixa com o dedo ou o mouse.
+              </p>
+              <div className="mt-3">
+                <label htmlFor="termo-clube-rotulo" className="text-sm font-medium">
+                  Rótulo (aparece embaixo da assinatura do clube)
+                </label>
+                <input
+                  id="termo-clube-rotulo"
+                  value={clubeSigRotulo}
+                  onChange={(e) => setClubeSigRotulo(e.target.value)}
+                  placeholder="Ex.: Assinatura do clube"
+                  maxLength={80}
+                  className={`${cursoInputCls} mt-1`}
+                />
+              </div>
+              {assinaturaClube && !editandoClubeSig ? (
+                <div className="mt-3">
+                  <img
+                    src={assinaturaClube.url}
+                    alt="Assinatura cadastrada do clube"
+                    className="h-16 w-auto max-w-full rounded-lg border border-[var(--border)] bg-white object-contain"
+                  />
+                  <p className="mt-1 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+                    Assinatura do clube cadastrada ✓ — {assinaturaClube.rotulo}
+                  </p>
+                  <div className="mt-2 flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() => setEditandoClubeSig(true)}
+                      className={clubeBtnSecondarySmCls}
+                    >
+                      Trocar assinatura do clube
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => removeClubeSig.mutate()}
+                      disabled={removeClubeSig.isPending}
+                      className={clubeBtnSecondarySmCls}
+                    >
+                      Remover
+                    </button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-3">
+                  <SignaturePad ref={clubeSigRef} />
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <button
+                      type="button"
+                      onClick={() => clubeSigRef.current?.clear()}
+                      className={`${clubeBtnSecondarySmCls} shrink-0`}
+                    >
+                      Limpar
+                    </button>
+                    <div className="flex gap-2">
+                      {editandoClubeSig ? (
+                        <button
+                          type="button"
+                          onClick={() => setEditandoClubeSig(false)}
+                          className={clubeBtnSecondarySmCls}
+                        >
+                          Manter a atual
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={handleSaveClubeSig}
+                        disabled={saveClubeSig.isPending}
+                        className={clubeBtnPrimarySmCls}
+                      >
+                        {saveClubeSig.isPending ? "Salvando…" : "Salvar assinatura do clube"}
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             {instrutorSigMsg && (
               <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
@@ -11473,6 +11856,8 @@ function ClubeView() {
                           clubeCnpj={detail.data.clubeCnpj}
                           clubeCr={detail.data.clubeCr}
                           assinaturaInstrutorUrl={detail.data.assinaturaInstrutorUrl}
+                          assinaturasInstrutores={detail.data.assinaturasInstrutores}
+                          assinaturaClube={detail.data.assinaturaClube}
                           anexo={
                             <TermoDocumentoAnexo
                               documentoUrl={detail.data.documentoUrl}
@@ -11534,6 +11919,8 @@ function ClubeView() {
                             clausulas: TERMO_CLAUSULAS,
                             assinaturaAlunoUrl: detail.data.assinaturaUrl,
                             assinaturaInstrutorUrl: detail.data.assinaturaInstrutorUrl,
+                            assinaturasInstrutores: detail.data.assinaturasInstrutores,
+                            assinaturaClube: detail.data.assinaturaClube,
                             clubeLogoUrl: detail.data.clubeLogoUrl,
                             tiroFacilLogoUrl,
                           }}
@@ -11548,9 +11935,9 @@ function ClubeView() {
                           imprimir, com o termo e o documento reduzido na
                           mesma folha (1 página). O botão Imprimir também sai só o
                           termo
-                          {detail.data.assinaturaInstrutorUrl
-                            ? " — ele já sai com a assinatura do aluno feita na tela do celular e com a assinatura cadastrada do instrutor/clube, pronto para arquivar, sem assinar de novo no papel."
-                            : " — ele já sai com a assinatura do aluno feita na tela do celular; só falta a assinatura do instrutor no papel — cadastre a assinatura do clube/instrutor no bloco do clube acima para o termo já sair assinado."}{" "}
+                          {detail.data.assinaturaInstrutorUrl || detail.data.assinaturaClube
+                            ? " — ele já sai com a assinatura do aluno feita na tela do celular e com as assinaturas cadastradas (instrutores e clube), pronto para arquivar, sem assinar de novo no papel."
+                            : " — ele já sai com a assinatura do aluno feita na tela do celular; só falta a assinatura do instrutor no papel — cadastre as assinaturas no bloco do clube acima para o termo já sair assinado."}{" "}
                           Confira o documento anexado.
                         </p>
                         <IcpTermoSign
@@ -11566,6 +11953,8 @@ function ClubeView() {
                             clausulas: TERMO_CLAUSULAS,
                             assinaturaAlunoUrl: detail.data.assinaturaUrl,
                             assinaturaInstrutorUrl: detail.data.assinaturaInstrutorUrl,
+                            assinaturasInstrutores: detail.data.assinaturasInstrutores,
+                            assinaturaClube: detail.data.assinaturaClube,
                             clubeLogoUrl: detail.data.clubeLogoUrl,
                             tiroFacilLogoUrl,
                           }}

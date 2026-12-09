@@ -8,7 +8,7 @@
 //   reportPageCreationOutcome (admin/interno)
 //   + POST /webhooks/kiwify (em kiwify.ts, montado no index.ts)
 // ---------------------------------------------------------------------------
-import { and, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { getDb } from "./db";
 import * as schema from "./schema";
@@ -960,25 +960,73 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // foto, assina com o dedo na tela e envia: o termo fica "preenchido"
   // no painel do clube, ja com a assinatura do aluno, pronto para
   // imprimir, e o link e consumido (expira).
-  // Dados do clube no termo: nome, CNPJ, CR, logo e assinatura
-  // cadastrada do instrutor/clube (uma por assinante).
-  function clubSettingsResponse(s: typeof schema.clubSettings.$inferSelect | undefined) {
+  // Dados do clube no termo: nome, CNPJ, CR, logo e assinaturas
+  // cadastradas (até 5 instrutores + 1 do clube). A assinatura única
+  // antiga (club_settings.assinatura_instrutor_path) é migrada para a
+  // tabela club_signatures na primeira leitura (abaixo) e continua
+  // sincronizada com o 1º instrutor, para compatibilidade.
+  type ClubSignatureRow = typeof schema.clubSignatures.$inferSelect;
+
+  async function listarAssinaturasClube(db: ReturnType<typeof getDb>, email: string) {
+    const settingsRows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, email)).limit(1);
+    const settings = settingsRows[0];
+    let rows = await db.select().from(schema.clubSignatures).where(eq(schema.clubSignatures.subscriberEmail, email)).orderBy(asc(schema.clubSignatures.id));
+    if (rows.length === 0 && settings?.assinaturaInstrutorPath) {
+      const inserted = await db.insert(schema.clubSignatures).values({
+        subscriberEmail: email, kind: "instrutor", nome: "Instrutor responsável", path: settings.assinaturaInstrutorPath,
+      }).returning();
+      rows = inserted;
+    }
+    return { settings, rows };
+  }
+
+  function assinaturasClubeJson(rows: ClubSignatureRow[]) {
+    const instrutores = rows
+      .filter((r) => r.kind === "instrutor")
+      .map((r) => ({ id: r.id, nome: r.nome || "Instrutor responsável", url: uploadUrl(r.path) }));
+    const clubeRow = rows.find((r) => r.kind === "clube");
+    return {
+      assinaturasInstrutores: instrutores,
+      assinaturaClube: clubeRow
+        ? { id: clubeRow.id, rotulo: clubeRow.nome || "Assinatura do clube", url: uploadUrl(clubeRow.path) }
+        : null,
+      // Compatibilidade: a assinatura única antiga = o 1º instrutor.
+      assinaturaInstrutorUrl: instrutores[0]?.url ?? null,
+    };
+  }
+
+  // Mantém club_settings.assinatura_instrutor_path igual ao 1º
+  // instrutor cadastrado (ou vazio, sem instrutor), para qualquer
+  // leitura antiga continuar funcionando.
+  async function sincronizarAssinaturaLegada(db: ReturnType<typeof getDb>, email: string) {
+    const rows = await db.select().from(schema.clubSignatures).where(eq(schema.clubSignatures.subscriberEmail, email)).orderBy(asc(schema.clubSignatures.id));
+    const primeiro = rows.find((r) => r.kind === "instrutor");
+    const path = primeiro?.path ?? "";
+    const settingsRows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, email)).limit(1);
+    if (settingsRows[0]) {
+      await db.update(schema.clubSettings).set({ assinaturaInstrutorPath: path, updatedAt: new Date() }).where(eq(schema.clubSettings.id, settingsRows[0].id));
+    } else if (path) {
+      await db.insert(schema.clubSettings).values({ subscriberEmail: email, assinaturaInstrutorPath: path });
+    }
+  }
+
+  async function clubSettingsResponse(email: string) {
+    const db = getDb();
+    const { settings: s, rows } = await listarAssinaturasClube(db, email);
     return {
       ok: true,
       clube: s?.clubeNome ?? "",
       cnpj: s?.clubeCnpj ?? "",
       cr: s?.clubeCr ?? "",
       logoUrl: s?.clubeLogoPath ? uploadUrl(s.clubeLogoPath) : null,
-      assinaturaInstrutorUrl: s?.assinaturaInstrutorPath ? uploadUrl(s.assinaturaInstrutorPath) : null,
+      ...assinaturasClubeJson(rows),
     };
   }
 
   if (path === "/api/club/settings" && req.method === "GET") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
-    const db = getDb();
-    const rows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
-    return json(clubSettingsResponse(rows[0]));
+    return json(await clubSettingsResponse(auth.email));
   }
 
   if (path === "/api/club/settings" && req.method === "POST") {
@@ -1037,18 +1085,26 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   }
 
   // Assinatura cadastrada do Clube/Instrutor (JSON {dataBase64} com o
-  // PNG do SignaturePad, ate 2 MB): fica salva por assinante e aparece
-  // automaticamente no termo impresso/PDF, na linha do instrutor/clube.
-  // Com {remover:true}, apaga a assinatura cadastrada.
+  // PNG do SignaturePad, ate 2 MB): compatibilidade com a assinatura
+  // unica antiga — hoje ela e o 1o instrutor da lista de assinaturas
+  // (tabela club_signatures; ver a rota /assinaturas abaixo). Salvar
+  // sem {nome} atualiza (ou cria) o instrutor "Instrutor responsavel";
+  // com {nome}, atualiza (ou cria) o instrutor com esse nome. Com
+  // {remover:true}, apaga o 1o instrutor (o "Instrutor responsavel",
+  // se existir). Nenhuma assinatura e obrigatoria para o termo sair.
   if (path === "/api/club/settings/assinatura" && req.method === "POST") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
     const b = await bodyJson(req);
     const db = getDb();
+    const { rows } = await listarAssinaturasClube(db, auth.email);
+    const instrutores = rows.filter((r) => r.kind === "instrutor");
     if (b.remover === true) {
-      await db.update(schema.clubSettings).set({ assinaturaInstrutorPath: "", updatedAt: new Date() })
-        .where(eq(schema.clubSettings.subscriberEmail, auth.email));
-      return json({ ok: true, assinaturaInstrutorUrl: null });
+      const alvo = instrutores.find((r) => r.nome === "Instrutor responsável") ?? instrutores[0];
+      if (alvo) await db.delete(schema.clubSignatures).where(eq(schema.clubSignatures.id, alvo.id));
+      await sincronizarAssinaturaLegada(db, auth.email);
+      const apos = await listarAssinaturasClube(db, auth.email);
+      return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
     }
     const b64 = String(b.dataBase64 ?? "");
     if (b64.length < 100) return json({ ok: false, message: "Assine na caixa para salvar a assinatura do clube/instrutor." }, 400);
@@ -1059,15 +1115,97 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const detected = detectImage(bytes);
     if (!detected) return json({ ok: false, message: "A assinatura não foi reconhecida. Assine de novo na caixa." }, 400);
     const rel = saveUpload("clube", bytes, detected.ext);
-    const existing = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
-    if (existing[0]) {
-      await db.update(schema.clubSettings).set({ assinaturaInstrutorPath: rel, updatedAt: new Date() }).where(eq(schema.clubSettings.id, existing[0].id));
+    const nome = String(b.nome ?? "").trim().slice(0, 80) || "Instrutor responsável";
+    const alvo = instrutores.find((r) => r.nome === nome) ?? (nome === "Instrutor responsável" ? instrutores[0] : undefined);
+    if (alvo) {
+      await db.update(schema.clubSignatures).set({ nome, path: rel }).where(eq(schema.clubSignatures.id, alvo.id));
+    } else if (instrutores.length < 5) {
+      await db.insert(schema.clubSignatures).values({ subscriberEmail: auth.email, kind: "instrutor", nome, path: rel });
     } else {
-      await db.insert(schema.clubSettings).values({ subscriberEmail: auth.email, assinaturaInstrutorPath: rel });
+      return json({ ok: false, message: "Já há 5 assinaturas de instrutores cadastradas. Remova uma para adicionar outra." }, 400);
     }
-    return json({ ok: true, assinaturaInstrutorUrl: uploadUrl(rel) });
+    await sincronizarAssinaturaLegada(db, auth.email);
+    const apos = await listarAssinaturasClube(db, auth.email);
+    return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
   }
 
+  // Assinaturas do clube/instrutores (JSON {id?, kind, nome?, rotulo?,
+  // dataBase64} com o PNG do SignaturePad, ate 2 MB): cadastra varias
+  // assinaturas por assinante — ate 5 de instrutores (kind "instrutor",
+  // cada uma com o nome do instrutor) e 1 do clube (kind "clube", com
+  // rotulo, ex. "Assinatura do clube"). Com {id}, atualiza a assinatura
+  // daquele id (troca a imagem e/ou o nome/rotulo); sem {id}, adiciona
+  // uma nova — no clube, se ja houver uma, ela e substituida. O termo
+  // funciona com 0, 1 ou varias assinaturas cadastradas.
+  if (path === "/api/club/settings/assinaturas" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const db = getDb();
+    const kind = String(b.kind ?? "instrutor") === "clube" ? "clube" : "instrutor";
+    const nome = (kind === "clube"
+      ? String(b.rotulo ?? b.nome ?? "").trim().slice(0, 80) || "Assinatura do clube"
+      : String(b.nome ?? "").trim().slice(0, 80) || "Instrutor responsável");
+    const id = Number(b.id ?? 0);
+    const { rows } = await listarAssinaturasClube(db, auth.email);
+    let alvo = Number.isInteger(id) && id > 0
+      ? rows.find((r) => r.id === id)
+      : undefined;
+    if (Number.isInteger(id) && id > 0 && !alvo) {
+      return json({ ok: false, message: "Assinatura não encontrada." }, 404);
+    }
+    if (alvo && alvo.kind !== kind) {
+      return json({ ok: false, message: "Essa assinatura é de outro tipo." }, 400);
+    }
+    const b64 = String(b.dataBase64 ?? "");
+    let rel: string | null = null;
+    if (b64) {
+      if (b64.length < 100) return json({ ok: false, message: "Assine na caixa para salvar a assinatura." }, 400);
+      const bytes = new Uint8Array(Buffer.from(b64, "base64"));
+      if (bytes.length > 2 * 1024 * 1024) {
+        return json({ ok: false, message: "A assinatura ficou grande demais. Toque em Limpar e assine de novo." }, 400);
+      }
+      const detected = detectImage(bytes);
+      if (!detected) return json({ ok: false, message: "A assinatura não foi reconhecida. Assine de novo na caixa." }, 400);
+      rel = saveUpload("clube", bytes, detected.ext);
+    }
+    if (!alvo && !rel) {
+      return json({ ok: false, message: "Assine na caixa para salvar a assinatura." }, 400);
+    }
+    if (kind === "instrutor") {
+      const instrutores = rows.filter((r) => r.kind === "instrutor");
+      if (!alvo && instrutores.length >= 5) {
+        return json({ ok: false, message: "Já há 5 assinaturas de instrutores cadastradas. Remova uma para adicionar outra." }, 400);
+      }
+    } else if (!alvo) {
+      alvo = rows.find((r) => r.kind === "clube");
+    }
+    if (alvo) {
+      await db.update(schema.clubSignatures).set({ nome, ...(rel ? { path: rel } : {}) }).where(eq(schema.clubSignatures.id, alvo.id));
+    } else {
+      await db.insert(schema.clubSignatures).values({ subscriberEmail: auth.email, kind, nome, path: rel ?? "" });
+    }
+    await sincronizarAssinaturaLegada(db, auth.email);
+    const apos = await listarAssinaturasClube(db, auth.email);
+    return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
+  }
+
+  // Remove UMA assinatura cadastrada (JSON {id}): so a do proprio assinante.
+  if (path === "/api/club/settings/assinaturas/remover" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const id = Number(b.id ?? 0);
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Assinatura não encontrada." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.clubSignatures)
+      .where(and(eq(schema.clubSignatures.id, id), eq(schema.clubSignatures.subscriberEmail, auth.email))).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Assinatura não encontrada." }, 404);
+    await db.delete(schema.clubSignatures).where(eq(schema.clubSignatures.id, id));
+    await sincronizarAssinaturaLegada(db, auth.email);
+    const apos = await listarAssinaturasClube(db, auth.email);
+    return json({ ok: true, ...assinaturasClubeJson(apos.rows) });
+  }
   if (path === "/api/club/terms" && req.method === "POST") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
@@ -1166,11 +1304,11 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!row) {
       return json({ ok: true, found: false, whatsapp: "", status: "", nomeCliente: "", dados: "{}", documentoUrl: null, documentoNome: "", documentoTipo: "", assinaturaUrl: null, submittedAt: "" });
     }
-    // Dados atuais do clube (logo e assinatura cadastrada do instrutor
-    // sao os de agora; nome/CNPJ/CR sao os gravados no termo, com
-    // fallback para a configuracao atual em termos antigos).
-    const settings = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.subscriberEmail, auth.email)).limit(1);
-    const s = settings[0];
+    // Dados atuais do clube (logo e assinaturas cadastradas sao as de
+    // agora; nome/CNPJ/CR sao os gravados no termo, com fallback para
+    // a configuracao atual em termos antigos).
+    const { settings: s, rows: sigRows } = await listarAssinaturasClube(db, auth.email);
+    const sigJson = assinaturasClubeJson(sigRows);
     return json({
       ok: true, found: true, whatsapp: row.whatsapp,
       status: row.status === "encerrado" ? "expirado" : row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
@@ -1178,7 +1316,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       clubeCnpj: row.clubeCnpj || s?.clubeCnpj || "",
       clubeCr: row.clubeCr || s?.clubeCr || "",
       clubeLogoUrl: s?.clubeLogoPath ? uploadUrl(s.clubeLogoPath) : null,
-      assinaturaInstrutorUrl: s?.assinaturaInstrutorPath ? uploadUrl(s.assinaturaInstrutorPath) : null,
+      assinaturaInstrutorUrl: sigJson.assinaturaInstrutorUrl,
+      assinaturasInstrutores: sigJson.assinaturasInstrutores,
+      assinaturaClube: sigJson.assinaturaClube,
       documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
       documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,
       assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,

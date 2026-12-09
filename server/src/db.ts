@@ -112,6 +112,10 @@ CREATE TABLE IF NOT EXISTS club_settings (
   clube_cnpj TEXT NOT NULL DEFAULT '', clube_cr TEXT NOT NULL DEFAULT '',
   assinatura_instrutor_path TEXT NOT NULL DEFAULT '', updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS club_settings_subscriber_email_unique ON club_settings (subscriber_email);
+CREATE TABLE IF NOT EXISTS club_signatures (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  kind TEXT NOT NULL DEFAULT 'instrutor', nome TEXT NOT NULL DEFAULT '',
+  path TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS course_terms (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
   token TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '',

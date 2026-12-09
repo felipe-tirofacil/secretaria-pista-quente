@@ -42,6 +42,10 @@ export interface TermoPdfDados {
   assinaturaAlunoUrl?: string | null;
   /** URL (mesma origem) da assinatura cadastrada do instrutor/clube. */
   assinaturaInstrutorUrl?: string | null;
+  /** Assinaturas de instrutores cadastradas (até 5): {nome, url}. */
+  assinaturasInstrutores?: { nome: string; url: string | null }[] | null;
+  /** Assinatura do clube: {rotulo, url}. */
+  assinaturaClube?: { rotulo: string; url: string | null } | null;
   /** URL (mesma origem) da logo do clube. */
   clubeLogoUrl?: string | null;
   /** URL (mesma origem) da logo da Tiro Fácil, para o rodapé. */
@@ -111,10 +115,12 @@ function formatarDataHoraBR(iso: string): string {
  * de assinaturas do leitor mostra isso); sem assinar, nada no termo
  * pode dizer que ele "possui" assinatura ICP.
  *
- * Layout compacto para caber termo + documento na mesma folha:
- * margem 36 pt, texto 9,5 pt, e a logo do clube é medida ANTES do
- * cabeçalho — o texto do título/clube só usa a largura que sobra ao
- * lado da logo (máx. 44 pt), então a logo nunca cobre a escrita.
+ * Layout bem compacto para o documento anexado ficar GRANDE na
+ * mesma folha: margem 28 pt, texto 8,5 pt, e a logo do clube é
+ * medida ANTES do cabeçalho — o texto do título/clube só usa a
+ * largura que sobra ao lado da logo (máx. 36 pt), então a logo
+ * nunca cobre a escrita. O termo ocupa só o topo da folha e o
+ * resto é do documento com foto.
  */
 async function montarTermo(dados: TermoPdfDados): Promise<{
   doc: any;
@@ -133,7 +139,7 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
 
   const LARGURA = 595.28; // A4
   const ALTURA = 841.89;
-  const MARGEM = 36;
+  const MARGEM = 28;
   const LARGURA_TEXTO = LARGURA - MARGEM * 2;
   const preto = rgb(0, 0, 0);
   const cinza = rgb(0.35, 0.35, 0.35);
@@ -157,7 +163,7 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
     }
   };
 
-  // Logo do clube: mede primeiro (máx. 44 pt de lado) e o cabeçalho só
+  // Logo do clube: mede primeiro (máx. 36 pt de lado) e o cabeçalho só
   // usa a largura que sobra — a logo fica no canto superior direito,
   // sem passar por cima de nenhuma linha de texto.
   let logoImg: any = null;
@@ -168,11 +174,11 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
     if (bytes && (isPng(bytes) || isJpeg(bytes))) {
       try {
         const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-        logoLargura = Math.min(44, img.width);
+        logoLargura = Math.min(36, img.width);
         logoAltura = (img.height / img.width) * logoLargura;
-        if (logoAltura > 44) {
-          logoAltura = 44;
-          logoLargura = (img.width / img.height) * 44;
+        if (logoAltura > 36) {
+          logoAltura = 36;
+          logoLargura = (img.width / img.height) * 36;
         }
         logoImg = img;
       } catch {
@@ -183,61 +189,142 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
   const larguraCabecalho = logoLargura ? LARGURA_TEXTO - logoLargura - 10 : LARGURA_TEXTO;
 
   // Título
-  desenharParagrafo("TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO", 12, helveticaBold, 15, preto, larguraCabecalho);
-  desenharParagrafo("Clube de tiro — termo de ciência e responsabilidade do aluno", 9, helvetica, 12, cinza, larguraCabecalho);
+  desenharParagrafo("TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO", 11, helveticaBold, 13, preto, larguraCabecalho);
+  desenharParagrafo("Clube de tiro — termo de ciência e responsabilidade do aluno", 8, helvetica, 10, cinza, larguraCabecalho);
   const clubeIdent = [dados.clube || "", dados.clubeCnpj ? `CNPJ ${dados.clubeCnpj}` : "", dados.clubeCr ? `CR ${dados.clubeCr}` : ""]
     .filter(Boolean)
     .join(" — ");
-  if (clubeIdent) desenharParagrafo(clubeIdent, 9, helveticaBold, 12, preto, larguraCabecalho);
+  if (clubeIdent) desenharParagrafo(clubeIdent, 8.5, helveticaBold, 11, preto, larguraCabecalho);
   if (logoImg) {
     pagina.drawImage(logoImg, { x: LARGURA - MARGEM - logoLargura, y: ALTURA - MARGEM - logoAltura, width: logoLargura, height: logoAltura });
   }
-  y -= 4;
+  y -= 3;
   pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
-  y -= 14;
+  y -= 11;
 
   // O aluno FAZ o curso NO clube — não "é do clube": a frase antiga
   // ("do clube de tiro ...") dava a entender que ele era do clube.
-  const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}, aluno do Curso de Fundamentos Práticos de Tiro realizado no ${clubeIdent ? `${clubeIdent}` : "clube de tiro"}${dados.whatsapp ? `, WhatsApp ${dados.whatsapp}` : ""}, declaro que li, entendi e aceito as condições abaixo para participar do curso:`;
-  desenharParagrafo(intro, 9.5, helvetica, 13);
-  y -= 3;
+  // Sem WhatsApp no termo: nome e CPF bastam, junto com a foto do
+  // documento anexado (pedido do responsável, 09/12/2026).
+  const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}, aluno do Curso de Fundamentos Práticos de Tiro realizado no ${clubeIdent ? `${clubeIdent}` : "clube de tiro"}, declaro que li, entendi e aceito as condições abaixo para participar do curso:`;
+  desenharParagrafo(intro, 8.5, helvetica, 11);
+  y -= 2;
   dados.clausulas.forEach((clausula, i) => {
-    desenharParagrafo(`${i + 1}. ${clausula}`, 9.5, helvetica, 13);
+    desenharParagrafo(`${i + 1}. ${clausula}`, 8.5, helvetica, 11);
   });
-  y -= 3;
-  desenharParagrafo("Documento com foto anexado pelo aluno neste termo.", 9.5, helvetica, 13);
+  y -= 2;
   if (dados.submittedAt) {
-    desenharParagrafo(`Enviado em: ${formatarDataHoraBR(dados.submittedAt)} — data e hora registradas automaticamente no envio. Aceite registrado eletronicamente, junto da assinatura feita com o dedo na tela do celular.`, 9.5, helvetica, 13);
+    desenharParagrafo(`Enviado em: ${formatarDataHoraBR(dados.submittedAt)} — aceite registrado eletronicamente.`, 8, helvetica, 10);
   }
 
-  // Assinaturas desenhadas (imagens) sobre as linhas.
-  y -= 8;
-  novaPaginaSePrecisar(100);
-  const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string) => {
+  // Assinaturas desenhadas (imagens) sobre as linhas — todas na mesma
+  // folha A4: a do aluno, as dos instrutores cadastrados (até 5, cada
+  // uma com o nome do instrutor embaixo) e a do clube. A primeira
+  // linha é aluno + 1º instrutor (ou clube, se não houver instrutor);
+  // as demais vão numa grade compacta (3 por linha, imagem menor), para
+  // 5 instrutores + clube caberem sem estourar a folha. Sem nenhuma
+  // assinatura cadastrada, sai só a linha do aluno + a linha em branco
+  // do instrutor, como antes. A assinatura única antiga
+  // (assinaturaInstrutorUrl) vale como o 1º instrutor.
+  y -= 6;
+  novaPaginaSePrecisar(80);
+  // Nome sob a linha: quebra em até 2 linhas medidas (nunca corta o
+  // nome com "…" numa 1ª linha que caberia inteira); se nem 2 linhas
+  // bastarem, a 2ª termina com "…".
+  const linhasNome = (nome: string, larguraMax: number, fonte: any, tamanho: number): string[] => {
+    const linhas = quebrarTexto(nome, (t) => fonte.widthOfTextAtSize(t, tamanho), larguraMax).slice(0, 2);
+    if (linhas.length === 2) {
+      const segunda = linhas[1]!;
+      if (fonte.widthOfTextAtSize(segunda, tamanho) > larguraMax) {
+        let s = segunda;
+        while (s.length > 1 && fonte.widthOfTextAtSize(`${s}…`, tamanho) > larguraMax) s = s.slice(0, -1).trimEnd();
+        linhas[1] = `${s}…`;
+      }
+    }
+    return linhas;
+  };
+  const instrutores: { nome: string; url: string | null }[] =
+    dados.assinaturasInstrutores && dados.assinaturasInstrutores.length > 0
+      ? dados.assinaturasInstrutores
+      : dados.assinaturaInstrutorUrl
+        ? [{ nome: "Instrutor responsável", url: dados.assinaturaInstrutorUrl }]
+        : [];
+  const clube: { nome: string; url: string | null } | null =
+    dados.assinaturaClube && dados.assinaturaClube.url
+      ? { nome: dados.assinaturaClube.rotulo || "Clube de Tiro", url: dados.assinaturaClube.url }
+      : null;
+  const assinarBloco = async (
+    x: number,
+    url: string | null | undefined,
+    nome: string,
+    rotulo: string,
+    largura = 230,
+    alturaImgMax = 24,
+    tamNome = 8,
+    tamRotulo = 7,
+  ) => {
     let alturaImg = 0;
     if (url) {
       const bytes = await buscarBytesImagem(url);
       if (bytes && (isPng(bytes) || isJpeg(bytes))) {
         try {
           const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-          const largura = Math.min(170, img.width);
-          const altura = Math.min(34, (img.height / img.width) * largura);
-          pagina.drawImage(img, { x: x + (170 - largura) / 2, y: y - altura - 4, width: largura, height: altura });
+          const larguraImg = Math.min(largura, img.width);
+          const altura = Math.min(alturaImgMax, (img.height / img.width) * larguraImg);
+          pagina.drawImage(img, { x: x + (largura - larguraImg) / 2, y: y - altura - 4, width: larguraImg, height: altura });
           alturaImg = altura;
         } catch {
           // Assinatura inválida: fica só a linha em branco.
         }
       }
     }
-    const linhaY = y - Math.max(alturaImg, 0) - 8;
-    pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + 170, y: linhaY }, thickness: 1, color: preto });
-    pagina.drawText(nome, { x, y: linhaY - 13, size: 9, font: helveticaBold, color: preto, maxWidth: 170 });
-    pagina.drawText(rotulo, { x, y: linhaY - 25, size: 8, font: helvetica, color: cinza, maxWidth: 170 });
-    return linhaY - 36;
+    const linhaY = y - Math.max(alturaImg, 0) - 6;
+    pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + largura, y: linhaY }, thickness: 1, color: preto });
+    const linhas = linhasNome(nome, largura, helveticaBold, tamNome);
+    linhas.forEach((linha, i) => {
+      pagina.drawText(linha, { x, y: linhaY - 11 - i * (tamNome + 2), size: tamNome, font: helveticaBold, color: preto });
+    });
+    const rotuloY = linhaY - 11 - (linhas.length - 1) * (tamNome + 2) - 10;
+    pagina.drawText(rotulo, { x, y: rotuloY, size: tamRotulo, font: helvetica, color: cinza });
+    return rotuloY - 9;
   };
   const yAluno = await assinarBloco(MARGEM, dados.assinaturaAlunoUrl, dados.nome || "Aluno(a)", "Assinatura do(a) aluno(a)");
-  const yInstrutor = await assinarBloco(MARGEM + 260, dados.assinaturaInstrutorUrl, "Instrutor responsável", "Assinatura do instrutor / clube");
-  const yFim = Math.min(yAluno, yInstrutor) - 8;
+  let yFim = yAluno;
+  const segundo = instrutores[0] ?? clube;
+  if (segundo) {
+    const rotuloSegundo = instrutores[0] ? "Assinatura do instrutor" : "Assinatura do clube";
+    const ySegundo = await assinarBloco(MARGEM + 309, segundo.url, segundo.nome, rotuloSegundo);
+    yFim = Math.min(yFim, ySegundo);
+  } else {
+    // Sem assinatura cadastrada: linha em branco do instrutor, como antes.
+    const ySegundo = await assinarBloco(MARGEM + 309, null, "Instrutor responsável", "Assinatura do instrutor / clube");
+    yFim = Math.min(yFim, ySegundo);
+  }
+  // Grade compacta com os demais instrutores + o clube (quando o clube
+  // não ocupou a 2ª coluna da 1ª linha): 3 por linha, imagem de até
+  // 22 pt de altura, nome 8,5 pt e rótulo 7,5 pt.
+  const extras: { nome: string; url: string | null; rotulo: string }[] = [
+    ...instrutores.slice(1).map((i) => ({ nome: i.nome, url: i.url, rotulo: "Assinatura do instrutor" })),
+    ...(clube && instrutores[0] ? [{ nome: clube.nome, url: clube.url, rotulo: "Assinatura do clube" }] : []),
+  ];
+  if (extras.length > 0) {
+    const LARGURA_COL = (LARGURA_TEXTO - 2 * 12) / 3;
+    let yTopo = yFim - 2;
+    for (let i = 0; i < extras.length; i += 3) {
+      const linha = extras.slice(i, i + 3);
+      let yBaixoLinha = yTopo;
+      y = yTopo; // assinarBloco desenha a partir do y atual
+      for (let j = 0; j < linha.length; j++) {
+        const e = linha[j]!;
+        const x = MARGEM + j * (LARGURA_COL + 12);
+        const yBaixo = await assinarBloco(x, e.url, e.nome, e.rotulo, LARGURA_COL, 18, 8, 7);
+        yBaixoLinha = Math.min(yBaixoLinha, yBaixo);
+      }
+      yFim = yBaixoLinha;
+      yTopo = yFim - 4;
+    }
+  }
+  yFim -= 6;
 
   return { doc, pagina, helvetica, helveticaBold, rgb, yFim };
 }
@@ -255,7 +342,7 @@ async function desenharRodapeTermo(
   logoUrl?: string | null,
 ): Promise<void> {
   const LARGURA = 595.28;
-  const MARGEM = 36;
+  const MARGEM = 28;
   const texto = "Documento emitido por tirofacil.com.br";
   const tamanho = 8;
   const larguraTexto = helvetica.widthOfTextAtSize(texto, tamanho);
@@ -537,15 +624,50 @@ export async function gerarPdfTermoComAnexo(
   }
 
   const LARGURA = 595.28; // A4
-  const MARGEM = 36;
+  const MARGEM = 28;
   const LARGURA_TEXTO = LARGURA - MARGEM * 2;
 
   try {
     const { doc, pagina, helvetica, helveticaBold, rgb, yFim } = await montarTermo(dados);
-    const chao = 48; // acima da linha do rodapé (40 pt)
-    const rotuloY = yFim - 10;
-    const topoAnexo = rotuloY - 14;
+    const chao = 44; // acima da linha do rodapé (40 pt)
+    const rotuloY = yFim - 8;
+    const topoAnexo = rotuloY - 12;
     const alturaDisp = Math.max(90, topoAnexo - chao);
+
+    // Recorta uma página do anexo para a caixa disponível: a página é
+    // desenhada na largura total da caixa e o que passa da altura é
+    // cortado — a CNH digital do gov.br é uma folha A4 retrato com o
+    // conteúdo só no topo e o resto em branco, então sem o corte ela
+    // ficava minúscula no meio da folha (na foto do responsável, de
+    // 09/12/2026, a CNH ocupava ~40% da largura). Só recorta quando o
+    // excesso é de até 80% da altura disponível; acima disso, usa o
+    // encaixe normal, para não cortar documento que preenche a folha.
+    const recortarPaginaAnexo = async (
+      bytesAnexo: Uint8Array,
+      indice: number,
+      larguraCaixa: number,
+      alturaCaixa: number,
+    ): Promise<{ embutida: any; largura: number; altura: number }> => {
+      const src = await PDFDocument.load(bytesAnexo);
+      const pg = src.getPage(indice);
+      if (!pg) throw new Error("página do documento não encontrada.");
+      const w = pg.getWidth();
+      const h = pg.getHeight();
+      const alturaEscalada = h * (larguraCaixa / w);
+      if (h > w && alturaEscalada > alturaCaixa && alturaEscalada <= alturaCaixa * 1.8) {
+        const tmp = await PDFDocument.create();
+        const embTmp = await tmp.embedPdf(bytesAnexo, [indice]);
+        const tp = tmp.addPage([larguraCaixa, alturaCaixa]);
+        tp.drawPage(embTmp[0]!, { x: 0, y: alturaCaixa - alturaEscalada, width: larguraCaixa, height: alturaEscalada });
+        const tmpBytes = await tmp.save();
+        const rec = await doc.embedPdf(tmpBytes, [0]);
+        return { embutida: rec[0]!, largura: larguraCaixa, altura: alturaCaixa };
+      }
+      const emb = await doc.embedPdf(bytesAnexo, [indice]);
+      const e = emb[0]!;
+      const escala = Math.min(larguraCaixa / e.width, alturaCaixa / e.height);
+      return { embutida: e, largura: e.width * escala, altura: e.height * escala };
+    };
     pagina.drawText("Documento com foto — anexo (reduzido, na mesma folha)", {
       x: MARGEM, y: rotuloY, size: 8.5, font: helveticaBold, color: rgb(0, 0, 0),
     });
@@ -558,24 +680,20 @@ export async function gerarPdfTermoComAnexo(
       const docAnexo = await PDFDocument.load(anexo.bytes);
       totalAnexo = docAnexo.getPageCount();
       if (totalAnexo === 0) throw new Error("PDF do documento sem páginas.");
-      // Na mesma folha cabem até 2 páginas do documento, lado a lado,
-      // em miniatura. A identidade/CNH é a 1ª página.
+      // Na mesma folha cabem até 2 páginas do documento, lado a lado.
+      // A identidade/CNH é a 1ª página. Página única usa a LARGURA
+      // TOTAL da folha; página retrato com conteúdo só no topo (CNH
+      // digital) é recortada na altura disponível, para ficar grande.
       incluidos = Math.min(totalAnexo, 2);
-      const indices = Array.from({ length: incluidos }, (_, i) => i);
-      const embutidas = await doc.embedPdf(anexo.bytes, indices);
-      // Página única do documento: usa a LARGURA TOTAL da folha (o teto
-      // antigo de 320 pt deixava a CNH pequena no meio da folha, com um
-      // terço da página em branco embaixo); a altura que sobra é o limite.
       const larguraCaixa = incluidos === 2 ? (LARGURA_TEXTO - 12) / 2 : LARGURA_TEXTO;
-      const medidas = embutidas.map((e: any) => {
-        const escala = Math.min(larguraCaixa / e.width, alturaDisp / e.height);
-        return { largura: e.width * escala, altura: e.height * escala };
-      });
-      const larguraTotal = medidas.reduce((s: number, m: any) => s + m.largura, 0) + 12 * (incluidos - 1);
+      const paginas: { embutida: any; largura: number; altura: number }[] = [];
+      for (let i = 0; i < incluidos; i++) {
+        paginas.push(await recortarPaginaAnexo(anexo.bytes, i, larguraCaixa, alturaDisp));
+      }
+      const larguraTotal = paginas.reduce((s, m) => s + m.largura, 0) + 12 * (incluidos - 1);
       let x = MARGEM + (LARGURA_TEXTO - larguraTotal) / 2;
-      embutidas.forEach((embutida: any, i: number) => {
-        const m = medidas[i]!;
-        pagina.drawPage(embutida, {
+      paginas.forEach((m) => {
+        pagina.drawPage(m.embutida, {
           x,
           y: topoAnexo - m.altura,
           width: m.largura,
