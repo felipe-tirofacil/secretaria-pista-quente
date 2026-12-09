@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { IcpTermoSign } from "./IcpTermoSign";
 import {
   Award,
   BookOpen,
@@ -11234,6 +11235,34 @@ function ClubeView() {
                             : "; só falta a assinatura do instrutor no papel — cadastre a assinatura do clube/instrutor no bloco do clube acima para o termo já sair assinado."}{" "}
                           Confira o documento anexado.
                         </p>
+                        <IcpTermoSign
+                          termId={t.id}
+                          termo={{
+                            nome: detailDados.nome,
+                            cpf: detailDados.cpf,
+                            whatsapp: detail.data.whatsapp,
+                            clube: detailDados.clube || detail.data.clubeNome || "",
+                            clubeCnpj: detail.data.clubeCnpj || "",
+                            clubeCr: detail.data.clubeCr || "",
+                            submittedAt: detail.data.submittedAt,
+                            clausulas: TERMO_CLAUSULAS,
+                            assinaturaAlunoUrl: detail.data.assinaturaUrl,
+                            assinaturaInstrutorUrl: detail.data.assinaturaInstrutorUrl,
+                            clubeLogoUrl: detail.data.clubeLogoUrl,
+                          }}
+                          pdfAssinadoIcpUrl={detail.data.pdfAssinadoIcpUrl}
+                          pdfAssinadoIcpNome={detail.data.pdfAssinadoIcpNome}
+                          pdfAssinadoIcpEm={detail.data.pdfAssinadoIcpEm}
+                          onUploadSignedPdf={(file, signerName) =>
+                            api.uploadTermoPdfAssinadoIcp(t.id, file, signerName)
+                          }
+                          onSigned={() => {
+                            void detail.refetch();
+                            void list.refetch();
+                          }}
+                          btnPrimarySmCls={clubeBtnPrimarySmCls}
+                          btnSecondarySmCls={clubeBtnSecondarySmCls}
+                        />
                       </div>
                     )}
                   </div>

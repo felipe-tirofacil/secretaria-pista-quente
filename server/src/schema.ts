@@ -294,6 +294,13 @@ export const courseTerms = sqliteTable(
     // (canvas no formulario): PNG salvo em uploads/termos, mostrado no
     // termo impresso/PDF no lugar da linha em branco — o clube só imprime.
     assinaturaPath: text("assinatura_path").notNull().default(""),
+    // PDF do termo com assinatura digital ICP-Brasil (certificado A1):
+    // o PDF é gerado e assinado NO NAVEGADOR do instrutor (o .pfx e a
+    // senha nunca chegam ao servidor) e só o PDF já assinado sobe aqui,
+    // em uploads/termos. Nome do titular lido do certificado.
+    pdfAssinadoIcpPath: text("pdf_assinado_icp_path").notNull().default(""),
+    pdfAssinadoIcpNome: text("pdf_assinado_icp_nome").notNull().default(""),
+    pdfAssinadoIcpEm: integer("pdf_assinado_icp_em", { mode: "timestamp_ms" }),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })

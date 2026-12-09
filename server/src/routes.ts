@@ -1106,8 +1106,52 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         nomeCliente: r.nome, createdAt: r.createdAt.toISOString(),
         expiresAt: r.expiresAt.toISOString(),
         submittedAt: r.submittedAt ? r.submittedAt.toISOString() : "",
+        pdfAssinadoIcp: !!r.pdfAssinadoIcpPath,
       })),
     });
+  }
+
+  // PDF do termo com assinatura digital ICP-Brasil (certificado A1).
+  // O PDF é gerado e assinado NO NAVEGADOR do instrutor (ver
+  // client/src/icpSign.ts): o arquivo .pfx e a senha nunca chegam aqui —
+  // só o PDF já assinado sobe, em multipart, com o nome do titular lido
+  // do certificado. Aceita só termo preenchido do próprio assinante e só
+  // arquivo PDF (até 10 MB). Assinar de novo substitui o PDF anterior.
+  if (path.startsWith("/api/club/terms/") && path.endsWith("/pdf-assinado-icp") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/club/terms/".length, -"/pdf-assinado-icp".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.courseTerms)
+      .where(and(eq(schema.courseTerms.id, id), eq(schema.courseTerms.subscriberEmail, auth.email))).limit(1);
+    const row = rows[0];
+    if (!row) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    if (row.status !== "preenchido") {
+      return json({ ok: false, message: "Só dá para assinar digitalmente um termo já preenchido pelo cliente." }, 400);
+    }
+    const form = await req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return json({ ok: false, message: "Envie o PDF já assinado." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O PDF assinado pode ter no máximo 10 MB." }, 400);
+    }
+    if (!isPdf(bytes)) return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
+    // Checagem mínima de que o PDF traz de fato uma assinatura digital
+    // embutida (dicionário /Sig com /ByteRange): um PDF sem assinar não
+    // pode ser guardado como "assinado". A validade da cadeia ICP é
+    // conferida no leitor de PDF / validador do ITI, não aqui.
+    const textoPdf = new TextDecoder("latin1").decode(bytes.subarray(0, Math.min(bytes.length, 2 * 1024 * 1024)));
+    if (!textoPdf.includes("/Type /Sig") || !textoPdf.includes("/ByteRange")) {
+      return json({ ok: false, message: "Este PDF não tem assinatura digital embutida. Assine o PDF com o certificado antes de anexar." }, 400);
+    }
+    const signerName = String(form.get("signerName") ?? "").slice(0, 200);
+    const rel = saveUpload("termos", bytes, "pdf");
+    await db.update(schema.courseTerms).set({
+      pdfAssinadoIcpPath: rel, pdfAssinadoIcpNome: signerName, pdfAssinadoIcpEm: new Date(),
+    }).where(eq(schema.courseTerms.id, id));
+    return json({ ok: true, pdfAssinadoIcpUrl: uploadUrl(rel), pdfAssinadoIcpNome: signerName });
   }
 
   if (path.startsWith("/api/club/terms/") && req.method === "GET") {
@@ -1138,6 +1182,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
       documentoNome: row.documentoNome, documentoTipo: row.documentoTipo,
       assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,
+      pdfAssinadoIcpUrl: row.pdfAssinadoIcpPath ? uploadUrl(row.pdfAssinadoIcpPath) : null,
+      pdfAssinadoIcpNome: row.pdfAssinadoIcpNome || "",
+      pdfAssinadoIcpEm: row.pdfAssinadoIcpEm ? row.pdfAssinadoIcpEm.toISOString() : "",
       submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
     });
   }

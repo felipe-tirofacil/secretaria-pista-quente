@@ -120,6 +120,15 @@ export const api = {
     post(`/api/club/terms/${args.id}/close`),
   closeCourseTerm: (args: { id: number }) =>
     post(`/api/club/terms/${args.id}/close`),
+  // PDF do termo com assinatura digital ICP (A1): o PDF já assinado é
+  // gerado e assinado no navegador (ver IcpTermoSign.tsx) e só ele sobe.
+  // O .pfx e a senha nunca passam por aqui.
+  uploadTermoPdfAssinadoIcp: (id: number, file: File, signerName: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("signerName", signerName);
+    return postForm(`/api/club/terms/${id}/pdf-assinado-icp`, form);
+  },
   // --- Página pública do termo (link único, sem login) --------------------
   getCourseTermByToken: (args: { token: string }) =>
     get(`/api/public/term/${encodeURIComponent(args.token)}`),

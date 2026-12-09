@@ -171,6 +171,12 @@ function migrate(sqliteDb: Database) {
   const termNames = new Set(termCols.map((c) => c.name));
   if (!termNames.has("assinatura_path"))
     sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN assinatura_path TEXT NOT NULL DEFAULT '';");
+  if (!termNames.has("pdf_assinado_icp_path"))
+    sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN pdf_assinado_icp_path TEXT NOT NULL DEFAULT '';");
+  if (!termNames.has("pdf_assinado_icp_nome"))
+    sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN pdf_assinado_icp_nome TEXT NOT NULL DEFAULT '';");
+  if (!termNames.has("pdf_assinado_icp_em"))
+    sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN pdf_assinado_icp_em INTEGER;");
   if (!termNames.has("clube_cnpj"))
     sqliteDb.exec("ALTER TABLE course_terms ADD COLUMN clube_cnpj TEXT NOT NULL DEFAULT '';");
   if (!termNames.has("clube_cr"))
