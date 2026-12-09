@@ -70,6 +70,17 @@ const FIELDS = {
   },
   saveProductAffiliateLink: { linkAfiliado: f("linkAfiliado", "sim-link-afiliado", "url") },
   saveFixedClubName: { clube: f("clube", "termo-clube-fixo") },
+  saveDispatcherPage: {
+    nome: f("nome", "dp-nome"),
+    slug: f("slug", "dp-slug"),
+    whatsapp: f("whatsapp", "dp-whatsapp", "tel", "tel"),
+    instagram: f("instagram", "dp-instagram"),
+    cidade: f("cidade", "dp-cidade"),
+    uf: f("uf", "dp-uf"),
+    servicos: f("servicos", "dp-servicos"),
+    linkAfiliado: f("linkAfiliado", "dp-link-afiliado", "url"),
+    observacoes: f("observacoes", "dp-observacoes"),
+  },
   createCourseTerm: { whatsapp: f("whatsapp", "termo-whatsapp", "tel", "tel") },
   submitCourseTerm: {
     nome: f("nome", "pt-nome", "text", "name"),
@@ -9943,6 +9954,283 @@ function CompeticoesSection({ clubeNome }: { clubeNome: string }) {
   );
 }
 
+// Página de despachante — terceiro botão da guia Clube de Tiro, no
+// mesmo padrão recolhível do Termo e das Competições. É o mesmo
+// formulário de cadastro de despachante (Google Forms), aqui dentro da
+// Secretaria: não precisa de segunda página de venda só para
+// despachante. Ao concluir, o cadastro fica salvo no servidor como
+// "em preparação" e a Lume é notificada na hora por e-mail.
+function DispatcherPageSection() {
+  const queryClient = useQueryClient();
+  const [sectionOpen, setSectionOpen] = useState(false);
+  const [nome, setNome] = useState("");
+  const [slug, setSlug] = useState("");
+  const [whatsapp, setWhatsapp] = useState("");
+  const [instagram, setInstagram] = useState("");
+  const [cidade, setCidade] = useState("");
+  const [uf, setUf] = useState("");
+  const [servicos, setServicos] = useState("");
+  const [linkAfiliado, setLinkAfiliado] = useState("");
+  const [observacoes, setObservacoes] = useState("");
+  const [fotoPerfil, setFotoPerfil] = useState<PagePhoto | null>(null);
+  const [fotoCapa, setFotoCapa] = useState<PagePhoto | null>(null);
+  const [uploadingSlot, setUploadingSlot] = useState<string | null>(null);
+  const [formError, setFormError] = useState("");
+  const [saved, setSaved] = useState<{ link: string; status: string } | null>(null);
+  const [copied, setCopied] = useState(false);
+  const hydratedRef = useRef(false);
+
+  const pageQuery = useQuery({
+    queryKey: ["dispatcher-page"],
+    queryFn: () => api.getDispatcherPage({}),
+  });
+  const page = pageQuery.data?.page ?? null;
+
+  useEffect(() => {
+    if (hydratedRef.current) return;
+    if (pageQuery.isPending || !pageQuery.data || !page) return;
+    hydratedRef.current = true;
+    setNome(page.nome);
+    setSlug(page.slug);
+    setWhatsapp(page.whatsapp);
+    setInstagram(page.instagram);
+    setCidade(page.cidade);
+    setUf(page.uf);
+    setServicos(page.servicos);
+    setLinkAfiliado(page.linkAfiliado);
+    setObservacoes(page.observacoes);
+    if (page.fotoPerfilBlobKey) {
+      setFotoPerfil({ blobKey: page.fotoPerfilBlobKey, url: page.fotoPerfilUrl ?? "" });
+    }
+    if (page.fotoCapaBlobKey) {
+      setFotoCapa({ blobKey: page.fotoCapaBlobKey, url: page.fotoCapaUrl ?? "" });
+    }
+  }, [page, pageQuery.isPending, pageQuery.data]);
+
+  const upload = useMutation({
+    mutationFn: async (file: File) =>
+      await api.uploadPagePhoto({ dataBase64: await fileToBase64(file) }),
+    onError: () =>
+      setFormError("Não foi possível enviar a foto. Tente de novo."),
+  });
+
+  async function pickPhoto(
+    slot: string,
+    file: File | undefined,
+    apply: (p: PagePhoto) => void,
+  ) {
+    if (!file) return;
+    if (file.size > 10 * 1024 * 1024) {
+      setFormError("A foto tem mais de 10 MB. Escolha uma menor.");
+      return;
+    }
+    setFormError("");
+    const previewUrl = URL.createObjectURL(file);
+    setUploadingSlot(slot);
+    try {
+      const res = await upload.mutateAsync(file);
+      apply({ blobKey: res.blobKey, url: previewUrl });
+    } catch {
+      // O erro já aparece pelo onError da mutação.
+    } finally {
+      setUploadingSlot(null);
+    }
+  }
+
+  const save = useMutation({
+    mutationFn: async () =>
+      await api.saveDispatcherPage({
+        nome: nome.trim(),
+        slug: slugPreview(slug),
+        whatsapp: whatsapp.trim(),
+        instagram: instagram.trim(),
+        cidade: cidade.trim(),
+        uf: uf.trim().toUpperCase(),
+        servicos: servicos.trim(),
+        linkAfiliado: linkAfiliado.trim(),
+        observacoes: observacoes.trim(),
+        fotoPerfilBlobKey: fotoPerfil?.blobKey ?? "",
+        fotoCapaBlobKey: fotoCapa?.blobKey ?? "",
+      }),
+    onSuccess: (data) => {
+      setSaved({ link: data.link, status: data.status });
+      setFormError("");
+      queryClient.invalidateQueries({ queryKey: ["dispatcher-page"] });
+    },
+    onError: (e) =>
+      setFormError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível salvar o cadastro. Tente de novo.",
+      ),
+  });
+
+  function validate(): string {
+    if (nome.trim().length < 3) return "Preencha o seu nome completo.";
+    if (slugPreview(slug).length < 3)
+      return "Escolha o nome para o link da sua página (mínimo de 3 letras).";
+    if (whatsapp.replace(/\D/g, "").length < 10)
+      return "Preencha o seu WhatsApp com DDD.";
+    if (cidade.trim().length < 2) return "Preencha a sua cidade.";
+    if (uf.trim().length !== 2) return "Preencha a UF com 2 letras (ex.: RJ).";
+    if (servicos.trim().length < 3) return "Informe os serviços que você atende.";
+    if (!fotoPerfil) return "Envie a sua foto de perfil (obrigatória).";
+    if (!fotoCapa) return "Envie a sua foto de capa (obrigatória).";
+    return "";
+  }
+
+  function handleSave() {
+    const err = validate();
+    if (err) {
+      setFormError(err);
+      return;
+    }
+    setFormError("");
+    save.mutate();
+  }
+
+  const currentLink = saved?.link ?? page?.link ?? null;
+  const currentStatus = saved?.status ?? page?.status ?? null;
+  const inputCls = cursoInputCls;
+
+  async function copyLink() {
+    if (!currentLink) return;
+    try {
+      await navigator.clipboard.writeText(currentLink);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2500);
+    } catch {
+      setFormError("Não foi possível copiar. Selecione o link e copie manualmente.");
+    }
+  }
+
+  return (
+    <section className={`${cursoCardCls} mt-5`} aria-label="Criar minha página de despachante">
+      <button
+        type="button"
+        aria-expanded={sectionOpen}
+        aria-label="Criar minha página de despachante"
+        onClick={() => setSectionOpen((o) => !o)}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+          <ClipboardList aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+            Criar minha página de despachante
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+            O mesmo cadastro do despachante, aqui dentro — sem segunda
+            página de venda
+            {currentLink ? " • cadastro salvo" : ""}
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {sectionOpen && (
+        <div className="mt-4">
+          <p className="text-sm leading-relaxed text-[var(--dim)]">
+            Preencha o cadastro abaixo e a sua página de despachante fica
+            pronta em até 24 horas — com os seus serviços, o seu WhatsApp e
+            a demonstração para o cliente. É o mesmo cadastro que era feito
+            no formulário do Google, agora direto aqui na Secretaria.
+          </p>
+          {pageQuery.isPending && (
+            <p className="mt-3 text-sm text-[var(--dim)]">Carregando…</p>
+          )}
+          <div className="mt-4 flex flex-col gap-3">
+            <div>
+              <label htmlFor="dp-nome" className="text-sm font-medium">Nome completo</label>
+              <input id="dp-nome" {...FIELDS.saveDispatcherPage.nome} value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Seu nome completo" className={inputCls} autoComplete="name" />
+            </div>
+            <div>
+              <label htmlFor="dp-slug" className="text-sm font-medium">Nome para o link</label>
+              <input id="dp-slug" {...FIELDS.saveDispatcherPage.slug} value={slug} onChange={(e) => setSlug(e.target.value)} placeholder="Ex.: despachantejoao" className={inputCls} />
+              <p className="mt-1 text-xs text-[var(--dim)]">
+                Sua página vai ficar em: tirofacil.com.br/{slugPreview(slug) || "seu-nome"}
+              </p>
+            </div>
+            <div>
+              <label htmlFor="dp-whatsapp" className="text-sm font-medium">WhatsApp</label>
+              <input id="dp-whatsapp" {...FIELDS.saveDispatcherPage.whatsapp} type="tel" inputMode="tel" value={whatsapp} onChange={(e) => setWhatsapp(e.target.value)} placeholder="Ex.: 22 98888-7777" className={inputCls} />
+            </div>
+            <div>
+              <label htmlFor="dp-instagram" className="text-sm font-medium">Instagram (opcional)</label>
+              <input id="dp-instagram" {...FIELDS.saveDispatcherPage.instagram} value={instagram} onChange={(e) => setInstagram(e.target.value)} placeholder="Ex.: @seudespachante" className={inputCls} />
+            </div>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_96px]">
+              <div>
+                <label htmlFor="dp-cidade" className="text-sm font-medium">Cidade</label>
+                <input id="dp-cidade" {...FIELDS.saveDispatcherPage.cidade} value={cidade} onChange={(e) => setCidade(e.target.value)} placeholder="Ex.: São Pedro da Aldeia" className={inputCls} />
+              </div>
+              <div>
+                <label htmlFor="dp-uf" className="text-sm font-medium">UF</label>
+                <input id="dp-uf" {...FIELDS.saveDispatcherPage.uf} value={uf} onChange={(e) => setUf(e.target.value.toUpperCase())} placeholder="RJ" maxLength={2} className={inputCls} />
+              </div>
+            </div>
+            <div>
+              <label htmlFor="dp-servicos" className="text-sm font-medium">Serviços que atende</label>
+              <textarea id="dp-servicos" {...FIELDS.saveDispatcherPage.servicos} value={servicos} onChange={(e) => setServicos(e.target.value)} placeholder="Ex.: CR, CRAF, renovação, transferência, porte…" rows={3} className={inputCls} />
+            </div>
+            <div>
+              <label htmlFor="dp-link-afiliado" className="text-sm font-medium">Link de afiliado do Combo (opcional)</label>
+              <input id="dp-link-afiliado" {...FIELDS.saveDispatcherPage.linkAfiliado} type="url" value={linkAfiliado} onChange={(e) => setLinkAfiliado(e.target.value)} placeholder="Cole aqui o seu link de afiliado do Combo" className={inputCls} />
+            </div>
+            <div>
+              <label htmlFor="dp-observacoes" className="text-sm font-medium">Observações (opcional)</label>
+              <textarea id="dp-observacoes" {...FIELDS.saveDispatcherPage.observacoes} value={observacoes} onChange={(e) => setObservacoes(e.target.value)} placeholder="Algo mais que a equipe precise saber?" rows={2} className={inputCls} />
+            </div>
+            <PagePhotoField
+              id="dp-foto-perfil"
+              label="Foto de perfil (obrigatória)"
+              hint="Foto reconhecível, com boa luz — é a foto que aparece na sua página."
+              photo={fotoPerfil}
+              uploading={uploadingSlot === "dp-perfil"}
+              onPick={(file) => void pickPhoto("dp-perfil", file, setFotoPerfil)}
+            />
+            <PagePhotoField
+              id="dp-foto-capa"
+              label="Foto de capa (obrigatória)"
+              hint="Foto larga para o topo da sua página."
+              photo={fotoCapa}
+              uploading={uploadingSlot === "dp-capa"}
+              onPick={(file) => void pickPhoto("dp-capa", file, setFotoCapa)}
+            />
+            {formError && (
+              <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+                {formError}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={handleSave}
+              disabled={save.isPending}
+              className={`${clubeBtnPrimaryCls} w-full`}
+            >
+              {save.isPending ? "Salvando…" : "Concluir cadastro e ver meu link"}
+            </button>
+            {currentLink && (
+              <div className="rounded-2xl border-2 border-[var(--brand-orange)] bg-[var(--surface)] p-4">
+                <p className="text-sm font-bold">
+                  {currentStatus === "publicada" ? "Sua página está no ar:" : "Cadastro salvo — sua página ficará pronta em até 24 horas."}
+                </p>
+                <p className="mt-1 break-all text-sm text-[var(--dim)]">{currentLink}</p>
+                <button type="button" onClick={() => void copyLink()} className={`${clubeBtnSecondaryCls} mt-3 w-full`}>
+                  {copied ? "Link copiado ✓" : "Copiar o link"}
+                </button>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ClubeView() {
   const queryClient = useQueryClient();
   const [whatsapp, setWhatsapp] = useState("");
@@ -10065,7 +10353,7 @@ function ClubeView() {
         Clube de Tiro
       </h2>
       <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui para imprimir e assinar.
+        Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui para imprimir e assinar — e crie a sua página de despachante aqui mesmo.
       </p>
 
       <section className={`${cursoCardCls} mt-6`} aria-label="Termo de Curso de Fundamentos Práticos">
@@ -10370,6 +10658,8 @@ function ClubeView() {
       </section>
 
       <CompeticoesSection clubeNome={fixedClub.data?.clube ?? clubeFixo} />
+
+      <DispatcherPageSection />
 
       {showPreview && (
         <div

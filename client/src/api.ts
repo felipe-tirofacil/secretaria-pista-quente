@@ -70,6 +70,11 @@ export const api = {
   getMyPage: async (_args?: Record<string, unknown>) => get("/api/page"),
   saveInstructorPage: (args: Record<string, unknown>) =>
     post("/api/page", args),
+  // --- Página de despachante (mesmo cadastro do Google Forms, dentro
+  // da Secretaria; fotos sobem pela rota generica photo-raw) -----------
+  getDispatcherPage: async (_args?: Record<string, unknown>) => get("/api/dispatcher-page"),
+  saveDispatcherPage: (args: Record<string, unknown>) =>
+    post("/api/dispatcher-page", args),
   saveAffiliateLink: (args: { linkAfiliado: string }) =>
     post("/api/page/affiliate-link", args),
   saveProductAffiliateLink: (args: { product: string; linkAfiliado: string }) =>

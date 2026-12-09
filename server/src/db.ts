@@ -52,6 +52,20 @@ CREATE TABLE IF NOT EXISTS instructor_pages (
   cadastro_concluido_em INTEGER, notificacao_cadastro_enviada_em INTEGER,
   notificacao_cadastro_hash TEXT NOT NULL DEFAULT '',
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS dispatcher_pages (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
+  nome TEXT NOT NULL DEFAULT '', slug TEXT NOT NULL DEFAULT '',
+  whatsapp TEXT NOT NULL DEFAULT '', instagram TEXT NOT NULL DEFAULT '',
+  cidade TEXT NOT NULL DEFAULT '', uf TEXT NOT NULL DEFAULT '',
+  servicos TEXT NOT NULL DEFAULT '', link_afiliado TEXT NOT NULL DEFAULT '',
+  observacoes TEXT NOT NULL DEFAULT '',
+  foto_perfil_path TEXT NOT NULL DEFAULT '', foto_capa_path TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'em_preparacao',
+  creation_status TEXT NOT NULL DEFAULT '', creation_note TEXT NOT NULL DEFAULT '',
+  created_page_url TEXT NOT NULL DEFAULT '',
+  cadastro_concluido_em INTEGER, notificacao_cadastro_enviada_em INTEGER,
+  notificacao_cadastro_hash TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS subscribers (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
   nome TEXT NOT NULL DEFAULT '',

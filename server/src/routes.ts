@@ -28,7 +28,7 @@ import {
   sessionCookieHeader,
   type SubscriberRow,
 } from "./auth";
-import { sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type PageRegistrationData } from "./email";
+import { sendDispatcherPageRegistrationEmail, sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type DispatcherPageRegistrationData, type PageRegistrationData } from "./email";
 import { listBackups, runBackup } from "./backup";
 import {
   checkLoginAllowed,
@@ -499,6 +499,130 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         createdAt: p.createdAt.toISOString(), updatedAt: p.updatedAt.toISOString(),
       })),
     });
+  }
+
+  // --- Minha pagina de despachante ---------------------------------------
+  // Mesmos campos do formulario de cadastro de despachante do Google
+  // Forms (sem depender dele): nome, nome para o link, WhatsApp,
+  // Instagram opcional, cidade/UF, servicos, link de afiliado do Combo
+  // opcional, observacoes opcional e fotos de perfil e capa
+  // obrigatorias. Um cadastro por assinante; concluir marca
+  // "em_preparacao" e dispara a mesma notificacao instantanea por
+  // e-mail para a Lume (deduplicada por hash, como a do instrutor).
+  if (path === "/api/dispatcher-page" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.subscriberEmail, auth.email)).limit(1);
+    const d = rows[0];
+    if (!d) return json({ ok: true, page: null });
+    return json({
+      ok: true,
+      page: {
+        nome: d.nome, slug: d.slug, whatsapp: d.whatsapp, instagram: d.instagram,
+        cidade: d.cidade, uf: d.uf, servicos: d.servicos,
+        linkAfiliado: d.linkAfiliado, observacoes: d.observacoes,
+        fotoPerfilBlobKey: d.fotoPerfilPath, fotoCapaBlobKey: d.fotoCapaPath,
+        fotoPerfilUrl: uploadUrl(d.fotoPerfilPath), fotoCapaUrl: uploadUrl(d.fotoCapaPath),
+        status: d.status, link: d.slug ? `https://tirofacil.com.br/${d.slug}` : "",
+        creationStatus: d.creationStatus, creationNote: d.creationNote,
+        createdPageUrl: d.createdPageUrl, updatedAt: d.updatedAt.toISOString(),
+        cadastroConcluidoEm: d.cadastroConcluidoEm ? d.cadastroConcluidoEm.toISOString() : null,
+        notificacaoCadastroEnviadaEm: d.notificacaoCadastroEnviadaEm ? d.notificacaoCadastroEnviadaEm.toISOString() : null,
+      },
+    });
+  }
+
+  if (path === "/api/admin/dispatcher-page-requests" && req.method === "GET") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const db = getDb();
+    const rows = await db.select().from(schema.dispatcherPages)
+      .where(eq(schema.dispatcherPages.status, "em_preparacao"))
+      .orderBy(desc(schema.dispatcherPages.cadastroConcluidoEm)).limit(100);
+    return json({
+      ok: true,
+      requests: rows.map((d) => ({
+        tipo: "despachante",
+        email: d.subscriberEmail, nome: d.nome, slug: d.slug,
+        link: d.slug ? `https://tirofacil.com.br/${d.slug}` : "",
+        whatsapp: d.whatsapp, instagram: d.instagram,
+        cidade: d.cidade, uf: d.uf, servicos: d.servicos,
+        linkAfiliado: d.linkAfiliado, observacoes: d.observacoes,
+        status: d.status, creationStatus: d.creationStatus,
+        cadastroConcluidoEm: d.cadastroConcluidoEm ? d.cadastroConcluidoEm.toISOString() : null,
+        notificacaoCadastroEnviadaEm: d.notificacaoCadastroEnviadaEm ? d.notificacaoCadastroEnviadaEm.toISOString() : null,
+        createdAt: d.createdAt.toISOString(), updatedAt: d.updatedAt.toISOString(),
+      })),
+    });
+  }
+
+  if (path === "/api/dispatcher-page" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const slug = normalizeSlug(String(b.slug ?? b.nome ?? ""));
+    if (!slug || RESERVED_SLUGS.has(slug)) return json({ ok: false, message: "Escolha outro nome para o link da sua página." }, 400);
+    const nome = String(b.nome ?? "").slice(0, 120).trim();
+    const whatsapp = String(b.whatsapp ?? "").slice(0, 40);
+    const cidade = String(b.cidade ?? "").slice(0, 120).trim();
+    const uf = String(b.uf ?? "").slice(0, 10).trim().toUpperCase();
+    const servicos = String(b.servicos ?? "").slice(0, 2000).trim();
+    const fotoPerfilPath = String(b.fotoPerfilBlobKey ?? b.fotoPerfilPath ?? "").slice(0, 300);
+    const fotoCapaPath = String(b.fotoCapaBlobKey ?? b.fotoCapaPath ?? "").slice(0, 300);
+    if (nome.length < 3) return json({ ok: false, message: "Preencha o seu nome completo." }, 400);
+    if (slug.length < 3) return json({ ok: false, message: "Escolha o nome para o link da sua página (mínimo de 3 letras)." }, 400);
+    if (whatsapp.replace(/\D/g, "").length < 10) return json({ ok: false, message: "Preencha o seu WhatsApp com DDD." }, 400);
+    if (cidade.length < 2) return json({ ok: false, message: "Preencha a sua cidade." }, 400);
+    if (uf.length !== 2) return json({ ok: false, message: "Preencha a UF com 2 letras (ex.: RJ)." }, 400);
+    if (servicos.length < 3) return json({ ok: false, message: "Informe os serviços que você atende." }, 400);
+    if (!fotoPerfilPath) return json({ ok: false, message: "Envie a sua foto de perfil (obrigatória)." }, 400);
+    if (!fotoCapaPath) return json({ ok: false, message: "Envie a sua foto de capa (obrigatória)." }, 400);
+    const db = getDb();
+    const values = {
+      nome, slug, whatsapp,
+      instagram: String(b.instagram ?? "").slice(0, 120),
+      cidade, uf, servicos,
+      linkAfiliado: String(b.linkAfiliado ?? "").slice(0, 300),
+      observacoes: String(b.observacoes ?? "").slice(0, 2000),
+      fotoPerfilPath, fotoCapaPath,
+      status: "em_preparacao" as const, updatedAt: new Date(),
+    };
+    const existing = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.dispatcherPages).set(values).where(eq(schema.dispatcherPages.id, existing[0].id));
+    } else {
+      await db.insert(schema.dispatcherPages).values({ ...values, subscriberEmail: auth.email });
+    }
+    const saved = (await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.subscriberEmail, auth.email)).limit(1))[0];
+    const concluidoEm = new Date();
+    if (saved) {
+      const hash = createHash("sha256")
+        .update(JSON.stringify({
+          nome, slug, whatsapp, instagram: values.instagram,
+          cidade, uf, servicos, linkAfiliado: values.linkAfiliado,
+          observacoes: values.observacoes,
+          fotoPerfilPath, fotoCapaPath,
+        }))
+        .digest("hex");
+      const notify: Record<string, unknown> = { cadastroConcluidoEm: concluidoEm, updatedAt: concluidoEm };
+      if (saved.notificacaoCadastroHash !== hash) {
+        const data: DispatcherPageRegistrationData = {
+          nome, email: auth.email, slug, whatsapp,
+          instagram: values.instagram, cidade, uf, servicos,
+          linkAfiliado: values.linkAfiliado, observacoes: values.observacoes,
+          concluidoEm,
+        };
+        const sent = await sendDispatcherPageRegistrationEmail(data);
+        if (sent.ok) {
+          notify.notificacaoCadastroEnviadaEm = concluidoEm;
+          notify.notificacaoCadastroHash = hash;
+        } else {
+          console.error(`[cadastro-pagina-despachante] notificacao FALHOU para ${auth.email}: ${sent.detail}`);
+        }
+      }
+      await db.update(schema.dispatcherPages).set(notify).where(eq(schema.dispatcherPages.id, saved.id));
+    }
+    return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}`, status: "em_preparacao" });
   }
 
   if (path === "/api/page" && req.method === "POST") {

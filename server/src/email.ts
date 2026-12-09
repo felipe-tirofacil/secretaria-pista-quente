@@ -177,3 +177,58 @@ export async function sendPageRegistrationEmail(
   const { subject, html } = buildPageRegistrationEmail(data);
   return sendEmail(pageNotificationRecipient(), subject, html);
 }
+
+// ---------------------------------------------------------------------------
+// Notificacao de cadastro de pagina de DESPACHANTE — mesmos moldes da de
+// instrutor: assunto proprio, campos do formulario de despachante
+// (nome, link, WhatsApp, Instagram, cidade/UF, servicos, link de
+// afiliado, observacoes) e prazo de 24 horas. Sem senha, nunca.
+// ---------------------------------------------------------------------------
+
+export interface DispatcherPageRegistrationData {
+  nome: string;
+  email: string;
+  slug: string;
+  whatsapp: string;
+  instagram: string;
+  cidade: string;
+  uf: string;
+  servicos: string;
+  linkAfiliado: string;
+  observacoes: string;
+  concluidoEm: Date;
+}
+
+export function buildDispatcherPageRegistrationEmail(data: DispatcherPageRegistrationData): {
+  subject: string;
+  html: string;
+} {
+  const link = `https://tirofacil.com.br/${data.slug}`;
+  const cidade = [data.cidade, data.uf].filter(Boolean).join(" / ") || "—";
+  const subject = `[Tiro Fácil] Novo cadastro de página de despachante — ${data.nome}`;
+  const html = `
+    <p>Olá, Lume!</p>
+    <p>Um despachante concluiu o cadastro da página dele na Secretaria Pista Quente. Crie a página dele no modelo oficial de despachante e avise o Felipe — o prazo prometido ao despachante é de até 24 horas.</p>
+    <ul>
+      <li><strong>Despachante:</strong> ${escapeHtml(data.nome)}</li>
+      <li><strong>E-mail da assinatura:</strong> ${escapeHtml(data.email)}</li>
+      <li><strong>Link pretendido:</strong> <a href="${escapeHtml(link)}">${escapeHtml(link)}</a></li>
+      <li><strong>WhatsApp:</strong> ${escapeHtml(data.whatsapp || "—")}</li>
+      <li><strong>Instagram:</strong> ${escapeHtml(data.instagram || "—")}</li>
+      <li><strong>Cidade/UF:</strong> ${escapeHtml(cidade)}</li>
+      <li><strong>Serviços que atende:</strong> ${escapeHtml(data.servicos || "—")}</li>
+      <li><strong>Link de afiliado do Combo:</strong> ${escapeHtml(data.linkAfiliado || "—")}</li>
+      <li><strong>Observações:</strong> ${escapeHtml(data.observacoes || "—")}</li>
+      <li><strong>Cadastro concluído em:</strong> ${escapeHtml(data.concluidoEm.toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }))}</li>
+    </ul>
+    <p>Os dados completos e as fotos estão no cadastro salvo na Secretaria (pendentes em GET /api/admin/dispatcher-page-requests, com o token de admin).</p>
+    <p>Suporte: suporte@tirofacil.com.br</p>`;
+  return { subject, html };
+}
+
+export async function sendDispatcherPageRegistrationEmail(
+  data: DispatcherPageRegistrationData,
+): Promise<SendResult> {
+  const { subject, html } = buildDispatcherPageRegistrationEmail(data);
+  return sendEmail(pageNotificationRecipient(), subject, html);
+}

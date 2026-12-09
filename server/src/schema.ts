@@ -81,6 +81,45 @@ export const instructorPages = sqliteTable("instructor_pages", {
     .$defaultFn(() => new Date()),
 });
 
+// Página de despachante: mesmo modelo de cadastro pendente da página
+// de instrutor, mas com os campos do formulário de despachante
+// (Google Forms 1J6W_jxoOncLomNpTUMBcYmrxVG3HwOp7TjkM6vMtECg):
+// nome, slug, WhatsApp, Instagram opcional, cidade/UF, serviços que
+// atende, link de afiliado do Combo opcional, observações opcional e
+// fotos de perfil e capa obrigatórias. Um cadastro por assinante.
+export const dispatcherPages = sqliteTable("dispatcher_pages", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberEmail: text("subscriber_email").notNull().default(""),
+  nome: text("nome").notNull().default(""),
+  slug: text("slug").notNull().default(""),
+  whatsapp: text("whatsapp").notNull().default(""),
+  instagram: text("instagram").notNull().default(""),
+  cidade: text("cidade").notNull().default(""),
+  uf: text("uf").notNull().default(""),
+  servicos: text("servicos").notNull().default(""),
+  linkAfiliado: text("link_afiliado").notNull().default(""),
+  observacoes: text("observacoes").notNull().default(""),
+  fotoPerfilPath: text("foto_perfil_path").notNull().default(""),
+  fotoCapaPath: text("foto_capa_path").notNull().default(""),
+  status: text("status", { enum: ["em_preparacao", "publicada"] })
+    .notNull()
+    .default("em_preparacao"),
+  creationStatus: text("creation_status").notNull().default(""),
+  creationNote: text("creation_note").notNull().default(""),
+  createdPageUrl: text("created_page_url").notNull().default(""),
+  cadastroConcluidoEm: integer("cadastro_concluido_em", { mode: "timestamp_ms" }),
+  notificacaoCadastroEnviadaEm: integer("notificacao_cadastro_enviada_em", {
+    mode: "timestamp_ms",
+  }),
+  notificacaoCadastroHash: text("notificacao_cadastro_hash").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 export const subscribers = sqliteTable(
   "subscribers",
   {

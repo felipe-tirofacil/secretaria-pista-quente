@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { buildPageRegistrationEmail, pageNotificationRecipient } from "./email";
+import { buildDispatcherPageRegistrationEmail, buildPageRegistrationEmail, pageNotificationRecipient } from "./email";
 
 const base = {
   nome: "Instrutor Teste",
@@ -39,6 +39,44 @@ describe("notificacao de cadastro de pagina", () => {
 
   test("escapa HTML dos dados do instrutor", () => {
     const { html } = buildPageRegistrationEmail({ ...base, nome: "<script>alert(1)</script>" });
+    expect(html).not.toContain("<script>alert(1)</script>");
+    expect(html).toContain("&lt;script&gt;");
+  });
+});
+
+describe("notificacao de cadastro de pagina de despachante", () => {
+  const baseDesp = {
+    nome: "Despachante Teste",
+    email: "despachante@exemplo.com",
+    slug: "despachanteteste",
+    whatsapp: "22 98888-7777",
+    instagram: "@despachanteteste",
+    cidade: "São Pedro da Aldeia",
+    uf: "RJ",
+    servicos: "CR, CRAF e renovação",
+    linkAfiliado: "https://dashboard.kiwify.com/join/affiliate/TESTE",
+    observacoes: "Atendo toda a Região dos Lagos.",
+    concluidoEm: new Date("2026-12-09T11:00:00-03:00"),
+  };
+
+  test("assunto claro com o nome do despachante", () => {
+    const { subject } = buildDispatcherPageRegistrationEmail(baseDesp);
+    expect(subject).toBe("[Tiro Fácil] Novo cadastro de página de despachante — Despachante Teste");
+  });
+
+  test("contem nome, e-mail, link pretendido, servicos e cidade — sem senha", () => {
+    const { html } = buildDispatcherPageRegistrationEmail(baseDesp);
+    expect(html).toContain("Despachante Teste");
+    expect(html).toContain("despachante@exemplo.com");
+    expect(html).toContain("https://tirofacil.com.br/despachanteteste");
+    expect(html).toContain("CR, CRAF e renovação");
+    expect(html).toContain("São Pedro da Aldeia");
+    expect(html).toContain("24 horas");
+    expect(html.toLowerCase()).not.toContain("senha");
+  });
+
+  test("escapa HTML dos dados do despachante", () => {
+    const { html } = buildDispatcherPageRegistrationEmail({ ...baseDesp, servicos: "<script>alert(1)</script>" });
     expect(html).not.toContain("<script>alert(1)</script>");
     expect(html).toContain("&lt;script&gt;");
   });
