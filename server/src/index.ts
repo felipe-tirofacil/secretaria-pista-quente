@@ -15,6 +15,13 @@ import { uploadPath } from "./storage";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const CLIENT_DIST = join(import.meta.dir, "../../client/dist");
+// Pagina principal da Tiro Fácil (artefato tiro-facil-pagina-principal),
+// servida direto no dominio tirofacil.com.br, sem redirecionamento para o
+// muse.ai. Os arquivos ficam em main-page/ (copia do build do artefato) e
+// so sao servidos quando o Host e tirofacil.com.br (ou www). Qualquer outro
+// host continua servindo a Secretaria normalmente.
+const MAIN_PAGE_DIR = join(import.meta.dir, "../../main-page");
+const MAIN_PAGE_HOSTS = new Set(["tirofacil.com.br", "www.tirofacil.com.br"]);
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -27,6 +34,7 @@ const MIME: Record<string, string> = {
   ".webp": "image/webp",
   ".pdf": "application/pdf",
   ".svg": "image/svg+xml",
+  ".mp4": "video/mp4",
 };
 
 function serveFile(file: string): Response | null {
@@ -37,6 +45,38 @@ function serveFile(file: string): Response | null {
   });
 }
 
+// Serve um arquivo da pagina principal, com suporte a Range (o video
+// precisa de byte-range para tocar progressivamente no navegador).
+function serveMainPageFile(file: string, req: Request): Response | null {
+  if (!existsSync(file)) return null;
+  const data = readFileSync(file);
+  const ext = file.slice(file.lastIndexOf("."));
+  const headers: Record<string, string> = {
+    "Content-Type": MIME[ext] ?? "application/octet-stream",
+    "Accept-Ranges": "bytes",
+  };
+  const range = req.headers.get("range");
+  if (range) {
+    const m = /^bytes=(\d*)-(\d*)$/.exec(range.trim());
+    if (m) {
+      const start = m[1] ? Number(m[1]) : 0;
+      const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+      if (start < data.length && start <= end) {
+        headers["Content-Range"] = `bytes ${start}-${end}/${data.length}`;
+        headers["Content-Length"] = String(end - start + 1);
+        return new Response(data.subarray(start, end + 1), { status: 206, headers });
+      }
+    }
+  }
+  headers["Content-Length"] = String(data.length);
+  return new Response(data, { headers });
+}
+
+function isMainPageHost(req: Request): boolean {
+  const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
+  return MAIN_PAGE_HOSTS.has(host);
+}
+
 const server = Bun.serve({
   port: PORT,
   async fetch(req) {
@@ -44,6 +84,23 @@ const server = Bun.serve({
     const path = url.pathname;
 
     if (path === "/healthz") return json({ ok: true, service: "secretaria-pista-quente" });
+
+    // --- Pagina principal em tirofacil.com.br (sem redirect p/ muse.ai) ---
+    // So intercepta "/" e "/assets/*" no host principal. Todo o resto
+    // (rotas /api, /webhooks, /paginas, /healthz) continua como antes, em
+    // qualquer host. Os atalhos /instrutorfelipecruz, /simulado e
+    // /despachante-demo sao regras de redirecionamento no Cloudflare e
+    // continuam disparando antes de chegar aqui.
+    if (isMainPageHost(req)) {
+      if (path === "/") {
+        const index = serveMainPageFile(join(MAIN_PAGE_DIR, "index.html"), req);
+        if (index) return index;
+      }
+      if (path.startsWith("/assets/") && !path.includes("..")) {
+        const file = serveMainPageFile(join(MAIN_PAGE_DIR, path), req);
+        if (file) return file;
+      }
+    }
 
     // --- Webhook Kiwify (corpo cru, para validar o HMAC-SHA1) --------------
     if (path === "/webhooks/kiwify" && req.method === "POST") {
