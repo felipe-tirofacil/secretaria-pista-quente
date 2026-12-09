@@ -77,10 +77,10 @@ export async function sendFirstAccessEmail(email: string, token: string): Promis
   const link = firstAccessLink(email, token);
   const html = `
     <p>Olá!</p>
-    <p>Sua assinatura da <strong>Tiro Fácil</strong> foi confirmada. Para criar a sua senha e entrar na <strong>Secretaria Pista Quente 🔥</strong>, toque no link abaixo:</p>
+    <p>Sua assinatura da <strong>Tiro Fácil</strong> foi confirmada. Para criar a sua senha e entrar na <strong>Secretaria Pista Quente</strong>, toque no link abaixo:</p>
     <p><a href="${link}">${link}</a></p>
     <p>Use o mesmo e-mail da compra na Kiwify. O link vale por 7 dias.</p>
     <p>Se você não assinou, ignore este e-mail.</p>
     <p>Suporte: iatfelipecruz@gmail.com</p>`;
-  return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente 🔥", html);
+  return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html);
 }

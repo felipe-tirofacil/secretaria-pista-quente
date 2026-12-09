@@ -112,7 +112,7 @@ const server = Bun.serve({
     }
 
     return new Response(
-      "Secretaria Pista Quente 🔥 — servidor no ar, mas o cliente React ainda não foi colocado em client/dist. Veja client/README.md.",
+      "Secretaria Pista Quente — servidor no ar, mas o cliente React ainda não foi colocado em client/dist. Veja client/README.md.",
       { status: 200, headers: { "Content-Type": "text/plain; charset=utf-8" } },
     );
   },
@@ -120,5 +120,5 @@ const server = Bun.serve({
 
 // Garante que o banco/migracao roda na subida.
 getDb();
-console.log(`Secretaria Pista Quente 🔥 no ar em http://localhost:${server.port}`);
+console.log(`Secretaria Pista Quente no ar em http://localhost:${server.port}`);
 console.log(`DATA_DIR=${dataDir()} | EMAIL_PROVIDER=${process.env.EMAIL_PROVIDER ?? "log"} | KIWIFY_WEBHOOK=${process.env.KIWIFY_WEBHOOK_TOKEN ? "configurado" : "FALTA CONFIGURAR"}`);

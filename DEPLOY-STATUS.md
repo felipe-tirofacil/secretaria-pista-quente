@@ -1,8 +1,9 @@
-# Status do deploy — Secretaria Pista Quente 🔥 na Railway
-**Atualizado em 08/12/2026, 23:13 -03. NO AR.**
+# Status do deploy — Secretaria Pista Quente na Railway
+**Atualizado em 09/12/2026, 00:07 -03. NO AR em https://secretaria.tirofacil.com.br** (domínio ativo, HTTPS; volume /data criado; 8 variáveis + KIWIFY_WEBHOOK_TOKEN configuradas na Railway; webhook Kiwify criado com os 6 eventos; e-mail de 1º acesso ainda pendente — conta Resend em criação, EMAIL_PROVIDER ainda `log`).
 
 ## Resumo
-- **NO AR:** https://secretaria-pista-quente-production.up.railway.app/ — abre a tela de login "Área do assinante Tiro Fácil"; `/healthz` responde `{"ok":true,"service":"secretaria-pista-quente"}` (verificado 08/12/2026 23:13 -03).
+- **NO AR:** https://secretaria.tirofacil.com.br — abre a tela de login; `https://secretaria-pista-quente-production.up.railway.app/healthz` responde `{"ok":true,"service":"secretaria-pista-quente"}`.
+- Cliente sincronizado com o protótipo (artefato `assistente-iat`): **9 guias** (Guia, Credenciamento, Estudos, Cursos, Clube de Tiro, Minha página, Simulado, Marketing, Circulares) — guia Arte substituída pela Marketing (artes + certificado + textos prontos); guia Clube de Tiro com Termo de Curso de Fundamentos Práticos (cliente só nome e CPF, clube fixado pelo assinante, data/hora automáticas no envio, link único wa.me 72h); layout PC (max-w-6xl, barra superior, 2 colunas, celular inalterado); login refinado com logo oficial da Tiro Fácil; **emoji de fogo removido de todo o código** (título, login, guias, e-mails, canvas do selo agora com "TF").
 - Deploy anterior (commit 12c5a80f) falhou no Build: Nixpacks instalava Node 18 por padrão e o Node 18.x foi removido do nixpkgs (EOL).
 - Correção (commit remoto 8fcc4197, 08/12/2026 23:08 -03): novo `nixpacks.toml` instalando SOMENTE Bun no setup (o projeto não usa Node em runtime/build), `engines.node: 22` + `packageManager: bun@1.4.4` no package.json e `.nvmrc` com 22. Testes locais OK (build cliente, 9 testes, typecheck).
 - Não verificado via API da Railway: a API GraphQL retornou 403 (token/escopo) — status confirmado pela URL pública, não pelo painel. Para ver o log do deploy no painel, abrir a Railway no navegador.
@@ -11,7 +12,7 @@
 ## O que já foi feito
 - [x] Conta Railway criada no nome do Felipe (iatfelipecruz@gmail.com), plano **Hobby ativo**, US$ 5 pagos em 08/12/2026 (fatura H6NOLJME-0001), workspace "Felipe Cruz's Projects", sem projetos ainda.
 - [x] Pacote de migração em `~/workspace/secretaria-pista-quente-hospedagem/` (servidor Bun + SQLite, webhook Kiwify com HMAC-SHA1, login com cookie + bcrypt, e-mail de 1º acesso, gerador de página por template).
-- [x] Cliente React **reimplementado do zero** (`client/src/App.tsx`, 1.580 linhas): login, 8 guias (Guia, Cred., Estudos, Cursos, Página, Simul., Arte, Circ.), sem agendamento automático, sem guia Ficha, sem azul claro. Não é cópia do `App.tsx` original do artefato (não há exportação pelo tooling) — é fiel em estrutura, conteúdo e regras, com as simplificações listadas abaixo.
+- [x] Cliente React **reimplementado do zero** (`client/src/App.tsx`): login, 9 guias (Guia, Cred., Estudos, Cursos, Clube de Tiro, Página, Simul., Marketing, Circ.), sem agendamento automático, sem guia Ficha, sem azul claro. Não é cópia do `App.tsx` original do artefato (não há exportação pelo tooling) — é fiel em estrutura, conteúdo e regras, com as simplificações listadas abaixo. Logo oficial em `client/src/assets/tiro-facil-logo.png`.
 - [x] `bun run build:client` OK (`client/dist/` com index + JS 690 KB + CSS 25 KB). `bun test`: 9 pass. `bun x tsc --noEmit`: OK.
 - [x] Teste local de ponta a ponta (porta 3103, `EMAIL_PROVIDER=log`): healthz OK → webhook `order_approved` com assinatura cria conta → duplicado detectado → criar senha → login com cookie → `/api/me` ativa → salvar cadastro → gerar página → `GET /paginas/instrutora-joice/` 200 com selo correto "LAUDOS: Clube de Tiro 7.62" (bug de duplicação corrigido).
 - [x] Repositório Git local: 2 commits (`c3ce768`, `728e32b`), branch `main`. Sem remote ainda.
@@ -31,7 +32,7 @@
    - Tipo: **CNAME** | Nome: **`secretaria`** | Destino: **`<endereço-da-railway>`** | Proxy: ligado (nuvem laranja) | TTL: automático.
    - Depois, cadastrar `secretaria.tirofacil.com.br` como domínio personalizado na Railway e confirmar o HTTPS.
 7. **Webhook na Kiwify** (conta do Felipe, Apps → Webhooks): apontar para `https://secretaria.tirofacil.com.br/webhooks/kiwify`, marcando compra aprovada, compra reembolsada, chargeback, assinatura renovada, assinatura atrasada e assinatura cancelada. Copiar o **token** gerado para `KIWIFY_WEBHOOK_TOKEN` na Railway e usar o botão Testar Webhook.
-8. **Aula na área de membros da Kiwify**: publicar "Acessar a Secretaria Pista Quente 🔥" com o link `https://secretaria.tirofacil.com.br` e a orientação de usar o mesmo e-mail da compra.
+8. **Aula na área de membros da Kiwify**: publicar "Acessar a Secretaria Pista Quente" com o link `https://secretaria.tirofacil.com.br` e a orientação de usar o mesmo e-mail da compra.
 9. **Página principal da Tiro Fácil**: trocar o botão "Já sou assinante" para `https://secretaria.tirofacil.com.br` e republicar.
 10. **Teste de ponta a ponta como Joice** (em produção): pagar (ou simular) → webhook cria conta → e-mail de 1º acesso chega → cria senha → entra → salva cadastro → gera página → sai e volta a entrar.
 

@@ -58,7 +58,7 @@ export const BLOCKED_MESSAGES: Record<string, string> = {
   atrasada:
     "Sua assinatura está atrasada. Regularize o pagamento para voltar a entrar.",
   cancelada:
-    "Sua assinatura está cancelada. Renove para voltar a usar a Secretaria Pista Quente 🔥 e a sua página.",
+    "Sua assinatura está cancelada. Renove para voltar a usar a Secretaria Pista Quente e a sua página.",
   reembolsada:
     "A compra desta assinatura foi reembolsada, por isso o acesso está bloqueado. Assine de novo para voltar.",
   chargeback:

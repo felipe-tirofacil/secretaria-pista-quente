@@ -32,7 +32,7 @@ const html = `<!doctype html>
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
-    <title>Secretaria Pista Quente 🔥</title>
+    <title>Secretaria Pista Quente</title>
     ${css ? `<link rel="stylesheet" href="./${css}" />` : ""}
   </head>
   <body>

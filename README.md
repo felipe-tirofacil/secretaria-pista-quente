@@ -1,4 +1,4 @@
-# Secretaria Pista Quente 🔥 — pacote de migração para a Railway
+# Secretaria Pista Quente — pacote de migração para a Railway
 **Preparado em 08/12/2026. Nada comprado, assinado, cadastrado ou implantado.
 Nenhuma conta do Felipe foi acessada. Preços pesquisados em 08/12/2026;
 confirmar no checkout antes de fechar.**
@@ -98,7 +98,7 @@ secretaria-pista-quente-hospedagem/
 - [ ] No Cloudflare (domínio `tirofacil.com.br`): criar o DNS do subdomínio **`secretaria.tirofacil.com.br`** (CNAME para o endereço da Railway) e cadastrar o domínio na Railway; confirmar o HTTPS.
 - [ ] Na Kiwify (conta do Felipe): Apps → Webhooks → criar o webhook para `https://secretaria.tirofacil.com.br/webhooks/kiwify`, marcando compra aprovada, compra reembolsada, chargeback, assinatura renovada, assinatura atrasada e assinatura cancelada; copiar o **token** para a variável `KIWIFY_WEBHOOK_TOKEN`; usar o botão **Testar Webhook**.
 - [ ] Criar a conta de e-mail transacional (Resend ou SendGrid, plano gratuito para começar) e colar a chave na Railway; trocar `EMAIL_PROVIDER` de `log` para o provedor.
-- [ ] Na área de membros da Kiwify, publicar a aula **"Acessar a Secretaria Pista Quente 🔥"** com o link `https://secretaria.tirofacil.com.br` e a orientação de usar o mesmo e-mail da compra.
+- [ ] Na área de membros da Kiwify, publicar a aula **"Acessar a Secretaria Pista Quente"** com o link `https://secretaria.tirofacil.com.br` e a orientação de usar o mesmo e-mail da compra.
 - [ ] Na página principal da Tiro Fácil, trocar o botão "Já sou assinante" para `https://secretaria.tirofacil.com.br` e republicar a página.
 - [ ] Teste de ponta a ponta como Joice: pagar (ou simular) → webhook cria a conta → e-mail de primeiro acesso chega → cria a senha → entra → salva o cadastro → gera a página → sai e volta a entrar. (O script `scripts/test-end-to-end.sh` cobre a parte sem cliente e sem Kiwify real.)
 - [ ] Confirmar com o Felipe que a v1 **não tem agendamento automático no Tiro Digital** (a Secretaria prepara a ficha; o lançamento continua manual ou via Lume).

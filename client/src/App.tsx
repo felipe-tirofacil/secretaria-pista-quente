@@ -1,4 +1,4 @@
-// Secretaria Pista Quente 🔥 — área do assinante Tiro Fácil.
+// Secretaria Pista Quente — área do assinante Tiro Fácil.
 // Re-implementação standalone (React + REST). Sem agendamento automático
 // no Tiro Digital em lugar nenhum: a Secretaria prepara; o instrutor lança.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -553,7 +553,7 @@ const MODELOS_DOCS: { id: string; titulo: string; texto: string }[] = [
 
 const POSTS_MARKETING = [
   "🎯 Laudo de tiro esta semana no Clube de Tiro! Garanta sua vaga e chegue preparado. Chame no WhatsApp.",
-  "🔥 Você sabia? Para renovar seu CR você precisa do laudo de capacidade técnica. Agende o seu — é rápido e sem burocracia.",
+  "Você sabia? Para renovar seu CR você precisa do laudo de capacidade técnica. Agende o seu — é rápido e sem burocracia.",
   "📚 Estudando para a prova de IAT? O simulado da Tiro Fácil tem 250 questões no padrão da PF. Link na bio.",
   "✅ Laudo psicológico APTO + laudo de tiro no mesmo dia? Fale comigo e monte seu pacote.",
 ];
@@ -1068,7 +1068,7 @@ async function desenharMontagemLaudo(opts: {
   ctx.beginPath(); ctx.arc(150, 150, 78, 0, Math.PI * 2); ctx.fillStyle = "#ffffff"; ctx.fill();
   ctx.beginPath(); ctx.arc(150, 150, 70, 0, Math.PI * 2); ctx.fillStyle = NAVY; ctx.fill();
   ctx.fillStyle = "#f59e0b"; ctx.font = "black 44px system-ui"; ctx.textAlign = "center";
-  ctx.fillText("🔥", 150, 166);
+  ctx.fillText("TF", 150, 166);
   ctx.fillStyle = "#ffffff"; ctx.font = "bold 30px system-ui"; ctx.textAlign = "left";
   ctx.fillText("TIRO FÁCIL", 250, 160);
   ctx.restore();
@@ -1985,9 +1985,9 @@ function LoginScreen({ onLoggedIn }: { onLoggedIn: () => void }) {
   return (
     <div className="mx-auto flex min-h-dvh w-full max-w-md flex-col justify-center px-5 py-8 lg:grid lg:max-w-5xl lg:grid-cols-2 lg:items-center lg:gap-12 lg:px-8">
       <div>
-        <BrandBand title="Secretaria Pista Quente 🔥" subtitle="Área do assinante Tiro Fácil" />
+        <BrandBand title="Secretaria Pista Quente" subtitle="Área do assinante Tiro Fácil" />
         <p className="mt-4 hidden text-center text-sm leading-relaxed text-slate-500 lg:block">
-          Assinatura de R$ 17,77/mês ou R$ 177,70/ano — inclui a sua página de agendamento e a Secretaria Pista Quente 🔥, sem produto separado.
+          Assinatura de R$ 17,77/mês ou R$ 177,70/ano — inclui a sua página de agendamento e a Secretaria Pista Quente, sem produto separado.
         </p>
       </div>
 
@@ -2133,7 +2133,7 @@ export function App() {
   }
 
   if (authed === null) {
-    return <div className="flex min-h-dvh items-center justify-center bg-[#0b2239] text-white"><p className="text-lg font-bold">🔥 Carregando…</p></div>;
+    return <div className="flex min-h-dvh items-center justify-center bg-[#0b2239] text-white"><p className="text-lg font-bold">Carregando…</p></div>;
   }
   if (!authed) return <LoginScreen onLoggedIn={() => { setAuthed(true); qc.invalidateQueries(); }} />;
 
