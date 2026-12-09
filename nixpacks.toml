@@ -1,0 +1,20 @@
+# Secretaria Pista Quente — plano de build Nixpacks (Railway)
+# O projeto roda 100% com Bun (servidor + build do cliente); nao precisa de Node.
+# Sem este arquivo, o provider Node do Nixpacks instala o Node 18 por padrao,
+# e o Node 18.x foi removido do nixpkgs (EOL) — o build falha em
+# "RUN nix-env -if .nixpacks/nixpkgs-...nix" com
+# "error: Node.js 18.x has reached End-Of-Life and has been removed".
+# Por isso o setup instala SOMENTE o Bun (a lista nixPkgs abaixo substitui a
+# do provider). Se algum passo futuro precisar de Node, adicione "nodejs_22"
+# (nunca nodejs_18) a nixPkgs.
+[phases.setup]
+nixPkgs = ["bun"]
+
+[phases.install]
+cmds = ["bun install"]
+
+[phases.build]
+cmds = ["bun run build:client"]
+
+[start]
+cmd = "bun server/src/index.ts"

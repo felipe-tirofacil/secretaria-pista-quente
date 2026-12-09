@@ -13,6 +13,11 @@
     "zod": "4.4.3"
   },
   "description": "Secretaria Pista Quente — area do assinante Tiro Facil, fora do Muse. Bun + TypeScript + SQLite, servindo o cliente React.",
+  "engines": {
+    "bun": ">=1.0",
+    "node": "22"
+  },
+  "packageManager": "bun@1.4.4",
   "devDependencies": {
     "@types/bun": "1.4.2",
     "bun-plugin-tailwind": "^0.1.2",
