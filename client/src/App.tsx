@@ -5626,7 +5626,6 @@ function MyPageView({ email }: { email: string }) {
     null,
   );
   const [copied, setCopied] = useState(false);
-  const [copiedCreated, setCopiedCreated] = useState(false);
   const [formOpen, setFormOpen] = useState(false);
   const [creationError, setCreationError] = useState("");
   const [creationMessage, setCreationMessage] = useState("");
@@ -5826,19 +5825,6 @@ function MyPageView({ email }: { email: string }) {
     }
   }
 
-  async function copyCreatedLink() {
-    if (!readyLink) return;
-    try {
-      await navigator.clipboard.writeText(readyLink);
-      setCopiedCreated(true);
-      window.setTimeout(() => setCopiedCreated(false), 2500);
-    } catch {
-      setCreationError(
-        "Não foi possível copiar. Selecione o link e copie manualmente.",
-      );
-    }
-  }
-
   return (
     <div className="px-4 py-4">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
@@ -5929,7 +5915,45 @@ function MyPageView({ email }: { email: string }) {
         />
       )}
 
-      {currentLink && (
+      {/* Página pronta: sem segundo cartão — o cartão acima já traz link,
+          copiar, abrir, WhatsApp e prévia. Só fica aqui o que só o cartão
+          "Criar a sua página pública" tinha de único: a nota da criação e
+          o botão de recriar (quando a página não é a premium existente). */}
+      {currentLink && isPronta && (creationNote || !page?.paginaExistente) && (
+        <div className="mt-3">
+          {creationNote && (
+            <p className="text-sm text-[var(--dim)]">{creationNote}</p>
+          )}
+          {!page?.paginaExistente && (
+            <button
+              type="button"
+              disabled={createPage.isPending}
+              onClick={() => {
+                setCreationError("");
+                setCreationMessage("");
+                createPage.mutate();
+              }}
+              className="mt-2 w-full rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold disabled:opacity-50 bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+            >
+              {createPage.isPending
+                ? "Enviando para a Lume…"
+                : "Recriar minha página com os dados atuais"}
+            </button>
+          )}
+          {creationMessage && creationStatus !== "criando" && (
+            <p className="mt-2 text-sm text-[var(--dim)]" role="status">
+              {creationMessage}
+            </p>
+          )}
+          {creationError && (
+            <p className="mt-2 text-sm font-medium text-red-600" role="alert">
+              {creationError}
+            </p>
+          )}
+        </div>
+      )}
+
+      {currentLink && !isPronta && (
         <div className="tf-card-sm mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
           <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
             Criar a sua página pública
@@ -5954,64 +5978,6 @@ function MyPageView({ email }: { email: string }) {
               >
                 Criando sua página…
               </button>
-            </>
-          ) : isPronta ? (
-            <>
-              <p className="mt-1 text-sm text-[var(--dim)]">
-                Sua página está <strong>pronta</strong> ✓ — a Lume criou a
-                página pública com tudo do seu cadastro.
-              </p>
-              {readyLink && (
-                <p className="mt-2 break-all font-[family-name:var(--font-display)] text-base font-bold text-[var(--brand-orange)]">
-                  {readyLink}
-                </p>
-              )}
-              {creationNote && (
-                <p className="mt-2 text-sm text-[var(--dim)]">
-                  {creationNote}
-                </p>
-              )}
-              <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={copyCreatedLink}
-                  className="flex-1 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
-                >
-                  {copiedCreated ? "Link copiado ✓" : "Copiar o link pronto"}
-                </button>
-                {readyLink && (
-                  <a
-                    href={readyLink}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
-                  >
-                    Abrir minha página
-                  </a>
-                )}
-              </div>
-              {page?.paginaExistente ? (
-                <p className="mt-3 text-sm text-[var(--dim)]">
-                  Sua página premium já está no ar neste link. Se mudar
-                  algum dado no formulário abaixo e salvar, a Lume atualiza
-                  a sua página premium com os dados novos.
-                </p>
-              ) : (
-                <button
-                  type="button"
-                  disabled={createPage.isPending}
-                  onClick={() => {
-                    setCreationError("");
-                    setCreationMessage("");
-                    createPage.mutate();
-                  }}
-                  className="mt-3 w-full rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold disabled:opacity-50 bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
-                >
-                  {createPage.isPending
-                    ? "Enviando para a Lume…"
-                    : "Recriar minha página com os dados atuais"}
-                </button>
-              )}
             </>
           ) : (
             <>
