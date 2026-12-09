@@ -44,6 +44,8 @@ export interface TermoPdfDados {
   assinaturaInstrutorUrl?: string | null;
   /** URL (mesma origem) da logo do clube. */
   clubeLogoUrl?: string | null;
+  /** URL (mesma origem) da logo da Tiro Fácil, para o rodapé. */
+  tiroFacilLogoUrl?: string | null;
 }
 
 export async function buscarBytesImagem(url: string): Promise<Uint8Array | null> {
@@ -101,7 +103,27 @@ function formatarDataHoraBR(iso: string): string {
  * envio e as assinaturas desenhadas (aluno com o dedo + instrutor
  * cadastrado). Devolve os bytes do PDF ainda SEM assinatura digital.
  */
-export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
+/**
+ * Monta o termo numa página A4 e devolve o documento, a página e a
+ * posição (y) onde o conteúdo do termo termina — sem rodapé e sem
+ * nenhuma mensagem de assinatura digital: o termo só tem assinatura
+ * ICP quando o PDF é de fato assinado com o certificado A1 (o painel
+ * de assinaturas do leitor mostra isso); sem assinar, nada no termo
+ * pode dizer que ele "possui" assinatura ICP.
+ *
+ * Layout compacto para caber termo + documento na mesma folha:
+ * margem 36 pt, texto 9,5 pt, e a logo do clube é medida ANTES do
+ * cabeçalho — o texto do título/clube só usa a largura que sobra ao
+ * lado da logo (máx. 44 pt), então a logo nunca cobre a escrita.
+ */
+async function montarTermo(dados: TermoPdfDados): Promise<{
+  doc: any;
+  pagina: any;
+  helvetica: any;
+  helveticaBold: any;
+  rgb: any;
+  yFim: number;
+}> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
   doc.setTitle("Termo de Curso de Fundamentos Práticos de Tiro");
@@ -111,7 +133,7 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
 
   const LARGURA = 595.28; // A4
   const ALTURA = 841.89;
-  const MARGEM = 50;
+  const MARGEM = 36;
   const LARGURA_TEXTO = LARGURA - MARGEM * 2;
   const preto = rgb(0, 0, 0);
   const cinza = rgb(0.35, 0.35, 0.35);
@@ -126,8 +148,8 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
     }
   };
 
-  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 15, cor = preto) => {
-    const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), LARGURA_TEXTO);
+  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 13, cor = preto, larguraMax = LARGURA_TEXTO) => {
+    const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), larguraMax);
     for (const linha of linhas) {
       novaPaginaSePrecisar(espacamento);
       pagina.drawText(linha, { x: MARGEM, y, size: tamanho, font: fonte, color: cor });
@@ -135,47 +157,60 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
     }
   };
 
-  // Título
-  desenharParagrafo("TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO", 14, helveticaBold, 18);
-  desenharParagrafo("Clube de tiro — termo de ciência e responsabilidade do aluno", 10, helvetica, 14, cinza);
-  const clubeIdent = [dados.clube || "", dados.clubeCnpj ? `CNPJ ${dados.clubeCnpj}` : "", dados.clubeCr ? `CR ${dados.clubeCr}` : ""]
-    .filter(Boolean)
-    .join(" — ");
-  if (clubeIdent) desenharParagrafo(clubeIdent, 10, helveticaBold, 14);
-  y -= 6;
-  pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
-  y -= 18;
-
-  // Logo do clube, se houver (no topo, pequena, sem quebrar o texto).
+  // Logo do clube: mede primeiro (máx. 44 pt de lado) e o cabeçalho só
+  // usa a largura que sobra — a logo fica no canto superior direito,
+  // sem passar por cima de nenhuma linha de texto.
+  let logoImg: any = null;
+  let logoLargura = 0;
+  let logoAltura = 0;
   if (dados.clubeLogoUrl) {
     const bytes = await buscarBytesImagem(dados.clubeLogoUrl);
     if (bytes && (isPng(bytes) || isJpeg(bytes))) {
       try {
         const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-        const largura = Math.min(90, img.width);
-        const altura = (img.height / img.width) * largura;
-        pagina.drawImage(img, { x: LARGURA - MARGEM - largura, y: ALTURA - MARGEM - altura, width: largura, height: altura });
+        logoLargura = Math.min(44, img.width);
+        logoAltura = (img.height / img.width) * logoLargura;
+        if (logoAltura > 44) {
+          logoAltura = 44;
+          logoLargura = (img.width / img.height) * 44;
+        }
+        logoImg = img;
       } catch {
         // Logo inválida: segue sem ela, o termo continua válido.
       }
     }
   }
+  const larguraCabecalho = logoLargura ? LARGURA_TEXTO - logoLargura - 10 : LARGURA_TEXTO;
+
+  // Título
+  desenharParagrafo("TERMO DE CURSO DE FUNDAMENTOS PRÁTICOS DE TIRO", 12, helveticaBold, 15, preto, larguraCabecalho);
+  desenharParagrafo("Clube de tiro — termo de ciência e responsabilidade do aluno", 9, helvetica, 12, cinza, larguraCabecalho);
+  const clubeIdent = [dados.clube || "", dados.clubeCnpj ? `CNPJ ${dados.clubeCnpj}` : "", dados.clubeCr ? `CR ${dados.clubeCr}` : ""]
+    .filter(Boolean)
+    .join(" — ");
+  if (clubeIdent) desenharParagrafo(clubeIdent, 9, helveticaBold, 12, preto, larguraCabecalho);
+  if (logoImg) {
+    pagina.drawImage(logoImg, { x: LARGURA - MARGEM - logoLargura, y: ALTURA - MARGEM - logoAltura, width: logoLargura, height: logoAltura });
+  }
+  y -= 4;
+  pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
+  y -= 14;
 
   const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}${clubeIdent ? `, do clube de tiro ${clubeIdent}` : ""}${dados.whatsapp ? `, WhatsApp ${dados.whatsapp}` : ""}, declaro que li, entendi e aceito as condições abaixo para participar do curso:`;
-  desenharParagrafo(intro, 11, helvetica, 16);
-  y -= 4;
+  desenharParagrafo(intro, 9.5, helvetica, 13);
+  y -= 3;
   dados.clausulas.forEach((clausula, i) => {
-    desenharParagrafo(`${i + 1}. ${clausula}`, 11, helvetica, 16);
+    desenharParagrafo(`${i + 1}. ${clausula}`, 9.5, helvetica, 13);
   });
-  y -= 4;
-  desenharParagrafo("Documento com foto anexado pelo aluno neste termo.", 11, helvetica, 16);
+  y -= 3;
+  desenharParagrafo("Documento com foto anexado pelo aluno neste termo.", 9.5, helvetica, 13);
   if (dados.submittedAt) {
-    desenharParagrafo(`Enviado em: ${formatarDataHoraBR(dados.submittedAt)} — data e hora registradas automaticamente no envio. Aceite registrado eletronicamente, junto da assinatura feita com o dedo na tela do celular.`, 11, helvetica, 16);
+    desenharParagrafo(`Enviado em: ${formatarDataHoraBR(dados.submittedAt)} — data e hora registradas automaticamente no envio. Aceite registrado eletronicamente, junto da assinatura feita com o dedo na tela do celular.`, 9.5, helvetica, 13);
   }
 
   // Assinaturas desenhadas (imagens) sobre as linhas.
-  y -= 10;
-  novaPaginaSePrecisar(120);
+  y -= 8;
+  novaPaginaSePrecisar(100);
   const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string) => {
     let alturaImg = 0;
     if (url) {
@@ -183,9 +218,9 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
       if (bytes && (isPng(bytes) || isJpeg(bytes))) {
         try {
           const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-          const largura = Math.min(180, img.width);
-          const altura = Math.min(48, (img.height / img.width) * largura);
-          pagina.drawImage(img, { x: x + (180 - largura) / 2, y: y - altura - 4, width: largura, height: altura });
+          const largura = Math.min(170, img.width);
+          const altura = Math.min(34, (img.height / img.width) * largura);
+          pagina.drawImage(img, { x: x + (170 - largura) / 2, y: y - altura - 4, width: largura, height: altura });
           alturaImg = altura;
         } catch {
           // Assinatura inválida: fica só a linha em branco.
@@ -193,18 +228,77 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
       }
     }
     const linhaY = y - Math.max(alturaImg, 0) - 8;
-    pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + 180, y: linhaY }, thickness: 1, color: preto });
-    pagina.drawText(nome, { x, y: linhaY - 14, size: 10, font: helveticaBold, color: preto, maxWidth: 180 });
-    pagina.drawText(rotulo, { x, y: linhaY - 28, size: 9, font: helvetica, color: cinza, maxWidth: 180 });
-    return linhaY - 40;
+    pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + 170, y: linhaY }, thickness: 1, color: preto });
+    pagina.drawText(nome, { x, y: linhaY - 13, size: 9, font: helveticaBold, color: preto, maxWidth: 170 });
+    pagina.drawText(rotulo, { x, y: linhaY - 25, size: 8, font: helvetica, color: cinza, maxWidth: 170 });
+    return linhaY - 36;
   };
   const yAluno = await assinarBloco(MARGEM, dados.assinaturaAlunoUrl, dados.nome || "Aluno(a)", "Assinatura do(a) aluno(a)");
   const yInstrutor = await assinarBloco(MARGEM + 260, dados.assinaturaInstrutorUrl, "Instrutor responsável", "Assinatura do instrutor / clube");
-  y = Math.min(yAluno, yInstrutor) - 10;
+  const yFim = Math.min(yAluno, yInstrutor) - 8;
 
-  novaPaginaSePrecisar(40);
-  desenharParagrafo("Este documento possui assinatura digital ICP-Brasil (PAdES) quando assinado com certificado digital: verifique no painel de assinaturas do Adobe Acrobat Reader ou em validar.iti.gov.br.", 9, helvetica, 12, cinza);
+  return { doc, pagina, helvetica, helveticaBold, rgb, yFim };
+}
 
+/**
+ * Rodapé da página do termo: logozinha da Tiro Fácil (14 pt) ao lado
+ * do texto "Documento emitido por tirofacil.com.br", centralizado no
+ * fim da folha, acima da margem.
+ */
+async function desenharRodapeTermo(
+  doc: any,
+  pagina: any,
+  helvetica: any,
+  rgb: any,
+  logoUrl?: string | null,
+): Promise<void> {
+  const LARGURA = 595.28;
+  const MARGEM = 36;
+  const texto = "Documento emitido por tirofacil.com.br";
+  const tamanho = 8;
+  const larguraTexto = helvetica.widthOfTextAtSize(texto, tamanho);
+  let logoImg: any = null;
+  let logoLargura = 0;
+  let logoAltura = 0;
+  if (logoUrl) {
+    const bytes = await buscarBytesImagem(logoUrl);
+    if (bytes && (isPng(bytes) || isJpeg(bytes))) {
+      try {
+        const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        logoAltura = 14;
+        logoLargura = (img.width / img.height) * logoAltura;
+        if (logoLargura > 28) {
+          logoLargura = 28;
+          logoAltura = (img.height / img.width) * 28;
+        }
+        logoImg = img;
+      } catch {
+        // Logo inválida: rodapé sai só com o texto.
+      }
+    }
+  }
+  const total = logoImg ? logoLargura + 5 + larguraTexto : larguraTexto;
+  let x = (LARGURA - total) / 2;
+  const yBase = 24;
+  pagina.drawLine({ start: { x: MARGEM, y: 40 }, end: { x: LARGURA - MARGEM, y: 40 }, thickness: 0.5, color: rgb(0.6, 0.6, 0.6) });
+  if (logoImg) {
+    pagina.drawImage(logoImg, { x, y: yBase - 2, width: logoLargura, height: logoAltura });
+    x += logoLargura + 5;
+  }
+  pagina.drawText(texto, { x, y: yBase, size: tamanho, font: helvetica, color: rgb(0.35, 0.35, 0.35) });
+}
+
+/**
+ * Gera o PDF do termo preenchido (A4), com os mesmos dados do TermoDocument
+ * em HTML: título, clube com CNPJ e CR, aluno, cláusulas, data/hora do
+ * envio e as assinaturas desenhadas (aluno com o dedo + instrutor
+ * cadastrado). Devolve os bytes do PDF ainda SEM assinatura digital.
+ * Sem a mensagem da ICP: ela só existe de fato quando o PDF é assinado
+ * com o certificado A1 (o painel de assinaturas do leitor mostra).
+ */
+export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
+  const { doc, pagina, helvetica, rgb } = await montarTermo(dados);
+  await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
   return doc.save();
 }
 
@@ -359,12 +453,13 @@ export function nomeArquivoTermoPdf(nome: string): string {
 // páginas e o anexo em PDF não aparecia (o pdfjs-dist falhava no aparelho
 // e só saía a mensagem de erro). Aqui tudo é pdf-lib, sem worker:
 //
-//   página 1 = o termo completo em A4 (gerarPdfTermo, com nome, CPF,
-//   clube, CNPJ/CR, logo, assinaturas do aluno e do instrutor);
-//   páginas seguintes = o documento anexado, copiado página a página
-//   com copyPages (vetorial, sem re-renderizar — funciona no iOS) e
-//   redimensionado para caber numa A4; imagem (JPG/PNG) é embutida
-//   escalada para a mesma A4. Máximo de 10 páginas de anexo.
+//   UMA única página A4: o termo completo em cima (montarTermo, com
+//   nome, CPF, clube, CNPJ/CR, logo sem cobrir o texto, assinaturas do
+//   aluno e do instrutor) e o documento anexado reduzido embaixo, na
+//   mesma folha — PDF copiado com embedPdf (vetorial, sem re-renderizar
+//   — funciona no iOS), até 2 páginas lado a lado; imagem (JPG/PNG) é
+//   embutida escalada para o espaço que sobra. Se o documento tiver
+//   mais páginas, só as 2 primeiras cabem na folha e o aviso explica.
 //
 // O anexo é passado já como bytes (o botão baixa o arquivo com
 // buscarBytesImagem antes de chamar aqui), então a função é pura e
@@ -382,8 +477,6 @@ export interface TermoComAnexoResultado {
   paginasAnexo: number;
   aviso: string | null;
 }
-
-const PDF_ANEXO_MAX_PAGINAS = 10;
 
 function isWebp(bytes: Uint8Array): boolean {
   return bytes.length >= 12 && bytes[0] === 0x52 && bytes[1] === 0x49 && bytes[2] === 0x46 && bytes[3] === 0x46 &&
@@ -429,50 +522,65 @@ export async function gerarPdfTermoComAnexo(
   dados: TermoPdfDados,
   anexo: TermoAnexo | null,
 ): Promise<TermoComAnexoResultado> {
+  // Tudo numa única folha A4: o termo em cima e o documento com foto
+  // reduzido embaixo, na mesma página. O documento (PDF ou imagem) é
+  // desenhado no espaço que sobra entre as assinaturas e o rodapé,
+  // em tamanho padrão pequeno — nunca numa página nova.
   const { PDFDocument } = await import("pdf-lib");
-  const termoBytes = await gerarPdfTermo(dados);
-  const doc = await PDFDocument.load(termoBytes);
 
   if (!anexo || !anexo.bytes.length) {
-    return { bytes: await doc.save(), paginasAnexo: 0, aviso: null };
+    const bytes = await gerarPdfTermo(dados);
+    return { bytes, paginasAnexo: 0, aviso: null };
   }
 
   const LARGURA = 595.28; // A4
-  const ALTURA = 841.89;
   const MARGEM = 36;
-  const LARGURA_UTIL = LARGURA - MARGEM * 2;
-  const ALTURA_UTIL = ALTURA - MARGEM * 2;
+  const LARGURA_TEXTO = LARGURA - MARGEM * 2;
 
   try {
+    const { doc, pagina, helvetica, helveticaBold, rgb, yFim } = await montarTermo(dados);
+    const chao = 52; // acima da linha do rodapé (40 pt)
+    const rotuloY = yFim - 10;
+    const topoAnexo = rotuloY - 14;
+    const alturaDisp = Math.max(90, topoAnexo - chao);
+    pagina.drawText("Documento com foto — anexo (reduzido, na mesma folha)", {
+      x: MARGEM, y: rotuloY, size: 8.5, font: helveticaBold, color: rgb(0, 0, 0),
+    });
+
+    let incluidos = 0;
+    let totalAnexo = 0;
+    let aviso: string | null = null;
+
     if (anexo.tipo === "application/pdf") {
       const docAnexo = await PDFDocument.load(anexo.bytes);
-      const total = Math.min(docAnexo.getPageCount(), PDF_ANEXO_MAX_PAGINAS);
-      if (total === 0) throw new Error("PDF do documento sem páginas.");
-      const indices = Array.from({ length: total }, (_, i) => i);
-      // embedPdf copia as páginas como objetos vetoriais (sem
-      // re-renderizar) e devolve o tamanho de cada uma para escalar.
+      totalAnexo = docAnexo.getPageCount();
+      if (totalAnexo === 0) throw new Error("PDF do documento sem páginas.");
+      // Na mesma folha cabem até 2 páginas do documento, lado a lado,
+      // em miniatura. A identidade/CNH é a 1ª página.
+      incluidos = Math.min(totalAnexo, 2);
+      const indices = Array.from({ length: incluidos }, (_, i) => i);
       const embutidas = await doc.embedPdf(anexo.bytes, indices);
-      for (const embutida of embutidas) {
-        const escala = Math.min(LARGURA_UTIL / embutida.width, ALTURA_UTIL / embutida.height);
-        const largura = embutida.width * escala;
-        const altura = embutida.height * escala;
-        const pagina = doc.addPage([LARGURA, ALTURA]);
+      const larguraCaixa = incluidos === 2 ? (LARGURA_TEXTO - 12) / 2 : Math.min(320, LARGURA_TEXTO);
+      const medidas = embutidas.map((e: any) => {
+        const escala = Math.min(larguraCaixa / e.width, alturaDisp / e.height);
+        return { largura: e.width * escala, altura: e.height * escala };
+      });
+      const larguraTotal = medidas.reduce((s: number, m: any) => s + m.largura, 0) + 12 * (incluidos - 1);
+      let x = MARGEM + (LARGURA_TEXTO - larguraTotal) / 2;
+      embutidas.forEach((embutida: any, i: number) => {
+        const m = medidas[i]!;
         pagina.drawPage(embutida, {
-          x: MARGEM + (LARGURA_UTIL - largura) / 2,
-          y: MARGEM + (ALTURA_UTIL - altura) / 2,
-          width: largura,
-          height: altura,
+          x,
+          y: topoAnexo - m.altura,
+          width: m.largura,
+          height: m.altura,
         });
-      }
-      return { bytes: await doc.save(), paginasAnexo: total, aviso: null };
-    }
-
-    if (anexo.tipo.startsWith("image/")) {
+        x += m.largura + 12;
+      });
+    } else if (anexo.tipo.startsWith("image/")) {
       let bytesImg = anexo.bytes;
       let jpeg = isJpeg(bytesImg);
       if (!jpeg && !isPng(bytesImg)) {
-        // Só o WebP chega aqui na prática (o servidor só aceita JPG,
-        // PNG e WebP como documento); converte via canvas no navegador.
         if (!isWebp(bytesImg)) throw new Error("formato de imagem sem suporte (só JPG, PNG e WebP).");
         const convertido = await converterImagemParaJpeg(bytesImg);
         if (!convertido) throw new Error("não foi possível converter a imagem WebP neste aparelho.");
@@ -480,27 +588,33 @@ export async function gerarPdfTermoComAnexo(
         jpeg = true;
       }
       const img = jpeg ? await doc.embedJpg(bytesImg) : await doc.embedPng(bytesImg);
-      const escala = Math.min(LARGURA_UTIL / img.width, ALTURA_UTIL / img.height);
+      const escala = Math.min(Math.min(320, LARGURA_TEXTO) / img.width, alturaDisp / img.height);
       const largura = img.width * escala;
       const altura = img.height * escala;
-      const pagina = doc.addPage([LARGURA, ALTURA]);
       pagina.drawImage(img, {
-        x: MARGEM + (LARGURA_UTIL - largura) / 2,
-        y: MARGEM + (ALTURA_UTIL - altura) / 2,
+        x: MARGEM + (LARGURA_TEXTO - largura) / 2,
+        y: topoAnexo - altura,
         width: largura,
         height: altura,
       });
-      return { bytes: await doc.save(), paginasAnexo: 1, aviso: null };
+      totalAnexo = 1;
+      incluidos = 1;
+    } else {
+      throw new Error("tipo de documento sem suporte (só PDF ou imagem).");
     }
 
-    throw new Error("tipo de documento sem suporte (só PDF ou imagem).");
+    if (totalAnexo > incluidos) {
+      aviso = `O documento anexado tem ${totalAnexo} páginas: só ${incluidos === 1 ? "a 1ª página (foto)" : "as 2 primeiras páginas"} cabem na mesma folha do termo. Imprima as demais páginas do documento original à parte.`;
+    }
+
+    await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
+    return { bytes: await doc.save(), paginasAnexo: incluidos, aviso };
   } catch (e: any) {
-    // Anexo inválido: o termo sai sozinho, do zero (sem nenhuma página
-    // parcial do anexo), com o motivo no aviso — o instrutor baixa o
-    // documento original e imprime junto.
-    const limpo = await PDFDocument.load(termoBytes);
+    // Anexo inválido: o termo sai sozinho, com o motivo no aviso — o
+    // instrutor baixa o documento original e imprime junto.
+    const bytes = await gerarPdfTermo(dados);
     return {
-      bytes: await limpo.save(),
+      bytes,
       paginasAnexo: 0,
       aviso: `O documento anexado (${anexo.nome || "arquivo do aluno"}) não pôde ser incluído neste PDF: ${e?.message || "arquivo inválido."} Baixe o documento original e imprima junto com o termo.`,
     };

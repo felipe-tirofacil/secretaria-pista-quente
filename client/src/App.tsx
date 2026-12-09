@@ -9133,6 +9133,10 @@ function TermDocument({
           </div>
         </div>
       </div>
+      <div className="mt-6 flex items-center justify-center gap-1.5 border-t border-black/20 pt-2 text-[10px] text-neutral-600">
+        <img src={tiroFacilLogoUrl} alt="" className="h-4 w-4 rounded-full bg-white object-contain ring-1 ring-black/10" />
+        <span>Documento emitido por tirofacil.com.br</span>
+      </div>
       {anexo}
     </div>
   );
@@ -9225,7 +9229,7 @@ function BaixarPdfTermoButton({
       if (res.aviso) {
         setEstado(`PDF do termo baixado. ${res.aviso}`);
       } else if (res.paginasAnexo > 0) {
-        setEstado(`PDF baixado: termo (1 página) + documento (${res.paginasAnexo} página${res.paginasAnexo > 1 ? "s" : ""}). Imprima este arquivo — não use o botão Imprimir do navegador.`);
+        setEstado(`PDF baixado: termo + documento na mesma folha (1 página). Imprima este arquivo — não use o botão Imprimir do navegador.`);
       } else if (semDocumento) {
         setEstado("PDF do termo baixado (sem documento anexado — nenhum arquivo estava junto deste termo). Imprima este arquivo.");
       } else {
@@ -11386,6 +11390,7 @@ function ClubeView() {
                             assinaturaAlunoUrl: detail.data.assinaturaUrl,
                             assinaturaInstrutorUrl: detail.data.assinaturaInstrutorUrl,
                             clubeLogoUrl: detail.data.clubeLogoUrl,
+                            tiroFacilLogoUrl,
                           }}
                           documentoUrl={detail.data.documentoUrl}
                           documentoTipo={detail.data.documentoTipo}
@@ -11395,8 +11400,8 @@ function ClubeView() {
                         <p className="text-xs text-[var(--dim)]">
                           No iPhone, prefira “Baixar PDF do termo +
                           documento”: o arquivo já vem pronto para
-                          imprimir, com o termo em 1 página e o documento
-                          anexado junto. O botão Imprimir também sai só o
+                          imprimir, com o termo e o documento reduzido na
+                          mesma folha (1 página). O botão Imprimir também sai só o
                           termo
                           {detail.data.assinaturaInstrutorUrl
                             ? " — ele já sai com a assinatura do aluno feita na tela do celular e com a assinatura cadastrada do instrutor/clube, pronto para arquivar, sem assinar de novo no papel."
@@ -11417,6 +11422,7 @@ function ClubeView() {
                             assinaturaAlunoUrl: detail.data.assinaturaUrl,
                             assinaturaInstrutorUrl: detail.data.assinaturaInstrutorUrl,
                             clubeLogoUrl: detail.data.clubeLogoUrl,
+                            tiroFacilLogoUrl,
                           }}
                           pdfAssinadoIcpUrl={detail.data.pdfAssinadoIcpUrl}
                           pdfAssinadoIcpNome={detail.data.pdfAssinadoIcpNome}

@@ -105,30 +105,34 @@ const pdfSoTermo = await PDFDocument.load(soTermo.bytes);
 check("só o termo: 1 página A4", pdfSoTermo.getPageCount() === 1, `${pdfSoTermo.getPageCount()} página(s)`);
 check("só o termo: sem aviso", soTermo.aviso === null && soTermo.paginasAnexo === 0);
 
-// 2. Termo + PDF de 2 páginas (CNH): 3 páginas, todas A4.
+// 2. Termo + PDF de 2 páginas (CNH): TUDO em 1 única folha A4 —
+// o documento vai reduzido na mesma página do termo, lado a lado.
 const cnh = await pdfExemplo(2);
 const comPdf = await gerarPdfTermoComAnexo(termo, { bytes: cnh, tipo: "application/pdf", nome: "CNH.pdf" });
 const pdfComPdf = await PDFDocument.load(comPdf.bytes);
-check("termo + PDF de 2 páginas: 3 páginas", pdfComPdf.getPageCount() === 3, `${pdfComPdf.getPageCount()} página(s)`);
-check("termo + PDF: páginas do documento contadas", comPdf.paginasAnexo === 2, `${comPdf.paginasAnexo}`);
-check("termo + PDF: todas as páginas são A4", await paginasA4(comPdf.bytes));
+check("termo + PDF de 2 páginas: 1 única folha A4", pdfComPdf.getPageCount() === 1, `${pdfComPdf.getPageCount()} página(s)`);
+check("termo + PDF: 2 páginas do documento na mesma folha", comPdf.paginasAnexo === 2, `${comPdf.paginasAnexo}`);
+check("termo + PDF: página é A4", await paginasA4(comPdf.bytes));
 check("termo + PDF: sem aviso", comPdf.aviso === null);
 await Bun.write("/tmp/spq-termo-com-pdf.pdf", comPdf.bytes);
 
-// 3. Termo + imagem PNG (foto do documento): 2 páginas, todas A4.
+// 3. Termo + imagem PNG (foto do documento): 1 única folha A4.
 const foto = pngExemplo(400, 300);
 const comImagem = await gerarPdfTermoComAnexo(termo, { bytes: foto, tipo: "image/png", nome: "documento.png" });
 const pdfComImagem = await PDFDocument.load(comImagem.bytes);
-check("termo + imagem PNG: 2 páginas", pdfComImagem.getPageCount() === 2, `${pdfComImagem.getPageCount()} página(s)`);
-check("termo + imagem: página do documento contada", comImagem.paginasAnexo === 1);
-check("termo + imagem: todas as páginas são A4", await paginasA4(comImagem.bytes));
+check("termo + imagem PNG: 1 única folha A4", pdfComImagem.getPageCount() === 1, `${pdfComImagem.getPageCount()} página(s)`);
+check("termo + imagem: documento incluído na mesma folha", comImagem.paginasAnexo === 1);
+check("termo + imagem: página é A4", await paginasA4(comImagem.bytes));
 await Bun.write("/tmp/spq-termo-com-imagem.pdf", comImagem.bytes);
 
-// 4. Anexo em PDF com 12 páginas: no máximo 10 páginas de anexo.
+// 4. Anexo em PDF com 12 páginas: só as 2 primeiras cabem na folha,
+// com aviso explicando que o resto vai à parte.
 const longo = await pdfExemplo(12);
 const comLongo = await gerarPdfTermoComAnexo(termo, { bytes: longo, tipo: "application/pdf", nome: "longo.pdf" });
 const pdfComLongo = await PDFDocument.load(comLongo.bytes);
-check("PDF de 12 páginas: anexo limitado a 10 (11 no total)", pdfComLongo.getPageCount() === 11, `${pdfComLongo.getPageCount()} página(s)`);
+check("PDF de 12 páginas: ainda 1 única folha", pdfComLongo.getPageCount() === 1, `${pdfComLongo.getPageCount()} página(s)`);
+check("PDF de 12 páginas: só 2 na folha", comLongo.paginasAnexo === 2, `${comLongo.paginasAnexo}`);
+check("PDF de 12 páginas: aviso explica o resto", !!comLongo.aviso && comLongo.aviso.includes("12 páginas"), comLongo.aviso ?? "sem aviso");
 
 // 5. Anexo corrompido: o termo sai sozinho (1 página) e o aviso explica
 // — nada de falha silenciosa nem de mensagem de erro na impressão.
@@ -137,10 +141,26 @@ const pdfQuebrado = await PDFDocument.load(quebrado.bytes);
 check("anexo corrompido: termo sai sozinho com 1 página", pdfQuebrado.getPageCount() === 1, `${pdfQuebrado.getPageCount()} página(s)`);
 check("anexo corrompido: aviso explica o motivo", !!quebrado.aviso && quebrado.aviso.includes("CNH.pdf"), quebrado.aviso ?? "sem aviso");
 
+// 5b. Com logo do clube (data URL) e logo da Tiro Fácil no rodapé:
+// continua 1 folha, e o PDF não traz a mensagem da ICP (o termo não
+// foi assinado com certificado aqui).
+const logoPng = pngExemplo(120, 120);
+const logoDataUrl = `data:image/png;base64,${Buffer.from(logoPng).toString("base64")}`;
+const comLogo = await gerarPdfTermoComAnexo(
+  { ...termo, clubeLogoUrl: logoDataUrl, tiroFacilLogoUrl: logoDataUrl },
+  { bytes: cnh, tipo: "application/pdf", nome: "CNH.pdf" },
+);
+const pdfComLogo = await PDFDocument.load(comLogo.bytes);
+check("com logos: 1 única folha A4", pdfComLogo.getPageCount() === 1, `${pdfComLogo.getPageCount()} página(s)`);
+check("com logos: sem aviso", comLogo.aviso === null);
+await Bun.write("/tmp/spq-termo-1-folha.pdf", comLogo.bytes);
+
 // 6. O código da impressão não tem mais a mensagem de erro do pdfjs.
 check("App.tsx sem a mensagem de erro do pdfjs", !app.includes("não pôde ser convertido para impressão automática"));
 check("App.tsx sem renderPdfPagesToImages", !app.includes("renderPdfPagesToImages"));
 check("App.tsx tem o botão Baixar PDF do termo + documento", app.includes("Baixar PDF do termo + documento"));
+check("icpSign.ts sem a mensagem da ICP no termo", !await Bun.file("client/src/icpSign.ts").text().then((t) => t.includes("Este documento possui assinatura digital ICP-Brasil")));
+check("icpSign.ts tem o rodapé tirofacil.com.br", (await Bun.file("client/src/icpSign.ts").text()).includes("Documento emitido por tirofacil.com.br"));
 
 // 7. CSS compilado: impressão esconde o resto (display:none) e marca o
 // documento (print-termo), com @page A4 e o termo em 190mm / 10.5pt.
@@ -158,4 +178,4 @@ check("CSS atual esconde o resto com display:none no print", css.includes("displ
 check("CSS atual não usa mais 'body *{visibility:hidden}' no print", !css.includes("body *{visibility:hidden}"));
 
 if (fail) { console.log("RESULTADO: FALHOU"); process.exit(1); }
-console.log("RESULTADO: PDF do termo + documento OK (PDFs de exemplo em /tmp/spq-termo-com-pdf.pdf e /tmp/spq-termo-com-imagem.pdf)");
+console.log("RESULTADO: PDF do termo + documento em 1 folha OK (exemplo em /tmp/spq-termo-1-folha.pdf)");
