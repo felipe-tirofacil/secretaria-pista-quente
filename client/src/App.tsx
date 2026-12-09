@@ -8932,7 +8932,17 @@ const SignaturePad = forwardRef<SignaturePadHandle>(function SignaturePad(
       paintWhite(ctx, w, h);
       if (prev) {
         const img = new Image();
-        img.onload = () => ctx.drawImage(img, 0, 0, w, h);
+        // Redesenha o que já foi assinado com encaixe "contain" e
+        // centralizado — antes era drawImage(img, 0, 0, w, h), que
+        // esticava/achatava o traço quando a caixa mudava de
+        // proporção (ex.: girar o celular), distorcendo a assinatura
+        // já na origem, antes mesmo de ir para o PDF.
+        img.onload = () => {
+          const dw = img.naturalWidth / dpr;
+          const dh = img.naturalHeight / dpr;
+          const escala = Math.min(w / dw, h / dh);
+          ctx.drawImage(img, (w - dw * escala) / 2, (h - dh * escala) / 2, dw * escala, dh * escala);
+        };
         img.src = prev;
       }
     };

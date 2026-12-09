@@ -259,7 +259,7 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
     nome: string,
     rotulo: string,
     largura = 230,
-    alturaImgMax = 24,
+    alturaImgMax = 34,
     tamNome = 8,
     tamRotulo = 7,
   ) => {
@@ -269,8 +269,17 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
       if (bytes && (isPng(bytes) || isJpeg(bytes))) {
         try {
           const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-          const larguraImg = Math.min(largura, img.width);
-          const altura = Math.min(alturaImgMax, (img.height / img.width) * larguraImg);
+          // Encaixe "contain": escala única pelos dois eixos, para a
+          // imagem NUNCA distorcer. Antes a largura ficava fixa em
+          // `largura` e só a altura era cortada para `alturaImgMax`,
+          // então uma assinatura de canvas largo (ex.: 800x240 px)
+          // saía achatada/esticada na horizontal — foi o que o Felipe
+          // viu na foto de 09/12/2026. Agora largura e altura usam a
+          // mesma escala (a menor que cabe na caixa), a imagem fica
+          // centralizada na coluna e mantém a proporção original.
+          const escala = Math.min(largura / img.width, alturaImgMax / img.height);
+          const larguraImg = img.width * escala;
+          const altura = img.height * escala;
           pagina.drawImage(img, { x: x + (largura - larguraImg) / 2, y: y - altura - 4, width: larguraImg, height: altura });
           alturaImg = altura;
         } catch {
@@ -302,7 +311,7 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
   }
   // Grade compacta com os demais instrutores + o clube (quando o clube
   // não ocupou a 2ª coluna da 1ª linha): 3 por linha, imagem de até
-  // 22 pt de altura, nome 8,5 pt e rótulo 7,5 pt.
+  // 22 pt de altura (encaixe "contain", sem distorcer), nome 8,5 pt e rótulo 7,5 pt.
   const extras: { nome: string; url: string | null; rotulo: string }[] = [
     ...instrutores.slice(1).map((i) => ({ nome: i.nome, url: i.url, rotulo: "Assinatura do instrutor" })),
     ...(clube && instrutores[0] ? [{ nome: clube.nome, url: clube.url, rotulo: "Assinatura do clube" }] : []),
@@ -317,7 +326,7 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
       for (let j = 0; j < linha.length; j++) {
         const e = linha[j]!;
         const x = MARGEM + j * (LARGURA_COL + 12);
-        const yBaixo = await assinarBloco(x, e.url, e.nome, e.rotulo, LARGURA_COL, 18, 8, 7);
+        const yBaixo = await assinarBloco(x, e.url, e.nome, e.rotulo, LARGURA_COL, 22, 8, 7);
         yBaixoLinha = Math.min(yBaixoLinha, yBaixo);
       }
       yFim = yBaixoLinha;
