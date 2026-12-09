@@ -5431,23 +5431,14 @@ function PagePhotoField({
 }
 
 
-// Prévia da página pronta — destaque com o link final e a prévia do layout.
-// O iframe usa a URL gerada no mesmo servidor (/paginas/<slug>/), que pode
-// ser embutida. Quando a página pronta mora fora (link de artefato, por
-// exemplo), o iframe costuma vir bloqueado — aí a prévia embutida com os
-// dados do cadastro (capa, perfil, nome, clube/serviços e armas) garante
-// que o layout apareça mesmo assim. Leve no celular: o iframe carrega com
-// loading="lazy" e altura fixa.
-type ReadyPageHero = {
-  fotoCapaUrl: string;
-  fotoPerfilUrl: string;
-  nome: string;
-  linha1: string;
-  linha2: string;
-  itens: string[];
-  cta: string;
-};
-
+// Prévia da página pronta — destaque com o link final e, quando
+// possível, a prévia real da página (iframe da URL gerada no
+// mesmo servidor, /paginas/<slug>/, que pode ser embutida).
+// Quando a página pronta mora fora (link de artefato, por
+// exemplo), o iframe costuma vir bloqueado e NÃO há prévia
+// embutida: inventar um bloco com inicial, nome e armas não é
+// a página dele. Nesse caso não há seção de prévia — só o link
+// e o botão para abrir a página completa.
 function isIframeablePageUrl(url: string): boolean {
   return url.startsWith("/") || url.includes("secretaria.tirofacil.com.br");
 }
@@ -5456,7 +5447,6 @@ function PageReadyPreview({
   titulo,
   linkFinal,
   previewUrl,
-  hero,
   copied,
   onCopy,
   abrirLabel,
@@ -5465,7 +5455,6 @@ function PageReadyPreview({
   titulo: string;
   linkFinal: string;
   previewUrl: string;
-  hero: ReadyPageHero;
   copied: boolean;
   onCopy: () => void;
   abrirLabel: string;
@@ -5515,82 +5504,24 @@ function PageReadyPreview({
           Enviar pelo WhatsApp
         </a>
       )}
-      <div className="mt-4">
-        <p className="text-sm font-bold">Prévia da sua página</p>
-        {showIframe ? (
-          <>
-            <iframe
-              src={previewUrl}
-              title="Prévia da sua página"
-              loading="lazy"
-              className="mt-2 h-[520px] w-full rounded-xl border border-[var(--border)] bg-white"
-            />
-            <p className="mt-1 text-xs text-[var(--dim)]">
-              Se a prévia não carregar aqui, toque em “{abrirLabel}”.
-            </p>
-          </>
-        ) : (
-          <>
-            <div className="mt-2 overflow-hidden rounded-xl border border-[var(--border)]">
-              {hero.fotoCapaUrl ? (
-                <img
-                  src={hero.fotoCapaUrl}
-                  alt=""
-                  className="h-32 w-full object-cover"
-                />
-              ) : (
-                <div className="h-32 w-full bg-[#0b2239]" aria-hidden="true" />
-              )}
-              <div className="bg-[#0b2239] px-4 pb-4 text-white">
-                <div className="-mt-8 flex items-end gap-3">
-                  {hero.fotoPerfilUrl ? (
-                    <img
-                      src={hero.fotoPerfilUrl}
-                      alt=""
-                      className="h-16 w-16 shrink-0 rounded-full border-2 border-white object-cover"
-                    />
-                  ) : (
-                    <span
-                      className="flex h-16 w-16 shrink-0 items-center justify-center rounded-full border-2 border-white bg-white/20 text-xl font-bold"
-                      aria-hidden="true"
-                    >
-                      {hero.nome.charAt(0)}
-                    </span>
-                  )}
-                  <p className="pb-1 font-[family-name:var(--font-display)] text-base font-bold leading-tight">
-                    {hero.nome}
-                  </p>
-                </div>
-                {hero.linha1 && (
-                  <p className="mt-2 text-xs opacity-80">{hero.linha1}</p>
-                )}
-                {hero.linha2 && (
-                  <p className="mt-0.5 text-xs opacity-80">{hero.linha2}</p>
-                )}
-                {hero.itens.length > 0 && (
-                  <ul className="mt-3 flex flex-col gap-1">
-                    {hero.itens.map((item) => (
-                      <li
-                        key={item}
-                        className="rounded-lg bg-white/10 px-3 py-2 text-xs font-medium"
-                      >
-                        {item}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-                <p className="mt-3 rounded-xl bg-[var(--brand-orange)] px-4 py-2 text-center text-sm font-bold text-white">
-                  {hero.cta}
-                </p>
-              </div>
-            </div>
-            <p className="mt-1 text-xs text-[var(--dim)]">
-              Prévia do topo da sua página, com os dados do seu cadastro —
-              toque em “{abrirLabel}” para ver a página completa.
-            </p>
-          </>
-        )}
-      </div>
+      {showIframe ? (
+        <div className="mt-4">
+          <p className="text-sm font-bold">Prévia da sua página</p>
+          <iframe
+            src={previewUrl}
+            title="Prévia da sua página"
+            loading="lazy"
+            className="mt-2 h-[520px] w-full rounded-xl border border-[var(--border)] bg-white"
+          />
+          <p className="mt-1 text-xs text-[var(--dim)]">
+            Se a prévia não carregar aqui, toque em “{abrirLabel}”.
+          </p>
+        </div>
+      ) : (
+        <p className="mt-3 text-sm text-[var(--dim)]">
+          Para ver a página completa, toque em “{abrirLabel}”.
+        </p>
+      )}
     </div>
   );
 }
@@ -5897,17 +5828,6 @@ function MyPageView({ email }: { email: string }) {
           titulo="Sua página está pronta ✓"
           linkFinal={currentLink}
           previewUrl={readyLink ?? currentLink}
-          hero={{
-            fotoCapaUrl: fotoCapa?.url ?? "",
-            fotoPerfilUrl: fotoPerfil?.url ?? "",
-            nome,
-            linha1: portaria,
-            linha2: [cidade && uf ? `${cidade}/${uf}` : cidade || uf, clubes[0] ?? ""]
-              .filter(Boolean)
-              .join(" • "),
-            itens: armas.map((a) => a.nome).filter(Boolean),
-            cta: "Preencher a ficha",
-          }}
           copied={copied}
           onCopy={() => void copyLink()}
           abrirLabel="Abrir minha página"
@@ -10449,19 +10369,6 @@ function DispatcherPageSection() {
                 titulo="Sua página de despachante está pronta ✓"
                 linkFinal={currentLink}
                 previewUrl={readyLink ?? currentLink}
-                hero={{
-                  fotoCapaUrl: fotoCapa?.url ?? "",
-                  fotoPerfilUrl: fotoPerfil?.url ?? "",
-                  nome,
-                  linha1: servicos,
-                  linha2: [cidade, uf].filter(Boolean).join("/"),
-                  itens: servicos
-                    .split(",")
-                    .map((s) => s.trim())
-                    .filter(Boolean)
-                    .slice(0, 6),
-                  cta: "Falar com o despachante",
-                }}
                 copied={copiedReady}
                 onCopy={() => void copyReadyLink()}
                 abrirLabel="Abrir minha página"
