@@ -28,7 +28,6 @@ import {
   Scale,
   ScrollText,
   Search,
-  Settings,
   Stamp,
   Target,
   Trash2,
@@ -887,24 +886,13 @@ function DesktopTabBar({
   );
 }
 
-function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dismissible?: boolean }) {
+function SecurityCard({ enabled }: { enabled: boolean }) {
   const queryClient = useQueryClient();
   const [step, setStep] = useState<"idle" | "senha" | "codigo">("idle");
   const [password, setPassword] = useState("");
   const [code, setCode] = useState("");
   const [msg, setMsg] = useState("");
   const [err, setErr] = useState("");
-  const [dismissed, setDismissed] = useState(false);
-
-  const dismiss = useMutation({
-    mutationFn: async () => await api.dismissSecurityCard(),
-    onSuccess: () => {
-      setDismissed(true);
-      queryClient.invalidateQueries({ queryKey: ["my-subscription"] });
-    },
-  });
-
-  if (dismissed) return null;
 
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["my-subscription"] });
@@ -958,20 +946,8 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
   });
 
   return (
-    <div className="relative mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-      {dismissible && (
-        <button
-          type="button"
-          onClick={() => dismiss.mutate()}
-          disabled={dismiss.isPending}
-          aria-label="Fechar o aviso de segurança"
-          title="Fechar o aviso de segurança"
-          className="absolute right-2 top-2 rounded-full p-1.5 text-[var(--dim)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
-        >
-          <X aria-hidden="true" className="h-4 w-4" />
-        </button>
-      )}
-      <p className="pr-6 font-[family-name:var(--font-display)] text-sm font-bold">
+    <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <p className="font-[family-name:var(--font-display)] text-sm font-bold">
         Segurança — verificação em duas etapas
       </p>
       <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
@@ -1111,170 +1087,6 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
   );
 }
 
-function ProfileSettings({ email, onClose }: { email: string; onClose: () => void }) {
-  const queryClient = useQueryClient();
-  const subQuery = useQuery({
-    queryKey: ["my-subscription", email],
-    queryFn: () => api.getMySubscription({ email }),
-    enabled: !!email,
-  });
-  const sub = subQuery.data;
-  const [currentPassword, setCurrentPassword] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [confirmPassword, setConfirmPassword] = useState("");
-  const [pwMsg, setPwMsg] = useState("");
-  const [pwErr, setPwErr] = useState("");
-
-  const changePassword = useMutation({
-    mutationFn: async () => await api.changePassword({ currentPassword, newPassword }),
-    onSuccess: (res) => {
-      if (res.ok) {
-        setPwErr("");
-        setPwMsg(res.message);
-        setCurrentPassword("");
-        setNewPassword("");
-        setConfirmPassword("");
-      } else {
-        setPwErr(res.message);
-      }
-    },
-    onError: () => setPwErr("Não foi possível trocar a senha. Tente de novo."),
-  });
-
-  const showCard = useMutation({
-    mutationFn: async () => await api.showSecurityCard(),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["my-subscription"] }),
-  });
-
-  const accessUntil = sub?.accessUntil
-    ? new Date(sub.accessUntil).toLocaleDateString("pt-BR")
-    : "";
-
-  return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Configurações do perfil"
-      className="fixed inset-0 z-50 overflow-y-auto bg-black/50 px-4 py-6"
-      onClick={(e) => {
-        if (e.target === e.currentTarget) onClose();
-      }}
-    >
-      <div className="mx-auto w-full max-w-lg rounded-2xl bg-[var(--surface)] p-5 shadow-xl">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <p className="font-[family-name:var(--font-display)] text-lg font-bold">
-              Configurações
-            </p>
-            <p className="mt-0.5 text-xs text-[var(--dim)]">Meu perfil e segurança</p>
-          </div>
-          <button
-            type="button"
-            onClick={onClose}
-            aria-label="Fechar configurações"
-            className="rounded-full p-1.5 text-[var(--dim)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
-          >
-            <X aria-hidden="true" className="h-5 w-5" />
-          </button>
-        </div>
-
-        <div className="mt-4">
-          <p className="font-[family-name:var(--font-display)] text-sm font-bold">Meu perfil</p>
-          <dl className="mt-2 space-y-1.5 text-sm">
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--dim)]">Nome</dt>
-              <dd className="font-medium">{sub?.nome || "—"}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--dim)]">E-mail da conta</dt>
-              <dd className="break-all font-medium">{email}</dd>
-            </div>
-            <div className="flex justify-between gap-3">
-              <dt className="text-[var(--dim)]">Assinatura</dt>
-              <dd className="font-medium">
-                {sub?.found ? `${SUB_STATUS_LABEL[sub.status] ?? sub.status}${sub.plano ? ` · plano ${sub.plano}` : ""}` : "—"}
-              </dd>
-            </div>
-            {accessUntil && (
-              <div className="flex justify-between gap-3">
-                <dt className="text-[var(--dim)]">Acesso até</dt>
-                <dd className="font-medium">{accessUntil}</dd>
-              </div>
-            )}
-          </dl>
-          <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-            O e-mail é o mesmo da compra na Kiwify e não dá para trocar por aqui — para trocar, fale com o suporte: suporte@tirofacil.com.br.
-          </p>
-        </div>
-
-        <div className="mt-5 border-t border-[var(--border)] pt-4">
-          <p className="font-[family-name:var(--font-display)] text-sm font-bold">Trocar a senha</p>
-          <form
-            className="mt-2 flex flex-col gap-2"
-            onSubmit={(e) => {
-              e.preventDefault();
-              setPwErr("");
-              setPwMsg("");
-              if (!currentPassword || !newPassword || !confirmPassword) {
-                setPwErr("Preencha a senha atual e a senha nova.");
-                return;
-              }
-              if (newPassword.length < 8) {
-                setPwErr("A senha nova precisa ter pelo menos 8 caracteres.");
-                return;
-              }
-              if (newPassword !== confirmPassword) {
-                setPwErr("A confirmação não é igual à senha nova.");
-                return;
-              }
-              changePassword.mutate();
-            }}
-          >
-            <label htmlFor="cfg-senha-atual" className="text-xs font-medium">Senha atual</label>
-            <input id="cfg-senha-atual" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={loginInputCls} />
-            <label htmlFor="cfg-senha-nova" className="text-xs font-medium">Senha nova (mínimo 8 caracteres)</label>
-            <input id="cfg-senha-nova" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={loginInputCls} />
-            <label htmlFor="cfg-senha-confirmar" className="text-xs font-medium">Confirmar a senha nova</label>
-            <input id="cfg-senha-confirmar" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={loginInputCls} />
-            {pwMsg && <p className="text-xs font-medium text-green-700 dark:text-green-400">{pwMsg}</p>}
-            {pwErr && <p role="alert" className="text-xs text-red-600">{pwErr}</p>}
-            <div>
-              <button
-                type="submit"
-                disabled={changePassword.isPending}
-                className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60"
-              >
-                {changePassword.isPending ? "Trocando…" : "Trocar a senha"}
-              </button>
-            </div>
-          </form>
-        </div>
-
-        <div className="mt-5 border-t border-[var(--border)] pt-4">
-          <p className="font-[family-name:var(--font-display)] text-sm font-bold">Verificação em duas etapas</p>
-          <SecurityCard enabled={!!sub?.twoFactorEnabled} />
-          {sub?.securityCardDismissed && (
-            <button
-              type="button"
-              onClick={() => showCard.mutate()}
-              disabled={showCard.isPending}
-              className="mt-3 text-xs font-bold text-[var(--brand-orange)] underline"
-            >
-              Mostrar o aviso de segurança no topo de novo
-            </button>
-          )}
-        </div>
-
-        <div className="mt-5 border-t border-[var(--border)] pt-4">
-          <p className="text-xs leading-relaxed text-[var(--dim)]">
-            Suporte da Tiro Fácil: suporte@tirofacil.com.br
-          </p>
-        </div>
-      </div>
-    </div>
-  );
-}
-
 function SubscriptionHeader({
   email,
   onLogout,
@@ -1291,7 +1103,6 @@ function SubscriptionHeader({
   const statusLabel = sub?.found
     ? (SUB_STATUS_LABEL[sub.status] ?? sub.status)
     : "não localizada";
-  const [showSettings, setShowSettings] = useState(false);
 
   return (
     <div className="px-4 pt-3">
@@ -1310,24 +1121,13 @@ function SubscriptionHeader({
           </span>
           {sub?.found && sub.plano && <span> · plano {sub.plano}</span>}
         </p>
-        <div className="flex items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setShowSettings(true)}
-            aria-label="Abrir configurações do perfil"
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
-          >
-            <Settings aria-hidden="true" className="h-3.5 w-3.5" />
-            Configurações
-          </button>
-          <button
-            type="button"
-            onClick={onLogout}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
-          >
-            Sair
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={onLogout}
+          className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
+        >
+          Sair
+        </button>
       </div>
       {sub?.found && BLOCKED_STATUSES.includes(sub.status) && (
         <div className="mt-3 rounded-2xl border-2 border-red-400 bg-[var(--surface)] p-4">
@@ -1340,10 +1140,7 @@ function SubscriptionHeader({
           </div>
         </div>
       )}
-      {sub?.found && !sub.securityCardDismissed && (
-        <SecurityCard enabled={!!sub.twoFactorEnabled} dismissible />
-      )}
-      {showSettings && <ProfileSettings email={email} onClose={() => setShowSettings(false)} />}
+      {sub?.found && <SecurityCard enabled={!!sub.twoFactorEnabled} />}
     </div>
   );
 }

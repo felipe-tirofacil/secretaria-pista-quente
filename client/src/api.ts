@@ -45,14 +45,10 @@ export const api = {
   getMySubscription: async (args?: { email?: string }) => {
     const me = await get("/api/me");
     if (!me || me.ok === false || !me.status) {
-      return { found: false, status: "", plano: "", nome: "", twoFactorEnabled: false, securityCardDismissed: false, accessUntil: null as string | null };
+      return { found: false, status: "", plano: "", nome: "", twoFactorEnabled: false };
     }
-    return { found: true, status: me.status, plano: me.plano ?? "", nome: me.nome ?? "", twoFactorEnabled: !!me.twoFactorEnabled, securityCardDismissed: !!me.securityCardDismissed, accessUntil: me.accessUntil ?? null };
+    return { found: true, status: me.status, plano: me.plano ?? "", nome: me.nome ?? "", twoFactorEnabled: !!me.twoFactorEnabled };
   },
-  dismissSecurityCard: () => post("/api/me/dismiss-security-card"),
-  showSecurityCard: () => post("/api/me/show-security-card"),
-  changePassword: (args: { currentPassword: string; newPassword: string }) =>
-    post("/api/me/change-password", args),
   enable2fa: (args: { password: string }) => post("/api/2fa/enable", args),
   confirm2fa: (args: { code: string }) => post("/api/2fa/confirm", args),
   disable2fa: (args: { password: string }) => post("/api/2fa/disable", args),
