@@ -9318,9 +9318,13 @@ const TERMO_STATUS_LABEL: Record<string, string> = {
 
 // ---------------------------------------------------------------------------
 // Acervo de competições do clube (guia Clube de Tiro) — provas simples no
-// modelo de prova regional de clube: modalidades com alvo a 7 metros em
-// folha A4, passo a passo da prova na plataforma e, abaixo, o alvo da
-// modalidade para baixar/imprimir em A4. Todo alvo sai com o rodapé da
+// modelo de prova regional de clube: modalidades com alvo a 7 metros,
+// passo a passo da prova na plataforma e, abaixo, o alvo da modalidade
+// para baixar/imprimir em A4 nas provas de anéis e círculos — o alvo
+// ocupa quase a folha inteira, com só um espaço pequeno para nome, data
+// e pontuação. Silhueta e quatro cores NÃO têm versão A4: são alvos
+// padrão SAT de prova de laudo de tiro (o de quatro cores mede 46 cm x
+// 64 cm) e usam o alvo oficial. Todo alvo A4 sai com o rodapé da
 // marca: logo da Tiro Fácil + tirofacil.com.br. Cada modalidade tem o
 // botão "Imprimir regras da prova / salvar em PDF": sai um documento só
 // com as regras (passo a passo + pontuação, nome do clube e rodapé da
@@ -9351,6 +9355,8 @@ type ModalidadeProva = {
   pontuacao: string;
   alvo: AlvoTipo;
   alvoNome: string;
+  alvoA4: boolean;
+  alvoOficial?: string;
 };
 
 const MODALIDADES_PROVA: ModalidadeProva[] = [
@@ -9374,6 +9380,7 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
       "Soma dos valores dos anéis atingidos (5 a 10). Furo que corta a linha divisória vale o anel maior. Máximo: 100 pontos. Desempate: maior número de furos no 10; persistindo, no 9.",
     alvo: "precisao",
     alvoNome: "Alvo de precisão de anéis (5 a 10)",
+    alvoA4: true,
   },
   {
     id: "serie-relampago",
@@ -9395,6 +9402,7 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
       "Soma dos anéis (5, 8 ou 10) dos tiros dentro do tempo. Tiro após os 10 s anula o furo de maior valor. Máximo: 50 pontos. Desempate: menor tempo da série.",
     alvo: "relampago",
     alvoNome: "Alvo relâmpago de anéis grandes (5, 8 e 10)",
+    alvoA4: true,
   },
   {
     id: "desafio-do-centro",
@@ -9416,6 +9424,7 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
       "Soma dos anéis (6 a 10) + 5 pontos por furo no círculo do X. Máximo: 75 pontos. Desempate: furo mais próximo do centro do X, medido com régua.",
     alvo: "centro",
     alvoNome: "Alvo de centro com X (anéis 6 a 10 + bônus do X)",
+    alvoA4: true,
   },
   {
     id: "duelo-silhueta",
@@ -9424,9 +9433,9 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
     tiros: "10 tiros",
     tempo: "2 séries de 5, até 20 s por série",
     resumo:
-      "Silhueta humanoide em folha A4: acertos na zona central valem mais, no ritmo de um duelo regional.",
+      "Silhueta humanoide padrão SAT de prova de laudo de tiro: acertos na zona central valem mais, no ritmo de um duelo regional.",
     passos: [
-      "Fixe o alvo A4 de silhueta a 7 metros da linha de tiro, bem preso para não balançar.",
+      "Use o alvo de silhueta humanoide oficial, tamanho padrão SAT de prova de laudo de tiro, a 7 metros da linha de tiro, bem preso para não balançar. Ele não cabe em folha A4 — diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova.",
       "Explique as zonas: elipse central vale 10, restante da silhueta vale 5 e fora da silhueta não pontua.",
       "Ao comando “carregar”, o atirador alimenta a pistola e aguarda apontado para o alvo.",
       "Ao comando “fogo”, ele dispara 5 tiros em até 20 segundos, buscando a zona central.",
@@ -9436,7 +9445,10 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
     pontuacao:
       "10 pontos por furo na elipse central, 5 por furo no restante da silhueta, 0 fora dela. Máximo: 100 pontos. Desempate: maior número de furos na zona central.",
     alvo: "silhueta",
-    alvoNome: "Alvo de silhueta humanoide com zona central",
+    alvoNome: "Alvo de silhueta humanoide padrão SAT — tamanho de prova de laudo (não cabe em A4)",
+    alvoA4: false,
+    alvoOficial:
+      "Silhueta humanoide padrão SAT/ANP/PF, zonas de pontuação de 5 a 0 pontos — tamanho padrão de prova de laudo de tiro. Não existe versão em folha A4: diminuir a silhueta para caber em A4 muda o tamanho das zonas e não tem sentido para a prova. Use o alvo oficial.",
   },
   {
     id: "quatro-cores",
@@ -9447,7 +9459,7 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
     resumo:
       "O instrutor comanda a cor e o atirador responde: atenção, leitura do alvo e tiro certo na cor certa.",
     passos: [
-      "Fixe o alvo A4 de quatro cores (amarelo, vermelho, azul e verde) a 7 metros da linha de tiro.",
+      "Use o alvo oficial de quatro cores (amarelo, vermelho, azul e verde), tamanho padrão SAT/ANP de 46 cm x 64 cm, a 7 metros da linha de tiro. Ele não cabe em folha A4 — diminuir para caber em A4 muda o tamanho dos quadrantes e não tem sentido para a prova.",
       "Explique a prova: 4 séries de 3 tiros. Antes de cada série, o instrutor sorteia e anuncia UMA cor.",
       "Ao comando “carregar”, o atirador alimenta a arma e aguarda. O instrutor anuncia a cor da série (ex.: “COR: AZUL!”).",
       "Ao comando “fogo”, o atirador dispara os 3 tiros somente no quadrante da cor anunciada.",
@@ -9457,7 +9469,10 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
     pontuacao:
       "10 pontos por furo no quadrante da cor comandada, 5 por furo no círculo central, 0 em cor errada ou fora do alvo. Máximo: 120 pontos. Desempate: menos furos em cor errada.",
     alvo: "cores",
-    alvoNome: "Alvo de quatro cores com círculo central",
+    alvoNome: "Alvo de quatro cores padrão SAT/ANP — 46 cm x 64 cm (não cabe em A4)",
+    alvoA4: false,
+    alvoOficial:
+      "Alvo de quatro cores, tipo fogo central, padrão SAT/ANP, medindo 46 cm x 64 cm — tamanho padrão de prova de laudo de tiro. Não existe versão em folha A4: diminuir para caber em A4 muda o tamanho dos quadrantes e não tem sentido para a prova. Use o alvo oficial.",
   },
   {
     id: "caca-circulos",
@@ -9479,6 +9494,7 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
       "Soma dos valores dos círculos atingidos com um único furo (valores de 1 a 10). Segundo furo no mesmo círculo vale 0. Máximo: 55 pontos. Desempate: maior círculo atingido.",
     alvo: "circulos",
     alvoNome: "Alvo com 10 círculos de valores (1 a 10)",
+    alvoA4: true,
   },
 ];
 
@@ -9488,22 +9504,22 @@ const MODALIDADES_PROVA: ModalidadeProva[] = [
 // tirofacil.com.br. A mesma string serve à prévia na tela e ao PNG A4.
 function buildTargetSvg(m: ModalidadeProva, logoDataUrl: string): string {
   const cx = 620;
-  const cy = 660;
+  const cy = 750;
   let desenho = "";
   if (m.alvo === "precisao" || m.alvo === "relampago") {
     const aneis =
       m.alvo === "precisao"
         ? [
-            { r: 300, v: "5", fill: "#ffffff" },
-            { r: 240, v: "6", fill: "#ffffff" },
-            { r: 180, v: "7", fill: "#111111" },
-            { r: 120, v: "8", fill: "#111111" },
-            { r: 60, v: "9", fill: "#111111" },
+            { r: 520, v: "5", fill: "#ffffff" },
+            { r: 416, v: "6", fill: "#ffffff" },
+            { r: 312, v: "7", fill: "#111111" },
+            { r: 208, v: "8", fill: "#111111" },
+            { r: 104, v: "9", fill: "#111111" },
           ]
         : [
-            { r: 320, v: "5", fill: "#ffffff" },
-            { r: 210, v: "8", fill: "#ffffff" },
-            { r: 100, v: "", fill: "#111111" },
+            { r: 520, v: "5", fill: "#ffffff" },
+            { r: 342, v: "8", fill: "#ffffff" },
+            { r: 163, v: "", fill: "#111111" },
           ];
     desenho = aneis
       .map(
@@ -9515,65 +9531,48 @@ function buildTargetSvg(m: ModalidadeProva, logoDataUrl: string): string {
       .map((a) => {
         if (!a.v) return "";
         const dark = a.fill === "#111111";
-        return `<text x="${cx}" y="${cy - a.r + 42}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="40" font-weight="700" fill="${dark ? "#ffffff" : "#111111"}">${a.v}</text>`;
+        return `<text x="${cx}" y="${cy - a.r + 58}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="60" font-weight="700" fill="${dark ? "#ffffff" : "#111111"}">${a.v}</text>`;
       })
       .join("");
-    desenho += `<circle cx="${cx}" cy="${cy}" r="${m.alvo === "precisao" ? 26 : 34}" fill="${m.alvo === "precisao" ? "#111111" : "#ffffff"}" stroke="${m.alvo === "precisao" ? "#ffffff" : "#111111"}" stroke-width="3"/><text x="${cx}" y="${cy + 14}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="800" fill="${m.alvo === "precisao" ? "#ffffff" : "#111111"}">10</text>`;
+    desenho += `<circle cx="${cx}" cy="${cy}" r="${m.alvo === "precisao" ? 45 : 55}" fill="${m.alvo === "precisao" ? "#111111" : "#ffffff"}" stroke="${m.alvo === "precisao" ? "#ffffff" : "#111111"}" stroke-width="3"/><text x="${cx}" y="${cy + 19}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="56" font-weight="800" fill="${m.alvo === "precisao" ? "#ffffff" : "#111111"}">10</text>`;
   } else if (m.alvo === "centro") {
     desenho = [
-      { r: 300, v: "6" },
-      { r: 225, v: "7" },
-      { r: 150, v: "8" },
-      { r: 95, v: "9" },
+      { r: 520, v: "6" },
+      { r: 390, v: "7" },
+      { r: 260, v: "8" },
+      { r: 165, v: "9" },
     ]
       .map(
         (a) =>
-          `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="#ffffff" stroke="#111111" stroke-width="4"/><text x="${cx}" y="${cy - a.r + 40}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="38" font-weight="700" fill="#111111">${a.v}</text>`,
+          `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="#ffffff" stroke="#111111" stroke-width="4"/><text x="${cx}" y="${cy - a.r + 58}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="58" font-weight="700" fill="#111111">${a.v}</text>`,
       )
       .join("");
-    desenho += `<circle cx="${cx}" cy="${cy}" r="52" fill="#ffffff" stroke="#b91c1c" stroke-width="5"/><line x1="${cx - 36}" y1="${cy - 36}" x2="${cx + 36}" y2="${cy + 36}" stroke="#b91c1c" stroke-width="9"/><line x1="${cx - 36}" y1="${cy + 36}" x2="${cx + 36}" y2="${cy - 36}" stroke="#b91c1c" stroke-width="9"/><text x="${cx}" y="${cy + 108}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="800" fill="#b91c1c">X = +5</text>`;
-  } else if (m.alvo === "silhueta") {
-    desenho =
-      `<circle cx="${cx}" cy="400" r="92" fill="#1f2937"/>` +
-      `<path d="M450 1030 L450 620 Q450 492 ${cx} 492 Q790 492 790 620 L790 1030 Z" fill="#1f2937"/>` +
-      `<ellipse cx="${cx}" cy="740" rx="108" ry="145" fill="none" stroke="#ffffff" stroke-width="5"/>` +
-      `<circle cx="${cx}" cy="740" r="42" fill="none" stroke="#ffffff" stroke-width="4"/>` +
-      `<text x="${cx}" y="1120" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="700" fill="#1f2937">ZONA CENTRAL = 10 • SILHUETA = 5</text>`;
-  } else if (m.alvo === "cores") {
-    const q = 280;
-    const x0 = cx - q;
-    const y0 = cy - q;
-    desenho =
-      `<rect x="${x0}" y="${y0}" width="${q}" height="${q}" fill="#f59e0b"/>` +
-      `<rect x="${cx}" y="${y0}" width="${q}" height="${q}" fill="#dc2626"/>` +
-      `<rect x="${x0}" y="${cy}" width="${q}" height="${q}" fill="#2563eb"/>` +
-      `<rect x="${cx}" y="${cy}" width="${q}" height="${q}" fill="#16a34a"/>` +
-      `<rect x="${x0}" y="${y0}" width="${q * 2}" height="${q * 2}" fill="none" stroke="#111111" stroke-width="5"/>` +
-      `<line x1="${cx}" y1="${y0}" x2="${cx}" y2="${y0 + q * 2}" stroke="#111111" stroke-width="4"/>` +
-      `<line x1="${x0}" y1="${cy}" x2="${x0 + q * 2}" y2="${cy}" stroke="#111111" stroke-width="4"/>` +
-      `<circle cx="${cx}" cy="${cy}" r="72" fill="#ffffff" stroke="#111111" stroke-width="5"/>` +
-      `<text x="${cx}" y="${cy + 13}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="36" font-weight="800" fill="#111111">5</text>` +
-      `<text x="${cx}" y="${y0 + q * 2 + 62}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="34" font-weight="700" fill="#111111">AMARELO • VERMELHO • AZUL • VERDE</text>`;
+    desenho += `<circle cx="${cx}" cy="${cy}" r="90" fill="#ffffff" stroke="#b91c1c" stroke-width="5"/><line x1="${cx - 62}" y1="${cy - 62}" x2="${cx + 62}" y2="${cy + 62}" stroke="#b91c1c" stroke-width="12"/><line x1="${cx - 62}" y1="${cy + 62}" x2="${cx + 62}" y2="${cy - 62}" stroke="#b91c1c" stroke-width="12"/><text x="${cx}" y="${cy + 185}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="56" font-weight="800" fill="#b91c1c">X = +5</text>`;
+  } else if (m.alvo === "silhueta" || m.alvo === "cores") {
+    // Sem versão em folha A4: silhueta e quatro cores são alvos
+    // padrão SAT de prova de laudo de tiro (o de quatro cores mede
+    // 46 cm x 64 cm) — diminuir para caber em A4 não tem sentido.
+    throw new Error("alvo sem versão em folha A4: usar o alvo oficial");
   } else {
     // circulos: 10 círculos com valores 1..10 espalhados pela folha
     const valores = [5, 10, 6, 9, 3, 8, 4, 7, 2, 1];
     const pos: Array<[number, number]> = [
-      [330, 450],
-      [620, 450],
-      [910, 450],
-      [330, 700],
-      [620, 700],
-      [910, 700],
-      [330, 950],
-      [620, 950],
-      [910, 950],
-      [620, 1170],
+      [285, 350],
+      [620, 350],
+      [955, 350],
+      [285, 640],
+      [620, 640],
+      [955, 640],
+      [285, 930],
+      [620, 930],
+      [955, 930],
+      [620, 1175],
     ];
     desenho = pos
       .map(([x, y], i) => {
         const v = valores[i] ?? 0;
         const destaque = v >= 9;
-        return `<circle cx="${x}" cy="${y}" r="86" fill="${destaque ? "#111111" : "#ffffff"}" stroke="#111111" stroke-width="4"/><circle cx="${x}" cy="${y}" r="52" fill="none" stroke="${destaque ? "#ffffff" : "#111111"}" stroke-width="2.5"/><text x="${x}" y="${y + 16}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="46" font-weight="800" fill="${destaque ? "#ffffff" : "#111111"}">${v}</text>`;
+        return `<circle cx="${x}" cy="${y}" r="118" fill="${destaque ? "#111111" : "#ffffff"}" stroke="#111111" stroke-width="4"/><circle cx="${x}" cy="${y}" r="72" fill="none" stroke="${destaque ? "#ffffff" : "#111111"}" stroke-width="2.5"/><text x="${x}" y="${y + 22}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="64" font-weight="800" fill="${destaque ? "#ffffff" : "#111111"}">${v}</text>`;
       })
       .join("");
   }
@@ -9586,9 +9585,9 @@ function buildTargetSvg(m: ModalidadeProva, logoDataUrl: string): string {
 <text x="620" y="128" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="56" font-weight="800" fill="#0b2239">${m.nome.toUpperCase()}</text>
 <text x="620" y="178" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="31" font-weight="600" fill="#54687c">PROVA REGIONAL DE CLUBE • ALVO A 7 METROS • FOLHA A4</text>
 ${desenho}
-<text x="92" y="1300" font-family="Archivo, Arial, sans-serif" font-size="32" fill="#0b2239">Nome do atirador: ______________________________________</text>
-<text x="92" y="1372" font-family="Archivo, Arial, sans-serif" font-size="32" fill="#0b2239">Data: ____/____/________    Pontuação: __________</text>
-<text x="92" y="1448" font-family="Archivo, Arial, sans-serif" font-size="29" fill="#54687c">${m.alvoNome} • ${m.tiros} • ${m.tempo}</text>
+<text x="92" y="1340" font-family="Archivo, Arial, sans-serif" font-size="30" fill="#0b2239">Nome do atirador: ______________________________________</text>
+<text x="92" y="1392" font-family="Archivo, Arial, sans-serif" font-size="30" fill="#0b2239">Data: ____/____/________    Pontuação: __________</text>
+<text x="92" y="1438" font-family="Archivo, Arial, sans-serif" font-size="27" fill="#54687c">${m.alvoNome} • ${m.tiros} • ${m.tempo}</text>
 <line x1="70" y1="1548" x2="1170" y2="1548" stroke="#d9a441" stroke-width="5"/>
 ${logo}
 <text x="208" y="1632" font-family="Archivo, Arial, sans-serif" font-size="42" font-weight="800" fill="#0b2239">TIRO FÁCIL</text>
@@ -9806,8 +9805,10 @@ function ModalidadePanel({
   }, [printRegras]);
 
   const ranking = rankingDaProva(prova);
-  const alvoSvg = buildTargetSvg(mod, logoDataUrl);
-  const alvoPreviewUrl = `data:image/svg+xml;utf8,${encodeURIComponent(alvoSvg)}`;
+  const alvoSvg = mod.alvoA4 ? buildTargetSvg(mod, logoDataUrl) : "";
+  const alvoPreviewUrl = mod.alvoA4
+    ? `data:image/svg+xml;utf8,${encodeURIComponent(alvoSvg)}`
+    : "";
 
   async function gerarAlvoPng() {
     setGerando("alvo");
@@ -9953,8 +9954,8 @@ function ModalidadePanel({
                 REGRAS DA PROVA — {mod.nome.toUpperCase()}
               </p>
               <p className="text-xs">
-                {clubeNome || "Clube de tiro"} • Prova regional • Alvo em
-                folha A4 a 7 metros
+                {clubeNome || "Clube de tiro"} • Prova regional •{" "}
+                {mod.alvoA4 ? "Alvo em folha A4 a 7 metros" : "Alvo oficial SAT a 7 metros"}
               </p>
             </div>
           </div>
@@ -9985,55 +9986,69 @@ function ModalidadePanel({
         </div>
       )}
 
-      <h4 className="mt-5 font-[family-name:var(--font-display)] text-base font-extrabold">
-        Alvo da prova — folha A4
-      </h4>
-      <p className="mt-1 text-sm text-[var(--dim)]">
-        {mod.alvoNome}, para atirar a 7 metros. Imprima em folha A4 comum: o
-        rodapé do alvo já sai com a logo da Tiro Fácil e o site
-        tirofacil.com.br.
-      </p>
-      <div className="mx-auto mt-3 max-w-[340px] rounded-lg border border-[var(--border)] bg-white p-2 shadow-sm">
-        <img
-          src={alvoPreviewUrl}
-          alt={`Alvo A4 da prova ${mod.nome}, com rodapé da Tiro Fácil e o site tirofacil.com.br`}
-          className="w-full"
-        />
-      </div>
-      <div className="mt-3 flex flex-col gap-2 sm:flex-row">
-        <button
-          type="button"
-          onClick={() => void gerarAlvoPng()}
-          disabled={gerando === "alvo"}
-          className={`${clubeBtnPrimaryCls} flex-1`}
-        >
-          {gerando === "alvo" ? "Gerando o alvo…" : "Gerar alvo A4 para baixar"}
-        </button>
-      </div>
-      {alvoImg && (
-        <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
-          <p className="text-sm font-semibold">Alvo gerado em tamanho A4:</p>
-          <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-            <a
-              href={alvoImg.url}
-              download={`alvo-a4-${mod.id}.png`}
-              className={`${clubeBtnPrimaryCls} flex-1`}
-            >
-              Baixar o alvo agora
-            </a>
+      {mod.alvoA4 ? (
+        <>
+          <h4 className="mt-5 font-[family-name:var(--font-display)] text-base font-extrabold">
+            Alvo da prova — folha A4
+          </h4>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            {mod.alvoNome}, para atirar a 7 metros. Imprima em folha A4 comum: o
+            alvo ocupa quase a folha inteira e o rodapé já sai com a logo da
+            Tiro Fácil e o site tirofacil.com.br.
+          </p>
+          <div className="mx-auto mt-3 max-w-[340px] rounded-lg border border-[var(--border)] bg-white p-2 shadow-sm">
+            <img
+              src={alvoPreviewUrl}
+              alt={`Alvo A4 da prova ${mod.nome}, com rodapé da Tiro Fácil e o site tirofacil.com.br`}
+              className="w-full"
+            />
+          </div>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
             <button
               type="button"
-              onClick={() => void compartilhar(alvoImg, `alvo-a4-${mod.id}.png`)}
-              className={`${clubeBtnSecondaryCls} flex-1`}
+              onClick={() => void gerarAlvoPng()}
+              disabled={gerando === "alvo"}
+              className={`${clubeBtnPrimaryCls} flex-1`}
             >
-              Salvar imagem no aparelho
+              {gerando === "alvo" ? "Gerando o alvo…" : "Gerar alvo A4 para baixar"}
             </button>
           </div>
-          <p className="mt-2 text-xs text-[var(--dim)]">
-            No iPhone, você também pode tocar e segurar a prévia do alvo
-            acima para salvar a imagem.
-          </p>
-        </div>
+          {alvoImg && (
+            <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+              <p className="text-sm font-semibold">Alvo gerado em tamanho A4:</p>
+              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
+                <a
+                  href={alvoImg.url}
+                  download={`alvo-a4-${mod.id}.png`}
+                  className={`${clubeBtnPrimaryCls} flex-1`}
+                >
+                  Baixar o alvo agora
+                </a>
+                <button
+                  type="button"
+                  onClick={() => void compartilhar(alvoImg, `alvo-a4-${mod.id}.png`)}
+                  className={`${clubeBtnSecondaryCls} flex-1`}
+                >
+                  Salvar imagem no aparelho
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-[var(--dim)]">
+                No iPhone, você também pode tocar e segurar a prévia do alvo
+                acima para salvar a imagem.
+              </p>
+            </div>
+          )}
+        </>
+      ) : (
+        <>
+          <h4 className="mt-5 font-[family-name:var(--font-display)] text-base font-extrabold">
+            Alvo da prova — tamanho padrão SAT
+          </h4>
+          <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3.5">
+            <p className="text-sm font-semibold">Sem versão em folha A4</p>
+            <p className="mt-1 text-sm leading-relaxed">{mod.alvoOficial}</p>
+          </div>
+        </>
       )}
 
       <h4 className="mt-6 font-[family-name:var(--font-display)] text-base font-extrabold">
@@ -10374,8 +10389,9 @@ function CompeticoesSection({
             Acervo de competições — provas regionais do clube
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-            Modalidades com alvo A4 a 7 metros, regras para imprimir e
-            ranking pronto para publicar
+            Modalidades a 7 metros — alvo em folha A4 nas provas de
+            anéis e círculos e alvo oficial SAT na silhueta e nas quatro
+            cores — regras para imprimir e ranking pronto para publicar
           </span>
         </span>
         <ChevronDown
@@ -10387,9 +10403,12 @@ function CompeticoesSection({
       <div className="mt-4">
       <p className="text-sm leading-relaxed text-[var(--dim)]">
         Modalidades simples para o clube montar a sua prova regional:
-        todas com alvo em folha A4 a 7 metros, passo a passo pronto na
-        tela, as regras de cada prova para imprimir e o alvo para baixar
-        e imprimir. Em cada modalidade, você pode registrar os inscritos
+        todas a 7 metros, com passo a passo pronto na tela, as regras de
+        cada prova para imprimir e o alvo para baixar e imprimir nas
+        provas de anéis e círculos — o alvo ocupa quase a folha A4
+        inteira. Na silhueta e nas quatro cores, usa-se o alvo oficial
+        em tamanho padrão SAT de prova de laudo de tiro, que não cabe em
+        folha A4. Em cada modalidade, você pode registrar os inscritos
         com datas e pontuação e gerar o ranking pronto para publicar no
         WhatsApp e no Story.
       </p>
@@ -10418,7 +10437,8 @@ function CompeticoesSection({
                     {m.nome}
                   </span>
                   <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-                    {m.arma} • {m.tiros} • {m.tempo} • alvo A4 a 7 m
+                    {m.arma} • {m.tiros} • {m.tempo} •{" "}
+                    {m.alvoA4 ? "alvo A4 a 7 m" : "alvo oficial SAT a 7 m"}
                     {nInscritos > 0 ? ` • ${nInscritos} inscrito(s) registrado(s)` : ""}
                   </span>
                 </span>
@@ -11188,7 +11208,7 @@ function ClubeView() {
       id: "competicoes",
       titulo: "Acervo de competições — provas regionais do clube",
       descricao:
-        "Modalidades com alvo A4 a 7 metros, regras para imprimir e ranking pronto para publicar",
+        "Modalidades a 7 metros — alvo A4 nas provas de anéis e círculos e alvo oficial SAT na silhueta e nas quatro cores — regras para imprimir e ranking pronto para publicar",
       badge: "",
       Icon: Trophy,
     },
