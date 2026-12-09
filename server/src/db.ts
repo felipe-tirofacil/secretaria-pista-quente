@@ -104,6 +104,16 @@ CREATE TABLE IF NOT EXISTS course_terms (
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS course_terms_token_unique ON course_terms (token);
+CREATE TABLE IF NOT EXISTS login_attempts (
+  key TEXT PRIMARY KEY, failed_count INTEGER NOT NULL DEFAULT 0,
+  lock_count INTEGER NOT NULL DEFAULT 0, locked_until INTEGER,
+  last_failed_at INTEGER);
+CREATE TABLE IF NOT EXISTS two_factor_codes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_id INTEGER NOT NULL,
+  email TEXT NOT NULL, purpose TEXT NOT NULL DEFAULT 'login',
+  code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
+  attempts INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0,
+  created_at INTEGER NOT NULL);
 `;
 
 function migrate(sqliteDb: Database) {
@@ -117,6 +127,8 @@ function migrate(sqliteDb: Database) {
     sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN access_token_expires_at INTEGER;");
   if (!names.has("access_until"))
     sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN access_until INTEGER;");
+  if (!names.has("two_factor_enabled"))
+    sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN two_factor_enabled INTEGER NOT NULL DEFAULT 0;");
   const pageCols = sqliteDb
     .query("PRAGMA table_info(instructor_pages)")
     .all() as { name: string }[];

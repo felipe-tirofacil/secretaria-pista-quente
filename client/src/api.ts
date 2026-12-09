@@ -35,16 +35,23 @@ function base64ToFile(b64: string, filename: string, type: string): File {
 export const api = {
   login: (args: { email: string; password: string }) =>
     post("/api/login", args),
+  loginVerify2fa: (args: { email: string; code: string }) =>
+    post("/api/login/verify-2fa", args),
+  loginResend2fa: (args: { email: string }) =>
+    post("/api/login/resend-2fa", args),
   logout: () => post("/api/logout"),
   // O prototipo recebe {found, status, plano, nome}; /api/me devolve
-  // {ok, email, nome, status, plano, accessUntil}.
+  // {ok, email, nome, status, plano, accessUntil, twoFactorEnabled}.
   getMySubscription: async (args?: { email?: string }) => {
     const me = await get("/api/me");
     if (!me || me.ok === false || !me.status) {
-      return { found: false, status: "", plano: "", nome: "" };
+      return { found: false, status: "", plano: "", nome: "", twoFactorEnabled: false };
     }
-    return { found: true, status: me.status, plano: me.plano ?? "", nome: me.nome ?? "" };
+    return { found: true, status: me.status, plano: me.plano ?? "", nome: me.nome ?? "", twoFactorEnabled: !!me.twoFactorEnabled };
   },
+  enable2fa: (args: { password: string }) => post("/api/2fa/enable", args),
+  confirm2fa: (args: { code: string }) => post("/api/2fa/confirm", args),
+  disable2fa: (args: { password: string }) => post("/api/2fa/disable", args),
   requestFirstAccess: (args: { email: string }) =>
     post("/api/request-first-access", args),
   // O prototipo manda `newPassword`; o servidor espera `password`.

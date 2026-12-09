@@ -182,7 +182,7 @@ function RenewLinks() {
   );
 }
 
-type LoginMode = "login" | "primeiro-acesso" | "criar-senha" | "ativacao-manual";
+type LoginMode = "login" | "primeiro-acesso" | "criar-senha" | "ativacao-manual" | "codigo-2fa";
 
 function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
   const [mode, setMode] = useState<LoginMode>("login");
@@ -199,6 +199,8 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
   const [confirmPassword, setConfirmPassword] = useState("");
   // Ativação manual
   const [manualNome, setManualNome] = useState("");
+  // Verificação em duas etapas (2FA por código no e-mail)
+  const [twoFactorCode, setTwoFactorCode] = useState("");
 
   const login = useMutation({
     mutationFn: async () => await api.login({ email, password }),
@@ -207,6 +209,13 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
         localStorage.setItem("iat-logged", "1");
         localStorage.setItem("iat-email", email.trim().toLowerCase());
         onDone(email.trim().toLowerCase());
+        return;
+      }
+      // 2FA ligado: senha certa, falta o código do e-mail.
+      if (res.twoFactorRequired) {
+        setError("");
+        setNotice(res.message);
+        setMode("codigo-2fa");
         return;
       }
       setError(res.message);
@@ -218,6 +227,33 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
       }
     },
     onError: () => setError("Confira o e-mail e a senha e tente de novo."),
+  });
+
+  const verify2fa = useMutation({
+    mutationFn: async () => await api.loginVerify2fa({ email, code: twoFactorCode }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        localStorage.setItem("iat-logged", "1");
+        localStorage.setItem("iat-email", email.trim().toLowerCase());
+        onDone(email.trim().toLowerCase());
+        return;
+      }
+      setError(res.message);
+    },
+    onError: () => setError("Não foi possível confirmar o código. Tente de novo."),
+  });
+
+  const resend2fa = useMutation({
+    mutationFn: async () => await api.loginResend2fa({ email }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setError("");
+        setNotice(res.message);
+      } else {
+        setError(res.message);
+      }
+    },
+    onError: () => setError("Não foi possível reenviar o código. Tente de novo."),
   });
 
   const firstAccess = useMutation({
@@ -585,6 +621,76 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
         </form>
       )}
 
+      {mode === "codigo-2fa" && (
+        <form
+          className="mt-8 flex flex-col gap-4"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setError("");
+            if (twoFactorCode.trim().length !== 6) {
+              setError("Digite o código de 6 dígitos que chegou no seu e-mail.");
+              return;
+            }
+            verify2fa.mutate();
+          }}
+        >
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-bold">
+            Código de verificação
+          </h2>
+          <p className="text-sm text-[var(--dim)]">
+            A verificação em duas etapas está ativa nesta conta. Enviamos um
+            código de 6 dígitos para <strong>{email}</strong> — ele vale por
+            10 minutos e só pode ser usado uma vez.
+          </p>
+          <div>
+            <label htmlFor="login-2fa-code" className="text-sm font-medium">
+              Código de 6 dígitos
+            </label>
+            <input
+              id="login-2fa-code"
+              type="text"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              autoCapitalize="none"
+              autoCorrect="off"
+              maxLength={6}
+              placeholder="000000"
+              value={twoFactorCode}
+              onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+              className={loginInputCls}
+            />
+          </div>
+          {notice && (
+            <p className="text-sm font-medium text-green-700 dark:text-green-400">
+              {notice}
+            </p>
+          )}
+          {error && (
+            <p role="alert" className="text-sm text-red-600">
+              {error}
+            </p>
+          )}
+          <button
+            type="submit"
+            disabled={verify2fa.isPending}
+            className="rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] shadow-[0_12px_26px_-12px_rgba(11,34,57,0.75)] transition-shadow disabled:opacity-60"
+          >
+            {verify2fa.isPending ? "Confirmando…" : "Confirmar código e entrar"}
+          </button>
+          <button
+            type="button"
+            disabled={resend2fa.isPending}
+            onClick={() => {
+              setError("");
+              resend2fa.mutate();
+            }}
+            className="px-4 py-2 text-sm font-bold text-[var(--text)] underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4 disabled:opacity-60"
+          >
+            {resend2fa.isPending ? "Enviando…" : "Não recebi — enviar um código novo"}
+          </button>
+        </form>
+      )}
+
       <div className="mt-6 flex flex-col gap-2 text-center lg:col-span-2 lg:mx-auto lg:w-full lg:max-w-md">
         {mode !== "login" && (
           <button
@@ -766,6 +872,207 @@ function DesktopTabBar({
   );
 }
 
+function SecurityCard({ enabled }: { enabled: boolean }) {
+  const queryClient = useQueryClient();
+  const [step, setStep] = useState<"idle" | "senha" | "codigo">("idle");
+  const [password, setPassword] = useState("");
+  const [code, setCode] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  const refresh = () => {
+    queryClient.invalidateQueries({ queryKey: ["my-subscription"] });
+  };
+
+  const enable = useMutation({
+    mutationFn: async () => await api.enable2fa({ password }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setErr("");
+        setMsg(res.message);
+        setStep("codigo");
+      } else {
+        setErr(res.message);
+      }
+    },
+    onError: () => setErr("Não foi possível enviar o código. Tente de novo."),
+  });
+
+  const confirm = useMutation({
+    mutationFn: async () => await api.confirm2fa({ code }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setErr("");
+        setMsg(res.message);
+        setPassword("");
+        setCode("");
+        setStep("idle");
+        refresh();
+      } else {
+        setErr(res.message);
+      }
+    },
+    onError: () => setErr("Não foi possível confirmar o código. Tente de novo."),
+  });
+
+  const disable = useMutation({
+    mutationFn: async () => await api.disable2fa({ password }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setErr("");
+        setMsg(res.message);
+        setPassword("");
+        setStep("idle");
+        refresh();
+      } else {
+        setErr(res.message);
+      }
+    },
+    onError: () => setErr("Não foi possível desativar. Tente de novo."),
+  });
+
+  return (
+    <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <p className="font-[family-name:var(--font-display)] text-sm font-bold">
+        Segurança — verificação em duas etapas
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+        {enabled
+          ? "Ativada: a cada login, além da senha, você recebe um código de 6 dígitos no seu e-mail. Mesmo que alguém descubra a sua senha, não entra sem o código."
+          : "Desativada: o login pede só o e-mail e a senha. Ao ativar, a cada login você recebe um código de 6 dígitos no seu e-mail — é grátis e não precisa instalar aplicativo nenhum."}
+      </p>
+      {msg && (
+        <p className="mt-2 text-xs font-medium text-green-700 dark:text-green-400">{msg}</p>
+      )}
+      {err && (
+        <p role="alert" className="mt-2 text-xs text-red-600">{err}</p>
+      )}
+      {step === "idle" && !enabled && (
+        <button
+          type="button"
+          onClick={() => {
+            setErr("");
+            setMsg("");
+            setStep("senha");
+          }}
+          className="mt-3 rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)]"
+        >
+          Ativar a verificação em duas etapas
+        </button>
+      )}
+      {step === "idle" && enabled && (
+        <button
+          type="button"
+          onClick={() => {
+            setErr("");
+            setMsg("");
+            setStep("senha");
+          }}
+          className="mt-3 rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-bold bg-[var(--surface)] shadow-sm"
+        >
+          Desativar a verificação em duas etapas
+        </button>
+      )}
+      {step === "senha" && (
+        <form
+          className="mt-3 flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErr("");
+            if (!password) {
+              setErr("Digite a sua senha atual para confirmar.");
+              return;
+            }
+            if (enabled) disable.mutate();
+            else enable.mutate();
+          }}
+        >
+          <label htmlFor="sec-password" className="text-xs font-medium">
+            Confirme com a sua senha atual
+          </label>
+          <input
+            id="sec-password"
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            className={loginInputCls}
+          />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={enable.isPending || disable.isPending}
+              className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60"
+            >
+              {enabled ? "Desativar" : "Enviar o código de ativação"}
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep("idle");
+                setPassword("");
+                setErr("");
+              }}
+              className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-bold"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+      {step === "codigo" && (
+        <form
+          className="mt-3 flex flex-col gap-2"
+          onSubmit={(e) => {
+            e.preventDefault();
+            setErr("");
+            if (code.trim().length !== 6) {
+              setErr("Digite o código de 6 dígitos que chegou no seu e-mail.");
+              return;
+            }
+            confirm.mutate();
+          }}
+        >
+          <label htmlFor="sec-code" className="text-xs font-medium">
+            Código de 6 dígitos enviado ao seu e-mail (vale 10 minutos)
+          </label>
+          <input
+            id="sec-code"
+            type="text"
+            inputMode="numeric"
+            autoComplete="one-time-code"
+            maxLength={6}
+            placeholder="000000"
+            value={code}
+            onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            className={loginInputCls}
+          />
+          <div className="flex gap-2">
+            <button
+              type="submit"
+              disabled={confirm.isPending}
+              className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60"
+            >
+              Confirmar e ativar
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setStep("idle");
+                setCode("");
+                setErr("");
+              }}
+              className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-bold"
+            >
+              Cancelar
+            </button>
+          </div>
+        </form>
+      )}
+    </div>
+  );
+}
+
 function SubscriptionHeader({
   email,
   onLogout,
@@ -819,6 +1126,7 @@ function SubscriptionHeader({
           </div>
         </div>
       )}
+      {sub?.found && <SecurityCard enabled={!!sub.twoFactorEnabled} />}
     </div>
   );
 }

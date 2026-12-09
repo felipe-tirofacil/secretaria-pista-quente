@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { getDb, dataDir } from "./db";
 import { handleApi, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
+import { scheduleBackups } from "./backup";
 import { uploadPath } from "./storage";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -120,5 +121,8 @@ const server = Bun.serve({
 
 // Garante que o banco/migracao roda na subida.
 getDb();
+// Backup automatico do banco: 1x na subida (apos 1 min) e a cada 24h.
+// Sem custo extra: usa o proprio SQLite (VACUUM INTO) no volume /data.
+scheduleBackups();
 console.log(`Secretaria Pista Quente no ar em http://localhost:${server.port}`);
 console.log(`DATA_DIR=${dataDir()} | EMAIL_PROVIDER=${process.env.EMAIL_PROVIDER ?? "log"} | KIWIFY_WEBHOOK=${process.env.KIWIFY_WEBHOOK_TOKEN ? "configurado" : "FALTA CONFIGURAR"}`);

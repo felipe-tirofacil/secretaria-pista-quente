@@ -27,7 +27,20 @@ import {
   sessionCookieHeader,
   type SubscriberRow,
 } from "./auth";
-import { sendFirstAccessEmail } from "./email";
+import { sendFirstAccessEmail, sendTwoFactorCodeEmail } from "./email";
+import { listBackups, runBackup } from "./backup";
+import {
+  checkLoginAllowed,
+  clearLoginAttempts,
+  clientIp,
+  createTwoFactorCode,
+  invalidateTwoFactorCodes,
+  lockMessage,
+  loginAttemptKeyEmail,
+  loginAttemptKeyIp,
+  recordLoginFailure,
+  verifyTwoFactorCode,
+} from "./security";
 import { detectImage, isPdf, saveUpload, uploadUrl } from "./storage";
 import { generateInstructorPage, type PageData } from "./pageGenerator";
 
@@ -99,10 +112,34 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const b = await bodyJson(req);
     const email = normalizeEmail(String(b.email ?? ""));
     const password = String(b.password ?? "");
+    const ip = clientIp(req);
+    const emailKey = loginAttemptKeyEmail(email);
+    const ipKey = loginAttemptKeyIp(ip);
+    // Bloqueio por tentativas (e-mail e IP): 5 erradas -> 15 min (dobra
+    // a cada bloqueio, teto 60 min, nunca permanente).
+    const emailLock = await checkLoginAllowed(emailKey);
+    if (!emailLock.allowed) {
+      return json(
+        loginResult(false, "bloqueado_temporariamente", lockMessage(emailLock.retryAfterSeconds)),
+        429,
+      );
+    }
+    const ipLock = await checkLoginAllowed(ipKey);
+    if (!ipLock.allowed) {
+      return json(
+        loginResult(false, "bloqueado_temporariamente", lockMessage(ipLock.retryAfterSeconds)),
+        429,
+      );
+    }
+    const fail = async () => {
+      await recordLoginFailure(emailKey);
+      await recordLoginFailure(ipKey);
+    };
     const db = getDb();
     const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
     const sub = rows[0];
     if (!sub) {
+      await fail();
       return json(loginResult(false, "nao_encontrado", "Não encontramos uma assinatura com este e-mail. Use o mesmo e-mail da compra na Kiwify. Se você assinou e o acesso não chegou, peça a ativação manual aqui embaixo."));
     }
     if (sub.status === "aguardando_primeiro_acesso" || !sub.senhaHash) {
@@ -115,7 +152,28 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       return json(loginResult(false, sub.status, BLOCKED_MESSAGES[sub.status] ?? "Sua assinatura não está ativa no momento. Renove para voltar a entrar."));
     }
     if (!(await checkPassword(password, sub.senhaHash))) {
+      await fail();
+      const after = await checkLoginAllowed(emailKey);
+      if (!after.allowed) {
+        return json(
+          loginResult(false, "bloqueado_temporariamente", lockMessage(after.retryAfterSeconds)),
+          429,
+        );
+      }
       return json(loginResult(false, "senha_incorreta", "Senha incorreta. Confira a senha e tente de novo."));
+    }
+    // Senha certa: zera as tentativas de senha. Se o 2FA estiver ligado,
+    // a sessao so nasce depois do codigo (abaixo).
+    await clearLoginAttempts(emailKey);
+    await clearLoginAttempts(ipKey);
+    if (sub.twoFactorEnabled) {
+      const code = await createTwoFactorCode(sub.id, sub.email, "login");
+      const sent = await sendTwoFactorCodeEmail(sub.email, code, "login");
+      if (!sent.ok) console.error(`[2fa] e-mail FALHOU para ${sub.email}: ${sent.detail}`);
+      return json({
+        ...loginResult(false, "two_factor_required", "Enviamos um código de 6 dígitos para o seu e-mail. Digite o código para entrar."),
+        twoFactorRequired: true,
+      });
     }
     // Cancelada mas ainda dentro do periodo pago: entra, avisando ate quando.
     if (sub.status === "cancelada" && sub.accessUntil) {
@@ -130,6 +188,70 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json(loginResult(true, "ativa", "Assinatura ativa. Bem-vindo(a)!"), 200, {
       "Set-Cookie": sessionCookieHeader(token, expiresAt),
     });
+  }
+
+  // --- Login com 2FA: confirma o codigo enviado ao e-mail ------------------
+  if (path === "/api/login/verify-2fa" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const code = String(b.code ?? "").trim();
+    const emailKey = loginAttemptKeyEmail(email);
+    const lock = await checkLoginAllowed(emailKey);
+    if (!lock.allowed) {
+      return json(loginResult(false, "bloqueado_temporariamente", lockMessage(lock.retryAfterSeconds)), 429);
+    }
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    if (!sub || !sub.twoFactorEnabled) {
+      return json(loginResult(false, "senha_incorreta", "Código inválido. Entre com o e-mail e a senha de novo."), 400);
+    }
+    if (!isAccessActive(sub)) {
+      return json(loginResult(false, sub.status, BLOCKED_MESSAGES[sub.status] ?? "Sua assinatura não está ativa no momento."), 403);
+    }
+    const verified = await verifyTwoFactorCode(sub.id, "login", code);
+    if (!verified.ok) {
+      const status = await recordLoginFailure(emailKey);
+      if (verified.reason === "tentativas") {
+        return json(loginResult(false, "bloqueado_temporariamente", "Muitos códigos incorretos. O código foi invalidado — entre com o e-mail e a senha de novo para receber um código novo."), 429);
+      }
+      if (!status.allowed) {
+        return json(loginResult(false, "bloqueado_temporariamente", lockMessage(status.retryAfterSeconds)), 429);
+      }
+      return json(
+        loginResult(false, "codigo_invalido", verified.reason === "expirado" ? "O código expirou (vale 10 minutos). Entre com o e-mail e a senha de novo para receber um código novo." : "Código incorreto. Confira o código do e-mail e tente de novo."),
+        400,
+      );
+    }
+    await clearLoginAttempts(emailKey);
+    if (sub.status === "cancelada" && sub.accessUntil) {
+      const { token, expiresAt } = await createSession(sub);
+      return json(
+        loginResult(true, "cancelada", `Assinatura cancelada, mas o acesso continua até ${sub.accessUntil.toLocaleDateString("pt-BR")} (fim do período já pago).`),
+        200,
+        { "Set-Cookie": sessionCookieHeader(token, expiresAt) },
+      );
+    }
+    const { token, expiresAt } = await createSession(sub);
+    return json(loginResult(true, "ativa", "Assinatura ativa. Bem-vindo(a)!"), 200, {
+      "Set-Cookie": sessionCookieHeader(token, expiresAt),
+    });
+  }
+
+  // --- Login com 2FA: reenvia o codigo (so apos senha certa) ---------------
+  if (path === "/api/login/resend-2fa" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    if (!sub || !sub.twoFactorEnabled) {
+      return json({ ok: false, message: "Não há um código pendente para este e-mail." }, 400);
+    }
+    const code = await createTwoFactorCode(sub.id, sub.email, "login");
+    const sent = await sendTwoFactorCodeEmail(sub.email, code, "login");
+    if (!sent.ok) console.error(`[2fa] reenvio FALHOU para ${sub.email}: ${sent.detail}`);
+    return json({ ok: true, message: "Enviamos um código novo para o seu e-mail. Ele vale por 10 minutos." });
   }
 
   if (path === "/api/logout" && req.method === "POST") {
@@ -234,7 +356,70 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       status: auth.status,
       plano: auth.plano,
       accessUntil: auth.accessUntil?.toISOString() ?? null,
+      twoFactorEnabled: !!auth.twoFactorEnabled,
     });
+  }
+
+  // --- Verificacao em duas etapas (2FA por codigo no e-mail, opt-in) -------
+  // Ativar: confirma a senha, recebe o codigo no e-mail, confirma o codigo.
+  if (path === "/api/2fa/enable" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const password = String(b.password ?? "");
+    if (!(await checkPassword(password, auth.senhaHash))) {
+      return json({ ok: false, message: "Senha incorreta. Confira a senha e tente de novo." }, 400);
+    }
+    if (auth.twoFactorEnabled) {
+      return json({ ok: true, message: "A verificação em duas etapas já está ativa nesta conta." });
+    }
+    const code = await createTwoFactorCode(auth.id, auth.email, "enable");
+    const sent = await sendTwoFactorCodeEmail(auth.email, code, "enable");
+    if (!sent.ok) console.error(`[2fa] e-mail de ativacao FALHOU para ${auth.email}: ${sent.detail}`);
+    return json({ ok: true, message: "Enviamos um código de 6 dígitos para o seu e-mail. Digite o código para ativar a verificação em duas etapas." });
+  }
+
+  if (path === "/api/2fa/confirm" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const code = String(b.code ?? "").trim();
+    const verified = await verifyTwoFactorCode(auth.id, "enable", code);
+    if (!verified.ok) {
+      return json(
+        { ok: false, message: verified.reason === "expirado" ? "O código expirou (vale 10 minutos). Peça um código novo." : verified.reason === "tentativas" ? "Muitos códigos incorretos. O código foi invalidado — peça um código novo." : "Código incorreto. Confira o código do e-mail e tente de novo." },
+        400,
+      );
+    }
+    const db = getDb();
+    await db.update(schema.subscribers).set({ twoFactorEnabled: 1, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
+    return json({ ok: true, message: "Verificação em duas etapas ativada. No próximo login, você vai receber um código no e-mail." });
+  }
+
+  if (path === "/api/2fa/disable" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const password = String(b.password ?? "");
+    if (!(await checkPassword(password, auth.senhaHash))) {
+      return json({ ok: false, message: "Senha incorreta. Confira a senha e tente de novo." }, 400);
+    }
+    const db = getDb();
+    await db.update(schema.subscribers).set({ twoFactorEnabled: 0, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
+    await invalidateTwoFactorCodes(auth.id);
+    return json({ ok: true, message: "Verificação em duas etapas desativada. O login volta a pedir só o e-mail e a senha." });
+  }
+
+  // --- Backup do banco (so admin, com token) --------------------------------
+  if (path === "/api/admin/backup" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const r = runBackup();
+    return json({ ok: r.ok, file: r.file, sizeBytes: r.sizeBytes, detail: r.detail }, r.ok ? 200 : 500);
+  }
+
+  if (path === "/api/admin/backups" && req.method === "GET") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    return json({ ok: true, backups: listBackups() });
   }
 
   // --- Circulares -------------------------------------------------------------

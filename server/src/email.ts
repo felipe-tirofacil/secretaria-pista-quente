@@ -84,3 +84,22 @@ export async function sendFirstAccessEmail(email: string, token: string): Promis
     <p>Suporte: suporte@tirofacil.com.br</p>`;
   return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html);
 }
+
+export async function sendTwoFactorCodeEmail(
+  email: string,
+  code: string,
+  purpose: "login" | "enable",
+): Promise<SendResult> {
+  const motivo =
+    purpose === "enable"
+      ? "ativar a verificação em duas etapas da sua conta"
+      : "entrar na Secretaria Pista Quente";
+  const html = `
+    <p>Olá!</p>
+    <p>Seu código de verificação para ${motivo} é:</p>
+    <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">${code}</p>
+    <p>O código vale por 10 minutos e só pode ser usado uma vez. Não compartilhe esse código com ninguém — nem a equipe da Tiro Fácil pede esse código.</p>
+    <p>Se você não pediu esse código, ignore este e-mail e confira se a sua senha continua segura.</p>
+    <p>Suporte: suporte@tirofacil.com.br</p>`;
+  return sendEmail(email, "Seu código de verificação — Secretaria Pista Quente", html);
+}

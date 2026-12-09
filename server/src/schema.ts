@@ -107,6 +107,9 @@ export const subscribers = sqliteTable(
     // Fim do periodo ja pago, quando a Kiwify informa
     // (customer_access.access_until). Quem cancela mantem o acesso ate aqui.
     accessUntil: integer("access_until", { mode: "timestamp_ms" }),
+    // Verificacao em duas etapas (2FA por codigo no e-mail): 0 = desligado
+    // (padrao), 1 = ligado. Opt-in pelo assinante; ninguem e travado sem ativar.
+    twoFactorEnabled: integer("two_factor_enabled").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -241,6 +244,36 @@ export const manualActivations = sqliteTable("manual_activations", {
   status: text("status", { enum: ["pendente", "resolvida"] })
     .notNull()
     .default("pendente"),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// NOVA — seguranca (2FA por e-mail + limite de tentativas de login).
+// subscribers.two_factor_enabled: 0 = desligado (padrao; o login atual
+// de ninguem muda), 1 = ligado (o login passa a pedir o codigo de
+// 6 digitos enviado ao e-mail do assinante).
+export const loginAttempts = sqliteTable("login_attempts", {
+  // Chave: "login:email:<email>" ou "login:ip:<ip>".
+  key: text("key").primaryKey(),
+  failedCount: integer("failed_count").notNull().default(0),
+  lockCount: integer("lock_count").notNull().default(0),
+  lockedUntil: integer("locked_until", { mode: "timestamp_ms" }),
+  lastFailedAt: integer("last_failed_at", { mode: "timestamp_ms" }),
+});
+
+export const twoFactorCodes = sqliteTable("two_factor_codes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberId: integer("subscriber_id").notNull(),
+  email: text("email").notNull(),
+  // purpose: "login" (codigo do login) ou "enable" (codigo de ativacao).
+  purpose: text("purpose").notNull().default("login"),
+  // SHA-256 do codigo de 6 digitos — o codigo em texto puro nunca e
+  // guardado no banco (so vai no e-mail e, em teste local, no log).
+  codeHash: text("code_hash").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  attempts: integer("attempts").notNull().default(0),
+  used: integer("used").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
