@@ -411,6 +411,11 @@ export function DispatcherClientView({ slug }: { slug: string }) {
     }
     lines.push("");
     lines.push(info.missing.length ? "_Os documentos que faltam serão enviados em seguida nesta conversa._" : "_Arquivos anexados na página do despachante._");
+    // Rodapé da Tiro Fácil (pedido do Felipe, 10/12/2026): toda
+    // mensagem enviada ao cliente pelo WhatsApp termina informando
+    // que foi emitida por tirofacil.com.br.
+    lines.push("");
+    lines.push("— Mensagem emitida por tirofacil.com.br");
     return lines.join("\n");
   }
 

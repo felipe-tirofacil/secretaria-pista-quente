@@ -5580,6 +5580,21 @@ function normalizarWhatsApp(whatsapp: string): string {
   return digitos;
 }
 
+// Rodapé da Tiro Fácil (pedido do Felipe, 10/12/2026): toda mensagem
+// enviada ao cliente pelo WhatsApp termina com "Mensagem emitida por
+// tirofacil.com.br", para o nome do sistema aparecer mais. Não duplica
+// se o texto já trouxer o rodapé. Usado em todos os textos de WhatsApp
+// da Secretaria: status do processo, lembrete de turma, plano de
+// treino, termo do clube, mensagem do simulado/laudo, posts, ranking,
+// ficha do despachante e compartilhamento da página de laudo.
+const RODAPE_TIRO_FACIL = "Mensagem emitida por tirofacil.com.br";
+function comRodapeTiroFacil(texto: string): string {
+  const t = (texto || "").trimEnd();
+  if (!t) return t;
+  if (t.includes(RODAPE_TIRO_FACIL)) return t;
+  return `${t}\n\n— ${RODAPE_TIRO_FACIL}`;
+}
+
 function mensagemStatusWhatsApp(c: ProcessoCliente): string {
   const linhas = [
     `Olá, ${c.nome}! Aqui é da Tiro Fácil — atualização do seu processo na Polícia Federal.`,
@@ -5589,7 +5604,7 @@ function mensagemStatusWhatsApp(c: ProcessoCliente): string {
   ];
   if (c.numeroProcesso) linhas.push(`Processo: ${c.numeroProcesso}`);
   linhas.push("", "Qualquer dúvida, estou à disposição!");
-  return linhas.join("\n");
+  return comRodapeTiroFacil(linhas.join("\n"));
 }
 
 function formatarContagem(segundos: number): string {
@@ -7116,7 +7131,7 @@ function MyPageView({ email }: { email: string }) {
               {copied ? "Link copiado ✓" : "Copiar o link"}
             </button>
             <a
-              href={`https://wa.me/?text=${encodeURIComponent(`Agende seu laudo de tiro comigo: ${currentLink}`)}`}
+              href={`https://wa.me/?text=${encodeURIComponent(comRodapeTiroFacil(`Agende seu laudo de tiro comigo: ${currentLink}`))}`}
               target="_blank"
               rel="noreferrer"
               className="flex-1 rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
@@ -7135,7 +7150,7 @@ function MyPageView({ email }: { email: string }) {
           copied={copied}
           onCopy={() => void copyLink()}
           abrirLabel="Abrir minha página"
-          whatsappHref={`https://wa.me/?text=${encodeURIComponent(`Agende seu laudo de tiro comigo: ${currentLink}`)}`}
+          whatsappHref={`https://wa.me/?text=${encodeURIComponent(comRodapeTiroFacil(`Agende seu laudo de tiro comigo: ${currentLink}`))}`}
         />
       )}
 
@@ -7734,13 +7749,15 @@ const SIMULADO_PRODUCTS: {
 ];
 
 function studentMessage(productNome: string, link: string): string {
-  return [
-    "Olá! Seu agendamento do laudo de tiro foi concluído ✅",
-    "",
-    `Para se preparar para a prova teórica, está disponível o ${productNome}: ${link}`,
-    "",
-    "É opcional, mas ajuda bastante a chegar mais seguro no dia do laudo. Qualquer dúvida, estou à disposição!",
-  ].join("\n");
+  return comRodapeTiroFacil(
+    [
+      "Olá! Seu agendamento do laudo de tiro foi concluído ✅",
+      "",
+      `Para se preparar para a prova teórica, está disponível o ${productNome}: ${link}`,
+      "",
+      "É opcional, mas ajuda bastante a chegar mais seguro no dia do laudo. Qualquer dúvida, estou à disposição!",
+    ].join("\n"),
+  );
 }
 
 function SimuladoView() {
@@ -8065,10 +8082,13 @@ type TurmaAluno = { nome: string; whatsapp?: string; presente: boolean };
 
 // Link wa.me a partir do telefone digitado: só dígitos; número brasileiro
 // sem código do país (10/11 dígitos com DDD) ganha o prefixo 55.
+// Toda mensagem ganha o rodapé da Tiro Fácil (pedido do Felipe,
+// 10/12/2026): lembrete de turma, plano de treino e link do termo do
+// clube passam por aqui.
 function waMeLink(phone: string, text: string) {
   let digits = phone.replace(/\D/g, "");
   if (digits.length === 10 || digits.length === 11) digits = `55${digits}`;
-  return `https://wa.me/${digits}?text=${encodeURIComponent(text)}`;
+  return `https://wa.me/${digits}?text=${encodeURIComponent(comRodapeTiroFacil(text))}`;
 }
 type Turma = {
   id: string;
@@ -9782,25 +9802,25 @@ function MarketingSection({ onOpenMontage }: { onOpenMontage: () => void }) {
       key: "turma-nova",
       titulo: "Turma nova aberta",
       texto:
-        `🎯 TURMA NOVA ABERTA!\n\n${cursoTxt}\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\nTurma pequena, acompanhamento de perto do começo ao fim — do manuseio seguro aos primeiros disparos.\n\n${contatoTxt} e garanta a sua vaga!`,
+        `🎯 TURMA NOVA ABERTA!\n\n${cursoTxt}\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\nTurma pequena, acompanhamento de perto do começo ao fim — do manuseio seguro aos primeiros disparos.\n\n${contatoTxt} e garanta a sua vaga!\n\n— Mensagem emitida por tirofacil.com.br`,
     },
     {
       key: "ultimas-vagas",
       titulo: "Últimas vagas",
       texto:
-        `⏳ ÚLTIMAS VAGAS!\n\nA turma de ${cursoTxt} está quase fechada.\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\nQuem deixa para depois fica de fora — as vagas são limitadas para manter a qualidade e a segurança do treino.\n\n${contatoTxt}!`,
+        `⏳ ÚLTIMAS VAGAS!\n\nA turma de ${cursoTxt} está quase fechada.\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\nQuem deixa para depois fica de fora — as vagas são limitadas para manter a qualidade e a segurança do treino.\n\n${contatoTxt}!\n\n— Mensagem emitida por tirofacil.com.br`,
     },
     {
       key: "iniciante",
       titulo: "Convite para iniciantes",
       texto:
-        `Nunca atirou? Comece do jeito certo. 🔰\n\nNo ${cursoTxt} você aprende desde o zero: regras de segurança, manuseio, postura e os primeiros disparos, tudo com acompanhamento individual.\n\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\n${contatoTxt} e tire suas dúvidas!`,
+        `Nunca atirou? Comece do jeito certo. 🔰\n\nNo ${cursoTxt} você aprende desde o zero: regras de segurança, manuseio, postura e os primeiros disparos, tudo com acompanhamento individual.\n\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\n${contatoTxt} e tire suas dúvidas!\n\n— Mensagem emitida por tirofacil.com.br`,
     },
     {
       key: "treino-continuo",
       titulo: "Treino contínuo",
       texto:
-        `Quem já atira sabe: habilidade se mantém treinando. 💪\n\nTurma de treino contínuo aberta para praticar precisão, cadência e controle, com metas claras a cada sessão.\n\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\n${contatoTxt} e reserve seu horário!`,
+        `Quem já atira sabe: habilidade se mantém treinando. 💪\n\nTurma de treino contínuo aberta para praticar precisão, cadência e controle, com metas claras a cada sessão.\n\n📅 ${quandoTxt}\n📍 ${localTxt}\n${valorTxt}\n${contatoTxt} e reserve seu horário!\n\n— Mensagem emitida por tirofacil.com.br`,
     },
   ];
 
@@ -10940,7 +10960,7 @@ function textoRankingWhatsApp(
     prova.dataInicio || prova.dataTermino
       ? `\n📅 ${fmtDiaBR(prova.dataInicio) || "…"} a ${fmtDiaBR(prova.dataTermino) || "…"}`
       : "";
-  return `🏆 *RANKING — ${m.nome.toUpperCase()}*\n${clubeNome || "Clube de tiro"} • Prova regional a 7 metros${periodo}\n\n${linhas.join("\n")}\n\n🎯 tirofacil.com.br`;
+  return `🏆 *RANKING — ${m.nome.toUpperCase()}*\n${clubeNome || "Clube de tiro"} • Prova regional a 7 metros${periodo}\n\n${linhas.join("\n")}\n\n— Mensagem emitida por tirofacil.com.br`;
 }
 
 // Imagem de Story (1080×1920) com o ranking, no padrão visual da marca:
