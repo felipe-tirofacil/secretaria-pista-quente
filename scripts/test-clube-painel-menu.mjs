@@ -2,7 +2,8 @@
 // Uso: subir o servidor local numa porta (ex.: PORT=3123, DATA_DIR
 // temporário, EMAIL_PROVIDER=log) e rodar numa pasta scratch com jsdom:
 //   mkdir /tmp/clube-dom-test && cd /tmp/clube-dom-test && bun add jsdom
-//   cp <este arquivo> test.mjs && bun test.mjs
+//   cp <este arquivo> test.mjs && node test.mjs
+// (rodar com node: jsdom não roda sob o Bun aqui.)
 // O teste entra logado (localStorage), abre a guia Clube de Tiro, abre
 // cada ferramenta pelo menu, fecha pelo título e por "Voltar ao menu",
 // e confere que só a ferramenta aberta fica visível. Requer o servidor
@@ -55,7 +56,7 @@ window.addEventListener("error", (e) => console.log("PAGE ERROR:", e.message));
 
 // O bundle é ESM autocontido (sem imports): o jsdom não executa o
 // <script type="module>" externo, então avaliamos o código na janela.
-const bundleSrc = html.match(/src="\.\/(main-[^"]+\.js)"/)?.[1];
+const bundleSrc = html.match(/src="\/(main-[^"]+\.js)"/)?.[1];
 if (!bundleSrc) throw new Error("bundle não achado no index.html");
 const bundleCode = await (await fetch(`${BASE}/${bundleSrc}`)).text();
 window.eval(bundleCode);

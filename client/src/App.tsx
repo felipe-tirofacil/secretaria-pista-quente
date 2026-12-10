@@ -5632,8 +5632,23 @@ function formatarContagem(segundos: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-function ConsultaProcessosView() {
+function ConsultaProcessosView({
+  open,
+  onToggle,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+}) {
   const queryClient = useQueryClient();
+  // Aberta pelo menu do painel da guia Despachante (open/onToggle): sem
+  // essas props, a seção abre e fecha sozinha, como antes — mesmo molde
+  // da seção da página de despachante no painel do clube.
+  const [internalOpen, setInternalOpen] = useState(true);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
   const [agora, setAgora] = useState(() => Date.now());
   const [erro, setErro] = useState("");
   const [okMsg, setOkMsg] = useState("");
@@ -5895,18 +5910,32 @@ function ConsultaProcessosView() {
   }
 
   return (
-    <div className="px-4 py-4">
+    <section className={`${cursoCardCls} mt-6`} aria-label="Consulta de processos">
       <div className="flex items-start justify-between gap-3">
-        <div>
-          <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
-          <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-            Consulta de processos
-          </h2>
-          <p className="mt-1 text-sm text-[var(--dim)]">
-            Acompanhe os processos dos clientes na Polícia Federal, um por
-            vez, no mesmo navegador.
-          </p>
-        </div>
+        <button
+          type="button"
+          aria-expanded={sectionOpen}
+          aria-label="Consulta de processos"
+          onClick={toggleSection}
+          className="flex min-w-0 flex-1 items-center gap-3 text-left"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+            <FileSearch aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+              Consulta de processos
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+              Acompanhe os processos dos clientes na Polícia Federal, um por
+              vez, no mesmo navegador.
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`}
+          />
+        </button>
         {/* Tempo até a próxima consulta — cartão bem pequenininho no
             canto superior direito (pedido do Felipe, 10/12/2026 às
             13:15): SOMENTE "Próxima consulta em" e o tempo. É só
@@ -5933,6 +5962,8 @@ function ConsultaProcessosView() {
           </button>
         </div>
       </div>
+      {sectionOpen && (
+      <div className="mt-4">
       {mostrarAjusteTempo && (
         <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-right shadow-sm">
           <p className="text-left text-xs leading-relaxed text-[var(--dim)]">
@@ -5951,14 +5982,14 @@ function ConsultaProcessosView() {
                 inputMode="numeric"
                 value={espera}
                 onChange={(e) => setEspera(e.target.value)}
-                className={loginInputCls}
+                className={cursoInputCls}
               />
             </div>
             <button
               type="button"
               disabled={salvarConfig.isPending}
               onClick={() => salvarConfig.mutate()}
-              className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+              className={`${clubeBtnPrimaryCls} shrink-0`}
             >
               Salvar
             </button>
@@ -5972,7 +6003,7 @@ function ConsultaProcessosView() {
       {/* Extensão do Chrome — consulta automática numa aba normal, sem
           janelinha (pedido do Felipe, 10/12/2026). Sem ela, o botão
           "Consultar" continua abrindo o portal para o login manual. */}
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
         <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
           Extensão Tiro Fácil — Consulta de Processos {extensaoInstalada ? "✓ instalada" : ""}
         </h3>
@@ -5995,7 +6026,7 @@ function ConsultaProcessosView() {
               type="button"
               disabled={verificandoExtensao}
               onClick={verificarExtensao}
-              className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold shadow-sm disabled:opacity-50"
+              className={`${clubeBtnSecondarySmCls} mt-3`}
             >
               {verificandoExtensao ? "Verificando…" : "Já instalei — verificar novamente"}
             </button>
@@ -6045,7 +6076,7 @@ function ConsultaProcessosView() {
           <button
             type="button"
             onClick={() => { setCredenciais(null); setCredenciaisOrigem(null); }}
-            className="mt-3 rounded-xl border border-[var(--border)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+            className={`${clubeBtnSecondarySmCls} mt-3`}
           >
             Esconder credenciais
           </button>
@@ -6069,27 +6100,27 @@ function ConsultaProcessosView() {
         type="button"
         aria-expanded={mostrarCadastro}
         onClick={() => setMostrarCadastro(!mostrarCadastro)}
-        className="mt-4 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold shadow-sm"
+        className={`${clubeBtnSecondaryCls} mt-4 w-full`}
       >
         {mostrarCadastro ? "− Fechar cadastro de cliente" : "+ Cadastrar cliente"}
       </button>
       {mostrarCadastro && (
-      <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
         <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
           Cadastrar cliente
         </h3>
         <div className="mt-3 flex flex-col gap-3">
           <div>
             <label htmlFor="processos-novo-nome" className="text-sm font-medium">Nome do cliente</label>
-            <input id="processos-novo-nome" type="text" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Nome completo" className={loginInputCls} />
+            <input id="processos-novo-nome" type="text" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Nome completo" className={cursoInputCls} />
           </div>
           <div>
             <label htmlFor="processos-novo-cpf" className="text-sm font-medium">CPF (opcional)</label>
-            <input id="processos-novo-cpf" type="text" inputMode="numeric" value={novoCpf} onChange={(e) => setNovoCpf(e.target.value)} placeholder="000.000.000-00" className={loginInputCls} />
+            <input id="processos-novo-cpf" type="text" inputMode="numeric" value={novoCpf} onChange={(e) => setNovoCpf(e.target.value)} placeholder="000.000.000-00" className={cursoInputCls} />
           </div>
           <div>
             <label htmlFor="processos-novo-tipo" className="text-sm font-medium">Sistema do processo</label>
-            <select id="processos-novo-tipo" value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)} className={loginInputCls}>
+            <select id="processos-novo-tipo" value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)} className={cursoInputCls}>
               <option value="portal">Portal PF — CAC (serviços novos)</option>
               <option value="cac">Sinarm-CAC (processos CAC antigos)</option>
               <option value="defesa">Sinarm — Defesa Pessoal (posse, porte, aquisição…)</option>
@@ -6097,31 +6128,31 @@ function ConsultaProcessosView() {
           </div>
           <div>
             <label htmlFor="processos-novo-numero" className="text-sm font-medium">Nº do requerimento / processo (opcional)</label>
-            <input id="processos-novo-numero" type="text" value={novoNumero} onChange={(e) => setNovoNumero(e.target.value)} placeholder="Número do comprovante" className={loginInputCls} />
+            <input id="processos-novo-numero" type="text" value={novoNumero} onChange={(e) => setNovoNumero(e.target.value)} placeholder="Número do comprovante" className={cursoInputCls} />
           </div>
           <div>
             <label htmlFor="processos-novo-whatsapp" className="text-sm font-medium">WhatsApp do cliente (opcional)</label>
-            <input id="processos-novo-whatsapp" type="tel" inputMode="tel" value={novoWhatsapp} onChange={(e) => setNovoWhatsapp(e.target.value)} placeholder="(22) 99999-9999" className={loginInputCls} />
+            <input id="processos-novo-whatsapp" type="tel" inputMode="tel" value={novoWhatsapp} onChange={(e) => setNovoWhatsapp(e.target.value)} placeholder="(22) 99999-9999" className={cursoInputCls} />
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
               Usado pelo botão “Enviar status no WhatsApp”, depois da consulta.
             </p>
           </div>
           <div>
             <label htmlFor="processos-novo-senha" className="text-sm font-medium">Senha gov.br do cliente</label>
-            <input id="processos-novo-senha" type="password" autoComplete="new-password" value={novoSenha} onChange={(e) => setNovoSenha(e.target.value)} placeholder="Senha da conta gov.br dele" className={loginInputCls} />
+            <input id="processos-novo-senha" type="password" autoComplete="new-password" value={novoSenha} onChange={(e) => setNovoSenha(e.target.value)} placeholder="Senha da conta gov.br dele" className={cursoInputCls} />
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
               Fica cifrada e só você consegue ver. Sem ela, você vai precisar pedir a senha ao cliente a cada consulta.
             </p>
           </div>
           <div>
             <label htmlFor="processos-novo-consentimento" className="text-sm font-medium">Autorização do cliente {novoSenha ? "(obrigatória com senha)" : "(obrigatória se salvar a senha)"}</label>
-            <input id="processos-novo-consentimento" type="text" value={novoConsentimento} onChange={(e) => setNovoConsentimento(e.target.value)} placeholder="Ex.: Autorizado pelo cliente no WhatsApp em 10/12/2026" className={loginInputCls} />
+            <input id="processos-novo-consentimento" type="text" value={novoConsentimento} onChange={(e) => setNovoConsentimento(e.target.value)} placeholder="Ex.: Autorizado pelo cliente no WhatsApp em 10/12/2026" className={cursoInputCls} />
           </div>
           <button
             type="button"
             disabled={!novoNome.trim() || criar.isPending}
             onClick={() => criar.mutate()}
-            className="rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+            className={`${clubeBtnPrimaryCls} w-full`}
           >
             {criar.isPending ? "Adicionando…" : "Adicionar cliente"}
           </button>
@@ -6186,7 +6217,7 @@ function ConsultaProcessosView() {
             <button
               type="button"
               onClick={() => consultar(c)}
-              className="mt-3 w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+              className={`${clubeBtnPrimaryCls} mt-3 w-full`}
             >
               {extensaoInstalada ? "Consultar processo (extensão)" : "Consultar processo no portal da PF"}
             </button>
@@ -6209,7 +6240,7 @@ function ConsultaProcessosView() {
                   href={`https://wa.me/${normalizarWhatsApp(c.whatsapp)}?text=${encodeURIComponent(mensagemStatusWhatsApp(c, nomeAssinante))}`}
                   target="_blank"
                   rel="noreferrer"
-                  className="mt-2 block w-full rounded-xl bg-[#25d366] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-white"
+                  className={`${clubeBtnWhatsCls} mt-2 w-full`}
                 >
                   Enviar status no WhatsApp
                 </a>
@@ -6257,7 +6288,7 @@ function ConsultaProcessosView() {
                     <button
                       type="button"
                       onClick={() => { setCredenciais(null); setCredenciaisOrigem(null); }}
-                      className="mt-3 rounded-xl border border-[var(--border)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+                      className={`${clubeBtnSecondarySmCls} mt-3`}
                     >
                       Esconder credenciais
                     </button>
@@ -6266,22 +6297,22 @@ function ConsultaProcessosView() {
                   <button
                     type="button"
                     onClick={() => verCredenciais(c)}
-                    className="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+                    className={`${clubeBtnSecondaryCls} w-full`}
                   >
                     Ver CPF e senha gov.br salvos
                   </button>
                 )}
                 <div>
                   <label htmlFor={`processos-ed-nome-${c.id}`} className="text-sm font-medium">Nome</label>
-                  <input id={`processos-ed-nome-${c.id}`} type="text" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} className={loginInputCls} />
+                  <input id={`processos-ed-nome-${c.id}`} type="text" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} className={cursoInputCls} />
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-cpf-${c.id}`} className="text-sm font-medium">CPF</label>
-                  <input id={`processos-ed-cpf-${c.id}`} type="text" inputMode="numeric" value={rascunho.cpf} onChange={(e) => setRascunho({ ...rascunho, cpf: e.target.value })} className={loginInputCls} />
+                  <input id={`processos-ed-cpf-${c.id}`} type="text" inputMode="numeric" value={rascunho.cpf} onChange={(e) => setRascunho({ ...rascunho, cpf: e.target.value })} className={cursoInputCls} />
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-tipo-${c.id}`} className="text-sm font-medium">Sistema do processo</label>
-                  <select id={`processos-ed-tipo-${c.id}`} value={rascunho.tipo} onChange={(e) => setRascunho({ ...rascunho, tipo: e.target.value })} className={loginInputCls}>
+                  <select id={`processos-ed-tipo-${c.id}`} value={rascunho.tipo} onChange={(e) => setRascunho({ ...rascunho, tipo: e.target.value })} className={cursoInputCls}>
                     <option value="portal">Portal PF — CAC (serviços novos)</option>
                     <option value="cac">Sinarm-CAC (processos CAC antigos)</option>
                     <option value="defesa">Sinarm — Defesa Pessoal (posse, porte, aquisição…)</option>
@@ -6289,29 +6320,29 @@ function ConsultaProcessosView() {
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-numero-${c.id}`} className="text-sm font-medium">Nº do requerimento / processo</label>
-                  <input id={`processos-ed-numero-${c.id}`} type="text" value={rascunho.numeroProcesso} onChange={(e) => setRascunho({ ...rascunho, numeroProcesso: e.target.value })} className={loginInputCls} />
+                  <input id={`processos-ed-numero-${c.id}`} type="text" value={rascunho.numeroProcesso} onChange={(e) => setRascunho({ ...rascunho, numeroProcesso: e.target.value })} className={cursoInputCls} />
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-whatsapp-${c.id}`} className="text-sm font-medium">WhatsApp do cliente</label>
-                  <input id={`processos-ed-whatsapp-${c.id}`} type="tel" inputMode="tel" value={rascunho.whatsapp} onChange={(e) => setRascunho({ ...rascunho, whatsapp: e.target.value })} placeholder="(22) 99999-9999" className={loginInputCls} />
+                  <input id={`processos-ed-whatsapp-${c.id}`} type="tel" inputMode="tel" value={rascunho.whatsapp} onChange={(e) => setRascunho({ ...rascunho, whatsapp: e.target.value })} placeholder="(22) 99999-9999" className={cursoInputCls} />
                   <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
                     Usado pelo botão “Enviar status no WhatsApp”, depois da consulta.
                   </p>
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-senha-${c.id}`} className="text-sm font-medium">Senha gov.br do cliente {c.temSenha ? "(salva — deixe em branco para manter)" : ""}</label>
-                  <input id={`processos-ed-senha-${c.id}`} type="password" autoComplete="new-password" value={rascunho.senhaGov} onChange={(e) => setRascunho({ ...rascunho, senhaGov: e.target.value })} placeholder={c.temSenha ? "Em branco = mantém a senha salva" : "Senha da conta gov.br dele"} className={loginInputCls} />
+                  <input id={`processos-ed-senha-${c.id}`} type="password" autoComplete="new-password" value={rascunho.senhaGov} onChange={(e) => setRascunho({ ...rascunho, senhaGov: e.target.value })} placeholder={c.temSenha ? "Em branco = mantém a senha salva" : "Senha da conta gov.br dele"} className={cursoInputCls} />
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-consentimento-${c.id}`} className="text-sm font-medium">Autorização do cliente {rascunho.senhaGov ? "(obrigatória com senha nova)" : ""}</label>
-                  <input id={`processos-ed-consentimento-${c.id}`} type="text" value={rascunho.consentimento} onChange={(e) => setRascunho({ ...rascunho, consentimento: e.target.value })} placeholder="Ex.: Autorizado pelo cliente no WhatsApp em 10/12/2026" className={loginInputCls} />
+                  <input id={`processos-ed-consentimento-${c.id}`} type="text" value={rascunho.consentimento} onChange={(e) => setRascunho({ ...rascunho, consentimento: e.target.value })} placeholder="Ex.: Autorizado pelo cliente no WhatsApp em 10/12/2026" className={cursoInputCls} />
                   {c.consentimento && (
                     <p className="mt-1.5 text-xs text-[var(--dim)]">Autorização registrada: {c.consentimento}</p>
                   )}
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-status-${c.id}`} className="text-sm font-medium">Status do processo</label>
-                  <input id={`processos-ed-status-${c.id}`} type="text" value={rascunho.status} onChange={(e) => setRascunho({ ...rascunho, status: e.target.value })} placeholder="Ex.: Em análise, Exigência, Deferido…" className={loginInputCls} />
+                  <input id={`processos-ed-status-${c.id}`} type="text" value={rascunho.status} onChange={(e) => setRascunho({ ...rascunho, status: e.target.value })} placeholder="Ex.: Em análise, Exigência, Deferido…" className={cursoInputCls} />
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-obs-${c.id}`} className="text-sm font-medium">Observação — o que foi visto na consulta</label>
@@ -6321,7 +6352,7 @@ function ConsultaProcessosView() {
                     value={rascunho.observacao}
                     onChange={(e) => setRascunho({ ...rascunho, observacao: e.target.value })}
                     placeholder={`Ex.: Consultado em ${formatarDataHora(c.ultimaConsultaEm)} — processo em análise, sem exigência.`}
-                    className={loginInputCls}
+                    className={cursoInputCls}
                   />
                 </div>
                 <div className="flex gap-2">
@@ -6329,14 +6360,14 @@ function ConsultaProcessosView() {
                     type="button"
                     disabled={salvarEdicao.isPending}
                     onClick={() => salvarEdicao.mutate()}
-                    className="flex-1 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+                    className={`${clubeBtnPrimaryCls} flex-1`}
                   >
                     Salvar
                   </button>
                   <button
                     type="button"
                     onClick={() => { setEditandoId(null); setCredenciais(null); setCredenciaisOrigem(null); }}
-                    className="rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm"
+                    className={clubeBtnSecondaryCls}
                   >
                     Cancelar
                   </button>
@@ -6360,7 +6391,7 @@ function ConsultaProcessosView() {
                 <button
                   type="button"
                   onClick={() => comecarEdicao(c)}
-                  className="mt-2 rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+                  className={`${clubeBtnSecondaryCls} mt-2`}
                 >
                   Editar dados, status e observação
                 </button>
@@ -6369,7 +6400,9 @@ function ConsultaProcessosView() {
           </li>
         ))}
       </ul>
-    </div>
+      </div>
+      )}
+    </section>
   );
 }
 
@@ -6388,9 +6421,18 @@ function ConsultaProcessosView() {
 // despachante. As 5 cláusulas são as mesmas de antes (fonte única em
 // client/src/icpSign.ts, TERMO_AUTORIZACAO_GOV_CLAUSULAS).
 // ATENÇÃO: o texto do termo não substitui a revisão de um advogado.
-function TermoAutorizacaoGovView() {
+function TermoAutorizacaoGovView({
+  open,
+  onToggle,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+}) {
   const queryClient = useQueryClient();
   const { copied, copy } = useCopyText();
+  // Aberta pelo menu do painel da guia Despachante (open/onToggle): sem
+  // essas props, a seção abre e fecha sozinha, como antes — mesmo molde
+  // da seção do Termo de Curso no painel do clube.
   // Nome do(a) despachante FIXO, definido uma vez só: fica gravado
   // no servidor, entra em todos os termos e o cliente nunca preenche
   // o despachante (ele só informa nome e CPF). Junto fica a assinatura
@@ -6424,6 +6466,12 @@ function TermoAutorizacaoGovView() {
   // Visíveis ficam só o painel para enviar o termo (WhatsApp + criar)
   // e os termos recebidos. Fechado por padrão.
   const [mostrarCadastroDespachante, setMostrarCadastroDespachante] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(true);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [pdfErro, setPdfErro] = useState("");
 
@@ -6658,12 +6706,34 @@ function TermoAutorizacaoGovView() {
   }
 
   return (
-    <div className="px-4 py-4">
-      <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
-      <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-        Contrato / Termo de autorização
-      </h2>
-      <p className="mt-1 text-sm text-[var(--dim)]">
+    <section className={`${cursoCardCls} mt-6`} aria-label="Contrato / Termo de autorização">
+      <button
+        type="button"
+        aria-expanded={sectionOpen}
+        aria-label="Contrato / Termo de autorização"
+        onClick={toggleSection}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+          <FileText aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+            Contrato / Termo de autorização
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+            O termo vai para o cliente pelo WhatsApp, ele assina no celular
+            e o termo preenchido volta para cá, pronto para imprimir.
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {sectionOpen && (
+      <div className="mt-4">
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
         O cliente autoriza o despachante a usar a senha da conta gov.br
         dele e declara que entende que o prazo do processo depende da
         Polícia Federal, depois de o despachante dar entrada e protocolar.
@@ -6676,7 +6746,7 @@ function TermoAutorizacaoGovView() {
         type="button"
         aria-expanded={mostrarCadastroDespachante}
         onClick={() => setMostrarCadastroDespachante(!mostrarCadastroDespachante)}
-        className="mt-4 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold"
+        className={`${clubeBtnSecondaryCls} mt-4 w-full`}
       >
         {mostrarCadastroDespachante ? "− Fechar dados do despachante" : "Editar dados do despachante"}
       </button>
@@ -6686,7 +6756,7 @@ function TermoAutorizacaoGovView() {
         </p>
       )}
       {mostrarCadastroDespachante && (
-      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
         <div>
           <label htmlFor="termo-gov-despachante-fixo" className="text-sm font-bold">
             Nome do(a) despachante (fixo no termo)
@@ -6703,13 +6773,13 @@ function TermoAutorizacaoGovView() {
             value={despachante}
             onChange={(e) => setDespachante(e.target.value)}
             placeholder="Ex.: Ricardo Almeida"
-            className={`${loginInputCls} mt-2`}
+            className={`${cursoInputCls} mt-2`}
           />
           <button
             type="button"
             onClick={handleSaveDespachante}
             disabled={saveDespachante.isPending}
-            className="mt-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)] disabled:opacity-60"
+            className={`${clubeBtnPrimaryCls} mt-2`}
           >
             {saveDespachante.isPending ? "Salvando…" : "Fixar nome do(a) despachante"}
           </button>
@@ -6737,7 +6807,7 @@ function TermoAutorizacaoGovView() {
                 id="termo-gov-ident-tipo"
                 value={identTipo}
                 onChange={(e) => setIdentTipo(e.target.value === "cnpj" ? "cnpj" : "cpf")}
-                className={`${loginInputCls} mt-1`}
+                className={`${cursoInputCls} mt-1`}
               >
                 <option value="cpf">CPF (pessoa física)</option>
                 <option value="cnpj">CNPJ (clube de tiro / empresa)</option>
@@ -6754,7 +6824,7 @@ function TermoAutorizacaoGovView() {
                 value={identNumero}
                 onChange={(e) => setIdentNumero(e.target.value.replace(/\D/g, "").slice(0, 14))}
                 placeholder={identTipo === "cnpj" ? "00.000.000/0000-00" : "000.000.000-00"}
-                className={`${loginInputCls} mt-1`}
+                className={`${cursoInputCls} mt-1`}
               />
             </div>
           </div>
@@ -6768,7 +6838,7 @@ function TermoAutorizacaoGovView() {
               value={clubeCr}
               onChange={(e) => setClubeCr(e.target.value.slice(0, 40))}
               placeholder="Ex.: 123456 — só se o despachante for vinculado a um clube de tiro"
-              className={`${loginInputCls} mt-1`}
+              className={`${cursoInputCls} mt-1`}
             />
             <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
               Nome, CPF ou CNPJ e CR aparecem junto do nome no termo e
@@ -6797,7 +6867,7 @@ function TermoAutorizacaoGovView() {
                   type="button"
                   onClick={() => removeLogo.mutate()}
                   disabled={removeLogo.isPending}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                  className={clubeBtnSecondarySmCls}
                 >
                   Remover a logo
                 </button>
@@ -6859,7 +6929,7 @@ function TermoAutorizacaoGovView() {
                   type="button"
                   onClick={() => removeAssinatura.mutate()}
                   disabled={removeAssinatura.isPending}
-                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                  className={clubeBtnSecondarySmCls}
                 >
                   Remover a assinatura
                 </button>
@@ -6883,7 +6953,7 @@ function TermoAutorizacaoGovView() {
             <button
               type="button"
               onClick={() => assinaturaRef.current?.clear()}
-              className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold"
+              className={`${clubeBtnSecondarySmCls} shrink-0`}
             >
               Limpar
             </button>
@@ -6891,7 +6961,7 @@ function TermoAutorizacaoGovView() {
               type="button"
               onClick={handleSaveAssinatura}
               disabled={saveAssinatura.isPending}
-              className="rounded-lg bg-[#0b2239] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+              className={clubeBtnPrimarySmCls}
             >
               {saveAssinatura.isPending ? "Salvando…" : "Salvar assinatura do(a) despachante"}
             </button>
@@ -6910,7 +6980,7 @@ function TermoAutorizacaoGovView() {
       </div>
       )}
 
-      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
         <div>
           <label htmlFor="termo-gov-whatsapp" className="text-sm font-medium">
             WhatsApp do cliente (com DDD)
@@ -6922,7 +6992,7 @@ function TermoAutorizacaoGovView() {
             value={whatsapp}
             onChange={(e) => setWhatsapp(e.target.value)}
             placeholder="Ex.: 22 98888-7777"
-            className={loginInputCls}
+            className={cursoInputCls}
           />
         </div>
         {formError && (
@@ -6934,14 +7004,14 @@ function TermoAutorizacaoGovView() {
           type="button"
           onClick={handleCreate}
           disabled={create.isPending}
-          className="w-full rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
+          className={`${clubeBtnPrimaryCls} w-full`}
         >
           {create.isPending ? "Criando o termo…" : "Criar termo de autorização"}
         </button>
         <button
           type="button"
           onClick={() => setShowPreview(true)}
-          className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold"
+          className={`${clubeBtnSecondaryCls} w-full`}
         >
           Ver como o cliente vê
         </button>
@@ -6974,7 +7044,7 @@ function TermoAutorizacaoGovView() {
             <button
               type="button"
               onClick={() => void copy("termo-gov-link", createdLink)}
-              className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold"
+              className={`${clubeBtnSecondaryCls} flex-1`}
             >
               {copied === "termo-gov-link" ? "Link copiado ✓" : "Copiar o link"}
             </button>
@@ -7041,7 +7111,7 @@ function TermoAutorizacaoGovView() {
                       type="button"
                       onClick={() => setSelectedId(isSelected ? null : t.id)}
                       aria-expanded={isSelected}
-                      className="rounded-lg bg-[#0b2239] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                      className={clubeBtnPrimarySmCls}
                     >
                       {isSelected ? "Fechar o termo" : "Ver termo e baixar o PDF"}
                     </button>
@@ -7051,7 +7121,7 @@ function TermoAutorizacaoGovView() {
                       type="button"
                       onClick={() => expire.mutate(t.id)}
                       disabled={expire.isPending}
-                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                      className={clubeBtnSecondarySmCls}
                     >
                       Encerrar link
                     </button>
@@ -7159,7 +7229,7 @@ function TermoAutorizacaoGovView() {
                           type="button"
                           onClick={baixarPdfTermo}
                           disabled={gerandoPdf}
-                          className="w-full rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
+                          className={`${clubeBtnPrimaryCls} w-full`}
                         >
                           {gerandoPdf ? "Gerando PDF…" : "Baixar PDF do termo + documento"}
                         </button>
@@ -7229,8 +7299,8 @@ function TermoAutorizacaoGovView() {
                             void detail.refetch();
                             void list.refetch();
                           }}
-                          btnPrimarySmCls="rounded-lg bg-[#0b2239] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
-                          btnSecondarySmCls="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                          btnPrimarySmCls={clubeBtnPrimarySmCls}
+                          btnSecondarySmCls={clubeBtnSecondarySmCls}
                         />
                         <p className="text-xs leading-relaxed text-[var(--dim)]">
                           O PDF sai em 1 página A4, com as duas assinaturas — a do cliente, feita no celular, e a do(a) despachante / clube de tiro, já salva — e o documento com foto do cliente reduzido na mesma folha. É só imprimir e arquivar. O clube pode assinar pelo dedo (salva uma vez só, acima) ou pelo certificado digital ICP-Brasil A1 (neste bloco): o .pfx e a senha nunca saem deste aparelho, só o PDF já assinado fica guardado junto do termo.
@@ -7263,7 +7333,7 @@ function TermoAutorizacaoGovView() {
             <button
               type="button"
               onClick={() => setShowPreview(false)}
-              className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)]"
+              className={`${clubeBtnPrimarySmCls} shrink-0`}
             >
               Fechar prévia
             </button>
@@ -7279,97 +7349,152 @@ function TermoAutorizacaoGovView() {
           />
         </div>
       )}
-    </div>
+      </div>
+      )}
+    </section>
   );
 }
 
 // Guia "Despachantes" (antes "Processos", renomeada a pedido do Felipe em
-// 10/12/2026 às 11:28): a consulta de processos fica atrás do botão
-// "Consulta de processos" — a mesma tela de sempre (clientes, última
-// consulta automática, observação editável, botão Consultar, extensão e
-// temporizador informativo), sem perder dado nenhum.
+// 10/12/2026 às 11:28): abre enxuta, só com o menu das 2 ferramentas —
+// Consulta de processos e Contrato / Termo de autorização — no MESMO
+// layout do painel da guia Clube de Tiro ("Painel do clube"): mesmo
+// cartão (cursoCardCls), mesmo cabeçalho com ícone, mesmos botões de
+// ferramenta com título, descrição e chevron, mesmo botão "Voltar ao menu
+// do painel" e mesmos espaçamentos (pedido do Felipe, 10/12/2026).
+// Tocar numa ferramenta abre só ela, abaixo do menu; a outra fica
+// recolhida aqui. Nenhuma ferramenta fica solta na tela — e nenhuma
+// função das duas telas mudou: a consulta continua a mesma de sempre
+// (clientes, última consulta automática, observação editável, botão
+// Consultar, extensão e temporizador informativo) e o termo continua o
+// mesmo (cadastro do despachante recolhido, envio pelo WhatsApp e painel
+// de termos).
 function ProcessosView() {
-  const [mostrarConsulta, setMostrarConsulta] = useState(false);
-  const [mostrarTermo, setMostrarTermo] = useState(false);
-  if (mostrarTermo) {
-    return (
-      <div>
-        <div className="px-4 pt-4">
-          <button
-            type="button"
-            onClick={() => setMostrarTermo(false)}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold"
-          >
-            ← Voltar para Despachante
-          </button>
-        </div>
-        <TermoAutorizacaoGovView />
-      </div>
-    );
+  // Painel da guia Despachante (mesmo molde do painel do clube): abre
+  // enxuto, só com o menu das 2 ferramentas. Tocar numa ferramenta abre
+  // só ela; a outra fica recolhida no menu.
+  type DespachanteTool = "consulta" | "termo";
+  const [activeTool, setActiveTool] = useState<DespachanteTool | null>(null);
+  function toggleTool(tool: DespachanteTool) {
+    setActiveTool((cur) => (cur === tool ? null : tool));
   }
-  if (mostrarConsulta) {
-    return (
-      <div>
-        <div className="px-4 pt-4">
-          <button
-            type="button"
-            onClick={() => setMostrarConsulta(false)}
-            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold"
-          >
-            ← Voltar para Despachantes
-          </button>
-        </div>
-        <ConsultaProcessosView />
-      </div>
-    );
-  }
+
+  // Itens do menu do painel do despachante: título, descrição curta e
+  // ícone de cada ferramenta — no mesmo molde dos itens do menu do
+  // painel do clube.
+  const despachanteMenuItems: {
+    id: DespachanteTool;
+    titulo: string;
+    descricao: string;
+    badge: string;
+    Icon: LucideIcon;
+  }[] = [
+    {
+      id: "consulta",
+      titulo: "Consulta de processos",
+      descricao:
+        "Clientes com CPF e senha gov.br salvos, última consulta automática, botão Consultar e a extensão da Tiro Fácil para o preenchimento do login no portal da PF.",
+      badge: "",
+      Icon: FileSearch,
+    },
+    {
+      id: "termo",
+      titulo: "Contrato / Termo de autorização",
+      descricao:
+        "O cliente autoriza o despachante a usar a senha da conta gov.br dele e declara que entende que o prazo do processo depende da Polícia Federal, depois de o despachante dar entrada e protocolar. Informe só o WhatsApp do cliente: o termo vai para ele pelo WhatsApp, ele assina no celular e o termo preenchido volta para o painel, pronto para imprimir.",
+      badge: "",
+      Icon: FileText,
+    },
+  ];
+
   return (
-    <div className="px-4 py-4">
+    <div className="px-4 pb-6 pt-5 sm:px-5">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
-      <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+      <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
         Despachantes
       </h2>
-      <p className="mt-1 text-sm text-[var(--dim)]">
+      <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
         Acompanhe os processos dos clientes na Polícia Federal, um por
         vez, no mesmo navegador.
       </p>
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-          Consulta de processos
-        </h3>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-          Clientes com CPF e senha gov.br salvos, última consulta
-          automática, botão Consultar e a extensão da Tiro Fácil para o
-          preenchimento do login no portal da PF.
-        </p>
+
+      {/* Painel do despachante: menu das 2 ferramentas. Abre enxuto —
+          tocar numa ferramenta abre só ela; a outra fica recolhida aqui. */}
+      <section className={`${cursoCardCls} mt-6`} aria-label="Painel do despachante — menu de ferramentas">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+            <FileSearch aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+              Painel do despachante
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+              Escolha uma ferramenta abaixo — só ela abre; a outra fica
+              aqui no menu
+            </span>
+          </span>
+        </div>
+        <div className="mt-4 flex flex-col gap-2" role="group" aria-label="Ferramentas do despachante">
+          {despachanteMenuItems.map((item) => {
+            const active = activeTool === item.id;
+            const ItemIcon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-expanded={active}
+                aria-label={item.titulo}
+                onClick={() => toggleTool(item.id)}
+                className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
+                  active
+                    ? "border-[#0b2239] bg-[var(--bg)] dark:border-[var(--brand-orange)]"
+                    : "border-[var(--border)] bg-[var(--surface)]"
+                }`}
+              >
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+                  <ItemIcon aria-hidden="true" className="h-6 w-6" />
+                </span>
+                <span className="min-w-0 flex-1">
+                  <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
+                    {item.titulo}
+                  </span>
+                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+                    {item.descricao}
+                    {item.badge ? ` • ${item.badge}` : ""}
+                  </span>
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${active ? "rotate-180" : ""}`}
+                />
+              </button>
+            );
+          })}
+        </div>
+        {activeTool === null && (
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Nenhuma ferramenta aberta — toque em uma acima para usar.
+          </p>
+        )}
+      </section>
+
+      {activeTool !== null && (
         <button
           type="button"
-          onClick={() => setMostrarConsulta(true)}
-          className="mt-3 rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+          onClick={() => setActiveTool(null)}
+          className={`${clubeBtnSecondaryCls} mt-5 w-full`}
         >
-          Consulta de processos
+          ← Voltar ao menu do painel
         </button>
-      </div>
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-          Contrato / Termo de autorização
-        </h3>
-        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-          O cliente autoriza o despachante a usar a senha da conta gov.br
-          dele e declara que entende que o prazo do processo depende da
-          Polícia Federal, depois de o despachante dar entrada e protocolar.
-          Informe só o WhatsApp do cliente: o termo vai para ele pelo
-          WhatsApp, ele assina no celular e o termo preenchido volta
-          para o painel, pronto para imprimir.
-        </p>
-        <button
-          type="button"
-          onClick={() => setMostrarTermo(true)}
-          className="mt-3 rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
-        >
-          Contrato / Termo de autorização
-        </button>
-      </div>
+      )}
+
+      {activeTool === "consulta" && (
+        <ConsultaProcessosView open onToggle={() => toggleTool("consulta")} />
+      )}
+      {activeTool === "termo" && (
+        <TermoAutorizacaoGovView open onToggle={() => toggleTool("termo")} />
+      )}
     </div>
   );
 }
