@@ -5569,6 +5569,10 @@ function ProcessosView() {
   const [espera, setEspera] = useState("");
   const [credenciais, setCredenciais] = useState<ProcessoCredenciais | null>(null);
   const [copiado, setCopiado] = useState("");
+  // Cadastro fica oculto por padrão (pedido do Felipe, 10/12/2026): a
+  // página principal da guia é só a listagem limpa dos clientes.
+  const [mostrarCadastro, setMostrarCadastro] = useState(false);
+  const [mostrarComo, setMostrarComo] = useState(false);
 
   function copiar(texto: string, rotulo: string) {
     if (navigator.clipboard) {
@@ -5611,6 +5615,7 @@ function ProcessosView() {
     onSuccess: (res: any) => {
       if (res?.ok) {
         setNovoNome(""); setNovoCpf(""); setNovoTipo("cac"); setNovoNumero(""); setNovoSenha(""); setNovoConsentimento("");
+        setMostrarCadastro(false);
         setErro(""); setOkMsg(res.message ?? "Cliente adicionado.");
         recarregar();
       } else {
@@ -5719,48 +5724,41 @@ function ProcessosView() {
         vez, no mesmo navegador.
       </p>
 
-      {/* Como funciona — CPF e senha ficam cifrados, com autorizacao. */}
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-          Como consultar
-        </h3>
-        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
-          <li>Cadastre o cliente com o <strong>CPF e a senha gov.br dele</strong> — ficam cifrados e só você, dono desta conta, consegue ver. A senha só é salva com a <strong>autorização do cliente registrada</strong> abaixo.</li>
-          <li>Toque em <strong>Consultar processo</strong> no cliente: o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual.</li>
-          <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>.</li>
-          <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
-          <li>Anote o resultado na caixa de observação do cliente, com o status do processo.</li>
-        </ol>
-        <p className="mt-3 text-sm leading-relaxed">
-          Portal oficial:{" "}
-          <a
-            href={lista.data?.hubUrl ?? "https://www.gov.br/pf/pt-br/assuntos/armas/consultar-andamento-de-processos/consultar-andamento-de-processo"}
-            target="_blank"
-            rel="noreferrer"
-            className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
-          >
-            Consultar Andamento de Processo — PF
-          </a>
-          {" "}(lá você escolhe Portal PF, Sinarm-CAC ou Sinarm Defesa Pessoal).
-        </p>
-      </div>
-
-      {/* Temporizador global + tempo de espera configuravel. */}
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-          Tempo entre consultas
-        </h3>
+      {/* Contagem regressiva entre consultas — bem visivel no topo da
+          guia, atualizada a cada segundo (o relogio `agora` acima).
+          Enquanto nao zera, todos os botoes "Consultar" ficam
+          bloqueados. */}
+      <div
+        role="timer"
+        aria-label={travado ? `Próxima consulta em ${formatarContagem(faltaSegundos)}` : "Pode consultar agora"}
+        className={`mt-4 rounded-2xl border p-4 text-center shadow-sm ${travado ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20" : "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"}`}
+      >
         {travado ? (
-          <p className="mt-2 text-sm leading-relaxed">
-            <strong>Próxima consulta em {formatarContagem(faltaSegundos)}</strong> — o navegador ainda está com a
-            sessão gov.br do cliente anterior.
-          </p>
+          <>
+            <p className="font-[family-name:var(--font-display)] text-base font-bold text-amber-800 dark:text-amber-200">
+              Próxima consulta em
+            </p>
+            <p className="mt-1 font-[family-name:var(--font-display)] text-5xl font-extrabold tabular-nums tracking-tight text-amber-800 dark:text-amber-200">
+              {formatarContagem(faltaSegundos)}
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
+              O navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.
+            </p>
+          </>
         ) : (
-          <p className="mt-2 text-sm leading-relaxed">
-            <strong>Pode consultar agora.</strong> Depois de consultar um cliente, aguarde o tempo abaixo para consultar o próximo.
-          </p>
+          <>
+            <p className="font-[family-name:var(--font-display)] text-base font-bold text-emerald-800 dark:text-emerald-200">
+              Pode consultar agora
+            </p>
+            <p className="mt-1 font-[family-name:var(--font-display)] text-5xl font-extrabold tabular-nums tracking-tight text-emerald-800 dark:text-emerald-200">
+              00:00
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
+              Depois de consultar um cliente, aguarde {esperaMinutos} minutos para consultar o próximo.
+            </p>
+          </>
         )}
-        <div className="mt-3 flex items-end gap-2">
+        <div className="mt-3 flex items-end gap-2 text-left">
           <div className="flex-1">
             <label htmlFor="processos-espera" className="text-sm font-medium">
               Esperar entre uma consulta e outra (minutos)
@@ -5785,11 +5783,47 @@ function ProcessosView() {
             Salvar
           </button>
         </div>
-        <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+        <p className="mt-2 text-left text-xs leading-relaxed text-[var(--dim)]">
           Não há um tempo oficial publicado pela PF ou pelo gov.br para trocar de conta no mesmo navegador — o valor
           inicial é de {esperaMinutos} minutos (estimativa prudente). Se na prática o portal liberar antes, ou pedir mais tempo,
           ajuste aqui.
         </p>
+      </div>
+
+      {/* Como funciona — recolhido por padrão, para a listagem ficar limpa. */}
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+        <button
+          type="button"
+          aria-expanded={mostrarComo}
+          onClick={() => setMostrarComo(!mostrarComo)}
+          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left font-[family-name:var(--font-display)] text-base font-bold"
+        >
+          Como consultar
+          <span aria-hidden="true" className="text-[var(--dim)]">{mostrarComo ? "−" : "+"}</span>
+        </button>
+        {mostrarComo && (
+          <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
+            <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
+              <li>Cadastre o cliente com o <strong>CPF e a senha gov.br dele</strong> — ficam cifrados e só você, dono desta conta, consegue ver. A senha só é salva com a <strong>autorização do cliente registrada</strong>.</li>
+              <li>Toque em <strong>Consultar processo</strong> no cliente: o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual.</li>
+              <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>.</li>
+              <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
+              <li>Anote o resultado na caixa de observação do cliente, com o status do processo.</li>
+            </ol>
+            <p className="mt-3 text-sm leading-relaxed">
+              Portal oficial:{" "}
+              <a
+                href={lista.data?.hubUrl ?? "https://www.gov.br/pf/pt-br/assuntos/armas/consultar-andamento-de-processos/consultar-andamento-de-processo"}
+                target="_blank"
+                rel="noreferrer"
+                className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
+              >
+                Consultar Andamento de Processo — PF
+              </a>
+              {" "}(lá você escolhe Portal PF, Sinarm-CAC ou Sinarm Defesa Pessoal).
+            </p>
+          </div>
+        )}
       </div>
 
       {credenciais && (
@@ -5840,10 +5874,20 @@ function ProcessosView() {
         </p>
       )}
 
-      {/* Adicionar cliente. */}
-      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      {/* Cadastrar cliente — oculto por padrão, abre com 1 clique, para a
+          listagem ficar limpa. */}
+      <button
+        type="button"
+        aria-expanded={mostrarCadastro}
+        onClick={() => setMostrarCadastro(!mostrarCadastro)}
+        className="mt-4 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold shadow-sm"
+      >
+        {mostrarCadastro ? "− Fechar cadastro de cliente" : "+ Cadastrar cliente"}
+      </button>
+      {mostrarCadastro && (
+      <div className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
         <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-          Adicionar cliente
+          Cadastrar cliente
         </h3>
         <div className="mt-3 flex flex-col gap-3">
           <div>
@@ -5887,6 +5931,7 @@ function ProcessosView() {
           </button>
         </div>
       </div>
+      )}
 
       {/* Lista de clientes. */}
       <h3 className="mt-6 font-[family-name:var(--font-display)] text-base font-bold">
@@ -5895,7 +5940,7 @@ function ProcessosView() {
       {lista.isPending && <p className="mt-2 text-sm text-[var(--dim)]">Carregando…</p>}
       {lista.data && clientes.length === 0 && (
         <p className="mt-2 text-sm text-[var(--dim)]">
-          Nenhum cliente cadastrado ainda. Adicione o primeiro acima.
+          Nenhum cliente cadastrado ainda. Toque em “Cadastrar cliente” acima.
         </p>
       )}
       <ul className="mt-2 flex flex-col gap-3">
@@ -5917,7 +5962,7 @@ function ProcessosView() {
                   {c.consentimento ? ` • Autorização: ${c.consentimento}` : ""}
                 </p>
                 {travado && (
-                  <p className="mt-1 text-sm font-bold text-amber-700 dark:text-amber-300">
+                  <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-extrabold tabular-nums text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
                     Próxima consulta em {formatarContagem(faltaSegundos)}
                   </p>
                 )}

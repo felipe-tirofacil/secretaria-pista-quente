@@ -89,10 +89,13 @@ curl -s -b $JAR "$B/api/processos" | grep -o '"esperaMinutos":[0-9]*'
 say "14. remover o segundo cliente"
 curl -s -b $JAR -X POST "$B/api/processos/$ID2/remover" -H 'Content-Type: application/json' -d '{}'; echo
 
-say "15. bundle contem a guia Processos e o aviso de senha cifrada"
+say "15. bundle contem a guia Processos, a contagem regressiva visivel e o cadastro oculto"
 BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Consultar processo no portal da PF" "$BUNDLE"
 grep -c "Ver CPF e senha gov.br salvos" "$BUNDLE"
+grep -c "Cadastrar cliente" "$BUNDLE"
+grep -c "Próxima consulta em" "$BUNDLE"
+grep -c "Pode consultar agora" "$BUNDLE"
 
 echo
-echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, 429 na segunda consulta, status/observacao salvos, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle."
+echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, 429 na segunda consulta, status/observacao salvos, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em' e 'Pode consultar agora')."
