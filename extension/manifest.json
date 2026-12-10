@@ -1,5 +1,11 @@
 {
   "action": {
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "32": "icons/icon32.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    },
     "default_popup": "popup.html",
     "default_title": "Tiro Fácil — Consulta de Processos"
   },
@@ -40,6 +46,12 @@
     "https://servicos.dpf.gov.br/*",
     "https://www.gov.br/*"
   ],
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
   "manifest_version": 3,
   "name": "Tiro Fácil — Consulta de Processos",
   "permissions": [

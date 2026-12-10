@@ -635,9 +635,13 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // portal oficial em nova aba e devolve as credenciais para o
   // despachante usar no login manual — sem preenchimento automatico e
   // sem tentar burlar CAPTCHA, bloqueio ou verificacao do gov.br.
-  // O temporizador e global (um navegador, uma consulta por vez): a
-  // ultima consulta de QUALQUER cliente trava os demais botoes ate
-  // zerar o intervalo configurado (padrao 30 min, ajustavel na guia).
+  // O temporizador e global (um navegador, uma conta gov.br por vez):
+  // a ultima consulta de QUALQUER cliente vale para todos. Ele e so
+  // INFORMATIVO — desde 10/12/2026 (correcao do Felipe) o botao
+  // "Consultar" nunca trava: um clique so abre o portal e nao garante
+  // que o processo foi consultado. A ultima consulta so e marcada
+  // quando a consulta de fato retorna resultado (rota "resultado" da
+  // extensao, ou o despachante salvar status/observacao na edicao).
   function processoJson(r: typeof schema.processosClientes.$inferSelect) {
     // CPF decifrado so para o dono da conta; a senha NUNCA vem na
     // lista — so na rota de credenciais e na resposta do "Consultar".
@@ -754,34 +758,26 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
 
     if (acao === "consultar") {
-      // Trava global: a ultima consulta de qualquer cliente vale para
-      // todos — um navegador, uma conta gov.br por vez.
-      const estado = await processosEstado(db, auth.email);
-      if (estado.faltaSegundos > 0) {
-        return json({
-          ok: false,
-          faltaSegundos: estado.faltaSegundos,
-          proximaConsultaEm: estado.proximaConsultaEm,
-          message: `Aguarde ${Math.floor(estado.faltaSegundos / 60)} min ${String(estado.faltaSegundos % 60).padStart(2, "0")} s para consultar o próximo processo — o navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.`,
-        }, 429);
-      }
-      const agora = new Date();
-      await db.update(schema.processosClientes).set({ ultimaConsultaEm: agora, updatedAt: agora }).where(eq(schema.processosClientes.id, id));
-      // Devolve as credenciais para o despachante usar no login manual
-      // na aba do portal que acabou de abrir. Sem preenchimento
-      // automatico: se o gov.br pedir o codigo de duas etapas, o
-      // cliente envia e o despachante digita, marcando "salvar navegador".
+      // Correção do Felipe (10/12/2026 às 10:39): o botão NÃO trava.
+      // Um clique só abre o portal numa nova aba para logar — não
+      // garante que o processo foi consultado, e o despachante pode
+      // precisar clicar de novo. Por isso não há mais 429 aqui e o
+      // clique NÃO registra a hora da consulta: a última consulta só
+      // é marcada quando a consulta de fato retorna resultado — pela
+      // extensão (rota "resultado") ou quando o despachante salva o
+      // status/observação da consulta na edição do cliente. O tempo
+      // de espera continua existindo, mas só como INFORMAÇÃO na tela
+      // ("Próxima consulta em MM:SS"), sem travar o botão.
       const cpf = alvo.cpfEnc ? decifrarCredencialSeguro(alvo.cpfEnc) : (alvo.cpf ?? "");
       const senhaGov = alvo.senhaEnc ? decifrarCredencialSeguro(alvo.senhaEnc) : "";
       return json({
         ok: true,
         url: portalUrlForTipo(alvo.tipo),
         tipoLabel: PROCESSOS_TIPOS[alvo.tipo as keyof typeof PROCESSOS_TIPOS]?.label ?? PROCESSOS_TIPOS.cac.label,
-        consultedAt: agora.toISOString(),
         cpf, senhaGov, temSenha: Boolean(alvo.senhaEnc),
         message: senhaGov
-          ? "Consulta registrada. O portal da PF abriu em uma nova aba — faça o login manual com o CPF e a senha abaixo. Se o gov.br pedir o código de duas etapas, peça ao cliente e digite, marcando \"salvar navegador\"."
-          : "Consulta registrada. O portal da PF abriu em uma nova aba — faça o login com a conta gov.br do cliente. Este cliente não tem senha salva: edite o cliente e salve a senha dele, com a autorização registrada.",
+          ? "O portal da PF abriu em uma nova aba — faça o login manual com o CPF e a senha abaixo. Se o gov.br pedir o código de duas etapas, peça ao cliente e digite, marcando \"salvar navegador\". Depois de ver o resultado no portal, anote o status na observação do cliente."
+          : "O portal da PF abriu em uma nova aba — faça o login com a conta gov.br do cliente. Este cliente não tem senha salva: edite o cliente e salve a senha dele, com a autorização registrada.",
       });
     }
 
@@ -813,6 +809,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!v.ok) return json({ ok: false, message: v.message }, 400);
     const nome = v.data.nome || alvo.nome;
     const consentimento = v.data.consentimento || alvo.consentimento;
+    // Correção do Felipe (10/12/2026 às 10:39): a última consulta só
+    // é marcada quando a consulta de fato retorna resultado — nunca
+    // no clique do botão. No fluxo manual, o "resultado" é o
+    // despachante salvar o status e/ou a observação do que viu no
+    // portal; então salvar status/observação marca a hora da última
+    // consulta (e reinicia a contagem informativa). Editar só nome,
+    // CPF, sistema, número ou senha não marca consulta nenhuma.
+    const registrouResultado = Boolean((v.data.status ?? "").trim() || (v.data.observacao ?? "").trim());
     await db.update(schema.processosClientes).set({
       nome,
       cpf: "",
@@ -822,6 +826,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       ...(v.data.consentimento ? { consentimentoEm: new Date() } : {}),
       tipo: v.data.tipo, numeroProcesso: v.data.numeroProcesso,
       status: v.data.status, observacao: v.data.observacao, updatedAt: new Date(),
+      ...(registrouResultado ? { ultimaConsultaEm: new Date() } : {}),
     }).where(eq(schema.processosClientes.id, id));
     return json({ ok: true, message: "Dados do cliente atualizados." });
   }

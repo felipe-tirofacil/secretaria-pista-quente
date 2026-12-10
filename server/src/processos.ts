@@ -53,10 +53,14 @@
 // navegador (cookies de sessao de 1h no Termo de Uso) e que, para
 // trocar de conta, e preciso sair da conta anterior ("Sair"). Por
 // isso o intervalo e CONFIGURAVEL por assinante, com valor inicial
-// prudente de 30 minutos: depois de consultar um cliente, os demais
-// botoes ficam travados ate o temporizador zerar. Se na pratica o
-// portal liberar antes (ou pedir mais tempo), o despachante ajusta o
-// valor na propria guia.
+// prudente de 30 minutos. O tempo e so INFORMATIVO: desde 10/12/2026
+// (correcao do Felipe) o botao "Consultar" nunca trava, porque um
+// clique so abre o portal e nao garante que o processo foi consultado.
+// A ultima consulta so e marcada quando a consulta de fato retorna
+// resultado (rota "resultado" da extensao, ou o despachante salvar o
+// status/observacao do que viu no portal). Se na pratica o portal
+// liberar antes (ou pedir mais tempo), o despachante ajusta o valor
+// na propria guia.
 // ---------------------------------------------------------------------------
 import { createCipheriv, createDecipheriv, createHash, randomBytes } from "node:crypto";
 

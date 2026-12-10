@@ -3,8 +3,7 @@
 //
 // Roda nas páginas da Secretaria / tirofacil.com.br e faz a ponte entre
 // a guia "Processos" (React) e o background da extensão:
-//  - marca window.__tiroFacilExtensao = true e dispara o evento
-//    "tiro-facil-extensao-pronta", para a guia mostrar "Extensão
+//  - anuncia a extensão para a página, para a guia mostrar "Extensão
 //    instalada" e usar o fluxo automático em vez do manual;
 //  - escuta window.postMessage da página (origem = a própria página)
 //    com { type: "TF_EXT_CONSULTAR", clienteId } e repassa ao
@@ -14,14 +13,45 @@
 //    "tiro-facil-extensao-aviso".
 // Nenhuma credencial passa por aqui: CPF/senha só circulam entre o
 // background e o content script do gov.br, em memória.
+//
+// DETECÇÃO — POR QUE O MARCADOR É NO DOM (correção 10/12/2026):
+// O content script roda num MUNDO ISOLADO do Chrome (MV3): uma
+// propriedade posta em `window` aqui (ex.: window.__tiroFacilExtensao)
+// NÃO aparece no `window` que a página React lê — são objetos
+// diferentes. E o evento "tiro-facil-extensao-pronta" disparava uma
+// só vez, no carregamento da página, ANTES de o usuário abrir a guia
+// "Processos" (o componente monta só então e perdia o evento). Por
+// isso a Secretaria dizia "Sem a extensão" mesmo com ela instalada.
+// O DOM, ao contrário, É compartilhado entre os mundos: um atributo
+// em <html> (document.documentElement.dataset) é visível para a
+// página a qualquer momento. Por isso o anúncio usa:
+//   1. documentElement.dataset.tiroFacilExtensao = "0.1.0" (persistente,
+//      a página lê quando quiser — inclusive muito depois de carregar);
+//   2. o evento "tiro-facil-extensao-pronta" (compatibilidade);
+//   3. re-anúncio quando a página pede ("tiro-facil-verificar-extensao",
+//      disparado pelo botão "Verificar novamente" da guia).
 // ---------------------------------------------------------------------------
 
 (function () {
   if (window.__tfSecretariaContentLoaded) return;
   window.__tfSecretariaContentLoaded = true;
 
-  window.__tiroFacilExtensao = true;
-  window.dispatchEvent(new CustomEvent("tiro-facil-extensao-pronta", { detail: { versao: "0.1.0" } }));
+  function anunciar() {
+    try {
+      // Marcador no DOM — visível para a página em qualquer momento.
+      document.documentElement.dataset.tiroFacilExtensao = "0.1.0";
+    } catch (_) {}
+    try { window.__tiroFacilExtensao = true; } catch (_) {}
+    window.dispatchEvent(new CustomEvent("tiro-facil-extensao-pronta", { detail: { versao: "0.1.0" } }));
+  }
+
+  anunciar();
+  // A página pode pedir o re-anúncio (botão "Verificar novamente").
+  window.addEventListener("tiro-facil-verificar-extensao", anunciar);
+  // Se a aba voltar a ficar visível depois de instalada, anuncia de novo.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) anunciar();
+  });
 
   window.addEventListener("message", (event) => {
     if (event.source !== window) return;

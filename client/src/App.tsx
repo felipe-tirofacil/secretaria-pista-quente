@@ -5574,18 +5574,49 @@ function ProcessosView() {
   const [mostrarCadastro, setMostrarCadastro] = useState(false);
   const [mostrarComo, setMostrarComo] = useState(false);
   // Extensão do Chrome "Tiro Fácil — Consulta de Processos" (pedido do
-  // Felipe, 10/12/2026): o content script marca
-  // window.__tiroFacilExtensao e dispara "tiro-facil-extensao-pronta".
-  // Com ela instalada, o botão "Consultar" manda a consulta para a
-  // extensão (que abre o portal numa ABA NORMAL do Chrome, sem
-  // janelinha, para o navegador confiável do gov.br valer) em vez de
-  // abrir a aba e mostrar as credenciais para o login manual.
+  // Felipe, 10/12/2026): o content script anuncia a extensão para a
+  // página. DETECÇÃO (corrigida em 10/12/2026): o content script roda
+  // num mundo isolado do Chrome — uma marca em `window` não é visível
+  // para a página, e o evento "pronta" disparava no carregamento,
+  // antes de abrir a guia Processos. Por isso a detecção lê o
+  // MARCADOR NO DOM (document.documentElement.dataset.tiroFacilExtensao,
+  // que é compartilhado entre os mundos), verifica na montagem, ouve o
+  // evento E verifica de novo a cada 2 s até encontrar (para o caso de
+  // a extensão ser instalada com a página já aberta). O botão
+  // "Verificar novamente" pede o re-anúncio à extensão.
   const [extensaoInstalada, setExtensaoInstalada] = useState(false);
   const [extensaoAviso, setExtensaoAviso] = useState("");
-  useEffect(() => {
+  const [verificandoExtensao, setVerificandoExtensao] = useState(false);
+  function detectarExtensao() {
     const w = window as any;
-    if (w.__tiroFacilExtensao) setExtensaoInstalada(true);
-    const pronta = () => setExtensaoInstalada(true);
+    const el = document.documentElement as any;
+    if (w.__tiroFacilExtensao || el?.dataset?.tiroFacilExtensao) {
+      setExtensaoInstalada(true);
+      return true;
+    }
+    return false;
+  }
+  function verificarExtensao() {
+    setVerificandoExtensao(true);
+    window.dispatchEvent(new CustomEvent("tiro-facil-verificar-extensao"));
+    // O content script re-anuncia na hora; dá uma folga e lê de novo.
+    setTimeout(() => {
+      if (!detectarExtensao()) {
+        setExtensaoAviso("Extensão não detectada nesta página. Recarregue a página (F5) e confira em chrome://extensions se a extensão \"Tiro Fácil — Consulta de Processos\" está ativada e com acesso à Secretaria.");
+      }
+      setVerificandoExtensao(false);
+    }, 800);
+  }
+  useEffect(() => {
+    if (detectarExtensao()) return;
+    const pronta = () => detectarExtensao();
+    // Verifica de novo a cada 2 s até encontrar — cobre a extensão
+    // instalada com a página já aberta (o Chrome só injeta o content
+    // script nas páginas carregadas depois da instalação, ou no
+    // re-anúncio do botão "Verificar novamente").
+    const t = setInterval(() => {
+      if (detectarExtensao()) clearInterval(t);
+    }, 2000);
     const aviso = (e: Event) => {
       const d = (e as CustomEvent).detail || {};
       if (d.estado === "concluido" || d.estado === "erro" || d.estado === "aguardando-verificacao") {
@@ -5600,6 +5631,7 @@ function ProcessosView() {
     window.addEventListener("tiro-facil-extensao-pronta", pronta);
     window.addEventListener("tiro-facil-extensao-aviso", aviso);
     return () => {
+      clearInterval(t);
       window.removeEventListener("tiro-facil-extensao-pronta", pronta);
       window.removeEventListener("tiro-facil-extensao-aviso", aviso);
     };
@@ -5697,19 +5729,19 @@ function ProcessosView() {
   });
 
   // Abre a aba do portal ANTES da resposta (para o navegador nao
-  // bloquear o pop-up) e so registra a consulta quando o servidor
-  // libera; se estiver travado, nem abre a aba. Na resposta vem o CPF
-  // e a senha salvos, para o despachante usar no login manual da aba.
-  // Com a extensão instalada, a consulta vai para ela: ela abre o
-  // portal numa ABA NORMAL do Chrome e preenche o login gov.br — o
-  // servidor é chamado pela própria extensão, e a senha em texto puro
-  // não aparece aqui.
+  // bloquear o pop-up). O botão NUNCA trava (correção do Felipe,
+  // 10/12/2026): um clique só abre o portal para logar — não garante
+  // que o processo foi consultado, e o despachante pode precisar
+  // clicar de novo. O clique NÃO registra a consulta: a última
+  // consulta só é marcada quando a consulta de fato retorna resultado
+  // (a extensão salva em /resultado, ou o despachante salva o status
+  // e a observação do que viu no portal). O tempo de espera é só uma
+  // informação na tela. Com a extensão instalada, a consulta vai para
+  // ela: ela abre o portal numa ABA NORMAL do Chrome e preenche o
+  // login gov.br — o servidor é chamado pela própria extensão, e a
+  // senha em texto puro não aparece aqui.
   function consultar(cliente: ProcessoCliente) {
     setErro(""); setOkMsg("");
-    if (travado) {
-      setErro(`Aguarde ${formatarContagem(faltaSegundos)} para consultar o próximo processo — o navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.`);
-      return;
-    }
     if (extensaoInstalada) {
       setOkMsg("A extensão abriu o portal da PF numa aba normal do Chrome. Aguarde o login gov.br concluir — se pedir verificação, resolva na aba do portal.");
       window.postMessage({ type: "TF_EXT_CONSULTAR", clienteId: cliente.id }, window.location.origin);
@@ -5722,16 +5754,14 @@ function ProcessosView() {
         if (res.cpf || res.senhaGov) {
           setCredenciais({ id: cliente.id, nome: cliente.nome, cpf: res.cpf ?? "", senhaGov: res.senhaGov ?? "", temSenha: !!res.temSenha, consentimento: cliente.consentimento });
         }
-        setOkMsg(res.message ?? "Consulta registrada.");
-        recarregar();
+        setOkMsg(res.message ?? "Portal aberto em uma nova aba. Depois de ver o resultado, anote o status na observação do cliente.");
       } else {
         if (aba) aba.close();
-        setErro(res?.message ?? "Não foi possível registrar a consulta.");
-        recarregar();
+        setErro(res?.message ?? "Não foi possível abrir o portal. Tente de novo.");
       }
     }).catch(() => {
       if (aba) aba.close();
-      setErro("Não foi possível registrar a consulta. Tente de novo.");
+      setErro("Não foi possível abrir o portal. Tente de novo.");
     });
   }
 
@@ -5766,8 +5796,9 @@ function ProcessosView() {
 
       {/* Contagem regressiva entre consultas — bem visivel no topo da
           guia, atualizada a cada segundo (o relogio `agora` acima).
-          Enquanto nao zera, todos os botoes "Consultar" ficam
-          bloqueados. */}
+          É só INFORMAÇÃO (correção do Felipe, 10/12/2026): o botão
+          "Consultar" nunca trava, porque um clique só abre o portal
+          e não garante que o processo foi consultado. */}
       <div
         role="timer"
         aria-label={travado ? `Próxima consulta em ${formatarContagem(faltaSegundos)}` : "Pode consultar agora"}
@@ -5782,7 +5813,7 @@ function ProcessosView() {
               {formatarContagem(faltaSegundos)}
             </p>
             <p className="mt-2 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
-              O navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.
+              Isto é só uma orientação — o botão não trava: um clique só abre o portal e não garante que o processo foi consultado, então se precisar, clique de novo. Antes de consultar o próximo, saia da conta gov.br do cliente anterior no portal.
             </p>
           </>
         ) : (
@@ -5794,7 +5825,7 @@ function ProcessosView() {
               00:00
             </p>
             <p className="mt-2 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
-              Depois de consultar um cliente, aguarde {esperaMinutos} minutos para consultar o próximo.
+              O botão "Consultar" nunca trava. Depois de ver o resultado no portal, anote o status na observação do cliente — é isso que marca a hora da última consulta.
             </p>
           </>
         )}
@@ -5837,6 +5868,9 @@ function ProcessosView() {
         <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
           Extensão Tiro Fácil — Consulta de Processos {extensaoInstalada ? "✓ instalada" : ""}
         </h3>
+        <p className="mt-1 text-sm font-bold">
+          Status: {extensaoInstalada ? "instalada ✓" : "não detectada nesta página"}
+        </p>
         {extensaoInstalada ? (
           <p className="mt-1 text-sm leading-relaxed">
             Extensão instalada. Ao clicar em “Consultar processo”, ela abre o portal da PF numa <strong>aba normal</strong> do Chrome e preenche o login gov.br do cliente — sem janelinha, para o navegador confiável do gov.br continuar valendo. Se o gov.br pedir verificação, resolva na aba do portal que abrir.
@@ -5846,6 +5880,21 @@ function ProcessosView() {
             Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
             <a href="/extensao/tiro-facil-processos.zip" className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">tiro-facil-processos.zip</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página.
           </p>
+        )}
+        {!extensaoInstalada && (
+          <>
+            <button
+              type="button"
+              disabled={verificandoExtensao}
+              onClick={verificarExtensao}
+              className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold shadow-sm disabled:opacity-50"
+            >
+              {verificandoExtensao ? "Verificando…" : "Já instalei — verificar novamente"}
+            </button>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+              Se você já instalou e ainda aparece "não detectada": recarregue esta página (F5) e confira em chrome://extensions se a extensão "Tiro Fácil — Consulta de Processos" está ativada. Se instalou com esta página já aberta, é preciso recarregar — o Chrome só injeta a extensão nas páginas carregadas depois da instalação.
+            </p>
+          </>
         )}
         {extensaoAviso && (
           <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{extensaoAviso}</p>
@@ -6036,11 +6085,10 @@ function ProcessosView() {
 
             <button
               type="button"
-              disabled={travado}
               onClick={() => consultar(c)}
-              className="mt-3 w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+              className="mt-3 w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
             >
-              {travado ? `Consultar processo — aguarde ${formatarContagem(faltaSegundos)}` : extensaoInstalada ? "Consultar processo (extensão)" : "Consultar processo no portal da PF"}
+              {extensaoInstalada ? "Consultar processo (extensão)" : "Consultar processo no portal da PF"}
             </button>
             <p className="mt-1.5 text-center text-xs text-[var(--dim)]">
               {extensaoInstalada ? "A extensão abre o portal numa aba normal do Chrome e preenche o login gov.br. Se pedir verificação, resolva na aba do portal." : "Abre o portal em uma nova aba. As credenciais salvas aparecem aqui, para usar no login manual. Com a extensão instalada, o login é automático na aba normal."}

@@ -57,13 +57,20 @@ curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'; curl -s -
 say "5. zip da extensão servido 200"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
 curl -s -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
+unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon16.png" && unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon128.png" && echo "icones da logo no zip: OK"
 
-say "6. bundle contém os textos da extensão na guia Processos"
+say "6. bundle contém os textos da extensão na guia Processos e o botão de verificar"
 BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Extensão Tiro Fácil" "$BUNDLE"
 grep -c "Consultar processo (extensão)" "$BUNDLE"
 grep -c "tiro-facil-processos.zip" "$BUNDLE"
 grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
+grep -ci "verificar novamente" "$BUNDLE"
+grep -c "tiro-facil-verificar-extensao" "$BUNDLE"
+
+say "7. detecção da extensão usa marcador no DOM (não só window, que o mundo isolado do Chrome não vê)"
+grep -c "dataset.tiroFacilExtensao" extension/content-secretaria.js
+grep -c "tiro-facil-verificar-extensao" extension/content-secretaria.js
 
 echo
-echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo com ultimaConsultaEm, zip 200 com manifest/background/content/popup/README, e 1+ ocorrência dos textos da extensão no bundle."
+echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo com ultimaConsultaEm, zip 200 com manifest/background/content/popup/README, 1+ ocorrência dos textos da extensão no bundle (incluindo 'Verificar novamente'), e o marcador dataset.tiroFacilExtensao no content script."

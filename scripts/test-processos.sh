@@ -5,9 +5,11 @@
 # cliente com CPF + senha + consentimento (senha NUNCA aparece em texto
 # puro na lista nem no banco); criar com senha sem consentimento -> 400;
 # credenciais so para o dono logado (CPF e senha decifrados); consultar
-# abre o portal oficial e registra a hora; segunda consulta travada
-# pelo temporizador (429 com faltaSegundos); atualizar status e
-# observacao; trocar a senha mantendo o consentimento registrado;
+# abre o portal oficial e devolve as credenciais SEM travar e SEM
+# registrar a hora (correcao do Felipe, 10/12/2026: o clique so abre o
+# portal, nao garante a consulta); segunda consulta imediata -> 200
+# (botao nao trava); salvar status + observacao (o resultado) MARCA a
+# ultima consulta; trocar a senha mantendo o consentimento registrado;
 # remover cliente; configurar espera (5..240 min). Nao abre o portal
 # da PF de verdade: o teste so confere a URL devolvida.
 set -u
@@ -69,17 +71,23 @@ echo "$RESP8"
 ID2=$(echo "$RESP8" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
 echo "id do segundo cliente: $ID2"
 
-say "9. consultar o primeiro: abre o Sinarm-CAC e devolve as credenciais"
+say "9. consultar o primeiro: abre o Sinarm-CAC e devolve as credenciais — e NAO registra a hora (o clique so abre o portal)"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1/consultar" -H 'Content-Type: application/json' -d '{}'; echo
+curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-apos-clique.json
+if grep -q '"ultimaConsultaEm":"[^"]' /tmp/spq-processos-apos-clique.json; then echo "FALHOU: o clique marcou ultimaConsultaEm!"; exit 1; fi
+echo "OK: clique nao marcou a ultima consulta"
 
-say "10. consultar o segundo AGORA -> 429 travado pelo temporizador"
+say "10. consultar o segundo AGORA -> 200 (botao NAO trava mais; o tempo e so informacao)"
 curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/$ID2/consultar" -H 'Content-Type: application/json' -d '{}'
 
-say "11. lista mostra a ultima consulta e a falta para a proxima"
+say "11. lista segue sem ultima consulta marcada (so o resultado marca)"
 curl -s -b $JAR "$B/api/processos"; echo
 
-say "12. atualizar status + observacao, e trocar a senha (consentimento ja registrado)"
+say "12. atualizar status + observacao (o resultado da consulta) MARCA a ultima consulta, e trocar a senha (consentimento ja registrado)"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","status":"Em análise","observacao":"Consultado em 10/12/2026 — processo em análise, sem exigência.","senhaGov":"SenhaGov-Nova-456"}'; echo
+curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-apos-resultado.json
+if ! grep -q '"ultimaConsultaEm":"[^"]' /tmp/spq-processos-apos-resultado.json; then echo "FALHOU: salvar status/observacao nao marcou a ultima consulta!"; exit 1; fi
+echo "OK: salvar status/observacao marcou a ultima consulta"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'; echo
 
 say "13. configurar espera para 5 min (minimo) e conferir"
@@ -89,13 +97,16 @@ curl -s -b $JAR "$B/api/processos" | grep -o '"esperaMinutos":[0-9]*'
 say "14. remover o segundo cliente"
 curl -s -b $JAR -X POST "$B/api/processos/$ID2/remover" -H 'Content-Type: application/json' -d '{}'; echo
 
-say "15. bundle contem a guia Processos, a contagem regressiva visivel e o cadastro oculto"
+say "15. bundle contem a guia Processos, a contagem regressiva visivel, o cadastro oculto e o botao de verificar a extensao"
 BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Consultar processo no portal da PF" "$BUNDLE"
 grep -c "Ver CPF e senha gov.br salvos" "$BUNDLE"
 grep -c "Cadastrar cliente" "$BUNDLE"
 grep -c "Próxima consulta em" "$BUNDLE"
 grep -c "Pode consultar agora" "$BUNDLE"
+grep -ci "verificar novamente" "$BUNDLE"
+grep -c "não detectada nesta página" "$BUNDLE"
+grep -c "botão não trava" "$BUNDLE"
 
 echo
-echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, 429 na segunda consulta, status/observacao salvos, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em' e 'Pode consultar agora')."
+echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique SEM marcar ultimaConsultaEm, segunda consulta 200 (sem trava), status/observacao marcando a ultima consulta, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente' e 'botão não trava')."

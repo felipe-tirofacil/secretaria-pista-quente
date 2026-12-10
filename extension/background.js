@@ -32,8 +32,11 @@
 //   (o cliente envia o código), e a extensão retoma a leitura
 //   quando o login concluir. Se o gov.br mostrar CAPTCHA, ela também
 //   para e avisa — o despachante resolve na aba.
-// - Uma só consulta por vez (o temporizador da guia continua valendo
-//   no servidor: a segunda consulta antes do prazo devolve 429).
+// - Uma só consulta por vez no job da extensão (o background recusa
+//   um segundo TF_EXT_CONSULTAR enquanto houver um job ativo). O
+//   temporizador da guia é só informativo e NÃO trava o botão
+//   "Consultar" (correção do Felipe, 10/12/2026): um clique só abre
+//   o portal e não garante que o processo foi consultado.
 //
 // COMO O LOGIN É PREENCHIDO
 // O content script (content-gov.js) roda nas páginas do gov.br e do

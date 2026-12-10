@@ -36,8 +36,10 @@ expirar ou os cookies forem limpos.
 5. Depois do login, ela lê a lista "Minhas solicitações" (Portal PF)
    ou a tabela de requerimentos (Sinarm) e salva o status na Secretaria
    (`POST /api/processos/:id/resultado`), com data/hora da consulta.
-   Na guia aparecem "Consultar novamente", "Ver no Portal PF" e o
-   temporizador entre consultas continua valendo (padrão 30 min).
+   O tempo de espera entre consultas continua aparecendo na guia como
+   informação ("Próxima consulta em MM:SS"), mas o botão "Consultar"
+   nunca trava — um clique só abre o portal e não garante que o
+   processo foi consultado.
 
 ## Segurança das credenciais
 
@@ -75,7 +77,12 @@ expirar ou os cookies forem limpos.
    (canto superior direito).
 3. Clique em **Carregar sem compactação** e escolha a pasta da extensão.
 4. Abra a Secretaria (https://secretaria.tirofacil.com.br), guia
-   **Processos** — deve aparecer "Extensão instalada ✓".
+   **Processos** — deve aparecer "Status: instalada ✓". Se ainda
+   aparecer "não detectada": recarregue a página (F5) e toque no botão
+   "Já instalei — verificar novamente" da guia. Importante: se a
+   Secretaria já estava aberta quando você instalou, é preciso
+   recarregar — o Chrome só injeta a extensão nas páginas carregadas
+   depois da instalação.
 5. Para atualizar: baixe o zip novo, descompacte por cima da mesma pasta
    e clique no botão de recarregar da extensão em `chrome://extensions`.
 
