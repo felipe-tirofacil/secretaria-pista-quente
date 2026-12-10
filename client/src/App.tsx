@@ -14513,20 +14513,27 @@ function PublicTermView({ token, preview = false, previewClubeInfo }: { token: s
   });
 
   const submit = useMutation({
-    mutationFn: async (f: File) =>
-      await api.submitCourseTerm({
+    mutationFn: async (f: File) => {
+      // Foto do documento grande (3–12 MB da câmera do celular) caía
+      // no meio do upload no 4G ("Failed to fetch" no termo gov.br,
+      // 10/12/2026 — mesma correção aplicada aqui ao Termo de Curso):
+      // comprime antes de virar base64, senão o JSON do envio fica
+      // ~33% maior que a foto. PDF e foto pequena voltam como estão.
+      const comprimido = await comprimirFotoDocumento(f);
+      return api.submitCourseTerm({
         token,
         nome: form.nome,
         cpf: form.cpf,
         aceite: true,
-        documentoNome: f.name,
-        documentoBase64: await fileToBase64(f),
+        documentoNome: comprimido.name,
+        documentoBase64: await fileToBase64(comprimido),
         assinaturaBase64: (() => {
           const url = signatureRef.current?.toDataURL() ?? "";
           const comma = url.indexOf(",");
           return comma >= 0 ? url.slice(comma + 1) : url;
         })(),
-      }),
+      });
+    },
     onSuccess: (res) => {
       if (res.ok) {
         setDoneMessage(res.message);
@@ -14840,7 +14847,8 @@ function dataUrlParaArquivo(dataUrl: string, nome: string): File | null {
 
 // Foto do documento tirada no celular: a câmera entrega 3–12 MB e o
 // upload grande no 4G caía no meio ("Failed to fetch" ao enviar o
-// termo gov.br, 10/12/2026). Reduz para no máximo 1600 px no lado
+// termo gov.br, 10/12/2026; mesma correção aplicada ao Termo de Curso
+// do clube no mesmo dia). Reduz para no máximo 1600 px no lado
 // maior, JPEG 0,82 — continua legível para imprimir na folha A4 e o
 // arquivo cai para algumas centenas de KB. PDF volta como está (não
 // dá para reencodar no navegador) e foto pequena também. Qualquer

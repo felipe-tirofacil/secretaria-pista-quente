@@ -151,9 +151,18 @@ const server = Bun.serve({
     }
 
     // --- Pagina publica do termo do curso (link unico, sem login) --------
+    // Erro inesperado dentro do handler NÃO pode derrubar a conexão
+    // (mesma correção do termo gov.br, "Failed to fetch", 10/12/2026):
+    // devolve JSON 500 com mensagem em português, para a tela mostrar
+    // o motivo e o cliente poder tentar de novo sem perder o termo.
     if (path.startsWith("/api/public/term/")) {
-      const res = await handlePublicTerm(req, url);
-      if (res) return res;
+      try {
+        const res = await handlePublicTerm(req, url);
+        if (res) return res;
+      } catch (e) {
+        console.error("[course-term] erro inesperado no envio:", e);
+        return json({ ok: false, message: "Não foi possível enviar o termo agora. Confira a internet e toque em Enviar de novo." }, 500);
+      }
       return json({ ok: false, message: "Rota não encontrada." }, 404);
     }
 
