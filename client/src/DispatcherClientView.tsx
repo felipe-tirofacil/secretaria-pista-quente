@@ -15,7 +15,16 @@
 // ---------------------------------------------------------------------------
 import { useEffect, useRef, useState } from "react";
 import { api } from "./api";
-import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
+import capaDemoUrl from "./assets/despachante-capa.webp";
+import perfilDemoUrl from "./assets/despachante-perfil.webp";
+import documentosDemoUrl from "./assets/despachante-documentos.webp";
+
+// Imagens da demonstração aprovada (artefato
+// pagina-do-despachante-demonstracao): capa ilustrada, foto de perfil
+// fictícia e ilustração do checklist. São o visual padrão da página
+// quando o despachante não enviou foto de capa/perfil — igualzinho à
+// demo, sem a barra branca da plataforma Muse (que não faz parte da
+// página).
 
 export interface DispatcherPageData {
   nome: string;
@@ -34,6 +43,9 @@ export interface DispatcherPageData {
 interface Service {
   name: string;
   desc: string;
+  // Ícone da demonstração: SVG de traço, dentro do quadrado
+  // arredondado contornado em azul-claro à esquerda do card.
+  icon: string;
   docs: [string, string][];
 }
 
@@ -43,6 +55,7 @@ const SERVICES: Record<string, Service> = {
   cr: {
     name: "CR — Certificado de Registro (CAC)",
     desc: "Primeiro CR de caçador, atirador desportivo ou colecionador, junto ao Exército.",
+    icon: "M12 3l7 3v5c0 4.5-3 8.4-7 10-4-1.6-7-5.5-7-10V6l7-3z M9.5 12l2 2 3.5-4",
     docs: [
       ["Certidões de antecedentes — Federal, Estadual, Eleitoral e Militar", "As quatro certidões, dentro da validade."],
       ["Comprovante de ocupação lícita", "Carteira de trabalho, contrato, declaração do empregador ou equivalente."],
@@ -58,6 +71,7 @@ const SERVICES: Record<string, Service> = {
   renovacao: {
     name: "Renovação de CRAF",
     desc: "Renovação do registro da arma, com a documentação atualizada do titular.",
+    icon: "M4 5v6h6 M20 19v-6h-6 M5.5 11a8 8 0 0 1 14-2.5L20 11 M19 13a8 8 0 0 1-14 2.5L4 13",
     docs: [
       ["Certidões de antecedentes — Federal, Estadual, Eleitoral e Militar", "As quatro certidões, atualizadas e dentro da validade."],
       ["Comprovante de ocupação lícita", "Documento atual que comprove sua ocupação."],
@@ -73,6 +87,7 @@ const SERVICES: Record<string, Service> = {
   posse: {
     name: "Posse de arma (Polícia Federal)",
     desc: "Aquisição e registro para posse de arma em casa ou no local de trabalho.",
+    icon: "M4 11l8-7 8 7 M6 10v9h12v-9 M10 19v-5h4v5",
     docs: [
       ["Requerimento", "Formulário do processo, preenchido e assinado."],
       ["Foto 3x4", "Foto recente, no padrão de documento."],
@@ -88,6 +103,7 @@ const SERVICES: Record<string, Service> = {
   craf: {
     name: "CRAF — Registro da arma",
     desc: "Emissão do CRAF de arma já adquirida, com compra autorizada.",
+    icon: "M7 3h7l4 4v14H7z M14 3v4h4 M10 12h5 M10 16h5",
     docs: [
       ["Documento pessoal", "RG ou CNH legível, frente e verso."],
       ["Nota fiscal da arma", "Nota fiscal de compra da arma."],
@@ -97,6 +113,7 @@ const SERVICES: Record<string, Service> = {
   guia: {
     name: "Guia de Tráfego",
     desc: "Autorização para transportar a arma entre origem e destino declarados.",
+    icon: "M4 18V6l5-2v14l-5 2z M9 4l6 2v14l-6-2 M15 6l5-2v14l-5 2 M17.5 10h.01",
     docs: [
       ["Documento pessoal", "RG ou CNH legível, frente e verso."],
       ["CRAF da arma", "Registro da arma que será transportada."],
@@ -108,6 +125,7 @@ const SERVICES: Record<string, Service> = {
   nivel: {
     name: "Alteração de Nível (CAC)",
     desc: "Mudança de nível do atirador, com comprovação de habitualidade e participações.",
+    icon: "M4 19V10 M10 19V5 M16 19v-8 M21 19H3 M16 5l1.5 1.5L21 3",
     docs: [
       ["Documento pessoal", "RG ou CNH legível, frente e verso."],
       ["Certidões de antecedentes", "Certidões exigidas, dentro da validade."],
@@ -419,7 +437,10 @@ export function DispatcherClientView({ slug }: { slug: string }) {
   const info = attachedInfo();
   const ficha = step === 4 ? fichaText() : "";
   const waHref = `https://wa.me/${page.whatsapp}?text=${encodeURIComponent(ficha)}`;
-  const initials = page.nome.split(" ").filter(Boolean).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+  // Nome bicolor igual à demonstração: primeiro nome em branco,
+  // o resto do nome em azul-claro.
+  const nameWords = page.nome.split(" ").filter(Boolean);
+  const nameParts = { first: nameWords[0] ?? page.nome, rest: nameWords.slice(1).join(" ") };
   const inputCls = (bad?: boolean) =>
     `w-full rounded-[11px] border-[1.5px] bg-[#0f2342] px-3 py-[11px] text-base text-[#eef3fb] outline-none ${bad ? "border-[#ff9c8a]" : "border-[#2e4f7a] focus:border-[#7db1ec]"}`;
   const labelCls = "mb-[5px] block text-[13.5px] font-semibold uppercase tracking-[0.04em] text-[#b3c4db]";
@@ -434,41 +455,39 @@ export function DispatcherClientView({ slug }: { slug: string }) {
   return (
     <div className="min-h-screen bg-[#0a1628] text-[#eef3fb]" style={{ fontFamily: "Barlow, system-ui, sans-serif" }}>
       <div className="mx-auto max-w-[680px] px-4 pb-12">
-        {/* Logo Tiro Fácil */}
+        {/* Logo Tiro Fácil — igual à demonstração: marca quadrada azul
+            com alvo branco, "TIRO FÁCIL" em branco com "FÁCIL" em azul-claro. */}
         <div className="flex items-center px-0.5 py-3.5">
           <a href="https://tirofacil.com.br/" target="_blank" rel="noopener" className="flex items-center gap-2.5 text-[#eef3fb] no-underline">
-            <img src={tiroFacilLogoUrl} alt="Logo da Tiro Fácil" className="h-[38px] w-[38px] rounded-full bg-white object-contain p-0.5" />
+            <span className="grid h-[38px] w-[38px] flex-none place-items-center rounded-[10px] bg-[#2b6ac8] text-white" aria-hidden="true">
+              <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round"><circle cx="12" cy="12" r="9" /><circle cx="12" cy="12" r="4.5" /><circle cx="12" cy="12" r="1" fill="currentColor" /></svg>
+            </span>
             <span>
-              <span className="block text-2xl font-bold uppercase leading-none tracking-wide">Tiro <span className="text-[#7db1ec]">Fácil</span></span>
+              <span className="block text-2xl font-bold uppercase leading-none tracking-wide" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Tiro <span className="text-[#7db1ec]">Fácil</span></span>
               <span className="mt-0.5 block text-[11px] uppercase tracking-wider text-[#8da3bf]">tirofacil.com.br</span>
             </span>
           </a>
         </div>
 
-        {/* Capa e perfil */}
+        {/* Capa e perfil — igual à demonstração: capa ilustrada (ou a
+            foto de capa do despachante, quando ele enviou uma) e foto
+            de perfil (ou a foto fictícia da demo), nome bicolor:
+            primeiro nome em branco, resto em azul-claro. */}
         <div className="relative -mx-4">
-          {page.fotoCapaUrl ? (
-            <img src={page.fotoCapaUrl} alt={`Foto de capa de ${page.nome}`} className="h-[190px] w-full object-cover" />
-          ) : (
-            <div className="h-[190px] w-full bg-gradient-to-br from-[#1b3a68] to-[#0f2342]" aria-hidden="true" />
-          )}
+          <img src={page.fotoCapaUrl ?? capaDemoUrl} alt={page.fotoCapaUrl ? `Foto de capa de ${page.nome}` : "Mesa de trabalho com pastas, checklists e celular"} className="h-[160px] w-full object-cover md:h-[190px]" style={{ objectPosition: "center 38%" }} />
           <div className="absolute inset-0 bg-gradient-to-b from-transparent via-transparent to-[#0a1628]" aria-hidden="true" />
         </div>
-        <div className="relative z-[3] -mt-[52px] flex items-end gap-4">
-          {page.fotoPerfilUrl ? (
-            <img src={page.fotoPerfilUrl} alt={`Foto de perfil de ${page.nome}`} className="h-[104px] w-[104px] flex-none rounded-full border-[3px] border-[#7db1ec] bg-[#132c52] object-cover" />
-          ) : (
-            <span className="flex h-[104px] w-[104px] flex-none items-center justify-center rounded-full border-[3px] border-[#7db1ec] bg-[#1b3a68] text-3xl font-bold text-[#7db1ec]" aria-hidden="true">{initials}</span>
-          )}
+        <div className="relative z-[3] -mt-[38px] flex items-end gap-4 md:-mt-[52px]">
+          <img src={page.fotoPerfilUrl ?? perfilDemoUrl} alt={`Foto de perfil de ${page.nome}`} className="h-[88px] w-[88px] flex-none rounded-full border-[3px] border-[#7db1ec] bg-[#132c52] object-cover md:h-[104px] md:w-[104px]" />
           <div className="min-w-0 pb-1.5">
-            <h1 className="text-[32px] font-bold uppercase leading-none">{page.nome}</h1>
+            <h1 className="text-[27px] font-bold uppercase leading-none md:text-[32px]" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>{nameParts.first} <span className="text-[#7db1ec]">{nameParts.rest}</span></h1>
             <div className="mt-1 text-[15px] font-semibold text-[#7db1ec]">Despachante documentalista — armas e CAC</div>
             <div className="text-sm text-[#b3c4db]">{page.cidade} · {page.uf} &nbsp;·&nbsp; Atendimento pelo WhatsApp</div>
           </div>
         </div>
 
         <div className="mt-5">
-          <h2 className="text-[26px] font-bold uppercase leading-tight">Seu processo sem papelada perdida</h2>
+          <h2 className="text-[26px] font-bold uppercase leading-tight" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Seu processo sem papelada perdida</h2>
           <p className="mt-1.5 text-[#b3c4db]">Escolha o serviço, veja exatamente quais documentos separar, preencha seus dados uma única vez e envie tudo organizado direto para o meu WhatsApp. Nada de documento pela metade nem conversa picada.</p>
           <div className="mt-4 grid grid-cols-4 gap-2">
             {["Escolha o serviço", "Anexe os documentos", "Preencha seus dados", "Envie pelo WhatsApp"].map((t, i) => (
@@ -508,12 +527,15 @@ export function DispatcherClientView({ slug }: { slug: string }) {
         {/* ETAPA 1 — Serviço */}
         {step === 1 && (
           <section className="mt-[22px]">
-            <h2 className="text-[27px] font-bold uppercase leading-tight">Qual serviço você precisa?</h2>
+            <h2 className="text-[27px] font-bold uppercase leading-tight" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Qual serviço você precisa?</h2>
             <p className="mt-0.5 text-[15px] text-[#b3c4db]">Toque em um serviço para ver os documentos exigidos.</p>
             <div className="mt-3.5 grid gap-2.5">
               {Object.entries(SERVICES).map(([key, s]) => (
                 <button key={key} type="button" onClick={() => { setService(key); setErr(""); }}
                   className={`flex w-full items-start gap-3 rounded-[14px] border-[1.5px] p-[15px_14px] text-left ${service === key ? "border-[#7db1ec] bg-[#1b3a68]" : "border-[#2e4f7a] bg-[#132c52]"}`}>
+                  <span className="grid h-11 w-11 flex-none place-items-center rounded-[11px] border border-[#41699c] bg-[#1a3766] text-[#7db1ec]" aria-hidden="true">
+                    <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round"><path d={s.icon} /></svg>
+                  </span>
                   <span className="min-w-0 flex-1">
                     <b className="block text-[17.5px] leading-snug">{s.name}</b>
                     <small className="mt-0.5 block text-sm leading-snug text-[#b3c4db]">{s.desc}</small>
@@ -533,8 +555,13 @@ export function DispatcherClientView({ slug }: { slug: string }) {
         {/* ETAPA 2 — Checklist */}
         {step === 2 && svc && (
           <section className="mt-[22px]">
-            <h2 className="text-[27px] font-bold uppercase leading-tight">Checklist de documentos</h2>
-            <p className="mt-0.5 text-[15px] text-[#b3c4db]">Separe estes documentos antes de enviar.</p>
+            <div className="mb-3.5 flex items-center gap-3.5">
+              <img src={documentosDemoUrl} alt="Ilustração de prancheta com checklist, documento e pasta, em azul-marinho e azul" className="h-16 w-16 flex-none rounded-xl border border-[#41699c] object-cover" />
+              <div>
+                <h2 className="text-[27px] font-bold uppercase leading-tight" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Checklist de documentos</h2>
+                <p className="mt-0.5 text-[15px] text-[#b3c4db]">Separe estes documentos antes de enviar.</p>
+              </div>
+            </div>
             <div className="mt-3.5 overflow-hidden rounded-[14px] border border-[#2e4f7a] bg-[#132c52]">
               <div className="flex items-baseline justify-between gap-2.5 border-b border-[#2e4f7a] px-4 py-3.5">
                 <b className="text-[17px]">{svc.name}</b>
@@ -617,7 +644,7 @@ export function DispatcherClientView({ slug }: { slug: string }) {
         {/* ETAPA 3 — Dados */}
         {step === 3 && (
           <section className="mt-[22px]">
-            <h2 className="text-[27px] font-bold uppercase leading-tight">Seus dados</h2>
+            <h2 className="text-[27px] font-bold uppercase leading-tight" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Seus dados</h2>
             <p className="mt-0.5 text-[15px] text-[#b3c4db]">Preencha com atenção: é assim que seu nome vai para o processo.</p>
 
             <h3 className="mt-5 text-xl uppercase text-[#7db1ec]">Dados pessoais</h3>
@@ -691,7 +718,7 @@ export function DispatcherClientView({ slug }: { slug: string }) {
         {/* ETAPA 4 — Revisão */}
         {step === 4 && svc && (
           <section className="mt-[22px]">
-            <h2 className="text-[27px] font-bold uppercase leading-tight">Revisão e envio</h2>
+            <h2 className="text-[27px] font-bold uppercase leading-tight" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Revisão e envio</h2>
             <p className="mt-0.5 text-[15px] text-[#b3c4db]">Confira tudo. Se estiver certo, envie a ficha pelo WhatsApp.</p>
 
             <dl className="mt-3.5 rounded-[14px] border border-[#2e4f7a] bg-[#132c52] px-4 py-1.5">
@@ -777,9 +804,14 @@ export function DispatcherClientView({ slug }: { slug: string }) {
           </section>
         )}
 
-        {/* FAQ */}
-        <div className="mt-7">
-          <h2 className="text-2xl font-bold uppercase">Perguntas frequentes</h2>
+        {/* FAQ — igual à demonstração: sinal "+" azul-claro à direita
+            de cada pergunta (vira "–" quando aberta), sem o "▶" à esquerda. */}
+        <div className="faq-demo mt-7">
+          <style>{`.faq-demo summary{list-style:none;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.faq-demo summary::-webkit-details-marker{display:none}
+.faq-demo summary::after{content:"+";color:#7db1ec;font-size:22px;font-weight:700;line-height:1}
+.faq-demo details[open] summary::after{content:"–"}`}</style>
+          <h2 className="text-2xl font-bold uppercase" style={{ fontFamily: "'Barlow Condensed', sans-serif" }}>Perguntas frequentes</h2>
           <details className="mt-2.5 rounded-xl border border-[#2e4f7a] bg-[#132c52] px-4 py-1">
             <summary className="cursor-pointer py-2.5 font-semibold">Preciso ter todos os documentos para enviar a ficha?</summary>
             <p className="mb-3 text-[15px] text-[#b3c4db]">Não. Envie a ficha marcando a situação dos seus documentos na etapa 2. O despachante já abre seu atendimento e te diz exatamente o que falta, sem você perder a vez.</p>
