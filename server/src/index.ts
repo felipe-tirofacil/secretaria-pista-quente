@@ -22,6 +22,13 @@ const CLIENT_DIST = join(import.meta.dir, "../../client/dist");
 // host continua servindo a Secretaria normalmente.
 const MAIN_PAGE_DIR = join(import.meta.dir, "../../main-page");
 const MAIN_PAGE_HOSTS = new Set(["tirofacil.com.br", "www.tirofacil.com.br"]);
+// Pagina premium de Felipe Cruz (artefato formulario-de-laudo-de-tiro-premium),
+// servida direto em tirofacil.com.br/instrutorfelipecruz, sem
+// redirecionamento para o muse.ai. Os arquivos ficam em felipe-page/
+// (copia do build do artefato, com os assets reescritos para o caminho
+// absoluto /instrutorfelipecruz/assets/*) e so sao servidos no host
+// principal, como a pagina principal.
+const FELIPE_PAGE_DIR = join(import.meta.dir, "../../felipe-page");
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -109,11 +116,15 @@ const server = Bun.serve({
     // --- Pagina principal em tirofacil.com.br (sem redirect p/ muse.ai) ---
     // So intercepta "/" e "/assets/*" no host principal. Todo o resto
     // (rotas /api, /webhooks, /paginas, /healthz, /despachante/*) continua
-    // como antes, em qualquer host. Os atalhos /instrutorfelipecruz e
-    // /simulado ainda sao regras de redirecionamento no Cloudflare e
-    // continuam disparando antes de chegar aqui; /despachante-demo e
-    // /demonstracao-despachante tambem sao regras no Cloudflare e, quando
-    // desativadas, caem na pagina hospedada do despachante (React).
+    // como antes, em qualquer host. O atalho /simulado ainda e regra de
+    // redirecionamento no Cloudflare e continua disparando antes de chegar
+    // aqui; /despachante-demo e /demonstracao-despachante tambem sao regras
+    // no Cloudflare e, quando desativadas, caem na pagina hospedada do
+    // despachante (React). O atalho /instrutorfelipecruz era regra de
+    // redirecionamento no Cloudflare e foi DESATIVADO em 10/12/2026 — a
+    // pagina premium agora e servida aqui (felipe-page/), sem passar pelo
+    // muse.ai. Se a regra voltar a existir no Cloudflare, ela dispara
+    // antes de chegar aqui e a pagina hospedada nao e alcancada.
     if (isMainPageHost(req)) {
       if (path === "/") {
         const index = serveMainPageFile(join(MAIN_PAGE_DIR, "index.html"), req);
@@ -121,6 +132,17 @@ const server = Bun.serve({
       }
       if (path.startsWith("/assets/") && !path.includes("..")) {
         const file = serveMainPageFile(join(MAIN_PAGE_DIR, path), req);
+        if (file) return file;
+      }
+      // --- Pagina premium de Felipe Cruz em /instrutorfelipecruz --------
+      // Aceita com e sem barra final; os assets ficam em
+      // /instrutorfelipecruz/assets/* (caminho absoluto no HTML).
+      if (path === "/instrutorfelipecruz" || path === "/instrutorfelipecruz/") {
+        const index = serveMainPageFile(join(FELIPE_PAGE_DIR, "index.html"), req);
+        if (index) return index;
+      }
+      if (path.startsWith("/instrutorfelipecruz/assets/") && !path.includes("..")) {
+        const file = serveMainPageFile(join(FELIPE_PAGE_DIR, path.slice("/instrutorfelipecruz/".length)), req);
         if (file) return file;
       }
     }

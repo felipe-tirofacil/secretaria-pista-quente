@@ -35,7 +35,9 @@ commit + push (o deploy na Railway é automático).
 2. No Cloudflare, **remover/desativar só a regra de redirecionamento da raiz**
    (`tirofacil.com.br/` → muse.ai) e criar o registro do ápice apontando
    para a Railway (CNAME com proxy ligado — o Cloudflare achata o CNAME do
-   ápice). **Manter** as regras de `/instrutorfelipecruz`, `/simulado`,
-   `/despachante-demo` e `/demonstracao-despachante`: elas disparam antes de
-   chegar ao servidor e continuam funcionando. O subdomínio
+   ápice). **Manter** as regras de `/simulado`, `/despachante-demo` e
+   `/demonstracao-despachante`: elas disparam antes de chegar ao servidor e
+   continuam funcionando. A regra de `/instrutorfelipecruz` foi **desativada
+   em 10/12/2026** (a página premium agora é servida pelo servidor, de
+   `felipe-page/` — ver `felipe-page/README.md`). O subdomínio
    `secretaria.tirofacil.com.br` não muda.

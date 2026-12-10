@@ -1,0 +1,1072 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="dark" />
+    <meta name="description" content="Formulário premium de agendamento de laudo de tiro com o instrutor Felipe Cruz — IAT credenciado na Polícia Federal. Clube de Tiro 7.62, horário padrão 10:30. Preencha e envie a ficha pelo WhatsApp." />
+    <meta name="theme-color" content="#0a1628" />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="pt_BR" />
+    <meta property="og:site_name" content="Formulário de laudo de tiro premium" />
+    <meta property="og:title" content="Formulário de laudo de tiro premium — Felipe Cruz, IAT/PF" />
+    <meta property="og:description" content="Agende seu laudo de tiro no Clube de Tiro 7.62 (horário padrão 10:30), conheça as armas, baixe as apostilas da PF — a Cartilha de 27 páginas e a Síntese de Temas de 111 páginas — e envie a ficha pronta pelo WhatsApp." />
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="Formulário de laudo de tiro premium — Felipe Cruz, IAT/PF" />
+    <meta name="twitter:description" content="Agende seu laudo de tiro no Clube de Tiro 7.62 e envie a ficha pronta pelo WhatsApp." />
+    <link rel="icon" href="data:," />
+    <title>Formulário de laudo de tiro premium</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Barlow:wght@400;500;600;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet" />
+    <style>
+      /* Paleta oficial Tiro Fácil (mesma da página raiz tirofacil.com.br) */
+      :root {
+        --bg: #0a1628;
+        --surface: #132c52;
+        --surface-2: #0f2342;
+        --ink: #eef3fb;
+        --muted: #b3c4db;
+        --line: #2e4f7a;
+        --accent: #2b6ac8;
+        --accent-ink: #7db1ec;
+        --pv-accent: #2b6ac8;
+        --pv-accent-2: #7db1ec;
+        --pv-accent-soft: #1a3766;
+        --pv-dark: #0f2342;
+        --pv-dark2: #1b3a68;
+        --ok: #7ed492;
+        --ok-soft: #17301f;
+        --warn-bg: #1a3766;
+        --warn-ink: #c3d2e6;
+        --danger: #ff9c8a;
+        --shadow: 0 14px 36px rgba(0, 0, 0, 0.45);
+        color-scheme: dark;
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: "Barlow", system-ui, sans-serif;
+        font-size: 17px;
+        line-height: 1.5;
+      }
+      .wrap { max-width: 620px; margin: 0 auto; padding: 18px 14px 44px; }
+
+      /* ---------- Logo Tiro Fácil ---------- */
+      .brandbar { display: flex; align-items: center; padding: 2px 2px 14px; }
+      .brand { display: inline-flex; align-items: center; gap: 10px; text-decoration: none; color: var(--ink); min-height: 44px; }
+      .brand-mark { width: 38px; height: 38px; border-radius: 10px; flex: none; background: var(--pv-accent); color: #ffffff; display: flex; align-items: center; justify-content: center; }
+      .brand-name { font-family: "Barlow Condensed", "Barlow", sans-serif; font-weight: 700; font-size: 24px; letter-spacing: .04em; line-height: 1; text-transform: uppercase; display: block; }
+      .brand-name em { font-style: normal; color: var(--pv-accent-2); }
+      .brand-sub { font-size: 11px; color: #8da3bf; letter-spacing: .08em; text-transform: uppercase; line-height: 1.2; display: block; margin-top: 2px; }
+
+      /* ---------- Hero ---------- */
+      .hero { position: relative; color: #fff; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
+      .hero .cover { height: 300px; width: 100%; object-fit: cover; object-position: 50% 36%; display: block; }
+      .hero .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,22,40,.18) 0%, rgba(10,22,40,.9) 78%); }
+      .hero .hero-body { position: absolute; inset: auto 0 0 0; padding: 14px 18px 16px; display: flex; gap: 14px; align-items: flex-end; }
+      .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pv-accent-2); flex: none; background: #132c52; }
+      .hero h1 { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 29px; line-height: 1.15; text-transform: uppercase; letter-spacing: .02em; margin: 0; padding-top: 2px; }
+      .hero .cred { font-size: 13.5px; opacity: .92; margin-top: 3px; line-height: 1.45; }
+      .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+      .badge { font-size: 12.5px; font-weight: 600; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.28); padding: 4px 10px; border-radius: 999px; color: #fff; min-height: 32px; display: inline-flex; align-items: center; }
+      a.badge { text-decoration: none; }
+      .badge.solid { background: var(--pv-accent); border-color: var(--pv-accent); color: #ffffff; }
+      .badge.club-main { flex: 1 1 100%; border-radius: 12px; line-height: 1.35; }
+      .badge.club-main b { font-weight: 700; }
+      a.badge.loc { flex: 1 1 100%; display: inline-flex; align-items: center; justify-content: center; gap: 7px; background: rgba(255,255,255,.96); border-color: #fff; color: #0a1628; border-radius: 12px; padding: 8px 10px; font-weight: 700; font-size: 13.5px; min-height: 38px; }
+      a.badge.loc svg { flex: none; }
+      a.badge.loc:active { opacity: .85; }
+      .intro { color: var(--muted); font-size: 15.5px; margin: 14px 2px 0; }
+
+      /* ---------- Atalhos de rolagem ---------- */
+      .jumpnav { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 18px; }
+      .jumpnav a { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 15px; border-radius: 999px; border: 1.5px solid var(--line); background: var(--surface); color: var(--ink); font-size: 14.5px; font-weight: 600; text-decoration: none; }
+      .jumpnav a:active { background: var(--pv-accent-soft); border-color: var(--pv-accent-2); }
+      .jumpnav a.jump-buy { background: var(--pv-accent); border-color: var(--pv-accent); color: #ffffff; }
+
+      /* ---------- Cards & seções (página única rolável) ---------- */
+      form { display: flex; flex-direction: column; gap: 16px; }
+      .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; box-shadow: var(--shadow); padding: 22px 20px 24px; }
+      .step { scroll-margin-top: 14px; }
+      .invalid-group { outline: 2px solid var(--danger); outline-offset: 5px; border-radius: 12px; }
+      .step h2 { font-family: "Barlow Condensed", sans-serif; font-size: 27px; font-weight: 600; text-transform: uppercase; letter-spacing: .02em; margin: 0 0 4px; }
+      .step .hint { color: var(--muted); font-size: 15px; margin: 0 0 18px; }
+
+      label.field { display: block; margin-bottom: 14px; }
+      label.field > span { display: block; font-weight: 600; font-size: 15px; margin-bottom: 6px; }
+      label.field > span .opt { font-weight: 400; color: var(--muted); }
+      input[type="text"], input[type="email"], input[type="tel"], input[type="date"], input[type="time"], select {
+        width: 100%; font: inherit; font-size: 16px; color: var(--ink);
+        background: var(--surface-2); border: 1.5px solid var(--line);
+        border-radius: 10px; padding: 12px 13px; min-height: 48px; appearance: none;
+      }
+      input:focus, select:focus { outline: 2px solid var(--pv-accent-2); outline-offset: 1px; border-color: var(--pv-accent-2); }
+      input.invalid, select.invalid { border-color: var(--danger); }
+      .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+      .grid2 .wide { grid-column: span 2; }
+      @media (max-width: 420px) { .grid2 { grid-template-columns: 1fr; } .grid2 .wide { grid-column: span 1; } }
+      .err { display: none; background: #3a1a1a; color: #ffb3b3; border: 1px solid #5c2b2b; border-radius: 10px; padding: 11px 13px; font-size: 15px; font-weight: 500; margin: 4px 0 14px; }
+      .err.show { display: block; }
+
+      /* ---------- Option buttons ---------- */
+      .options { display: flex; flex-direction: column; gap: 9px; margin-bottom: 16px; }
+      .opt-btn { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; font: inherit; font-size: 16.5px; font-weight: 500; color: var(--ink); background: var(--surface-2); border: 1.5px solid var(--line); border-radius: 10px; padding: 13px 14px; min-height: 54px; cursor: pointer; }
+      .opt-btn .radio { flex: 0 0 auto; width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--muted); position: relative; }
+      .opt-btn small { display: block; font-weight: 400; color: var(--muted); font-size: 14px; margin-top: 1px; }
+      .opt-btn.selected { border-color: var(--pv-accent-2); background: var(--pv-accent-soft); }
+      .opt-btn.selected .radio { border-color: var(--pv-accent-2); }
+      .opt-btn.selected .radio::after { content: ""; position: absolute; inset: 3px; border-radius: 50%; background: var(--pv-accent-2); }
+      .group-label { font-family: "Barlow Semi Condensed", sans-serif; font-weight: 600; font-size: 14px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 18px 0 9px; }
+      .group-label:first-of-type { margin-top: 0; }
+      .fixed-place { display: flex; gap: 12px; align-items: flex-start; background: var(--pv-accent-soft); border: 1.5px solid var(--pv-accent-2); border-radius: 10px; padding: 13px 14px; margin-bottom: 4px; }
+      .fixed-place svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 2px; }
+      .fixed-place strong { display: block; font-size: 16.5px; }
+      .fixed-place span { color: var(--muted); font-size: 14.5px; }
+
+      /* ---------- Weapon cards ---------- */
+      .weapons { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+      @media (max-width: 460px) { .weapons { grid-template-columns: 1fr; } }
+      .weapon { border: 2px solid var(--line); border-radius: 14px; background: var(--surface); padding: 0; text-align: left; cursor: pointer; font: inherit; color: inherit; overflow: hidden; display: flex; flex-direction: column; width: 100%; min-height: 44px; }
+      /* Fundo branco só na foto da arma: os recortes foram feitos sobre branco,
+         então é assim que as bordas (gatilho, cão do revólver) ficam limpas. */
+      .weapon .imgbox { background: #ffffff; display: flex; align-items: center; justify-content: center; height: 176px; padding: 12px; position: relative; }
+      .weapon.long .imgbox { height: 124px; }
+      .weapon img { max-width: 100%; max-height: 100%; object-fit: contain; position: relative; z-index: 1; }
+      .weapon .winfo { padding: 9px 12px 11px; border-top: 1px solid var(--line); width: 100%; }
+      .weapon .wname { font-weight: 700; font-size: 14.5px; line-height: 1.25; display: block; }
+      .weapon .wtag { font-size: 12px; color: var(--muted); }
+      .weapon .wdesc { display: block; font-size: 12.5px; line-height: 1.4; color: var(--muted); margin-top: 4px; }
+      .nofoto-label { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 19px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase; color: #5a6b80; border: 2px dashed #c9d4e2; border-radius: 10px; padding: 12px 22px; background: #ffffff; }
+      .weapon .check { display: none; font-size: 12.5px; font-weight: 700; color: var(--accent-ink); margin-top: 4px; }
+      .weapon.selected { border-color: var(--pv-accent-2); background: var(--pv-accent-soft); }
+      .weapon.selected .check { display: block; }
+      /* weapon detail panel */
+      .wdetail { margin-top: 14px; border: 1px solid var(--line); border-radius: 14px; background: var(--surface); overflow: hidden; }
+      .wdetail-head { background: var(--pv-dark); color: #eef3fb; padding: 12px 16px; }
+      .wdetail-head small { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-accent-2); }
+      .wdetail-head strong { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 21px; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; display: block; margin-top: 2px; }
+      .wdetail-body { padding: 12px 16px 14px; }
+      .wdetail-body h4 { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 16.5px; letter-spacing: .03em; text-transform: uppercase; margin: 14px 0 4px; color: var(--ink); }
+      .wdetail-body h4:first-child { margin-top: 0; }
+      .wdetail-body p { margin: 0; font-size: 14.5px; color: var(--muted); }
+      .specs { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 2px; }
+      @media (max-width: 420px) { .specs { grid-template-columns: 1fr; } }
+      .spec { background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px; padding: 7px 10px; }
+      .spec small { display: block; font-size: 11px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+      .spec span { font-size: 14px; font-weight: 600; }
+      .curiosity { background: var(--pv-accent-soft); border-radius: 10px; padding: 10px 12px; margin-top: 6px; }
+      .curiosity p { color: var(--ink); }
+      .wdetail-src { font-size: 12px; color: var(--muted); margin-top: 12px; }
+      .wdetail-src a { color: var(--accent-ink); }
+
+      /* ---------- Botões ---------- */
+      .btn { font: inherit; font-weight: 600; font-size: 16.5px; border-radius: 12px; padding: 14px 18px; min-height: 52px; cursor: pointer; border: 1.5px solid transparent; display: inline-flex; align-items: center; justify-content: center; gap: 9px; text-decoration: none; text-align: center; }
+      .btn-primary { background: var(--pv-accent); color: #ffffff; flex: 1; }
+      .btn-primary:active { opacity: .85; }
+      .btn-ghost { background: var(--surface); color: var(--ink); border-color: var(--line); }
+      .btn-wa { background: #25d366; color: #0b2416; width: 100%; }
+      .btn-wa:active { filter: brightness(1.07); }
+      .btn-outline { background: var(--surface); color: var(--ink); border-color: var(--line); width: 100%; }
+      .btn[disabled] { opacity: .45; cursor: not-allowed; }
+      .btn svg { width: 19px; height: 19px; flex: 0 0 auto; }
+      .btn .btn-text { text-align: left; line-height: 1.25; }
+      .btn .btn-text small { display: block; font-size: 13px; font-weight: 500; opacity: .85; margin-top: 2px; line-height: 1.35; }
+
+      /* ---------- Final step ---------- */
+      .notice { border-radius: 10px; padding: 13px 14px; font-size: 15.5px; margin-bottom: 16px; display: flex; gap: 11px; align-items: flex-start; }
+      .notice svg { width: 20px; height: 20px; flex: 0 0 auto; margin-top: 1px; }
+      .notice-warn { background: var(--warn-bg); color: var(--warn-ink); border: 1px solid var(--pv-accent-2); }
+      .notice-lock { background: var(--surface-2); color: var(--muted); border: 1px solid var(--line); }
+      .summary { background: var(--pv-dark); border: 1px solid var(--line); color: #eef3fb; border-radius: 14px; padding: 14px 16px; margin-bottom: 18px; font-size: 15.5px; }
+      .summary small { display: block; font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--pv-accent-2); margin-bottom: 8px; }
+      .summary dl { margin: 0; display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; }
+      .summary dt { color: #8da3bf; font-weight: 500; }
+      .summary dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
+      .send-stack { display: flex; flex-direction: column; gap: 10px; margin-top: 6px; }
+      .fineprint { color: var(--muted); font-size: 14px; margin-top: 14px; }
+      .block-h { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 19px; letter-spacing: .03em; text-transform: uppercase; margin: 20px 0 8px; }
+      .dl-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; border: 1.5px solid var(--pv-accent-2); color: var(--accent-ink); background: var(--pv-accent-soft); border-radius: 12px; padding: 12px 14px; font: inherit; font-weight: 700; font-size: 15.5px; text-decoration: none; min-height: 48px; text-align: center; }
+      .fine { font-size: 12.5px; color: var(--muted); margin: 7px 0 0; }
+      .fine a { color: var(--accent-ink); font-weight: 600; }
+      .bring { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+      .bring li { background: var(--surface-2); border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px 10px 42px; position: relative; font-size: 14.5px; }
+      .bring li::before { content: "✓"; position: absolute; left: 12px; top: 11px; width: 19px; height: 19px; border-radius: 50%; background: var(--pv-accent); color: #ffffff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+      .bring li b { display: block; font-size: 15px; }
+      .bring li span { color: var(--muted); font-size: 13.5px; }
+      .faq details { border: 1px solid var(--line); border-radius: 12px; background: var(--surface); margin-bottom: 8px; overflow: hidden; }
+      .faq summary { cursor: pointer; font-weight: 600; font-size: 15.5px; padding: 12px 14px; min-height: 44px; display: flex; align-items: center; justify-content: space-between; gap: 10px; list-style: none; }
+      .faq summary::-webkit-details-marker { display: none; }
+      .faq summary::after { content: "+"; font-size: 20px; font-weight: 700; color: var(--accent-ink); flex: none; line-height: 1; }
+      .faq details[open] summary::after { content: "–"; }
+      .faq details p { margin: 0; padding: 0 14px 13px; color: var(--muted); font-size: 14.5px; }
+      /* ---------- Oferta do simulado ---------- */
+      .offer { background: var(--pv-dark); border: 1px solid var(--line); color: #eef3fb; border-radius: 14px; padding: 16px; }
+      .offer-q { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 22px; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; margin: 0; color: #fff; }
+      .offer-sub { margin: 6px 0 0; font-size: 14.5px; color: #c3d2e6; }
+      .offer-list { list-style: none; margin: 12px 0 0; padding: 0; display: flex; flex-direction: column; gap: 7px; }
+      .offer-list li { font-size: 14.5px; color: #eef3fb; padding-left: 24px; position: relative; }
+      .offer-list li::before { content: "✓"; position: absolute; left: 0; top: 1px; width: 17px; height: 17px; border-radius: 50%; background: var(--pv-accent); color: #ffffff; font-size: 11px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+      .offer-list li b { color: #fff; }
+      .offer-price { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 30px; font-weight: 700; color: var(--pv-accent-2); margin: 14px 0 10px; line-height: 1; }
+      .offer-price span { font-family: "Barlow", sans-serif; font-size: 13.5px; font-weight: 600; color: #c3d2e6; }
+      .offer-btn { width: 100%; border: 0; border-radius: 12px; background: var(--pv-accent); color: #ffffff; font: inherit; font-weight: 700; font-size: 16px; padding: 13px; cursor: pointer; min-height: 48px; display: flex; align-items: center; justify-content: center; text-align: center; text-decoration: none; box-sizing: border-box; }
+      .offer .fine { color: #8da3bf; }
+      .offer-chosen { margin: 12px 0 0; font-size: 14px; font-weight: 700; color: #7ed492; }
+      .offer-chosen a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
+      /* ---------- Prateleira de produtos ---------- */
+      .prod-list { display: flex; flex-direction: column; gap: 10px; margin-top: 14px; }
+      .prod-card { position: relative; display: block; text-decoration: none; color: #eef3fb; background: rgba(255,255,255,.045); border: 1.5px solid rgba(255,255,255,.16); border-radius: 12px; padding: 14px; min-height: 44px; }
+      .prod-card:active { background: rgba(255,255,255,.09); }
+      .prod-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+      .prod-name { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 20px; font-weight: 600; letter-spacing: .02em; text-transform: uppercase; line-height: 1.15; color: #fff; padding-right: 26px; }
+      .prod-price { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 23px; font-weight: 700; color: var(--pv-accent-2); line-height: 1.1; white-space: nowrap; }
+      .prod-price s { display: block; font-family: "Barlow", sans-serif; font-size: 13px; font-weight: 500; color: #8da3bf; text-align: right; }
+      .prod-desc { display: block; font-size: 14px; color: #c3d2e6; line-height: 1.45; margin-top: 5px; }
+      .prod-includes { list-style: none; margin: 9px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+      .prod-includes li { font-size: 13.5px; color: #eef3fb; padding-left: 21px; position: relative; }
+      .prod-includes li::before { content: "✓"; position: absolute; left: 0; top: 1px; width: 15px; height: 15px; border-radius: 50%; background: var(--pv-accent); color: #ffffff; font-size: 10px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+      .prod-save { display: inline-block; margin-top: 9px; font-size: 13.5px; font-weight: 700; color: #7ed492; }
+      .prod-cta { display: block; margin-top: 11px; font-size: 14px; font-weight: 700; color: var(--pv-accent-2); }
+      .prod-check { position: absolute; top: 12px; right: 12px; width: 22px; height: 22px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); display: none; align-items: center; justify-content: center; background: var(--pv-accent); color: #ffffff; font-size: 12px; font-weight: 800; border-color: var(--pv-accent); }
+      .prod-card.selected { border-color: var(--pv-accent-2); background: #1b3a68; }
+      .prod-card.selected .prod-check { display: flex; }
+      .prod-card.combo { border-color: rgba(43,106,200,.65); background: linear-gradient(180deg, rgba(43,106,200,.22), rgba(255,255,255,.045) 70%); padding-top: 22px; }
+      .prod-card.combo.selected { border-color: var(--pv-accent-2); background: #1b3a68; }
+      .prod-badge { position: absolute; top: -10px; left: 14px; background: var(--pv-accent); color: #ffffff; font-size: 11.5px; font-weight: 800; letter-spacing: .05em; text-transform: uppercase; padding: 3px 10px; border-radius: 999px; }
+      /* ---------- Visualização do instrutor ---------- */
+      .preview-banner { display: flex; gap: 10px 14px; align-items: center; justify-content: space-between; flex-wrap: wrap; background: var(--pv-accent-soft); border: 1.5px solid var(--pv-accent-2); border-radius: 12px; padding: 12px 14px; font-size: 14.5px; margin: 0 0 16px; line-height: 1.45; }
+      .preview-exit { flex: none; border: 1.5px solid var(--pv-accent-2); background: var(--surface); color: var(--accent-ink); font: inherit; font-weight: 700; font-size: 14px; border-radius: 10px; padding: 9px 12px; cursor: pointer; min-height: 44px; }
+
+      footer { margin-top: 26px; color: var(--muted); font-size: 14px; text-align: center; line-height: 1.6; }
+      footer strong { color: var(--ink); }
+      footer a { color: var(--accent-ink); font-weight: 600; text-decoration: none; }
+      .hidden { display: none !important; }
+      .toast { position: fixed; left: 50%; bottom: 22px; transform: translateX(-50%) translateY(20px); background: var(--ink); color: var(--bg); padding: 12px 16px; border-radius: 999px; font-size: 14px; font-weight: 700; opacity: 0; pointer-events: none; transition: .25s; z-index: 50; white-space: nowrap; max-width: 92vw; }
+      .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+      @media (prefers-reduced-motion: reduce) { .toast { transition: none; } }
+    </style>
+  </head>
+  <body>
+    <div class="wrap">
+
+      <!-- ============ LOGO TIRO FÁCIL ============ -->
+      <div class="brandbar">
+        <a class="brand" href="https://tirofacil.com.br/" target="_blank" rel="noopener" aria-label="Tiro Fácil — página principal (abre em outra aba)">
+          <span class="brand-mark" aria-hidden="true">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/></svg>
+          </span>
+          <span>
+            <span class="brand-name">Tiro <em>Fácil</em></span>
+            <span class="brand-sub">tirofacil.com.br</span>
+          </span>
+        </a>
+      </div>
+
+      <!-- ============ TOPO ============ -->
+      <header class="hero">
+        <img class="cover" src="/instrutorfelipecruz/assets/foto-de-capa.jpg" alt="Felipe Cruz em sala de aula, de camisa vermelha de instrutor, desenhando a silhueta de um alvo no quadro branco" />
+        <div class="shade"></div>
+        <div class="hero-body">
+          <img class="avatar" id="avatarImg" src="/instrutorfelipecruz/assets/foto-de-perfil.jpg" alt="Felipe Cruz de óculos escuros e camisa preta" />
+          <div>
+            <h1>Felipe Cruz</h1>
+            <div class="cred">Instrutor de Armamento e Tiro — IAT credenciado na Polícia Federal<br />Port. 164/2026 DREX/SR/PF/RJ</div>
+            <div class="badges">
+              <a class="badge" href="https://www.instagram.com/instrutorfelipecruz/" target="_blank" rel="noopener" aria-label="Instagram do instrutor Felipe Cruz — @instrutorfelipecruz">@instrutorfelipecruz</a>
+              <span class="badge">São Pedro da Aldeia/RJ</span>
+              <span class="badge solid club-main"><span>LAUDOS:&nbsp;<b>Clube de Tiro 7.62</b></span></span>
+              <a class="badge loc" href="https://maps.google.com/?q=-22.824068,-42.125042" target="_blank" rel="noopener" aria-label="Ver localização do Clube de Tiro e Centro de Instruções 7.62 no Google Maps"><svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a7 7 0 0 0-7 7c0 5.2 7 13 7 13s7-7.8 7-13a7 7 0 0 0-7-7zm0 9.5A2.5 2.5 0 1 1 12 6.5a2.5 2.5 0 0 1 0 5z"/></svg>Ver localização do clube</a>
+            </div>
+          </div>
+        </div>
+      </header>
+      <p class="intro">Role a página e preencha a ficha tocando nas opções: no final, ela é montada automaticamente e enviada pelo WhatsApp — para o instrutor ou para o seu despachante. Se você já preencheu antes e voltou só para comprar o simulado, desça direto até os simulados, sem preencher nada de novo. Seus dados não ficam guardados neste formulário.</p>
+
+      <nav class="jumpnav" aria-label="Atalhos desta página">
+        <a href="#dados">Preencher a ficha</a>
+        <a class="jump-buy" href="#simulados">Comprar o simulado</a>
+        <a href="#envio">Revisão e envio</a>
+      </nav>
+
+      <div class="preview-banner hidden" id="previewBanner" role="status">
+        <span><strong>Visualização do instrutor</strong> — formulário preenchido com dados de exemplo. Você pode rolar por toda a página; o envio pelo WhatsApp está desativado neste modo.</span>
+        <button type="button" class="preview-exit" id="previewExit">Sair da visualização</button>
+      </div>
+
+      <form id="form" novalidate>
+
+          <!-- SEÇÃO · DADOS PESSOAIS -->
+        <section class="step card" id="dados">
+            <h2>Seus dados</h2>
+            <p class="hint">Como aparecem nos seus documentos.</p>
+            <div class="err" data-err></div>
+            <label class="field"><span>Nome completo</span>
+              <input type="text" id="nome" autocomplete="name" placeholder="Ex.: Maria da Silva" />
+            </label>
+            <div class="grid2">
+              <label class="field"><span>CPF</span>
+                <input type="tel" id="cpf" inputmode="numeric" autocomplete="off" placeholder="000.000.000-00" />
+              </label>
+              <label class="field"><span>Telefone / WhatsApp</span>
+                <input type="tel" id="telefone" inputmode="tel" autocomplete="tel" placeholder="(00) 00000-0000" />
+              </label>
+            </div>
+            <label class="field"><span>E-mail</span>
+              <input type="email" id="email" autocomplete="email" placeholder="voce@email.com" />
+            </label>
+          </section>
+
+          <!-- SEÇÃO · ENDEREÇO -->
+        <section class="step card" id="endereco-sec">
+            <h2>Endereço</h2>
+            <p class="hint">Endereço completo da sua residência.</p>
+            <div class="err" data-err></div>
+            <div class="grid2">
+              <label class="field"><span>CEP</span>
+                <input type="tel" id="cep" inputmode="numeric" autocomplete="postal-code" placeholder="00000-000" />
+              </label>
+              <label class="field"><span>Número</span>
+                <input type="text" id="numero" placeholder="Ex.: 123 ou S/N" />
+              </label>
+              <label class="field wide"><span>Endereço (rua / avenida)</span>
+                <input type="text" id="endereco" autocomplete="street-address" placeholder="Ex.: Rua das Flores" />
+              </label>
+              <label class="field"><span>Complemento <span class="opt">(opcional)</span></span>
+                <input type="text" id="complemento" placeholder="Apto, bloco, casa…" />
+              </label>
+              <label class="field"><span>Bairro</span>
+                <input type="text" id="bairro" placeholder="Ex.: Centro" />
+              </label>
+              <label class="field"><span>Cidade</span>
+                <input type="text" id="cidade" autocomplete="address-level2" placeholder="Ex.: São Pedro da Aldeia" />
+              </label>
+              <label class="field"><span>UF</span>
+                <select id="uf">
+                  <option value="">Selecione…</option>
+                  <option>AC</option><option>AL</option><option>AP</option><option>AM</option><option>BA</option><option>CE</option><option>DF</option><option>ES</option><option>GO</option><option>MA</option><option>MT</option><option>MS</option><option>MG</option><option>PA</option><option>PB</option><option>PR</option><option>PE</option><option>PI</option><option>RJ</option><option>RN</option><option>RS</option><option>RO</option><option>RR</option><option>SC</option><option>SP</option><option>SE</option><option>TO</option>
+                </select>
+              </label>
+            </div>
+          </section>
+
+          <!-- SEÇÃO · AGENDAMENTO -->
+        <section class="step card" id="agendamento">
+            <h2>Agendamento</h2>
+            <p class="hint">Escolha a data, a finalidade e a arma do laudo. O horário padrão é 10:30 — altere só se combinar outro com o instrutor. Toque numa arma para ver os detalhes dela no painel “Conheça a arma”.</p>
+            <div class="err" data-err></div>
+            <div class="grid2">
+              <label class="field"><span>Data do laudo</span>
+                <input type="date" id="data" />
+              </label>
+              <label class="field"><span>Horário do laudo</span>
+                <input type="time" id="horario" value="10:30" />
+              </label>
+            </div>
+            <p class="group-label">Local</p>
+            <div class="fixed-place">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21s-7-5.5-7-11a7 7 0 1 1 14 0c0 5.5-7 11-7 11z"/><circle cx="12" cy="10" r="2.6"/></svg>
+              <div><strong>Clube de Tiro 7.62</strong><span>São Pedro da Aldeia/RJ — local fixo deste instrutor</span></div>
+            </div>
+            <p class="group-label">Finalidade do laudo</p>
+            <div class="options" id="finalidadeOpts" role="radiogroup" aria-label="Finalidade do laudo"></div>
+            <p class="group-label">Tipo de arma</p>
+            <div class="weapons" id="weaponsFoto">
+              <button type="button" class="weapon" data-name="Pistola Israelense IWI MASSADA" aria-pressed="false">
+                <span class="imgbox"><img src="/instrutorfelipecruz/assets/masada-icon.png" alt="Pistola IWI Masada na cor areia, sem fundo, na horizontal e apontando para a direita" /></span>
+                <span class="winfo"><span class="wname">Pistola Israelense IWI MASSADA</span><span class="wtag">Pistola</span><span class="wdesc">Semiautomática striker-fired 9×19mm, armação de polímero e carregador de 17 tiros.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+              <button type="button" class="weapon" data-name="Revólver TAURUS RT66" aria-pressed="false">
+                <span class="imgbox"><img src="/instrutorfelipecruz/assets/rt66-icon.png" alt="Revólver Taurus RT66 inox com cabo marrom, sem fundo, na horizontal e apontando para a direita" /></span>
+                <span class="winfo"><span class="wname">Revólver TAURUS RT66</span><span class="wtag">Revólver</span><span class="wdesc">Revólver .357 Magnum de armação média, ação simples e dupla, tambor de 6 tiros — também aceita .38 SPL.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+              <button type="button" class="weapon long" data-name="Carabina / Fuzil CBC PUMA 24 Polegadas" aria-pressed="false">
+                <span class="imgbox"><img src="/instrutorfelipecruz/assets/puma-icon.png" alt="Carabina de alavanca com coronha de madeira, sem fundo, na horizontal e apontando para a direita" /></span>
+                <span class="winfo"><span class="wname">Carabina / Fuzil CBC PUMA 24 Polegadas</span><span class="wtag">Carabina / Fuzil</span><span class="wdesc">Carabina de repetição por alavanca .38 SPL, cano octogonal de 24″ e coronha de madeira.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+              <button type="button" class="weapon long nofoto" data-name="Espingarda CAL.12" aria-pressed="false">
+                <span class="imgbox"><span class="nofoto-label">Sem foto</span></span>
+                <span class="winfo"><span class="wname">Espingarda CAL.12</span><span class="wtag">Espingarda</span><span class="wdesc">Espingarda de cano liso calibre 12, o calibre de espingarda mais difundido do mundo.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+            </div>
+
+            <div class="wdetail" id="wdetail" aria-live="polite">
+              <div class="wdetail-head">
+                <small>Conheça a arma</small>
+                <strong id="wdName">Pistola Israelense IWI MASSADA</strong>
+              </div>
+              <div class="wdetail-body">
+                <h4>Descrição</h4>
+                <p id="wdDesc"></p>
+                <h4>Ficha técnica</h4>
+                <div class="specs" id="wdSpecs"></div>
+                <h4>História</h4>
+                <p id="wdHistory"></p>
+                <h4>Curiosidade</h4>
+                <div class="curiosity"><p id="wdCuriosity"></p></div>
+                <p class="wdetail-src">Fontes das fichas: <a href="https://pt.wikipedia.org/wiki/IWI_Masada" target="_blank" rel="noopener">IWI Masada (ficha do fabricante)</a> · <a href="https://www.thefirearmblog.com/blog/2022/05/11/taurus-66-review/" target="_blank" rel="noopener">Taurus 66</a> · <a href="https://alfatatica.com.br/pdf/puma_port_03-20151.pdf" target="_blank" rel="noopener">Ficha técnica Puma (Taurus)</a></p>
+              </div>
+            </div>
+          </section>
+
+          <!-- SEÇÃO · LAUDO PSICOLÓGICO -->
+        <section class="step card" id="psicologico">
+            <h2>Laudo psicológico</h2>
+            <p class="hint">Se você já tem o laudo psicológico em PDF, ele é enviado pelo WhatsApp logo depois da ficha — o arquivo não fica guardado neste formulário.</p>
+            <div class="err" data-err></div>
+            <div class="options" id="psicOpts" role="radiogroup" aria-label="Laudo psicológico"></div>
+            <div class="notice notice-warn hidden" id="psicNote">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 9v4m0 4h.01M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>
+              <span>Depois de enviar a ficha, você anexa o <strong>PDF do laudo psicológico na mesma conversa do WhatsApp</strong>. Guarde o arquivo no celular.</span>
+            </div>
+          </section>
+
+          <!-- SEÇÃO · DESPACHANTE -->
+        <section class="step card" id="despachante-sec">
+            <h2>Despachante</h2>
+            <p class="hint">Se você tem um despachante acompanhando seu processo, a ficha pode ir direto para ele.</p>
+            <div class="err" data-err></div>
+            <div class="options" id="despOpts" role="radiogroup" aria-label="Despachante"></div>
+            <div id="despFields" class="hidden">
+              <label class="field"><span>Nome do despachante</span>
+                <input type="text" id="despNome" placeholder="Ex.: Escritório Almeida" />
+              </label>
+              <label class="field"><span>WhatsApp do despachante</span>
+                <input type="tel" id="despTel" inputmode="tel" placeholder="(00) 00000-0000" />
+              </label>
+            </div>
+          </section>
+
+        <!-- SEÇÃO · MATERIAL DE ESTUDO E SIMULADOS -->
+        <section class="step card" id="simulados">
+            <h2>Prepare-se para o dia do laudo</h2>
+            <p class="hint">Baixe as duas apostilas gratuitas da Polícia Federal e, se quiser, compre um simulado — dá para comprar só o simulado, sem preencher a ficha.</p>
+            <h4 class="block-h">Material de estudo — duas apostilas da PF</h4>
+            <a class="dl-btn" href="https://www.gov.br/pf/pt-br/assuntos/armas/cartilha-de-armamento-e-tiro.pdf/view" target="_blank" rel="noopener">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              Baixar a Cartilha de Armamento e Tiro (PDF) — 27 páginas
+            </a>
+            <p class="fine">Cartilha de Armamento e Tiro — PDF oficial da PF, a apostila do aluno: é o material de estudo da prova teórica.</p>
+            <a class="dl-btn" href="https://www.gov.br/pf/pt-br/assuntos/armas/instrutores-de-armamento-e-tiro/orientacao-para-credenciamento/sintese-de-temas-para-avaliacao-de-capacidade-tecnica-30-12-2020.pdf" target="_blank" rel="noopener" style="margin-top:12px;">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 3v12m0 0 4-4m-4 4-4-4"/><path d="M4 17v2a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-2"/></svg>
+              Baixar a Síntese de Temas para Avaliação de Capacidade Técnica (PDF) — 111 páginas
+            </a>
+            <p class="fine">Síntese de Temas para Avaliação de Capacidade Técnica — apostila oficial da CONAT/Polícia Federal (Brasília, 30 de dezembro de 2020), com 111 páginas: reúne os temas cobrados na avaliação de capacidade técnica, o mesmo conteúdo que cai na prova do laudo. É bastante conteúdo para estudar por conta própria — o simulado logo abaixo resume esses temas em questões, no formato da prova. Marcar uma opção abaixo é opcional: o envio da ficha está liberado de qualquer forma.</p>
+            <div class="options" id="apostilaOpts" role="radiogroup" aria-label="Termo de ciência da apostila" style="margin-top:12px;"></div>
+
+            <h4 class="block-h">Prepare-se ainda melhor</h4>
+            <div class="offer">
+              <p class="offer-q">Quer se preparar para a prova teórica?</p>
+              <p class="offer-sub">Materiais digitais no padrão da IN 111, para estudar no seu ritmo antes do dia do laudo. Toque em um produto para abrir o checkout seguro da Kiwify em outra aba — esta página continua aberta — você pode enviar a ficha quando quiser, ou voltar depois só para comprar.</p>
+              <div class="prod-list">
+                <a class="prod-card" href="https://pay.kiwify.com.br/GXoQADC" target="_blank" rel="noopener" data-prod="essencial" data-label="Simulado Essencial — 250 questões (R$ 49,97)">
+                  <span class="prod-check" aria-hidden="true">✓</span>
+                  <span class="prod-top"><span class="prod-name">Simulado Essencial</span><span class="prod-price">R$ 49,97</span></span>
+                  <span class="prod-desc"><b>250 questões</b> no padrão da prova teórica da IN 111, em blocos de 20 — estude um bloco por vez, no seu ritmo.</span>
+                  <ul class="prod-includes">
+                    <li>Explicação a cada resposta, para aprender com o erro na hora</li>
+                    <li>Revisão dos erros ao final de cada bloco</li>
+                    <li>Placar por bloco, no mesmo critério da prova: 12 de 20 acertos</li>
+                  </ul>
+                  <span class="prod-cta">Quero este — ir ao checkout →</span>
+                </a>
+                <a class="prod-card" href="https://pay.kiwify.com.br/kbCeZsX" target="_blank" rel="noopener" data-prod="avancado" data-label="Simulado Avançado — 250 questões difíceis (R$ 49,97)">
+                  <span class="prod-check" aria-hidden="true">✓</span>
+                  <span class="prod-top"><span class="prod-name">Simulado Avançado</span><span class="prod-price">R$ 49,97</span></span>
+                  <span class="prod-desc"><b>Mais 250 questões em nível difícil</b>, diferentes das do Essencial, com foco em legislação e nas pegadinhas de segurança.</span>
+                  <ul class="prod-includes">
+                    <li>Questões novas — não repete o Essencial</li>
+                    <li>Para quem já estudou o básico e quer ir além</li>
+                  </ul>
+                  <span class="prod-cta">Quero este — ir ao checkout →</span>
+                </a>
+                <a class="prod-card" href="https://pay.kiwify.com.br/VX1sM6k" target="_blank" rel="noopener" data-prod="video" data-label="Passo a passo do que fazer no dia da prova - Vídeo didático (R$ 49,97)">
+                  <span class="prod-check" aria-hidden="true">✓</span>
+                  <span class="prod-top"><span class="prod-name">Passo a passo do que fazer no dia da prova - Vídeo didático</span><span class="prod-price">R$ 49,97</span></span>
+                  <span class="prod-desc">Vídeo didático com o passo a passo do dia da prova: chegada ao clube, documentos, prova teórica e prática no estande — e os erros que mais reprovam, para você evitá-los.</span>
+                  <ul class="prod-includes">
+                    <li>Veja antes como é o dia do laudo, do início ao fim</li>
+                    <li>Assista quantas vezes quiser</li>
+                  </ul>
+                  <span class="prod-cta">Quero este — ir ao checkout →</span>
+                </a>
+                <a class="prod-card combo" href="https://pay.kiwify.com.br/AsA5kxZ" target="_blank" rel="noopener" data-prod="combo" data-label="Combo completo — Essencial + Avançado + Vídeo (R$ 87,97)">
+                  <span class="prod-badge">Melhor custo-benefício</span>
+                  <span class="prod-check" aria-hidden="true">✓</span>
+                  <span class="prod-top"><span class="prod-name">Combo completo</span><span class="prod-price"><s>R$ 149,91</s>R$ 87,97</span></span>
+                  <span class="prod-desc">Os três materiais juntos, com desconto: as 500 questões dos dois simulados e o vídeo do dia da prova.</span>
+                  <ul class="prod-includes">
+                    <li>Simulado Essencial — 250 questões</li>
+                    <li>Simulado Avançado — 250 questões difíceis</li>
+                    <li>Passo a passo do que fazer no dia da prova - Vídeo didático</li>
+                  </ul>
+                  <span class="prod-save">Você economiza R$ 61,94 levando tudo junto</span>
+                  <span class="prod-cta">Quero o combo — ir ao checkout →</span>
+                </a>
+              </div>
+              <p class="offer-chosen hidden" id="prodChosen"></p>
+              <p class="fine">O pagamento é feito na Kiwify e, depois de confirmado, o material fica disponível na área de membros. Sua escolha também vai registrada na ficha. Se não quiser nenhum produto, é só enviar a ficha na seção “Revisão e envio”, logo abaixo — a compra é opcional.</p>
+            </div>
+
+        </section>
+
+        <!-- SEÇÃO · REVISÃO E ENVIO -->
+        <section class="step card" id="envio">
+            <h2>Revisão e envio</h2>
+            <p class="hint">Confira o resumo e envie a ficha pelo WhatsApp. Se faltar algum dado obrigatório, a página leva você até o primeiro campo que falta.</p>
+            <div class="err" data-err></div>
+
+            <div class="summary" id="summary"></div>
+
+            <div class="notice notice-lock hidden" id="sendLockNote">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>
+              <span id="sendLockText"></span>
+            </div>
+
+            <div class="send-stack">
+              <button type="button" class="btn btn-wa" id="sendInstrutor">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.3.8-1.6 1.5-2.3 1.5-.6.1-1.4.2-4.6-1-3.9-1.6-6.4-5.5-6.6-5.8-.2-.3-1.6-2.1-1.6-4s.9-2.8 1.3-3.1c.3-.4.7-.5 1-.5h.7c.2 0 .5-.1.8.6l1 2.3c.1.2.1.5 0 .7l-.5.7-.5.6c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.7.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg>
+                <span class="btn-text">Enviar direto para o Instrutor Credenciado na PF<small>Felipe Cruz — abre direto na conversa dele</small></span>
+              </button>
+              <button type="button" class="btn btn-outline hidden" id="sendDespachante">
+                <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.2 14.2c-.3.8-1.6 1.5-2.3 1.5-.6.1-1.4.2-4.6-1-3.9-1.6-6.4-5.5-6.6-5.8-.2-.3-1.6-2.1-1.6-4s.9-2.8 1.3-3.1c.3-.4.7-.5 1-.5h.7c.2 0 .5-.1.8.6l1 2.3c.1.2.1.5 0 .7l-.5.7-.5.6c-.2.2-.3.4-.1.7.2.3.9 1.5 2 2.4 1.4 1.2 2.5 1.6 2.9 1.7.3.2.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.3 1.1c.3.2.5.3.6.4 0 .1 0 .7-.2 1.1z"/></svg>
+                <span class="btn-text">Enviar para meu despachante<small id="sendDespachanteSub">WhatsApp do despachante</small></span>
+              </button>
+              <button type="button" class="btn btn-outline" id="copyBtn">Copiar ficha</button>
+            </div>
+            <p class="fineprint hidden" id="despachanteNote">Você marcou “Não possui” despachante, por isso só aparece o envio direto para o instrutor.</p>
+            <p class="fineprint">Ao tocar em enviar, o WhatsApp abre com a ficha pronta — é só confirmar o envio, que é o que confirma seu pedido de agendamento.</p>
+        </section>
+
+        <!-- SEÇÃO · O QUE LEVAR -->
+        <section class="step card" id="checklist">
+            <h2>O que levar no dia</h2>
+            <p class="hint">Confira antes de sair de casa para chegar pronto no dia do laudo.</p>
+            <ul class="bring">
+              <li><b>Documento com foto</b><span>Pode ser CNH digital, apresente no dia do laudo, de acordo com as normas vigentes da IN-111.</span></li>
+              <li><b>Laudo psicológico</b><span>Pode ser em PDF. Tenha ele com você no dia do laudo, de acordo com as normas vigentes da IN 111.</span></li>
+              <li><b>Chegue mais cedo</b><span>É opcional: se quiser, chegue 30 minutos antes para fazer um simulado da prova de tiro que o clube oferece — um treino no mesmo formato da prova que você vai fazer, para se sentir mais seguro e confortável. Não é obrigatório.</span></li>
+            </ul>
+
+        </section>
+
+        <!-- SEÇÃO · PERGUNTAS FREQUENTES -->
+        <section class="step card" id="faq">
+            <h2>Perguntas frequentes</h2>
+            <p class="hint">Dúvidas comuns de quem vai fazer o laudo.</p>
+            <div class="faq">
+              <details>
+                <summary>Quanto tempo dura o laudo?</summary>
+                <p>A avaliação tem prova teórica e prova prática no estande. O tempo total varia conforme o número de avaliados do dia — chegue no horário combinado para não atrasar a turma.</p>
+              </details>
+              <details>
+                <summary>Posso fazer um simulado de tiro antes?</summary>
+                <p>Pode — e é recomendado. É um treino prático no estande, com a arma, no mesmo formato da prova prática do laudo, oferecido pelo clube para você se sentir mais seguro e confortável. Não confunda com o simulado da prova teórica (o de perguntas, oferecido acima nesta página): são duas coisas diferentes. Para fazer o simulado de tiro, chegue 30 minutos mais cedo no dia do laudo e fale com o instrutor.</p>
+              </details>
+              <details>
+                <summary>E se eu não passar?</summary>
+                <p>Você pode reagendar uma nova avaliação. No dia, o instrutor mostra quais pontos reforçar e como se preparar melhor para a próxima tentativa.</p>
+              </details>
+              <details>
+                <summary>Preciso remarcar. Como faço?</summary>
+                <p>Avise pelo WhatsApp do instrutor o quanto antes: assim o horário é liberado para outro aluno e combinamos uma nova data para você.</p>
+              </details>
+            </div>
+
+        </section>
+      </form>
+
+      <footer>
+        <p><strong>Felipe Cruz</strong> — IAT Credenciado na Polícia Federal<br />Port. 164/2026 DREX/SR/PF/RJ · Clube de Tiro 7.62<br /><a href="https://www.instagram.com/instrutorfelipecruz/" target="_blank" rel="noopener">Siga no Instagram: @instrutorfelipecruz</a></p>
+      </footer>
+    </div>
+
+    <div class="toast" id="toast" role="status"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ===== Dados do instrutor ===== */
+        var INSTRUTOR = {
+          nome: "Felipe Cruz",
+          whatsapp: "5522988388160",
+          local: "Clube de Tiro 7.62",
+          maps: "https://maps.google.com/?q=-22.824068,-42.125042"
+        };
+
+        var FINALIDADES = [
+          "CR ou Renovação de CR - CAC",
+          "Autorização de compra CR",
+          "Renovação do CRAF",
+          "Aquisição pela PF",
+          "Porte defesa pessoal"
+        ];
+
+        var state = { finalidade: "", arma: "", psic: "", desp: "", apostila: "", simulado: "" };
+        var previewMode = false;
+
+        function $(id) { return document.getElementById(id); }
+        function val(id) { return $(id).value.trim(); }
+        function digits(s) { return (s || "").replace(/\D/g, ""); }
+        function esc(s) {
+          return String(s == null ? "" : s).replace(/[&<>"']/g, function (c) {
+            return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c];
+          });
+        }
+
+        /* ===== Máscaras ===== */
+        function maskCPF(e) {
+          var v = digits(e.target.value).slice(0, 11);
+          v = v.replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d)/, "$1.$2").replace(/(\d{3})(\d{1,2})$/, "$1-$2");
+          e.target.value = v;
+        }
+        function maskPhone(e) {
+          var v = digits(e.target.value).slice(0, 11);
+          if (v.length > 6) v = "(" + v.slice(0, 2) + ") " + v.slice(2, v.length - 4) + "-" + v.slice(-4);
+          else if (v.length > 2) v = "(" + v.slice(0, 2) + ") " + v.slice(2);
+          else if (v.length > 0) v = "(" + v;
+          e.target.value = v;
+        }
+        function maskCEP(e) {
+          var v = digits(e.target.value).slice(0, 8);
+          if (v.length > 5) v = v.slice(0, 5) + "-" + v.slice(5);
+          e.target.value = v;
+        }
+        $("cpf").addEventListener("input", maskCPF);
+        $("telefone").addEventListener("input", maskPhone);
+        $("despTel").addEventListener("input", maskPhone);
+        $("cep").addEventListener("input", maskCEP);
+
+        /* ===== CPF: validação completa (dígitos verificadores) ===== */
+        function validCPF(v) {
+          v = digits(v);
+          if (v.length !== 11) return false;
+          if (/^(\d)\1{10}$/.test(v)) return false;
+          var sum = 0, i, d;
+          for (i = 0; i < 9; i++) sum += parseInt(v[i], 10) * (10 - i);
+          d = (sum * 10) % 11; if (d === 10) d = 0;
+          if (d !== parseInt(v[9], 10)) return false;
+          sum = 0;
+          for (i = 0; i < 10; i++) sum += parseInt(v[i], 10) * (11 - i);
+          d = (sum * 10) % 11; if (d === 10) d = 0;
+          return d === parseInt(v[10], 10);
+        }
+
+        /* ===== Data mínima: hoje ===== */
+        function todayISO() {
+          var t = new Date();
+          var m = String(t.getMonth() + 1).padStart(2, "0");
+          var d = String(t.getDate()).padStart(2, "0");
+          return t.getFullYear() + "-" + m + "-" + d;
+        }
+        $("data").min = todayISO();
+
+        /* ===== Opções tocáveis ===== */
+        function buildOptions(containerId, items, key, onPick) {
+          var box = $(containerId);
+          items.forEach(function (item) {
+            var label = typeof item === "string" ? item : item.label;
+            var value = typeof item === "string" ? item : item.value;
+            var detail = typeof item === "string" ? "" : item.detail;
+            var b = document.createElement("button");
+            b.type = "button";
+            b.className = "opt-btn";
+            b.setAttribute("role", "radio");
+            b.setAttribute("aria-checked", "false");
+            b.innerHTML = '<span class="radio" aria-hidden="true"></span><span>' + esc(label) +
+              (detail ? "<small>" + esc(detail) + "</small>" : "") + "</span>";
+            b.addEventListener("click", function () {
+              state[key] = value;
+              Array.prototype.forEach.call(box.children, function (c) {
+                c.classList.remove("selected"); c.setAttribute("aria-checked", "false");
+              });
+              b.classList.add("selected"); b.setAttribute("aria-checked", "true");
+              box.classList.remove("invalid-group");
+              if (onPick) onPick(value);
+              refreshFinal();
+            });
+            box.appendChild(b);
+          });
+        }
+        buildOptions("finalidadeOpts", FINALIDADES, "finalidade");
+        buildOptions("psicOpts", [
+          { value: "tem", label: "Já tenho o laudo psicológico em PDF", detail: "Envio o PDF logo após a ficha, na mesma conversa do WhatsApp" },
+          { value: "nao-tem", label: "Ainda não fiz o laudo psicológico" }
+        ], "psic", function (v) {
+          $("psicNote").classList.toggle("hidden", v !== "tem");
+        });
+        buildOptions("despOpts", [
+          { value: "nao", label: "Não possui" },
+          { value: "sim", label: "Possui despachante" }
+        ], "desp", function (v) {
+          $("despFields").classList.toggle("hidden", v !== "sim");
+        });
+        buildOptions("apostilaOpts", [
+          { value: "download", label: "Fiz o download da apostila para estudar" },
+          { value: "ja-tenho", label: "Não precisei fazer o download, pois já tenho a apostila" }
+        ], "apostila", function () { refreshFinal(); });
+
+        /* ===== Armas: cartões + painel "Conheça a arma" ===== */
+        var weaponInfo = {
+          'Pistola Israelense IWI MASSADA': {
+            desc: 'Pistola semiautomática striker-fired da Israel Weapon Industries (IWI), no calibre 9×19mm Parabellum. Tem armação de polímero reforçado com fibra de vidro, ferrolho de aço, controles totalmente ambidestros (retém do ferrolho e do carregador dos dois lados), trilho para acessórios e backstraps intercambiáveis para ajustar a empunhadura.',
+            specs: [['Calibre','9×19mm Parabellum'],['Funcionamento','Semiautomática · striker-fired'],['Capacidade','17+1 tiros'],['Cano','104 mm (4,1″)'],['Comprimento total','189 mm'],['Peso','≈ 650 g (descarregada)'],['Alma','Raiada · raiamento poligonal'],['Miras','Fixas de 3 pontos']],
+            history: 'Lançada em 2017, a Masada foi a primeira pistola striker-fired da IWI — até então conhecida pelas pistolas de cão externo, como a Jericho. Ela foi desenvolvida ao longo de vários anos com a participação de militares, policiais e atiradores civis, pensando em uso de serviço em condições severas.',
+            curiosity: '“Masada” em hebraico significa “fortaleza” — é o nome da antiga fortaleza no deserto da Judeia, símbolo de resistência em Israel. Por dentro, o mecanismo de disparo é um chassi de aço serializado e removível: é ele, e não a armação de polímero, a parte considerada legalmente a arma.'
+          },
+          'Revólver TAURUS RT66': {
+            desc: 'Revólver brasileiro da Taurus, de armação média em aço inox, camerado em .357 Magnum. Funciona em ação simples e dupla (SA/DA): dá para armar o cão manualmente ou disparar direto pela pressão no gatilho. Tem massa de mira fixa e alça de mira regulável. Por ser .357 Magnum, ele também aceita munição .38 SPL — o calibre usado na prova do laudo — disparada com recuo bem mais suave.',
+            specs: [['Calibre','.357 Magnum · aceita .38 SPL e .38 SPL +P'],['Funcionamento','Repetição · ação simples e dupla'],['Capacidade','6 tiros'],['Cano','4″ (102 mm) ou 6″ (152 mm), conforme a versão'],['Peso','≈ 1,06 kg (cano 4″) · ≈ 1,16 kg (cano 6″)'],['Armação','Média · aço inox'],['Alma','Raiada · 6 raias à direita'],['Miras','Massa fixa · alça regulável'],['Origem','Brasil (Taurus)']],
+            history: 'O Modelo 66 foi lançado pela Taurus em 1978 e virou um dos revólveres mais vendidos da marca. O desenho segue de perto o Smith & Wesson Modelo 19: na época, Taurus e Smith & Wesson pertenciam ao mesmo grupo (Bangor Punta) e compartilhavam projetos e tecnologia.',
+            curiosity: 'Em 1999, a linha 66 ganhou uma versão com tambor de 7 tiros — um tiro a mais do que o tambor de 6 tradicional dos revólveres de armação média. E tem a versatilidade de todo .357 Magnum: o mesmo revólver dispara .38 SPL (inclusive +P) com recuo bem mais suave — é esse o calibre que vai na prova do laudo.'
+          },
+          'Carabina / Fuzil CBC PUMA 24 Polegadas': {
+            desc: 'Carabina de repetição por alavanca (lever-action) da linha Puma — criada pela Rossi e hoje produzida sob a CBC — no calibre .38 SPL. Esta versão tem cano octogonal de 24″, coronha de madeira, depósito tubular sob o cano e miras estilo Buckhorn, no visual clássico das carabinas do Velho Oeste americano.',
+            specs: [['Calibre','.38 SPL'],['Funcionamento','Repetição por alavanca'],['Capacidade','12 tiros'],['Cano','24″ (610 mm) · octogonal'],['Comprimento total','≈ 1.054 mm'],['Peso','≈ 3,2 kg'],['Miras','Estilo Buckhorn'],['Segurança','Trava manual · cão com trava']],
+            history: 'A Puma é a versão brasileira do Winchester Modelo 1892, lançada pela Amadeo Rossi em 1976, quando a Winchester já não atendia à demanda mundial pelo modelo. A produção das armas longas Rossi passou à Taurus em 2008 e, desde 2015, a linha Puma está sob o controle da CBC.',
+            curiosity: 'O nome “Puma” vem do medalhão com a cabeça de um puma que as primeiras unidades traziam gravado no lado do receptáculo. E o projeto original de 1892 é de John Moses Browning, o mais famoso projetista de armas da história.'
+          },
+          'Espingarda CAL.12': {
+            desc: 'Espingarda de cano liso no calibre 12, o calibre de espingarda mais difundido do mundo. O cano liso dispara cartuchos com vários tipos de carga — múltiplos projéteis de chumbo, balins ou um projétil único — o que torna a plataforma versátil para esporte, caça regulamentada e uso policial. Como o modelo desta espingarda não foi definido, a ficha ao lado traz os dados gerais do calibre; a ficha do modelo específico entra quando ele for escolhido.',
+            specs: [['Calibre','12 GA'],['Alma','Lisa (sem raias)'],['Câmara','70 mm (2¾″) ou 76 mm (3″), conforme o modelo'],['Funcionamento','Varia por modelo: pump, semiautomática ou canos justapostos/sobrepostos'],['Miras','Massa de mira (bead) na maioria dos modelos'],['Modelo','Não definido — cartão sem foto']],
+            history: 'As espingardas de cano liso acompanham a caça há séculos, desde as armas de antecarga. O calibre 12 se consolidou como padrão mundial ao longo do século XIX e segue assim até hoje: é o calibre do tiro ao prato olímpico (skeet e fossa) e presença constante em viaturas policiais de vários países.',
+            curiosity: 'O número do calibre de espingarda tem origem curiosa: ele indica quantas esferas de chumbo do diâmetro do cano dá para fundir com 1 libra de chumbo. No calibre 12, são 12 esferas — por isso, quanto menor o número, maior o diâmetro do cano.'
+          }
+        };
+        function renderWeaponInfo(name) {
+          var info = weaponInfo[name]; if (!info) return;
+          $("wdName").textContent = name;
+          $("wdDesc").textContent = info.desc;
+          $("wdHistory").textContent = info.history;
+          $("wdCuriosity").textContent = info.curiosity;
+          var html = "";
+          for (var s = 0; s < info.specs.length; s++) {
+            html += '<div class="spec"><small>' + esc(info.specs[s][0]) + '</small><span>' + esc(info.specs[s][1]) + '</span></div>';
+          }
+          $("wdSpecs").innerHTML = html;
+        }
+        function selectWeapon(name) {
+          state.arma = name;
+          Array.prototype.forEach.call(document.querySelectorAll("#weaponsFoto .weapon"), function (w) {
+            var on = w.getAttribute("data-name") === name;
+            w.classList.toggle("selected", on);
+            w.setAttribute("aria-pressed", on ? "true" : "false");
+          });
+          renderWeaponInfo(name);
+          $("weaponsFoto").classList.remove("invalid-group");
+          refreshFinal();
+        }
+        Array.prototype.forEach.call(document.querySelectorAll("#weaponsFoto .weapon"), function (w) {
+          w.addEventListener("click", function () { selectWeapon(w.getAttribute("data-name")); });
+        });
+        renderWeaponInfo("Pistola Israelense IWI MASSADA");
+
+        /* ===== Validação: só ao tentar enviar/copiar a ficha =====
+           A página é única e rolável; nada bloqueia a rolagem nem a
+           compra do simulado. Ao enviar, se faltar algo obrigatório,
+           a tela vai até o primeiro campo faltante. */
+        function setErr(sectionId, msg) {
+          var box = document.querySelector("#" + sectionId + " [data-err]");
+          if (!box) return;
+          if (msg) { box.textContent = msg; box.classList.add("show"); }
+          else box.classList.remove("show");
+        }
+        function mark(id, bad) {
+          $(id).classList.toggle("invalid", !!bad);
+          if (bad) $(id).setAttribute("aria-invalid", "true");
+          else $(id).removeAttribute("aria-invalid");
+        }
+
+        var FIELD_IDS = ["nome","cpf","telefone","email","cep","numero","endereco","bairro","cidade","uf","data","horario","despNome","despTel"];
+        var GROUP_IDS = ["finalidadeOpts","weaponsFoto","psicOpts","despOpts"];
+        var SECTION_IDS = ["dados","endereco-sec","agendamento","psicologico","despachante-sec","envio"];
+
+        function validateAll() {
+          var bad = [];
+          function add(targetId, sectionId, msg) { bad.push({ target: targetId, section: sectionId, msg: msg }); }
+
+          if (val("nome").length < 5) add("nome", "dados", "Informe seu nome completo.");
+          if (!validCPF(val("cpf"))) add("cpf", "dados", "Confira o CPF — ele precisa ter 11 números válidos.");
+          var tel = digits(val("telefone"));
+          if (tel.length < 10 || tel.length > 11) add("telefone", "dados", "Informe um telefone com DDD.");
+          if (!/.+@.+.\..+/.test(val("email"))) add("email", "dados", "Informe um e-mail válido.");
+
+          if (digits(val("cep")).length !== 8) add("cep", "endereco-sec", "Informe um CEP válido com 8 números.");
+          if (!val("numero")) add("numero", "endereco-sec", "Informe o número — ou escreva S/N.");
+          if (val("endereco").length < 3) add("endereco", "endereco-sec", "Informe o endereço.");
+          if (val("bairro").length < 2) add("bairro", "endereco-sec", "Informe o bairro.");
+          if (val("cidade").length < 2) add("cidade", "endereco-sec", "Informe a cidade.");
+          if (!val("uf")) add("uf", "endereco-sec", "Selecione a UF.");
+
+          if (!val("data") || val("data") < todayISO()) add("data", "agendamento", "Escolha uma data a partir de hoje.");
+          if (!val("horario")) add("horario", "agendamento", "Informe o horário do laudo.");
+          if (!state.finalidade) add("finalidadeOpts", "agendamento", "Toque na finalidade do laudo.");
+          if (!state.arma) add("weaponsFoto", "agendamento", "Toque no tipo de arma.");
+
+          if (!state.psic) add("psicOpts", "psicologico", "Informe a situação do seu laudo psicológico.");
+
+          if (!state.desp) add("despOpts", "despachante-sec", "Toque em uma das opções de despachante.");
+          if (state.desp === "sim") {
+            if (val("despNome").length < 2) add("despNome", "despachante-sec", "Informe o nome do despachante.");
+            var dt = digits(val("despTel"));
+            if (dt.length < 10 || dt.length > 11) add("despTel", "despachante-sec", "Informe o WhatsApp do despachante com DDD.");
+          }
+
+          FIELD_IDS.forEach(function (id) { mark(id, false); });
+          GROUP_IDS.forEach(function (id) { $(id).classList.remove("invalid-group"); });
+          SECTION_IDS.forEach(function (id) { setErr(id, ""); });
+
+          if (!bad.length) return true;
+
+          var shown = {};
+          bad.forEach(function (b) {
+            if (GROUP_IDS.indexOf(b.target) >= 0) $(b.target).classList.add("invalid-group");
+            else mark(b.target, true);
+            if (!shown[b.section]) { setErr(b.section, b.msg); shown[b.section] = true; }
+          });
+          setErr("envio", "Falta preencher: " + bad[0].msg + " A página levou você até o primeiro campo que falta.");
+          toast("Falta preencher um campo obrigatório");
+          var first = $(bad[0].target);
+          first.scrollIntoView({ behavior: "smooth", block: "center" });
+          if (/^(INPUT|SELECT)$/.test(first.tagName)) {
+            setTimeout(function () { try { first.focus({ preventScroll: true }); } catch (e) { first.focus(); } }, 450);
+          }
+          return false;
+        }
+
+        $("form").addEventListener("submit", function (e) { e.preventDefault(); });
+
+        /* ===== Ficha ===== */
+        function formatDateBR(iso) {
+          if (!iso) return "";
+          var p = iso.split("-");
+          return p[2] + "/" + p[1] + "/" + p[0];
+        }
+        function buildFicha() {
+          var sep = "━━━━━━━━━━━━━━━━━━";
+          var L = [
+            "🎯 *FICHA DE AGENDAMENTO — LAUDO DE TIRO*",
+            sep,
+            "",
+            "👤 *Dados pessoais*",
+            "*Nome:* " + val("nome"),
+            "*CPF:* " + val("cpf"),
+            "*Telefone/WhatsApp:* " + val("telefone"),
+            "*E-mail:* " + val("email"),
+            "",
+            "🏠 *Endereço*",
+            "*CEP:* " + val("cep"),
+            "*Endereço:* " + val("endereco"),
+            "*Número:* " + val("numero")
+          ];
+          if (val("complemento")) L.push("*Complemento:* " + val("complemento"));
+          L.push(
+            "*Bairro:* " + val("bairro"),
+            "*Cidade/UF:* " + val("cidade") + "/" + val("uf"),
+            "",
+            "📅 *Agendamento*",
+            "*Data do laudo:* " + formatDateBR(val("data")),
+            "*Horário:* " + (val("horario") ? val("horario").slice(0, 5) : "10:30"),
+            "*Local:* " + INSTRUTOR.local,
+            "*Finalidade:* " + state.finalidade,
+            "*Tipo de arma:* " + state.arma,
+            "*Despachante:* " + (state.desp === "sim" ? val("despNome") : "Não possui"),
+            "*Laudo psicológico:* " + (state.psic === "tem" ? "Em PDF — será enviado em seguida nesta conversa do WhatsApp" : "Ainda não realizado")
+          );
+          if (state.desp === "sim" && val("despTel")) L.push("*WhatsApp do despachante:* " + val("despTel"));
+          L.push("", sep);
+          if (state.apostila === "download") L.push("", "✅ *Termo de ciência:* Fiz o download da apostila para estudar.");
+          if (state.apostila === "ja-tenho") L.push("", "✅ *Termo de ciência:* Não precisei fazer o download, pois já tenho a apostila.");
+          var PROD_LABELS = {
+            essencial: "Simulado Essencial — 250 questões (R$ 49,97)",
+            avancado: "Simulado Avançado — 250 questões difíceis (R$ 49,97)",
+            video: "Passo a passo do que fazer no dia da prova - Vídeo didático (R$ 49,97)",
+            combo: "Combo completo — Essencial + Avançado + Vídeo (R$ 87,97)"
+          };
+          if (PROD_LABELS[state.simulado]) L.push("", "📚 *Preparação escolhida:* " + PROD_LABELS[state.simulado] + " — vou finalizar o pagamento no checkout da Kiwify.");
+          return L.join("\n");
+        }
+
+        function refreshFinal() {
+          var rows = [
+            ["Nome", val("nome") || "—"],
+            ["CPF", val("cpf") || "—"],
+            ["WhatsApp", val("telefone") || "—"],
+            ["Data", val("data") ? formatDateBR(val("data")) + " · " + (val("horario") ? val("horario").slice(0, 5) : "10:30") : "—"],
+            ["Local", INSTRUTOR.local],
+            ["Finalidade", state.finalidade || "—"],
+            ["Arma", state.arma || "—"],
+            ["Psicológico", state.psic === "tem" ? "Em PDF" : (state.psic === "nao-tem" ? "Ainda não realizado" : "—")],
+            ["Despachante", state.desp === "sim" ? (val("despNome") || "—") : (state.desp === "nao" ? "Não possui" : "—")]
+          ];
+          $("summary").innerHTML = "<small>Resumo do agendamento</small><dl>" + rows.map(function (r) {
+            return "<dt>" + esc(r[0]) + "</dt><dd>" + esc(r[1]) + "</dd>";
+          }).join("") + "</dl>";
+          var hasDesp = state.desp === "sim" && digits(val("despTel")).length >= 10;
+          $("sendDespachante").classList.toggle("hidden", !hasDesp);
+          if (hasDesp) $("sendDespachanteSub").textContent = val("despNome") + " · " + val("despTel");
+          $("despachanteNote").classList.toggle("hidden", state.desp !== "nao");
+          /* Apostila e produtos são opcionais: o envio fica sempre liberado
+             (exceto na visualização do instrutor, logo abaixo). */
+          $("sendInstrutor").disabled = false;
+          $("sendDespachante").disabled = false;
+          $("copyBtn").disabled = false;
+          $("sendLockNote").classList.add("hidden");
+          if (previewMode) {
+            $("sendInstrutor").disabled = true;
+            $("sendDespachante").disabled = true;
+            $("copyBtn").disabled = true;
+            $("sendLockNote").classList.remove("hidden");
+            $("sendLockText").textContent = "Visualização do instrutor: os dados exibidos são de exemplo e o envio está desativado neste modo.";
+          }
+        }
+
+        function waLink(number) {
+          return "https://wa.me/" + number + "?text=" + encodeURIComponent(buildFicha());
+        }
+        $("sendInstrutor").addEventListener("click", function () {
+          if (previewMode) { toast("Visualização do instrutor — envio desativado neste modo"); return; }
+          if (!validateAll()) return;
+          window.open(waLink(INSTRUTOR.whatsapp), "_blank");
+        });
+        $("sendDespachante").addEventListener("click", function () {
+          if (previewMode) { toast("Visualização do instrutor — envio desativado neste modo"); return; }
+          if (!validateAll()) return;
+          var num = digits(val("despTel"));
+          if (num.length <= 11) num = "55" + num;
+          window.open(waLink(num), "_blank");
+        });
+
+        /* ===== Copiar ficha ===== */
+        var toastTimer = null;
+        function toast(msg) {
+          var t = $("toast");
+          t.textContent = msg;
+          t.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { t.classList.remove("show"); }, 2600);
+        }
+        function fallbackCopy(text) {
+          var ta = document.createElement("textarea");
+          ta.value = text;
+          ta.style.position = "fixed"; ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.select();
+          try { document.execCommand("copy"); } catch (e) {}
+          document.body.removeChild(ta);
+        }
+        $("copyBtn").addEventListener("click", function () {
+          if (previewMode) { toast("Visualização do instrutor — cópia desativada neste modo"); return; }
+          if (!validateAll()) return;
+          var text = buildFicha();
+          function done() { toast("Ficha copiada ✓"); }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done).catch(function () { fallbackCopy(text); done(); });
+          } else { fallbackCopy(text); done(); }
+        });
+
+        ["nome","cpf","telefone","email","cep","endereco","numero","complemento","bairro","cidade","uf","data","horario","despNome","despTel"].forEach(function (id) {
+          $(id).addEventListener("input", function () { mark(id, false); refreshFinal(); });
+          $(id).addEventListener("change", function () { refreshFinal(); });
+        });
+
+        /* ===== Prateleira de produtos (opcional): escolha registrada na ficha ===== */
+        var prodCards = Array.prototype.slice.call(document.querySelectorAll(".prod-card"));
+        var prodChosen = $("prodChosen");
+
+        function clearProdSelection() {
+          prodCards.forEach(function (c) { c.classList.remove("selected"); });
+          prodChosen.classList.add("hidden");
+          prodChosen.textContent = "";
+        }
+        function selectProd(card) {
+          state.simulado = card.getAttribute("data-prod");
+          prodCards.forEach(function (c) { c.classList.toggle("selected", c === card); });
+          prodChosen.innerHTML = "✓ Você escolheu: <b></b>. O checkout da Kiwify abriu em outra aba — finalize o pagamento para garantir seu acesso. Sua escolha vai registrada na ficha.";
+          prodChosen.querySelector("b").textContent = card.getAttribute("data-label");
+          prodChosen.classList.remove("hidden");
+          refreshFinal();
+        }
+        prodCards.forEach(function (card) {
+          card.addEventListener("click", function (e) {
+            if (previewMode) {
+              e.preventDefault();
+              toast("Visualização do instrutor — checkout desativado neste modo");
+            }
+            selectProd(card);
+          });
+        });
+        /* Os checkouts abrem em outra aba, então a página permanece aberta
+           com a escolha registrada. Se o navegador restaurar a página do
+           cache (bfcache) ao voltar de outra navegação, limpamos a escolha
+           para a prateleira voltar ao estado inicial. */
+        window.addEventListener("pageshow", function (e) {
+          if (!e.persisted) return;
+          state.simulado = "";
+          clearProdSelection();
+          refreshFinal();
+        });
+
+        function pad2(n) { return String(n).padStart(2, "0"); }
+
+        /* ===== Visualização do instrutor: formulário já preenchido ===== */
+        function fillPreview() {
+          previewMode = true;
+          $("nome").value = "Aluno Exemplo da Silva";
+          $("cpf").value = "123.456.789-09";
+          $("telefone").value = "(22) 99999-0000";
+          $("email").value = "aluno.exemplo@email.com";
+          $("cep").value = "28940-000";
+          $("endereco").value = "Rua Exemplo";
+          $("numero").value = "123";
+          $("complemento").value = "";
+          $("bairro").value = "Centro";
+          $("cidade").value = "São Pedro da Aldeia";
+          $("uf").value = "RJ";
+          var d = new Date();
+          d.setDate(d.getDate() + 7);
+          $("data").value = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
+          $("horario").value = "10:30";
+          $("finalidadeOpts").children[0].click();
+          selectWeapon("Pistola Israelense IWI MASSADA");
+          $("psicOpts").children[0].click();
+          $("despOpts").children[1].click();
+          $("despNome").value = "Despachante Exemplo";
+          $("despTel").value = "(22) 98888-0000";
+          $("apostilaOpts").children[0].click();
+          if (prodCards[3]) prodCards[3].click();
+          ["nome","cpf","telefone","email","cep","endereco","numero","bairro","cidade","uf","data","horario","despNome","despTel"].forEach(function (id) { mark(id, false); });
+          $("previewBanner").classList.remove("hidden");
+          refreshFinal();
+          $("agendamento").scrollIntoView({ behavior: "smooth", block: "start" });
+          toast("Visualização do instrutor — dados de exemplo");
+        }
+        /* Acesso separado do instrutor, sem botão visível para o aluno:
+           tocar 5 vezes seguidas na foto de perfil do topo abre a
+           visualização já preenchida. O atalho #instrutor no fim do
+           endereço também abre, quando o link o preserva. */
+        var avatarTaps = 0, avatarTapTimer = null;
+        $("avatarImg").addEventListener("click", function () {
+          if (previewMode) return;
+          avatarTaps += 1;
+          clearTimeout(avatarTapTimer);
+          if (avatarTaps >= 5) { avatarTaps = 0; fillPreview(); return; }
+          avatarTapTimer = setTimeout(function () { avatarTaps = 0; }, 2500);
+        });
+        $("previewExit").addEventListener("click", function () {
+          if (window.location.hash === "#instrutor") {
+            try { window.history.replaceState(null, "", window.location.pathname + window.location.search); } catch (e) {}
+          }
+          window.location.reload();
+        });
+
+        refreshFinal();
+        if (window.location.hash === "#instrutor") fillPreview();
+      })();
+    </script>
+  </body>
+</html>
