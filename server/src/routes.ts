@@ -639,9 +639,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // a ultima consulta de QUALQUER cliente vale para todos. Ele e so
   // INFORMATIVO — desde 10/12/2026 (correcao do Felipe) o botao
   // "Consultar" nunca trava: um clique so abre o portal e nao garante
-  // que o processo foi consultado. A ultima consulta so e marcada
-  // quando a consulta de fato retorna resultado (rota "resultado" da
-  // extensao, ou o despachante salvar status/observacao na edicao).
+  // que o processo foi consultado. A "Ultima consulta" de cada cliente
+  // e a data/hora da ultima vez que o despachante clicou em "Consultar"
+  // para ele (pedido do Felipe, 10/12/2026 as 11:12): ela e registrada
+  // AUTOMATICAMENTE no clique (rota "consultar"), sem o despachante
+  // digitar nada — e o resultado da consulta ou o salvar status/
+  // observacao nao a sobrescrevem. O tempo para a proxima consulta
+  // ("Proxima consulta em MM:SS") fica SOMENTE no cartao do topo da
+  // guia, nunca ao lado do nome do cliente.
   function processoJson(r: typeof schema.processosClientes.$inferSelect) {
     // CPF decifrado so para o dono da conta; a senha NUNCA vem na
     // lista — so na rota de credenciais e na resposta do "Consultar".
@@ -761,13 +766,17 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       // Correção do Felipe (10/12/2026 às 10:39): o botão NÃO trava.
       // Um clique só abre o portal numa nova aba para logar — não
       // garante que o processo foi consultado, e o despachante pode
-      // precisar clicar de novo. Por isso não há mais 429 aqui e o
-      // clique NÃO registra a hora da consulta: a última consulta só
-      // é marcada quando a consulta de fato retorna resultado — pela
-      // extensão (rota "resultado") ou quando o despachante salva o
-      // status/observação da consulta na edição do cliente. O tempo
-      // de espera continua existindo, mas só como INFORMAÇÃO na tela
-      // ("Próxima consulta em MM:SS"), sem travar o botão.
+      // precisar clicar de novo. Por isso não há 429 aqui. E correção
+      // do Felipe (10/12/2026 às 11:12): o clique REGISTRA a "Última
+      // consulta" deste cliente (data/hora de agora), automaticamente,
+      // sem o despachante digitar — é o campo "Última consulta: DD/MM
+      // às HH:MM" ao lado do status, na lista. O resultado da consulta
+      // (rota "resultado") e o salvar status/observação NÃO sobrescrevem
+      // essa hora. O tempo de espera continua existindo, mas só como
+      // INFORMAÇÃO no cartão do topo da guia ("Próxima consulta em
+      // MM:SS"), sem travar o botão.
+      const agora = new Date();
+      await db.update(schema.processosClientes).set({ ultimaConsultaEm: agora, updatedAt: agora }).where(eq(schema.processosClientes.id, id));
       const cpf = alvo.cpfEnc ? decifrarCredencialSeguro(alvo.cpfEnc) : (alvo.cpf ?? "");
       const senhaGov = alvo.senhaEnc ? decifrarCredencialSeguro(alvo.senhaEnc) : "";
       return json({
@@ -783,9 +792,11 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
 
     // Resultado lido no portal pela extensão do Chrome ("Tiro Fácil —
     // Consulta de Processos"): salva o status e a observação do
-    // cliente, com a data/hora da consulta. Só o despachante dono da
-    // conta, logado, pode gravar — a extensão chama com o cookie da
-    // sessão dele. Não recebe credencial nenhuma.
+    // cliente. Só o despachante dono da conta, logado, pode gravar — a
+    // extensão chama com o cookie da sessão dele. Não recebe credencial
+    // nenhuma. NÃO toca em ultimaConsultaEm: a "Última consulta" é a
+    // hora do clique em "Consultar" (rota "consultar", 10/12/2026 às
+    // 11:12) e não é sobrescrita pelo resultado.
     if (acao === "resultado") {
       const status = String(b.status ?? "").trim().slice(0, 120);
       const observacao = String(b.observacao ?? "").trim().slice(0, 2000);
@@ -796,7 +807,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       await db.update(schema.processosClientes).set({
         ...(status ? { status } : {}),
         ...(observacao ? { observacao } : {}),
-        ultimaConsultaEm: agora, updatedAt: agora,
+        updatedAt: agora,
       }).where(eq(schema.processosClientes.id, id));
       return json({ ok: true, message: "Resultado da consulta salvo na guia Processos." });
     }
@@ -809,14 +820,10 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!v.ok) return json({ ok: false, message: v.message }, 400);
     const nome = v.data.nome || alvo.nome;
     const consentimento = v.data.consentimento || alvo.consentimento;
-    // Correção do Felipe (10/12/2026 às 10:39): a última consulta só
-    // é marcada quando a consulta de fato retorna resultado — nunca
-    // no clique do botão. No fluxo manual, o "resultado" é o
-    // despachante salvar o status e/ou a observação do que viu no
-    // portal; então salvar status/observação marca a hora da última
-    // consulta (e reinicia a contagem informativa). Editar só nome,
-    // CPF, sistema, número ou senha não marca consulta nenhuma.
-    const registrouResultado = Boolean((v.data.status ?? "").trim() || (v.data.observacao ?? "").trim());
+    // Correção do Felipe (10/12/2026 às 11:12): a "Última consulta" é a
+    // hora do clique em "Consultar" — salvar status/observação NÃO a
+    // sobrescreve (antes marcava aqui; agora só a rota "consultar"
+    // registra a hora, automaticamente no clique).
     await db.update(schema.processosClientes).set({
       nome,
       cpf: "",
@@ -826,7 +833,6 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       ...(v.data.consentimento ? { consentimentoEm: new Date() } : {}),
       tipo: v.data.tipo, numeroProcesso: v.data.numeroProcesso,
       status: v.data.status, observacao: v.data.observacao, updatedAt: new Date(),
-      ...(registrouResultado ? { ultimaConsultaEm: new Date() } : {}),
     }).where(eq(schema.processosClientes.id, id));
     return json({ ok: true, message: "Dados do cliente atualizados." });
   }

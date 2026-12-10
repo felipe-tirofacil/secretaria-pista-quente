@@ -50,9 +50,11 @@ curl -s -o /dev/null -w "resultado sem login: %{http_code}\n" -X POST "$B/api/pr
 curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{}'
 curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/99999/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise"}'
 
-say "4. resultado da extensão salva status + observação + data/hora"
+say "4. resultado da extensão salva status + observação — mas NAO marca a ultima consulta (ela e a hora do clique em Consultar, 10/12/2026 às 11:12)"
 curl -s -b $JAR -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise","observacao":"Consultado em 10/12/2026 às 09:00 — Minhas solicitações: Concessão de CR | Em análise"}'; echo
-curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'; curl -s -b $JAR "$B/api/processos" | grep -o '"ultimaConsultaEm":"[^"]*"'
+curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'
+if curl -s -b $JAR "$B/api/processos" | grep -q '"ultimaConsultaEm":"[^"]*"'; then echo "FALHOU: o resultado sobrescreveu a ultima consulta!"; exit 1; fi
+echo "OK: resultado salvou status/observacao sem tocar na ultima consulta"
 
 say "5. zip da extensão servido 200, versão 0.1.2, sem cache (o Felipe baixava o zip velho por cache)"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
@@ -87,4 +89,4 @@ echo "sem seletor generico de CPF em content-gov.js: OK"
 node scripts/test-2fa-harness.mjs || exit 1
 
 echo
-echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo com ultimaConsultaEm, zip 200 com manifest/background/content/popup/README, 1+ ocorrência dos textos da extensão no bundle (incluindo 'Verificar novamente'), e o marcador dataset.tiroFacilExtensao no content script."
+echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo (sem tocar na ultima consulta, que é a hora do clique), zip 200 com manifest/background/content/popup/README, 1+ ocorrência dos textos da extensão no bundle (incluindo 'Verificar novamente'), e o marcador dataset.tiroFacilExtensao no content script."

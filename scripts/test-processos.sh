@@ -71,23 +71,25 @@ echo "$RESP8"
 ID2=$(echo "$RESP8" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
 echo "id do segundo cliente: $ID2"
 
-say "9. consultar o primeiro: abre o Sinarm-CAC e devolve as credenciais — e NAO registra a hora (o clique so abre o portal)"
+say "9. consultar o primeiro: abre o Sinarm-CAC e devolve as credenciais — e REGISTRA a hora do clique como 'Última consulta' (pedido do Felipe, 10/12/2026 às 11:12)"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1/consultar" -H 'Content-Type: application/json' -d '{}'; echo
 curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-apos-clique.json
-if grep -q '"ultimaConsultaEm":"[^"]' /tmp/spq-processos-apos-clique.json; then echo "FALHOU: o clique marcou ultimaConsultaEm!"; exit 1; fi
-echo "OK: clique nao marcou a ultima consulta"
+if ! grep -q '"ultimaConsultaEm":"[^"]' /tmp/spq-processos-apos-clique.json; then echo "FALHOU: o clique nao marcou a ultima consulta!"; exit 1; fi
+echo "OK: clique marcou a ultima consulta"
+ANTES=$(grep -o '"id":'"$ID1"'[^}]*"ultimaConsultaEm":"[^"]*"' /tmp/spq-processos-apos-clique.json | grep -o '"ultimaConsultaEm":"[^"]*"')
 
 say "10. consultar o segundo AGORA -> 200 (botao NAO trava mais; o tempo e so informacao)"
 curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/$ID2/consultar" -H 'Content-Type: application/json' -d '{}'
 
-say "11. lista segue sem ultima consulta marcada (so o resultado marca)"
+say "11. lista com a ultima consulta marcada nos dois clientes (tempo da proxima consulta so no cartao do topo)"
 curl -s -b $JAR "$B/api/processos"; echo
 
-say "12. atualizar status + observacao (o resultado da consulta) MARCA a ultima consulta, e trocar a senha (consentimento ja registrado)"
+say "12. atualizar status + observacao (o resultado da consulta) NAO sobrescreve a ultima consulta (ela e a hora do clique), e trocar a senha (consentimento ja registrado)"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","status":"Em análise","observacao":"Consultado em 10/12/2026 — processo em análise, sem exigência.","senhaGov":"SenhaGov-Nova-456"}'; echo
 curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-apos-resultado.json
-if ! grep -q '"ultimaConsultaEm":"[^"]' /tmp/spq-processos-apos-resultado.json; then echo "FALHOU: salvar status/observacao nao marcou a ultima consulta!"; exit 1; fi
-echo "OK: salvar status/observacao marcou a ultima consulta"
+DEPOIS=$(grep -o '"id":'"$ID1"'[^}]*"ultimaConsultaEm":"[^"]*"' /tmp/spq-processos-apos-resultado.json | grep -o '"ultimaConsultaEm":"[^"]*"')
+if [ "$ANTES" != "$DEPOIS" ]; then echo "FALHOU: salvar status/observacao sobrescreveu a ultima consulta! antes=$ANTES depois=$DEPOIS"; exit 1; fi
+echo "OK: salvar status/observacao nao sobrescreveu a ultima consulta ($DEPOIS)"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'; echo
 
 say "13. configurar espera para 5 min (minimo) e conferir"
@@ -107,6 +109,7 @@ grep -c "Pode consultar agora" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"
 grep -c "não detectada nesta página" "$BUNDLE"
 grep -c "botão não trava" "$BUNDLE"
+grep -c "Última consulta" "$BUNDLE"
 
 echo
-echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique SEM marcar ultimaConsultaEm, segunda consulta 200 (sem trava), status/observacao marcando a ultima consulta, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente' e 'botão não trava')."
+echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique MARCANDO a ultima consulta (hora do clique), segunda consulta 200 (sem trava), salvar status/observacao NAO sobrescrevendo a ultima consulta, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente', 'botão não trava' e 'Última consulta')."

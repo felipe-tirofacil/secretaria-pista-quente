@@ -5543,6 +5543,17 @@ function formatarDataHora(iso: string | null): string {
   return `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
+// "Última consulta" ao lado do status (pedido do Felipe, 10/12/2026 às
+// 11:12): formato curto "10/12 às 10:36", sem o ano. Campo automático,
+// não editável — a hora é registrada no clique em "Consultar".
+function formatarUltimaConsulta(iso: string | null): string {
+  if (!iso) return "Nunca consultado";
+  const d = new Date(iso);
+  const dd = String(d.getDate()).padStart(2, "0");
+  const mm = String(d.getMonth() + 1).padStart(2, "0");
+  return `${dd}/${mm} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
 function formatarContagem(segundos: number): string {
   const s = Math.max(0, Math.floor(segundos));
   const h = Math.floor(s / 3600);
@@ -5732,19 +5743,23 @@ function ProcessosView() {
   // bloquear o pop-up). O botão NUNCA trava (correção do Felipe,
   // 10/12/2026): um clique só abre o portal para logar — não garante
   // que o processo foi consultado, e o despachante pode precisar
-  // clicar de novo. O clique NÃO registra a consulta: a última
-  // consulta só é marcada quando a consulta de fato retorna resultado
-  // (a extensão salva em /resultado, ou o despachante salva o status
-  // e a observação do que viu no portal). O tempo de espera é só uma
-  // informação na tela. Com a extensão instalada, a consulta vai para
-  // ela: ela abre o portal numa ABA NORMAL do Chrome e preenche o
-  // login gov.br — o servidor é chamado pela própria extensão, e a
-  // senha em texto puro não aparece aqui.
+  // clicar de novo. O clique REGISTRA a "Última consulta" do cliente
+  // (correção do Felipe, 10/12/2026 às 11:12): a data/hora do clique,
+  // automática, sem o despachante digitar — por isso a lista é
+  // recarregada depois do clique, para o campo aparecer na hora. O
+  // tempo de espera é só uma informação no cartão do topo da guia.
+  // Com a extensão instalada, a consulta vai para ela: ela abre o
+  // portal numa ABA NORMAL do Chrome e preenche o login gov.br — o
+  // servidor é chamado pela própria extensão, e a senha em texto puro
+  // não aparece aqui.
   function consultar(cliente: ProcessoCliente) {
     setErro(""); setOkMsg("");
     if (extensaoInstalada) {
       setOkMsg("A extensão abriu o portal da PF numa aba normal do Chrome. Aguarde o login gov.br concluir — se pedir verificação, resolva na aba do portal.");
       window.postMessage({ type: "TF_EXT_CONSULTAR", clienteId: cliente.id }, window.location.origin);
+      // O clique registra a "Última consulta" no servidor (via extensão):
+      // recarrega a lista para o campo aparecer na hora.
+      setTimeout(recarregar, 1500);
       return;
     }
     const aba = window.open("about:blank", "_blank");
@@ -5755,6 +5770,9 @@ function ProcessosView() {
           setCredenciais({ id: cliente.id, nome: cliente.nome, cpf: res.cpf ?? "", senhaGov: res.senhaGov ?? "", temSenha: !!res.temSenha, consentimento: cliente.consentimento });
         }
         setOkMsg(res.message ?? "Portal aberto em uma nova aba. Depois de ver o resultado, anote o status na observação do cliente.");
+        // O clique registra a "Última consulta": recarrega a lista para
+        // o campo aparecer na hora.
+        recarregar();
       } else {
         if (aba) aba.close();
         setErro(res?.message ?? "Não foi possível abrir o portal. Tente de novo.");
@@ -6066,21 +6084,23 @@ function ProcessosView() {
                   {c.numeroProcesso ? ` • Processo ${c.numeroProcesso}` : ""}
                 </p>
                 <p className="mt-1 text-sm">
-                  Última consulta: <strong>{formatarDataHora(c.ultimaConsultaEm)}</strong>
-                </p>
-                <p className="mt-1 text-sm">
                   {c.temSenha ? "Senha gov.br salva ✓" : "Sem senha salva"} 
                   {c.consentimento ? ` • Autorização: ${c.consentimento}` : ""}
                 </p>
-                {travado && (
-                  <p className="mt-2 inline-block rounded-full bg-amber-100 px-3 py-1 text-sm font-extrabold tabular-nums text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                    Próxima consulta em {formatarContagem(faltaSegundos)}
-                  </p>
-                )}
               </div>
-              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${c.status ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
-                {c.status || "Sem status"}
-              </span>
+              <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+                <span className={`rounded-full px-3 py-1 text-xs font-semibold ${c.status ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                  {c.status || "Sem status"}
+                </span>
+                {/* Última consulta ao lado do status (pedido do Felipe,
+                    10/12/2026 às 11:12): campo automático, não editável —
+                    a data/hora da última vez que clicou em "Consultar".
+                    O tempo para a próxima consulta fica SOMENTE no cartão
+                    do topo da guia, não aqui. */}
+                <p className="text-xs text-[var(--dim)]">
+                  Última consulta: <strong className="font-semibold text-[var(--text)] tabular-nums">{formatarUltimaConsulta(c.ultimaConsultaEm)}</strong>
+                </p>
+              </div>
             </div>
 
             <button
