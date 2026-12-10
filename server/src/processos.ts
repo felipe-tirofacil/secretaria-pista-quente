@@ -21,11 +21,23 @@
 // resposta para ele). Se o SESSION_SECRET mudar, as credenciais cifradas
 // deixam de abrir e precisam ser digitadas de novo. A senha so e
 // gravada com o consentimento do cliente registrado (texto de como ele
-// autorizou + data/hora). Nao ha preenchimento automatico no portal e
-// nenhuma tentativa de burlar CAPTCHA, bloqueio ou verificacao do
-// gov.br: o botao "Consultar" abre o portal oficial da PF em nova aba
-// e mostra as credenciais para o despachante usar no login manual. Se o
-// portal bloquear, o login continua manual na aba aberta.
+// autorizou + data/hora). Sem a extensão, não há preenchimento
+// automático no portal e nenhuma tentativa de burlar CAPTCHA, bloqueio
+// ou verificação do gov.br: o botão "Consultar" abre o portal oficial
+// da PF em nova aba e mostra as credenciais para o despachante usar no
+// login manual. Se o portal bloquear, o login continua manual na aba
+// aberta.
+//
+// EXTENSÃO DO CHROME (10/12/2026, pedido do Felipe): a pasta
+// extension/ traz a "Tiro Fácil — Consulta de Processos". Com ela
+// instalada, o botão "Consultar" manda a consulta para a extensão,
+// que abre o portal numa ABA NORMAL do Chrome (mesmo perfil, sem
+// janelinha — é o que faz o navegador confiável do gov.br valer) e
+// preenche o login com as credenciais salvas aqui. A extensão NÃO
+// resolve CAPTCHA e não burla verificação: se o gov.br pedir código,
+// o despachante resolve na aba do portal e a extensão retoma a
+// leitura. O resultado lido no portal volta pela rota
+// POST /api/processos/:id/resultado (ver routes.ts).
 //
 // Portal oficial (conferido em 10/12/2026 na pagina da PF, atualizada
 // em 29/11/2026):

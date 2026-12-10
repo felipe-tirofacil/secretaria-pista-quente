@@ -1,0 +1,49 @@
+{
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Tiro Fácil — Consulta de Processos"
+  },
+  "background": {
+    "service_worker": "background.js"
+  },
+  "content_scripts": [
+    {
+      "js": [
+        "content-secretaria.js"
+      ],
+      "matches": [
+        "https://secretaria.tirofacil.com.br/*",
+        "https://tirofacil.com.br/*"
+      ],
+      "run_at": "document_idle"
+    },
+    {
+      "js": [
+        "content-gov.js"
+      ],
+      "matches": [
+        "https://sso.acesso.gov.br/*",
+        "https://portal.pf.gov.br/*",
+        "https://servicos.pf.gov.br/*",
+        "https://servicos.dpf.gov.br/*"
+      ],
+      "run_at": "document_idle"
+    }
+  ],
+  "description": "Consulta os processos dos clientes no Portal PF / gov.br a partir da guia Processos da Secretaria Pista Quente, numa aba normal do Chrome — sem janelinha isolada, para o navegador confiável do gov.br continuar valendo.",
+  "host_permissions": [
+    "https://secretaria.tirofacil.com.br/*",
+    "https://tirofacil.com.br/*",
+    "https://sso.acesso.gov.br/*",
+    "https://portal.pf.gov.br/*",
+    "https://servicos.pf.gov.br/*",
+    "https://servicos.dpf.gov.br/*",
+    "https://www.gov.br/*"
+  ],
+  "manifest_version": 3,
+  "name": "Tiro Fácil — Consulta de Processos",
+  "permissions": [
+    "tabs"
+  ],
+  "version": "0.1.0"
+}

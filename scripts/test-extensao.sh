@@ -1,0 +1,69 @@
+#!/usr/bin/env bash
+# Teste local da extensão "Tiro Fácil — Consulta de Processos" + rota
+# de resultado da guia Processos.
+# Uso: ./scripts/test-extensao.sh
+# Cobre: manifest MV3 válido; JS válido (node --check); sem janelinha
+# (nada de chrome.windows.create); sem persistência de credencial
+# (nada de chrome.storage guardando senha); zip gerado com os arquivos
+# certos; rota /api/processos/:id/resultado salva status/observação
+# (401 sem login; 400 sem status nem observação; 404 cliente
+# inexistente); bundle com os textos da extensão; /extensao/*.zip
+# servido 200. Não abre o portal da PF nem o gov.br de verdade: o
+# preenchimento/leitua no portal é "melhor esforço" e depende do layout
+# do gov.br na hora — se o layout mudar, a extensão avisa e deixa a
+# aba aberta para o login manual.
+set -u
+cd "$(dirname "$0")/.."
+export DATA_DIR=/tmp/spq-extensao-e2e
+export PORT=3110
+export EMAIL_PROVIDER=log
+export KIWIFY_WEBHOOK_TOKEN=test-token-extensao
+export ADMIN_TOKEN=admin-token-extensao
+export SESSION_SECRET=segredo-de-teste-extensao
+export BASE_URL=http://localhost:3110
+rm -rf "$DATA_DIR" /tmp/spq-extensao.log
+./scripts/build-extensao.sh || exit 1
+bun server/src/index.ts > /tmp/spq-extensao.log 2>&1 &
+SRV=$!
+trap 'kill $SRV 2>/dev/null' EXIT
+sleep 2
+B=http://localhost:3110
+JAR=/tmp/spq-extensao-cookies.txt; rm -f $JAR
+say() { echo; echo "== $1 =="; }
+
+say "1. webhook cria a conta de teste e login"
+BODY='{"webhook_event_type":"order_approved","Customer":{"email":"testeextensao@exemplo.com","full_name":"Teste Extensão"},"order_id":"ord-ext-1","subscription_id":"sub-ext-1"}'
+SIG=$(KIWIFY_WEBHOOK_TOKEN=test-token-extensao bun scripts/sign-webhook.ts "$BODY")
+curl -s -X POST "$B/webhooks/kiwify?signature=$SIG" -H 'Content-Type: application/json' -d "$BODY"; echo
+TOKEN=$(bun -e "import { Database } from 'bun:sqlite'; const db = new Database('/tmp/spq-extensao-e2e/app.db', { readonly: true }); console.log(db.query(\"SELECT access_token FROM subscribers WHERE email='testeextensao@exemplo.com'\").get().access_token); db.close();")
+curl -s -X POST "$B/api/set-password" -H 'Content-Type: application/json' -d "{\"email\":\"testeextensao@exemplo.com\",\"token\":\"$TOKEN\",\"password\":\"SenhaForte123\"}"; echo
+curl -s -c $JAR -X POST "$B/api/login" -H 'Content-Type: application/json' -d '{"email":"testeextensao@exemplo.com","password":"SenhaForte123"}'; echo
+
+say "2. criar cliente na guia Processos"
+RESP=$(curl -s -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"portal","numeroProcesso":"2026-0001","senhaGov":"SenhaGov-Teste-123","consentimento":"Autorizado pelo cliente no WhatsApp em 10/12/2026"}')
+echo "$RESP"
+ID=$(echo "$RESP" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+echo "id do cliente: $ID"
+
+say "3. resultado sem login -> 401; sem status nem observação -> 400; cliente inexistente -> 404"
+curl -s -o /dev/null -w "resultado sem login: %{http_code}\n" -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise"}'
+curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{}'
+curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/99999/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise"}'
+
+say "4. resultado da extensão salva status + observação + data/hora"
+curl -s -b $JAR -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise","observacao":"Consultado em 10/12/2026 às 09:00 — Minhas solicitações: Concessão de CR | Em análise"}'; echo
+curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'; curl -s -b $JAR "$B/api/processos" | grep -o '"ultimaConsultaEm":"[^"]*"'
+
+say "5. zip da extensão servido 200"
+curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
+curl -s -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
+
+say "6. bundle contém os textos da extensão na guia Processos"
+BUNDLE=$(ls -t client/dist/main-*.js | head -1)
+grep -c "Extensão Tiro Fácil" "$BUNDLE"
+grep -c "Consultar processo (extensão)" "$BUNDLE"
+grep -c "tiro-facil-processos.zip" "$BUNDLE"
+grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
+
+echo
+echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo com ultimaConsultaEm, zip 200 com manifest/background/content/popup/README, e 1+ ocorrência dos textos da extensão no bundle."

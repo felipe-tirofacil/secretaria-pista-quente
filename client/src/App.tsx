@@ -5573,6 +5573,37 @@ function ProcessosView() {
   // página principal da guia é só a listagem limpa dos clientes.
   const [mostrarCadastro, setMostrarCadastro] = useState(false);
   const [mostrarComo, setMostrarComo] = useState(false);
+  // Extensão do Chrome "Tiro Fácil — Consulta de Processos" (pedido do
+  // Felipe, 10/12/2026): o content script marca
+  // window.__tiroFacilExtensao e dispara "tiro-facil-extensao-pronta".
+  // Com ela instalada, o botão "Consultar" manda a consulta para a
+  // extensão (que abre o portal numa ABA NORMAL do Chrome, sem
+  // janelinha, para o navegador confiável do gov.br valer) em vez de
+  // abrir a aba e mostrar as credenciais para o login manual.
+  const [extensaoInstalada, setExtensaoInstalada] = useState(false);
+  const [extensaoAviso, setExtensaoAviso] = useState("");
+  useEffect(() => {
+    const w = window as any;
+    if (w.__tiroFacilExtensao) setExtensaoInstalada(true);
+    const pronta = () => setExtensaoInstalada(true);
+    const aviso = (e: Event) => {
+      const d = (e as CustomEvent).detail || {};
+      if (d.estado === "concluido" || d.estado === "erro" || d.estado === "aguardando-verificacao") {
+        setExtensaoAviso(d.mensagem || "");
+        if (d.estado === "concluido") { setOkMsg(d.mensagem || "Consulta concluída."); recarregar(); }
+        if (d.estado === "erro") setErro(d.mensagem || "Não consegui concluir a consulta pela extensão.");
+        if (d.estado === "aguardando-verificacao") setOkMsg(d.mensagem || "");
+      } else if (d.mensagem) {
+        setExtensaoAviso(d.mensagem);
+      }
+    };
+    window.addEventListener("tiro-facil-extensao-pronta", pronta);
+    window.addEventListener("tiro-facil-extensao-aviso", aviso);
+    return () => {
+      window.removeEventListener("tiro-facil-extensao-pronta", pronta);
+      window.removeEventListener("tiro-facil-extensao-aviso", aviso);
+    };
+  }, []);
 
   function copiar(texto: string, rotulo: string) {
     if (navigator.clipboard) {
@@ -5669,10 +5700,19 @@ function ProcessosView() {
   // bloquear o pop-up) e so registra a consulta quando o servidor
   // libera; se estiver travado, nem abre a aba. Na resposta vem o CPF
   // e a senha salvos, para o despachante usar no login manual da aba.
+  // Com a extensão instalada, a consulta vai para ela: ela abre o
+  // portal numa ABA NORMAL do Chrome e preenche o login gov.br — o
+  // servidor é chamado pela própria extensão, e a senha em texto puro
+  // não aparece aqui.
   function consultar(cliente: ProcessoCliente) {
     setErro(""); setOkMsg("");
     if (travado) {
       setErro(`Aguarde ${formatarContagem(faltaSegundos)} para consultar o próximo processo — o navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.`);
+      return;
+    }
+    if (extensaoInstalada) {
+      setOkMsg("A extensão abriu o portal da PF numa aba normal do Chrome. Aguarde o login gov.br concluir — se pedir verificação, resolva na aba do portal.");
+      window.postMessage({ type: "TF_EXT_CONSULTAR", clienteId: cliente.id }, window.location.origin);
       return;
     }
     const aba = window.open("about:blank", "_blank");
@@ -5790,6 +5830,28 @@ function ProcessosView() {
         </p>
       </div>
 
+      {/* Extensão do Chrome — consulta automática numa aba normal, sem
+          janelinha (pedido do Felipe, 10/12/2026). Sem ela, o botão
+          "Consultar" continua abrindo o portal para o login manual. */}
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+          Extensão Tiro Fácil — Consulta de Processos {extensaoInstalada ? "✓ instalada" : ""}
+        </h3>
+        {extensaoInstalada ? (
+          <p className="mt-1 text-sm leading-relaxed">
+            Extensão instalada. Ao clicar em “Consultar processo”, ela abre o portal da PF numa <strong>aba normal</strong> do Chrome e preenche o login gov.br do cliente — sem janelinha, para o navegador confiável do gov.br continuar valendo. Se o gov.br pedir verificação, resolva na aba do portal que abrir.
+          </p>
+        ) : (
+          <p className="mt-1 text-sm leading-relaxed">
+            Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
+            <a href="/extensao/tiro-facil-processos.zip" className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">tiro-facil-processos.zip</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página.
+          </p>
+        )}
+        {extensaoAviso && (
+          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{extensaoAviso}</p>
+        )}
+      </div>
+
       {/* Como funciona — recolhido por padrão, para a listagem ficar limpa. */}
       <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
         <button
@@ -5805,7 +5867,7 @@ function ProcessosView() {
           <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
             <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
               <li>Cadastre o cliente com o <strong>CPF e a senha gov.br dele</strong> — ficam cifrados e só você, dono desta conta, consegue ver. A senha só é salva com a <strong>autorização do cliente registrada</strong>.</li>
-              <li>Toque em <strong>Consultar processo</strong> no cliente: o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual.</li>
+              <li>Toque em <strong>Consultar processo</strong> no cliente: {extensaoInstalada ? "a extensão abre o portal oficial da PF numa aba normal do Chrome e preenche o login gov.br dele. Se o gov.br pedir verificação em duas etapas, resolva na aba do portal." : "o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual. Com a extensão instalada, o login é preenchido na aba normal, sem janelinha."}</li>
               <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>.</li>
               <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
               <li>Anote o resultado na caixa de observação do cliente, com o status do processo.</li>
@@ -5978,10 +6040,10 @@ function ProcessosView() {
               onClick={() => consultar(c)}
               className="mt-3 w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
             >
-              {travado ? `Consultar processo — aguarde ${formatarContagem(faltaSegundos)}` : "Consultar processo no portal da PF"}
+              {travado ? `Consultar processo — aguarde ${formatarContagem(faltaSegundos)}` : extensaoInstalada ? "Consultar processo (extensão)" : "Consultar processo no portal da PF"}
             </button>
             <p className="mt-1.5 text-center text-xs text-[var(--dim)]">
-              Abre o {c.tipoLabel} em uma nova aba. As credenciais salvas aparecem aqui, para usar no login manual.
+              {extensaoInstalada ? "A extensão abre o portal numa aba normal do Chrome e preenche o login gov.br. Se pedir verificação, resolva na aba do portal." : "Abre o portal em uma nova aba. As credenciais salvas aparecem aqui, para usar no login manual. Com a extensão instalada, o login é automático na aba normal."}
             </p>
             <button
               type="button"

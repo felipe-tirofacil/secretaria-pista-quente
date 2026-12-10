@@ -785,6 +785,26 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       });
     }
 
+    // Resultado lido no portal pela extensão do Chrome ("Tiro Fácil —
+    // Consulta de Processos"): salva o status e a observação do
+    // cliente, com a data/hora da consulta. Só o despachante dono da
+    // conta, logado, pode gravar — a extensão chama com o cookie da
+    // sessão dele. Não recebe credencial nenhuma.
+    if (acao === "resultado") {
+      const status = String(b.status ?? "").trim().slice(0, 120);
+      const observacao = String(b.observacao ?? "").trim().slice(0, 2000);
+      if (!status && !observacao) {
+        return json({ ok: false, message: "A extensão não trouxe nenhum status do portal." }, 400);
+      }
+      const agora = new Date();
+      await db.update(schema.processosClientes).set({
+        ...(status ? { status } : {}),
+        ...(observacao ? { observacao } : {}),
+        ultimaConsultaEm: agora, updatedAt: agora,
+      }).where(eq(schema.processosClientes.id, id));
+      return json({ ok: true, message: "Resultado da consulta salvo na guia Processos." });
+    }
+
     // Atualizar (sem acao): nome, CPF, sistema, numero, status,
     // observacao, senha e consentimento. Senha em branco mantem a
     // senha ja salva; senha nova exige consentimento (o digitado agora

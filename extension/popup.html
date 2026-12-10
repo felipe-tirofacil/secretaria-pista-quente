@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Tiro Fácil — Consulta de Processos</title>
+<style>
+  body { width: 320px; margin: 0; padding: 16px; font-family: system-ui, sans-serif; color: #0f2a4a; }
+  h1 { font-size: 16px; margin: 0 0 8px; }
+  p { font-size: 13px; line-height: 1.5; margin: 8px 0; }
+  .estado { font-weight: 700; padding: 8px 10px; border-radius: 8px; background: #eef4ff; }
+  a { color: #1d4ed8; }
+  button { width: 100%; padding: 10px; border: 0; border-radius: 8px; background: #1d4ed8; color: #fff; font-weight: 700; cursor: pointer; }
+</style>
+</head>
+<body>
+  <h1>Tiro Fácil — Consulta de Processos</h1>
+  <p class="estado" id="estado">Verificando…</p>
+  <p>Use a guia <strong>Processos</strong> da Secretaria para consultar. Ao clicar em “Consultar processo”, a extensão abre o portal da PF numa <strong>aba normal</strong> do Chrome — sem janelinha — para o navegador confiável do gov.br continuar valendo.</p>
+  <p>Se o gov.br pedir verificação em duas etapas, resolva na aba do portal que abrir. A extensão não resolve CAPTCHA.</p>
+  <button id="abrir" type="button">Abrir a Secretaria — guia Processos</button>
+  <p><a href="https://secretaria.tirofacil.com.br" target="_blank" rel="noreferrer">secretaria.tirofacil.com.br</a></p>
+  <script src="popup.js"></script>
+</body>
+</html>

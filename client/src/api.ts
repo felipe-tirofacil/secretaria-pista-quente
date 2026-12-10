@@ -110,6 +110,10 @@ export const api = {
     post(`/api/processos/${id}`, args),
   removeProcesso: (id: number) => post(`/api/processos/${id}/remover`, {}),
   consultarProcesso: (id: number) => post(`/api/processos/${id}/consultar`, {}),
+  // Resultado lido no portal pela extensão do Chrome: salva o status e
+  // a observação do cliente, com a data/hora da consulta.
+  saveProcessoResultado: (id: number, args: { status?: string; observacao?: string }) =>
+    post(`/api/processos/${id}/resultado`, args),
   getProcessoCredenciais: (id: number) => post(`/api/processos/${id}/credenciais`, {}),
   saveProcessosConfig: (args: { esperaMinutos: number }) =>
     post("/api/processos/config", args),

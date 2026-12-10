@@ -85,6 +85,20 @@ const server = Bun.serve({
 
     if (path === "/healthz") return json({ ok: true, service: "secretaria-pista-quente" });
 
+    // --- Extensão do Chrome "Tiro Fácil — Consulta de Processos" --------
+    // O .zip é gerado por ./scripts/build-extensao.sh a partir de
+    // extension/ (fonte versionada) e servido aqui para instalar
+    // carregando descompactada no Chrome. Não há credencial no zip.
+    if (path === "/extensao/tiro-facil-processos.zip") {
+      const zip = serveFile(join(import.meta.dir, "../../extension/tiro-facil-processos.zip"));
+      if (zip) {
+        zip.headers.set("Content-Type", "application/zip");
+        zip.headers.set("Content-Disposition", "attachment; filename=tiro-facil-processos.zip");
+        return zip;
+      }
+      return new Response("Extensão ainda não empacotada no servidor.", { status: 404 });
+    }
+
     // --- Pagina principal em tirofacil.com.br (sem redirect p/ muse.ai) ---
     // So intercepta "/" e "/assets/*" no host principal. Todo o resto
     // (rotas /api, /webhooks, /paginas, /healthz, /despachante/*) continua
