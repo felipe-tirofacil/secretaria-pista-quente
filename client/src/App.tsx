@@ -13828,7 +13828,18 @@ export function App() {
   const [email, setEmail] = useState(
     () => localStorage.getItem("iat-email") ?? "",
   );
-  const [tab, setTab] = useState<Tab>("guia");
+  // Guia ativa lembrada neste aparelho (2026-12-10, pedido do Felipe):
+  // ao atualizar a pagina (F5) a Secretaria volta para a mesma guia
+  // onde estava (ex.: Despachantes) em vez de voltar para a Guia.
+  // So o nome da guia fica guardado, nada de dados de clientes.
+  const [tab, setTab] = useState<Tab>(() => {
+    const salvo = localStorage.getItem("iat-tab");
+    return ALL_TABS.some(([key]) => key === salvo) ? (salvo as Tab) : "guia";
+  });
+
+  useEffect(() => {
+    localStorage.setItem("iat-tab", tab);
+  }, [tab]);
 
   // A cada abertura, a área confere se a assinatura continua ativa:
   // atrasada, cancelada, reembolsada ou com chargeback, o acesso fecha e
