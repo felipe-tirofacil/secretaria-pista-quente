@@ -15,6 +15,22 @@
 //     ("Minhas solicitações") ou a tabela de requerimentos do Sinarm
 //     e devolve o status para a Secretaria.
 //
+// BUG CORRIGIDO 10/12/2026 (teste do Felipe, 11:09 -03): quando o gov.br
+// pedia o código de 2FA, a extensão digitava o CPF de novo no campo do
+// código (erro "O código deve conter 6 dígitos"). Causa: ao navegar para
+// a tela do código, o content script é injetado de novo e rodar() recomeçava
+// do zero — e o campo do código casava com os seletores genéricos de CPF
+// ("input[inputmode='numeric']", "input[type='text']"). Correção em 3
+// camadas: (1) guarda no início de rodar(): se é a tela do código, PARA
+// e avisa, sem preencher nada; (2) o campo de CPF agora só é aceito por
+// seletor específico de CPF (nunca genérico) e nunca se parecer com campo
+// de código; (3) depois de clicar em "Entrar", o background marca
+// loginEnviado — numa reinjeção posterior o script NUNCA preenche de
+// novo, só observa: se o portal logou, lê o resultado; se está na tela
+// do código, avisa e aguarda o despachante digitar o código. Regra geral
+// daqui em diante: o preenchimento automático é EXATAMENTE CPF, senha e
+// "Entrar" — nenhum outro campo, em nenhuma outra tela.
+//
 // FRAGILIDADE ASSUMIDA (e documentada): o gov.br e a PF mudam o
 // layout de tempos em tempos, e os seletores abaixo são "melhor
 // esforço" — vários fallbacks por campo, com espera por MutationObserver.
@@ -79,8 +95,42 @@
       t.includes("autenticação de dois fatores") ||
       t.includes("digite o código") ||
       t.includes("confirme sua identidade") ||
+      t.includes("gerar código de acesso") ||
+      t.includes("código gerado") ||
       !!document.querySelector("iframe[src*='recaptcha'], .g-recaptcha, [data-sitekey]")
     );
+  }
+
+  // Tela do código de 2FA (a que o Felipe viu em 10/12/2026): o campo do
+  // código é um input numérico/texto genérico — idêntico, para um seletor
+  // genérico, ao campo de CPF. Por isso esta função existe separada: ela
+  // é a guarda que impede QUALQUER preenchimento nessa tela.
+  function estaNaTelaDeCodigo2FA() {
+    const t = textoDaPagina().toLowerCase();
+    const textoDeCodigo =
+      t.includes("verificação em duas etapas") ||
+      t.includes("verificacao em duas etapas") ||
+      t.includes("confirme sua identidade") ||
+      t.includes("gerar código de acesso") ||
+      t.includes("código gerado") ||
+      t.includes("digite abaixo o código");
+    if (!textoDeCodigo) return false;
+    // Campo típico de código: input de código/otp/token, ou um único
+    // input numérico na tela sem campo de CPF nem de senha por perto.
+    const campoCodigo = document.querySelector(
+      "input[name*='code' i], input[name*='otp' i], input[name*='token' i], input[name*='codigo' i], input[id*='code' i], input[id*='otp' i]"
+    );
+    const temCampoSenha = !!acharInput(["#password", "input[name='password']", "input[type='password']"]);
+    const temCampoCpf = !!document.querySelector("#cpf, input[name='cpf'], input[name='accountId']");
+    return !!campoCodigo || (!temCampoSenha && !temCampoCpf);
+  }
+
+  // Um input é campo de código (nunca de CPF) se o nome/id sugerir
+  // código/otp/token — ou se a página for a tela de 2FA.
+  function ehCampoDeCodigo(el) {
+    if (!el) return false;
+    const id = `${el.id || ""} ${el.name || ""} ${el.getAttribute("aria-label") || ""}`.toLowerCase();
+    return /code|otp|token|codigo|verific/.test(id) || estaNaTelaDeCodigo2FA();
   }
 
   function temCaptcha() {
@@ -139,6 +189,33 @@
       return;
     }
 
+    // GUARDA 1 — tela do código de 2FA: NUNCA preencher nada aqui. O campo
+    // do código parece um campo de CPF para seletores genéricos — foi
+    // exatamente isso que digitou o CPF no campo do código em 10/12/2026.
+    // Só avisa a Secretaria e aguarda o despachante digitar o código.
+    if (!estaLogadoNoPortal() && (estaNaTelaDeCodigo2FA() || temVerificacao())) {
+      await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
+      return;
+    }
+
+    // GUARDA 2 — login já enviado (o script foi injetado de novo porque o
+    // gov.br navegou, ex.: para a tela do código): NUNCA preencher de
+    // novo. Só observa: se o portal logou, lê o resultado; senão, aguarda
+    // a verificação manual sem tocar em nenhum campo.
+    if (job.loginEnviado || job.estado === "aguardando-verificacao") {
+      const logou = await esperar(() => estaLogadoNoPortal() || estaNaTelaDeCodigo2FA() || temVerificacao(), 20000);
+      if (estaLogadoNoPortal()) {
+        await enviar({ tipo: "TF_GOV_ESTADO", estado: "lendo-portal", mensagem: "Login concluído — lendo as solicitações no portal." });
+        const r = lerSituacao();
+        await enviar({ tipo: "TF_GOV_RESULTADO", status: r.status, observacao: r.observacao });
+        return;
+      }
+      if (logou) {
+        await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
+      }
+      return;
+    }
+
     // Já logado (navegador confiável, sessão ativa): vai direto ler.
     if (estaLogadoNoPortal()) {
       await enviar({ tipo: "TF_GOV_ESTADO", estado: "lendo-portal", mensagem: "Sessão gov.br já ativa neste navegador — lendo as solicitações." });
@@ -151,11 +228,15 @@
     if (estaNaTelaDeLoginGov() || location.hostname.includes("sso.acesso.gov.br")) {
       await enviar({ tipo: "TF_GOV_ESTADO", estado: "preenchendo-login", mensagem: "Preenchendo o login gov.br na aba do portal." });
 
+      // CPF — SÓ por seletor específico de CPF. Os seletores genéricos
+      // ("input[inputmode='numeric']", "input[type='text']") foram
+      // removidos: eles casavam com o campo do código de 2FA e digitavam
+      // o CPF nele (bug de 10/12/2026). Se não houver campo de CPF
+      // específico, não preenche nada.
       const cpfInput = acharInput([
         "#cpf", "input[name='cpf']", "input[name='accountId']", "input[autocomplete='username']",
-        "input[inputmode='numeric']", "input[type='text']",
       ]);
-      if (cpfInput) {
+      if (cpfInput && !ehCampoDeCodigo(cpfInput)) {
         preencher(cpfInput, job.cpf.replace(/\D/g, ""));
         await sleep(600);
         clicarBotaoPorTexto(["Continuar", "Avançar"]);
@@ -179,10 +260,13 @@
         return;
       }
       const senhaInput = acharInput(["#password", "input[name='password']", "input[type='password']"]);
-      if (senhaInput) {
+      if (senhaInput && !estaNaTelaDeCodigo2FA()) {
         preencher(senhaInput, job.senhaGov);
         await sleep(600);
         clicarBotaoPorTexto(["Entrar", "Continuar", "Acessar"]);
+        // A partir daqui, o login foi enviado: nenhuma reinjeção deste
+        // script pode preencher de novo (ver GUARDA 2 no início de rodar).
+        await enviar({ tipo: "TF_GOV_LOGIN_ENVIADO" });
       }
 
       // Depois de entrar: verificação, portal logado, ou erro de login.

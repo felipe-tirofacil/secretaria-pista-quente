@@ -97,7 +97,7 @@ const server = Bun.serve({
         // Anti-cache (10/12/2026): o Felipe baixava o zip velho (7 arquivos,
         // sem logo e sem a correção de detecção) porque o navegador/CDN
         // segurava o arquivo antigo em cache. O botão na guia Processos
-        // usa ?v=0.1.1 e estes headers impedem qualquer cache do zip.
+        // usa ?v=0.1.2 e estes headers impedem qualquer cache do zip.
         zip.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
         zip.headers.set("Pragma", "no-cache");
         zip.headers.set("Expires", "0");

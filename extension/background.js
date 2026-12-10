@@ -48,6 +48,14 @@
 // travar a guia. Depois do login, ela lê a lista "Minhas solicitações"
 // (Portal PF) ou a tabela de requerimentos (Sinarm) e devolve o
 // status para a Secretaria (POST /api/processos/:id/resultado).
+// LIMITE DO PREENCHIMENTO (correção 10/12/2026): exatamente CPF, senha
+// e "Entrar" — e só UMA vez por consulta. Depois de clicar em "Entrar"
+// o job marca loginEnviado=true; se o gov.br navegar (ex.: para a tela
+// do código de 2FA) e o content script for injetado de novo, ele recebe
+// loginEnviado e NÃO preenche nenhum campo — em especial nunca digita
+// nada no campo do código de 2FA. Nesse passo ele só avisa a Secretaria
+// e aguarda o despachante digitar o código, retomando só a leitura
+// depois que o login concluir.
 // ---------------------------------------------------------------------------
 
 const SECRETARIA_ORIGINS = [
@@ -56,7 +64,7 @@ const SECRETARIA_ORIGINS = [
 ];
 
 // Job ativo — SÓ EM MEMÓRIA, nunca persistido. Apagado em limparJob().
-let jobAtivo = null; // { clienteId, nome, tipo, url, cpf, senhaGov, tabId, secretariaTabId, estado, tentativasLogin, criadoEm }
+let jobAtivo = null; // { clienteId, nome, tipo, url, cpf, senhaGov, tabId, secretariaTabId, estado, tentativasLogin, loginEnviado, criadoEm }
 const JOB_TTL_MS = 10 * 60 * 1000;
 
 function limparJob(motivo, fecharAba = false) {
@@ -129,6 +137,7 @@ async function iniciarConsulta(clienteId, secretariaTabId) {
     secretariaTabId,
     estado: "abrindo-portal",
     tentativasLogin: 0,
+    loginEnviado: false,
     criadoEm: Date.now(),
   };
   // Expira o job (e apaga as credenciais da memória) se nada acontecer.
@@ -178,7 +187,17 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
           senhaGov: jobAtivo.senhaGov,
           temSenha: !!jobAtivo.senhaGov,
           estado: jobAtivo.estado,
+          loginEnviado: !!jobAtivo.loginEnviado,
         });
+        return;
+      }
+      // O content script clicou em "Entrar": a partir daqui, nenhuma
+      // reinjeção pode preencher de novo (ver content-gov.js, GUARDA 2).
+      if (msg.tipo === "TF_GOV_LOGIN_ENVIADO") {
+        if (!jobAtivo || sender.tab?.id !== jobAtivo.tabId) { responder({ ok: false }); return; }
+        jobAtivo.loginEnviado = true;
+        jobAtivo.estado = "aguardando-login";
+        responder({ ok: true });
         return;
       }
       if (msg.tipo === "TF_GOV_ESTADO") {

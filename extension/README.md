@@ -30,9 +30,11 @@ expirar ou os cookies forem limpos.
    senha e clica em "Entrar" no gov.br.
 4. Se o gov.br pedir verificação em duas etapas ou mostrar CAPTCHA, a
    extensão **para e avisa** — o despachante resolve na aba do portal
-   (o cliente envia o código), e a extensão retoma a leitura quando o
-   login concluir. Ela **não resolve CAPTCHA** e não tenta burlar
-   verificação do gov.br.
+   (o cliente envia o código e o despachante digita), e a extensão
+   retoma a leitura quando o login concluir. Ela **não resolve CAPTCHA**,
+   não tenta burlar verificação do gov.br e **nunca digita nada no campo
+   do código**: o preenchimento automático é exatamente CPF, senha e
+   "Entrar", uma só vez por consulta.
 5. Depois do login, ela lê a lista "Minhas solicitações" (Portal PF)
    ou a tabela de requerimentos (Sinarm) e salva o status na Secretaria
    (`POST /api/processos/:id/resultado`), com data/hora da consulta.

@@ -54,11 +54,11 @@ say "4. resultado da extensão salva status + observação + data/hora"
 curl -s -b $JAR -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise","observacao":"Consultado em 10/12/2026 às 09:00 — Minhas solicitações: Concessão de CR | Em análise"}'; echo
 curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'; curl -s -b $JAR "$B/api/processos" | grep -o '"ultimaConsultaEm":"[^"]*"'
 
-say "5. zip da extensão servido 200, versão 0.1.1, sem cache (o Felipe baixava o zip velho por cache)"
+say "5. zip da extensão servido 200, versão 0.1.2, sem cache (o Felipe baixava o zip velho por cache)"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
 curl -s -D /tmp/spq-extensao-headers.txt -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
 grep -qi "cache-control: no-store" /tmp/spq-extensao-headers.txt && echo "anti-cache no zip: OK"
-unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.1"' && echo "versao 0.1.1 no zip: OK"
+unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.2"' && echo "versao 0.1.2 no zip: OK"
 unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon16.png" && unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon128.png" && echo "icones da logo no zip: OK"
 test "$(unzip -l /tmp/spq-extensao.zip | tail -1 | awk '{print $2}')" = "11" && echo "zip com 11 arquivos: OK"
 
@@ -67,7 +67,7 @@ BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Extensão Tiro Fácil" "$BUNDLE"
 grep -c "Consultar processo (extensão)" "$BUNDLE"
 grep -c "tiro-facil-processos.zip" "$BUNDLE"
-grep -c "tiro-facil-processos.zip?v=0.1.1" "$BUNDLE"
+grep -c "tiro-facil-processos.zip?v=0.1.2" "$BUNDLE"
 grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"
 grep -c "tiro-facil-verificar-extensao" "$BUNDLE"
@@ -75,6 +75,16 @@ grep -c "tiro-facil-verificar-extensao" "$BUNDLE"
 say "7. detecção da extensão usa marcador no DOM (não só window, que o mundo isolado do Chrome não vê)"
 grep -c "dataset.tiroFacilExtensao" extension/content-secretaria.js
 grep -c "tiro-facil-verificar-extensao" extension/content-secretaria.js
+
+say "8. 2FA: a extensão nunca digita nada no campo do código (bug do Felipe em 10/12/2026)"
+grep -c "estaNaTelaDeCodigo2FA" extension/content-gov.js
+grep -c "TF_GOV_LOGIN_ENVIADO" extension/content-gov.js extension/background.js
+grep -c "loginEnviado" extension/background.js
+# O seletor genérico que casava com o campo do código não pode voltar
+# (só vale fora de comentário — os comentários explicam o bug):
+if grep -v "^\s*//" extension/content-gov.js | grep -q "input\[inputmode='numeric'\]" || grep -v "^\s*//" extension/content-gov.js | grep -q "input\[type='text'\]"; then echo "ERRO: seletor generico de CPF presente em content-gov.js"; exit 1; fi
+echo "sem seletor generico de CPF em content-gov.js: OK"
+node scripts/test-2fa-harness.mjs || exit 1
 
 echo
 echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo com ultimaConsultaEm, zip 200 com manifest/background/content/popup/README, 1+ ocorrência dos textos da extensão no bundle (incluindo 'Verificar novamente'), e o marcador dataset.tiroFacilExtensao no content script."
