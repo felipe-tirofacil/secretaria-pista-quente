@@ -109,7 +109,7 @@ function check(nome, cond) {
   eval(src);
   await sleep(1500);
   check("A) campo do código NÃO foi preenchido", env.codeInput.value === "");
-  check("A) extensão avisou que precisa de verificação", env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_VERIFICACAO"));
+  check("A) extensão avisou 2FA com o tipo novo (marca o selo)", env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_2FA"));
   check("A) CPF não foi digitado em lugar nenhum", !env.fills.some((f) => f.value === "15294992752"));
   delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
 }
@@ -123,7 +123,7 @@ function check(nome, cond) {
   eval(src);
   await sleep(1500);
   check("B) campo do código NÃO foi preenchido (reinjeção)", env.codeInput.value === "");
-  check("B) extensão avisou que precisa de verificação", env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_VERIFICACAO"));
+  check("B) extensão avisou 2FA com o tipo novo (reinjeção)", env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_2FA"));
   check("B) nada foi preenchido", env.fills.length === 0);
   delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
 }
@@ -161,7 +161,7 @@ function check(nome, cond) {
   check("D) CPF foi preenchido no campo accountId (tela real com hCaptcha oculto)", env.cpfInput.value === "15294992752");
   check("D) senha foi preenchida", env.senhaInput.value === "SenhaTeste123");
   check("D) login enviado foi marcado", env.messages.some((m) => m.tipo === "TF_GOV_LOGIN_ENVIADO"));
-  check("D) NÃO avisou verificação em duas etapas na tela de login", !env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_VERIFICACAO"));
+  check("D) NÃO avisou verificação em duas etapas na tela de login", !env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_VERIFICACAO" || m.tipo === "TF_GOV_PRECISA_2FA"));
   delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
 }
 

@@ -182,6 +182,14 @@ export const processosClientes = sqliteTable("processos_clientes", {
   // Data/hora da ultima consulta registrada (botao "Consultar
   // processo"); alimenta o temporizador de espera entre consultas.
   ultimaConsultaEm: integer("ultima_consulta_em", { mode: "timestamp_ms" }),
+  // Verificacao em duas etapas do gov.br (pedido do Felipe, 10/12/2026
+  // as 12:47): 1 = a extensao JA VIU a tela do codigo de 2FA numa
+  // consulta deste cliente. Detectado AUTOMATICAMENTE pela extensao —
+  // nunca preenchido a mao. Se a extensao nunca viu a tela, fica 0 e
+  // a Secretaria NAO afirma que o cliente nao tem 2FA — so mostra o
+  // selo quando detectado.
+  temVerificacaoDuasEtapas: integer("tem_verificacao_duas_etapas").notNull().default(0),
+  verificacaoDetectadaEm: integer("verificacao_detectada_em", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()
     .$defaultFn(() => new Date()),
@@ -506,6 +514,19 @@ export const govTerms = sqliteTable(
     // Assinatura do cliente, feita com o dedo na tela do celular:
     // PNG salvo em uploads/termos, mostrado no termo impresso/PDF.
     assinaturaPath: text("assinatura_path").notNull().default(""),
+    // Como o cliente assinou: "dedo" (assinatura na tela, padrão) ou
+    // "govbr" (assinou o PDF no Assinador oficial do gov.br e devolveu
+    // o PDF assinado). Integração direta com a API de assinatura do
+    // gov.br NÃO é possível para empresa privada: a API só atende
+    // órgãos da administração pública (federal, estadual, municipal),
+    // com Login Único e credenciais liberadas pela SGD — por isso o
+    // fluxo gov.br é baixar o PDF, assinar em assinador.iti.br e
+    // devolver o PDF assinado (pdfAssinadoGovPath, abaixo).
+    assinaturaTipo: text("assinatura_tipo").notNull().default("dedo"),
+    // PDF devolvido pelo cliente depois de assinar no Assinador do
+    // gov.br (uploads/termos, com assinatura digital embutida).
+    pdfAssinadoGovPath: text("pdf_assinado_gov_path").notNull().default(""),
+    pdfAssinadoGovEm: integer("pdf_assinado_gov_em", { mode: "timestamp_ms" }),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })

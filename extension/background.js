@@ -116,6 +116,25 @@ async function enviarResultado(clienteId, resultado) {
   return res.json().catch(() => ({}));
 }
 
+// Detecção automática de 2FA (pedido do Felipe, 10/12/2026 às 12:47):
+// quando o content script encontra a tela do código de duas etapas do
+// gov.br, ele manda TF_GOV_PRECISA_2FA — e o background marca o cliente
+// na Secretaria (rota /verificacao), para o selo aparecer ao lado da
+// "Última consulta". Não é preenchimento manual: só marca quando a
+// tela do código foi VISTA de verdade. CAPTCHA não marca (continua só
+// TF_GOV_PRECISA_VERIFICACAO). Se a chamada falhar, a consulta continua
+// — o selo é informação, não trava nada.
+async function marcarVerificacaoDuasEtapas(clienteId) {
+  try {
+    await fetch(`${baseSecretaria()}/api/processos/${clienteId}/verificacao`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      credentials: "include",
+      body: "{}",
+    });
+  } catch (_) {}
+}
+
 async function iniciarConsulta(clienteId, secretariaTabId) {
   if (jobAtivo) {
     throw new Error("Já há uma consulta em andamento. Aguarde ela terminar antes de consultar outro cliente.");
@@ -209,6 +228,21 @@ chrome.runtime.onMessage.addListener((msg, sender, responder) => {
       }
       // O gov.br pediu verificação/CAPTCHA: parar o preenchimento e
       // deixar o despachante resolver NA ABA (normal) que está aberta.
+      // TF_GOV_PRECISA_2FA é só a tela do código de duas etapas: além
+      // de avisar, MARCA o cliente na Secretaria (selo automático ao
+      // lado da "Última consulta" — pedido do Felipe, 10/12/2026 às
+      // 12:47). CAPTCHA (TF_GOV_PRECISA_VERIFICACAO) não marca.
+      if (msg.tipo === "TF_GOV_PRECISA_2FA") {
+        if (!jobAtivo || sender.tab?.id !== jobAtivo.tabId) { responder({ ok: false }); return; }
+        jobAtivo.estado = "aguardando-verificacao";
+        await marcarVerificacaoDuasEtapas(jobAtivo.clienteId);
+        avisarSecretaria(jobAtivo.secretariaTabId, {
+          estado: "aguardando-verificacao",
+          mensagem: msg.mensagem || "O gov.br pediu verificação em duas etapas. Resolva na aba do portal que está aberta — o cliente envia o código e você digita, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir.",
+        });
+        responder({ ok: true });
+        return;
+      }
       if (msg.tipo === "TF_GOV_PRECISA_VERIFICACAO") {
         if (!jobAtivo || sender.tab?.id !== jobAtivo.tabId) { responder({ ok: false }); return; }
         jobAtivo.estado = "aguardando-verificacao";

@@ -5539,6 +5539,12 @@ type ProcessoCliente = {
   status: string;
   observacao: string;
   ultimaConsultaEm: string | null;
+  // Selo "Verificação em duas etapas" (pedido do Felipe, 10/12/2026
+  // às 12:47): só true quando a extensão JÁ VIU a tela do código de
+  // 2FA numa consulta deste cliente. Nunca visto = false, sem afirmar
+  // que o cliente não tem 2FA.
+  temVerificacaoDuasEtapas: boolean;
+  verificacaoDetectadaEm: string | null;
   portalUrl: string;
 };
 
@@ -5969,7 +5975,7 @@ function ConsultaProcessosView() {
         ) : (
           <p className="mt-1 text-sm leading-relaxed">
             Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
-            <a href="/extensao/tiro-facil-processos.zip?v=0.1.3" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.3</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
+            <a href="/extensao/tiro-facil-processos.zip?v=0.1.4" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.4</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
           </p>
         )}
         {!extensaoInstalada && (
@@ -6008,7 +6014,7 @@ function ConsultaProcessosView() {
             <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
               <li>Cadastre o cliente com o <strong>CPF e a senha gov.br dele</strong> — ficam cifrados e só você, dono desta conta, consegue ver. A senha só é salva com a <strong>autorização do cliente registrada</strong>.</li>
               <li>Toque em <strong>Consultar processo</strong> no cliente: {extensaoInstalada ? "a extensão abre o portal oficial da PF numa aba normal do Chrome e preenche o login gov.br dele. Se o gov.br pedir verificação em duas etapas, resolva na aba do portal." : "o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual. Com a extensão instalada, o login é preenchido na aba normal, sem janelinha."}</li>
-              <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>.</li>
+              <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>. Quando a extensão vê a tela do código, o selo <strong>“Verificação em duas etapas”</strong> aparece sozinho ao lado da “Última consulta” do cliente — sem você digitar nada.</li>
               <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
               <li>Anote o resultado na caixa de observação do cliente, com o status do processo — e use o botão <strong>Enviar status no WhatsApp</strong> para avisar o cliente com o status e a hora da consulta (precisa do WhatsApp dele cadastrado).</li>
             </ol>
@@ -6180,6 +6186,19 @@ function ConsultaProcessosView() {
                 <p className="text-xs text-[var(--dim)]">
                   Última consulta: <strong className="font-semibold text-[var(--text)] tabular-nums">{formatarUltimaConsulta(c.ultimaConsultaEm)}</strong>
                 </p>
+                {/* Selo de 2FA (pedido do Felipe, 10/12/2026 às 12:47):
+                    aparece AUTOMATICAMENTE quando a extensão vê a tela
+                    do código de duas etapas do gov.br numa consulta
+                    deste cliente. Sem selo não quer dizer que não tem
+                    — só que a extensão nunca viu a tela do código. */}
+                {c.temVerificacaoDuasEtapas && (
+                  <span
+                    title={`Verificação em duas etapas detectada pela extensão em ${formatarDataHora(c.verificacaoDetectadaEm)} — o gov.br pede o código do cliente a cada login neste navegador.`}
+                    className="rounded-full bg-amber-100 px-3 py-1 text-xs font-semibold text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                  >
+                    Verificação em duas etapas
+                  </span>
+                )}
               </div>
             </div>
 
@@ -14055,10 +14074,6 @@ function PublicTermView({ token, preview = false, previewClubeInfo }: { token: s
       ),
   });
 
-  function setField(key: keyof typeof form, value: string) {
-    setForm((prev) => ({ ...prev, [key]: value }));
-  }
-
   function handleSubmit() {
     if (preview) {
       setError("");
@@ -14364,6 +14379,15 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
     nome: "", cpf: "",
   });
   const [aceite, setAceite] = useState(false);
+  // Como o cliente assina: "dedo" (assinatura na tela, padrão) ou
+  // "govbr" (baixa o PDF, assina no Assinador oficial do gov.br e
+  // devolve o PDF assinado). Integração direta com a API de assinatura
+  // do gov.br NÃO existe para empresa privada: a API só atende órgãos
+  // da administração pública, com Login Único e credenciais liberadas
+  // pela SGD — por isso o fluxo gov.br passa pelo portal oficial.
+  const [modoAssinatura, setModoAssinatura] = useState<"dedo" | "govbr">("dedo");
+  const [arquivoGovBr, setArquivoGovBr] = useState<File | null>(null);
+  const [baixandoPdfGovBr, setBaixandoPdfGovBr] = useState(false);
   const signatureRef = useRef<SignaturePadHandle>(null);
   const [error, setError] = useState("");
   const [doneMessage, setDoneMessage] = useState("");
@@ -14401,6 +14425,93 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
           : "Não foi possível enviar o termo. Tente de novo.",
       ),
   });
+
+  const submitGovBr = useMutation({
+    mutationFn: async (arquivo: File) => {
+      return await api.submitPublicGovTermGovBr({
+        token,
+        nome: form.nome,
+        cpf: form.cpf,
+        arquivo,
+      });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        setDoneMessage(res.message);
+        queryClient.invalidateQueries({ queryKey: ["gov-term-token", token] });
+      } else {
+        setError(res.message);
+      }
+    },
+    onError: (e) =>
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível enviar o termo. Tente de novo.",
+      ),
+  });
+
+  function validarDadosBasicos(): string {
+    if (!form.nome.trim() || form.nome.trim().length < 3) return "Informe o seu nome completo.";
+    if (form.cpf.replace(/\D/g, "").length < 11) return "Informe o seu CPF completo.";
+    if (!aceite) return "Marque o aceite do termo para enviar.";
+    return "";
+  }
+
+  // PDF do termo sem assinatura, para o cliente assinar no Assinador
+  // oficial do gov.br. A data é a de hoje, por extenso.
+  async function baixarPdfParaGovBr() {
+    if (preview) {
+      setPreviewNotice(
+        "Isto é só uma prévia: nenhum dado foi enviado e nenhum termo foi consumido. Feche a prévia para voltar ao painel do despachante.",
+      );
+      return;
+    }
+    const erroDados = validarDadosBasicos();
+    if (erroDados) {
+      setError(erroDados);
+      return;
+    }
+    setError("");
+    setBaixandoPdfGovBr(true);
+    try {
+      const dataHoje = new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+      const bytes = await gerarPdfTermoAutorizacaoGov({
+        nome: form.nome.trim(),
+        cpf: form.cpf.trim(),
+        despachante: despachante || "",
+        data: dataHoje,
+        assinaturaClienteUrl: null,
+        assinaturaDespachanteUrl: null,
+        tiroFacilLogoUrl,
+      });
+      baixarArquivo(bytes, nomeArquivoTermoAutorizacaoGov(form.nome.trim() || "termo"), "application/pdf");
+    } catch {
+      setError("Não foi possível gerar o PDF. Tente de novo.");
+    } finally {
+      setBaixandoPdfGovBr(false);
+    }
+  }
+
+  function handleSubmitGovBr() {
+    if (preview) {
+      setPreviewNotice(
+        "Isto é só uma prévia: nenhum dado foi enviado e nenhum termo foi consumido. Feche a prévia para voltar ao painel do despachante.",
+      );
+      return;
+    }
+    const erroDados = validarDadosBasicos();
+    if (erroDados) {
+      setError(erroDados);
+      return;
+    }
+    if (!arquivoGovBr) {
+      setError("Anexe o PDF que você baixou já assinado no Assinador gov.br.");
+      return;
+    }
+    setError("");
+    submitGovBr.mutate(arquivoGovBr);
+  }
 
   function setField(key: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
@@ -14514,8 +14625,8 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
               {preview
-                ? "Este link é único e só seu. Preencha só o seu nome completo e o CPF, assine com o dedo na tela e envie — o termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
-                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF, assine com o dedo na tela e envie — o termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
+                ? "Este link é único e só seu. Preencha só o seu nome completo e o CPF e escolha como assinar: com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
+                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF e escolha como assinar: com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
             </p>
             <div className="mt-4 flex flex-col gap-3">
               <div>

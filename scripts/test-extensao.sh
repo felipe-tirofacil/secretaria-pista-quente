@@ -56,11 +56,11 @@ curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'
 if curl -s -b $JAR "$B/api/processos" | grep -q '"ultimaConsultaEm":"[^"]*"'; then echo "FALHOU: o resultado sobrescreveu a ultima consulta!"; exit 1; fi
 echo "OK: resultado salvou status/observacao sem tocar na ultima consulta"
 
-say "5. zip da extensão servido 200, versão 0.1.3, sem cache (o Felipe baixava o zip velho por cache)"
+say "5. zip da extensão servido 200, versão 0.1.4, sem cache (o Felipe baixava o zip velho por cache)"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
 curl -s -D /tmp/spq-extensao-headers.txt -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
 grep -qi "cache-control: no-store" /tmp/spq-extensao-headers.txt && echo "anti-cache no zip: OK"
-unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.3"' && echo "versao 0.1.3 no zip: OK"
+unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.4"' && echo "versao 0.1.4 no zip: OK"
 unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon16.png" && unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon128.png" && echo "icones da logo no zip: OK"
 test "$(unzip -l /tmp/spq-extensao.zip | tail -1 | awk '{print $2}')" = "11" && echo "zip com 11 arquivos: OK"
 
@@ -69,7 +69,7 @@ BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Extensão Tiro Fácil" "$BUNDLE"
 grep -c "Consultar processo (extensão)" "$BUNDLE"
 grep -c "tiro-facil-processos.zip" "$BUNDLE"
-grep -c "tiro-facil-processos.zip?v=0.1.3" "$BUNDLE"
+grep -c "tiro-facil-processos.zip?v=0.1.4" "$BUNDLE"
 grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"
 grep -c "tiro-facil-verificar-extensao" "$BUNDLE"
@@ -97,3 +97,13 @@ node scripts/test-2fa-harness.mjs || exit 1
 
 echo
 echo "FIM — tudo acima deve mostrar: zip gerado, 401 sem login, 400 sem status/observação, 404 cliente inexistente, status 'Em análise' salvo (sem tocar na ultima consulta, que é a hora do clique), zip 200 com manifest/background/content/popup/README, 1+ ocorrência dos textos da extensão no bundle (incluindo 'Verificar novamente'), e o marcador dataset.tiroFacilExtensao no content script."
+
+say "9. detecção automática de 2FA: a tela do código manda TF_GOV_PRECISA_2FA e o background marca o cliente (selo ao lado da Última consulta)"
+grep -c "TF_GOV_PRECISA_2FA" extension/content-gov.js extension/background.js
+grep -c "marcarVerificacaoDuasEtapas" extension/background.js
+grep -c '/processos/${clienteId}/verificacao' extension/background.js
+grep -c '"verificacao"' server/src/routes.ts
+grep -c "temVerificacaoDuasEtapas" server/src/routes.ts server/src/schema.ts client/src/App.tsx
+grep -c "Verificação em duas etapas" client/src/App.tsx
+# CAPTCHA continua com o tipo genérico e NÃO marca o selo:
+grep -c "TF_GOV_PRECISA_VERIFICACAO" extension/content-gov.js extension/background.js

@@ -223,12 +223,17 @@
     // do código parece um campo de CPF para seletores genéricos — foi
     // exatamente isso que digitou o CPF no campo do código em 10/12/2026.
     // Só avisa a Secretaria e aguarda o despachante digitar o código.
+    // O aviso é TF_GOV_PRECISA_2FA (não o genérico de verificação):
+    // o background, ao receber, MARCA o cliente na Secretaria — selo
+    // "Verificação em duas etapas" ao lado da "Última consulta"
+    // (pedido do Felipe, 10/12/2026 às 12:47). CAPTCHA continua com o
+    // tipo genérico e NÃO marca o selo.
     // ATENÇÃO (v0.1.3): esta guarda usa SÓ estaNaTelaDeCodigo2FA().
     // NÃO usar temVerificacao() aqui: a tela normal de login do gov.br
     // sempre traz o hCaptcha embutido, e a v0.1.2 abortava nela sem
     // digitar nada (bug do Felipe, 11:27 -03).
     if (!estaLogadoNoPortal() && estaNaTelaDeCodigo2FA()) {
-      await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
+      await enviar({ tipo: "TF_GOV_PRECISA_2FA", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
       return;
     }
 
@@ -245,7 +250,7 @@
         return;
       }
       if (logou) {
-        await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
+        await enviar({ tipo: "TF_GOV_PRECISA_2FA", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
       }
       return;
     }
@@ -302,7 +307,7 @@
         return;
       }
       if (estaNaTelaDeCodigo2FA() && !acharInput(["input[type='password']"])) {
-        await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir." });
+        await enviar({ tipo: "TF_GOV_PRECISA_2FA", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir." });
         return;
       }
       const senhaInput = acharInput(["#password", "input[name='password']", "input[type='password']", "input[placeholder*='senha' i]"]);
@@ -322,7 +327,7 @@
         return;
       }
       if (estaNaTelaDeCodigo2FA() && !estaLogadoNoPortal()) {
-        await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir." });
+        await enviar({ tipo: "TF_GOV_PRECISA_2FA", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir." });
         return;
       }
       if (!concluiu || !estaLogadoNoPortal()) {

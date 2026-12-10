@@ -163,6 +163,8 @@ CREATE TABLE IF NOT EXISTS gov_terms (
   despachante TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
   dados TEXT NOT NULL DEFAULT '{}', nome TEXT NOT NULL DEFAULT '',
   cpf TEXT NOT NULL DEFAULT '', assinatura_path TEXT NOT NULL DEFAULT '',
+  assinatura_tipo TEXT NOT NULL DEFAULT 'dedo',
+  pdf_assinado_gov_path TEXT NOT NULL DEFAULT '', pdf_assinado_gov_em INTEGER,
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS gov_terms_token_unique ON gov_terms (token);
@@ -174,7 +176,8 @@ CREATE TABLE IF NOT EXISTS processos_clientes (
   tipo TEXT NOT NULL DEFAULT 'cac', numero_processo TEXT NOT NULL DEFAULT '',
   whatsapp TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT '', observacao TEXT NOT NULL DEFAULT '',
-  ultima_consulta_em INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+  ultima_consulta_em INTEGER, tem_verificacao_duas_etapas INTEGER NOT NULL DEFAULT 0,
+  verificacao_detectada_em INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS processos_config (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
   espera_minutos INTEGER NOT NULL DEFAULT 30, updated_at INTEGER NOT NULL);
@@ -259,5 +262,24 @@ function migrate(sqliteDb: Database) {
       sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN consentimento_em INTEGER;");
     if (!procNames.has("whatsapp"))
       sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN whatsapp TEXT NOT NULL DEFAULT '';");
+    if (!procNames.has("tem_verificacao_duas_etapas"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN tem_verificacao_duas_etapas INTEGER NOT NULL DEFAULT 0;");
+    if (!procNames.has("verificacao_detectada_em"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN verificacao_detectada_em INTEGER;");
+  }
+  // Colunas novas do Termo de autorização gov.br em bancos antigos:
+  // opção de assinar pelo gov.br (baixar o PDF, assinar no Assinador
+  // oficial e devolver o PDF assinado).
+  const govCols = sqliteDb
+    .query("PRAGMA table_info(gov_terms)")
+    .all() as { name: string }[];
+  const govNames = new Set(govCols.map((c) => c.name));
+  if (govNames.size > 0) {
+    if (!govNames.has("assinatura_tipo"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN assinatura_tipo TEXT NOT NULL DEFAULT 'dedo';");
+    if (!govNames.has("pdf_assinado_gov_path"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_gov_path TEXT NOT NULL DEFAULT '';");
+    if (!govNames.has("pdf_assinado_gov_em"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_gov_em INTEGER;");
   }
 }

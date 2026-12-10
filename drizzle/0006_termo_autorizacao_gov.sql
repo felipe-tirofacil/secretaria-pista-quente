@@ -19,6 +19,8 @@ CREATE TABLE IF NOT EXISTS gov_terms (
   despachante TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
   dados TEXT NOT NULL DEFAULT '{}', nome TEXT NOT NULL DEFAULT '',
   cpf TEXT NOT NULL DEFAULT '', assinatura_path TEXT NOT NULL DEFAULT '',
+  assinatura_tipo TEXT NOT NULL DEFAULT 'dedo',
+  pdf_assinado_gov_path TEXT NOT NULL DEFAULT '', pdf_assinado_gov_em INTEGER,
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS gov_terms_token_unique ON gov_terms (token);

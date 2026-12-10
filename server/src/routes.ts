@@ -667,6 +667,11 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       status: r.status,
       observacao: r.observacao,
       ultimaConsultaEm: r.ultimaConsultaEm ? r.ultimaConsultaEm.toISOString() : null,
+      // Selo "Verificação em duas etapas": só true quando a extensão
+      // JÁ VIU a tela do código numa consulta (pedido do Felipe,
+      // 10/12/2026 às 12:47). Nunca visto = false, sem afirmar que não tem.
+      temVerificacaoDuasEtapas: Boolean(r.temVerificacaoDuasEtapas),
+      verificacaoDetectadaEm: r.verificacaoDetectadaEm ? r.verificacaoDetectadaEm.toISOString() : null,
       portalUrl: portalUrlForTipo(r.tipo),
     };
   }
@@ -790,6 +795,22 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           ? "O portal da PF abriu em uma nova aba — faça o login manual com o CPF e a senha abaixo. Se o gov.br pedir o código de duas etapas, peça ao cliente e digite, marcando \"salvar navegador\". Depois de ver o resultado no portal, anote o status na observação do cliente."
           : "O portal da PF abriu em uma nova aba — faça o login com a conta gov.br do cliente. Este cliente não tem senha salva: edite o cliente e salve a senha dele, com a autorização registrada.",
       });
+    }
+
+    // Verificação em duas etapas detectada pela extensão (pedido do
+    // Felipe, 10/12/2026 às 12:47): quando a extensão encontra a tela
+    // do código de 2FA do gov.br numa consulta, ela chama esta rota e
+    // marca o cliente — sem o despachante digitar nada. Idempotente:
+    // chamar de novo só atualiza a data da detecção. O resultado da
+    // consulta e o salvar status/observação NUNCA limpam o selo.
+    if (acao === "verificacao") {
+      const agora = new Date();
+      await db.update(schema.processosClientes).set({
+        temVerificacaoDuasEtapas: 1,
+        verificacaoDetectadaEm: agora,
+        updatedAt: agora,
+      }).where(eq(schema.processosClientes.id, id));
+      return json({ ok: true, temVerificacaoDuasEtapas: true, message: "Verificação em duas etapas detectada para este cliente." });
     }
 
     // Resultado lido no portal pela extensão do Chrome ("Tiro Fácil —
@@ -2083,6 +2104,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       nomeCliente: row.nome, dados: row.dados,
       assinaturaDespachanteUrl: s?.assinaturaPath ? uploadUrl(s.assinaturaPath) : null,
       assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,
+      assinaturaTipo: row.assinaturaTipo || "dedo",
+      pdfAssinadoGovUrl: row.pdfAssinadoGovPath ? uploadUrl(row.pdfAssinadoGovPath) : null,
+      pdfAssinadoGovEm: row.pdfAssinadoGovEm ? row.pdfAssinadoGovEm.toISOString() : "",
       submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
     });
   }
@@ -2225,7 +2249,7 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
 // Montada em server/src/index.ts, antes das rotas autenticadas.
 export async function handlePublicGovTerm(req: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
-  const m = path.match(/^\/api\/public\/gov-term\/([^/]+)(\/submit)?$/);
+  const m = path.match(/^\/api\/public\/gov-term\/([^/]+)(\/submit|\/submit-govbr)?$/);
   if (!m) return null;
   const token = decodeURIComponent(m[1]);
   const db = getDb();
@@ -2303,12 +2327,91 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     const dados = { nome, cpf, despachante: despachanteFixo, aceite: true, assinatura: true };
     await db.update(schema.govTerms).set({
       status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
-      nome, cpf, assinaturaPath,
+      nome, cpf, assinaturaPath, assinaturaTipo: "dedo",
       submittedAt: new Date(),
     }).where(eq(schema.govTerms.id, row.id));
     return json({
       ok: true,
       message: "Termo enviado! O despachante já recebeu o seu termo preenchido e assinado. O termo já vai com a sua assinatura — o despachante só imprime e arquiva.",
+    });
+  }
+
+  // --- Envio do PDF assinado no Assinador oficial do gov.br -----------
+  // Integração direta com a API de assinatura do gov.br NÃO é possível
+  // para empresa privada: a API só atende órgãos da administração
+  // pública (federal, estadual, municipal), com Login Único e
+  // credenciais liberadas pela SGD (roteiro em
+  // manual-integracao-assinatura-eletronica.servicos.gov.br). Por isso
+  // o cliente assina no portal oficial (assinador.iti.br, conta gov.br
+  // Prata ou Ouro) e devolve aqui o PDF já assinado. O PDF é aceito
+  // só se trouxer assinatura digital embutida (/Type /Sig com
+  // /ByteRange, mesma checagem do PDF assinado ICP do termo do clube);
+  // a validade da cadeia é conferida no validador do ITI
+  // (validar.iti.gov.br), não aqui. Uso único, igual ao envio com o
+  // dedo: depois de preenchido o link expira.
+  if (req.method === "POST" && m[2] === "/submit-govbr") {
+    if (!row) {
+      return json({ ok: false, message: "Este link de termo não é válido. Peça um link novo ao despachante." }, 400);
+    }
+    if (row.status === "preenchido") {
+      return json({ ok: false, message: "Este termo já foi preenchido e enviado. O link era de uso único e já expirou." }, 400);
+    }
+    if (row.status === "encerrado" || (row.expiresAt && row.expiresAt.getTime() < Date.now())) {
+      return json({ ok: false, message: "Este link de termo expirou. Peça um link novo ao despachante." }, 400);
+    }
+    let nome = "";
+    let cpf = "";
+    let aceite = false;
+    let arquivo: File | null = null;
+    try {
+      const form = await req.formData();
+      nome = String(form.get("nome") ?? "").trim();
+      cpf = String(form.get("cpf") ?? "").trim();
+      const aceiteRaw = String(form.get("aceite") ?? "");
+      aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
+      const a = form.get("arquivo");
+      if (a instanceof File) arquivo = a;
+    } catch {
+      return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
+    }
+    if (nome.length < 3 || nome.length > 120) {
+      return json({ ok: false, message: "Informe o seu nome completo." }, 400);
+    }
+    if (cpf.replace(/\D/g, "").length < 11) {
+      return json({ ok: false, message: "Informe o seu CPF completo." }, 400);
+    }
+    if (!aceite) {
+      return json({ ok: false, message: "Marque o aceite do termo para enviar." }, 400);
+    }
+    if (!arquivo) {
+      return json({ ok: false, message: "Anexe o PDF que você baixou já assinado no Assinador gov.br." }, 400);
+    }
+    const pdfBytes = new Uint8Array(await arquivo.arrayBuffer());
+    if (pdfBytes.length === 0 || pdfBytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O PDF assinado pode ter no máximo 10 MB." }, 400);
+    }
+    if (!isPdf(pdfBytes)) {
+      return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
+    }
+    const textoPdf = new TextDecoder("latin1").decode(pdfBytes);
+    if (!textoPdf.includes("/Type /Sig") || !textoPdf.includes("/ByteRange")) {
+      return json({ ok: false, message: "Este PDF não tem assinatura digital embutida. Assine o PDF no Assinador gov.br (assinador.iti.br) e envie o arquivo que você baixou de lá — não use Imprimir/Salvar em PDF, que tira a assinatura." }, 400);
+    }
+    const pdfPath = saveUpload("termos", pdfBytes, "pdf");
+    let despachanteFixo = row.despachante;
+    if (!despachanteFixo) {
+      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+      despachanteFixo = settings[0]?.despachanteNome ?? "";
+    }
+    const dados = { nome, cpf, despachante: despachanteFixo, aceite: true, assinatura: "govbr" };
+    await db.update(schema.govTerms).set({
+      status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
+      nome, cpf, assinaturaTipo: "govbr", pdfAssinadoGovPath: pdfPath, pdfAssinadoGovEm: new Date(),
+      submittedAt: new Date(),
+    }).where(eq(schema.govTerms.id, row.id));
+    return json({
+      ok: true,
+      message: "Termo enviado! O despachante já recebeu o seu termo assinado pelo gov.br. O termo já vai com a sua assinatura digital — o despachante só imprime e arquiva.",
     });
   }
 

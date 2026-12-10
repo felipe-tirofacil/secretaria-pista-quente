@@ -107,6 +107,21 @@ if ! curl -s -b $JAR "$B/api/processos" | grep -q '"whatsapp":"(22) 98888-7777"'
 echo "OK: WhatsApp trocado na edicao"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'; echo
 
+say "12b. detecção automática de 2FA (pedido do Felipe, 10/12/2026 às 12:47): a rota /verificacao marca o selo; sem ela, o cliente nasce SEM selo — a Secretaria nunca afirma que não tem 2FA"
+curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-antes-2fa.json
+if grep -q '"temVerificacaoDuasEtapas":true' /tmp/spq-processos-antes-2fa.json; then echo "FALHOU: selo de 2FA presente antes de qualquer detecção!"; exit 1; fi
+echo "OK: sem selo antes da detecção"
+curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/$ID1/verificacao" -H 'Content-Type: application/json' -d '{}'
+curl -s -o /dev/null -w "verificacao sem login: %{http_code}\n" -X POST "$B/api/processos/$ID1/verificacao" -H 'Content-Type: application/json' -d '{}'
+curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-apos-2fa.json
+if ! grep -q '"temVerificacaoDuasEtapas":true' /tmp/spq-processos-apos-2fa.json; then echo "FALHOU: a rota /verificacao não marcou o selo!"; exit 1; fi
+if ! grep -q '"verificacaoDetectadaEm":"[^"]' /tmp/spq-processos-apos-2fa.json; then echo "FALHOU: sem data da detecção!"; exit 1; fi
+echo "OK: selo de 2FA marcado com data da detecção"
+# Salvar status/observação (resultado) NÃO limpa o selo.
+curl -s -b $JAR -X POST "$B/api/processos/$ID1" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","status":"Em análise","observacao":"Consultado em 10/12/2026 — processo em análise, sem exigência."}' > /dev/null
+if ! curl -s -b $JAR "$B/api/processos" | grep -q '"temVerificacaoDuasEtapas":true'; then echo "FALHOU: salvar status limpou o selo de 2FA!"; exit 1; fi
+echo "OK: salvar status não limpou o selo de 2FA"
+
 say "13. configurar espera para 5 min (minimo) e conferir"
 curl -s -b $JAR -X POST "$B/api/processos/config" -H 'Content-Type: application/json' -d '{"esperaMinutos":5}'; echo
 curl -s -b $JAR "$B/api/processos" | grep -o '"esperaMinutos":[0-9]*'
@@ -129,6 +144,7 @@ grep -c "Enviar status no WhatsApp" "$BUNDLE"
 grep -c "wa.me" "$BUNDLE"
 grep -c "WhatsApp do cliente" "$BUNDLE"
 grep -c "Aqui é o " "$BUNDLE"
+grep -c "Verificação em duas etapas" "$BUNDLE"
 
 echo
 echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique MARCANDO a ultima consulta (hora do clique), segunda consulta 200 (sem trava), salvar status/observacao NAO sobrescrevendo a ultima consulta, senha trocada, WhatsApp salvo na criacao e na edicao (e mantido quando a atualizacao nao traz o campo), espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente', 'botão não trava', 'Última consulta', 'Enviar status no WhatsApp', 'wa.me' e 'WhatsApp do cliente')."

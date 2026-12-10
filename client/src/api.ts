@@ -255,4 +255,20 @@ export const api = {
     form.append("assinatura", args.assinatura);
     return postForm(`/api/public/gov-term/${encodeURIComponent(args.token)}/submit`, form);
   },
+  // Devolução do PDF assinado no Assinador oficial do gov.br
+  // (assinador.iti.br). Integração direta com a API de assinatura do
+  // gov.br não existe para empresa privada — só para órgãos públicos.
+  submitPublicGovTermGovBr: (args: {
+    token: string;
+    nome: string;
+    cpf: string;
+    arquivo: File;
+  }) => {
+    const form = new FormData();
+    form.append("nome", args.nome);
+    form.append("cpf", args.cpf);
+    form.append("aceite", "true");
+    form.append("arquivo", args.arquivo);
+    return postForm(`/api/public/gov-term/${encodeURIComponent(args.token)}/submit-govbr`, form);
+  },
 };
