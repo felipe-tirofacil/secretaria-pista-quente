@@ -14838,6 +14838,44 @@ function dataUrlParaArquivo(dataUrl: string, nome: string): File | null {
   }
 }
 
+// Foto do documento tirada no celular: a câmera entrega 3–12 MB e o
+// upload grande no 4G caía no meio ("Failed to fetch" ao enviar o
+// termo gov.br, 10/12/2026). Reduz para no máximo 1600 px no lado
+// maior, JPEG 0,82 — continua legível para imprimir na folha A4 e o
+// arquivo cai para algumas centenas de KB. PDF volta como está (não
+// dá para reencodar no navegador) e foto pequena também. Qualquer
+// falha aqui devolve o arquivo original: nunca bloquear o envio.
+async function comprimirFotoDocumento(arquivo: File): Promise<File> {
+  if (!arquivo.type.startsWith("image/") || arquivo.size <= 1_500_000) return arquivo;
+  try {
+    const bitmap = await createImageBitmap(arquivo);
+    const maiorLado = Math.max(bitmap.width, bitmap.height);
+    if (maiorLado <= 1600) {
+      bitmap.close();
+      return arquivo;
+    }
+    const escala = 1600 / maiorLado;
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(bitmap.width * escala);
+    canvas.height = Math.round(bitmap.height * escala);
+    const ctx = canvas.getContext("2d");
+    if (!ctx) {
+      bitmap.close();
+      return arquivo;
+    }
+    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+    bitmap.close();
+    const blob = await new Promise<Blob | null>((resolve) =>
+      canvas.toBlob(resolve, "image/jpeg", 0.82),
+    );
+    if (!blob) return arquivo;
+    const base = arquivo.name.replace(/\.[^.]+$/, "") || "documento";
+    return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
+  } catch {
+    return arquivo;
+  }
+}
+
 // Página pública do termo de autorização gov.br: aberta pelo cliente a
 // partir do link único (?termo-gov=<token>), sem login. Mesmo fluxo da
 // página pública do termo do curso: mostra o formulário só enquanto o
@@ -14885,7 +14923,7 @@ function PublicGovTermView({ token, preview = false, previewDespachante, preview
         nome: form.nome,
         cpf: form.cpf,
         assinatura: arquivo,
-        documento,
+        documento: await comprimirFotoDocumento(documento),
       });
     },
     onSuccess: (res) => {
@@ -14912,7 +14950,7 @@ function PublicGovTermView({ token, preview = false, previewDespachante, preview
         nome: form.nome,
         cpf: form.cpf,
         arquivo,
-        documento,
+        documento: await comprimirFotoDocumento(documento),
       });
     },
     onSuccess: (res) => {

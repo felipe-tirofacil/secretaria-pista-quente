@@ -158,9 +158,18 @@ const server = Bun.serve({
     }
 
     // --- Pagina publica do termo de autorizacao gov.br (link unico) -----
+    // Erro inesperado dentro do handler NÃO pode derrubar a conexão
+    // (o cliente via "Failed to fetch" ao enviar o termo, 10/12/2026):
+    // devolve JSON 500 com mensagem em português, para a tela mostrar
+    // o motivo e o cliente poder tentar de novo sem perder o termo.
     if (path.startsWith("/api/public/gov-term/")) {
-      const res = await handlePublicGovTerm(req, url);
-      if (res) return res;
+      try {
+        const res = await handlePublicGovTerm(req, url);
+        if (res) return res;
+      } catch (e) {
+        console.error("[gov-term] erro inesperado no envio:", e);
+        return json({ ok: false, message: "Não foi possível enviar o termo agora. Confira a internet e toque em Enviar de novo." }, 500);
+      }
       return json({ ok: false, message: "Rota não encontrada." }, 404);
     }
 

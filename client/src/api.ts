@@ -16,8 +16,26 @@ async function post(path: string, body?: unknown): Promise<any> {
 }
 
 async function postForm(path: string, form: FormData): Promise<any> {
-  const res = await fetch(path, { method: "POST", body: form });
-  return res.json();
+  // "Failed to fetch" cru é o que o cliente viu ao enviar o termo
+  // gov.br (10/12/2026): o fetch joga TypeError quando a conexão cai
+  // no meio do upload (foto grande no 4G, por exemplo) e o res.json()
+  // joga quando o servidor devolve algo que não é JSON. Nos dois
+  // casos, devolver uma mensagem em português em vez do texto cru.
+  let res: Response;
+  try {
+    res = await fetch(path, { method: "POST", body: form });
+  } catch {
+    throw new Error("Falha de conexão ao enviar. Confira a internet e toque em Enviar de novo.");
+  }
+  const contentType = res.headers.get("content-type") ?? "";
+  if (!contentType.includes("application/json")) {
+    throw new Error("O servidor respondeu de forma inesperada. Toque em Enviar de novo.");
+  }
+  try {
+    return await res.json();
+  } catch {
+    throw new Error("O servidor respondeu de forma inesperada. Toque em Enviar de novo.");
+  }
 }
 
 async function get(path: string): Promise<any> {
