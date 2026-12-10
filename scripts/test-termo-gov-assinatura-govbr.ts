@@ -80,27 +80,35 @@ try {
   const token = criado.data.token as string;
   const id = criado.data.id as number;
 
-  const enviarGovBr = async (arquivo: File | null) => {
+  const enviarGovBr = async (arquivo: File | null, documento?: File | null) => {
     const form = new FormData();
     form.append("nome", "Cliente Teste");
     form.append("cpf", "123.456.789-00");
     form.append("aceite", "true");
     if (arquivo) form.append("arquivo", arquivo);
+    if (documento) form.append("documento", documento);
     const res = await fetch(`${BASE}/api/public/gov-term/${token}/submit-govbr`, { method: "POST", body: form });
     return { status: res.status, data: await res.json() as any };
   };
 
+  // PNG 1x1 (documento com foto de teste).
+  const pngDoc = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+  const docFile = () => new File([pngDoc], "cnh.png", { type: "image/png" });
+
   // 1. Sem arquivo -> 400.
-  const semArquivo = await enviarGovBr(null);
+  const semArquivo = await enviarGovBr(null, docFile());
   check("envio gov.br sem arquivo recusado", semArquivo.status === 400);
+  // 1b. Sem documento com foto -> 400 (obrigatório, igual ao Termo de Curso).
+  const semDocumento = await enviarGovBr(new File([pdfComAssinatura()], "termo-assinado.pdf", { type: "application/pdf" }));
+  check("envio gov.br sem documento recusado", semDocumento.status === 400);
   // 2. PDF sem assinatura digital -> 400.
-  const semAssinatura = await enviarGovBr(new File([pdfSemAssinatura()], "termo.pdf", { type: "application/pdf" }));
+  const semAssinatura = await enviarGovBr(new File([pdfSemAssinatura()], "termo.pdf", { type: "application/pdf" }), docFile());
   check("PDF sem assinatura digital recusado", semAssinatura.status === 400);
   // 3. PDF com assinatura digital embutida -> 200.
-  const comAssinatura = await enviarGovBr(new File([pdfComAssinatura()], "termo-assinado.pdf", { type: "application/pdf" }));
+  const comAssinatura = await enviarGovBr(new File([pdfComAssinatura()], "termo-assinado.pdf", { type: "application/pdf" }), docFile());
   check("PDF assinado pelo gov.br aceito", comAssinatura.status === 200 && comAssinatura.data.ok === true);
   // 4. Uso único: segundo envio recusado.
-  const reenvio = await enviarGovBr(new File([pdfComAssinatura()], "termo-assinado.pdf", { type: "application/pdf" }));
+  const reenvio = await enviarGovBr(new File([pdfComAssinatura()], "termo-assinado.pdf", { type: "application/pdf" }), docFile());
   check("link de uso único: segundo envio gov.br recusado", reenvio.status === 400);
   // 5. Link agora é preenchido.
   const pubDepois = await (await fetch(`${BASE}/api/public/gov-term/${token}`)).json() as any;
@@ -109,8 +117,11 @@ try {
   const detalhe = await call(`/api/dispatcher/terms/${id}`, undefined, "GET");
   check("detalhe traz tipo de assinatura govbr", detalhe.data.assinaturaTipo === "govbr", String(detalhe.data.assinaturaTipo));
   check("detalhe traz URL do PDF assinado pelo gov.br", typeof detalhe.data.pdfAssinadoGovUrl === "string" && detalhe.data.pdfAssinadoGovUrl.startsWith("/api/uploads/"));
+  check("detalhe traz documento com foto anexado", typeof detalhe.data.documentoUrl === "string" && detalhe.data.documentoUrl.startsWith("/api/uploads/"), String(detalhe.data.documentoUrl));
   const pdfRes = await fetch(`${BASE}${detalhe.data.pdfAssinadoGovUrl}`);
   check("PDF assinado pelo gov.br baixa (200)", pdfRes.status === 200);
+  const docRes = await fetch(`${BASE}${detalhe.data.documentoUrl}`);
+  check("documento com foto baixa (200)", docRes.status === 200);
 } finally {
   rmSync("/tmp/govbr-smoke-data", { recursive: true, force: true });
 }

@@ -6,7 +6,9 @@
 // vez só. As 5 cláusulas aprovadas não mudam.
 // Uso: bun scripts/test-termo-autorizacao-gov.ts
 import {
+  formatarIdentDespachante,
   gerarPdfTermoAutorizacaoGov,
+  gerarPdfTermoAutorizacaoGovComAnexo,
   nomeArquivoTermoAutorizacaoGov,
   TERMO_AUTORIZACAO_GOV_CLAUSULAS,
 } from "../client/src/icpSign.ts";
@@ -42,6 +44,55 @@ const pagina = pdf.getPage(0)!;
 check("PDF do termo: página A4", Math.round(pagina.getWidth()) === 595 && Math.round(pagina.getHeight()) === 842);
 check("PDF do termo: título certo", (pdf.getTitle() ?? "").includes("Autorização"));
 
+// 2b. Identificação de quem assina (CPF/CNPJ + CR do clube) e
+// rótulo "Despachante / Clube de Tiro" no PDF.
+check("formatar CPF", formatarIdentDespachante("cpf", "12345678900", "") === "CPF 123.456.789-00", formatarIdentDespachante("cpf", "12345678900", ""));
+check("formatar CNPJ + CR", formatarIdentDespachante("cnpj", "12345678000190", "123456") === "CNPJ 12.345.678/0001-90 — CR 123456", formatarIdentDespachante("cnpj", "12345678000190", "123456"));
+check("formatar sem número", formatarIdentDespachante("cpf", "", "") === "");
+const bytesIdent = await gerarPdfTermoAutorizacaoGov({
+  nome: "Maria da Silva",
+  cpf: "123.456.789-00",
+  despachante: "Clube de Tiro 7.62",
+  data: "10 de dezembro de 2026",
+  assinaturaClienteUrl: null,
+  assinaturaDespachanteUrl: null,
+  tiroFacilLogoUrl: null,
+  logoUrl: null,
+  despachanteIdent: "CNPJ 12.345.678/0001-90 — CR 123456",
+});
+const pdfIdent = await PDFDocument.load(bytesIdent);
+check("PDF com identificação: 1 página", pdfIdent.getPageCount() === 1, `${pdfIdent.getPageCount()} página(s)`);
+
+// 2c. Termo + documento com foto na mesma folha A4 (igual ao Termo
+// de Curso): PNG 1x1 como documento de teste.
+const pngDoc = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==", "base64");
+const comAnexo = await gerarPdfTermoAutorizacaoGovComAnexo(
+  {
+    nome: "Maria da Silva", cpf: "123.456.789-00", despachante: "João Despachante",
+    data: "10 de dezembro de 2026", assinaturaClienteUrl: null, assinaturaDespachanteUrl: null,
+    tiroFacilLogoUrl: null, logoUrl: null, despachanteIdent: "CPF 123.456.789-00",
+  },
+  { bytes: new Uint8Array(pngDoc), tipo: "image/png", nome: "cnh.png" },
+);
+const pdfAnexo = await PDFDocument.load(comAnexo.bytes);
+check("PDF termo + documento: 1 página A4", pdfAnexo.getPageCount() === 1, `${pdfAnexo.getPageCount()} página(s)`);
+check("PDF termo + documento: anexo incluído", comAnexo.paginasAnexo === 1 && comAnexo.aviso === null, `páginas=${comAnexo.paginasAnexo}`);
+const semAnexo = await gerarPdfTermoAutorizacaoGovComAnexo(
+  {
+    nome: "Maria da Silva", cpf: "123.456.789-00", despachante: "João Despachante",
+    data: "10 de dezembro de 2026", assinaturaClienteUrl: null, assinaturaDespachanteUrl: null,
+    tiroFacilLogoUrl: null,
+  },
+  null,
+);
+check("PDF sem anexo: 1 página", (await PDFDocument.load(semAnexo.bytes)).getPageCount() === 1);
+
+// 2d. Código do PDF traz o rótulo novo e a logo.
+const icp = await Bun.file("client/src/icpSign.ts").text();
+for (const txt of ["Despachante / Clube de Tiro", "despachanteIdent", "logoUrl", "gerarPdfTermoAutorizacaoGovComAnexo", "formatarIdentDespachante"]) {
+  check(`icpSign tem "${txt}"`, icp.includes(txt));
+}
+
 // 3. Nome do arquivo.
 check(
   "nome do arquivo do PDF",
@@ -52,22 +103,25 @@ check(
 // 4. Servidor: tabelas novas + rotas do fluxo (criar por WhatsApp,
 // link único 72h, envio público com assinatura, painel do despachante).
 const schema = await Bun.file("server/src/schema.ts").text();
-for (const txt of ["dispatcherSettings", "govTerms", "despachante_nome", "gov_terms_token_unique"]) {
+for (const txt of ["dispatcherSettings", "govTerms", "despachante_nome", "gov_terms_token_unique", "logoPath", "identTipo", "identNumero", "clubeCr", "documentoPath", "pdfAssinadoIcpPath"]) {
   check(`schema tem "${txt}"`, schema.includes(txt));
 }
 const db = await Bun.file("server/src/db.ts").text();
-for (const txt of ["dispatcher_settings", "gov_terms"]) {
+for (const txt of ["dispatcher_settings", "gov_terms", "documento_path", "pdf_assinado_icp_path", "logo_path", "ident_numero", "clube_cr"]) {
   check(`migração cria "${txt}"`, db.includes(txt));
 }
 const routes = await Bun.file("server/src/routes.ts").text();
 for (const txt of [
   "/api/dispatcher/terms/settings",
   "/api/dispatcher/terms/settings/assinatura",
+  "/api/dispatcher/terms/settings/logo",
   "/api/dispatcher/terms",
+  "pdf-assinado-icp",
   "handlePublicGovTerm",
   "/api/public/gov-term/",
   "randomToken(24)",
   "assinaturaPath",
+  "documentoPath",
 ]) {
   check(`rotas têm "${txt}"`, routes.includes(txt));
 }
@@ -86,14 +140,19 @@ for (const txt of [
   "termo-gov",
   "termoGovLinkPara",
   "Nome do(a) despachante (fixo no termo)",
-  "Assinatura do(a) despachante — salve uma vez só",
+  "Assinatura do(a) despachante / clube de tiro — salve uma vez só",
   "Criar termo de autorização",
   "Enviar termo pelo WhatsApp",
   "Painel de termos",
   "Ver termo e baixar o PDF",
-  "Baixar PDF do termo",
+  "Baixar PDF do termo + documento",
   "Ver como o cliente vê",
   "TERMO_AUTORIZACAO_GOV_CLAUSULAS",
+  "Documento com foto",
+  "CNH ou identidade",
+  "Logo do(a) despachante / clube de tiro / instrutor",
+  "CR do clube de tiro",
+  "Assinatura digital ICP-Brasil do clube de tiro",
 ]) {
   check(`tela do termo tem "${txt}"`, app.includes(txt));
 }
@@ -103,6 +162,8 @@ for (const txt of [
   "getGovTermSettings",
   "saveGovTermSettings",
   "saveGovTermSignature",
+  "uploadGovTermLogo",
+  "uploadGovTermPdfAssinadoIcp",
   "createGovTerm",
   "listGovTerms",
   "getGovTermDetail",

@@ -129,15 +129,24 @@ try {
   const pubInvalido = await (await fetch(`${BASE}/api/public/gov-term/token-invalido`)).json() as any;
   check("token inválido -> invalido", pubInvalido.status === "invalido");
 
-  // 6. Enviar sem assinatura -> 400; com assinatura -> ok.
+  // 6. Enviar sem assinatura -> 400; sem documento -> 400; com os
+  // dois -> ok. Documento com foto (CNH ou identidade) é obrigatório,
+  // igual ao Termo de Curso.
   const semAss = new FormData();
   semAss.append("nome", "Cliente Teste"); semAss.append("cpf", "123.456.789-00"); semAss.append("aceite", "true");
+  semAss.append("documento", new File([pngAssinatura()], "cnh.png", { type: "image/png" }));
   const semAssRes = await fetch(`${BASE}/api/public/gov-term/${token}/submit`, { method: "POST", body: semAss });
   check("envio sem assinatura recusado", semAssRes.status === 400);
+  const semDoc = new FormData();
+  semDoc.append("nome", "Cliente Teste"); semDoc.append("cpf", "123.456.789-00"); semDoc.append("aceite", "true");
+  semDoc.append("assinatura", new File([pngAssinatura()], "assinatura.png", { type: "image/png" }));
+  const semDocRes = await fetch(`${BASE}/api/public/gov-term/${token}/submit`, { method: "POST", body: semDoc });
+  check("envio sem documento recusado", semDocRes.status === 400);
   const form = new FormData();
   form.append("nome", "Cliente Teste");
   form.append("cpf", "123.456.789-00");
   form.append("aceite", "true");
+  form.append("documento", new File([pngAssinatura()], "cnh.png", { type: "image/png" }));
   form.append("assinatura", new File([pngAssinatura()], "assinatura.png", { type: "image/png" }));
   const envioRes = await fetch(`${BASE}/api/public/gov-term/${token}/submit`, { method: "POST", body: form });
   const envio = await envioRes.json() as any;
@@ -147,6 +156,7 @@ try {
   const form2 = new FormData();
   form2.append("nome", "Cliente Teste"); form2.append("cpf", "123.456.789-00");
   form2.append("aceite", "true");
+  form2.append("documento", new File([pngAssinatura()], "cnh.png", { type: "image/png" }));
   form2.append("assinatura", new File([pngAssinatura()], "assinatura.png", { type: "image/png" }));
   const reenvio = await fetch(`${BASE}/api/public/gov-term/${token}/submit`, { method: "POST", body: form2 });
   check("link de uso único: segundo envio recusado", reenvio.status === 400);
@@ -160,10 +170,13 @@ try {
   const detalhe = await call(`/api/dispatcher/terms/${id}`, undefined, "GET");
   check("detalhe traz assinatura do cliente", detalhe.data.ok === true && typeof detalhe.data.assinaturaUrl === "string" && detalhe.data.assinaturaUrl.startsWith("/api/uploads/"));
   check("detalhe traz assinatura salva do despachante", typeof detalhe.data.assinaturaDespachanteUrl === "string" && detalhe.data.assinaturaDespachanteUrl.startsWith("/api/uploads/"));
+  check("detalhe traz documento com foto anexado", typeof detalhe.data.documentoUrl === "string" && detalhe.data.documentoUrl.startsWith("/api/uploads/"), String(detalhe.data.documentoUrl));
   check("detalhe traz data/hora do envio", typeof detalhe.data.submittedAt === "string" && detalhe.data.submittedAt.length > 0);
   // A assinatura salva baixa de verdade (200).
   const imgRes = await fetch(`${BASE}${detalhe.data.assinaturaUrl}`);
   check("PNG da assinatura do cliente baixa (200)", imgRes.status === 200);
+  const docRes = await fetch(`${BASE}${detalhe.data.documentoUrl}`);
+  check("documento com foto baixa (200)", docRes.status === 200);
 
   // 9. Encerrar link de termo pendente.
   const criado2 = await call("/api/dispatcher/terms", { whatsapp: "22 97777-6666" });

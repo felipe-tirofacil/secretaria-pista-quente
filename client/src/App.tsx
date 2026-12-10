@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { DispatcherClientView } from "./DispatcherClientView";
 import { IcpTermoSign } from "./IcpTermoSign";
-import { baixarArquivo, buscarBytesImagem, gerarPdfTermoAutorizacaoGov, gerarPdfTermoComAnexo, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
+import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
   Award,
   BookOpen,
@@ -6371,6 +6371,16 @@ function TermoAutorizacaoGovView() {
   const [despachante, setDespachante] = useState("");
   const [despachanteMsg, setDespachanteMsg] = useState("");
   const [despachanteError, setDespachanteError] = useState("");
+  // Identificação de quem assina pelo(a) despachante / clube de tiro
+  // (nos moldes do Termo de Curso): CPF ou CNPJ + CR do clube
+  // (opcional). Aparece junto do nome no termo e embaixo da assinatura.
+  const [identTipo, setIdentTipo] = useState<"cpf" | "cnpj">("cpf");
+  const [identNumero, setIdentNumero] = useState("");
+  const [clubeCr, setClubeCr] = useState("");
+  const [logoUrl, setLogoUrl] = useState<string | null>(null);
+  const [logoMsg, setLogoMsg] = useState("");
+  const [logoError, setLogoError] = useState("");
+  const logoInputRef = useRef<HTMLInputElement>(null);
   const [assinaturaUrl, setAssinaturaUrl] = useState<string | null>(null);
   const [sigMsg, setSigMsg] = useState("");
   const [sigError, setSigError] = useState("");
@@ -6394,13 +6404,17 @@ function TermoAutorizacaoGovView() {
       settingsLoadedRef.current = true;
       setDespachante(settings.data.despachante ?? "");
       setAssinaturaUrl(settings.data.assinaturaUrl ?? null);
+      setLogoUrl(settings.data.logoUrl ?? null);
+      setIdentTipo(settings.data.identTipo === "cnpj" ? "cnpj" : "cpf");
+      setIdentNumero(settings.data.identNumero ?? "");
+      setClubeCr(settings.data.clubeCr ?? "");
     }
   }, [settings.data]);
 
   const saveDespachante = useMutation({
-    mutationFn: async () => await api.saveGovTermSettings({ despachante }),
+    mutationFn: async () => await api.saveGovTermSettings({ despachante, identTipo, identNumero, clubeCr }),
     onSuccess: (res) => {
-      setDespachanteMsg(`Nome do(a) despachante fixado: ${res.despachante}. Os termos novos (e os ainda aguardando preenchimento) já saem com ele — o cliente não preenche o despachante.`);
+      setDespachanteMsg(`Nome do(a) despachante fixado: ${res.despachante}${res.identNumero ? ` — ${formatarIdentDespachante(res.identTipo, res.identNumero, res.clubeCr)}` : ""}. Os termos novos (e os ainda aguardando preenchimento) já saem com ele — o cliente não preenche o despachante.`);
       setDespachanteError("");
       queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
       queryClient.invalidateQueries({ queryKey: ["gov-terms"] });
@@ -6424,6 +6438,35 @@ function TermoAutorizacaoGovView() {
     saveDespachante.mutate();
   }
 
+  const uploadLogo = useMutation({
+    mutationFn: async (file: File) => await api.uploadGovTermLogo(file),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setLogoUrl(res.logoUrl ?? null);
+        setLogoMsg("Logo salva — ela já aparece no termo do cliente e no termo impresso.");
+        setLogoError("");
+        queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+      } else {
+        setLogoError(res.message || "Não foi possível salvar a logo. Tente de novo.");
+        setLogoMsg("");
+      }
+    },
+    onError: (e) => {
+      setLogoError(e instanceof Error && e.message ? e.message : "Não foi possível salvar a logo. Tente de novo.");
+      setLogoMsg("");
+    },
+  });
+
+  const removeLogo = useMutation({
+    mutationFn: async () => await api.removeGovTermLogo(),
+    onSuccess: () => {
+      setLogoUrl(null);
+      setLogoMsg("Logo removida.");
+      setLogoError("");
+      queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+    },
+  });
+
   const saveAssinatura = useMutation({
     mutationFn: async () => {
       const url = assinaturaRef.current?.toDataURL() ?? "";
@@ -6435,7 +6478,7 @@ function TermoAutorizacaoGovView() {
       if (res.ok) {
         setAssinaturaUrl(res.assinaturaUrl ?? null);
         assinaturaRef.current?.clear();
-        setSigMsg("Assinatura do(a) despachante salva — ela já aparece automaticamente em todos os termos, na linha do(a) despachante, junto da assinatura do cliente. Não precisa assinar de novo a cada termo.");
+        setSigMsg("Assinatura do(a) despachante / clube de tiro salva — ela já aparece automaticamente em todos os termos, na linha “Despachante / Clube de Tiro”, junto da assinatura do cliente. Não precisa assinar de novo a cada termo.");
         setSigError("");
         queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
       } else {
@@ -6523,7 +6566,7 @@ function TermoAutorizacaoGovView() {
   // antigo, para a frase nunca sair quebrada.
   const nomeDespachanteMsg = despachante.trim();
   const createdWaText = created
-    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF e assine com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
+    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF, anexe uma foto do seu documento com foto (CNH ou identidade) e assine com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
     : "";
 
   const det = detail.data?.found ? detail.data : null;
@@ -6545,7 +6588,19 @@ function TermoAutorizacaoGovView() {
     setPdfErro("");
     setGerandoPdf(true);
     try {
-      const bytes = await gerarPdfTermoAutorizacaoGov({
+      // Termo + documento com foto na mesma folha A4 (igual ao Termo
+      // de Curso): baixa o documento anexado e embute reduzido embaixo.
+      let anexo: { bytes: Uint8Array; tipo: string; nome?: string } | null = null;
+      let avisoAnexo: string | null = null;
+      if (det.documentoUrl) {
+        const bytes = await buscarBytesImagem(det.documentoUrl);
+        if (bytes) {
+          anexo = { bytes, tipo: det.documentoTipo ?? "", nome: det.documentoNome ?? "" };
+        } else {
+          avisoAnexo = "O documento anexado não pôde ser baixado — o PDF saiu só com o termo. Baixe o documento original e imprima junto.";
+        }
+      }
+      const dados = {
         nome: det.nomeCliente || "",
         cpf: detCpf,
         despachante: det.despachante || "",
@@ -6553,8 +6608,12 @@ function TermoAutorizacaoGovView() {
         assinaturaClienteUrl: det.assinaturaUrl ?? null,
         assinaturaDespachanteUrl: det.assinaturaDespachanteUrl ?? null,
         tiroFacilLogoUrl,
-      });
-      baixarArquivo(bytes, nomeArquivoTermoAutorizacaoGov(det.nomeCliente || "termo"), "application/pdf");
+        logoUrl: det.logoUrl ?? null,
+        despachanteIdent: formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr),
+      };
+      const res = await gerarPdfTermoAutorizacaoGovComAnexo(dados, anexo);
+      baixarArquivo(res.bytes, nomeArquivoTermoAutorizacaoGov(det.nomeCliente || "termo"), "application/pdf");
+      if (res.aviso || avisoAnexo) setPdfErro(res.aviso || avisoAnexo || "");
     } catch {
       setPdfErro("Não foi possível gerar o PDF. Tente de novo.");
     } finally {
@@ -6619,15 +6678,124 @@ function TermoAutorizacaoGovView() {
               {despachanteError}
             </p>
           )}
+          <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+            <div>
+              <label htmlFor="termo-gov-ident-tipo" className="text-sm font-medium">
+                CPF ou CNPJ de quem assina
+              </label>
+              <select
+                id="termo-gov-ident-tipo"
+                value={identTipo}
+                onChange={(e) => setIdentTipo(e.target.value === "cnpj" ? "cnpj" : "cpf")}
+                className={`${loginInputCls} mt-1`}
+              >
+                <option value="cpf">CPF (pessoa física)</option>
+                <option value="cnpj">CNPJ (clube de tiro / empresa)</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="termo-gov-ident-numero" className="text-sm font-medium">
+                Número do {identTipo === "cnpj" ? "CNPJ" : "CPF"}
+              </label>
+              <input
+                id="termo-gov-ident-numero"
+                type="text"
+                inputMode="numeric"
+                value={identNumero}
+                onChange={(e) => setIdentNumero(e.target.value.replace(/\D/g, "").slice(0, 14))}
+                placeholder={identTipo === "cnpj" ? "00.000.000/0000-00" : "000.000.000-00"}
+                className={`${loginInputCls} mt-1`}
+              />
+            </div>
+          </div>
+          <div className="mt-3">
+            <label htmlFor="termo-gov-clube-cr" className="text-sm font-medium">
+              CR do clube de tiro (opcional)
+            </label>
+            <input
+              id="termo-gov-clube-cr"
+              type="text"
+              value={clubeCr}
+              onChange={(e) => setClubeCr(e.target.value.slice(0, 40))}
+              placeholder="Ex.: 123456 — só se o despachante for vinculado a um clube de tiro"
+              className={`${loginInputCls} mt-1`}
+            />
+            <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              Nome, CPF ou CNPJ e CR aparecem junto do nome no termo e
+              embaixo da assinatura “Despachante / Clube de Tiro” — nos
+              moldes do Termo de Curso. Salve junto com o nome no botão
+              acima.
+            </p>
+          </div>
         </div>
         <div className="border-t border-[var(--border)] pt-3">
-          <p className="text-sm font-bold">Assinatura do(a) despachante — salve uma vez só</p>
+          <p className="text-sm font-bold">Logo do(a) despachante / clube de tiro / instrutor</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+            A logo aparece no topo do termo do cliente e no termo impresso,
+            no canto superior direito. Pode ser a logo do despachante, do
+            clube de tiro ou do instrutor.
+          </p>
+          {logoUrl ? (
+            <div className="mt-3">
+              <img
+                src={logoUrl}
+                alt="Logo cadastrada do(a) despachante / clube de tiro"
+                className="h-16 w-auto max-w-full rounded-lg border border-[var(--border)] bg-white object-contain p-1"
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => removeLogo.mutate()}
+                  disabled={removeLogo.isPending}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                >
+                  Remover a logo
+                </button>
+              </div>
+            </div>
+          ) : null}
+          <label
+            htmlFor="termo-gov-logo"
+            className="mt-3 block cursor-pointer rounded-xl border border-dashed border-[var(--border)] px-4 py-3 text-center text-sm font-semibold"
+          >
+            {uploadLogo.isPending ? "Enviando a logo…" : "Tocar para enviar a logo (JPG, PNG ou WebP, até 2 MB)"}
+          </label>
+          <input
+            ref={logoInputRef}
+            id="termo-gov-logo"
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            aria-label="Enviar a logo do(a) despachante / clube de tiro"
+            className="sr-only"
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              if (f) uploadLogo.mutate(f);
+              if (logoInputRef.current) logoInputRef.current.value = "";
+            }}
+          />
+          {logoMsg && (
+            <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {logoMsg}
+            </p>
+          )}
+          {logoError && (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+              {logoError}
+            </p>
+          )}
+        </div>
+        <div className="border-t border-[var(--border)] pt-3">
+          <p className="text-sm font-bold">Assinatura do(a) despachante / clube de tiro — salve uma vez só</p>
           <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
             Assine uma vez só na caixa abaixo, com o dedo ou o mouse. A
             assinatura fica salva e aparece automaticamente em todos os
-            termos, na linha do(a) despachante — junto da assinatura do
-            cliente, o termo já sai completo para imprimir. Sem ela, o
-            termo sai com a linha em branco para assinar no papel.
+            termos, na linha “Despachante / Clube de Tiro” — junto da
+            assinatura do cliente, o termo já sai completo para imprimir.
+            Sem ela, o termo sai com a linha em branco para assinar no
+            papel. O clube pode escolher: assinar pelo dedo aqui (fica
+            salva) ou assinar pelo certificado digital ICP-Brasil A1 —
+            a assinatura ICP é feita no termo já preenchido, no painel
+            abaixo, e o PDF assinado fica guardado junto do termo.
           </p>
           {assinaturaUrl ? (
             <div className="mt-3">
@@ -6653,8 +6821,8 @@ function TermoAutorizacaoGovView() {
             </div>
           ) : (
             <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
-              Nenhuma assinatura do(a) despachante cadastrada ainda — sem ela, o termo
-              impresso sai com a linha do(a) despachante em branco para assinar
+              Nenhuma assinatura do(a) despachante / clube de tiro cadastrada ainda — sem ela, o termo
+              impresso sai com a linha “Despachante / Clube de Tiro” em branco para assinar
               no papel.
             </p>
           )}
@@ -6846,12 +7014,27 @@ function TermoAutorizacaoGovView() {
                     {det && (
                       <div className="flex flex-col gap-3">
                         <div className="rounded-xl bg-white p-4 text-[13px] leading-relaxed text-black shadow-inner sm:p-5">
+                          {det.logoUrl ? (
+                            <img
+                              src={det.logoUrl}
+                              alt="Logo do(a) despachante / clube de tiro"
+                              className="mb-2 h-12 w-auto max-w-[160px] rounded-lg border border-neutral-200 bg-white object-contain p-0.5"
+                            />
+                          ) : null}
                           <p className="font-[family-name:var(--font-display)] text-[14px] font-extrabold tracking-wide">
                             TERMO DE AUTORIZAÇÃO
                           </p>
                           <p className="text-[12px] text-neutral-600">
                             Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal
                           </p>
+                          {det.despachante ? (
+                            <p className="mt-1 text-[12px] font-bold">
+                              {det.despachante}
+                              {formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr)
+                                ? ` — ${formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr)}`
+                                : ""}
+                            </p>
+                          ) : null}
                           <p className="mt-2">
                             Eu, <strong>{det.nomeCliente || "—"}</strong>
                             {detCpf ? <>, CPF <strong>{detCpf}</strong></> : null}
@@ -6878,20 +7061,56 @@ function TermoAutorizacaoGovView() {
                             </div>
                             <div>
                               {det.assinaturaDespachanteUrl ? (
-                                <img src={det.assinaturaDespachanteUrl} alt="Assinatura do(a) despachante" className="h-12 w-auto max-w-full object-contain" />
+                                <img src={det.assinaturaDespachanteUrl} alt="Assinatura do(a) despachante / clube de tiro" className="h-12 w-auto max-w-full object-contain" />
                               ) : null}
                               <p className="border-t border-black pt-1 text-[12px] font-bold">{det.despachante || "Despachante"}</p>
-                              <p className="text-[11px] text-neutral-600">Assinatura do(a) despachante</p>
+                              <p className="text-[11px] text-neutral-600">Assinatura do(a) despachante / clube de tiro</p>
+                              {formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr) ? (
+                                <p className="text-[11px] text-neutral-600">{formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr)}</p>
+                              ) : null}
                             </div>
                           </div>
                         </div>
+                        {det.documentoUrl &&
+                          (det.documentoTipo === "application/pdf" ? (
+                            <div>
+                              <p className="mb-1 text-sm font-semibold">
+                                Documento com foto anexado ({det.documentoNome})
+                              </p>
+                              <PdfViewer
+                                src={det.documentoUrl}
+                                ariaLabel="Documento com foto anexado pelo cliente"
+                                labels={{
+                                  loading: "Carregando o documento…",
+                                  loadError: "Não foi possível carregar o documento.",
+                                  pageError: "Não foi possível mostrar esta página do documento.",
+                                  previousPage: "Página anterior",
+                                  nextPage: "Próxima página",
+                                  pageIndicator: (p: number, total: number) => `Página ${p} de ${total}`,
+                                  navigationAriaLabel: "Páginas do documento",
+                                  pageAriaLabel: (p: number, total: number) => `Página ${p} de ${total} do documento`,
+                                }}
+                              />
+                            </div>
+                          ) : (
+                            <div>
+                              <p className="mb-1 text-sm font-semibold">
+                                Documento com foto anexado ({det.documentoNome})
+                              </p>
+                              <img
+                                src={det.documentoUrl}
+                                alt="Documento com foto anexado pelo cliente"
+                                className="max-h-96 w-auto rounded-lg border border-[var(--border)] bg-white object-contain"
+                              />
+                            </div>
+                          ))}
                         <button
                           type="button"
                           onClick={baixarPdfTermo}
                           disabled={gerandoPdf}
                           className="w-full rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
                         >
-                          {gerandoPdf ? "Gerando PDF…" : "Baixar PDF do termo"}
+                          {gerandoPdf ? "Gerando PDF…" : "Baixar PDF do termo + documento"}
                         </button>
                         {pdfErro && (
                           <p role="alert" className="text-sm text-red-600">{pdfErro}</p>
@@ -6920,8 +7139,38 @@ function TermoAutorizacaoGovView() {
                             </p>
                           </div>
                         )}
+                        <IcpTermoSign
+                          termId={t.id}
+                          titulo="Assinatura digital ICP-Brasil do clube de tiro (certificado A1)"
+                          pdfGenerator={async () =>
+                            gerarPdfTermoAutorizacaoGov({
+                              nome: det.nomeCliente || "",
+                              cpf: detCpf,
+                              despachante: det.despachante || "",
+                              data: detDataExtenso,
+                              assinaturaClienteUrl: det.assinaturaUrl ?? null,
+                              assinaturaDespachanteUrl: det.assinaturaDespachanteUrl ?? null,
+                              tiroFacilLogoUrl,
+                              logoUrl: det.logoUrl ?? null,
+                              despachanteIdent: formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr),
+                            })
+                          }
+                          nomeArquivoPdf={nomeArquivoTermoAutorizacaoGov(det.nomeCliente || "termo")}
+                          pdfAssinadoIcpUrl={det.pdfAssinadoIcpUrl}
+                          pdfAssinadoIcpNome={det.pdfAssinadoIcpNome}
+                          pdfAssinadoIcpEm={det.pdfAssinadoIcpEm}
+                          onUploadSignedPdf={(file, signerName) =>
+                            api.uploadGovTermPdfAssinadoIcp(t.id, file, signerName)
+                          }
+                          onSigned={() => {
+                            void detail.refetch();
+                            void list.refetch();
+                          }}
+                          btnPrimarySmCls="rounded-lg bg-[#0b2239] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                          btnSecondarySmCls="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                        />
                         <p className="text-xs leading-relaxed text-[var(--dim)]">
-                          O PDF sai em 1 página A4, com as duas assinaturas — a do cliente, feita no celular, e a do(a) despachante, já salva. É só imprimir e arquivar com os documentos do cliente.
+                          O PDF sai em 1 página A4, com as duas assinaturas — a do cliente, feita no celular, e a do(a) despachante / clube de tiro, já salva — e o documento com foto do cliente reduzido na mesma folha. É só imprimir e arquivar. O clube pode assinar pelo dedo (salva uma vez só, acima) ou pelo certificado digital ICP-Brasil A1 (neste bloco): o .pfx e a senha nunca saem deste aparelho, só o PDF já assinado fica guardado junto do termo.
                         </p>
                       </div>
                     )}
@@ -6956,7 +7205,15 @@ function TermoAutorizacaoGovView() {
               Fechar prévia
             </button>
           </div>
-          <PublicGovTermView token="" preview previewDespachante={despachante} />
+          <PublicGovTermView
+            token=""
+            preview
+            previewDespachante={despachante}
+            previewLogoUrl={logoUrl}
+            previewIdentTipo={identTipo}
+            previewIdentNumero={identNumero}
+            previewClubeCr={clubeCr}
+          />
         </div>
       )}
     </div>
@@ -14401,12 +14658,15 @@ function dataUrlParaArquivo(dataUrl: string, nome: string): File | null {
 // dedo na tela do celular e envia — sem anexo de documento, sem data
 // para informar (a data e a hora do envio são registradas
 // automaticamente pelo sistema).
-function PublicGovTermView({ token, preview = false, previewDespachante }: { token: string; preview?: boolean; previewDespachante?: string }) {
+function PublicGovTermView({ token, preview = false, previewDespachante, previewLogoUrl, previewIdentTipo, previewIdentNumero, previewClubeCr }: { token: string; preview?: boolean; previewDespachante?: string; previewLogoUrl?: string | null; previewIdentTipo?: string; previewIdentNumero?: string; previewClubeCr?: string }) {
   const queryClient = useQueryClient();
   const [form, setForm] = useState({
     nome: "", cpf: "",
   });
   const [aceite, setAceite] = useState(false);
+  // Documento com foto do cliente (CNH ou identidade) — obrigatório,
+  // igual ao Termo de Curso: foto ou PDF, até 10 MB.
+  const [documento, setDocumento] = useState<File | null>(null);
   // Como o cliente assina: "dedo" (assinatura na tela, padrão) ou
   // "govbr" (baixa o PDF, assina no Assinador oficial do gov.br e
   // devolve o PDF assinado). Integração direta com a API de assinatura
@@ -14431,11 +14691,13 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
     mutationFn: async () => {
       const arquivo = dataUrlParaArquivo(signatureRef.current?.toDataURL() ?? "", "assinatura.png");
       if (!arquivo) throw new Error("Assinatura inválida.");
+      if (!documento) throw new Error("Anexe uma foto do seu documento com foto (CNH ou identidade) para enviar.");
       return await api.submitPublicGovTerm({
         token,
         nome: form.nome,
         cpf: form.cpf,
         assinatura: arquivo,
+        documento,
       });
     },
     onSuccess: (res) => {
@@ -14456,11 +14718,13 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
 
   const submitGovBr = useMutation({
     mutationFn: async (arquivo: File) => {
+      if (!documento) throw new Error("Anexe uma foto do seu documento com foto (CNH ou identidade) para enviar.");
       return await api.submitPublicGovTermGovBr({
         token,
         nome: form.nome,
         cpf: form.cpf,
         arquivo,
+        documento,
       });
     },
     onSuccess: (res) => {
@@ -14482,6 +14746,7 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
   function validarDadosBasicos(): string {
     if (!form.nome.trim() || form.nome.trim().length < 3) return "Informe o seu nome completo.";
     if (form.cpf.replace(/\D/g, "").length < 11) return "Informe o seu CPF completo.";
+    if (!documento) return "Anexe uma foto do seu documento com foto (CNH ou identidade) para enviar.";
     if (!aceite) return "Marque o aceite do termo para enviar.";
     return "";
   }
@@ -14512,6 +14777,8 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
         assinaturaClienteUrl: null,
         assinaturaDespachanteUrl: null,
         tiroFacilLogoUrl,
+        logoUrl: logoGov,
+        despachanteIdent: identGov,
       });
       baixarArquivo(bytes, nomeArquivoTermoAutorizacaoGov(form.nome.trim() || "termo"), "application/pdf");
     } catch {
@@ -14561,6 +14828,10 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
       setError("Informe o seu CPF completo.");
       return;
     }
+    if (!documento) {
+      setError("Anexe uma foto do seu documento com foto (CNH ou identidade) para enviar.");
+      return;
+    }
     if (!signatureRef.current || signatureRef.current.isEmpty()) {
       setError("Assine com o dedo na caixa de assinatura para enviar o termo.");
       return;
@@ -14577,6 +14848,14 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
   const isLoading = !preview && status.isLoading;
   const st = preview ? "pendente" : status.data?.status;
   const despachante = preview ? (previewDespachante ?? "") : (status.data?.despachante ?? "");
+  // Logo e identificação de quem assina (CPF/CNPJ + CR do clube) —
+  // nos moldes do Termo de Curso.
+  const logoGov = preview ? (previewLogoUrl ?? null) : (status.data?.logoUrl ?? null);
+  const identGov = formatarIdentDespachante(
+    preview ? previewIdentTipo : status.data?.identTipo,
+    preview ? previewIdentNumero : status.data?.identNumero,
+    preview ? previewClubeCr : status.data?.clubeCr,
+  );
 
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
@@ -14653,8 +14932,8 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
               {preview
-                ? "Este link é único e só seu. Preencha só o seu nome completo e o CPF e escolha como assinar: com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
-                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF e escolha como assinar: com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
+                ? "Este link é único e só seu. Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento com foto (CNH ou identidade) e escolha como assinar: com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
+                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF, anexe uma foto do seu documento com foto (CNH ou identidade) e escolha como assinar: com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
             </p>
             <div className="mt-4 flex flex-col gap-3">
               <div>
@@ -14667,8 +14946,20 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
               </div>
               {despachante ? (
                 <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
-                  <p className="text-xs font-medium text-[var(--dim)]">Despachante (já fixado no termo)</p>
-                  <p className="mt-1 text-sm font-bold">{despachante}</p>
+                  <p className="text-xs font-medium text-[var(--dim)]">Despachante / Clube de Tiro (já fixado no termo)</p>
+                  <div className="mt-1 flex items-center gap-3">
+                    {logoGov ? (
+                      <img
+                        src={logoGov}
+                        alt="Logo do(a) despachante / clube de tiro"
+                        className="h-11 w-auto max-w-[88px] rounded-lg border border-[var(--border)] bg-white object-contain p-0.5"
+                      />
+                    ) : null}
+                    <div>
+                      <p className="text-sm font-bold">{despachante}</p>
+                      {identGov ? <p className="mt-0.5 text-xs text-[var(--dim)]">{identGov}</p> : null}
+                    </div>
+                  </div>
                 </div>
               ) : null}
               <p className="text-xs leading-relaxed text-[var(--dim)]">
@@ -14678,6 +14969,38 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
                 — elas aparecem no termo impresso.
               </p>
             </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Documento com foto">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Documento com foto
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Anexe uma foto legível do seu documento com foto (CNH ou
+              identidade) ou o PDF dele. Ele vai junto do termo para o
+              despachante, na mesma folha do termo impresso.
+            </p>
+            <label
+              htmlFor="pt-gov-documento"
+              className="mt-3 block cursor-pointer rounded-xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm font-semibold"
+            >
+              {documento ? `Documento escolhido: ${documento.name}` : "Tocar para anexar o documento (CNH ou identidade)"}
+            </label>
+            <input
+              id="pt-gov-documento"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              aria-label="Anexar documento com foto (CNH ou identidade)"
+              className="sr-only"
+              onChange={(e) => setDocumento(e.target.files?.[0] ?? null)}
+            />
+            {documento && documento.type.startsWith("image/") && (
+              <img
+                src={URL.createObjectURL(documento)}
+                alt="Prévia do documento anexado"
+                className="mt-3 max-h-64 w-auto rounded-lg border border-[var(--border)] bg-white object-contain"
+              />
+            )}
           </section>
 
           <section className={`${cursoCardCls} mt-4`} aria-label="Sua assinatura">

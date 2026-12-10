@@ -14,7 +14,15 @@ import { assinarPdfComA1, baixarArquivo, gerarPdfTermo, type TermoPdfDados } fro
 
 interface Props {
   termId: number;
-  termo: TermoPdfDados;
+  /** Dados do Termo de Curso (gerador padrão). Opcional quando
+   *  `pdfGenerator` é passado (ex.: Termo de Autorização gov.br). */
+  termo?: TermoPdfDados;
+  /** Gera o PDF do termo a assinar. Sem ele, usa gerarPdfTermo(termo). */
+  pdfGenerator?: () => Promise<Uint8Array>;
+  /** Nome do arquivo do PDF assinado. Sem ele, usa termo-curso-<nome>.pdf. */
+  nomeArquivoPdf?: string;
+  /** Título do bloco. Padrão: "Assinatura digital ICP-Brasil (certificado A1)". */
+  titulo?: string;
   pdfAssinadoIcpUrl?: string | null;
   pdfAssinadoIcpNome?: string;
   pdfAssinadoIcpEm?: string;
@@ -31,7 +39,7 @@ function nomeArquivoTermo(termo: TermoPdfDados): string {
 }
 
 export function IcpTermoSign(props: Props) {
-  const { termId, termo } = props;
+  const { termId } = props;
   const [pfxNome, setPfxNome] = useState("");
   const [senha, setSenha] = useState("");
   const [status, setStatus] = useState("");
@@ -50,8 +58,13 @@ export function IcpTermoSign(props: Props) {
 
   const gerarPdf = async (): Promise<Uint8Array> => {
     setStatus("Gerando o PDF do termo…");
-    return gerarPdfTermo(termo);
+    if (props.pdfGenerator) return props.pdfGenerator();
+    if (!props.termo) throw new Error("Não foi possível gerar o PDF do termo.");
+    return gerarPdfTermo(props.termo);
   };
+
+  const nomeArquivo = (): string =>
+    props.nomeArquivoPdf ?? (props.termo ? nomeArquivoTermo(props.termo) : "termo.pdf");
 
   const handleAssinar = async () => {
     setErro("");
@@ -79,14 +92,14 @@ export function IcpTermoSign(props: Props) {
       limparSegredos();
       if (props.onUploadSignedPdf) {
         setStatus(`Assinado por ${signerName}. Enviando o PDF já assinado ao servidor…`);
-        const file = new File([bytes as unknown as BlobPart], nomeArquivoTermo(termo), { type: "application/pdf" });
+        const file = new File([bytes as unknown as BlobPart], nomeArquivo(), { type: "application/pdf" });
         const res = await props.onUploadSignedPdf(file, signerName);
         if (!res?.ok) throw new Error(res?.message || "Não foi possível guardar o PDF assinado no servidor.");
         setAssinadoAgora(signerName);
         setStatus(`PDF assinado digitalmente por ${signerName} e guardado junto do termo.`);
         props.onSigned?.();
       } else {
-        baixarArquivo(bytes, nomeArquivoTermo(termo), "application/pdf");
+        baixarArquivo(bytes, nomeArquivo(), "application/pdf");
         setAssinadoAgora(signerName);
         setStatus(`PDF assinado digitalmente por ${signerName} e baixado. Guarde este arquivo: ele é o termo com assinatura ICP.`);
       }
@@ -103,7 +116,7 @@ export function IcpTermoSign(props: Props) {
     setOcupado(true);
     try {
       const pdfBytes = await gerarPdf();
-      baixarArquivo(pdfBytes, nomeArquivoTermo(termo), "application/pdf");
+      baixarArquivo(pdfBytes, nomeArquivo(), "application/pdf");
       setStatus("PDF do termo baixado sem assinatura digital. Assine fora daqui (Acrobat, gov.br ou outro assinador) e depois anexe o PDF já assinado abaixo.");
     } catch {
       setErro("Não foi possível gerar o PDF do termo. Tente de novo.");
@@ -147,9 +160,9 @@ export function IcpTermoSign(props: Props) {
 
   return (
     <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4">
-      <p className="text-sm font-bold">Assinatura digital ICP-Brasil (certificado A1)</p>
+      <p className="text-sm font-bold">{props.titulo ?? "Assinatura digital ICP-Brasil (certificado A1)"}</p>
       <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
-        Se o clube ou o instrutor tem certificado digital A1 (arquivo .pfx/.p12 no PC), o termo pode sair com
+        Se o clube de tiro, o instrutor ou o(a) despachante tem certificado digital A1 (arquivo .pfx/.p12 no PC), o termo pode sair com
         assinatura digital ICP, verificável no Adobe Acrobat Reader e em validar.iti.gov.br. O arquivo do
         certificado e a senha ficam só neste aparelho e nunca são enviados ao servidor — só o PDF já assinado é
         guardado junto do termo. Feche a aba depois de assinar, para apagar tudo da memória. A assinatura

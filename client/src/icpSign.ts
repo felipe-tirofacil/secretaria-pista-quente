@@ -447,6 +447,36 @@ export interface TermoAutorizacaoGovDados {
   assinaturaDespachanteUrl?: string | null;
   /** URL (mesma origem) da logo da Tiro Fácil, para o rodapé. */
   tiroFacilLogoUrl?: string | null;
+  /** URL (mesma origem) da logo do(a) despachante / clube de tiro /
+   *  instrutor — aparece no topo do termo, como a logo do clube no
+   *  Termo de Curso. */
+  logoUrl?: string | null;
+  /** Identificação de quem assina pelo(a) despachante / clube de
+   *  tiro, já formatada, ex.: "CPF 123.456.789-00" ou
+   *  "CNPJ 12.345.678/0001-90 — CR 123456". */
+  despachanteIdent?: string;
+}
+
+/** Formata a identificação de quem assina pelo(a) despachante /
+ *  clube de tiro: CPF (11 dígitos) ou CNPJ (14 dígitos) com
+ *  máscara, mais o CR do clube quando houver. */
+export function formatarIdentDespachante(
+  identTipo: string | null | undefined,
+  identNumero: string | null | undefined,
+  clubeCr: string | null | undefined,
+): string {
+  const digitos = (identNumero ?? "").replace(/\D/g, "");
+  let ident = "";
+  if (digitos.length === 11) {
+    ident = `CPF ${digitos.slice(0, 3)}.${digitos.slice(3, 6)}.${digitos.slice(6, 9)}-${digitos.slice(9)}`;
+  } else if (digitos.length === 14) {
+    ident = `CNPJ ${digitos.slice(0, 2)}.${digitos.slice(2, 5)}.${digitos.slice(5, 8)}/${digitos.slice(8, 12)}-${digitos.slice(12)}`;
+  } else if (digitos) {
+    ident = `${identTipo === "cnpj" ? "CNPJ" : "CPF"} ${digitos}`;
+  }
+  const cr = (clubeCr ?? "").trim();
+  const partes = [ident, cr ? `CR ${cr}` : ""].filter(Boolean);
+  return partes.join(" — ");
 }
 
 /** Nome do arquivo do PDF do termo de autorização gov.br. */
@@ -455,7 +485,26 @@ export function nomeArquivoTermoAutorizacaoGov(nome: string): string {
   return `termo-autorizacao-gov-br-${base}.pdf`;
 }
 
-export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promise<Uint8Array> {
+/**
+ * Monta o Termo de Autorização gov.br numa página A4 e devolve o
+ * documento, a página e a posição (y) onde o conteúdo termina —
+ * sem rodapé: o rodapé é desenhado por quem gera o PDF final, e o
+ * documento com foto (quando houver) é embutido no espaço que sobra
+ * na mesma folha, como no Termo de Curso.
+ *
+ * Cabeçalho nos moldes do Termo de Curso: logo do(a) despachante /
+ * clube de tiro / instrutor no canto superior direito (máx. 36 pt),
+ * nome de quem assina com CPF ou CNPJ e CR do clube quando houver,
+ * e a assinatura com o rótulo "Despachante / Clube de Tiro".
+ */
+async function montarTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promise<{
+  doc: any;
+  pagina: any;
+  helvetica: any;
+  helveticaBold: any;
+  rgb: any;
+  yFim: number;
+}> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
   doc.setTitle("Termo de Autorização — Uso da senha gov.br e ciência de prazo");
@@ -473,16 +522,49 @@ export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDado
   const pagina = doc.addPage([LARGURA, ALTURA]);
   let y = ALTURA - MARGEM;
 
-  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 14, cor = preto) => {
-    const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), LARGURA_TEXTO);
+  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 14, cor = preto, larguraMax = LARGURA_TEXTO) => {
+    const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), larguraMax);
     for (const linha of linhas) {
       pagina.drawText(linha, { x: MARGEM, y, size: tamanho, font: fonte, color: cor });
       y -= espacamento;
     }
   };
 
-  desenharParagrafo("TERMO DE AUTORIZAÇÃO", 14, helveticaBold, 17);
-  desenharParagrafo("Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal", 9, helvetica, 12, cinza);
+  // Logo do(a) despachante / clube de tiro / instrutor: mede primeiro
+  // (máx. 36 pt de lado) e o cabeçalho só usa a largura que sobra —
+  // a logo fica no canto superior direito, sem passar por cima de
+  // nenhuma linha de texto (mesmo padrão do Termo de Curso).
+  let logoImg: any = null;
+  let logoLargura = 0;
+  let logoAltura = 0;
+  if (dados.logoUrl) {
+    const bytes = await buscarBytesImagem(dados.logoUrl);
+    if (bytes && (isPng(bytes) || isJpeg(bytes))) {
+      try {
+        const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        logoLargura = Math.min(36, img.width);
+        logoAltura = (img.height / img.width) * logoLargura;
+        if (logoAltura > 36) {
+          logoAltura = 36;
+          logoLargura = (img.width / img.height) * 36;
+        }
+        logoImg = img;
+      } catch {
+        // Logo inválida: segue sem ela, o termo continua válido.
+      }
+    }
+  }
+  const larguraCabecalho = logoLargura ? LARGURA_TEXTO - logoLargura - 10 : LARGURA_TEXTO;
+
+  desenharParagrafo("TERMO DE AUTORIZAÇÃO", 14, helveticaBold, 17, preto, larguraCabecalho);
+  desenharParagrafo("Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal", 9, helvetica, 12, cinza, larguraCabecalho);
+  // Quem assina pelo(a) despachante / clube de tiro, com CPF ou CNPJ
+  // e CR do clube quando houver — nos moldes do Termo de Curso.
+  const identDespachante = [dados.despachante || "", dados.despachanteIdent || ""].filter(Boolean).join(" — ");
+  if (identDespachante) desenharParagrafo(identDespachante, 9, helveticaBold, 12, preto, larguraCabecalho);
+  if (logoImg) {
+    pagina.drawImage(logoImg, { x: LARGURA - MARGEM - logoLargura, y: ALTURA - MARGEM - logoAltura, width: logoLargura, height: logoAltura });
+  }
   y -= 4;
   pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
   y -= 14;
@@ -496,9 +578,10 @@ export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDado
   y -= 6;
   if (dados.data) desenharParagrafo(`Data: ${dados.data}.`, 10, helvetica, 14);
 
-  // Assinaturas: cliente (com o dedo) e despachante (com o dedo ou à
-  // mão, depois de imprimir). Encaixe "contain", sem distorcer.
-  const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string) => {
+  // Assinaturas: cliente (com o dedo) e despachante / clube de tiro
+  // (com o dedo, salvo uma vez só, ou à mão, depois de imprimir).
+  // Encaixe "contain", sem distorcer.
+  const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string, linhaExtra?: string) => {
     const largura = 230;
     let alturaImg = 0;
     if (url) {
@@ -522,17 +605,140 @@ export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDado
     linhasNome.forEach((linha, i) => {
       pagina.drawText(linha, { x, y: linhaY - 12 - i * 11, size: 9, font: helveticaBold, color: preto });
     });
-    pagina.drawText(rotulo, { x, y: linhaY - 12 - (linhasNome.length - 1) * 11 - 11, size: 8, font: helvetica, color: cinza });
+    let rotuloY = linhaY - 12 - (linhasNome.length - 1) * 11 - 11;
+    pagina.drawText(rotulo, { x, y: rotuloY, size: 8, font: helvetica, color: cinza });
+    if (linhaExtra) {
+      rotuloY -= 11;
+      pagina.drawText(linhaExtra, { x, y: rotuloY, size: 7.5, font: helvetica, color: cinza });
+    }
+    return rotuloY - 9;
   };
 
   y -= 50;
-  await assinarBloco(MARGEM, dados.assinaturaClienteUrl, dados.nome || "Cliente", "Assinatura do(a) cliente");
-  const yCliente = y;
-  y = yCliente;
-  await assinarBloco(MARGEM + 285, dados.assinaturaDespachanteUrl, dados.despachante || "Despachante", "Assinatura do(a) despachante");
+  const yCliente = await assinarBloco(MARGEM, dados.assinaturaClienteUrl, dados.nome || "Cliente", "Assinatura do(a) cliente");
+  const yDesp = await assinarBloco(
+    MARGEM + 285,
+    dados.assinaturaDespachanteUrl,
+    dados.despachante || "Despachante",
+    "Assinatura do(a) despachante / clube de tiro",
+    dados.despachanteIdent || undefined,
+  );
+  void yCliente;
+  return { doc, pagina, helvetica, helveticaBold, rgb, yFim: Math.min(yCliente, yDesp) - 6 };
+}
 
+export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promise<Uint8Array> {
+  const { doc, pagina, helvetica, rgb } = await montarTermoAutorizacaoGov(dados);
   await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
   return doc.save();
+}
+
+// ---------------------------------------------------------------------------
+// PDF do Termo de Autorização gov.br + documento com foto (CNH ou
+// identidade) — igual ao Termo de Curso: UMA única página A4, o termo
+// em cima e o documento reduzido embaixo, na mesma folha. O anexo é
+// passado já como bytes; se falhar, o termo sai sozinho e o `aviso`
+// explica — nunca bloqueia o termo.
+// ---------------------------------------------------------------------------
+
+export interface TermoAutorizacaoGovComAnexoResultado {
+  bytes: Uint8Array;
+  paginasAnexo: number;
+  aviso: string | null;
+}
+
+export async function gerarPdfTermoAutorizacaoGovComAnexo(
+  dados: TermoAutorizacaoGovDados,
+  anexo: TermoAnexo | null,
+): Promise<TermoAutorizacaoGovComAnexoResultado> {
+  if (!anexo || !anexo.bytes.length) {
+    const bytes = await gerarPdfTermoAutorizacaoGov(dados);
+    return { bytes, paginasAnexo: 0, aviso: null };
+  }
+  const { PDFDocument } = await import("pdf-lib");
+  const LARGURA = 595.28; // A4
+  const MARGEM = 40;
+  const LARGURA_TEXTO = LARGURA - MARGEM * 2;
+  try {
+    const { doc, pagina, helvetica, helveticaBold, rgb, yFim } = await montarTermoAutorizacaoGov(dados);
+    const chao = 44; // acima da linha do rodapé (40 pt)
+    const rotuloY = yFim - 8;
+    const topoAnexo = rotuloY - 12;
+    const alturaDisp = Math.max(90, topoAnexo - chao);
+    pagina.drawText("Documento com foto — anexo (reduzido, na mesma folha)", {
+      x: MARGEM, y: rotuloY, size: 8.5, font: helveticaBold, color: rgb(0, 0, 0),
+    });
+
+    let incluidos = 0;
+    let totalAnexo = 0;
+    let aviso: string | null = null;
+
+    if (anexo.tipo === "application/pdf") {
+      const docAnexo = await PDFDocument.load(anexo.bytes);
+      totalAnexo = docAnexo.getPageCount();
+      if (totalAnexo === 0) throw new Error("PDF do documento sem páginas.");
+      // Só a 1ª página do documento cabe na mesma folha do termo
+      // (a CNH/identidade é a 1ª página). Página retrato com
+      // conteúdo só no topo (CNH digital) é recortada na altura
+      // disponível, para ficar grande — mesmo padrão do Termo de Curso.
+      incluidos = 1;
+      const emb = await doc.embedPdf(anexo.bytes, [0]);
+      const e = emb[0]!;
+      const alturaEscalada = e.height * (LARGURA_TEXTO / e.width);
+      if (e.height > e.width && alturaEscalada > alturaDisp && alturaEscalada <= alturaDisp * 1.8) {
+        const tmp = await PDFDocument.create();
+        const embTmp = await tmp.embedPdf(anexo.bytes, [0]);
+        const tp = tmp.addPage([LARGURA_TEXTO, alturaDisp]);
+        tp.drawPage(embTmp[0]!, { x: 0, y: alturaDisp - alturaEscalada, width: LARGURA_TEXTO, height: alturaEscalada });
+        const tmpBytes = await tmp.save();
+        const rec = await doc.embedPdf(tmpBytes, [0]);
+        pagina.drawPage(rec[0]!, { x: MARGEM, y: topoAnexo - alturaDisp, width: LARGURA_TEXTO, height: alturaDisp });
+      } else {
+        const escala = Math.min(LARGURA_TEXTO / e.width, alturaDisp / e.height);
+        const largura = e.width * escala;
+        const altura = e.height * escala;
+        pagina.drawPage(e, { x: MARGEM + (LARGURA_TEXTO - largura) / 2, y: topoAnexo - altura, width: largura, height: altura });
+      }
+    } else if (anexo.tipo.startsWith("image/")) {
+      let bytesImg = anexo.bytes;
+      let jpeg = isJpeg(bytesImg);
+      if (!jpeg && !isPng(bytesImg)) {
+        if (!isWebp(bytesImg)) throw new Error("formato de imagem sem suporte (só JPG, PNG e WebP).");
+        const convertido = await converterImagemParaJpeg(bytesImg);
+        if (!convertido) throw new Error("não foi possível converter a imagem WebP neste aparelho.");
+        bytesImg = convertido;
+        jpeg = true;
+      }
+      const img = jpeg ? await doc.embedJpg(bytesImg) : await doc.embedPng(bytesImg);
+      const escala = Math.min(LARGURA_TEXTO / img.width, alturaDisp / img.height);
+      const largura = img.width * escala;
+      const altura = img.height * escala;
+      pagina.drawImage(img, {
+        x: MARGEM + (LARGURA_TEXTO - largura) / 2,
+        y: topoAnexo - altura,
+        width: largura,
+        height: altura,
+      });
+      totalAnexo = 1;
+      incluidos = 1;
+    } else {
+      throw new Error("tipo de documento sem suporte (só PDF ou imagem).");
+    }
+
+    if (totalAnexo > incluidos) {
+      aviso = `O documento anexado tem ${totalAnexo} páginas: só a 1ª página (foto) cabe na mesma folha do termo. Imprima as demais páginas do documento original à parte.`;
+    }
+
+    await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
+    return { bytes: await doc.save(), paginasAnexo: incluidos, aviso };
+  } catch (e: any) {
+    const bytes = await gerarPdfTermoAutorizacaoGov(dados);
+    return {
+      bytes,
+      paginasAnexo: 0,
+      aviso: `O documento anexado (${anexo.nome || "arquivo do cliente"}) não pôde ser incluído neste PDF: ${e?.message || "arquivo inválido."} Baixe o documento original e imprima junto com o termo.`,
+    };
+  }
 }
 
 // --- Leitura do nome do titular no certificado (DER X.509) ---------------
