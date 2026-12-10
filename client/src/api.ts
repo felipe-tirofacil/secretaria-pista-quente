@@ -89,6 +89,16 @@ export const api = {
     post("/api/page/affiliate-link", args),
   saveProductAffiliateLink: (args: { product: string; linkAfiliado: string }) =>
     post("/api/page/product-affiliate-link", { product: args.product, link: args.linkAfiliado }),
+  // --- Página pública do cliente do despachante (hospedada aqui) --------
+  getPublicDispatcherPage: (slug: string) =>
+    get(`/api/public/despachante/${encodeURIComponent(slug)}`),
+  uploadDispatcherAttachment: (args: {
+    slug: string; cliente: string; servico: string; item: string;
+    filename: string; mimeType: string; dataBase64: string;
+  }) => post(`/api/public/despachante/${encodeURIComponent(args.slug)}/anexo`, {
+    cliente: args.cliente, servico: args.servico, item: args.item,
+    filename: args.filename, mimeType: args.mimeType, dataBase64: args.dataBase64,
+  }),
   // --- Acesso ao simulado com codigo por compra (publico, sem login) ------
   simuladoAcesso: (args: { email: string; codigo: string }) =>
     post("/api/simulado/acesso", args),

@@ -33,14 +33,17 @@ const html = `<!doctype html>
     <meta name="color-scheme" content="light dark" />
     <link rel="icon" href="data:," />
     <title>Secretaria Pista Quente</title>
-    ${css ? `<link rel="stylesheet" href="./${css}" />` : ""}
+    ${css ? `<link rel="stylesheet" href="/${css}" />` : ""}
   </head>
   <body>
     <div id="root"></div>
-    <script type="module" src="./${js}"></script>
+    <script type="module" src="/${js}"></script>
   </body>
 </html>
-`;
+`; // Caminhos ABSOLUTOS (/main-*.js): o cliente é um SPA com rotas
+// aninhadas (/despachante/<slug>, /acesso-simulado) e caminho relativo
+// ("./main-*.js") resolveria para /despachante/main-*.js — 404 —
+// deixando a página em branco. Com "/" o bundle sempre vem da raiz.
 await Bun.write("./client/dist/index.html", html);
 
 console.log("Cliente compilado em client/dist/");

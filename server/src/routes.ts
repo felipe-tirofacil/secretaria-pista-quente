@@ -912,6 +912,65 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({ ok: true, message: "Google Drive desconectado. Os documentos que já estavam no seu Drive continuam lá; os próximos anexos voltam a ficar só na prévia e no WhatsApp." });
   }
 
+  // --- Página pública do cliente do despachante -------------------------
+  // Hospedada aqui (ex.: tirofacil.com.br/despachante/<slug>), com o
+  // mesmo fluxo em 4 etapas da demonstração — serviço, checklist com
+  // anexos, dados/endereço, revisão com ficha para o WhatsApp — e com
+  // os anexos subindo para o Google Drive do despachante conectado
+  // (POST /api/public/despachante/:slug/anexo). Sem conexão, o cliente
+  // mantém a prévia local + WhatsApp, sem quebrar.
+  // O slug "ricardo-almeida" é a demonstração aprovada pelo Felipe
+  // (despachante fictício da página demo): não há cadastro dele no
+  // banco, então os dados vêm fixos daqui e o anexo cai no fallback
+  // local (driveConnected:false), como a demo sempre fez.
+  if (path.startsWith("/api/public/despachante/") && req.method === "GET") {
+    const slug = normalizeSlug(decodeURIComponent(path.slice("/api/public/despachante/".length).split("/")[0] ?? ""));
+    const db = getDb();
+    if (slug === "ricardo-almeida") {
+      return json({
+        ok: true,
+        demo: true,
+        driveConnected: false,
+        page: {
+          nome: "Ricardo Almeida",
+          slug: "ricardo-almeida",
+          whatsapp: "5511999999999",
+          whatsappExibido: "(11) 99999-9999",
+          instagram: "",
+          cidade: "São Pedro da Aldeia",
+          uf: "RJ",
+          servicos: "CR, renovação de CRAF, posse de arma, CRAF, guia de tráfego e alteração de nível (CAC)",
+          observacoes: "Despachante documentalista — armas e CAC. Atendimento pelo WhatsApp.",
+          fotoPerfilUrl: null,
+          fotoCapaUrl: null,
+        },
+      });
+    }
+    const pages = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.slug, slug)).limit(1);
+    const page = pages[0];
+    if (!page) return json({ ok: false, message: "Página do despachante não encontrada." }, 404);
+    const conns = await db.select().from(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.subscriberEmail, page.subscriberEmail)).limit(1);
+    const digits = page.whatsapp.replace(/\D/g, "");
+    return json({
+      ok: true,
+      demo: false,
+      driveConnected: Boolean(conns[0]),
+      page: {
+        nome: page.nome,
+        slug: page.slug,
+        whatsapp: digits.startsWith("55") ? digits : `55${digits}`,
+        whatsappExibido: page.whatsapp,
+        instagram: page.instagram,
+        cidade: page.cidade,
+        uf: page.uf,
+        servicos: page.servicos,
+        observacoes: page.observacoes,
+        fotoPerfilUrl: uploadUrl(page.fotoPerfilPath),
+        fotoCapaUrl: uploadUrl(page.fotoCapaPath),
+      },
+    });
+  }
+
   const anexoMatch = path.match(/^\/api\/public\/despachante\/([^/]+)\/anexo$/);
   if (anexoMatch && req.method === "POST") {
     const slug = normalizeSlug(decodeURIComponent(anexoMatch[1]));
@@ -941,7 +1000,15 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     const pages = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.slug, slug)).limit(1);
     const page = pages[0];
-    if (!page) return json({ ok: false, message: "Página do despachante não encontrada." }, 404);
+    if (!page) {
+      // Demonstração (ricardo-almeida, despachante fictício, sem
+      // cadastro e sem Drive): o anexo fica só na prévia local e segue
+      // pelo WhatsApp, como a demo sempre fez — não é erro 404.
+      if (slug === "ricardo-almeida") {
+        return json({ ok: true, driveConnected: false, message: "Demonstração: o despachante ainda não conectou o Google Drive. O documento fica só na prévia e segue pelo WhatsApp." });
+      }
+      return json({ ok: false, message: "Página do despachante não encontrada." }, 404);
+    }
     const conns = await db.select().from(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.subscriberEmail, page.subscriberEmail)).limit(1);
     const conn = conns[0];
     if (!conn) {

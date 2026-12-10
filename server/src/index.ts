@@ -87,10 +87,12 @@ const server = Bun.serve({
 
     // --- Pagina principal em tirofacil.com.br (sem redirect p/ muse.ai) ---
     // So intercepta "/" e "/assets/*" no host principal. Todo o resto
-    // (rotas /api, /webhooks, /paginas, /healthz) continua como antes, em
-    // qualquer host. Os atalhos /instrutorfelipecruz, /simulado e
-    // /despachante-demo sao regras de redirecionamento no Cloudflare e
-    // continuam disparando antes de chegar aqui.
+    // (rotas /api, /webhooks, /paginas, /healthz, /despachante/*) continua
+    // como antes, em qualquer host. Os atalhos /instrutorfelipecruz e
+    // /simulado ainda sao regras de redirecionamento no Cloudflare e
+    // continuam disparando antes de chegar aqui; /despachante-demo e
+    // /demonstracao-despachante tambem sao regras no Cloudflare e, quando
+    // desativadas, caem na pagina hospedada do despachante (React).
     if (isMainPageHost(req)) {
       if (path === "/") {
         const index = serveMainPageFile(join(MAIN_PAGE_DIR, "index.html"), req);

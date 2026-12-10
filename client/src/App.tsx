@@ -1,6 +1,7 @@
 import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { DispatcherClientView } from "./DispatcherClientView";
 import { IcpTermoSign } from "./IcpTermoSign";
 import { baixarArquivo, buscarBytesImagem, gerarPdfTermoComAnexo, nomeArquivoTermoPdf, type TermoPdfDados } from "./icpSign";
 import {
@@ -13077,6 +13078,32 @@ export function App() {
       <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <ExpiredSimuladoLinkView />
+      </div>
+    );
+  }
+
+  // Página pública do cliente do despachante — hospedada aqui
+  // (tirofacil.com.br/despachante/<slug>), com os anexos subindo para
+  // o Google Drive do despachante conectado. Os atalhos antigos
+  // /despachante-demo e /demonstracao-despachante abrem a demonstração
+  // (ricardo-almeida) quando chegam aqui — para isso, as regras de
+  // redirecionamento do Cloudflare precisam estar desativadas, para o
+  // pedido chegar ao servidor em vez de ir para o muse.ai.
+  const despachanteMatch = pathName.match(/^\/despachante\/([a-z0-9-]+)\/?$/);
+  if (despachanteMatch?.[1]) {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <DispatcherClientView slug={despachanteMatch[1]} />
+      </div>
+    );
+  }
+  if (pathName === "/despachante-demo" || pathName === "/despachante-demo/" ||
+      pathName === "/demonstracao-despachante" || pathName === "/demonstracao-despachante/") {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <DispatcherClientView slug="ricardo-almeida" />
       </div>
     );
   }
