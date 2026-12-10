@@ -54,16 +54,20 @@ say "4. resultado da extensão salva status + observação + data/hora"
 curl -s -b $JAR -X POST "$B/api/processos/$ID/resultado" -H 'Content-Type: application/json' -d '{"status":"Em análise","observacao":"Consultado em 10/12/2026 às 09:00 — Minhas solicitações: Concessão de CR | Em análise"}'; echo
 curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'; curl -s -b $JAR "$B/api/processos" | grep -o '"ultimaConsultaEm":"[^"]*"'
 
-say "5. zip da extensão servido 200"
+say "5. zip da extensão servido 200, versão 0.1.1, sem cache (o Felipe baixava o zip velho por cache)"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
-curl -s -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
+curl -s -D /tmp/spq-extensao-headers.txt -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
+grep -qi "cache-control: no-store" /tmp/spq-extensao-headers.txt && echo "anti-cache no zip: OK"
+unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.1"' && echo "versao 0.1.1 no zip: OK"
 unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon16.png" && unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon128.png" && echo "icones da logo no zip: OK"
+test "$(unzip -l /tmp/spq-extensao.zip | tail -1 | awk '{print $2}')" = "11" && echo "zip com 11 arquivos: OK"
 
 say "6. bundle contém os textos da extensão na guia Processos e o botão de verificar"
 BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Extensão Tiro Fácil" "$BUNDLE"
 grep -c "Consultar processo (extensão)" "$BUNDLE"
 grep -c "tiro-facil-processos.zip" "$BUNDLE"
+grep -c "tiro-facil-processos.zip?v=0.1.1" "$BUNDLE"
 grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"
 grep -c "tiro-facil-verificar-extensao" "$BUNDLE"

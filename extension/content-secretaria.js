@@ -25,7 +25,7 @@
 // O DOM, ao contrário, É compartilhado entre os mundos: um atributo
 // em <html> (document.documentElement.dataset) é visível para a
 // página a qualquer momento. Por isso o anúncio usa:
-//   1. documentElement.dataset.tiroFacilExtensao = "0.1.0" (persistente,
+//   1. documentElement.dataset.tiroFacilExtensao = "0.1.1" (persistente,
 //      a página lê quando quiser — inclusive muito depois de carregar);
 //   2. o evento "tiro-facil-extensao-pronta" (compatibilidade);
 //   3. re-anúncio quando a página pede ("tiro-facil-verificar-extensao",
@@ -39,10 +39,10 @@
   function anunciar() {
     try {
       // Marcador no DOM — visível para a página em qualquer momento.
-      document.documentElement.dataset.tiroFacilExtensao = "0.1.0";
+      document.documentElement.dataset.tiroFacilExtensao = "0.1.1";
     } catch (_) {}
     try { window.__tiroFacilExtensao = true; } catch (_) {}
-    window.dispatchEvent(new CustomEvent("tiro-facil-extensao-pronta", { detail: { versao: "0.1.0" } }));
+    window.dispatchEvent(new CustomEvent("tiro-facil-extensao-pronta", { detail: { versao: "0.1.1" } }));
   }
 
   anunciar();

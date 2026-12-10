@@ -1,3 +1,12 @@
+## Botão "Baixar extensão" na Secretaria agora baixa o zip novo 0.1.1, sem cache — 10/12/2026
+
+- Pedido do Felipe (10:59 -03): ele está no celular falando comigo e o PC está na Secretaria, então só consegue baixar clicando no botão "Baixar extensão" lá dentro — e esse botão baixava o zip velho (7 arquivos, sem logo, sem a correção de detecção), provavelmente por cache.
+- Correção: (1) botão na guia Processos agora aponta para `/extensao/tiro-facil-processos.zip?v=0.1.1` e mostra o texto "Baixar extensão — versão 0.1.1", com a orientação de conferir a pasta `icons` com 4 arquivos dentro do zip e remover a extensão velha antes de carregar a nova. (2) Versão da extensão subida para 0.1.1 no `manifest.json` e no marcador `dataset.tiroFacilExtensao` do content-secretaria.js, para ficar visível que é a nova. (3) Servidor agora serve o zip com `Cache-Control: no-store, no-cache, must-revalidate, max-age=0` + `Pragma: no-cache` + `Expires: 0`, para o download pelo botão não voltar a trazer o velho.
+- Zip regenerado: 11 arquivos, com os 4 ícones da logo, manifest 0.1.1 e o marcador de detecção.
+- Testes: `bun install`, `build:client` OK, `bun test` 50 pass, `tsc` OK; `scripts/test-extensao.sh` OK (zip 200, anti-cache, versão 0.1.1, 11 arquivos, ícones, link `?v=0.1.1` no bundle); `scripts/test-processos.sh` OK, sem regressão.
+- Deploy: commit local <LOCAL> + push via API GitHub, commit remoto <REMOTO>. Verificado no ar: /healthz 200, bundle ao vivo <BUNDLE> com md5 idêntico ao build local (<MD5>), zip baixado pelo link sem parâmetro manual com 11 arquivos e pasta icons.
+- Pendente (de antes, sem mudança): (1) credenciais Google Cloud no Railway para o Drive funcionar de verdade; (2) desativar as regras 302 de `/despachante-demo`, `/demonstracao-despachante` e `/simulado-essencial` na Cloudflare (login do Felipe).
+
 ## Guia "Processos" — botão Consultar sem trava + detecção da extensão corrigida — 10/12/2026
 
 - Pedido do Felipe (10:39 -03, com print): (1) não travar o botão "Consultar processo" — um clique só abre uma nova aba para logar e não garante que o processo foi consultado, então ele pode precisar clicar de novo; o tempo de espera continua na tela só como informação. (2) Ele instalou a extensão, recarregou a Secretaria, e a página ainda dizia "Sem a extensão".

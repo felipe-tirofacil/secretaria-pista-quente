@@ -5878,7 +5878,7 @@ function ProcessosView() {
         ) : (
           <p className="mt-1 text-sm leading-relaxed">
             Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
-            <a href="/extensao/tiro-facil-processos.zip" className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">tiro-facil-processos.zip</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página.
+            <a href="/extensao/tiro-facil-processos.zip?v=0.1.1" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.1</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
           </p>
         )}
         {!extensaoInstalada && (
