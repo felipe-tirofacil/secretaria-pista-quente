@@ -486,6 +486,18 @@ export const dispatcherSettings = sqliteTable(
     // PNG da assinatura do(a) despachante, feita com o dedo/mouse uma
     // vez só (uploads/despachante/); aparece em todos os termos.
     assinaturaPath: text("assinatura_path").notNull().default(""),
+    // Logo do(a) despachante / clube de tiro / instrutor (uploads/):
+    // aparece no topo do termo e no PDF. Igual à logo do clube no
+    // Termo de Curso (pedido do Felipe, 10/12/2026 às 12:57).
+    logoPath: text("logo_path").notNull().default(""),
+    // Identificação de quem assina pelo(a) despachante / clube de
+    // tiro — aparece junto do nome no termo e embaixo da assinatura:
+    // CPF ou CNPJ (ident_tipo "cpf"|"cnpj") + número, e CR do clube
+    // de tiro quando houver (opcional). Nos moldes do Termo de Curso
+    // (nome, CNPJ/CPF, CR, logo).
+    identTipo: text("ident_tipo").notNull().default("cpf"),
+    identNumero: text("ident_numero").notNull().default(""),
+    clubeCr: text("clube_cr").notNull().default(""),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -527,6 +539,21 @@ export const govTerms = sqliteTable(
     // gov.br (uploads/termos, com assinatura digital embutida).
     pdfAssinadoGovPath: text("pdf_assinado_gov_path").notNull().default(""),
     pdfAssinadoGovEm: integer("pdf_assinado_gov_em", { mode: "timestamp_ms" }),
+    // Documento com foto do cliente (CNH ou identidade, foto ou PDF —
+    // igual ao Termo de Curso): anexado no celular, guardado em
+    // uploads/termos e impresso junto do termo, na mesma folha A4.
+    documentoPath: text("documento_path").notNull().default(""),
+    documentoNome: text("documento_nome").notNull().default(""),
+    documentoTipo: text("documento_tipo").notNull().default(""),
+    // PDF do termo com assinatura digital ICP-Brasil do clube de tiro
+    // (certificado A1): gerado e assinado no navegador do despachante
+    // (o .pfx e a senha nunca chegam ao servidor) ou anexado já
+    // assinado fora — mesmo fluxo do Termo de Curso. O clube escolhe
+    // entre assinar pelo dedo (assinatura salva uma vez só) ou pelo
+    // ICP; o PDF assinado fica guardado junto do termo.
+    pdfAssinadoIcpPath: text("pdf_assinado_icp_path").notNull().default(""),
+    pdfAssinadoIcpNome: text("pdf_assinado_icp_nome").notNull().default(""),
+    pdfAssinadoIcpEm: integer("pdf_assinado_icp_em", { mode: "timestamp_ms" }),
     expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
     submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
     createdAt: integer("created_at", { mode: "timestamp_ms" })

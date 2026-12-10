@@ -1958,6 +1958,12 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       ok: true,
       despachante: s?.despachanteNome ?? "",
       assinaturaUrl: s?.assinaturaPath ? uploadUrl(s.assinaturaPath) : null,
+      // Logo do(a) despachante / clube de tiro / instrutor e
+      // identificação de quem assina (CPF/CNPJ + CR do clube).
+      logoUrl: s?.logoPath ? uploadUrl(s.logoPath) : null,
+      identTipo: s?.identTipo === "cnpj" ? "cnpj" : "cpf",
+      identNumero: s?.identNumero ?? "",
+      clubeCr: s?.clubeCr ?? "",
     };
   }
 
@@ -1975,20 +1981,63 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (despachante.length < 2 || despachante.length > 120) {
       return json({ ok: false, message: "Informe o nome do(a) despachante para fixar no termo." }, 400);
     }
+    // Identificação de quem assina (CPF ou CNPJ + CR do clube de
+    // tiro, opcional): o número, se informado, precisa ter 11
+    // dígitos (CPF) ou 14 (CNPJ); o CR é texto livre, até 40
+    // caracteres. Nos moldes do Termo de Curso.
+    const identTipo = String(b.identTipo ?? "cpf") === "cnpj" ? "cnpj" : "cpf";
+    const identNumero = String(b.identNumero ?? "").replace(/\D/g, "").slice(0, 14);
+    if (identNumero && identNumero.length !== 11 && identNumero.length !== 14) {
+      return json({ ok: false, message: "O CPF precisa ter 11 dígitos e o CNPJ, 14 dígitos." }, 400);
+    }
+    const clubeCr = String(b.clubeCr ?? "").trim().slice(0, 40);
     const db = getDb();
     const existing = await db.select().from(schema.dispatcherSettings)
       .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    const valores = { despachanteNome: despachante, identTipo, identNumero, clubeCr, updatedAt: new Date() };
     if (existing[0]) {
-      await db.update(schema.dispatcherSettings).set({ despachanteNome: despachante, updatedAt: new Date() })
+      await db.update(schema.dispatcherSettings).set(valores)
         .where(eq(schema.dispatcherSettings.id, existing[0].id));
     } else {
-      await db.insert(schema.dispatcherSettings).values({ subscriberEmail: auth.email, despachanteNome: despachante });
+      await db.insert(schema.dispatcherSettings).values({ subscriberEmail: auth.email, ...valores });
     }
     // Termos ainda pendentes passam a sair com o nome novo; os já
     // preenchidos guardam o nome da época do envio.
     await db.update(schema.govTerms).set({ despachante })
       .where(and(eq(schema.govTerms.subscriberEmail, auth.email), eq(schema.govTerms.status, "pendente")));
-    return json({ ok: true, despachante });
+    return json({ ok: true, despachante, identTipo, identNumero, clubeCr });
+  }
+
+  // Logo do(a) despachante / clube de tiro / instrutor (multipart,
+  // imagem JPG/PNG/WebP até 2 MB — mesmo padrão da logo do clube no
+  // Termo de Curso): fica salva por assinante e aparece no topo do
+  // termo e no PDF. Com remover=1, apaga a logo cadastrada.
+  if (path === "/api/dispatcher/terms/settings/logo" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const form = await req.formData();
+    if (String(form.get("remover") ?? "") === "1") {
+      await db.update(schema.dispatcherSettings).set({ logoPath: "", updatedAt: new Date() })
+        .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email));
+      return json({ ok: true, logoUrl: null });
+    }
+    const file = form.get("logo");
+    if (!(file instanceof File)) return json({ ok: false, message: "Envie a imagem da logo." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length > 2 * 1024 * 1024) {
+      return json({ ok: false, message: "A logo pode ter no máximo 2 MB." }, 400);
+    }
+    const detected = detectImage(bytes);
+    if (!detected) return json({ ok: false, message: "A logo precisa ser uma imagem JPG, PNG ou WebP." }, 400);
+    const rel = saveUpload("despachante", bytes, detected.ext);
+    const existing = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.dispatcherSettings).set({ logoPath: rel, updatedAt: new Date() }).where(eq(schema.dispatcherSettings.id, existing[0].id));
+    } else {
+      await db.insert(schema.dispatcherSettings).values({ subscriberEmail: auth.email, logoPath: rel });
+    }
+    return json({ ok: true, logoUrl: uploadUrl(rel) });
   }
 
   // Assinatura do(a) despachante (JSON {dataBase64} com o PNG do
@@ -2107,8 +2156,60 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       assinaturaTipo: row.assinaturaTipo || "dedo",
       pdfAssinadoGovUrl: row.pdfAssinadoGovPath ? uploadUrl(row.pdfAssinadoGovPath) : null,
       pdfAssinadoGovEm: row.pdfAssinadoGovEm ? row.pdfAssinadoGovEm.toISOString() : "",
+      // Documento com foto anexado pelo cliente (CNH ou identidade),
+      // logo e identificação de quem assina (CPF/CNPJ + CR do clube).
+      documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
+      documentoNome: row.documentoNome || "",
+      documentoTipo: row.documentoTipo || "",
+      logoUrl: s?.logoPath ? uploadUrl(s.logoPath) : null,
+      identTipo: s?.identTipo === "cnpj" ? "cnpj" : "cpf",
+      identNumero: s?.identNumero ?? "",
+      clubeCr: s?.clubeCr ?? "",
+      pdfAssinadoIcpUrl: row.pdfAssinadoIcpPath ? uploadUrl(row.pdfAssinadoIcpPath) : null,
+      pdfAssinadoIcpNome: row.pdfAssinadoIcpNome || "",
+      pdfAssinadoIcpEm: row.pdfAssinadoIcpEm ? row.pdfAssinadoIcpEm.toISOString() : "",
       submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
     });
+  }
+
+  // PDF do termo gov.br com assinatura digital ICP-Brasil do clube de
+  // tiro (certificado A1) — mesmo fluxo do Termo de Curso: o PDF é
+  // gerado e assinado NO NAVEGADOR do despachante (o .pfx e a senha
+  // nunca chegam aqui — só o PDF já assinado sobe, em multipart, com
+  // o nome do titular lido do certificado). Aceita só termo
+  // preenchido do próprio assinante e só arquivo PDF (até 10 MB).
+  // Assinar de novo substitui o PDF anterior.
+  if (path.startsWith("/api/dispatcher/terms/") && path.endsWith("/pdf-assinado-icp") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/dispatcher/terms/".length, -"/pdf-assinado-icp".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.govTerms)
+      .where(and(eq(schema.govTerms.id, id), eq(schema.govTerms.subscriberEmail, auth.email))).limit(1);
+    const row = rows[0];
+    if (!row) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    if (row.status !== "preenchido") {
+      return json({ ok: false, message: "Só dá para assinar digitalmente um termo já preenchido pelo cliente." }, 400);
+    }
+    const form = await req.formData();
+    const file = form.get("file");
+    if (!(file instanceof File)) return json({ ok: false, message: "Envie o PDF já assinado." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length === 0 || bytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O PDF assinado pode ter no máximo 10 MB." }, 400);
+    }
+    if (!isPdf(bytes)) return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
+    const textoPdf = new TextDecoder("latin1").decode(bytes.subarray(0, Math.min(bytes.length, 2 * 1024 * 1024)));
+    if (!textoPdf.includes("/Type /Sig") || !textoPdf.includes("/ByteRange")) {
+      return json({ ok: false, message: "Este PDF não tem assinatura digital embutida. Assine o PDF com o certificado antes de anexar." }, 400);
+    }
+    const signerName = String(form.get("signerName") ?? "").slice(0, 200);
+    const rel = saveUpload("termos", bytes, "pdf");
+    await db.update(schema.govTerms).set({
+      pdfAssinadoIcpPath: rel, pdfAssinadoIcpNome: signerName, pdfAssinadoIcpEm: new Date(),
+    }).where(eq(schema.govTerms.id, id));
+    return json({ ok: true, pdfAssinadoIcpUrl: uploadUrl(rel), pdfAssinadoIcpNome: signerName });
   }
 
   return null; // nao e rota de API conhecida

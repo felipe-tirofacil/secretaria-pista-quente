@@ -155,6 +155,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS dispatcher_drive_subscriber_email_unique ON di
 CREATE TABLE IF NOT EXISTS dispatcher_settings (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
   despachante_nome TEXT NOT NULL DEFAULT '', assinatura_path TEXT NOT NULL DEFAULT '',
+  logo_path TEXT NOT NULL DEFAULT '', ident_tipo TEXT NOT NULL DEFAULT 'cpf',
+  ident_numero TEXT NOT NULL DEFAULT '', clube_cr TEXT NOT NULL DEFAULT '',
   updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS dispatcher_settings_subscriber_email_unique ON dispatcher_settings (subscriber_email);
 CREATE TABLE IF NOT EXISTS gov_terms (
@@ -165,6 +167,10 @@ CREATE TABLE IF NOT EXISTS gov_terms (
   cpf TEXT NOT NULL DEFAULT '', assinatura_path TEXT NOT NULL DEFAULT '',
   assinatura_tipo TEXT NOT NULL DEFAULT 'dedo',
   pdf_assinado_gov_path TEXT NOT NULL DEFAULT '', pdf_assinado_gov_em INTEGER,
+  documento_path TEXT NOT NULL DEFAULT '', documento_nome TEXT NOT NULL DEFAULT '',
+  documento_tipo TEXT NOT NULL DEFAULT '',
+  pdf_assinado_icp_path TEXT NOT NULL DEFAULT '', pdf_assinado_icp_nome TEXT NOT NULL DEFAULT '',
+  pdf_assinado_icp_em INTEGER,
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS gov_terms_token_unique ON gov_terms (token);
@@ -281,5 +287,33 @@ function migrate(sqliteDb: Database) {
       sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_gov_path TEXT NOT NULL DEFAULT '';");
     if (!govNames.has("pdf_assinado_gov_em"))
       sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_gov_em INTEGER;");
+    if (!govNames.has("documento_path"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN documento_path TEXT NOT NULL DEFAULT '';");
+    if (!govNames.has("documento_nome"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN documento_nome TEXT NOT NULL DEFAULT '';");
+    if (!govNames.has("documento_tipo"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN documento_tipo TEXT NOT NULL DEFAULT '';");
+    if (!govNames.has("pdf_assinado_icp_path"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_icp_path TEXT NOT NULL DEFAULT '';");
+    if (!govNames.has("pdf_assinado_icp_nome"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_icp_nome TEXT NOT NULL DEFAULT '';");
+    if (!govNames.has("pdf_assinado_icp_em"))
+      sqliteDb.exec("ALTER TABLE gov_terms ADD COLUMN pdf_assinado_icp_em INTEGER;");
+  }
+  // Colunas novas de dispatcher_settings em bancos antigos: logo e
+  // identificação de quem assina (CPF/CNPJ + CR do clube de tiro).
+  const dispCols = sqliteDb
+    .query("PRAGMA table_info(dispatcher_settings)")
+    .all() as { name: string }[];
+  const dispNames = new Set(dispCols.map((c) => c.name));
+  if (dispNames.size > 0) {
+    if (!dispNames.has("logo_path"))
+      sqliteDb.exec("ALTER TABLE dispatcher_settings ADD COLUMN logo_path TEXT NOT NULL DEFAULT '';");
+    if (!dispNames.has("ident_tipo"))
+      sqliteDb.exec("ALTER TABLE dispatcher_settings ADD COLUMN ident_tipo TEXT NOT NULL DEFAULT 'cpf';");
+    if (!dispNames.has("ident_numero"))
+      sqliteDb.exec("ALTER TABLE dispatcher_settings ADD COLUMN ident_numero TEXT NOT NULL DEFAULT '';");
+    if (!dispNames.has("clube_cr"))
+      sqliteDb.exec("ALTER TABLE dispatcher_settings ADD COLUMN clube_cr TEXT NOT NULL DEFAULT '';");
   }
 }
