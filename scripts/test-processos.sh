@@ -134,6 +134,17 @@ BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Consultar processo no portal da PF" "$BUNDLE"
 grep -c "Ver CPF e senha gov.br salvos" "$BUNDLE"
 grep -c "Cadastrar cliente" "$BUNDLE"
+# Remoção da barra "Como consultar" + botão de credenciais só dentro
+# da edição (pedidos do Felipe, 10/12/2026 às 14:38): a barra saiu
+# por completo (0 ocorrências) e o botão "Ver CPF e senha gov.br
+# salvos" existe 1 só vez, dentro de "Editar dados, status e
+# observação" — fora do cartão do cliente.
+if grep -q "Como consultar" "$BUNDLE"; then echo "FALHOU: barra 'Como consultar' ainda no bundle!"; exit 1; fi
+echo "OK: barra 'Como consultar' removida do bundle"
+if [ "$(grep -c "Ver CPF e senha gov.br salvos" "$BUNDLE")" -ne 1 ]; then echo "FALHOU: botão de credenciais deve aparecer 1 só vez no bundle (dentro da edição)!"; exit 1; fi
+echo "OK: botão 'Ver CPF e senha gov.br salvos' só dentro da edição"
+if ! grep -q "Editar dados, status e observação" "$BUNDLE"; then echo "FALHOU: botão 'Editar dados, status e observação' sumiu do bundle!"; exit 1; fi
+echo "OK: edição do cliente presente no bundle"
 grep -c "Próxima consulta em" "$BUNDLE"
 grep -c "Ajustar tempo" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"

@@ -5651,6 +5651,14 @@ function ConsultaProcessosView() {
   // (pedido do Felipe, 10/12/2026 às 13:15): fechado por padrão.
   const [mostrarAjusteTempo, setMostrarAjusteTempo] = useState(false);
   const [credenciais, setCredenciais] = useState<ProcessoCredenciais | null>(null);
+  // De onde veio a visualização das credenciais: "manual" = consulta
+  // sem extensão (o portal abre e as credenciais aparecem no topo,
+  // para copiar no login manual); "edicao" = dentro de "Editar
+  // dados, status e observação" (pedido do Felipe, 10/12/2026: o
+  // botão "Ver CPF e senha gov.br salvos" SAI do cartão do cliente e
+  // só aparece dentro da edição — só quem abrir a edição vê CPF e
+  // senha). Sem origem, nada é mostrado.
+  const [credenciaisOrigem, setCredenciaisOrigem] = useState<"manual" | "edicao" | null>(null);
   const [copiado, setCopiado] = useState("");
   // Cadastro fica oculto por padrão (pedido do Felipe, 10/12/2026): a
   // página principal da guia é só a listagem limpa dos clientes.
@@ -5665,7 +5673,6 @@ function ConsultaProcessosView() {
     queryFn: () => api.getMySubscription(),
   });
   const nomeAssinante = (subQuery.data?.nome || "").trim();
-  const [mostrarComo, setMostrarComo] = useState(false);
   // Extensão do Chrome "Tiro Fácil — Consulta de Processos" (pedido do
   // Felipe, 10/12/2026): o content script anuncia a extensão para a
   // página. DETECÇÃO (corrigida em 10/12/2026): o content script roda
@@ -5786,7 +5793,7 @@ function ConsultaProcessosView() {
       await api.updateProcesso(editandoId!, { ...rascunho }),
     onSuccess: (res: any) => {
       if (res?.ok) {
-        setEditandoId(null); setErro(""); setOkMsg(res.message ?? "Dados atualizados.");
+        setEditandoId(null); setCredenciais(null); setCredenciaisOrigem(null); setErro(""); setOkMsg(res.message ?? "Dados atualizados.");
         recarregar();
       } else {
         setErro(res?.message ?? "Não foi possível salvar.");
@@ -5850,6 +5857,7 @@ function ConsultaProcessosView() {
         if (aba) aba.location.href = res.url;
         if (res.cpf || res.senhaGov) {
           setCredenciais({ id: cliente.id, nome: cliente.nome, cpf: res.cpf ?? "", senhaGov: res.senhaGov ?? "", temSenha: !!res.temSenha, consentimento: cliente.consentimento });
+          setCredenciaisOrigem("manual");
         }
         setOkMsg(res.message ?? "Portal aberto em uma nova aba. Depois de ver o resultado, anote o status na observação do cliente.");
         // O clique registra a "Última consulta": recarrega a lista para
@@ -5870,8 +5878,10 @@ function ConsultaProcessosView() {
     api.getProcessoCredenciais(cliente.id).then((res: any) => {
       if (res?.ok) {
         setCredenciais({ id: cliente.id, nome: cliente.nome, cpf: res.cpf ?? "", senhaGov: res.senhaGov ?? "", temSenha: !!res.temSenha, consentimento: res.consentimento ?? cliente.consentimento });
+        setCredenciaisOrigem("edicao");
       } else {
         setCredenciais(null);
+        setCredenciaisOrigem(null);
         setErro(res?.message ?? "Não foi possível mostrar as credenciais.");
       }
     }).catch(() => setErro("Não foi possível mostrar as credenciais. Tente de novo."));
@@ -5879,6 +5889,7 @@ function ConsultaProcessosView() {
 
   function comecarEdicao(c: ProcessoCliente) {
     setEditandoId(c.id);
+    setCredenciais(null); setCredenciaisOrigem(null);
     setRascunho({ nome: c.nome, cpf: c.cpf, tipo: c.tipo, numeroProcesso: c.numeroProcesso, whatsapp: c.whatsapp ?? "", status: c.status, observacao: c.observacao, senhaGov: "", consentimento: c.consentimento });
     setErro(""); setOkMsg("");
   }
@@ -5998,43 +6009,13 @@ function ConsultaProcessosView() {
         )}
       </div>
 
-      {/* Como funciona — recolhido por padrão, para a listagem ficar limpa. */}
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-        <button
-          type="button"
-          aria-expanded={mostrarComo}
-          onClick={() => setMostrarComo(!mostrarComo)}
-          className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left font-[family-name:var(--font-display)] text-base font-bold"
-        >
-          Como consultar
-          <span aria-hidden="true" className="text-[var(--dim)]">{mostrarComo ? "−" : "+"}</span>
-        </button>
-        {mostrarComo && (
-          <div className="border-t border-[var(--border)] px-4 pb-4 pt-3">
-            <ol className="list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
-              <li>Cadastre o cliente com o <strong>CPF e a senha gov.br dele</strong> — ficam cifrados e só você, dono desta conta, consegue ver. A senha só é salva com a <strong>autorização do cliente registrada</strong>.</li>
-              <li>Toque em <strong>Consultar processo</strong> no cliente: {extensaoInstalada ? "a extensão abre o portal oficial da PF numa aba normal do Chrome e preenche o login gov.br dele. Se o gov.br pedir verificação em duas etapas, resolva na aba do portal." : "o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual. Com a extensão instalada, o login é preenchido na aba normal, sem janelinha."}</li>
-              <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>. Quando a extensão vê a tela do código, o selo <strong>“Verificação em duas etapas”</strong> aparece sozinho ao lado da “Última consulta” do cliente — sem você digitar nada.</li>
-              <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
-              <li>Anote o resultado na caixa de observação do cliente, com o status do processo — e use o botão <strong>Enviar status no WhatsApp</strong> para avisar o cliente com o status e a hora da consulta (precisa do WhatsApp dele cadastrado).</li>
-            </ol>
-            <p className="mt-3 text-sm leading-relaxed">
-              Portal oficial:{" "}
-              <a
-                href={lista.data?.hubUrl ?? "https://www.gov.br/pf/pt-br/assuntos/armas/consultar-andamento-de-processos/consultar-andamento-de-processo"}
-                target="_blank"
-                rel="noreferrer"
-                className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
-              >
-                Consultar Andamento de Processo — PF
-              </a>
-              {" "}(lá você escolhe Portal PF, Sinarm-CAC ou Sinarm Defesa Pessoal).
-            </p>
-          </div>
-        )}
-      </div>
-
-      {credenciais && (
+      {/* Credenciais da consulta MANUAL (sem extensão): o portal abre
+          e elas aparecem aqui em cima, para copiar no login manual.
+          Com a extensão, a senha nunca aparece aqui. A visualização
+          por botão ("Ver CPF e senha gov.br salvos") fica DENTRO de
+          "Editar dados, status e observação" — ver o bloco da edição
+          abaixo. */}
+      {credenciais && credenciaisOrigem === "manual" && (
         <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-900/20">
           <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
             Credenciais de {credenciais.nome} — use no login do portal
@@ -6063,7 +6044,7 @@ function ConsultaProcessosView() {
           </div>
           <button
             type="button"
-            onClick={() => setCredenciais(null)}
+            onClick={() => { setCredenciais(null); setCredenciaisOrigem(null); }}
             className="mt-3 rounded-xl border border-[var(--border)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
           >
             Esconder credenciais
@@ -6212,13 +6193,10 @@ function ConsultaProcessosView() {
             <p className="mt-1.5 text-center text-xs text-[var(--dim)]">
               {extensaoInstalada ? "A extensão abre o portal numa aba normal do Chrome e preenche o login gov.br. Se pedir verificação, resolva na aba do portal." : "Abre o portal em uma nova aba. As credenciais salvas aparecem aqui, para usar no login manual. Com a extensão instalada, o login é automático na aba normal."}
             </p>
-            <button
-              type="button"
-              onClick={() => verCredenciais(c)}
-              className="mt-2 w-full rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
-            >
-              Ver CPF e senha gov.br salvos
-            </button>
+            {/* O botão "Ver CPF e senha gov.br salvos" NÃO fica mais
+                aqui no cartão (pedido do Felipe, 10/12/2026) — ele
+                está dentro de "Editar dados, status e observação",
+                abaixo. Só quem abrir a edição vê CPF e senha. */}
 
             {/* Enviar status no WhatsApp (pedido do Felipe, 10/12/2026):
                 aparece depois da consulta — abre o WhatsApp do cliente
@@ -6244,6 +6222,55 @@ function ConsultaProcessosView() {
 
             {editandoId === c.id ? (
               <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+                {/* CPF e senha gov.br salvos — só dentro da edição
+                    (pedido do Felipe, 10/12/2026): o botão busca as
+                    credenciais decifradas (só o dono logado) e mostra
+                    aqui dentro, com copiar. Fora da edição, o cartão
+                    só mostra "Senha gov.br salva ✓". */}
+                {credenciais?.id === c.id && credenciaisOrigem === "edicao" ? (
+                  <div className="rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-900/20">
+                    <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+                      Credenciais de {credenciais.nome} — use no login do portal
+                    </h3>
+                    <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+                      Só você vê estas credenciais. Não compartilhe a tela com elas abertas.
+                      {credenciais.consentimento ? ` Autorização registrada: ${credenciais.consentimento}.` : ""}
+                    </p>
+                    <div className="mt-3 flex flex-col gap-2">
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface)] px-3 py-2.5">
+                        <span className="text-sm"><strong>CPF:</strong> {credenciais.cpf || "—"}</span>
+                        {credenciais.cpf && (
+                          <button type="button" onClick={() => copiar(credenciais.cpf, "CPF")} className="shrink-0 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
+                            {copiado === "CPF" ? "Copiado!" : "Copiar"}
+                          </button>
+                        )}
+                      </div>
+                      <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface)] px-3 py-2.5">
+                        <span className="text-sm"><strong>Senha gov.br:</strong> {credenciais.senhaGov || "—"}</span>
+                        {credenciais.senhaGov && (
+                          <button type="button" onClick={() => copiar(credenciais.senhaGov, "senha")} className="shrink-0 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
+                            {copiado === "senha" ? "Copiada!" : "Copiar"}
+                          </button>
+                        )}
+                      </div>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => { setCredenciais(null); setCredenciaisOrigem(null); }}
+                      className="mt-3 rounded-xl border border-[var(--border)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+                    >
+                      Esconder credenciais
+                    </button>
+                  </div>
+                ) : (
+                  <button
+                    type="button"
+                    onClick={() => verCredenciais(c)}
+                    className="w-full rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+                  >
+                    Ver CPF e senha gov.br salvos
+                  </button>
+                )}
                 <div>
                   <label htmlFor={`processos-ed-nome-${c.id}`} className="text-sm font-medium">Nome</label>
                   <input id={`processos-ed-nome-${c.id}`} type="text" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} className={loginInputCls} />
@@ -6308,7 +6335,7 @@ function ConsultaProcessosView() {
                   </button>
                   <button
                     type="button"
-                    onClick={() => setEditandoId(null)}
+                    onClick={() => { setEditandoId(null); setCredenciais(null); setCredenciaisOrigem(null); }}
                     className="rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm"
                   >
                     Cancelar
