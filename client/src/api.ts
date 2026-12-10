@@ -226,12 +226,31 @@ export const api = {
   // Nome e assinatura do(a) despachante fixados uma vez só; o termo
   // nasce só com o WhatsApp do cliente e volta preenchido ao painel.
   getGovTermSettings: () => get("/api/dispatcher/terms/settings"),
-  saveGovTermSettings: (args: { despachante: string }) =>
+  saveGovTermSettings: (args: { despachante: string; identTipo?: string; identNumero?: string; clubeCr?: string }) =>
     post("/api/dispatcher/terms/settings", args),
   saveGovTermSignature: (args: { dataBase64: string }) =>
     post("/api/dispatcher/terms/settings/assinatura", args),
   removeGovTermSignature: () =>
     post("/api/dispatcher/terms/settings/assinatura", { remover: true }),
+  // Logo do(a) despachante / clube de tiro / instrutor.
+  uploadGovTermLogo: (file: File) => {
+    const form = new FormData();
+    form.append("logo", file);
+    return postForm("/api/dispatcher/terms/settings/logo", form);
+  },
+  removeGovTermLogo: () => {
+    const form = new FormData();
+    form.append("remover", "1");
+    return postForm("/api/dispatcher/terms/settings/logo", form);
+  },
+  // PDF do termo gov.br com assinatura digital ICP do clube de tiro
+  // (certificado A1) — mesmo fluxo do Termo de Curso.
+  uploadGovTermPdfAssinadoIcp: (id: number, file: File, signerName: string) => {
+    const form = new FormData();
+    form.append("file", file);
+    form.append("signerName", signerName);
+    return postForm(`/api/dispatcher/terms/${id}/pdf-assinado-icp`, form);
+  },
   createGovTerm: (args: { whatsapp: string }) =>
     post("/api/dispatcher/terms", args),
   listGovTerms: async (_args?: Record<string, unknown>) => get("/api/dispatcher/terms"),
@@ -247,12 +266,14 @@ export const api = {
     nome: string;
     cpf: string;
     assinatura: File;
+    documento: File;
   }) => {
     const form = new FormData();
     form.append("nome", args.nome);
     form.append("cpf", args.cpf);
     form.append("aceite", "true");
     form.append("assinatura", args.assinatura);
+    form.append("documento", args.documento);
     return postForm(`/api/public/gov-term/${encodeURIComponent(args.token)}/submit`, form);
   },
   // Devolução do PDF assinado no Assinador oficial do gov.br
@@ -263,12 +284,14 @@ export const api = {
     nome: string;
     cpf: string;
     arquivo: File;
+    documento: File;
   }) => {
     const form = new FormData();
     form.append("nome", args.nome);
     form.append("cpf", args.cpf);
     form.append("aceite", "true");
     form.append("arquivo", args.arquivo);
+    form.append("documento", args.documento);
     return postForm(`/api/public/gov-term/${encodeURIComponent(args.token)}/submit-govbr`, form);
   },
 };

@@ -2362,12 +2362,19 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     // Nome do(a) despachante: o gravado no termo, com fallback para
     // a configuração atual (termos antigos sem a coluna preenchida).
     let despachante = row.despachante;
+    const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
     if (!despachante) {
-      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
       despachante = settings[0]?.despachanteNome ?? "";
     }
+    const s = settings[0];
     return json({
       status: termPublicStatus(row), whatsapp: row.whatsapp, despachante,
+      // Logo e identificação de quem assina (CPF/CNPJ + CR do clube),
+      // para o cliente ver no formulário — nos moldes do Termo de Curso.
+      logoUrl: s?.logoPath ? uploadUrl(s.logoPath) : null,
+      identTipo: s?.identTipo === "cnpj" ? "cnpj" : "cpf",
+      identNumero: s?.identNumero ?? "",
+      clubeCr: s?.clubeCr ?? "",
     });
   }
 
@@ -2385,6 +2392,7 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     let cpf = "";
     let aceite = false;
     let assinatura: File | null = null;
+    let documento: File | null = null;
     try {
       const form = await req.formData();
       nome = String(form.get("nome") ?? "").trim();
@@ -2393,6 +2401,8 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
       aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
       const a = form.get("assinatura");
       if (a instanceof File) assinatura = a;
+      const d = form.get("documento");
+      if (d instanceof File) documento = d;
     } catch {
       return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
     }
@@ -2408,6 +2418,21 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     if (!assinatura) {
       return json({ ok: false, message: "Assine com o dedo na caixa de assinatura para enviar o termo." }, 400);
     }
+    // Documento com foto (CNH ou identidade) — obrigatório, igual ao
+    // Termo de Curso: foto (JPG, PNG ou WebP) ou PDF, até 10 MB.
+    if (!documento) {
+      return json({ ok: false, message: "Anexe uma foto do seu documento com foto (CNH ou identidade) para enviar." }, 400);
+    }
+    const docBytes = new Uint8Array(await documento.arrayBuffer());
+    if (docBytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O documento pode ter no máximo 10 MB." }, 400);
+    }
+    const docImage = detectImage(docBytes);
+    const docPdf = isPdf(docBytes);
+    if (!docImage && !docPdf) {
+      return json({ ok: false, message: "O documento anexado precisa ser uma foto (JPG, PNG ou WebP) ou um PDF do documento." }, 400);
+    }
+    const docPath = saveUpload("termos", docBytes, docImage ? docImage.ext : "pdf");
     const assinaturaBytes = new Uint8Array(await assinatura.arrayBuffer());
     if (assinaturaBytes.length > 2 * 1024 * 1024) {
       return json({ ok: false, message: "A assinatura ficou grande demais. Toque em Limpar e assine de novo." }, 400);
@@ -2429,6 +2454,8 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     await db.update(schema.govTerms).set({
       status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
       nome, cpf, assinaturaPath, assinaturaTipo: "dedo",
+      documentoPath: docPath, documentoNome: documento.name.slice(0, 200),
+      documentoTipo: docImage ? docImage.contentType : "application/pdf",
       submittedAt: new Date(),
     }).where(eq(schema.govTerms.id, row.id));
     return json({
@@ -2464,6 +2491,7 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     let cpf = "";
     let aceite = false;
     let arquivo: File | null = null;
+    let documento: File | null = null;
     try {
       const form = await req.formData();
       nome = String(form.get("nome") ?? "").trim();
@@ -2472,6 +2500,8 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
       aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
       const a = form.get("arquivo");
       if (a instanceof File) arquivo = a;
+      const d = form.get("documento");
+      if (d instanceof File) documento = d;
     } catch {
       return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
     }
@@ -2487,6 +2517,21 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     if (!arquivo) {
       return json({ ok: false, message: "Anexe o PDF que você baixou já assinado no Assinador gov.br." }, 400);
     }
+    // Documento com foto (CNH ou identidade) — obrigatório também
+    // quando o cliente assina pelo gov.br, igual ao Termo de Curso.
+    if (!documento) {
+      return json({ ok: false, message: "Anexe uma foto do seu documento com foto (CNH ou identidade) para enviar." }, 400);
+    }
+    const docBytes = new Uint8Array(await documento.arrayBuffer());
+    if (docBytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O documento pode ter no máximo 10 MB." }, 400);
+    }
+    const docImage = detectImage(docBytes);
+    const docPdf = isPdf(docBytes);
+    if (!docImage && !docPdf) {
+      return json({ ok: false, message: "O documento anexado precisa ser uma foto (JPG, PNG ou WebP) ou um PDF do documento." }, 400);
+    }
+    const docPath = saveUpload("termos", docBytes, docImage ? docImage.ext : "pdf");
     const pdfBytes = new Uint8Array(await arquivo.arrayBuffer());
     if (pdfBytes.length === 0 || pdfBytes.length > 10 * 1024 * 1024) {
       return json({ ok: false, message: "O PDF assinado pode ter no máximo 10 MB." }, 400);
@@ -2508,6 +2553,8 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     await db.update(schema.govTerms).set({
       status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
       nome, cpf, assinaturaTipo: "govbr", pdfAssinadoGovPath: pdfPath, pdfAssinadoGovEm: new Date(),
+      documentoPath: docPath, documentoNome: documento.name.slice(0, 200),
+      documentoTipo: docImage ? docImage.contentType : "application/pdf",
       submittedAt: new Date(),
     }).where(eq(schema.govTerms.id, row.id));
     return json({
