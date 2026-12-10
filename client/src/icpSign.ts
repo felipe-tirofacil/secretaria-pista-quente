@@ -514,7 +514,9 @@ async function montarTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promi
 
   const LARGURA = 595.28; // A4
   const ALTURA = 841.89;
-  const MARGEM = 40;
+  const MARGEM = 28; // igual ao Termo de Curso — margem 40 deixava o
+  // termo mais comprido e sobrava pouco espaço para o documento anexo,
+  // que saía pequeno no meio da folha (foto do Felipe, 10/12/2026).
   const LARGURA_TEXTO = LARGURA - MARGEM * 2;
   const preto = rgb(0, 0, 0);
   const cinza = rgb(0.35, 0.35, 0.35);
@@ -522,7 +524,7 @@ async function montarTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promi
   const pagina = doc.addPage([LARGURA, ALTURA]);
   let y = ALTURA - MARGEM;
 
-  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 14, cor = preto, larguraMax = LARGURA_TEXTO) => {
+  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 11, cor = preto, larguraMax = LARGURA_TEXTO) => {
     const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), larguraMax);
     for (const linha of linhas) {
       pagina.drawText(linha, { x: MARGEM, y, size: tamanho, font: fonte, color: cor });
@@ -556,27 +558,27 @@ async function montarTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promi
   }
   const larguraCabecalho = logoLargura ? LARGURA_TEXTO - logoLargura - 10 : LARGURA_TEXTO;
 
-  desenharParagrafo("TERMO DE AUTORIZAÇÃO", 14, helveticaBold, 17, preto, larguraCabecalho);
-  desenharParagrafo("Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal", 9, helvetica, 12, cinza, larguraCabecalho);
+  desenharParagrafo("TERMO DE AUTORIZAÇÃO", 11, helveticaBold, 13, preto, larguraCabecalho);
+  desenharParagrafo("Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal", 8, helvetica, 10, cinza, larguraCabecalho);
   // Quem assina pelo(a) despachante / clube de tiro, com CPF ou CNPJ
   // e CR do clube quando houver — nos moldes do Termo de Curso.
   const identDespachante = [dados.despachante || "", dados.despachanteIdent || ""].filter(Boolean).join(" — ");
-  if (identDespachante) desenharParagrafo(identDespachante, 9, helveticaBold, 12, preto, larguraCabecalho);
+  if (identDespachante) desenharParagrafo(identDespachante, 8.5, helveticaBold, 11, preto, larguraCabecalho);
   if (logoImg) {
     pagina.drawImage(logoImg, { x: LARGURA - MARGEM - logoLargura, y: ALTURA - MARGEM - logoAltura, width: logoLargura, height: logoAltura });
   }
-  y -= 4;
+  y -= 3;
   pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
-  y -= 14;
+  y -= 11;
 
   const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}, autorizo ${dados.despachante ? `${dados.despachante}, despachante` : "o(a) despachante"} a usar a senha da minha conta gov.br para os fins abaixo, e declaro que li, entendi e aceito as condições deste termo:`;
-  desenharParagrafo(intro, 10, helvetica, 14);
-  y -= 4;
+  desenharParagrafo(intro, 8.5, helvetica, 11);
+  y -= 2;
   TERMO_AUTORIZACAO_GOV_CLAUSULAS.forEach((clausula, i) => {
-    desenharParagrafo(`${i + 1}. ${clausula}`, 10, helvetica, 14);
+    desenharParagrafo(`${i + 1}. ${clausula}`, 8.5, helvetica, 11);
   });
-  y -= 6;
-  if (dados.data) desenharParagrafo(`Data: ${dados.data}.`, 10, helvetica, 14);
+  y -= 2;
+  if (dados.data) desenharParagrafo(`Data: ${dados.data}.`, 8, helvetica, 10);
 
   // Assinaturas: cliente (com o dedo) e despachante / clube de tiro
   // (com o dedo, salvo uma vez só, ou à mão, depois de imprimir).
@@ -589,7 +591,7 @@ async function montarTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promi
       if (bytes && (isPng(bytes) || isJpeg(bytes))) {
         try {
           const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
-          const escala = Math.min(largura / img.width, 36 / img.height);
+          const escala = Math.min(largura / img.width, 34 / img.height);
           const larguraImg = img.width * escala;
           const altura = img.height * escala;
           pagina.drawImage(img, { x: x + (largura - larguraImg) / 2, y: y - altura - 4, width: larguraImg, height: altura });
@@ -601,23 +603,23 @@ async function montarTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promi
     }
     const linhaY = y - Math.max(alturaImg, 0) - 6;
     pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + largura, y: linhaY }, thickness: 1, color: preto });
-    const linhasNome = quebrarTexto(nome, (t) => helveticaBold.widthOfTextAtSize(t, 9), largura).slice(0, 2);
+    const linhasNome = quebrarTexto(nome, (t) => helveticaBold.widthOfTextAtSize(t, 8), largura).slice(0, 2);
     linhasNome.forEach((linha, i) => {
-      pagina.drawText(linha, { x, y: linhaY - 12 - i * 11, size: 9, font: helveticaBold, color: preto });
+      pagina.drawText(linha, { x, y: linhaY - 11 - i * 10, size: 8, font: helveticaBold, color: preto });
     });
-    let rotuloY = linhaY - 12 - (linhasNome.length - 1) * 11 - 11;
-    pagina.drawText(rotulo, { x, y: rotuloY, size: 8, font: helvetica, color: cinza });
+    let rotuloY = linhaY - 11 - (linhasNome.length - 1) * 10 - 10;
+    pagina.drawText(rotulo, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });
     if (linhaExtra) {
-      rotuloY -= 11;
-      pagina.drawText(linhaExtra, { x, y: rotuloY, size: 7.5, font: helvetica, color: cinza });
+      rotuloY -= 10;
+      pagina.drawText(linhaExtra, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });
     }
     return rotuloY - 9;
   };
 
-  y -= 50;
+  y -= 6;
   const yCliente = await assinarBloco(MARGEM, dados.assinaturaClienteUrl, dados.nome || "Cliente", "Assinatura do(a) cliente");
   const yDesp = await assinarBloco(
-    MARGEM + 285,
+    MARGEM + 309,
     dados.assinaturaDespachanteUrl,
     dados.despachante || "Despachante",
     "Assinatura do(a) despachante / clube de tiro",
@@ -658,7 +660,8 @@ export async function gerarPdfTermoAutorizacaoGovComAnexo(
   }
   const { PDFDocument } = await import("pdf-lib");
   const LARGURA = 595.28; // A4
-  const MARGEM = 40;
+  const MARGEM = 28; // igual ao Termo de Curso: o documento anexo usa
+  // a largura total da folha (539,28 pt), não 515,28 pt.
   const LARGURA_TEXTO = LARGURA - MARGEM * 2;
   try {
     const { doc, pagina, helvetica, helveticaBold, rgb, yFim } = await montarTermoAutorizacaoGov(dados);
