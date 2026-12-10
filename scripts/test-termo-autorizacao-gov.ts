@@ -87,6 +87,62 @@ const semAnexo = await gerarPdfTermoAutorizacaoGovComAnexo(
 );
 check("PDF sem anexo: 1 página", (await PDFDocument.load(semAnexo.bytes)).getPageCount() === 1);
 
+// 2c2. Mesmo método do Termo de Curso (pedido do Felipe, 10/12/2026
+// às 14:51): documento em PDF com 2 páginas (frente e verso da
+// identidade/CNH) — as 2 cabem lado a lado na mesma folha A4 do termo.
+const docDuasPaginas = await PDFDocument.create();
+for (const rotulo of ["frente do documento", "verso do documento"]) {
+  const pg = docDuasPaginas.addPage([400, 250]);
+  pg.drawText(rotulo, { x: 40, y: 120, size: 18 });
+}
+const comAnexo2p = await gerarPdfTermoAutorizacaoGovComAnexo(
+  {
+    nome: "Maria da Silva", cpf: "123.456.789-00", despachante: "João Despachante",
+    data: "10 de dezembro de 2026", assinaturaClienteUrl: null, assinaturaDespachanteUrl: null,
+    tiroFacilLogoUrl: null, logoUrl: null, despachanteIdent: "CPF 123.456.789-00",
+  },
+  { bytes: new Uint8Array(await docDuasPaginas.save()), tipo: "application/pdf", nome: "documento.pdf" },
+);
+const pdfAnexo2p = await PDFDocument.load(comAnexo2p.bytes);
+check("PDF termo + documento de 2 páginas: 1 única folha A4", pdfAnexo2p.getPageCount() === 1, `${pdfAnexo2p.getPageCount()} página(s)`);
+check("PDF termo + documento de 2 páginas: 2 páginas do documento na mesma folha", comAnexo2p.paginasAnexo === 2 && comAnexo2p.aviso === null, `páginas=${comAnexo2p.paginasAnexo}`);
+
+// 2c3. Mensagem de WhatsApp do termo (pedido do Felipe, 10/12/2026 às
+// 14:51): depois da apresentação vem "Assine o termo de Autorização".
+// (usa a variável `app` declarada na seção 5, abaixo — por isso aqui
+// só se lê o arquivo de novo numa variável própria.)
+const appMsg = await Bun.file("client/src/App.tsx").text();
+check(
+  "mensagem do termo gov: 'Assine o termo de Autorização' logo após a apresentação",
+  appMsg.includes("Assine o termo de Autorização. Para autorizar o uso da sua senha gov.br"),
+  "frase não encontrada na mensagem",
+);
+check(
+  "PDF da assinatura ICP do termo gov: usa o gerador com anexo (termo + documento)",
+  appMsg.includes("gerarPdfTermoAutorizacaoGovComAnexo(dados, anexo)"),
+  "gerador ICP sem anexo",
+);
+
+// 2c4. Cadastro do despachante escondido (pedido do Felipe, 10/12/2026
+// às 14:56): a tela abre só com o botão "Editar dados do despachante"
+// e o painel de envio + termos recebidos; o cadastro (nome fixo,
+// CPF/CNPJ + CR, logo e assinatura) só aparece ao tocar no botão.
+check(
+  "cadastro do despachante: botão 'Editar dados do despachante' presente",
+  appMsg.includes("Editar dados do despachante"),
+  "botão não encontrado",
+);
+check(
+  "cadastro do despachante: fechado por padrão (mostrarCadastroDespachante = false)",
+  appMsg.includes("const [mostrarCadastroDespachante, setMostrarCadastroDespachante] = useState(false)"),
+  "estado não encontrado ou aberto por padrão",
+);
+check(
+  "cadastro do despachante: cartão do cadastro só renderiza quando aberto",
+  appMsg.includes("{mostrarCadastroDespachante && ("),
+  "cadastro sem condicional",
+);
+
 // 2d. Código do PDF traz o rótulo novo e a logo.
 const icp = await Bun.file("client/src/icpSign.ts").text();
 for (const txt of ["Despachante / Clube de Tiro", "despachanteIdent", "logoUrl", "gerarPdfTermoAutorizacaoGovComAnexo", "formatarIdentDespachante"]) {

@@ -6418,6 +6418,12 @@ function TermoAutorizacaoGovView() {
   const [created, setCreated] = useState<{ token: string; whatsapp: string } | null>(null);
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [showPreview, setShowPreview] = useState(false);
+  // (pedido do Felipe, 10/12/2026 às 14:56): o cadastro do despachante
+  // (nome fixo, CPF/CNPJ + CR, logo e assinatura) NÃO fica aberto na
+  // tela — fica escondido atrás do botão "Editar dados do despachante".
+  // Visíveis ficam só o painel para enviar o termo (WhatsApp + criar)
+  // e os termos recebidos. Fechado por padrão.
+  const [mostrarCadastroDespachante, setMostrarCadastroDespachante] = useState(false);
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [pdfErro, setPdfErro] = useState("");
 
@@ -6591,9 +6597,12 @@ function TermoAutorizacaoGovView() {
   // com o nome dele(a) fixado nas configurações — "Aqui é o [nome]" —
   // e não como mensagem genérica. Sem nome fixado, mantém o texto
   // antigo, para a frase nunca sair quebrada.
+  // (pedido do Felipe, 10/12/2026 às 14:51, com print da mensagem):
+  // logo depois da apresentação vem "Assine o termo de Autorização",
+  // antes de explicar o termo e o link.
   const nomeDespachanteMsg = despachante.trim();
   const createdWaText = created
-    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF, anexe uma foto do seu documento com foto (CNH ou identidade) e assine com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
+    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Assine o termo de Autorização. Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF, anexe uma foto do seu documento com foto (CNH ou identidade) e assine com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
     : "";
 
   const det = detail.data?.found ? detail.data : null;
@@ -6663,6 +6672,20 @@ function TermoAutorizacaoGovView() {
         cá, pronto para imprimir.
       </p>
 
+      <button
+        type="button"
+        aria-expanded={mostrarCadastroDespachante}
+        onClick={() => setMostrarCadastroDespachante(!mostrarCadastroDespachante)}
+        className="mt-4 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold"
+      >
+        {mostrarCadastroDespachante ? "− Fechar dados do despachante" : "Editar dados do despachante"}
+      </button>
+      {settings.data && !settings.data.despachante && !mostrarCadastroDespachante && (
+        <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+          Nenhum despachante fixado ainda — toque em “Editar dados do despachante” para cadastrar o nome, a logo e a assinatura que saem em todos os termos.
+        </p>
+      )}
+      {mostrarCadastroDespachante && (
       <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
         <div>
           <label htmlFor="termo-gov-despachante-fixo" className="text-sm font-bold">
@@ -6885,6 +6908,7 @@ function TermoAutorizacaoGovView() {
           )}
         </div>
       </div>
+      )}
 
       <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
         <div>
@@ -7169,8 +7193,19 @@ function TermoAutorizacaoGovView() {
                         <IcpTermoSign
                           termId={t.id}
                           titulo="Assinatura digital ICP-Brasil do clube de tiro (certificado A1)"
-                          pdfGenerator={async () =>
-                            gerarPdfTermoAutorizacaoGov({
+                          pdfGenerator={async () => {
+                            // Mesmo método do botão "Baixar PDF do termo +
+                            // documento" (e do Termo de Curso): o PDF que
+                            // vai para a assinatura ICP já sai com o
+                            // documento com foto do cliente embutido na
+                            // mesma folha A4, para o arquivo assinado
+                            // ficar completo — termo + documento.
+                            let anexo: { bytes: Uint8Array; tipo: string; nome?: string } | null = null;
+                            if (det.documentoUrl) {
+                              const bytes = await buscarBytesImagem(det.documentoUrl);
+                              if (bytes) anexo = { bytes, tipo: det.documentoTipo ?? "", nome: det.documentoNome ?? "" };
+                            }
+                            const dados = {
                               nome: det.nomeCliente || "",
                               cpf: detCpf,
                               despachante: det.despachante || "",
@@ -7180,8 +7215,9 @@ function TermoAutorizacaoGovView() {
                               tiroFacilLogoUrl,
                               logoUrl: det.logoUrl ?? null,
                               despachanteIdent: formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr),
-                            })
-                          }
+                            };
+                            return (await gerarPdfTermoAutorizacaoGovComAnexo(dados, anexo)).bytes;
+                          }}
                           nomeArquivoPdf={nomeArquivoTermoAutorizacaoGov(det.nomeCliente || "termo")}
                           pdfAssinadoIcpUrl={det.pdfAssinadoIcpUrl}
                           pdfAssinadoIcpNome={det.pdfAssinadoIcpNome}

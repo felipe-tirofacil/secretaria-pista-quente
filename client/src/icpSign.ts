@@ -638,7 +638,8 @@ export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDado
 // identidade) — igual ao Termo de Curso: UMA única página A4, o termo
 // em cima e o documento reduzido embaixo, na mesma folha. O anexo é
 // passado já como bytes; se falhar, o termo sai sozinho e o `aviso`
-// explica — nunca bloqueia o termo.
+// explica — nunca bloqueia o termo. Como no Termo de Curso, cabem até
+// 2 páginas do documento em PDF, lado a lado, na mesma folha.
 // ---------------------------------------------------------------------------
 
 export interface TermoAutorizacaoGovComAnexoResultado {
@@ -673,32 +674,66 @@ export async function gerarPdfTermoAutorizacaoGovComAnexo(
     let totalAnexo = 0;
     let aviso: string | null = null;
 
+    // Recorta uma página do anexo para a caixa disponível: a página é
+    // desenhada na largura total da caixa e o que passa da altura é
+    // cortado — a CNH digital do gov.br é uma folha A4 retrato com o
+    // conteúdo só no topo e o resto em branco, então sem o corte ela
+    // ficava minúscula no meio da folha. Só recorta quando o excesso
+    // é de até 80% da altura disponível; acima disso, usa o encaixe
+    // normal, para não cortar documento que preenche a folha.
+    // Mesmo método do Termo de Curso (gerarPdfTermoComAnexo).
+    const recortarPaginaAnexo = async (
+      bytesAnexo: Uint8Array,
+      indice: number,
+      larguraCaixa: number,
+      alturaCaixa: number,
+    ): Promise<{ embutida: any; largura: number; altura: number }> => {
+      const src = await PDFDocument.load(bytesAnexo);
+      const pg = src.getPage(indice);
+      if (!pg) throw new Error("página do documento não encontrada.");
+      const w = pg.getWidth();
+      const h = pg.getHeight();
+      const alturaEscalada = h * (larguraCaixa / w);
+      if (h > w && alturaEscalada > alturaCaixa && alturaEscalada <= alturaCaixa * 1.8) {
+        const tmp = await PDFDocument.create();
+        const embTmp = await tmp.embedPdf(bytesAnexo, [indice]);
+        const tp = tmp.addPage([larguraCaixa, alturaCaixa]);
+        tp.drawPage(embTmp[0]!, { x: 0, y: alturaCaixa - alturaEscalada, width: larguraCaixa, height: alturaEscalada });
+        const tmpBytes = await tmp.save();
+        const rec = await doc.embedPdf(tmpBytes, [0]);
+        return { embutida: rec[0]!, largura: larguraCaixa, altura: alturaCaixa };
+      }
+      const emb = await doc.embedPdf(bytesAnexo, [indice]);
+      const e = emb[0]!;
+      const escala = Math.min(larguraCaixa / e.width, alturaCaixa / e.height);
+      return { embutida: e, largura: e.width * escala, altura: e.height * escala };
+    };
+
     if (anexo.tipo === "application/pdf") {
       const docAnexo = await PDFDocument.load(anexo.bytes);
       totalAnexo = docAnexo.getPageCount();
       if (totalAnexo === 0) throw new Error("PDF do documento sem páginas.");
-      // Só a 1ª página do documento cabe na mesma folha do termo
-      // (a CNH/identidade é a 1ª página). Página retrato com
-      // conteúdo só no topo (CNH digital) é recortada na altura
-      // disponível, para ficar grande — mesmo padrão do Termo de Curso.
-      incluidos = 1;
-      const emb = await doc.embedPdf(anexo.bytes, [0]);
-      const e = emb[0]!;
-      const alturaEscalada = e.height * (LARGURA_TEXTO / e.width);
-      if (e.height > e.width && alturaEscalada > alturaDisp && alturaEscalada <= alturaDisp * 1.8) {
-        const tmp = await PDFDocument.create();
-        const embTmp = await tmp.embedPdf(anexo.bytes, [0]);
-        const tp = tmp.addPage([LARGURA_TEXTO, alturaDisp]);
-        tp.drawPage(embTmp[0]!, { x: 0, y: alturaDisp - alturaEscalada, width: LARGURA_TEXTO, height: alturaEscalada });
-        const tmpBytes = await tmp.save();
-        const rec = await doc.embedPdf(tmpBytes, [0]);
-        pagina.drawPage(rec[0]!, { x: MARGEM, y: topoAnexo - alturaDisp, width: LARGURA_TEXTO, height: alturaDisp });
-      } else {
-        const escala = Math.min(LARGURA_TEXTO / e.width, alturaDisp / e.height);
-        const largura = e.width * escala;
-        const altura = e.height * escala;
-        pagina.drawPage(e, { x: MARGEM + (LARGURA_TEXTO - largura) / 2, y: topoAnexo - altura, width: largura, height: altura });
+      // Na mesma folha cabem até 2 páginas do documento, lado a lado.
+      // A identidade/CNH é a 1ª página. Página única usa a LARGURA
+      // TOTAL da folha; página retrato com conteúdo só no topo (CNH
+      // digital) é recortada na altura disponível, para ficar grande.
+      incluidos = Math.min(totalAnexo, 2);
+      const larguraCaixa = incluidos === 2 ? (LARGURA_TEXTO - 12) / 2 : LARGURA_TEXTO;
+      const paginas: { embutida: any; largura: number; altura: number }[] = [];
+      for (let i = 0; i < incluidos; i++) {
+        paginas.push(await recortarPaginaAnexo(anexo.bytes, i, larguraCaixa, alturaDisp));
       }
+      const larguraTotal = paginas.reduce((s, m) => s + m.largura, 0) + 12 * (incluidos - 1);
+      let x = MARGEM + (LARGURA_TEXTO - larguraTotal) / 2;
+      paginas.forEach((m) => {
+        pagina.drawPage(m.embutida, {
+          x,
+          y: topoAnexo - m.altura,
+          width: m.largura,
+          height: m.altura,
+        });
+        x += m.largura + 12;
+      });
     } else if (anexo.tipo.startsWith("image/")) {
       let bytesImg = anexo.bytes;
       let jpeg = isJpeg(bytesImg);
@@ -726,7 +761,7 @@ export async function gerarPdfTermoAutorizacaoGovComAnexo(
     }
 
     if (totalAnexo > incluidos) {
-      aviso = `O documento anexado tem ${totalAnexo} páginas: só a 1ª página (foto) cabe na mesma folha do termo. Imprima as demais páginas do documento original à parte.`;
+      aviso = `O documento anexado tem ${totalAnexo} páginas: só ${incluidos === 1 ? "a 1ª página (foto)" : "as 2 primeiras páginas"} cabem na mesma folha do termo. Imprima as demais páginas do documento original à parte.`;
     }
 
     await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
