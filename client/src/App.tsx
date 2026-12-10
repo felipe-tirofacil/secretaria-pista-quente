@@ -5647,6 +5647,9 @@ function ConsultaProcessosView() {
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [rascunho, setRascunho] = useState({ nome: "", cpf: "", tipo: "cac", numeroProcesso: "", whatsapp: "", status: "", observacao: "", senhaGov: "", consentimento: "" });
   const [espera, setEspera] = useState("");
+  // Painel de ajuste do tempo entre consultas, aberto só por botão
+  // (pedido do Felipe, 10/12/2026 às 13:15): fechado por padrão.
+  const [mostrarAjusteTempo, setMostrarAjusteTempo] = useState(false);
   const [credenciais, setCredenciais] = useState<ProcessoCredenciais | null>(null);
   const [copiado, setCopiado] = useState("");
   // Cadastro fica oculto por padrão (pedido do Felipe, 10/12/2026): a
@@ -5882,81 +5885,78 @@ function ConsultaProcessosView() {
 
   return (
     <div className="px-4 py-4">
-      <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
-      <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-        Consulta de processos
-      </h2>
-      <p className="mt-1 text-sm text-[var(--dim)]">
-        Acompanhe os processos dos clientes na Polícia Federal, um por
-        vez, no mesmo navegador.
-      </p>
-
-      {/* Contagem regressiva entre consultas — bem visivel no topo da
-          guia, atualizada a cada segundo (o relogio `agora` acima).
-          É só INFORMAÇÃO (correção do Felipe, 10/12/2026): o botão
-          "Consultar" nunca trava, porque um clique só abre o portal
-          e não garante que o processo foi consultado. */}
-      <div
-        role="timer"
-        aria-label={travado ? `Próxima consulta em ${formatarContagem(faltaSegundos)}` : "Pode consultar agora"}
-        className={`mt-4 rounded-2xl border p-4 text-center shadow-sm ${travado ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20" : "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"}`}
-      >
-        {travado ? (
-          <>
-            <p className="font-[family-name:var(--font-display)] text-base font-bold text-amber-800 dark:text-amber-200">
-              Próxima consulta em
-            </p>
-            <p className="mt-1 font-[family-name:var(--font-display)] text-5xl font-extrabold tabular-nums tracking-tight text-amber-800 dark:text-amber-200">
-              {formatarContagem(faltaSegundos)}
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-amber-800 dark:text-amber-200">
-              Isto é só uma orientação — o botão não trava: um clique só abre o portal e não garante que o processo foi consultado, então se precisar, clique de novo. Antes de consultar o próximo, saia da conta gov.br do cliente anterior no portal.
-            </p>
-          </>
-        ) : (
-          <>
-            <p className="font-[family-name:var(--font-display)] text-base font-bold text-emerald-800 dark:text-emerald-200">
-              Pode consultar agora
-            </p>
-            <p className="mt-1 font-[family-name:var(--font-display)] text-5xl font-extrabold tabular-nums tracking-tight text-emerald-800 dark:text-emerald-200">
-              00:00
-            </p>
-            <p className="mt-2 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
-              O botão "Consultar" nunca trava. Depois de ver o resultado no portal, anote o status na observação do cliente — e use o botão “Enviar status no WhatsApp” para avisar o cliente.
-            </p>
-          </>
-        )}
-        <div className="mt-3 flex items-end gap-2 text-left">
-          <div className="flex-1">
-            <label htmlFor="processos-espera" className="text-sm font-medium">
-              Esperar entre uma consulta e outra (minutos)
-            </label>
-            <input
-              id="processos-espera"
-              type="number"
-              min={5}
-              max={240}
-              inputMode="numeric"
-              value={espera}
-              onChange={(e) => setEspera(e.target.value)}
-              className={loginInputCls}
-            />
-          </div>
+      <div className="flex items-start justify-between gap-3">
+        <div>
+          <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+            Consulta de processos
+          </h2>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            Acompanhe os processos dos clientes na Polícia Federal, um por
+            vez, no mesmo navegador.
+          </p>
+        </div>
+        {/* Tempo até a próxima consulta — cartão bem pequenininho no
+            canto superior direito (pedido do Felipe, 10/12/2026 às
+            13:15): SOMENTE "Próxima consulta em" e o tempo. É só
+            INFORMAÇÃO: o botão "Consultar" nunca trava. */}
+        <div
+          role="timer"
+          aria-label={`Próxima consulta em ${formatarContagem(faltaSegundos)}`}
+          title="Só uma orientação — o botão Consultar nunca trava."
+          className={`shrink-0 rounded-xl border px-3 py-2 text-center shadow-sm ${travado ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20" : "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"}`}
+        >
+          <p className={`text-xs font-bold ${travado ? "text-amber-800 dark:text-amber-200" : "text-emerald-800 dark:text-emerald-200"}`}>
+            Próxima consulta em
+          </p>
+          <p className={`font-[family-name:var(--font-display)] text-2xl font-extrabold tabular-nums leading-tight ${travado ? "text-amber-800 dark:text-amber-200" : "text-emerald-800 dark:text-emerald-200"}`}>
+            {formatarContagem(faltaSegundos)}
+          </p>
           <button
             type="button"
-            disabled={salvarConfig.isPending}
-            onClick={() => salvarConfig.mutate()}
-            className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+            aria-expanded={mostrarAjusteTempo}
+            onClick={() => setMostrarAjusteTempo((v) => !v)}
+            className="mt-1 text-xs font-bold underline underline-offset-2"
           >
-            Salvar
+            {mostrarAjusteTempo ? "Fechar ajuste ▲" : "Ajustar tempo ▼"}
           </button>
         </div>
-        <p className="mt-2 text-left text-xs leading-relaxed text-[var(--dim)]">
-          Não há um tempo oficial publicado pela PF ou pelo gov.br para trocar de conta no mesmo navegador — o valor
-          inicial é de {esperaMinutos} minutos (estimativa prudente). Se na prática o portal liberar antes, ou pedir mais tempo,
-          ajuste aqui.
-        </p>
       </div>
+      {mostrarAjusteTempo && (
+        <div className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 text-right shadow-sm">
+          <p className="text-left text-xs leading-relaxed text-[var(--dim)]">
+            Isto é só uma orientação — o botão não trava: um clique só abre o portal e não garante que o processo foi consultado, então se precisar, clique de novo. Antes de consultar o próximo, saia da conta gov.br do cliente anterior no portal.
+          </p>
+          <div className="mt-2 flex items-end justify-end gap-2 text-left">
+            <div>
+              <label htmlFor="processos-espera" className="text-xs font-medium">
+                Esperar entre uma consulta e outra (minutos)
+              </label>
+              <input
+                id="processos-espera"
+                type="number"
+                min={5}
+                max={240}
+                inputMode="numeric"
+                value={espera}
+                onChange={(e) => setEspera(e.target.value)}
+                className={loginInputCls}
+              />
+            </div>
+            <button
+              type="button"
+              disabled={salvarConfig.isPending}
+              onClick={() => salvarConfig.mutate()}
+              className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+            >
+              Salvar
+            </button>
+          </div>
+          <p className="mt-1 text-left text-xs leading-relaxed text-[var(--dim)]">
+            Não há um tempo oficial publicado pela PF ou pelo gov.br para trocar de conta no mesmo navegador — o valor inicial é de {esperaMinutos} minutos (estimativa prudente). Se na prática o portal liberar antes, ou pedir mais tempo, ajuste aqui.
+          </p>
+        </div>
+      )}
 
       {/* Extensão do Chrome — consulta automática numa aba normal, sem
           janelinha (pedido do Felipe, 10/12/2026). Sem ela, o botão

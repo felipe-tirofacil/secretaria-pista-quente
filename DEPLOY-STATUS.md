@@ -1,3 +1,11 @@
+## Cartão do tempo de consulta enxuto — 10/12/2026
+
+- Pedido do Felipe (10/12/2026 às 13:14, com foto; refinado às 13:15): a tela grande do tempo de consulta pode ser bem menor, uma tela bem pequenininha no canto superior direito, com as informações bem mais resumidas. Refinamento: coloque SOMENTE "Próxima consulta em" e o tempo, num cartão bem pequenininho no canto superior direito, e coloque um botão de ajuste de tempo — o texto de orientação e o campo "Esperar entre uma consulta e outra (minutos)" com Salvar ficam dentro desse botão, só quem quiser ajustar clica nele para abrir.
+- O que mudou (só `client/src/App.tsx`): o cartão grande central (relógio text-5xl, parágrafo longo, campo de minutos exposto) saiu. No lugar, um chip pequeno no canto superior direito do cabeçalho da tela "Consulta de processos", com SOMENTE "Próxima consulta em" + o tempo MM:SS (00:00 quando livre; cor âmbar esperando, verde livre). Dentro do próprio chip, um botão "Ajustar tempo ▼" abre o painel (fechado por padrão, estado `mostrarAjusteTempo`) com o texto de orientação e o campo "Esperar entre uma consulta e outra (minutos)" + Salvar + a nota de que não há tempo oficial da PF/gov.br. O botão Consultar continua sem travar e a "Última consulta" ao lado do status não mudou.
+- Testes: `bun install`, `build:client` OK, `bun test` 50 pass, `tsc` OK; novo `scripts/test-cartao-tempo.sh` OK (11 checks); `scripts/test-processos.sh` OK (expectativa do bundle atualizada de "Pode consultar agora" para "Ajustar tempo"); `scripts/test-despachantes.sh`, `scripts/test-barra-guias.sh` e `scripts/test-extensao.sh` OK, sem regressão.
+- Para o Felipe conferir: guia Despachante > "Consulta de processos" — no canto superior direito, um cartão pequeno com "Próxima consulta em" e o tempo; clicar em "Ajustar tempo" abre o ajuste de minutos.
+
+
 ## Detecção automática de verificação em duas etapas (2FA) — 10/12/2026
 
 - Pedido do Felipe (10/12/2026 às 12:47): quando o cliente tem verificação em duas etapas, a Secretaria consegue reconhecer isso e colocar de forma automática ao lado do horário que esse cliente tem 2FA, ou teria que preencher manualmente?
