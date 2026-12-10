@@ -829,16 +829,22 @@ function BrandBar() {
   );
 }
 
-// Barra de guias do layout de PC (tela larga): as mesmas 9 guias da barra
+// Barra de guias do layout de PC (tela larga): as mesmas 10 guias da barra
 // inferior do celular, em faixa azul-marinho fixa no topo do conteúdo, com
 // os nomes completos. Só aparece em lg+; no celular quem manda é a barra
 // inferior de sempre (que some em lg+).
+// ATENÇÃO — a grade NÃO pode ter um número fixo de colunas: quando a 10ª
+// guia (Processos) entrou, a grade fixa de 9 colunas empurrou "Circulares"
+// para uma segunda linha sozinha (foto do Felipe, 10/12/2026). As colunas são
+// dinâmicas (repeat(ALL_TABS.length, ...)), como na barra do celular, para
+// uma guia nova nunca quebrar a barra de novo.
 const DESKTOP_TAB_LABELS: Record<string, string> = {
   guia: "Guia",
   credenciamento: "Credenciamento",
   estudos: "Estudos",
   cursos: "Cursos",
   clube: "Clube de Tiro",
+  processos: "Despachantes",
   pagina: "Minha página",
   simulado: "Simulado",
   marketing: "Marketing",
@@ -857,7 +863,12 @@ function DesktopTabBar({
       aria-label="Seções da Secretaria Pista Quente"
       className="sticky top-3 z-40 mx-4 mt-4 hidden lg:block sm:mx-5"
     >
-      <div className="tf-brand-band grid grid-cols-9 overflow-hidden rounded-[20px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
+      <div
+        className="tf-brand-band grid overflow-hidden rounded-[20px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10"
+        style={{
+          gridTemplateColumns: `repeat(${ALL_TABS.length}, minmax(0, 1fr))`,
+        }}
+      >
         {ALL_TABS.map(([key, , fullLabel, TabIcon]) => {
           const active = tab === key;
           return (
@@ -867,7 +878,7 @@ function DesktopTabBar({
               onClick={() => onSelect(key)}
               aria-label={fullLabel}
               aria-current={active ? "page" : undefined}
-              className={`relative flex min-w-0 flex-col items-center gap-1.5 px-1 pb-3 pt-3.5 font-[family-name:var(--font-display)] text-xs font-bold leading-tight transition-colors ${
+              className={`relative flex min-w-0 flex-col items-center gap-1.5 px-0.5 pb-3 pt-3.5 font-[family-name:var(--font-display)] text-[11px] font-bold leading-tight tracking-tight transition-colors xl:text-xs ${
                 active
                   ? "text-[var(--brand-orange)]"
                   : "text-[#8fa9bf] hover:text-white"
@@ -5494,7 +5505,9 @@ function fileToBase64(file: File): Promise<string> {
 }
 
 // ---------------------------------------------------------------------------
-// Guia "Processos" — acompanhamento dos processos dos clientes na PF
+// Tela "Consulta de processos" da guia "Despachantes" — acompanhamento
+// dos processos dos clientes na PF (a guia chamava-se "Processos" até
+// 10/12/2026, quando o Felipe pediu para renomear para "Despachantes").
 // (pedido do Felipe, 10/12/2026; desenho corrigido por ele em
 // 10/12/2026 às 08:38).
 //
@@ -5564,7 +5577,7 @@ function formatarContagem(segundos: number): string {
   return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
 }
 
-function ProcessosView() {
+function ConsultaProcessosView() {
   const queryClient = useQueryClient();
   const [agora, setAgora] = useState(() => Date.now());
   const [erro, setErro] = useState("");
@@ -5805,7 +5818,7 @@ function ProcessosView() {
     <div className="px-4 py-4">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
       <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-        Processos
+        Consulta de processos
       </h2>
       <p className="mt-1 text-sm text-[var(--dim)]">
         Acompanhe os processos dos clientes na Polícia Federal, um por
@@ -5896,7 +5909,7 @@ function ProcessosView() {
         ) : (
           <p className="mt-1 text-sm leading-relaxed">
             Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
-            <a href="/extensao/tiro-facil-processos.zip?v=0.1.2" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.2</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
+            <a href="/extensao/tiro-facil-processos.zip?v=0.1.3" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.3</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
           </p>
         )}
         {!extensaoInstalada && (
@@ -6190,7 +6203,7 @@ function ProcessosView() {
                   type="button"
                   disabled={remover.isPending}
                   onClick={() => {
-                    if (window.confirm(`Remover ${c.nome} da guia Processos?`)) remover.mutate(c.id);
+                    if (window.confirm(`Remover ${c.nome} da consulta de processos?`)) remover.mutate(c.id);
                   }}
                   className="rounded-xl px-4 py-2 text-sm font-bold text-red-600 underline decoration-red-300 underline-offset-4 disabled:opacity-50"
                 >
@@ -6214,6 +6227,60 @@ function ProcessosView() {
           </li>
         ))}
       </ul>
+    </div>
+  );
+}
+
+// Guia "Despachantes" (antes "Processos", renomeada a pedido do Felipe em
+// 10/12/2026 às 11:28): a consulta de processos fica atrás do botão
+// "Consulta de processos" — a mesma tela de sempre (clientes, última
+// consulta automática, observação editável, botão Consultar, extensão e
+// temporizador informativo), sem perder dado nenhum.
+function ProcessosView() {
+  const [mostrarConsulta, setMostrarConsulta] = useState(false);
+  if (mostrarConsulta) {
+    return (
+      <div>
+        <div className="px-4 pt-4">
+          <button
+            type="button"
+            onClick={() => setMostrarConsulta(false)}
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold"
+          >
+            ← Voltar para Despachantes
+          </button>
+        </div>
+        <ConsultaProcessosView />
+      </div>
+    );
+  }
+  return (
+    <div className="px-4 py-4">
+      <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
+      <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+        Despachantes
+      </h2>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Acompanhe os processos dos clientes na Polícia Federal, um por
+        vez, no mesmo navegador.
+      </p>
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+          Consulta de processos
+        </h3>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+          Clientes com CPF e senha gov.br salvos, última consulta
+          automática, botão Consultar e a extensão da Tiro Fácil para o
+          preenchimento do login no portal da PF.
+        </p>
+        <button
+          type="button"
+          onClick={() => setMostrarConsulta(true)}
+          className="mt-3 rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+        >
+          Consulta de processos
+        </button>
+      </div>
     </div>
   );
 }
@@ -13507,7 +13574,7 @@ const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["estudos", "Estudos", "Plano de estudos para o credenciamento", ListChecks],
   ["cursos", "Cursos", "Cursos e turmas", CalendarDays],
   ["clube", "Clube", "Clube de Tiro", Building2],
-  ["processos", "Proc.", "Processos", FileSearch],
+  ["processos", "Desp.", "Despachantes", FileSearch],
   ["pagina", "Página", "Minha página", FileText],
   ["simulado", "Simul.", "Simulado", Target],
   ["marketing", "Mkt.", "Marketing", Megaphone],

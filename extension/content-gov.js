@@ -85,6 +85,26 @@
     return false;
   }
 
+  // REGRESSÃO DA v0.1.2 (teste do Felipe, 11:27 -03): a v0.1.2 pôs uma
+  // guarda no início de rodar() que abortava quando temVerificacao()
+  // era verdadeiro — mas temVerificacao() devolvia true na tela NORMAL
+  // de login do gov.br, porque a página SEMPRE traz o hCaptcha
+  // embutido (<div id="hcaptcha"> + script js.hcaptcha.com, que no
+  // navegador renderiza [data-sitekey]/iframe). Resultado: o portal
+  // abria e NADA era digitado — nem CPF, nem senha. Correção na
+  // v0.1.3: hCaptcha presente NÃO é verificação em duas etapas e NUNCA
+  // bloqueia o preenchimento do login. A guarda do início de rodar()
+  // usa SÓ estaNaTelaDeCodigo2FA() (texto de 2FA + campo de código, ou
+  // tela sem campo de CPF nem de senha). temVerificacao() virou só
+  // texto (sem consulta ao DOM de captcha) e só é usada onde a tela de
+  // código já foi descartada. O captcha só é tratado depois do Entrar,
+  // e só se estiver VISÍVEL (temCaptchaVisivel). O campo real de CPF
+  // do gov.br, conferido na página ao vivo em 10/12/2026, é
+  // <input id="accountId" name="accountId" type="tel"
+  // inputmode="numeric" placeholder="Digite seu CPF"> — por isso os
+  // fallbacks de CPF são placeholder "CPF" e type="tel" (nunca
+  // input[type='text'] nem input[inputmode='numeric'], que casam com
+  // o campo do código de 6 dígitos).
   function temVerificacao() {
     const t = textoDaPagina().toLowerCase();
     return (
@@ -96,9 +116,19 @@
       t.includes("digite o código") ||
       t.includes("confirme sua identidade") ||
       t.includes("gerar código de acesso") ||
-      t.includes("código gerado") ||
-      !!document.querySelector("iframe[src*='recaptcha'], .g-recaptcha, [data-sitekey]")
+      t.includes("código gerado")
     );
+  }
+
+  // CAPTCHA de verdade (desafio visível na tela), não o widget
+  // embutido e oculto que o gov.br carrega em toda tela de login.
+  // Um iframe/[data-sitekey] escondido (display:none) não conta.
+  function temCaptchaVisivel() {
+    const els = document.querySelectorAll("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], .g-recaptcha, [data-sitekey]");
+    for (const el of els) {
+      if (el && el.offsetParent !== null) return true;
+    }
+    return false;
   }
 
   // Tela do código de 2FA (a que o Felipe viu em 10/12/2026): o campo do
@@ -134,7 +164,7 @@
   }
 
   function temCaptcha() {
-    return !!document.querySelector("iframe[src*='recaptcha'], iframe[src*='hcaptcha'], .g-recaptcha, [data-sitekey]");
+    return temCaptchaVisivel();
   }
 
   function estaLogadoNoPortal() {
@@ -193,7 +223,11 @@
     // do código parece um campo de CPF para seletores genéricos — foi
     // exatamente isso que digitou o CPF no campo do código em 10/12/2026.
     // Só avisa a Secretaria e aguarda o despachante digitar o código.
-    if (!estaLogadoNoPortal() && (estaNaTelaDeCodigo2FA() || temVerificacao())) {
+    // ATENÇÃO (v0.1.3): esta guarda usa SÓ estaNaTelaDeCodigo2FA().
+    // NÃO usar temVerificacao() aqui: a tela normal de login do gov.br
+    // sempre traz o hCaptcha embutido, e a v0.1.2 abortava nela sem
+    // digitar nada (bug do Felipe, 11:27 -03).
+    if (!estaLogadoNoPortal() && estaNaTelaDeCodigo2FA()) {
       await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão não digita nada no campo do código — ela retoma sozinha quando o login concluir." });
       return;
     }
@@ -203,7 +237,7 @@
     // novo. Só observa: se o portal logou, lê o resultado; senão, aguarda
     // a verificação manual sem tocar em nenhum campo.
     if (job.loginEnviado || job.estado === "aguardando-verificacao") {
-      const logou = await esperar(() => estaLogadoNoPortal() || estaNaTelaDeCodigo2FA() || temVerificacao(), 20000);
+      const logou = await esperar(() => estaLogadoNoPortal() || estaNaTelaDeCodigo2FA(), 20000);
       if (estaLogadoNoPortal()) {
         await enviar({ tipo: "TF_GOV_ESTADO", estado: "lendo-portal", mensagem: "Login concluído — lendo as solicitações no portal." });
         const r = lerSituacao();
@@ -228,13 +262,19 @@
     if (estaNaTelaDeLoginGov() || location.hostname.includes("sso.acesso.gov.br")) {
       await enviar({ tipo: "TF_GOV_ESTADO", estado: "preenchendo-login", mensagem: "Preenchendo o login gov.br na aba do portal." });
 
-      // CPF — SÓ por seletor específico de CPF. Os seletores genéricos
-      // ("input[inputmode='numeric']", "input[type='text']") foram
-      // removidos: eles casavam com o campo do código de 2FA e digitavam
-      // o CPF nele (bug de 10/12/2026). Se não houver campo de CPF
-      // específico, não preenche nada.
+      // CPF — primeiro por seletor específico de CPF. Os seletores
+      // genéricos ("input[inputmode='numeric']", "input[type='text']")
+      // continuam PROIBIDOS: eles casavam com o campo do código de 2FA
+      // e digitavam o CPF nele (bug de 10/12/2026). Os fallbacks abaixo
+      // só valem fora da tela do código (a GUARDA 1 já descartou ela)
+      // e só casam com o campo REAL de CPF do gov.br, conferido na
+      // página ao vivo em 10/12/2026: <input id="accountId"
+      // name="accountId" type="tel" inputmode="numeric"
+      // placeholder="Digite seu CPF"> — placeholder com "CPF" e
+      // type="tel" não existem no campo do código de 6 dígitos.
       const cpfInput = acharInput([
-        "#cpf", "input[name='cpf']", "input[name='accountId']", "input[autocomplete='username']",
+        "#cpf", "input[name='cpf']", "input[name='accountId']", "#accountId", "input[autocomplete='username']",
+        "input[placeholder*='CPF' i]", "input[type='tel']",
       ]);
       if (cpfInput && !ehCampoDeCodigo(cpfInput)) {
         preencher(cpfInput, job.cpf.replace(/\D/g, ""));
@@ -243,23 +283,29 @@
       }
 
       // Espera a tela de senha aparecer (ou a verificação, ou o portal).
+      // NÃO usar temVerificacao() aqui: o hCaptcha embutido da tela de
+      // login faria a espera terminar antes da senha aparecer (v0.1.3).
       const senhaApareceu = await esperar(() => {
         const s = acharInput(["#password", "input[name='password']", "input[type='password']"]);
-        return !!s || estaLogadoNoPortal() || temVerificacao();
+        return !!s || estaLogadoNoPortal() || estaNaTelaDeCodigo2FA();
       }, 15000);
       if (!senhaApareceu) {
+        if (temCaptchaVisivel()) {
+          await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br mostrou uma verificação (CAPTCHA) antes da senha. Resolva na aba do portal que está aberta — a extensão não resolve CAPTCHA. Depois que concluir, ela retoma a leitura sozinha." });
+          return;
+        }
         await enviar({ tipo: "TF_GOV_ERRO", mensagem: "Não encontrei o campo de senha do gov.br — o layout pode ter mudado. Faça o login manual nesta aba; a guia Processos continua valendo." });
         return;
       }
-      if (temCaptcha()) {
+      if (temCaptchaVisivel() && !acharInput(["input[type='password']"])) {
         await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br mostrou uma verificação (CAPTCHA). Resolva na aba do portal que está aberta — a extensão não resolve CAPTCHA. Depois que concluir, ela retoma a leitura sozinha." });
         return;
       }
-      if (temVerificacao() && !acharInput(["input[type='password']"])) {
+      if (estaNaTelaDeCodigo2FA() && !acharInput(["input[type='password']"])) {
         await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir." });
         return;
       }
-      const senhaInput = acharInput(["#password", "input[name='password']", "input[type='password']"]);
+      const senhaInput = acharInput(["#password", "input[name='password']", "input[type='password']", "input[placeholder*='senha' i]"]);
       if (senhaInput && !estaNaTelaDeCodigo2FA()) {
         preencher(senhaInput, job.senhaGov);
         await sleep(600);
@@ -270,12 +316,12 @@
       }
 
       // Depois de entrar: verificação, portal logado, ou erro de login.
-      const concluiu = await esperar(() => estaLogadoNoPortal() || temVerificacao() || temCaptcha(), 20000);
-      if (temCaptcha()) {
+      const concluiu = await esperar(() => estaLogadoNoPortal() || estaNaTelaDeCodigo2FA() || temCaptchaVisivel(), 20000);
+      if (temCaptchaVisivel()) {
         await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br mostrou uma verificação (CAPTCHA) depois do login. Resolva na aba do portal que está aberta." });
         return;
       }
-      if (temVerificacao() && !estaLogadoNoPortal()) {
+      if (estaNaTelaDeCodigo2FA() && !estaLogadoNoPortal()) {
         await enviar({ tipo: "TF_GOV_PRECISA_VERIFICACAO", mensagem: "O gov.br pediu verificação em duas etapas. Peça o código ao cliente e digite na aba do portal, marcando \"salvar este navegador\". A extensão retoma sozinha quando o login concluir." });
         return;
       }

@@ -8,24 +8,35 @@ const src = fs.readFileSync(
   "utf8"
 );
 
-function makeEnv({ bodyText, job }) {
+function makeEnv({ bodyText, job, hcaptcha = null }) {
   const messages = [];
   const fills = [];
   class FakeInput {
-    constructor(id, name) {
+    constructor(id, name, extra = {}) {
       this.id = id;
       this.name = name;
+      this.type = extra.type || "text";
+      this.placeholder = extra.placeholder || "";
       this.value = "";
       this.offsetParent = {};
       this.disabled = false;
     }
-    getAttribute() { return null; }
+    getAttribute(name) {
+      if (name === "aria-label") return null;
+      if (name === "placeholder") return this.placeholder;
+      return null;
+    }
     dispatchEvent() {}
   }
   const codeInput = new FakeInput("code", "code");
-  const cpfInput = new FakeInput("cpf", "cpf");
-  const senhaInput = new FakeInput("password", "password");
-  senhaInput.type = "password";
+  // Campo REAL de CPF do gov.br, conferido na página ao vivo em
+  // 10/12/2026: id/name accountId, type tel, placeholder "Digite seu CPF".
+  const cpfInput = new FakeInput("accountId", "accountId", { type: "tel", placeholder: "Digite seu CPF" });
+  const senhaInput = new FakeInput("password", "password", { type: "password", placeholder: "Digite sua senha" });
+  // Widget hCaptcha embutido na tela de login do gov.br: existe no DOM
+  // (div#hcaptcha + [data-sitekey] quando renderizado), mas fica
+  // OCULTO até um desafio aparecer — offsetParent null = não visível.
+  const hcaptchaEl = hcaptcha ? { offsetParent: hcaptcha.visible ? {} : null } : null;
   const env = {
     bodyText,
     messages,
@@ -58,11 +69,17 @@ function makeEnv({ bodyText, job }) {
     querySelector: (sel) => {
       if (sel.includes("code") || sel.includes("otp") || sel.includes("token") || sel.includes("codigo")) return codeInput;
       if (sel === "#cpf" || sel.includes("name='cpf'") || sel.includes("accountId") || sel.includes("username")) return cpfInput;
+      if (sel.includes("placeholder") && sel.toLowerCase().includes("cpf")) return cpfInput;
+      if (sel.includes("type='tel'")) return cpfInput;
       if (sel === "#password" || sel.includes("name='password'") || sel.includes("type='password'")) return senhaInput;
-      if (sel.includes("recaptcha") || sel.includes("g-recaptcha") || sel.includes("sitekey")) return null;
+      if (sel.includes("placeholder") && sel.toLowerCase().includes("senha")) return senhaInput;
+      if (sel.includes("recaptcha") || sel.includes("g-recaptcha") || sel.includes("sitekey")) return hcaptchaEl;
       return null;
     },
-    querySelectorAll: () => [],
+    querySelectorAll: (sel) => {
+      if (hcaptchaEl && (sel.includes("hcaptcha") || sel.includes("recaptcha") || sel.includes("sitekey"))) return [hcaptchaEl];
+      return [];
+    },
   };
   globalThis.chrome = {
     runtime: {
@@ -125,6 +142,26 @@ function check(nome, cond) {
   check("C) senha foi preenchida", env.senhaInput.value === "SenhaTeste123");
   check("C) login enviado foi marcado", env.messages.some((m) => m.tipo === "TF_GOV_LOGIN_ENVIADO"));
   check("C) resultado lido após o login", env.messages.some((m) => m.tipo === "TF_GOV_RESULTADO"));
+  delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
+}
+
+// Cenário D (REGRESSÃO da v0.1.2, teste do Felipe 11:27 -03): tela
+// REAL de login do gov.br — campo accountId type=tel com placeholder
+// "Digite seu CPF" E o hCaptcha embutido (div#hcaptcha + [data-sitekey]
+// presente no DOM, mas OCULTO). A extensão tem que preencher CPF e
+// senha normalmente, e NÃO pode abortar como "verificação".
+{
+  const env = makeEnv({
+    bodyText: "Digite seu CPF para criar ou acessar sua conta gov.br\nCPF\nContinuar",
+    job: { loginEnviado: false, estado: "preenchendo-login" },
+    hcaptcha: { visible: false },
+  });
+  eval(src);
+  await sleep(1500);
+  check("D) CPF foi preenchido no campo accountId (tela real com hCaptcha oculto)", env.cpfInput.value === "15294992752");
+  check("D) senha foi preenchida", env.senhaInput.value === "SenhaTeste123");
+  check("D) login enviado foi marcado", env.messages.some((m) => m.tipo === "TF_GOV_LOGIN_ENVIADO"));
+  check("D) NÃO avisou verificação em duas etapas na tela de login", !env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_VERIFICACAO"));
   delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
 }
 

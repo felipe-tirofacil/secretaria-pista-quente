@@ -56,11 +56,11 @@ curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'
 if curl -s -b $JAR "$B/api/processos" | grep -q '"ultimaConsultaEm":"[^"]*"'; then echo "FALHOU: o resultado sobrescreveu a ultima consulta!"; exit 1; fi
 echo "OK: resultado salvou status/observacao sem tocar na ultima consulta"
 
-say "5. zip da extensão servido 200, versão 0.1.2, sem cache (o Felipe baixava o zip velho por cache)"
+say "5. zip da extensão servido 200, versão 0.1.3, sem cache (o Felipe baixava o zip velho por cache)"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
 curl -s -D /tmp/spq-extensao-headers.txt -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
 grep -qi "cache-control: no-store" /tmp/spq-extensao-headers.txt && echo "anti-cache no zip: OK"
-unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.2"' && echo "versao 0.1.2 no zip: OK"
+unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.3"' && echo "versao 0.1.3 no zip: OK"
 unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon16.png" && unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon128.png" && echo "icones da logo no zip: OK"
 test "$(unzip -l /tmp/spq-extensao.zip | tail -1 | awk '{print $2}')" = "11" && echo "zip com 11 arquivos: OK"
 
@@ -69,7 +69,7 @@ BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Extensão Tiro Fácil" "$BUNDLE"
 grep -c "Consultar processo (extensão)" "$BUNDLE"
 grep -c "tiro-facil-processos.zip" "$BUNDLE"
-grep -c "tiro-facil-processos.zip?v=0.1.2" "$BUNDLE"
+grep -c "tiro-facil-processos.zip?v=0.1.3" "$BUNDLE"
 grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"
 grep -c "tiro-facil-verificar-extensao" "$BUNDLE"
@@ -78,10 +78,17 @@ say "7. detecção da extensão usa marcador no DOM (não só window, que o mund
 grep -c "dataset.tiroFacilExtensao" extension/content-secretaria.js
 grep -c "tiro-facil-verificar-extensao" extension/content-secretaria.js
 
-say "8. 2FA: a extensão nunca digita nada no campo do código (bug do Felipe em 10/12/2026)"
+say "8. 2FA: a extensão nunca digita nada no campo do código (bug do Felipe em 10/12/2026) — e a guarda NÃO pode abortar na tela normal de login (regressão da v0.1.2, Felipe 11:27 -03: o hCaptcha embutido do gov.br fazia a extensão sair sem digitar nada)"
 grep -c "estaNaTelaDeCodigo2FA" extension/content-gov.js
 grep -c "TF_GOV_LOGIN_ENVIADO" extension/content-gov.js extension/background.js
 grep -c "loginEnviado" extension/background.js
+grep -c "temCaptchaVisivel" extension/content-gov.js
+# A GUARDA 1 (início de rodar) só pode usar estaNaTelaDeCodigo2FA:
+# temVerificacao() na guarda abortava na tela de login, porque o
+# gov.br sempre traz o hCaptcha embutido.
+GUARDA1=$(awk '/GUARDA 1/{f=1} f && /estaNaTelaDeCodigo2FA/{print; exit}' extension/content-gov.js)
+echo "$GUARDA1" | grep -q "temVerificacao" && { echo "ERRO: GUARDA 1 usa temVerificacao — volta a regressão da v0.1.2"; exit 1; }
+echo "GUARDA 1 só usa estaNaTelaDeCodigo2FA: OK"
 # O seletor genérico que casava com o campo do código não pode voltar
 # (só vale fora de comentário — os comentários explicam o bug):
 if grep -v "^\s*//" extension/content-gov.js | grep -q "input\[inputmode='numeric'\]" || grep -v "^\s*//" extension/content-gov.js | grep -q "input\[type='text'\]"; then echo "ERRO: seletor generico de CPF presente em content-gov.js"; exit 1; fi
