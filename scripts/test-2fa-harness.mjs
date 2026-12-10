@@ -8,7 +8,7 @@ const src = fs.readFileSync(
   "utf8"
 );
 
-function makeEnv({ bodyText, job, hcaptcha = null }) {
+function makeEnv({ bodyText, job, hcaptcha = null, tables = [] }) {
   const messages = [];
   const fills = [];
   class FakeInput {
@@ -37,6 +37,16 @@ function makeEnv({ bodyText, job, hcaptcha = null }) {
   // (div#hcaptcha + [data-sitekey] quando renderizado), mas fica
   // OCULTO até um desafio aparecer — offsetParent null = não visível.
   const hcaptchaEl = hcaptcha ? { offsetParent: hcaptcha.visible ? {} : null } : null;
+  // Tabelas falsas ("Minhas solicitações" do Portal PF / Sinarm) para
+  // os cenários de filtro da leitura: cabeçalho em <th>, linhas em <td>.
+  function makeFakeTable(t) {
+    const mkRow = (cells) => ({
+      querySelectorAll: (sel) => (sel === "th" ? cells.filter((c) => c.tag === "th") : cells),
+    });
+    const rows = [mkRow(t.headers.map((h) => ({ tag: "th", innerText: h })))];
+    for (const r of t.rows) rows.push(mkRow(r.map((c) => ({ tag: "td", innerText: c }))));
+    return { querySelectorAll: (sel) => (sel === "tr" ? rows : []) };
+  }
   const env = {
     bodyText,
     messages,
@@ -44,6 +54,7 @@ function makeEnv({ bodyText, job, hcaptcha = null }) {
     codeInput,
     cpfInput,
     senhaInput,
+    tables,
     setBody(t) { env.bodyText = t; },
   };
   const listeners = {};
@@ -77,6 +88,7 @@ function makeEnv({ bodyText, job, hcaptcha = null }) {
       return null;
     },
     querySelectorAll: (sel) => {
+      if (sel === "table") return env.tables.map(makeFakeTable);
       if (hcaptchaEl && (sel.includes("hcaptcha") || sel.includes("recaptcha") || sel.includes("sitekey"))) return [hcaptchaEl];
       return [];
     },
@@ -162,6 +174,62 @@ function check(nome, cond) {
   check("D) senha foi preenchida", env.senhaInput.value === "SenhaTeste123");
   check("D) login enviado foi marcado", env.messages.some((m) => m.tipo === "TF_GOV_LOGIN_ENVIADO"));
   check("D) NÃO avisou verificação em duas etapas na tela de login", !env.messages.some((m) => m.tipo === "TF_GOV_PRECISA_VERIFICACAO" || m.tipo === "TF_GOV_PRECISA_2FA"));
+  delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
+}
+
+// Cenário E (FILTRO da leitura, pedido do Felipe 10/12/2026 às 12:50,
+// refinado às 12:51): tabela "Minhas solicitações" com 4 processos —
+// só os protocolados em análise / prontos para análise podem aparecer.
+// Completos (Finalizado) e aguardando documentos NÃO aparecem, nem
+// menu, cabeçalho, rodapé, versão ou copyright.
+{
+  const env = makeEnv({
+    bodyText: "Minhas solicitações\nIniciar nova solicitação\nSolicitação | Protocolo | Data da solicitação | Status | Ações\nPortal PF - Requerimentos | Versão 0.3.59 | © Copyright Polícia Federal - PF, Diretoria de Tecnologia da Informação - DTI",
+    job: { loginEnviado: true, estado: "aguardando-verificacao" },
+    tables: [{
+      headers: ["Solicitação", "Protocolo", "Data da solicitação", "Status", "Ações"],
+      rows: [
+        ["Concessão de CR", "17363839468", "05/12/2026", "Em análise", "Ver"],
+        ["Renovação de CR", "2026-0002", "01/12/2026", "Pronto para análise", "Ver"],
+        ["Aquisição", "2026-0003", "20/11/2026", "Finalizado", "Ver"],
+        ["Porte", "2026-0004", "18/11/2026", "Aguardando documentação", "Ver"],
+      ],
+    }],
+  });
+  eval(src);
+  await sleep(1500);
+  const res = env.messages.find((m) => m.tipo === "TF_GOV_RESULTADO");
+  check("E) resultado lido após o login", !!res);
+  check("E) traz o protocolo em análise", !!res && res.observacao.includes("17363839468"));
+  check("E) traz o protocolo pronto para análise", !!res && res.observacao.includes("2026-0002"));
+  check("E) status é o do primeiro em andamento", !!res && res.status === "Em análise");
+  check("E) NÃO traz o processo finalizado", !!res && !res.observacao.includes("2026-0003") && !res.observacao.includes("Finalizado"));
+  check("E) NÃO traz o processo aguardando documentos", !!res && !res.observacao.includes("2026-0004") && !res.observacao.includes("Aguardando documentação"));
+  check("E) NÃO traz menu/rodapé/versão/copyright", !!res && !res.observacao.includes("Iniciar nova solicitação") && !res.observacao.includes("Copyright") && !res.observacao.includes("Versão 0.3.59") && !res.observacao.includes("Nenhum resultado"));
+  delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
+}
+
+// Cenário F: tabela sem nenhum processo em andamento — só
+// "Nenhum processo em andamento", sem texto cru da página.
+{
+  const env = makeEnv({
+    bodyText: "Minhas solicitações\nIniciar nova solicitação\nNenhum resultado foi encontrado | Exibindo 0 a 0 de 0 solicitações | Portal PF - Requerimentos | Versão 0.3.59",
+    job: { loginEnviado: true, estado: "aguardando-verificacao" },
+    tables: [{
+      headers: ["Solicitação", "Protocolo", "Data da solicitação", "Status", "Ações"],
+      rows: [
+        ["Aquisição", "2026-0003", "20/11/2026", "Finalizado", "Ver"],
+        ["Porte", "2026-0004", "18/11/2026", "Aguardando documentação", "Ver"],
+      ],
+    }],
+  });
+  eval(src);
+  await sleep(1500);
+  const res = env.messages.find((m) => m.tipo === "TF_GOV_RESULTADO");
+  check("F) resultado lido mesmo sem processo em andamento", !!res);
+  check("F) mostra 'Nenhum processo em andamento'", !!res && res.observacao.includes("Nenhum processo em andamento"));
+  check("F) NÃO traz o processo finalizado nem o aguardando documentos", !!res && !res.observacao.includes("2026-0003") && !res.observacao.includes("2026-0004"));
+  check("F) NÃO traz o texto cru da página", !!res && !res.observacao.includes("Nenhum resultado foi encontrado") && !res.observacao.includes("Copyright") && !res.observacao.includes("Versão 0.3.59"));
   delete globalThis.window; delete globalThis.document; delete globalThis.chrome; delete globalThis.location;
 }
 

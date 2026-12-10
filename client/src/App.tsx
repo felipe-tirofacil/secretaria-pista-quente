@@ -5975,7 +5975,7 @@ function ConsultaProcessosView() {
         ) : (
           <p className="mt-1 text-sm leading-relaxed">
             Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
-            <a href="/extensao/tiro-facil-processos.zip?v=0.1.4" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.4</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
+            <a href="/extensao/tiro-facil-processos.zip?v=0.1.5" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.5</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
           </p>
         )}
         {!extensaoInstalada && (
@@ -6523,7 +6523,7 @@ function TermoAutorizacaoGovView() {
   // antigo, para a frase nunca sair quebrada.
   const nomeDespachanteMsg = despachante.trim();
   const createdWaText = created
-    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF, assine com o dedo na tela e toque em enviar. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
+    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF e assine com o dedo na tela ou pelo gov.br. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
     : "";
 
   const det = detail.data?.found ? detail.data : null;
@@ -6895,6 +6895,30 @@ function TermoAutorizacaoGovView() {
                         </button>
                         {pdfErro && (
                           <p role="alert" className="text-sm text-red-600">{pdfErro}</p>
+                        )}
+                        {det.pdfAssinadoGovUrl && (
+                          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/40">
+                            <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
+                              Assinado pelo gov.br ✓
+                            </p>
+                            <p className="mt-1 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
+                              O cliente assinou no Assinador oficial do gov.br
+                              (assinatura digital com login gov.br) e devolveu
+                              o PDF já assinado. Este é o documento válido —
+                              não gere outro PDF por cima dele.
+                            </p>
+                            <a
+                              href={det.pdfAssinadoGovUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-2 inline-block rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white"
+                            >
+                              Baixar o PDF assinado pelo gov.br
+                            </a>
+                            <p className="mt-2 text-xs leading-relaxed text-emerald-900 dark:text-emerald-100">
+                              Para validar a assinatura, confira o PDF em validar.iti.gov.br.
+                            </p>
+                          </div>
                         )}
                         <p className="text-xs leading-relaxed text-[var(--dim)]">
                           O PDF sai em 1 página A4, com as duas assinaturas — a do cliente, feita no celular, e a do(a) despachante, já salva. É só imprimir e arquivar com os documentos do cliente.
@@ -14074,6 +14098,10 @@ function PublicTermView({ token, preview = false, previewClubeInfo }: { token: s
       ),
   });
 
+  function setField(key: keyof typeof form, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
   function handleSubmit() {
     if (preview) {
       setError("");
@@ -14657,25 +14685,145 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
               Sua assinatura
             </h3>
             <p className="mt-1 text-sm text-[var(--dim)]">
-              Assine com o dedo na caixa em branco abaixo, na própria tela
-              do celular. A sua assinatura vai no termo impresso — o
-              despachante só imprime, você não precisa assinar de novo no papel.
+              Escolha como assinar. Com o dedo é mais rápido; pelo gov.br a
+              assinatura é mais forte, porque confirma a sua identidade com
+              o login gov.br.
             </p>
-            <div className="mt-3">
-              <SignaturePad ref={signatureRef} />
-            </div>
-            <div className="mt-2 flex items-center justify-between gap-2">
-              <p className="text-xs text-[var(--dim)]">
-                Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
-              </p>
+            <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Como assinar">
               <button
                 type="button"
-                onClick={() => signatureRef.current?.clear()}
-                className={`${clubeBtnSecondarySmCls} shrink-0`}
+                onClick={() => setModoAssinatura("dedo")}
+                aria-pressed={modoAssinatura === "dedo"}
+                className={`rounded-xl border px-3 py-3 text-sm font-bold ${modoAssinatura === "dedo" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
               >
-                Limpar
+                Assinar com o dedo
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoAssinatura("govbr")}
+                aria-pressed={modoAssinatura === "govbr"}
+                className={`rounded-xl border px-3 py-3 text-sm font-bold ${modoAssinatura === "govbr" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
+              >
+                Assinar pelo gov.br
               </button>
             </div>
+
+            {modoAssinatura === "dedo" && (
+              <>
+                <p className="mt-3 text-sm text-[var(--dim)]">
+                  Assine com o dedo na caixa em branco abaixo, na própria tela
+                  do celular. A sua assinatura vai no termo impresso — o
+                  despachante só imprime, você não precisa assinar de novo no papel.
+                </p>
+                <div className="mt-3">
+                  <SignaturePad ref={signatureRef} />
+                </div>
+                <div className="mt-2 flex items-center justify-between gap-2">
+                  <p className="text-xs text-[var(--dim)]">
+                    Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => signatureRef.current?.clear()}
+                    className={`${clubeBtnSecondarySmCls} shrink-0`}
+                  >
+                    Limpar
+                  </button>
+                </div>
+              </>
+            )}
+
+            {modoAssinatura === "govbr" && (
+              <div className="mt-3">
+                <p className="text-sm leading-relaxed">
+                  A assinatura pelo gov.br é feita no portal oficial do governo
+                  (Assinador gov.br). Não dá para assinar direto aqui dentro:
+                  a integração com a assinatura do gov.br só existe para
+                  órgãos públicos, então o cliente assina no portal oficial
+                  e devolve o PDF já assinado. Você precisa de uma conta
+                  gov.br nível <strong>Prata ou Ouro</strong> — conta Bronze
+                  não assina.
+                </p>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                  <li>
+                    Toque em <strong>“Baixar o termo em PDF”</strong> abaixo e
+                    salve o arquivo no celular.
+                  </li>
+                  <li>
+                    Toque em <strong>“Abrir o Assinador gov.br”</strong> e
+                    entre com o seu CPF e a sua senha do gov.br.
+                  </li>
+                  <li>
+                    No Assinador, toque em <strong>“Escolher arquivo”</strong> e
+                    selecione o PDF que você baixou.
+                  </li>
+                  <li>
+                    Toque no documento para posicionar a sua assinatura e
+                    toque em <strong>“Assinar digitalmente”</strong>.
+                  </li>
+                  <li>
+                    Autorize no aplicativo gov.br (notificação ou código) e
+                    baixe o arquivo assinado.
+                  </li>
+                  <li>
+                    Volte aqui, anexe o PDF assinado abaixo e toque em{" "}
+                    <strong>“Enviar o PDF assinado pelo gov.br”</strong>.
+                  </li>
+                </ol>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+                  Não use “Imprimir” nem “Salvar em PDF” para gerar cópias
+                  do arquivo assinado: isso tira a assinatura digital e o
+                  arquivo perde a validade.
+                </p>
+                <div className="mt-3 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={baixarPdfParaGovBr}
+                    disabled={baixandoPdfGovBr}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-bold disabled:opacity-60"
+                  >
+                    {baixandoPdfGovBr ? "Gerando o PDF…" : "Baixar o termo em PDF"}
+                  </button>
+                  <a
+                    href="https://assinador.iti.br"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full rounded-xl bg-[#0b2239] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                  >
+                    Abrir o Assinador gov.br
+                  </a>
+                </div>
+                <div className="mt-3">
+                  <label htmlFor="pt-gov-pdf-assinado" className="text-sm font-medium">
+                    PDF já assinado no gov.br
+                  </label>
+                  <input
+                    id="pt-gov-pdf-assinado"
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={(e) => setArquivoGovBr(e.target.files?.[0] ?? null)}
+                    className={`${inputCls} mt-1`}
+                  />
+                  {arquivoGovBr && (
+                    <p className="mt-1 text-xs text-[var(--dim)]">
+                      Arquivo escolhido: {arquivoGovBr.name}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSubmitGovBr}
+                  disabled={submitGovBr.isPending}
+                  className="mt-3 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                >
+                  {submitGovBr.isPending ? "Enviando o termo…" : "Enviar o PDF assinado pelo gov.br"}
+                </button>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+                  Para validar a assinatura depois, o despachante pode
+                  conferir o PDF em validar.iti.gov.br.
+                </p>
+              </div>
+            )}
           </section>
 
           <section className={`${cursoCardCls} mt-4`} aria-label="Termo e aceite">
@@ -14705,7 +14853,7 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
               />
               <span>
                 Li e aceito o termo acima e confirmo que a assinatura feita
-                na caixa acima é minha.
+                {modoAssinatura === "govbr" ? " pelo gov.br é minha." : " na caixa acima é minha."}
               </span>
             </label>
             {error && (
@@ -14723,11 +14871,11 @@ function PublicGovTermView({ token, preview = false, previewDespachante }: { tok
             )}
             <button
               type="button"
-              onClick={handleSubmit}
-              disabled={submit.isPending}
+              onClick={modoAssinatura === "govbr" ? handleSubmitGovBr : handleSubmit}
+              disabled={modoAssinatura === "govbr" ? submitGovBr.isPending : submit.isPending}
               className="mt-4 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
             >
-              {submit.isPending ? "Enviando o termo…" : "Enviar o termo preenchido"}
+              {modoAssinatura === "govbr" ? (submitGovBr.isPending ? "Enviando o termo…" : "Enviar o PDF assinado pelo gov.br") : (submit.isPending ? "Enviando o termo…" : "Enviar o termo preenchido")}
             </button>
             {preview && (
               <p className="mt-2 text-center text-xs text-[var(--dim)]">

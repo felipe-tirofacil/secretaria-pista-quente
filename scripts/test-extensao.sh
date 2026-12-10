@@ -56,11 +56,11 @@ curl -s -b $JAR "$B/api/processos" | grep -o '"status":"Em análise"'
 if curl -s -b $JAR "$B/api/processos" | grep -q '"ultimaConsultaEm":"[^"]*"'; then echo "FALHOU: o resultado sobrescreveu a ultima consulta!"; exit 1; fi
 echo "OK: resultado salvou status/observacao sem tocar na ultima consulta"
 
-say "5. zip da extensão servido 200, versão 0.1.4, sem cache (o Felipe baixava o zip velho por cache)"
+say "5. zip da extensão servido 200, versão 0.1.5, sem cache (o Felipe baixava o zip velho por cache)"
 curl -s -o /dev/null -w "zip: %{http_code} %{content_type}\n" "$B/extensao/tiro-facil-processos.zip"
 curl -s -D /tmp/spq-extensao-headers.txt -o /tmp/spq-extensao.zip "$B/extensao/tiro-facil-processos.zip"; unzip -l /tmp/spq-extensao.zip
 grep -qi "cache-control: no-store" /tmp/spq-extensao-headers.txt && echo "anti-cache no zip: OK"
-unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.4"' && echo "versao 0.1.4 no zip: OK"
+unzip -p /tmp/spq-extensao.zip manifest.json | grep -q '"version": "0.1.5"' && echo "versao 0.1.5 no zip: OK"
 unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon16.png" && unzip -l /tmp/spq-extensao.zip | grep -q "icons/icon128.png" && echo "icones da logo no zip: OK"
 test "$(unzip -l /tmp/spq-extensao.zip | tail -1 | awk '{print $2}')" = "11" && echo "zip com 11 arquivos: OK"
 
@@ -69,7 +69,7 @@ BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 grep -c "Extensão Tiro Fácil" "$BUNDLE"
 grep -c "Consultar processo (extensão)" "$BUNDLE"
 grep -c "tiro-facil-processos.zip" "$BUNDLE"
-grep -c "tiro-facil-processos.zip?v=0.1.4" "$BUNDLE"
+grep -c "tiro-facil-processos.zip?v=0.1.5" "$BUNDLE"
 grep -c "tiro-facil-extensao-pronta" "$BUNDLE"
 grep -ci "verificar novamente" "$BUNDLE"
 grep -c "tiro-facil-verificar-extensao" "$BUNDLE"
@@ -107,3 +107,14 @@ grep -c "temVerificacaoDuasEtapas" server/src/routes.ts server/src/schema.ts cli
 grep -c "Verificação em duas etapas" client/src/App.tsx
 # CAPTCHA continua com o tipo genérico e NÃO marca o selo:
 grep -c "TF_GOV_PRECISA_VERIFICACAO" extension/content-gov.js extension/background.js
+
+say "10. filtro da leitura (pedido do Felipe, 10/12/2026 às 12:50, refinado às 12:51): só processos protocolados em análise / prontos para análise — nada de menu, rodapé, versão, copyright, processos completos nem aguardando documentos"
+grep -c "lerTabelaSolicitacoes" extension/content-gov.js
+grep -c "Nenhum processo em andamento" extension/content-gov.js
+grep -c "STATUS_EM_ANDAMENTO" extension/content-gov.js
+# O despejo cru do texto da página não pode voltar:
+if grep -v "^\s*//" extension/content-gov.js | grep -q "trecho.slice(0, 500)"; then echo "ERRO: despejo cru do texto da página voltou em content-gov.js"; exit 1; fi
+echo "sem despejo cru do texto da página: OK"
+# O harness cobre o filtro (cenários E/F) junto com o 2FA (A-D):
+node scripts/test-2fa-harness.mjs | grep -c "OK: E)" | grep -q "7" && echo "harness E (filtro em análise/pronto): OK"
+node scripts/test-2fa-harness.mjs | grep -c "OK: F)" | grep -q "4" && echo "harness F (nenhum em andamento): OK"

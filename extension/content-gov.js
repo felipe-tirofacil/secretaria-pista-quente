@@ -179,27 +179,112 @@
     return t.includes("CPF") || t.includes("Digite sua senha") || t.includes("Entrar com gov.br");
   }
 
-  // Extrai as solicitações da lista do Portal PF ou da tabela do Sinarm.
-  // Devolve { status, observacao } — o primeiro item da lista é o mais
-  // recente; se houver número de requerimento na página, tenta casar.
+  // FILTRO DA LEITURA (pedido do Felipe, 10/12/2026 às 12:50, refinado
+  // às 12:51): antes a extensão lia o texto inteiro da página e jogava
+  // tudo na observação — menu ("Minhas solicitações", "Iniciar nova
+  // solicitação"), cabeçalhos, rodapé, versão e copyright. Agora ela lê
+  // SÓ as linhas da tabela de solicitações e traz SÓ os processos já
+  // protocolados que ainda estão EM ANÁLISE ou PRONTOS PARA ANÁLISE.
+  // Processos completos (Deferido, Indeferido, Finalizado, Cancelado)
+  // e processos aguardando documentos / em exigência NÃO aparecem.
+  // Sem processo em andamento: "Nenhum processo em andamento".
+  // Devolve { status, observacao, processos } — processos é a lista
+  // limpa [{ solicitacao, protocolo, data, status }]; status é o do
+  // primeiro processo em andamento (ou "" quando não há nenhum).
+  const STATUS_EM_ANDAMENTO = [
+    { norm: "em analise", label: "Em análise" },
+    { norm: "pronto para analise", label: "Pronto para análise" },
+    { norm: "pronto p/ analise", label: "Pronto para análise" },
+  ];
+
+  function normalizarTexto(s) {
+    return (s || "")
+      .toLowerCase()
+      .normalize("NFD")
+      .replace(/[̀-ͯ]/g, "")
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+
+  function statusEmAndamento(status) {
+    const n = normalizarTexto(status);
+    return STATUS_EM_ANDAMENTO.find((e) => n.includes(e.norm)) || null;
+  }
+
+  function textoCelula(el) {
+    return (el.innerText || el.textContent || "").trim();
+  }
+
+  // Lê as linhas da tabela "Minhas solicitações" do Portal PF (ou a
+  // tabela equivalente do Sinarm): colunas Solicitação, Protocolo (ou
+  // Requerimento/Número), Data da solicitação e Status. Só devolve as
+  // linhas com protocolo preenchido E status em análise / pronto para
+  // análise — o resto é descartado aqui, nunca chega à Secretaria.
+  function lerTabelaSolicitacoes() {
+    const tabelas = Array.from(document.querySelectorAll("table"));
+    for (const tabela of tabelas) {
+      const linhas = Array.from(tabela.querySelectorAll("tr"));
+      if (!linhas.length) continue;
+      let idxCab = linhas.findIndex((l) => l.querySelectorAll("th").length > 0);
+      if (idxCab < 0) idxCab = 0;
+      const cab = Array.from(linhas[idxCab].querySelectorAll("th, td")).map(textoCelula).map(normalizarTexto);
+      const idxProtocolo = cab.findIndex((h) => /protocolo|requerimento|numero/.test(h));
+      const idxStatus = cab.findIndex((h) => h.includes("status") || h.includes("situacao"));
+      const idxData = cab.findIndex((h) => /data/.test(h));
+      const idxSolicitacao = cab.findIndex((h) => /solicitacao/.test(h));
+      if (idxProtocolo < 0 || idxStatus < 0) continue;
+      const processos = [];
+      for (let i = idxCab + 1; i < linhas.length; i++) {
+        const cels = Array.from(linhas[i].querySelectorAll("td, th")).map(textoCelula);
+        if (!cels.length) continue;
+        const protocolo = cels[idxProtocolo] || "";
+        const status = cels[idxStatus] || "";
+        if (!protocolo) continue; // sem protocolo: não é processo protocolado
+        const emAndamento = statusEmAndamento(status);
+        if (!emAndamento) continue; // completo ou aguardando documentos: fora
+        processos.push({
+          solicitacao: idxSolicitacao >= 0 ? (cels[idxSolicitacao] || "") : "",
+          protocolo,
+          data: idxData >= 0 ? (cels[idxData] || "") : "",
+          status: emAndamento.label,
+        });
+      }
+      if (processos.length) return processos;
+    }
+    return [];
+  }
+
+  // Sem tabela no DOM (Sinarm sem tabela ou layout diferente): só
+  // procura os status permitidos no texto — nunca devolve menu, rodapé,
+  // versão ou copyright, só o status em andamento, se houver.
+  function lerStatusNoTexto() {
+    const linhas = textoDaPagina().split("\n").map((l) => l.trim()).filter(Boolean);
+    const achados = [];
+    for (const l of linhas) {
+      const e = statusEmAndamento(l);
+      if (e && !achados.includes(e.label)) achados.push(e.label);
+    }
+    return achados;
+  }
+
   function lerSituacao() {
-    const linhas = textoDaPagina()
-      .split("\n")
-      .map((l) => l.trim())
-      .filter(Boolean);
-    const idx = linhas.findIndex((l) => /minhas solicita/i.test(l));
-    const trecho = (idx >= 0 ? linhas.slice(idx, idx + 40) : linhas.slice(0, 40)).join(" | ");
-    // Status conhecidos do Portal PF / Sinarm (etiquetas da lista).
-    const statusConhecidos = [
-      "Em análise", "Em deferimento", "Deferido", "Indeferido", "Aguardando documentação",
-      "Aguardando pagamento", "Pronto para análise", "Exigência", "Em exigência",
-      "Finalizado", "Cancelado", "Rascunho", "Aguardando análise", "Em processamento",
-    ];
-    const status = statusConhecidos.find((s) => textoDaPagina().includes(s)) || "";
-    return {
-      status,
-      observacao: `Consultado em ${new Date().toLocaleDateString("pt-BR")} às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })} — ${trecho.slice(0, 500)}`,
-    };
+    const agora = `Consultado em ${new Date().toLocaleDateString("pt-BR")} às ${new Date().toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+    const processos = lerTabelaSolicitacoes();
+    if (processos.length) {
+      const linhas = processos.map(
+        (p) => `• Protocolo ${p.protocolo}${p.data ? ` — ${p.data}` : ""} — ${p.status}${p.solicitacao ? ` (${p.solicitacao})` : ""}`
+      );
+      return {
+        status: processos[0].status,
+        observacao: `${agora} — Processos em andamento:\n${linhas.join("\n")}`,
+        processos,
+      };
+    }
+    const statusTexto = lerStatusNoTexto();
+    if (statusTexto.length) {
+      return { status: statusTexto[0], observacao: `${agora} — ${statusTexto.join(", ")}`, processos: [] };
+    }
+    return { status: "", observacao: `${agora} — Nenhum processo em andamento`, processos: [] };
   }
 
   async function esperar(condicao, timeoutMs = 15000, passoMs = 500) {
@@ -333,8 +418,11 @@
       if (!concluiu || !estaLogadoNoPortal()) {
         // Pode ter caído numa tela intermediária do portal (Sinarm, por
         // exemplo, não tem "Minhas solicitações"): tenta ler mesmo assim.
+        // Só vale como resultado se a tabela trouxe processo em andamento
+        // — "Nenhum processo em andamento" aqui não prova nada, porque
+        // pode ser só que o login não concluiu.
         const r = lerSituacao();
-        if (r.status) {
+        if (r.status || r.processos.length) {
           await enviar({ tipo: "TF_GOV_RESULTADO", status: r.status, observacao: r.observacao });
           return;
         }
