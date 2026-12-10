@@ -1,7 +1,7 @@
 #!/bin/bash
-# Regressão 2026-12-10: a guia "Processos" virou "Despachantes" (pedido do
-# Felipe, 10/12/2026 às 11:28) e a consulta de processos fica atrás do botão
-# "Consulta de processos" dentro dela. Nada pode se perder: a mesma tela de
+# Regressão 2026-12-10: a guia "Processos" virou "Despachante" no singular
+# na barra (pedido do Felipe, 10/12/2026 às 11:28 e 12:13) e a consulta de
+# processos fica atrás do botão "Consulta de processos" dentro dela. Nada pode se perder: a mesma tela de
 # sempre (clientes, última consulta automática, observação editável, botão
 # Consultar, extensão, temporizador) continua existindo, só muda o rótulo e
 # a entrada. A chave interna continua "processos" (API, estado e rotas não
@@ -12,9 +12,10 @@ SRC=client/src/App.tsx
 BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 echo "bundle: $BUNDLE"
 
-# 1. Rótulo "Despachantes" na barra de PC e na lista de guias; nada de "Processos" como rótulo.
-grep -q 'processos: "Despachantes"' "$SRC" || { echo "FALHOU: DESKTOP_TAB_LABELS sem Despachantes"; exit 1; }
-grep -q '\["processos", "Desp.", "Despachantes", FileSearch\]' "$SRC" || { echo "FALHOU: ALL_TABS sem rótulo Despachantes/Desp."; exit 1; }
+# 1. Rótulo "Despachante" (singular, pedido do Felipe 10/12/2026 às 12:13)
+# na barra de PC e na lista de guias; nada de "Processos" como rótulo.
+grep -q 'processos: "Despachante"' "$SRC" || { echo "FALHOU: DESKTOP_TAB_LABELS sem Despachante"; exit 1; }
+grep -q '\["processos", "Desp.", "Despachante", FileSearch\]' "$SRC" || { echo "FALHOU: ALL_TABS sem rótulo Despachante/Desp."; exit 1; }
 if grep -q 'processos: "Processos"\|"Proc\.", "Processos"' "$SRC"; then
   echo "FALHOU: rótulo antigo 'Processos' ainda presente"
   exit 1

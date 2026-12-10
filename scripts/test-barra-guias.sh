@@ -26,10 +26,10 @@ grep -q 'gridTemplateColumns: `repeat(${ALL_TABS.length}, minmax(0, 1fr))`' "$SR
 for g in guia credenciamento estudos cursos clube processos pagina simulado marketing circulares; do
   grep -q "\"$g\"" "$SRC" || { echo "FALHOU: guia '$g' ausente"; exit 1; }
 done
-for rotulo in "Guia" "Credenciamento" "Estudos" "Cursos" "Clube de Tiro" "Despachantes" "Minha página" "Simulado" "Marketing" "Circulares"; do
+for rotulo in "Guia" "Credenciamento" "Estudos" "Cursos" "Clube de Tiro" "Despachante" "Minha página" "Simulado" "Marketing" "Circulares"; do
   grep -q "\"$rotulo\"" "$SRC" || { echo "FALHOU: rótulo '$rotulo' ausente"; exit 1; }
 done
-grep -q 'processos: "Despachantes"' "$SRC" || { echo "FALHOU: rótulo de PC da guia processos não é 'Despachantes'"; exit 1; }
+grep -q 'processos: "Despachante"' "$SRC" || { echo "FALHOU: rótulo de PC da guia processos não é 'Despachante'"; exit 1; }
 
 # 4. A barra do celular não mudou: continua lg:hidden, com as mesmas 10 guias.
 grep -q "lg:hidden" "$SRC" || { echo "FALHOU: barra do celular sumiu (lg:hidden)"; exit 1; }
