@@ -80,6 +80,11 @@ export const api = {
   getDispatcherPage: async (_args?: Record<string, unknown>) => get("/api/dispatcher-page"),
   saveDispatcherPage: (args: Record<string, unknown>) =>
     post("/api/dispatcher-page", args),
+  // --- Google Drive do despachante ---------------------------------------
+  // Conectar e o navegador inteiro para o Google (GET /api/drive/connect
+  // redireciona); na volta o servidor redireciona para /?drive=conectado.
+  getDriveStatus: async (_args?: Record<string, unknown>) => get("/api/drive/status"),
+  disconnectDrive: () => post("/api/drive/disconnect"),
   saveAffiliateLink: (args: { linkAfiliado: string }) =>
     post("/api/page/affiliate-link", args),
   saveProductAffiliateLink: (args: { product: string; linkAfiliado: string }) =>

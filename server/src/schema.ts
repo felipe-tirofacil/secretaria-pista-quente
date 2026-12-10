@@ -120,6 +120,31 @@ export const dispatcherPages = sqliteTable("dispatcher_pages", {
     .$defaultFn(() => new Date()),
 });
 
+// Conexao do Google Drive do despachante (uma por assinante): o
+// despachante conecta o Drive DELE em um toque (OAuth, escopo minimo
+// drive.file — o app so ve o que ele mesmo criou). O refresh token fica
+// cifrado (AES-256-GCM, chave do SESSION_SECRET — ver server/src/drive.ts);
+// nunca gravar token em texto puro. root_folder_id e a pasta "Tiro Facil"
+// criada pelo app no Drive dele; dentro dela ficam as pastas por cliente
+// e servico com os anexos renomeados pelo item do checklist.
+export const dispatcherDriveConnections = sqliteTable(
+  "dispatcher_drive_connections",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull().default(""),
+    googleEmail: text("google_email").notNull().default(""),
+    refreshTokenEnc: text("refresh_token_enc").notNull().default(""),
+    rootFolderId: text("root_folder_id").notNull().default(""),
+    connectedAt: integer("connected_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("dispatcher_drive_subscriber_email_unique").on(t.subscriberEmail)],
+);
+
 export const subscribers = sqliteTable(
   "subscribers",
   {

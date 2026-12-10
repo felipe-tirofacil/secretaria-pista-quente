@@ -10738,6 +10738,107 @@ function CompeticoesSection({
 // dentro da Secretaria: não precisa de segunda página de venda só para
 // despachante. Ao concluir, o cadastro fica salvo no servidor como
 // "em preparação" e a Lume é notificada na hora por e-mail.
+// Google Drive do despachante — cartão dentro de "Criar minha página
+// de despachante" (guia Clube de Tiro). O despachante conecta o Drive
+// DELE em um toque: o botão leva ao Google (GET /api/drive/connect) e
+// na volta o servidor redireciona para /?drive=conectado. Conectado, os
+// anexos que o cliente envia na página do despachante sobem para a
+// pasta "Tiro Fácil" no Drive dele, organizados por cliente e serviço,
+// com o arquivo renomeado pelo item do checklist. Sem conexão, nada
+// quebra: os anexos ficam só na prévia e a ficha vai pelo WhatsApp.
+function DispatcherDriveCard() {
+  const queryClient = useQueryClient();
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const driveQuery = useQuery({
+    queryKey: ["drive-status"],
+    queryFn: () => api.getDriveStatus({}),
+  });
+  // Volta do Google: ?drive=conectado ou ?drive=erro&msg=...
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const d = params.get("drive");
+    if (!d) return;
+    if (d === "conectado") {
+      setMsg("Google Drive conectado ✓ Os documentos dos clientes agora vão para o seu Drive, na pasta “Tiro Fácil”.");
+      setErr("");
+    } else {
+      setErr(params.get("msg") || "Não foi possível conectar o Google Drive. Tente de novo.");
+      setMsg("");
+    }
+    window.history.replaceState({}, "", window.location.pathname);
+    queryClient.invalidateQueries({ queryKey: ["drive-status"] });
+  }, [queryClient]);
+  const disconnect = useMutation({
+    mutationFn: () => api.disconnectDrive(),
+    onSuccess: (data) => {
+      setMsg(data?.message ?? "Google Drive desconectado.");
+      setErr("");
+      queryClient.invalidateQueries({ queryKey: ["drive-status"] });
+    },
+    onError: () => setErr("Não foi possível desconectar. Tente de novo."),
+  });
+  const status = driveQuery.data ?? {};
+  const connected = !!status.connected;
+  const configured = status.configured !== false;
+  return (
+    <div className="mt-4 rounded-2xl border-2 border-[var(--border)] bg-[var(--surface)] p-4">
+      <p className="text-sm font-bold">Google Drive — documentos dos clientes</p>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+        Conecte o seu Google Drive para os documentos que o cliente anexar
+        na sua página irem direto para uma pasta no seu Drive, organizados
+        por cliente e serviço. Os arquivos ficam na sua conta, não na da
+        Tiro Fácil. Sem conectar, a página continua funcionando: o
+        documento fica na prévia e segue pelo WhatsApp.
+      </p>
+      {driveQuery.isPending && (
+        <p className="mt-2 text-sm text-[var(--dim)]">Verificando a conexão…</p>
+      )}
+      {!driveQuery.isPending && connected && (
+        <p className="mt-2">
+          <span className="inline-block rounded-full px-3 py-1 text-xs font-bold bg-emerald-100 text-emerald-800 dark:bg-emerald-900/60 dark:text-emerald-200">
+            Conectado ✓ {status.googleEmail ? `— ${status.googleEmail}` : ""}
+          </span>
+        </p>
+      )}
+      {!driveQuery.isPending && !connected && (
+        <p className="mt-2">
+          <span className="inline-block rounded-full px-3 py-1 text-xs font-bold bg-amber-100 text-amber-800 dark:bg-amber-900/60 dark:text-amber-200">
+            Não conectado
+          </span>
+        </p>
+      )}
+      {!driveQuery.isPending && !connected && !configured && (
+        <p className="mt-2 text-sm text-[var(--dim)]">
+          A conexão com o Google ainda está sendo configurada pela Tiro
+          Fácil. Assim que estiver pronta, o botão abaixo vai funcionar.
+        </p>
+      )}
+      {msg && <p className="mt-2 text-sm font-medium text-emerald-700 dark:text-emerald-300">{msg}</p>}
+      {err && <p role="alert" className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">{err}</p>}
+      {connected ? (
+        <button
+          type="button"
+          onClick={() => { setMsg(""); setErr(""); disconnect.mutate(); }}
+          disabled={disconnect.isPending}
+          className={`${clubeBtnSecondaryCls} mt-3 w-full`}
+        >
+          {disconnect.isPending ? "Desconectando…" : "Desconectar o Google Drive"}
+        </button>
+      ) : (
+        <button
+          type="button"
+          disabled={!configured}
+          onClick={() => { window.location.href = "/api/drive/connect"; }}
+          className={`${clubeBtnPrimaryCls} mt-3 w-full`}
+        >
+          Conectar meu Google Drive
+        </button>
+      )}
+    </div>
+  );
+}
+
 function DispatcherPageSection({
   open,
   onToggle,
@@ -10965,6 +11066,7 @@ function DispatcherPageSection({
             a demonstração para o cliente. É o mesmo cadastro que era feito
             no formulário do Google, agora direto aqui na Secretaria.
           </p>
+          <DispatcherDriveCard />
           {pageQuery.isPending && (
             <p className="mt-3 text-sm text-[var(--dim)]">Carregando…</p>
           )}

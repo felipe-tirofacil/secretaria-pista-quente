@@ -50,6 +50,20 @@ import {
 } from "./security";
 import { detectImage, isPdf, saveUpload, uploadUrl } from "./storage";
 import { generateInstructorPage, type PageData } from "./pageGenerator";
+import {
+  DRIVE_ROOT_FOLDER_NAME,
+  decryptRefreshToken,
+  driveAuthUrl,
+  driveConfigured,
+  driveAccountEmail,
+  ensureDriveFolder,
+  encryptRefreshToken,
+  exchangeDriveCode,
+  refreshDriveAccessToken,
+  revokeDriveToken,
+  uploadClientDocument,
+  verifyDriveState,
+} from "./drive";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
@@ -808,6 +822,142 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       await db.update(schema.dispatcherPages).set(notify).where(eq(schema.dispatcherPages.id, saved.id));
     }
     return json({ ok: true, message: "Cadastro salvo. Sua página ficará pronta em até 24 horas.", link: `https://tirofacil.com.br/${slug}`, status: "em_preparacao" });
+  }
+
+  // --- Google Drive do despachante ---------------------------------------
+  // O despachante conecta o Drive DELE em um toque (OAuth do Google,
+  // escopo minimo drive.file — o app so ve o que ele mesmo criou).
+  // Status: GET /api/drive/status — devolve configured (credenciais do
+  // app Tiro Facil no Google Cloud) e connected (este assinante).
+  // Conectar: GET /api/drive/connect — redireciona para o Google.
+  // Callback: GET /api/drive/callback?code&state — troca o codigo pelos
+  // tokens, cria a pasta raiz "Tiro Facil" no Drive dele e grava a
+  // conexao (refresh token cifrado). Desconectar: POST /api/drive/disconnect.
+  // Upload do cliente (publico, sem login): POST
+  // /api/public/despachante/:slug/anexo — o slug identifica o
+  // despachante; sem conexao dele, devolve driveConnected:false e o
+  // cliente mantem a previa local + WhatsApp, como hoje.
+  if (path === "/api/drive/status" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.subscriberEmail, auth.email)).limit(1);
+    const c = rows[0];
+    return json({
+      ok: true,
+      configured: driveConfigured(),
+      connected: Boolean(c),
+      googleEmail: c?.googleEmail ?? "",
+      connectedAt: c?.connectedAt ? c.connectedAt.toISOString() : null,
+    });
+  }
+
+  if (path === "/api/drive/connect" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    if (!driveConfigured()) {
+      return json({ ok: false, message: "A conexão com o Google Drive ainda não foi configurada no servidor (faltam as credenciais do Google Cloud). Fale com o suporte: suporte@tirofacil.com.br." }, 503);
+    }
+    return Response.redirect(driveAuthUrl(auth.email), 302);
+  }
+
+  if (path === "/api/drive/callback" && req.method === "GET") {
+    const base = (process.env.BASE_URL ?? "https://secretaria.tirofacil.com.br").replace(/\/$/, "");
+    const fail = (msg: string) => Response.redirect(`${base}/?drive=erro&msg=${encodeURIComponent(msg)}`, 302);
+    const code = url.searchParams.get("code") ?? "";
+    const state = url.searchParams.get("state") ?? "";
+    const email = verifyDriveState(state);
+    if (!code || !email) return fail("Não foi possível confirmar a conexão. Tente de novo.");
+    if (!driveConfigured()) return fail("A conexão com o Google Drive não está configurada no servidor.");
+    try {
+      const { accessToken, refreshToken } = await exchangeDriveCode(code);
+      const googleEmail = await driveAccountEmail(accessToken);
+      const rootFolderId = await ensureDriveFolder(accessToken, DRIVE_ROOT_FOLDER_NAME, null);
+      const db = getDb();
+      const existing = await db.select().from(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.subscriberEmail, email)).limit(1);
+      const values = {
+        googleEmail,
+        refreshTokenEnc: encryptRefreshToken(refreshToken),
+        rootFolderId,
+        connectedAt: new Date(),
+        updatedAt: new Date(),
+      };
+      if (existing[0]) {
+        await db.update(schema.dispatcherDriveConnections).set(values).where(eq(schema.dispatcherDriveConnections.id, existing[0].id));
+      } else {
+        await db.insert(schema.dispatcherDriveConnections).values({ ...values, subscriberEmail: email });
+      }
+      return Response.redirect(`${base}/?drive=conectado`, 302);
+    } catch (e) {
+      console.error("[drive] callback falhou:", e instanceof Error ? e.message : e);
+      return fail("O Google não concluiu a conexão. Tente de novo.");
+    }
+  }
+
+  if (path === "/api/drive/disconnect" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.subscriberEmail, auth.email)).limit(1);
+    const c = rows[0];
+    if (c) {
+      try {
+        const refreshToken = decryptRefreshToken(c.refreshTokenEnc);
+        await revokeDriveToken(refreshToken);
+      } catch {
+        // Mesmo sem revogar no Google, a conexao e apagada aqui.
+      }
+      await db.delete(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.id, c.id));
+    }
+    return json({ ok: true, message: "Google Drive desconectado. Os documentos que já estavam no seu Drive continuam lá; os próximos anexos voltam a ficar só na prévia e no WhatsApp." });
+  }
+
+  const anexoMatch = path.match(/^\/api\/public\/despachante\/([^/]+)\/anexo$/);
+  if (anexoMatch && req.method === "POST") {
+    const slug = normalizeSlug(decodeURIComponent(anexoMatch[1]));
+    const b = await bodyJson(req);
+    const cliente = String(b.cliente ?? "").trim().slice(0, 120);
+    const servico = String(b.servico ?? "").trim().slice(0, 120);
+    const item = String(b.item ?? "").trim().slice(0, 120);
+    const filename = String(b.filename ?? "").slice(0, 200);
+    const mimeType = String(b.mimeType ?? "");
+    const dataBase64 = String(b.dataBase64 ?? "");
+    if (cliente.length < 2 || servico.length < 2 || item.length < 2) {
+      return json({ ok: false, message: "Informe o nome do cliente, o serviço e o documento." }, 400);
+    }
+    const allowedMime = new Set(["image/jpeg", "image/png", "image/webp", "application/pdf"]);
+    if (!allowedMime.has(mimeType)) {
+      return json({ ok: false, message: "Só dá para anexar foto (JPG/PNG) ou PDF." }, 400);
+    }
+    let bytes: Uint8Array;
+    try {
+      bytes = Buffer.from(dataBase64, "base64");
+    } catch {
+      return json({ ok: false, message: "Arquivo inválido." }, 400);
+    }
+    if (bytes.length === 0 || bytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O arquivo está vazio ou tem mais de 10 MB." }, 400);
+    }
+    const db = getDb();
+    const pages = await db.select().from(schema.dispatcherPages).where(eq(schema.dispatcherPages.slug, slug)).limit(1);
+    const page = pages[0];
+    if (!page) return json({ ok: false, message: "Página do despachante não encontrada." }, 404);
+    const conns = await db.select().from(schema.dispatcherDriveConnections).where(eq(schema.dispatcherDriveConnections.subscriberEmail, page.subscriberEmail)).limit(1);
+    const conn = conns[0];
+    if (!conn) {
+      // Sem conexao: nada quebra — o cliente mantem a previa local e a
+      // ficha vai pelo WhatsApp, como hoje.
+      return json({ ok: true, driveConnected: false, message: "O despachante ainda não conectou o Google Drive. O documento fica só na prévia e segue pelo WhatsApp." });
+    }
+    try {
+      const refreshToken = decryptRefreshToken(conn.refreshTokenEnc);
+      const accessToken = await refreshDriveAccessToken(refreshToken);
+      const uploaded = await uploadClientDocument(accessToken, { cliente, servico, item, filename, mimeType, bytes });
+      return json({ ok: true, driveConnected: true, fileName: uploaded.fileName, folderName: uploaded.folderName, webViewLink: uploaded.webViewLink, message: `Salvo no seu Google Drive, na pasta “Tiro Fácil / ${uploaded.folderName}”.` });
+    } catch (e) {
+      console.error("[drive] upload do anexo falhou:", e instanceof Error ? e.message : e);
+      return json({ ok: false, driveConnected: false, message: "Não foi possível salvar no Google Drive agora. O documento continua na prévia e segue pelo WhatsApp." }, 502);
+    }
   }
 
   if (path === "/api/page" && req.method === "POST") {

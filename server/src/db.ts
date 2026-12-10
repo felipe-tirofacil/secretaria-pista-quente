@@ -146,6 +146,12 @@ CREATE TABLE IF NOT EXISTS two_factor_codes (
   code_hash TEXT NOT NULL, expires_at INTEGER NOT NULL,
   attempts INTEGER NOT NULL DEFAULT 0, used INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS dispatcher_drive_connections (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
+  google_email TEXT NOT NULL DEFAULT '', refresh_token_enc TEXT NOT NULL DEFAULT '',
+  root_folder_id TEXT NOT NULL DEFAULT '', connected_at INTEGER NOT NULL,
+  updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS dispatcher_drive_subscriber_email_unique ON dispatcher_drive_connections (subscriber_email);
 `;
 
 function migrate(sqliteDb: Database) {
