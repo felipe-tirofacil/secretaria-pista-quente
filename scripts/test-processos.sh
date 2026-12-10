@@ -128,6 +128,7 @@ grep -c "Última consulta" "$BUNDLE"
 grep -c "Enviar status no WhatsApp" "$BUNDLE"
 grep -c "wa.me" "$BUNDLE"
 grep -c "WhatsApp do cliente" "$BUNDLE"
+grep -c "Aqui é o " "$BUNDLE"
 
 echo
 echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique MARCANDO a ultima consulta (hora do clique), segunda consulta 200 (sem trava), salvar status/observacao NAO sobrescrevendo a ultima consulta, senha trocada, WhatsApp salvo na criacao e na edicao (e mantido quando a atualizacao nao traz o campo), espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente', 'botão não trava', 'Última consulta', 'Enviar status no WhatsApp', 'wa.me' e 'WhatsApp do cliente')."

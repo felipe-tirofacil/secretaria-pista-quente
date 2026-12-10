@@ -1912,15 +1912,179 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     });
   }
 
-  if (path.startsWith("/api/club/terms/") && path.endsWith("/close") && req.method === "POST") {
+  // --- Despachante — Termo de autorização gov.br -----------------------
+  // MESMO fluxo do Termo de Curso do clube (pedido do Felipe,
+  // 10/12/2026 às 12:32): o cliente não consegue assinar pelo
+  // computador, então o despachante informa só o WhatsApp do cliente
+  // e cria o termo: nasce um token único de 48 caracteres (link de
+  // uso único, válido por 72h). A Secretaria abre o wa.me do cliente
+  // com a mensagem pronta. O cliente abre o link no celular, confere
+  // o nome do(a) despachante (já fixado), preenche nome e CPF, assina
+  // com o dedo na tela e envia: o termo fica "preenchido" no painel
+  // do despachante, já com a assinatura do cliente, pronto para
+  // imprimir, e o link é consumido (expira). Data/hora do envio são
+  // o submittedAt automático — o cliente não informa data nem hora.
+  // Nome e assinatura do(a) despachante ficam salvos uma vez só em
+  // dispatcher_settings e entram em todos os termos — sem assinar de
+  // novo a cada termo. As 5 cláusulas são as mesmas de antes
+  // (client/src/icpSign.ts, TERMO_AUTORIZACAO_GOV_CLAUSULAS).
+  async function govTermSettingsResponse(email: string) {
+    const db = getDb();
+    const rows = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, email)).limit(1);
+    const s = rows[0];
+    return {
+      ok: true,
+      despachante: s?.despachanteNome ?? "",
+      assinaturaUrl: s?.assinaturaPath ? uploadUrl(s.assinaturaPath) : null,
+    };
+  }
+
+  if (path === "/api/dispatcher/terms/settings" && req.method === "GET") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
-    const id = Number(path.slice("/api/club/terms/".length, -"/close".length));
+    return json(await govTermSettingsResponse(auth.email));
+  }
+
+  if (path === "/api/dispatcher/terms/settings" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const despachante = String(b.despachante ?? "").trim();
+    if (despachante.length < 2 || despachante.length > 120) {
+      return json({ ok: false, message: "Informe o nome do(a) despachante para fixar no termo." }, 400);
+    }
+    const db = getDb();
+    const existing = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.dispatcherSettings).set({ despachanteNome: despachante, updatedAt: new Date() })
+        .where(eq(schema.dispatcherSettings.id, existing[0].id));
+    } else {
+      await db.insert(schema.dispatcherSettings).values({ subscriberEmail: auth.email, despachanteNome: despachante });
+    }
+    // Termos ainda pendentes passam a sair com o nome novo; os já
+    // preenchidos guardam o nome da época do envio.
+    await db.update(schema.govTerms).set({ despachante })
+      .where(and(eq(schema.govTerms.subscriberEmail, auth.email), eq(schema.govTerms.status, "pendente")));
+    return json({ ok: true, despachante });
+  }
+
+  // Assinatura do(a) despachante (JSON {dataBase64} com o PNG do
+  // SignaturePad, até 2 MB): salva uma vez só e aparece em todos os
+  // termos, na linha do(a) despachante. Com {remover:true}, apaga a
+  // assinatura salva — os termos passam a sair com a linha em branco.
+  if (path === "/api/dispatcher/terms/settings/assinatura" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const db = getDb();
+    const existing = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    if (b.remover === true) {
+      if (existing[0]) {
+        await db.update(schema.dispatcherSettings).set({ assinaturaPath: "", updatedAt: new Date() })
+          .where(eq(schema.dispatcherSettings.id, existing[0].id));
+      }
+      return json({ ok: true, assinaturaUrl: null });
+    }
+    const b64 = String(b.dataBase64 ?? "");
+    if (b64.length < 100) return json({ ok: false, message: "Assine na caixa para salvar a assinatura do(a) despachante." }, 400);
+    const bytes = new Uint8Array(Buffer.from(b64, "base64"));
+    if (bytes.length > 2 * 1024 * 1024) {
+      return json({ ok: false, message: "A assinatura ficou grande demais. Toque em Limpar e assine de novo." }, 400);
+    }
+    const detected = detectImage(bytes);
+    if (!detected) return json({ ok: false, message: "A assinatura não foi reconhecida. Assine de novo na caixa." }, 400);
+    const rel = saveUpload("despachante", bytes, detected.ext);
+    if (existing[0]) {
+      await db.update(schema.dispatcherSettings).set({ assinaturaPath: rel, updatedAt: new Date() })
+        .where(eq(schema.dispatcherSettings.id, existing[0].id));
+    } else {
+      await db.insert(schema.dispatcherSettings).values({ subscriberEmail: auth.email, assinaturaPath: rel });
+    }
+    return json({ ok: true, assinaturaUrl: uploadUrl(rel) });
+  }
+
+  if (path === "/api/dispatcher/terms" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const digits = String(b.whatsapp ?? "").replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 13) {
+      return json({ ok: false, message: "Informe o WhatsApp do cliente com DDD, ex.: 22 98888-7777." }, 400);
+    }
+    const db = getDb();
+    const settings = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    const despachante = settings[0]?.despachanteNome ?? "";
+    const token = randomToken(24); // 24 bytes = 48 caracteres hex
+    const expiresAt = new Date(Date.now() + TERM_TTL_MS);
+    const inserted = await db.insert(schema.govTerms).values({
+      subscriberEmail: auth.email, token, whatsapp: digits, despachante, expiresAt,
+    }).returning({ id: schema.govTerms.id });
+    if (!inserted[0]) return json({ ok: false, message: "Não foi possível criar o termo. Tente de novo." }, 500);
+    return json({ ok: true, id: inserted[0].id, token, whatsapp: digits, despachante, expiresAt: expiresAt.toISOString() });
+  }
+
+  if (path === "/api/dispatcher/terms" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.govTerms)
+      .where(eq(schema.govTerms.subscriberEmail, auth.email))
+      .orderBy(desc(schema.govTerms.id)).limit(100);
+    const now = Date.now();
+    return json({
+      ok: true,
+      terms: rows.map((r) => ({
+        id: r.id, whatsapp: r.whatsapp, despachante: r.despachante,
+        status: r.status === "encerrado" ? "expirado" : r.status === "pendente" && r.expiresAt.getTime() < now ? "expirado" : r.status,
+        nomeCliente: r.nome, createdAt: r.createdAt.toISOString(),
+        expiresAt: r.expiresAt.toISOString(),
+        submittedAt: r.submittedAt ? r.submittedAt.toISOString() : "",
+      })),
+    });
+  }
+
+  if (path.startsWith("/api/dispatcher/terms/") && path.endsWith("/close") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/dispatcher/terms/".length, -"/close".length));
     if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Termo não encontrado." }, 404);
     const db = getDb();
-    await db.update(schema.courseTerms).set({ status: "encerrado" })
-      .where(and(eq(schema.courseTerms.id, id), eq(schema.courseTerms.subscriberEmail, auth.email)));
+    await db.update(schema.govTerms).set({ status: "encerrado" })
+      .where(and(eq(schema.govTerms.id, id), eq(schema.govTerms.subscriberEmail, auth.email)));
     return json({ ok: true });
+  }
+
+  if (path.startsWith("/api/dispatcher/terms/") && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/dispatcher/terms/".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Termo não encontrado." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.govTerms)
+      .where(and(eq(schema.govTerms.id, id), eq(schema.govTerms.subscriberEmail, auth.email))).limit(1);
+    const row = rows[0];
+    if (!row) {
+      return json({ ok: true, found: false, whatsapp: "", despachante: "", status: "", nomeCliente: "", dados: "{}", assinaturaUrl: null, submittedAt: "" });
+    }
+    // Assinatura do(a) despachante é a salva agora (fixa, uma vez só);
+    // o nome é o gravado no termo, com fallback para a configuração
+    // atual em termos antigos.
+    const settings = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    const s = settings[0];
+    return json({
+      ok: true, found: true, whatsapp: row.whatsapp,
+      despachante: row.despachante || s?.despachanteNome || "",
+      status: row.status === "encerrado" ? "expirado" : row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
+      nomeCliente: row.nome, dados: row.dados,
+      assinaturaDespachanteUrl: s?.assinaturaPath ? uploadUrl(s.assinaturaPath) : null,
+      assinaturaUrl: row.assinaturaPath ? uploadUrl(row.assinaturaPath) : null,
+      submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
+    });
   }
 
   return null; // nao e rota de API conhecida
@@ -2047,6 +2211,104 @@ export async function handlePublicTerm(req: Request, url: URL): Promise<Response
     return json({
       ok: true,
       message: "Termo enviado! O clube já recebeu o seu termo preenchido e assinado. É só comparecer ao curso — o termo já vai com a sua assinatura, o clube só imprime.",
+    });
+  }
+
+  return null;
+}
+
+// --- Pagina publica do termo de autorizacao gov.br (link unico do
+// cliente, sem login) — mesmo fluxo do termo do curso: o cliente abre
+// o link no celular, confere o nome do(a) despachante (já fixado),
+// preenche nome e CPF, assina com o dedo e envia. Sem anexo de
+// documento: o termo gov.br só precisa de nome, CPF e assinatura.
+// Montada em server/src/index.ts, antes das rotas autenticadas.
+export async function handlePublicGovTerm(req: Request, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  const m = path.match(/^\/api\/public\/gov-term\/([^/]+)(\/submit)?$/);
+  if (!m) return null;
+  const token = decodeURIComponent(m[1]);
+  const db = getDb();
+  const rows = await db.select().from(schema.govTerms).where(eq(schema.govTerms.token, token)).limit(1);
+  const row = rows[0];
+
+  if (req.method === "GET" && !m[2]) {
+    if (!row) return json({ status: "invalido", whatsapp: "", despachante: "" });
+    // Nome do(a) despachante: o gravado no termo, com fallback para
+    // a configuração atual (termos antigos sem a coluna preenchida).
+    let despachante = row.despachante;
+    if (!despachante) {
+      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+      despachante = settings[0]?.despachanteNome ?? "";
+    }
+    return json({
+      status: termPublicStatus(row), whatsapp: row.whatsapp, despachante,
+    });
+  }
+
+  if (req.method === "POST" && m[2] === "/submit") {
+    if (!row) {
+      return json({ ok: false, message: "Este link de termo não é válido. Peça um link novo ao despachante." }, 400);
+    }
+    if (row.status === "preenchido") {
+      return json({ ok: false, message: "Este termo já foi preenchido e enviado. O link era de uso único e já expirou." }, 400);
+    }
+    if (row.status === "encerrado" || (row.expiresAt && row.expiresAt.getTime() < Date.now())) {
+      return json({ ok: false, message: "Este link de termo expirou. Peça um link novo ao despachante." }, 400);
+    }
+    let nome = "";
+    let cpf = "";
+    let aceite = false;
+    let assinatura: File | null = null;
+    try {
+      const form = await req.formData();
+      nome = String(form.get("nome") ?? "").trim();
+      cpf = String(form.get("cpf") ?? "").trim();
+      const aceiteRaw = String(form.get("aceite") ?? "");
+      aceite = aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on";
+      const a = form.get("assinatura");
+      if (a instanceof File) assinatura = a;
+    } catch {
+      return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
+    }
+    if (nome.length < 3 || nome.length > 120) {
+      return json({ ok: false, message: "Informe o seu nome completo." }, 400);
+    }
+    if (cpf.replace(/\D/g, "").length < 11) {
+      return json({ ok: false, message: "Informe o seu CPF completo." }, 400);
+    }
+    if (!aceite) {
+      return json({ ok: false, message: "Marque o aceite do termo para enviar." }, 400);
+    }
+    if (!assinatura) {
+      return json({ ok: false, message: "Assine com o dedo na caixa de assinatura para enviar o termo." }, 400);
+    }
+    const assinaturaBytes = new Uint8Array(await assinatura.arrayBuffer());
+    if (assinaturaBytes.length > 2 * 1024 * 1024) {
+      return json({ ok: false, message: "A assinatura ficou grande demais. Toque em Limpar e assine de novo." }, 400);
+    }
+    const assinaturaImage = detectImage(assinaturaBytes);
+    if (!assinaturaImage) {
+      return json({ ok: false, message: "A assinatura não foi reconhecida. Toque em Limpar e assine de novo com o dedo." }, 400);
+    }
+    const assinaturaPath = saveUpload("termos", assinaturaBytes, assinaturaImage.ext);
+    // Despachante fixado: o gravado no termo na criação (ou a
+    // configuração atual, para termos antigos sem a coluna). O
+    // cliente nunca informa o despachante.
+    let despachanteFixo = row.despachante;
+    if (!despachanteFixo) {
+      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+      despachanteFixo = settings[0]?.despachanteNome ?? "";
+    }
+    const dados = { nome, cpf, despachante: despachanteFixo, aceite: true, assinatura: true };
+    await db.update(schema.govTerms).set({
+      status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
+      nome, cpf, assinaturaPath,
+      submittedAt: new Date(),
+    }).where(eq(schema.govTerms.id, row.id));
+    return json({
+      ok: true,
+      message: "Termo enviado! O despachante já recebeu o seu termo preenchido e assinado. O termo já vai com a sua assinatura — o despachante só imprime e arquiva.",
     });
   }
 

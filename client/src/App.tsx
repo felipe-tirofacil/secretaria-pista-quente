@@ -5595,9 +5595,18 @@ function comRodapeTiroFacil(texto: string): string {
   return `${t}\n\n— ${RODAPE_TIRO_FACIL}`;
 }
 
-function mensagemStatusWhatsApp(c: ProcessoCliente): string {
+// (pedido do Felipe, 10/12/2026 às 12:36): a mensagem diz "Aqui é o
+// [nome do assinante]" — o nome do perfil em Configurações (/api/me),
+// e não "Aqui é da Tiro Fácil". Se o nome não estiver salvo, a
+// saudação não afirma remetente nenhum, para a mensagem nunca dizer
+// que é da Tiro Fácil quando quem fala é o assinante.
+function mensagemStatusWhatsApp(c: ProcessoCliente, nomeAssinante?: string): string {
+  const quem = (nomeAssinante || "").trim();
+  const saudacao = quem
+    ? `Olá, ${c.nome}! Aqui é o ${quem} — atualização do seu processo na Polícia Federal.`
+    : `Olá, ${c.nome}! Atualização do seu processo na Polícia Federal.`;
   const linhas = [
-    `Olá, ${c.nome}! Aqui é da Tiro Fácil — atualização do seu processo na Polícia Federal.`,
+    saudacao,
     "",
     `Status: ${c.status || "sem atualização"}`,
     `Última consulta: ${formatarDataHora(c.ultimaConsultaEm)}`,
@@ -5637,6 +5646,16 @@ function ConsultaProcessosView() {
   // Cadastro fica oculto por padrão (pedido do Felipe, 10/12/2026): a
   // página principal da guia é só a listagem limpa dos clientes.
   const [mostrarCadastro, setMostrarCadastro] = useState(false);
+  // Nome do assinante logado (pedido do Felipe, 10/12/2026 às 12:36):
+  // a mensagem de status no WhatsApp diz "Aqui é o [nome do
+  // assinante]" — o nome do perfil em Configurações, vindo de /api/me
+  // (mesma fonte do campo "Nome" das Configurações; para a conta do
+  // Felipe o servidor devolve "Felipe Cruz" até ele salvar outro).
+  const subQuery = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: () => api.getMySubscription(),
+  });
+  const nomeAssinante = (subQuery.data?.nome || "").trim();
   const [mostrarComo, setMostrarComo] = useState(false);
   // Extensão do Chrome "Tiro Fácil — Consulta de Processos" (pedido do
   // Felipe, 10/12/2026): o content script anuncia a extensão para a
@@ -6190,7 +6209,7 @@ function ConsultaProcessosView() {
             {c.ultimaConsultaEm && (
               normalizarWhatsApp(c.whatsapp ?? "") ? (
                 <a
-                  href={`https://wa.me/${normalizarWhatsApp(c.whatsapp)}?text=${encodeURIComponent(mensagemStatusWhatsApp(c))}`}
+                  href={`https://wa.me/${normalizarWhatsApp(c.whatsapp)}?text=${encodeURIComponent(mensagemStatusWhatsApp(c, nomeAssinante))}`}
                   target="_blank"
                   rel="noreferrer"
                   className="mt-2 block w-full rounded-xl bg-[#25d366] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-white"
@@ -6310,61 +6329,217 @@ function ConsultaProcessosView() {
 
 // Termo de autorização — uso da senha gov.br pelo despachante e
 // ciência do prazo da PF (pedido do Felipe, 10/12/2026, guia
-// Despachante): o cliente preenche nome, CPF, despachante e data,
-// lê o termo, assina com o dedo na tela e baixa o PDF para imprimir.
-// O despachante pode assinar com o dedo aqui também ou à mão, depois
-// de imprimir. Nada é enviado ao servidor: o PDF é gerado no navegador.
+// Despachante). Fluxo IGUAL ao do Termo de Curso do clube (pedido
+// dele em 10/12/2026 às 12:32, porque o cliente não consegue assinar
+// pelo computador): o despachante fixa o nome e salva a assinatura
+// uma vez só, informa só o WhatsApp do cliente e cria o termo —
+// nasce um link único (uso único, válido por 72 horas) e o botão abre
+// o WhatsApp do cliente com a mensagem pronta. O cliente abre o link
+// no celular, preenche nome e CPF, assina com o dedo e envia; o termo
+// preenchido volta para o painel abaixo, já com a assinatura do
+// cliente, pronto para imprimir — e o PDF baixa com a assinatura do(a)
+// despachante já salva. Nada de o cliente assinar no computador do
+// despachante. As 5 cláusulas são as mesmas de antes (fonte única em
+// client/src/icpSign.ts, TERMO_AUTORIZACAO_GOV_CLAUSULAS).
 // ATENÇÃO: o texto do termo não substitui a revisão de um advogado.
 function TermoAutorizacaoGovView() {
-  const hojeIso = new Date().toISOString().slice(0, 10);
-  const [nome, setNome] = useState("");
-  const [cpf, setCpf] = useState("");
+  const queryClient = useQueryClient();
+  const { copied, copy } = useCopyText();
+  // Nome do(a) despachante FIXO, definido uma vez só: fica gravado
+  // no servidor, entra em todos os termos e o cliente nunca preenche
+  // o despachante (ele só informa nome e CPF). Junto fica a assinatura
+  // cadastrada do(a) despachante — uma vez só, em todos os termos.
   const [despachante, setDespachante] = useState("");
-  const [dataIso, setDataIso] = useState(hojeIso);
-  const [aceite, setAceite] = useState(false);
-  const [erro, setErro] = useState("");
-  const [ok, setOk] = useState("");
-  const [gerando, setGerando] = useState(false);
-  const assinaturaClienteRef = useRef<SignaturePadHandle>(null);
-  const assinaturaDespachanteRef = useRef<SignaturePadHandle>(null);
+  const [despachanteMsg, setDespachanteMsg] = useState("");
+  const [despachanteError, setDespachanteError] = useState("");
+  const [assinaturaUrl, setAssinaturaUrl] = useState<string | null>(null);
+  const [sigMsg, setSigMsg] = useState("");
+  const [sigError, setSigError] = useState("");
+  const assinaturaRef = useRef<SignaturePadHandle>(null);
+  const settingsLoadedRef = useRef(false);
+  const [whatsapp, setWhatsapp] = useState("");
+  const [formError, setFormError] = useState("");
+  const [created, setCreated] = useState<{ token: string; whatsapp: string } | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [pdfErro, setPdfErro] = useState("");
 
-  const dataExtenso = (() => {
-    const d = new Date(`${dataIso}T12:00:00`);
-    if (Number.isNaN(d.getTime())) return "";
-    return d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
-  })();
+  const settings = useQuery({
+    queryKey: ["gov-term-settings"],
+    queryFn: () => api.getGovTermSettings(),
+  });
 
-  async function baixarPdf() {
-    setErro("");
-    setOk("");
-    if (!nome.trim()) return setErro("Preencha o nome completo do cliente.");
-    if (!cpf.trim()) return setErro("Preencha o CPF do cliente.");
-    if (!despachante.trim()) return setErro("Preencha o nome do(a) despachante.");
-    if (!dataExtenso) return setErro("Escolha uma data válida.");
-    if (!aceite) return setErro("Marque que leu e aceita o termo acima.");
-    if (!assinaturaClienteRef.current || assinaturaClienteRef.current.isEmpty()) {
-      return setErro("O cliente precisa assinar com o dedo na caixa de assinatura.");
+  useEffect(() => {
+    if (!settingsLoadedRef.current && settings.data) {
+      settingsLoadedRef.current = true;
+      setDespachante(settings.data.despachante ?? "");
+      setAssinaturaUrl(settings.data.assinaturaUrl ?? null);
     }
-    setGerando(true);
+  }, [settings.data]);
+
+  const saveDespachante = useMutation({
+    mutationFn: async () => await api.saveGovTermSettings({ despachante }),
+    onSuccess: (res) => {
+      setDespachanteMsg(`Nome do(a) despachante fixado: ${res.despachante}. Os termos novos (e os ainda aguardando preenchimento) já saem com ele — o cliente não preenche o despachante.`);
+      setDespachanteError("");
+      queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+      queryClient.invalidateQueries({ queryKey: ["gov-terms"] });
+    },
+    onError: (e) =>
+      setDespachanteError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível salvar o nome do(a) despachante. Tente de novo.",
+      ),
+  });
+
+  function handleSaveDespachante() {
+    if (!despachante.trim() || despachante.trim().length < 2) {
+      setDespachanteError("Informe o nome do(a) despachante para fixar no termo.");
+      setDespachanteMsg("");
+      return;
+    }
+    setDespachanteError("");
+    setDespachanteMsg("");
+    saveDespachante.mutate();
+  }
+
+  const saveAssinatura = useMutation({
+    mutationFn: async () => {
+      const url = assinaturaRef.current?.toDataURL() ?? "";
+      const comma = url.indexOf(",");
+      const b64 = comma >= 0 ? url.slice(comma + 1) : url;
+      return await api.saveGovTermSignature({ dataBase64: b64 });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        setAssinaturaUrl(res.assinaturaUrl ?? null);
+        assinaturaRef.current?.clear();
+        setSigMsg("Assinatura do(a) despachante salva — ela já aparece automaticamente em todos os termos, na linha do(a) despachante, junto da assinatura do cliente. Não precisa assinar de novo a cada termo.");
+        setSigError("");
+        queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+      } else {
+        setSigError(res.message || "Não foi possível salvar a assinatura. Tente de novo.");
+        setSigMsg("");
+      }
+    },
+    onError: (e) => {
+      setSigError(e instanceof Error && e.message ? e.message : "Não foi possível salvar a assinatura. Tente de novo.");
+      setSigMsg("");
+    },
+  });
+
+  const removeAssinatura = useMutation({
+    mutationFn: async () => await api.removeGovTermSignature(),
+    onSuccess: () => {
+      setAssinaturaUrl(null);
+      setSigMsg("Assinatura do(a) despachante removida — os termos voltam a sair só com a linha em branco para assinar no papel.");
+      setSigError("");
+      queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+    },
+  });
+
+  function handleSaveAssinatura() {
+    if (!assinaturaRef.current || assinaturaRef.current.isEmpty()) {
+      setSigError("Assine na caixa para salvar a assinatura do(a) despachante.");
+      setSigMsg("");
+      return;
+    }
+    setSigError("");
+    setSigMsg("");
+    saveAssinatura.mutate();
+  }
+
+  const list = useQuery({
+    queryKey: ["gov-terms"],
+    queryFn: () => api.listGovTerms({}),
+    refetchInterval: 5000,
+  });
+
+  const detail = useQuery({
+    queryKey: ["gov-term-detail", selectedId],
+    queryFn: () => api.getGovTermDetail({ id: selectedId ?? 0 }),
+    enabled: selectedId !== null,
+  });
+
+  const create = useMutation({
+    mutationFn: async () => await api.createGovTerm({ whatsapp }),
+    onSuccess: (res) => {
+      setCreated({ token: res.token, whatsapp: res.whatsapp });
+      setWhatsapp("");
+      queryClient.invalidateQueries({ queryKey: ["gov-terms"] });
+    },
+    onError: (e) =>
+      setFormError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível criar o termo. Tente de novo.",
+      ),
+  });
+
+  const expire = useMutation({
+    mutationFn: async (id: number) => await api.closeGovTerm({ id }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["gov-terms"] });
+    },
+  });
+
+  function handleCreate() {
+    const digits = whatsapp.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setFormError("Informe o WhatsApp do cliente com DDD, ex.: 22 98888-7777.");
+      return;
+    }
+    setFormError("");
+    setCreated(null);
+    create.mutate();
+  }
+
+  const createdLink = created ? termoGovLinkPara(created.token) : "";
+  // (pedido do Felipe, 10/12/2026 às 12:36, ampliado): a mensagem é
+  // enviada pelo(a) despachante ao cliente, então ela se apresenta
+  // com o nome dele(a) fixado nas configurações — "Aqui é o [nome]" —
+  // e não como mensagem genérica. Sem nome fixado, mantém o texto
+  // antigo, para a frase nunca sair quebrada.
+  const nomeDespachanteMsg = despachante.trim();
+  const createdWaText = created
+    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Para autorizar o uso da sua senha gov.br e confirmar que você entende que o prazo do processo depende da Polícia Federal, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha o seu nome completo e o CPF, assine com o dedo na tela e toque em enviar. O termo preenchido volta para o despachante, já com a sua assinatura — o despachante só imprime.`
+    : "";
+
+  const det = detail.data?.found ? detail.data : null;
+  const detCpf = (() => {
+    if (!det) return "";
+    try {
+      const p = JSON.parse(det.dados ?? "{}") as Record<string, unknown>;
+      return typeof p.cpf === "string" ? p.cpf : "";
+    } catch {
+      return "";
+    }
+  })();
+  const detDataExtenso = det?.submittedAt
+    ? new Date(det.submittedAt).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })
+    : "";
+
+  async function baixarPdfTermo() {
+    if (!det) return;
+    setPdfErro("");
+    setGerandoPdf(true);
     try {
       const bytes = await gerarPdfTermoAutorizacaoGov({
-        nome: nome.trim(),
-        cpf: cpf.trim(),
-        despachante: despachante.trim(),
-        data: dataExtenso,
-        assinaturaClienteUrl: assinaturaClienteRef.current.toDataURL(),
-        assinaturaDespachanteUrl:
-          assinaturaDespachanteRef.current && !assinaturaDespachanteRef.current.isEmpty()
-            ? assinaturaDespachanteRef.current.toDataURL()
-            : null,
+        nome: det.nomeCliente || "",
+        cpf: detCpf,
+        despachante: det.despachante || "",
+        data: detDataExtenso,
+        assinaturaClienteUrl: det.assinaturaUrl ?? null,
+        assinaturaDespachanteUrl: det.assinaturaDespachanteUrl ?? null,
         tiroFacilLogoUrl,
       });
-      baixarArquivo(bytes, nomeArquivoTermoAutorizacaoGov(nome.trim()), "application/pdf");
-      setOk("PDF do termo baixado. Imprima e guarde com os documentos do cliente.");
+      baixarArquivo(bytes, nomeArquivoTermoAutorizacaoGov(det.nomeCliente || "termo"), "application/pdf");
     } catch {
-      setErro("Não foi possível gerar o PDF. Tente de novo.");
+      setPdfErro("Não foi possível gerar o PDF. Tente de novo.");
     } finally {
-      setGerando(false);
+      setGerandoPdf(false);
     }
   }
 
@@ -6378,88 +6553,369 @@ function TermoAutorizacaoGovView() {
         O cliente autoriza o despachante a usar a senha da conta gov.br
         dele e declara que entende que o prazo do processo depende da
         Polícia Federal, depois de o despachante dar entrada e protocolar.
+        Informe só o WhatsApp do cliente: o termo vai para ele pelo
+        WhatsApp, ele assina no celular e o termo preenchido volta para
+        cá, pronto para imprimir.
       </p>
 
       <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
         <div>
-          <label htmlFor="termo-gov-nome" className="text-sm font-medium">Nome completo do cliente</label>
-          <input id="termo-gov-nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome completo" className={loginInputCls} />
+          <label htmlFor="termo-gov-despachante-fixo" className="text-sm font-bold">
+            Nome do(a) despachante (fixo no termo)
+          </label>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+            Você define uma vez só e ele fica fixo em todos os termos — o
+            cliente não preenche o despachante, só o nome completo e o CPF.
+            Pode editar aqui quando precisar: termos novos e os ainda
+            aguardando preenchimento passam a sair com o nome novo.
+          </p>
+          <input
+            id="termo-gov-despachante-fixo"
+            type="text"
+            value={despachante}
+            onChange={(e) => setDespachante(e.target.value)}
+            placeholder="Ex.: Ricardo Almeida"
+            className={`${loginInputCls} mt-2`}
+          />
+          <button
+            type="button"
+            onClick={handleSaveDespachante}
+            disabled={saveDespachante.isPending}
+            className="mt-2 rounded-xl bg-[var(--accent)] px-5 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)] disabled:opacity-60"
+          >
+            {saveDespachante.isPending ? "Salvando…" : "Fixar nome do(a) despachante"}
+          </button>
+          {settings.data && !settings.data.despachante && (
+            <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+              Nenhum despachante fixado ainda — fixe o nome acima para o termo já sair com ele.
+            </p>
+          )}
+          {despachanteMsg && (
+            <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {despachanteMsg}
+            </p>
+          )}
+          {despachanteError && (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+              {despachanteError}
+            </p>
+          )}
         </div>
-        <div>
-          <label htmlFor="termo-gov-cpf" className="text-sm font-medium">CPF do cliente</label>
-          <input id="termo-gov-cpf" type="text" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" className={loginInputCls} />
-        </div>
-        <div>
-          <label htmlFor="termo-gov-despachante" className="text-sm font-medium">Nome do(a) despachante</label>
-          <input id="termo-gov-despachante" type="text" value={despachante} onChange={(e) => setDespachante(e.target.value)} placeholder="Nome do(a) despachante" className={loginInputCls} />
-        </div>
-        <div>
-          <label htmlFor="termo-gov-data" className="text-sm font-medium">Data</label>
-          <input id="termo-gov-data" type="date" value={dataIso} onChange={(e) => setDataIso(e.target.value)} className={loginInputCls} />
+        <div className="border-t border-[var(--border)] pt-3">
+          <p className="text-sm font-bold">Assinatura do(a) despachante — salve uma vez só</p>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+            Assine uma vez só na caixa abaixo, com o dedo ou o mouse. A
+            assinatura fica salva e aparece automaticamente em todos os
+            termos, na linha do(a) despachante — junto da assinatura do
+            cliente, o termo já sai completo para imprimir. Sem ela, o
+            termo sai com a linha em branco para assinar no papel.
+          </p>
+          {assinaturaUrl ? (
+            <div className="mt-3">
+              <img
+                src={assinaturaUrl}
+                alt="Assinatura cadastrada do(a) despachante"
+                className="h-16 w-auto max-w-full rounded-lg border border-[var(--border)] bg-white object-contain"
+              />
+              <div className="mt-2 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => removeAssinatura.mutate()}
+                  disabled={removeAssinatura.isPending}
+                  className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                >
+                  Remover a assinatura
+                </button>
+              </div>
+              <p className="mt-2 text-xs text-[var(--dim)]">
+                Para trocar, assine de novo na caixa abaixo e toque em
+                salvar — a nova assinatura substitui esta em todos os termos.
+              </p>
+            </div>
+          ) : (
+            <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+              Nenhuma assinatura do(a) despachante cadastrada ainda — sem ela, o termo
+              impresso sai com a linha do(a) despachante em branco para assinar
+              no papel.
+            </p>
+          )}
+          <div className="mt-3">
+            <SignaturePad ref={assinaturaRef} />
+          </div>
+          <div className="mt-2 flex items-center justify-between gap-2">
+            <button
+              type="button"
+              onClick={() => assinaturaRef.current?.clear()}
+              className="shrink-0 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold"
+            >
+              Limpar
+            </button>
+            <button
+              type="button"
+              onClick={handleSaveAssinatura}
+              disabled={saveAssinatura.isPending}
+              className="rounded-lg bg-[#0b2239] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+            >
+              {saveAssinatura.isPending ? "Salvando…" : "Salvar assinatura do(a) despachante"}
+            </button>
+          </div>
+          {sigMsg && (
+            <p role="status" className="mt-2 text-xs font-medium text-emerald-700 dark:text-emerald-300">
+              {sigMsg}
+            </p>
+          )}
+          {sigError && (
+            <p role="alert" className="mt-2 text-xs font-medium text-red-600 dark:text-red-400">
+              {sigError}
+            </p>
+          )}
         </div>
       </div>
 
-      <div className="mt-4 rounded-xl bg-white p-4 text-[13px] leading-relaxed text-black shadow-inner sm:p-5">
-        <p className="font-[family-name:var(--font-display)] text-[14px] font-extrabold tracking-wide">
-          TERMO DE AUTORIZAÇÃO
-        </p>
-        <p className="text-[12px] text-neutral-600">
-          Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal
-        </p>
-        <p className="mt-2">
-          Eu, <strong>{nome.trim() || "—"}</strong>
-          {cpf.trim() ? <>, CPF <strong>{cpf.trim()}</strong></> : null}
-          , autorizo <strong>{despachante.trim() || "o(a) despachante"}</strong> a usar a senha da minha conta gov.br para os fins abaixo, e declaro que li, entendi e aceito as condições deste termo:
-        </p>
-        <ol className="mt-2 list-decimal space-y-1 pl-5">
-          {TERMO_AUTORIZACAO_GOV_CLAUSULAS.map((c) => (
-            <li key={c.slice(0, 24)}>{c}</li>
-          ))}
-        </ol>
-        <p className="mt-2">Data: <strong>{dataExtenso || "—"}</strong>.</p>
-      </div>
-
-      <div className="mt-4 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
         <div>
-          <p className="text-sm font-medium">Assinatura do(a) cliente — assine com o dedo na tela</p>
-          <div className="mt-2">
-            <SignaturePad ref={assinaturaClienteRef} />
-          </div>
-          <button type="button" onClick={() => assinaturaClienteRef.current?.clear()} className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold">
-            Limpar assinatura do cliente
-          </button>
+          <label htmlFor="termo-gov-whatsapp" className="text-sm font-medium">
+            WhatsApp do cliente (com DDD)
+          </label>
+          <input
+            id="termo-gov-whatsapp"
+            type="tel"
+            inputMode="tel"
+            value={whatsapp}
+            onChange={(e) => setWhatsapp(e.target.value)}
+            placeholder="Ex.: 22 98888-7777"
+            className={loginInputCls}
+          />
         </div>
-        <div>
-          <p className="text-sm font-medium">Assinatura do(a) despachante — opcional aqui; pode assinar à mão depois de imprimir</p>
-          <div className="mt-2">
-            <SignaturePad ref={assinaturaDespachanteRef} />
-          </div>
-          <button type="button" onClick={() => assinaturaDespachanteRef.current?.clear()} className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold">
-            Limpar assinatura do despachante
-          </button>
-        </div>
-        <label className="flex items-start gap-2 text-sm">
-          <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--accent)]" />
-          <span>Li e aceito o termo acima e confirmo que a assinatura feita com o dedo é do cliente.</span>
-        </label>
-        {erro ? (
-          <p role="alert" className="text-sm text-red-600">{erro}</p>
-        ) : null}
-        {ok ? (
-          <p role="status" className="text-sm text-green-700">{ok}</p>
-        ) : null}
+        {formError && (
+          <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
+            {formError}
+          </p>
+        )}
         <button
           type="button"
-          onClick={baixarPdf}
-          disabled={gerando}
+          onClick={handleCreate}
+          disabled={create.isPending}
           className="w-full rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
         >
-          {gerando ? "Gerando PDF…" : "Baixar PDF do termo"}
+          {create.isPending ? "Criando o termo…" : "Criar termo de autorização"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowPreview(true)}
+          className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold"
+        >
+          Ver como o cliente vê
         </button>
         <p className="text-xs leading-relaxed text-[var(--dim)]">
-          Este termo foi redigido como autorização e ciência, sem promessa de prazo ou de resultado. Antes de usar em massa, vale mostrar a um advogado de confiança.
+          Abre a prévia do formulário que o cliente responde no celular —
+          com os campos, a assinatura com o dedo e o botão enviar — sem
+          precisar de link único e sem consumir nenhum termo. A prévia é
+          só visualização: nada é enviado.
         </p>
       </div>
+
+      {created && (
+        <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 p-4 dark:border-emerald-800 dark:bg-emerald-950/40">
+          <p className="text-sm font-semibold text-emerald-900 dark:text-emerald-100">
+            Termo criado para o WhatsApp {created.whatsapp}. Agora envie o
+            link único ao cliente:
+          </p>
+          <p className="mt-2 break-all rounded-lg bg-white/70 px-3 py-2 text-xs text-emerald-900 dark:bg-black/20 dark:text-emerald-100">
+            {createdLink}
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <a
+              href={waMeLink(created.whatsapp, createdWaText)}
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25d366] px-4 py-3 text-center font-[family-name:var(--font-display)] text-sm font-bold text-[#06351b]"
+            >
+              Enviar termo pelo WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={() => void copy("termo-gov-link", createdLink)}
+              className="flex-1 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold"
+            >
+              {copied === "termo-gov-link" ? "Link copiado ✓" : "Copiar o link"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-emerald-800 dark:text-emerald-200">
+            O link é de uso único: depois que o cliente enviar o termo, ele
+            expira e não abre mais.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-6 border-t border-[var(--border)] pt-4">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-extrabold">
+          Painel de termos
+        </h3>
+        <p className="mt-1 text-sm text-[var(--dim)]">
+          Os termos preenchidos voltam para cá, já com a assinatura do
+          cliente, prontos para imprimir.
+        </p>
+        {list.isLoading && (
+          <p className="mt-3 text-sm text-[var(--dim)]">Carregando os termos…</p>
+        )}
+        {list.data && list.data.terms.length === 0 && (
+          <p className="mt-3 text-sm text-[var(--dim)]">
+            Nenhum termo criado ainda. Crie o primeiro termo acima com o
+            WhatsApp do cliente.
+          </p>
+        )}
+        <ul className="mt-3 flex flex-col gap-2">
+          {(list.data?.terms ?? []).map((t: any) => {
+            const badge =
+              t.status === "preenchido"
+                ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100"
+                : t.status === "pendente"
+                  ? "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100"
+                  : "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+            const isSelected = selectedId === t.id;
+            return (
+              <li
+                key={t.id}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">
+                      {t.nomeCliente || `Cliente ${t.whatsapp}`}
+                    </p>
+                    <p className="text-xs text-[var(--dim)]">
+                      WhatsApp {t.whatsapp} • criado em {fmtDateTimeBR(t.createdAt)}
+                      {t.status === "pendente" &&
+                        ` • link vale até ${fmtDateTimeBR(t.expiresAt)}`}
+                      {t.status === "preenchido" &&
+                        t.submittedAt &&
+                        ` • enviado em ${fmtDateTimeBR(t.submittedAt)}`}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${badge}`}>
+                    {TERMO_STATUS_LABEL[t.status] ?? t.status}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {t.status === "preenchido" && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(isSelected ? null : t.id)}
+                      aria-expanded={isSelected}
+                      className="rounded-lg bg-[#0b2239] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                    >
+                      {isSelected ? "Fechar o termo" : "Ver termo e baixar o PDF"}
+                    </button>
+                  )}
+                  {t.status === "pendente" && (
+                    <button
+                      type="button"
+                      onClick={() => expire.mutate(t.id)}
+                      disabled={expire.isPending}
+                      className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold disabled:opacity-60"
+                    >
+                      Encerrar link
+                    </button>
+                  )}
+                </div>
+                {isSelected && t.status === "preenchido" && (
+                  <div className="mt-3 border-t border-[var(--border)] pt-3">
+                    {detail.isLoading && (
+                      <p className="text-sm text-[var(--dim)]">Carregando o termo…</p>
+                    )}
+                    {det && (
+                      <div className="flex flex-col gap-3">
+                        <div className="rounded-xl bg-white p-4 text-[13px] leading-relaxed text-black shadow-inner sm:p-5">
+                          <p className="font-[family-name:var(--font-display)] text-[14px] font-extrabold tracking-wide">
+                            TERMO DE AUTORIZAÇÃO
+                          </p>
+                          <p className="text-[12px] text-neutral-600">
+                            Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal
+                          </p>
+                          <p className="mt-2">
+                            Eu, <strong>{det.nomeCliente || "—"}</strong>
+                            {detCpf ? <>, CPF <strong>{detCpf}</strong></> : null}
+                            , autorizo <strong>{det.despachante || "o(a) despachante"}</strong> a usar a senha da minha conta gov.br para os fins abaixo, e declaro que li, entendi e aceito as condições deste termo:
+                          </p>
+                          <ol className="mt-2 list-decimal space-y-1 pl-5">
+                            {TERMO_AUTORIZACAO_GOV_CLAUSULAS.map((c) => (
+                              <li key={c.slice(0, 24)}>{c}</li>
+                            ))}
+                          </ol>
+                          <p className="mt-2">Data: <strong>{detDataExtenso || "—"}</strong>.</p>
+                          {det.submittedAt && (
+                            <p className="mt-1 text-[12px] text-neutral-600">
+                              Enviado em: {fmtDateTimeBR(det.submittedAt)} — aceite registrado eletronicamente.
+                            </p>
+                          )}
+                          <div className="mt-4 grid grid-cols-2 gap-4">
+                            <div>
+                              {det.assinaturaUrl ? (
+                                <img src={det.assinaturaUrl} alt="Assinatura do cliente" className="h-12 w-auto max-w-full object-contain" />
+                              ) : null}
+                              <p className="border-t border-black pt-1 text-[12px] font-bold">{det.nomeCliente || "Cliente"}</p>
+                              <p className="text-[11px] text-neutral-600">Assinatura do(a) cliente</p>
+                            </div>
+                            <div>
+                              {det.assinaturaDespachanteUrl ? (
+                                <img src={det.assinaturaDespachanteUrl} alt="Assinatura do(a) despachante" className="h-12 w-auto max-w-full object-contain" />
+                              ) : null}
+                              <p className="border-t border-black pt-1 text-[12px] font-bold">{det.despachante || "Despachante"}</p>
+                              <p className="text-[11px] text-neutral-600">Assinatura do(a) despachante</p>
+                            </div>
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={baixarPdfTermo}
+                          disabled={gerandoPdf}
+                          className="w-full rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
+                        >
+                          {gerandoPdf ? "Gerando PDF…" : "Baixar PDF do termo"}
+                        </button>
+                        {pdfErro && (
+                          <p role="alert" className="text-sm text-red-600">{pdfErro}</p>
+                        )}
+                        <p className="text-xs leading-relaxed text-[var(--dim)]">
+                          O PDF sai em 1 página A4, com as duas assinaturas — a do cliente, feita no celular, e a do(a) despachante, já salva. É só imprimir e arquivar com os documentos do cliente.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <p className="mt-4 text-xs leading-relaxed text-[var(--dim)]">
+        Este termo foi redigido como autorização e ciência, sem promessa de prazo ou de resultado. Antes de usar em massa, vale mostrar a um advogado de confiança.
+      </p>
+
+      {showPreview && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prévia do termo do cliente"
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm">
+            <p className="min-w-0 text-sm font-bold">
+              Prévia — como o cliente vê o termo
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowPreview(false)}
+              className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)]"
+            >
+              Fechar prévia
+            </button>
+          </div>
+          <PublicGovTermView token="" preview previewDespachante={despachante} />
+        </div>
+      )}
     </div>
   );
 }
@@ -6539,7 +6995,9 @@ function ProcessosView() {
           O cliente autoriza o despachante a usar a senha da conta gov.br
           dele e declara que entende que o prazo do processo depende da
           Polícia Federal, depois de o despachante dar entrada e protocolar.
-          Preencha, assine com o dedo e baixe o PDF para imprimir.
+          Informe só o WhatsApp do cliente: o termo vai para ele pelo
+          WhatsApp, ele assina no celular e o termo preenchido volta
+          para o painel, pronto para imprimir.
         </p>
         <button
           type="button"
@@ -7748,10 +8206,17 @@ const SIMULADO_PRODUCTS: {
   },
 ];
 
-function studentMessage(productNome: string, link: string): string {
+// (pedido do Felipe, 10/12/2026 às 12:36, ampliado): a mensagem é
+// enviada pelo instrutor ao aluno, então ela se apresenta com o nome
+// dele — "Aqui é o [nome]" — e não como mensagem genérica. Sem nome
+// na página, mantém o texto antigo.
+function studentMessage(productNome: string, link: string, nomeInstrutor?: string): string {
+  const quem = (nomeInstrutor || "").trim();
   return comRodapeTiroFacil(
     [
-      "Olá! Seu agendamento do laudo de tiro foi concluído ✅",
+      quem
+        ? `Olá! Aqui é o ${quem} — seu agendamento do laudo de tiro foi concluído ✅`
+        : "Olá! Seu agendamento do laudo de tiro foi concluído ✅",
       "",
       `Para se preparar para a prova teórica, está disponível o ${productNome}: ${link}`,
       "",
@@ -7982,7 +8447,7 @@ function SimuladoView() {
                   onClick={() =>
                     void copyMessage(
                       product.key,
-                      studentMessage(product.nome, link.trim()),
+                      studentMessage(product.nome, link.trim(), page?.nome),
                     )
                   }
                   className="mt-3 w-full rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
@@ -8116,6 +8581,15 @@ function loadTurmas(): Turma[] {
 
 function TurmasSection() {
   const { copied, copy } = useCopyText();
+  // Nome do assinante logado (pedido do Felipe, 10/12/2026 às 12:36,
+  // ampliado): o lembrete é enviado pelo instrutor ao aluno, então ele
+  // se apresenta com o nome dele — "Aqui é o [nome]" — e não como
+  // mensagem genérica. Mesma fonte do campo "Nome" das Configurações.
+  const subQuery = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: () => api.getMySubscription(),
+  });
+  const nomeAssinante = (subQuery.data?.nome || "").trim();
   const [turmas, setTurmas] = useState<Turma[]>(loadTurmas);
   const [curso, setCurso] = useState("");
   const [data, setData] = useState("");
@@ -8166,7 +8640,8 @@ function TurmasSection() {
       : "na data combinada";
     const onde = t.local ? `, no ${t.local}` : "";
     const ola = alunoNome ? `Olá, ${alunoNome.split(" ")[0]}! ` : "Olá! ";
-    return `${ola}Passando para lembrar da sua aula de ${t.curso}: ${quando}${onde}. Chegue 15 minutos antes e traga um documento com foto. Qualquer dúvida, é só chamar por aqui. Até lá! 🎯`;
+    const quem = nomeAssinante ? `Aqui é o ${nomeAssinante}. ` : "";
+    return `${ola}${quem}Passando para lembrar da sua aula de ${t.curso}: ${quando}${onde}. Chegue 15 minutos antes e traga um documento com foto. Qualquer dúvida, é só chamar por aqui. Até lá! 🎯`;
   }
 
   return (
@@ -9300,12 +9775,17 @@ function todayISODate(): string {
 
 // Texto completo do plano que vai na conversa do aluno: treinos com
 // detalhes e metas, avaliação do nível e o que já foi concluído.
-function planoTextoWhatsApp(aluno: PlanoAluno, versao: PlanoVersao): string {
+// (pedido do Felipe, 10/12/2026 às 12:36, ampliado): o plano é
+// enviado pelo instrutor ao aluno, então ele se apresenta com o nome
+// dele — "Aqui é o [nome]" — e não como mensagem genérica. Sem nome,
+// mantém o texto antigo.
+function planoTextoWhatsApp(aluno: PlanoAluno, versao: PlanoVersao, nomeInstrutor?: string): string {
   const plan = TRAINING_PLANS[versao.nivel];
+  const quem = (nomeInstrutor || "").trim();
   const linhas: string[] = [
-    `Olá, ${aluno.nome}! 🎯`,
+    quem ? `Olá, ${aluno.nome}! Aqui é o ${quem}.` : `Olá, ${aluno.nome}!`,
     "",
-    `Segue o seu *plano de treino* — ${plan.titulo} (versão ${versao.numero}, de ${fmtDateShort(versao.data)}).`,
+    `🎯 Segue o seu *plano de treino* — ${plan.titulo} (versão ${versao.numero}, de ${fmtDateShort(versao.data)}).`,
     "",
     `*Objetivo:* ${plan.objetivo}`,
     `*Arma do treino:* ${versao.arma.trim() || "a do aluno"}`,
@@ -9331,6 +9811,15 @@ function planoTextoWhatsApp(aluno: PlanoAluno, versao: PlanoVersao): string {
 }
 
 function TreinoSection() {
+  // Nome do assinante logado (pedido do Felipe, 10/12/2026 às 12:36,
+  // ampliado): o plano de treino é enviado pelo instrutor ao aluno,
+  // então ele se apresenta com o nome dele. Mesma fonte do campo
+  // "Nome" das Configurações.
+  const subQuery = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: () => api.getMySubscription(),
+  });
+  const nomeAssinante = (subQuery.data?.nome || "").trim();
   const [alunos, setAlunos] = useState<PlanoAluno[]>(loadPlanoAlunos);
   const [formNome, setFormNome] = useState("");
   const [formWhats, setFormWhats] = useState("");
@@ -9603,7 +10092,7 @@ function TreinoSection() {
                     Editar plano
                   </button>
                   <a
-                    href={waMeLink(a.whatsapp, planoTextoWhatsApp(a, v))}
+                    href={waMeLink(a.whatsapp, planoTextoWhatsApp(a, v, nomeAssinante))}
                     target="_blank"
                     rel="noreferrer"
                     aria-label={`Enviar o plano de treino de ${a.nome} pelo WhatsApp`}
@@ -9749,7 +10238,7 @@ function TreinoSection() {
             <a
               href={waMeLink(
                 selected.whatsapp,
-                planoTextoWhatsApp(selected, currentVersion),
+                planoTextoWhatsApp(selected, currentVersion, nomeAssinante),
               )}
               target="_blank"
               rel="noreferrer"
@@ -10198,6 +10687,13 @@ function parseTermoDados(raw: string): TermoDados {
 function termoLinkPara(token: string): string {
   const url = new URL(window.location.href);
   url.search = `?termo=${token}`;
+  url.hash = "";
+  return url.toString();
+}
+
+function termoGovLinkPara(token: string): string {
+  const url = new URL(window.location.href);
+  url.search = `?termo-gov=${token}`;
   url.hash = "";
   return url.toString();
 }
@@ -12617,8 +13113,14 @@ function ClubeView() {
   }
 
   const createdLink = created ? termoLinkPara(created.token) : "";
+  // (pedido do Felipe, 10/12/2026 às 12:36, ampliado): a mensagem é
+  // enviada pela secretaria do clube ao cliente, então ela se apresenta
+  // com o nome do clube fixado — "Aqui é da secretaria do [clube]" —
+  // e não como mensagem genérica. Sem clube fixado, mantém o texto
+  // antigo, para a frase nunca sair quebrada.
+  const nomeClubeMsg = clubeFixo.trim();
   const createdWaText = created
-    ? `Olá! Para participar do Curso de Fundamentos Práticos de Tiro, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha os seus dados, anexe uma foto do seu documento, assine com o dedo na tela e toque em enviar. O termo preenchido volta para a secretaria do clube, já com a sua assinatura — o clube só imprime. 🎯`
+    ? `Olá! ${nomeClubeMsg ? `Aqui é da secretaria do ${nomeClubeMsg} — ` : ""}Para participar do Curso de Fundamentos Práticos de Tiro, preencha o seu termo neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha os seus dados, anexe uma foto do seu documento, assine com o dedo na tela e toque em enviar. O termo preenchido volta para a secretaria do clube, já com a sua assinatura — o clube só imprime. 🎯`
     : "";
 
   const detailDados = detail.data?.found
@@ -13833,6 +14335,305 @@ function PublicTermView({ token, preview = false, previewClubeInfo }: { token: s
   );
 }
 
+// Converte o data URL do SignaturePad (PNG) em File, para subir a
+// assinatura do cliente no envio do termo gov.br.
+function dataUrlParaArquivo(dataUrl: string, nome: string): File | null {
+  const comma = dataUrl.indexOf(",");
+  if (comma < 0) return null;
+  try {
+    const bin = atob(dataUrl.slice(comma + 1));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new File([bytes], nome, { type: "image/png" });
+  } catch {
+    return null;
+  }
+}
+
+// Página pública do termo de autorização gov.br: aberta pelo cliente a
+// partir do link único (?termo-gov=<token>), sem login. Mesmo fluxo da
+// página pública do termo do curso: mostra o formulário só enquanto o
+// link está válido e ainda não foi usado. O cliente confere o nome
+// do(a) despachante (já fixado), preenche nome e CPF, assina com o
+// dedo na tela do celular e envia — sem anexo de documento, sem data
+// para informar (a data e a hora do envio são registradas
+// automaticamente pelo sistema).
+function PublicGovTermView({ token, preview = false, previewDespachante }: { token: string; preview?: boolean; previewDespachante?: string }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({
+    nome: "", cpf: "",
+  });
+  const [aceite, setAceite] = useState(false);
+  const signatureRef = useRef<SignaturePadHandle>(null);
+  const [error, setError] = useState("");
+  const [doneMessage, setDoneMessage] = useState("");
+  const [previewNotice, setPreviewNotice] = useState("");
+
+  const status = useQuery({
+    queryKey: ["gov-term-token", token],
+    queryFn: () => api.getPublicGovTerm(token),
+    enabled: !preview,
+  });
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      const arquivo = dataUrlParaArquivo(signatureRef.current?.toDataURL() ?? "", "assinatura.png");
+      if (!arquivo) throw new Error("Assinatura inválida.");
+      return await api.submitPublicGovTerm({
+        token,
+        nome: form.nome,
+        cpf: form.cpf,
+        assinatura: arquivo,
+      });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        setDoneMessage(res.message);
+        queryClient.invalidateQueries({ queryKey: ["gov-term-token", token] });
+      } else {
+        setError(res.message);
+      }
+    },
+    onError: (e) =>
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível enviar o termo. Tente de novo.",
+      ),
+  });
+
+  function setField(key: keyof typeof form, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleSubmit() {
+    if (preview) {
+      setError("");
+      setPreviewNotice(
+        "Isto é só uma prévia: nenhum dado foi enviado e nenhum termo foi consumido. Feche a prévia para voltar ao painel do despachante.",
+      );
+      return;
+    }
+    if (!form.nome.trim() || form.nome.trim().length < 3) {
+      setError("Informe o seu nome completo.");
+      return;
+    }
+    if (form.cpf.replace(/\D/g, "").length < 11) {
+      setError("Informe o seu CPF completo.");
+      return;
+    }
+    if (!signatureRef.current || signatureRef.current.isEmpty()) {
+      setError("Assine com o dedo na caixa de assinatura para enviar o termo.");
+      return;
+    }
+    if (!aceite) {
+      setError("Marque o aceite do termo para enviar.");
+      return;
+    }
+    setError("");
+    submit.mutate();
+  }
+
+  const inputCls = cursoInputCls;
+  const isLoading = !preview && status.isLoading;
+  const st = preview ? "pendente" : status.data?.status;
+  const despachante = preview ? (previewDespachante ?? "") : (status.data?.despachante ?? "");
+
+  return (
+    <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
+      <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
+        <div className="flex items-center gap-3.5 px-5 py-4">
+          <img
+            src={tiroFacilLogoUrl}
+            alt="Logo da Tiro Fácil"
+            className="h-12 w-12 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)]"
+          />
+          <div className="min-w-0">
+            <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white">
+              TIRO <span className="text-[var(--brand-orange)]">FÁCIL</span>
+            </p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#b9cbdc]">
+              Termo de Autorização — uso da senha gov.br
+            </p>
+          </div>
+        </div>
+        <div aria-hidden="true" className="tf-gold-rule h-1 w-full" />
+      </div>
+
+      {isLoading && (
+        <p className="mt-6 text-sm text-[var(--dim)]">Conferindo o seu link…</p>
+      )}
+
+      {!isLoading && doneMessage && (
+        <section className={`${cursoCardCls} mt-6`} aria-label="Termo enviado">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+            Termo enviado ✓
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed">{doneMessage}</p>
+          <p className="mt-2 text-sm text-[var(--dim)]">
+            Este link era só seu e já expirou — ele não pode ser usado de novo.
+          </p>
+        </section>
+      )}
+
+      {!isLoading && !doneMessage && st && st !== "pendente" && (
+        <section className={`${cursoCardCls} mt-6`} aria-label="Link indisponível">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+            {st === "preenchido"
+              ? "Este termo já foi enviado"
+              : st === "expirado"
+                ? "Este link expirou"
+                : "Link não encontrado"}
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-[var(--dim)]">
+            {st === "preenchido"
+              ? "O termo deste link já foi preenchido e enviado ao despachante. O link era de uso único e não abre mais. Se precisar de um termo novo, peça um link novo ao despachante."
+              : st === "expirado"
+                ? "O prazo deste link acabou (ele vale por 72 horas) ou o despachante encerrou o link. Peça um link novo ao despachante para preencher o termo."
+                : "Este link de termo não é válido. Confira se você abriu o link completo que o despachante enviou, ou peça um link novo ao despachante."}
+          </p>
+        </section>
+      )}
+
+      {!isLoading && !doneMessage && st === "pendente" && (
+        <>
+          {preview && (
+            <div
+              role="note"
+              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium leading-relaxed text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              Prévia do formulário do cliente — é exatamente assim que ele
+              vê e preenche o termo no celular. Você pode tocar nos campos e
+              assinar na caixa para conferir, mas nada aqui é enviado e
+              nenhum termo é consumido.
+            </div>
+          )}
+          <section className={`${cursoCardCls} mt-6`} aria-label="Seus dados">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+              Preencha o seu termo
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+              {preview
+                ? "Este link é único e só seu. Preencha só o seu nome completo e o CPF, assine com o dedo na tela e envie — o termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."
+                : "Este link é único e só seu. Preencha só o seu nome completo e o CPF, assine com o dedo na tela e envie — o termo preenchido volta para o despachante, já com a sua assinatura. O nome do(a) despachante já vem fixado no termo e a data e a hora do envio são registradas automaticamente pelo sistema."}
+            </p>
+            <div className="mt-4 flex flex-col gap-3">
+              <div>
+                <label htmlFor="pt-gov-nome" className="text-sm font-medium">Nome completo</label>
+                <input id="pt-gov-nome" value={form.nome} onChange={(e) => setField("nome", e.target.value)} className={inputCls} autoComplete="name" />
+              </div>
+              <div>
+                <label htmlFor="pt-gov-cpf" className="text-sm font-medium">CPF</label>
+                <input id="pt-gov-cpf" value={form.cpf} onChange={(e) => setField("cpf", e.target.value)} placeholder="000.000.000-00" inputMode="numeric" className={inputCls} />
+              </div>
+              {despachante ? (
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
+                  <p className="text-xs font-medium text-[var(--dim)]">Despachante (já fixado no termo)</p>
+                  <p className="mt-1 text-sm font-bold">{despachante}</p>
+                </div>
+              ) : null}
+              <p className="text-xs leading-relaxed text-[var(--dim)]">
+                Você não precisa informar o despachante, a data nem a hora:
+                o nome do(a) despachante já está fixado no termo, e o sistema
+                registra automaticamente a data e a hora do momento do envio
+                — elas aparecem no termo impresso.
+              </p>
+            </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Sua assinatura">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Sua assinatura
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Assine com o dedo na caixa em branco abaixo, na própria tela
+              do celular. A sua assinatura vai no termo impresso — o
+              despachante só imprime, você não precisa assinar de novo no papel.
+            </p>
+            <div className="mt-3">
+              <SignaturePad ref={signatureRef} />
+            </div>
+            <div className="mt-2 flex items-center justify-between gap-2">
+              <p className="text-xs text-[var(--dim)]">
+                Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
+              </p>
+              <button
+                type="button"
+                onClick={() => signatureRef.current?.clear()}
+                className={`${clubeBtnSecondarySmCls} shrink-0`}
+              >
+                Limpar
+              </button>
+            </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Termo e aceite">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Termo de Autorização
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal
+            </p>
+            <p className="mt-2 text-sm leading-relaxed">
+              Eu, <strong>{form.nome.trim() || "—"}</strong>
+              {form.cpf.trim() ? <>, CPF <strong>{form.cpf.trim()}</strong></> : null}
+              , autorizo <strong>{despachante || "o(a) despachante"}</strong> a usar a senha da minha conta gov.br para os fins abaixo, e declaro que li, entendi e aceito as condições deste termo:
+            </p>
+            <ol className="mt-2 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+              {TERMO_AUTORIZACAO_GOV_CLAUSULAS.map((c) => (
+                <li key={c.slice(0, 24)}>{c}</li>
+              ))}
+            </ol>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={aceite}
+                onChange={(e) => setAceite(e.target.checked)}
+                aria-label="Li e aceito o Termo de Autorização"
+                className="mt-0.5 h-5 w-5 shrink-0"
+              />
+              <span>
+                Li e aceito o termo acima e confirmo que a assinatura feita
+                na caixa acima é minha.
+              </span>
+            </label>
+            {error && (
+              <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
+                {error}
+              </p>
+            )}
+            {previewNotice && (
+              <p
+                role="status"
+                className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+              >
+                {previewNotice}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={handleSubmit}
+              disabled={submit.isPending}
+              className="mt-4 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+            >
+              {submit.isPending ? "Enviando o termo…" : "Enviar o termo preenchido"}
+            </button>
+            {preview && (
+              <p className="mt-2 text-center text-xs text-[var(--dim)]">
+                Na prévia, o botão Enviar não envia nada — ele só mostra este
+                aviso.
+              </p>
+            )}
+            <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+              Este termo foi redigido como autorização e ciência, sem promessa de prazo ou de resultado. Antes de usar em massa, vale mostrar a um advogado de confiança.
+            </p>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
@@ -14196,6 +14997,21 @@ export function App() {
       <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <PublicTermView token={termoToken} />
+      </div>
+    );
+  }
+
+  // Link público do termo de autorização gov.br (guia Despachante):
+  // quem abre o endereço com ?termo-gov=<token> vê SÓ o formulário do
+  // termo — sem login, sem as guias. O token é único, de uso único e
+  // expira em 72 horas. Mesmo fluxo do link do termo do curso.
+  const termoGovToken =
+    new URLSearchParams(window.location.search).get("termo-gov") ?? "";
+  if (termoGovToken) {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <PublicGovTermView token={termoGovToken} />
       </div>
     );
   }

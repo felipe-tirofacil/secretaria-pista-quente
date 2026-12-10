@@ -8,7 +8,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { getDb, dataDir } from "./db";
-import { handleApi, handlePublicTerm, json } from "./routes";
+import { handleApi, handlePublicGovTerm, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
 import { scheduleBackups } from "./backup";
 import { uploadPath } from "./storage";
@@ -153,6 +153,13 @@ const server = Bun.serve({
     // --- Pagina publica do termo do curso (link unico, sem login) --------
     if (path.startsWith("/api/public/term/")) {
       const res = await handlePublicTerm(req, url);
+      if (res) return res;
+      return json({ ok: false, message: "Rota não encontrada." }, 404);
+    }
+
+    // --- Pagina publica do termo de autorizacao gov.br (link unico) -----
+    if (path.startsWith("/api/public/gov-term/")) {
+      const res = await handlePublicGovTerm(req, url);
       if (res) return res;
       return json({ ok: false, message: "Rota não encontrada." }, 404);
     }

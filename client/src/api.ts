@@ -221,4 +221,38 @@ export const api = {
     form.append("assinatura", args.assinatura);
     return postForm(`/api/public/term/${encodeURIComponent(args.token)}/submit`, form);
   },
+  // --- Despachante — Termo de autorização gov.br (mesmo fluxo do
+  // termo do curso) ---------------------------------------------------
+  // Nome e assinatura do(a) despachante fixados uma vez só; o termo
+  // nasce só com o WhatsApp do cliente e volta preenchido ao painel.
+  getGovTermSettings: () => get("/api/dispatcher/terms/settings"),
+  saveGovTermSettings: (args: { despachante: string }) =>
+    post("/api/dispatcher/terms/settings", args),
+  saveGovTermSignature: (args: { dataBase64: string }) =>
+    post("/api/dispatcher/terms/settings/assinatura", args),
+  removeGovTermSignature: () =>
+    post("/api/dispatcher/terms/settings/assinatura", { remover: true }),
+  createGovTerm: (args: { whatsapp: string }) =>
+    post("/api/dispatcher/terms", args),
+  listGovTerms: async (_args?: Record<string, unknown>) => get("/api/dispatcher/terms"),
+  getGovTermDetail: (args: { id: number }) =>
+    get(`/api/dispatcher/terms/${args.id}`),
+  closeGovTerm: (args: { id: number }) =>
+    post(`/api/dispatcher/terms/${args.id}/close`),
+  // --- Página pública do termo gov.br (link único, sem login) ----------
+  getPublicGovTerm: (token: string) =>
+    get(`/api/public/gov-term/${encodeURIComponent(token)}`),
+  submitPublicGovTerm: (args: {
+    token: string;
+    nome: string;
+    cpf: string;
+    assinatura: File;
+  }) => {
+    const form = new FormData();
+    form.append("nome", args.nome);
+    form.append("cpf", args.cpf);
+    form.append("aceite", "true");
+    form.append("assinatura", args.assinatura);
+    return postForm(`/api/public/gov-term/${encodeURIComponent(args.token)}/submit`, form);
+  },
 };

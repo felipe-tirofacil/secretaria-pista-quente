@@ -152,6 +152,20 @@ CREATE TABLE IF NOT EXISTS dispatcher_drive_connections (
   root_folder_id TEXT NOT NULL DEFAULT '', connected_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS dispatcher_drive_subscriber_email_unique ON dispatcher_drive_connections (subscriber_email);
+CREATE TABLE IF NOT EXISTS dispatcher_settings (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  despachante_nome TEXT NOT NULL DEFAULT '', assinatura_path TEXT NOT NULL DEFAULT '',
+  updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS dispatcher_settings_subscriber_email_unique ON dispatcher_settings (subscriber_email);
+CREATE TABLE IF NOT EXISTS gov_terms (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  token TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '',
+  despachante TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
+  dados TEXT NOT NULL DEFAULT '{}', nome TEXT NOT NULL DEFAULT '',
+  cpf TEXT NOT NULL DEFAULT '', assinatura_path TEXT NOT NULL DEFAULT '',
+  expires_at INTEGER NOT NULL, submitted_at INTEGER,
+  created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS gov_terms_token_unique ON gov_terms (token);
 CREATE TABLE IF NOT EXISTS processos_clientes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
   nome TEXT NOT NULL DEFAULT '', cpf TEXT NOT NULL DEFAULT '',

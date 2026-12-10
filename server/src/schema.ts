@@ -457,6 +457,64 @@ export const courseTerms = sqliteTable(
   (t) => [uniqueIndex("course_terms_token_unique").on(t.token)],
 );
 
+// NOVA — Termo de autorização gov.br (guia "Despachante"): mesmo
+// fluxo do Termo de Curso do clube. O despachante informa só o
+// WhatsApp do cliente: nasce um token único de 48 caracteres (link de
+// uso único, válido por 72 horas). O cliente abre o link no celular,
+// preenche nome e CPF, assina com o dedo e envia; o termo vira
+// "preenchido", o token é consumido (o link expira) e o termo pronto
+// volta para o painel do despachante, para imprimir. Data/hora do
+// envio são o submittedAt automático — o cliente não informa data
+// nem hora. O nome do(a) despachante fica fixado (dispatcher_settings)
+// e a assinatura dele(a) fica salva uma vez só, sem assinar de novo
+// a cada termo. As 5 cláusulas estão em client/src/icpSign.ts
+// (TERMO_AUTORIZACAO_GOV_CLAUSULAS) — não mudar sem o Felipe pedir.
+export const dispatcherSettings = sqliteTable(
+  "dispatcher_settings",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    despachanteNome: text("despachante_nome").notNull().default(""),
+    // PNG da assinatura do(a) despachante, feita com o dedo/mouse uma
+    // vez só (uploads/despachante/); aparece em todos os termos.
+    assinaturaPath: text("assinatura_path").notNull().default(""),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("dispatcher_settings_subscriber_email_unique").on(t.subscriberEmail)],
+);
+
+export const govTerms = sqliteTable(
+  "gov_terms",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    token: text("token").notNull(),
+    whatsapp: text("whatsapp").notNull().default(""),
+    // Nome do(a) despachante fixado no momento da criação do termo
+    // (cópia de dispatcher_settings); o cliente nunca digita.
+    despachante: text("despachante").notNull().default(""),
+    status: text("status", { enum: ["pendente", "preenchido", "encerrado"] })
+      .notNull()
+      .default("pendente"),
+    // Dados do termo (JSON): nome e cpf preenchidos pelo cliente,
+    // despachante fixado, aceite (true).
+    dados: text("dados").notNull().default("{}"),
+    nome: text("nome").notNull().default(""),
+    cpf: text("cpf").notNull().default(""),
+    // Assinatura do cliente, feita com o dedo na tela do celular:
+    // PNG salvo em uploads/termos, mostrado no termo impresso/PDF.
+    assinaturaPath: text("assinatura_path").notNull().default(""),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("gov_terms_token_unique").on(t.token)],
+);
+
 // NOVA — pedidos de ativacao manual (antes so existia o status
 // "pendente_manual" no assinante; agora o pedido fica registrado).
 export const manualActivations = sqliteTable("manual_activations", {

@@ -8,8 +8,17 @@
 # despachante e compartilhamento da página de laudo.
 # Fora do escopo de propósito: Modelos prontos (ficha/termo/contrato/
 # autorização) são documentos para imprimir, com linhas de assinatura —
-# não são mensagens de WhatsApp. O Termo de autorização gov.br só gera
-# PDF, sem envio por WhatsApp.
+# não são mensagens de WhatsApp. O Termo de autorização gov.br gera
+# PDF e também envia o link pelo WhatsApp (fluxo igual ao do termo do
+# clube), com a mensagem se apresentando com o nome do(a) despachante.
+# Personalização do remetente (pedido do Felipe, 10/12/2026 às 12:36,
+# ampliado): as mensagens 1:1 se apresentam com o nome de quem envia —
+# "Aqui é o [assinante]" no status do processo, no link do termo gov.br
+# (nome do(a) despachante fixado), na mensagem do simulado/laudo, no
+# lembrete de turma e no plano de treino; "Aqui é da secretaria do
+# [clube]" no link do termo do clube. As partes dos termos (cliente e
+# despachante/clube) já são específicas; a Tiro Fácil só aparece como
+# emissora do documento/rodapé, o que está certo e não muda.
 set -e
 cd "$(dirname "$0")/.."
 SRC=client/src/App.tsx
@@ -52,5 +61,16 @@ grep -q "— Mensagem emitida por tirofacil.com.br" "$DISP" || {
 # 3. No bundle compilado: o rodapé está presente.
 grep -q "$RODAPE" "$BUNDLE" || {
   echo "FALHOU: rodapé ausente no bundle"; exit 1; }
+
+# 4. Personalização do remetente (pedido do Felipe, 10/12/2026 às
+# 12:36, ampliado): nenhuma mensagem 1:1 se apresenta como
+# "da Tiro Fácil" — quem fala é o assinante/despachante/clube.
+grep -q "Aqui é o " "$BUNDLE" || {
+  echo "FALHOU: saudação 'Aqui é o [nome]' ausente no bundle (status, termo gov.br, simulado, lembrete, plano)"; exit 1; }
+grep -q "Aqui é da secretaria do " "$BUNDLE" || {
+  echo "FALHOU: saudação 'Aqui é da secretaria do [clube]' ausente no bundle (link do termo do clube)"; exit 1; }
+if grep -q "Aqui é da Tiro Fácil" "$BUNDLE"; then
+  echo "FALHOU: ainda há mensagem se apresentando como 'da Tiro Fácil'"; exit 1
+fi
 
 echo "OK: rodapé 'Mensagem emitida por tirofacil.com.br' em todas as mensagens de WhatsApp (processos, turma, plano, termo, simulado, posts, ranking, ficha do despachante e página de laudo)"
