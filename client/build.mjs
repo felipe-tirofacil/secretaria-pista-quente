@@ -13,6 +13,13 @@ const result = await build({
   define: { "process.env.NODE_ENV": JSON.stringify("production") },
   plugins: [tailwind],
   naming: { entry: "[dir]/[name]-[hash].[ext]", asset: "[dir]/[name]-[hash].[ext]" },
+  // Caminhos ABSOLUTOS para os assets importados ("/assets/..."): sem isto
+  // o Bun emite "./assets/..." e em rotas aninhadas (/despachante/<slug>,
+  // /acesso-simulado) o navegador resolve para /despachante/assets/...,
+  // onde o SPA devolve o index.html (200 text/html) e a imagem quebra
+  // (alt + ícone "?"), como aconteceu com capa/perfil do despachante em
+  // 2026-12-10. Mesmo motivo do /main-*.js absoluto no index.html.
+  publicPath: "/",
 });
 
 if (!result.success) {
