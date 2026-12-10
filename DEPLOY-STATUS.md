@@ -1,3 +1,21 @@
+## Guia "Processos" vira "Despachantes", com botão "Consulta de processos" — 10/12/2026
+
+- Pedido do Felipe (10/12/2026 às 11:28): onde está escrito "Processos", escrever "Despachantes"; dentro da guia Despachantes, um botão "Consulta de processos" que abre a consulta (a mesma tela/funcionalidade de sempre).
+- O que mudou (só rótulos e entrada, nada de dado ou funcionalidade): a chave interna continua "processos" (API, estado e rotas não mudam); rótulo da barra de PC e da lista de guias agora é "Despachantes" (curto no celular: "Desp."); a guia abre numa tela "Despachantes" com o botão "Consulta de processos"; ao clicar, abre a tela de consulta completa (clientes, última consulta automática no clique, observação editável, botão Consultar sem trava, extensão, temporizador informativo só no topo) e um botão "← Voltar para Despachantes" volta para a entrada. A barra de PC continua dinâmica (grade por ALL_TABS.length, correção da barra quebrada), então as 10 guias seguem numa só linha.
+- Testes: `bun install`, `build:client` OK, `bun test` 50 pass, `tsc` OK; `scripts/test-despachantes.sh` OK (novo: rótulos, botão, Voltar, Última consulta, listagem, bundle); `scripts/test-barra-guias.sh` OK (atualizado para o rótulo Despachantes); `scripts/test-processos.sh` OK; `scripts/test-extensao.sh` OK.
+- Deploy: commit local 492ef7a + push via API GitHub, commit remoto 9aa91b18c6dd228e9184791f8677315b5fcd480c. Verificado no ar: /healthz 200, bundle ao vivo main-qt422cgm.js md5 c48f27b2dd4d10fcf736f326a7aeaf3f idêntico ao local, contendo "Despachantes", "Consulta de processos", "Última consulta" e "Voltar para Despachantes"; zip 0.1.3 md5 9628562370580e01539eec8abd9e8797 idêntico ao local (11 arquivos). Atenção: este push também carregou a correção da extensão 0.1.3 (CPF/senha voltam a preencher na tela de login, sem tocar no campo do código de 2FA), que já estava na árvore e testada — o agente dela confirma o deploy no relatório próprio.
+- Para o Felipe testar: recarregar a Secretaria — a guia na barra agora se chama "Despachantes"; abrir ela e clicar em "Consulta de processos" para ver a tela de sempre (clientes, última consulta, Consultar).
+
+## Barra de guias do PC — 10 guias numa só linha, "Circulares" não cai mais — 10/12/2026
+
+- Pedido do Felipe (10/12/2026 às 11:28, com foto da tela): a barra superior quebrou e a guia "Circulares" foi para a linha de baixo, sozinha.
+- Causa raiz: a barra de PC estava com a grade travada em 9 colunas e a 10ª guia (Processos, hoje "Despachantes") entrou depois — a 10ª caía para a segunda linha. A barra do celular já usava colunas dinâmicas, por isso não quebrou.
+- Correção (`client/src/App.tsx`, só na barra de PC): grade dinâmica `repeat(ALL_TABS.length, minmax(0, 1fr))`, como na barra do celular — uma guia nova nunca quebra a barra de novo; fonte 11px em lg / xs em xl, padding menor, mesma ordem (Guia, Credenciamento, Estudos, Cursos, Clube de Tiro, Despachantes, Minha página, Simulado, Marketing, Circulares), nenhuma guia escondida; rótulo "Processos" incluído em `DESKTOP_TAB_LABELS` (renomeado para "Despachantes" pelo trabalho concorrente do mesmo dia). Layout do celular intacto (barra inferior de sempre, `lg:hidden`).
+- Regressão: novo `scripts/test-barra-guias.sh` (proíbe grade fixa de 9 colunas, exige grade dinâmica, as 10 guias na ordem com rótulo de PC e a barra do celular intacta; checa também o bundle compilado).
+- Testes: `bun install`, `build:client` OK, `bun test` 50 pass, `tsc` OK; `scripts/test-barra-guias.sh` OK.
+- Deploy: commit local afadcfc (+ ajuste no teste) + push via API GitHub, commit remoto <REMOTE>. Verificado no ar: /healthz 200, bundle ao vivo <BUNDLE> com md5 idêntico ao build local, contendo "Despachantes" e sem grade fixa de 9 colunas.
+- Para o Felipe conferir: abrir a Secretaria no PC e ver as 10 guias numa só linha na barra azul-marinho, com "Circulares" por último na mesma linha; no celular, a barra inferior continua igual.
+
 ## Extensão 0.1.3 — voltou a preencher CPF/senha (regressão da v0.1.2) — 10/12/2026
 
 - Bug do Felipe (teste em 10/12/2026, 11:27 -03): trocou para a extensão 0.1.2, clicou em Consultar, o portal abriu e NÃO digitou CPF nem senha, nada.
