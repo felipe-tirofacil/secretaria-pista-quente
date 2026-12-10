@@ -145,6 +145,63 @@ export const dispatcherDriveConnections = sqliteTable(
   (t) => [uniqueIndex("dispatcher_drive_subscriber_email_unique").on(t.subscriberEmail)],
 );
 
+// NOVA — Guia "Processos" (pedido do Felipe, 10/12/2026; desenho
+// corrigido por ele em 10/12/2026 às 08:38): lista de clientes do
+// despachante para acompanhar os processos na PF. CPF e senha gov.br
+// ficam CIFRADOS (cpfEnc/senhaEnc, AES-256-GCM, chave do
+// SESSION_SECRET — ver processos.ts); nunca em texto puro no banco, em
+// log ou em arquivo. A senha so e gravada com o consentimento do
+// cliente registrado (consentimento + consentimentoEm). A coluna `cpf`
+// antiga fica vazia para clientes novos (compatibilidade com a
+// primeira versao da guia, que ainda nao foi para o ar).
+export const processosClientes = sqliteTable("processos_clientes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberEmail: text("subscriber_email").notNull().default(""),
+  nome: text("nome").notNull().default(""),
+  cpf: text("cpf").notNull().default(""),
+  // CPF cifrado (AES-256-GCM) — e este que vale; `cpf` fica vazio.
+  cpfEnc: text("cpf_enc").notNull().default(""),
+  // Senha gov.br cifrada (AES-256-GCM) — nunca em texto puro.
+  senhaEnc: text("senha_enc").notNull().default(""),
+  // Como o cliente autorizou o uso da senha dele (ex.: "Autorizado
+  // pelo cliente no WhatsApp em 10/12/2026") + quando foi registrado.
+  consentimento: text("consentimento").notNull().default(""),
+  consentimentoEm: integer("consentimento_em", { mode: "timestamp_ms" }),
+  // Sistema do processo: "portal" (Portal PF — CAC), "cac"
+  // (Sinarm-CAC) ou "defesa" (Sinarm Defesa Pessoal).
+  tipo: text("tipo").notNull().default("cac"),
+  numeroProcesso: text("numero_processo").notNull().default(""),
+  // Status do processo, editavel pelo despachante (texto livre).
+  status: text("status").notNull().default(""),
+  observacao: text("observacao").notNull().default(""),
+  // Data/hora da ultima consulta registrada (botao "Consultar
+  // processo"); alimenta o temporizador de espera entre consultas.
+  ultimaConsultaEm: integer("ultima_consulta_em", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// NOVA — configuracao da guia "Processos": tempo de espera entre
+// consultas no mesmo navegador, em minutos (uma linha por assinante).
+// Nao ha tempo oficial publicado pela PF/gov.br — o valor inicial e
+// 30 min (estimativa prudente) e o despachante ajusta na guia.
+export const processosConfig = sqliteTable(
+  "processos_config",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull().default(""),
+    esperaMinutos: integer("espera_minutos").notNull().default(30),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("processos_config_subscriber_email_unique").on(t.subscriberEmail)],
+);
+
 export const subscribers = sqliteTable(
   "subscribers",
   {

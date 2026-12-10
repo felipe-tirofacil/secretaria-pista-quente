@@ -64,6 +64,18 @@ import {
   uploadClientDocument,
   verifyDriveState,
 } from "./drive";
+import {
+  PROCESSOS_ESPERA_PADRAO_MINUTOS,
+  PROCESSOS_HUB_URL,
+  PROCESSOS_TIPOS,
+  cifrarCredencial,
+  clampEsperaMinutos,
+  decifrarCredencialSeguro,
+  faltaSegundosParaProximaConsulta,
+  portalUrlForTipo,
+  proximaConsultaEm,
+  validateProcessoInput,
+} from "./processos";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
@@ -611,6 +623,187 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     await db.insert(schema.circulars).values({ filename: file.name.slice(0, 200), sizeBytes: bytes.length, filePath: rel });
     return json({ ok: true, message: "Circular enviada para revisão. Ela só entra na base depois de aprovada pela equipe." });
+  }
+
+  // --- Guia "Processos" — acompanhamento dos processos dos clientes
+  // na Policia Federal (pedido do Felipe, 10/12/2026; desenho
+  // corrigido por ele em 10/12/2026 às 08:38). CPF e senha gov.br
+  // ficam CIFRADOS no banco (AES-256-GCM, chave do SESSION_SECRET —
+  // ver processos.ts) e so sao decifrados na resposta para o
+  // despachante dono da conta, logado. A senha so e gravada com o
+  // consentimento do cliente registrado. O botao "Consultar" abre o
+  // portal oficial em nova aba e devolve as credenciais para o
+  // despachante usar no login manual — sem preenchimento automatico e
+  // sem tentar burlar CAPTCHA, bloqueio ou verificacao do gov.br.
+  // O temporizador e global (um navegador, uma consulta por vez): a
+  // ultima consulta de QUALQUER cliente trava os demais botoes ate
+  // zerar o intervalo configurado (padrao 30 min, ajustavel na guia).
+  function processoJson(r: typeof schema.processosClientes.$inferSelect) {
+    // CPF decifrado so para o dono da conta; a senha NUNCA vem na
+    // lista — so na rota de credenciais e na resposta do "Consultar".
+    const cpf = r.cpfEnc
+      ? decifrarCredencialSeguro(r.cpfEnc)
+      : (r.cpf ?? "");
+    return {
+      id: r.id,
+      nome: r.nome,
+      cpf,
+      temSenha: Boolean(r.senhaEnc),
+      consentimento: r.consentimento,
+      consentimentoEm: r.consentimentoEm ? r.consentimentoEm.toISOString() : null,
+      tipo: r.tipo,
+      tipoLabel: PROCESSOS_TIPOS[r.tipo as keyof typeof PROCESSOS_TIPOS]?.label ?? PROCESSOS_TIPOS.cac.label,
+      numeroProcesso: r.numeroProcesso,
+      status: r.status,
+      observacao: r.observacao,
+      ultimaConsultaEm: r.ultimaConsultaEm ? r.ultimaConsultaEm.toISOString() : null,
+      portalUrl: portalUrlForTipo(r.tipo),
+    };
+  }
+
+  async function processosEstado(db: ReturnType<typeof getDb>, email: string) {
+    const cfg = await db.select().from(schema.processosConfig).where(eq(schema.processosConfig.subscriberEmail, email)).limit(1);
+    const esperaMinutos = cfg[0] ? clampEsperaMinutos(cfg[0].esperaMinutos) : PROCESSOS_ESPERA_PADRAO_MINUTOS;
+    const rows = await db.select().from(schema.processosClientes).where(eq(schema.processosClientes.subscriberEmail, email)).orderBy(asc(schema.processosClientes.nome));
+    const ultimaMs = rows.reduce<number | null>((acc, r) => {
+      const ms = r.ultimaConsultaEm ? r.ultimaConsultaEm.getTime() : null;
+      return ms && (!acc || ms > acc) ? ms : acc;
+    }, null);
+    const proxima = proximaConsultaEm(ultimaMs, esperaMinutos);
+    return {
+      esperaMinutos,
+      faltaSegundos: faltaSegundosParaProximaConsulta(ultimaMs, esperaMinutos),
+      proximaConsultaEm: proxima ? proxima.toISOString() : null,
+      clientes: rows.map(processoJson),
+    };
+  }
+
+  if (path === "/api/processos" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    return json({ ok: true, hubUrl: PROCESSOS_HUB_URL, tipos: PROCESSOS_TIPOS, ...(await processosEstado(db, auth.email)) });
+  }
+
+  if (path === "/api/processos" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const v = validateProcessoInput(b, { exigirNome: true });
+    if (!v.ok) return json({ ok: false, message: v.message }, 400);
+    const db = getDb();
+    // CPF e senha so entram cifrados; a senha so entra com o
+    // consentimento do cliente registrado (validado acima).
+    const agora = new Date();
+    const [row] = await db.insert(schema.processosClientes).values({
+      subscriberEmail: auth.email, nome: v.data.nome, cpf: "",
+      cpfEnc: v.data.cpf ? cifrarCredencial(v.data.cpf) : "",
+      senhaEnc: v.data.senhaGov ? cifrarCredencial(v.data.senhaGov) : "",
+      consentimento: v.data.consentimento,
+      consentimentoEm: v.data.consentimento ? agora : null,
+      tipo: v.data.tipo, numeroProcesso: v.data.numeroProcesso,
+      status: v.data.status, observacao: v.data.observacao,
+    }).returning();
+    return json({ ok: true, id: row?.id ?? null, message: "Cliente adicionado à guia Processos." });
+  }
+
+  if (path === "/api/processos/config" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const esperaMinutos = clampEsperaMinutos(b.esperaMinutos);
+    const db = getDb();
+    const existing = await db.select().from(schema.processosConfig).where(eq(schema.processosConfig.subscriberEmail, auth.email)).limit(1);
+    if (existing[0]) {
+      await db.update(schema.processosConfig).set({ esperaMinutos, updatedAt: new Date() }).where(eq(schema.processosConfig.id, existing[0].id));
+    } else {
+      await db.insert(schema.processosConfig).values({ subscriberEmail: auth.email, esperaMinutos });
+    }
+    return json({ ok: true, esperaMinutos, message: `Tempo de espera entre consultas ajustado para ${esperaMinutos} minutos.` });
+  }
+
+  if (path.startsWith("/api/processos/") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const resto = path.slice("/api/processos/".length);
+    const [idRaw, acao] = resto.split("/");
+    const id = Number(idRaw);
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Cliente não encontrado." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.processosClientes).where(and(eq(schema.processosClientes.id, id), eq(schema.processosClientes.subscriberEmail, auth.email))).limit(1);
+    const alvo = rows[0];
+    if (!alvo) return json({ ok: false, message: "Cliente não encontrado." }, 404);
+    const b = await bodyJson(req);
+
+    if (acao === "remover") {
+      await db.delete(schema.processosClientes).where(eq(schema.processosClientes.id, id));
+      return json({ ok: true, message: "Cliente removido da guia Processos." });
+    }
+
+    // Credenciais do cliente, so para o despachante dono da conta e
+    // logado: CPF e senha decifrados na hora, para usar no login
+    // manual do portal. A senha nunca vem na lista — so aqui, por
+    // pedido explicito, e na resposta do "Consultar".
+    if (acao === "credenciais") {
+      const cpf = alvo.cpfEnc ? decifrarCredencialSeguro(alvo.cpfEnc) : (alvo.cpf ?? "");
+      const senhaGov = alvo.senhaEnc ? decifrarCredencialSeguro(alvo.senhaEnc) : "";
+      if (!cpf && !senhaGov) {
+        return json({ ok: false, message: "Este cliente não tem credenciais salvas. Edite o cliente e salve o CPF e a senha gov.br dele, com a autorização registrada." }, 404);
+      }
+      return json({ ok: true, nome: alvo.nome, cpf, senhaGov, temSenha: Boolean(alvo.senhaEnc), consentimento: alvo.consentimento });
+    }
+
+    if (acao === "consultar") {
+      // Trava global: a ultima consulta de qualquer cliente vale para
+      // todos — um navegador, uma conta gov.br por vez.
+      const estado = await processosEstado(db, auth.email);
+      if (estado.faltaSegundos > 0) {
+        return json({
+          ok: false,
+          faltaSegundos: estado.faltaSegundos,
+          proximaConsultaEm: estado.proximaConsultaEm,
+          message: `Aguarde ${Math.floor(estado.faltaSegundos / 60)} min ${String(estado.faltaSegundos % 60).padStart(2, "0")} s para consultar o próximo processo — o navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.`,
+        }, 429);
+      }
+      const agora = new Date();
+      await db.update(schema.processosClientes).set({ ultimaConsultaEm: agora, updatedAt: agora }).where(eq(schema.processosClientes.id, id));
+      // Devolve as credenciais para o despachante usar no login manual
+      // na aba do portal que acabou de abrir. Sem preenchimento
+      // automatico: se o gov.br pedir o codigo de duas etapas, o
+      // cliente envia e o despachante digita, marcando "salvar navegador".
+      const cpf = alvo.cpfEnc ? decifrarCredencialSeguro(alvo.cpfEnc) : (alvo.cpf ?? "");
+      const senhaGov = alvo.senhaEnc ? decifrarCredencialSeguro(alvo.senhaEnc) : "";
+      return json({
+        ok: true,
+        url: portalUrlForTipo(alvo.tipo),
+        tipoLabel: PROCESSOS_TIPOS[alvo.tipo as keyof typeof PROCESSOS_TIPOS]?.label ?? PROCESSOS_TIPOS.cac.label,
+        consultedAt: agora.toISOString(),
+        cpf, senhaGov, temSenha: Boolean(alvo.senhaEnc),
+        message: senhaGov
+          ? "Consulta registrada. O portal da PF abriu em uma nova aba — faça o login manual com o CPF e a senha abaixo. Se o gov.br pedir o código de duas etapas, peça ao cliente e digite, marcando \"salvar navegador\"."
+          : "Consulta registrada. O portal da PF abriu em uma nova aba — faça o login com a conta gov.br do cliente. Este cliente não tem senha salva: edite o cliente e salve a senha dele, com a autorização registrada.",
+      });
+    }
+
+    // Atualizar (sem acao): nome, CPF, sistema, numero, status,
+    // observacao, senha e consentimento. Senha em branco mantem a
+    // senha ja salva; senha nova exige consentimento (o digitado agora
+    // ou o ja registrado para este cliente).
+    const v = validateProcessoInput(b, { exigirNome: false, consentimentoExistente: alvo.consentimento });
+    if (!v.ok) return json({ ok: false, message: v.message }, 400);
+    const nome = v.data.nome || alvo.nome;
+    const consentimento = v.data.consentimento || alvo.consentimento;
+    await db.update(schema.processosClientes).set({
+      nome,
+      cpf: "",
+      cpfEnc: v.data.cpf ? cifrarCredencial(v.data.cpf) : alvo.cpfEnc,
+      ...(v.data.senhaGov ? { senhaEnc: cifrarCredencial(v.data.senhaGov) } : {}),
+      consentimento,
+      ...(v.data.consentimento ? { consentimentoEm: new Date() } : {}),
+      tipo: v.data.tipo, numeroProcesso: v.data.numeroProcesso,
+      status: v.data.status, observacao: v.data.observacao, updatedAt: new Date(),
+    }).where(eq(schema.processosClientes.id, id));
+    return json({ ok: true, message: "Dados do cliente atualizados." });
   }
 
   // --- Minha pagina -----------------------------------------------------------

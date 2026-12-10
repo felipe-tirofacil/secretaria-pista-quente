@@ -99,6 +99,20 @@ export const api = {
     cliente: args.cliente, servico: args.servico, item: args.item,
     filename: args.filename, mimeType: args.mimeType, dataBase64: args.dataBase64,
   }),
+  // --- Guia "Processos" — clientes e consultas na PF ----------------------
+  // CPF e senha gov.br ficam CIFRADOS no banco (AES-256-GCM); a senha
+  // so e gravada com o consentimento do cliente registrado. O login no
+  // portal e manual, na aba aberta pelo botao "Consultar".
+  listProcessos: async (_args?: Record<string, unknown>) => get("/api/processos"),
+  createProcesso: (args: { nome: string; cpf?: string; tipo?: string; numeroProcesso?: string; status?: string; observacao?: string; senhaGov?: string; consentimento?: string }) =>
+    post("/api/processos", args),
+  updateProcesso: (id: number, args: { nome: string; cpf?: string; tipo?: string; numeroProcesso?: string; status?: string; observacao?: string; senhaGov?: string; consentimento?: string }) =>
+    post(`/api/processos/${id}`, args),
+  removeProcesso: (id: number) => post(`/api/processos/${id}/remover`, {}),
+  consultarProcesso: (id: number) => post(`/api/processos/${id}/consultar`, {}),
+  getProcessoCredenciais: (id: number) => post(`/api/processos/${id}/credenciais`, {}),
+  saveProcessosConfig: (args: { esperaMinutos: number }) =>
+    post("/api/processos/config", args),
   // --- Acesso ao simulado com codigo por compra (publico, sem login) ------
   simuladoAcesso: (args: { email: string; codigo: string }) =>
     post("/api/simulado/acesso", args),

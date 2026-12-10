@@ -152,6 +152,18 @@ CREATE TABLE IF NOT EXISTS dispatcher_drive_connections (
   root_folder_id TEXT NOT NULL DEFAULT '', connected_at INTEGER NOT NULL,
   updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS dispatcher_drive_subscriber_email_unique ON dispatcher_drive_connections (subscriber_email);
+CREATE TABLE IF NOT EXISTS processos_clientes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
+  nome TEXT NOT NULL DEFAULT '', cpf TEXT NOT NULL DEFAULT '',
+  cpf_enc TEXT NOT NULL DEFAULT '', senha_enc TEXT NOT NULL DEFAULT '',
+  consentimento TEXT NOT NULL DEFAULT '', consentimento_em INTEGER,
+  tipo TEXT NOT NULL DEFAULT 'cac', numero_processo TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT '', observacao TEXT NOT NULL DEFAULT '',
+  ultima_consulta_em INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS processos_config (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
+  espera_minutos INTEGER NOT NULL DEFAULT 30, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS processos_config_subscriber_email_unique ON processos_config (subscriber_email);
 `;
 
 function migrate(sqliteDb: Database) {
@@ -214,4 +226,21 @@ function migrate(sqliteDb: Database) {
     sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN clube_cr TEXT NOT NULL DEFAULT '';");
   if (!clubNames.has("assinatura_instrutor_path"))
     sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN assinatura_instrutor_path TEXT NOT NULL DEFAULT '';");
+  // Colunas novas da guia Processos em bancos antigos: CPF e senha
+  // cifrados + consentimento (a primeira versao da guia so tinha cpf
+  // em texto puro e nenhuma senha).
+  const procCols = sqliteDb
+    .query("PRAGMA table_info(processos_clientes)")
+    .all() as { name: string }[];
+  const procNames = new Set(procCols.map((c) => c.name));
+  if (procNames.size > 0) {
+    if (!procNames.has("cpf_enc"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN cpf_enc TEXT NOT NULL DEFAULT '';");
+    if (!procNames.has("senha_enc"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN senha_enc TEXT NOT NULL DEFAULT '';");
+    if (!procNames.has("consentimento"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN consentimento TEXT NOT NULL DEFAULT '';");
+    if (!procNames.has("consentimento_em"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN consentimento_em INTEGER;");
+  }
 }

@@ -17,6 +17,7 @@ import {
   Download,
   Dumbbell,
   Eye,
+  FileSearch,
   FileText,
   GraduationCap,
   Image as ImageIcon,
@@ -5490,6 +5491,556 @@ function fileToBase64(file: File): Promise<string> {
     reader.onerror = () => reject(new Error("read failed"));
     reader.readAsDataURL(file);
   });
+}
+
+// ---------------------------------------------------------------------------
+// Guia "Processos" — acompanhamento dos processos dos clientes na PF
+// (pedido do Felipe, 10/12/2026; desenho corrigido por ele em
+// 10/12/2026 às 08:38).
+//
+// CPF e senha gov.br do cliente FICAM salvos na guia, cifrados
+// (AES-256-GCM) e so visiveis ao despachante dono da conta, com a
+// autorizacao do cliente registrada — o despachante vai so clicar em
+// "Consultar". O botao abre o portal oficial da PF em nova aba e mostra
+// as credenciais para o despachante usar no login manual; se o gov.br
+// pedir verificacao em duas etapas, o cliente envia o codigo e o
+// despachante digita uma vez, marcando "salvar navegador". Nao ha
+// preenchimento automatico no portal e nenhuma tentativa de burlar
+// CAPTCHA, bloqueio ou verificacao do gov.br. So da para consultar um
+// processo por vez no mesmo navegador: depois de uma consulta, os
+// botoes travam ate zerar o temporizador (padrao 30 min, ajustavel
+// aqui — nao ha tempo oficial publicado pela PF ou pelo gov.br, e uma
+// estimativa prudente).
+// ---------------------------------------------------------------------------
+type ProcessoCliente = {
+  id: number;
+  nome: string;
+  cpf: string;
+  temSenha: boolean;
+  consentimento: string;
+  consentimentoEm: string | null;
+  tipo: string;
+  tipoLabel: string;
+  numeroProcesso: string;
+  status: string;
+  observacao: string;
+  ultimaConsultaEm: string | null;
+  portalUrl: string;
+};
+
+type ProcessoCredenciais = {
+  id: number;
+  nome: string;
+  cpf: string;
+  senhaGov: string;
+  temSenha: boolean;
+  consentimento: string;
+};
+
+function formatarDataHora(iso: string | null): string {
+  if (!iso) return "Nunca consultado";
+  const d = new Date(iso);
+  return `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+}
+
+function formatarContagem(segundos: number): string {
+  const s = Math.max(0, Math.floor(segundos));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  const mm = String(m).padStart(2, "0");
+  const ss = String(r).padStart(2, "0");
+  return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
+}
+
+function ProcessosView() {
+  const queryClient = useQueryClient();
+  const [agora, setAgora] = useState(() => Date.now());
+  const [erro, setErro] = useState("");
+  const [okMsg, setOkMsg] = useState("");
+  const [novoNome, setNovoNome] = useState("");
+  const [novoCpf, setNovoCpf] = useState("");
+  const [novoTipo, setNovoTipo] = useState("cac");
+  const [novoNumero, setNovoNumero] = useState("");
+  const [novoSenha, setNovoSenha] = useState("");
+  const [novoConsentimento, setNovoConsentimento] = useState("");
+  const [editandoId, setEditandoId] = useState<number | null>(null);
+  const [rascunho, setRascunho] = useState({ nome: "", cpf: "", tipo: "cac", numeroProcesso: "", status: "", observacao: "", senhaGov: "", consentimento: "" });
+  const [espera, setEspera] = useState("");
+  const [credenciais, setCredenciais] = useState<ProcessoCredenciais | null>(null);
+  const [copiado, setCopiado] = useState("");
+
+  function copiar(texto: string, rotulo: string) {
+    if (navigator.clipboard) {
+      navigator.clipboard.writeText(texto).then(() => {
+        setCopiado(rotulo);
+        setTimeout(() => setCopiado(""), 2000);
+      }).catch(() => setCopiado(""));
+    }
+  }
+
+  // Relogio do temporizador: atualiza a contagem a cada segundo.
+  useEffect(() => {
+    const t = setInterval(() => setAgora(Date.now()), 1000);
+    return () => clearInterval(t);
+  }, []);
+
+  const lista = useQuery({
+    queryKey: ["processos"],
+    queryFn: () => api.listProcessos({}),
+  });
+  const clientes: ProcessoCliente[] = lista.data?.clientes ?? [];
+  const esperaMinutos: number = lista.data?.esperaMinutos ?? 30;
+  const proximaEm: number | null = lista.data?.proximaConsultaEm
+    ? new Date(lista.data.proximaConsultaEm).getTime()
+    : null;
+  const faltaSegundos = proximaEm ? Math.max(0, Math.ceil((proximaEm - agora) / 1000)) : 0;
+  const travado = faltaSegundos > 0;
+
+  useEffect(() => {
+    if (lista.data && espera === "") setEspera(String(lista.data.esperaMinutos ?? 30));
+  }, [lista.data, espera]);
+
+  function recarregar() {
+    queryClient.invalidateQueries({ queryKey: ["processos"] });
+  }
+
+  const criar = useMutation({
+    mutationFn: async () =>
+      await api.createProcesso({ nome: novoNome, cpf: novoCpf, tipo: novoTipo, numeroProcesso: novoNumero, senhaGov: novoSenha, consentimento: novoConsentimento }),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setNovoNome(""); setNovoCpf(""); setNovoTipo("cac"); setNovoNumero(""); setNovoSenha(""); setNovoConsentimento("");
+        setErro(""); setOkMsg(res.message ?? "Cliente adicionado.");
+        recarregar();
+      } else {
+        setErro(res?.message ?? "Não foi possível adicionar o cliente.");
+      }
+    },
+    onError: () => setErro("Não foi possível adicionar o cliente. Tente de novo."),
+  });
+
+  const salvarEdicao = useMutation({
+    mutationFn: async () =>
+      await api.updateProcesso(editandoId!, { ...rascunho }),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setEditandoId(null); setErro(""); setOkMsg(res.message ?? "Dados atualizados.");
+        recarregar();
+      } else {
+        setErro(res?.message ?? "Não foi possível salvar.");
+      }
+    },
+    onError: () => setErro("Não foi possível salvar. Tente de novo."),
+  });
+
+  const remover = useMutation({
+    mutationFn: async (id: number) => await api.removeProcesso(id),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setEditandoId(null); setErro(""); setOkMsg(res.message ?? "Cliente removido.");
+        recarregar();
+      } else {
+        setErro(res?.message ?? "Não foi possível remover.");
+      }
+    },
+    onError: () => setErro("Não foi possível remover. Tente de novo."),
+  });
+
+  const salvarConfig = useMutation({
+    mutationFn: async () => await api.saveProcessosConfig({ esperaMinutos: Number(espera) }),
+    onSuccess: (res: any) => {
+      if (res?.ok) {
+        setErro(""); setOkMsg(res.message ?? "Tempo de espera atualizado.");
+        recarregar();
+      } else {
+        setErro(res?.message ?? "Não foi possível salvar o tempo de espera.");
+      }
+    },
+    onError: () => setErro("Não foi possível salvar o tempo de espera. Tente de novo."),
+  });
+
+  // Abre a aba do portal ANTES da resposta (para o navegador nao
+  // bloquear o pop-up) e so registra a consulta quando o servidor
+  // libera; se estiver travado, nem abre a aba. Na resposta vem o CPF
+  // e a senha salvos, para o despachante usar no login manual da aba.
+  function consultar(cliente: ProcessoCliente) {
+    setErro(""); setOkMsg("");
+    if (travado) {
+      setErro(`Aguarde ${formatarContagem(faltaSegundos)} para consultar o próximo processo — o navegador ainda está com a sessão gov.br do cliente anterior. Saia da conta dele no portal antes de consultar o próximo.`);
+      return;
+    }
+    const aba = window.open("about:blank", "_blank");
+    api.consultarProcesso(cliente.id).then((res: any) => {
+      if (res?.ok && res.url) {
+        if (aba) aba.location.href = res.url;
+        if (res.cpf || res.senhaGov) {
+          setCredenciais({ id: cliente.id, nome: cliente.nome, cpf: res.cpf ?? "", senhaGov: res.senhaGov ?? "", temSenha: !!res.temSenha, consentimento: cliente.consentimento });
+        }
+        setOkMsg(res.message ?? "Consulta registrada.");
+        recarregar();
+      } else {
+        if (aba) aba.close();
+        setErro(res?.message ?? "Não foi possível registrar a consulta.");
+        recarregar();
+      }
+    }).catch(() => {
+      if (aba) aba.close();
+      setErro("Não foi possível registrar a consulta. Tente de novo.");
+    });
+  }
+
+  function verCredenciais(cliente: ProcessoCliente) {
+    setErro(""); setOkMsg("");
+    api.getProcessoCredenciais(cliente.id).then((res: any) => {
+      if (res?.ok) {
+        setCredenciais({ id: cliente.id, nome: cliente.nome, cpf: res.cpf ?? "", senhaGov: res.senhaGov ?? "", temSenha: !!res.temSenha, consentimento: res.consentimento ?? cliente.consentimento });
+      } else {
+        setCredenciais(null);
+        setErro(res?.message ?? "Não foi possível mostrar as credenciais.");
+      }
+    }).catch(() => setErro("Não foi possível mostrar as credenciais. Tente de novo."));
+  }
+
+  function comecarEdicao(c: ProcessoCliente) {
+    setEditandoId(c.id);
+    setRascunho({ nome: c.nome, cpf: c.cpf, tipo: c.tipo, numeroProcesso: c.numeroProcesso, status: c.status, observacao: c.observacao, senhaGov: "", consentimento: c.consentimento });
+    setErro(""); setOkMsg("");
+  }
+
+  return (
+    <div className="px-4 py-4">
+      <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
+      <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+        Processos
+      </h2>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Acompanhe os processos dos clientes na Polícia Federal, um por
+        vez, no mesmo navegador.
+      </p>
+
+      {/* Como funciona — CPF e senha ficam cifrados, com autorizacao. */}
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+          Como consultar
+        </h3>
+        <ol className="mt-2 list-decimal space-y-1.5 pl-5 text-sm leading-relaxed">
+          <li>Cadastre o cliente com o <strong>CPF e a senha gov.br dele</strong> — ficam cifrados e só você, dono desta conta, consegue ver. A senha só é salva com a <strong>autorização do cliente registrada</strong> abaixo.</li>
+          <li>Toque em <strong>Consultar processo</strong> no cliente: o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual.</li>
+          <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>.</li>
+          <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
+          <li>Anote o resultado na caixa de observação do cliente, com o status do processo.</li>
+        </ol>
+        <p className="mt-3 text-sm leading-relaxed">
+          Portal oficial:{" "}
+          <a
+            href={lista.data?.hubUrl ?? "https://www.gov.br/pf/pt-br/assuntos/armas/consultar-andamento-de-processos/consultar-andamento-de-processo"}
+            target="_blank"
+            rel="noreferrer"
+            className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4"
+          >
+            Consultar Andamento de Processo — PF
+          </a>
+          {" "}(lá você escolhe Portal PF, Sinarm-CAC ou Sinarm Defesa Pessoal).
+        </p>
+      </div>
+
+      {/* Temporizador global + tempo de espera configuravel. */}
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+          Tempo entre consultas
+        </h3>
+        {travado ? (
+          <p className="mt-2 text-sm leading-relaxed">
+            <strong>Próxima consulta em {formatarContagem(faltaSegundos)}</strong> — o navegador ainda está com a
+            sessão gov.br do cliente anterior.
+          </p>
+        ) : (
+          <p className="mt-2 text-sm leading-relaxed">
+            <strong>Pode consultar agora.</strong> Depois de consultar um cliente, aguarde o tempo abaixo para consultar o próximo.
+          </p>
+        )}
+        <div className="mt-3 flex items-end gap-2">
+          <div className="flex-1">
+            <label htmlFor="processos-espera" className="text-sm font-medium">
+              Esperar entre uma consulta e outra (minutos)
+            </label>
+            <input
+              id="processos-espera"
+              type="number"
+              min={5}
+              max={240}
+              inputMode="numeric"
+              value={espera}
+              onChange={(e) => setEspera(e.target.value)}
+              className={loginInputCls}
+            />
+          </div>
+          <button
+            type="button"
+            disabled={salvarConfig.isPending}
+            onClick={() => salvarConfig.mutate()}
+            className="shrink-0 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+          >
+            Salvar
+          </button>
+        </div>
+        <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+          Não há um tempo oficial publicado pela PF ou pelo gov.br para trocar de conta no mesmo navegador — o valor
+          inicial é de {esperaMinutos} minutos (estimativa prudente). Se na prática o portal liberar antes, ou pedir mais tempo,
+          ajuste aqui.
+        </p>
+      </div>
+
+      {credenciais && (
+        <div className="mt-4 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-900/20">
+          <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+            Credenciais de {credenciais.nome} — use no login do portal
+          </h3>
+          <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+            Só você vê estas credenciais. Não compartilhe a tela com elas abertas.
+            {credenciais.consentimento ? ` Autorização registrada: ${credenciais.consentimento}.` : ""}
+          </p>
+          <div className="mt-3 flex flex-col gap-2">
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface)] px-3 py-2.5">
+              <span className="text-sm"><strong>CPF:</strong> {credenciais.cpf || "—"}</span>
+              {credenciais.cpf && (
+                <button type="button" onClick={() => copiar(credenciais.cpf, "CPF")} className="shrink-0 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
+                  {copiado === "CPF" ? "Copiado!" : "Copiar"}
+                </button>
+              )}
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-xl bg-[var(--surface)] px-3 py-2.5">
+              <span className="text-sm"><strong>Senha gov.br:</strong> {credenciais.senhaGov || "—"}</span>
+              {credenciais.senhaGov && (
+                <button type="button" onClick={() => copiar(credenciais.senhaGov, "senha")} className="shrink-0 rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold">
+                  {copiado === "senha" ? "Copiada!" : "Copiar"}
+                </button>
+              )}
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={() => setCredenciais(null)}
+            className="mt-3 rounded-xl border border-[var(--border)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+          >
+            Esconder credenciais
+          </button>
+        </div>
+      )}
+
+      {erro && (
+        <p role="alert" className="mt-4 rounded-xl bg-red-50 px-4 py-3 text-sm text-red-700 dark:bg-red-900/30 dark:text-red-300">
+          {erro}
+        </p>
+      )}
+      {okMsg && (
+        <p className="mt-4 rounded-xl bg-green-50 px-4 py-3 text-sm font-medium text-green-700 dark:bg-green-900/30 dark:text-green-300">
+          {okMsg}
+        </p>
+      )}
+
+      {/* Adicionar cliente. */}
+      <div className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+          Adicionar cliente
+        </h3>
+        <div className="mt-3 flex flex-col gap-3">
+          <div>
+            <label htmlFor="processos-novo-nome" className="text-sm font-medium">Nome do cliente</label>
+            <input id="processos-novo-nome" type="text" value={novoNome} onChange={(e) => setNovoNome(e.target.value)} placeholder="Nome completo" className={loginInputCls} />
+          </div>
+          <div>
+            <label htmlFor="processos-novo-cpf" className="text-sm font-medium">CPF (opcional)</label>
+            <input id="processos-novo-cpf" type="text" inputMode="numeric" value={novoCpf} onChange={(e) => setNovoCpf(e.target.value)} placeholder="000.000.000-00" className={loginInputCls} />
+          </div>
+          <div>
+            <label htmlFor="processos-novo-tipo" className="text-sm font-medium">Sistema do processo</label>
+            <select id="processos-novo-tipo" value={novoTipo} onChange={(e) => setNovoTipo(e.target.value)} className={loginInputCls}>
+              <option value="portal">Portal PF — CAC (serviços novos)</option>
+              <option value="cac">Sinarm-CAC (processos CAC antigos)</option>
+              <option value="defesa">Sinarm — Defesa Pessoal (posse, porte, aquisição…)</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="processos-novo-numero" className="text-sm font-medium">Nº do requerimento / processo (opcional)</label>
+            <input id="processos-novo-numero" type="text" value={novoNumero} onChange={(e) => setNovoNumero(e.target.value)} placeholder="Número do comprovante" className={loginInputCls} />
+          </div>
+          <div>
+            <label htmlFor="processos-novo-senha" className="text-sm font-medium">Senha gov.br do cliente</label>
+            <input id="processos-novo-senha" type="password" autoComplete="new-password" value={novoSenha} onChange={(e) => setNovoSenha(e.target.value)} placeholder="Senha da conta gov.br dele" className={loginInputCls} />
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
+              Fica cifrada e só você consegue ver. Sem ela, você vai precisar pedir a senha ao cliente a cada consulta.
+            </p>
+          </div>
+          <div>
+            <label htmlFor="processos-novo-consentimento" className="text-sm font-medium">Autorização do cliente {novoSenha ? "(obrigatória com senha)" : "(obrigatória se salvar a senha)"}</label>
+            <input id="processos-novo-consentimento" type="text" value={novoConsentimento} onChange={(e) => setNovoConsentimento(e.target.value)} placeholder="Ex.: Autorizado pelo cliente no WhatsApp em 10/12/2026" className={loginInputCls} />
+          </div>
+          <button
+            type="button"
+            disabled={!novoNome.trim() || criar.isPending}
+            onClick={() => criar.mutate()}
+            className="rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+          >
+            {criar.isPending ? "Adicionando…" : "Adicionar cliente"}
+          </button>
+        </div>
+      </div>
+
+      {/* Lista de clientes. */}
+      <h3 className="mt-6 font-[family-name:var(--font-display)] text-base font-bold">
+        Clientes ({clientes.length})
+      </h3>
+      {lista.isPending && <p className="mt-2 text-sm text-[var(--dim)]">Carregando…</p>}
+      {lista.data && clientes.length === 0 && (
+        <p className="mt-2 text-sm text-[var(--dim)]">
+          Nenhum cliente cadastrado ainda. Adicione o primeiro acima.
+        </p>
+      )}
+      <ul className="mt-2 flex flex-col gap-3">
+        {clientes.map((c) => (
+          <li key={c.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+            <div className="flex items-start justify-between gap-3">
+              <div className="min-w-0">
+                <p className="font-[family-name:var(--font-display)] text-base font-bold">{c.nome}</p>
+                <p className="mt-0.5 text-sm text-[var(--dim)]">
+                  {c.tipoLabel}
+                  {c.cpf ? ` • CPF ${c.cpf}` : ""}
+                  {c.numeroProcesso ? ` • Processo ${c.numeroProcesso}` : ""}
+                </p>
+                <p className="mt-1 text-sm">
+                  Última consulta: <strong>{formatarDataHora(c.ultimaConsultaEm)}</strong>
+                </p>
+                <p className="mt-1 text-sm">
+                  {c.temSenha ? "Senha gov.br salva ✓" : "Sem senha salva"} 
+                  {c.consentimento ? ` • Autorização: ${c.consentimento}` : ""}
+                </p>
+                {travado && (
+                  <p className="mt-1 text-sm font-bold text-amber-700 dark:text-amber-300">
+                    Próxima consulta em {formatarContagem(faltaSegundos)}
+                  </p>
+                )}
+              </div>
+              <span className={`shrink-0 rounded-full px-3 py-1 text-xs font-semibold ${c.status ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
+                {c.status || "Sem status"}
+              </span>
+            </div>
+
+            <button
+              type="button"
+              disabled={travado}
+              onClick={() => consultar(c)}
+              className="mt-3 w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+            >
+              {travado ? `Consultar processo — aguarde ${formatarContagem(faltaSegundos)}` : "Consultar processo no portal da PF"}
+            </button>
+            <p className="mt-1.5 text-center text-xs text-[var(--dim)]">
+              Abre o {c.tipoLabel} em uma nova aba. As credenciais salvas aparecem aqui, para usar no login manual.
+            </p>
+            <button
+              type="button"
+              onClick={() => verCredenciais(c)}
+              className="mt-2 w-full rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+            >
+              Ver CPF e senha gov.br salvos
+            </button>
+
+            {editandoId === c.id ? (
+              <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4">
+                <div>
+                  <label htmlFor={`processos-ed-nome-${c.id}`} className="text-sm font-medium">Nome</label>
+                  <input id={`processos-ed-nome-${c.id}`} type="text" value={rascunho.nome} onChange={(e) => setRascunho({ ...rascunho, nome: e.target.value })} className={loginInputCls} />
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-cpf-${c.id}`} className="text-sm font-medium">CPF</label>
+                  <input id={`processos-ed-cpf-${c.id}`} type="text" inputMode="numeric" value={rascunho.cpf} onChange={(e) => setRascunho({ ...rascunho, cpf: e.target.value })} className={loginInputCls} />
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-tipo-${c.id}`} className="text-sm font-medium">Sistema do processo</label>
+                  <select id={`processos-ed-tipo-${c.id}`} value={rascunho.tipo} onChange={(e) => setRascunho({ ...rascunho, tipo: e.target.value })} className={loginInputCls}>
+                    <option value="portal">Portal PF — CAC (serviços novos)</option>
+                    <option value="cac">Sinarm-CAC (processos CAC antigos)</option>
+                    <option value="defesa">Sinarm — Defesa Pessoal (posse, porte, aquisição…)</option>
+                  </select>
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-numero-${c.id}`} className="text-sm font-medium">Nº do requerimento / processo</label>
+                  <input id={`processos-ed-numero-${c.id}`} type="text" value={rascunho.numeroProcesso} onChange={(e) => setRascunho({ ...rascunho, numeroProcesso: e.target.value })} className={loginInputCls} />
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-senha-${c.id}`} className="text-sm font-medium">Senha gov.br do cliente {c.temSenha ? "(salva — deixe em branco para manter)" : ""}</label>
+                  <input id={`processos-ed-senha-${c.id}`} type="password" autoComplete="new-password" value={rascunho.senhaGov} onChange={(e) => setRascunho({ ...rascunho, senhaGov: e.target.value })} placeholder={c.temSenha ? "Em branco = mantém a senha salva" : "Senha da conta gov.br dele"} className={loginInputCls} />
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-consentimento-${c.id}`} className="text-sm font-medium">Autorização do cliente {rascunho.senhaGov ? "(obrigatória com senha nova)" : ""}</label>
+                  <input id={`processos-ed-consentimento-${c.id}`} type="text" value={rascunho.consentimento} onChange={(e) => setRascunho({ ...rascunho, consentimento: e.target.value })} placeholder="Ex.: Autorizado pelo cliente no WhatsApp em 10/12/2026" className={loginInputCls} />
+                  {c.consentimento && (
+                    <p className="mt-1.5 text-xs text-[var(--dim)]">Autorização registrada: {c.consentimento}</p>
+                  )}
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-status-${c.id}`} className="text-sm font-medium">Status do processo</label>
+                  <input id={`processos-ed-status-${c.id}`} type="text" value={rascunho.status} onChange={(e) => setRascunho({ ...rascunho, status: e.target.value })} placeholder="Ex.: Em análise, Exigência, Deferido…" className={loginInputCls} />
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-obs-${c.id}`} className="text-sm font-medium">Observação — o que foi visto na consulta</label>
+                  <textarea
+                    id={`processos-ed-obs-${c.id}`}
+                    rows={3}
+                    value={rascunho.observacao}
+                    onChange={(e) => setRascunho({ ...rascunho, observacao: e.target.value })}
+                    placeholder={`Ex.: Consultado em ${formatarDataHora(c.ultimaConsultaEm)} — processo em análise, sem exigência.`}
+                    className={loginInputCls}
+                  />
+                </div>
+                <div className="flex gap-2">
+                  <button
+                    type="button"
+                    disabled={salvarEdicao.isPending}
+                    onClick={() => salvarEdicao.mutate()}
+                    className="flex-1 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-50"
+                  >
+                    Salvar
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEditandoId(null)}
+                    className="rounded-xl border border-[var(--border)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm"
+                  >
+                    Cancelar
+                  </button>
+                </div>
+                <button
+                  type="button"
+                  disabled={remover.isPending}
+                  onClick={() => {
+                    if (window.confirm(`Remover ${c.nome} da guia Processos?`)) remover.mutate(c.id);
+                  }}
+                  className="rounded-xl px-4 py-2 text-sm font-bold text-red-600 underline decoration-red-300 underline-offset-4 disabled:opacity-50"
+                >
+                  Remover cliente
+                </button>
+              </div>
+            ) : (
+              <div className="mt-3 border-t border-[var(--border)] pt-3">
+                {c.observacao && (
+                  <p className="whitespace-pre-wrap text-sm leading-relaxed">{c.observacao}</p>
+                )}
+                <button
+                  type="button"
+                  onClick={() => comecarEdicao(c)}
+                  className="mt-2 rounded-xl border border-[var(--border)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold bg-[var(--surface)] shadow-sm"
+                >
+                  Editar dados, status e observação
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
 }
 
 function CircularsView() {
@@ -12770,7 +13321,7 @@ function PublicTermView({ token, preview = false, previewClubeInfo }: { token: s
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "circulares" | "pagina" | "simulado" | "cursos" | "clube";
+type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "circulares" | "pagina" | "simulado" | "cursos" | "clube" | "processos";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -12781,6 +13332,7 @@ const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["estudos", "Estudos", "Plano de estudos para o credenciamento", ListChecks],
   ["cursos", "Cursos", "Cursos e turmas", CalendarDays],
   ["clube", "Clube", "Clube de Tiro", Building2],
+  ["processos", "Proc.", "Processos", FileSearch],
   ["pagina", "Página", "Minha página", FileText],
   ["simulado", "Simul.", "Simulado", Target],
   ["marketing", "Mkt.", "Marketing", Megaphone],
@@ -13170,6 +13722,7 @@ export function App() {
             {tab === "estudos" && <EstudosView />}
             {tab === "cursos" && <CursosView />}
             {tab === "clube" && <ClubeView />}
+            {tab === "processos" && <ProcessosView />}
             {tab === "pagina" && <MyPageView email={email} />}
             {tab === "simulado" && <SimuladoView />}
             {tab === "marketing" && <MarketingView />}

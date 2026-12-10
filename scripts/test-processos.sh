@@ -1,0 +1,98 @@
+#!/usr/bin/env bash
+# Teste local da guia "Processos" (clientes + consultas na PF).
+# Uso: ./scripts/test-processos.sh  (sobe o servidor em :3109 com DATA_DIR temporario)
+# Cobre: 401 sem login; lista vazia com espera padrao de 30 min; criar
+# cliente com CPF + senha + consentimento (senha NUNCA aparece em texto
+# puro na lista nem no banco); criar com senha sem consentimento -> 400;
+# credenciais so para o dono logado (CPF e senha decifrados); consultar
+# abre o portal oficial e registra a hora; segunda consulta travada
+# pelo temporizador (429 com faltaSegundos); atualizar status e
+# observacao; trocar a senha mantendo o consentimento registrado;
+# remover cliente; configurar espera (5..240 min). Nao abre o portal
+# da PF de verdade: o teste so confere a URL devolvida.
+set -u
+cd "$(dirname "$0")/.."
+export DATA_DIR=/tmp/spq-processos-e2e
+export PORT=3109
+export EMAIL_PROVIDER=log
+export KIWIFY_WEBHOOK_TOKEN=test-token-processos
+export ADMIN_TOKEN=admin-token-processos
+export SESSION_SECRET=segredo-de-teste-processos
+export BASE_URL=http://localhost:3109
+rm -rf "$DATA_DIR" /tmp/spq-processos.log
+bun server/src/index.ts > /tmp/spq-processos.log 2>&1 &
+SRV=$!
+trap 'kill $SRV 2>/dev/null' EXIT
+sleep 2
+B=http://localhost:3109
+JAR=/tmp/spq-processos-cookies.txt; rm -f $JAR
+SENHA_TESTE="SenhaGov-Teste-123"
+say() { echo; echo "== $1 =="; }
+
+say "1. webhook cria a conta de teste (despachante)"
+BODY='{"webhook_event_type":"order_approved","Customer":{"email":"testeprocessos@exemplo.com","full_name":"Teste Processos"},"order_id":"ord-proc-1","subscription_id":"sub-proc-1"}'
+SIG=$(KIWIFY_WEBHOOK_TOKEN=test-token-processos bun scripts/sign-webhook.ts "$BODY")
+curl -s -X POST "$B/webhooks/kiwify?signature=$SIG" -H 'Content-Type: application/json' -d "$BODY"; echo
+
+say "2. criar senha (token lido do banco) e login"
+TOKEN=$(bun -e "import { Database } from 'bun:sqlite'; const db = new Database('/tmp/spq-processos-e2e/app.db', { readonly: true }); console.log(db.query(\"SELECT access_token FROM subscribers WHERE email='testeprocessos@exemplo.com'\").get().access_token); db.close();")
+curl -s -X POST "$B/api/set-password" -H 'Content-Type: application/json' -d "{\"email\":\"testeprocessos@exemplo.com\",\"token\":\"$TOKEN\",\"password\":\"SenhaForte123\"}"; echo
+curl -s -c $JAR -X POST "$B/api/login" -H 'Content-Type: application/json' -d '{"email":"testeprocessos@exemplo.com","password":"SenhaForte123"}'; echo
+
+say "3. sem login -> 401; logado, lista vazia com espera padrao 30 min"
+curl -s -o /dev/null -w "sem login: %{http_code}\n" "$B/api/processos"
+curl -s -b $JAR "$B/api/processos"; echo
+
+say "4. criar com senha SEM consentimento -> 400"
+curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","senhaGov":"SenhaGov-Teste-123"}'
+
+say "5. criar cliente com CPF + senha + consentimento -> ok"
+RESP5=$(curl -s -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","senhaGov":"SenhaGov-Teste-123","consentimento":"Autorizado pelo cliente no WhatsApp em 10/12/2026"}')
+echo "$RESP5"
+ID1=$(echo "$RESP5" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+echo "id do cliente: $ID1"
+
+say "6. a senha em texto puro NAO aparece na lista nem no banco"
+curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-lista.json; cat /tmp/spq-processos-lista.json; echo
+if grep -q "$SENHA_TESTE" /tmp/spq-processos-lista.json; then echo "FALHOU: senha em texto puro na lista!"; exit 1; fi
+if grep -q "$SENHA_TESTE" "$DATA_DIR/app.db"; then echo "FALHOU: senha em texto puro no banco!"; exit 1; fi
+echo "OK: senha nao aparece em texto puro na lista nem no banco"
+grep -o '"temSenha":true' /tmp/spq-processos-lista.json | head -1
+
+say "7. credenciais so para o dono logado (CPF e senha decifrados)"
+curl -s -b $JAR -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'; echo
+curl -s -o /dev/null -w "credenciais sem login: %{http_code}\n" -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'
+
+say "8. criar segundo cliente (defesa pessoal, sem senha)"
+RESP8=$(curl -s -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"João Souza","cpf":"111.222.333-44","tipo":"defesa"}')
+echo "$RESP8"
+ID2=$(echo "$RESP8" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
+echo "id do segundo cliente: $ID2"
+
+say "9. consultar o primeiro: abre o Sinarm-CAC e devolve as credenciais"
+curl -s -b $JAR -X POST "$B/api/processos/$ID1/consultar" -H 'Content-Type: application/json' -d '{}'; echo
+
+say "10. consultar o segundo AGORA -> 429 travado pelo temporizador"
+curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos/$ID2/consultar" -H 'Content-Type: application/json' -d '{}'
+
+say "11. lista mostra a ultima consulta e a falta para a proxima"
+curl -s -b $JAR "$B/api/processos"; echo
+
+say "12. atualizar status + observacao, e trocar a senha (consentimento ja registrado)"
+curl -s -b $JAR -X POST "$B/api/processos/$ID1" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","status":"Em análise","observacao":"Consultado em 10/12/2026 — processo em análise, sem exigência.","senhaGov":"SenhaGov-Nova-456"}'; echo
+curl -s -b $JAR -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'; echo
+
+say "13. configurar espera para 5 min (minimo) e conferir"
+curl -s -b $JAR -X POST "$B/api/processos/config" -H 'Content-Type: application/json' -d '{"esperaMinutos":5}'; echo
+curl -s -b $JAR "$B/api/processos" | grep -o '"esperaMinutos":[0-9]*'
+
+say "14. remover o segundo cliente"
+curl -s -b $JAR -X POST "$B/api/processos/$ID2/remover" -H 'Content-Type: application/json' -d '{}'; echo
+
+say "15. bundle contem a guia Processos e o aviso de senha cifrada"
+BUNDLE=$(ls -t client/dist/main-*.js | head -1)
+grep -c "Consultar processo no portal da PF" "$BUNDLE"
+grep -c "Ver CPF e senha gov.br salvos" "$BUNDLE"
+
+echo
+echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, 429 na segunda consulta, status/observacao salvos, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle."
