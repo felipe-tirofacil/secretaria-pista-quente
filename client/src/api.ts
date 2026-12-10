@@ -104,9 +104,9 @@ export const api = {
   // so e gravada com o consentimento do cliente registrado. O login no
   // portal e manual, na aba aberta pelo botao "Consultar".
   listProcessos: async (_args?: Record<string, unknown>) => get("/api/processos"),
-  createProcesso: (args: { nome: string; cpf?: string; tipo?: string; numeroProcesso?: string; status?: string; observacao?: string; senhaGov?: string; consentimento?: string }) =>
+  createProcesso: (args: { nome: string; cpf?: string; tipo?: string; numeroProcesso?: string; whatsapp?: string; status?: string; observacao?: string; senhaGov?: string; consentimento?: string }) =>
     post("/api/processos", args),
-  updateProcesso: (id: number, args: { nome: string; cpf?: string; tipo?: string; numeroProcesso?: string; status?: string; observacao?: string; senhaGov?: string; consentimento?: string }) =>
+  updateProcesso: (id: number, args: { nome: string; cpf?: string; tipo?: string; numeroProcesso?: string; whatsapp?: string; status?: string; observacao?: string; senhaGov?: string; consentimento?: string }) =>
     post(`/api/processos/${id}`, args),
   removeProcesso: (id: number) => post(`/api/processos/${id}/remover`, {}),
   consultarProcesso: (id: number) => post(`/api/processos/${id}/consultar`, {}),

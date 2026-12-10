@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { DispatcherClientView } from "./DispatcherClientView";
 import { IcpTermoSign } from "./IcpTermoSign";
-import { baixarArquivo, buscarBytesImagem, gerarPdfTermoComAnexo, nomeArquivoTermoPdf, type TermoPdfDados } from "./icpSign";
+import { baixarArquivo, buscarBytesImagem, gerarPdfTermoAutorizacaoGov, gerarPdfTermoComAnexo, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
   Award,
   BookOpen,
@@ -5535,6 +5535,7 @@ type ProcessoCliente = {
   tipo: string;
   tipoLabel: string;
   numeroProcesso: string;
+  whatsapp: string;
   status: string;
   observacao: string;
   ultimaConsultaEm: string | null;
@@ -5567,6 +5568,30 @@ function formatarUltimaConsulta(iso: string | null): string {
   return `${dd}/${mm} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
 }
 
+// Botão "Enviar status no WhatsApp" (pedido do Felipe, 10/12/2026):
+// depois da consulta, abre o WhatsApp do cliente com a mensagem
+// pronta — status do processo + data/hora da última consulta.
+// O número é normalizado para o link wa.me: só dígitos; número
+// brasileiro de 10 ou 11 dígitos ganha o DDI 55; com 12 ou 13
+// dígitos começando com 55, usa como está.
+function normalizarWhatsApp(whatsapp: string): string {
+  const digitos = (whatsapp || "").replace(/\D/g, "");
+  if (digitos.length === 10 || digitos.length === 11) return `55${digitos}`;
+  return digitos;
+}
+
+function mensagemStatusWhatsApp(c: ProcessoCliente): string {
+  const linhas = [
+    `Olá, ${c.nome}! Aqui é da Tiro Fácil — atualização do seu processo na Polícia Federal.`,
+    "",
+    `Status: ${c.status || "sem atualização"}`,
+    `Última consulta: ${formatarDataHora(c.ultimaConsultaEm)}`,
+  ];
+  if (c.numeroProcesso) linhas.push(`Processo: ${c.numeroProcesso}`);
+  linhas.push("", "Qualquer dúvida, estou à disposição!");
+  return linhas.join("\n");
+}
+
 function formatarContagem(segundos: number): string {
   const s = Math.max(0, Math.floor(segundos));
   const h = Math.floor(s / 3600);
@@ -5586,10 +5611,11 @@ function ConsultaProcessosView() {
   const [novoCpf, setNovoCpf] = useState("");
   const [novoTipo, setNovoTipo] = useState("cac");
   const [novoNumero, setNovoNumero] = useState("");
+  const [novoWhatsapp, setNovoWhatsapp] = useState("");
   const [novoSenha, setNovoSenha] = useState("");
   const [novoConsentimento, setNovoConsentimento] = useState("");
   const [editandoId, setEditandoId] = useState<number | null>(null);
-  const [rascunho, setRascunho] = useState({ nome: "", cpf: "", tipo: "cac", numeroProcesso: "", status: "", observacao: "", senhaGov: "", consentimento: "" });
+  const [rascunho, setRascunho] = useState({ nome: "", cpf: "", tipo: "cac", numeroProcesso: "", whatsapp: "", status: "", observacao: "", senhaGov: "", consentimento: "" });
   const [espera, setEspera] = useState("");
   const [credenciais, setCredenciais] = useState<ProcessoCredenciais | null>(null);
   const [copiado, setCopiado] = useState("");
@@ -5698,10 +5724,10 @@ function ConsultaProcessosView() {
 
   const criar = useMutation({
     mutationFn: async () =>
-      await api.createProcesso({ nome: novoNome, cpf: novoCpf, tipo: novoTipo, numeroProcesso: novoNumero, senhaGov: novoSenha, consentimento: novoConsentimento }),
+      await api.createProcesso({ nome: novoNome, cpf: novoCpf, tipo: novoTipo, numeroProcesso: novoNumero, whatsapp: novoWhatsapp, senhaGov: novoSenha, consentimento: novoConsentimento }),
     onSuccess: (res: any) => {
       if (res?.ok) {
-        setNovoNome(""); setNovoCpf(""); setNovoTipo("cac"); setNovoNumero(""); setNovoSenha(""); setNovoConsentimento("");
+        setNovoNome(""); setNovoCpf(""); setNovoTipo("cac"); setNovoNumero(""); setNovoWhatsapp(""); setNovoSenha(""); setNovoConsentimento("");
         setMostrarCadastro(false);
         setErro(""); setOkMsg(res.message ?? "Cliente adicionado.");
         recarregar();
@@ -5810,7 +5836,7 @@ function ConsultaProcessosView() {
 
   function comecarEdicao(c: ProcessoCliente) {
     setEditandoId(c.id);
-    setRascunho({ nome: c.nome, cpf: c.cpf, tipo: c.tipo, numeroProcesso: c.numeroProcesso, status: c.status, observacao: c.observacao, senhaGov: "", consentimento: c.consentimento });
+    setRascunho({ nome: c.nome, cpf: c.cpf, tipo: c.tipo, numeroProcesso: c.numeroProcesso, whatsapp: c.whatsapp ?? "", status: c.status, observacao: c.observacao, senhaGov: "", consentimento: c.consentimento });
     setErro(""); setOkMsg("");
   }
 
@@ -5856,7 +5882,7 @@ function ConsultaProcessosView() {
               00:00
             </p>
             <p className="mt-2 text-sm leading-relaxed text-emerald-800 dark:text-emerald-200">
-              O botão "Consultar" nunca trava. Depois de ver o resultado no portal, anote o status na observação do cliente — é isso que marca a hora da última consulta.
+              O botão "Consultar" nunca trava. Depois de ver o resultado no portal, anote o status na observação do cliente — e use o botão “Enviar status no WhatsApp” para avisar o cliente.
             </p>
           </>
         )}
@@ -5950,7 +5976,7 @@ function ConsultaProcessosView() {
               <li>Toque em <strong>Consultar processo</strong> no cliente: {extensaoInstalada ? "a extensão abre o portal oficial da PF numa aba normal do Chrome e preenche o login gov.br dele. Se o gov.br pedir verificação em duas etapas, resolva na aba do portal." : "o portal oficial da PF abre em uma nova aba e as credenciais dele aparecem aqui, para copiar e usar no login manual. Com a extensão instalada, o login é preenchido na aba normal, sem janelinha."}</li>
               <li>Se o gov.br pedir verificação em duas etapas, o cliente envia o código e você digita uma vez, marcando a opção de <strong>salvar este navegador</strong>.</li>
               <li>Depois de consultar, <strong>saia da conta gov.br do cliente</strong> no portal antes de consultar o próximo — o navegador só aceita uma conta por vez.</li>
-              <li>Anote o resultado na caixa de observação do cliente, com o status do processo.</li>
+              <li>Anote o resultado na caixa de observação do cliente, com o status do processo — e use o botão <strong>Enviar status no WhatsApp</strong> para avisar o cliente com o status e a hora da consulta (precisa do WhatsApp dele cadastrado).</li>
             </ol>
             <p className="mt-3 text-sm leading-relaxed">
               Portal oficial:{" "}
@@ -6053,6 +6079,13 @@ function ConsultaProcessosView() {
             <input id="processos-novo-numero" type="text" value={novoNumero} onChange={(e) => setNovoNumero(e.target.value)} placeholder="Número do comprovante" className={loginInputCls} />
           </div>
           <div>
+            <label htmlFor="processos-novo-whatsapp" className="text-sm font-medium">WhatsApp do cliente (opcional)</label>
+            <input id="processos-novo-whatsapp" type="tel" inputMode="tel" value={novoWhatsapp} onChange={(e) => setNovoWhatsapp(e.target.value)} placeholder="(22) 99999-9999" className={loginInputCls} />
+            <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
+              Usado pelo botão “Enviar status no WhatsApp”, depois da consulta.
+            </p>
+          </div>
+          <div>
             <label htmlFor="processos-novo-senha" className="text-sm font-medium">Senha gov.br do cliente</label>
             <input id="processos-novo-senha" type="password" autoComplete="new-password" value={novoSenha} onChange={(e) => setNovoSenha(e.target.value)} placeholder="Senha da conta gov.br dele" className={loginInputCls} />
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
@@ -6134,6 +6167,28 @@ function ConsultaProcessosView() {
               Ver CPF e senha gov.br salvos
             </button>
 
+            {/* Enviar status no WhatsApp (pedido do Felipe, 10/12/2026):
+                aparece depois da consulta — abre o WhatsApp do cliente
+                com a mensagem pronta (status + data/hora da última
+                consulta). Sem WhatsApp cadastrado, avisa para cadastrar
+                em "Editar dados" em vez de abrir link quebrado. */}
+            {c.ultimaConsultaEm && (
+              normalizarWhatsApp(c.whatsapp ?? "") ? (
+                <a
+                  href={`https://wa.me/${normalizarWhatsApp(c.whatsapp)}?text=${encodeURIComponent(mensagemStatusWhatsApp(c))}`}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="mt-2 block w-full rounded-xl bg-[#25d366] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-white"
+                >
+                  Enviar status no WhatsApp
+                </a>
+              ) : (
+                <p className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-center text-sm text-[var(--dim)]">
+                  Cadastre o WhatsApp do cliente em “Editar dados” para enviar o status no WhatsApp.
+                </p>
+              )
+            )}
+
             {editandoId === c.id ? (
               <div className="mt-4 flex flex-col gap-3 border-t border-[var(--border)] pt-4">
                 <div>
@@ -6155,6 +6210,13 @@ function ConsultaProcessosView() {
                 <div>
                   <label htmlFor={`processos-ed-numero-${c.id}`} className="text-sm font-medium">Nº do requerimento / processo</label>
                   <input id={`processos-ed-numero-${c.id}`} type="text" value={rascunho.numeroProcesso} onChange={(e) => setRascunho({ ...rascunho, numeroProcesso: e.target.value })} className={loginInputCls} />
+                </div>
+                <div>
+                  <label htmlFor={`processos-ed-whatsapp-${c.id}`} className="text-sm font-medium">WhatsApp do cliente</label>
+                  <input id={`processos-ed-whatsapp-${c.id}`} type="tel" inputMode="tel" value={rascunho.whatsapp} onChange={(e) => setRascunho({ ...rascunho, whatsapp: e.target.value })} placeholder="(22) 99999-9999" className={loginInputCls} />
+                  <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
+                    Usado pelo botão “Enviar status no WhatsApp”, depois da consulta.
+                  </p>
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-senha-${c.id}`} className="text-sm font-medium">Senha gov.br do cliente {c.temSenha ? "(salva — deixe em branco para manter)" : ""}</label>
@@ -6231,6 +6293,162 @@ function ConsultaProcessosView() {
   );
 }
 
+// Termo de autorização — uso da senha gov.br pelo despachante e
+// ciência do prazo da PF (pedido do Felipe, 10/12/2026, guia
+// Despachante): o cliente preenche nome, CPF, despachante e data,
+// lê o termo, assina com o dedo na tela e baixa o PDF para imprimir.
+// O despachante pode assinar com o dedo aqui também ou à mão, depois
+// de imprimir. Nada é enviado ao servidor: o PDF é gerado no navegador.
+// ATENÇÃO: o texto do termo não substitui a revisão de um advogado.
+function TermoAutorizacaoGovView() {
+  const hojeIso = new Date().toISOString().slice(0, 10);
+  const [nome, setNome] = useState("");
+  const [cpf, setCpf] = useState("");
+  const [despachante, setDespachante] = useState("");
+  const [dataIso, setDataIso] = useState(hojeIso);
+  const [aceite, setAceite] = useState(false);
+  const [erro, setErro] = useState("");
+  const [ok, setOk] = useState("");
+  const [gerando, setGerando] = useState(false);
+  const assinaturaClienteRef = useRef<SignaturePadHandle>(null);
+  const assinaturaDespachanteRef = useRef<SignaturePadHandle>(null);
+
+  const dataExtenso = (() => {
+    const d = new Date(`${dataIso}T12:00:00`);
+    if (Number.isNaN(d.getTime())) return "";
+    return d.toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+  })();
+
+  async function baixarPdf() {
+    setErro("");
+    setOk("");
+    if (!nome.trim()) return setErro("Preencha o nome completo do cliente.");
+    if (!cpf.trim()) return setErro("Preencha o CPF do cliente.");
+    if (!despachante.trim()) return setErro("Preencha o nome do(a) despachante.");
+    if (!dataExtenso) return setErro("Escolha uma data válida.");
+    if (!aceite) return setErro("Marque que leu e aceita o termo acima.");
+    if (!assinaturaClienteRef.current || assinaturaClienteRef.current.isEmpty()) {
+      return setErro("O cliente precisa assinar com o dedo na caixa de assinatura.");
+    }
+    setGerando(true);
+    try {
+      const bytes = await gerarPdfTermoAutorizacaoGov({
+        nome: nome.trim(),
+        cpf: cpf.trim(),
+        despachante: despachante.trim(),
+        data: dataExtenso,
+        assinaturaClienteUrl: assinaturaClienteRef.current.toDataURL(),
+        assinaturaDespachanteUrl:
+          assinaturaDespachanteRef.current && !assinaturaDespachanteRef.current.isEmpty()
+            ? assinaturaDespachanteRef.current.toDataURL()
+            : null,
+        tiroFacilLogoUrl,
+      });
+      baixarArquivo(bytes, nomeArquivoTermoAutorizacaoGov(nome.trim()), "application/pdf");
+      setOk("PDF do termo baixado. Imprima e guarde com os documentos do cliente.");
+    } catch {
+      setErro("Não foi possível gerar o PDF. Tente de novo.");
+    } finally {
+      setGerando(false);
+    }
+  }
+
+  return (
+    <div className="px-4 py-4">
+      <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
+      <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+        Contrato / Termo de autorização
+      </h2>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        O cliente autoriza o despachante a usar a senha da conta gov.br
+        dele e declara que entende que o prazo do processo depende da
+        Polícia Federal, depois de o despachante dar entrada e protocolar.
+      </p>
+
+      <div className="mt-4 space-y-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <div>
+          <label htmlFor="termo-gov-nome" className="text-sm font-medium">Nome completo do cliente</label>
+          <input id="termo-gov-nome" type="text" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome completo" className={loginInputCls} />
+        </div>
+        <div>
+          <label htmlFor="termo-gov-cpf" className="text-sm font-medium">CPF do cliente</label>
+          <input id="termo-gov-cpf" type="text" inputMode="numeric" value={cpf} onChange={(e) => setCpf(e.target.value)} placeholder="000.000.000-00" className={loginInputCls} />
+        </div>
+        <div>
+          <label htmlFor="termo-gov-despachante" className="text-sm font-medium">Nome do(a) despachante</label>
+          <input id="termo-gov-despachante" type="text" value={despachante} onChange={(e) => setDespachante(e.target.value)} placeholder="Nome do(a) despachante" className={loginInputCls} />
+        </div>
+        <div>
+          <label htmlFor="termo-gov-data" className="text-sm font-medium">Data</label>
+          <input id="termo-gov-data" type="date" value={dataIso} onChange={(e) => setDataIso(e.target.value)} className={loginInputCls} />
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl bg-white p-4 text-[13px] leading-relaxed text-black shadow-inner sm:p-5">
+        <p className="font-[family-name:var(--font-display)] text-[14px] font-extrabold tracking-wide">
+          TERMO DE AUTORIZAÇÃO
+        </p>
+        <p className="text-[12px] text-neutral-600">
+          Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal
+        </p>
+        <p className="mt-2">
+          Eu, <strong>{nome.trim() || "—"}</strong>
+          {cpf.trim() ? <>, CPF <strong>{cpf.trim()}</strong></> : null}
+          , autorizo <strong>{despachante.trim() || "o(a) despachante"}</strong> a usar a senha da minha conta gov.br para os fins abaixo, e declaro que li, entendi e aceito as condições deste termo:
+        </p>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          {TERMO_AUTORIZACAO_GOV_CLAUSULAS.map((c) => (
+            <li key={c.slice(0, 24)}>{c}</li>
+          ))}
+        </ol>
+        <p className="mt-2">Data: <strong>{dataExtenso || "—"}</strong>.</p>
+      </div>
+
+      <div className="mt-4 space-y-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <div>
+          <p className="text-sm font-medium">Assinatura do(a) cliente — assine com o dedo na tela</p>
+          <div className="mt-2">
+            <SignaturePad ref={assinaturaClienteRef} />
+          </div>
+          <button type="button" onClick={() => assinaturaClienteRef.current?.clear()} className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold">
+            Limpar assinatura do cliente
+          </button>
+        </div>
+        <div>
+          <p className="text-sm font-medium">Assinatura do(a) despachante — opcional aqui; pode assinar à mão depois de imprimir</p>
+          <div className="mt-2">
+            <SignaturePad ref={assinaturaDespachanteRef} />
+          </div>
+          <button type="button" onClick={() => assinaturaDespachanteRef.current?.clear()} className="mt-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-sm font-bold">
+            Limpar assinatura do despachante
+          </button>
+        </div>
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={aceite} onChange={(e) => setAceite(e.target.checked)} className="mt-0.5 h-5 w-5 accent-[var(--accent)]" />
+          <span>Li e aceito o termo acima e confirmo que a assinatura feita com o dedo é do cliente.</span>
+        </label>
+        {erro ? (
+          <p role="alert" className="text-sm text-red-600">{erro}</p>
+        ) : null}
+        {ok ? (
+          <p role="status" className="text-sm text-green-700">{ok}</p>
+        ) : null}
+        <button
+          type="button"
+          onClick={baixarPdf}
+          disabled={gerando}
+          className="w-full rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
+        >
+          {gerando ? "Gerando PDF…" : "Baixar PDF do termo"}
+        </button>
+        <p className="text-xs leading-relaxed text-[var(--dim)]">
+          Este termo foi redigido como autorização e ciência, sem promessa de prazo ou de resultado. Antes de usar em massa, vale mostrar a um advogado de confiança.
+        </p>
+      </div>
+    </div>
+  );
+}
+
 // Guia "Despachantes" (antes "Processos", renomeada a pedido do Felipe em
 // 10/12/2026 às 11:28): a consulta de processos fica atrás do botão
 // "Consulta de processos" — a mesma tela de sempre (clientes, última
@@ -6238,6 +6456,23 @@ function ConsultaProcessosView() {
 // temporizador informativo), sem perder dado nenhum.
 function ProcessosView() {
   const [mostrarConsulta, setMostrarConsulta] = useState(false);
+  const [mostrarTermo, setMostrarTermo] = useState(false);
+  if (mostrarTermo) {
+    return (
+      <div>
+        <div className="px-4 pt-4">
+          <button
+            type="button"
+            onClick={() => setMostrarTermo(false)}
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold"
+          >
+            ← Voltar para Despachante
+          </button>
+        </div>
+        <TermoAutorizacaoGovView />
+      </div>
+    );
+  }
   if (mostrarConsulta) {
     return (
       <div>
@@ -6279,6 +6514,24 @@ function ProcessosView() {
           className="mt-3 rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
         >
           Consulta de processos
+        </button>
+      </div>
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+          Contrato / Termo de autorização
+        </h3>
+        <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+          O cliente autoriza o despachante a usar a senha da conta gov.br
+          dele e declara que entende que o prazo do processo depende da
+          Polícia Federal, depois de o despachante dar entrada e protocolar.
+          Preencha, assine com o dedo e baixe o PDF para imprimir.
+        </p>
+        <button
+          type="button"
+          onClick={() => setMostrarTermo(true)}
+          className="mt-3 rounded-xl bg-[var(--accent)] px-5 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+        >
+          Contrato / Termo de autorização
         </button>
       </div>
     </div>

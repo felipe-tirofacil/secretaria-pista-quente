@@ -171,6 +171,11 @@ export const processosClientes = sqliteTable("processos_clientes", {
   // (Sinarm-CAC) ou "defesa" (Sinarm Defesa Pessoal).
   tipo: text("tipo").notNull().default("cac"),
   numeroProcesso: text("numero_processo").notNull().default(""),
+  // WhatsApp do cliente (pedido do Felipe, 10/12/2026): usado pelo
+  // botão "Enviar status no WhatsApp" da consulta de processos.
+  // Texto puro (não cifrado — é dado de contato, como o nome);
+  // clientes antigos ficam com "" e o despachante preenche ao editar.
+  whatsapp: text("whatsapp").notNull().default(""),
   // Status do processo, editavel pelo despachante (texto livre).
   status: text("status").notNull().default(""),
   observacao: text("observacao").notNull().default(""),

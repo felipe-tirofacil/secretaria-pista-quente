@@ -1,3 +1,11 @@
+## Guia ativa lembrada ao atualizar + rótulo "Despachante" no singular — 10/12/2026
+
+- Pedido do Felipe (10/12/2026 às 12:12): estava na guia Despachantes, atualizava a página (F5) e voltava para a Guia; a Secretaria deveria se manter na mesma guia. Pedido às 12:13: "Despachantes" no plural vira "Despachante" no singular na barra de guias.
+- Correção (`client/src/App.tsx`, só no estado da guia): a guia ativa agora é guardada neste aparelho em localStorage ("iat-tab") a cada troca e restaurada ao carregar, validada contra ALL_TABS (guia inválida volta para "Guia"). Só o nome da guia é guardado — nada de dados de clientes, nenhum layout mudado. Rótulo da guia na barra de PC e na lista de guias: "Despachante" (curto no celular continua "Desp.", abreviatura neutra); o título dentro da guia e o botão "← Voltar para Despachantes" mantêm o plural, pois o pedido foi só para a barra.
+- Testes: `bun install`, `build:client` OK, `bun test` 50 pass, `tsc` OK; novo `scripts/test-guia-lembrada.sh` OK (lê iat-tab, valida, grava a cada troca, sem volta forçada para "guia", bundle); `scripts/test-barra-guias.sh` OK; `scripts/test-despachantes.sh` OK (atualizado para o singular na barra); `scripts/test-processos.sh` OK.
+- Deploy: commit local 9ae32c3 (guia lembrada) + f1e96ec (rótulo singular), push via API GitHub, commit remoto 010cfd1c5b33a712abc8eb4b734de4cedbf39df3. Verificado no ar: /healthz 200, bundle ao vivo main-frpkc9w5.js md5 1fc8918a8abe789914b5edde63275fc8 idêntico ao local, contendo "iat-tab" e "Despachante".
+- Para o Felipe testar: abrir a guia Despachante, apertar F5 — a Secretaria continua na guia Despachante; trocar para outra guia, apertar F5 — continua nela também. A barra mostra "Despachante" no singular.
+
 ## Guia "Processos" vira "Despachantes", com botão "Consulta de processos" — 10/12/2026
 
 - Pedido do Felipe (10/12/2026 às 11:28): onde está escrito "Processos", escrever "Despachantes"; dentro da guia Despachantes, um botão "Consulta de processos" que abre a consulta (a mesma tela/funcionalidade de sempre).

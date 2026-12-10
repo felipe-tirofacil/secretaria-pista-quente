@@ -179,6 +179,9 @@ export type ProcessoInput = {
   cpf: string;
   tipo: ProcessoTipo;
   numeroProcesso: string;
+  // WhatsApp do cliente (pedido do Felipe, 10/12/2026): usado pelo
+  // botão "Enviar status no WhatsApp" após a consulta.
+  whatsapp: string;
   status: string;
   observacao: string;
   senhaGov: string;
@@ -200,6 +203,7 @@ export function validateProcessoInput(
   const cpf = String(body.cpf ?? "").trim().slice(0, 18);
   const tipo: ProcessoTipo = isProcessoTipo(body.tipo) ? body.tipo : "cac";
   const numeroProcesso = String(body.numeroProcesso ?? body.numero ?? "").trim().slice(0, 60);
+  const whatsapp = String(body.whatsapp ?? "").trim().slice(0, 20);
   const status = String(body.status ?? "").trim().slice(0, 120);
   const observacao = String(body.observacao ?? "").trim().slice(0, 2000);
   const senhaGov = senhaGovDoCorpo(body).slice(0, 200);
@@ -213,5 +217,5 @@ export function validateProcessoInput(
         "Para salvar a senha gov.br do cliente, registre como ele autorizou (ex.: \"Autorizado pelo cliente no WhatsApp em 10/12/2026\").",
     };
   }
-  return { ok: true, data: { nome, cpf, tipo, numeroProcesso, status, observacao, senhaGov, consentimento } };
+  return { ok: true, data: { nome, cpf, tipo, numeroProcesso, whatsapp, status, observacao, senhaGov, consentimento } };
 }

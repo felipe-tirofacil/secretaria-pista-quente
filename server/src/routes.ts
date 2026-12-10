@@ -663,6 +663,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       tipo: r.tipo,
       tipoLabel: PROCESSOS_TIPOS[r.tipo as keyof typeof PROCESSOS_TIPOS]?.label ?? PROCESSOS_TIPOS.cac.label,
       numeroProcesso: r.numeroProcesso,
+      whatsapp: r.whatsapp ?? "",
       status: r.status,
       observacao: r.observacao,
       ultimaConsultaEm: r.ultimaConsultaEm ? r.ultimaConsultaEm.toISOString() : null,
@@ -711,6 +712,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       consentimento: v.data.consentimento,
       consentimentoEm: v.data.consentimento ? agora : null,
       tipo: v.data.tipo, numeroProcesso: v.data.numeroProcesso,
+      whatsapp: v.data.whatsapp,
       status: v.data.status, observacao: v.data.observacao,
     }).returning();
     return json({ ok: true, id: row?.id ?? null, message: "Cliente adicionado à guia Processos." });
@@ -824,6 +826,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     // hora do clique em "Consultar" — salvar status/observação NÃO a
     // sobrescreve (antes marcava aqui; agora só a rota "consultar"
     // registra a hora, automaticamente no clique).
+    // Atualizar: o WhatsApp só muda quando vem no corpo — se o corpo
+    // não trouxer o campo, mantém o salvo (clientes antigos e chamadas
+    // da extensão que só mandam status/observação não apagam o número).
     await db.update(schema.processosClientes).set({
       nome,
       cpf: "",
@@ -832,6 +837,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       consentimento,
       ...(v.data.consentimento ? { consentimentoEm: new Date() } : {}),
       tipo: v.data.tipo, numeroProcesso: v.data.numeroProcesso,
+      ...("whatsapp" in b ? { whatsapp: v.data.whatsapp } : {}),
       status: v.data.status, observacao: v.data.observacao, updatedAt: new Date(),
     }).where(eq(schema.processosClientes.id, id));
     return json({ ok: true, message: "Dados do cliente atualizados." });

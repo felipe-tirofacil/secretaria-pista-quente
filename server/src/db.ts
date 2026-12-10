@@ -158,6 +158,7 @@ CREATE TABLE IF NOT EXISTS processos_clientes (
   cpf_enc TEXT NOT NULL DEFAULT '', senha_enc TEXT NOT NULL DEFAULT '',
   consentimento TEXT NOT NULL DEFAULT '', consentimento_em INTEGER,
   tipo TEXT NOT NULL DEFAULT 'cac', numero_processo TEXT NOT NULL DEFAULT '',
+  whatsapp TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT '', observacao TEXT NOT NULL DEFAULT '',
   ultima_consulta_em INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS processos_config (
@@ -242,5 +243,7 @@ function migrate(sqliteDb: Database) {
       sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN consentimento TEXT NOT NULL DEFAULT '';");
     if (!procNames.has("consentimento_em"))
       sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN consentimento_em INTEGER;");
+    if (!procNames.has("whatsapp"))
+      sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN whatsapp TEXT NOT NULL DEFAULT '';");
   }
 }

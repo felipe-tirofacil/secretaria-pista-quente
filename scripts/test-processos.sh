@@ -10,8 +10,10 @@
 # portal, nao garante a consulta); segunda consulta imediata -> 200
 # (botao nao trava); salvar status + observacao (o resultado) MARCA a
 # ultima consulta; trocar a senha mantendo o consentimento registrado;
-# remover cliente; configurar espera (5..240 min). Nao abre o portal
-# da PF de verdade: o teste so confere a URL devolvida.
+# WhatsApp do cliente (pedido do Felipe, 10/12/2026): criar com
+# WhatsApp, voltar na lista, trocar na edicao, e atualizar SEM o campo
+# nao apaga o numero; remover cliente; configurar espera (5..240 min).
+# Nao abre o portal da PF de verdade: o teste so confere a URL devolvida.
 set -u
 cd "$(dirname "$0")/.."
 export DATA_DIR=/tmp/spq-processos-e2e
@@ -48,11 +50,16 @@ curl -s -b $JAR "$B/api/processos"; echo
 say "4. criar com senha SEM consentimento -> 400"
 curl -s -w " [%{http_code}]\n" -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","senhaGov":"SenhaGov-Teste-123"}'
 
-say "5. criar cliente com CPF + senha + consentimento -> ok"
-RESP5=$(curl -s -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","senhaGov":"SenhaGov-Teste-123","consentimento":"Autorizado pelo cliente no WhatsApp em 10/12/2026"}')
+say "5. criar cliente com CPF + senha + consentimento + WhatsApp -> ok"
+RESP5=$(curl -s -b $JAR -X POST "$B/api/processos" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","whatsapp":"(22) 99999-8888","senhaGov":"SenhaGov-Teste-123","consentimento":"Autorizado pelo cliente no WhatsApp em 10/12/2026"}')
 echo "$RESP5"
 ID1=$(echo "$RESP5" | grep -o '"id":[0-9]*' | head -1 | cut -d: -f2)
 echo "id do cliente: $ID1"
+
+say "5b. o WhatsApp volta na lista (campo novo, sem perder os clientes antigos)"
+curl -s -b $JAR "$B/api/processos" | grep -o '"whatsapp":"[^"]*"' | head -3
+if ! curl -s -b $JAR "$B/api/processos" | grep -q '"whatsapp":"(22) 99999-8888"'; then echo "FALHOU: WhatsApp nao voltou na lista!"; exit 1; fi
+echo "OK: WhatsApp na lista"
 
 say "6. a senha em texto puro NAO aparece na lista nem no banco"
 curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-lista.json; cat /tmp/spq-processos-lista.json; echo
@@ -90,6 +97,14 @@ curl -s -b $JAR "$B/api/processos" > /tmp/spq-processos-apos-resultado.json
 DEPOIS=$(grep -o '"id":'"$ID1"'[^}]*"ultimaConsultaEm":"[^"]*"' /tmp/spq-processos-apos-resultado.json | grep -o '"ultimaConsultaEm":"[^"]*"')
 if [ "$ANTES" != "$DEPOIS" ]; then echo "FALHOU: salvar status/observacao sobrescreveu a ultima consulta! antes=$ANTES depois=$DEPOIS"; exit 1; fi
 echo "OK: salvar status/observacao nao sobrescreveu a ultima consulta ($DEPOIS)"
+# Atualizar SEM o campo whatsapp nao apaga o numero salvo (clientes
+# antigos e chamadas da extensao que so mandam status/observacao).
+if ! grep -q '"whatsapp":"(22) 99999-8888"' /tmp/spq-processos-apos-resultado.json; then echo "FALHOU: atualizar sem whatsapp apagou o numero!"; exit 1; fi
+echo "OK: atualizar sem whatsapp manteve o numero"
+# Trocar o WhatsApp do cliente pela edicao.
+curl -s -b $JAR -X POST "$B/api/processos/$ID1" -H 'Content-Type: application/json' -d '{"nome":"Maria Silva","cpf":"123.456.789-00","tipo":"cac","numeroProcesso":"2026-0001","whatsapp":"(22) 98888-7777","status":"Em análise","observacao":"Consultado em 10/12/2026 — processo em análise, sem exigência."}'; echo
+if ! curl -s -b $JAR "$B/api/processos" | grep -q '"whatsapp":"(22) 98888-7777"'; then echo "FALHOU: trocar o WhatsApp nao salvou!"; exit 1; fi
+echo "OK: WhatsApp trocado na edicao"
 curl -s -b $JAR -X POST "$B/api/processos/$ID1/credenciais" -H 'Content-Type: application/json' -d '{}'; echo
 
 say "13. configurar espera para 5 min (minimo) e conferir"
@@ -110,6 +125,9 @@ grep -ci "verificar novamente" "$BUNDLE"
 grep -c "não detectada nesta página" "$BUNDLE"
 grep -c "botão não trava" "$BUNDLE"
 grep -c "Última consulta" "$BUNDLE"
+grep -c "Enviar status no WhatsApp" "$BUNDLE"
+grep -c "wa.me" "$BUNDLE"
+grep -c "WhatsApp do cliente" "$BUNDLE"
 
 echo
-echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique MARCANDO a ultima consulta (hora do clique), segunda consulta 200 (sem trava), salvar status/observacao NAO sobrescrevendo a ultima consulta, senha trocada, espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente', 'botão não trava' e 'Última consulta')."
+echo "FIM — tudo acima deve mostrar: 401 sem login, lista vazia com esperaMinutos 30, 400 sem consentimento, ok ao criar, senha fora da lista e do banco, temSenha true, credenciais decifradas so logado, URL do Sinarm-CAC na consulta, clique MARCANDO a ultima consulta (hora do clique), segunda consulta 200 (sem trava), salvar status/observacao NAO sobrescrevendo a ultima consulta, senha trocada, WhatsApp salvo na criacao e na edicao (e mantido quando a atualizacao nao traz o campo), espera 5, remocao ok, e 1+ ocorrencia dos textos da guia no bundle (incluindo 'Cadastrar cliente', 'Próxima consulta em', 'Pode consultar agora', 'Verificar novamente', 'botão não trava', 'Última consulta', 'Enviar status no WhatsApp', 'wa.me' e 'WhatsApp do cliente')."

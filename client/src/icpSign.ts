@@ -408,6 +408,133 @@ export async function gerarPdfTermo(dados: TermoPdfDados): Promise<Uint8Array> {
   return doc.save();
 }
 
+// ---------------------------------------------------------------------------
+// Termo de autorização — uso da senha gov.br pelo despachante + ciência
+// de prazo da PF (pedido do Felipe, 10/12/2026, guia Despachante).
+//
+// O cliente autoriza o despachante a usar a senha da conta gov.br dele
+// só para consultar o andamento e dar entrada/protocolar processos na
+// PF, e declara que entende que o prazo de o processo ficar pronto
+// depende pura e exclusivamente da Polícia Federal, depois de o
+// despachante ter dado entrada e protocolado. O PDF é gerado no
+// navegador com pdf-lib (mesma base do termo do clube), 1 página A4,
+// com a assinatura do cliente feita com o dedo e a do despachante
+// (com o dedo na tela ou à mão, depois de imprimir).
+//
+// ATENÇÃO — revisão jurídica: o texto abaixo foi redigido como termo
+// de autorização/ciência, sem promessa de prazo ou de resultado, mas
+// NÃO substitui a revisão de um advogado. Antes de usar em massa,
+// vale o Felipe mostrar a um advogado de confiança.
+// ---------------------------------------------------------------------------
+
+export const TERMO_AUTORIZACAO_GOV_CLAUSULAS: string[] = [
+  "Autorizo o(a) despachante acima identificado(a) a acessar a minha conta gov.br, com o meu CPF e a minha senha, exclusivamente para consultar o andamento dos meus processos e dar entrada e protocolar processos junto à Polícia Federal.",
+  "A senha só pode ser usada para os fins acima. O(a) despachante deve guardá-la em sigilo, não pode compartilhá-la com terceiros nem usá-la para nenhum outro serviço. Posso trocar a minha senha a qualquer momento e devo avisar o(a) despachante, e posso revogar esta autorização a qualquer momento, por escrito.",
+  "Estou ciente de que o prazo para o processo ficar pronto depende pura e exclusivamente da Polícia Federal, após o(a) despachante ter dado entrada no processo e protocolado. O(a) despachante não pode garantir prazo, deferimento ou qualquer resultado do processo.",
+  "Declaro que os dados e documentos que entreguei são verdadeiros e que a senha informada é da minha própria conta gov.br.",
+  "Esta autorização vale até a conclusão do processo ou até eu revogá-la por escrito, o que acontecer primeiro.",
+];
+
+export interface TermoAutorizacaoGovDados {
+  nome: string;
+  cpf: string;
+  despachante: string;
+  /** Data por extenso, ex.: "10 de dezembro de 2026". */
+  data: string;
+  /** URL (data: ou mesma origem) da assinatura do cliente feita com o dedo. */
+  assinaturaClienteUrl?: string | null;
+  /** URL (data: ou mesma origem) da assinatura do despachante feita com o dedo. */
+  assinaturaDespachanteUrl?: string | null;
+  /** URL (mesma origem) da logo da Tiro Fácil, para o rodapé. */
+  tiroFacilLogoUrl?: string | null;
+}
+
+/** Nome do arquivo do PDF do termo de autorização gov.br. */
+export function nomeArquivoTermoAutorizacaoGov(nome: string): string {
+  const base = (nome || "termo").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "termo";
+  return `termo-autorizacao-gov-br-${base}.pdf`;
+}
+
+export async function gerarPdfTermoAutorizacaoGov(dados: TermoAutorizacaoGovDados): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle("Termo de Autorização — Uso da senha gov.br e ciência de prazo");
+  doc.setAuthor("Tiro Fácil — Secretaria Pista Quente");
+  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+  const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const LARGURA = 595.28; // A4
+  const ALTURA = 841.89;
+  const MARGEM = 40;
+  const LARGURA_TEXTO = LARGURA - MARGEM * 2;
+  const preto = rgb(0, 0, 0);
+  const cinza = rgb(0.35, 0.35, 0.35);
+
+  const pagina = doc.addPage([LARGURA, ALTURA]);
+  let y = ALTURA - MARGEM;
+
+  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 14, cor = preto) => {
+    const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), LARGURA_TEXTO);
+    for (const linha of linhas) {
+      pagina.drawText(linha, { x: MARGEM, y, size: tamanho, font: fonte, color: cor });
+      y -= espacamento;
+    }
+  };
+
+  desenharParagrafo("TERMO DE AUTORIZAÇÃO", 14, helveticaBold, 17);
+  desenharParagrafo("Uso da senha gov.br pelo despachante e ciência do prazo da Polícia Federal", 9, helvetica, 12, cinza);
+  y -= 4;
+  pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
+  y -= 14;
+
+  const intro = `Eu, ${dados.nome || "—"}${dados.cpf ? `, CPF ${dados.cpf}` : ""}, autorizo ${dados.despachante ? `${dados.despachante}, despachante` : "o(a) despachante"} a usar a senha da minha conta gov.br para os fins abaixo, e declaro que li, entendi e aceito as condições deste termo:`;
+  desenharParagrafo(intro, 10, helvetica, 14);
+  y -= 4;
+  TERMO_AUTORIZACAO_GOV_CLAUSULAS.forEach((clausula, i) => {
+    desenharParagrafo(`${i + 1}. ${clausula}`, 10, helvetica, 14);
+  });
+  y -= 6;
+  if (dados.data) desenharParagrafo(`Data: ${dados.data}.`, 10, helvetica, 14);
+
+  // Assinaturas: cliente (com o dedo) e despachante (com o dedo ou à
+  // mão, depois de imprimir). Encaixe "contain", sem distorcer.
+  const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string) => {
+    const largura = 230;
+    let alturaImg = 0;
+    if (url) {
+      const bytes = await buscarBytesImagem(url);
+      if (bytes && (isPng(bytes) || isJpeg(bytes))) {
+        try {
+          const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+          const escala = Math.min(largura / img.width, 36 / img.height);
+          const larguraImg = img.width * escala;
+          const altura = img.height * escala;
+          pagina.drawImage(img, { x: x + (largura - larguraImg) / 2, y: y - altura - 4, width: larguraImg, height: altura });
+          alturaImg = altura;
+        } catch {
+          // Assinatura inválida: fica só a linha em branco.
+        }
+      }
+    }
+    const linhaY = y - Math.max(alturaImg, 0) - 6;
+    pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + largura, y: linhaY }, thickness: 1, color: preto });
+    const linhasNome = quebrarTexto(nome, (t) => helveticaBold.widthOfTextAtSize(t, 9), largura).slice(0, 2);
+    linhasNome.forEach((linha, i) => {
+      pagina.drawText(linha, { x, y: linhaY - 12 - i * 11, size: 9, font: helveticaBold, color: preto });
+    });
+    pagina.drawText(rotulo, { x, y: linhaY - 12 - (linhasNome.length - 1) * 11 - 11, size: 8, font: helvetica, color: cinza });
+  };
+
+  y -= 50;
+  await assinarBloco(MARGEM, dados.assinaturaClienteUrl, dados.nome || "Cliente", "Assinatura do(a) cliente");
+  const yCliente = y;
+  y = yCliente;
+  await assinarBloco(MARGEM + 285, dados.assinaturaDespachanteUrl, dados.despachante || "Despachante", "Assinatura do(a) despachante");
+
+  await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
+  return doc.save();
+}
+
 // --- Leitura do nome do titular no certificado (DER X.509) ---------------
 // Parser TLV mínimo, só para achar o CN (OID 2.5.4.3) no subject. Não usa
 // nenhuma lib externa: o certificado DER já vem do P12Signer.
