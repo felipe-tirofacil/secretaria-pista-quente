@@ -6309,7 +6309,7 @@ function ConsultaProcessosView({
 
   return (
     <section className={`${cursoCardCls} mt-6`} aria-label="Consulta de processos">
-      <div className="flex items-start justify-between gap-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
         <button
           type="button"
           aria-expanded={sectionOpen}
@@ -6342,7 +6342,7 @@ function ConsultaProcessosView({
           role="timer"
           aria-label={`Próxima consulta em ${formatarContagem(faltaSegundos)}`}
           title="Só uma orientação — o botão Consultar nunca trava."
-          className={`shrink-0 rounded-xl border px-3 py-2 text-center shadow-sm ${travado ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20" : "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"}`}
+          className={`w-full rounded-xl border px-3 py-2 text-center shadow-sm sm:w-auto sm:shrink-0 ${travado ? "border-amber-300 bg-amber-50 dark:border-amber-800 dark:bg-amber-900/20" : "border-emerald-300 bg-emerald-50 dark:border-emerald-800 dark:bg-emerald-900/20"}`}
         >
           <p className={`text-xs font-bold ${travado ? "text-amber-800 dark:text-amber-200" : "text-emerald-800 dark:text-emerald-200"}`}>
             Próxima consulta em
@@ -6571,7 +6571,7 @@ function ConsultaProcessosView({
       <ul className="mt-2 flex flex-col gap-3">
         {clientes.map((c) => (
           <li key={c.id} className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between">
               <div className="min-w-0">
                 <p className="font-[family-name:var(--font-display)] text-base font-bold">{c.nome}</p>
                 <p className="mt-0.5 text-sm text-[var(--dim)]">
@@ -6584,7 +6584,7 @@ function ConsultaProcessosView({
                   {c.consentimento ? ` • Autorização: ${c.consentimento}` : ""}
                 </p>
               </div>
-              <div className="flex shrink-0 flex-col items-end gap-1 text-right">
+              <div className="flex flex-col items-start gap-1 sm:shrink-0 sm:items-end sm:text-right">
                 <span className={`rounded-full px-3 py-1 text-xs font-semibold ${c.status ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200" : "bg-slate-100 text-slate-600 dark:bg-slate-800 dark:text-slate-300"}`}>
                   {c.status || "Sem status"}
                 </span>
@@ -8769,7 +8769,7 @@ function ProcessosView() {
   ];
 
   return (
-    <div className="px-4 pb-6 pt-5 sm:px-5">
+    <div className="px-4 pb-32 pt-5 sm:px-5 sm:pb-6">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
       <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
         Despachantes
@@ -8913,7 +8913,7 @@ function ProcessosView() {
           aria-label="I Hate PDFs"
           aria-expanded={pdfMenuAberto}
           onClick={() => setPdfMenuAberto((o) => !o)}
-          className="flex items-center gap-2 rounded-full bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-extrabold text-white shadow-lg dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+          className="flex items-center gap-2 rounded-full bg-[#0b2239] px-3 py-2.5 font-[family-name:var(--font-display)] text-xs font-extrabold text-white shadow-lg dark:bg-[var(--brand-orange)] dark:text-[#0b2239] sm:px-4 sm:py-3 sm:text-sm"
         >
           <Files aria-hidden="true" className="h-5 w-5" />
           I Hate PDFs
