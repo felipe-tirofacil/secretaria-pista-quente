@@ -8,7 +8,6 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   Brain,
-  ChevronRight,
   ExternalLink,
   Mail,
   MapPin,
@@ -466,43 +465,36 @@ export function CredenciadosBotoes({
 }: {
   onAbrir: (tipo: TipoCredenciado) => void;
 }) {
-  // Botões limpos, no padrão dos demais cartões da Secretaria (2026-12-11):
-  // só título e ícone, sem texto explicativo.
+  // Botões de credenciados lado a lado no topo da Guia (pedido do Felipe,
+  // 2026-12-11): sempre 2 colunas, inclusive no celular, e com visual
+  // próprio — cartão azul-marinho cheio, ícone em círculo laranja em cima e
+  // título branco centralizado — diferente dos demais cartões da Guia, que
+  // são brancos, horizontais e com ícone à esquerda.
   return (
-    <div className="mt-5 grid gap-3 sm:grid-cols-2">
+    <div className="mt-5 grid grid-cols-2 gap-3">
       <button
         type="button"
         onClick={() => onAbrir("iat")}
-        className="tf-card flex min-h-[88px] items-center gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 text-left shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)] transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
+        className="flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-[24px] bg-[#0b2239] px-3 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors hover:bg-[#123252] active:bg-[#123252]"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]">
-          <Users aria-hidden="true" className="h-7 w-7" strokeWidth={2} />
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+          <Users aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
         </span>
-        <span className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug">
+        <span className="font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-snug">
           Instrutores credenciados
         </span>
-        <ChevronRight
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 text-[var(--dim)]"
-          strokeWidth={2.25}
-        />
       </button>
       <button
         type="button"
         onClick={() => onAbrir("psi")}
-        className="tf-card flex min-h-[88px] items-center gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 text-left shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)] transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
+        className="flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-[24px] bg-[#0b2239] px-3 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors hover:bg-[#123252] active:bg-[#123252]"
       >
-        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]">
-          <Brain aria-hidden="true" className="h-7 w-7" strokeWidth={2} />
+        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+          <Brain aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
         </span>
-        <span className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug">
+        <span className="font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-snug">
           Psicólogos credenciados
         </span>
-        <ChevronRight
-          aria-hidden="true"
-          className="h-5 w-5 shrink-0 text-[var(--dim)]"
-          strokeWidth={2.25}
-        />
       </button>
     </div>
   );

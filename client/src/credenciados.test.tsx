@@ -64,6 +64,22 @@ describe("listas de credenciados da PF", () => {
     expect(corpo).not.toContain("? \"pergunta\" : \"perguntas\"");
   });
 
+  test("botões lado a lado no topo, inclusive no celular, com visual próprio", () => {
+    // Pedido do Felipe (2026-12-11): Instrutores e Psicólogos lado a lado
+    // no topo, um ao lado do outro, com botão diferente dos demais.
+    const html = renderToString(<CredenciadosBotoes onAbrir={() => {}} />);
+    // 2 colunas sempre — sem "sm:" (antes era só a partir de 640 px e no
+    // celular ficava um embaixo do outro).
+    expect(html).toContain("grid grid-cols-2");
+    expect(html).not.toContain("sm:grid-cols-2");
+    // Visual próprio: cartão azul-marinho cheio, diferente dos cartões
+    // brancos horizontais dos demais itens da Guia.
+    expect(html).toContain("bg-[#0b2239]");
+    // Ícone em círculo laranja em cima, título centralizado.
+    expect(html).toContain("bg-[var(--brand-orange)]");
+    expect(html).toContain("text-center");
+  });
+
   test("vista de IAT renderiza mapa e botões dos estados", () => {
     const html = renderToString(<CredenciadosView tipo="iat" onVoltar={() => {}} />).replace(
       /<!-- -->/g,
