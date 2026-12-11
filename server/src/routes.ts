@@ -1310,6 +1310,13 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         whatsapp: p.whatsapp, instagram: p.instagram, portaria: p.portaria,
         cidade: p.cidade, uf: p.uf, clubes: JSON.parse(p.clubes || "[]"),
         armas: parseArmas(p.armas).map((a) => a.nome),
+        // Fotos do cadastro (perfil/capa e por arma), para a Lume
+        // montar a pagina sem pedir os arquivos ao instrutor: o
+        // e-mail de cadastro promete os dados completos e as fotos
+        // neste endpoint, mas a listagem nao as incluia.
+        fotoPerfilUrl: uploadUrl(p.fotoPerfilPath) || null,
+        fotoCapaUrl: uploadUrl(p.fotoCapaPath) || null,
+        armasFotos: parseArmas(p.armas).map((a) => ({ nome: a.nome, fotoUrl: a.fotoBlobKey ? uploadUrl(a.fotoBlobKey) : null })),
         status: p.status, creationStatus: p.creationStatus,
         cadastroConcluidoEm: p.cadastroConcluidoEm ? p.cadastroConcluidoEm.toISOString() : null,
         notificacaoCadastroEnviadaEm: p.notificacaoCadastroEnviadaEm ? p.notificacaoCadastroEnviadaEm.toISOString() : null,
