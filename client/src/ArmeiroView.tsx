@@ -2,7 +2,9 @@
 // oficiais. NADA de diagrama desenhado (decisão do Felipe, 2026-12-11:
 // ele não confia no desenho) e nenhuma imagem de manual reproduzida —
 // só a lista digitada + link para o manual oficial.
-// STATUS: PARA REVISÃO DO FELIPE — não publicar sem a aprovação dele.
+// PUBLICADO EM 2026-12-11: 80 modelos (Nível A com códigos + Nível B
+// sem códigos), 5.117 linhas de peças. Dados gerados por
+// scripts/gerar-armeiro.py a partir de ~/workspace/lista-pecas-*.md.
 import { useMemo, useState } from "react";
 import {
   ArrowLeft,
@@ -32,6 +34,15 @@ function normalizar(s: string) {
 export function ArmeiroView() {
   const [aberta, setAberta] = useState<ArmaArmeiro | null>(null);
   const [busca, setBusca] = useState("");
+  const [buscaModelo, setBuscaModelo] = useState("");
+
+  const modelos = useMemo(() => {
+    const q = normalizar(buscaModelo.trim());
+    if (!q) return ARMAS_ARMEIRO;
+    return ARMAS_ARMEIRO.filter((a) =>
+      normalizar([a.nome, a.fabricante, a.tipo, a.calibre].join(" ")).includes(q),
+    );
+  }, [buscaModelo]);
 
   const filtrados = useMemo(() => {
     if (!aberta) return [];
@@ -61,28 +72,54 @@ export function ArmeiroView() {
           Lista de peças de cada arma, extraída do manual oficial do
           fabricante. Toque numa arma para ver a lista.
         </p>
-        <p className="mt-2 text-sm text-[var(--dim)]">
-          Nenhuma arma com detalhamento completo ainda. Só entram aqui
-          modelos com lista completa peça por peça, conferida no manual
-          oficial, sem lacuna e sem dado “a confirmar”.
+        <p className="mt-2 text-sm font-bold">
+          {ARMAS_ARMEIRO.length} modelos · {totalPecas.toLocaleString("pt-BR")}{" "}
+          linhas de peças
         </p>
-        <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed">
-          <p className="font-bold">Por que a lista está vazia?</p>
-          <p className="mt-1 text-[var(--dim)]">
-            Os 4 modelos do piloto foram retirados por não terem
-            detalhamento completo: a Masada só traz 6 conjuntos no manual;
-            o RT66 e a Pump 12 (586.2) só foram conferidos em cópias de
-            terceiros, sem o manual oficial; e a Puma não traz códigos de
-            peça e tem 2 quantidades “a confirmar”. Assim que um modelo
-            tiver a lista completa conferida, ele entra aqui.
+        <label className="mt-3 block">
+          <span className="text-sm font-bold">Buscar arma</span>
+          <span className="relative mt-1 block">
+            <Search aria-hidden="true" className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[var(--dim)]" />
+            <input
+              type="search"
+              value={buscaModelo}
+              onChange={(e) => setBuscaModelo(e.target.value)}
+              placeholder="Ex.: IA2, Glock, Boito, 9 mm…"
+              className="w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-9 pr-3 text-[15px]"
+            />
+          </span>
+        </label>
+        {ARMAS_ARMEIRO.length === 0 && (
+          <>
+            <p className="mt-2 text-sm text-[var(--dim)]">
+              Nenhuma arma com detalhamento completo ainda. Só entram aqui
+              modelos com lista completa peça por peça, conferida no manual
+              oficial, sem lacuna e sem dado “a confirmar”.
+            </p>
+            <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-sm leading-relaxed">
+              <p className="font-bold">Por que a lista está vazia?</p>
+              <p className="mt-1 text-[var(--dim)]">
+                Os 4 modelos do piloto foram retirados por não terem
+                detalhamento completo: a Masada só traz 6 conjuntos no manual;
+                o RT66 e a Pump 12 (586.2) só foram conferidos em cópias de
+                terceiros, sem o manual oficial; e a Puma não traz códigos de
+                peça e tem 2 quantidades “a confirmar”. Assim que um modelo
+                tiver a lista completa conferida, ele entra aqui.
+              </p>
+            </div>
+          </>
+        )}
+        {modelos.length === 0 && ARMAS_ARMEIRO.length > 0 && (
+          <p className="mt-4 text-sm text-[var(--dim)]">
+            Nenhum modelo com esse nome. Tente outro termo.
           </p>
-        </div>
+        )}
         <div className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm leading-relaxed">
           <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <span>{AVISO_ARMEIRO}</span>
         </div>
         <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {ARMAS_ARMEIRO.map((a) => {
+          {modelos.map((a) => {
             const n = a.grupos.reduce((m, g) => m + g.pecas.length, 0);
             const foto = FOTOS[a.foto];
             return (

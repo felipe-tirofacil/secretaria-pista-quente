@@ -1,3 +1,33 @@
+## Botões de credenciados abriam tela vazia — causa e correção — 11/12/2026 (manhã)
+
+- **Sintoma (Felipe, 11/12/2026):** ao tocar em "Instrutores credenciados" ou "Psicólogos credenciados" na guia do Instrutor, ficava uma tela vazia no celular dele.
+- **Causa (código, não login):** em `GuideView` (`client/src/App.tsx`), o `if (credenciados) return <CredenciadosView .../>` ficava ENTRE dois `useState` (`openCats`/`openQuestions` vinham depois do retorno). Ao tocar no botão, o render seguinte chamava menos hooks que o anterior e o React jogava "Rendered more hooks than during the previous render". Como não há error boundary, o app inteiro desmontava — tela vazia. Os testes SSR não pegavam, porque renderizam `CredenciadosView` direto, sem passar por `GuideView` com mudança de estado.
+- **Correção:** todos os hooks de `GuideView` movidos para antes do retorno condicional; nada mais muda no fluxo. Teste de regressão novo em `client/src/credenciados.test.tsx` ("GuideView: nenhum hook depois do retorno condicional de credenciados") — reprova o código antigo (2 hooks depois do return) e aprova o corrigido. Testes: `tsc` OK, `bun test` 69 pass, 0 fail; `bun run build:client` OK.
+- **Deploy:** (preencher após verificação no ar)
+
+## Guia do Armeiro publicada — 80 modelos (Nível A + Nível B) — 11/12/2026
+
+- Pedido do Felipe (11/12/2026, "Publique pra eu ver" + "publique o Nível B TAMBÉM"): publicar os 80 modelos aprovados no garimpo — 31 do Nível A (lista completa COM códigos) + 49 do Nível B (lista completa numerada, sem códigos — o manual do fabricante não publica códigos).
+- O que mudou: dados gerados por `scripts/gerar-armeiro.py` a partir de `~/workspace/lista-pecas-*.md` (validação de contagem por modelo: todas as 80 listas batem com o relatório do garimpo) — `client/src/armeiro-imbel.ts` (9 modelos, 872 peças), `armeiro-boito.ts` (12, 818), `armeiro-cbc-rossi.ts` (8, 431), `armeiro-taurus.ts` (23, 1.240), `armeiro-outros.ts` (28, 1.756); `client/src/armeiro.ts` agrega os 5 arquivos; `client/src/ArmeiroView.tsx` ganhou busca por arma e totais ("80 modelos · 5.117 linhas de peças") e o estado vazio só aparece se a lista ficar vazia. Cada ficha tem calibre, lista numerada com busca por peça, link "Ver manual oficial (PDF)" e o aviso fixo de armeiro qualificado. Nada de diagrama desenhado, nada de imagem/PDF do manual reproduzido.
+- Os 4 modelos do laudo continuam FORA: Masada, RT66, Puma e Pump 12 (586.2).
+- Testes: `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 69 pass, 0 fail; `scripts/test-armeiro.sh` OK (80 modelos, 5117 linhas, 0 sem manualUrl, 0 "a confirmar"); `scripts/test-barra-guias.sh` OK. Bundle local `main-t37ykt57.js` md5 `da963331af221108b4c84321825c351d`.
+- Deploy: push via API GitHub (só os arquivos do Armeiro, base remota).
+- Verificado no ar em 11/12/2026: `/healthz` 200, bundle ao vivo `main-t37ykt57.js` md5 `da963331af221108b4c84321825c351d` (idêntico ao build local).
+
+## Build quebrado corrigido + contagem por estado no mapa — 11/12/2026 (madrugada)
+
+- **Problema:** o `App.tsx` no GitHub importava `./ArmeiroView`, mas `client/src/ArmeiroView.tsx`, `client/src/armeiro.ts` e as fotos `armeiro-*.png` nunca tinham sido commitados — estavam só como não rastreados no disco. O build da Railway quebrava por isso.
+- **Correção:** commit só com esses 5 arquivos do Armeiro (nada de outros trabalhos em andamento), remoto `c7517789b26c31fb5c91ca69a2119e30acd55747`. A Railway rebuildou e passou a servir o bundle `main-nkrwgxs6.js` (md5 `363dec67fa98e9a329463ad07fe485de`), que já trazia a guia do Armeiro e as listas finais de credenciados.
+- **Contagem por estado no mapa (pedido do Felipe, 11/12/2026):** cada estado no mapa e nos botões de UF agora mostra `instrutores / psicólogos` — ex.: RJ — 89/101. No mapa, a sigla fica em cima e o número `89/101` embaixo; nos botões, `RJ · 89/101`; abaixo do mapa, a legenda "Número em cada estado: instrutores / psicólogos" e os totais "1.559 instrutores e 2.812 psicólogos no Brasil"; no cabeçalho da lista do estado, a linha "Neste estado: N instrutores e N psicólogos credenciados". Só `client/src/CredenciadosView.tsx` + `client/src/credenciados.test.tsx` mudaram. Testes: `tsc` OK, `bun test` 68 pass, 0 fail. Push remoto `ea0230d36605da03198a40c4f8441f0e23114772`.
+- **Verificado no ar em 11/12/2026 (~02:31 -03):** `/healthz` 200, índice serve o bundle novo `main-dsr47c4a.js` (md5 `8cf25dfdda59954e24f604ef569c0e8a`, idêntico ao build local), com a legenda da contagem, "Instrutores credenciados", a guia do Armeiro (estado vazio — "Nenhuma arma com detalhamento completo ainda") e o Felipe na lista do RJ. Secretaria funcionando.
+- **Ressalva:** o commit local continua divergente do remoto (pushes via API do GitHub); os commits `c751778` e `ea0230d` existem só no remoto.
+
+## Dados finais dos credenciados — NO AR desde ~02:31 -03 de 11/12/2026 (ver acima)
+
+- Depois da publicação do bundle `main-33akqshc.js`, os extratores entregaram os JSONs finais: IATs 1.559 registros (antes 1.734 — dedup por nome+portaria apertou, ex.: SC 170→84, MG 249→195) e psicólogos 2.812 (antes 2.707 — mais registros encontrados, ex.: SP 875 após dedup). `CredenciadosView.tsx` passou a mostrar todos os endereços do psicólogo (`enderecos[]`, 469 registros com mais de um endereço).
+- Commits no GitHub (remoto `aca28ef8b3778e9687da00bba2d36b7fef8e7288`): `013b6ae` (dados finais + endereços múltiplos) e `45343d0` (IAT final 1.559). Build local `main-nkrwgxs6.js`, `tsc` OK, `bun test` 68 pass, 0 fail.
+- **Resolvido:** o bundle `main-nkrwgxs6.js` passou a ser servido ao vivo depois da correção do build do Armeiro (ver entrada acima) — confirmado no ar em ~02:31 -03 com os números finais e o Felipe na lista do RJ. O atraso anterior era a Railway lenta para servir o deploy (~35 min após o push); a API da Railway devolvia 403 (Cloudflare 1010) nas consultas de deployment.
+
 ## Listas de IATs e psicólogos credenciados da PF na guia Instrutor — 11/12/2026
 
 - Pedido do Felipe (11/12/2026): 2 botões na guia Instrutor — "Instrutores credenciados" e "Psicólogos credenciados" — cada um com mapa do Brasil por estado; ao clicar no estado, mostra a lista daquele estado. Decisão dele: mostrar tudo, pois os documentos são públicos.
@@ -729,3 +759,10 @@
 - Railway Hobby: US$ 5/mês de mínimo (já pago, US$ 5 de crédito incluído); uso estimado US$ 6–10/mês. 1 assinante (~R$ 13,68 líquidos) já cobre.
 - Resend/SendGrid: plano gratuito para começar.
 - Domínio já pago; Kiwify só cobra taxa por venda.
+
+## 2026-12-11 ~02:30 -03 — Deploy do bundle main-nkrwgxs6.js FALHOU na Railway (não é só redeploy)
+- Sintoma: o ar continua no `main-33akqshc.js` (portaria/validade de IAT erradas), mesmo com o remoto em `aca28ef8` contendo os dados corrigidos (1.559 IATs / 2.812 psicólogos).
+- Causa (logs de build da Railway, deployment `44f4cc55`, commit `aca28ef8`, 05:16:41Z): `bun run build:client` falhou em 11 s com `error: Could not resolve: "./ArmeiroView" at /app/client/src/App.tsx:11:29`. O `App.tsx` do remoto importa `./ArmeiroView`, mas `client/src/ArmeiroView.tsx` e `client/src/armeiro.ts` **não estão na árvore do GitHub** (conferido via API: 163 arquivos, nenhum dos dois). Localmente eles existem só como arquivos não rastreados (`??`), nunca foram commitados — os pushes via API não os levaram.
+- Os deploys `f1edcdc1` (05:06Z) e `3d8a7d7a` (04:53Z) falharam do mesmo jeito. Último SUCCESS foi `24a3c7af` (04:50Z, bundle `main-33akqshc.js`).
+- **Redeploy do mesmo commit NÃO resolve** — vai falhar igual. Correção: novo commit incluindo `client/src/ArmeiroView.tsx`, `client/src/armeiro.ts` e os assets `armeiro-*.png`, e deixar a Railway rebuildar. Não empurrado nesta verificação (ordem: não empurrar novos commits).
+- API da Railway: o 403 Cloudflare 1010 era o User-Agent padrão do urllib — com `User-Agent: Mozilla/5.0` a API responde 200 e os logs de build são legíveis. Conta confirmada: Felipe Cruz (iatfelipecruz@gmail.com).

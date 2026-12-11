@@ -10,21 +10,21 @@
 // pendente de confirmação. Se tiver lacuna, "a confirmar" ou fonte não oficial,
 // sai.
 //
-// RESULTADO DA REVISÃO (2026-12-11): NENHUM dos 4 modelos do piloto
-// passou no critério — todos foram removidos (ver
-// ~/workspace/revisao-guia-armeiro.md para o motivo de cada um):
-// - IWI Masada 9mm: o manual só traz 6 conjuntos, sem lista completa.
-// - Taurus RT66 .357: fonte em cópias de terceiros, sem download
-//   oficial localizado, sem códigos, manual genérico (não é do RT66).
-// - CBC Puma .38 SPL: PDF oficial confirmado, mas sem códigos de peça,
-//   2 quantidades "a confirmar" (itens 45 e 62G), nomes em português
-//   traduzidos e sem revisão de armeiro, peso ausente no manual.
-// - CBC Pump 12 (586.2): fonte em cópia de terceiros, modelo
-//   descontinuado, PDF oficial fora do ar, capacidade "a confirmar".
-// As 4 listas extraídas foram preservadas em
-// ~/workspace/lista-pecas-*.md para reavaliação futura — nenhuma delas
-// está mais na guia.
-// STATUS: PARA REVISÃO DO FELIPE — não publicar sem a aprovação dele.
+// PUBLICADO EM 2026-12-11, a pedido do Felipe ("Publique pra eu ver" +
+// "publique o Nível B TAMBÉM"): 80 modelos aprovados no garimpo —
+// 31 do Nível A (lista completa COM códigos) + 49 do Nível B
+// (lista completa numerada, sem códigos — o manual do fabricante
+// não publica códigos). Os 4 modelos do laudo dele continuam FORA:
+// Masada (só 6 conjuntos), RT66 (sem PDF oficial), Puma (sem códigos,
+// 2 quantidades "a confirmar") e Pump 12 586.2 (descontinuada, PDF fora
+// do ar). Dados gerados por scripts/gerar-armeiro.py a partir de
+// ~/workspace/lista-pecas-*.md — ver ~/workspace/revisao-guia-armeiro.md.
+
+import { ARMAS_ARMEIRO_IMBEL } from "./armeiro-imbel";
+import { ARMAS_ARMEIRO_BOITO } from "./armeiro-boito";
+import { ARMAS_ARMEIRO_CBC_ROSSI } from "./armeiro-cbc-rossi";
+import { ARMAS_ARMEIRO_TAURUS } from "./armeiro-taurus";
+import { ARMAS_ARMEIRO_OUTROS } from "./armeiro-outros";
 
 export type PecaArmeiro = { num: string; nome: string; original: string; codigo: string; qtd: string };
 export type GrupoPecas = { titulo: string; pecas: PecaArmeiro[] };
@@ -39,6 +39,10 @@ export type ArmaArmeiro = {
 export const AVISO_ARMEIRO =
   "Troca de peça e desmontagem total, só por armeiro qualificado. A desmontagem de 1º escalão (limpeza) pode ser feita pelo usuário conforme o manual; qualquer outra desmontagem pode anular a garantia e deve ser feita por armeiro qualificado.";
 
-export const ARMAS_ARMEIRO: ArmaArmeiro[] = [];
-
-// Total: 0 modelos — nenhum passou no critério de detalhamento completo.
+export const ARMAS_ARMEIRO: ArmaArmeiro[] = [
+  ...ARMAS_ARMEIRO_IMBEL,
+  ...ARMAS_ARMEIRO_BOITO,
+  ...ARMAS_ARMEIRO_CBC_ROSSI,
+  ...ARMAS_ARMEIRO_TAURUS,
+  ...ARMAS_ARMEIRO_OUTROS,
+];

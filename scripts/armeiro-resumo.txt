@@ -1,0 +1,80 @@
+beretta-90series | Beretta | Pistola | Beretta 90 Series (92 / 92X / M9A3 / M9A4) | 9×19 mm | 65 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/90-Series-operators-manual-rev-0003.pdf
+beretta-a300-patrol | Beretta | Espingarda | Beretta A300 Patrol | 12 GA | 41 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/Beretta%20USA%20A300%20User%20Manual_UQAN3953_rev%200%20(Web
+beretta-a300-ultima | Beretta | Espingarda | Beretta A300 Ultima | 12 GA | 34 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/Beretta%20USA%20A300%20User%20Manual_UQAN3953_rev%200%20(Web
+boito-a-680 | Boito | Espingarda | Espingarda Boito A-680 (bigatilho, cal. 12) | 12 | 68 peças | https://www.armasboito.com.br/anexos/Arquivos/41f564c87f2be20fe2e95000a573adfd.pdf
+boito-a-681-defense | Boito | Espingarda | Espingarda Boito A-681 Defense (monogatilho, cal. 12) | 12 | 70 peças | https://www.armasboito.com.br/anexos/Arquivos/41f564c87f2be20fe2e95000a573adfd.pdf
+boito-a-681 | Boito | Espingarda | Espingarda Boito A-681 Supreme (monogatilho, cal. 12) | 12 | 68 peças | https://www.armasboito.com.br/anexos/Arquivos/41f564c87f2be20fe2e95000a573adfd.pdf
+boito-era-2001 | Boito | Espingarda | Espingarda Boito ERA 2001 Supreme | 12 | 79 peças | https://www.armasboito.com.br/anexos/Arquivos/7a9fea545b0f37d0747ee36860c16a82.pdf
+boito-miura-i-defense | Boito | Espingarda | Espingarda Boito Miura I Defense | 12 | 69 peças | https://www.armasboito.com.br/anexos/Arquivos/7a9fea545b0f37d0747ee36860c16a82.pdf
+boito-miura-i-hj | Boito | Espingarda | Espingarda Boito Miura I (HJ) | 12 | 76 peças | https://www.armasboito.com.br/anexos/Arquivos/7a9fea545b0f37d0747ee36860c16a82.pdf
+boito-miura-i-hl | Boito | Espingarda | Espingarda Boito Miura I (HL) | 12 | 67 peças | https://www.armasboito.com.br/anexos/Arquivos/7a9fea545b0f37d0747ee36860c16a82.pdf
+boito-miura-ii-bigatilho | Boito | Espingarda | Espingarda Boito Miura II Bigatilho | 12 | 71 peças | https://www.armasboito.com.br/anexos/Arquivos/5f8688d358866d2f71877d2c12727714.pdf
+boito-miura-ii-hm | Boito | Espingarda | Espingarda Boito Miura II | 12 | 71 peças | https://www.armasboito.com.br/anexos/Arquivos/7a9fea545b0f37d0747ee36860c16a82.pdf
+boito-pump-g | Boito | Espingarda | Espingarda Boito Pump | 12 | 109 peças | https://www.armasboito.com.br/anexos/Arquivos/353db4da05a2b7a168dc95949018d4b4.pdf
+boito-reuna-rc | Boito | Espingarda | Espingarda Boito Reuna Extrator | 12 | 33 peças | https://www.armasboito.com.br/anexos/Arquivos/353db4da05a2b7a168dc95949018d4b4.pdf
+boito-reuna-re | Boito | Espingarda | Espingarda Boito Reuna com Ejetor | 12 | 37 peças | https://www.armasboito.com.br/anexos/Arquivos/353db4da05a2b7a168dc95949018d4b4.pdf
+canik-tp9-sfx | Canik | Pistola | Canik TP9 SFx | 9×19 mm | 47 peças | https://cdn.shopify.com/s/files/1/0829/2528/9506/files/TP9_SFx_Manual.pdf?v=1787977870
+cbc-7022 | CBC | Rifle | Rifle Semiautomático CBC 7022 | .22 LR | 59 peças | https://cbc.com.br/wp-content/uploads/2023/10/020.0023-Manual-7022.pdf
+cbc-8122 | CBC | Rifle | Rifle de Repetição CBC 8122 | .22 LR | 42 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Rifle-de-Repeticao-8122.pdf
+cbc-jade-pro | CBC | Carabina de pressão | Carabina de Pressão CBC Jade Pro / Jade Pro Nitro |  | 51 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Carabina-de-Pressao-Jade-Pro-e-Jade-Pro-Nitro.pdf
+cbc-jade | CBC | Carabina de pressão | Carabina de Pressão CBC Jade / Jade Mais / Jade Mais Nitro |  | 55 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Carabina-de-Pressao-Jade-Jade-Mais-e-Jade-Mais-Nitro.pdf
+cbc-nitro-advanced | CBC | Carabina de pressão | Carabina de Pressão CBC Nitro Advanced |  | 57 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Carabina-de-Pressao-Nitro-Avanced.pdf
+cbc-nitro-x-six | CBC | Carabina de pressão | Carabina de Pressão CBC Nitro X / Nitro SIX |  | 57 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Carabina-de-Pressao-Nitro-X-e-Nitro-Six-1.pdf
+cz-p-10 | CZ | Pistola | CZ P-10 | 9×19 mm | 55 peças | https://prodejnaub.czub.cz/fotky1011/fotov/_ps_2066manual-CZ-P-10.pdf
+cz-shadow-2 | CZ | Pistola | CZ Shadow 2 / CZ Shadow 2 Carry | 9×19 mm | 116 peças | https://czubstrapiwebsitestorage.blob.core.windows.net/strapi-global/assets/735342000154_CZ_Shadow_02_2025_en_es_cs_de_fr_a714ccd8b1.pdf
+glock-g17-gen4 | Glock | Pistola | GLOCK 17 Gen4 | 9×19 mm | 39 peças | https://eu.glock.com/-/media/Global/EU/GLOCK-GmbH-2019/ContactandSupport/Download-Area/Instructions-for-use-Relaunch_G17-48_incl-40Gen5-EN_Art-51092-072020.pdf
+glock-g17-gen5 | Glock | Pistola | GLOCK 17 Gen5 | 9×19 mm | 37 peças | https://eu.glock.com/-/media/Global/EU/GLOCK-GmbH-2019/ContactandSupport/Download-Area/Instructions-for-use-Relaunch_G17-48_incl-40Gen5-EN_Art-51092-072020.pdf
+glock-g17-gen6 | Glock | Pistola | GLOCK 17 Gen6 | 9×19 mm | 38 peças | https://eu.glock.com/-/media/Global/EU/GLOCK-GmbH-2019/ContactandSupport/Download-Area/51959_Instructions-for-use_Relaunch_Standard_Gen6_14102025-EN-low.ashx
+glock-g42 | Glock | Pistola | GLOCK 42 | .380 ACP | 37 peças | https://eu.glock.com/-/media/Global/EU/GLOCK-GmbH-2019/ContactandSupport/Download-Area/Instructions-for-use-Relaunch_G17-48_incl-40Gen5-EN_Art-51092-072020.pdf
+glock-g44 | Glock | Pistola | GLOCK 44 | .22 LR | 39 peças | https://eu.glock.com/-/media/Global/EU/GLOCK-GmbH-2019/ContactandSupport/Download-Area/Instructions-for-use_Relaunch_G44_BT01-Set_En_042021.pdf
+imbel-carabina-762-ia2 | IMBEL | Carabina | Carabina 7,62 IA2 | 7,62 mm | 109 peças | https://www.imbel.gov.br/storage/produtos/documentos/246-manual-carabina-7-62-ia2-g9po5u.pdf
+imbel-fal-m964 | IMBEL | Fuzil | Fuzil 7,62 M964 — FAL | 7,62 mm | 184 peças | https://www.imbel.gov.br/storage/produtos/documentos/265-manual-fuzil-imbel-7-62-m964-md1-parafal-8tivk8.pdf
+imbel-ia2-556 | IMBEL | Fuzil | Fuzil de Assalto 5,56 IA2 | 5,56 mm | 201 peças | https://www.imbel.gov.br/storage/produtos/documentos/249-manual-fuzil-de-assalto-imbel-5-56-ia2-8rrc8v.pdf
+imbel-pst-380gc-md1 | IMBEL | Pistola | Pistola .380 GC — IMBEL MD1 | .380 | 65 peças | https://www.imbel.gov.br/storage/produtos/documentos/261-manual-pistola-imbel-380-gc-md1-fzfo7e.pdf
+imbel-pst-380gc-md2 | IMBEL | Pistola | Pistola .380 GC — IMBEL MD2 LX | .380 | 65 peças | https://www.imbel.gov.br/storage/produtos/documentos/262-manual-pistola-imbel-380-gc-md2-rsdphc.pdf
+imbel-pst-40gc-md7 | IMBEL | Pistola | Pistola .40 GC — IMBEL MD7 LX | .40 S&W | 64 peças | https://www.imbel.gov.br/storage/produtos/documentos/258-manual-pistola-imbel-40-gc-md7-3g7kd9.pdf
+imbel-pst-40tc-md6 | IMBEL | Pistola | Pistola .40 TC — IMBEL MD6 | .40 S&W | 60 peças | https://www.imbel.gov.br/storage/produtos/documentos/259-manual-pistola-imbel-40-tc-md6-aftfcg.pdf
+imbel-pst-9gc-md1 | IMBEL | Pistola | Pistola 9 GC — IMBEL MD1 | 9 mm | 64 peças | https://www.imbel.gov.br/storage/produtos/documentos/263-manual-pistola-imbel-9-gc-md1-ftnznx.pdf
+imbel-pst-9tc-md6 | IMBEL | Pistola | Pistola 9 TC — IMBEL MD6 | 9 mm | 60 peças | https://www.imbel.gov.br/storage/produtos/documentos/manual-do-usuario-pst-9-tc-md6-frmvds.pdf
+iwi-jericho-941 | IWI | Pistola | IWI Jericho 941 (Polymer Frame e Steel Frame) | 9×19 mm / .40 S&W / .45 ACP | 129 peças | https://iwi.us/wp-content/uploads/2022/02/08.011.08.15.00-Jericho.pdf
+iwi-uzi-pro | IWI | Pistola | IWI UZI PRO (UPP9S / UPP9SB) | 9×19 mm | 134 peças | https://iwi.us/wp-content/uploads/2024/01/IWI-Uzi-Pro-Manual.pdf
+mossberg-715p | Mossberg | Pistola | Mossberg 715P | .22 LR | 27 peças | https://resources.mossberg.com/hubfs/manuals/101460-Owners-Manual-715P.pdf
+mossberg-940-pro-or-tactical-spx-professional | Mossberg | Espingarda | Mossberg 940 PRO OR Tactical SPX / Professional (espingarda semiautomática 12) | 12 | 56 peças | https://resources.mossberg.com/hubfs/manuals/107264%20940%20Owners%20Manual%20Rev%20A.pdf
+mossberg-940-pro-or-tactical-thunder-ranch | Mossberg | Espingarda | Mossberg 940 PRO OR Tactical Thunder Ranch (espingarda semiautomática 12) | 12 | 55 peças | https://resources.mossberg.com/hubfs/manuals/107264%20940%20Owners%20Manual%20Rev%20A.pdf
+mossberg-940-pro-or-tactical | Mossberg | Espingarda | Mossberg 940 PRO OR Tactical (espingarda semiautomática 12) | 12 | 52 peças | https://resources.mossberg.com/hubfs/manuals/107264%20940%20Owners%20Manual%20Rev%20A.pdf
+mossberg-940-pro | Mossberg | Espingarda | Mossberg 940 PRO (espingarda semiautomática 12) | 12 | 65 peças | https://resources.mossberg.com/hubfs/manuals/107264%20940%20Owners%20Manual%20Rev%20A.pdf
+mossberg-mvp-large-action-762 | Mossberg | Rifle | Mossberg MVP Large Action | 7,62 mm | 40 peças | https://resources.mossberg.com/hubfs/manuals/100136-MVP-OWNERS-MANUAL.pdf
+mossberg-mvp-small-action-556 | Mossberg | Rifle | Mossberg MVP Small Action | 5,56 mm | 42 peças | https://resources.mossberg.com/hubfs/manuals/100136-MVP-OWNERS-MANUAL.pdf
+remington-870-dm | Remington | Espingarda | Remington Model 870 DM |  | 82 peças | https://remarms.com/sites/default/files/2026%20Revised%20Historical%20OMs/Model%20870%20DM%20(REV%200426
+rossi-7022 | Rossi | Rifle | Rifle Semiautomático Rossi 7022 | .22 LR | 49 peças | https://rossi-international.com/wp-content/uploads/2024/06/020.0133-Manual-ROSSI-Semi-Auto-7022-.22LR-Rev.-01.pdf
+rossi-8122 | Rossi | Rifle | Rifle Rossi 8122 / 8117 / 8122M (.22 LR / .17 HMR / .22 WMR) | .22 LR / .22 WMR / .17 HMR | 61 peças | https://rossi-international.com/wp-content/uploads/2020/02/020.0134-Manual-Rifle-CBC-Bolt-Action-8122-17-22M.pdf
+ruger-new-model-blackhawk | Ruger | Revólver | Ruger New Model Blackhawk / Super Blackhawk / Hunter / Bisley |  | 60 peças | https://www.ruger.com/dataProcess/manual/fetch.php/pl/79
+ruger-new-model-flat-top-blackhawk | Ruger | Revólver | Ruger New Model Flat Top Blackhawk |  | 58 peças | https://www.ruger.com/dataProcess/manual/fetch.php/pl/79
+ruger-no1 | Ruger | Rifle | Ruger No. 1 |  | 76 peças | https://www.ruger.com/dataProcess/manual/fetch.php/pl/85
+ruger-precision-rimfire | Ruger | Rifle | Ruger Precision Rimfire | .22 LR | 71 peças | https://Ruger.com/dataProcess/manual/fetch.php/ms/8409/manual_8409.pdf
+ruger-security-380 | Ruger | Pistola | Ruger Security-380 | .380 ACP | 49 peças | https://www.ruger.com/dataProcess/manual/fetch.php/pl/217
+springfield-1911-ds | Springfield Armory | Pistola | Springfield Armory 1911 DS | 9 mm | 100 peças | https://www.springfield-armory.com/wp-content/uploads/1911DS-Manual_V3.pdf
+taurus-1911-commander | Taurus | Pistola | Taurus 1911 Commander | .45 ACP | 55 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_Taurus_1911.pdf
+taurus-1911-full-size | Taurus | Pistola | Taurus 1911 Full Size | .45 ACP | 55 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_Taurus_1911.pdf
+taurus-1911-officer | Taurus | Pistola | Taurus 1911 Officer | .45 ACP | 54 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_Taurus_1911.pdf
+taurus-22tuc | Taurus | Pistola | Taurus 22TUC | .22 LR | 42 peças | https://www.taurususa.com/wp-content/uploads/2026/04/22tuc-ownersmanual.pdf
+taurus-692 | Taurus | Revólver | Taurus 692 | .357 Magnum / .38 SPL | 43 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_692.pdf
+taurus-856-hammerless | Taurus | Revólver | Taurus 856 Hammerless | .38 SPL | 39 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_856.pdf
+taurus-856 | Taurus | Revólver | Taurus 856 | .38 SPL | 37 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_856.pdf
+taurus-856ul-hammerless | Taurus | Revólver | Taurus 856UL Hammerless | .38 SPL | 40 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_856.pdf
+taurus-856ul | Taurus | Revólver | Taurus 856UL | .38 SPL | 38 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_856.pdf
+taurus-92 | Taurus | Pistola | Taurus 92 | 9×19 mm | 62 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_92-1.pdf
+taurus-942 | Taurus | Revólver | Taurus 942 / 942M | .22 LR / .22 WMR | 40 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_942.pdf
+taurus-942ul | Taurus | Revólver | Taurus 942UL / 942M UL | .22 LR / .22 WMR | 41 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_942.pdf
+taurus-deputy | Taurus | Revólver | Taurus Deputy | .45 Colt | 41 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Deputy_Manual_Rev1_WEB.pdf
+taurus-gx2-ca-ma | Taurus | Pistola | Taurus GX2 CA/MA | 9×19 mm | 57 peças | https://www.taurususa.com/wp-content/uploads/2025/08/Taurus_GX2_CA_MA_Manual_WEB.pdf
+taurus-gx2 | Taurus | Pistola | Taurus GX2 | 9×19 mm | 52 peças | https://www.taurususa.com/wp-content/uploads/2025/08/Taurus_GX2_Manual_6.27.24_WEB.pdf
+taurus-gx4 | Taurus | Pistola | Taurus GX4 | 9×19 mm | 58 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_Taurus-GX4.pdf
+taurus-raging-hunter | Taurus | Revólver | Taurus Raging Hunter | .44 Magnum | 51 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_Raging_Hunter.pdf
+taurus-rpc | Taurus | Pistola | Taurus RPC | 9×19 mm | 59 peças | https://www.taurususa.com/wp-content/uploads/2026/04/Taurus_RPC_Manual_Rev1_WEB.pdf
+taurus-th-series | Taurus | Pistola | Taurus TH Series | 9×19 mm / .40 S&W | 69 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_THSeries_Manual.pdf
+taurus-tx22-gen2 | Taurus | Pistola | Taurus TX22 Gen2 | .22 LR | 89 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_TX22_Gen2_Manual_WEB.pdf
+taurus-tx22 | Taurus | Pistola | Taurus TX22 | .22 LR | 91 peças | https://www.taurususa.com/wp-content/uploads/2025/06/Taurus_Manual_Tx22.pdf
+taurus-txm-22wmr | Taurus | Pistola | Taurus TXM .22 WMR | .22 WMR | 65 peças | https://www.taurususa.com/wp-content/uploads/2026/11/Taurus_TXM_Manual_Rev1_WEB.pdf
+taurus-txm-57 | Taurus | Pistola | Taurus TXM 5.7x28 | 5.7x28 | 62 peças | https://www.taurususa.com/wp-content/uploads/2026/11/Taurus_TXM_Manual_Rev1_WEB.pdf
+winchester-1895 | Winchester | Rifle | Winchester Model 1895 | .270 Win / .30-06 / .405 Win | 112 peças | https://www.winchesterguns.com/content/dam/winchester-repeating-arms/support/parts-and-service/parts/12-arn-432-winchester-1895.pdf
