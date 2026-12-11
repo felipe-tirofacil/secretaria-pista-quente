@@ -42,6 +42,12 @@ export type RegistroPsi = {
   telefones: string[];
   email: string;
   validade: string;
+  enderecos?: {
+    clinica: string;
+    endereco: string;
+    cidade: string;
+    telefones: string[];
+  }[];
 };
 
 type EstadoCredenciados = {
@@ -290,9 +296,24 @@ export function CredenciadosView({
                 {filtrados.slice(0, mostrando).map((r, i) => {
                   const rIat = r as RegistroIat;
                   const rPsi = r as RegistroPsi;
+                  // Psicólogo com vários endereços: mostra cada um
+                  // (clínica, endereço, cidade e telefones daquele local).
+                  const enderecosPsi =
+                    tipo === "psi" && rPsi.enderecos && rPsi.enderecos.length > 0
+                      ? rPsi.enderecos
+                      : tipo === "psi"
+                        ? [
+                            {
+                              clinica: rPsi.clinica || "",
+                              endereco: rPsi.endereco || "",
+                              cidade: rPsi.cidade || "",
+                              telefones: rPsi.telefones ?? [],
+                            },
+                          ]
+                        : [];
                   const telefones: string[] =
-                    rPsi.telefones?.length > 0
-                      ? rPsi.telefones
+                    tipo === "psi"
+                      ? []
                       : rIat.telefone
                         ? [rIat.telefone]
                         : [];
@@ -323,12 +344,29 @@ export function CredenciadosView({
                       {tipo === "psi" && (
                         <>
                           {rPsi.crp && <p className="mt-1 text-sm">CRP {rPsi.crp}</p>}
-                          {rPsi.clinica && (
-                            <p className="mt-1 text-sm">{rPsi.clinica}</p>
-                          )}
-                          {rPsi.endereco && (
-                            <p className="mt-1 text-sm text-[var(--dim)]">{rPsi.endereco}</p>
-                          )}
+                          {enderecosPsi.map((end, j) => (
+                            <div key={j} className={j > 0 ? "mt-2 border-t border-[var(--border)] pt-2" : ""}>
+                              {end.clinica && (
+                                <p className="mt-1 text-sm">{end.clinica}</p>
+                              )}
+                              {end.endereco && (
+                                <p className="mt-1 text-sm text-[var(--dim)]">
+                                  {end.endereco}
+                                  {end.cidade ? ` — ${end.cidade}` : ""}
+                                </p>
+                              )}
+                              {end.telefones.map((t) => (
+                                <a
+                                  key={t}
+                                  href={telLink(t)}
+                                  className="mt-1 flex items-center gap-1.5 text-sm font-semibold text-[var(--accent)]"
+                                >
+                                  <Phone aria-hidden="true" className="h-4 w-4 shrink-0" />
+                                  {t}
+                                </a>
+                              ))}
+                            </div>
+                          ))}
                           {rPsi.validade && (
                             <p className="mt-1 text-sm">Validade: {rPsi.validade}</p>
                           )}
