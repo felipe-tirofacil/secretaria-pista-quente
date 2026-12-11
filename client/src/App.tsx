@@ -3501,10 +3501,17 @@ function GuideView() {
 }
 // ---------------------------------------------------------------------------
 // Credenciamento — os editais de credenciamento de IAT abertos pelas
-// Superintendências Regionais da PF no Brasil inteiro (dados da página
-// oficial "Credenciamentos 2026" da PF, atualizada em 07/08/2026, e do
-// calendário da ABIAT para inscritos/credenciados e o cancelamento do MA).
+// Superintendências Regionais da PF no Brasil inteiro (datas e editais da
+// página oficial "Credenciamentos 2026" da PF; os números de
+// inscritos/credenciados e o cancelamento do MA vêm do calendário da ABIAT,
+// arte no Instagram — não do resultado oficial da PF — e estão marcados
+// como tal no detalhe de cada estado).
 // ---------------------------------------------------------------------------
+type CredenciamentoFonte = {
+  url: string;
+  rotulo: string;
+};
+
 type Credenciamento = {
   uf: string;
   estado: string;
@@ -3512,9 +3519,34 @@ type Credenciamento = {
   provas: string;
   status: "realizado" | "provas_aplicadas" | "cancelado";
   detalhe: string;
+  fontes: CredenciamentoFonte[];
 };
 
-const CREDENCIAMENTOS_2026: Credenciamento[] = [
+// Página-índice oficial da PF com os 7 editais de 2026.
+const FONTE_PF_2026: CredenciamentoFonte = {
+  url: "https://www.gov.br/pf/pt-br/assuntos/armas/instrutores-de-armamento-e-tiro/editais-de-credenciamento/credenciamentos-2026",
+  rotulo: "Página oficial da PF — Credenciamentos 2026",
+};
+// Página do RJ na PF (Edital nº 001/2025).
+const FONTE_RJ_PF: CredenciamentoFonte = {
+  url: "https://www.gov.br/pf/pt-br/assuntos/armas/instrutores-de-armamento-e-tiro/editais-de-credenciamento/credenciamentos-2026/credenciamento-iat-sr-pf-rj",
+  rotulo: "Página do RJ na PF — Credenciamento IAT SR/PF/RJ",
+};
+// Resultado final oficial da PF para o RJ (provas 17-19/03/2026):
+// 184 candidatos listados, 160 presentes, 78 aptos na prova escrita e
+// 68 com RESULTADO final APTO (apto nas 5 verificações).
+const FONTE_RJ_RESULTADO_FINAL: CredenciamentoFonte = {
+  url: "https://www.gov.br/pf/pt-br/assuntos/armas/instrutores-de-armamento-e-tiro/editais-de-credenciamento/credenciamentos-2026/credenciamento-iat-sr-pf-rj/resultado-final-credenciamento-sr-pf-rj-2026.pdf",
+  rotulo: "Resultado final oficial da PF — RJ (PDF)",
+};
+// Card/arte da ABIAT no Instagram (post de 08/05/2026 do presidente
+// Mario Viggiani Neto) com a tabela de inscritos/credenciados por estado.
+const FONTE_ABIAT: CredenciamentoFonte = {
+  url: "https://www.instagram.com/p/DYFNnitkb5L/",
+  rotulo: "Calendário da ABIAT — arte no Instagram",
+};
+
+export const CREDENCIAMENTOS_2026: Credenciamento[] = [
   {
     uf: "SP",
     estado: "São Paulo",
@@ -3523,6 +3555,7 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     status: "provas_aplicadas",
     detalhe:
       "Edital nº 001/2026 — DELEARM/DREX/SR/PF/SP. Provas aplicadas no início de dezembro; resultado em andamento.",
+    fontes: [FONTE_PF_2026],
   },
   {
     uf: "CE",
@@ -3531,6 +3564,7 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     provas: "23, 24 e 25/06/2026",
     status: "realizado",
     detalhe: "Edital nº 01/2026 — DELEARM/DREX/SR/PF/CE.",
+    fontes: [FONTE_PF_2026],
   },
   {
     uf: "BA",
@@ -3539,7 +3573,8 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     provas: "19, 20 e 21/05/2026",
     status: "realizado",
     detalhe:
-      "Edital nº 01/2026 — DELEARM/DREX/SR/PF/BA. 145 inscritos, segundo o calendário da ABIAT.",
+      "Edital nº 01/2026 — DELEARM/DREX/SR/PF/BA. 145 inscritos, segundo o calendário da ABIAT — número da arte da ABIAT no Instagram, não do resultado oficial da PF.",
+    fontes: [FONTE_PF_2026, FONTE_ABIAT],
   },
   {
     uf: "MA",
@@ -3548,7 +3583,8 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     provas: "12, 13 e 14/05/2026 (previstas)",
     status: "cancelado",
     detalhe:
-      "Provas canceladas por determinação da CGARM, segundo o calendário da ABIAT (associação dos instrutores credenciados).",
+      "Provas canceladas por determinação da CGARM, segundo o calendário da ABIAT (associação dos instrutores credenciados) — informação da ABIAT, não da PF.",
+    fontes: [FONTE_PF_2026, FONTE_ABIAT],
   },
   {
     uf: "PB",
@@ -3556,7 +3592,9 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     inscricoes: "26/01 a 01/03/2026",
     provas: "14, 15 e 16/04/2026",
     status: "realizado",
-    detalhe: "18 inscritos e 8 credenciados, segundo o calendário da ABIAT.",
+    detalhe:
+      "18 inscritos e 8 credenciados, segundo o calendário da ABIAT — números da ABIAT, não do resultado oficial da PF.",
+    fontes: [FONTE_PF_2026, FONTE_ABIAT],
   },
   {
     uf: "PI",
@@ -3564,7 +3602,9 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     inscricoes: "23 a 27/02/2026",
     provas: "24, 25 e 26/03/2026",
     status: "realizado",
-    detalhe: "14 inscritos e 10 credenciados, segundo o calendário da ABIAT.",
+    detalhe:
+      "14 inscritos e 10 credenciados, segundo o calendário da ABIAT — números da ABIAT, não do resultado oficial da PF.",
+    fontes: [FONTE_PF_2026, FONTE_ABIAT],
   },
   {
     uf: "RJ",
@@ -3572,7 +3612,9 @@ const CREDENCIAMENTOS_2026: Credenciamento[] = [
     inscricoes: "01/12/2025 a 30/01/2026",
     provas: "17, 18 e 19/03/2026",
     status: "realizado",
-    detalhe: "164 inscritos e 58 credenciados, segundo o calendário da ABIAT.",
+    detalhe:
+      "164 inscritos e 58 credenciados, segundo o calendário da ABIAT — número parcial, anterior ao resultado final. No resultado final oficial da PF (18/03/2026), foram 184 candidatos listados e 68 aptos em todas as provas. Os 68 são os novos credenciados deste edital; o total de 89 IATs no RJ na lista de credenciados soma também quem já era credenciado de editais anteriores e segue com a portaria válida.",
+    fontes: [FONTE_RJ_PF, FONTE_RJ_RESULTADO_FINAL, FONTE_ABIAT],
   },
 ];
 
@@ -3594,10 +3636,12 @@ const CRED_STATUS: Record<
   },
 };
 
-export function CredenciamentoView() {
+export function CredenciamentoView({
+  ufAbertaInicial = null,
+}: { ufAbertaInicial?: string | null } = {}) {
   // Cartão de estado aberto: o detalhe abre dentro do próprio cartão, de
   // forma suave, igual às categorias da Guia.
-  const [openUf, setOpenUf] = useState<string | null>(null);
+  const [openUf, setOpenUf] = useState<string | null>(ufAbertaInicial);
   // Blocos de texto (próximas datas e como são as provas) abertos.
   const [openInfo, setOpenInfo] = useState<Record<string, boolean>>({});
 
@@ -3688,6 +3732,29 @@ export function CredenciamentoView() {
             <p className="mt-2 text-sm leading-relaxed text-[#33475c]">
               {c.detalhe}
             </p>
+            <div className="mt-3">
+              <p className="text-xs font-bold uppercase tracking-wide text-[#33475c]">
+                Fontes
+              </p>
+              <ul className="mt-1 space-y-1.5">
+                {c.fontes.map((f) => (
+                  <li
+                    key={f.url}
+                    className="text-sm leading-relaxed text-[#33475c]"
+                  >
+                    {f.rotulo}{" "}
+                    <a
+                      href={f.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="font-bold text-[#0b2239] underline underline-offset-2"
+                    >
+                      Ver fonte ↗
+                    </a>
+                  </li>
+                ))}
+              </ul>
+            </div>
             <button
               type="button"
               onClick={() => setOpenUf(null)}
