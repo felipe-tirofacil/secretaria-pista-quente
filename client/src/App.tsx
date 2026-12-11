@@ -7127,10 +7127,6 @@ function TermoAutorizacaoGovView({
           <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
             Contrato / Termo de autorização
           </span>
-          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-            O termo vai para o cliente pelo WhatsApp, ele assina no celular
-            e o termo preenchido volta para cá, pronto para imprimir.
-          </span>
         </span>
         <ChevronDown
           aria-hidden="true"
@@ -7139,15 +7135,6 @@ function TermoAutorizacaoGovView({
       </button>
       {sectionOpen && (
       <div className="mt-4">
-      <p className="text-sm leading-relaxed text-[var(--dim)]">
-        O cliente autoriza o despachante a usar a senha da conta gov.br
-        dele e declara que entende que o prazo do processo depende da
-        Polícia Federal, depois de o despachante dar entrada e protocolar.
-        Informe só o WhatsApp do cliente: o termo vai para ele pelo
-        WhatsApp, ele assina no celular e o termo preenchido volta para
-        cá, pronto para imprimir.
-      </p>
-
       <button
         type="button"
         aria-expanded={mostrarCadastroDespachante}
