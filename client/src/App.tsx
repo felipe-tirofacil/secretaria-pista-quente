@@ -3193,6 +3193,17 @@ function GuideView() {
   // Listas de credenciados da PF (2026-12-11): 2 botões — instrutores e
   // psicólogos — cada um com mapa do Brasil por estado.
   const [credenciados, setCredenciados] = useState<TipoCredenciado | null>(null);
+  // TODOS os hooks acima do retorno condicional: o `if (credenciados)`
+  // ficava entre dois useState e, ao tocar no botão, o React chamava
+  // menos hooks que no render anterior e desmontava o app inteiro
+  // (tela vazia, sem error boundary) — bug de 2026-12-11.
+  // Categorias do guia: fechadas por padrão — abrem só ao tocar no cartão.
+  const [openCats, setOpenCats] = useState<Record<string, boolean>>({});
+  // Perguntas abertas: a resposta abre dentro do próprio cartão, de forma
+  // suave, sem sair da lista.
+  const [openQuestions, setOpenQuestions] = useState<Record<string, boolean>>(
+    {},
+  );
   if (credenciados) {
     return (
       <CredenciadosView
@@ -3201,13 +3212,6 @@ function GuideView() {
       />
     );
   }
-  // Categorias do guia: fechadas por padrão — abrem só ao tocar no cartão.
-  const [openCats, setOpenCats] = useState<Record<string, boolean>>({});
-  // Perguntas abertas: a resposta abre dentro do próprio cartão, de forma
-  // suave, sem sair da lista.
-  const [openQuestions, setOpenQuestions] = useState<Record<string, boolean>>(
-    {},
-  );
 
   const q = normalizeText(query.trim());
   const visible = q

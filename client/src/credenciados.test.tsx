@@ -1,5 +1,6 @@
 // Teste das listas de credenciados da PF (guia Instrutor, 2026-12-11).
 import { describe, expect, test } from "bun:test";
+import { readFileSync } from "node:fs";
 import { renderToString } from "react-dom/server";
 import { CredenciadosBotoes, CredenciadosView } from "./CredenciadosView";
 import { CREDENCIADOS_IAT } from "./credenciadosIat";
@@ -60,5 +61,22 @@ describe("listas de credenciados da PF", () => {
     const html = renderToString(<CredenciadosView tipo="psi" onVoltar={() => {}} />);
     expect(html).toContain("Psicólogos credenciados");
     expect(html).toContain("Mapa do Brasil");
+  });
+
+  test("GuideView: nenhum hook depois do retorno condicional de credenciados", () => {
+    // Regressão de 2026-12-11: o `if (credenciados) return ...` ficava
+    // entre dois useState em GuideView; ao tocar no botão o React
+    // chamava menos hooks que no render anterior e desmontava o app
+    // inteiro (tela vazia, sem error boundary). Todos os hooks de
+    // GuideView têm de vir antes desse retorno.
+    const src = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+    const inicio = src.indexOf("function GuideView()");
+    expect(inicio).toBeGreaterThan(-1);
+    const fim = src.indexOf("\nfunction ", inicio + 1);
+    const corpo = src.slice(inicio, fim === -1 ? undefined : fim);
+    const retorno = corpo.indexOf("\n  if (credenciados) {");
+    expect(retorno).toBeGreaterThan(-1);
+    const depois = corpo.slice(retorno);
+    expect(depois).not.toMatch(/use(?:State|Memo|Effect|Ref|Callback)\b/);
   });
 });
