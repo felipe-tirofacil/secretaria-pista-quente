@@ -6,7 +6,7 @@
 - **Restrição (dupla):** no cliente, a seção só é montada para o e-mail do Felipe; no servidor, `GET /api/admin/subscribers` só responde para a sessão dele (ou para o x-admin-token do servidor, mesmo padrão das outras rotas /api/admin/*) — qualquer outro assinante recebe 403, sem sessão recebe 401. Nunca devolve senha, hash, token de acesso ou id de pedido/assinatura da Kiwify.
 - **Arquivos:** `server/src/routes.ts`, `server/src/admin-subscribers.test.ts`, `client/src/api.ts`, `client/src/App.tsx`.
 - **Testes:** `bun x tsc --noEmit` OK; `bun test` 100 pass, 1 fail — o fail é pré-existente (backup do banco em `security.test.ts`, falha também na árvore limpa); 3 testes novos do endpoint passam (dono vê contagens e lista sem credencial; outro assinante 403; sem sessão 401). `bun run build:client` OK (bundle local `main-twvzwj4f.js`, md5 `e287032324e40ee62d34b30b96b74e4d`, contém "Assinantes" e "admin/subscribers"). Teste ponta a ponta local com servidor de verdade: dono 200 com contagens total 3 / grátis 2 / pagos 1 / aguardando 1 (banco de teste), outro assinante 403, sem sessão 401, login HTTP do dono funciona.
-- **Deploy:** push seletivo via API do GitHub, só os 5 arquivos da tela de admin, base `032d8ff`, commit remoto `PENDENTE`.
+- **Deploy:** push seletivo via API do GitHub, só os 5 arquivos da tela de admin, base `032d8ff`, commit remoto `46b5ccb20e0e3862dfa9450440396c5e70106c59`.
 
 ## Gerenciador Tiro Fácil WhatsApp na guia Clube de Tiro — 11/12/2026
 
