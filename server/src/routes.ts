@@ -585,6 +585,47 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     });
   }
 
+  // --- Admin: lista e contagem de assinantes (so o dono, 11/12/2026) --------
+  // Telinha pedida pelo Felipe em Configuracoes para conferir quantos
+  // assinantes existem e quem sao. Acesso restrito ao e-mail dele
+  // (FELIPE_EMAIL, mesmo padrao da pagina premium) OU ao x-admin-token
+  // do servidor (mesmo padrao das outras rotas /api/admin/*).
+  // NUNCA devolve senha, hash, token de acesso ou id de pedido/
+  // assinatura da Kiwify — so os campos da tela: e-mail, nome, status,
+  // plano, data de criacao e se ja criou senha. "Gratis" = sem
+  // assinatura na Kiwify (ativacao manual); "pago" = com assinatura.
+  if (path === "/api/admin/subscribers" && req.method === "GET") {
+    const tokenOk = isAdminToken(req.headers.get("x-admin-token"));
+    let auth: SubscriberRow | null = null;
+    if (!tokenOk) {
+      const a = await requireAuth(req);
+      if (a instanceof Response) return a;
+      if (a.email !== FELIPE_EMAIL) return json({ ok: false, message: "Só o dono da Secretaria vê essa lista." }, 403);
+      auth = a;
+    }
+    void auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).orderBy(asc(schema.subscribers.createdAt));
+    const list = rows.map((r) => ({
+      id: r.id,
+      email: r.email,
+      nome: r.nome || "",
+      status: r.status,
+      plano: r.plano || "",
+      temSenha: r.senhaHash.length > 0,
+      criadoEm: r.createdAt.toISOString(),
+      acessoAte: r.accessUntil?.toISOString() ?? null,
+      origem: r.kiwifySubscriptionId ? "kiwify" : "gratis",
+    }));
+    const counts = {
+      total: rows.length,
+      gratis: rows.filter((r) => !r.kiwifySubscriptionId).length,
+      pagos: rows.filter((r) => !!r.kiwifySubscriptionId).length,
+      aguardandoPrimeiroAcesso: rows.filter((r) => r.status === "aguardando_primeiro_acesso").length,
+    };
+    return json({ ok: true, counts, subscribers: list });
+  }
+
   // --- Configuracoes do perfil -------------------------------------------
   // Dispensar o cartao de seguranca/2FA do topo (X): guardado por
   // assinante, nao volta a aparecer; a 2FA continua em Configuracoes.

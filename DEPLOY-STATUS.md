@@ -1,3 +1,13 @@
+## Tela de admin: lista e contagem de assinantes (só o dono) — 11/12/2026
+
+- **Pedido do Felipe (11/12/2026):** uma telinha de admin na Secretaria mostrando a lista e a contagem de assinantes, para ele conferir direto por lá. Correção dele no mesmo dia: a tela só pode ficar na conta dele — ele é o desenvolvedor; nenhum outro assinante pode ver nem acessar, nem por URL direta.
+- **Onde está:** Configurações (botão no topo, ao lado de Sair) → seção "Assinantes", visível só quando quem está logado é iatfelipecruz@gmail.com. Os outros assinantes não veem a seção — nem o cartão, nem o botão.
+- **O que mostra:** 4 contagens no topo (Total, Grátis, Pagos, Aguardando acesso) e a lista com e-mail, nome, status, plano, origem (Grátis / Pago via Kiwify), data de cadastro e se já criou senha. "Grátis" = sem assinatura na Kiwify (ativação manual); "Pago" = com assinatura na Kiwify.
+- **Restrição (dupla):** no cliente, a seção só é montada para o e-mail do Felipe; no servidor, `GET /api/admin/subscribers` só responde para a sessão dele (ou para o x-admin-token do servidor, mesmo padrão das outras rotas /api/admin/*) — qualquer outro assinante recebe 403, sem sessão recebe 401. Nunca devolve senha, hash, token de acesso ou id de pedido/assinatura da Kiwify.
+- **Arquivos:** `server/src/routes.ts`, `server/src/admin-subscribers.test.ts`, `client/src/api.ts`, `client/src/App.tsx`.
+- **Testes:** `bun x tsc --noEmit` OK; `bun test` 100 pass, 1 fail — o fail é pré-existente (backup do banco em `security.test.ts`, falha também na árvore limpa); 3 testes novos do endpoint passam (dono vê contagens e lista sem credencial; outro assinante 403; sem sessão 401). `bun run build:client` OK (bundle local `main-twvzwj4f.js`, md5 `e287032324e40ee62d34b30b96b74e4d`, contém "Assinantes" e "admin/subscribers"). Teste ponta a ponta local com servidor de verdade: dono 200 com contagens total 3 / grátis 2 / pagos 1 / aguardando 1 (banco de teste), outro assinante 403, sem sessão 401, login HTTP do dono funciona.
+- **Deploy:** push seletivo via API do GitHub, só os 5 arquivos da tela de admin, base `032d8ff`, commit remoto `PENDENTE`.
+
 ## Gerenciador Tiro Fácil WhatsApp na guia Clube de Tiro — 11/12/2026
 
 - **Pedido do Felipe (11/12/2026):** botão "Gerenciador Tiro Fácil WhatsApp" na guia Clube de Tiro; criar a programação lá, para depois ele adicionar o número do clube e começar a testar.

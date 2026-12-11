@@ -186,6 +186,11 @@ const RENEW_MENSAL_URL = "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL_URL = "https://pay.kiwify.com.br/elo0mth";
 const BLOCKED_STATUSES = ["atrasada", "cancelada", "reembolsada", "chargeback"];
 
+// Dono/desenvolvedor da Secretaria: so este e-mail ve a tela de admin
+// com a lista de assinantes (11/12/2026). O servidor reforca a mesma
+// regra — qualquer outro assinante recebe 403, nem por URL direta.
+const FELIPE_EMAIL = "iatfelipecruz@gmail.com";
+
 const SUB_STATUS_LABEL: Record<string, string> = {
   ativa: "Ativa",
   aguardando_primeiro_acesso: "Aguardando primeiro acesso",
@@ -1595,6 +1600,104 @@ function DevicesPanel() {
   );
 }
 
+// --- Admin: lista e contagem de assinantes (so o dono, 11/12/2026) --------
+// Montado so dentro de Configuracoes e so quando quem esta logado e o
+// Felipe (FELIPE_EMAIL). Nenhum outro assinante ve esta secao — e mesmo
+// que alguem chame a API direto, o servidor devolve 403. A lista mostra
+// e-mail, nome, status, plano, data de criacao e se ja criou senha;
+// nunca senha, hash ou token.
+type AdminSubscriberItem = {
+  id: number;
+  email: string;
+  nome: string;
+  status: string;
+  plano: string;
+  temSenha: boolean;
+  criadoEm: string;
+  acessoAte: string | null;
+  origem: "gratis" | "kiwify";
+};
+
+function AdminSubscribersPanel() {
+  const subsQuery = useQuery({
+    queryKey: ["admin-subscribers"],
+    queryFn: async () => await api.listSubscribers(),
+  });
+  const data = subsQuery.data;
+  const counts = data?.counts as
+    | { total: number; gratis: number; pagos: number; aguardandoPrimeiroAcesso: number }
+    | undefined;
+  const list: AdminSubscriberItem[] = Array.isArray(data?.subscribers) ? data.subscribers : [];
+
+  if (subsQuery.isPending) {
+    return (
+      <div>
+        <p className="font-[family-name:var(--font-display)] text-sm font-bold">Assinantes</p>
+        <p className="mt-1 text-xs text-[var(--dim)]">Carregando…</p>
+      </div>
+    );
+  }
+  if (!data?.ok) {
+    return (
+      <div>
+        <p className="font-[family-name:var(--font-display)] text-sm font-bold">Assinantes</p>
+        <p role="alert" className="mt-1 text-xs text-red-600">
+          {data?.message || "Não foi possível carregar a lista de assinantes."}
+        </p>
+      </div>
+    );
+  }
+
+  const fmtData = (iso: string) => {
+    try {
+      return new Date(iso).toLocaleDateString("pt-BR");
+    } catch {
+      return "—";
+    }
+  };
+
+  return (
+    <div>
+      <p className="font-[family-name:var(--font-display)] text-sm font-bold">Assinantes</p>
+      <p className="mt-0.5 text-xs text-[var(--dim)]">Só você vê esta lista.</p>
+      <div className="mt-2 grid grid-cols-4 gap-2 text-center">
+        {[
+          { rotulo: "Total", valor: counts?.total ?? 0 },
+          { rotulo: "Grátis", valor: counts?.gratis ?? 0 },
+          { rotulo: "Pagos", valor: counts?.pagos ?? 0 },
+          { rotulo: "Aguardando acesso", valor: counts?.aguardandoPrimeiroAcesso ?? 0 },
+        ].map((c) => (
+          <div key={c.rotulo} className="rounded-xl border border-[var(--border)] bg-[var(--surface-muted)] px-1 py-2">
+            <p className="font-[family-name:var(--font-display)] text-lg font-bold leading-none">{c.valor}</p>
+            <p className="mt-1 text-[10px] leading-tight text-[var(--dim)]">{c.rotulo}</p>
+          </div>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <p className="mt-2 text-xs text-[var(--dim)]">Nenhum assinante cadastrado.</p>
+      ) : (
+        <ul className="mt-2 space-y-2">
+          {list.map((s) => (
+            <li key={s.id} className="rounded-xl border border-[var(--border)] p-3">
+              <p className="break-all text-sm font-bold">{s.email}</p>
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--dim)]">
+                <span>{s.nome || "Sem nome"}</span>
+                <span>{SUB_STATUS_LABEL[s.status] ?? s.status}</span>
+                <span>{s.origem === "gratis" ? "Grátis" : "Pago (Kiwify)"}</span>
+                {s.plano && <span>plano {s.plano}</span>}
+              </p>
+              <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--dim)]">
+                <span>Cadastrado em {fmtData(s.criadoEm)}</span>
+                <span>{s.temSenha ? "Senha criada" : "Senha ainda não criada"}</span>
+              </p>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function ProfileSettings({ email, onClose }: { email: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const subQuery = useQuery({
@@ -1797,6 +1900,12 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
         <div className="mt-5 border-t border-[var(--border)] pt-4">
           <DevicesPanel />
         </div>
+
+        {email.trim().toLowerCase() === FELIPE_EMAIL && (
+          <div className="mt-5 border-t border-[var(--border)] pt-4">
+            <AdminSubscribersPanel />
+          </div>
+        )}
 
         <div className="mt-5 border-t border-[var(--border)] pt-4">
           <p className="text-xs leading-relaxed text-[var(--dim)]">

@@ -98,6 +98,10 @@ export const api = {
   // "Limite de acessos", sem estar logado (confirma com a senha).
   listDevices: async () =>
     get(`/api/devices?deviceId=${encodeURIComponent(getDeviceId())}&deviceTipo=${detectDeviceTipo()}`),
+  // --- Admin: lista e contagem de assinantes (so o dono, 11/12/2026) ------
+  // O servidor so responde para o e-mail do Felipe (ou x-admin-token);
+  // qualquer outro assinante recebe 403. A tela so e montada para ele.
+  listSubscribers: async () => get("/api/admin/subscribers"),
   renameDevice: (id: number, nome: string) =>
     post(`/api/devices/${id}/renomear`, { nome }),
   disconnectDevice: (id: number) =>
