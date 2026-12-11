@@ -16966,45 +16966,20 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 
             {modoAssinatura === "govbr" && (
               <div className="mt-3">
-                <p className="text-sm leading-relaxed">
-                  A assinatura pelo gov.br é feita no portal oficial do governo
-                  (Assinador gov.br). Não dá para assinar direto aqui dentro:
-                  a integração com a assinatura do gov.br só existe para
-                  órgãos públicos, então vocês assinam no portal oficial
-                  e devolvem o PDF já assinado. Cada um precisa de uma conta
-                  gov.br nível <strong>Prata ou Ouro</strong> — conta Bronze
-                  não assina.
-                </p>
                 <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                  <li>Baixe a declaração em PDF</li>
                   <li>
-                    Toquem em <strong>“Baixar a declaração em PDF”</strong> abaixo e
-                    salvem o arquivo no celular.
+                    Clique em <strong>“Abrir Assinador Gov.br”</strong>
                   </li>
                   <li>
-                    <strong>Primeiro quem está declarando:</strong> toque em{" "}
-                    <strong>“Abrir o Assinador gov.br”</strong>, entre com o CPF e a
-                    senha do gov.br, escolha o PDF, posicione a assinatura e
-                    toque em <strong>“Assinar digitalmente”</strong>.
+                    Assine o documento e envie o documento assinado para o
+                    Declarado assinar.
                   </li>
                   <li>
-                    <strong>Depois quem é declarado:</strong> com o arquivo já
-                    assinado pelo declarante, repita o mesmo passo no Assinador
-                    gov.br — o PDF final sai com as duas assinaturas.
-                  </li>
-                  <li>
-                    Autorizem no aplicativo gov.br (notificação ou código) e
-                    baixem o arquivo assinado.
-                  </li>
-                  <li>
-                    Voltem aqui, anexem o PDF assinado abaixo e toquem em{" "}
-                    <strong>“Enviar o PDF assinado pelo gov.br”</strong>.
+                    Anexe aqui o documento assinado pelo declarante
+                    (proprietário) e declarado.
                   </li>
                 </ol>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-                  Não usem “Imprimir” nem “Salvar em PDF” para gerar cópias
-                  do arquivo assinado: isso tira as assinaturas digitais e o
-                  arquivo perde a validade.
-                </p>
                 <div className="mt-3 flex flex-col gap-2">
                   <button
                     type="button"
@@ -17048,10 +17023,6 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
                 >
                   {submitGovBr.isPending ? "Enviando a declaração…" : "Enviar o PDF assinado pelo gov.br"}
                 </button>
-                <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-                  Para validar as assinaturas depois, o despachante pode
-                  conferir o PDF em validar.iti.gov.br.
-                </p>
               </div>
             )}
           </section>
