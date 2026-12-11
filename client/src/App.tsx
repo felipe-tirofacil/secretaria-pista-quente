@@ -13360,27 +13360,47 @@ function buildTargetSvg(m: ModalidadeProva, logoDataUrl: string): string {
           `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="${a.fill}" stroke="#111111" stroke-width="4"/>`,
       )
       .join("");
+    // Lógica da pontuação: cada número fica CENTRADO no meio do anel
+    // que ele vale — entre as duas linhas que delimitam aquele anel —
+    // e não encostado na borda de cima dele, como estava antes (o 9
+    // ficava colado no círculo do 10). O raio interno do último anel
+    // numerado é o círculo do 10.
+    const raioCentro = m.alvo === "precisao" ? 50 : 55;
     desenho += aneis
-      .map((a) => {
+      .map((a, i) => {
         if (!a.v) return "";
         const dark = a.fill === "#111111";
-        return `<text x="${cx}" y="${cy - a.r + 58}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="60" font-weight="700" fill="${dark ? "#ffffff" : "#111111"}">${a.v}</text>`;
+        const raioInterno = aneis[i + 1]?.r ?? raioCentro;
+        const meio = (a.r + raioInterno) / 2;
+        const fonte = a.v === "9" ? 54 : 60;
+        const y = Math.round(cy - meio + fonte * 0.35);
+        return `<text x="${cx}" y="${y}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="${fonte}" font-weight="700" fill="${dark ? "#ffffff" : "#111111"}">${a.v}</text>`;
       })
       .join("");
-    desenho += `<circle cx="${cx}" cy="${cy}" r="${m.alvo === "precisao" ? 45 : 55}" fill="${m.alvo === "precisao" ? "#111111" : "#ffffff"}" stroke="${m.alvo === "precisao" ? "#ffffff" : "#111111"}" stroke-width="3"/><text x="${cx}" y="${cy + 19}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="56" font-weight="800" fill="${m.alvo === "precisao" ? "#ffffff" : "#111111"}">10</text>`;
+    desenho += `<circle cx="${cx}" cy="${cy}" r="${raioCentro}" fill="${m.alvo === "precisao" ? "#111111" : "#ffffff"}" stroke="${m.alvo === "precisao" ? "#ffffff" : "#111111"}" stroke-width="3"/><text x="${cx}" y="${cy + 19}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="56" font-weight="800" fill="${m.alvo === "precisao" ? "#ffffff" : "#111111"}">10</text>`;
   } else if (m.alvo === "centro") {
-    desenho = [
+    // Mesma lógica da precisão: cada número centrado no meio do seu
+    // anel, entre as duas linhas dele. O "X = +5" NÃO fica mais colado
+    // embaixo do círculo do X (cy + 185 queimava a linha do anel 9):
+    // ele vai para o meio da faixa do anel 9 abaixo do X, a 212 px do
+    // centro (meio entre os raios 165 e 260), fonte 48 — reto, legível
+    // e sem tocar nenhuma linha (a linha do 9 passa a ~888 e a do 8 a
+    // ~994 nessa altura; o texto ocupa ~946–980).
+    const aneisCentro = [
       { r: 520, v: "6" },
       { r: 390, v: "7" },
       { r: 260, v: "8" },
       { r: 165, v: "9" },
-    ]
-      .map(
-        (a) =>
-          `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="#ffffff" stroke="#111111" stroke-width="4"/><text x="${cx}" y="${cy - a.r + 58}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="58" font-weight="700" fill="#111111">${a.v}</text>`,
-      )
+    ];
+    desenho = aneisCentro
+      .map((a, i) => {
+        const raioInterno = aneisCentro[i + 1]?.r ?? 90;
+        const meio = (a.r + raioInterno) / 2;
+        const y = Math.round(cy - meio + 58 * 0.35);
+        return `<circle cx="${cx}" cy="${cy}" r="${a.r}" fill="#ffffff" stroke="#111111" stroke-width="4"/><text x="${cx}" y="${y}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="58" font-weight="700" fill="#111111">${a.v}</text>`;
+      })
       .join("");
-    desenho += `<circle cx="${cx}" cy="${cy}" r="90" fill="#ffffff" stroke="#b91c1c" stroke-width="5"/><line x1="${cx - 62}" y1="${cy - 62}" x2="${cx + 62}" y2="${cy + 62}" stroke="#b91c1c" stroke-width="12"/><line x1="${cx - 62}" y1="${cy + 62}" x2="${cx + 62}" y2="${cy - 62}" stroke="#b91c1c" stroke-width="12"/><text x="${cx}" y="${cy + 185}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="56" font-weight="800" fill="#b91c1c">X = +5</text>`;
+    desenho += `<circle cx="${cx}" cy="${cy}" r="90" fill="#ffffff" stroke="#b91c1c" stroke-width="5"/><line x1="${cx - 62}" y1="${cy - 62}" x2="${cx + 62}" y2="${cy + 62}" stroke="#b91c1c" stroke-width="12"/><line x1="${cx - 62}" y1="${cy + 62}" x2="${cx + 62}" y2="${cy - 62}" stroke="#b91c1c" stroke-width="12"/><text x="${cx}" y="${cy + 230}" text-anchor="middle" font-family="Archivo, Arial, sans-serif" font-size="48" font-weight="800" fill="#b91c1c">X = +5</text>`;
   } else if (m.alvo === "silhueta" || m.alvo === "cores") {
     // Sem versão em folha A4: silhueta e quatro cores são alvos
     // padrão SAT de prova de laudo de tiro (o de quatro cores mede

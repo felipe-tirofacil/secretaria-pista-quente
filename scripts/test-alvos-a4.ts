@@ -116,5 +116,80 @@ for (const m of a4) {
   );
 }
 
+// Geometria da pontuação (correção 11/12/2026): cada número tem de
+// ficar CENTRADO no meio do anel que ele vale — entre as duas linhas
+// que delimitam o anel — sem encostar em nenhuma linha, e o 10 bem
+// centrado no círculo central. O "X = +5" do Desafio do Centro tem de
+// ficar reto e sem tocar nenhuma linha.
+const textos = (svg: string) =>
+  [...svg.matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*font-size="(\d+)"[^>]*>([^<]+)<\/text>/g)].map(
+    (x) => ({ x: +x[1], y: +x[2], fonte: +x[3], txt: x[4] }),
+  );
+const CY = 750;
+for (const m of a4) {
+  const svg = buildTargetSvg(m, "");
+  const ts = textos(svg);
+  if (m.alvo === "precisao") {
+    // anéis: [raio externo, raio interno] de cada número
+    const faixas: Record<string, [number, number]> = {
+      "5": [520, 416],
+      "6": [416, 312],
+      "7": [312, 208],
+      "8": [208, 104],
+      "9": [104, 50],
+    };
+    for (const [v, [re, ri]] of Object.entries(faixas)) {
+      const t = ts.find((x) => x.txt === v);
+      const topo = CY - re;
+      const base = CY - ri;
+      const topoGlifo = (t?.y ?? 0) - (t?.fonte ?? 0) * 0.7;
+      check(
+        `Precisão: número ${v} centrado no meio do seu anel, sem tocar as linhas`,
+        !!t && topoGlifo > topo + 4 && (t?.y ?? 0) < base - 4,
+        t ? `y=${t.y} faixa ${topo}–${base}` : "número ausente",
+      );
+    }
+    const dez = ts.find((x) => x.txt === "10");
+    check(
+      "Precisão: 10 centrado no centro do alvo",
+      !!dez && dez.x === 620 && Math.abs(dez.y - (CY + 19)) < 2,
+      dez ? `y=${dez.y}` : "10 ausente",
+    );
+    const nove = ts.find((x) => x.txt === "9");
+    check(
+      "Precisão: 9 não encosta no círculo do 10",
+      !!nove && nove.y < CY - 50 - 4,
+      nove ? `y=${nove.y}, topo do círculo do 10 em ${CY - 50}` : "9 ausente",
+    );
+  }
+  if (m.alvo === "centro") {
+    const faixas: Record<string, [number, number]> = {
+      "6": [520, 390],
+      "7": [390, 260],
+      "8": [260, 165],
+      "9": [165, 90],
+    };
+    for (const [v, [re, ri]] of Object.entries(faixas)) {
+      const t = ts.find((x) => x.txt === v);
+      const topo = CY - re;
+      const base = CY - ri;
+      const topoGlifo = (t?.y ?? 0) - (t?.fonte ?? 0) * 0.7;
+      check(
+        `Centro: número ${v} centrado no meio do seu anel, sem tocar as linhas`,
+        !!t && topoGlifo > topo + 4 && (t?.y ?? 0) < base - 4,
+        t ? `y=${t.y} faixa ${topo}–${base}` : "número ausente",
+      );
+    }
+    const x5 = ts.find((x) => x.txt === "X = +5");
+    // Abaixo do X: linha do anel 9 passa em y=915 e a do 8 em y=1010
+    // no centro; o texto (fonte 48, topo ~y-34) tem de ficar entre elas.
+    check(
+      'Centro: "X = +5" reto, centrado e sem tocar nenhuma linha',
+      !!x5 && x5.x === 620 && x5.y > 915 + 20 && x5.y - 34 > 915 + 10 && x5.y < 1010 - 10,
+      x5 ? `x=${x5.x} y=${x5.y} fonte=${x5.fonte}` : "texto ausente",
+    );
+  }
+}
+
 if (fail) process.exit(1);
 console.log("Todos os checks de alvos A4 passaram.");
