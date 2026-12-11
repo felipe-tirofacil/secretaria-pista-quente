@@ -48,6 +48,7 @@ const MIME: Record<string, string> = {
   ".pdf": "application/pdf",
   ".svg": "image/svg+xml",
   ".mp4": "video/mp4",
+  ".webmanifest": "application/manifest+json",
 };
 
 function serveFile(file: string): Response | null {

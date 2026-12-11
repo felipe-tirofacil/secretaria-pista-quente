@@ -38,7 +38,14 @@ const html = `<!doctype html>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="color-scheme" content="light dark" />
-    <link rel="icon" href="data:," />
+    <meta name="theme-color" content="#0a1628" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="Secretaria Pista Quente" />
+    <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/manifest.webmanifest" />
     <title>Secretaria Pista Quente</title>
     ${css ? `<link rel="stylesheet" href="/${css}" />` : ""}
   </head>
@@ -52,6 +59,16 @@ const html = `<!doctype html>
 // ("./main-*.js") resolveria para /despachante/main-*.js — 404 —
 // deixando a página em branco. Com "/" o bundle sempre vem da raiz.
 await Bun.write("./client/dist/index.html", html);
+
+// Ícones de tela de início / PWA (11/12/2026): o iPhone mostrava um
+// quadrado cinza com "S" ao "Adicionar à Tela de Início" porque não havia
+// apple-touch-icon. Os arquivos ficam em client/public/ (fonte versionada)
+// e são copiados para a raiz de client/dist/, servida pelo servidor em
+// secretaria.tirofacil.com.br e em tirofacil.com.br.
+for (const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"]) {
+  await Bun.write(`./client/dist/${f}`, Bun.file(`./client/public/${f}`));
+}
+console.log("Ícones PWA copiados para client/dist/");
 
 // O pdfjs-dist (usado pelas ferramentas de PDF do despachante) traz
 // um caminho só para Node (`process.getBuiltinModule("module")
