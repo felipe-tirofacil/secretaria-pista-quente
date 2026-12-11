@@ -1084,7 +1084,9 @@ function BrandBar() {
 // dinâmicas (repeat(ALL_TABS.length, ...)), como na barra do celular, para
 // uma guia nova nunca quebrar a barra de novo.
 const DESKTOP_TAB_LABELS: Record<string, string> = {
-  guia: "Guia",
+  // "Guia do IAT" na barra do PC (11/12/2026, pedido do Felipe): no
+  // celular continua "Guia". Só o rótulo da barra do PC muda.
+  guia: "Guia do IAT",
   credenciamento: "Credenciamento",
   estudos: "Estudos",
   cursos: "Cursos",
