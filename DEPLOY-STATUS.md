@@ -1,3 +1,11 @@
+## Admin page-requests agora devolve as fotos do cadastro — no ar em 11/12/2026 ~20:23 -03
+
+- **Motivo:** o e-mail de cadastro de página promete que "os dados completos e as fotos estão no cadastro salvo na Secretaria (pendentes em GET /api/admin/page-requests...)", mas a listagem não incluía nenhuma foto — só os nomes das armas. Para montar a página do Clube de Tiro IAT (cadastro de 11/12/2026 19:59 -03, sem assinatura paga, que o Felipe mandou montar mesmo assim), era preciso saber se o cadastro tinha foto de perfil, de capa e das armas.
+- **Correção (`server/src/routes.ts`, só a listagem de admin):** a listagem agora devolve `fotoPerfilUrl`, `fotoCapaUrl` e `armasFotos` (nome + fotoUrl por arma), com `null` quando não há foto. Só admin (token), sem mudar o cadastro nem o fluxo do assinante.
+- **Testes:** `tsc` OK, `bun test` 181 pass, 0 fail.
+- **Push seletivo via API, commit `297336f06da74b54d3861183b6ed65b08286b77b` (base `45432f02`), só `server/src/routes.ts`. Verificado no ar em 11/12/2026 ~20:23 -03: `/healthz` 200 e a listagem já traz os campos novos.**
+- **Resultado para o clube:** o cadastro do Clube de Tiro IAT São Pedro da Aldeia veio **sem nenhuma foto** — perfil, capa e as 4 armas com `fotoUrl: null`. A página vai ser montada com as fotos oficiais das armas e capa/avatar provisórios da marca, e o Felipe vai precisar mandar as fotos de perfil e capa do clube (ou o clube subir pela Secretaria).
+
 ## Molduras vazias nas regras impressas — corrigido e no ar em 11/12/2026 ~20:05 -03
 
 - **Pedido do Felipe (foto da tela, 11/12/2026 19:29 -03): "Continua ruim"** — depois da correção da logo. Na foto a logo já aparece no cabeçalho, então o que continuava ruim era outra coisa: o documento das regras saía pequeno, no meio da folha, dentro de 3 molduras vazias arredondadas (os cartões "Acervo", "Tipos de provas" e da modalidade), com um espaço vazio grande acima dele.
