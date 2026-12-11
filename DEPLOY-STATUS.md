@@ -7,7 +7,7 @@
 - **CPF nunca republicado:** o arquivo do RS traz coluna de CPF; descartada na extração — validado por regex em todos os 608 registros e cobrado em teste.
 - **Arquivos:** [credenciadosArmeiros.ts](sandbox://workspace/secretaria-pista-quente-hospedagem/client/src/credenciadosArmeiros.ts), [credenciados-armeiros.json](sandbox://workspace/secretaria-pista-quente-hospedagem/client/src/credenciados-armeiros.json), dados-fonte em [armeiros-json](sandbox://workspace/armeiros-json/).
 - **Testes:** `bun x tsc --noEmit` OK, `bun test` 76 pass, 0 fail (3 testes novos: 27 estados/608 registros/RJ vazio, nenhum CPF, vista de armeiros renderiza); `bun run build:client` OK; `scripts/test-barra-guias.sh` OK. Bundle local `main-3m9a8j8d.js` md5 `08b01d387f0761fbce254f5911fb91f8`.
-- **Deploy:** (a preencher após verificação no ar)
+- **Deploy:** push seletivo via API do GitHub, commit remoto `ffedf2305a6b960caa0c9aa082196a93d3bdd2ff` (base `94b43e4` — só os 6 arquivos dos armeiros, nada de outros agentes). **Verificado no ar em 11/12/2026 (~08:45 -03):** `/healthz` 200, o índice serve o bundle `main-3m9a8j8d.js`, md5 `08b01d387f0761fbce254f5911fb91f8` — idêntico ao build local — contendo "Armeiros licenciados" e o armeiro do AP (CARLOS ADRIAN PADILHA MORAES), com 0 ocorrência do CPF do RS.
 
 ## Fotos de página de venda nas 6 armas restantes do Armeiro — 11/12/2026
 
