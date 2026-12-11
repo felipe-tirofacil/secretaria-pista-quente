@@ -33,6 +33,7 @@ import {
   Combine,
   Crosshair,
   Download,
+  Dumbbell,
   Eye,
   FileSearch,
   FileText,
@@ -12358,44 +12359,13 @@ function MarketingSection({ onOpenMontage }: { onOpenMontage: () => void }) {
   );
 }
 
-// Ícone de pistola (o Lucide não tem ícone de arma): mesmo estilo dos
-// ícones do Lucide — traço, cor atual, cantos arredondados — para usar
-// como logo do "Plano de treino" na guia Cursos.
-function PistolIcon({
-  className,
-  strokeWidth = 2,
-}: {
-  className?: string;
-  strokeWidth?: number | string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="4" rx="1" />
-      <path d="M5 5V3.8" />
-      <path d="M19 5V3.8" />
-      <path d="M15 9 13 17.5H9.8L11 9" />
-      <path d="M8.5 9.5 7.7 13h2.9L11.2 9.5" />
-      <path d="M10.2 10.2 9.8 12" />
-    </svg>
-  );
-}
-
 // --- Guia Cursos (reúne 3 recursos) -------------------------------------------
 // Certificados e textos de Marketing moravam aqui; em 2026-12-08 foram
 // para a guia Marketing (que substituiu a guia Arte), junto das artes de
 // chamada — nada foi perdido, só mudou de guia.
 type CursoSection = "turmas" | "modelos" | "treino";
 
-function CursosView() {
+export function CursosView() {
   // Um recurso aberto por vez: o conteúdo abre dentro do próprio cartão,
   // de forma suave, igual às categorias da Guia. As seções ficam sempre
   // montadas (só recolhidas), para não perder o que já foi preenchido.
@@ -12411,6 +12381,14 @@ function CursosView() {
     content: ReactNode;
   }[] = [
     {
+      key: "treino",
+      label: "Plano de treino",
+      desc: "Planos por nível e por aluno, com versões e envio no WhatsApp",
+      Icon: Dumbbell,
+      tile: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
+      content: <TreinoSection />,
+    },
+    {
       key: "turmas",
       label: "Agenda e Turmas",
       desc: "Monte turmas, salve os alunos e controle a presença",
@@ -12425,14 +12403,6 @@ function CursosView() {
       Icon: FileText,
       tile: "bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-200",
       content: <ModelosSection />,
-    },
-    {
-      key: "treino",
-      label: "Plano de treino",
-      desc: "Planos por nível e por aluno, com versões e envio no WhatsApp",
-      Icon: PistolIcon as unknown as LucideIcon,
-      tile: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
-      content: <TreinoSection />,
     },
   ];
   return (
