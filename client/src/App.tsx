@@ -12518,9 +12518,9 @@ export function CursosView() {
 // preenchido.
 type MarketingTabSection = "artes" | "certificado" | "textos";
 
-function MarketingView() {
+export function MarketingView() {
   const [openSection, setOpenSection] =
-    useState<MarketingTabSection | null>("artes");
+    useState<MarketingTabSection | null>(null);
 
   // Atalho dos textos prontos: abre as Artes de chamada (aqui em cima,
   // nesta mesma guia) e rola até elas.
