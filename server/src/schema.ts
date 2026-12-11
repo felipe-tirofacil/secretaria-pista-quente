@@ -298,12 +298,77 @@ export const schedules = sqliteTable("schedules", {
     .$defaultFn(() => new Date()),
 });
 
+// NOVA — Limite de dispositivos por assinante (pedido do Felipe,
+// 11/12/2026): limite base por tipo de aparelho (ver LIMITE_BASE em
+// devices.ts), por DISPOSITIVO (fingerprint/identificador do aparelho),
+// NUNCA por IP.
+// O aparelho e identificado pelo SHA-256 do deviceId gerado no
+// navegador (localStorage `spq_device_id`); o identificador em texto
+// puro nunca e guardado. Desconectar (revogado=1) libera a vaga e
+// derruba as sessoes daquele aparelho (sessions.device_hash).
+export const subscriberDevices = sqliteTable(
+  "subscriber_devices",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberId: integer("subscriber_id").notNull(),
+    email: text("email").notNull().default(""),
+    deviceHash: text("device_hash").notNull(),
+    tipo: text("tipo", { enum: ["computador", "celular"] })
+      .notNull()
+      .default("computador"),
+    // Nome editavel pelo assinante ("PC do escritorio", "Celular pessoal").
+    nome: text("nome").notNull().default(""),
+    userAgent: text("user_agent").notNull().default(""),
+    revogado: integer("revogado").notNull().default(0),
+    criadoEm: integer("criado_em", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    ultimoAcesso: integer("ultimo_acesso", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("subscriber_devices_subscriber_device_unique").on(t.subscriberId, t.deviceHash)],
+);
+
+// NOVA — Upgrades de dispositivo (R$ 10,77/mes por aparelho extra,
+// via Asaas — venda direta). Uma linha por compra; a vaga extra so
+// conta quando status="aprovada" (confirmada pelo webhook do Asaas
+// — ver server/src/asaas.ts). Sem a chave de API do Asaas (caso
+// atual, 11/12/2026), nenhuma linha nasce por aqui.
+export const deviceUpgrades = sqliteTable("device_upgrades", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberId: integer("subscriber_id").notNull(),
+  email: text("email").notNull().default(""),
+  tipo: text("tipo", { enum: ["computador", "celular"] })
+    .notNull()
+    .default("computador"),
+  quantidade: integer("quantidade").notNull().default(1),
+  precoMensalCentavos: integer("preco_mensal_centavos").notNull().default(1077),
+  status: text("status", {
+    enum: ["pendente", "aprovada", "cancelada", "reembolsada"],
+  })
+    .notNull()
+    .default("pendente"),
+  asaasPaymentId: text("asaas_payment_id").notNull().default(""),
+  asaasCheckoutUrl: text("asaas_checkout_url").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
 // NOVA — sessao de verdade (antes era so um flag em localStorage).
 export const sessions = sqliteTable("sessions", {
   id: integer("id").primaryKey({ autoIncrement: true }),
   tokenHash: text("token_hash").notNull().unique(),
   subscriberId: integer("subscriber_id").notNull(),
   email: text("email").notNull(),
+  // SHA-256 do identificador do aparelho que criou a sessao (limite
+  // de dispositivos, 11/12/2026): desconectar o aparelho derruba as
+  // sessoes dele. Vazio em sessoes criadas antes desta coluna.
+  deviceHash: text("device_hash").notNull().default(""),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
   createdAt: integer("created_at", { mode: "timestamp_ms" })
     .notNull()

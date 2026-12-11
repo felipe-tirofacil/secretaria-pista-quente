@@ -95,8 +95,25 @@ CREATE TABLE IF NOT EXISTS schedules (
 CREATE TABLE IF NOT EXISTS sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL,
   subscriber_id INTEGER NOT NULL, email TEXT NOT NULL,
+  device_hash TEXT NOT NULL DEFAULT '',
   expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS sessions_token_hash_unique ON sessions (token_hash);
+CREATE TABLE IF NOT EXISTS subscriber_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_id INTEGER NOT NULL,
+  email TEXT NOT NULL DEFAULT '', device_hash TEXT NOT NULL,
+  tipo TEXT NOT NULL DEFAULT 'computador', nome TEXT NOT NULL DEFAULT '',
+  user_agent TEXT NOT NULL DEFAULT '', revogado INTEGER NOT NULL DEFAULT 0,
+  criado_em INTEGER NOT NULL, ultimo_acesso INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS subscriber_devices_subscriber_device_unique ON subscriber_devices (subscriber_id, device_hash);
+CREATE TABLE IF NOT EXISTS device_upgrades (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_id INTEGER NOT NULL,
+  email TEXT NOT NULL DEFAULT '', tipo TEXT NOT NULL DEFAULT 'computador',
+  quantidade INTEGER NOT NULL DEFAULT 1,
+  preco_mensal_centavos INTEGER NOT NULL DEFAULT 1077,
+  status TEXT NOT NULL DEFAULT 'pendente',
+  asaas_payment_id TEXT NOT NULL DEFAULT '',
+  asaas_checkout_url TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS simulado_purchases (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
   nome TEXT NOT NULL DEFAULT '', product_key TEXT NOT NULL,
@@ -339,4 +356,12 @@ function migrate(sqliteDb: Database) {
     if (!dispNames.has("clube_cr"))
       sqliteDb.exec("ALTER TABLE dispatcher_settings ADD COLUMN clube_cr TEXT NOT NULL DEFAULT '';");
   }
+  // Limite de dispositivos (11/12/2026) em bancos antigos: a sessao
+  // passa a guardar o hash do aparelho que a criou.
+  const sessCols = sqliteDb
+    .query("PRAGMA table_info(sessions)")
+    .all() as { name: string }[];
+  const sessNames = new Set(sessCols.map((c) => c.name));
+  if (sessNames.size > 0 && !sessNames.has("device_hash"))
+    sqliteDb.exec("ALTER TABLE sessions ADD COLUMN device_hash TEXT NOT NULL DEFAULT '';");
 }

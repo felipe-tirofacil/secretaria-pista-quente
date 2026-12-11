@@ -67,6 +67,7 @@ export const BLOCKED_MESSAGES: Record<string, string> = {
 
 export async function createSession(
   sub: SubscriberRow,
+  deviceHash = "",
 ): Promise<{ token: string; expiresAt: Date }> {
   const db = getDb();
   const token = randomToken(32);
@@ -75,6 +76,7 @@ export async function createSession(
     tokenHash: hashToken(token),
     subscriberId: sub.id,
     email: sub.email,
+    deviceHash,
     expiresAt,
   });
   return { token, expiresAt };

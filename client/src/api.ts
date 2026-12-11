@@ -50,14 +50,62 @@ function base64ToFile(b64: string, filename: string, type: string): File {
   return new File([bytes], filename, { type });
 }
 
+// --- Limite de dispositivos por assinante (11/12/2026) -------------------
+// O limite e POR DISPOSITIVO, nunca por IP: cada aparelho tem um
+// identificador proprio, gerado aqui e guardado em localStorage
+// (`spq_device_id`). Ele viaja no login (deviceId) e o servidor guarda
+// so o SHA-256 dele. Limpar o navegador gera um identificador novo —
+// e o aparelho passa a contar como outro (o antigo continua na lista
+// em Configuracoes e pode ser desconectado la).
+export function getDeviceId(): string {
+  try {
+    const existing = localStorage.getItem("spq_device_id");
+    if (existing) return existing;
+    const id =
+      typeof crypto !== "undefined" && "randomUUID" in crypto
+        ? crypto.randomUUID()
+        : `spq-${Date.now()}-${Math.random().toString(36).slice(2)}${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem("spq_device_id", id);
+    return id;
+  } catch {
+    return `spq-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+  }
+}
+
+export function detectDeviceTipo(): "computador" | "celular" {
+  try {
+    return /Mobi|Android|iPhone|iPad|iPod|Mobile/i.test(navigator.userAgent)
+      ? "celular"
+      : "computador";
+  } catch {
+    return "computador";
+  }
+}
+
 export const api = {
   login: (args: { email: string; password: string }) =>
-    post("/api/login", args),
+    post("/api/login", { ...args, deviceId: getDeviceId(), deviceTipo: detectDeviceTipo() }),
   loginVerify2fa: (args: { email: string; code: string }) =>
-    post("/api/login/verify-2fa", args),
+    post("/api/login/verify-2fa", { ...args, deviceId: getDeviceId(), deviceTipo: detectDeviceTipo() }),
   loginResend2fa: (args: { email: string }) =>
     post("/api/login/resend-2fa", args),
   logout: () => post("/api/logout"),
+  // --- Dispositivos conectados (limite por assinante, 11/12/2026) --------
+  // Lista os aparelhos (tipo, nome editavel, ultimo acesso), renomeia,
+  // desconecta (libera a vaga) e prepara o upgrade pago (R$ 10,77/mes
+  // por dispositivo, via Asaas — checkout ainda nao ligado, ver
+  // server/src/asaas.ts). liberarVaga e para quem esta travado na tela
+  // "Limite de acessos", sem estar logado (confirma com a senha).
+  listDevices: async () =>
+    get(`/api/devices?deviceId=${encodeURIComponent(getDeviceId())}&deviceTipo=${detectDeviceTipo()}`),
+  renameDevice: (id: number, nome: string) =>
+    post(`/api/devices/${id}/renomear`, { nome }),
+  disconnectDevice: (id: number) =>
+    post(`/api/devices/${id}/desconectar`, {}),
+  requestDeviceUpgrade: (tipo: "computador" | "celular") =>
+    post("/api/devices/upgrade", { tipo }),
+  liberarVaga: (args: { email: string; password: string; deviceId: number }) =>
+    post("/api/login/liberar-vaga", args),
   // O prototipo recebe {found, status, plano, nome}; /api/me devolve
   // {ok, email, nome, status, plano, accessUntil, twoFactorEnabled}.
   getMySubscription: async (args?: { email?: string }) => {

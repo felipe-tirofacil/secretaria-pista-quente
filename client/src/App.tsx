@@ -219,6 +219,50 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
   const [manualNome, setManualNome] = useState("");
   // Verificação em duas etapas (2FA por código no e-mail)
   const [twoFactorCode, setTwoFactorCode] = useState("");
+  // Janela "Limite de acessos" (11/12/2026): o login foi recusado
+  // porque o aparelho passou do limite. O texto da janela e EXATO
+  // (ver server/src/devices.ts) e NAO mostra o limite em numeros —
+  // o assinante so descobre o limite aqui, ao tentar ultrapassar.
+  const [deviceLimit, setDeviceLimit] = useState<{
+    tipo: "computador" | "celular";
+    dispositivos: DeviceItem[];
+  } | null>(null);
+  const [deviceLimitMsg, setDeviceLimitMsg] = useState("");
+  const [deviceLimitErr, setDeviceLimitErr] = useState("");
+
+  const liberarVaga = useMutation({
+    mutationFn: async (deviceRowId: number) =>
+      await api.liberarVaga({ email, password, deviceId: deviceRowId }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setDeviceLimit(null);
+        setDeviceLimitMsg("");
+        setDeviceLimitErr("");
+        setError("");
+        setNotice("Aparelho desconectado. Toque em Entrar de novo.");
+      } else {
+        setDeviceLimitErr(res.message);
+      }
+    },
+    onError: () =>
+      setDeviceLimitErr("Não foi possível desconectar o aparelho. Tente de novo."),
+  });
+
+  const upgradeDispositivo = useMutation({
+    mutationFn: async () =>
+      await api.requestDeviceUpgrade(deviceLimit?.tipo ?? "computador"),
+    onSuccess: (res) => {
+      if (res.ok && res.checkoutUrl) {
+        window.open(res.checkoutUrl, "_blank", "noreferrer");
+        return;
+      }
+      // Checkout do Asaas ainda nao ligado (chave de API nao gerada):
+      // o botao prepara o checkout e avisa — ninguem e cobrado.
+      setDeviceLimitMsg(res.message || "O pagamento do upgrade ainda não está ligado.");
+    },
+    onError: () =>
+      setDeviceLimitMsg("Não foi possível preparar o upgrade agora. Tente de novo."),
+  });
 
   const login = useMutation({
     mutationFn: async () => await api.login({ email, password }),
@@ -234,6 +278,18 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
         setError("");
         setNotice(res.message);
         setMode("codigo-2fa");
+        return;
+      }
+      // Limite de acessos: abre a janela, sem mostrar o limite.
+      if (res.deviceLimit) {
+        setError("");
+        setBlockedStatus("");
+        setDeviceLimitMsg("");
+        setDeviceLimitErr("");
+        setDeviceLimit({
+          tipo: res.tipo === "celular" ? "celular" : "computador",
+          dispositivos: Array.isArray(res.dispositivos) ? res.dispositivos : [],
+        });
         return;
       }
       setError(res.message);
@@ -254,6 +310,16 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
         localStorage.setItem("iat-logged", "1");
         localStorage.setItem("iat-email", email.trim().toLowerCase());
         onDone(email.trim().toLowerCase());
+        return;
+      }
+      if (res.deviceLimit) {
+        setError("");
+        setDeviceLimitMsg("");
+        setDeviceLimitErr("");
+        setDeviceLimit({
+          tipo: res.tipo === "celular" ? "celular" : "computador",
+          dispositivos: Array.isArray(res.dispositivos) ? res.dispositivos : [],
+        });
         return;
       }
       setError(res.message);
@@ -767,6 +833,87 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
           </a>
         </p>
       </div>
+
+      {deviceLimit && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Limite de acessos"
+          className="fixed inset-0 z-50 overflow-y-auto bg-black/50 px-4 py-6"
+          onClick={(e) => {
+            if (e.target === e.currentTarget) setDeviceLimit(null);
+          }}
+        >
+          <div className="mx-auto w-full max-w-lg rounded-2xl bg-[var(--surface)] p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <p className="font-[family-name:var(--font-display)] text-lg font-bold">
+                Limite de acessos
+              </p>
+              <button
+                type="button"
+                onClick={() => setDeviceLimit(null)}
+                aria-label="Fechar"
+                className="rounded-full p-1.5 text-[var(--dim)] transition-colors hover:bg-[var(--surface-muted)] hover:text-[var(--text)]"
+              >
+                <X aria-hidden="true" className="h-5 w-5" />
+              </button>
+            </div>
+            <p className="mt-2 text-sm leading-relaxed">
+              Limite de acessos atingido. Para liberar este dispositivo, faça
+              um upgrade no plano por R$ 10,77 por mês por dispositivo.
+              Compre aqui e libere seu acesso!
+            </p>
+            <button
+              type="button"
+              onClick={() => { setDeviceLimitMsg(""); setDeviceLimitErr(""); upgradeDispositivo.mutate(); }}
+              disabled={upgradeDispositivo.isPending}
+              className="mt-4 w-full rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)] disabled:opacity-60"
+            >
+              {upgradeDispositivo.isPending ? "Preparando…" : "Compre aqui"}
+            </button>
+            {deviceLimitMsg && (
+              <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">{deviceLimitMsg}</p>
+            )}
+            {deviceLimitErr && (
+              <p role="alert" className="mt-2 text-xs text-red-600">{deviceLimitErr}</p>
+            )}
+            {deviceLimit.dispositivos.length > 0 && (
+              <div className="mt-4 border-t border-[var(--border)] pt-4">
+                <p className="text-sm font-bold">Ou libere uma vaga</p>
+                <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+                  Desconecte um aparelho da lista para entrar neste. A vaga é
+                  liberada na hora.
+                </p>
+                <ul className="mt-3 space-y-2">
+                  {deviceLimit.dispositivos.map((d) => (
+                    <li
+                      key={d.id}
+                      className="flex items-center justify-between gap-2 rounded-xl border border-[var(--border)] p-3"
+                    >
+                      <div className="min-w-0">
+                        <p className="truncate text-sm font-bold">{d.nome}</p>
+                        <p className="text-xs text-[var(--dim)]">
+                          {d.tipo === "celular" ? "Celular" : "Computador"}
+                          {d.ultimoAcesso &&
+                            ` · Último acesso: ${new Date(d.ultimoAcesso).toLocaleDateString("pt-BR")}`}
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => { setDeviceLimitErr(""); liberarVaga.mutate(d.id); }}
+                        disabled={liberarVaga.isPending}
+                        className="shrink-0 rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 disabled:opacity-60 dark:border-red-800 dark:text-red-400"
+                      >
+                        Desconectar
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              </div>
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 }
@@ -1131,6 +1278,239 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
   );
 }
 
+// ---------------------------------------------------------------------------
+// Painel "Dispositivos conectados" (pedido do Felipe, 11/12/2026):
+// lista cada aparelho do assinante com tipo (computador/celular), nome
+// editavel ("PC do escritorio", "Celular pessoal"), data do ultimo
+// acesso e opcao de desconectar/remover (libera a vaga na hora).
+// REGRA (11/12/2026): o painel NAO mostra o limite nem quantos
+// faltam — o assinante so descobre o limite quando tenta ultrapassar,
+// na janela "Limite de acessos" com o upgrade de R$ 10,77/mes.
+// Upgrade via Asaas (checkout ainda nao ligado — ver server/src/asaas.ts;
+// o botao prepara o checkout e avisa).
+// ---------------------------------------------------------------------------
+type DeviceItem = {
+  id: number;
+  tipo: "computador" | "celular";
+  nome: string;
+  ultimoAcesso: string | null;
+  primeiroAcesso: string | null;
+  atual: boolean;
+};
+
+function DevicesPanel() {
+  const queryClient = useQueryClient();
+  const devicesQuery = useQuery({
+    queryKey: ["devices"],
+    queryFn: async () => await api.listDevices(),
+  });
+  const data = devicesQuery.data;
+  const dispositivos: DeviceItem[] = Array.isArray(data?.dispositivos)
+    ? data.dispositivos
+    : [];
+  const [editingId, setEditingId] = useState<number | null>(null);
+  const [nomeEdit, setNomeEdit] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ["devices"] });
+
+  const rename = useMutation({
+    mutationFn: async () => await api.renameDevice(editingId!, nomeEdit),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setMsg(res.message || "Nome do aparelho salvo.");
+        setErr("");
+        setEditingId(null);
+        refresh();
+      } else {
+        setErr(res.message);
+      }
+    },
+    onError: () => setErr("Não foi possível salvar o nome. Tente de novo."),
+  });
+
+  const disconnect = useMutation({
+    mutationFn: async (id: number) => await api.disconnectDevice(id),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setMsg(res.message || "Aparelho desconectado. A vaga foi liberada.");
+        setErr("");
+        refresh();
+      } else {
+        setErr(res.message);
+      }
+    },
+    onError: () => setErr("Não foi possível desconectar o aparelho. Tente de novo."),
+  });
+
+  const upgrade = useMutation({
+    mutationFn: async (tipo: "computador" | "celular") =>
+      await api.requestDeviceUpgrade(tipo),
+    onSuccess: (res) => {
+      if (res.ok && res.checkoutUrl) {
+        window.open(res.checkoutUrl, "_blank", "noreferrer");
+        return;
+      }
+      // Checkout do Asaas ainda nao ligado (chave de API nao gerada):
+      // o botao prepara o checkout e avisa — ninguem e cobrado.
+      setMsg("");
+      setErr(res.message || "O pagamento do upgrade ainda não está ligado.");
+    },
+    onError: () =>
+      setErr("Não foi possível preparar o upgrade agora. Tente de novo."),
+  });
+
+  const formatarUltimoAcesso = (iso: string | null) => {
+    if (!iso) return "—";
+    const d = new Date(iso);
+    if (Number.isNaN(d.getTime())) return "—";
+    return `${d.toLocaleDateString("pt-BR")} às ${d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`;
+  };
+
+  return (
+    <div>
+      <p className="font-[family-name:var(--font-display)] text-sm font-bold">
+        Dispositivos conectados
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+        Estes são os aparelhos que acessam a sua conta. Se precisar
+        liberar um aparelho, desconecte um da lista — a vaga é liberada
+        na hora. Para usar mais um aparelho, compre um acesso extra por
+        R$ 10,77/mês por dispositivo.
+      </p>
+      {devicesQuery.isPending && (
+        <p className="mt-2 text-xs text-[var(--dim)]">Carregando aparelhos…</p>
+      )}
+      {data?.ok && data.esteAparelhoRegistrado === false && (
+        <p className="mt-2 text-xs font-medium">
+          Este aparelho ainda não está na lista.
+        </p>
+      )}
+      {msg && (
+        <p className="mt-2 text-xs font-medium text-green-700 dark:text-green-400">{msg}</p>
+      )}
+      {err && (
+        <p role="alert" className="mt-2 text-xs text-red-600">{err}</p>
+      )}
+      {dispositivos.length === 0 && !devicesQuery.isPending && (
+        <p className="mt-2 text-xs text-[var(--dim)]">
+          Nenhum aparelho registrado ainda — o aparelho atual aparece aqui
+          no próximo login.
+        </p>
+      )}
+      <ul className="mt-3 space-y-2">
+        {dispositivos.map((d) => (
+          <li
+            key={d.id}
+            className="rounded-xl border border-[var(--border)] bg-[var(--surface)] p-3 shadow-sm"
+          >
+            <div className="flex items-start justify-between gap-2">
+              <div className="min-w-0">
+                {editingId === d.id ? (
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      aria-label="Nome do aparelho"
+                      value={nomeEdit}
+                      maxLength={60}
+                      placeholder="Ex.: PC do escritório"
+                      onChange={(e) => setNomeEdit(e.target.value)}
+                      className={loginInputCls}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => { setMsg(""); setErr(""); rename.mutate(); }}
+                      disabled={rename.isPending || nomeEdit.trim().length < 1}
+                      className="shrink-0 rounded-xl bg-[var(--accent)] px-3 py-2 text-xs font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60"
+                    >
+                      {rename.isPending ? "Salvando…" : "Salvar"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setEditingId(null)}
+                      className="shrink-0 rounded-xl border border-[var(--border)] px-3 py-2 text-xs font-bold"
+                    >
+                      Cancelar
+                    </button>
+                  </div>
+                ) : (
+                  <p className="text-sm font-bold">
+                    {d.nome}
+                    {d.atual && (
+                      <span className="ml-2 rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800 dark:bg-emerald-900 dark:text-emerald-200">
+                        Este aparelho
+                      </span>
+                    )}
+                  </p>
+                )}
+                <p className="mt-0.5 text-xs text-[var(--dim)]">
+                  {d.tipo === "celular" ? "Celular" : "Computador"}
+                  {" · "}
+                  Último acesso: {formatarUltimoAcesso(d.ultimoAcesso)}
+                </p>
+              </div>
+            </div>
+            {editingId !== d.id && (
+              <div className="mt-2 flex gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMsg("");
+                    setErr("");
+                    setEditingId(d.id);
+                    setNomeEdit(d.nome);
+                  }}
+                  className="rounded-lg border border-[var(--border)] px-3 py-1.5 text-xs font-bold shadow-sm"
+                >
+                  Renomear
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    if (
+                      window.confirm(
+                        `Desconectar "${d.nome}"? A vaga é liberada na hora e esse aparelho vai precisar entrar de novo.`,
+                      )
+                    ) {
+                      setMsg("");
+                      setErr("");
+                      disconnect.mutate(d.id);
+                    }
+                  }}
+                  disabled={disconnect.isPending}
+                  className="rounded-lg border border-red-300 px-3 py-1.5 text-xs font-bold text-red-700 shadow-sm disabled:opacity-60 dark:border-red-800 dark:text-red-400"
+                >
+                  Desconectar
+                </button>
+              </div>
+            )}
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-col gap-2">
+        <button
+          type="button"
+          onClick={() => { setMsg(""); setErr(""); upgrade.mutate("computador"); }}
+          disabled={upgrade.isPending}
+          className="rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60"
+        >
+          Comprar acesso extra de computador — R$ 10,77/mês
+        </button>
+        <button
+          type="button"
+          onClick={() => { setMsg(""); setErr(""); upgrade.mutate("celular"); }}
+          disabled={upgrade.isPending}
+          className="rounded-xl border border-[var(--border)] px-4 py-2.5 text-sm font-bold bg-[var(--surface)] shadow-sm disabled:opacity-60"
+        >
+          Comprar acesso extra de celular — R$ 10,77/mês
+        </button>
+      </div>
+    </div>
+  );
+}
+
 function ProfileSettings({ email, onClose }: { email: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const subQuery = useQuery({
@@ -1328,6 +1708,10 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
               Mostrar o aviso de segurança no topo de novo
             </button>
           )}
+        </div>
+
+        <div className="mt-5 border-t border-[var(--border)] pt-4">
+          <DevicesPanel />
         </div>
 
         <div className="mt-5 border-t border-[var(--border)] pt-4">

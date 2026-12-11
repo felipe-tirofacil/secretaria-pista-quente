@@ -76,6 +76,16 @@ import {
   proximaConsultaEm,
   validateProcessoInput,
 } from "./processos";
+import {
+  LIMITE_ACESSOS_MSG,
+  UPGRADE_PRECO_MENSAL,
+  checkAndRegisterDevice,
+  deviceSummary,
+  hashDeviceId,
+  renameDevice,
+  revokeDevice,
+} from "./devices";
+import { asaasConfigured, createDeviceUpgradeCheckout } from "./asaas";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
@@ -244,7 +254,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       return json(loginResult(false, "senha_incorreta", "Senha incorreta. Confira a senha e tente de novo."));
     }
     // Senha certa: zera as tentativas de senha. Se o 2FA estiver ligado,
-    // a sessao so nasce depois do codigo (abaixo).
+    // a sessao so nasce depois do codigo (abaixo) — e o limite de
+    // dispositivos e conferido la, depois do codigo.
     await clearLoginAttempts(emailKey);
     await clearLoginAttempts(ipKey);
     if (sub.twoFactorEnabled) {
@@ -256,16 +267,41 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         twoFactorRequired: true,
       });
     }
+    // Limite de dispositivos (11/12/2026): por DISPOSITIVO
+    // (fingerprint), nunca por IP. Sem vaga, o login e recusado e a
+    // tela mostra a janela "Limite de acessos" com o texto exato — sem
+    // criar sessao e sem revelar o limite em numeros.
+    const deviceGate = await checkAndRegisterDevice(
+      sub,
+      String(b.deviceId ?? ""),
+      req.headers.get("user-agent") ?? "",
+      String(b.deviceTipo ?? ""),
+    );
+    if (!deviceGate.allowed) {
+      return json(
+        {
+          ...loginResult(false, "limite_dispositivos", LIMITE_ACESSOS_MSG),
+          deviceLimit: true,
+          tipo: deviceGate.tipo,
+          dispositivos: deviceGate.dispositivos,
+          upgradePrecoMensal: UPGRADE_PRECO_MENSAL,
+        },
+        403,
+      );
+    }
+    const deviceHash = String(b.deviceId ?? "")
+      ? hashDeviceId(String(b.deviceId))
+      : "";
     // Cancelada mas ainda dentro do periodo pago: entra, avisando ate quando.
     if (sub.status === "cancelada" && sub.accessUntil) {
-      const { token, expiresAt } = await createSession(sub);
+      const { token, expiresAt } = await createSession(sub, deviceHash);
       return json(
         loginResult(true, "cancelada", `Assinatura cancelada, mas o acesso continua até ${sub.accessUntil.toLocaleDateString("pt-BR")} (fim do período já pago).`),
         200,
         { "Set-Cookie": sessionCookieHeader(token, expiresAt) },
       );
     }
-    const { token, expiresAt } = await createSession(sub);
+    const { token, expiresAt } = await createSession(sub, deviceHash);
     return json(loginResult(true, "ativa", "Assinatura ativa. Bem-vindo(a)!"), 200, {
       "Set-Cookie": sessionCookieHeader(token, expiresAt),
     });
@@ -305,15 +341,39 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       );
     }
     await clearLoginAttempts(emailKey);
+    // Limite de dispositivos (11/12/2026): conferido aqui, depois do
+    // codigo 2FA, antes de nascer a sessao — mesmo bloqueio do login
+    // sem 2FA (texto exato da janela "Limite de acessos").
+    const deviceGate2fa = await checkAndRegisterDevice(
+      sub,
+      String(b.deviceId ?? ""),
+      req.headers.get("user-agent") ?? "",
+      String(b.deviceTipo ?? ""),
+    );
+    if (!deviceGate2fa.allowed) {
+      return json(
+        {
+          ...loginResult(false, "limite_dispositivos", LIMITE_ACESSOS_MSG),
+          deviceLimit: true,
+          tipo: deviceGate2fa.tipo,
+          dispositivos: deviceGate2fa.dispositivos,
+          upgradePrecoMensal: UPGRADE_PRECO_MENSAL,
+        },
+        403,
+      );
+    }
+    const deviceHash2fa = String(b.deviceId ?? "")
+      ? hashDeviceId(String(b.deviceId))
+      : "";
     if (sub.status === "cancelada" && sub.accessUntil) {
-      const { token, expiresAt } = await createSession(sub);
+      const { token, expiresAt } = await createSession(sub, deviceHash2fa);
       return json(
         loginResult(true, "cancelada", `Assinatura cancelada, mas o acesso continua até ${sub.accessUntil.toLocaleDateString("pt-BR")} (fim do período já pago).`),
         200,
         { "Set-Cookie": sessionCookieHeader(token, expiresAt) },
       );
     }
-    const { token, expiresAt } = await createSession(sub);
+    const { token, expiresAt } = await createSession(sub, deviceHash2fa);
     return json(loginResult(true, "ativa", "Assinatura ativa. Bem-vindo(a)!"), 200, {
       "Set-Cookie": sessionCookieHeader(token, expiresAt),
     });
@@ -499,6 +559,100 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     await db.update(schema.subscribers).set({ nome, updatedAt: new Date() }).where(eq(schema.subscribers.id, auth.id));
     return json({ ok: true, nome, message: "Nome salvo." });
+  }
+
+  // --- Dispositivos conectados (limite por assinante, 11/12/2026) ------
+  // Lista, renomeia e desconecta os aparelhos do assinante; o upgrade
+  // pago (R$ 10,77/mes por dispositivo) vai pelo Asaas — ver
+  // server/src/asaas.ts (chave de API ainda nao gerada).
+  if (path === "/api/devices" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const deviceId = url.searchParams.get("deviceId") ?? "";
+    const tipoHint = url.searchParams.get("deviceTipo") ?? "";
+    const currentHash = deviceId ? hashDeviceId(deviceId) : null;
+    // Aparelho ja logado mas ainda sem registro (sessoes de antes desta
+    // regra): tenta registrar agora, se houver vaga. Sem vaga, so lista
+    // — a sessao que ja existe nao e derrubada no meio do uso.
+    let esteAparelhoRegistrado = true;
+    if (deviceId) {
+      const gate = await checkAndRegisterDevice(
+        auth,
+        deviceId,
+        req.headers.get("user-agent") ?? "",
+        tipoHint,
+      );
+      esteAparelhoRegistrado = gate.allowed;
+    }
+    const summary = await deviceSummary(auth.id, currentHash);
+    return json({
+      ok: true,
+      ...summary,
+      esteAparelhoRegistrado,
+      upgradePrecoMensal: UPGRADE_PRECO_MENSAL,
+      asaasConfigured: asaasConfigured(),
+    });
+  }
+
+  // Renomear um aparelho ("PC do escritorio", "Celular pessoal").
+  if (path.startsWith("/api/devices/") && path.endsWith("/renomear") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/devices/".length, -"/renomear".length));
+    if (!Number.isFinite(id)) return json({ ok: false, message: "Aparelho inválido." }, 400);
+    const b = await bodyJson(req);
+    const res = await renameDevice(auth.id, id, String(b.nome ?? ""));
+    return json(res, res.ok ? 200 : 400);
+  }
+
+  // Desconectar um aparelho (libera a vaga na hora).
+  if (path.startsWith("/api/devices/") && path.endsWith("/desconectar") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/devices/".length, -"/desconectar".length));
+    if (!Number.isFinite(id)) return json({ ok: false, message: "Aparelho inválido." }, 400);
+    const res = await revokeDevice(auth.id, id);
+    return json(res, res.ok ? 200 : 400);
+  }
+
+  // Upgrade pago: 1 dispositivo extra do tipo dado, R$ 10,77/mes, via
+  // Asaas (venda direta). PONTO DE INTEGRACAO ASAAS — sem a chave de
+  // API (caso atual), devolve configured:false e avisa; nada e cobrado.
+  if (path === "/api/devices/upgrade" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const tipo = String(b.tipo ?? "") === "celular" ? "celular" : "computador";
+    const res = await createDeviceUpgradeCheckout({
+      subscriberId: auth.id,
+      email: auth.email,
+      nome: auth.nome || auth.email,
+      tipo: tipo as "computador" | "celular",
+    });
+    return json({ ok: res.ok, configured: res.configured, checkoutUrl: res.checkoutUrl, message: res.message }, res.ok ? 200 : 200);
+  }
+
+  // Liberar uma vaga SEM estar logado (tela "Limite de acessos"): o
+  // assinante travado no login desconecta um aparelho informando o
+  // e-mail e a senha dele — a mesma senha do login. Sem a senha certa,
+  // nada e desconectado. Depois e so tocar em Entrar de novo.
+  if (path === "/api/login/liberar-vaga" && req.method === "POST") {
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const password = String(b.password ?? "");
+    const deviceRowId = Number(b.deviceId);
+    if (!Number.isFinite(deviceRowId)) {
+      return json({ ok: false, message: "Aparelho inválido." }, 400);
+    }
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    const sub = rows[0];
+    if (!sub || !(await checkPassword(password, sub.senhaHash ?? ""))) {
+      await recordLoginFailure(loginAttemptKeyEmail(email));
+      return json({ ok: false, message: "Senha incorreta. Confira a senha e tente de novo." }, 400);
+    }
+    const res = await revokeDevice(sub.id, deviceRowId);
+    return json(res, res.ok ? 200 : 400);
   }
 
   // --- Acesso ao simulado com codigo por compra (publico, sem login) -----

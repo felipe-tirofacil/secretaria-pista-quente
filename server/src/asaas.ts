@@ -1,0 +1,103 @@
+// ---------------------------------------------------------------------------
+// Asaas — pagamento do upgrade de dispositivo (R$ 10,77/mes por aparelho
+// extra) e, no futuro, da assinatura que migra da Kiwify para o Asaas.
+//
+// PONTO DE INTEGRACAO — MARCADO, NAO LIGADO AINDA (11/12/2026):
+//  - A conta Asaas do Felipe foi APROVADA em 10/12/2026, mas a chave de
+//    API de producao ainda NAO foi gerada: o SMS de autorizacao nao
+//    chegou e a sessao caiu. Por isso ASAAS_API_KEY nao existe ainda.
+//  - NAO inventar chave nem pedir credencial no chat. Quando a chave
+//    existir, basta colocar ASAAS_API_KEY (e ASAAS_ENV=production) nas
+//    variaveis da Railway: este modulo passa a criar o pagamento de
+//    verdade (POST /payments na API v3) e o webhook do Asaas confirma
+//    a aprovacao e libera a vaga extra (ver TODO em
+//    createDeviceUpgradeCheckout e handleAsaasWebhook).
+//  - Enquanto nao houver chave, createDeviceUpgradeCheckout devolve
+//    { ok:false, configured:false } e o botao "Compre aqui" da tela de
+//    limite mostra isso ao assinante — ninguem e cobrado sem pagar.
+//  - Documentacao oficial: https://docs.asaas.com (API v3). O pagamento
+//    do upgrade e uma cobranca avulsa/recorrente de R$ 10,77 por
+//    dispositivo extra, por mes; a liberação da vaga extra so acontece
+//    quando o webhook confirma o pagamento aprovado — nunca no clique
+//    do botao.
+// ---------------------------------------------------------------------------
+
+export const ASAAS_DEVICE_UPGRADE_PRICE = 10.77;
+export const ASAAS_DEVICE_UPGRADE_PRICE_CENTAVOS = 1077;
+
+/** Base da API v3: sandbox por padrao; producao so com ASAAS_ENV=production. */
+export function asaasBaseUrl(): string {
+  return process.env.ASAAS_ENV === "production"
+    ? "https://api.asaas.com/v3"
+    : "https://sandbox.asaas.com/api/v3";
+}
+
+export function asaasConfigured(): boolean {
+  return !!(process.env.ASAAS_API_KEY ?? "").trim();
+}
+
+export interface DeviceUpgradeCheckoutResult {
+  ok: boolean;
+  /** false = chave ainda nao configurada (caso atual, 11/12/2026). */
+  configured: boolean;
+  checkoutUrl: string | null;
+  /** ID do pagamento no Asaas (so quando configurado). */
+  asaasPaymentId: string | null;
+  message: string;
+}
+
+/** Cria a cobranca do upgrade (1 dispositivo extra do tipo dado).
+ *  PONTO DE INTEGRACAO ASAAS: sem ASAAS_API_KEY, devolve configured:false
+ *  e NAO chama a API. Com a chave, o TODO abaixo vira:
+ *    POST {base}/payments { customer, billingType, value: 10.77,
+ *      dueDate, description: "Upgrade — 1 dispositivo extra (computador/
+ *      celular) — Secretaria Pista Quente", externalReference }
+ *  e grava a linha em device_upgrades com status "pendente" + o
+ *  asaasPaymentId; a vaga extra so vira "aprovada" no webhook. */
+export async function createDeviceUpgradeCheckout(args: {
+  subscriberId: number;
+  email: string;
+  nome: string;
+  tipo: "computador" | "celular";
+}): Promise<DeviceUpgradeCheckoutResult> {
+  if (!asaasConfigured()) {
+    return {
+      ok: false,
+      configured: false,
+      checkoutUrl: null,
+      asaasPaymentId: null,
+      message:
+        "O pagamento do upgrade ainda não está ligado: a chave da API do Asaas ainda não foi gerada (a conta foi aprovada, mas o SMS de autorização não chegou). Assim que a chave existir, o botão \"Compre aqui\" abre o checkout do Asaas de R$ 10,77 por mês por dispositivo. Por enquanto, libere uma vaga desconectando um aparelho na lista abaixo.",
+    };
+  }
+  // TODO (ligar quando ASAAS_API_KEY existir): criar o cliente no Asaas
+  // (POST /customers, por e-mail) se ainda nao existir, criar o pagamento
+  // (POST /payments, value 10.77, billingType conforme a escolha do
+  // assinante) e devolver o checkoutUrl (invoiceUrl) + asaasPaymentId.
+  // A vaga extra NAO e liberada aqui: so no webhook de pagamento
+  // aprovado (handleAsaasWebhook, abaixo).
+  void args;
+  return {
+    ok: false,
+    configured: true,
+    checkoutUrl: null,
+    asaasPaymentId: null,
+    message:
+      "A chave do Asaas está configurada, mas a criação do checkout ainda não foi ligada. Fale com o suporte: suporte@tirofacil.com.br.",
+  };
+}
+
+// TODO (ligar quando ASAAS_API_KEY existir): rota POST /webhooks/asaas
+// (montar em server/src/index.ts, como o webhook da Kiwify), validando
+// a assinatura do Asaas e, em pagamento aprovado (PAYMENT_RECEIVED /
+// PAYMENT_CONFIRMED), marcando a linha correspondente em
+// device_upgrades como "aprovada" — e so entao a vaga extra passa a
+// contar em devices.effectiveLimits. Pagamento reembolsado/estornado
+// volta o status para "reembolsada" e a vaga extra deixa de contar.
+export function handleAsaasWebhook(_payload: unknown): { ok: boolean; message: string } {
+  return {
+    ok: false,
+    message:
+      "Webhook do Asaas ainda não ligado: falta a chave de API de produção (ASAAS_API_KEY).",
+  };
+}
