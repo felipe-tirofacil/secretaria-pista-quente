@@ -11,8 +11,8 @@
 - O que mudou: dados gerados por `scripts/gerar-armeiro.py` a partir de `~/workspace/lista-pecas-*.md` (validação de contagem por modelo: todas as 80 listas batem com o relatório do garimpo) — `client/src/armeiro-imbel.ts` (9 modelos, 872 peças), `armeiro-boito.ts` (12, 818), `armeiro-cbc-rossi.ts` (8, 431), `armeiro-taurus.ts` (23, 1.240), `armeiro-outros.ts` (28, 1.756); `client/src/armeiro.ts` agrega os 5 arquivos; `client/src/ArmeiroView.tsx` ganhou busca por arma e totais ("80 modelos · 5.117 linhas de peças") e o estado vazio só aparece se a lista ficar vazia. Cada ficha tem calibre, lista numerada com busca por peça, link "Ver manual oficial (PDF)" e o aviso fixo de armeiro qualificado. Nada de diagrama desenhado, nada de imagem/PDF do manual reproduzido.
 - Os 4 modelos do laudo continuam FORA: Masada, RT66, Puma e Pump 12 (586.2).
 - Testes: `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 69 pass, 0 fail; `scripts/test-armeiro.sh` OK (80 modelos, 5117 linhas, 0 sem manualUrl, 0 "a confirmar"); `scripts/test-barra-guias.sh` OK. Bundle local `main-t37ykt57.js` md5 `da963331af221108b4c84321825c351d`.
-- Deploy: push via API GitHub (só os arquivos do Armeiro, base remota).
-- Verificado no ar em 11/12/2026: `/healthz` 200, bundle ao vivo `main-t37ykt57.js` md5 `da963331af221108b4c84321825c351d` (idêntico ao build local).
+- Deploy: push via API GitHub (só os arquivos do Armeiro, base remota), commit remoto `8e4bd695e061f5a52daf509294da23ab1d4692be`.
+- Verificado no ar em 11/12/2026: `/healthz` 200, índice serve o bundle ao vivo `main-09t7zqb8.js` (md5 `da852d4e9e911d29eadf705b3f724543`) — o nome/md5 difere do build local (variância do ambiente de build da Railway; o conteúdo foi conferido: os 80 ids de modelo presentes, 5117 linhas de peças, 80 manualUrl, "Buscar arma" presente, 0 ocorrência dos 4 modelos excluídos). Guia do Armeiro abre com os 80 modelos.
 
 ## Build quebrado corrigido + contagem por estado no mapa — 11/12/2026 (madrugada)
 
