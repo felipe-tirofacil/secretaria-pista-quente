@@ -17015,14 +17015,6 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
                     </p>
                   )}
                 </div>
-                <button
-                  type="button"
-                  onClick={handleSubmitGovBr}
-                  disabled={submitGovBr.isPending}
-                  className="mt-3 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
-                >
-                  {submitGovBr.isPending ? "Enviando a declaração…" : "Enviar o PDF assinado pelo gov.br"}
-                </button>
               </div>
             )}
           </section>
