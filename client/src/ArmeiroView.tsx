@@ -1,11 +1,16 @@
 // Guia do Armeiro — lista de peças por modelo, extraída dos manuais
 // oficiais. NADA de diagrama desenhado (decisão do Felipe, 2026-12-11:
-// ele não confia no desenho) e nenhuma imagem de manual reproduzida —
-// só a lista digitada + link para o manual oficial.
+// ele não confia no desenho). Fotos da arma montada: oficiais do
+// fabricante (decisão do Felipe, 2026-12-11, assumindo o risco) — 73
+// direto do site oficial e 5 extraídas de dentro do manual oficial
+// (capa/figura), com crédito em fotoFonte; 2 modelos seguem sem foto.
+// A vista explodida não é reproduzida — ela está no PDF oficial.
 // PUBLICADO EM 2026-12-11: 80 modelos (Nível A com códigos + Nível B
 // sem códigos), 5.117 linhas de peças. Dados gerados por
 // scripts/gerar-armeiro.py a partir de ~/workspace/lista-pecas-*.md.
-// Modelos agrupados por marca (pedido do Felipe, 2026-12-11) e botão
+// Modelos agrupados por marca (pedido do Felipe, 2026-12-11), cada marca
+// dentro de um cartão próprio com seus modelos dentro. O aviso de troca
+// de peça foi removido a pedido do Felipe (2026-12-11). Botão
 // "Anexar Manual": o PDF anexado vai para revisão, não publica direto.
 import { useMemo, useState, type FormEvent } from "react";
 import {
@@ -13,19 +18,31 @@ import {
   ExternalLink,
   Paperclip,
   Search,
-  TriangleAlert,
   Wrench,
 } from "lucide-react";
 import { api } from "./api";
-import { ARMAS_ARMEIRO, AVISO_ARMEIRO, type ArmaArmeiro } from "./armeiro";
+import { ARMAS_ARMEIRO, type ArmaArmeiro } from "./armeiro";
 import masadaUrl from "./assets/armeiro-masada.png";
 import rt66Url from "./assets/armeiro-rt66.png";
 import pumaUrl from "./assets/armeiro-puma.png";
+import cbcNitroUrl from "./assets/armeiro-cbc-nitro-x-six.png";
+import taurus856ulHammerlessUrl from "./assets/armeiro-taurus-856ul-hammerless.png";
+import taurusTxm57Url from "./assets/armeiro-taurus-txm-57.png";
+import mossberg715pUrl from "./assets/armeiro-mossberg-715p.png";
+import rugerFlatTopUrl from "./assets/armeiro-ruger-flat-top-blackhawk.png";
 
 const FOTOS: Record<string, string> = {
   masada: masadaUrl,
   rt66: rt66Url,
   puma: pumaUrl,
+  // Fotos extraídas de dentro do manual oficial (decisão do Felipe,
+  // 2026-12-11, assumindo o risco): capa/figura do manual, com crédito
+  // em fotoFonte.
+  "cbc-nitro-x-six": cbcNitroUrl,
+  "taurus-856ul-hammerless": taurus856ulHammerlessUrl,
+  "taurus-txm-57": taurusTxm57Url,
+  "mossberg-715p": mossberg715pUrl,
+  "ruger-flat-top-blackhawk": rugerFlatTopUrl,
 };
 
 // Foto oficial da arma montada (decisão do Felipe, 2026-12-11, assumindo
@@ -59,7 +76,7 @@ function FotoArma({
             onError={() => setErro(true)}
             className={`mx-auto ${altura} w-full object-contain`}
           />
-          {fotoFonte && !fotoLocal ? (
+          {fotoFonte ? (
             <span className="mt-1 block text-center text-xs text-[var(--dim)]">
               Foto: {fotoFonte}
             </span>
@@ -269,19 +286,18 @@ export function ArmeiroView() {
             Nenhum modelo com esse nome. Tente outro termo.
           </p>
         )}
-        <div className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm leading-relaxed">
-          <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-          <span>{AVISO_ARMEIRO}</span>
-        </div>
         {grupos.map(([fabricante, lista]) => (
-          <section key={fabricante} className="mt-6">
+          <section
+            key={fabricante}
+            className="mt-6 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm"
+          >
             <h3 className="font-[family-name:var(--font-display)] text-[18px] font-extrabold leading-tight">
               {fabricante.toUpperCase()}{" "}
               <span className="text-sm font-bold text-[var(--dim)]">
                 · {lista.length} {lista.length === 1 ? "modelo" : "modelos"}
               </span>
             </h3>
-            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
               {lista.map((a) => {
                 const n = a.grupos.reduce((m, g) => m + g.pecas.length, 0);
                 const foto = FOTOS[a.foto];
@@ -370,10 +386,6 @@ export function ArmeiroView() {
             </span>
           ))}
       </dl>
-      <div className="mt-4 flex items-start gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 p-3 text-sm leading-relaxed">
-        <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
-        <span>{AVISO_ARMEIRO}</span>
-      </div>
       <div className="mt-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
         <p className="text-sm font-bold">Manual oficial</p>
         <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">

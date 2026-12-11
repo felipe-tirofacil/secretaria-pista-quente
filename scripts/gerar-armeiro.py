@@ -583,6 +583,10 @@ def main():
     for m in modelos:
         m["fotoUrl"] = fotos[m["id"]].get("fotoUrl") or ""
         m["fotoFonte"] = fotos[m["id"]].get("fotoFonte") or ""
+        # Foto extraída de dentro do manual oficial (decisão do Felipe,
+        # 2026-12-11): vai como asset local e o campo "foto" aponta para
+        # ela no mapa FOTOS de ArmeiroView.tsx.
+        m["foto"] = fotos[m["id"]].get("fotoLocal") or ""
     ids = [m["id"] for m in modelos]
     if len(set(ids)) != len(ids):
         raise SystemExit("ids duplicados")
@@ -653,9 +657,6 @@ export type ArmaArmeiro = {
   manualUrlRotulo: string; fonteStatus: "oficial" | "copia-conferencia";
   fonteAviso: string; grupos: GrupoPecas[]; outrasPecasCitadas: string[];
 };
-
-export const AVISO_ARMEIRO =
-  "Troca de peça e desmontagem total, só por armeiro qualificado. A desmontagem de 1º escalão (limpeza) pode ser feita pelo usuário conforme o manual; qualquer outra desmontagem pode anular a garantia e deve ser feita por armeiro qualificado.";
 
 export const ARMAS_ARMEIRO: ArmaArmeiro[] = [
   ...ARMAS_ARMEIRO_IMBEL,

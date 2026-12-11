@@ -25,17 +25,22 @@ done
 grep -q 'qtd: "a confirmar"' client/src/armeiro-*.ts && { echo "FALHOU: 'a confirmar' presente nos dados"; exit 1; }
 
 # 3b. Fotos oficiais (decisão do Felipe, 2026-12-11, assumindo o risco):
-# 73/80 modelos com fotoUrl oficial; 7 sem foto oficial acessível.
-COM_FOTO=$(grep -h 'fotoUrl: "http' client/src/armeiro-*.ts | wc -l | tr -d ' ')
-[ "$COM_FOTO" = "73" ] || { echo "FALHOU: esperado 73 modelos com foto oficial, achei $COM_FOTO"; exit 1; }
-SEM_FOTO=$(grep -h 'fotoUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
-[ "$SEM_FOTO" = "7" ] || { echo "FALHOU: esperado 7 modelos sem foto, achei $SEM_FOTO"; exit 1; }
-for mid in "cbc-nitro-x-six" "taurus-856ul-hammerless" "taurus-txm-57" "mossberg-715p" "mossberg-mvp-small-action-556" "remington-870-dm" "ruger-new-model-flat-top-blackhawk"; do
+# 73/80 modelos com fotoUrl oficial do site + 5/80 com foto extraída de
+# dentro do manual oficial (asset local, campo "foto"); 2 sem foto.
+COM_FOTO_URL=$(grep -h 'fotoUrl: "http' client/src/armeiro-*.ts | wc -l | tr -d ' ')
+[ "$COM_FOTO_URL" = "73" ] || { echo "FALHOU: esperado 73 modelos com fotoUrl oficial, achei $COM_FOTO_URL"; exit 1; }
+COM_FOTO_LOCAL=$(grep -h 'foto: "' client/src/armeiro-*.ts | grep -vc 'foto: ""' | tr -d ' ')
+[ "$COM_FOTO_LOCAL" = "5" ] || { echo "FALHOU: esperado 5 modelos com foto local do manual, achei $COM_FOTO_LOCAL"; exit 1; }
+SEM_FOTO_URL=$(grep -h 'fotoUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
+# Sem foto = sem fotoUrl E sem foto local do manual.
+SEM_FOTO=$((SEM_FOTO_URL - COM_FOTO_LOCAL))
+[ "$SEM_FOTO" = "2" ] || { echo "FALHOU: esperado 2 modelos sem foto, achei $SEM_FOTO"; exit 1; }
+for mid in "mossberg-mvp-small-action-556" "remington-870-dm"; do
   grep -q "id: \"$mid\"" client/src/armeiro-*.ts || { echo "FALHOU: modelo sem foto $mid sumiu dos dados"; exit 1; }
 done
-# Toda fotoUrl tem crédito/fonte, e o botão da vista explodida existe.
+# Toda foto tem crédito/fonte, e o botão da vista explodida existe.
 COM_FONTE=$(grep -h 'fotoFonte: "' client/src/armeiro-*.ts | grep -vc 'fotoFonte: ""' | tr -d ' ')
-[ "$COM_FONTE" = "73" ] || { echo "FALHOU: esperado 73 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
+[ "$COM_FONTE" = "78" ] || { echo "FALHOU: esperado 78 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
 grep -q "Ver vista explodida no manual oficial" "$VIEW" || { echo "FALHOU: botão da vista explodida ausente na view"; exit 1; }
 # Nenhum manualUrl truncado (os 3 casos com ")" no nome do arquivo:
 # A300 "(Web).pdf" e 870 DM "(REV 0426).pdf" — o gerador antigo cortava
@@ -44,14 +49,19 @@ grep -q "Ver vista explodida no manual oficial" "$VIEW" || { echo "FALHOU: botã
 grep -h 'manualUrl: "' client/src/armeiro-*.ts | grep -E '\(Web"$|\(REV%200426"$|\.\.\.' && { echo "FALHOU: manualUrl truncado"; exit 1; }
 grep -h 'manualUrl: ".*(Web)\.pdf"' client/src/armeiro-*.ts | wc -l | tr -d ' ' | grep -q '^2$' || { echo "FALHOU: links A300 não corrigidos"; exit 1; }
 grep -q 'manualUrl: "https://remarms.com/sites/default/files/2026%20Revised%20Historical%20OMs/Model%20870%20DM%20(REV%200426).pdf"' client/src/armeiro-*.ts || { echo "FALHOU: link 870 DM não corrigido"; exit 1; }
-echo "fotos oficiais: $COM_FOTO com foto, $SEM_FOTO sem foto (Foto em breve)"
+echo "fotos oficiais: $COM_FOTO_URL do site + $COM_FOTO_LOCAL do manual, $SEM_FOTO sem foto (Foto em breve)"
 SEM_URL=$(grep -h 'manualUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
 [ "$SEM_URL" = "0" ] || { echo "FALHOU: $SEM_URL modelos sem manualUrl"; exit 1; }
 
-# 4. Aviso fixo de armeiro qualificado e busca de modelo na view.
-grep -q "AVISO_ARMEIRO" "$VIEW" || { echo "FALHOU: aviso de armeiro qualificado ausente"; exit 1; }
-grep -q "Troca de peça e desmontagem total, só por armeiro qualificado" "$SRC" || { echo "FALHOU: texto do aviso ausente em armeiro.ts"; exit 1; }
+# 4. Aviso de troca de peça REMOVIDO (pedido do Felipe, 11/12/2026)
+# e busca de modelo na view.
+grep -q "AVISO_ARMEIRO" "$VIEW" && { echo "FALHOU: aviso de armeiro qualificado ainda presente na view"; exit 1; }
+grep -q "Troca de peça e desmontagem total, só por armeiro qualificado" "$SRC" && { echo "FALHOU: texto do aviso ainda presente em armeiro.ts"; exit 1; }
 grep -q "Buscar arma" "$VIEW" || { echo "FALHOU: busca de modelo ausente na view"; exit 1; }
+# 4c. Cada marca dentro de um cartão próprio (pedido do Felipe,
+# 11/12/2026): a seção da marca é um cartão (rounded-3xl + borda +
+# fundo) com o título da marca e a grade de modelos dentro dele.
+grep -q 'className="mt-6 rounded-3xl border border-\[var(--border)\] bg-\[var(--surface)\] p-4 shadow-sm"' "$VIEW" || { echo "FALHOU: cartão da marca ausente na view"; exit 1; }
 
 # 4b. Anexar Manual + marcas como categorias + visual limpo (pedido do
 # Felipe, 11/12/2026): botão "Anexar Manual" com os dois textos exatos,
