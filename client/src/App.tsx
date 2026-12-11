@@ -1090,6 +1090,7 @@ const DESKTOP_TAB_LABELS: Record<string, string> = {
   simulado: "Simulado",
   marketing: "Marketing",
   cacnews: "CAC News",
+  armeiro: "Armeiro",
 };
 
 function DesktopTabBar({
