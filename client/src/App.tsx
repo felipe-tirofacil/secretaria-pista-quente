@@ -14697,6 +14697,12 @@ function ClubeView() {
   const [clubeCnpj, setClubeCnpj] = useState("");
   const [clubeCr, setClubeCr] = useState("");
   const [clubeLogoUrl, setClubeLogoUrl] = useState<string | null>(null);
+  // (pedido do Felipe, 11/12/2026): os dados do clube (nome, CNPJ, CR,
+  // logo e assinaturas) NÃO ficam abertos na tela do Termo de Curso —
+  // ficam escondidos atrás do botão "Editar dados do clube", igual ao
+  // termo de autorização do despachante. Visíveis ficam só o WhatsApp
+  // do cliente e o botão de criar o termo. Fechado por padrão.
+  const [mostrarDadosClube, setMostrarDadosClube] = useState(false);
   // Assinaturas do termo: até 5 de instrutores (cada uma com o nome
   // do instrutor) + 1 do clube (com rótulo). A 1ª da lista é a
   // assinatura que já existia (a única antiga); as demais ficam
@@ -15173,13 +15179,6 @@ function ClubeView() {
             <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
               Termo de Curso de Fundamentos Práticos
             </span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-              Link único pelo WhatsApp do cliente; o termo preenchido volta
-              para o painel
-              {list.data && list.data.terms.length > 0
-                ? ` • ${list.data.terms.length} termo(s) no painel`
-                : ""}
-            </span>
           </span>
           <ChevronDown
             aria-hidden="true"
@@ -15188,13 +15187,20 @@ function ClubeView() {
         </button>
         {termoOpen && (
         <div className="mt-4">
-        <p className="text-sm leading-relaxed text-[var(--dim)]">
-          Informe só o WhatsApp do cliente e toque em criar o termo. A
-          Secretaria gera um link único (uso único, válido por 72 horas) e o
-          botão abre o WhatsApp do cliente com a mensagem pronta — é só
-          confirmar o envio lá. Quando o cliente preencher e anexar o
-          documento, o termo pronto aparece no painel abaixo.
-        </p>
+        <button
+          type="button"
+          aria-expanded={mostrarDadosClube}
+          onClick={() => setMostrarDadosClube(!mostrarDadosClube)}
+          className={`${clubeBtnSecondaryCls} mt-4 w-full`}
+        >
+          {mostrarDadosClube ? "− Fechar dados do clube" : "Editar dados do clube"}
+        </button>
+        {fixedClub.data && !fixedClub.data.clube && !mostrarDadosClube && (
+          <p className="mt-2 text-xs font-medium text-amber-700 dark:text-amber-300">
+            Nenhum clube fixado ainda — toque em “Editar dados do clube” para cadastrar o nome, o CNPJ, o CR, a logo e as assinaturas que saem em todos os termos.
+          </p>
+        )}
+        {mostrarDadosClube && (
         <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4">
           <label htmlFor="termo-clube-fixo" className="text-sm font-bold">
             Nome do clube de tiro (fixo no termo)
@@ -15575,6 +15581,7 @@ function ClubeView() {
             )}
           </div>
         </div>
+        )}
         <div className="mt-4 flex flex-col gap-3">
           <div>
             <label htmlFor="termo-whatsapp" className="text-sm font-medium">
@@ -15612,12 +15619,6 @@ function ClubeView() {
             <Eye aria-hidden="true" className="h-5 w-5" />
             Ver como o cliente vê
           </button>
-          <p className="text-xs leading-relaxed text-[var(--dim)]">
-            Abre a prévia do formulário que o cliente responde — com os
-            campos, o anexo do documento com foto e o botão enviar — sem
-            precisar de link único e sem consumir nenhum termo. A prévia é
-            só visualização: nada é enviado.
-          </p>
         </div>
 
         {created && (
@@ -15657,10 +15658,6 @@ function ClubeView() {
         <h4 className="font-[family-name:var(--font-display)] text-base font-extrabold">
           Painel de termos
         </h4>
-        <p className="mt-1 text-sm text-[var(--dim)]">
-          Os termos preenchidos voltam para cá, já com a assinatura do
-          aluno, prontos para imprimir.
-        </p>
         {list.isLoading && (
           <p className="mt-3 text-sm text-[var(--dim)]">Carregando os termos…</p>
         )}
