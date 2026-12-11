@@ -15053,41 +15053,27 @@ function ClubeView() {
     ? parseTermoDados(detail.data.dados)
     : null;
 
-  // Itens do menu do painel do clube: título, descrição curta e ícone
-  // de cada ferramenta. O selo do Termo mostra quantos termos já
-  // estão no painel (a lista já é carregada aqui no ClubeView).
+  // Itens do menu do painel do clube: só ícone e título de cada
+  // ferramenta (pedido do Felipe, 11/12/2026: sem texto explicativo
+  // nos cartões, para um visual limpo).
   const clubeMenuItems: {
     id: ClubeTool;
     titulo: string;
-    descricao: string;
-    badge: string;
     Icon: LucideIcon;
   }[] = [
     {
       id: "termo",
       titulo: "Termo de Curso de Fundamentos Práticos",
-      descricao:
-        "Link único pelo WhatsApp do cliente; o termo preenchido volta para o painel",
-      badge:
-        list.data && list.data.terms.length > 0
-          ? `${list.data.terms.length} termo(s) no painel`
-          : "",
       Icon: FileText,
     },
     {
       id: "competicoes",
       titulo: "Acervo de competições — provas regionais do clube",
-      descricao:
-        "Modalidades a 7 metros — alvo A4 nas provas de anéis e círculos e alvo oficial SAT na silhueta e nas quatro cores — regras para imprimir e ranking pronto para publicar",
-      badge: "",
       Icon: Trophy,
     },
     {
       id: "despachante",
       titulo: "Criar minha página de despachante",
-      descricao:
-        "O mesmo cadastro do despachante, aqui dentro — sem segunda página de venda",
-      badge: "",
       Icon: ClipboardList,
     },
   ];
@@ -15112,10 +15098,6 @@ function ClubeView() {
           <span className="min-w-0 flex-1">
             <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
               Painel do clube
-            </span>
-            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-              Escolha uma ferramenta abaixo — só ela abre; as outras ficam
-              aqui no menu
             </span>
           </span>
         </div>
@@ -15142,10 +15124,6 @@ function ClubeView() {
                 <span className="min-w-0 flex-1">
                   <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
                     {item.titulo}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-                    {item.descricao}
-                    {item.badge ? ` • ${item.badge}` : ""}
                   </span>
                 </span>
                 <ChevronDown
