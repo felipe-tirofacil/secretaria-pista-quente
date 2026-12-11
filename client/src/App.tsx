@@ -15144,15 +15144,18 @@ function ClubeView() {
 
   // Itens do menu do painel do clube: só ícone e título de cada
   // ferramenta (pedido do Felipe, 11/12/2026: sem texto explicativo
-  // nos cartões, para um visual limpo).
+  // nos cartões, para um visual limpo). Exceção, pedido do Felipe
+  // em 11/12/2026: só o Termo de Curso traz uma explicação curta.
   const clubeMenuItems: {
     id: ClubeTool;
     titulo: string;
+    descricao?: string;
     Icon: LucideIcon;
   }[] = [
     {
       id: "termo",
       titulo: "Termo de Curso de Fundamentos Práticos",
+      descricao: "O cliente preenche o formulário que vai pro WhatsApp dele e você só baixa e imprime.",
       Icon: FileText,
     },
     {
@@ -15202,6 +15205,11 @@ function ClubeView() {
                 <span className="font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
                   {item.titulo}
                 </span>
+                {item.descricao && (
+                  <span className="text-sm font-medium leading-snug text-white/75">
+                    {item.descricao}
+                  </span>
+                )}
                 <ChevronDown
                   aria-hidden="true"
                   className={`h-5 w-5 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}

@@ -44,6 +44,19 @@ check("bg-[var(--brand-orange)]" in menu, "menu sem círculo laranja no ícone")
 check("flex-col items-center" in menu, "menu sem layout vertical centralizado")
 check("bg-[var(--surface)]" not in menu, "menu ainda usa o cartão branco antigo")
 
+# Explicação só no Termo de Curso (pedido do Felipe, 11/12/2026):
+# "O cliente preenche o formulário que vai pro WhatsApp dele e você
+# só baixa e imprime." — nos outros cartões, nada de texto explicativo.
+# A string vive na definição dos itens (antes do recorte do menu), por
+# isso é conferida no bloco inteiro; o menu só precisa renderizá-la.
+explicacao = "O cliente preenche o formulário que vai pro WhatsApp dele e você só baixa e imprime."
+check(explicacao in bloco, "falta a explicação no cartão do Termo de Curso")
+check(bloco.count(explicacao) == 1, "explicação aparece mais de uma vez (só o Termo pode ter)")
+check(bloco.count("O cliente preenche") == 1, "texto explicativo em outro cartão além do Termo")
+termo_item = bloco[bloco.index('id: "termo"'):bloco.index('id: "competicoes"')]
+check(explicacao in termo_item, "explicação não está associada ao item do Termo")
+check("{item.descricao}" in menu, "menu não renderiza a descrição do item")
+
 if erros:
     print("FALHOU:")
     for e in erros:
