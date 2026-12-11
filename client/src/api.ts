@@ -260,6 +260,9 @@ export const api = {
   // --- Gerenciador Tiro Fácil WhatsApp (guia "Clube de Tiro") ------------
   // O token da Cloud API nunca volta do servidor — só "conectado / não".
   getWhatsAppConfig: () => get("/api/whatsapp/config"),
+  getWhatsAppSignupConfig: () => get("/api/whatsapp/signup/config"),
+  exchangeWhatsAppSignup: (args: { code: string; wabaId?: string; phoneNumberId?: string }) =>
+    post("/api/whatsapp/signup/exchange", args),
   saveWhatsAppConfig: (args: { numero: string; phoneNumberId: string; wabaId: string; token?: string; verifyToken?: string; appSecret?: string }) =>
     post("/api/whatsapp/config", args),
   disconnectWhatsApp: () => post("/api/whatsapp/disconnect"),

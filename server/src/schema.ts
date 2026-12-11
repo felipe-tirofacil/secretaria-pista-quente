@@ -767,6 +767,9 @@ export const whatsappConfigs = sqliteTable(
     verifyTokenEnc: text("verify_token_enc").notNull().default(""),
     // App Secret da Meta (validação X-Hub-Signature-256), cifrado.
     appSecretEnc: text("app_secret_enc").notNull().default(""),
+    // Validade do token da Cloud API (só o Embedded Signup preenche;
+    // conexão manual = null, sem validade conhecida).
+    tokenExpiresAt: integer("token_expires_at", { mode: "timestamp_ms" }),
     connectedAt: integer("connected_at", { mode: "timestamp_ms" }),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()

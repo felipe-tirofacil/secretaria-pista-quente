@@ -17,7 +17,7 @@
 // (AES-256-GCM, chave = SHA-256 do SESSION_SECRET — mesmo padrão da
 // senha gov.br em processos.ts) e nunca voltam ao cliente.
 // ---------------------------------------------------------------------------
-import { createHmac, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { and, asc, desc, eq } from "drizzle-orm";
 import { getDb } from "./db";
 import * as schema from "./schema";
@@ -220,6 +220,9 @@ export interface PublicWhatsAppConfig {
   hasVerifyToken: boolean;
   hasAppSecret: boolean;
   connectedAt: string | null;
+  // Validade do token da Cloud API (null = sem validade conhecida,
+  // ex.: conexão manual). Quando expira, é só reconectar com a Meta.
+  tokenExpiresAt: string | null;
 }
 
 export function publicConfig(row: ConfigRow | null): PublicWhatsAppConfig {
@@ -232,6 +235,7 @@ export function publicConfig(row: ConfigRow | null): PublicWhatsAppConfig {
     hasVerifyToken: Boolean(row?.verifyTokenEnc),
     hasAppSecret: Boolean(row?.appSecretEnc),
     connectedAt: row?.connectedAt ? new Date(row.connectedAt).toISOString() : null,
+    tokenExpiresAt: row?.tokenExpiresAt ? new Date(row.tokenExpiresAt).toISOString() : null,
   };
 }
 
@@ -274,6 +278,8 @@ export interface SaveConfigInput {
   token: string;
   verifyToken: string;
   appSecret: string;
+  // Validade do token (só o Embedded Signup preenche; manual = null).
+  tokenExpiresAt?: Date | null;
 }
 
 export function validateConfigInput(b: Record<string, any>): {
@@ -322,6 +328,7 @@ export async function saveWhatsAppConfig(
         tokenEnc,
         verifyTokenEnc,
         appSecretEnc,
+        tokenExpiresAt: input.tokenExpiresAt ?? existing.tokenExpiresAt ?? null,
         connectedAt: tokenEnc ? (existing.connectedAt ?? now) : existing.connectedAt,
         updatedAt: now,
       })
@@ -335,6 +342,7 @@ export async function saveWhatsAppConfig(
       tokenEnc,
       verifyTokenEnc,
       appSecretEnc,
+      tokenExpiresAt: input.tokenExpiresAt ?? null,
       connectedAt: tokenEnc ? now : null,
     });
   }
@@ -351,6 +359,374 @@ export async function disconnectWhatsApp(email: string): Promise<void> {
     .update(schema.whatsappConfigs)
     .set({ tokenEnc: "", verifyTokenEnc: "", appSecretEnc: "", connectedAt: null, updatedAt: new Date() })
     .where(eq(schema.whatsappConfigs.id, existing.id));
+}
+
+// --- Embedded Signup da Meta (conexão em 1 clique) -----------------------
+// O cliente NÃO precisa saber o que é Phone Number ID, WABA ID ou
+// token: ele toca em "Conectar com a Meta", entra com a conta Meta
+// Business dele, escolhe o número e autoriza — e a Secretaria recebe
+// sozinha os 3 dados + o token, sem ele digitar nada.
+//
+// Fluxo oficial da Meta (Facebook Login for Business / WhatsApp
+// Embedded Signup, Graph API v21.0):
+//   1. Cliente: FB.login com o config_id do app Tiro Fácil. A Meta
+//      devolve um código (válido por ~30 segundos) e, pelo evento
+//      WA_EMBEDDED_SIGNUP, o waba_id e o phone_number_id.
+//   2. Servidor: troca o código pelo token (POST /oauth/access_token
+//      com client_id + client_secret — SÓ no servidor, nunca no
+//      navegador). Com o modelo de configuração "With 60 Expiration
+//      Token", a troca já devolve o token do usuário de integração
+//      (BISU); se vier curto, troca por um de longa duração
+//      (fb_exchange_token, ~60 dias).
+//   3. Servidor: lê o número (display_phone_number), assina o app na
+//      conta (POST /{waba_id}/subscribed_apps), registra o número
+//      (POST /{phone_number_id}/register, melhor esforço) e cadastra
+//      o webhook (POST /{app_id}/subscriptions, melhor esforço).
+//   4. Tudo fica cifrado no banco, igual ao modo manual. O token
+//      nunca volta ao cliente.
+//
+// O que o Felipe (desenvolvedor) precisa criar UMA VEZ na Meta, antes
+// de o botão funcionar (ver .env.example):
+//   - App na Meta (developers.facebook.com) com os produtos WhatsApp
+//     e "Facebook Login for Business";
+//   - Em Facebook Login for Business > Configurations, uma
+//     configuração do modelo "WhatsApp Embedded Signup Configuration
+//     With 60 Expiration Token" (permissões
+//     whatsapp_business_management, whatsapp_business_messaging e
+//     business_management) — o ID dela é o META_WHATSAPP_CONFIG_ID;
+//   - App em modo Ao vivo + permissões com acesso avançado (App
+//     Review), senão o popup só funciona para administradores do app.
+// Sem essas 3 variáveis no Railway, o botão avisa que a conexão em
+// 1 clique ainda está sendo configurada — igual ao Drive sem
+// credenciais do Google Cloud — e nada quebra.
+export const META_GRAPH_VERSION = "v21.0";
+
+export function metaSignupConfigured(): boolean {
+  return Boolean(
+    process.env.META_APP_ID &&
+      process.env.META_APP_SECRET &&
+      process.env.META_WHATSAPP_CONFIG_ID,
+  );
+}
+
+export function metaSignupConfig(): {
+  configured: boolean;
+  appId: string;
+  configId: string;
+  graphVersion: string;
+} {
+  return {
+    configured: metaSignupConfigured(),
+    appId: process.env.META_APP_ID ?? "",
+    configId: process.env.META_WHATSAPP_CONFIG_ID ?? "",
+    graphVersion: META_GRAPH_VERSION,
+  };
+}
+
+/** Token de verificação do webhook, gerado pelo servidor na hora da
+ *  conexão (um por assinante). A Meta devolve esse mesmo valor quando
+ *  verifica o webhook; ele fica cifrado no banco. */
+export function generateVerifyToken(): string {
+  return randomBytes(24).toString("hex");
+}
+
+/** Extrai waba_id e phone_number_id do evento WA_EMBEDDED_SIGNUP que
+ *  a Meta posta na janela (sessionInfoVersion 3): { waba_id,
+ *  phone_number_id }. Na v5, vem messaging_account_ids[0] no lugar
+ *  de waba_id. Sem os ids, o servidor descobre sozinho pela Graph
+ *  API (ver discoverWhatsAppAccount). */
+export function parseEmbeddedSignupEvent(
+  data: unknown,
+): { wabaId: string; phoneNumberId: string } {
+  if (!data || typeof data !== "object") return { wabaId: "", phoneNumberId: "" };
+  const d = data as Record<string, any>;
+  if (d.type !== "WA_EMBEDDED_SIGNUP") return { wabaId: "", phoneNumberId: "" };
+  const wabaId = String(
+    d.waba_id ?? (Array.isArray(d.messaging_account_ids) ? d.messaging_account_ids[0] : "") ?? "",
+  );
+  const phoneNumberId = String(d.phone_number_id ?? "");
+  return { wabaId, phoneNumberId };
+}
+
+type GraphFetcher = (
+  url: string,
+  init?: RequestInit,
+) => Promise<{ ok: boolean; status: number; json: () => Promise<any> }>;
+
+const defaultFetcher: GraphFetcher = (url, init) =>
+  fetch(url, init) as Promise<{ ok: boolean; status: number; json: () => Promise<any> }>;
+
+async function graphJson(
+  fetcher: GraphFetcher,
+  url: string,
+  init?: RequestInit,
+): Promise<{ ok: boolean; status: number; data: any }> {
+  let res: { ok: boolean; status: number; json: () => Promise<any> };
+  try {
+    res = await fetcher(url, init);
+  } catch {
+    return { ok: false, status: 0, data: { error: { message: "Falha de conexão com a Meta. Confira a internet e tente de novo." } } };
+  }
+  let data: any = {};
+  try {
+    data = await res.json();
+  } catch {
+    // A Meta devolveu algo que não é JSON.
+  }
+  return { ok: res.ok, status: res.status, data };
+}
+
+function graphError(data: any, status: number): string {
+  return String(data?.error?.message ?? `A Meta respondeu ${status}.`);
+}
+
+/** Troca o código do Embedded Signup pelo token da Cloud API.
+ *  O código expira em ~30 segundos: o cliente manda para o servidor
+ *  na hora, e o servidor troca na hora. */
+export async function exchangeSignupCode(
+  code: string,
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<{ ok: boolean; token: string; expiresAt: Date | null; error: string }> {
+  const appId = process.env.META_APP_ID ?? "";
+  const appSecret = process.env.META_APP_SECRET ?? "";
+  if (!appId || !appSecret)
+    return { ok: false, token: "", expiresAt: null, error: "O aplicativo da Meta ainda não foi configurado no servidor." };
+  const params = new URLSearchParams({
+    client_id: appId,
+    client_secret: appSecret,
+    code,
+  });
+  const first = await graphJson(
+    fetcher,
+    `${GRAPH_API_BASE}/oauth/access_token?${params.toString()}`,
+    { method: "POST" },
+  );
+  if (!first.ok || !first.data?.access_token)
+    return { ok: false, token: "", expiresAt: null, error: graphError(first.data, first.status) };
+  let token = String(first.data.access_token);
+  let expiresAt: Date | null = null;
+  const expiresIn = Number(first.data.expires_in ?? 0);
+  if (expiresIn > 0) expiresAt = new Date(Date.now() + expiresIn * 1000);
+  // Token curto (horas): troca por um de longa duração (~60 dias).
+  if (expiresIn > 0 && expiresIn < 60 * 24 * 60 * 60) {
+    const longParams = new URLSearchParams({
+      grant_type: "fb_exchange_token",
+      client_id: appId,
+      client_secret: appSecret,
+      fb_exchange_token: token,
+    });
+    const long = await graphJson(
+      fetcher,
+      `${GRAPH_API_BASE}/oauth/access_token?${longParams.toString()}`,
+      { method: "POST" },
+    );
+    if (long.ok && long.data?.access_token) {
+      token = String(long.data.access_token);
+      const longExpires = Number(long.data.expires_in ?? 0);
+      if (longExpires > 0) expiresAt = new Date(Date.now() + longExpires * 1000);
+    }
+  }
+  return { ok: true, token, expiresAt, error: "" };
+}
+
+/** Descobre a conta do cliente pelo token, quando o popup não
+ *  devolveu os ids: negócios do usuário → contas de WhatsApp →
+ *  números (o primeiro). */
+export async function discoverWhatsAppAccount(
+  token: string,
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<{ ok: boolean; wabaId: string; phoneNumberId: string; numero: string; error: string }> {
+  const auth = { Authorization: `Bearer ${token}` };
+  const businesses = await graphJson(fetcher, `${GRAPH_API_BASE}/me/businesses?fields=id`, {
+    headers: auth,
+  });
+  if (!businesses.ok || !Array.isArray(businesses.data?.data) || businesses.data.data.length === 0)
+    return { ok: false, wabaId: "", phoneNumberId: "", numero: "", error: "Não encontrei nenhuma conta de WhatsApp na conta Meta informada." };
+  for (const biz of businesses.data.data) {
+    const wabas = await graphJson(
+      fetcher,
+      `${GRAPH_API_BASE}/${biz.id}/owned_whatsapp_business_accounts?fields=id`,
+      { headers: auth },
+    );
+    if (!wabas.ok || !Array.isArray(wabas.data?.data)) continue;
+    for (const waba of wabas.data.data) {
+      const numbers = await graphJson(
+        fetcher,
+        `${GRAPH_API_BASE}/${waba.id}/phone_numbers?fields=id,display_phone_number`,
+        { headers: auth },
+      );
+      if (!numbers.ok || !Array.isArray(numbers.data?.data) || numbers.data.data.length === 0) continue;
+      const n = numbers.data.data[0];
+      return {
+        ok: true,
+        wabaId: String(waba.id),
+        phoneNumberId: String(n.id),
+        numero: String(n.display_phone_number ?? "").replace(/\D/g, ""),
+        error: "",
+      };
+    }
+  }
+  return { ok: false, wabaId: "", phoneNumberId: "", numero: "", error: "Não encontrei nenhum número de WhatsApp na conta Meta informada." };
+}
+
+/** Lê o número de telefone (display_phone_number) da Meta. */
+export async function fetchPhoneNumber(
+  token: string,
+  phoneNumberId: string,
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<{ ok: boolean; numero: string; error: string }> {
+  const res = await graphJson(
+    fetcher,
+    `${GRAPH_API_BASE}/${phoneNumberId}?fields=display_phone_number,verified_name`,
+    { headers: { Authorization: `Bearer ${token}` } },
+  );
+  if (!res.ok)
+    return { ok: false, numero: "", error: graphError(res.data, res.status) };
+  return {
+    ok: true,
+    numero: String(res.data?.display_phone_number ?? "").replace(/\D/g, ""),
+    error: "",
+  };
+}
+
+/** Assina o app da Tiro Fácil na conta de WhatsApp do cliente, para
+ *  a Meta mandar as mensagens para o webhook da Secretaria. */
+export async function subscribeWabaApp(
+  token: string,
+  wabaId: string,
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<boolean> {
+  const res = await graphJson(fetcher, `${GRAPH_API_BASE}/${wabaId}/subscribed_apps`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({}),
+  });
+  return res.ok;
+}
+
+/** Registra o número na Cloud API (melhor esforço: se já estiver
+ *  registrado, a Meta recusa e a conexão continua valendo). */
+export async function registerPhoneNumber(
+  token: string,
+  phoneNumberId: string,
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<boolean> {
+  const res = await graphJson(fetcher, `${GRAPH_API_BASE}/${phoneNumberId}/register`, {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+    body: JSON.stringify({ messaging_product: "whatsapp" }),
+  });
+  return res.ok;
+}
+
+/** Cadastra o webhook da Secretaria no app da Meta (melhor esforço:
+ *  se falhar, a tela mostra o passo a passo para cadastrar à mão). */
+export async function subscribeWebhook(
+  verifyToken: string,
+  callbackUrl: string,
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<boolean> {
+  const appId = process.env.META_APP_ID ?? "";
+  const appSecret = process.env.META_APP_SECRET ?? "";
+  if (!appId || !appSecret) return false;
+  const params = new URLSearchParams({
+    object: "whatsapp",
+    callback_url: callbackUrl,
+    fields: "messages",
+    verify_token: verifyToken,
+    access_token: `${appId}|${appSecret}`,
+  });
+  const res = await graphJson(
+    fetcher,
+    `${GRAPH_API_BASE}/${appId}/subscriptions?${params.toString()}`,
+    { method: "POST" },
+  );
+  return res.ok;
+}
+
+export function whatsappWebhookUrl(): string {
+  const base = (process.env.BASE_URL ?? "https://secretaria.tirofacil.com.br").replace(/\/$/, "");
+  return `${base}/webhooks/whatsapp`;
+}
+
+export interface SignupExchangeResult {
+  ok: boolean;
+  message: string;
+  config: PublicWhatsAppConfig | null;
+  webhookOk: boolean;
+  subscribedOk: boolean;
+  tokenExpiresAt: string | null;
+  verifyToken: string;
+}
+
+/** Conclui o Embedded Signup: troca o código, descobre os ids quando
+ *  o popup não devolveu, assina o app, registra o número, cadastra o
+ *  webhook e salva tudo cifrado. O token nunca sai do servidor. */
+export async function completeEmbeddedSignup(
+  email: string,
+  input: { code: string; wabaId?: string; phoneNumberId?: string },
+  fetcher: GraphFetcher = defaultFetcher,
+): Promise<SignupExchangeResult> {
+  const fail = (message: string): SignupExchangeResult => ({
+    ok: false,
+    message,
+    config: null,
+    webhookOk: false,
+    subscribedOk: false,
+    tokenExpiresAt: null,
+    verifyToken: "",
+  });
+  if (!metaSignupConfigured())
+    return fail("A conexão com a Meta ainda não foi configurada no servidor. Fale com o suporte: suporte@tirofacil.com.br.");
+  const code = String(input.code ?? "").trim();
+  if (!code) return fail("O código da Meta não chegou. Toque em “Conectar com a Meta” de novo.");
+  const exchanged = await exchangeSignupCode(code, fetcher);
+  if (!exchanged.ok)
+    return fail(`A Meta recusou a conexão: ${exchanged.error}`);
+  const token = exchanged.token;
+  let wabaId = String(input.wabaId ?? "").trim();
+  let phoneNumberId = String(input.phoneNumberId ?? "").trim();
+  let numero = "";
+  if (!wabaId || !phoneNumberId) {
+    const found = await discoverWhatsAppAccount(token, fetcher);
+    if (!found.ok) return fail(found.error);
+    wabaId = found.wabaId;
+    phoneNumberId = found.phoneNumberId;
+    numero = found.numero;
+  }
+  if (!numero) {
+    const phone = await fetchPhoneNumber(token, phoneNumberId, fetcher);
+    if (phone.ok) numero = phone.numero;
+  }
+  if (!numero) return fail("Conectei na Meta, mas não consegui ler o número do clube. Tente de novo.");
+  const subscribedOk = await subscribeWabaApp(token, wabaId, fetcher);
+  // Melhor esforço: número já registrado continua valendo.
+  await registerPhoneNumber(token, phoneNumberId, fetcher);
+  const existing = await getWhatsAppConfig(email);
+  const verifyToken = existing && configVerifyToken(existing)
+    ? configVerifyToken(existing)
+    : generateVerifyToken();
+  const webhookOk = await subscribeWebhook(verifyToken, whatsappWebhookUrl(), fetcher);
+  const config = await saveWhatsAppConfig(email, {
+    numero,
+    phoneNumberId,
+    wabaId,
+    token,
+    verifyToken,
+    appSecret: "",
+    tokenExpiresAt: exchanged.expiresAt,
+  });
+  return {
+    ok: true,
+    message: webhookOk
+      ? "Número conectado com a Meta. O webhook já está cadastrado — as mensagens vão chegar na caixa por setor."
+      : "Número conectado com a Meta. Falta só cadastrar o webhook na Meta — siga o passo a passo abaixo.",
+    config,
+    webhookOk,
+    subscribedOk,
+    tokenExpiresAt: exchanged.expiresAt ? exchanged.expiresAt.toISOString() : null,
+    verifyToken,
+  };
 }
 
 // --- Setores ---------------------------------------------------------------
@@ -861,6 +1237,13 @@ export async function findValidAppSecret(
   const envSecret = process.env.WHATSAPP_APP_SECRET ?? "";
   if (envSecret && isValidMetaSignature(rawBody, signature, envSecret))
     return envSecret;
+  // Conexão pelo Embedded Signup: a Meta assina com o App Secret do
+  // aplicativo Tiro Fácil (META_APP_SECRET), o mesmo usado na troca
+  // do código. O segredo por conta (appSecretEnc) continua valendo
+  // para quem conectou à mão.
+  const metaAppSecret = process.env.META_APP_SECRET ?? "";
+  if (metaAppSecret && isValidMetaSignature(rawBody, signature, metaAppSecret))
+    return metaAppSecret;
   const configs = await listWhatsAppConfigs();
   for (const c of configs) {
     const secret = configAppSecret(c);

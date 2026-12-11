@@ -233,6 +233,7 @@ CREATE TABLE IF NOT EXISTS whatsapp_configs (
   numero TEXT NOT NULL DEFAULT '', phone_number_id TEXT NOT NULL DEFAULT '',
   waba_id TEXT NOT NULL DEFAULT '', token_enc TEXT NOT NULL DEFAULT '',
   verify_token_enc TEXT NOT NULL DEFAULT '', app_secret_enc TEXT NOT NULL DEFAULT '',
+  token_expires_at INTEGER,
   connected_at INTEGER, updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS whatsapp_configs_subscriber_email_unique ON whatsapp_configs (subscriber_email);
 CREATE TABLE IF NOT EXISTS whatsapp_sectors (
@@ -390,4 +391,12 @@ function migrate(sqliteDb: Database) {
   const sessNames = new Set(sessCols.map((c) => c.name));
   if (sessNames.size > 0 && !sessNames.has("device_hash"))
     sqliteDb.exec("ALTER TABLE sessions ADD COLUMN device_hash TEXT NOT NULL DEFAULT '';");
+  // Embedded Signup da Meta (11/12/2026): validade do token da
+  // Cloud API em bancos antigos.
+  const waCols = sqliteDb
+    .query("PRAGMA table_info(whatsapp_configs)")
+    .all() as { name: string }[];
+  const waNames = new Set(waCols.map((c) => c.name));
+  if (waNames.size > 0 && !waNames.has("token_expires_at"))
+    sqliteDb.exec("ALTER TABLE whatsapp_configs ADD COLUMN token_expires_at INTEGER;");
 }

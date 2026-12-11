@@ -93,8 +93,10 @@ import {
   ensureDefaultSectors,
   formatRemainingMs,
   getConversationDetail,
+  completeEmbeddedSignup,
   getWhatsAppConfig,
   listConversations,
+  metaSignupConfig,
   publicConfig,
   saveSectors,
   saveWhatsAppConfig,
@@ -103,6 +105,7 @@ import {
   sendTextReply,
   transferConversation,
   validateConfigInput,
+  whatsappWebhookUrl,
 } from "./whatsapp";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
@@ -2604,6 +2607,51 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!v.ok) return json({ ok: false, message: v.message }, 400);
     const cfg = await saveWhatsAppConfig(auth.email, v.input);
     return json({ ok: true, message: "Número conectado. Agora configure o webhook na Meta apontando para /webhooks/whatsapp.", ...cfg });
+  }
+
+  // --- Embedded Signup da Meta (conexão em 1 clique) -------------------
+  // GET /api/whatsapp/signup/config: o cliente busca appId + configId
+  // para abrir o popup da Meta. Sem as variáveis no servidor, devolve
+  // configured:false e o botão avisa que ainda está sendo configurado.
+  if (path === "/api/whatsapp/signup/config" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const cfg = metaSignupConfig();
+    if (!cfg.configured)
+      return json({ ok: false, configured: false, message: "A conexão com a Meta ainda não foi configurada no servidor. Fale com o suporte: suporte@tirofacil.com.br." });
+    return json({ ok: true, ...cfg });
+  }
+
+  // POST /api/whatsapp/signup/exchange: o cliente manda o código do
+  // popup (válido por ~30 segundos) + waba_id e phone_number_id. O
+  // servidor troca o código pelo token, assina o app, registra o
+  // número e cadastra o webhook — tudo cifrado, sem o cliente digitar
+  // nada. O token nunca volta na resposta.
+  if (path === "/api/whatsapp/signup/exchange" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    try {
+      const result = await completeEmbeddedSignup(auth.email, {
+        code: String(b.code ?? ""),
+        wabaId: String(b.wabaId ?? ""),
+        phoneNumberId: String(b.phoneNumberId ?? ""),
+      });
+      if (!result.ok) return json({ ok: false, message: result.message }, 400);
+      return json({
+        ok: true,
+        message: result.message,
+        webhookUrl: whatsappWebhookUrl(),
+        webhookOk: result.webhookOk,
+        subscribedOk: result.subscribedOk,
+        tokenExpiresAt: result.tokenExpiresAt,
+        verifyToken: result.verifyToken,
+        ...result.config,
+      });
+    } catch (e) {
+      console.error("[whatsapp] erro no Embedded Signup:", e);
+      return json({ ok: false, message: "Não foi possível concluir a conexão com a Meta agora. Toque em “Conectar com a Meta” de novo." }, 500);
+    }
   }
 
   if (path === "/api/whatsapp/disconnect" && req.method === "POST") {

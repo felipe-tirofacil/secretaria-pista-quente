@@ -6,10 +6,16 @@ import {
   WHATSAPP_WINDOW_MS,
   buildMenuPayload,
   computeMetaSignature,
+  discoverWhatsAppAccount,
+  exchangeSignupCode,
+  generateVerifyToken,
   isValidMetaSignature,
   menuText,
+  metaSignupConfigured,
+  parseEmbeddedSignupEvent,
   parseWhatsAppWebhook,
   sectorChoiceFromMessage,
+  subscribeWebhook,
   windowStatus,
   type IncomingWaMessage,
 } from "./whatsapp";
@@ -145,5 +151,114 @@ describe("menu de setores", () => {
     const lista = buildMenuPayload(quatro) as any;
     expect(lista.interactive.type).toBe("list");
     expect(lista.interactive.action.sections[0].rows).toHaveLength(4);
+  });
+});
+
+describe("Embedded Signup da Meta (conexão em 1 clique)", () => {
+  test("evento WA_EMBEDDED_SIGNUP devolve waba_id e phone_number_id (v3 e v5)", () => {
+    expect(
+      parseEmbeddedSignupEvent({ type: "WA_EMBEDDED_SIGNUP", waba_id: "111", phone_number_id: "222" }),
+    ).toEqual({ wabaId: "111", phoneNumberId: "222" });
+    expect(
+      parseEmbeddedSignupEvent({ type: "WA_EMBEDDED_SIGNUP", messaging_account_ids: ["333"], phone_number_id: "444" }),
+    ).toEqual({ wabaId: "333", phoneNumberId: "444" });
+    expect(parseEmbeddedSignupEvent({ type: "outro", waba_id: "111" })).toEqual({ wabaId: "", phoneNumberId: "" });
+    expect(parseEmbeddedSignupEvent(null)).toEqual({ wabaId: "", phoneNumberId: "" });
+  });
+
+  test("token de verificação gerado é hexadecimal e único", () => {
+    const a = generateVerifyToken();
+    const b = generateVerifyToken();
+    expect(a).toMatch(/^[0-9a-f]{48}$/);
+    expect(a).not.toBe(b);
+  });
+
+  test("configuração do signup exige as 3 variáveis da Meta", () => {
+    const keep = { ...process.env };
+    delete process.env.META_APP_ID;
+    delete process.env.META_APP_SECRET;
+    delete process.env.META_WHATSAPP_CONFIG_ID;
+    expect(metaSignupConfigured()).toBe(false);
+    process.env.META_APP_ID = "123";
+    process.env.META_APP_SECRET = "segredo";
+    process.env.META_WHATSAPP_CONFIG_ID = "456";
+    expect(metaSignupConfigured()).toBe(true);
+    process.env.META_APP_ID = keep.META_APP_ID ?? "";
+    process.env.META_APP_SECRET = keep.META_APP_SECRET ?? "";
+    process.env.META_WHATSAPP_CONFIG_ID = keep.META_WHATSAPP_CONFIG_ID ?? "";
+  });
+
+  test("troca do código: token curto vira longa duração; erro da Meta é repassado", async () => {
+    const keep = { ...process.env };
+    process.env.META_APP_ID = "app-1";
+    process.env.META_APP_SECRET = "segredo-1";
+    const calls: string[] = [];
+    const fetcher = async (url: string) => {
+      calls.push(url);
+      if (url.includes("fb_exchange_token")) {
+        return { ok: true, status: 200, json: async () => ({ access_token: "token-longo", expires_in: 60 * 24 * 60 * 60 }) };
+      }
+      return { ok: true, status: 200, json: async () => ({ access_token: "token-curto", expires_in: 3600 }) };
+    };
+    const out = await exchangeSignupCode("codigo-teste", fetcher as any);
+    expect(out.ok).toBe(true);
+    expect(out.token).toBe("token-longo");
+    expect(out.expiresAt).not.toBeNull();
+    expect(out.expiresAt!.getTime()).toBeGreaterThan(Date.now() + 50 * 24 * 60 * 60 * 1000);
+    expect(calls.some((u) => u.includes("fb_exchange_token"))).toBe(true);
+
+    const fetcherErro = async () => ({
+      ok: false,
+      status: 400,
+      json: async () => ({ error: { message: "Código inválido ou expirado." } }),
+    });
+    const erro = await exchangeSignupCode("codigo-ruim", fetcherErro as any);
+    expect(erro.ok).toBe(false);
+    expect(erro.error).toContain("Código inválido");
+    process.env.META_APP_ID = keep.META_APP_ID ?? "";
+    process.env.META_APP_SECRET = keep.META_APP_SECRET ?? "";
+  });
+
+  test("descoberta da conta: negócios → WABA → números (primeiro)", async () => {
+    const fetcher = async (url: string) => {
+      if (url.includes("/me/businesses")) {
+        return { ok: true, status: 200, json: async () => ({ data: [{ id: "biz-1" }] }) };
+      }
+      if (url.includes("owned_whatsapp_business_accounts")) {
+        return { ok: true, status: 200, json: async () => ({ data: [{ id: "waba-1" }] }) };
+      }
+      return {
+        ok: true,
+        status: 200,
+        json: async () => ({ data: [{ id: "fone-1", display_phone_number: "+55 22 99999-8888" }] }),
+      };
+    };
+    const out = await discoverWhatsAppAccount("token", fetcher as any);
+    expect(out).toEqual({
+      ok: true,
+      wabaId: "waba-1",
+      phoneNumberId: "fone-1",
+      numero: "5522999998888",
+      error: "",
+    });
+  });
+
+  test("cadastro do webhook usa o token do app e o campo messages", async () => {
+    const keep = { ...process.env };
+    process.env.META_APP_ID = "app-1";
+    process.env.META_APP_SECRET = "segredo-1";
+    let seenUrl = "";
+    const fetcher = async (url: string) => {
+      seenUrl = url;
+      return { ok: true, status: 200, json: async () => ({ success: true }) };
+    };
+    expect(await subscribeWebhook("token-verify", "https://secretaria.tirofacil.com.br/webhooks/whatsapp", fetcher as any)).toBe(true);
+    expect(seenUrl).toContain("/app-1/subscriptions");
+    expect(seenUrl).toContain("object=whatsapp");
+    expect(seenUrl).toContain("fields=messages");
+    expect(seenUrl).toContain("verify_token=token-verify");
+    expect(seenUrl).toContain(encodeURIComponent("https://secretaria.tirofacil.com.br/webhooks/whatsapp"));
+    process.env.META_APP_ID = keep.META_APP_ID ?? "";
+    process.env.META_APP_SECRET = keep.META_APP_SECRET ?? "";
   });
 });

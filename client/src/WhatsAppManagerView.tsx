@@ -5,7 +5,7 @@
 // e janela de 24h. Sem número conectado, tudo fica em modo configuração
 // ("conecte o número para começar") e nada quebra. O token da Cloud
 // API nunca volta do servidor e nunca é exibido em texto.
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import {
   ArrowRightLeft,
@@ -63,6 +63,156 @@ export function WhatsAppManagerView({ open, onToggle }: { open: boolean; onToggl
   const [token, setToken] = useState("");
   const [verifyToken, setVerifyToken] = useState("");
   const [appSecret, setAppSecret] = useState("");
+  // "Avançado" = colar os dados manualmente (só para quem já tem os
+  // dados da Meta). O caminho normal é o botão "Conectar com a Meta".
+  const [showManual, setShowManual] = useState(false);
+  const [showAjuda, setShowAjuda] = useState(false);
+  const [signupBusy, setSignupBusy] = useState(false);
+  // Quando o webhook não foi cadastrado sozinho, a tela mostra o
+  // passo a passo com estes dois valores (só o dono da conta vê).
+  const [webhookManual, setWebhookManual] = useState<{ url: string; verifyToken: string } | null>(null);
+
+  // --- Embedded Signup da Meta (conexão em 1 clique) ----------------------
+  // O popup da Meta devolve o código (válido por ~30 segundos) e, pelo
+  // evento WA_EMBEDDED_SIGNUP, o waba_id e o phone_number_id. Os ids
+  // ficam num ref porque o evento pode chegar antes do callback.
+  const signupIdsRef = useRef<{ wabaId: string; phoneNumberId: string }>({ wabaId: "", phoneNumberId: "" });
+  const signupConfigQuery = useQuery({
+    queryKey: ["whatsapp-signup-config"],
+    queryFn: () => api.getWhatsAppSignupConfig(),
+    enabled: open,
+  });
+  const signupConfig = signupConfigQuery.data ?? {};
+  const signupConfigured = Boolean(signupConfig.configured);
+
+  useEffect(() => {
+    const onMessage = (e: MessageEvent) => {
+      const d: any = e?.data;
+      if (!d || typeof d !== "object" || d.type !== "WA_EMBEDDED_SIGNUP") return;
+      const wabaId = String(d.waba_id ?? (Array.isArray(d.messaging_account_ids) ? d.messaging_account_ids[0] : "") ?? "");
+      const phoneNumberId = String(d.phone_number_id ?? "");
+      if (wabaId || phoneNumberId) signupIdsRef.current = { wabaId, phoneNumberId };
+    };
+    window.addEventListener("message", onMessage);
+    return () => window.removeEventListener("message", onMessage);
+  }, []);
+
+  const loadFacebookSdk = () =>
+    new Promise<any>((resolve, reject) => {
+      const w = window as any;
+      if (w.FB) return resolve(w.FB);
+      const existing = document.getElementById("facebook-jssdk");
+      if (existing) {
+        const check = setInterval(() => {
+          if (w.FB) {
+            clearInterval(check);
+            resolve(w.FB);
+          }
+        }, 100);
+        setTimeout(() => {
+          clearInterval(check);
+          reject(new Error("SDK da Meta não carregou."));
+        }, 10000);
+        return;
+      }
+      const script = document.createElement("script");
+      script.id = "facebook-jssdk";
+      script.async = true;
+      script.defer = true;
+      script.src = "https://connect.facebook.net/pt_BR/sdk.js";
+      script.onload = () => {
+        const check = setInterval(() => {
+          if (w.FB) {
+            clearInterval(check);
+            resolve(w.FB);
+          }
+        }, 100);
+        setTimeout(() => {
+          clearInterval(check);
+          reject(new Error("SDK da Meta não carregou."));
+        }, 10000);
+      };
+      script.onerror = () => reject(new Error("Não foi possível carregar o SDK da Meta. Confira a internet."));
+      document.head.appendChild(script);
+    });
+
+  const exchangeSignup = useMutation({
+    mutationFn: (args: { code: string; wabaId: string; phoneNumberId: string }) =>
+      api.exchangeWhatsAppSignup(args),
+    onSuccess: (res: any) => {
+      setSignupBusy(false);
+      if (res?.ok) {
+        setMsg(res.message ?? "Número conectado com a Meta.");
+        setMsgErro("");
+        setShowManual(false);
+        if (!res.webhookOk && res.verifyToken && res.webhookUrl) {
+          setWebhookManual({ url: res.webhookUrl, verifyToken: res.verifyToken });
+        } else {
+          setWebhookManual(null);
+        }
+        invalidateAll();
+      } else {
+        setMsgErro(res?.message ?? "A Meta não concluiu a conexão. Toque em “Conectar com a Meta” de novo.");
+      }
+    },
+    onError: () => {
+      setSignupBusy(false);
+      setMsgErro("Falha de conexão ao falar com a Meta. Confira a internet e toque de novo.");
+    },
+  });
+
+  const connectWithMeta = async () => {
+    setMsg("");
+    setMsgErro("");
+    setWebhookManual(null);
+    if (!signupConfigured) {
+      setMsgErro("A conexão com a Meta ainda não foi configurada no servidor. Fale com o suporte: suporte@tirofacil.com.br.");
+      return;
+    }
+    setSignupBusy(true);
+    signupIdsRef.current = { wabaId: "", phoneNumberId: "" };
+    try {
+      const FB = await loadFacebookSdk();
+      FB.init({
+        appId: String(signupConfig.appId ?? ""),
+        autoLogAppEvents: true,
+        xfbml: false,
+        version: String(signupConfig.graphVersion ?? "v21.0"),
+      });
+      FB.login(
+        (response: any) => {
+          const code = String(response?.authResponse?.code ?? "");
+          if (!code) {
+            setSignupBusy(false);
+            setMsgErro("Você saiu sem concluir a conexão na Meta. Toque em “Conectar com a Meta” de novo quando quiser.");
+            return;
+          }
+          // O código expira em ~30 segundos: manda para o servidor na
+          // hora. Espera até 2 segundos pelos ids do evento, mas não
+          // trava se eles não vierem — o servidor descobre sozinho.
+          const started = Date.now();
+          const send = () => {
+            const ids = signupIdsRef.current;
+            if ((ids.wabaId && ids.phoneNumberId) || Date.now() - started > 2000) {
+              exchangeSignup.mutate({ code, wabaId: ids.wabaId, phoneNumberId: ids.phoneNumberId });
+            } else {
+              setTimeout(send, 100);
+            }
+          };
+          send();
+        },
+        {
+          config_id: String(signupConfig.configId ?? ""),
+          response_type: "code",
+          override_default_response_type: true,
+          extras: { sessionInfoVersion: "3", setup: {} },
+        },
+      );
+    } catch (e) {
+      setSignupBusy(false);
+      setMsgErro(e instanceof Error ? e.message : "Não foi possível abrir a janela da Meta.");
+    }
+  };
 
   const configQuery = useQuery({
     queryKey: ["whatsapp-config"],
@@ -276,6 +426,47 @@ export function WhatsAppManagerView({ open, onToggle }: { open: boolean; onToggl
                 Sem o número do clube conectado, o gerenciador fica só na configuração — nada quebra.
               </p>
               <div className="mt-3 flex flex-col gap-3">
+                <button type="button" onClick={connectWithMeta} disabled={signupBusy || exchangeSignup.isPending} className={waBtnPrimaryCls}>
+                  {signupBusy || exchangeSignup.isPending ? "Conectando com a Meta…" : "Conectar com a Meta"}
+                </button>
+                <p className="text-xs text-[var(--muted)]">
+                  Você entra com a sua conta da Meta, escolhe o número do clube e autoriza — a Secretaria recebe sozinha os dados e o token, sem você digitar nada.
+                </p>
+                {!signupConfigured && !signupConfigQuery.isPending && (
+                  <p className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs text-amber-800 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200">
+                    A conexão em 1 clique ainda está sendo configurada no servidor. Enquanto isso, dá para conectar pelo modo avançado abaixo — ou falar com o suporte: suporte@tirofacil.com.br.
+                  </p>
+                )}
+                {webhookManual && (
+                  <div className="rounded-lg border border-amber-300 bg-amber-50 p-3 text-xs dark:border-amber-700 dark:bg-amber-950">
+                    <p className="font-bold">Falta só cadastrar o webhook na Meta:</p>
+                    <p className="mt-1">1. Abra o painel do aplicativo da Meta → WhatsApp → Configuração → Webhooks → Editar.</p>
+                    <p className="mt-1">2. URL de callback: <span className="break-all font-mono">{webhookManual.url}</span></p>
+                    <p className="mt-1">3. Token de verificação: <span className="break-all font-mono">{webhookManual.verifyToken}</span></p>
+                    <p className="mt-1">4. Marque o campo <b>messages</b> e salve.</p>
+                  </div>
+                )}
+                <button type="button" onClick={() => setShowManual((v) => !v)} className="text-left text-sm font-bold text-[#0b2239] underline dark:text-[var(--brand-orange)]">
+                  {showManual ? "Esconder o modo avançado" : "Avançado — colar os dados manualmente"}
+                </button>
+                <button type="button" onClick={() => setShowAjuda((v) => !v)} className="text-left text-sm font-bold text-[#0b2239] underline dark:text-[var(--brand-orange)]">
+                  {showAjuda ? "Esconder a ajuda" : "Onde acho isso na Meta?"}
+                </button>
+                {showAjuda && (
+                  <div className="rounded-lg border border-[var(--border)] p-3 text-xs leading-relaxed">
+                    <p className="font-bold">Onde acho cada dado na Meta (modo avançado):</p>
+                    <p className="mt-2"><b>Número do clube:</b> o número do WhatsApp do clube, com DDI (55) + DDD, só dígitos.</p>
+                    <p className="mt-1"><b>Phone Number ID:</b> painel do aplicativo da Meta (developers.facebook.com) → seu aplicativo → WhatsApp → API Setup → em “Informações do número de telefone”, o campo <b>Phone number ID</b>.</p>
+                    <p className="mt-1"><b>WABA ID:</b> no mesmo lugar, em “Informações da conta do WhatsApp Business”, o campo <b>WhatsApp Business Account ID</b>.</p>
+                    <p className="mt-1"><b>Token da Cloud API:</b> no mesmo lugar, em “Token de acesso temporário” (vale 24 horas) ou, para um token que não expira, em Configurações do negócio → Usuários do sistema → criar um usuário do sistema com acesso à conta do WhatsApp. O token começa com EAA…</p>
+                    <p className="mt-1"><b>Token de verificação do webhook:</b> é um texto que VOCÊ inventa e cadastra na Meta em WhatsApp → Configuração → Webhooks → Editar → “Verify token”. Use o mesmo texto aqui.</p>
+                    <p className="mt-1"><b>App Secret:</b> painel do aplicativo → Configurações → Básico → <b>Segredo do aplicativo</b> (clique em Mostrar). Serve para a Meta assinar o webhook.</p>
+                    <p className="mt-1"><b>Webhook:</b> depois de conectar, cadastre na Meta em WhatsApp → Configuração → Webhooks a URL <span className="break-all font-mono">{typeof window !== "undefined" ? `${window.location.origin}/webhooks/whatsapp` : "/webhooks/whatsapp"}</span> com o token de verificação acima e o campo <b>messages</b> marcado.</p>
+                  </div>
+                )}
+              </div>
+              {showManual && (
+              <div className="mt-3 flex flex-col gap-3">
                 <div>
                   <label htmlFor="wa-numero" className="text-sm font-medium">Número do clube (com DDI)</label>
                   <input id="wa-numero" value={numero} onChange={(e) => setNumero(e.target.value)} placeholder="Ex.: 5522999998888" inputMode="numeric" maxLength={15} className={waInputCls} />
@@ -305,6 +496,7 @@ export function WhatsAppManagerView({ open, onToggle }: { open: boolean; onToggl
                   {saveConfig.isPending ? "Conectando…" : "Conectar número"}
                 </button>
               </div>
+              )}
             </div>
           ) : (
             <div className="rounded-xl border border-[var(--border)] p-4">
@@ -314,7 +506,15 @@ export function WhatsAppManagerView({ open, onToggle }: { open: boolean; onToggl
               <p className="mt-1 text-xs text-[var(--muted)]">
                 Webhook: {typeof window !== "undefined" ? `${window.location.origin}/webhooks/whatsapp` : "/webhooks/whatsapp"}
               </p>
+              {config.tokenExpiresAt && (
+                <p className="mt-1 text-xs text-[var(--muted)]">
+                  Token válido até {new Date(config.tokenExpiresAt).toLocaleDateString("pt-BR")} — quando expirar, toque em “Reconectar com a Meta”.
+                </p>
+              )}
               <div className="mt-3 flex flex-col gap-2 min-[480px]:flex-row">
+                <button type="button" onClick={connectWithMeta} disabled={signupBusy || exchangeSignup.isPending} className={`${waBtnPrimaryCls} flex-1`}>
+                  {signupBusy || exchangeSignup.isPending ? "Conectando…" : "Reconectar com a Meta"}
+                </button>
                 <button type="button" onClick={() => setEditConexao((v) => !v)} className={`${waBtnSecondaryCls} flex-1`}>
                   Editar dados da conexão
                 </button>
