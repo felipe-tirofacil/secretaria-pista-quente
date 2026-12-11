@@ -12399,8 +12399,10 @@ export function CursosView() {
   // Um recurso aberto por vez: o conteúdo abre dentro do próprio cartão,
   // de forma suave, igual às categorias da Guia. As seções ficam sempre
   // montadas (só recolhidas), para não perder o que já foi preenchido.
+  // Todos os cartões iniciam fechados (2026-12-11, pedido do Felipe:
+  // "Agenda e Turmas" sempre iniciava aberto) — só abrem ao tocar.
   const [openSection, setOpenSection] = useState<CursoSection | null>(
-    "turmas",
+    null,
   );
   const sections: {
     key: CursoSection;

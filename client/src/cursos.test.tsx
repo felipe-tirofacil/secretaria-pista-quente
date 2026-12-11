@@ -22,4 +22,16 @@ describe("ordem dos cartões da guia Cursos e turmas", () => {
     expect(treino).toBeLessThan(turmas);
     expect(treino).toBeLessThan(modelos);
   });
+
+  test("todos os cartões iniciam fechados — nenhum aberto por padrão", () => {
+    const html = renderToString(
+      <QueryClientProvider client={new QueryClient()}>
+        <CursosView />
+      </QueryClientProvider>,
+    );
+    // Nenhum botão com aria-expanded="true" e nenhum painel expandido.
+    expect(html).not.toContain('aria-expanded="true"');
+    expect(html).not.toContain("grid-rows-[1fr]");
+    expect(html).toContain("grid-rows-[0fr]");
+  });
 });
