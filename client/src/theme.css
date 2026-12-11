@@ -319,6 +319,36 @@
   /* Sem marcação (impressão manual pelo menu do navegador): saem os
      documentos que estiverem na tela, como antes — mas sem o resto. */
   html:not(.print-termo):not(.print-ranking):not(.print-regras) body *:not(:has(.termo-print-area, .ranking-print-area, .regras-print-area)):not(.termo-print-area):not(.ranking-print-area):not(.regras-print-area):not(.termo-print-area *):not(.ranking-print-area *):not(.regras-print-area *) { display: none !important; }
+  /* Ancestrais do documento pedido: na impressão eles só servem para
+     manter o documento no fluxo — borda, fundo, sombra, arredondamento,
+     padding, margem e largura máxima deles NÃO podem sair. Sem isso, os
+     cartões "Acervo", "Tipos de provas" e da modalidade imprimem como
+     molduras vazias em volta do documento, e ele sai pequeno, no meio
+     da folha (foto do Felipe, 11/12/2026 19:29 -03 — "Continua ruim",
+     depois de a logo já aparecer: as regras estavam dentro de 3
+     cartões com borda arredondada + `px-4 pb-4` + `max-w-2xl` do
+     `main`, que encolhiam e emolduravam o documento). Vale para os 3
+     documentos, porque termo e ranking têm os mesmos cartões acima. */
+  html.print-termo body *:has(.termo-print-area),
+  html.print-ranking body *:has(.ranking-print-area),
+  html.print-regras body *:has(.regras-print-area) {
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    min-height: 0 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    overflow: visible !important;
+  }
+  /* A logo sai em cor na impressão, não em cinza. */
+  .termo-print-area img, .ranking-print-area img, .regras-print-area img {
+    print-color-adjust: exact !important;
+    -webkit-print-color-adjust: exact !important;
+  }
   /* O documento volta ao fluxo normal, no topo da primeira página —
      nada de position: absolute ancorado no cartão. */
   .termo-print-area, .ranking-print-area, .regras-print-area {
