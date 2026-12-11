@@ -8,6 +8,7 @@ import {
   compactarPdf,
   formatarTamanho,
   juntarPdfs,
+  lerInfoArquivo,
   lerInfoPdf,
   NIVEIS_COMPACTACAO,
   PDF_TOOLS_LIMITES,
@@ -8315,7 +8316,8 @@ function DeclaracaoResidenciaView({
 // Despachante — "Juntar PDFs" e "Compactar PDFs" (pedido do Felipe,
 // 11/12/2026): duas ferramentas no painel do despachante, ao lado da
 // Declaração de residência. Tudo no navegador — nenhum arquivo é
-// enviado ao servidor. Juntar: escolhe vários PDFs, ordena com as
+// enviado ao servidor. Juntar: escolhe vários PDFs e fotos .jpeg,
+// ordena com as
 // setas, junta num só e baixa. Compactar: escolhe um PDF, escolhe o
 // nível (leve/médio/forte), mostra o tamanho antes e depois e baixa o
 // menor — para conseguir subir nos sites da PF, que têm limite de
@@ -8346,12 +8348,19 @@ function JuntarPdfsView({
     if (!novos || novos.length === 0) return;
     setErro("");
     setResultado(null);
-    const lista = [...novos].filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    const lista = [...novos].filter(
+      (f) =>
+        f.type === "application/pdf" ||
+        f.name.toLowerCase().endsWith(".pdf") ||
+        f.type === "image/jpeg" ||
+        f.name.toLowerCase().endsWith(".jpg") ||
+        f.name.toLowerCase().endsWith(".jpeg"),
+    );
     if (lista.length !== novos.length) {
-      setErro("Só arquivos PDF entram aqui — os outros foram ignorados.");
+      setErro("Só entram PDFs e fotos .jpeg aqui — os outros foram ignorados.");
     }
     if (arquivos.length + lista.length > PDF_TOOLS_LIMITES.maxArquivosJuntar) {
-      setErro(`Dá para juntar no máximo ${PDF_TOOLS_LIMITES.maxArquivosJuntar} PDFs por vez.`);
+      setErro(`Dá para juntar no máximo ${PDF_TOOLS_LIMITES.maxArquivosJuntar} arquivos por vez.`);
       return;
     }
     setLendo(true);
@@ -8359,9 +8368,9 @@ function JuntarPdfsView({
       const comInfo = await Promise.all(
         lista.map(async (file) => {
           try {
-            return { file, info: await lerInfoPdf(file) };
+            return { file, info: await lerInfoArquivo(file) };
           } catch (e) {
-            setErro(e instanceof Error ? e.message : "Não foi possível ler um dos PDFs.");
+            setErro(e instanceof Error ? e.message : "Não foi possível ler um dos arquivos.");
             return { file, info: null };
           }
         }),
@@ -8386,7 +8395,7 @@ function JuntarPdfsView({
     setErro("");
     setResultado(null);
     if (arquivos.length < 2) {
-      setErro("Escolha pelo menos 2 PDFs para juntar.");
+      setErro("Escolha pelo menos 2 arquivos para juntar.");
       return;
     }
     if (arquivos.some((a) => !a.info)) {
@@ -8442,14 +8451,17 @@ function JuntarPdfsView({
             {formatarTamanho(PDF_TOOLS_LIMITES.maxBytesTotalJuntar)} no total e{" "}
             {PDF_TOOLS_LIMITES.maxPaginasJuntar} páginas somadas.
           </p>
+          <p className="mt-2 text-sm font-medium leading-relaxed">
+            Aceita .Jpeg também — cada foto vira uma página do PDF final.
+          </p>
           <label className={`${clubeBtnSecondaryCls} mt-4 w-full cursor-pointer`}>
-            Escolher PDFs
+            Escolher PDFs e fotos .jpeg
             <input
               type="file"
-              accept="application/pdf,.pdf"
+              accept="application/pdf,.pdf,image/jpeg,.jpg,.jpeg"
               multiple
               className="hidden"
-              aria-label="Escolher PDFs para juntar"
+              aria-label="Escolher PDFs e fotos .jpeg para juntar"
               onChange={(e) => {
                 void adicionar(e.target.files);
                 e.target.value = "";

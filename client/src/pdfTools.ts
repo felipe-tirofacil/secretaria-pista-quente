@@ -2,7 +2,9 @@
 // (pedido do Felipe, 11/12/2026): tudo acontece NO NAVEGADOR do
 // despachante — nenhum arquivo é enviado ao servidor, então documentos
 // de clientes (CPF, CNH, processos) não saem do aparelho dele.
-// Juntar usa pdf-lib (copia as páginas na ordem escolhida). Compactar
+// Juntar usa pdf-lib (copia as páginas na ordem escolhida). Aceita
+// PDF e JPEG (.jpg/.jpeg — pedido do Felipe, 11/12/2026): cada foto
+// JPEG vira uma página do PDF final, na ordem escolhida. Compactar
 // tem 3 níveis: "leve" só reorganiza o arquivo com pdf-lib (sem perda
 // nenhuma); "médio" e "forte" redesenham cada página como imagem JPEG
 // (via pdfjs-dist, sem worker, como em pdfPages.ts) e remontam o PDF —
@@ -51,6 +53,19 @@ function erroPdf(e: unknown): Error {
   return new Error("Não foi possível ler este PDF. Confira o arquivo e tente de novo.");
 }
 
+export function ehJpeg(arquivo: File): boolean {
+  return (
+    arquivo.type === "image/jpeg" ||
+    /\.jpe?g$/i.test(arquivo.name)
+  );
+}
+
+function ehPdf(arquivo: File): boolean {
+  return (
+    arquivo.type === "application/pdf" || /\.pdf$/i.test(arquivo.name)
+  );
+}
+
 export type ArquivoPdfInfo = { nome: string; bytes: number; paginas: number };
 
 export async function lerInfoPdf(arquivo: File): Promise<ArquivoPdfInfo> {
@@ -64,18 +79,38 @@ export async function lerInfoPdf(arquivo: File): Promise<ArquivoPdfInfo> {
   return { nome: arquivo.name, bytes: arquivo.size, paginas: doc.getPageCount() };
 }
 
+// Info de um arquivo do Juntar: PDF conta as páginas dele; JPEG
+// conta 1 página (a foto vira uma página do PDF final).
+export async function lerInfoArquivo(arquivo: File): Promise<ArquivoPdfInfo> {
+  if (ehJpeg(arquivo)) {
+    const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    try {
+      const doc = await PDFDocument.create();
+      await doc.embedJpg(bytes);
+    } catch {
+      throw new Error(
+        "Este arquivo não parece ser uma foto JPEG válida. Confira o arquivo e tente de novo.",
+      );
+    }
+    return { nome: arquivo.name, bytes: arquivo.size, paginas: 1 };
+  }
+  return lerInfoPdf(arquivo);
+}
+
 // --- Juntar PDFs -------------------------------------------------------
 // Junta os arquivos na ordem da lista e devolve um PDF único.
+// Aceita PDF e JPEG: cada foto JPEG vira uma página A4 do PDF final,
+// centralizada e sem distorcer, na ordem escolhida.
 export async function juntarPdfs(arquivos: File[]): Promise<{
   bytes: Uint8Array;
   paginas: number;
   nome: string;
 }> {
   if (arquivos.length < 2)
-    throw new Error("Escolha pelo menos 2 PDFs para juntar.");
+    throw new Error("Escolha pelo menos 2 arquivos para juntar.");
   if (arquivos.length > PDF_TOOLS_LIMITES.maxArquivosJuntar)
     throw new Error(
-      `Dá para juntar no máximo ${PDF_TOOLS_LIMITES.maxArquivosJuntar} PDFs por vez.`,
+      `Dá para juntar no máximo ${PDF_TOOLS_LIMITES.maxArquivosJuntar} arquivos por vez.`,
     );
   const total = arquivos.reduce((s, f) => s + f.size, 0);
   if (total > PDF_TOOLS_LIMITES.maxBytesTotalJuntar)
@@ -90,6 +125,44 @@ export async function juntarPdfs(arquivos: File[]): Promise<{
         `O arquivo "${arquivo.name}" tem ${formatarTamanho(arquivo.size)} — o limite por arquivo é ${formatarTamanho(PDF_TOOLS_LIMITES.maxBytesArquivoJuntar)}.`,
       );
     const bytes = new Uint8Array(await arquivo.arrayBuffer());
+    if (ehJpeg(arquivo)) {
+      let imagem: Awaited<ReturnType<typeof PDFDocument.prototype.embedJpg>>;
+      try {
+        imagem = await saida.embedJpg(bytes);
+      } catch {
+        throw new Error(
+          `O arquivo "${arquivo.name}" não parece ser uma foto JPEG válida. Confira o arquivo e tente de novo.`,
+        );
+      }
+      paginas += 1;
+      if (paginas > PDF_TOOLS_LIMITES.maxPaginasJuntar)
+        throw new Error(
+          `Os arquivos somam mais de ${PDF_TOOLS_LIMITES.maxPaginasJuntar} páginas — junte em duas partes.`,
+        );
+      // Página A4, foto centralizada, sem distorcer e sem ampliar
+      // foto pequena (só reduz foto grande para caber).
+      const larguraPagina = 595;
+      const alturaPagina = 842;
+      const escala = Math.min(
+        larguraPagina / imagem.width,
+        alturaPagina / imagem.height,
+        1,
+      );
+      const largura = imagem.width * escala;
+      const altura = imagem.height * escala;
+      const pagina = saida.addPage([larguraPagina, alturaPagina]);
+      pagina.drawImage(imagem, {
+        x: (larguraPagina - largura) / 2,
+        y: (alturaPagina - altura) / 2,
+        width: largura,
+        height: altura,
+      });
+      continue;
+    }
+    if (!ehPdf(arquivo))
+      throw new Error(
+        `O arquivo "${arquivo.name}" não é PDF nem JPEG. Só entram PDFs e fotos .jpeg aqui.`,
+      );
     let origem: Awaited<ReturnType<typeof PDFDocument.load>>;
     try {
       origem = await PDFDocument.load(bytes, { ignoreEncryption: false });
@@ -100,13 +173,13 @@ export async function juntarPdfs(arquivos: File[]): Promise<{
     paginas += n;
     if (paginas > PDF_TOOLS_LIMITES.maxPaginasJuntar)
       throw new Error(
-        `Os PDFs somam mais de ${PDF_TOOLS_LIMITES.maxPaginasJuntar} páginas — junte em duas partes.`,
+        `Os arquivos somam mais de ${PDF_TOOLS_LIMITES.maxPaginasJuntar} páginas — junte em duas partes.`,
       );
     const copiadas = await saida.copyPages(origem, origem.getPageIndices());
     for (const pagina of copiadas) saida.addPage(pagina);
   }
   const bytes = await saida.save({ useObjectStreams: true });
-  const base = arquivos[0].name.replace(/\.pdf$/i, "") || "documentos";
+  const base = arquivos[0].name.replace(/\.(pdf|jpe?g)$/i, "") || "documentos";
   return { bytes, paginas, nome: `${base}-juntado.pdf` };
 }
 

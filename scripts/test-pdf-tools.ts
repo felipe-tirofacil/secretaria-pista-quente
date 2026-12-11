@@ -11,10 +11,12 @@ import {
   compactarPdf,
   formatarTamanho,
   juntarPdfs,
+  lerInfoArquivo,
   lerInfoPdf,
   PDF_TOOLS_LIMITES,
 } from "../client/src/pdfTools.ts";
 import { deflateSync, inflateSync } from "node:zlib";
+import { readFileSync } from "node:fs";
 
 const results: [string, boolean][] = [];
 function check(nome: string, ok: boolean) {
@@ -104,7 +106,34 @@ try {
 } catch (e) {
   erro = e instanceof Error ? e.message : "";
 }
-check("juntar: 1 arquivo só é recusado em português", erro.includes("pelo menos 2 PDFs"));
+check("juntar: 1 arquivo só é recusado em português", erro.includes("pelo menos 2 arquivos"));
+
+// --- Juntar com JPEG (pedido do Felipe, 11/12/2026) ---
+const jpegBytes = new Uint8Array(readFileSync(new URL("./fixtures/foto-teste.jpg", import.meta.url)));
+const foto = new File([jpegBytes as unknown as BlobPart], "foto.jpg", { type: "image/jpeg" });
+const foto2 = new File([jpegBytes as unknown as BlobPart], "foto2.jpeg", { type: "image/jpeg" });
+const infoFoto = await lerInfoArquivo(foto);
+check("lerInfoArquivo JPEG: 1 página", infoFoto.paginas === 1 && infoFoto.nome === "foto.jpg");
+const juntoComFoto = await juntarPdfs([a, foto, b]);
+check("juntar PDF+JPEG: 4 páginas (1+1+2)", juntoComFoto.paginas === 4);
+const juntoComFotoDoc = await PDFDocument.load(juntoComFoto.bytes);
+check("juntar PDF+JPEG: PDF único válido com 4 páginas", juntoComFotoDoc.getPageCount() === 4);
+const textoComFoto = textoDoPdf(juntoComFoto.bytes);
+check(
+  "juntar PDF+JPEG: ordem mantida (PRIMEIRO < SEGUNDO)",
+  textoComFoto.indexOf("PRIMEIRO") > -1 && textoComFoto.indexOf("PRIMEIRO") < textoComFoto.indexOf("SEGUNDO"),
+);
+const soFotos = await juntarPdfs([foto, foto2]);
+check("juntar só JPEGs: 2 páginas", soFotos.paginas === 2);
+check("juntar só JPEGs: nome termina em -juntado.pdf", soFotos.nome.endsWith("-juntado.pdf"));
+
+erro = "";
+try {
+  await lerInfoArquivo(new File(["não é jpeg"], "x.jpg", { type: "image/jpeg" }));
+} catch (e) {
+  erro = e instanceof Error ? e.message : "";
+}
+check("lerInfoArquivo: JPEG inválido recusado em português", erro.includes("não parece ser uma foto JPEG"));
 
 erro = "";
 try {

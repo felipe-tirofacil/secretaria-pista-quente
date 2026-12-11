@@ -1,3 +1,10 @@
+## Juntar PDFs aceita .Jpeg também — 11/12/2026
+
+- Pedido do Felipe (11/12/2026): colocar a observação "Aceita .Jpeg também" na ferramenta Juntar PDFs — e fazer valer: o Juntar agora aceita arquivos .jpeg/.jpg além de PDFs; cada foto JPEG vira uma página A4 do PDF final, centralizada, sem distorcer e sem ampliar foto pequena, na ordem escolhida, junto com os PDFs.
+- O que mudou: `client/src/pdfTools.ts` — `juntarPdfs` aceita PDF e JPEG (`ehJpeg`/`ehPdf`, novo `lerInfoArquivo` que conta 1 página por JPEG), mensagens em português atualizadas; `client/src/App.tsx` — observação "Aceita .Jpeg também — cada foto vira uma página do PDF final." na ferramenta, seletor aceita `image/jpeg,.jpg,.jpeg`, botão "Escolher PDFs e fotos .jpeg"; `scripts/test-pdf-tools.ts` + fixture `scripts/fixtures/foto-teste.jpg` (400x300, gerada com PIL). Ordenação, remoção e download do PDF único não mudaram.
+- Testes: `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 62 pass, 0 fail; `scripts/test-pdf-tools.ts` TODOS OS TESTES PASSARAM (inclui: lerInfoArquivo JPEG 1 página, juntar PDF+JPEG 4 páginas na ordem, juntar só JPEGs 2 páginas, JPEG inválido recusado em português). Bundle local `main-nj6cdf66.js` md5 `5572909d70ee5c2a154dafe3f80a588b` contém "Aceita .Jpeg também".
+- Deploy: verificado no ar em 11/12/2026 — `/healthz` 200, bundle ao vivo `main-nj6cdf66.js` md5 `5572909d70ee5c2a154dafe3f80a588b` (igual ao build local).
+
 ## "I Hate PDFs" virou o 4º cartão do painel do despachante — sem botão flutuante — 11/12/2026
 
 - Pedido do Felipe (11/12/2026, com foto do painel já limpo): tirar o botão FLUTUANTE "I Hate PDFs" e colocar a ferramenta como um cartão no menu do painel do despachante, ABAIXO da "Declaração de residência" — 4º cartão do painel, no mesmo padrão dos outros (ícone de coração partido + título "I Hate PDFs", sem texto explicativo), que ao tocar abre as ferramentas Juntar PDFs e Compactar PDFs. Remover o flutuante de todas as telas da guia Despachante.
