@@ -15376,23 +15376,34 @@ function ClubeView() {
 
   return (
     <div className="px-4 pb-6 pt-5 sm:px-5">
-      {/* Painel de Tiro (pedido do Felipe, 11/12/2026): cabeçalho da guia
-          recriado com o nome do clube cadastrado nas configurações do
-          clube — "Painel [nome do clube]". */}
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
       <h2 className="font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-tight">
-        Painel {nomeClubePainel}
+        Clube de Tiro
       </h2>
-      {/* Painel do clube: só os 4 cartões das ferramentas, sem texto
-          explicativo e sem cartão externo (pedido do Felipe, 11/12/2026:
-          layout limpo, só título e cartões). Cartões DIMINUÍDOS (pedido
-          do Felipe, 11/12/2026): mesmo padrão reduzido dos botões de
-          credenciamento da Guia — altura mínima 72px, círculo laranja
-          de 40px, título menor, menos padding. Visual dos botões (pedido
-          do Felipe, 11/12/2026: "botões mais bonitos"): mesmo padrão dos
-          botões de credenciados da Guia — cartão azul-marinho cheio,
-          ícone em círculo laranja em cima e título branco centralizado. */}
-      <div className="mt-4 flex flex-col gap-2.5" role="group" aria-label="Ferramentas do clube">
+      {/* Painel de Tiro no estilo da guia Despachantes (pedido do Felipe,
+          11/12/2026, com foto): um cartão maior (claro) contendo os 4
+          cartões menores dentro dele. O cartão maior é o "Painel [nome do
+          clube cadastrado]" e não abre ferramenta nenhuma sozinho; quem
+          abre é cada cartão menor ao tocar. Os cartões menores mantêm o
+          layout de cores do Clube — azul-marinho cheio, círculo laranja
+          em cima, título branco centralizado — e o tamanho reduzido da
+          última entrega. */}
+      <section className={`${cursoCardCls} mt-6`} aria-label="Painel de Tiro — menu de ferramentas">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+            <Building2 aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+              Painel {nomeClubePainel}
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+              Escolha uma ferramenta abaixo — só ela abre; as outras ficam
+              aqui no menu
+            </span>
+          </span>
+        </div>
+        <div className="mt-4 flex flex-col gap-2.5" role="group" aria-label="Ferramentas do clube">
           {clubeMenuItems.map((item) => {
             const active = activeTool === item.id;
             const ItemIcon = item.Icon;
@@ -15427,7 +15438,13 @@ function ClubeView() {
               </button>
             );
           })}
-      </div>
+        </div>
+        {activeTool === null && (
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Nenhuma ferramenta aberta — toque em uma acima para usar.
+          </p>
+        )}
+      </section>
 
       {activeTool !== null && (
         <button
