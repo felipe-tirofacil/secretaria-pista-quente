@@ -6409,18 +6409,24 @@ function ConsultaProcessosView({
         <p className="mt-1 text-sm font-bold">
           Status: {extensaoInstalada ? "instalada ✓" : "não detectada nesta página"}
         </p>
-        {extensaoInstalada ? (
-          <p className="mt-1 text-sm leading-relaxed">
-            Extensão instalada. Ao clicar em “Consultar processo”, ela abre o portal da PF numa <strong>aba normal</strong> do Chrome e preenche o login gov.br do cliente — sem janelinha, para o navegador confiável do gov.br continuar valendo. Se o gov.br pedir verificação, resolva na aba do portal que abrir.
-          </p>
-        ) : (
-          <p className="mt-1 text-sm leading-relaxed">
-            Sem a extensão, o botão “Consultar” abre o portal para o login manual. Para a consulta automática, instale a extensão no Chrome (computador): baixe{" "}
-            <a href="/extensao/tiro-facil-processos.zip?v=0.1.5" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.5</a>, descompacte, abra <strong>chrome://extensions</strong>, ligue o <strong>Modo do desenvolvedor</strong> e clique em <strong>Carregar sem compactação</strong>, escolhendo a pasta. Depois recarregue esta página. Para conferir que baixou a nova: dentro da pasta descompactada tem que ter uma pasta <strong>icons</strong> com 4 arquivos, e o ícone da extensão tem que ser a logo da Tiro Fácil — se não tiver a pasta icons, é o arquivo velho: remova a extensão em chrome://extensions, apague a pasta velha e baixe de novo por este botão.
-          </p>
-        )}
-        {!extensaoInstalada && (
-          <>
+        {/* Mobile (pedido do Felipe, 11/12/2026): só a frase curta —
+            sem passo a passo de instalação nem avisos. */}
+        <p className="mt-1 text-sm leading-relaxed sm:hidden">
+          Na versão mobile não tem extensão para o Chrome. A consulta automática só funciona no computador!
+        </p>
+        {/* Computador: sem o texto longo — só o essencial e o botão de baixar. */}
+        <div className="hidden sm:block">
+          {extensaoInstalada ? (
+            <p className="mt-1 text-sm leading-relaxed">
+              Extensão instalada. A consulta automática funciona neste computador.
+            </p>
+          ) : (
+            <p className="mt-1 text-sm leading-relaxed">
+              Para a consulta automática, instale a extensão no Chrome (computador):{" "}
+              <a href="/extensao/tiro-facil-processos.zip?v=0.1.5" download className="font-bold underline decoration-[var(--brand-orange)] decoration-2 underline-offset-4">Baixar extensão — versão 0.1.5</a>
+            </p>
+          )}
+          {!extensaoInstalada && (
             <button
               type="button"
               disabled={verificandoExtensao}
@@ -6429,13 +6435,10 @@ function ConsultaProcessosView({
             >
               {verificandoExtensao ? "Verificando…" : "Já instalei — verificar novamente"}
             </button>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-              Se você já instalou e ainda aparece "não detectada": recarregue esta página (F5) e confira em chrome://extensions se a extensão "Tiro Fácil — Consulta de Processos" está ativada. Se instalou com esta página já aberta, é preciso recarregar — o Chrome só injeta a extensão nas páginas carregadas depois da instalação.
-            </p>
-          </>
-        )}
+          )}
+        </div>
         {extensaoAviso && (
-          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{extensaoAviso}</p>
+          <p className="mt-2 hidden text-sm leading-relaxed text-[var(--dim)] sm:block">{extensaoAviso}</p>
         )}
       </div>
 

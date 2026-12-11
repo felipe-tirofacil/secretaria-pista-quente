@@ -1,9 +1,23 @@
+## Cartão da extensão: só a frase curta no mobile — 11/12/2026
+
+- Pedido do Felipe (11/12/2026, com foto do cartão "Extensão Tiro Fácil — Consulta de Processos"): tirar TODO o texto explicativo longo da extensão e resumir só isto — "Na versão mobile não tem extensão para o Chrome. A consulta automática só funciona no computador!" No mobile, só essa frase curta, sem o passo a passo de instalação nem os avisos. No computador, manter o botão de baixar a extensão.
+- O que mudou: só `client/src/App.tsx` (cartão da extensão em `ConsultaProcessosView`) — saiu o parágrafo longo de instalação (chrome://extensions, Modo do desenvolvedor, Carregar sem compactação, pasta icons) e o aviso "Se você já instalou e ainda aparece não detectada...". No mobile (`sm:hidden`) aparece só a frase curta; no computador (`hidden sm:block`) ficam o status, uma frase curta e, se não instalada, o link "Baixar extensão — versão 0.1.5" e o botão "Já instalei — verificar novamente". O aviso dinâmico da extensão (`extensaoAviso`, só aparece após uma tentativa/consulta) continua, só no computador.
+- Testes: `bun run build:client` OK, `./node_modules/.bin/tsc --noEmit` OK, `bun test` 62 pass, 0 fail; `scripts/test-declaracao-residencia.ts` OK; `scripts/test-processos.sh` OK. Bundle local `main-qbkp1nva.js` md5 `246a3846e996f56bc186d58d7afe9144` contém a frase curta 1x e 0 ocorrência de "Carregar sem compactação" e de "A declaração diz que".
+- Deploy: verificado no ar em 11/12/2026 — `/healthz` 200, bundle ao vivo `main-qbkp1nva.js` md5 `246a3846e996f56bc186d58d7afe9144` (igual ao build local).
+
 ## Declaração de residência: texto explicativo removido da ferramenta — 11/12/2026
 
 - Pedido do Felipe (11/12/2026, com foto da ferramenta aberta): tirar o parágrafo explicativo dentro da ferramenta "Declaração de residência" que começava com "A declaração diz que uma pessoa mora no endereço de quem declara..." — todo o parágrafo saiu. A ferramenta ficou só com o título, o campo "WhatsApp do cliente" e os botões, visual limpo. O resto do fluxo não foi mexido.
 - O que mudou: só `client/src/App.tsx` (`DeclaracaoResidenciaView`) — remoção do `<p>` explicativo. O subtítulo do cartão no menu (que já era curto) não foi tocado.
 - Testes: `bun run build:client` OK, `bun run typecheck` OK, `bun test` 62 pass, 0 fail; `scripts/test-declaracao-residencia.ts` OK. Bundle local `main-b93kn0ys.js` md5 `a4c43111ee2b91bc9b8b876a876e58f7b41` com 0 ocorrência de "A declaração diz que".
-- Deploy: verificado no ar em 11/12/2026 — `/healthz` 200, bundle ao vivo `main-b93kn0ys.js` md5 `a4c43111ee2b91bc9b8b876a876e58f7b41` (igual ao build local).
+- Deploy: publicado junto com o ajuste do cartão da extensão (mesmo push, bundle `main-qbkp1nva.js` md5 `246a3846e996f56bc186d58d7afe9144`) — verificado no ar em 11/12/2026, `/healthz` 200. (A primeira tentativa de push falhou com HTTP 422 transitório da API do GitHub; o retry passou.)
+
+## Botão flutuante "I Hate PDFs": mesmo padrão dos outros botões + ícone de coração partido — 11/12/2026
+
+- Pedido do Felipe (11/12/2026): o botão flutuante "I Hate PDFs" da guia Despachante deve ser igual aos outros botões da Secretaria, e o ícone deve ser um coração partido.
+- O que mudou (só `client/src/App.tsx`, 3 linhas): o botão passou a usar `clubeBtnPrimaryCls` — o padrão único de botão de ação principal da Secretaria (azul-marinho, `rounded-xl`, texto 14 px em negrito; âmbar no modo escuro) — no lugar do estilo próprio antigo (`rounded-full`, texto 12 px). O ícone trocou de `Files` (papéis) para `HeartCrack` (coração partido, lucide). Nome "I Hate PDFs" e função (abrir Juntar PDFs e Compactar PDFs) não mudaram.
+- Testes: `bun run build:client` OK, `tsc` (raiz + `tsconfig.client.json`) OK, `bun test` 62 pass, 0 fail. O teste DOM do painel do despachante não roda neste ambiente (pacote `jsdom` não instalado — limitação pré-existente, já registrada).
+- Deploy: verificado no ar em 11/12/2026 — `/healthz` 200, bundle ao vivo `main-578yag2d.js` md5 `5cee8ad863ce9f5392ecad57a991b3e0`, idêntico ao build local, contendo "I Hate PDFs". Push: commit remoto `e83d8a2d2f2bb21510030c4f32e58009b90465a1` (inclui também o commit local `8679cda` dos links de convite de afiliado na guia Simulado, que ainda não tinha sido publicado).
 
 ## Links de convite de afiliado na guia Simulado — 11/12/2026
 
