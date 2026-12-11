@@ -571,11 +571,10 @@ def main():
     if len(arquivos) != 80:
         raise SystemExit(f"esperado 80 arquivos aprovados, achei {len(arquivos)}")
     modelos = [parse_model(os.path.join(WS, f)) for f in arquivos]
-    # Fotos oficiais (decisão do Felipe, 2026-12-11: pode usar a foto
-    # oficial, assumindo o risco): URLs conferidas com curl, direto do
-    # site oficial do fabricante, com crédito/fonte em cada ficha.
-    # 73/80 modelos têm foto; os 7 sem foto oficial acessível ficam
-    # com fotoUrl vazio ("Foto em breve" na tela).
+    # Fotos (decisão do Felipe, 2026-12-11: pode usar a foto oficial,
+    # assumindo o risco; e nenhuma arma sem foto, mesmo que não seja
+    # oficial — página de venda com fundo branco): URLs conferidas,
+    # com crédito/fonte em cada ficha. 80/80 modelos têm foto.
     with open(os.path.join(WS, "fotos-armeiro-todas.json"), encoding="utf-8") as fh:
         fotos = json.load(fh)
     if set(fotos) != {m["id"] for m in modelos}:

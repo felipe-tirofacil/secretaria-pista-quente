@@ -27,21 +27,35 @@ grep -q 'qtd: "a confirmar"' client/src/armeiro-*.ts && { echo "FALHOU: 'a confi
 # 3b. Fotos oficiais (decisão do Felipe, 2026-12-11, assumindo o risco):
 # 66/80 modelos com fotoUrl oficial do site + 8/80 com foto extraída de
 # dentro do manual oficial ou do catálogo oficial (asset local, campo
-# "foto"); 6 sem foto.
+# "foto") + 6/80 com foto de página de venda com fundo branco (decisão
+# do Felipe, 2026-12-11: nenhuma arma sem foto, mesmo que não seja
+# oficial — asset local, campo "foto", com fotoUrl da loja como
+# fallback); 0 sem foto.
 COM_FOTO_URL=$(grep -h 'fotoUrl: "http' client/src/armeiro-*.ts | wc -l | tr -d ' ')
-[ "$COM_FOTO_URL" = "66" ] || { echo "FALHOU: esperado 66 modelos com fotoUrl oficial, achei $COM_FOTO_URL"; exit 1; }
+[ "$COM_FOTO_URL" = "72" ] || { echo "FALHOU: esperado 72 modelos com fotoUrl, achei $COM_FOTO_URL"; exit 1; }
 COM_FOTO_LOCAL=$(grep -h 'foto: "' client/src/armeiro-*.ts | grep -vc 'foto: ""' | tr -d ' ')
-[ "$COM_FOTO_LOCAL" = "8" ] || { echo "FALHOU: esperado 8 modelos com foto local do manual, achei $COM_FOTO_LOCAL"; exit 1; }
-SEM_FOTO_URL=$(grep -h 'fotoUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
-# Sem foto = sem fotoUrl E sem foto local do manual.
-SEM_FOTO=$((SEM_FOTO_URL - COM_FOTO_LOCAL))
-[ "$SEM_FOTO" = "6" ] || { echo "FALHOU: esperado 6 modelos sem foto, achei $SEM_FOTO"; exit 1; }
+[ "$COM_FOTO_LOCAL" = "14" ] || { echo "FALHOU: esperado 14 modelos com foto local, achei $COM_FOTO_LOCAL"; exit 1; }
+# Sem foto = sem fotoUrl E sem foto local (contado por modelo, pois as 6
+# de loja têm os dois campos preenchidos).
+SEM_FOTO=$(python3 - <<'PY'
+import glob, re
+n = 0
+for f in glob.glob('client/src/armeiro-*.ts'):
+    txt = open(f).read()
+    for m in re.finditer(r'id: "([^"]+)"', txt):
+        seg = txt[m.start():m.start()+900]
+        if re.search(r'foto: ""', seg) and re.search(r'fotoUrl: ""', seg):
+            n += 1
+print(n)
+PY
+)
+[ "$SEM_FOTO" = "0" ] || { echo "FALHOU: esperado 0 modelos sem foto, achei $SEM_FOTO"; exit 1; }
 for mid in "glock-g17-gen5" "remington-870-dm" "boito-a-681-defense"; do
   grep -q "id: \"$mid\"" client/src/armeiro-*.ts || { echo "FALHOU: modelo sem foto $mid sumiu dos dados"; exit 1; }
 done
 # Toda foto tem crédito/fonte, e o botão da vista explodida existe.
 COM_FONTE=$(grep -h 'fotoFonte: "' client/src/armeiro-*.ts | grep -vc 'fotoFonte: ""' | tr -d ' ')
-[ "$COM_FONTE" = "74" ] || { echo "FALHOU: esperado 74 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
+[ "$COM_FONTE" = "80" ] || { echo "FALHOU: esperado 80 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
 grep -q "Ver vista explodida no manual oficial" "$VIEW" || { echo "FALHOU: botão da vista explodida ausente na view"; exit 1; }
 # Nenhum manualUrl truncado (os 3 casos com ")" no nome do arquivo:
 # A300 "(Web).pdf" e 870 DM "(REV 0426).pdf" — o gerador antigo cortava
@@ -50,7 +64,7 @@ grep -q "Ver vista explodida no manual oficial" "$VIEW" || { echo "FALHOU: botã
 grep -h 'manualUrl: "' client/src/armeiro-*.ts | grep -E '\(Web"$|\(REV%200426"$|\.\.\.' && { echo "FALHOU: manualUrl truncado"; exit 1; }
 grep -h 'manualUrl: ".*(Web)\.pdf"' client/src/armeiro-*.ts | wc -l | tr -d ' ' | grep -q '^2$' || { echo "FALHOU: links A300 não corrigidos"; exit 1; }
 grep -q 'manualUrl: "https://remarms.com/sites/default/files/2026%20Revised%20Historical%20OMs/Model%20870%20DM%20(REV%200426).pdf"' client/src/armeiro-*.ts || { echo "FALHOU: link 870 DM não corrigido"; exit 1; }
-echo "fotos oficiais: $COM_FOTO_URL do site + $COM_FOTO_LOCAL do manual, $SEM_FOTO sem foto (Foto em breve)"
+echo "fotos: $COM_FOTO_URL com fotoUrl + $COM_FOTO_LOCAL locais, $SEM_FOTO sem foto (Foto em breve)"
 SEM_URL=$(grep -h 'manualUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
 [ "$SEM_URL" = "0" ] || { echo "FALHOU: $SEM_URL modelos sem manualUrl"; exit 1; }
 

@@ -2,9 +2,11 @@
 // oficiais. NADA de diagrama desenhado (decisão do Felipe, 2026-12-11:
 // ele não confia no desenho). Fotos da arma montada: oficiais do
 // fabricante (decisão do Felipe, 2026-12-11, assumindo o risco) — 66
-// direto do site oficial e 8 extraídas de dentro do manual oficial
-// (capa/figura) ou do catálogo oficial, com crédito em fotoFonte;
-// 6 modelos seguem sem foto.
+// direto do site oficial, 8 extraídas de dentro do manual oficial
+// (capa/figura) ou do catálogo oficial, e as 6 restantes de página de
+// venda com fundo branco (decisão do Felipe, 2026-12-11: não deixar
+// nenhuma arma sem foto, mesmo que não seja oficial), com crédito em
+// fotoFonte; 80/80 modelos com foto.
 // A vista explodida não é reproduzida — ela está no PDF oficial.
 // PUBLICADO EM 2026-12-11: 80 modelos (Nível A com códigos + Nível B
 // sem códigos), 5.117 linhas de peças. Dados gerados por
@@ -34,6 +36,12 @@ import rugerFlatTopUrl from "./assets/armeiro-ruger-flat-top-blackhawk.png";
 import gx4Url from "./assets/armeiro-taurus-gx4.jpg";
 import boitoMiuraIHjUrl from "./assets/armeiro-boito-miura-i-hj.png";
 import boitoMiuraIiBigatilhoUrl from "./assets/armeiro-boito-miura-ii-bigatilho.png";
+import glockG17Gen5Url from "./assets/armeiro-glock-g17-gen5.jpg";
+import glockG44Url from "./assets/armeiro-glock-g44.jpg";
+import boitoA681DefenseUrl from "./assets/armeiro-boito-a-681-defense.jpg";
+import boitoMiuraIDefenseUrl from "./assets/armeiro-boito-miura-i-defense.jpg";
+import boitoMiuraIHlUrl from "./assets/armeiro-boito-miura-i-hl.png";
+import remington870DmUrl from "./assets/armeiro-remington-870-dm.jpg";
 
 const FOTOS: Record<string, string> = {
   masada: masadaUrl,
@@ -50,6 +58,15 @@ const FOTOS: Record<string, string> = {
   "taurus-gx4": gx4Url,
   "boito-miura-i-hj": boitoMiuraIHjUrl,
   "boito-miura-ii-bigatilho": boitoMiuraIiBigatilhoUrl,
+  // Fotos de página de venda com fundo branco (decisão do Felipe,
+  // 2026-12-11: não deixar nenhuma arma sem foto, mesmo que não seja
+  // oficial — ele assume o risco), com crédito em fotoFonte.
+  "glock-g17-gen5": glockG17Gen5Url,
+  "glock-g44": glockG44Url,
+  "boito-a-681-defense": boitoA681DefenseUrl,
+  "boito-miura-i-defense": boitoMiuraIDefenseUrl,
+  "boito-miura-i-hl": boitoMiuraIHlUrl,
+  "remington-870-dm": remington870DmUrl,
 };
 
 // Foto oficial da arma montada (decisão do Felipe, 2026-12-11, assumindo
