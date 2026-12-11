@@ -1,3 +1,17 @@
+## Sessão expirada mostra o login em vez de tela em branco — no ar em 11/12/2026 ~20:50 -03
+
+- **Sintoma (11/12/2026 ~20:40 -03, no PC do clube):** com a sessão expirada, a Secretaria abria, mostrava o menu por instantes e ficava totalmente em branco (azul claro), sem a tela de login. Servidor saudável o tempo todo (`/healthz` 200, bundle 200); a API sem sessão devolvia "Sessão expirada. Entre de novo." Resolvido na hora pelo Felipe: clicou em "Sair" e entrou de novo.
+- **Causa (diagnóstico no código):** o `App()` confiava só na flag local `iat-logged` e nunca validava a sessão na abertura; com a sessão morta no servidor, o app montava a área logada e a primeira lista autenticada (`CircularesSection`, na guia padrão) fazia `list.data.circulars.length` sobre o `{ok:false}` sem o campo — `TypeError` no render, sem error boundary, árvore inteira desmontada.
+- **Correção — código padrão para todos os logins (pedido do Felipe):** nada por conta, guia ou tela; só no caminho comum de autenticação, valendo para todas as contas e todas as entradas de login (senha, 2FA, primeiro acesso, liberar-vaga):
+  - `client/src/api.ts`: o transporte compartilhado (`get`/`post`/`postForm`/`del`) trata 401 central — apaga as flags locais e dispara o evento `spq-sessao-expirada`. Não dispara em 403 (assinatura bloqueada, que tem tela própria) nem em erro de login (200/429).
+  - `client/src/App.tsx`: o `App()` escuta o evento e volta ao login; na abertura, valida a sessão pelo `/api/me` que já existe (sem sessão → desloga em vez de montar a área logada). O `logout()` passa a encerrar a sessão também no servidor (`api.logout()` — o `/api/logout` não exige sessão, então sem risco de loop); antes o "Sair" só limpava o localStorage e a sessão sobrevivia 30 dias.
+  - `client/src/api.ts` (`getMySubscription`): distingue sessão expirada (401, `{ok:false}` sem status → `found:false`, volta ao login) de assinatura bloqueada (403, `{ok:false}` com status → `found:true` com o status, mostra a tela de renovação em vez de deslogar).
+  - Guardas nos 4 pontos com o mesmo padrão inseguro (`list.data && list.data.X.length` → `list.data?.X && ...`): circulares (guia padrão), termos do gov.br, declarações de residência e painel de termos do clube.
+  - `client/src/main.tsx`: error boundary na raiz — qualquer erro futuro de render mostra uma tela com botão de recarregar, em vez do branco.
+- **Testes:** `tsc` OK, `bun test` 181 pass, 0 fail, build do cliente OK (bundle novo `main-4ryqz2yd.js` local; no ar `main-4g546zmt.js`).
+- **Push seletivo via API, commit `383b33b710117316fca37674b04cbfb0c32ca91a` (base `b25012e1`), arquivos `client/src/api.ts`, `client/src/App.tsx`, `client/src/main.tsx`. Verificado no ar em 11/12/2026 ~20:50 -03: `/healthz` 200, bundle ao vivo `main-4g546zmt.js` 200 com `spq-sessao-expirada` presente. Verificação comportamental (abrir a Secretaria com sessão expirada no navegador e confirmar a tela de login em vez do branco) em andamento via tarefa de navegador no Environment 2.**
+- **Nenhuma mudança no servidor foi necessária:** o 401 uniforme já existia (`requireAuth`).
+
 ## Página do Clube de Tiro IAT São Pedro da Aldeia — no ar em 11/12/2026 ~20:35 -03
 
 - **Pedido do Felipe (11/12/2026 20:16 -03): "Monta a página do clube mesmo assim"** — o cadastro chegou sem assinatura paga na Kiwify (conferido 20:01–20:03 -03: 0 assinaturas/vendas para o e-mail), e ele mandou montar mesmo assim.
