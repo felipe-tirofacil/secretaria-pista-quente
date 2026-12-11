@@ -919,11 +919,13 @@ export const updateChecks = sqliteTable(
 // semana (4 provas). O instrutor cria a campanha e compartilha o link
 // público (token, multiuso, válido até o fim do mês); o atirador se
 // inscreve pelo link com nome, CR, modelo da arma e calibre — SEM CPF,
-// por decisão do Felipe — e envia a foto do alvo (obrigatória) com a
-// pontuação. Um CR vale uma inscrição por prova da semana (a duplicata
-// é bloqueada em código, ignorando inscrição rejeitada, para o
-// atirador poder enviar de novo depois da correção). A pontuação só
-// entra no ranking depois que o instrutor aprova no painel.
+// por decisão do Felipe — em dois passos (11/12/2026): primeiro a
+// inscrição, de casa; depois da prova, a pontuação com a foto do alvo
+// (obrigatória) pelo link pessoal /?resultado=<token>. Um CR vale uma
+// inscrição por prova da semana (a duplicata é bloqueada em código,
+// ignorando inscrição rejeitada, para o atirador poder enviar de novo
+// depois da correção). A pontuação só entra no ranking depois que o
+// instrutor aprova no painel.
 export const campanhasCompeticao = sqliteTable(
   "campanhas_competicao",
   {
@@ -970,7 +972,14 @@ export const campanhaInscricoes = sqliteTable(
     categoria: text("categoria").notNull().default(""),
     pontos: text("pontos").notNull().default(""),
     fotoPath: text("foto_path").notNull().default(""),
-    status: text("status", { enum: ["pendente", "aprovada", "rejeitada"] })
+    // Link pessoal do resultado (dois passos, 11/12/2026): o atirador
+    // recebe /?resultado=<resultado_token> ao se inscrever e envia a
+    // pontuação com a foto do alvo depois da prova. Inscrições
+    // antigas ficam com o token vazio.
+    resultadoToken: text("resultado_token").notNull().default(""),
+    // "inscrito" = inscrição feita, aguardando o resultado;
+    // "pendente" = resultado enviado, aguardando aprovação.
+    status: text("status", { enum: ["inscrito", "pendente", "aprovada", "rejeitada"] })
       .notNull()
       .default("pendente"),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
@@ -980,6 +989,7 @@ export const campanhaInscricoes = sqliteTable(
   },
   (t) => [
     index("campanha_inscricoes_semana_cr_idx").on(t.semanaId, t.crNorm),
+    index("campanha_inscricoes_resultado_token_idx").on(t.resultadoToken),
   ],
 );
 

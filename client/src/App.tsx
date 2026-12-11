@@ -13,6 +13,7 @@ import { CacNewsView } from "./CacNewsView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
+import { PublicResultadoCampanhaView } from "./PublicResultadoCampanhaView";
 import { WhatsAppManagerView } from "./WhatsAppManagerView";
 import { TiroFacilWhatsAppIcon } from "./TiroFacilWhatsAppIcon";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
@@ -14503,6 +14504,9 @@ function CompeticoesSection({
     else setInternalOpen((o) => !o);
   }
   const [openId, setOpenId] = useState<string>("");
+  // Cartão pai "Tipos de provas" (11/12/2026, pedido do Felipe):
+  // agrupa as 6 modalidades; começa fechado, como todos os cartões.
+  const [tiposOpen, setTiposOpen] = useState(false);
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [provas, setProvas] = useState<Record<string, ProvaClube>>(() => {
     try {
@@ -14600,7 +14604,35 @@ function CompeticoesSection({
         clubeNome={clubeNome}
         modalidades={MODALIDADES_PROVA.map((m) => ({ id: m.id, nome: m.nome }))}
       />
-      <div className="mt-4 flex flex-col gap-3">
+      {/* Cartão pai "Tipos de provas" (11/12/2026, pedido do Felipe):
+          agrupa as 6 modalidades — Precisão Clássica, Série Relâmpago,
+          Desafio do Centro, Duelo na Silhueta, Quatro Cores sob Comando
+          e Caça-Círculos — sem mudar nada dentro de cada uma. O cartão
+          "Campanhas mensais de competição" continua separado, acima. */}
+      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
+        <button
+          type="button"
+          aria-expanded={tiposOpen}
+          aria-label="Tipos de provas"
+          onClick={() => setTiposOpen((o) => !o)}
+          className="flex w-full items-center gap-3 px-4 py-4 text-left"
+        >
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+            <Target aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
+              Tipos de provas
+            </span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${tiposOpen ? "rotate-180" : ""}`}
+          />
+        </button>
+        {tiposOpen && (
+        <div className="px-4 pb-4">
+      <div className="flex flex-col gap-3">
         {MODALIDADES_PROVA.map((m) => {
           const open = openId === m.id;
           const prova = provas[m.id] ?? PROVA_VAZIA;
@@ -14652,6 +14684,9 @@ function CompeticoesSection({
             </div>
           );
         })}
+      </div>
+        </div>
+        )}
       </div>
       </div>
       )}
@@ -18454,6 +18489,21 @@ export function App() {
       <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <PublicCampanhaView token={campanhaToken} />
+      </div>
+    );
+  }
+
+  // Link pessoal do resultado (passo 2 da campanha, 11/12/2026): quem
+  // abre o endereço com ?resultado=<token> vê SÓ o envio da pontuação
+  // com a foto do alvo — sem login, sem as guias. O link é único por
+  // inscrição e vale até o encerramento da semana da prova.
+  const resultadoToken =
+    new URLSearchParams(window.location.search).get("resultado") ?? "";
+  if (resultadoToken) {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <PublicResultadoCampanhaView token={resultadoToken} />
       </div>
     );
   }

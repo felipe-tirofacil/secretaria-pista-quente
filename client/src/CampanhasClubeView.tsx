@@ -3,9 +3,11 @@
 // mês, 4 provas — uma por semana), compartilha o link público no
 // WhatsApp e aprova ou rejeita cada envio no painel. Só a pontuação
 // aprovada entra no ranking — semanal por prova e do mês (soma das 4
-// semanas). O ranking mostra só nome e pontos, nunca CR. O atirador
-// se inscreve pelo link com nome, CR, modelo da arma e calibre — SEM
-// CPF — e envia a foto do alvo com a pontuação.
+// semanas). O ranking mostra só nome e pontos, nunca CR. A inscrição é
+// em dois passos: o atirador se inscreve pelo link com nome, CR, modelo
+// da arma e calibre — SEM CPF — e depois da prova envia a pontuação com
+// a foto do alvo pelo link pessoal; "inscrito" é quem ainda não enviou
+// o resultado, "pendente" é resultado enviado aguardando aprovação.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ChevronDown, Trophy, X } from "lucide-react";
@@ -65,6 +67,16 @@ function linkCampanha(token: string): string {
       ? window.location.origin
       : "https://secretaria.tirofacil.com.br";
   return `${base}/?campanha=${token}`;
+}
+
+// Link pessoal do resultado (passo 2): o atirador abre depois da
+// prova para enviar pontuação + foto do alvo.
+function linkResultado(token: string): string {
+  const base =
+    typeof window !== "undefined" && window.location.origin
+      ? window.location.origin
+      : "https://secretaria.tirofacil.com.br";
+  return `${base}/?resultado=${token}`;
 }
 
 // Sugestão inicial das 4 provas: os sábados do mês, com encerramento
@@ -168,6 +180,7 @@ function CampanhaCard({
     ? inscricoes.filter((i) => i.semanaId === semanaAtiva.id)
     : [];
   const pendentesSemana = inscricoesSemana.filter((i) => i.status === "pendente");
+  const inscritosSemana = inscricoesSemana.filter((i) => i.status === "inscrito");
   // Ranking separado por categoria: um atirador só compete com quem
   // está na mesma categoria. A categoria escolhida volta para a
   // primeira da lista quando a prova muda e ela não existe lá.
@@ -329,7 +342,11 @@ function CampanhaCard({
                             <span className="mt-0.5 block text-xs font-bold">
                               {ins.categoria || "Sem categoria"}
                             </span>
-                            <span className="mt-0.5 block text-sm font-extrabold">{fmtPontos(ins.pontos)} pts</span>
+                            <span className="mt-0.5 block text-sm font-extrabold">
+                              {ins.status === "inscrito" || !ins.pontos.trim()
+                                ? "—"
+                                : `${fmtPontos(ins.pontos)} pts`}
+                            </span>
                           </span>
                           <span
                             className={`shrink-0 rounded-full px-3 py-1 text-xs font-bold ${
@@ -337,32 +354,59 @@ function CampanhaCard({
                                 ? "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/40 dark:text-emerald-200"
                                 : ins.status === "rejeitada"
                                   ? "bg-red-100 text-red-800 dark:bg-red-900/40 dark:text-red-200"
-                                  : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
+                                  : ins.status === "inscrito"
+                                    ? "bg-sky-100 text-sky-800 dark:bg-sky-900/40 dark:text-sky-200"
+                                    : "bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-200"
                             }`}
                           >
-                            {ins.status === "aprovada" ? "Aprovada" : ins.status === "rejeitada" ? "Rejeitada" : "Aguardando"}
+                            {ins.status === "aprovada"
+                              ? "Aprovada"
+                              : ins.status === "rejeitada"
+                                ? "Rejeitada"
+                                : ins.status === "inscrito"
+                                  ? "Inscrito — aguardando resultado"
+                                  : "Resultado enviado — aguardando aprovação"}
                           </span>
-                          <span className="flex shrink-0 gap-2">
-                            {ins.status === "pendente" ? (
-                              <>
+                          <span className="flex shrink-0 flex-col gap-2">
+                            {(ins.status === "inscrito" || ins.status === "rejeitada") &&
+                              ins.resultadoToken && (
                                 <button
                                   type="button"
-                                  disabled={decidir.isPending}
-                                  onClick={() => decidir.mutate({ inscricaoId: ins.id, status: "aprovada" })}
-                                  className={btnSmCls}
-                                >
-                                  <Check aria-hidden="true" className="h-4 w-4" /> Aprovar
-                                </button>
-                                <button
-                                  type="button"
-                                  disabled={decidir.isPending}
-                                  onClick={() => decidir.mutate({ inscricaoId: ins.id, status: "rejeitada" })}
+                                  onClick={() =>
+                                    void copiar(
+                                      `resultado-${ins.id}`,
+                                      linkResultado(ins.resultadoToken as string),
+                                    )
+                                  }
                                   className={btnSmSecCls}
                                 >
-                                  <X aria-hidden="true" className="h-4 w-4" /> Rejeitar
+                                  {copied === `resultado-${ins.id}`
+                                    ? "Link do resultado copiado ✓"
+                                    : "Copiar link do resultado"}
                                 </button>
+                              )}
+                            {ins.status === "pendente" ? (
+                              <>
+                                <span className="flex gap-2">
+                                  <button
+                                    type="button"
+                                    disabled={decidir.isPending}
+                                    onClick={() => decidir.mutate({ inscricaoId: ins.id, status: "aprovada" })}
+                                    className={btnSmCls}
+                                  >
+                                    <Check aria-hidden="true" className="h-4 w-4" /> Aprovar
+                                  </button>
+                                  <button
+                                    type="button"
+                                    disabled={decidir.isPending}
+                                    onClick={() => decidir.mutate({ inscricaoId: ins.id, status: "rejeitada" })}
+                                    className={btnSmSecCls}
+                                  >
+                                    <X aria-hidden="true" className="h-4 w-4" /> Rejeitar
+                                  </button>
+                                </span>
                               </>
-                            ) : (
+                            ) : ins.status === "aprovada" || ins.status === "rejeitada" ? (
                               <button
                                 type="button"
                                 disabled={decidir.isPending}
@@ -371,7 +415,7 @@ function CampanhaCard({
                               >
                                 Voltar para pendente
                               </button>
-                            )}
+                            ) : null}
                           </span>
                         </li>
                       ))}
@@ -380,6 +424,11 @@ function CampanhaCard({
                   {pendentesSemana.length > 0 && (
                     <p className="mt-2 text-sm text-[var(--dim)]">
                       {pendentesSemana.length} {pendentesSemana.length === 1 ? "envio aguardando" : "envios aguardando"} aprovação nesta prova.
+                    </p>
+                  )}
+                  {inscritosSemana.length > 0 && (
+                    <p className="mt-2 text-sm text-[var(--dim)]">
+                      {inscritosSemana.length} {inscritosSemana.length === 1 ? "inscrito aguardando" : "inscritos aguardando"} o resultado nesta prova.
                     </p>
                   )}
 

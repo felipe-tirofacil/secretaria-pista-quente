@@ -285,9 +285,16 @@ CREATE TABLE IF NOT EXISTS campanha_inscricoes (
   calibre TEXT NOT NULL DEFAULT '', tipo_arma TEXT NOT NULL DEFAULT '',
   acao_arma TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT '',
   pontos TEXT NOT NULL DEFAULT '',
-  foto_path TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
+  foto_path TEXT NOT NULL DEFAULT '', resultado_token TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pendente',
   created_at INTEGER NOT NULL, reviewed_at INTEGER);
 CREATE INDEX IF NOT EXISTS campanha_inscricoes_semana_cr_idx ON campanha_inscricoes (semana_id, cr_norm);
+-- O indice de resultado_token NAO fica aqui: em bancos antigos a tabela
+-- ainda nao tem essa coluna (ela so e criada pelo ALTER guardado em
+-- migrate(), abaixo) e o CREATE INDEX quebraria a subida do servidor
+-- com "no such column: resultado_token" — foi isso que derrubou a
+-- Secretaria no deploy de 11/12/2026 (6d10620b). O indice e criado
+-- depois do ALTER, em migrate().
 CREATE TABLE IF NOT EXISTS campanha_calibres (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
   calibre TEXT NOT NULL, contexto TEXT NOT NULL, classe TEXT NOT NULL,
@@ -451,5 +458,9 @@ function migrate(sqliteDb: Database) {
       sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN acao_arma TEXT NOT NULL DEFAULT '';");
     if (!campInscNames.has("categoria"))
       sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN categoria TEXT NOT NULL DEFAULT '';");
+    // Fluxo em dois passos (11/12/2026): link pessoal do resultado.
+    if (!campInscNames.has("resultado_token"))
+      sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN resultado_token TEXT NOT NULL DEFAULT '';");
+    sqliteDb.exec("CREATE INDEX IF NOT EXISTS campanha_inscricoes_resultado_token_idx ON campanha_inscricoes (resultado_token);");
   }
 }
