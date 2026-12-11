@@ -108,7 +108,8 @@ await sleep(500);
 clickByLabel("Despachante");
 await waitFor("Painel do despachante", 10000);
 check("guia abre com painel/menu 'Painel do despachante'", visible("Painel do despachante"));
-check("menu mostra as 3 ferramentas", ["Consulta de processos", "Contrato / Termo de autorização", "Declaração de residência"].every((t) => visible(t)));
+check("menu mostra as 4 ferramentas", ["Consulta de processos", "Contrato / Termo de autorização", "Declaração de residência", "I Hate PDFs"].every((t) => visible(t)));
+check("sem botão flutuante 'I Hate PDFs'", !document.querySelector(".fixed.bottom-24"));
 check("painel abre enxuto: conteúdo da Consulta NÃO visível", !visible("Próxima consulta em"));
 check("painel abre enxuto: conteúdo do Termo NÃO visível", !visible("Editar dados do despachante"));
 check("painel abre enxuto: conteúdo da Declaração NÃO visível", !visible("Criar declaração de residência"));
@@ -149,26 +150,30 @@ clickByText("Voltar ao menu do painel");
 await sleep(400);
 check("'Voltar ao menu' recolhe a ferramenta", !visible("Criar declaração de residência") && visible("Painel do despachante"));
 
-// 7. Botão flutuante "I Hate PDFs": abre as ferramentas de PDF
+// 7. "I Hate PDFs" é o 4º cartão do menu (sem botão flutuante):
+// abre as duas ferramentas de PDF
 clickByLabel("I Hate PDFs");
 await sleep(400);
-check("botão flutuante abre as 2 ferramentas de PDF", visible("Juntar PDFs") && visible("Compactar PDFs"));
-check("ferramentas de PDF NÃO estão no menu do painel", !visible("Escolher PDFs para juntar"));
+check("cartão 'I Hate PDFs' abre as 2 ferramentas de PDF", visible("Juntar PDFs") && visible("Compactar PDFs"));
+check("sem botão flutuante na guia", !document.querySelector(".fixed.bottom-24"));
 clickByLabel("Juntar PDFs");
 await waitFor("Escolher PDFs para juntar", 8000);
-check("flutuante > Juntar abre a ferramenta", visible("Juntar PDFs") && visible("Juntar e baixar o PDF único"));
+check("menu > I Hate PDFs > Juntar abre a ferramenta", visible("Juntar PDFs") && visible("Juntar e baixar o PDF único"));
 check("Juntar aberta: Consulta continua recolhida", !visible("Próxima consulta em"));
 
-// 8. Fechar a ferramenta pelo título e abrir a outra
+// 8. Fechar a ferramenta pelo título volta ao submenu e abrir a outra
 clickByLabel("Juntar PDFs");
 await sleep(400);
-check("título do Juntar fecha a ferramenta", !visible("Juntar e baixar o PDF único"));
-clickByLabel("I Hate PDFs");
-await sleep(400);
+check("título do Juntar fecha e volta ao submenu", !visible("Juntar e baixar o PDF único") && visible("Compactar PDFs"));
 clickByLabel("Compactar PDFs");
 await waitFor("Escolher PDF para compactar", 8000);
-check("flutuante > Compactar abre a ferramenta", visible("Compactar PDFs") && visible("Compactar e baixar"));
+check("submenu > Compactar abre a ferramenta", visible("Compactar PDFs") && visible("Compactar e baixar"));
 check("Compactar aberta: níveis de compressão presentes", visible("Leve — sem perda") && visible("Forte — menor tamanho"));
+
+// 8b. "Voltar ao menu" recolhe também a ferramenta de PDF
+clickByText("Voltar ao menu do painel");
+await sleep(400);
+check("'Voltar ao menu' recolhe a ferramenta de PDF", !visible("Compactar e baixar") && visible("Painel do despachante"));
 
 // 9. Reabrir a Consulta e conferir que o botão "Voltar" também some com ela
 clickByLabel("Consulta de processos");

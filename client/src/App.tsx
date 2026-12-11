@@ -8715,21 +8715,17 @@ function CompactarPdfsView({
 
 function ProcessosView() {
   // Painel da guia Despachante (mesmo molde do painel do clube): abre
-  // enxuto, só com o menu das 3 ferramentas. Tocar numa ferramenta abre
+  // enxuto, só com o menu das 4 ferramentas. Tocar numa ferramenta abre
   // só ela; a outra fica recolhida no menu.
-  // Ferramentas de PDF ("Juntar PDFs" e "Compactar PDFs") NÃO ficam no
-  // menu: ficam no botão flutuante "I Hate PDFs" (pedido do Felipe,
-  // 11/12/2026), no canto inferior direito da guia.
+  // "I Hate PDFs" é o 4º cartão do menu (pedido do Felipe, 11/12/2026:
+  // sem botão flutuante): tocar nele abre as duas ferramentas de PDF —
+  // Juntar PDFs e Compactar PDFs.
   type PdfFerramenta = "juntar" | "compactar";
-  const [pdfMenuAberto, setPdfMenuAberto] = useState(false);
   const [pdfFerramenta, setPdfFerramenta] = useState<PdfFerramenta | null>(null);
-  function abrirPdfFerramenta(ferramenta: PdfFerramenta) {
-    setPdfFerramenta(ferramenta);
-    setPdfMenuAberto(false);
-  }
-  type DespachanteTool = "consulta" | "termo" | "residencia";
+  type DespachanteTool = "consulta" | "termo" | "residencia" | "pdfs";
   const [activeTool, setActiveTool] = useState<DespachanteTool | null>(null);
   function toggleTool(tool: DespachanteTool) {
+    setPdfFerramenta(null);
     setActiveTool((cur) => (cur === tool ? null : tool));
   }
 
@@ -8761,10 +8757,16 @@ function ProcessosView() {
       badge: "",
       Icon: Home,
     },
+    {
+      id: "pdfs",
+      titulo: "I Hate PDFs",
+      badge: "",
+      Icon: HeartCrack,
+    },
   ];
 
   return (
-    <div className="px-4 pb-32 pt-5 sm:px-5 sm:pb-6">
+    <div className="px-4 pb-6 pt-5 sm:px-5">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
       <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
         Despachantes
@@ -8774,7 +8776,7 @@ function ProcessosView() {
         vez, no mesmo navegador.
       </p>
 
-      {/* Painel do despachante: menu das 3 ferramentas. Abre enxuto —
+      {/* Painel do despachante: menu das 4 ferramentas. Abre enxuto —
           tocar numa ferramenta abre só ela; a outra fica recolhida aqui. */}
       <section className={`${cursoCardCls} mt-6`} aria-label="Painel do despachante — menu de ferramentas">
         <div className="flex items-center gap-3">
@@ -8835,7 +8837,10 @@ function ProcessosView() {
       {activeTool !== null && (
         <button
           type="button"
-          onClick={() => setActiveTool(null)}
+          onClick={() => {
+            setPdfFerramenta(null);
+            setActiveTool(null);
+          }}
           className={`${clubeBtnSecondaryCls} mt-5 w-full`}
         >
           ← Voltar ao menu do painel
@@ -8852,68 +8857,48 @@ function ProcessosView() {
         <DeclaracaoResidenciaView open onToggle={() => toggleTool("residencia")} />
       )}
 
-      {/* Botão flutuante "I Hate PDFs" (pedido do Felipe, 11/12/2026):
-          fica no canto inferior direito da guia Despachante e abre as
-          duas ferramentas de PDF — Juntar PDFs e Compactar PDFs. */}
-      <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
-        {pdfMenuAberto && (
-          <div
-            className={`${cursoCardCls} w-64 p-3`}
-            role="group"
-            aria-label="Ferramentas de PDF"
-          >
-            <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">
-              I Hate PDFs
-            </p>
+      {/* "I Hate PDFs" é o 4º cartão do menu (pedido do Felipe,
+          11/12/2026): tocar nele abre as duas ferramentas de PDF —
+          Juntar PDFs e Compactar PDFs, sem texto explicativo, no mesmo
+          molde dos outros cartões. Não há botão flutuante. */}
+      {activeTool === "pdfs" && pdfFerramenta === null && (
+        <section className={`${cursoCardCls} mt-5`} aria-label="I Hate PDFs — ferramentas de PDF">
+          <div className="flex flex-col gap-2" role="group" aria-label="Ferramentas de PDF">
             <button
               type="button"
               aria-label="Juntar PDFs"
-              onClick={() => abrirPdfFerramenta("juntar")}
-              className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left"
+              onClick={() => setPdfFerramenta("juntar")}
+              className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
-                <Combine aria-hidden="true" className="h-5 w-5" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+                <Combine aria-hidden="true" className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
+                <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
                   Juntar PDFs
                 </span>
-                <span className="block text-xs leading-relaxed text-[var(--dim)]">
-                  Vários PDFs viram um só, na ordem que você escolher.
-                </span>
               </span>
+              <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 -rotate-90 text-[var(--dim)]" />
             </button>
             <button
               type="button"
               aria-label="Compactar PDFs"
-              onClick={() => abrirPdfFerramenta("compactar")}
-              className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left"
+              onClick={() => setPdfFerramenta("compactar")}
+              className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-left"
             >
-              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
-                <Shrink aria-hidden="true" className="h-5 w-5" />
+              <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+                <Shrink aria-hidden="true" className="h-6 w-6" />
               </span>
               <span className="min-w-0 flex-1">
-                <span className="block font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
+                <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
                   Compactar PDFs
                 </span>
-                <span className="block text-xs leading-relaxed text-[var(--dim)]">
-                  Deixa o PDF menor para subir nos sites da PF.
-                </span>
               </span>
+              <ChevronDown aria-hidden="true" className="h-5 w-5 shrink-0 -rotate-90 text-[var(--dim)]" />
             </button>
           </div>
-        )}
-        <button
-          type="button"
-          aria-label="I Hate PDFs"
-          aria-expanded={pdfMenuAberto}
-          onClick={() => setPdfMenuAberto((o) => !o)}
-          className={`${clubeBtnPrimaryCls} shadow-lg`}
-        >
-          <HeartCrack aria-hidden="true" className="h-5 w-5" />
-          I Hate PDFs
-        </button>
-      </div>
+        </section>
+      )}
 
       {pdfFerramenta === "juntar" && (
         <JuntarPdfsView open onToggle={() => setPdfFerramenta(null)} />
