@@ -4,14 +4,13 @@
 // provas). O instrutor cria a campanha e compartilha o link público no
 // WhatsApp; o atirador abre o link, escolhe a prova da semana e se
 // inscreve com nome, CR, modelo da arma e calibre — SEM CPF, por
-// decisão do Felipe — em dois passos (11/12/2026): primeiro a inscrição,
-// de casa, antes da prova; depois da prova, a pontuação com a foto do
-// alvo (obrigatória) pelo link pessoal /?resultado=<token>. Um CR vale
-// uma inscrição por prova da semana. A pontuação só entra no ranking
-// depois que o instrutor aprova no painel (a foto do alvo é a prova;
-// sem aprovação, qualquer um digitaria 100). O ranking semanal é por
-// prova (só aprovados) e o ranking do mês soma as pontuações aprovadas
-// das 4 semanas; o ranking mostra só nome e pontos — nunca CR.
+// decisão do Felipe — e envia a foto do alvo (obrigatória) com a
+// pontuação. Um CR vale uma inscrição por prova da semana. A pontuação
+// só entra no ranking depois que o instrutor aprova no painel (a foto
+// do alvo é a prova; sem aprovação, qualquer um digitaria 100). O
+// ranking semanal é por prova (só aprovados) e o ranking do mês soma
+// as pontuações aprovadas das 4 semanas; o ranking mostra só nome e
+// pontos — nunca CR.
 // ---------------------------------------------------------------------------
 import { and, asc, desc, eq, ne, sql } from "drizzle-orm";
 import { randomToken } from "./auth";
@@ -31,9 +30,7 @@ import {
   type TipoArma,
 } from "./categoriasArmas";
 
-// "inscrito" = inscrição feita, aguardando o resultado;
-// "pendente" = resultado enviado, aguardando aprovação do instrutor.
-export type StatusInscricao = "inscrito" | "pendente" | "aprovada" | "rejeitada";
+export type StatusInscricao = "pendente" | "aprovada" | "rejeitada";
 
 export type SemanaInput = {
   numero: number;
@@ -63,8 +60,6 @@ export type InscricaoCampanha = {
   pontos: string;
   status: StatusInscricao;
   fotoUrl: string;
-  // Link pessoal do resultado (dois passos): só o dono vê no painel.
-  resultadoToken: string;
   criadaEm: string;
 };
 
@@ -133,12 +128,6 @@ export function validarNovaCampanha(input: NovaCampanhaInput): string {
 
 export function linkCampanha(token: string): string {
   return `?campanha=${token}`;
-}
-
-// Link pessoal do resultado (passo 2): o atirador recebe ao se
-// inscrever e abre depois da prova para enviar pontuação + foto.
-export function linkResultado(token: string): string {
-  return `?resultado=${token}`;
 }
 
 // --- Ranking por categoria (só aprovados; o painel e o WhatsApp
@@ -478,7 +467,6 @@ export async function detalheCampanha(db: DB, email: string, id: number): Promis
       pontos: i.pontos,
       status: i.status as StatusInscricao,
       fotoUrl: i.fotoPath ? uploadUrl(i.fotoPath) : "",
-      resultadoToken: i.resultadoToken ?? "",
       criadaEm: i.createdAt ? i.createdAt.toISOString() : "",
     })),
   };
@@ -494,7 +482,7 @@ export async function decidirInscricao(
   if (status !== "aprovada" && status !== "rejeitada" && status !== "pendente") return false;
   // Só decide inscrição de campanha do próprio assinante.
   const rows = await db
-    .select({ id: schema.campanhaInscricoes.id, status: schema.campanhaInscricoes.status })
+    .select({ id: schema.campanhaInscricoes.id })
     .from(schema.campanhaInscricoes)
     .innerJoin(
       schema.campanhasCompeticao,
@@ -509,12 +497,6 @@ export async function decidirInscricao(
     )
     .limit(1);
   if (!rows[0]) return false;
-  // Inscrição sem resultado não tem o que aprovar nem rejeitar: o
-  // atirador ainda nem atirou. O painel nem mostra os botões, mas o
-  // servidor também recusa, para ninguém aprovar um "0 pts" vazio.
-  if (rows[0].status === "inscrito") {
-    throw new Error("Esta inscrição ainda não tem resultado para aprovar. Aguarde o atirador enviar a pontuação com a foto do alvo.");
-  }
   await db
     .update(schema.campanhaInscricoes)
     .set({ status, reviewedAt: new Date() })
@@ -580,8 +562,7 @@ export type InscricaoPublicaInput = {
   calibre: string;
   tipoArma: string;
   acaoArma: string;
-  // Passo 1 (inscrição): sem pontuação e sem foto — o resultado
-  // chega depois da prova, pelo link pessoal.
+  pontos: string;
 };
 
 // Validação do envio público (sem gravar nada): devolve o erro em
@@ -644,6 +625,10 @@ export async function validarInscricaoPublica(
   if (!input.calibre.trim() || input.calibre.trim().length > 30) {
     return { erro: "Informe o calibre.", campanhaId: c.id, semanaId: semana.id };
   }
+  const pontos = parsePontos(input.pontos);
+  if (String(input.pontos ?? "").trim() === "" || pontos < 0 || pontos > 1000) {
+    return { erro: "Informe a sua pontuação.", campanhaId: c.id, semanaId: semana.id };
+  }
   // Um CR vale uma inscrição por prova da semana. Inscrição rejeitada
   // não bloqueia: o atirador pode enviar de novo depois da correção.
   const existentes = await db
@@ -672,7 +657,8 @@ export async function gravarInscricaoPublica(
   campanhaId: number,
   semanaId: number,
   input: InscricaoPublicaInput,
-): Promise<{ resultadoToken: string }> {
+  fotoPath: string,
+): Promise<void> {
   // A categoria é calculada no servidor, com os ajustes do dono da
   // campanha — o que o celular manda é só tipo, ação e calibre.
   const campanha = await db
@@ -689,9 +675,6 @@ export async function gravarInscricaoPublica(
     input.calibre,
     ajustes,
   );
-  // Link pessoal do resultado: o atirador recebe ao se inscrever e
-  // abre depois da prova. Token aleatório de 16 bytes (32 hex).
-  const resultadoToken = randomToken(16);
   await db.insert(schema.campanhaInscricoes).values({
     campanhaId,
     semanaId,
@@ -703,194 +686,8 @@ export async function gravarInscricaoPublica(
     tipoArma: input.tipoArma,
     acaoArma: input.acaoArma === "semi" || input.acaoArma === "repeticao" ? input.acaoArma : "",
     categoria: categoria === CATEGORIA_SEM ? "" : categoria,
-    pontos: "",
-    fotoPath: "",
-    resultadoToken,
-    status: "inscrito",
+    pontos: String(input.pontos).trim(),
+    fotoPath,
+    status: "pendente",
   });
-  return { resultadoToken };
-}
-
-// --- Passo 2 — resultado pelo link pessoal (sem login) ------------------
-// O atirador abre /?resultado=<token> depois da prova e envia a
-// pontuação com a foto do alvo. O link vale até o encerramento da
-// semana da prova. O CR nunca volta na resposta: o link pessoal já
-// é a prova de que é o dono da inscrição.
-export type ResultadoPublico = {
-  status: "ok" | "invalido" | "encerrado" | "ja_enviado";
-  campanhaNome: string;
-  clube: string;
-  nome: string;
-  semanaNome: string;
-  data: string;
-  encerramento: string;
-  categoria: string;
-};
-
-export async function buscarResultadoPublico(db: DB, token: string): Promise<ResultadoPublico> {
-  const vazio: ResultadoPublico = {
-    status: "invalido",
-    campanhaNome: "",
-    clube: "",
-    nome: "",
-    semanaNome: "",
-    data: "",
-    encerramento: "",
-    categoria: "",
-  };
-  if (!token) return vazio;
-  const insc = await db
-    .select()
-    .from(schema.campanhaInscricoes)
-    .where(eq(schema.campanhaInscricoes.resultadoToken, token))
-    .limit(1);
-  const i = insc[0];
-  if (!i) return vazio;
-  const camp = await db
-    .select()
-    .from(schema.campanhasCompeticao)
-    .where(eq(schema.campanhasCompeticao.id, i.campanhaId))
-    .limit(1);
-  const semanas = await db
-    .select()
-    .from(schema.campanhaSemanas)
-    .where(
-      and(
-        eq(schema.campanhaSemanas.campanhaId, i.campanhaId),
-        eq(schema.campanhaSemanas.id, i.semanaId),
-      ),
-    )
-    .limit(1);
-  const c = camp[0];
-  const s = semanas[0];
-  if (!c || !s) return vazio;
-  const base: ResultadoPublico = {
-    status: "ok",
-    campanhaNome: c.nome,
-    clube: c.clube,
-    nome: i.nome,
-    semanaNome: s.nome,
-    data: s.data,
-    encerramento: s.encerramento,
-    categoria: i.categoria ?? "",
-  };
-  // Resultado já enviado (aguardando aprovação ou aprovado): não
-  // aceita outro envio pelo mesmo link.
-  if (i.status === "pendente" || i.status === "aprovada") {
-    return { ...base, status: "ja_enviado" };
-  }
-  const hoje = dataHojeSP();
-  if (hoje > s.encerramento || hoje > ultimoDiaDoMes(c.mes)) {
-    return { ...base, status: "encerrado" };
-  }
-  return base;
-}
-
-export async function gravarResultadoPublico(
-  db: DB,
-  token: string,
-  pontos: string,
-  fotoPath: string,
-): Promise<void> {
-  const insc = await db
-    .select()
-    .from(schema.campanhaInscricoes)
-    .where(eq(schema.campanhaInscricoes.resultadoToken, token))
-    .limit(1);
-  const i = insc[0];
-  if (!i) {
-    throw new Error("Este link não é válido. Peça um link novo ao instrutor.");
-  }
-  if (i.status === "pendente" || i.status === "aprovada") {
-    throw new Error("O resultado desta prova já foi enviado.");
-  }
-  const semanas = await db
-    .select()
-    .from(schema.campanhaSemanas)
-    .where(
-      and(
-        eq(schema.campanhaSemanas.campanhaId, i.campanhaId),
-        eq(schema.campanhaSemanas.id, i.semanaId),
-      ),
-    )
-    .limit(1);
-  const camp = await db
-    .select()
-    .from(schema.campanhasCompeticao)
-    .where(eq(schema.campanhasCompeticao.id, i.campanhaId))
-    .limit(1);
-  const s = semanas[0];
-  const c = camp[0];
-  if (!s || !c) {
-    throw new Error("Este link não é válido. Peça um link novo ao instrutor.");
-  }
-  const hoje = dataHojeSP();
-  if (hoje > s.encerramento || hoje > ultimoDiaDoMes(c.mes)) {
-    throw new Error("O prazo de envio desta prova já acabou.");
-  }
-  const pts = parsePontos(pontos);
-  if (String(pontos ?? "").trim() === "" || pts < 0 || pts > 1000) {
-    throw new Error("Informe a sua pontuação.");
-  }
-  await db
-    .update(schema.campanhaInscricoes)
-    .set({ pontos: String(pontos).trim(), fotoPath, status: "pendente" })
-    .where(eq(schema.campanhaInscricoes.id, i.id));
-}
-
-// Busca da inscrição pelo CR no link da campanha: quem perdeu o link
-// pessoal digita a semana e o CR e recebe o link de volta. Sem
-// duplicata: se o resultado já foi enviado, avisa em vez de criar
-// outra inscrição.
-export async function buscarInscricaoPorCr(
-  db: DB,
-  token: string,
-  semanaId: number,
-  cr: string,
-): Promise<{ ok: boolean; message: string; resultadoToken: string; nome: string; semanaNome: string }> {
-  const camp = await db
-    .select()
-    .from(schema.campanhasCompeticao)
-    .where(eq(schema.campanhasCompeticao.token, token))
-    .limit(1);
-  const c = camp[0];
-  if (!c) {
-    return { ok: false, message: "Este link de campanha não é válido. Peça um link novo ao instrutor.", resultadoToken: "", nome: "", semanaNome: "" };
-  }
-  const semanas = await db
-    .select()
-    .from(schema.campanhaSemanas)
-    .where(
-      and(
-        eq(schema.campanhaSemanas.campanhaId, c.id),
-        eq(schema.campanhaSemanas.id, semanaId),
-      ),
-    )
-    .limit(1);
-  const s = semanas[0];
-  if (!s) {
-    return { ok: false, message: "Escolha a prova da semana.", resultadoToken: "", nome: "", semanaNome: "" };
-  }
-  const crNorm = normalizarCr(cr);
-  if (!crNorm) {
-    return { ok: false, message: "Informe o seu CR.", resultadoToken: "", nome: "", semanaNome: "" };
-  }
-  const insc = await db
-    .select()
-    .from(schema.campanhaInscricoes)
-    .where(
-      and(
-        eq(schema.campanhaInscricoes.semanaId, s.id),
-        eq(schema.campanhaInscricoes.crNorm, crNorm),
-      ),
-    )
-    .limit(1);
-  const i = insc[0];
-  if (!i || !i.resultadoToken) {
-    return { ok: false, message: "Não encontramos uma inscrição com este CR nesta prova. Confira o CR e a prova escolhida.", resultadoToken: "", nome: "", semanaNome: "" };
-  }
-  if (i.status === "pendente" || i.status === "aprovada") {
-    return { ok: false, message: "O resultado desta prova já foi enviado.", resultadoToken: "", nome: "", semanaNome: "" };
-  }
-  return { ok: true, message: "", resultadoToken: i.resultadoToken, nome: i.nome, semanaNome: s.nome };
 }

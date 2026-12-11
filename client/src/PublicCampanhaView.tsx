@@ -1,16 +1,16 @@
 // Página pública da campanha mensal de competição: aberta pelo
 // atirador a partir do link (?campanha=<token>), sem login. O link
 // vale até o fim do mês da campanha e pode ser usado por todos os
-// atiradores. A inscrição é em dois passos (11/12/2026): aqui ele
-// escolhe a prova da semana e se inscreve com nome, CR, modelo da
-// arma e calibre — SEM CPF, por decisão do Felipe — e recebe o link
-// pessoal para enviar a pontuação com a foto do alvo depois da prova.
-// A pontuação só entra no ranking depois que o instrutor aprova no
-// painel. Quem perdeu o link pessoal digita a semana e o CR e recebe
-// o link de volta.
+// atiradores. Ele escolhe a prova da semana e se inscreve com nome,
+// CR, modelo da arma e calibre — SEM CPF, por decisão do Felipe — e
+// envia a foto do alvo (obrigatória) com a pontuação. A foto é
+// comprimida antes do envio (máx. 1600px, JPEG 0,82, igual ao Termo),
+// para não cair no 4G. A pontuação só entra no ranking depois que o
+// instrutor aprova no painel.
 import { useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
+import { comprimirFotoDocumento } from "./comprimirFoto";
 import { fmtDataBR } from "./rankingRegionais";
 import {
   CALIBRES_POR_TIPO,
@@ -55,31 +55,10 @@ export function PublicCampanhaView({ token }: { token: string }) {
   const [acaoArma, setAcaoArma] = useState("");
   const [calibre, setCalibre] = useState("");
   const [calibreOutro, setCalibreOutro] = useState("");
+  const [pontos, setPontos] = useState("");
+  const [foto, setFoto] = useState<File | null>(null);
   const [error, setError] = useState("");
   const [doneMessage, setDoneMessage] = useState("");
-  const [resultadoToken, setResultadoToken] = useState("");
-  const [copied, setCopied] = useState(false);
-  // Já me inscrevi — completar o resultado (quem perdeu o link).
-  const [buscaSemanaId, setBuscaSemanaId] = useState(0);
-  const [buscaCr, setBuscaCr] = useState("");
-  const [buscaError, setBuscaError] = useState("");
-  const [buscando, setBuscando] = useState(false);
-
-  // Link pessoal do resultado (passo 2), na mesma origem da página.
-  const linkResultado =
-    resultadoToken && typeof window !== "undefined" && window.location.origin
-      ? `${window.location.origin}/?resultado=${resultadoToken}`
-      : "";
-
-  async function copiarLink() {
-    try {
-      await navigator.clipboard.writeText(linkResultado);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2500);
-    } catch {
-      setCopied(false);
-    }
-  }
 
   const status = useQuery({
     queryKey: ["campanha-publica", token],
@@ -96,6 +75,7 @@ export function PublicCampanhaView({ token }: { token: string }) {
 
   const submit = useMutation({
     mutationFn: async () => {
+      if (!foto) throw new Error("Tire uma foto do seu alvo e anexe para enviar a pontuação.");
       return await api.submitPublicCampanhaInscricao({
         token,
         semanaId,
@@ -105,14 +85,13 @@ export function PublicCampanhaView({ token }: { token: string }) {
         calibre: calibreEfetivo,
         tipoArma,
         acaoArma,
+        pontos: pontos.trim(),
+        foto: await comprimirFotoDocumento(foto),
       });
     },
     onSuccess: (res: any) => {
       if (res?.ok) {
-        setDoneMessage(res.message ?? "Inscrição feita!");
-        if (typeof res?.resultadoToken === "string") {
-          setResultadoToken(res.resultadoToken);
-        }
+        setDoneMessage(res.message ?? "Inscrição enviada!");
         queryClient.invalidateQueries({ queryKey: ["campanha-publica", token] });
       } else {
         setError(res?.message ?? "Não foi possível enviar a inscrição.");
@@ -126,39 +105,6 @@ export function PublicCampanhaView({ token }: { token: string }) {
       ),
   });
 
-  async function buscarLinkPessoal() {
-    if (!buscaSemanaId) {
-      setBuscaError("Escolha a prova da semana.");
-      return;
-    }
-    if (!buscaCr.trim()) {
-      setBuscaError("Informe o seu CR.");
-      return;
-    }
-    setBuscaError("");
-    setBuscando(true);
-    try {
-      const res: any = await api.buscarInscricaoCampanha({
-        token,
-        semanaId: buscaSemanaId,
-        cr: buscaCr.trim(),
-      });
-      if (res?.ok && typeof res?.resultadoToken === "string" && res.resultadoToken) {
-        window.location.href = `${window.location.origin}/?resultado=${res.resultadoToken}`;
-        return;
-      }
-      setBuscaError(res?.message ?? "Não encontramos a sua inscrição.");
-    } catch (e) {
-      setBuscaError(
-        e instanceof Error && e.message
-          ? e.message
-          : "Não foi possível buscar a sua inscrição. Tente de novo.",
-      );
-    } finally {
-      setBuscando(false);
-    }
-  }
-
   function validar(): string {
     if (!semanaId) return "Escolha a prova da semana.";
     if (nome.trim().length < 3) return "Informe o seu nome completo.";
@@ -169,6 +115,8 @@ export function PublicCampanhaView({ token }: { token: string }) {
       return "Informe se a arma é semiautomática ou de repetição.";
     }
     if (!calibreEfetivo) return "Informe o calibre.";
+    if (!pontos.trim()) return "Informe a sua pontuação.";
+    if (!foto) return "Tire uma foto do seu alvo e anexe para enviar a pontuação.";
     return "";
   }
 
@@ -205,44 +153,14 @@ export function PublicCampanhaView({ token }: { token: string }) {
       )}
 
       {!isLoading && doneMessage && (
-        <section className={`${cardCls} mt-6`} aria-label="Inscrição feita">
+        <section className={`${cardCls} mt-6`} aria-label="Inscrição enviada">
           <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-            Inscrição feita ✓
+            Inscrição enviada ✓
           </h2>
           <p className="mt-2 text-[15px] leading-relaxed">{doneMessage}</p>
-          {linkResultado && (
-            <>
-              <p className="mt-3 text-sm leading-relaxed">
-                <strong>Passo 2 — depois da prova:</strong> abra o seu link
-                pessoal e envie a pontuação com a foto do alvo. Guarde este
-                link — ele só vale para a sua inscrição nesta prova.
-              </p>
-              <input
-                readOnly
-                value={linkResultado}
-                aria-label="Seu link pessoal para enviar o resultado"
-                onFocus={(e) => e.target.select()}
-                className={`${inputCls} mt-3 text-sm`}
-              />
-              <div className="mt-2 flex flex-col gap-2 sm:flex-row">
-                <button
-                  type="button"
-                  onClick={() => void copiarLink()}
-                  className={`${btnPrimaryCls} flex-1`}
-                >
-                  {copied ? "Link copiado ✓" : "Copiar link"}
-                </button>
-                <a
-                  href={`https://wa.me/?text=${encodeURIComponent(`Meu link para enviar o resultado da prova: ${linkResultado}`)}`}
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25d366] px-4 py-3 text-center font-[family-name:var(--font-display)] text-sm font-bold text-[#06351b]"
-                >
-                  Enviar no meu WhatsApp
-                </a>
-              </div>
-            </>
-          )}
+          <p className="mt-2 text-sm text-[var(--dim)]">
+            A sua pontuação entra no ranking depois que o instrutor conferir a foto do seu alvo e aprovar o envio.
+          </p>
         </section>
       )}
 
@@ -266,8 +184,8 @@ export function PublicCampanhaView({ token }: { token: string }) {
               {campanha.nome}
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-              {campanha.clube ? `${campanha.clube} • ` : ""}Mês {fmtMes(campanha.mes)} • 1º se inscreva, 2º depois da
-              prova envie a sua pontuação e a foto do alvo pelo seu link pessoal.
+              {campanha.clube ? `${campanha.clube} • ` : ""}Mês {fmtMes(campanha.mes)} • Escolha a prova da semana,
+              informe os seus dados e envie a foto do alvo com a sua pontuação.
             </p>
             <div className="mt-4 flex flex-col gap-3">
               <div>
@@ -403,7 +321,42 @@ export function PublicCampanhaView({ token }: { token: string }) {
                   </strong>
                 </p>
               )}
+              <div>
+                <label htmlFor="pc-pontos" className="text-sm font-medium">Pontuação</label>
+                <input
+                  id="pc-pontos"
+                  value={pontos}
+                  onChange={(e) => setPontos(e.target.value)}
+                  placeholder="Ex.: 95"
+                  inputMode="decimal"
+                  className={inputCls}
+                />
+              </div>
             </div>
+          </section>
+
+          <section className={`${cardCls} mt-4`} aria-label="Foto do alvo">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Foto do alvo
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Tire uma foto do seu alvo com os furos bem visíveis. A foto é a
+              prova da sua pontuação: o instrutor confere a foto antes de
+              aprovar o envio para o ranking.
+            </p>
+            <label
+              htmlFor="pc-foto"
+              className="mt-3 block cursor-pointer rounded-xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm font-semibold"
+            >
+              {foto ? `Foto escolhida: ${foto.name}` : "Tocar para tirar a foto do alvo"}
+            </label>
+            <input
+              id="pc-foto"
+              type="file"
+              accept="image/*"
+              className="hidden"
+              onChange={(e) => setFoto(e.target.files?.[0] ?? null)}
+            />
           </section>
 
           {error && (
@@ -430,59 +383,6 @@ export function PublicCampanhaView({ token }: { token: string }) {
           <p className="mt-3 text-center text-xs text-[var(--dim)]">
             Um CR vale uma inscrição por prova da semana.
           </p>
-
-          <section className={`${cardCls} mt-4`} aria-label="Já me inscrevi">
-            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-              Já me inscrevi — completar o resultado
-            </h3>
-            <p className="mt-1 text-sm text-[var(--dim)]">
-              Perdeu o seu link pessoal? Escolha a prova e informe o seu CR
-              para abrir o envio do resultado.
-            </p>
-            <div className="mt-3 flex flex-col gap-3">
-              <div>
-                <label htmlFor="pc-busca-semana" className="text-sm font-medium">Prova da semana</label>
-                <select
-                  id="pc-busca-semana"
-                  value={buscaSemanaId}
-                  onChange={(e) => setBuscaSemanaId(Number(e.target.value))}
-                  className={inputCls}
-                >
-                  <option value={0}>Escolha a prova da semana</option>
-                  {semanas.map((s) => (
-                    <option key={s.id} value={s.id}>
-                      {s.nome} — {fmtDataBR(s.data)}
-                      {s.modalidade ? ` • ${s.modalidade}` : ""}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div>
-                <label htmlFor="pc-busca-cr" className="text-sm font-medium">CR</label>
-                <input
-                  id="pc-busca-cr"
-                  value={buscaCr}
-                  onChange={(e) => setBuscaCr(e.target.value)}
-                  placeholder="Ex.: 123456"
-                  inputMode="text"
-                  className={inputCls}
-                />
-              </div>
-              {buscaError && (
-                <p role="alert" className="text-sm font-medium text-red-600 dark:text-red-400">
-                  {buscaError}
-                </p>
-              )}
-              <button
-                type="button"
-                disabled={buscando}
-                onClick={() => void buscarLinkPessoal()}
-                className={btnPrimaryCls}
-              >
-                {buscando ? "Buscando…" : "Abrir envio do resultado"}
-              </button>
-            </div>
-          </section>
         </>
       )}
     </main>

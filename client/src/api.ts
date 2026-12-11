@@ -459,9 +459,8 @@ export const api = {
   // 11/12/2026): campanha de 1 mês com 1 prova por semana. O instrutor
   // cria a campanha, compartilha o link e aprova ou rejeita cada envio
   // no painel; o atirador se inscreve pelo link com nome, CR, modelo
-  // da arma e calibre — SEM CPF — em dois passos: primeiro a inscrição,
-  // de casa; depois da prova, a pontuação com a foto do alvo, pelo link
-  // pessoal. Só a pontuação aprovada entra no ranking.
+  // da arma e calibre — SEM CPF — e envia a foto do alvo com a
+  // pontuação. Só a pontuação aprovada entra no ranking.
   createCampanha: (args: {
     nome: string;
     mes: string;
@@ -483,8 +482,6 @@ export const api = {
   // --- Página pública da campanha (link multiuso, sem login) -----------
   getPublicCampanha: (token: string) =>
     get(`/api/public/campanha/${encodeURIComponent(token)}`),
-  // Passo 1 — inscrição (sem pontuação e sem foto; o resultado chega
-  // depois da prova, pelo link pessoal). Devolve o resultadoToken.
   submitPublicCampanhaInscricao: (args: {
     token: string;
     semanaId: number;
@@ -494,6 +491,8 @@ export const api = {
     calibre: string;
     tipoArma: string;
     acaoArma: string;
+    pontos: string;
+    foto: File;
   }) => {
     const form = new FormData();
     form.append("semanaId", String(args.semanaId));
@@ -503,21 +502,8 @@ export const api = {
     form.append("calibre", args.calibre);
     form.append("tipoArma", args.tipoArma);
     form.append("acaoArma", args.acaoArma);
-    return postForm(`/api/public/campanha/${encodeURIComponent(args.token)}/inscrever`, form);
-  },
-  // Passo 2 — resultado pelo link pessoal (pontuação + foto do alvo).
-  getPublicResultado: (token: string) =>
-    get(`/api/public/campanha/resultado/${encodeURIComponent(token)}`),
-  submitPublicResultado: (args: { token: string; pontos: string; foto: File }) => {
-    const form = new FormData();
     form.append("pontos", args.pontos);
     form.append("foto", args.foto);
-    return postForm(`/api/public/campanha/resultado/${encodeURIComponent(args.token)}`, form);
+    return postForm(`/api/public/campanha/${encodeURIComponent(args.token)}/inscrever`, form);
   },
-  // Quem perdeu o link pessoal: semana + CR devolvem o link.
-  buscarInscricaoCampanha: (args: { token: string; semanaId: number; cr: string }) =>
-    post(`/api/public/campanha/${encodeURIComponent(args.token)}/buscar-inscricao`, {
-      semanaId: args.semanaId,
-      cr: args.cr,
-    }),
 };

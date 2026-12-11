@@ -110,13 +110,10 @@ import {
 import { listCacNews, refreshCacNews } from "./cacNews";
 import {
   buscarCampanhaPublica,
-  buscarInscricaoPorCr,
-  buscarResultadoPublico,
   criarCampanha,
   decidirInscricao,
   detalheCampanha,
   gravarInscricaoPublica,
-  gravarResultadoPublico,
   listarAjustesCalibres,
   listarCampanhas,
   removerAjusteCalibre,
@@ -2697,12 +2694,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       return json({ ok: false, message: "Decisão inválida." }, 400);
     }
     const db = getDb();
-    try {
-      const ok = await decidirInscricao(db, auth.email, campanhaId, inscricaoId, status);
-      if (!ok) return json({ ok: false, message: "Inscrição não encontrada." }, 404);
-    } catch (e) {
-      return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível decidir." }, 400);
-    }
+    const ok = await decidirInscricao(db, auth.email, campanhaId, inscricaoId, status);
+    if (!ok) return json({ ok: false, message: "Inscrição não encontrada." }, 404);
     return json({ ok: true });
   }
 
@@ -3478,78 +3471,17 @@ export async function handlePublicResidenciaTerm(req: Request, url: URL): Promis
 // --- Página pública da campanha mensal de competição (link multiuso) --
 // Quem abre o endereço com ?campanha=<token> vê SÓ o formulário de
 // inscrição — sem login, sem as guias. O link vale até o fim do mês da
-// campanha e pode ser usado por todos os atiradores. A inscrição é em
-// dois passos (11/12/2026): primeiro o atirador se inscreve de casa,
-// antes da prova, com nome, CR, modelo da arma e calibre — SEM CPF —
-// e recebe o link pessoal /?resultado=<token>; depois da prova, abre
-// o link pessoal e envia a foto do alvo (obrigatória) com a pontuação.
-// A foto chega comprimida do celular (máx. 1600px, JPEG 0,82, igual
-// ao Termo), para não cair no 4G; aqui só é aceita foto (JPG, PNG ou
-// WebP). Quem perdeu o link pessoal digita a semana e o CR no link da
-// campanha e recebe o link de volta (buscar-inscricao).
+// campanha e pode ser usado por todos os atiradores. O atirador escolhe
+// a prova da semana, informa nome, CR, modelo da arma e calibre — SEM
+// CPF — e envia a foto do alvo (obrigatória) com a pontuação. A foto
+// chega comprimida do celular (máx. 1600px, JPEG 0,82, igual ao Termo),
+// para não cair no 4G; aqui só é aceita foto (JPG, PNG ou WebP).
 export async function handlePublicCampanha(req: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
-  const db = getDb();
-
-  // Passo 2 — link pessoal do resultado. ANTES do match genérico:
-  // "resultado" seria lido como token da campanha.
-  const mr = path.match(/^\/api\/public\/campanha\/resultado\/([^/]+)$/);
-  if (mr) {
-    const token = decodeURIComponent(mr[1]);
-    if (req.method === "GET") {
-      return json(await buscarResultadoPublico(db, token));
-    }
-    if (req.method === "POST") {
-      let pontos = "";
-      let foto: File | null = null;
-      try {
-        const form = await req.formData();
-        pontos = String(form.get("pontos") ?? "").trim();
-        const f = form.get("foto");
-        if (f instanceof File) foto = f;
-      } catch {
-        return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
-      }
-      if (!foto) {
-        return json({ ok: false, message: "Tire uma foto do seu alvo e anexe para enviar a pontuação." }, 400);
-      }
-      const fotoBytes = new Uint8Array(await foto.arrayBuffer());
-      if (fotoBytes.length === 0 || fotoBytes.length > 10 * 1024 * 1024) {
-        return json({ ok: false, message: "A foto do alvo pode ter no máximo 10 MB." }, 400);
-      }
-      const fotoImage = detectImage(fotoBytes);
-      if (!fotoImage) {
-        return json({ ok: false, message: "A foto do alvo precisa ser uma imagem (JPG, PNG ou WebP)." }, 400);
-      }
-      try {
-        const fotoPath = saveUpload("campanhas", fotoBytes, fotoImage.ext);
-        await gravarResultadoPublico(db, token, pontos, fotoPath);
-      } catch (e) {
-        return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível enviar o resultado." }, 400);
-      }
-      return json({
-        ok: true,
-        message: "Resultado enviado! O instrutor confere a foto do seu alvo e aprova a sua pontuação para entrar no ranking.",
-      });
-    }
-    return null;
-  }
-
-  // Buscar o link pessoal pelo CR (quem perdeu o link).
-  const mb = path.match(/^\/api\/public\/campanha\/([^/]+)\/buscar-inscricao$/);
-  if (mb && req.method === "POST") {
-    const token = decodeURIComponent(mb[1]);
-    const b = await bodyJson(req);
-    const semanaId = Number(b.semanaId ?? 0);
-    const cr = String(b.cr ?? "").trim();
-    const r = await buscarInscricaoPorCr(db, token, semanaId, cr);
-    if (!r.ok) return json({ ok: false, message: r.message }, 400);
-    return json({ ok: true, resultadoToken: r.resultadoToken, nome: r.nome, semanaNome: r.semanaNome });
-  }
-
   const m = path.match(/^\/api\/public\/campanha\/([^/]+)(\/inscrever)?$/);
   if (!m) return null;
   const token = decodeURIComponent(m[1]);
+  const db = getDb();
 
   if (req.method === "GET" && !m[2]) {
     const pub = await buscarCampanhaPublica(db, token);
@@ -3564,6 +3496,8 @@ export async function handlePublicCampanha(req: Request, url: URL): Promise<Resp
     let calibre = "";
     let tipoArma = "";
     let acaoArma = "";
+    let pontos = "";
+    let foto: File | null = null;
     try {
       const form = await req.formData();
       semanaId = Number(form.get("semanaId") ?? 0);
@@ -3573,17 +3507,31 @@ export async function handlePublicCampanha(req: Request, url: URL): Promise<Resp
       calibre = String(form.get("calibre") ?? "").trim();
       tipoArma = String(form.get("tipoArma") ?? "").trim();
       acaoArma = String(form.get("acaoArma") ?? "").trim();
+      pontos = String(form.get("pontos") ?? "").trim();
+      const f = form.get("foto");
+      if (f instanceof File) foto = f;
     } catch {
       return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
     }
-    const input = { semanaId, nome, cr, armaModelo, calibre, tipoArma, acaoArma };
+    const input = { semanaId, nome, cr, armaModelo, calibre, tipoArma, acaoArma, pontos };
     const { erro, campanhaId, semanaId: semanaOk } = await validarInscricaoPublica(db, token, input);
     if (erro) return json({ ok: false, message: erro }, 400);
-    const { resultadoToken } = await gravarInscricaoPublica(db, campanhaId, semanaOk, input);
+    if (!foto) {
+      return json({ ok: false, message: "Tire uma foto do seu alvo e anexe para enviar a pontuação." }, 400);
+    }
+    const fotoBytes = new Uint8Array(await foto.arrayBuffer());
+    if (fotoBytes.length === 0 || fotoBytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "A foto do alvo pode ter no máximo 10 MB." }, 400);
+    }
+    const fotoImage = detectImage(fotoBytes);
+    if (!fotoImage) {
+      return json({ ok: false, message: "A foto do alvo precisa ser uma imagem (JPG, PNG ou WebP)." }, 400);
+    }
+    const fotoPath = saveUpload("campanhas", fotoBytes, fotoImage.ext);
+    await gravarInscricaoPublica(db, campanhaId, semanaOk, input, fotoPath);
     return json({
       ok: true,
-      resultadoToken,
-      message: "Inscrição feita! Depois da prova, abra o seu link pessoal e envie a pontuação com a foto do alvo.",
+      message: "Inscrição enviada! O instrutor confere a foto do seu alvo e aprova a sua pontuação para entrar no ranking.",
     });
   }
 

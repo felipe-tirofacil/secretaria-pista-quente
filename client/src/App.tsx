@@ -13,7 +13,6 @@ import { CacNewsView } from "./CacNewsView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
-import { PublicResultadoCampanhaView } from "./PublicResultadoCampanhaView";
 import { WhatsAppManagerView } from "./WhatsAppManagerView";
 import { TiroFacilWhatsAppIcon } from "./TiroFacilWhatsAppIcon";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
@@ -1073,12 +1072,89 @@ function BrandBar() {
   );
 }
 
-// Barra dos 3 grupos (2026-12-11, decisão do Felipe, "exatamente igual
-// do móbile", reverte a de 2026-12-10 de que o PC não mudava): vale no
-// PC e no celular. Fica logo abaixo da faixa de assinatura, em gradiente
-// azul-marinho com 3 colunas iguais; o grupo ativo ganha o âmbar + a
-// pílula no topo. A barra inferior fixa mostra só as sub-guias do
-// grupo ativo, também no PC e no celular.
+// Barra de guias do layout de PC (tela larga): as 11 guias, em faixa
+// azul-marinho fixa no topo do conteúdo, com os nomes completos. Só
+// aparece em lg+; no celular quem manda é a barra de grupos (3 grupos em
+// cima) + a barra inferior com as sub-guias do grupo ativo (que some em
+// lg+).
+// ATENÇÃO — a grade NÃO pode ter um número fixo de colunas: quando a 10ª
+// guia (Processos) entrou, a grade fixa de 9 colunas empurrou "Circulares"
+// para uma segunda linha sozinha (foto do Felipe, 10/12/2026). As colunas são
+// dinâmicas (repeat(ALL_TABS.length, ...)), como na barra do celular, para
+// uma guia nova nunca quebrar a barra de novo.
+const DESKTOP_TAB_LABELS: Record<string, string> = {
+  guia: "Guia",
+  credenciamento: "Credenciamento",
+  estudos: "Estudos",
+  cursos: "Cursos",
+  clube: "Clube de Tiro",
+  processos: "Despachante",
+  pagina: "Minha página",
+  simulado: "Simulado",
+  marketing: "Marketing",
+  cacnews: "CAC News",
+  armeiro: "Armeiro",
+};
+
+function DesktopTabBar({
+  tab,
+  onSelect,
+}: {
+  tab: Tab;
+  onSelect: (t: Tab) => void;
+}) {
+  return (
+    <nav
+      aria-label="Seções da Secretaria Pista Quente"
+      className="sticky top-3 z-40 mx-4 mt-4 hidden lg:block sm:mx-5"
+    >
+      <div
+        className="tf-brand-band grid overflow-hidden rounded-[20px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10"
+        style={{
+          gridTemplateColumns: `repeat(${ALL_TABS.length}, minmax(0, 1fr))`,
+        }}
+      >
+        {ALL_TABS.map(([key, , fullLabel, TabIcon]) => {
+          const active = tab === key;
+          return (
+            <button
+              key={key}
+              type="button"
+              onClick={() => onSelect(key)}
+              aria-label={fullLabel}
+              aria-current={active ? "page" : undefined}
+              className={`relative flex min-w-0 flex-col items-center gap-1.5 px-0.5 pb-3 pt-3.5 font-[family-name:var(--font-display)] text-[11px] font-bold leading-tight tracking-tight transition-colors xl:text-xs ${
+                active
+                  ? "text-[var(--brand-orange)]"
+                  : "text-[#8fa9bf] hover:text-white"
+              }`}
+            >
+              {active && (
+                <span
+                  aria-hidden="true"
+                  className="absolute inset-x-4 top-0 h-[3px] rounded-b-full bg-[var(--brand-orange)]"
+                />
+              )}
+              <TabIcon
+                aria-hidden="true"
+                className="h-5 w-5"
+                strokeWidth={active ? 2.4 : 2}
+              />
+              <span className="whitespace-nowrap">
+                {DESKTOP_TAB_LABELS[key] ?? fullLabel}
+              </span>
+            </button>
+          );
+        })}
+      </div>
+    </nav>
+  );
+}
+
+// Barra dos 3 grupos do celular (prévia aprovada, 2026-12-11): fica logo
+// abaixo da faixa de assinatura, em gradiente azul-marinho com 3 colunas
+// iguais; o grupo ativo ganha o âmbar + a pílula no topo. Só aparece
+// abaixo de lg; no PC quem manda é a DesktopTabBar.
 function MobileGroupBar({
   group,
   onSelect,
@@ -1089,7 +1165,7 @@ function MobileGroupBar({
   return (
     <nav
       aria-label="Grupos da Secretaria"
-      className="mx-4 mt-4 sm:mx-5"
+      className="mx-4 mt-4 sm:mx-5 lg:hidden"
     >
       <div className="tf-brand-band grid grid-cols-3 overflow-hidden rounded-[20px] p-1.5 shadow-[0_12px_30px_-12px_rgba(6,22,39,0.5)] ring-1 ring-white/10">
         {MOBILE_GROUPS.map(({ key, label, icon: GroupIcon }) => {
@@ -14427,9 +14503,6 @@ function CompeticoesSection({
     else setInternalOpen((o) => !o);
   }
   const [openId, setOpenId] = useState<string>("");
-  // Cartão pai "Tipos de provas" (11/12/2026, pedido do Felipe):
-  // agrupa as 6 modalidades; começa fechado, como todos os cartões.
-  const [tiposOpen, setTiposOpen] = useState(false);
   const [logoDataUrl, setLogoDataUrl] = useState("");
   const [provas, setProvas] = useState<Record<string, ProvaClube>>(() => {
     try {
@@ -14527,35 +14600,7 @@ function CompeticoesSection({
         clubeNome={clubeNome}
         modalidades={MODALIDADES_PROVA.map((m) => ({ id: m.id, nome: m.nome }))}
       />
-      {/* Cartão pai "Tipos de provas" (11/12/2026, pedido do Felipe):
-          agrupa as 6 modalidades — Precisão Clássica, Série Relâmpago,
-          Desafio do Centro, Duelo na Silhueta, Quatro Cores sob Comando
-          e Caça-Círculos — sem mudar nada dentro de cada uma. O cartão
-          "Campanhas mensais de competição" continua separado, acima. */}
-      <div className="mt-4 rounded-2xl border border-[var(--border)] bg-[var(--surface)] shadow-sm">
-        <button
-          type="button"
-          aria-expanded={tiposOpen}
-          aria-label="Tipos de provas"
-          onClick={() => setTiposOpen((o) => !o)}
-          className="flex w-full items-center gap-3 px-4 py-4 text-left"
-        >
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
-            <Target aria-hidden="true" className="h-6 w-6" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
-              Tipos de provas
-            </span>
-          </span>
-          <ChevronDown
-            aria-hidden="true"
-            className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${tiposOpen ? "rotate-180" : ""}`}
-          />
-        </button>
-        {tiposOpen && (
-        <div className="px-4 pb-4">
-      <div className="flex flex-col gap-3">
+      <div className="mt-4 flex flex-col gap-3">
         {MODALIDADES_PROVA.map((m) => {
           const open = openId === m.id;
           const prova = provas[m.id] ?? PROVA_VAZIA;
@@ -14607,9 +14652,6 @@ function CompeticoesSection({
             </div>
           );
         })}
-      </div>
-        </div>
-        )}
       </div>
       </div>
       )}
@@ -17771,7 +17813,7 @@ function AjudaButton() {
         type="button"
         onClick={() => setAberto((v) => !v)}
         aria-label={aberto ? "Fechar ajuda" : "Ajuda"}
-        className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-white shadow-[0_16px_32px_-12px_rgba(11,34,57,0.7)] ring-2 ring-[var(--brand-orange)] lg:bottom-24 lg:right-6"
+        className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-white shadow-[0_16px_32px_-12px_rgba(11,34,57,0.7)] ring-2 ring-[var(--brand-orange)] lg:bottom-6 lg:right-6"
       >
         <HelpCircle aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
         Ajuda
@@ -17919,12 +17961,11 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
 ];
 
-// Navegação em 3 grupos (2026-12-11, prévia aprovada pelo Felipe, "se
-// ficar ruim a gente volta como estava"; desde 2026-12-11 16:40 vale no
-// PC também, "exatamente igual do móbile", revertendo a decisão de
-// 2026-12-10 de que o PC não mudava): a barra de cima mostra só os 3
-// grupos (Instrutor, Clube de Tiro e Despachante) e a barra fixa de
-// baixo mostra só as sub-guias do grupo ativo, no PC e no celular.
+// Navegação do celular em 3 grupos (2026-12-11, prévia aprovada pelo
+// Felipe, "se ficar ruim a gente volta como estava"): no celular, a barra
+// de cima mostra só os 3 grupos (Instrutor, Clube de Tiro e Despachante)
+// e a barra fixa de baixo mostra só as sub-guias do grupo ativo. No PC
+// NADA muda: a DesktopTabBar continua com as 11 guias.
 // - A guia Armeiro entrou depois da prévia e fica no grupo Instrutor —
 //   sem ela, o Armeiro sumiria da navegação do celular.
 // - Circulares NÃO volta: saiu da barra e foi para o rodapé da Guia do
@@ -17964,7 +18005,7 @@ export function groupOfTab(tab: Tab): GroupKey {
   return MOBILE_GROUPS.find((g) => g.tabs.includes(tab))?.key ?? "instrutor";
 }
 
-// Grupo ativo inicial: o grupo lembrado em "iat-group" vale
+// Grupo ativo inicial no celular: o grupo lembrado em "iat-group" vale
 // mais que a guia — News pode ter vindo do Clube ou do Despachante.
 // Sem grupo lembrado (primeira vez ou dado antigo), deriva da guia.
 export function resolveInitialGroup(
@@ -17981,8 +18022,9 @@ export function resolveInitialGroup(
   return groupOfTab(tab);
 }
 
-// Grupo efetivo: o grupo lembrado, salvo quando a guia aberta
-// não pertence a ele — aí deriva da guia para a barra não ficar vazia/errada.
+// Grupo efetivo no celular: o grupo lembrado, salvo quando a guia aberta
+// não pertence a ele (ex.: guia trocada na barra do PC, que não passa
+// pelo grupo) — aí deriva da guia para a barra não ficar vazia/errada.
 export function effectiveGroup(group: GroupKey, tab: Tab): GroupKey {
   const tabs = MOBILE_GROUPS.find((g) => g.key === group)?.tabs ?? [];
   return tabs.includes(tab) ? group : groupOfTab(tab);
@@ -18248,7 +18290,7 @@ export function App() {
     localStorage.setItem("iat-tab", tab);
   }, [tab]);
 
-  // Grupo ativo, lembrado à parte em "iat-group" (2026-12-11):
+  // Grupo ativo no celular, lembrado à parte em "iat-group" (2026-12-11):
   // News está nos 3 grupos, então a guia sozinha não diz o grupo —
   // o grupo escolhido é guardado e volta no refresh junto com a guia.
   const [groupState, setGroupState] = useState<GroupKey>(() =>
@@ -18264,7 +18306,7 @@ export function App() {
     MOBILE_GROUPS.find((g) => g.key === group)?.tabs ?? ["guia"]
   ).map((key) => ALL_TABS.find(([k]) => k === key)!);
 
-  // Trocar de grupo vai para a primeira sub-guia do
+  // Trocar de grupo (só no celular) vai para a primeira sub-guia do
   // grupo e volta ao topo, como na prévia aprovada. Trocar de sub-guia
   // também volta ao topo.
   function selectGroup(g: GroupKey) {
@@ -18416,21 +18458,6 @@ export function App() {
     );
   }
 
-  // Link pessoal do resultado (passo 2 da campanha, 11/12/2026): quem
-  // abre o endereço com ?resultado=<token> vê SÓ o envio da pontuação
-  // com a foto do alvo — sem login, sem as guias. O link é único por
-  // inscrição e vale até o encerramento da semana da prova.
-  const resultadoToken =
-    new URLSearchParams(window.location.search).get("resultado") ?? "";
-  if (resultadoToken) {
-    return (
-      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
-        <SafeAreaTopScrim backgroundColor="var(--bg)" />
-        <PublicResultadoCampanhaView token={resultadoToken} />
-      </div>
-    );
-  }
-
   return (
     <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
       <SafeAreaTopScrim backgroundColor="var(--bg)" />
@@ -18470,10 +18497,11 @@ export function App() {
         </div>
       ) : (
         <>
-          <main className="tf-main mx-auto w-full max-w-2xl pb-28 lg:max-w-6xl">
+          <main className="tf-main mx-auto w-full max-w-2xl pb-28 lg:max-w-6xl lg:pb-14">
             <BrandBar />
             <SubscriptionHeader email={email} onLogout={logout} />
             <MobileGroupBar group={group} onSelect={selectGroup} />
+            <DesktopTabBar tab={tab} onSelect={setTab} />
             {tab === "guia" && <GuideView />}
             {tab === "credenciamento" && <CredenciamentoView />}
             {tab === "estudos" && <EstudosView />}
@@ -18489,10 +18517,10 @@ export function App() {
           <AjudaButton />
           <nav
             aria-label="Guias do grupo selecionado"
-            className="fixed inset-x-0 bottom-0 border-t border-[#1e4258] bg-[#071a2e] pb-safe shadow-[0_-10px_28px_-14px_rgba(6,22,39,0.8)]"
+            className="fixed inset-x-0 bottom-0 border-t border-[#1e4258] bg-[#071a2e] pb-safe shadow-[0_-10px_28px_-14px_rgba(6,22,39,0.8)] lg:hidden"
           >
             <div
-              className="mx-auto grid max-w-2xl px-1.5 lg:max-w-6xl"
+              className="mx-auto grid max-w-2xl px-1.5"
               style={{
                 gridTemplateColumns: `repeat(${groupTabs.length}, minmax(0, 1fr))`,
               }}
@@ -18521,14 +18549,7 @@ export function App() {
                     className="h-[21px] w-[21px]"
                     strokeWidth={tab === key ? 2.4 : 2}
                   />
-                  {key === "guia" ? (
-                    <>
-                      <span className="lg:hidden">{label}</span>
-                      <span className="hidden lg:inline">Guia do IAT</span>
-                    </>
-                  ) : (
-                    label
-                  )}
+                  {label}
                 </button>
               ))}
             </div>
