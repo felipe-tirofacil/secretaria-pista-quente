@@ -3618,88 +3618,69 @@ export function CredenciamentoView() {
       <h3 className="mt-5 font-[family-name:var(--font-display)] text-lg font-extrabold">
         Últimos credenciamentos — 2026, Brasil inteiro
       </h3>
-      <div className="mt-4 flex flex-col gap-4 lg:grid lg:grid-cols-2 lg:items-start">
+      {/* Botõezinhos em formato de nuvem/pílula, só com o nome do estado,
+          todos lado a lado (pedido do Felipe, 2026-12-11, com foto dos
+          cartões de credenciamento). Ao tocar no estado, o detalhe dele
+          abre no painel abaixo. */}
+      <div className="mt-4 flex flex-wrap gap-2">
         {CREDENCIAMENTOS_2026.map((c) => {
-          const st = CRED_STATUS[c.status];
           const isOpen = openUf === c.uf;
-          const panelId = `cred-estado-${c.uf}`;
           return (
-            <article
+            <button
               key={c.uf}
-              // Cartão de estado no mesmo padrão visual dos botões de
-              // Instrutores/Psicólogos credenciados (pedido do Felipe,
-              // 2026-12-11): cartão azul-marinho cheio, sigla da UF em
-              // círculo laranja em cima e título branco centralizado.
-              className="overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)]"
+              type="button"
+              onClick={() => setOpenUf(isOpen ? null : c.uf)}
+              aria-expanded={isOpen}
+              aria-controls={`cred-estado-${c.uf}`}
+              className={`min-h-11 rounded-full border px-4 py-2.5 font-[family-name:var(--font-display)] text-[15px] font-bold shadow-sm transition-colors ${
+                isOpen
+                  ? "border-[#0b2239] bg-[#0b2239] text-white"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[#0b2239] hover:border-[#0b2239]"
+              }`}
             >
-              <button
-                type="button"
-                onClick={() => setOpenUf(isOpen ? null : c.uf)}
-                aria-expanded={isOpen}
-                aria-controls={panelId}
-                className="flex w-full flex-col items-center justify-center gap-3 px-4 py-5 text-center text-white transition-colors hover:bg-[#123252] active:bg-[#123252]"
-              >
-                <span
-                  aria-hidden="true"
-                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] font-[family-name:var(--font-display)] text-lg font-extrabold tracking-wide text-[#0b2239]"
-                >
-                  {c.uf}
-                </span>
-                <span className="min-w-0">
-                  <span className="block font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug sm:text-lg">
-                    {c.estado} — SR/PF/{c.uf}
-                  </span>
-                  <span className="mt-1 block text-sm leading-snug text-white/75">
-                    Inscrições: {c.inscricoes} · Provas: {c.provas}
-                  </span>
-                  <span
-                    className={`mt-2.5 inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${st.cls}`}
-                  >
-                    {st.label}
-                  </span>
-                </span>
-                <span
-                  aria-hidden="true"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-transparent text-white transition-transform duration-300 motion-reduce:transition-none ${
-                    isOpen ? "rotate-180" : ""
-                  }`}
-                >
-                  <ChevronDown className="h-5 w-5" strokeWidth={2.25} />
-                </span>
-              </button>
-              <div
-                id={panelId}
-                className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
-                  isOpen
-                    ? "grid-rows-[1fr] opacity-100"
-                    : "grid-rows-[0fr] opacity-0"
-                }`}
-              >
-                <div className="min-h-0 overflow-hidden">
-                  <div className="bg-[#eef2f5] px-5 py-5 text-[#0b2239]">
-                    <p className="text-[15px] leading-relaxed">
-                      <strong>Inscrições:</strong> {c.inscricoes}
-                    </p>
-                    <p className="mt-1 text-[15px] leading-relaxed">
-                      <strong>Provas:</strong> {c.provas}
-                    </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[#33475c]">
-                      {c.detalhe}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => setOpenUf(null)}
-                      className="mt-4 min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold transition-colors hover:bg-[var(--bg)] bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
-                    >
-                      Fechar
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </article>
+              {c.estado}
+            </button>
           );
         })}
       </div>
+      {(() => {
+        const c = CREDENCIAMENTOS_2026.find((x) => x.uf === openUf);
+        if (!c) return null;
+        const st = CRED_STATUS[c.status];
+        return (
+          <div
+            id={`cred-estado-${c.uf}`}
+            className="mt-4 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)]"
+          >
+            <p className="font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug text-[#0b2239]">
+              {c.estado} — SR/PF/{c.uf}
+            </p>
+            <p className="mt-2 text-[15px] leading-relaxed">
+              <strong>Inscrições:</strong> {c.inscricoes}
+            </p>
+            <p className="mt-1 text-[15px] leading-relaxed">
+              <strong>Provas:</strong> {c.provas}
+            </p>
+            <p className="mt-2.5">
+              <span
+                className={`inline-flex items-center rounded-full px-2.5 py-1 text-xs font-bold ${st.cls}`}
+              >
+                {st.label}
+              </span>
+            </p>
+            <p className="mt-2 text-sm leading-relaxed text-[#33475c]">
+              {c.detalhe}
+            </p>
+            <button
+              type="button"
+              onClick={() => setOpenUf(null)}
+              className="mt-4 min-h-12 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-[#0b2239] shadow-sm outline-none transition-shadow hover:bg-[var(--bg)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+            >
+              Fechar
+            </button>
+          </div>
+        );
+      })()}
       <p className="mt-3 text-sm text-[var(--dim)]">
         Em 2026, sete superintendências publicaram edital: RJ, PB, PI, MA,
         BA, CE e SP. Para os demais estados, <strong>não há previsão
