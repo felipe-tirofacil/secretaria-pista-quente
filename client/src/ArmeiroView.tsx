@@ -1,9 +1,10 @@
 // Guia do Armeiro — lista de peças por modelo, extraída dos manuais
 // oficiais. NADA de diagrama desenhado (decisão do Felipe, 2026-12-11:
 // ele não confia no desenho). Fotos da arma montada: oficiais do
-// fabricante (decisão do Felipe, 2026-12-11, assumindo o risco) — 73
-// direto do site oficial e 5 extraídas de dentro do manual oficial
-// (capa/figura), com crédito em fotoFonte; 2 modelos seguem sem foto.
+// fabricante (decisão do Felipe, 2026-12-11, assumindo o risco) — 66
+// direto do site oficial e 8 extraídas de dentro do manual oficial
+// (capa/figura) ou do catálogo oficial, com crédito em fotoFonte;
+// 6 modelos seguem sem foto.
 // A vista explodida não é reproduzida — ela está no PDF oficial.
 // PUBLICADO EM 2026-12-11: 80 modelos (Nível A com códigos + Nível B
 // sem códigos), 5.117 linhas de peças. Dados gerados por
@@ -30,6 +31,9 @@ import taurus856ulHammerlessUrl from "./assets/armeiro-taurus-856ul-hammerless.p
 import taurusTxm57Url from "./assets/armeiro-taurus-txm-57.png";
 import mossberg715pUrl from "./assets/armeiro-mossberg-715p.png";
 import rugerFlatTopUrl from "./assets/armeiro-ruger-flat-top-blackhawk.png";
+import gx4Url from "./assets/armeiro-taurus-gx4.jpg";
+import boitoMiuraIHjUrl from "./assets/armeiro-boito-miura-i-hj.png";
+import boitoMiuraIiBigatilhoUrl from "./assets/armeiro-boito-miura-ii-bigatilho.png";
 
 const FOTOS: Record<string, string> = {
   masada: masadaUrl,
@@ -43,6 +47,9 @@ const FOTOS: Record<string, string> = {
   "taurus-txm-57": taurusTxm57Url,
   "mossberg-715p": mossberg715pUrl,
   "ruger-flat-top-blackhawk": rugerFlatTopUrl,
+  "taurus-gx4": gx4Url,
+  "boito-miura-i-hj": boitoMiuraIHjUrl,
+  "boito-miura-ii-bigatilho": boitoMiuraIiBigatilhoUrl,
 };
 
 // Foto oficial da arma montada (decisão do Felipe, 2026-12-11, assumindo

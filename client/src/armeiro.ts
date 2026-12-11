@@ -17,7 +17,7 @@
 // não publica códigos). FOTOS (decisão do Felipe, 2026-12-11, assumindo
 // o risco): foto oficial da arma montada na capa de cada modelo, direto
 // do site oficial do fabricante (fotoUrl, com crédito em fotoFonte);
-// 73/80 têm foto, 7 sem foto oficial acessível ficam "Foto em breve".
+// 74/80 têm foto, 6 sem foto oficial acessível ficam "Foto em breve".
 // Os 4 modelos do laudo dele continuam FORA:
 // Masada (só 6 conjuntos), RT66 (sem PDF oficial), Puma (sem códigos,
 // 2 quantidades "a confirmar") e Pump 12 586.2 (descontinuada, PDF fora
@@ -39,9 +39,6 @@ export type ArmaArmeiro = {
   manualUrlRotulo: string; fonteStatus: "oficial" | "copia-conferencia";
   fonteAviso: string; grupos: GrupoPecas[]; outrasPecasCitadas: string[];
 };
-
-export const AVISO_ARMEIRO =
-  "Troca de peça e desmontagem total, só por armeiro qualificado. A desmontagem de 1º escalão (limpeza) pode ser feita pelo usuário conforme o manual; qualquer outra desmontagem pode anular a garantia e deve ser feita por armeiro qualificado.";
 
 export const ARMAS_ARMEIRO: ArmaArmeiro[] = [
   ...ARMAS_ARMEIRO_IMBEL,

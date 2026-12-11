@@ -25,22 +25,23 @@ done
 grep -q 'qtd: "a confirmar"' client/src/armeiro-*.ts && { echo "FALHOU: 'a confirmar' presente nos dados"; exit 1; }
 
 # 3b. Fotos oficiais (decisão do Felipe, 2026-12-11, assumindo o risco):
-# 73/80 modelos com fotoUrl oficial do site + 5/80 com foto extraída de
-# dentro do manual oficial (asset local, campo "foto"); 2 sem foto.
+# 66/80 modelos com fotoUrl oficial do site + 8/80 com foto extraída de
+# dentro do manual oficial ou do catálogo oficial (asset local, campo
+# "foto"); 6 sem foto.
 COM_FOTO_URL=$(grep -h 'fotoUrl: "http' client/src/armeiro-*.ts | wc -l | tr -d ' ')
-[ "$COM_FOTO_URL" = "73" ] || { echo "FALHOU: esperado 73 modelos com fotoUrl oficial, achei $COM_FOTO_URL"; exit 1; }
+[ "$COM_FOTO_URL" = "66" ] || { echo "FALHOU: esperado 66 modelos com fotoUrl oficial, achei $COM_FOTO_URL"; exit 1; }
 COM_FOTO_LOCAL=$(grep -h 'foto: "' client/src/armeiro-*.ts | grep -vc 'foto: ""' | tr -d ' ')
-[ "$COM_FOTO_LOCAL" = "5" ] || { echo "FALHOU: esperado 5 modelos com foto local do manual, achei $COM_FOTO_LOCAL"; exit 1; }
+[ "$COM_FOTO_LOCAL" = "8" ] || { echo "FALHOU: esperado 8 modelos com foto local do manual, achei $COM_FOTO_LOCAL"; exit 1; }
 SEM_FOTO_URL=$(grep -h 'fotoUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
 # Sem foto = sem fotoUrl E sem foto local do manual.
 SEM_FOTO=$((SEM_FOTO_URL - COM_FOTO_LOCAL))
-[ "$SEM_FOTO" = "2" ] || { echo "FALHOU: esperado 2 modelos sem foto, achei $SEM_FOTO"; exit 1; }
-for mid in "mossberg-mvp-small-action-556" "remington-870-dm"; do
+[ "$SEM_FOTO" = "6" ] || { echo "FALHOU: esperado 6 modelos sem foto, achei $SEM_FOTO"; exit 1; }
+for mid in "glock-g17-gen5" "remington-870-dm" "boito-a-681-defense"; do
   grep -q "id: \"$mid\"" client/src/armeiro-*.ts || { echo "FALHOU: modelo sem foto $mid sumiu dos dados"; exit 1; }
 done
 # Toda foto tem crédito/fonte, e o botão da vista explodida existe.
 COM_FONTE=$(grep -h 'fotoFonte: "' client/src/armeiro-*.ts | grep -vc 'fotoFonte: ""' | tr -d ' ')
-[ "$COM_FONTE" = "78" ] || { echo "FALHOU: esperado 78 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
+[ "$COM_FONTE" = "74" ] || { echo "FALHOU: esperado 74 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
 grep -q "Ver vista explodida no manual oficial" "$VIEW" || { echo "FALHOU: botão da vista explodida ausente na view"; exit 1; }
 # Nenhum manualUrl truncado (os 3 casos com ")" no nome do arquivo:
 # A300 "(Web).pdf" e 870 DM "(REV 0426).pdf" — o gerador antigo cortava
