@@ -852,3 +852,25 @@ export const whatsappTransfers = sqliteTable("whatsapp_transfers", {
     .notNull()
     .$defaultFn(() => new Date()),
 });
+
+// ---------------------------------------------------------------------------
+// CAC News (pedido do Felipe, 11/12/2026): notícias diárias sobre CAC e
+// reação a assalto, buscadas no Google Notícias (RSS, sem chave) e guardadas
+// aqui. A URL é a chave — a mesma notícia nunca entra duas vezes.
+// ---------------------------------------------------------------------------
+export const cacNews = sqliteTable(
+  "cac_news",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    title: text("title").notNull(),
+    summary: text("summary").notNull().default(""),
+    category: text("category", { enum: ["cac", "reacao"] }).notNull(),
+    source: text("source").notNull().default(""),
+    url: text("url").notNull(),
+    publishedAt: integer("published_at", { mode: "timestamp_ms" }).notNull(),
+    fetchedAt: integer("fetched_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("cac_news_url_unique").on(t.url)],
+);

@@ -143,6 +143,9 @@ export const api = {
   requestManualActivation: (args: { email: string; nome?: string; message?: string }) =>
     post("/api/request-manual-activation", { email: args.email, message: args.message ?? args.nome ?? "" }),
   listCirculars: async (_args?: Record<string, unknown>) => get("/api/circulars"),
+  // CAC News — notícias diárias sobre CAC e reação a assalto.
+  listCacNews: async (_args?: Record<string, unknown>) => get("/api/cac-news"),
+  refreshCacNews: async (_args?: Record<string, unknown>) => post("/api/cac-news/refresh", {}),
   // O prototipo manda {filename, dataBase64}; o servidor recebe multipart.
   submitCircular: (args: { filename: string; dataBase64: string }) => {
     const file = base64ToFile(args.dataBase64, args.filename, "application/pdf");

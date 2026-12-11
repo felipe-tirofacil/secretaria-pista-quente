@@ -9,6 +9,7 @@ import {
 } from "./CredenciadosView";
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
+import { CacNewsView } from "./CacNewsView";
 import { WhatsAppManagerView } from "./WhatsAppManagerView";
 import { TiroFacilWhatsAppIcon } from "./TiroFacilWhatsAppIcon";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
@@ -48,6 +49,7 @@ import {
   Map,
   Megaphone,
   MessagesSquare,
+  Newspaper,
   PenLine,
   Printer,
   Scale,
@@ -1086,7 +1088,7 @@ const DESKTOP_TAB_LABELS: Record<string, string> = {
   pagina: "Minha página",
   simulado: "Simulado",
   marketing: "Marketing",
-  circulares: "Circulares",
+  cacnews: "CAC News",
 };
 
 function DesktopTabBar({
@@ -3665,10 +3667,13 @@ function GuideView() {
       <div className="mt-6 rounded-[20px] bg-[var(--surface)] px-5 py-4">
         <p className="text-sm leading-relaxed text-[var(--dim)]">
           Conteúdo revisado a partir das fontes oficiais. Norma nova ou
-          circular da sua região? Envie o PDF na aba Circulares — ele entra
-          como “aguardando revisão” e só entra no guia depois de aprovado.
+          circular da sua região? Envie o PDF na seção Circulares, no rodapé
+          desta guia — ele entra como “aguardando revisão” e só entra no guia
+          depois de aprovado.
         </p>
       </div>
+
+      <CircularesSection />
     </div>
   );
 }
@@ -9149,7 +9154,12 @@ function ProcessosView() {
   );
 }
 
-function CircularsView() {
+// ---------------------------------------------------------------------------
+// Circulares — antes guia própria; desde 11/12/2026, por pedido do Felipe,
+// vivem no rodapé da Guia do instrutor. Mesmo conteúdo de antes: anexar o
+// PDF da circular para revisão e lista das enviadas.
+// ---------------------------------------------------------------------------
+function CircularesSection() {
   const queryClient = useQueryClient();
   const [file, setFile] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -9180,14 +9190,14 @@ function CircularsView() {
   });
 
   return (
-    <div className="px-4 py-4">
+    <section className="mt-6 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)]">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
       <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
-        Contribuir com circulares e normas
+        Circulares
       </h2>
       <p className="mt-1 text-sm text-[var(--dim)]">
-        Envie circulares e normas da PF em PDF para revisão e inclusão na
-        base.
+        Circulares e normas da PF — envie o PDF de uma circular nova para
+        revisão e inclusão na base.
       </p>
 
       <div className="mt-4 tf-card-sm rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]">
@@ -9265,7 +9275,7 @@ function CircularsView() {
           </li>
         ))}
       </ul>
-    </div>
+    </section>
   );
 }
 
@@ -17620,7 +17630,7 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 // logado); o servidor registra e avisa o suporte por e-mail.
 // ---------------------------------------------------------------------------
 const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
-  { guia: "Guia", comoUsar: "Normas, provas, balística, prazos e histórias das armas — o guia rápido do instrutor. Use a busca por palavra-chave e toque numa categoria para abrir as perguntas e respostas. No topo ficam os botões de Instrutores credenciados, Psicólogos credenciados e Armeiros licenciados, com o mapa do Brasil por estado." },
+  { guia: "Guia", comoUsar: "Normas, provas, balística, prazos e histórias das armas — o guia rápido do instrutor. Use a busca por palavra-chave e toque numa categoria para abrir as perguntas e respostas. No topo ficam os botões de Instrutores credenciados, Psicólogos credenciados e Armeiros licenciados, com o mapa do Brasil por estado. No rodapé ficam as Circulares da PF, para anexar o PDF de uma circular nova." },
   { guia: "Credenciamento", comoUsar: "Editais de credenciamento de IAT abertos no Brasil, com datas de inscrição e prova. Toque na sigla do estado para ver o detalhe dele, com o link \"Ver fonte\" para a página oficial da PF." },
   { guia: "Estudos", comoUsar: "Plano de estudos de 8 semanas para o credenciamento de IAT, semana por semana, com o que estudar em cada uma." },
   { guia: "Cursos", comoUsar: "Cursos e turmas: crie e acompanhe as turmas e os alunos de cada curso." },
@@ -17629,7 +17639,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   { guia: "Minha página", comoUsar: "Sua página de instrutor: cadastre seus dados, fotos e armas, copie o link da página e acompanhe o pedido de criação." },
   { guia: "Simulado", comoUsar: "Simulados do aluno (Essencial e Avançado) e o vídeo \"No Dia da Prova\". Os links de afiliado de cada produto ficam no passo a passo da guia." },
   { guia: "Marketing", comoUsar: "Artes prontas para divulgar laudos e cursos, certificado e textos prontos para postar." },
-  { guia: "Circulares", comoUsar: "Circulares da PF: leia as que já estão aqui e anexe o PDF de uma circular nova para ela entrar na lista." },
+  { guia: "CAC News", comoUsar: "Notícias diárias sobre CAC e reação a assalto, atualizadas todo dia. Use o filtro Todas / CAC / Reação a assalto e toque em \"Ler na fonte\" para abrir a matéria original. O botão de atualizar busca as notícias novas na hora." },
   { guia: "Armeiro", comoUsar: "Lista de peças de cada arma, por marca e modelo, com a foto da arma e o botão \"Ver vista explodida no manual oficial\". Se faltar uma arma, use o botão \"Anexar Manual\" — o manual vai para revisão e só entra na lista depois de conferido." },
 ];
 
@@ -17819,7 +17829,7 @@ function AjudaButton() {
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "circulares" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro";
+type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -17834,7 +17844,7 @@ const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["pagina", "Página", "Minha página", FileText],
   ["simulado", "Simul.", "Simulado", Target],
   ["marketing", "Mkt.", "Marketing", Megaphone],
-  ["circulares", "Circ.", "Circulares", ScrollText],
+  ["cacnews", "News", "CAC News", Newspaper],
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
 ];
 
@@ -18267,7 +18277,7 @@ export function App() {
             {tab === "pagina" && <MyPageView email={email} />}
             {tab === "simulado" && <SimuladoView />}
             {tab === "marketing" && <MarketingView />}
-            {tab === "circulares" && <CircularsView />}
+            {tab === "cacnews" && <CacNewsView />}
             {tab === "armeiro" && <ArmeiroView />}
           </main>
           <AjudaButton />

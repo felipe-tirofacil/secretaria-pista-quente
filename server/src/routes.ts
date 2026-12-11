@@ -107,6 +107,7 @@ import {
   validateConfigInput,
   whatsappWebhookUrl,
 } from "./whatsapp";
+import { listCacNews, refreshCacNews } from "./cacNews";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
@@ -902,6 +903,31 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     await db.insert(schema.circulars).values({ filename: file.name.slice(0, 200), sizeBytes: bytes.length, filePath: rel });
     return json({ ok: true, message: "Circular enviada para revisão. Ela só entra na base depois de aprovada pela equipe." });
+  }
+
+  // --- CAC News (pedido do Felipe, 11/12/2026) -------------------------------
+  // GET devolve as notícias do banco; se a última busca tem mais de 24h,
+  // a busca nova roda em segundo plano (listCacNews). POST força a busca
+  // agora — no máximo 1 vez a cada 10 minutos por assinante.
+  if (path === "/api/cac-news" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const data = await listCacNews(db);
+    return json({ ok: true, ...data });
+  }
+
+  if (path === "/api/cac-news/refresh" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    try {
+      const { added } = await refreshCacNews(db);
+      const data = await listCacNews(db);
+      return json({ ok: true, added, ...data });
+    } catch {
+      return json({ ok: false, message: "Não foi possível buscar as notícias agora. Tente de novo mais tarde." }, 502);
+    }
   }
 
   // --- Guia "Processos" — acompanhamento dos processos dos clientes

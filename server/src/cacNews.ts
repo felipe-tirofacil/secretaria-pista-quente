@@ -1,0 +1,303 @@
+// ---------------------------------------------------------------------------
+// CAC News (pedido do Felipe, 11/12/2026): notícias diárias sobre CAC e
+// reação a assalto. Fonte: Google Notícias (RSS público, sem chave de API).
+// O servidor busca as duas consultas uma vez por dia — na primeira leitura
+// do dia — e guarda tudo no banco; a guia só lê o banco, nunca a internet
+// direto. A URL é a chave: a mesma notícia nunca entra duas vezes.
+// ---------------------------------------------------------------------------
+import { desc, eq, sql } from "drizzle-orm";
+import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
+import * as schema from "./schema";
+
+export type CacNewsCategory = "cac" | "reacao";
+
+export type CacNewsItem = {
+  id: number;
+  title: string;
+  summary: string;
+  category: CacNewsCategory;
+  source: string;
+  url: string;
+  publishedAt: string;
+};
+
+export const CAC_NEWS_REFRESH_MS = 24 * 60 * 60 * 1000; // 1 dia
+export const CAC_NEWS_MAX_ITEMS = 80; // 40 por categoria — uma história
+// grande num dia só (ex.: o caso do CAC em Cuiabá) não espreme a outra.
+const GOOGLE_NEWS_RSS =
+  "https://news.google.com/rss/search?q={q}&hl=pt-BR&gl=BR&ceid=BR:pt-419";
+
+// Manchetes reais da prévia aprovada pelo Felipe em 11/12/2026
+// (artefato `previa-noticias-cac-e-reacao-a-assalto`) — primeira carga da
+// guia; a atualização diária substitui o conteúdo por notícias novas.
+export const CAC_NEWS_SEED: {
+  title: string;
+  summary: string;
+  category: CacNewsCategory;
+  source: string;
+  url: string;
+  publishedAt: string;
+}[] = [
+  {
+    title: "PF apreende armas, munições e acessórios em Rondônia e no Acre",
+    summary:
+      "Operação Guardiões de Fogo mira CRs de CAC obtidos ou mantidos em desacordo com os requisitos de idoneidade. Foram 7 mandados de busca e apreensão, com 2 armas e 561 munições apreendidas.",
+    category: "cac",
+    source: "Polícia Federal · gov.br",
+    url: "https://www.gov.br/pf/pt-br/assuntos/noticias/2026/12/pf-apreende-armas-municoes-e-acessorios-no-acre-e-em-rondonia",
+    publishedAt: "2026-12-10T12:00:00.000Z",
+  },
+  {
+    title: "Armada com um banquinho, atendente reage a assalto e faz criminoso fugir",
+    summary:
+      "Em farmácia de Londrina (PR), atendente avançou com um banquinho contra assaltante armado com faca; a proprietária ajudou com um porrete e o criminoso fugiu sem levar nada. Ninguém se feriu.",
+    category: "reacao",
+    source: "Maringá FM",
+    url: "https://maringafm.com.br/noticia/armada-com-um-banquinho-atendente-reage-a-assalto-e-faz-criminoso-fugir-veja-o-video",
+    publishedAt: "2026-12-11T12:00:00.000Z",
+  },
+  {
+    title:
+      "PF revisa registros de CACs e apura possíveis desvios de armas para o crime organizado",
+    summary:
+      "Revisão acontece na renovação obrigatória dos CRAFs — cerca de 80 mil pedidos por mês, com prazos escalonados até julho de 2027. Quem não renovar pode ter o CR cancelado e responder por posse ilegal.",
+    category: "cac",
+    source: "Rede MRio",
+    url: "https://redemrio.com.br/pf-revisa-registros-de-cacs-e-apura-possiveis-desvios-de-armas-para-o-crime-organizado/",
+    publishedAt: "2026-12-09T12:00:00.000Z",
+  },
+  {
+    title: "Homem de 68 anos é assassinado ao reagir a assalto em sua casa",
+    summary:
+      "Idoso foi baleado durante invasão à residência em Conceição da Barra (ES) e morreu após três dias internado. Segundo a família, ele teria tentado reagir; a casa já havia sido invadida antes.",
+    category: "reacao",
+    source: "Sudeste Notícias",
+    url: "https://sudestenoticias.com.br/2026/12/10/homem-de-68-anos-e-assassinado-ao-reagir-a-assalto-em-sua-casa/",
+    publishedAt: "2026-12-10T12:00:00.000Z",
+  },
+  {
+    title: "Quem é Eduardo Ferraz, CAC suspeito de matar PM em Cuiabá",
+    summary:
+      "Colecionador, atirador e caçador de 50 anos é o principal suspeito de matar um sargento da PM após discussão entre vizinhos em condomínio de Cuiabá (MT). Foi preso em flagrante.",
+    category: "cac",
+    source: "NC News",
+    url: "https://ncnews.com.br/2026/12/10/quem-e-eduardo-ferraz-sargento-cac-cuiaba/",
+    publishedAt: "2026-12-10T12:00:00.000Z",
+  },
+  {
+    title:
+      "Homem é empurrado em tentativa de assalto e morre atropelado por ônibus em Fortaleza",
+    summary:
+      "Vítima reagiu ao ser abordada em parada de ônibus no Centro de Fortaleza, foi empurrada para a pista e atingida por um ônibus. Os criminosos fugiram.",
+    category: "reacao",
+    source: "Rádio Jovem Gospel",
+    url: "https://radiojovemgospel.redederadio.com.br/news/viewAuto/homem-e-empurrado-em-tentativa-de-assalto-e-morre-atropelado-por-onibus-em-fortaleza",
+    publishedAt: "2026-12-10T12:00:00.000Z",
+  },
+  {
+    title:
+      "Mulher reage a assalto e bate em suspeitos com guarda-chuva no litoral de SP",
+    summary:
+      "Empresária de 47 anos, acompanhada do filho de 7 anos, enfrentou dois suspeitos de bicicleta em São Vicente (SP) e os fez fugir sem levar nada.",
+    category: "reacao",
+    source: "Rádio Paranaense",
+    url: "https://radiowebparanaensederiubonitopr.suamidia.net/news/viewAuto/mulher-reage-a-assalto-e-bate-em-suspeitos-com-guardachuva-no-litoral-de-sp-video",
+    publishedAt: "2026-11-28T12:00:00.000Z",
+  },
+  {
+    title:
+      "Mulher reage a assalto, derruba suspeito de moto e evita roubo de bolsa em Ivaiporã",
+    summary:
+      "Moradora entrou em luta corporal com o assaltante no centro de Ivaiporã (PR), derrubou o suspeito da moto e impediu o roubo da bolsa. Ele fugiu.",
+    category: "reacao",
+    source: "The Insider",
+    url: "https://www.theinsider.com.br/brasil/mulher-reage-a-assalto-derruba-suspeito-de-moto-e-evita-roubo-de-bolsa-em-ivaipo",
+    publishedAt: "2026-11-26T12:00:00.000Z",
+  },
+];
+
+type RssItem = { title: string; link: string; pubDate: string; source: string; description: string };
+
+export function parseRss(xml: string): RssItem[] {
+  const items: RssItem[] = [];
+  for (const block of xml.match(/<item>([\s\S]*?)<\/item>/g) ?? []) {
+    const tag = (name: string) => {
+      const m = block.match(new RegExp(`<${name}[^>]*>([\\s\\S]*?)</${name}>`));
+      if (!m) return "";
+      return m[1]
+        .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, "$1")
+        .replace(/&amp;/g, "&")
+        .replace(/&lt;/g, "<")
+        .replace(/&gt;/g, ">")
+        .replace(/&quot;/g, '"')
+        .trim();
+    };
+    const title = tag("title");
+    const link = tag("link");
+    if (!title || !link) continue;
+    const description = tag("description")
+      .replace(/<[^>]+>/g, " ")
+      .replace(/\s+/g, " ")
+      .trim();
+    items.push({ title, link, pubDate: tag("pubDate"), source: tag("source"), description });
+  }
+  return items;
+}
+
+// CAC = fala de CAC/CR/CRAF/colecionador/atirador/caçador ou de arma de fogo
+// no contexto de registro; o resto da busca de assalto é reação.
+export function classifyNews(title: string): CacNewsCategory {
+  return /\b(cacs?|cr|craf|colecionador|atirador|caçador|cacador)\b/i.test(title)
+    ? "cac"
+    : "reacao";
+}
+
+function rssUrl(query: string): string {
+  return GOOGLE_NEWS_RSS.replace("{q}", encodeURIComponent(query));
+}
+
+async function fetchRss(query: string): Promise<RssItem[]> {
+  const res = await fetch(rssUrl(query), {
+    headers: { "User-Agent": "Mozilla/5.0 (Tiro Facil Secretaria)" },
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`Google Notícias devolveu ${res.status}`);
+  return parseRss(await res.text());
+}
+
+export function toCacNewsItem(
+  row: typeof schema.cacNews.$inferSelect,
+): CacNewsItem {
+  return {
+    id: row.id,
+    title: row.title,
+    summary: row.summary,
+    category: row.category,
+    source: row.source,
+    url: row.url,
+    publishedAt: row.publishedAt.toISOString(),
+  };
+}
+
+type Db = BunSQLiteDatabase<typeof schema>;
+
+export async function seedCacNews(db: Db): Promise<void> {
+  const existing = await db
+    .select({ n: sql<number>`count(*)` })
+    .from(schema.cacNews);
+  if ((existing[0]?.n ?? 0) > 0) return;
+  const now = new Date();
+  for (const item of CAC_NEWS_SEED) {
+    await db
+      .insert(schema.cacNews)
+      .values({
+        title: item.title,
+        summary: item.summary,
+        category: item.category,
+        source: item.source,
+        url: item.url,
+        publishedAt: new Date(item.publishedAt),
+        fetchedAt: now,
+      })
+      .onConflictDoNothing();
+  }
+}
+
+// Busca as duas consultas no Google Notícias e grava as novas. Devolve
+// quantas entraram. Nunca apaga a semente por falha de rede — se a busca
+// falhar, a guia continua mostrando o que já tem.
+export async function refreshCacNews(db: Db): Promise<{ added: number }> {
+  const [cacItems, reacaoItems] = await Promise.all([
+    // No Google Notícias, vários termos sem OR viram E — por isso as
+    // consultas usam OR. "CAC-40" é bolsa, não CAC: cai no bloqueio abaixo.
+    fetchRss('CAC OR CRAF OR "registro de arma" OR "colecionador atirador"'),
+    fetchRss('"reagiu a assalto" OR "reage a assalto" OR "reagir a assalto" OR "reação a assalto"'),
+  ]);
+  const now = new Date();
+  let added = 0;
+  const seen = new Set<string>();
+  for (const [items, category] of [
+    [cacItems, "cac"],
+    [reacaoItems, "reacao"],
+  ] as const) {
+    for (const item of items) {
+      const url = item.link.split("?")[0];
+      if (seen.has(url)) continue;
+      seen.add(url);
+      const title = item.title.replace(/ - [^-]+$/, "");
+      const published = item.pubDate ? new Date(item.pubDate) : now;
+      if (Number.isNaN(published.getTime())) continue;
+      // Fora do assunto: a busca de CAC traz esporte ("atirador" de futebol)
+      // e a de assalto traz política — só entra o que fala de arma/CAC ou
+      // de reação a assalto de verdade.
+      const hay = `${title} ${item.source}`.toLowerCase();
+      const onTopic =
+        category === "cac"
+          ? !/\b(cac-?40|bolsa|ibovespa|wall street|dow jones|índice bovespa)\b/.test(hay) &&
+            /\b(cacs?|craf|\bcr\b|colecionador|caçador|atirador desportivo|arma de fogo|porte de arma|registro de arma)\b/.test(
+              hay,
+            )
+          : /\b(assalto|assaltante|roubo|reagiu|reagir)\b/.test(hay);
+      if (!onTopic) continue;
+      const res = await db
+        .insert(schema.cacNews)
+        .values({
+          title: title.slice(0, 300),
+          summary: item.description.slice(0, 400),
+          category,
+          source: item.source.slice(0, 120),
+          url: url.slice(0, 500),
+          publishedAt: published,
+          fetchedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({ id: schema.cacNews.id });
+      if (res.length > 0) added += 1;
+    }
+  }
+  // Guarda só as mais recentes, 40 por categoria; notícia velha (45+ dias)
+  // sai da lista.
+  const cutoff = new Date(now.getTime() - 45 * 24 * 60 * 60 * 1000);
+  await db
+    .delete(schema.cacNews)
+    .where(sql`${schema.cacNews.publishedAt} < ${cutoff.getTime()}`);
+  for (const category of ["cac", "reacao"] as const) {
+    const rows = await db
+      .select({ id: schema.cacNews.id })
+      .from(schema.cacNews)
+      .where(eq(schema.cacNews.category, category))
+      .orderBy(desc(schema.cacNews.publishedAt));
+    for (const extra of rows.slice(CAC_NEWS_MAX_ITEMS / 2)) {
+      await db.delete(schema.cacNews).where(eq(schema.cacNews.id, extra.id));
+    }
+  }
+  return { added };
+}
+
+let refreshRunning: Promise<{ added: number }> | null = null;
+
+export async function listCacNews(db: Db): Promise<{
+  items: CacNewsItem[];
+  updatedAt: string | null;
+}> {
+  await seedCacNews(db);
+  const rows = await db
+    .select()
+    .from(schema.cacNews)
+    .orderBy(desc(schema.cacNews.publishedAt))
+    .limit(CAC_NEWS_MAX_ITEMS);
+  const updatedAt =
+    rows.length > 0
+      ? new Date(Math.max(...rows.map((r) => r.fetchedAt.getTime()))).toISOString()
+      : null;
+  // Atualização diária: se a última busca tem mais de 24h, busca de novo em
+  // segundo plano — a leitura nunca espera a rede.
+  const lastFetch = updatedAt ? new Date(updatedAt).getTime() : 0;
+  if (Date.now() - lastFetch > CAC_NEWS_REFRESH_MS && !refreshRunning) {
+    refreshRunning = refreshCacNews(db).finally(() => {
+      refreshRunning = null;
+    });
+    refreshRunning.catch(() => {});
+  }
+  return { items: rows.map(toCacNewsItem), updatedAt };
+}
