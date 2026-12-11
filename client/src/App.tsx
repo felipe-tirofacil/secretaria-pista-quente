@@ -3618,15 +3618,14 @@ export function CredenciamentoView() {
       <h3 className="mt-5 font-[family-name:var(--font-display)] text-lg font-extrabold">
         Últimos credenciamentos — 2026, Brasil inteiro
       </h3>
-      {/* Padrão anterior, reduzido (pedido do Felipe, 2026-12-11: a nuvem
-          de pílulas ficou feia — manter o padrão do cartão azul-marinho,
-          porém compacto): 2 cartões por linha, círculo laranja menor,
-          título e datas menores. Ao tocar no estado, o detalhe dele abre
-          no painel claro abaixo da grade. */}
-      <div className="mt-4 grid grid-cols-2 gap-2.5">
+      {/* Padrão anterior, ainda menor (pedido do Felipe, 2026-12-11):
+          cartão azul-marinho com o círculo laranja, mas mostrando SÓ a
+          sigla da UF — sem título, sem datas e sem pílula de status no
+          cartão. Essas informações só aparecem quando clica e abre o
+          detalhe, no painel claro abaixo da grade. */}
+      <div className="mt-4 grid grid-cols-3 gap-2.5">
         {CREDENCIAMENTOS_2026.map((c) => {
           const isOpen = openUf === c.uf;
-          const st = CRED_STATUS[c.status];
           return (
             <button
               key={c.uf}
@@ -3634,7 +3633,8 @@ export function CredenciamentoView() {
               onClick={() => setOpenUf(isOpen ? null : c.uf)}
               aria-expanded={isOpen}
               aria-controls={`cred-estado-${c.uf}`}
-              className={`flex min-h-[148px] flex-col items-center justify-center gap-1.5 rounded-[20px] px-2.5 py-3.5 text-center shadow-sm transition-colors ${
+              aria-label={c.estado}
+              className={`flex min-h-[84px] flex-col items-center justify-center rounded-[18px] px-2 py-3 text-center shadow-sm transition-colors ${
                 isOpen
                   ? "bg-[#0b2239] text-white ring-2 ring-[var(--brand-orange)]"
                   : "bg-[#0b2239] text-white hover:bg-[#122c47]"
@@ -3645,27 +3645,6 @@ export function CredenciamentoView() {
                 className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-orange)] font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239]"
               >
                 {c.uf}
-              </span>
-              <span className="font-[family-name:var(--font-display)] text-[13px] font-extrabold leading-tight">
-                {c.estado} — SR/PF/{c.uf}
-              </span>
-              <span className="text-[11px] leading-snug text-white/75">
-                Inscrições: {c.inscricoes}
-                <br />
-                Provas: {c.provas}
-              </span>
-              <span
-                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}
-              >
-                {st.label}
-              </span>
-              <span
-                aria-hidden="true"
-                className={`flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-white/80 transition-transform duration-300 motion-reduce:transition-none ${
-                  isOpen ? "rotate-180" : ""
-                }`}
-              >
-                <ChevronDown className="h-4 w-4" strokeWidth={2.25} />
               </span>
             </button>
           );
