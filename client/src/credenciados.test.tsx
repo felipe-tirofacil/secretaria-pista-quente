@@ -95,15 +95,15 @@ describe("listas de credenciados da PF", () => {
     );
     expect(html).toContain("Instrutores credenciados");
     expect(html).toContain("Mapa do Brasil");
-    expect(html).toContain("RJ · 89/101/0");
+    expect(html).toContain("RJ · 89/101/28");
     expect(html).toContain("SP · 168/875/100");
-    expect(html).toContain("89/101/0");
+    expect(html).toContain("89/101/28");
     expect(html).toContain(
       "Número em cada estado: instrutores / psicólogos / armeiros",
     );
     expect(html).toContain("1.559 instrutores");
     expect(html).toContain("2.812 psicólogos");
-    expect(html).toContain("608 armeiros");
+    expect(html).toContain("636 armeiros");
     expect(html).toContain("Fonte: Polícia Federal");
   });
 
@@ -113,18 +113,18 @@ describe("listas de credenciados da PF", () => {
     expect(html).toContain("Mapa do Brasil");
   });
 
-  test("armeiros: 27 estados, 608 registros, RJ sem lista publicada", () => {
+  test("armeiros: 27 estados, 636 registros, RJ com 28 (arquivo -2)", () => {
     expect(CREDENCIADOS_ARMEIROS.estados.length).toBe(27);
     const total = CREDENCIADOS_ARMEIROS.estados.reduce(
       (n, e) => n + e.registros.length,
       0,
     );
-    expect(total).toBe(608);
+    expect(total).toBe(636);
     for (const e of CREDENCIADOS_ARMEIROS.estados) {
       for (const r of e.registros) expect(r.nome.trim().length).toBeGreaterThan(0);
     }
     const rj = CREDENCIADOS_ARMEIROS.estados.find((e) => e.uf === "RJ")!;
-    expect(rj.registros.length).toBe(0);
+    expect(rj.registros.length).toBe(28);
     expect(rj.fonte).toContain("gov.br/pf/pt-br/assuntos/armas/armeiros");
     const rs = CREDENCIADOS_ARMEIROS.estados.find((e) => e.uf === "RS")!;
     expect(rs.registros.length).toBe(107);
@@ -147,7 +147,7 @@ describe("listas de credenciados da PF", () => {
     expect(html).toContain("Armeiros licenciados");
     expect(html).toContain("Mapa do Brasil");
     expect(html).toContain("SP · 168/875/100");
-    expect(html).toContain("608 armeiros");
+    expect(html).toContain("636 armeiros");
   });
 
   test("GuideView: nenhum hook depois do retorno condicional de credenciados", () => {
