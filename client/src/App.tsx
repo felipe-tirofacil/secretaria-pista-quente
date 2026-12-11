@@ -2,6 +2,11 @@ import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type Reac
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { DispatcherClientView } from "./DispatcherClientView";
+import {
+  CredenciadosBotoes,
+  CredenciadosView,
+  type TipoCredenciado,
+} from "./CredenciadosView";
 import { IcpTermoSign } from "./IcpTermoSign";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
@@ -3184,6 +3189,17 @@ const GUIDE_CATEGORY_META: Record<
 
 function GuideView() {
   const [query, setQuery] = useState("");
+  // Listas de credenciados da PF (2026-12-11): 2 botões — instrutores e
+  // psicólogos — cada um com mapa do Brasil por estado.
+  const [credenciados, setCredenciados] = useState<TipoCredenciado | null>(null);
+  if (credenciados) {
+    return (
+      <CredenciadosView
+        tipo={credenciados}
+        onVoltar={() => setCredenciados(null)}
+      />
+    );
+  }
   // Categorias do guia: fechadas por padrão — abrem só ao tocar no cartão.
   const [openCats, setOpenCats] = useState<Record<string, boolean>>({});
   // Perguntas abertas: a resposta abre dentro do próprio cartão, de forma
@@ -3256,6 +3272,9 @@ function GuideView() {
           </button>
         )}
       </div>
+
+      <CredenciadosBotoes onAbrir={setCredenciados} />
+
       {q && (
         <p className="mt-3 text-sm text-[var(--dim)]" role="status">
           {visible.length === 0
