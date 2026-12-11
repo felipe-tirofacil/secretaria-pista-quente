@@ -3618,13 +3618,15 @@ export function CredenciamentoView() {
       <h3 className="mt-5 font-[family-name:var(--font-display)] text-lg font-extrabold">
         Últimos credenciamentos — 2026, Brasil inteiro
       </h3>
-      {/* Botõezinhos em formato de nuvem/pílula, só com o nome do estado,
-          todos lado a lado (pedido do Felipe, 2026-12-11, com foto dos
-          cartões de credenciamento). Ao tocar no estado, o detalhe dele
-          abre no painel abaixo. */}
-      <div className="mt-4 flex flex-wrap gap-2">
+      {/* Padrão anterior, reduzido (pedido do Felipe, 2026-12-11: a nuvem
+          de pílulas ficou feia — manter o padrão do cartão azul-marinho,
+          porém compacto): 2 cartões por linha, círculo laranja menor,
+          título e datas menores. Ao tocar no estado, o detalhe dele abre
+          no painel claro abaixo da grade. */}
+      <div className="mt-4 grid grid-cols-2 gap-2.5">
         {CREDENCIAMENTOS_2026.map((c) => {
           const isOpen = openUf === c.uf;
+          const st = CRED_STATUS[c.status];
           return (
             <button
               key={c.uf}
@@ -3632,13 +3634,39 @@ export function CredenciamentoView() {
               onClick={() => setOpenUf(isOpen ? null : c.uf)}
               aria-expanded={isOpen}
               aria-controls={`cred-estado-${c.uf}`}
-              className={`min-h-11 rounded-full border px-4 py-2.5 font-[family-name:var(--font-display)] text-[15px] font-bold shadow-sm transition-colors ${
+              className={`flex min-h-[148px] flex-col items-center justify-center gap-1.5 rounded-[20px] px-2.5 py-3.5 text-center shadow-sm transition-colors ${
                 isOpen
-                  ? "border-[#0b2239] bg-[#0b2239] text-white"
-                  : "border-[var(--border)] bg-[var(--surface)] text-[#0b2239] hover:border-[#0b2239]"
+                  ? "bg-[#0b2239] text-white ring-2 ring-[var(--brand-orange)]"
+                  : "bg-[#0b2239] text-white hover:bg-[#122c47]"
               }`}
             >
-              {c.estado}
+              <span
+                aria-hidden="true"
+                className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-orange)] font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239]"
+              >
+                {c.uf}
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-[13px] font-extrabold leading-tight">
+                {c.estado} — SR/PF/{c.uf}
+              </span>
+              <span className="text-[11px] leading-snug text-white/75">
+                Inscrições: {c.inscricoes}
+                <br />
+                Provas: {c.provas}
+              </span>
+              <span
+                className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10px] font-bold ${st.cls}`}
+              >
+                {st.label}
+              </span>
+              <span
+                aria-hidden="true"
+                className={`flex h-7 w-7 items-center justify-center rounded-full border border-white/40 text-white/80 transition-transform duration-300 motion-reduce:transition-none ${
+                  isOpen ? "rotate-180" : ""
+                }`}
+              >
+                <ChevronDown className="h-4 w-4" strokeWidth={2.25} />
+              </span>
             </button>
           );
         })}
@@ -3650,7 +3678,7 @@ export function CredenciamentoView() {
         return (
           <div
             id={`cred-estado-${c.uf}`}
-            className="mt-4 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)]"
+            className="mt-4 overflow-hidden rounded-[24px] border border-[var(--border)] bg-[#eef2f5] px-5 py-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)]"
           >
             <p className="font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug text-[#0b2239]">
               {c.estado} — SR/PF/{c.uf}
