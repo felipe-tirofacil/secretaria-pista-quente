@@ -1,12 +1,14 @@
 // Teste da Declaração de residência — guia Despachante (pedido do
-// Felipe, 10/12/2026): mesmo fluxo do termo de autorização gov.br —
-// o despachante informa só o WhatsApp do cliente, a declaração vai
-// pelo WhatsApp, o cliente preenche no celular (quem declara, quem é
-// declarado, endereço, vínculo e desde quando mora lá), anexa o
-// documento DO DECLARANTE (CNH digital ou RG digital) e assina —
-// com o dedo (os dois) ou pelo gov.br (os dois assinam o mesmo PDF,
-// um depois do outro, no Assinador oficial) — e a declaração
-// preenchida volta para o painel, pronta para imprimir.
+// Felipe, 10/12/2026, com mudança de plano em 11/12/2026): o
+// despachante informa só o WhatsApp do cliente, a declaração vai pelo
+// WhatsApp, o cliente preenche no celular (quem declara — sempre o
+// proprietário do imóvel —, quem é declarado, endereço, vínculo e
+// desde quando mora lá), anexa o documento DO DECLARANTE (CNH digital
+// ou RG digital) e envia, SEM assinar no formulário. A declaração
+// preenchida volta para o painel; o despachante baixa o PDF — com os
+// quadrados "[ assinatura gov aqui ]" — e envia para os dois
+// assinarem pelo gov.br, fora do formulário. Não há mais envio com o
+// dedo nem envio pelo gov.br no formulário.
 // Uso: bun scripts/test-declaracao-residencia.ts
 // (o script sobe o servidor na porta 3124 e desliga no fim).
 import { getDb } from "../server/src/db.ts";
@@ -105,19 +107,6 @@ function pngAssinatura(): Buffer {
     chunk("IDAT", deflateSync(raw)),
     chunk("IEND", Buffer.alloc(0)),
   ]);
-}
-
-// PDF mínimo COM assinatura digital embutida (dicionário /Sig com
-// /ByteRange), como o Assinador gov.br produz.
-function pdfComAssinatura(): Buffer {
-  return Buffer.from(
-    "%PDF-1.4\n1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n" +
-    "2 0 obj\n<< /Type /Pages /Kids [4 0 R] /Count 1 >>\nendobj\n" +
-    "3 0 obj\n<< /Type /Sig /Filter /Adobe.PPKLite /SubFilter /adbe.pkcs7.detached /ByteRange [0 100 200 300] /Contents <abcd> >>\nendobj\n" +
-    "4 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>\nendobj\n" +
-    "trailer\n<< /Root 1 0 R >>\n%%EOF\n",
-    "latin1",
-  );
 }
 
 const dadosPdf = {
@@ -232,73 +221,50 @@ try {
   const pubInvalido = await (await fetch(`${BASE}/api/public/residencia-term/token-invalido`)).json() as any;
   check("token inválido -> invalido", pubInvalido.status === "invalido");
 
-  // Envio com o dedo: sem a assinatura do declarado -> 400; sem o
-  // documento do declarante -> 400; sem o vínculo -> 400; completo -> ok.
-  const semAssDeclarado = camposBase();
-  semAssDeclarado.append("assinaturaDeclarante", new File([pngAssinatura()], "assinatura-declarante.png", { type: "image/png" }));
-  const r1 = await fetch(`${BASE}/api/public/residencia-term/${token}/submit`, { method: "POST", body: semAssDeclarado });
-  check("envio sem assinatura do declarado recusado", r1.status === 400);
+  // Envio sem assinatura no formulário (mudança de plano do Felipe,
+  // 11/12/2026): sem o documento do declarante -> 400; sem o
+  // vínculo -> 400; completo, sem assinar -> ok. O despachante envia
+  // o PDF depois para os dois assinarem pelo gov.br, fora daqui.
   const semDoc = camposBase();
   semDoc.delete("documento");
-  semDoc.append("assinaturaDeclarante", new File([pngAssinatura()], "assinatura-declarante.png", { type: "image/png" }));
-  semDoc.append("assinaturaDeclarado", new File([pngAssinatura()], "assinatura-declarado.png", { type: "image/png" }));
   const r2 = await fetch(`${BASE}/api/public/residencia-term/${token}/submit`, { method: "POST", body: semDoc });
   check("envio sem documento do declarante recusado", r2.status === 400);
   const semVinculo = camposBase();
   semVinculo.set("vinculo", "");
-  semVinculo.append("assinaturaDeclarante", new File([pngAssinatura()], "assinatura-declarante.png", { type: "image/png" }));
-  semVinculo.append("assinaturaDeclarado", new File([pngAssinatura()], "assinatura-declarado.png", { type: "image/png" }));
   const r3 = await fetch(`${BASE}/api/public/residencia-term/${token}/submit`, { method: "POST", body: semVinculo });
   check("envio sem vínculo recusado", r3.status === 400);
   const form = camposBase();
-  form.append("assinaturaDeclarante", new File([pngAssinatura()], "assinatura-declarante.png", { type: "image/png" }));
-  form.append("assinaturaDeclarado", new File([pngAssinatura()], "assinatura-declarado.png", { type: "image/png" }));
   const envioRes = await fetch(`${BASE}/api/public/residencia-term/${token}/submit`, { method: "POST", body: form });
   const envio = await envioRes.json() as any;
-  check("cliente envia declaração assinada pelos dois", envioRes.status === 200 && envio.ok === true);
+  check("cliente envia declaração sem assinar no formulário", envioRes.status === 200 && envio.ok === true);
 
   // Uso único: segundo envio recusado; link agora é preenchido.
   const form2 = camposBase();
-  form2.append("assinaturaDeclarante", new File([pngAssinatura()], "assinatura-declarante.png", { type: "image/png" }));
-  form2.append("assinaturaDeclarado", new File([pngAssinatura()], "assinatura-declarado.png", { type: "image/png" }));
   const reenvio = await fetch(`${BASE}/api/public/residencia-term/${token}/submit`, { method: "POST", body: form2 });
   check("link de uso único: segundo envio recusado", reenvio.status === 400);
   const pubDepois = await (await fetch(`${BASE}/api/public/residencia-term/${token}`)).json() as any;
   check("link depois do envio -> preenchido", pubDepois.status === "preenchido");
 
-  // Painel do despachante: lista + detalhe com as duas assinaturas e
-  // o documento do declarante.
+  // Painel do despachante: lista + detalhe sem assinaturas de dedo
+  // e com o documento do declarante. Quem declara é sempre o
+  // proprietário do imóvel, mesmo que chegue outro valor.
   const lista = await call("/api/dispatcher/residencia-terms", undefined, "GET");
   const item = (lista.data.terms as any[]).find((t: any) => t.id === id);
   check("painel lista a declaração preenchida", !!item && item.status === "preenchido" && item.declaradoNome === "João da Silva" && item.declaranteNome === "Maria da Silva");
   const detalhe = await call(`/api/dispatcher/residencia-terms/${id}`, undefined, "GET");
-  check("detalhe traz as duas assinaturas", typeof detalhe.data.assinaturaDeclaranteUrl === "string" && detalhe.data.assinaturaDeclaranteUrl.startsWith("/api/uploads/") && typeof detalhe.data.assinaturaDeclaradoUrl === "string" && detalhe.data.assinaturaDeclaradoUrl.startsWith("/api/uploads/"));
+  check("detalhe não traz assinaturas de dedo", detalhe.data.assinaturaDeclaranteUrl === null && detalhe.data.assinaturaDeclaradoUrl === null && detalhe.data.assinaturaTipo === "pendente");
   check("detalhe traz documento do declarante", typeof detalhe.data.documentoUrl === "string" && detalhe.data.documentoUrl.startsWith("/api/uploads/"));
-  check("detalhe traz dados (vínculo e endereço)", (() => { try { const d = JSON.parse(detalhe.data.dados ?? "{}"); return d.vinculo === "filho" && d.logradouro === "Rua das Flores" && d.resideDesde === "2024-03-15"; } catch { return false; } })());
+  check("detalhe traz dados (vínculo, endereço e declarante proprietário)", (() => { try { const d = JSON.parse(detalhe.data.dados ?? "{}"); return d.vinculo === "filho" && d.logradouro === "Rua das Flores" && d.resideDesde === "2024-03-15" && d.declaranteCondicao === "proprietario"; } catch { return false; } })());
   check("detalhe traz data/hora do envio", typeof detalhe.data.submittedAt === "string" && detalhe.data.submittedAt.length > 0);
-  const imgRes = await fetch(`${BASE}${detalhe.data.assinaturaDeclaranteUrl}`);
-  check("PNG da assinatura do declarante baixa (200)", imgRes.status === 200);
   const docRes = await fetch(`${BASE}${detalhe.data.documentoUrl}`);
   check("documento do declarante baixa (200)", docRes.status === 200);
 
-  // Envio pelo gov.br: PDF sem assinatura digital -> 400; PDF
-  // assinado + documento -> ok; detalhe traz o PDF e o tipo govbr.
+  // O envio pelo gov.br não existe mais no formulário (mudança de
+  // plano do Felipe, 11/12/2026): a rota foi removida.
   const criado2 = await call("/api/dispatcher/residencia-terms", { whatsapp: "22 97777-6666" });
   const token2 = criado2.data.token as string;
-  const id2 = criado2.data.id as number;
-  const semSig = camposBase();
-  semSig.append("arquivo", new File([new TextEncoder().encode("%PDF-1.4 sem assinatura")], "termo.pdf", { type: "application/pdf" }));
-  const r4 = await fetch(`${BASE}/api/public/residencia-term/${token2}/submit-govbr`, { method: "POST", body: semSig });
-  check("PDF sem assinatura digital recusado", r4.status === 400);
-  const comSig = camposBase();
-  comSig.append("arquivo", new File([pdfComAssinatura()], "declaracao-assinada.pdf", { type: "application/pdf" }));
-  const r5 = await fetch(`${BASE}/api/public/residencia-term/${token2}/submit-govbr`, { method: "POST", body: comSig });
-  const envioGov = await r5.json() as any;
-  check("PDF assinado pelo gov.br aceito", r5.status === 200 && envioGov.ok === true);
-  const detalhe2 = await call(`/api/dispatcher/residencia-terms/${id2}`, undefined, "GET");
-  check("detalhe gov.br traz PDF assinado e tipo govbr", detalhe2.data.assinaturaTipo === "govbr" && typeof detalhe2.data.pdfAssinadoGovUrl === "string" && detalhe2.data.pdfAssinadoGovUrl.startsWith("/api/uploads/"));
-  const pdfRes = await fetch(`${BASE}${detalhe2.data.pdfAssinadoGovUrl}`);
-  check("PDF assinado pelo gov.br baixa (200)", pdfRes.status === 200);
+  const r4 = await fetch(`${BASE}/api/public/residencia-term/${token2}/submit-govbr`, { method: "POST", body: camposBase() });
+  check("rota de envio pelo gov.br removida", r4.status === 404);
 
   // Encerrar link pendente.
   const criado3 = await call("/api/dispatcher/residencia-terms", { whatsapp: "22 96666-5555" });

@@ -2829,7 +2829,9 @@ function validarDeclaracaoResidencia(c: {
   if (c.declaranteNome.length < 3 || c.declaranteNome.length > 120) return "Informe o nome completo de quem está declarando.";
   if (c.declaranteCpf.replace(/\D/g, "").length < 11) return "Informe o CPF completo de quem está declarando.";
   if (c.declaranteRg.length < 4) return "Informe o RG de quem está declarando.";
-  if (c.declaranteCondicao !== "proprietario" && c.declaranteCondicao !== "inquilino") return "Informe se quem declara é proprietário ou inquilino do imóvel.";
+  // Quem declara é SEMPRE o proprietário do imóvel (regra do Felipe,
+  // 11/12/2026) — não há opção de inquilino para o declarante.
+  if (c.declaranteCondicao !== "proprietario") return "Quem está declarando é sempre o proprietário do imóvel.";
   if (c.declaradoNome.length < 3 || c.declaradoNome.length > 120) return "Informe o nome completo de quem é declarado.";
   if (c.declaradoCpf.replace(/\D/g, "").length < 11) return "Informe o CPF completo de quem é declarado.";
   if (c.declaradoRg.length < 4) return "Informe o RG de quem é declarado.";
@@ -2857,7 +2859,9 @@ function lerCamposDeclaracaoResidencia(form: { get: (k: string) => unknown }): {
   return {
     declaranteNome: str("declaranteNome"), declaranteCpf: str("declaranteCpf"),
     declaranteRg: str("declaranteRg"),
-    declaranteCondicao: str("declaranteCondicao") === "inquilino" ? "inquilino" : "proprietario",
+    // Quem declara é SEMPRE o proprietário do imóvel (regra do Felipe,
+    // 11/12/2026) — qualquer valor que chegue aqui vira "proprietario".
+    declaranteCondicao: "proprietario",
     declaradoNome: str("declaradoNome"), declaradoCpf: str("declaradoCpf"),
     declaradoRg: str("declaradoRg"), logradouro: str("logradouro"),
     numero: str("numero"), complemento: str("complemento").slice(0, 60),
@@ -2881,34 +2885,20 @@ async function salvarDocumentoDeclarante(documento: File | null): Promise<{ path
   return { path, nome: documento.name.slice(0, 200), tipo: docImage ? docImage.contentType : "application/pdf" };
 }
 
-// Salva uma assinatura feita com o dedo (PNG, até 2 MB) e devolve o
-// caminho, ou a mensagem de erro.
-async function salvarAssinaturaDedo(assinatura: File | null, rotulo: string): Promise<{ path?: string; erro?: string }> {
-  if (!assinatura) return { erro: `Assine com o dedo na caixa de assinatura ${rotulo} para enviar a declaração.` };
-  const bytes = new Uint8Array(await assinatura.arrayBuffer());
-  if (bytes.length > 2 * 1024 * 1024) return { erro: `A assinatura ${rotulo} ficou grande demais. Toque em Limpar e assine de novo.` };
-  if (!detectImage(bytes)) return { erro: `A assinatura ${rotulo} não foi reconhecida. Toque em Limpar e assine de novo com o dedo.` };
-  return { path: saveUpload("termos", bytes, detectImage(bytes)!.ext) };
-}
-
 // --- Página pública da Declaração de residência (link único do
-// cliente, sem login) — mesmo fluxo do termo gov.br: o cliente abre
-// o link no celular, preenche declarante, declarado, endereço,
-// vínculo e desde quando mora lá, anexa o documento DO DECLARANTE
-// (CNH digital ou RG digital) e assina — com o dedo (os dois, cada
-// um na sua caixa) ou pelo gov.br (os dois assinam o MESMO PDF, um
-// depois do outro, no Assinador oficial, e devolvem o PDF assinado).
-// Integração direta com a API de assinatura do gov.br NÃO é possível
-// para empresa privada: a API só atende órgãos da administração
-// pública — por isso o fluxo gov.br é baixar o PDF, assinar em
-// assinador.iti.br e devolver o PDF assinado (mesmo padrão do termo
-// gov.br). O PDF só é aceito se trouxer assinatura digital embutida
+// cliente, sem login) — mudança de plano do Felipe, 11/12/2026: o
+// cliente abre o link no celular, preenche declarante (sempre o
+// proprietário do imóvel), declarado, endereço, vínculo e desde
+// quando mora lá, anexa o documento DO DECLARANTE (CNH digital ou
+// RG digital) e envia, SEM assinar no formulário. O despachante
+// baixa o PDF — com os quadrados "[ assinatura gov aqui ]" — e envia
+// para declarante e declarado assinarem pelo gov.br, fora daqui.
 // (/Type /Sig com /ByteRange); a validade da cadeia é conferida no
 // validador do ITI (validar.iti.gov.br), não aqui. Uso único, igual
 // ao envio com o dedo: depois de preenchido o link expira.
 export async function handlePublicResidenciaTerm(req: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
-  const m = path.match(/^\/api\/public\/residencia-term\/([^/]+)(\/submit|\/submit-govbr)?$/);
+  const m = path.match(/^\/api\/public\/residencia-term\/([^/]+)(\/submit)?$/);
   if (!m) return null;
   const token = decodeURIComponent(m[1]);
   const db = getDb();
@@ -2942,16 +2932,10 @@ export async function handlePublicResidenciaTerm(req: Request, url: URL): Promis
     const e = erroLink();
     if (e) return e;
     let campos;
-    let assinaturaDeclarante: File | null = null;
-    let assinaturaDeclarado: File | null = null;
     let documento: File | null = null;
     try {
       const form = await req.formData();
       campos = lerCamposDeclaracaoResidencia(form);
-      const a1 = form.get("assinaturaDeclarante");
-      if (a1 instanceof File) assinaturaDeclarante = a1;
-      const a2 = form.get("assinaturaDeclarado");
-      if (a2 instanceof File) assinaturaDeclarado = a2;
       const d = form.get("documento");
       if (d instanceof File) documento = d;
     } catch {
@@ -2961,16 +2945,16 @@ export async function handlePublicResidenciaTerm(req: Request, url: URL): Promis
     if (erroCampos) return json({ ok: false, message: erroCampos }, 400);
     const doc = await salvarDocumentoDeclarante(documento);
     if (doc.erro || !doc.path) return json({ ok: false, message: doc.erro ?? "Anexe o documento do declarante." }, 400);
-    const ass1 = await salvarAssinaturaDedo(assinaturaDeclarante, "de quem está declarando");
-    if (ass1.erro || !ass1.path) return json({ ok: false, message: ass1.erro ?? "Assine com o dedo na caixa de quem está declarando." }, 400);
-    const ass2 = await salvarAssinaturaDedo(assinaturaDeclarado, "de quem é declarado");
-    if (ass2.erro || !ass2.path) return json({ ok: false, message: ass2.erro ?? "Assine com o dedo na caixa de quem é declarado." }, 400);
     let despachanteFixo = row.despachante;
     if (!despachanteFixo) {
       const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
       despachanteFixo = settings[0]?.despachanteNome ?? "";
     }
-    const dados = { ...campos, despachante: despachanteFixo, aceite: true, assinatura: "dedo" };
+    // Sem assinatura no formulário (mudança de plano do Felipe,
+    // 11/12/2026): o cliente só preenche e envia. O despachante baixa
+    // o PDF — com os quadrados "[ assinatura gov aqui ]" — e envia
+    // para declarante e declarado assinarem pelo gov.br, fora daqui.
+    const dados = { ...campos, despachante: despachanteFixo, aceite: true, assinatura: "pendente" };
     await db.update(schema.residenciaTerms).set({
       status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
       declaranteNome: campos.declaranteNome, declaranteCpf: campos.declaranteCpf,
@@ -2981,75 +2965,14 @@ export async function handlePublicResidenciaTerm(req: Request, url: URL): Promis
       enderecoBairro: campos.bairro, enderecoCidade: campos.cidade,
       enderecoUf: campos.uf, enderecoCep: campos.cep,
       vinculo: campos.vinculo, resideDesde: campos.resideDesde,
-      assinaturaDeclarantePath: ass1.path, assinaturaDeclaradoPath: ass2.path,
-      assinaturaTipo: "dedo",
+      assinaturaDeclarantePath: "", assinaturaDeclaradoPath: "",
+      assinaturaTipo: "pendente",
       documentoPath: doc.path, documentoNome: doc.nome ?? "", documentoTipo: doc.tipo ?? "",
       submittedAt: new Date(),
     }).where(eq(schema.residenciaTerms.id, row.id));
     return json({
       ok: true,
-      message: "Declaração enviada! O despachante já recebeu a sua declaração de residência preenchida e assinada pelos dois. A declaração já vai com as duas assinaturas — o despachante só imprime e arquiva.",
-    });
-  }
-
-  if (req.method === "POST" && m[2] === "/submit-govbr") {
-    const e = erroLink();
-    if (e) return e;
-    let campos;
-    let arquivo: File | null = null;
-    let documento: File | null = null;
-    try {
-      const form = await req.formData();
-      campos = lerCamposDeclaracaoResidencia(form);
-      const a = form.get("arquivo");
-      if (a instanceof File) arquivo = a;
-      const d = form.get("documento");
-      if (d instanceof File) documento = d;
-    } catch {
-      return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
-    }
-    const erroCampos = validarDeclaracaoResidencia(campos);
-    if (erroCampos) return json({ ok: false, message: erroCampos }, 400);
-    if (!arquivo) {
-      return json({ ok: false, message: "Anexe o PDF que vocês baixaram já assinado no Assinador gov.br." }, 400);
-    }
-    const doc = await salvarDocumentoDeclarante(documento);
-    if (doc.erro || !doc.path) return json({ ok: false, message: doc.erro ?? "Anexe o documento do declarante." }, 400);
-    const pdfBytes = new Uint8Array(await arquivo.arrayBuffer());
-    if (pdfBytes.length === 0 || pdfBytes.length > 10 * 1024 * 1024) {
-      return json({ ok: false, message: "O PDF assinado pode ter no máximo 10 MB." }, 400);
-    }
-    if (!isPdf(pdfBytes)) {
-      return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
-    }
-    const textoPdf = new TextDecoder("latin1").decode(pdfBytes);
-    if (!textoPdf.includes("/Type /Sig") || !textoPdf.includes("/ByteRange")) {
-      return json({ ok: false, message: "Este PDF não tem assinatura digital embutida. Assinem o PDF no Assinador gov.br (assinador.iti.br) — primeiro quem declara, depois quem é declarado, no mesmo arquivo — e enviem o arquivo que vocês baixaram de lá. Não usem Imprimir/Salvar em PDF, que tira a assinatura." }, 400);
-    }
-    const pdfPath = saveUpload("termos", pdfBytes, "pdf");
-    let despachanteFixo = row.despachante;
-    if (!despachanteFixo) {
-      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
-      despachanteFixo = settings[0]?.despachanteNome ?? "";
-    }
-    const dados = { ...campos, despachante: despachanteFixo, aceite: true, assinatura: "govbr" };
-    await db.update(schema.residenciaTerms).set({
-      status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
-      declaranteNome: campos.declaranteNome, declaranteCpf: campos.declaranteCpf,
-      declaranteRg: campos.declaranteRg, declaranteCondicao: campos.declaranteCondicao,
-      declaradoNome: campos.declaradoNome, declaradoCpf: campos.declaradoCpf,
-      declaradoRg: campos.declaradoRg, enderecoLogradouro: campos.logradouro,
-      enderecoNumero: campos.numero, enderecoComplemento: campos.complemento,
-      enderecoBairro: campos.bairro, enderecoCidade: campos.cidade,
-      enderecoUf: campos.uf, enderecoCep: campos.cep,
-      vinculo: campos.vinculo, resideDesde: campos.resideDesde,
-      assinaturaTipo: "govbr", pdfAssinadoGovPath: pdfPath, pdfAssinadoGovEm: new Date(),
-      documentoPath: doc.path, documentoNome: doc.nome ?? "", documentoTipo: doc.tipo ?? "",
-      submittedAt: new Date(),
-    }).where(eq(schema.residenciaTerms.id, row.id));
-    return json({
-      ok: true,
-      message: "Declaração enviada! O despachante já recebeu a sua declaração de residência assinada pelo gov.br. A declaração já vai com as assinaturas digitais — o despachante só imprime e arquiva.",
+      message: "Declaração enviada! O despachante já recebeu a sua declaração de residência preenchida. Depois ele envia a declaração para você e para quem é declarado assinarem pelo gov.br.",
     });
   }
 

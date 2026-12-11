@@ -3,7 +3,17 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { DispatcherClientView } from "./DispatcherClientView";
 import { IcpTermoSign } from "./IcpTermoSign";
-import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidencia, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
+import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
+import {
+  compactarPdf,
+  formatarTamanho,
+  juntarPdfs,
+  lerInfoPdf,
+  NIVEIS_COMPACTACAO,
+  PDF_TOOLS_LIMITES,
+  type ArquivoPdfInfo,
+  type NivelCompactacao,
+} from "./pdfTools";
 import {
   Award,
   BookOpen,
@@ -13,12 +23,14 @@ import {
   Camera,
   ChevronDown,
   ClipboardList,
+  Combine,
   Crosshair,
   Download,
   Dumbbell,
   Eye,
   FileSearch,
   FileText,
+  Files,
   GraduationCap,
   Home,
   Image as ImageIcon,
@@ -32,6 +44,7 @@ import {
   ScrollText,
   Search,
   Settings,
+  Shrink,
   Stamp,
   Target,
   Trash2,
@@ -7755,16 +7768,18 @@ function TermoAutorizacaoGovView({
 // mesmo (cadastro do despachante recolhido, envio pelo WhatsApp e painel
 // de termos).
 // ---------------------------------------------------------------------------
-// Despachante — Declaração de residência (pedido do Felipe, 10/12/2026):
-// mesmo fluxo do Contrato / Termo de autorização — o despachante
-// informa só o WhatsApp do cliente, a declaração vai pelo WhatsApp,
-// o cliente preenche no celular (quem declara, quem é declarado,
+// Despachante — Declaração de residência (pedido do Felipe, 10/12/2026,
+// com mudança de plano em 11/12/2026): mesmo fluxo do Contrato / Termo
+// de autorização — o despachante informa só o WhatsApp do cliente, a
+// declaração vai pelo WhatsApp, o cliente preenche no celular (quem
+// declara — sempre o proprietário do imóvel —, quem é declarado,
 // endereço, vínculo e desde quando mora lá), anexa o documento DO
-// DECLARANTE (CNH digital ou RG digital) e assina — com o dedo (os
-// dois) ou pelo gov.br (os dois assinam o mesmo PDF, um depois do
-// outro, no Assinador oficial) — e a declaração preenchida volta
-// para o painel, pronta para imprimir. O nome do(a) despachante é o
-// mesmo já fixado no termo gov.br (não há um cadastro separado aqui).
+// DECLARANTE (CNH digital ou RG digital) e envia, SEM assinar no
+// formulário. A declaração preenchida volta para o painel; o
+// despachante baixa o PDF — com os quadrados "[ assinatura gov aqui ]"
+// no lugar de cada assinatura — e envia para declarante e declarado
+// assinarem pelo gov.br, fora do formulário. O nome do(a) despachante
+// é o mesmo já fixado no termo gov.br (não há um cadastro separado aqui).
 // ---------------------------------------------------------------------------
 function DeclaracaoResidenciaView({
   open,
@@ -7844,7 +7859,7 @@ function DeclaracaoResidenciaView({
   const createdLink = created ? declaracaoResidenciaLinkPara(created.token) : "";
   const nomeDespachanteMsg = (settings.data?.despachante ?? "").trim();
   const createdWaText = created
-    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Preencha a sua Declaração de Residência neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha quem está declarando (nome, CPF, RG e se é proprietário ou inquilino), quem é declarado (nome, CPF e RG), o endereço completo, o vínculo entre vocês e desde quando a pessoa mora no endereço. Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) e assinem os dois — com o dedo na tela ou pelo gov.br. A declaração preenchida volta para o despachante, já com as duas assinaturas — o despachante só imprime.`
+    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Preencha a sua Declaração de Residência neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha quem está declarando (nome, CPF e RG — quem declara é sempre o proprietário do imóvel), quem é declarado (nome, CPF e RG), o endereço completo, o vínculo entre vocês e desde quando a pessoa mora no endereço. Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) e envie. Depois eu envio a declaração para vocês dois assinarem pelo gov.br.`
     : "";
 
   const det = detail.data?.found ? detail.data : null;
@@ -7902,6 +7917,10 @@ function DeclaracaoResidenciaView({
         resideDesde: detDados.resideDesde || "",
         assinaturaDeclaranteUrl: det.assinaturaDeclaranteUrl ?? null,
         assinaturaDeclaradoUrl: det.assinaturaDeclaradoUrl ?? null,
+        // O PDF do painel é o que o despachante envia para os dois
+        // assinarem pelo gov.br: quadrados "[ assinatura gov aqui ]"
+        // no lugar de cada assinatura, sem assinatura de dedo.
+        espacoGovBr: true,
         tiroFacilLogoUrl,
         logoUrl: det.logoUrl ?? null,
         despachanteIdent: formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr),
@@ -7935,8 +7954,9 @@ function DeclaracaoResidenciaView({
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
             O cliente preenche no celular quem declara e quem é declarado,
-            anexa o documento do declarante e os dois assinam — a
-            declaração preenchida volta para cá, pronta para imprimir.
+            anexa o documento do declarante e envia — a declaração
+            preenchida volta para cá; depois você envia o PDF para os
+            dois assinarem pelo gov.br.
           </span>
         </span>
         <ChevronDown
@@ -7951,8 +7971,8 @@ function DeclaracaoResidenciaView({
         — com o vínculo entre os dois (grau de parentesco ou a relação,
         ex.: inquilino, hóspede) e desde quando mora lá. Informe só o
         WhatsApp do cliente: a declaração vai para ele pelo WhatsApp,
-        ele preenche no celular e a declaração preenchida volta para cá,
-        pronta para imprimir.
+        ele preenche no celular e a declaração preenchida volta para cá.
+        Depois você baixa o PDF e envia para os dois assinarem pelo gov.br.
       </p>
 
       {settings.data && !settings.data.despachante && (
@@ -8135,7 +8155,7 @@ function DeclaracaoResidenciaView({
                             Eu, <strong>{detDados.declaranteNome || "—"}</strong>, brasileiro(a),
                             portador(a) do CPF nº <strong>{detDados.declaranteCpf || "—"}</strong> e do
                             RG nº <strong>{detDados.declaranteRg || "—"}</strong>,{" "}
-                            {detDados.declaranteCondicao === "inquilino" ? "inquilino(a)" : "proprietário(a)"}{" "}
+                            proprietário(a){" "}
                             do imóvel no endereço abaixo, declaro, para os devidos fins e sob as penas da lei, que:
                           </p>
                           <p className="mt-2 font-bold">Quem é o declarado</p>
@@ -8245,7 +8265,7 @@ function DeclaracaoResidenciaView({
                           </div>
                         )}
                         <p className="text-xs leading-relaxed text-[var(--dim)]">
-                          O PDF sai em 1 página A4, com as duas assinaturas — a de quem declara e a de quem é declarado, feitas no celular — e o documento do declarante (CNH digital ou RG digital) reduzido na mesma folha. É só imprimir e arquivar.
+                          O PDF sai em 1 página A4, com os dois quadrados "[ assinatura gov aqui ]" — um para quem declara e um para quem é declarado — e o documento do declarante (CNH digital ou RG digital) reduzido na mesma folha. Envie esse PDF para os dois assinarem pelo gov.br.
                         </p>
                       </div>
                     )}
@@ -8297,47 +8317,452 @@ function DeclaracaoResidenciaView({
   );
 }
 
+// Despachante — "Juntar PDFs" e "Compactar PDFs" (pedido do Felipe,
+// 11/12/2026): duas ferramentas no painel do despachante, ao lado da
+// Declaração de residência. Tudo no navegador — nenhum arquivo é
+// enviado ao servidor. Juntar: escolhe vários PDFs, ordena com as
+// setas, junta num só e baixa. Compactar: escolhe um PDF, escolhe o
+// nível (leve/médio/forte), mostra o tamanho antes e depois e baixa o
+// menor — para conseguir subir nos sites da PF, que têm limite de
+// tamanho. Limites: juntar até 10 arquivos, 30 MB cada, 100 MB no
+// total, 500 páginas; compactar até 50 MB por arquivo, e os níveis
+// médio/forte aceitam até 50 páginas.
+// ---------------------------------------------------------------------------
+function JuntarPdfsView({
+  open,
+  onToggle,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+}) {
+  const [internalOpen, setInternalOpen] = useState(true);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
+  const [arquivos, setArquivos] = useState<{ file: File; info: ArquivoPdfInfo | null }[]>([]);
+  const [erro, setErro] = useState("");
+  const [lendo, setLendo] = useState(false);
+  const [juntando, setJuntando] = useState(false);
+  const [resultado, setResultado] = useState<{ paginas: number; tamanho: number } | null>(null);
+
+  async function adicionar(novos: FileList | null) {
+    if (!novos || novos.length === 0) return;
+    setErro("");
+    setResultado(null);
+    const lista = [...novos].filter((f) => f.type === "application/pdf" || f.name.toLowerCase().endsWith(".pdf"));
+    if (lista.length !== novos.length) {
+      setErro("Só arquivos PDF entram aqui — os outros foram ignorados.");
+    }
+    if (arquivos.length + lista.length > PDF_TOOLS_LIMITES.maxArquivosJuntar) {
+      setErro(`Dá para juntar no máximo ${PDF_TOOLS_LIMITES.maxArquivosJuntar} PDFs por vez.`);
+      return;
+    }
+    setLendo(true);
+    try {
+      const comInfo = await Promise.all(
+        lista.map(async (file) => {
+          try {
+            return { file, info: await lerInfoPdf(file) };
+          } catch (e) {
+            setErro(e instanceof Error ? e.message : "Não foi possível ler um dos PDFs.");
+            return { file, info: null };
+          }
+        }),
+      );
+      setArquivos((cur) => [...cur, ...comInfo]);
+    } finally {
+      setLendo(false);
+    }
+  }
+
+  function mover(indice: number, delta: number) {
+    setArquivos((cur) => {
+      const novo = [...cur];
+      const destino = indice + delta;
+      if (destino < 0 || destino >= novo.length) return cur;
+      [novo[indice], novo[destino]] = [novo[destino], novo[indice]];
+      return novo;
+    });
+  }
+
+  async function handleJuntar() {
+    setErro("");
+    setResultado(null);
+    if (arquivos.length < 2) {
+      setErro("Escolha pelo menos 2 PDFs para juntar.");
+      return;
+    }
+    if (arquivos.some((a) => !a.info)) {
+      setErro("Um dos arquivos não pôde ser lido. Remova-o e tente de novo.");
+      return;
+    }
+    setJuntando(true);
+    try {
+      const res = await juntarPdfs(arquivos.map((a) => a.file));
+      baixarArquivo(res.bytes, res.nome, "application/pdf");
+      setResultado({ paginas: res.paginas, tamanho: res.bytes.length });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível juntar os PDFs. Tente de novo.");
+    } finally {
+      setJuntando(false);
+    }
+  }
+
+  const totalPaginas = arquivos.reduce((s, a) => s + (a.info?.paginas ?? 0), 0);
+  const totalBytes = arquivos.reduce((s, a) => s + a.file.size, 0);
+
+  return (
+    <section className={`${cursoCardCls} mt-6`} aria-label="Juntar PDFs">
+      <button
+        type="button"
+        aria-expanded={sectionOpen}
+        aria-label="Juntar PDFs"
+        onClick={toggleSection}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+          <Combine aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+            Juntar PDFs
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+            Vários PDFs viram um só, na ordem que você escolher — tudo no
+            seu aparelho, sem enviar nada.
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {sectionOpen && (
+        <div className="mt-4">
+          <p className="text-sm leading-relaxed text-[var(--dim)]">
+            Escolha os PDFs, ordene com as setas e toque em juntar. Limite:
+            até {PDF_TOOLS_LIMITES.maxArquivosJuntar} arquivos, {formatarTamanho(PDF_TOOLS_LIMITES.maxBytesArquivoJuntar)} cada,{" "}
+            {formatarTamanho(PDF_TOOLS_LIMITES.maxBytesTotalJuntar)} no total e{" "}
+            {PDF_TOOLS_LIMITES.maxPaginasJuntar} páginas somadas.
+          </p>
+          <label className={`${clubeBtnSecondaryCls} mt-4 w-full cursor-pointer`}>
+            Escolher PDFs
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              multiple
+              className="hidden"
+              aria-label="Escolher PDFs para juntar"
+              onChange={(e) => {
+                void adicionar(e.target.files);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {arquivos.length > 0 && (
+            <ol className="mt-4 flex flex-col gap-2">
+              {arquivos.map((a, i) => (
+                <li
+                  key={`${a.file.name}-${i}`}
+                  className="flex items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2"
+                >
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[var(--bg)] text-sm font-extrabold">
+                    {i + 1}
+                  </span>
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate text-sm font-medium">{a.file.name}</span>
+                    <span className="block text-xs text-[var(--dim)]">
+                      {formatarTamanho(a.file.size)}
+                      {a.info ? ` • ${a.info.paginas} ${a.info.paginas === 1 ? "página" : "páginas"}` : " • não foi possível ler"}
+                    </span>
+                  </span>
+                  <button
+                    type="button"
+                    aria-label={`Subir ${a.file.name}`}
+                    disabled={i === 0}
+                    onClick={() => mover(i, -1)}
+                    className="rounded-lg border border-[var(--border)] px-2 py-1 text-sm font-bold disabled:opacity-40"
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Descer ${a.file.name}`}
+                    disabled={i === arquivos.length - 1}
+                    onClick={() => mover(i, 1)}
+                    className="rounded-lg border border-[var(--border)] px-2 py-1 text-sm font-bold disabled:opacity-40"
+                  >
+                    ↓
+                  </button>
+                  <button
+                    type="button"
+                    aria-label={`Remover ${a.file.name}`}
+                    onClick={() => setArquivos((cur) => cur.filter((_, j) => j !== i))}
+                    className="rounded-lg border border-[var(--border)] px-2 py-1 text-sm font-bold"
+                  >
+                    ✕
+                  </button>
+                </li>
+              ))}
+            </ol>
+          )}
+          {arquivos.length > 0 && (
+            <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+              {arquivos.length} {arquivos.length === 1 ? "arquivo" : "arquivos"} •{" "}
+              {totalPaginas} {totalPaginas === 1 ? "página" : "páginas"} •{" "}
+              {formatarTamanho(totalBytes)} no total
+            </p>
+          )}
+          {erro && (
+            <p className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100">
+              {erro}
+            </p>
+          )}
+          {resultado && (
+            <p className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+              PDF único baixado: {resultado.paginas} {resultado.paginas === 1 ? "página" : "páginas"} •{" "}
+              {formatarTamanho(resultado.tamanho)}.
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={juntando || lendo || arquivos.length < 2}
+            onClick={() => void handleJuntar()}
+            className={`${clubeBtnPrimaryCls} mt-4 w-full`}
+          >
+            {juntando ? "Juntando…" : "Juntar e baixar o PDF único"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
+function CompactarPdfsView({
+  open,
+  onToggle,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+}) {
+  const [internalOpen, setInternalOpen] = useState(true);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
+  const [arquivo, setArquivo] = useState<File | null>(null);
+  const [info, setInfo] = useState<ArquivoPdfInfo | null>(null);
+  const [nivel, setNivel] = useState<NivelCompactacao>("medio");
+  const [erro, setErro] = useState("");
+  const [compactando, setCompactando] = useState(false);
+  const [resultado, setResultado] = useState<{
+    antes: number;
+    depois: number;
+    reducaoPct: number;
+    paginas: number;
+    devolveuOriginal: boolean;
+  } | null>(null);
+
+  async function escolher(file: File | null) {
+    setErro("");
+    setResultado(null);
+    setInfo(null);
+    setArquivo(file);
+    if (!file) return;
+    try {
+      setInfo(await lerInfoPdf(file));
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível ler este PDF.");
+    }
+  }
+
+  async function handleCompactar() {
+    setErro("");
+    setResultado(null);
+    if (!arquivo) {
+      setErro("Escolha um PDF para compactar.");
+      return;
+    }
+    if (!info) {
+      setErro("Este PDF não pôde ser lido. Escolha outro arquivo.");
+      return;
+    }
+    setCompactando(true);
+    try {
+      const res = await compactarPdf(arquivo, nivel);
+      baixarArquivo(res.bytes, res.nome, "application/pdf");
+      setResultado({
+        antes: res.tamanhoAntes,
+        depois: res.tamanhoDepois,
+        reducaoPct: res.reducaoPct,
+        paginas: res.paginas,
+        devolveuOriginal: res.devolveuOriginal,
+      });
+    } catch (e) {
+      setErro(e instanceof Error ? e.message : "Não foi possível compactar este PDF. Tente de novo.");
+    } finally {
+      setCompactando(false);
+    }
+  }
+
+  return (
+    <section className={`${cursoCardCls} mt-6`} aria-label="Compactar PDFs">
+      <button
+        type="button"
+        aria-expanded={sectionOpen}
+        aria-label="Compactar PDFs"
+        onClick={toggleSection}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+          <Shrink aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+            Compactar PDFs
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+            Deixa o PDF menor para subir nos sites da PF — tudo no seu
+            aparelho, sem enviar nada.
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {sectionOpen && (
+        <div className="mt-4">
+          <p className="text-sm leading-relaxed text-[var(--dim)]">
+            Escolha um PDF de até {formatarTamanho(PDF_TOOLS_LIMITES.maxBytesCompactar)} e o nível
+            de compressão. Os níveis médio e forte aceitam até{" "}
+            {PDF_TOOLS_LIMITES.maxPaginasCompactarImagem} páginas; o leve não tem limite de
+            páginas. O arquivo original não é alterado — o compactado é
+            baixado com outro nome.
+          </p>
+          <label className={`${clubeBtnSecondaryCls} mt-4 w-full cursor-pointer`}>
+            Escolher PDF
+            <input
+              type="file"
+              accept="application/pdf,.pdf"
+              className="hidden"
+              aria-label="Escolher PDF para compactar"
+              onChange={(e) => {
+                void escolher(e.target.files?.[0] ?? null);
+                e.target.value = "";
+              }}
+            />
+          </label>
+          {arquivo && (
+            <p className="mt-3 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm">
+              <span className="block truncate font-medium">{arquivo.name}</span>
+              <span className="block text-xs text-[var(--dim)]">
+                {formatarTamanho(arquivo.size)}
+                {info ? ` • ${info.paginas} ${info.paginas === 1 ? "página" : "páginas"}` : ""}
+              </span>
+            </p>
+          )}
+          <fieldset className="mt-4">
+            <legend className="text-sm font-medium">Nível de compressão</legend>
+            <div className="mt-2 flex flex-col gap-2">
+              {(Object.keys(NIVEIS_COMPACTACAO) as NivelCompactacao[]).map((n) => (
+                <label
+                  key={n}
+                  className={`flex cursor-pointer items-start gap-2 rounded-xl border px-3 py-2.5 text-sm ${
+                    nivel === n ? "border-[#0b2239] bg-[var(--bg)] dark:border-[var(--brand-orange)]" : "border-[var(--border)]"
+                  }`}
+                >
+                  <input
+                    type="radio"
+                    name="nivel-compactacao"
+                    checked={nivel === n}
+                    onChange={() => setNivel(n)}
+                    className="mt-1"
+                  />
+                  <span>
+                    <span className="block font-bold">{NIVEIS_COMPACTACAO[n].titulo}</span>
+                    <span className="block text-xs leading-relaxed text-[var(--dim)]">
+                      {NIVEIS_COMPACTACAO[n].descricao}
+                    </span>
+                  </span>
+                </label>
+              ))}
+            </div>
+          </fieldset>
+          {erro && (
+            <p className="mt-3 rounded-xl border border-red-300 bg-red-50 px-3 py-2.5 text-sm font-medium text-red-900 dark:border-red-800 dark:bg-red-950/40 dark:text-red-100">
+              {erro}
+            </p>
+          )}
+          {resultado && (
+            <p className="mt-3 rounded-xl border border-emerald-300 bg-emerald-50 px-3 py-2.5 text-sm font-medium text-emerald-900 dark:border-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-100">
+              {resultado.devolveuOriginal
+                ? `Não deu para encolher este PDF — o original (${formatarTamanho(resultado.antes)}) foi baixado de novo, sem perda.`
+                : `PDF compactado baixado: de ${formatarTamanho(resultado.antes)} para ${formatarTamanho(resultado.depois)} — ${resultado.reducaoPct}% menor, ${resultado.paginas} ${resultado.paginas === 1 ? "página" : "páginas"}.`}
+            </p>
+          )}
+          <button
+            type="button"
+            disabled={compactando || !arquivo || !info}
+            onClick={() => void handleCompactar()}
+            className={`${clubeBtnPrimaryCls} mt-4 w-full`}
+          >
+            {compactando ? "Compactando…" : "Compactar e baixar"}
+          </button>
+        </div>
+      )}
+    </section>
+  );
+}
+
 function ProcessosView() {
   // Painel da guia Despachante (mesmo molde do painel do clube): abre
   // enxuto, só com o menu das 3 ferramentas. Tocar numa ferramenta abre
   // só ela; a outra fica recolhida no menu.
+  // Ferramentas de PDF ("Juntar PDFs" e "Compactar PDFs") NÃO ficam no
+  // menu: ficam no botão flutuante "I Hate PDFs" (pedido do Felipe,
+  // 11/12/2026), no canto inferior direito da guia.
+  type PdfFerramenta = "juntar" | "compactar";
+  const [pdfMenuAberto, setPdfMenuAberto] = useState(false);
+  const [pdfFerramenta, setPdfFerramenta] = useState<PdfFerramenta | null>(null);
+  function abrirPdfFerramenta(ferramenta: PdfFerramenta) {
+    setPdfFerramenta(ferramenta);
+    setPdfMenuAberto(false);
+  }
   type DespachanteTool = "consulta" | "termo" | "residencia";
   const [activeTool, setActiveTool] = useState<DespachanteTool | null>(null);
   function toggleTool(tool: DespachanteTool) {
     setActiveTool((cur) => (cur === tool ? null : tool));
   }
 
-  // Itens do menu do painel do despachante: título, descrição curta e
-  // ícone de cada ferramenta — no mesmo molde dos itens do menu do
-  // painel do clube.
+  // Itens do menu do painel do despachante: só ícone e título de cada
+  // ferramenta (pedido do Felipe, 11/12/2026: sem texto explicativo
+  // nos cartões, para um visual limpo) — no mesmo molde dos itens do
+  // menu do painel do clube.
   const despachanteMenuItems: {
     id: DespachanteTool;
     titulo: string;
-    descricao: string;
     badge: string;
     Icon: LucideIcon;
   }[] = [
     {
       id: "consulta",
       titulo: "Consulta de processos",
-      descricao:
-        "Clientes com CPF e senha gov.br salvos, última consulta automática, botão Consultar e a extensão da Tiro Fácil para o preenchimento do login no portal da PF.",
       badge: "",
       Icon: FileSearch,
     },
     {
       id: "termo",
       titulo: "Contrato / Termo de autorização",
-      descricao:
-        "O cliente autoriza o despachante a usar a senha da conta gov.br dele e declara que entende que o prazo do processo depende da Polícia Federal, depois de o despachante dar entrada e protocolar. Informe só o WhatsApp do cliente: o termo vai para ele pelo WhatsApp, ele assina no celular e o termo preenchido volta para o painel, pronto para imprimir.",
       badge: "",
       Icon: FileText,
     },
     {
       id: "residencia",
       titulo: "Declaração de residência",
-      descricao:
-        "O cliente preenche no celular quem declara e quem é declarado, o endereço, o vínculo e desde quando mora lá, anexa o documento do declarante (CNH digital ou RG digital) e os dois assinam — com o dedo ou pelo gov.br. A declaração preenchida volta para o painel, pronta para imprimir.",
       badge: "",
       Icon: Home,
     },
@@ -8394,9 +8819,6 @@ function ProcessosView() {
                 <span className="min-w-0 flex-1">
                   <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
                     {item.titulo}
-                  </span>
-                  <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-                    {item.descricao}
                     {item.badge ? ` • ${item.badge}` : ""}
                   </span>
                 </span>
@@ -8433,6 +8855,76 @@ function ProcessosView() {
       )}
       {activeTool === "residencia" && (
         <DeclaracaoResidenciaView open onToggle={() => toggleTool("residencia")} />
+      )}
+
+      {/* Botão flutuante "I Hate PDFs" (pedido do Felipe, 11/12/2026):
+          fica no canto inferior direito da guia Despachante e abre as
+          duas ferramentas de PDF — Juntar PDFs e Compactar PDFs. */}
+      <div className="fixed bottom-24 right-4 z-40 flex flex-col items-end gap-2">
+        {pdfMenuAberto && (
+          <div
+            className={`${cursoCardCls} w-64 p-3`}
+            role="group"
+            aria-label="Ferramentas de PDF"
+          >
+            <p className="px-1 pb-2 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">
+              I Hate PDFs
+            </p>
+            <button
+              type="button"
+              aria-label="Juntar PDFs"
+              onClick={() => abrirPdfFerramenta("juntar")}
+              className="flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+                <Combine aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
+                  Juntar PDFs
+                </span>
+                <span className="block text-xs leading-relaxed text-[var(--dim)]">
+                  Vários PDFs viram um só, na ordem que você escolher.
+                </span>
+              </span>
+            </button>
+            <button
+              type="button"
+              aria-label="Compactar PDFs"
+              onClick={() => abrirPdfFerramenta("compactar")}
+              className="mt-2 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-left"
+            >
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+                <Shrink aria-hidden="true" className="h-5 w-5" />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
+                  Compactar PDFs
+                </span>
+                <span className="block text-xs leading-relaxed text-[var(--dim)]">
+                  Deixa o PDF menor para subir nos sites da PF.
+                </span>
+              </span>
+            </button>
+          </div>
+        )}
+        <button
+          type="button"
+          aria-label="I Hate PDFs"
+          aria-expanded={pdfMenuAberto}
+          onClick={() => setPdfMenuAberto((o) => !o)}
+          className="flex items-center gap-2 rounded-full bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-extrabold text-white shadow-lg dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+        >
+          <Files aria-hidden="true" className="h-5 w-5" />
+          I Hate PDFs
+        </button>
+      </div>
+
+      {pdfFerramenta === "juntar" && (
+        <JuntarPdfsView open onToggle={() => setPdfFerramenta(null)} />
+      )}
+      {pdfFerramenta === "compactar" && (
+        <CompactarPdfsView open onToggle={() => setPdfFerramenta(null)} />
       )}
     </div>
   );
@@ -16422,16 +16914,12 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
   // endereço dele): CNH digital ou RG digital — obrigatório, igual
   // ao termo gov.br: foto ou PDF, até 10 MB.
   const [documento, setDocumento] = useState<File | null>(null);
-  // Como os dois assinam: "dedo" (assinatura na tela, padrão) ou
-  // "govbr" (baixam o PDF, assinam no Assinador oficial do gov.br —
-  // primeiro quem declara, depois quem é declarado, no mesmo arquivo
-  // — e devolvem o PDF assinado). Integração direta com a API de
-  // assinatura do gov.br NÃO existe para empresa privada.
-  const [modoAssinatura, setModoAssinatura] = useState<"dedo" | "govbr">("dedo");
-  const [arquivoGovBr, setArquivoGovBr] = useState<File | null>(null);
-  const [baixandoPdfGovBr, setBaixandoPdfGovBr] = useState(false);
-  const signatureDeclaranteRef = useRef<SignaturePadHandle>(null);
-  const signatureDeclaradoRef = useRef<SignaturePadHandle>(null);
+  // Sem assinatura no formulário (mudança de plano do Felipe,
+  // 11/12/2026): o cliente só preenche, anexa o documento do
+  // declarante e envia. Depois o DESPACHANTE envia a declaração já
+  // completa para declarante e declarado assinarem pelo gov.br, fora
+  // do formulário — o PDF tem os quadrados "[ assinatura gov aqui ]"
+  // no lugar de cada assinatura.
   const [error, setError] = useState("");
   const [doneMessage, setDoneMessage] = useState("");
   const [previewNotice, setPreviewNotice] = useState("");
@@ -16444,42 +16932,10 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 
   const submit = useMutation({
     mutationFn: async () => {
-      const arquivoDeclarante = dataUrlParaArquivo(signatureDeclaranteRef.current?.toDataURL() ?? "", "assinatura-declarante.png");
-      if (!arquivoDeclarante) throw new Error("Assinatura de quem está declarando inválida.");
-      const arquivoDeclarado = dataUrlParaArquivo(signatureDeclaradoRef.current?.toDataURL() ?? "", "assinatura-declarado.png");
-      if (!arquivoDeclarado) throw new Error("Assinatura de quem é declarado inválida.");
       if (!documento) throw new Error("Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) para enviar.");
       return await api.submitPublicResidenciaTerm({
         token,
         ...form,
-        assinaturaDeclarante: arquivoDeclarante,
-        assinaturaDeclarado: arquivoDeclarado,
-        documento: await comprimirFotoDocumento(documento),
-      });
-    },
-    onSuccess: (res) => {
-      if (res.ok) {
-        setDoneMessage(res.message);
-        queryClient.invalidateQueries({ queryKey: ["residencia-term-token", token] });
-      } else {
-        setError(res.message);
-      }
-    },
-    onError: (e) =>
-      setError(
-        e instanceof Error && e.message
-          ? e.message
-          : "Não foi possível enviar a declaração. Tente de novo.",
-      ),
-  });
-
-  const submitGovBr = useMutation({
-    mutationFn: async (arquivo: File) => {
-      if (!documento) throw new Error("Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) para enviar.");
-      return await api.submitPublicResidenciaTermGovBr({
-        token,
-        ...form,
-        arquivo,
         documento: await comprimirFotoDocumento(documento),
       });
     },
@@ -16519,78 +16975,6 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
     return "";
   }
 
-  // PDF da declaração sem assinatura, para os dois assinarem no
-  // Assinador oficial do gov.br. A data é a de hoje, por extenso.
-  async function baixarPdfParaGovBr() {
-    if (preview) {
-      setPreviewNotice(
-        "Isto é só uma prévia: nenhum dado foi enviado e nenhuma declaração foi consumida. Feche a prévia para voltar ao painel do despachante.",
-      );
-      return;
-    }
-    const erroDados = validarDadosBasicos();
-    if (erroDados) {
-      setError(erroDados);
-      return;
-    }
-    setError("");
-    setBaixandoPdfGovBr(true);
-    try {
-      const dataHoje = new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
-      const bytes = await gerarPdfDeclaracaoResidencia({
-        declaranteNome: form.declaranteNome.trim(),
-        declaranteCpf: form.declaranteCpf.trim(),
-        declaranteRg: form.declaranteRg.trim(),
-        declaranteCondicao: form.declaranteCondicao,
-        declaradoNome: form.declaradoNome.trim(),
-        declaradoCpf: form.declaradoCpf.trim(),
-        declaradoRg: form.declaradoRg.trim(),
-        logradouro: form.logradouro.trim(),
-        numero: form.numero.trim(),
-        complemento: form.complemento.trim(),
-        bairro: form.bairro.trim(),
-        cidade: form.cidade.trim(),
-        uf: form.uf.trim().toUpperCase(),
-        cep: form.cep.trim(),
-        vinculo: form.vinculo.trim(),
-        data: dataHoje,
-        resideDesde: form.resideDesde,
-        assinaturaDeclaranteUrl: null,
-        assinaturaDeclaradoUrl: null,
-        espacoGovBr: true,
-        tiroFacilLogoUrl,
-        logoUrl: logoRes,
-        despachanteIdent: identRes,
-        despachante: despachante || "",
-      });
-      baixarArquivo(bytes, nomeArquivoDeclaracaoResidencia(form.declaradoNome.trim() || "declaracao"), "application/pdf");
-    } catch {
-      setError("Não foi possível gerar o PDF. Tente de novo.");
-    } finally {
-      setBaixandoPdfGovBr(false);
-    }
-  }
-
-  function handleSubmitGovBr() {
-    if (preview) {
-      setPreviewNotice(
-        "Isto é só uma prévia: nenhum dado foi enviado e nenhuma declaração foi consumida. Feche a prévia para voltar ao painel do despachante.",
-      );
-      return;
-    }
-    const erroDados = validarDadosBasicos();
-    if (erroDados) {
-      setError(erroDados);
-      return;
-    }
-    if (!arquivoGovBr) {
-      setError("Anexe o PDF que vocês baixaram já assinado no Assinador gov.br.");
-      return;
-    }
-    setError("");
-    submitGovBr.mutate(arquivoGovBr);
-  }
-
   function setField(key: keyof typeof form, value: string) {
     setForm((prev) => ({ ...prev, [key]: value }));
   }
@@ -16606,14 +16990,6 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
     const erroDados = validarDadosBasicos();
     if (erroDados) {
       setError(erroDados);
-      return;
-    }
-    if (!signatureDeclaranteRef.current || signatureDeclaranteRef.current.isEmpty()) {
-      setError("Assine com o dedo na caixa de quem está declarando para enviar a declaração.");
-      return;
-    }
-    if (!signatureDeclaradoRef.current || signatureDeclaradoRef.current.isEmpty()) {
-      setError("Assine com o dedo na caixa de quem é declarado para enviar a declaração.");
       return;
     }
     setError("");
@@ -16712,7 +17088,7 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
               Quem está declarando
             </h2>
             <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-              Quem declara é o dono ou o inquilino do imóvel — é ele quem
+              Quem declara é o proprietário do imóvel — é ele quem
               afirma que a outra pessoa mora no endereço dele. O nome do(a)
               despachante já vem fixado na declaração e a data e a hora do
               envio são registradas automaticamente pelo sistema.
@@ -16730,27 +17106,6 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
                 <div>
                   <label htmlFor="pr-rg" className="text-sm font-medium">RG</label>
                   <input id="pr-rg" value={form.declaranteRg} onChange={(e) => setField("declaranteRg", e.target.value)} className={inputCls} />
-                </div>
-              </div>
-              <div>
-                <p className="text-sm font-medium">Quem declara é</p>
-                <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Quem declara é proprietário ou inquilino">
-                  <button
-                    type="button"
-                    onClick={() => setField("declaranteCondicao", "proprietario")}
-                    aria-pressed={form.declaranteCondicao === "proprietario"}
-                    className={`rounded-xl border px-3 py-3 text-sm font-bold ${form.declaranteCondicao === "proprietario" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
-                  >
-                    Proprietário(a)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setField("declaranteCondicao", "inquilino")}
-                    aria-pressed={form.declaranteCondicao === "inquilino"}
-                    className={`rounded-xl border px-3 py-3 text-sm font-bold ${form.declaranteCondicao === "inquilino" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
-                  >
-                    Inquilino(a)
-                  </button>
                 </div>
               </div>
               {despachante ? (
@@ -16891,141 +17246,12 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
             )}
           </section>
 
-          <section className={`${cursoCardCls} mt-4`} aria-label="Assinaturas">
-            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
-              Assinaturas dos dois
-            </h3>
-            <p className="mt-1 text-sm text-[var(--dim)]">
-              Os dois assinam a declaração: quem declara e quem é declarado.
-              Com o dedo é mais rápido; pelo gov.br a assinatura é mais
-              forte, porque confirma a identidade com o login gov.br.
-            </p>
-            <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Como assinar">
-              <button
-                type="button"
-                onClick={() => setModoAssinatura("dedo")}
-                aria-pressed={modoAssinatura === "dedo"}
-                className={`rounded-xl border px-3 py-3 text-sm font-bold ${modoAssinatura === "dedo" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
-              >
-                Assinar com o dedo
-              </button>
-              <button
-                type="button"
-                onClick={() => setModoAssinatura("govbr")}
-                aria-pressed={modoAssinatura === "govbr"}
-                className={`rounded-xl border px-3 py-3 text-sm font-bold ${modoAssinatura === "govbr" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
-              >
-                Assinar pelo gov.br
-              </button>
-            </div>
-
-            {modoAssinatura === "dedo" && (
-              <>
-                <p className="mt-3 text-sm text-[var(--dim)]">
-                  Cada um assina com o dedo na sua caixa, na própria tela do
-                  celular. As duas assinaturas vão na declaração impressa — o
-                  despachante só imprime, vocês não precisam assinar de novo no papel.
-                </p>
-                <div className="mt-3">
-                  <p className="text-sm font-medium">Assinatura de quem está declarando</p>
-                  <div className="mt-2">
-                    <SignaturePad ref={signatureDeclaranteRef} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <p className="text-xs text-[var(--dim)]">
-                      Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => signatureDeclaranteRef.current?.clear()}
-                      className={`${clubeBtnSecondarySmCls} shrink-0`}
-                    >
-                      Limpar
-                    </button>
-                  </div>
-                </div>
-                <div className="mt-4">
-                  <p className="text-sm font-medium">Assinatura de quem é declarado</p>
-                  <div className="mt-2">
-                    <SignaturePad ref={signatureDeclaradoRef} />
-                  </div>
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <p className="text-xs text-[var(--dim)]">
-                      Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => signatureDeclaradoRef.current?.clear()}
-                      className={`${clubeBtnSecondarySmCls} shrink-0`}
-                    >
-                      Limpar
-                    </button>
-                  </div>
-                </div>
-              </>
-            )}
-
-            {modoAssinatura === "govbr" && (
-              <div className="mt-3">
-                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
-                  <li>Baixe a declaração em PDF</li>
-                  <li>
-                    Clique em <strong>“Abrir Assinador Gov.br”</strong>
-                  </li>
-                  <li>
-                    Assine o documento e envie o documento assinado para o
-                    Declarado assinar.
-                  </li>
-                  <li>
-                    Anexe aqui o documento assinado pelo declarante
-                    (proprietário) e declarado.
-                  </li>
-                </ol>
-                <div className="mt-3 flex flex-col gap-2">
-                  <button
-                    type="button"
-                    onClick={baixarPdfParaGovBr}
-                    disabled={baixandoPdfGovBr}
-                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-bold disabled:opacity-60"
-                  >
-                    {baixandoPdfGovBr ? "Gerando o PDF…" : "Baixar a declaração em PDF"}
-                  </button>
-                  <a
-                    href="https://assinador.iti.br"
-                    target="_blank"
-                    rel="noreferrer"
-                    className="w-full rounded-xl bg-[#0b2239] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
-                  >
-                    Abrir o Assinador gov.br
-                  </a>
-                </div>
-                <div className="mt-3">
-                  <label htmlFor="pr-pdf-assinado" className="text-sm font-medium">
-                    PDF já assinado no gov.br (pelos dois)
-                  </label>
-                  <input
-                    id="pr-pdf-assinado"
-                    type="file"
-                    accept="application/pdf,.pdf"
-                    onChange={(e) => setArquivoGovBr(e.target.files?.[0] ?? null)}
-                    className={`${inputCls} mt-1`}
-                  />
-                  {arquivoGovBr && (
-                    <p className="mt-1 text-xs text-[var(--dim)]">
-                      Arquivo escolhido: {arquivoGovBr.name}
-                    </p>
-                  )}
-                </div>
-              </div>
-            )}
-          </section>
-
           <section className={`${cursoCardCls} mt-4`} aria-label="Declaração e aceite">
             <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
               Declaração de residência
             </h3>
             <p className="mt-2 text-sm leading-relaxed">
-              Eu, <strong>{form.declaranteNome.trim() || "—"}</strong>, brasileiro(a), portador(a) do CPF nº <strong>{form.declaranteCpf.trim() || "—"}</strong> e do RG nº <strong>{form.declaranteRg.trim() || "—"}</strong>, {form.declaranteCondicao === "inquilino" ? "inquilino(a)" : "proprietário(a)"} do imóvel no endereço abaixo, declaro, para os devidos fins e sob as penas da lei, que:
+              Eu, <strong>{form.declaranteNome.trim() || "—"}</strong>, brasileiro(a), portador(a) do CPF nº <strong>{form.declaranteCpf.trim() || "—"}</strong> e do RG nº <strong>{form.declaranteRg.trim() || "—"}</strong>, proprietário(a) do imóvel no endereço abaixo, declaro, para os devidos fins e sob as penas da lei, que:
             </p>
             <p className="mt-2 text-sm leading-relaxed">
               O(a) Sr(a). <strong>{form.declaradoNome.trim() || "—"}</strong>, brasileiro(a), portador(a) do CPF nº <strong>{form.declaradoCpf.trim() || "—"}</strong> e do RG nº <strong>{form.declaradoRg.trim() || "—"}</strong>, reside no meu endereço, no seguinte local:
@@ -17049,10 +17275,13 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
               />
               <span>
                 Li e aceito a declaração acima e confirmo que as informações
-                são verdadeiras e que as assinaturas feitas
-                {modoAssinatura === "govbr" ? " pelo gov.br são nossas." : " nas caixas acima são nossas."}
+                são verdadeiras.
               </span>
             </label>
+            <p className="mt-3 text-sm leading-relaxed text-[var(--dim)]">
+              Depois de enviada, o despachante envia a declaração para você
+              e para quem é declarado assinarem pelo gov.br.
+            </p>
             {error && (
               <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
                 {error}
@@ -17068,11 +17297,11 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
             )}
             <button
               type="button"
-              onClick={modoAssinatura === "govbr" ? handleSubmitGovBr : handleSubmit}
-              disabled={modoAssinatura === "govbr" ? submitGovBr.isPending : submit.isPending}
+              onClick={handleSubmit}
+              disabled={submit.isPending}
               className="mt-4 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
             >
-              {modoAssinatura === "govbr" ? (submitGovBr.isPending ? "Enviando a declaração…" : "Enviar o PDF assinado pelo gov.br") : (submit.isPending ? "Enviando a declaração…" : "Enviar a declaração preenchida")}
+              {submit.isPending ? "Enviando a declaração…" : "Enviar a declaração preenchida"}
             </button>
             {preview && (
               <p className="mt-2 text-center text-xs text-[var(--dim)]">

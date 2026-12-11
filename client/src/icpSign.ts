@@ -914,7 +914,7 @@ async function montarDeclaracaoResidencia(dados: DeclaracaoResidenciaDados): Pro
   pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
   y -= 11;
 
-  const condicao = dados.declaranteCondicao === "inquilino" ? "inquilino(a)" : "proprietário(a)";
+  const condicao = "proprietário(a)"; // Quem declara é SEMPRE o proprietário do imóvel (regra do Felipe, 11/12/2026) — não há opção de inquilino para o declarante.
   const endereco = `${dados.logradouro || "—"}, nº ${dados.numero || "—"}${dados.complemento ? `, ${dados.complemento}` : ""}, bairro ${dados.bairro || "—"}, ${dados.cidade || "—"}/${dados.uf || "—"}, CEP ${dados.cep || "—"}`;
   // Texto exato do modelo aprovado pelo Felipe (só com os campos
   // preenchidos no lugar dos traços).

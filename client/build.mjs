@@ -53,4 +53,22 @@ const html = `<!doctype html>
 // deixando a página em branco. Com "/" o bundle sempre vem da raiz.
 await Bun.write("./client/dist/index.html", html);
 
+// O pdfjs-dist (usado pelas ferramentas de PDF do despachante) traz
+// um caminho só para Node (`process.getBuiltinModule("module")
+// .createRequire(import.meta.url)` para o canvas do Node). No
+// navegador esse caminho é morto — `isNodeJS` é falso, porque não há
+// `process` — e o bundle carrega como `<script type="module">`, onde
+// `import.meta` seria válido. Mesmo assim, trocamos `import.meta.url`
+// por uma string comum no bundle final: o teste DOM do painel avalia
+// o bundle como script clássico (jsdom), onde `import.meta` é erro de
+// sintaxe e travaria o teste inteiro. A troca não muda o comportamento
+// no navegador, porque o trecho só roda no Node.
+const jsPath = `./client/dist/${js}`;
+const jsSrc = await Bun.file(jsPath).text();
+const trocas = jsSrc.split("import.meta.url").length - 1;
+if (trocas > 0) {
+  await Bun.write(jsPath, jsSrc.split("import.meta.url").join('"secretaria://bundle"'));
+  console.log(`import.meta.url substituído no bundle (${trocas}x, caminho só-Node).`);
+}
+
 console.log("Cliente compilado em client/dist/");

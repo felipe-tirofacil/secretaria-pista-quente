@@ -380,7 +380,7 @@ export const api = {
     declaradoRg: string; logradouro: string; numero: string; complemento: string;
     bairro: string; cidade: string; uf: string; cep: string; vinculo: string;
     resideDesde: string;
-    assinaturaDeclarante: File; assinaturaDeclarado: File; documento: File;
+    documento: File;
   }) => {
     const form = new FormData();
     form.append("declaranteNome", args.declaranteNome);
@@ -400,43 +400,7 @@ export const api = {
     form.append("vinculo", args.vinculo);
     form.append("resideDesde", args.resideDesde);
     form.append("aceite", "true");
-    form.append("assinaturaDeclarante", args.assinaturaDeclarante);
-    form.append("assinaturaDeclarado", args.assinaturaDeclarado);
     form.append("documento", args.documento);
     return postForm(`/api/public/residencia-term/${encodeURIComponent(args.token)}/submit`, form);
-  },
-  // Devolução do PDF assinado no Assinador oficial do gov.br — os
-  // dois assinam o MESMO PDF, um depois do outro (primeiro quem
-  // declara, depois quem é declarado), e devolvem o arquivo assinado.
-  submitPublicResidenciaTermGovBr: (args: {
-    token: string;
-    declaranteNome: string; declaranteCpf: string; declaranteRg: string;
-    declaranteCondicao: string; declaradoNome: string; declaradoCpf: string;
-    declaradoRg: string; logradouro: string; numero: string; complemento: string;
-    bairro: string; cidade: string; uf: string; cep: string; vinculo: string;
-    resideDesde: string;
-    arquivo: File; documento: File;
-  }) => {
-    const form = new FormData();
-    form.append("declaranteNome", args.declaranteNome);
-    form.append("declaranteCpf", args.declaranteCpf);
-    form.append("declaranteRg", args.declaranteRg);
-    form.append("declaranteCondicao", args.declaranteCondicao);
-    form.append("declaradoNome", args.declaradoNome);
-    form.append("declaradoCpf", args.declaradoCpf);
-    form.append("declaradoRg", args.declaradoRg);
-    form.append("logradouro", args.logradouro);
-    form.append("numero", args.numero);
-    form.append("complemento", args.complemento);
-    form.append("bairro", args.bairro);
-    form.append("cidade", args.cidade);
-    form.append("uf", args.uf);
-    form.append("cep", args.cep);
-    form.append("vinculo", args.vinculo);
-    form.append("resideDesde", args.resideDesde);
-    form.append("aceite", "true");
-    form.append("arquivo", args.arquivo);
-    form.append("documento", args.documento);
-    return postForm(`/api/public/residencia-term/${encodeURIComponent(args.token)}/submit-govbr`, form);
   },
 };

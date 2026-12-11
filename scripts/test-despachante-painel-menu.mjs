@@ -149,7 +149,28 @@ clickByText("Voltar ao menu do painel");
 await sleep(400);
 check("'Voltar ao menu' recolhe a ferramenta", !visible("Criar declaração de residência") && visible("Painel do despachante"));
 
-// 7. Reabrir a Consulta e conferir que o botão "Voltar" também some com ela
+// 7. Botão flutuante "I Hate PDFs": abre as ferramentas de PDF
+clickByLabel("I Hate PDFs");
+await sleep(400);
+check("botão flutuante abre as 2 ferramentas de PDF", visible("Juntar PDFs") && visible("Compactar PDFs"));
+check("ferramentas de PDF NÃO estão no menu do painel", !visible("Escolher PDFs para juntar"));
+clickByLabel("Juntar PDFs");
+await waitFor("Escolher PDFs para juntar", 8000);
+check("flutuante > Juntar abre a ferramenta", visible("Juntar PDFs") && visible("Juntar e baixar o PDF único"));
+check("Juntar aberta: Consulta continua recolhida", !visible("Próxima consulta em"));
+
+// 8. Fechar a ferramenta pelo título e abrir a outra
+clickByLabel("Juntar PDFs");
+await sleep(400);
+check("título do Juntar fecha a ferramenta", !visible("Juntar e baixar o PDF único"));
+clickByLabel("I Hate PDFs");
+await sleep(400);
+clickByLabel("Compactar PDFs");
+await waitFor("Escolher PDF para compactar", 8000);
+check("flutuante > Compactar abre a ferramenta", visible("Compactar PDFs") && visible("Compactar e baixar"));
+check("Compactar aberta: níveis de compressão presentes", visible("Leve — sem perda") && visible("Forte — menor tamanho"));
+
+// 9. Reabrir a Consulta e conferir que o botão "Voltar" também some com ela
 clickByLabel("Consulta de processos");
 await waitFor("Próxima consulta em", 8000);
 check("reabrir Consulta pelo menu funciona", visible("Próxima consulta em") && visible("Voltar ao menu do painel"));
