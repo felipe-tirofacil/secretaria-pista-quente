@@ -47,8 +47,12 @@ describe("listas de credenciados da PF", () => {
     );
     expect(html).toContain("Instrutores credenciados");
     expect(html).toContain("Mapa do Brasil");
-    expect(html).toContain("RJ · 89");
-    expect(html).toContain("SP · 168");
+    expect(html).toContain("RJ · 89/101");
+    expect(html).toContain("SP · 168/875");
+    expect(html).toContain("89/101");
+    expect(html).toContain("Número em cada estado: instrutores / psicólogos");
+    expect(html).toContain("1.559 instrutores");
+    expect(html).toContain("2.812 psicólogos");
     expect(html).toContain("Fonte: Polícia Federal");
   });
 

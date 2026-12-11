@@ -110,7 +110,14 @@ export function CredenciadosView({
   const meta = TITULOS[tipo];
   const Icone = tipo === "iat" ? Users : Brain;
   const estado = uf ? dados.estados.find((e) => e.uf === uf) : undefined;
-  const total = dados.estados.reduce((n, e) => n + e.registros.length, 0);
+  // Contagem dos dois tipos por estado — o número no mapa e nos botões
+  // mostra instrutores / psicólogos (ex.: RJ — 89/101).
+  const totalIat = DADOS.iat.estados.reduce((n, e) => n + e.registros.length, 0);
+  const totalPsi = DADOS.psi.estados.reduce((n, e) => n + e.registros.length, 0);
+  const contagem = (ufEstado: string) => ({
+    iat: DADOS.iat.estados.find((e) => e.uf === ufEstado)?.registros.length ?? 0,
+    psi: DADOS.psi.estados.find((e) => e.uf === ufEstado)?.registros.length ?? 0,
+  });
 
   const filtrados = useMemo(() => {
     if (!estado) return [];
@@ -172,7 +179,7 @@ export function CredenciadosView({
           className="mx-auto w-full max-w-md"
         >
           {MAPA_BRASIL.map((e) => {
-            const n = dados.estados.find((s) => s.uf === e.uf)?.registros.length ?? 0;
+            const { iat: nIat, psi: nPsi } = contagem(e.uf);
             const ativo = uf === e.uf;
             return (
               <g key={e.uf}>
@@ -184,11 +191,11 @@ export function CredenciadosView({
                   onClick={() => selecionar(e.uf)}
                   style={{ cursor: "pointer" }}
                 >
-                  <title>{`${e.nome} — ${n} ${n === 1 ? "registro" : "registros"}`}</title>
+                  <title>{`${e.nome} — ${nIat} instrutores, ${nPsi} psicólogos`}</title>
                 </path>
                 <text
                   x={e.cx}
-                  y={e.cy}
+                  y={e.cy - 4}
                   textAnchor="middle"
                   dominantBaseline="middle"
                   fontSize={9}
@@ -198,6 +205,18 @@ export function CredenciadosView({
                 >
                   {e.uf}
                 </text>
+                <text
+                  x={e.cx}
+                  y={e.cy + 6}
+                  textAnchor="middle"
+                  dominantBaseline="middle"
+                  fontSize={7}
+                  fontWeight={700}
+                  fill={ativo ? "#fff" : "var(--dim)"}
+                  pointerEvents="none"
+                >
+                  {nIat}/{nPsi}
+                </text>
               </g>
             );
           })}
@@ -205,7 +224,7 @@ export function CredenciadosView({
         {/* Estados como botões — os menores ficam difíceis de tocar no mapa */}
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {MAPA_BRASIL.map((e) => {
-            const n = dados.estados.find((s) => s.uf === e.uf)?.registros.length ?? 0;
+            const { iat: nIat, psi: nPsi } = contagem(e.uf);
             const ativo = uf === e.uf;
             return (
               <button
@@ -213,20 +232,25 @@ export function CredenciadosView({
                 type="button"
                 onClick={() => selecionar(e.uf)}
                 aria-pressed={ativo}
+                aria-label={`${e.nome} — ${nIat} instrutores, ${nPsi} psicólogos`}
                 className={`rounded-full border px-2.5 py-1.5 text-xs font-bold ${
                   ativo
                     ? "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-white"
                     : "border-[var(--border)] bg-[var(--bg)] text-[var(--text)]"
                 }`}
               >
-                {e.uf} · {n}
+                {e.uf} · {nIat}/{nPsi}
               </button>
             );
           })}
         </div>
         <p className="mt-3 text-center text-xs text-[var(--dim)]">
-          {total.toLocaleString("pt-BR")} registros no Brasil — atualizado em{" "}
-          {dados.atualizadoEm}
+          Número em cada estado: instrutores / psicólogos.
+        </p>
+        <p className="mt-1 text-center text-xs text-[var(--dim)]">
+          {totalIat.toLocaleString("pt-BR")} instrutores e{" "}
+          {totalPsi.toLocaleString("pt-BR")} psicólogos no Brasil — atualizado
+          em {dados.atualizadoEm}
         </p>
       </div>
 
@@ -237,6 +261,10 @@ export function CredenciadosView({
             {estado.nome} — {estado.registros.length}{" "}
             {estado.registros.length === 1 ? "registro" : "registros"}
           </h3>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            Neste estado: {contagem(estado.uf).iat} instrutores e{" "}
+            {contagem(estado.uf).psi} psicólogos credenciados.
+          </p>
           {estado.dataFonte && (
             <p className="mt-1 text-sm text-[var(--dim)]">
               Lista da PF atualizada em {estado.dataFonte}.
