@@ -10,7 +10,9 @@
 // ---------------------------------------------------------------------------
 import { and, asc, desc, eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
-import { getDb } from "./db";
+import { appendFileSync, mkdirSync } from "node:fs";
+import { join } from "node:path";
+import { dataDir, getDb } from "./db";
 import * as schema from "./schema";
 import {
   BLOCKED_MESSAGES,
@@ -28,7 +30,7 @@ import {
   sessionCookieHeader,
   type SubscriberRow,
 } from "./auth";
-import { sendDispatcherPageRegistrationEmail, sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type DispatcherPageRegistrationData, type PageRegistrationData } from "./email";
+import { sendDispatcherPageRegistrationEmail, sendEmail, sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type DispatcherPageRegistrationData, type PageRegistrationData } from "./email";
 import {
   checkSimuladoAccess,
   identifyKiwifyProduct,
@@ -484,6 +486,36 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }).where(eq(schema.subscribers.id, sub.id));
     const sent = await sendFirstAccessEmail(email, token);
     return json({ ok: true, email, status: "aguardando_primeiro_acesso", emailSent: sent.ok, detail: sent.detail });
+  }
+
+  // --- Guia do Armeiro: anexar manual para revisão (pedido do Felipe,
+  // 11/12/2026) ---------------------------------------------------------
+  // O assinante anexa o PDF do manual de uma arma que ainda não está na
+  // guia; o arquivo vai para revisão e NÃO publica nada direto — a arma
+  // só entra na lista depois de conferida (lista completa peça por peça,
+  // sem lacuna). O PDF fica salvo em uploads/armeiro-manuais, o pedido é
+  // registrado em pendentes.jsonl e o suporte é avisado por e-mail.
+  if (path === "/api/armeiro/manual" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const form = await req.formData();
+    const file = form.get("manual");
+    if (!(file instanceof File)) return json({ ok: false, message: "Anexe o manual em PDF." }, 400);
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes.length > 30 * 1024 * 1024) return json({ ok: false, message: "O manual pode ter no máximo 30 MB." }, 400);
+    if (!isPdf(bytes)) return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
+    const nomeArma = String(form.get("nomeArma") ?? "").trim().slice(0, 120);
+    const rel = saveUpload("armeiro-manuais", bytes, "pdf");
+    const registro = { data: new Date().toISOString(), email: auth.email, arquivo: rel, nomeOriginal: file.name.slice(0, 200), nomeArma };
+    const dir = join(dataDir(), "uploads", "armeiro-manuais");
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(join(dir, "pendentes.jsonl"), JSON.stringify(registro) + "\n");
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    try {
+      await sendEmail("suporte@tirofacil.com.br", "Manual para revisar — Guia do Armeiro",
+        `<p>Manual anexado na guia do Armeiro para revisão.</p><p>De: ${esc(auth.email)}</p><p>Arma: ${esc(nomeArma || "(não informada)")}</p><p>Arquivo: ${esc(file.name)}</p><p>Salvo em: ${esc(rel)}</p><p>Não publicar direto — conferir a lista de peças antes.</p>`);
+    } catch { /* o anexo já foi salvo; o e-mail é só o aviso */ }
+    return json({ ok: true, message: "Manual enviado para revisão. Assim que conferido, a arma entra na lista." });
   }
 
   // --- Assinatura (quem sou eu) ----------------------------------------------

@@ -1,3 +1,10 @@
+## Anexar Manual + marcas como categorias na guia do Armeiro — 11/12/2026
+
+- **Pedido do Felipe (11/12/2026):** botão "Anexar Manual" na guia, com "Caso tenha mais armas pra adicionar aqui, só anexar o documento que vamos revisar."; aviso "Alguns manuais estão em inglês pois é o que o fabricante fornece."; tela com visual limpo; cada marca como categoria (TAURUS, IMBEL, GLOCK etc.).
+- **O que mudou:** `client/src/ArmeiroView.tsx` — modelos agrupados por fabricante em ordem alfabética, cada categoria com título em maiúsculas e contagem de modelos (15 marcas: Taurus 23, Boito 12, IMBEL 9, Mossberg 7, CBC 6, Ruger 5, Glock 5, Beretta 3, Rossi 2, IWI 2, CZ 2, Winchester 1, Springfield Armory 1, Remington 1, Canik 1); botão "Anexar Manual" que abre o formulário (PDF + nome da arma opcional); cartões sem a linha redundante "manual oficial" e sem o fabricante repetido (já é o título da categoria); rodapé resumido a uma linha. `server/src/routes.ts` — `POST /api/armeiro/manual` (só assinante logado): aceita só PDF até 30 MB, salva em `uploads/armeiro-manuais`, registra o pedido em `pendentes.jsonl` e avisa o suporte por e-mail — **nada é publicado direto**, a arma só entra na lista depois de conferida. `client/src/api.ts` — `api.anexarManualArmeiro`.
+- **Testes:** `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 69 pass, 0 fail; `scripts/test-armeiro-anexo.ts` OK (sem login -> 401, sem arquivo -> 400, não-PDF recusado, PDF aceito e salvo, pedido em pendentes.jsonl); `scripts/test-armeiro.sh` OK (80 modelos, 5117 peças, 73 com foto, 7 sem foto, 15 marcas, botão e textos no bundle).
+- **Deploy:** push seletivo via API GitHub, só os arquivos do Armeiro, base `8e78b5f4` — a verificar no ar após o push.
+
 ## Fotos oficiais no Armeiro + botão da vista explodida — 11/12/2026
 
 - **Decisão do Felipe (11/12/2026, assumindo o risco):** pode usar a foto oficial da arma na guia do Armeiro.

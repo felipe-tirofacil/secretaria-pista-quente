@@ -53,6 +53,24 @@ grep -q "AVISO_ARMEIRO" "$VIEW" || { echo "FALHOU: aviso de armeiro qualificado 
 grep -q "Troca de peça e desmontagem total, só por armeiro qualificado" "$SRC" || { echo "FALHOU: texto do aviso ausente em armeiro.ts"; exit 1; }
 grep -q "Buscar arma" "$VIEW" || { echo "FALHOU: busca de modelo ausente na view"; exit 1; }
 
+# 4b. Anexar Manual + marcas como categorias + visual limpo (pedido do
+# Felipe, 11/12/2026): botão "Anexar Manual" com os dois textos exatos,
+# modelos agrupados por marca (TAURUS, IMBEL, GLOCK...) e rota de envio
+# para revisão (não publica direto).
+grep -q "Anexar Manual" "$VIEW" || { echo "FALHOU: botão 'Anexar Manual' ausente na view"; exit 1; }
+grep -q "Caso tenha mais armas pra adicionar aqui, só anexar o documento" "$VIEW" || { echo "FALHOU: texto do Anexar Manual ausente"; exit 1; }
+grep -q "Alguns manuais estão em inglês pois é o que o fabricante fornece" "$VIEW" || { echo "FALHOU: aviso de manual em inglês ausente"; exit 1; }
+grep -q "fabricante.toUpperCase()" "$VIEW" || { echo "FALHOU: agrupamento por marca ausente na view"; exit 1; }
+grep -q '"/api/armeiro/manual"' server/src/routes.ts || { echo "FALHOU: rota /api/armeiro/manual ausente no servidor"; exit 1; }
+grep -q "pendentes.jsonl" server/src/routes.ts || { echo "FALHOU: registro de revisão (pendentes.jsonl) ausente no servidor"; exit 1; }
+grep -q "anexarManualArmeiro" client/src/api.ts || { echo "FALHOU: api.anexarManualArmeiro ausente"; exit 1; }
+# 15 marcas distintas nos dados (Taurus, Boito, IMBEL, Mossberg, CBC,
+# Ruger, Glock, Beretta, Rossi, IWI, CZ, Winchester, Springfield
+# Armory, Remington, Canik).
+MARCAS=$(grep -hoP 'fabricante: "[^"]+"' client/src/armeiro-*.ts | sort -u | wc -l | tr -d ' ')
+[ "$MARCAS" = "15" ] || { echo "FALHOU: esperado 15 marcas, achei $MARCAS"; exit 1; }
+echo "anexar manual + 15 marcas como categorias OK"
+
 # 5. Guia ligada em App.tsx como 11ª guia, sem quebrar a barra.
 grep -q '"armeiro"' client/src/App.tsx || { echo "FALHOU: guia armeiro ausente em App.tsx"; exit 1; }
 grep -q "<ArmeiroView />" client/src/App.tsx || { echo "FALHOU: ArmeiroView não renderizada"; exit 1; }
@@ -62,6 +80,9 @@ grep -q "<ArmeiroView />" client/src/App.tsx || { echo "FALHOU: ArmeiroView não
 # lista ficar vazia — por isso não se testa a ausência da string aqui.)
 grep -q "Armeiro" "$BUNDLE" || { echo "FALHOU: 'Armeiro' ausente no bundle"; exit 1; }
 grep -q "Ver vista explodida no manual oficial" "$BUNDLE" || { echo "FALHOU: botão da vista explodida ausente no bundle"; exit 1; }
+grep -q "Anexar Manual" "$BUNDLE" || { echo "FALHOU: botão 'Anexar Manual' ausente no bundle"; exit 1; }
+grep -q "Alguns manuais estão em inglês" "$BUNDLE" || { echo "FALHOU: aviso de manual em inglês ausente no bundle"; exit 1; }
+grep -q "Caso tenha mais armas pra adicionar aqui" "$BUNDLE" || { echo "FALHOU: texto do Anexar Manual ausente no bundle"; exit 1; }
 grep -q "fotoUrl" "$BUNDLE" || { echo "FALHOU: 'fotoUrl' ausente no bundle"; exit 1; }
 for s in "imbel-ia2-556" "glock-g17-gen5" "boito-pump-g" "taurus-gx4" "winchester-1895" "cz-shadow-2" "iwi-jericho-941" "ruger-security-380" "mossberg-940-pro" "remington-870-dm"; do
   grep -q "$s" "$BUNDLE" || { echo "FALHOU: '$s' ausente no bundle"; exit 1; }

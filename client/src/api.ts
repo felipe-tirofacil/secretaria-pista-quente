@@ -104,6 +104,9 @@ export const api = {
     post(`/api/devices/${id}/desconectar`, {}),
   requestDeviceUpgrade: (tipo: "computador" | "celular") =>
     post("/api/devices/upgrade", { tipo }),
+  // --- Guia do Armeiro: anexar manual para revisão (11/12/2026) ------
+  // O PDF vai para revisão e não publica nada direto.
+  anexarManualArmeiro: (form: FormData) => postForm("/api/armeiro/manual", form),
   liberarVaga: (args: { email: string; password: string; deviceId: number }) =>
     post("/api/login/liberar-vaga", args),
   // O prototipo recebe {found, status, plano, nome}; /api/me devolve

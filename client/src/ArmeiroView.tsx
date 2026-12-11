@@ -5,14 +5,18 @@
 // PUBLICADO EM 2026-12-11: 80 modelos (Nível A com códigos + Nível B
 // sem códigos), 5.117 linhas de peças. Dados gerados por
 // scripts/gerar-armeiro.py a partir de ~/workspace/lista-pecas-*.md.
-import { useMemo, useState } from "react";
+// Modelos agrupados por marca (pedido do Felipe, 2026-12-11) e botão
+// "Anexar Manual": o PDF anexado vai para revisão, não publica direto.
+import { useMemo, useState, type FormEvent } from "react";
 import {
   ArrowLeft,
   ExternalLink,
+  Paperclip,
   Search,
   TriangleAlert,
   Wrench,
 } from "lucide-react";
+import { api } from "./api";
 import { ARMAS_ARMEIRO, AVISO_ARMEIRO, type ArmaArmeiro } from "./armeiro";
 import masadaUrl from "./assets/armeiro-masada.png";
 import rt66Url from "./assets/armeiro-rt66.png";
@@ -83,6 +87,11 @@ export function ArmeiroView() {
   const [aberta, setAberta] = useState<ArmaArmeiro | null>(null);
   const [busca, setBusca] = useState("");
   const [buscaModelo, setBuscaModelo] = useState("");
+  const [mostrarAnexo, setMostrarAnexo] = useState(false);
+  const [arquivoManual, setArquivoManual] = useState<File | null>(null);
+  const [nomeArmaManual, setNomeArmaManual] = useState("");
+  const [envioManual, setEnvioManual] = useState<"idle" | "enviando" | "ok" | "erro">("idle");
+  const [erroManual, setErroManual] = useState("");
 
   const modelos = useMemo(() => {
     const q = normalizar(buscaModelo.trim());
@@ -91,6 +100,42 @@ export function ArmeiroView() {
       normalizar([a.nome, a.fabricante, a.tipo, a.calibre].join(" ")).includes(q),
     );
   }, [buscaModelo]);
+
+  // Marcas como categorias (pedido do Felipe, 2026-12-11): TAURUS,
+  // IMBEL, GLOCK etc., em ordem alfabética, com a contagem de modelos.
+  const grupos = useMemo(() => {
+    const mapa = new Map<string, ArmaArmeiro[]>();
+    for (const a of modelos) {
+      const lista = mapa.get(a.fabricante) ?? [];
+      lista.push(a);
+      mapa.set(a.fabricante, lista);
+    }
+    return [...mapa.entries()].sort(([a], [b]) => a.localeCompare(b, "pt-BR"));
+  }, [modelos]);
+
+  async function enviarManual(e: FormEvent) {
+    e.preventDefault();
+    if (!arquivoManual) {
+      setErroManual("Escolha o arquivo do manual em PDF.");
+      setEnvioManual("erro");
+      return;
+    }
+    setEnvioManual("enviando");
+    setErroManual("");
+    const form = new FormData();
+    form.append("manual", arquivoManual);
+    if (nomeArmaManual.trim()) form.append("nomeArma", nomeArmaManual.trim());
+    try {
+      const r = await api.anexarManualArmeiro(form);
+      if (!r || r.ok !== true) throw new Error(String(r?.message ?? "Não foi possível enviar o manual."));
+      setEnvioManual("ok");
+      setArquivoManual(null);
+      setNomeArmaManual("");
+    } catch (err) {
+      setErroManual(err instanceof Error ? err.message : "Não foi possível enviar o manual.");
+      setEnvioManual("erro");
+    }
+  }
 
   const filtrados = useMemo(() => {
     if (!aberta) return [];
@@ -118,7 +163,7 @@ export function ArmeiroView() {
         </h2>
         <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
           Lista de peças de cada arma, extraída do manual oficial do
-          fabricante. Toque numa arma para ver a lista.
+          fabricante.
         </p>
         <p className="mt-2 text-sm font-bold">
           {ARMAS_ARMEIRO.length} modelos · {totalPecas.toLocaleString("pt-BR")}{" "}
@@ -137,6 +182,68 @@ export function ArmeiroView() {
             />
           </span>
         </label>
+        <div className="mt-4 rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-4">
+          <button
+            type="button"
+            onClick={() => setMostrarAnexo((v) => !v)}
+            className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+          >
+            <Paperclip aria-hidden="true" className="h-4 w-4" /> Anexar Manual
+          </button>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
+            Caso tenha mais armas pra adicionar aqui, só anexar o documento
+            que vamos revisar.
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Alguns manuais estão em inglês pois é o que o fabricante fornece.
+          </p>
+          {mostrarAnexo && (
+            <form onSubmit={enviarManual} className="mt-3">
+              <label className="block">
+                <span className="text-sm font-bold">Manual em PDF</span>
+                <input
+                  type="file"
+                  accept="application/pdf,.pdf"
+                  onChange={(e) => {
+                    setArquivoManual(e.target.files?.[0] ?? null);
+                    setEnvioManual("idle");
+                    setErroManual("");
+                  }}
+                  className="mt-1 block w-full text-sm"
+                />
+              </label>
+              {arquivoManual && (
+                <p className="mt-1 text-sm text-[var(--dim)]">{arquivoManual.name}</p>
+              )}
+              <label className="mt-2 block">
+                <span className="text-sm font-bold">Nome da arma (opcional)</span>
+                <input
+                  type="text"
+                  value={nomeArmaManual}
+                  onChange={(e) => setNomeArmaManual(e.target.value)}
+                  placeholder="Ex.: Taurus GX4"
+                  className="mt-1 w-full rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-[15px]"
+                />
+              </label>
+              <button
+                type="submit"
+                disabled={envioManual === "enviando"}
+                className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+              >
+                {envioManual === "enviando" ? "Enviando…" : "Enviar para revisão"}
+              </button>
+              {envioManual === "ok" && (
+                <p className="mt-2 text-sm font-bold">
+                  Manual enviado para revisão. Assim que conferido, a arma
+                  entra na lista.
+                </p>
+              )}
+              {envioManual === "erro" && erroManual && (
+                <p className="mt-2 text-sm font-bold text-red-700">{erroManual}</p>
+              )}
+            </form>
+          )}
+        </div>
         {ARMAS_ARMEIRO.length === 0 && (
           <>
             <p className="mt-2 text-sm text-[var(--dim)]">
@@ -166,48 +273,56 @@ export function ArmeiroView() {
           <TriangleAlert aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />
           <span>{AVISO_ARMEIRO}</span>
         </div>
-        <div className="mt-5 grid gap-3 sm:grid-cols-2">
-          {modelos.map((a) => {
-            const n = a.grupos.reduce((m, g) => m + g.pecas.length, 0);
-            const foto = FOTOS[a.foto];
-            return (
-              <button
-                key={a.id}
-                type="button"
-                onClick={() => {
-                  setAberta(a);
-                  setBusca("");
-                }}
-                className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] text-left shadow-sm"
-              >
-                <FotoArma
-                  fotoLocal={foto}
-                  fotoUrl={a.fotoUrl}
-                  fotoFonte={a.fotoFonte}
-                  nome={a.nome}
-                  altura="h-28"
-                />
-                <span className="block border-t border-[var(--border)] p-4">
-                  <span className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-tight">
-                    <Wrench aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-orange)]" />
-                    {a.nome}
-                  </span>
-                  <span className="mt-1 block text-sm text-[var(--dim)]">
-                    {a.fabricante} · {a.tipo} · {a.calibre}
-                  </span>
-                  <span className="mt-1 block text-sm text-[var(--dim)]">
-                    {n} linhas de peças · {a.fonteStatus === "oficial" ? "manual oficial" : "manual oficial — link a confirmar"}
-                  </span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        {grupos.map(([fabricante, lista]) => (
+          <section key={fabricante} className="mt-6">
+            <h3 className="font-[family-name:var(--font-display)] text-[18px] font-extrabold leading-tight">
+              {fabricante.toUpperCase()}{" "}
+              <span className="text-sm font-bold text-[var(--dim)]">
+                · {lista.length} {lista.length === 1 ? "modelo" : "modelos"}
+              </span>
+            </h3>
+            <div className="mt-2 grid gap-3 sm:grid-cols-2">
+              {lista.map((a) => {
+                const n = a.grupos.reduce((m, g) => m + g.pecas.length, 0);
+                const foto = FOTOS[a.foto];
+                return (
+                  <button
+                    key={a.id}
+                    type="button"
+                    onClick={() => {
+                      setAberta(a);
+                      setBusca("");
+                    }}
+                    className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] text-left shadow-sm"
+                  >
+                    <FotoArma
+                      fotoLocal={foto}
+                      fotoUrl={a.fotoUrl}
+                      fotoFonte={a.fotoFonte}
+                      nome={a.nome}
+                      altura="h-28"
+                    />
+                    <span className="block border-t border-[var(--border)] p-4">
+                      <span className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-tight">
+                        <Wrench aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-orange)]" />
+                        {a.nome}
+                      </span>
+                      <span className="mt-1 block text-sm text-[var(--dim)]">
+                        {a.tipo} · {a.calibre}
+                      </span>
+                      <span className="mt-1 block text-sm text-[var(--dim)]">
+                        {n} linhas de peças
+                      </span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </section>
+        ))}
         <p className="mt-4 text-sm leading-relaxed text-[var(--dim)]">
           Fonte das listas: manuais oficiais dos fabricantes, citados em cada
-          ficha com edição e link. Nomes, códigos e quantidades são dados
-          técnicos do manual; a vista explodida desenhada é obra do fabricante
-          e por isso não é reproduzida aqui — ela está no PDF oficial.
+          ficha.
         </p>
       </div>
     );
