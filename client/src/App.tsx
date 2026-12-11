@@ -8,6 +8,7 @@ import {
   type TipoCredenciado,
 } from "./CredenciadosView";
 import { IcpTermoSign } from "./IcpTermoSign";
+import { ArmeiroView } from "./ArmeiroView";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
   compactarPdf,
@@ -997,7 +998,7 @@ function BrandBar() {
   );
 }
 
-// Barra de guias do layout de PC (tela larga): as mesmas 10 guias da barra
+// Barra de guias do layout de PC (tela larga): as mesmas 11 guias da barra
 // inferior do celular, em faixa azul-marinho fixa no topo do conteúdo, com
 // os nomes completos. Só aparece em lg+; no celular quem manda é a barra
 // inferior de sempre (que some em lg+).
@@ -17314,7 +17315,7 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "circulares" | "pagina" | "simulado" | "cursos" | "clube" | "processos";
+type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "circulares" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -17330,6 +17331,7 @@ const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["simulado", "Simul.", "Simulado", Target],
   ["marketing", "Mkt.", "Marketing", Megaphone],
   ["circulares", "Circ.", "Circulares", ScrollText],
+  ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
 ];
 
 // ---------------------------------------------------------------------------
@@ -17762,6 +17764,7 @@ export function App() {
             {tab === "simulado" && <SimuladoView />}
             {tab === "marketing" && <MarketingView />}
             {tab === "circulares" && <CircularsView />}
+            {tab === "armeiro" && <ArmeiroView />}
           </main>
           <nav
             aria-label="Seções da Secretaria Pista Quente"
