@@ -1,3 +1,10 @@
+## Cartões do Painel de Tiro mais finos e compactos — 11/12/2026
+
+- **Pedido do Felipe (11/12/2026):** "Deixe os cartões um pouco mais finos, com visual mais limpo compactado".
+- **O que mudou:** `client/src/App.tsx` (ClubeView, menu do Painel de Tiro) — os 4 cartões (Termo de Curso de Fundamentos Práticos, Acervo de competições, Criar minha página de despachante, Gerenciador Tiro Fácil WhatsApp) ficaram ainda mais finos: altura mínima 56px (antes 72px), círculo laranja de 32px (antes 40px), ícone de 16px (antes 20px), título `text-[13px]` (antes `text-sm`), padding `px-3 py-2` (antes `px-3 py-2.5`), cantos `rounded-[14px]` (antes 18px), chevron de 14px (antes 16px), gap entre cartões 2 (antes 2.5) e `mt-3` (antes `mt-4`) na lista. Cores mantidas: azul-marinho cheio, círculo laranja, título branco, setinha. Só título e ícone, sem texto explicativo — exceto a frase exata só no Termo de Curso ("O cliente preenche o formulário que vai pro WhatsApp dele e você só baixa e imprime."), agora em `text-[11px]`. O cartão maior claro do painel não mudou. Nenhuma função dentro dos cartões mudou.
+- **Testes:** `bun x tsc --noEmit` OK; `bun run build:client` OK (bundle local `main-85fp5r30.js`, md5 `a87204402a2fbc8405236205af4f0a12`, contém "Painel de Tiro" e `min-h-[56px]`); `bun test` 106 pass, 1 fail — o fail é pré-existente (GET /api/admin/subscribers > dono vê contagens, falha também na árvore limpa; minha mudança é só no cliente e não toca esse endpoint).
+- **Deploy:** push seletivo via API do GitHub, só `client/src/App.tsx` + DEPLOY-STATUS, base `47c37e3`, commit remoto PENDENTE. **Verificado no ar em 11/12/2026:** PENDENTE.
+
 ## Painel de Tiro no estilo da guia Despachantes (cartão maior com os menores dentro) — 11/12/2026
 
 - **Pedido do Felipe (11/12/2026, com foto da guia Despachantes):** "Quero que o painel fique nesse estilo. Com um cartão maior e os menores dentro, porem quero manter o layout das cores dos botões que estão no clube de tiro."

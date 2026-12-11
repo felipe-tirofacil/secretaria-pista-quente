@@ -15387,7 +15387,8 @@ function ClubeView() {
           abre é cada cartão menor ao tocar. Os cartões menores mantêm o
           layout de cores do Clube — azul-marinho cheio, círculo laranja
           em cima, título branco centralizado — e o tamanho reduzido da
-          última entrega. */}
+          última entrega. Em 11/12/2026 o Felipe pediu os cartões ainda
+          mais finos e compactos (altura ~56px, círculo 32px). */}
       <section className={`${cursoCardCls} mt-6`} aria-label="Painel de Tiro — menu de ferramentas">
         <div className="flex items-center gap-3">
           <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
@@ -15403,7 +15404,7 @@ function ClubeView() {
             </span>
           </span>
         </div>
-        <div className="mt-4 flex flex-col gap-2.5" role="group" aria-label="Ferramentas do clube">
+        <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Ferramentas do clube">
           {clubeMenuItems.map((item) => {
             const active = activeTool === item.id;
             const ItemIcon = item.Icon;
@@ -15414,26 +15415,26 @@ function ClubeView() {
                 aria-expanded={active}
                 aria-label={item.titulo}
                 onClick={() => toggleTool(item.id)}
-                className={`flex min-h-[72px] w-full flex-col items-center justify-center gap-1.5 rounded-[18px] px-3 py-2.5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
+                className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 rounded-[14px] px-3 py-2 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
                   active
                     ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]"
                     : "bg-[#0b2239] hover:bg-[#123252]"
                 }`}
               >
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
-                  <ItemIcon aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+                  <ItemIcon aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
                 </span>
-                <span className="font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
+                <span className="font-[family-name:var(--font-display)] text-[13px] font-extrabold leading-snug">
                   {item.titulo}
                 </span>
                 {item.descricao && (
-                  <span className="text-xs font-medium leading-snug text-white/75">
+                  <span className="text-[11px] font-medium leading-snug text-white/75">
                     {item.descricao}
                   </span>
                 )}
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-4 w-4 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}
+                  className={`h-3.5 w-3.5 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}
                 />
               </button>
             );
