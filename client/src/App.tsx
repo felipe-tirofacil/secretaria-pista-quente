@@ -13895,10 +13895,31 @@ function ModalidadePanel({
   // entra na tela quando o botão é tocado; a impressão abre em seguida
   // e o documento sai da tela no "afterprint", para nunca vazar para a
   // impressão do ranking ou do termo.
+  // A logo do cabeçalho é a única imagem do documento e a área fica
+  // oculta na tela (hidden) até imprimir: sem esperar, o window.print()
+  // abria no frame seguinte e a impressão saía com o círculo da logo
+  // vazio, porque a imagem ainda não tinha carregado. Espera a logo
+  // carregar (ou 2 s no máximo, para nunca travar) antes de imprimir.
   useEffect(() => {
     if (!printRegras) return;
     document.documentElement.classList.add("print-regras");
-    const raf = requestAnimationFrame(() => window.print());
+    let cancelado = false;
+    let imprimiu = false;
+    let raf = 0;
+    const abrirImpressao = () => {
+      if (cancelado || imprimiu) return;
+      imprimiu = true;
+      window.print();
+    };
+    const logo = new Image();
+    logo.src = tiroFacilLogoUrl;
+    if (logo.complete) {
+      raf = requestAnimationFrame(abrirImpressao);
+    } else {
+      logo.onload = abrirImpressao;
+      logo.onerror = abrirImpressao;
+    }
+    const prazoLogo = window.setTimeout(abrirImpressao, 2000);
     const done = () => {
       document.documentElement.classList.remove("print-regras");
       setPrintRegras(false);
@@ -13906,7 +13927,9 @@ function ModalidadePanel({
     window.addEventListener("afterprint", done);
     const prazo = window.setTimeout(done, 8000);
     return () => {
+      cancelado = true;
       cancelAnimationFrame(raf);
+      window.clearTimeout(prazoLogo);
       window.clearTimeout(prazo);
       window.removeEventListener("afterprint", done);
     };
