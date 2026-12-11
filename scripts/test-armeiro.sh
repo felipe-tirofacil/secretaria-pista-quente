@@ -24,7 +24,27 @@ for mid in "masada-9mm" "rt66-357" "puma-38spl" "pump-12-5862"; do
 done
 grep -q 'qtd: "a confirmar"' client/src/armeiro-*.ts && { echo "FALHOU: 'a confirmar' presente nos dados"; exit 1; }
 
-# 3. Todos os modelos têm link para o manual oficial.
+# 3b. Fotos oficiais (decisão do Felipe, 2026-12-11, assumindo o risco):
+# 73/80 modelos com fotoUrl oficial; 7 sem foto oficial acessível.
+COM_FOTO=$(grep -h 'fotoUrl: "http' client/src/armeiro-*.ts | wc -l | tr -d ' ')
+[ "$COM_FOTO" = "73" ] || { echo "FALHOU: esperado 73 modelos com foto oficial, achei $COM_FOTO"; exit 1; }
+SEM_FOTO=$(grep -h 'fotoUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
+[ "$SEM_FOTO" = "7" ] || { echo "FALHOU: esperado 7 modelos sem foto, achei $SEM_FOTO"; exit 1; }
+for mid in "cbc-nitro-x-six" "taurus-856ul-hammerless" "taurus-txm-57" "mossberg-715p" "mossberg-mvp-small-action-556" "remington-870-dm" "ruger-new-model-flat-top-blackhawk"; do
+  grep -q "id: \"$mid\"" client/src/armeiro-*.ts || { echo "FALHOU: modelo sem foto $mid sumiu dos dados"; exit 1; }
+done
+# Toda fotoUrl tem crédito/fonte, e o botão da vista explodida existe.
+COM_FONTE=$(grep -h 'fotoFonte: "' client/src/armeiro-*.ts | grep -vc 'fotoFonte: ""' | tr -d ' ')
+[ "$COM_FONTE" = "73" ] || { echo "FALHOU: esperado 73 modelos com fotoFonte, achei $COM_FONTE"; exit 1; }
+grep -q "Ver vista explodida no manual oficial" "$VIEW" || { echo "FALHOU: botão da vista explodida ausente na view"; exit 1; }
+# Nenhum manualUrl truncado (os 3 casos com ")" no nome do arquivo:
+# A300 "(Web).pdf" e 870 DM "(REV 0426).pdf" — o gerador antigo cortava
+# a URL no primeiro ")". Nem todos terminam em .pdf (Glock .ashx, Ruger
+# fetch.php são URLs válidas), então o teste é só contra o truncamento.
+grep -h 'manualUrl: "' client/src/armeiro-*.ts | grep -E '\(Web"$|\(REV%200426"$|\.\.\.' && { echo "FALHOU: manualUrl truncado"; exit 1; }
+grep -h 'manualUrl: ".*(Web)\.pdf"' client/src/armeiro-*.ts | wc -l | tr -d ' ' | grep -q '^2$' || { echo "FALHOU: links A300 não corrigidos"; exit 1; }
+grep -q 'manualUrl: "https://remarms.com/sites/default/files/2026%20Revised%20Historical%20OMs/Model%20870%20DM%20(REV%200426).pdf"' client/src/armeiro-*.ts || { echo "FALHOU: link 870 DM não corrigido"; exit 1; }
+echo "fotos oficiais: $COM_FOTO com foto, $SEM_FOTO sem foto (Foto em breve)"
 SEM_URL=$(grep -h 'manualUrl: ""' client/src/armeiro-*.ts | wc -l | tr -d ' ')
 [ "$SEM_URL" = "0" ] || { echo "FALHOU: $SEM_URL modelos sem manualUrl"; exit 1; }
 
@@ -41,6 +61,8 @@ grep -q "<ArmeiroView />" client/src/App.tsx || { echo "FALHOU: ArmeiroView não
 # (O texto do estado vazio continua no código, mas só aparece se a
 # lista ficar vazia — por isso não se testa a ausência da string aqui.)
 grep -q "Armeiro" "$BUNDLE" || { echo "FALHOU: 'Armeiro' ausente no bundle"; exit 1; }
+grep -q "Ver vista explodida no manual oficial" "$BUNDLE" || { echo "FALHOU: botão da vista explodida ausente no bundle"; exit 1; }
+grep -q "fotoUrl" "$BUNDLE" || { echo "FALHOU: 'fotoUrl' ausente no bundle"; exit 1; }
 for s in "imbel-ia2-556" "glock-g17-gen5" "boito-pump-g" "taurus-gx4" "winchester-1895" "cz-shadow-2" "iwi-jericho-941" "ruger-security-380" "mossberg-940-pro" "remington-870-dm"; do
   grep -q "$s" "$BUNDLE" || { echo "FALHOU: '$s' ausente no bundle"; exit 1; }
 done

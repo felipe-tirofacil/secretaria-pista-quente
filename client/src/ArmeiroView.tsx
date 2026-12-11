@@ -24,6 +24,54 @@ const FOTOS: Record<string, string> = {
   puma: pumaUrl,
 };
 
+// Foto oficial da arma montada (decisão do Felipe, 2026-12-11, assumindo
+// o risco): fotoUrl é a foto oficial, direto do site do fabricante, com
+// crédito em fotoFonte. Se a imagem oficial não carregar (ex.: o site do
+// fabricante bloquear o carregamento), cai para "Foto em breve".
+function FotoArma({
+  fotoLocal,
+  fotoUrl,
+  fotoFonte,
+  nome,
+  altura,
+}: {
+  fotoLocal?: string;
+  fotoUrl: string;
+  fotoFonte: string;
+  nome: string;
+  altura: string;
+}) {
+  const [erro, setErro] = useState(false);
+  const src = fotoLocal || (fotoUrl && !erro ? fotoUrl : "");
+  return (
+    <span className="block bg-white p-3">
+      {src ? (
+        <>
+          <img
+            src={src}
+            alt={nome}
+            loading="lazy"
+            referrerPolicy="no-referrer"
+            onError={() => setErro(true)}
+            className={`mx-auto ${altura} w-full object-contain`}
+          />
+          {fotoFonte && !fotoLocal ? (
+            <span className="mt-1 block text-center text-xs text-[var(--dim)]">
+              Foto: {fotoFonte}
+            </span>
+          ) : null}
+        </>
+      ) : (
+        <span
+          className={`flex ${altura} items-center justify-center text-sm font-bold text-[var(--dim)]`}
+        >
+          Foto em breve
+        </span>
+      )}
+    </span>
+  );
+}
+
 function normalizar(s: string) {
   return (s || "")
     .normalize("NFD")
@@ -132,19 +180,13 @@ export function ArmeiroView() {
                 }}
                 className="overflow-hidden rounded-3xl border border-[var(--border)] bg-[var(--surface)] text-left shadow-sm"
               >
-                <span className="block bg-white p-3">
-                  {foto ? (
-                    <img
-                      src={foto}
-                      alt={a.nome}
-                      className="mx-auto h-28 w-full object-contain"
-                    />
-                  ) : (
-                    <span className="flex h-28 items-center justify-center text-sm font-bold text-[var(--dim)]">
-                      Foto em breve
-                    </span>
-                  )}
-                </span>
+                <FotoArma
+                  fotoLocal={foto}
+                  fotoUrl={a.fotoUrl}
+                  fotoFonte={a.fotoFonte}
+                  nome={a.nome}
+                  altura="h-28"
+                />
                 <span className="block border-t border-[var(--border)] p-4">
                   <span className="flex items-center gap-2 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-tight">
                     <Wrench aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-orange)]" />
@@ -188,18 +230,14 @@ export function ArmeiroView() {
       <p className="mt-2 text-[15px] leading-relaxed text-[var(--dim)]">
         {aberta.fabricante} · {aberta.tipo} · {aberta.modelo}
       </p>
-      <span className="mt-4 block rounded-3xl border border-[var(--border)] bg-white p-3">
-        {foto ? (
-          <img
-            src={foto}
-            alt={aberta.nome}
-            className="mx-auto h-40 w-full object-contain"
-          />
-        ) : (
-          <span className="flex h-40 items-center justify-center text-sm font-bold text-[var(--dim)]">
-            Foto em breve
-          </span>
-        )}
+      <span className="mt-4 block overflow-hidden rounded-3xl border border-[var(--border)]">
+        <FotoArma
+          fotoLocal={foto}
+          fotoUrl={aberta.fotoUrl}
+          fotoFonte={aberta.fotoFonte}
+          nome={aberta.nome}
+          altura="h-40"
+        />
       </span>
       <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
         {[
@@ -227,14 +265,29 @@ export function ArmeiroView() {
           {aberta.manualTitulo} — {aberta.manualEdicao}
         </p>
         {aberta.manualUrl ? (
-          <a
-            href={aberta.manualUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand-orange)]"
-          >
-            Ver manual oficial (PDF) <ExternalLink aria-hidden="true" className="h-4 w-4" />
-          </a>
+          <>
+            <a
+              href={aberta.manualUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 inline-flex items-center gap-1.5 text-sm font-bold text-[var(--brand-orange)]"
+            >
+              Ver manual oficial (PDF) <ExternalLink aria-hidden="true" className="h-4 w-4" />
+            </a>
+            <a
+              href={aberta.manualUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="mt-2 block text-sm font-bold text-[var(--brand-orange)]"
+            >
+              Ver vista explodida no manual oficial{" "}
+              <ExternalLink aria-hidden="true" className="inline h-4 w-4" />
+            </a>
+            <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              A vista explodida está dentro do PDF oficial, na seção de
+              lista de peças.
+            </p>
+          </>
         ) : (
           <p className="mt-2 text-sm font-bold text-amber-700">
             Link do manual oficial a confirmar com o fabricante.

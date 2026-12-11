@@ -409,16 +409,27 @@ def parse_model(path):
         raise SystemExit(f"tipo ausente para {slug}")
 
     # Metadados do manual.
+    # ATENÇÃO: a URL pode conter ")" dentro do nome do arquivo
+    # (ex.: "...rev%200%20(Web).pdf" e "...(REV%200426).pdf") — o regex
+    # antigo cortava a URL no primeiro ")", deixando o link quebrado.
+    def extrair_url(texto):
+        u = re.search(r"https?://\S+", texto)
+        if not u:
+            return ""
+        cand = u.group(0).rstrip(".,")
+        if ".pdf" in cand:
+            cand = cand[: cand.index(".pdf") + 4]
+        else:
+            cand = cand.rstrip(")")
+        return cand
     url = ""
     for line in txt.split("\n"):
         if re.search(r"fonte|url oficial", line, re.I):
-            u = re.search(r"https?://[^\s\)\]]+", line)
-            if u:
-                url = u.group(0).rstrip(".,")
+            url = extrair_url(line)
+            if url:
                 break
     if not url:
-        u = re.search(r"https?://[^\s\)\]]+", txt)
-        url = u.group(0).rstrip(".,") if u else ""
+        url = extrair_url(txt)
     manual_titulo = ""
     mt = re.search(r"^\s*-\s*\*\*Manual:\*\*\s*(.+)$", txt, re.M)
     if mt:
@@ -499,6 +510,8 @@ def parse_model(path):
         "peso": "",
         "comprimento": "",
         "foto": "",
+        "fotoUrl": "",
+        "fotoFonte": "",
         "manualTitulo": manual_titulo,
         "manualEdicao": edicao,
         "manualUrl": url,
@@ -518,6 +531,7 @@ def modelo_ts(m, indent="  "):
     out = [f'{indent}{{']
     for k in ("id", "fabricante", "tipo", "modelo", "nome", "calibre",
               "capacidade", "cano", "peso", "comprimento", "foto",
+              "fotoUrl", "fotoFonte",
               "manualTitulo", "manualEdicao", "manualUrl", "manualUrlRotulo",
               "fonteStatus", "fonteAviso"):
         out.append(f"{indent}  {k}: {ts_str(m[k])},")
@@ -557,6 +571,18 @@ def main():
     if len(arquivos) != 80:
         raise SystemExit(f"esperado 80 arquivos aprovados, achei {len(arquivos)}")
     modelos = [parse_model(os.path.join(WS, f)) for f in arquivos]
+    # Fotos oficiais (decisão do Felipe, 2026-12-11: pode usar a foto
+    # oficial, assumindo o risco): URLs conferidas com curl, direto do
+    # site oficial do fabricante, com crédito/fonte em cada ficha.
+    # 73/80 modelos têm foto; os 7 sem foto oficial acessível ficam
+    # com fotoUrl vazio ("Foto em breve" na tela).
+    with open(os.path.join(WS, "fotos-armeiro-todas.json"), encoding="utf-8") as fh:
+        fotos = json.load(fh)
+    if set(fotos) != {m["id"] for m in modelos}:
+        raise SystemExit("fotos-armeiro-todas.json não cobre os 80 modelos")
+    for m in modelos:
+        m["fotoUrl"] = fotos[m["id"]].get("fotoUrl") or ""
+        m["fotoFonte"] = fotos[m["id"]].get("fotoFonte") or ""
     ids = [m["id"] for m in modelos]
     if len(set(ids)) != len(ids):
         raise SystemExit("ids duplicados")
@@ -602,7 +628,11 @@ def main():
 // "publique o Nível B TAMBÉM"): 80 modelos aprovados no garimpo —
 // 31 do Nível A (lista completa COM códigos) + 49 do Nível B
 // (lista completa numerada, sem códigos — o manual do fabricante
-// não publica códigos). Os 4 modelos do laudo dele continuam FORA:
+// não publica códigos). FOTOS (decisão do Felipe, 2026-12-11, assumindo
+// o risco): foto oficial da arma montada na capa de cada modelo, direto
+// do site oficial do fabricante (fotoUrl, com crédito em fotoFonte);
+// 73/80 têm foto, 7 sem foto oficial acessível ficam "Foto em breve".
+// Os 4 modelos do laudo dele continuam FORA:
 // Masada (só 6 conjuntos), RT66 (sem PDF oficial), Puma (sem códigos,
 // 2 quantidades "a confirmar") e Pump 12 586.2 (descontinuada, PDF fora
 // do ar). Dados gerados por scripts/gerar-armeiro.py a partir de
@@ -619,7 +649,7 @@ export type GrupoPecas = { titulo: string; pecas: PecaArmeiro[] };
 export type ArmaArmeiro = {
   id: string; fabricante: string; tipo: string; modelo: string; nome: string;
   calibre: string; capacidade: string; cano: string; peso: string; comprimento: string;
-  foto: string; manualTitulo: string; manualEdicao: string; manualUrl: string;
+  foto: string; fotoUrl: string; fotoFonte: string; manualTitulo: string; manualEdicao: string; manualUrl: string;
   manualUrlRotulo: string; fonteStatus: "oficial" | "copia-conferencia";
   fonteAviso: string; grupos: GrupoPecas[]; outrasPecasCitadas: string[];
 };

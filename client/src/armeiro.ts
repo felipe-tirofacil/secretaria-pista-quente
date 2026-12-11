@@ -14,7 +14,11 @@
 // "publique o Nível B TAMBÉM"): 80 modelos aprovados no garimpo —
 // 31 do Nível A (lista completa COM códigos) + 49 do Nível B
 // (lista completa numerada, sem códigos — o manual do fabricante
-// não publica códigos). Os 4 modelos do laudo dele continuam FORA:
+// não publica códigos). FOTOS (decisão do Felipe, 2026-12-11, assumindo
+// o risco): foto oficial da arma montada na capa de cada modelo, direto
+// do site oficial do fabricante (fotoUrl, com crédito em fotoFonte);
+// 73/80 têm foto, 7 sem foto oficial acessível ficam "Foto em breve".
+// Os 4 modelos do laudo dele continuam FORA:
 // Masada (só 6 conjuntos), RT66 (sem PDF oficial), Puma (sem códigos,
 // 2 quantidades "a confirmar") e Pump 12 586.2 (descontinuada, PDF fora
 // do ar). Dados gerados por scripts/gerar-armeiro.py a partir de
@@ -31,7 +35,7 @@ export type GrupoPecas = { titulo: string; pecas: PecaArmeiro[] };
 export type ArmaArmeiro = {
   id: string; fabricante: string; tipo: string; modelo: string; nome: string;
   calibre: string; capacidade: string; cano: string; peso: string; comprimento: string;
-  foto: string; manualTitulo: string; manualEdicao: string; manualUrl: string;
+  foto: string; fotoUrl: string; fotoFonte: string; manualTitulo: string; manualEdicao: string; manualUrl: string;
   manualUrlRotulo: string; fonteStatus: "oficial" | "copia-conferencia";
   fonteAviso: string; grupos: GrupoPecas[]; outrasPecasCitadas: string[];
 };

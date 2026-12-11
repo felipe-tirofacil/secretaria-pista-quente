@@ -1,9 +1,18 @@
+## Fotos oficiais no Armeiro + botão da vista explodida — 11/12/2026
+
+- **Decisão do Felipe (11/12/2026, assumindo o risco):** pode usar a foto oficial da arma na guia do Armeiro.
+- **O que mudou:** cada modelo ganhou `fotoUrl` (foto oficial da arma montada, direto do site oficial do fabricante, conferida com curl — 200 + image/*) e `fotoFonte` (crédito, ex.: "Taurus USA — site oficial"), mostrados na capa do cartão e na ficha, com fundo branco como as demais fotos de armas. **73/80 modelos com foto; 7 sem foto oficial acessível** ficam "Foto em breve": CBC Nitro X/SIX, Taurus 856UL Hammerless, Taurus TXM 5.7, Mossberg 715P, Mossberg MVP Small Action 5.56, Remington 870 DM e Ruger Flat Top Blackhawk. Se a imagem oficial não carregar no aparelho (ex.: bloqueio de hotlink), a tela cai para "Foto em breve" em vez de quebrar. **Botão novo em cada ficha: "Ver vista explodida no manual oficial"**, abrindo o PDF oficial (a vista explodida está dentro do PDF, na seção de lista de peças) — nenhuma imagem de manual foi reproduzida.
+- **Correção junto:** o gerador cortava 3 links de manual no primeiro ")" do nome do arquivo — Beretta A300 Patrol/Ultima ("...(Web).pdf") e Remington 870 DM ("...(REV 0426).pdf") agora estão completos. Ressalva: 5 URLs da CBC devolvem 403 para curl sem user-agent de navegador, mas 200 com UA de navegador — em navegador real a foto carrega; o fallback cobre o resto.
+- **Testes:** `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 69 pass, 0 fail; `scripts/test-armeiro.sh` OK (80 modelos, 5117 linhas, 73 com foto, 7 sem foto, botão da vista explodida no bundle). Bundle local `main-kxxz55v8.js` md5 `ea4fd25cb756d7f23213c5cddf924f3f`.
+- **Deploy:** (preencher após verificação no ar)
+
 ## Botões de credenciados abriam tela vazia — causa e correção — 11/12/2026 (manhã)
 
 - **Sintoma (Felipe, 11/12/2026):** ao tocar em "Instrutores credenciados" ou "Psicólogos credenciados" na guia do Instrutor, ficava uma tela vazia no celular dele.
 - **Causa (código, não login):** em `GuideView` (`client/src/App.tsx`), o `if (credenciados) return <CredenciadosView .../>` ficava ENTRE dois `useState` (`openCats`/`openQuestions` vinham depois do retorno). Ao tocar no botão, o render seguinte chamava menos hooks que o anterior e o React jogava "Rendered more hooks than during the previous render". Como não há error boundary, o app inteiro desmontava — tela vazia. Os testes SSR não pegavam, porque renderizam `CredenciadosView` direto, sem passar por `GuideView` com mudança de estado.
 - **Correção:** todos os hooks de `GuideView` movidos para antes do retorno condicional; nada mais muda no fluxo. Teste de regressão novo em `client/src/credenciados.test.tsx` ("GuideView: nenhum hook depois do retorno condicional de credenciados") — reprova o código antigo (2 hooks depois do return) e aprova o corrigido. Testes: `tsc` OK, `bun test` 69 pass, 0 fail; `bun run build:client` OK.
-- **Deploy:** (preencher após verificação no ar)
+- **Deploy:** push remoto `e1e45ef16df36908c68e224467f555312291465a` (as 2 primeiras tentativas falharam com HTTP 422 porque o agente do Armeiro empurrou os commits `8e4bd69` e `9c4d4e3` no meio — base andou; o retry passou). **Verificado no ar em 11/12/2026 (~07:45 -03):** `/healthz` 200, índice serve o bundle novo `main-t37ykt57.js` (md5 `da963331af221108b4c84321825c351d`, idêntico ao build local), contendo "Instrutores credenciados" e "FELIPE GUIMAR". O botão agora abre a vista sem desmontar o app.
+- **Ressalva:** a confirmação final na tela é no celular do Felipe — o bundle ao vivo é byte a byte igual ao build local corrigido, e o teste de regressão cobre o padrão que causava o erro.
 
 ## Guia do Armeiro publicada — 80 modelos (Nível A + Nível B) — 11/12/2026
 

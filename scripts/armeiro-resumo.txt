@@ -1,6 +1,6 @@
 beretta-90series | Beretta | Pistola | Beretta 90 Series (92 / 92X / M9A3 / M9A4) | 9×19 mm | 65 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/90-Series-operators-manual-rev-0003.pdf
-beretta-a300-patrol | Beretta | Espingarda | Beretta A300 Patrol | 12 GA | 41 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/Beretta%20USA%20A300%20User%20Manual_UQAN3953_rev%200%20(Web
-beretta-a300-ultima | Beretta | Espingarda | Beretta A300 Ultima | 12 GA | 34 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/Beretta%20USA%20A300%20User%20Manual_UQAN3953_rev%200%20(Web
+beretta-a300-patrol | Beretta | Espingarda | Beretta A300 Patrol | 12 GA | 41 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/Beretta%20USA%20A300%20User%20Manual_UQAN3953_rev%200%20(Web).pdf
+beretta-a300-ultima | Beretta | Espingarda | Beretta A300 Ultima | 12 GA | 34 peças | https://dam.beretta.com/content/dam/beretta-usa/user-manuals/Beretta%20USA%20A300%20User%20Manual_UQAN3953_rev%200%20(Web).pdf
 boito-a-680 | Boito | Espingarda | Espingarda Boito A-680 (bigatilho, cal. 12) | 12 | 68 peças | https://www.armasboito.com.br/anexos/Arquivos/41f564c87f2be20fe2e95000a573adfd.pdf
 boito-a-681-defense | Boito | Espingarda | Espingarda Boito A-681 Defense (monogatilho, cal. 12) | 12 | 70 peças | https://www.armasboito.com.br/anexos/Arquivos/41f564c87f2be20fe2e95000a573adfd.pdf
 boito-a-681 | Boito | Espingarda | Espingarda Boito A-681 Supreme (monogatilho, cal. 12) | 12 | 68 peças | https://www.armasboito.com.br/anexos/Arquivos/41f564c87f2be20fe2e95000a573adfd.pdf
@@ -13,7 +13,7 @@ boito-miura-ii-hm | Boito | Espingarda | Espingarda Boito Miura II | 12 | 71 pe�
 boito-pump-g | Boito | Espingarda | Espingarda Boito Pump | 12 | 109 peças | https://www.armasboito.com.br/anexos/Arquivos/353db4da05a2b7a168dc95949018d4b4.pdf
 boito-reuna-rc | Boito | Espingarda | Espingarda Boito Reuna Extrator | 12 | 33 peças | https://www.armasboito.com.br/anexos/Arquivos/353db4da05a2b7a168dc95949018d4b4.pdf
 boito-reuna-re | Boito | Espingarda | Espingarda Boito Reuna com Ejetor | 12 | 37 peças | https://www.armasboito.com.br/anexos/Arquivos/353db4da05a2b7a168dc95949018d4b4.pdf
-canik-tp9-sfx | Canik | Pistola | Canik TP9 SFx | 9×19 mm | 47 peças | https://cdn.shopify.com/s/files/1/0829/2528/9506/files/TP9_SFx_Manual.pdf?v=1787977870
+canik-tp9-sfx | Canik | Pistola | Canik TP9 SFx | 9×19 mm | 47 peças | https://cdn.shopify.com/s/files/1/0829/2528/9506/files/TP9_SFx_Manual.pdf
 cbc-7022 | CBC | Rifle | Rifle Semiautomático CBC 7022 | .22 LR | 59 peças | https://cbc.com.br/wp-content/uploads/2023/10/020.0023-Manual-7022.pdf
 cbc-8122 | CBC | Rifle | Rifle de Repetição CBC 8122 | .22 LR | 42 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Rifle-de-Repeticao-8122.pdf
 cbc-jade-pro | CBC | Carabina de pressão | Carabina de Pressão CBC Jade Pro / Jade Pro Nitro |  | 51 peças | https://cbc.com.br/wp-content/uploads/2023/10/Manual-Carabina-de-Pressao-Jade-Pro-e-Jade-Pro-Nitro.pdf
@@ -45,7 +45,7 @@ mossberg-940-pro-or-tactical | Mossberg | Espingarda | Mossberg 940 PRO OR Tacti
 mossberg-940-pro | Mossberg | Espingarda | Mossberg 940 PRO (espingarda semiautomática 12) | 12 | 65 peças | https://resources.mossberg.com/hubfs/manuals/107264%20940%20Owners%20Manual%20Rev%20A.pdf
 mossberg-mvp-large-action-762 | Mossberg | Rifle | Mossberg MVP Large Action | 7,62 mm | 40 peças | https://resources.mossberg.com/hubfs/manuals/100136-MVP-OWNERS-MANUAL.pdf
 mossberg-mvp-small-action-556 | Mossberg | Rifle | Mossberg MVP Small Action | 5,56 mm | 42 peças | https://resources.mossberg.com/hubfs/manuals/100136-MVP-OWNERS-MANUAL.pdf
-remington-870-dm | Remington | Espingarda | Remington Model 870 DM |  | 82 peças | https://remarms.com/sites/default/files/2026%20Revised%20Historical%20OMs/Model%20870%20DM%20(REV%200426
+remington-870-dm | Remington | Espingarda | Remington Model 870 DM |  | 82 peças | https://remarms.com/sites/default/files/2026%20Revised%20Historical%20OMs/Model%20870%20DM%20(REV%200426).pdf
 rossi-7022 | Rossi | Rifle | Rifle Semiautomático Rossi 7022 | .22 LR | 49 peças | https://rossi-international.com/wp-content/uploads/2024/06/020.0133-Manual-ROSSI-Semi-Auto-7022-.22LR-Rev.-01.pdf
 rossi-8122 | Rossi | Rifle | Rifle Rossi 8122 / 8117 / 8122M (.22 LR / .17 HMR / .22 WMR) | .22 LR / .22 WMR / .17 HMR | 61 peças | https://rossi-international.com/wp-content/uploads/2020/02/020.0134-Manual-Rifle-CBC-Bolt-Action-8122-17-22M.pdf
 ruger-new-model-blackhawk | Ruger | Revólver | Ruger New Model Blackhawk / Super Blackhawk / Hunter / Bisley |  | 60 peças | https://www.ruger.com/dataProcess/manual/fetch.php/pl/79
