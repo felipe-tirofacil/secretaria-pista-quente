@@ -1,9 +1,16 @@
+## Declaração de residência: texto explicativo removido da ferramenta — 11/12/2026
+
+- Pedido do Felipe (11/12/2026, com foto da ferramenta aberta): tirar o parágrafo explicativo dentro da ferramenta "Declaração de residência" que começava com "A declaração diz que uma pessoa mora no endereço de quem declara..." — todo o parágrafo saiu. A ferramenta ficou só com o título, o campo "WhatsApp do cliente" e os botões, visual limpo. O resto do fluxo não foi mexido.
+- O que mudou: só `client/src/App.tsx` (`DeclaracaoResidenciaView`) — remoção do `<p>` explicativo. O subtítulo do cartão no menu (que já era curto) não foi tocado.
+- Testes: `bun run build:client` OK, `bun run typecheck` OK, `bun test` 62 pass, 0 fail; `scripts/test-declaracao-residencia.ts` OK. Bundle local `main-b93kn0ys.js` md5 `a4c43111ee2b91bc9b8b876a876e58f7b41` com 0 ocorrência de "A declaração diz que".
+- Deploy: verificado no ar em 11/12/2026 — `/healthz` 200, bundle ao vivo `main-b93kn0ys.js` md5 `a4c43111ee2b91bc9b8b876a876e58f7b41` (igual ao build local).
+
 ## Links de convite de afiliado na guia Simulado — 11/12/2026
 
 - Pedido do Felipe (11/12/2026): na guia Simulado, cada produto precisa ter o botão "Aceite a afiliação deste produto" com o link de convite da Kiwify, igual ao que só o vídeo já tinha — sem o link, o instrutor não encontra o produto para se afiliar (os produtos não estão no marketplace, a afiliação é por convite).
 - O que mudou: só `SIMULADO_PRODUCTS` em `client/src/App.tsx` (3 linhas) — Essencial `https://dashboard.kiwify.com/join/affiliate/Q3Lxp61M`, Avançado `https://dashboard.kiwify.com/join/affiliate/tjF5ut42`, Combo `https://dashboard.kiwify.com/join/affiliate/SA5DK8lk`; Vídeo "No Dia da Prova" já tinha `https://dashboard.kiwify.com/join/affiliate/dDUR6dQp` e não foi mudado. A lógica de exibição já existia (passo 2 mostra o link "Aceite a afiliação deste produto" quando `invite` existe) e não foi tocada.
 - Testes: `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 62 pass, 0 fail. Bundle local `main-9jrxpgqv.js` md5 `cfd2f7cf0f25b3d4faba35f6d2e82c5a` contém os 4 links de convite.
-- Deploy: a verificar no ar após o push (bundle com os 4 links).
+- Deploy: verificado no ar em 11/12/2026 — `/healthz` 200 (`{"ok":true}`), bundle novo `main-9jrxpgqv.js` servido ao vivo (HTTP 200), com os 4 links de convite no bundle local de mesmo nome/md5. Push: commit local `8679cda`, remoto `8e7d4752c80804569e403fa2910948e50a54ed45`.
 
 ## Cartões limpos no Painel do clube + layout mobile da guia Despachante — 11/12/2026
 

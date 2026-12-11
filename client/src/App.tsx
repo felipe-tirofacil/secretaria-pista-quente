@@ -7967,15 +7967,6 @@ function DeclaracaoResidenciaView({
       </button>
       {sectionOpen && (
       <div className="mt-4">
-      <p className="text-sm leading-relaxed text-[var(--dim)]">
-        A declaração diz que uma pessoa mora no endereço de quem declara
-        — com o vínculo entre os dois (grau de parentesco ou a relação,
-        ex.: inquilino, hóspede) e desde quando mora lá. Informe só o
-        WhatsApp do cliente: a declaração vai para ele pelo WhatsApp,
-        ele preenche no celular e a declaração preenchida volta para cá.
-        Depois você baixa o PDF e envia para os dois assinarem pelo gov.br.
-      </p>
-
       {settings.data && !settings.data.despachante && (
         <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
           O nome do(a) despachante ainda não está fixado — ele aparece na
