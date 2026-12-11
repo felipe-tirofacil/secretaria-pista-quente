@@ -535,6 +535,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (mensagem.length < 10) return json({ ok: false, message: "Escreva um pouco mais: pelo menos 10 caracteres, para a gente entender o que aconteceu." }, 400);
     if (mensagem.length > 2000) return json({ ok: false, message: "A mensagem pode ter no máximo 2000 caracteres." }, 400);
     const contato = String(body?.contato ?? "").trim().slice(0, 120);
+    // O SAC só responde por e-mail (pedido do Felipe, 11/12/2026): se o
+    // assinante informar um contato, precisa ser um e-mail válido.
+    if (contato && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contato)) return json({ ok: false, message: "Informe um e-mail válido para o SAC responder — o SAC só responde por e-mail." }, 400);
     const registro = { data: new Date().toISOString(), email: auth.email, tipo, mensagem, contato };
     const dir = join(dataDir(), "uploads", "ajuda-sac");
     mkdirSync(dir, { recursive: true });
@@ -543,7 +546,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
     try {
       await sendEmail("suporte@tirofacil.com.br", `[SAC] ${rotulo} — Secretaria Pista Quente`,
-        `<p>Mensagem enviada pelo botão Ajuda da Secretaria.</p><p>Tipo: ${esc(rotulo)}</p><p>De: ${esc(auth.email)}</p><p>Contato: ${esc(contato || "(não informado)")}</p><p>Mensagem:</p><p>${esc(mensagem).replace(/\n/g, "<br>")}</p>`);
+        `<p>Mensagem enviada pelo botão Ajuda da Secretaria.</p><p>Tipo: ${esc(rotulo)}</p><p>De: ${esc(auth.email)}</p><p>E-mail para resposta: ${esc(contato || "(não informado)")}</p><p>Mensagem:</p><p>${esc(mensagem).replace(/\n/g, "<br>")}</p>`);
     } catch { /* a mensagem já foi registrada; o e-mail é só o aviso */ }
     return json({ ok: true, message: "Mensagem enviada ao SAC. Obrigado! Assim que a equipe responder, você recebe a resposta no seu e-mail." });
   }

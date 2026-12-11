@@ -109,7 +109,7 @@ export const api = {
   anexarManualArmeiro: (form: FormData) => postForm("/api/armeiro/manual", form),
   // --- Ajuda flutuante: falar com o SAC (11/12/2026) ------------------
   // Bug, correção de informação ou sugestão de melhoria — vai por e-mail
-  // para suporte@tirofacil.com.br.
+  // para suporte@tirofacil.com.br. O SAC só responde por e-mail.
   enviarAjudaSac: (args: { tipo: string; mensagem: string; contato?: string }) =>
     post("/api/ajuda/sac", args),
   liberarVaga: (args: { email: string; password: string; deviceId: number }) =>

@@ -23,6 +23,14 @@ for t in "Falar com o SAC" "Bug — algo não funciona" "Correção de informaç
   grep -q "$t" "$SRC" || { echo "FALHOU: '$t' ausente no painel de Ajuda"; exit 1; }
 done
 
+# 2b. SAC só por e-mail (pedido do Felipe, 11/12/2026): sem exemplo de
+# telefone de armeiro (não podemos alterar lista oficial) e sem WhatsApp.
+grep -q "telefone do armeiro" "$SRC" && { echo "FALHOU: exemplo de telefone de armeiro ainda no SAC"; exit 1; }
+grep -q "Seu WhatsApp ou e-mail" "$SRC" && { echo "FALHOU: campo de WhatsApp ainda no SAC"; exit 1; }
+grep -q "Seu e-mail (opcional)" "$SRC" || { echo "FALHOU: campo de e-mail do SAC ausente"; exit 1; }
+grep -q "O SAC só responde por e-mail" "$SRC" "$ROUTES" || { echo "FALHOU: aviso de SAC só por e-mail ausente"; exit 1; }
+grep -q 'type="email"' "$SRC" || { echo "FALHOU: campo de contato do SAC sem type=email"; exit 1; }
+
 # 3. Cliente e servidor ligados.
 grep -q "enviarAjudaSac" "$API" || { echo "FALHOU: api.enviarAjudaSac ausente"; exit 1; }
 grep -q '"/api/ajuda/sac"' "$API" "$ROUTES" || { echo "FALHOU: rota /api/ajuda/sac ausente"; exit 1; }

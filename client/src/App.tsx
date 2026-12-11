@@ -17407,6 +17407,12 @@ function AjudaButton() {
       setErr("Escreva um pouco mais: pelo menos 10 caracteres, para a gente entender o que aconteceu.");
       return;
     }
+    // O SAC só responde por e-mail: se informar um contato, precisa ser e-mail.
+    if (contato.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(contato.trim())) {
+      setMsg("");
+      setErr("Informe um e-mail válido para o SAC responder — o SAC só responde por e-mail.");
+      return;
+    }
     setErr("");
     enviar.mutate();
   }
@@ -17508,21 +17514,24 @@ function AjudaButton() {
               onChange={(e) => setMensagem(e.target.value)}
               rows={4}
               maxLength={2000}
-              placeholder="Ex.: o botão de psicólogos não abre no meu celular; ou: o telefone do armeiro de SP está errado."
+              placeholder="Ex.: o botão de psicólogos não abre no meu celular."
               className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]"
             />
             <label className="mt-3 block text-sm font-bold" htmlFor="ajuda-sac-contato">
-              Seu WhatsApp ou e-mail (opcional)
+              Seu e-mail (opcional)
             </label>
             <input
               id="ajuda-sac-contato"
-              type="text"
+              type="email"
               value={contato}
               onChange={(e) => setContato(e.target.value)}
               maxLength={120}
-              placeholder="Para o SAC responder você"
+              placeholder="Para o SAC responder você por e-mail"
               className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]"
             />
+            <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+              O SAC só responde por e-mail.
+            </p>
             {err && <p className="mt-3 text-sm font-bold text-red-700">{err}</p>}
             {msg && <p className="mt-3 text-sm font-bold text-green-700">{msg}</p>}
             <button
