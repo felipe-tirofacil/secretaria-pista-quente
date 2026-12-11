@@ -3182,8 +3182,8 @@ const GUIDE_CATEGORY_META: Record<
 
 function GuideView() {
   const [query, setQuery] = useState("");
-  // Listas de credenciados da PF (2026-12-11): 2 botões — instrutores e
-  // psicólogos — cada um com mapa do Brasil por estado.
+  // Listas de credenciados da PF (2026-12-11): 3 botões — instrutores,
+  // psicólogos e armeiros licenciados — cada um com mapa do Brasil por estado.
   const [credenciados, setCredenciados] = useState<TipoCredenciado | null>(null);
   // TODOS os hooks acima do retorno condicional: o `if (credenciados)`
   // ficava entre dois useState e, ao tocar no botão, o React chamava

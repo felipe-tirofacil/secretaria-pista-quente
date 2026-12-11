@@ -5,6 +5,7 @@ import { renderToString } from "react-dom/server";
 import { CredenciadosBotoes, CredenciadosView } from "./CredenciadosView";
 import { CREDENCIADOS_IAT } from "./credenciadosIat";
 import { CREDENCIADOS_PSI } from "./credenciadosPsi";
+import { CREDENCIADOS_ARMEIROS } from "./credenciadosArmeiros";
 import { MAPA_BRASIL } from "./mapaBrasil";
 
 describe("listas de credenciados da PF", () => {
@@ -35,10 +36,11 @@ describe("listas de credenciados da PF", () => {
     expect(sp.registros.length).toBeGreaterThan(100);
   });
 
-  test("botões renderizam os dois nomes", () => {
+  test("botões renderizam os três nomes", () => {
     const html = renderToString(<CredenciadosBotoes onAbrir={() => {}} />);
     expect(html).toContain("Instrutores credenciados");
     expect(html).toContain("Psicólogos credenciados");
+    expect(html).toContain("Armeiros licenciados");
   });
 
   test("botões limpos: só título e ícone, sem texto explicativo", () => {
@@ -70,12 +72,14 @@ describe("listas de credenciados da PF", () => {
 
   test("botões lado a lado no topo, inclusive no celular, com visual próprio", () => {
     // Pedido do Felipe (2026-12-11): Instrutores e Psicólogos lado a lado
-    // no topo, um ao lado do outro, com botão diferente dos demais.
+    // no topo, um ao lado do outro, com botão diferente dos demais. O 3º
+    // botão, Armeiros, entrou no mesmo padrão em 2026-12-11.
     const html = renderToString(<CredenciadosBotoes onAbrir={() => {}} />);
-    // 2 colunas sempre — sem "sm:" (antes era só a partir de 640 px e no
+    // 3 colunas sempre — sem "sm:" (antes era só a partir de 640 px e no
     // celular ficava um embaixo do outro).
-    expect(html).toContain("grid grid-cols-2");
-    expect(html).not.toContain("sm:grid-cols-2");
+    expect(html).toContain("grid grid-cols-3");
+    expect(html).not.toContain("sm:grid-cols-3");
+    expect(html).not.toContain("grid grid-cols-2");
     // Visual próprio: cartão azul-marinho cheio, diferente dos cartões
     // brancos horizontais dos demais itens da Guia.
     expect(html).toContain("bg-[#0b2239]");
@@ -91,12 +95,15 @@ describe("listas de credenciados da PF", () => {
     );
     expect(html).toContain("Instrutores credenciados");
     expect(html).toContain("Mapa do Brasil");
-    expect(html).toContain("RJ · 89/101");
-    expect(html).toContain("SP · 168/875");
-    expect(html).toContain("89/101");
-    expect(html).toContain("Número em cada estado: instrutores / psicólogos");
+    expect(html).toContain("RJ · 89/101/0");
+    expect(html).toContain("SP · 168/875/100");
+    expect(html).toContain("89/101/0");
+    expect(html).toContain(
+      "Número em cada estado: instrutores / psicólogos / armeiros",
+    );
     expect(html).toContain("1.559 instrutores");
     expect(html).toContain("2.812 psicólogos");
+    expect(html).toContain("608 armeiros");
     expect(html).toContain("Fonte: Polícia Federal");
   });
 
@@ -104,6 +111,43 @@ describe("listas de credenciados da PF", () => {
     const html = renderToString(<CredenciadosView tipo="psi" onVoltar={() => {}} />);
     expect(html).toContain("Psicólogos credenciados");
     expect(html).toContain("Mapa do Brasil");
+  });
+
+  test("armeiros: 27 estados, 608 registros, RJ sem lista publicada", () => {
+    expect(CREDENCIADOS_ARMEIROS.estados.length).toBe(27);
+    const total = CREDENCIADOS_ARMEIROS.estados.reduce(
+      (n, e) => n + e.registros.length,
+      0,
+    );
+    expect(total).toBe(608);
+    for (const e of CREDENCIADOS_ARMEIROS.estados) {
+      for (const r of e.registros) expect(r.nome.trim().length).toBeGreaterThan(0);
+    }
+    const rj = CREDENCIADOS_ARMEIROS.estados.find((e) => e.uf === "RJ")!;
+    expect(rj.registros.length).toBe(0);
+    expect(rj.fonte).toContain("gov.br/pf/pt-br/assuntos/armas/armeiros");
+    const rs = CREDENCIADOS_ARMEIROS.estados.find((e) => e.uf === "RS")!;
+    expect(rs.registros.length).toBe(107);
+    const sp = CREDENCIADOS_ARMEIROS.estados.find((e) => e.uf === "SP")!;
+    expect(sp.registros.length).toBe(100);
+  });
+
+  test("armeiros: nenhum CPF republicado em nenhum registro", () => {
+    // O arquivo do RS traz coluna de CPF; ela foi descartada na extração.
+    const bruto = JSON.stringify(CREDENCIADOS_ARMEIROS);
+    expect(bruto).not.toMatch(/\d{3}\.\d{3}\.\d{3}-\d{2}/);
+    expect(bruto.toLowerCase()).not.toContain('"cpf"');
+  });
+
+  test("vista de armeiros renderiza mapa, contagem e um cartão", () => {
+    const html = renderToString(<CredenciadosView tipo="arm" onVoltar={() => {}} />).replace(
+      /<!-- -->/g,
+      "",
+    );
+    expect(html).toContain("Armeiros licenciados");
+    expect(html).toContain("Mapa do Brasil");
+    expect(html).toContain("SP · 168/875/100");
+    expect(html).toContain("608 armeiros");
   });
 
   test("GuideView: nenhum hook depois do retorno condicional de credenciados", () => {

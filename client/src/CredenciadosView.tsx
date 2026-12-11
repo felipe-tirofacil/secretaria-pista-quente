@@ -1,7 +1,9 @@
 // Listas de credenciados da Polícia Federal — guia Instrutor.
 // Fontes oficiais da PF (documentos públicos): IATs em PDF por estado,
-// psicólogos em página HTML por estado. Dados embutidos na Secretaria,
-// extraídos em 2026-12-11 — nada de busca ao vivo na PF.
+// psicólogos em página HTML por estado, armeiros licenciados em PDF por
+// estado. Dados embutidos na Secretaria, extraídos em 2026-12-11 — nada
+// de busca ao vivo na PF. CPF nunca republicado (o arquivo de armeiros
+// do RS traz CPF; a coluna foi descartada na extração).
 // Decisão do Felipe (2026-12-11): mostrar tudo, pois os documentos
 // são públicos.
 import { useMemo, useState } from "react";
@@ -14,13 +16,15 @@ import {
   Phone,
   Search,
   Users,
+  Wrench,
   X,
 } from "lucide-react";
 import { MAPA_BRASIL } from "./mapaBrasil";
 import { CREDENCIADOS_IAT } from "./credenciadosIat";
 import { CREDENCIADOS_PSI } from "./credenciadosPsi";
+import { CREDENCIADOS_ARMEIROS } from "./credenciadosArmeiros";
 
-export type TipoCredenciado = "iat" | "psi";
+export type TipoCredenciado = "iat" | "psi" | "arm";
 
 export type RegistroIat = {
   nome: string;
@@ -30,6 +34,17 @@ export type RegistroIat = {
   validade: string;
   cidades: string[];
   endereco: string;
+};
+
+export type RegistroArmeiro = {
+  nome: string;
+  telefone: string;
+  email: string;
+  portaria: string;
+  validade: string;
+  cidades: string[];
+  endereco: string;
+  armeria: string;
 };
 
 export type RegistroPsi = {
@@ -55,7 +70,7 @@ type EstadoCredenciados = {
   nome: string;
   fonte: string;
   dataFonte: string;
-  registros: (RegistroIat | RegistroPsi)[];
+  registros: (RegistroIat | RegistroPsi | RegistroArmeiro)[];
 };
 
 type CredenciadosData = {
@@ -66,6 +81,7 @@ type CredenciadosData = {
 const DADOS: Record<TipoCredenciado, CredenciadosData> = {
   iat: CREDENCIADOS_IAT as unknown as CredenciadosData,
   psi: CREDENCIADOS_PSI as unknown as CredenciadosData,
+  arm: CREDENCIADOS_ARMEIROS as unknown as CredenciadosData,
 };
 
 const TITULOS: Record<TipoCredenciado, { titulo: string; subtitulo: string }> = {
@@ -78,6 +94,11 @@ const TITULOS: Record<TipoCredenciado, { titulo: string; subtitulo: string }> = 
     titulo: "Psicólogos credenciados",
     subtitulo:
       "Psicólogos credenciados pela Polícia Federal para o laudo psicológico, por estado.",
+  },
+  arm: {
+    titulo: "Armeiros licenciados",
+    subtitulo:
+      "Armeiros licenciados pela Polícia Federal, por estado — quem pode fazer a manutenção da sua arma.",
   },
 };
 
@@ -108,15 +129,18 @@ export function CredenciadosView({
 
   const dados = DADOS[tipo];
   const meta = TITULOS[tipo];
-  const Icone = tipo === "iat" ? Users : Brain;
+  const Icone =
+    tipo === "iat" ? Users : tipo === "psi" ? Brain : Wrench;
   const estado = uf ? dados.estados.find((e) => e.uf === uf) : undefined;
-  // Contagem dos dois tipos por estado — o número no mapa e nos botões
-  // mostra instrutores / psicólogos (ex.: RJ — 89/101).
+  // Contagem dos três tipos por estado — o número no mapa e nos botões
+  // mostra instrutores / psicólogos / armeiros (ex.: RJ — 89/101/0).
   const totalIat = DADOS.iat.estados.reduce((n, e) => n + e.registros.length, 0);
   const totalPsi = DADOS.psi.estados.reduce((n, e) => n + e.registros.length, 0);
+  const totalArm = DADOS.arm.estados.reduce((n, e) => n + e.registros.length, 0);
   const contagem = (ufEstado: string) => ({
     iat: DADOS.iat.estados.find((e) => e.uf === ufEstado)?.registros.length ?? 0,
     psi: DADOS.psi.estados.find((e) => e.uf === ufEstado)?.registros.length ?? 0,
+    arm: DADOS.arm.estados.find((e) => e.uf === ufEstado)?.registros.length ?? 0,
   });
 
   const filtrados = useMemo(() => {
@@ -126,17 +150,22 @@ export function CredenciadosView({
     return estado.registros.filter((r) => {
       const rIat = r as RegistroIat;
       const rPsi = r as RegistroPsi;
+      const rArm = r as RegistroArmeiro;
       const texto = [
         r.nome,
         rIat.telefone ?? "",
         rIat.email ?? "",
         rPsi.email ?? "",
         rIat.portaria ?? "",
+        rArm.portaria ?? "",
         rPsi.crp ?? "",
         rPsi.clinica ?? "",
         rPsi.endereco ?? "",
+        rArm.endereco ?? "",
+        rArm.armeria ?? "",
         ...(rIat.cidades ?? []),
         ...(rPsi.cidades ?? []),
+        ...(rArm.cidades ?? []),
         rPsi.cidade ?? "",
       ].join(" ");
       return normalizar(texto).includes(q);
@@ -179,7 +208,7 @@ export function CredenciadosView({
           className="mx-auto w-full max-w-md"
         >
           {MAPA_BRASIL.map((e) => {
-            const { iat: nIat, psi: nPsi } = contagem(e.uf);
+            const { iat: nIat, psi: nPsi, arm: nArm } = contagem(e.uf);
             const ativo = uf === e.uf;
             return (
               <g key={e.uf}>
@@ -191,7 +220,7 @@ export function CredenciadosView({
                   onClick={() => selecionar(e.uf)}
                   style={{ cursor: "pointer" }}
                 >
-                  <title>{`${e.nome} — ${nIat} instrutores, ${nPsi} psicólogos`}</title>
+                  <title>{`${e.nome} — ${nIat} instrutores, ${nPsi} psicólogos, ${nArm} armeiros`}</title>
                 </path>
                 <text
                   x={e.cx}
@@ -215,7 +244,7 @@ export function CredenciadosView({
                   fill={ativo ? "#fff" : "var(--dim)"}
                   pointerEvents="none"
                 >
-                  {nIat}/{nPsi}
+                  {nIat}/{nPsi}/{nArm}
                 </text>
               </g>
             );
@@ -224,7 +253,7 @@ export function CredenciadosView({
         {/* Estados como botões — os menores ficam difíceis de tocar no mapa */}
         <div className="mt-3 flex flex-wrap justify-center gap-1.5">
           {MAPA_BRASIL.map((e) => {
-            const { iat: nIat, psi: nPsi } = contagem(e.uf);
+            const { iat: nIat, psi: nPsi, arm: nArm } = contagem(e.uf);
             const ativo = uf === e.uf;
             return (
               <button
@@ -232,24 +261,25 @@ export function CredenciadosView({
                 type="button"
                 onClick={() => selecionar(e.uf)}
                 aria-pressed={ativo}
-                aria-label={`${e.nome} — ${nIat} instrutores, ${nPsi} psicólogos`}
+                aria-label={`${e.nome} — ${nIat} instrutores, ${nPsi} psicólogos, ${nArm} armeiros`}
                 className={`rounded-full border px-2.5 py-1.5 text-xs font-bold ${
                   ativo
                     ? "border-[var(--brand-orange)] bg-[var(--brand-orange)] text-white"
                     : "border-[var(--border)] bg-[var(--bg)] text-[var(--text)]"
                 }`}
               >
-                {e.uf} · {nIat}/{nPsi}
+                {e.uf} · {nIat}/{nPsi}/{nArm}
               </button>
             );
           })}
         </div>
         <p className="mt-3 text-center text-xs text-[var(--dim)]">
-          Número em cada estado: instrutores / psicólogos.
+          Número em cada estado: instrutores / psicólogos / armeiros.
         </p>
         <p className="mt-1 text-center text-xs text-[var(--dim)]">
-          {totalIat.toLocaleString("pt-BR")} instrutores e{" "}
-          {totalPsi.toLocaleString("pt-BR")} psicólogos no Brasil — atualizado
+          {totalIat.toLocaleString("pt-BR")} instrutores,{" "}
+          {totalPsi.toLocaleString("pt-BR")} psicólogos e{" "}
+          {totalArm.toLocaleString("pt-BR")} armeiros no Brasil — atualizado
           em {dados.atualizadoEm}
         </p>
       </div>
@@ -262,8 +292,9 @@ export function CredenciadosView({
             {estado.registros.length === 1 ? "registro" : "registros"}
           </h3>
           <p className="mt-1 text-sm text-[var(--dim)]">
-            Neste estado: {contagem(estado.uf).iat} instrutores e{" "}
-            {contagem(estado.uf).psi} psicólogos credenciados.
+            Neste estado: {contagem(estado.uf).iat} instrutores,{" "}
+            {contagem(estado.uf).psi} psicólogos e{" "}
+            {contagem(estado.uf).arm} armeiros credenciados.
           </p>
           {estado.dataFonte && (
             <p className="mt-1 text-sm text-[var(--dim)]">
@@ -324,6 +355,7 @@ export function CredenciadosView({
                 {filtrados.slice(0, mostrando).map((r, i) => {
                   const rIat = r as RegistroIat;
                   const rPsi = r as RegistroPsi;
+                  const rArm = r as RegistroArmeiro;
                   // Psicólogo com vários endereços: mostra cada um
                   // (clínica, endereço, cidade e telefones daquele local).
                   const enderecosPsi =
@@ -345,9 +377,11 @@ export function CredenciadosView({
                       : rIat.telefone
                         ? [rIat.telefone]
                         : [];
-                  const cidades = [...(rIat.cidades ?? []), ...(rPsi.cidades ?? [])].filter(
-                    (c, idx, arr) => c && arr.indexOf(c) === idx,
-                  );
+                  const cidades = [
+                    ...(rIat.cidades ?? []),
+                    ...(rPsi.cidades ?? []),
+                    ...(rArm.cidades ?? []),
+                  ].filter((c, idx, arr) => c && arr.indexOf(c) === idx);
                   const email = rIat.email || rPsi.email || "";
                   return (
                     <li
@@ -368,6 +402,26 @@ export function CredenciadosView({
                           Portaria {rIat.portaria}
                           {rIat.validade ? ` — válida até ${rIat.validade}` : ""}
                         </p>
+                      )}
+                      {tipo === "arm" && (
+                        <>
+                          {rArm.armeria && (
+                            <p className="mt-1 text-sm font-semibold">{rArm.armeria}</p>
+                          )}
+                          {rArm.portaria ? (
+                            <p className="mt-1 text-sm">
+                              Portaria {rArm.portaria}
+                              {rArm.validade ? ` — válida até ${rArm.validade}` : ""}
+                            </p>
+                          ) : (
+                            rArm.validade && (
+                              <p className="mt-1 text-sm">Validade: {rArm.validade}</p>
+                            )
+                          )}
+                          {rArm.endereco && (
+                            <p className="mt-1 text-sm text-[var(--dim)]">{rArm.endereco}</p>
+                          )}
+                        </>
                       )}
                       {tipo === "psi" && (
                         <>
@@ -466,36 +520,33 @@ export function CredenciadosBotoes({
   onAbrir: (tipo: TipoCredenciado) => void;
 }) {
   // Botões de credenciados lado a lado no topo da Guia (pedido do Felipe,
-  // 2026-12-11): sempre 2 colunas, inclusive no celular, e com visual
+  // 2026-12-11): sempre 3 colunas, inclusive no celular, e com visual
   // próprio — cartão azul-marinho cheio, ícone em círculo laranja em cima e
   // título branco centralizado — diferente dos demais cartões da Guia, que
-  // são brancos, horizontais e com ícone à esquerda.
+  // são brancos, horizontais e com ícone à esquerda. O 3º botão, "Armeiros
+  // licenciados", entrou em 2026-12-11 junto com a lista de armeiros da PF.
+  const botoes: { tipo: TipoCredenciado; titulo: string; Icone: typeof Users }[] = [
+    { tipo: "iat", titulo: "Instrutores credenciados", Icone: Users },
+    { tipo: "psi", titulo: "Psicólogos credenciados", Icone: Brain },
+    { tipo: "arm", titulo: "Armeiros licenciados", Icone: Wrench },
+  ];
   return (
-    <div className="mt-5 grid grid-cols-2 gap-3">
-      <button
-        type="button"
-        onClick={() => onAbrir("iat")}
-        className="flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-[24px] bg-[#0b2239] px-3 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors hover:bg-[#123252] active:bg-[#123252]"
-      >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
-          <Users aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
-        </span>
-        <span className="font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-snug">
-          Instrutores credenciados
-        </span>
-      </button>
-      <button
-        type="button"
-        onClick={() => onAbrir("psi")}
-        className="flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-[24px] bg-[#0b2239] px-3 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors hover:bg-[#123252] active:bg-[#123252]"
-      >
-        <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
-          <Brain aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
-        </span>
-        <span className="font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-snug">
-          Psicólogos credenciados
-        </span>
-      </button>
+    <div className="mt-5 grid grid-cols-3 gap-2 sm:gap-3">
+      {botoes.map(({ tipo, titulo, Icone: IconeBotao }) => (
+        <button
+          key={tipo}
+          type="button"
+          onClick={() => onAbrir(tipo)}
+          className="flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-[24px] bg-[#0b2239] px-2 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors hover:bg-[#123252] active:bg-[#123252]"
+        >
+          <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+            <IconeBotao aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
+          </span>
+          <span className="font-[family-name:var(--font-display)] text-[14px] font-extrabold leading-snug">
+            {titulo}
+          </span>
+        </button>
+      ))}
     </div>
   );
 }

@@ -1,3 +1,14 @@
+## Armeiros licenciados na guia Instrutor (3º botão de credenciados) — 11/12/2026
+
+- **Pedido do Felipe (11/12/2026):** lista de armeiros licenciados na guia Instrutor, junto com instrutores e psicólogos.
+- **Fonte oficial PF:** https://www.gov.br/pf/pt-br/assuntos/armas/armeiros/armeiros-licenciados — um PDF por estado, confirmados os 27 um por um (25 no padrão `<uf>-lista-atualizada-de-armeiros.pdf`; ES no nome fora do padrão; AP é uma imagem JPEG da tabela, transcrita; RJ sem arquivo publicado pela PF — entra com 0 registros e a mensagem padrão da tela).
+- **O que mudou:** 3º botão "Armeiros licenciados" ao lado dos outros dois, no mesmo visual azul-marinho (ícone de chave-inglesa); mesmo mapa do Brasil clicável com contagem por estado agora em 3 números (instrutores / psicólogos / armeiros, ex.: SP 168/875/100); mesma lista por estado com busca por nome/cidade, cartões com nome, armeria, cidade(s), telefone (link para ligar), e-mail, endereço, portaria e validade, paginação 100 em 100 e link "Ver lista original na PF" com a data da fonte por estado.
+- **Total: 608 armeiros em 26 estados** (RS 107, SP 100, MG 44, GO 43, SC 43, DF 39, PR 40, MT 20, BA 19, PA 19, ES 15, SE 15, CE 14, PB 13, PE 13, RO 12, AL 9, AC 8, MS 7, PI 7, MA 6, TO 6, AM 5, RN 3, AP 1, RR 0 — RR: o arquivo da PF diz "Não há armeiros licenciados no Estado"; RJ 0 — sem lista publicada).
+- **CPF nunca republicado:** o arquivo do RS traz coluna de CPF; descartada na extração — validado por regex em todos os 608 registros e cobrado em teste.
+- **Arquivos:** [credenciadosArmeiros.ts](sandbox://workspace/secretaria-pista-quente-hospedagem/client/src/credenciadosArmeiros.ts), [credenciados-armeiros.json](sandbox://workspace/secretaria-pista-quente-hospedagem/client/src/credenciados-armeiros.json), dados-fonte em [armeiros-json](sandbox://workspace/armeiros-json/).
+- **Testes:** `bun x tsc --noEmit` OK, `bun test` 76 pass, 0 fail (3 testes novos: 27 estados/608 registros/RJ vazio, nenhum CPF, vista de armeiros renderiza); `bun run build:client` OK; `scripts/test-barra-guias.sh` OK. Bundle local `main-3m9a8j8d.js` md5 `08b01d387f0761fbce254f5911fb91f8`.
+- **Deploy:** (a preencher após verificação no ar)
+
 ## Fotos de página de venda nas 6 armas restantes do Armeiro — 11/12/2026
 
 - **Pedido do Felipe (11/12/2026):** não deixar nenhuma arma sem foto, mesmo que não seja oficial — pesquisar no Google em página de vendas já com fundo branco, pelo menos da Glock ele sabe que tem.
