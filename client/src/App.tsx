@@ -3611,21 +3611,18 @@ export function CredenciamentoView() {
       <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
         Credenciamento de IAT
       </h2>
-      <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        Veja os editais de credenciamento de IAT abertos no Brasil, com datas
-        de inscrição e prova, e o que vem por aí.
-      </p>
       <h3 className="mt-5 font-[family-name:var(--font-display)] text-lg font-extrabold">
         Últimos credenciamentos — 2026, Brasil inteiro
       </h3>
-      {/* Padrão anterior, ainda menor (pedido do Felipe, 2026-12-11):
-          cartão com o círculo laranja, mas mostrando SÓ a sigla da UF —
-          sem título, sem datas e sem pílula de status no cartão. Essas
-          informações só aparecem quando clica e abre o detalhe, no painel
-          claro abaixo da grade.
-          Ajuste 2026-12-11: os 4 últimos (MA, PB, PI, RJ) cabem todos na
-          segunda linha — primeira fileira com 3, segunda com 4 — e o
-          azul-marinho forte deu lugar a um azul mais suave. */}
+      {/* Pedido do Felipe, 2026-12-11: apagar o texto introdutório e
+          refazer a cor dos botões para combinar com a página — nada de
+          azul acinzentado (#54749a). Mesmo padrão dos outros cartões da
+          Secretaria: cartão branco, borda e sombra, com a sigla da UF no
+          círculo laranja dourado; o estado aberto ganha anel laranja.
+          O cartão mostra SÓ a sigla — título, datas e status só aparecem
+          quando clica e abre o detalhe, no painel claro abaixo da grade.
+          Os 4 últimos (MA, PB, PI, RJ) cabem todos na segunda linha —
+          primeira fileira com 3, segunda com 4. */}
       {(() => {
         const botaoEstado = (c: (typeof CREDENCIAMENTOS_2026)[number]) => {
           const isOpen = openUf === c.uf;
@@ -3637,10 +3634,10 @@ export function CredenciamentoView() {
               aria-expanded={isOpen}
               aria-controls={`cred-estado-${c.uf}`}
               aria-label={c.estado}
-              className={`flex min-h-[72px] flex-col items-center justify-center rounded-[18px] px-2 py-2.5 text-center shadow-sm transition-colors ${
+              className={`flex min-h-[72px] flex-col items-center justify-center rounded-[18px] border px-2 py-2.5 text-center shadow-sm transition-colors ${
                 isOpen
-                  ? "bg-[#3f5d7d] text-white ring-2 ring-[var(--brand-orange)]"
-                  : "bg-[#54749a] text-white hover:bg-[#466483]"
+                  ? "border-[var(--brand-orange)] bg-[var(--surface)] text-[#0b2239] ring-2 ring-[var(--brand-orange)]"
+                  : "border-[var(--border)] bg-[var(--surface)] text-[#0b2239] hover:bg-[var(--bg)]"
               }`}
             >
               <span

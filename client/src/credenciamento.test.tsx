@@ -5,24 +5,27 @@ import { renderToString } from "react-dom/server";
 import { CredenciamentoView } from "./App";
 
 describe("cartões de estado de credenciamento", () => {
-  test("só a sigla da UF no cartão: azul suave, círculo laranja, 3 na 1ª linha e 4 na 2ª, sem título, datas ou status no cartão", () => {
-    // Pedido do Felipe (2026-12-11): deixar menor ainda — o cartão
-    // mostra SÓ a sigla da UF, no mesmo padrão (círculo laranja).
-    // Título, datas e status só aparecem quando clica e abre o detalhe.
-    // Ajuste 2026-12-11: os 4 últimos (MA, PB, PI, RJ) cabem todos na
-    // segunda linha (primeira fileira com 3, segunda com 4) e o
-    // azul-marinho forte deu lugar a um azul mais suave.
+  test("só a sigla da UF no cartão: cartão branco da página, círculo laranja, 3 na 1ª linha e 4 na 2ª, sem texto introdutório, título, datas ou status no cartão", () => {
+    // Pedido do Felipe (2026-12-11): apagar o texto "Veja os editais..."
+    // e refazer a cor dos botões para combinar com a página — cartão
+    // branco com borda, como os outros cartões da Secretaria, com a
+    // sigla no círculo laranja dourado. Nada de azul acinzentado.
     const html = renderToString(<CredenciamentoView />);
     // O React insere <!-- --> entre as expressões JSX; tira para comparar
     // o texto corrido.
     const texto = html.replaceAll("<!-- -->", "");
+    // Texto introdutório apagado.
+    expect(texto).not.toContain("Veja os editais de credenciamento");
     // Duas fileiras: 3 na primeira, 4 na segunda — sem a nuvem de pílulas.
     expect(html).toContain("grid grid-cols-3 gap-2.5");
     expect(html).toContain("grid grid-cols-4 gap-2.5");
     expect(html).not.toContain("flex flex-wrap gap-2");
-    // Cor mais suave no lugar do azul-marinho forte dos botões.
-    expect(html).toContain("bg-[#54749a]");
-    expect(html).not.toContain("min-h-[84px]");
+    // Cartão branco da página, sem o azul acinzentado que não combinava.
+    expect(html).toContain("bg-[var(--surface)]");
+    expect(html).not.toContain("bg-[#54749a]");
+    expect(html).not.toContain("bg-[#3f5d7d]");
+    expect(html).not.toContain("bg-[#466483]");
+    expect(html).not.toContain("bg-[#0b2239]");
     // Padrão: círculo laranja com a sigla.
     expect(html).toContain("bg-[var(--brand-orange)]");
     // As 7 siglas de 2026 estão na tela (dentro do círculo laranja).
