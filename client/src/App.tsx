@@ -18004,6 +18004,12 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
 // - Clube de Tiro e Despachante são os próprios: cada grupo tem só a
 //   sua guia como sub-guia (a prévia dividia os cartões de dentro em
 //   sub-guias, mas em produção eles continuam dentro da guia).
+// - News (CAC News) fica nos 3 grupos (pedido do Felipe, 2026-12-11
+//   13:51): é a MESMA guia nos 3 grupos, não uma cópia. Por isso o
+//   grupo ativo é lembrado à parte em "iat-group": abrir News a partir
+//   do Clube mantém o grupo Clube, a partir do Despachante mantém
+//   Despachante, e recarregar volta para o mesmo grupo e a mesma
+//   sub-guia. Sem grupo lembrado, News cai no Instrutor (groupOfTab).
 export type GroupKey = "instrutor" | "clube" | "despachante";
 
 export const MOBILE_GROUPS: {
@@ -18018,14 +18024,41 @@ export const MOBILE_GROUPS: {
     icon: BookOpen,
     tabs: ["guia", "credenciamento", "estudos", "cursos", "pagina", "simulado", "marketing", "cacnews", "armeiro"],
   },
-  { key: "clube", label: "Clube de Tiro", icon: Building2, tabs: ["clube"] },
-  { key: "despachante", label: "Despachante", icon: FileSearch, tabs: ["processos"] },
+  { key: "clube", label: "Clube de Tiro", icon: Building2, tabs: ["clube", "cacnews"] },
+  { key: "despachante", label: "Despachante", icon: FileSearch, tabs: ["processos", "cacnews"] },
 ];
 
 // Grupo de uma guia (a guia salva em "iat-tab" já traz o grupo junto:
 // recarregar a página volta para o mesmo grupo e a mesma sub-guia).
+// News pertence aos 3 grupos: sem grupo lembrado, cai no Instrutor
+// (primeiro grupo que a contém).
 export function groupOfTab(tab: Tab): GroupKey {
   return MOBILE_GROUPS.find((g) => g.tabs.includes(tab))?.key ?? "instrutor";
+}
+
+// Grupo ativo inicial no celular: o grupo lembrado em "iat-group" vale
+// mais que a guia — News pode ter vindo do Clube ou do Despachante.
+// Sem grupo lembrado (primeira vez ou dado antigo), deriva da guia.
+export function resolveInitialGroup(
+  savedGroup: string | null,
+  tab: Tab,
+): GroupKey {
+  if (
+    savedGroup === "instrutor" ||
+    savedGroup === "clube" ||
+    savedGroup === "despachante"
+  ) {
+    return savedGroup;
+  }
+  return groupOfTab(tab);
+}
+
+// Grupo efetivo no celular: o grupo lembrado, salvo quando a guia aberta
+// não pertence a ele (ex.: guia trocada na barra do PC, que não passa
+// pelo grupo) — aí deriva da guia para a barra não ficar vazia/errada.
+export function effectiveGroup(group: GroupKey, tab: Tab): GroupKey {
+  const tabs = MOBILE_GROUPS.find((g) => g.key === group)?.tabs ?? [];
+  return tabs.includes(tab) ? group : groupOfTab(tab);
 }
 
 // ---------------------------------------------------------------------------
@@ -18288,10 +18321,18 @@ export function App() {
     localStorage.setItem("iat-tab", tab);
   }, [tab]);
 
-  // Grupo ativo no celular, derivado da guia aberta (a guia salva em
-  // "iat-tab" já traz o grupo junto: recarregar a página volta para o
-  // mesmo grupo e a mesma sub-guia, como antes).
-  const group = groupOfTab(tab);
+  // Grupo ativo no celular, lembrado à parte em "iat-group" (2026-12-11):
+  // News está nos 3 grupos, então a guia sozinha não diz o grupo —
+  // o grupo escolhido é guardado e volta no refresh junto com a guia.
+  const [groupState, setGroupState] = useState<GroupKey>(() =>
+    resolveInitialGroup(localStorage.getItem("iat-group"), tab),
+  );
+
+  useEffect(() => {
+    localStorage.setItem("iat-group", groupState);
+  }, [groupState]);
+
+  const group = effectiveGroup(groupState, tab);
   const groupTabs: [Tab, string, string, LucideIcon][] = (
     MOBILE_GROUPS.find((g) => g.key === group)?.tabs ?? ["guia"]
   ).map((key) => ALL_TABS.find(([k]) => k === key)!);
@@ -18300,12 +18341,18 @@ export function App() {
   // grupo e volta ao topo, como na prévia aprovada. Trocar de sub-guia
   // também volta ao topo.
   function selectGroup(g: GroupKey) {
+    setGroupState(g);
     const first = MOBILE_GROUPS.find((x) => x.key === g)?.tabs[0];
     if (first) setTab(first);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function selectSub(t: Tab) {
+    // Trava o grupo que está na tela: News está nos 3 grupos, então
+    // trocar de sub-guia não pode deixar o grupo salvo apontar para
+    // outro grupo (ex.: abrir News no Instrutor e o grupo pular para
+    // o Clube, que era o grupo salvo de antes).
+    setGroupState(group);
     setTab(t);
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
