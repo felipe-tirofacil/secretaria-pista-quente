@@ -450,4 +450,44 @@ export const api = {
     form.append("documento", args.documento);
     return postForm(`/api/public/residencia-term/${encodeURIComponent(args.token)}/submit`, form);
   },
+  // --- Clube de Tiro — Campanha mensal de competição (pedido do Felipe,
+  // 11/12/2026): campanha de 1 mês com 1 prova por semana. O instrutor
+  // cria a campanha, compartilha o link e aprova ou rejeita cada envio
+  // no painel; o atirador se inscreve pelo link com nome, CR, modelo
+  // da arma e calibre — SEM CPF — e envia a foto do alvo com a
+  // pontuação. Só a pontuação aprovada entra no ranking.
+  createCampanha: (args: {
+    nome: string;
+    mes: string;
+    clube: string;
+    semanas: Array<{ nome: string; modalidade: string; data: string; encerramento: string }>;
+  }) => post("/api/clube/campanhas", args),
+  listCampanhas: async (_args?: Record<string, unknown>) => get("/api/clube/campanhas"),
+  getCampanhaDetail: (args: { id: number }) =>
+    get(`/api/clube/campanhas/${args.id}`),
+  decidirInscricaoCampanha: (args: { campanhaId: number; inscricaoId: number; status: string }) =>
+    post(`/api/clube/campanhas/${args.campanhaId}/inscricoes/${args.inscricaoId}/decidir`, { status: args.status }),
+  // --- Página pública da campanha (link multiuso, sem login) -----------
+  getPublicCampanha: (token: string) =>
+    get(`/api/public/campanha/${encodeURIComponent(token)}`),
+  submitPublicCampanhaInscricao: (args: {
+    token: string;
+    semanaId: number;
+    nome: string;
+    cr: string;
+    armaModelo: string;
+    calibre: string;
+    pontos: string;
+    foto: File;
+  }) => {
+    const form = new FormData();
+    form.append("semanaId", String(args.semanaId));
+    form.append("nome", args.nome);
+    form.append("cr", args.cr);
+    form.append("armaModelo", args.armaModelo);
+    form.append("calibre", args.calibre);
+    form.append("pontos", args.pontos);
+    form.append("foto", args.foto);
+    return postForm(`/api/public/campanha/${encodeURIComponent(args.token)}/inscrever`, form);
+  },
 };

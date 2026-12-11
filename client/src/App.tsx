@@ -10,6 +10,9 @@ import {
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
+import { CampanhasClubeView } from "./CampanhasClubeView";
+import { comprimirFotoDocumento } from "./comprimirFoto";
+import { PublicCampanhaView } from "./PublicCampanhaView";
 import { WhatsAppManagerView } from "./WhatsAppManagerView";
 import { TiroFacilWhatsAppIcon } from "./TiroFacilWhatsAppIcon";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
@@ -14593,6 +14596,10 @@ function CompeticoesSection({
         com datas e pontuação e gerar o ranking pronto para publicar no
         WhatsApp e no Story.
       </p>
+      <CampanhasClubeView
+        clubeNome={clubeNome}
+        modalidades={MODALIDADES_PROVA.map((m) => ({ id: m.id, nome: m.nome }))}
+      />
       <div className="mt-4 flex flex-col gap-3">
         {MODALIDADES_PROVA.map((m) => {
           const open = openId === m.id;
@@ -16730,45 +16737,6 @@ function dataUrlParaArquivo(dataUrl: string, nome: string): File | null {
   }
 }
 
-// Foto do documento tirada no celular: a câmera entrega 3–12 MB e o
-// upload grande no 4G caía no meio ("Failed to fetch" ao enviar o
-// termo gov.br, 10/12/2026; mesma correção aplicada ao Termo de Curso
-// do clube no mesmo dia). Reduz para no máximo 1600 px no lado
-// maior, JPEG 0,82 — continua legível para imprimir na folha A4 e o
-// arquivo cai para algumas centenas de KB. PDF volta como está (não
-// dá para reencodar no navegador) e foto pequena também. Qualquer
-// falha aqui devolve o arquivo original: nunca bloquear o envio.
-async function comprimirFotoDocumento(arquivo: File): Promise<File> {
-  if (!arquivo.type.startsWith("image/") || arquivo.size <= 1_500_000) return arquivo;
-  try {
-    const bitmap = await createImageBitmap(arquivo);
-    const maiorLado = Math.max(bitmap.width, bitmap.height);
-    if (maiorLado <= 1600) {
-      bitmap.close();
-      return arquivo;
-    }
-    const escala = 1600 / maiorLado;
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(bitmap.width * escala);
-    canvas.height = Math.round(bitmap.height * escala);
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      bitmap.close();
-      return arquivo;
-    }
-    ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-    bitmap.close();
-    const blob = await new Promise<Blob | null>((resolve) =>
-      canvas.toBlob(resolve, "image/jpeg", 0.82),
-    );
-    if (!blob) return arquivo;
-    const base = arquivo.name.replace(/\.[^.]+$/, "") || "documento";
-    return new File([blob], `${base}.jpg`, { type: "image/jpeg" });
-  } catch {
-    return arquivo;
-  }
-}
-
 // Página pública do termo de autorização gov.br: aberta pelo cliente a
 // partir do link único (?termo-gov=<token>), sem login. Mesmo fluxo da
 // página pública do termo do curso: mostra o formulário só enquanto o
@@ -18471,6 +18439,21 @@ export function App() {
       <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <PublicResidenciaView token={residenciaToken} />
+      </div>
+    );
+  }
+
+  // Link público da campanha mensal de competição (guia Clube de Tiro):
+  // quem abre o endereço com ?campanha=<token> vê SÓ o formulário de
+  // inscrição — sem login, sem as guias. O link é multiuso e vale até
+  // o fim do mês da campanha. Mesmo fluxo dos links dos termos.
+  const campanhaToken =
+    new URLSearchParams(window.location.search).get("campanha") ?? "";
+  if (campanhaToken) {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <PublicCampanhaView token={campanhaToken} />
       </div>
     );
   }

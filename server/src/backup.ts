@@ -29,7 +29,7 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { Database } from "bun:sqlite";
-import { dataDir } from "./db";
+import { dataDir, getDb } from "./db";
 
 export const BACKUP_RETENTION_DAYS = 30;
 export const BACKUP_KEEP_MINIMUM = 7;
@@ -60,7 +60,19 @@ export function runBackup(now = new Date()): BackupResult {
   const dir = backupDir();
   const file = join(dir, backupFileName(now));
   try {
-    const dbPath = join(dataDir(), "app.db");
+    // O arquivo do banco é o da conexão já aberta (getDb), não o
+    // DATA_DIR relido aqui: o DATA_DIR é só o padrão na subida, e
+    // reler o ambiente pode apontar para outro diretório — o backup
+    // falhava com "Banco app.db ainda nao existe" quando a conexão
+    // viva estava em outro lugar (corrida entre arquivos de teste que
+    // usam DATA_DIR temporário, 11/12/2026).
+    let dbPath = join(dataDir(), "app.db");
+    try {
+      const live = (getDb() as unknown as { $client?: { filename?: unknown } }).$client?.filename;
+      if (typeof live === "string" && live) dbPath = live;
+    } catch {
+      // sem conexão viva: usa o caminho padrão
+    }
     if (!existsSync(dbPath)) {
       return { ok: false, file, sizeBytes: 0, detail: "Banco app.db ainda nao existe." };
     }

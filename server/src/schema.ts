@@ -1,4 +1,4 @@
-import { integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // ---------------------------------------------------------------------------
 // Esquema adaptado de ~/workspace/ts-spaces/assistente-iat/server/src/schema.ts
@@ -912,4 +912,67 @@ export const updateChecks = sqliteTable(
       .$defaultFn(() => new Date()),
   },
   (t) => [uniqueIndex("update_checks_key_unique").on(t.key)],
+);
+
+// CAMPANHA MENSAL DE COMPETIÇÃO — guia Clube de Tiro > Competições
+// (pedido do Felipe, 11/12/2026): campanha de 1 mês com 1 prova por
+// semana (4 provas). O instrutor cria a campanha e compartilha o link
+// público (token, multiuso, válido até o fim do mês); o atirador se
+// inscreve pelo link com nome, CR, modelo da arma e calibre — SEM CPF,
+// por decisão do Felipe — e envia a foto do alvo (obrigatória) com a
+// pontuação. Um CR vale uma inscrição por prova da semana (a duplicata
+// é bloqueada em código, ignorando inscrição rejeitada, para o
+// atirador poder enviar de novo depois da correção). A pontuação só
+// entra no ranking depois que o instrutor aprova no painel.
+export const campanhasCompeticao = sqliteTable(
+  "campanhas_competicao",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    token: text("token").notNull(),
+    nome: text("nome").notNull(),
+    mes: text("mes").notNull(), // "YYYY-MM"
+    clube: text("clube").notNull().default(""),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("campanhas_competicao_token_unique").on(t.token)],
+);
+
+export const campanhaSemanas = sqliteTable("campanha_semanas", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  campanhaId: integer("campanha_id").notNull(),
+  numero: integer("numero").notNull(), // 1 a 4
+  nome: text("nome").notNull(),
+  modalidade: text("modalidade").notNull().default(""),
+  data: text("data").notNull(), // "YYYY-MM-DD" — data da prova
+  encerramento: text("encerramento").notNull(), // "YYYY-MM-DD" — prazo de envio
+});
+
+export const campanhaInscricoes = sqliteTable(
+  "campanha_inscricoes",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    campanhaId: integer("campanha_id").notNull(),
+    semanaId: integer("semana_id").notNull(),
+    nome: text("nome").notNull(),
+    cr: text("cr").notNull(),
+    crNorm: text("cr_norm").notNull(),
+    armaModelo: text("arma_modelo").notNull().default(""),
+    calibre: text("calibre").notNull().default(""),
+    pontos: text("pontos").notNull().default(""),
+    fotoPath: text("foto_path").notNull().default(""),
+    status: text("status", { enum: ["pendente", "aprovada", "rejeitada"] })
+      .notNull()
+      .default("pendente"),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    reviewedAt: integer("reviewed_at", { mode: "timestamp_ms" }),
+  },
+  (t) => [
+    index("campanha_inscricoes_semana_cr_idx").on(t.semanaId, t.crNorm),
+  ],
 );
