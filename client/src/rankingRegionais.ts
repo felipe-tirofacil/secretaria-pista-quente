@@ -2,7 +2,9 @@
 // Campanha mensal de competição (guia Clube de Tiro > Competições) —
 // ranking no painel do instrutor. A campanha tem 4 provas (uma por
 // semana); o atirador se inscreve pelo link com nome, CR, modelo da
-// arma e calibre — SEM CPF — e envia a foto do alvo com a pontuação.
+// arma e calibre — SEM CPF — em dois passos (11/12/2026): primeiro a
+// inscrição, de casa, antes da prova; depois da prova, a pontuação
+// com a foto do alvo, pelo link pessoal.
 // Só a pontuação APROVADA entra no ranking (a aprovação acontece no
 // painel). O ranking semanal é por prova e o ranking do mês soma as
 // pontuações aprovadas das 4 semanas. O ranking mostra só nome e
@@ -10,7 +12,7 @@
 // as contas de ranking e os textos de WhatsApp.
 // ---------------------------------------------------------------------------
 
-export type StatusInscricaoCampanha = "pendente" | "aprovada" | "rejeitada";
+export type StatusInscricaoCampanha = "inscrito" | "pendente" | "aprovada" | "rejeitada";
 
 export type InscricaoCampanha = {
   id: number;
@@ -25,6 +27,8 @@ export type InscricaoCampanha = {
   pontos: string;
   status: StatusInscricaoCampanha;
   fotoUrl: string;
+  // Link pessoal do resultado (dois passos): só o dono vê no painel.
+  resultadoToken?: string;
   criadaEm: string;
 };
 

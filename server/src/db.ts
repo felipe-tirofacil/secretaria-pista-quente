@@ -285,9 +285,11 @@ CREATE TABLE IF NOT EXISTS campanha_inscricoes (
   calibre TEXT NOT NULL DEFAULT '', tipo_arma TEXT NOT NULL DEFAULT '',
   acao_arma TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT '',
   pontos TEXT NOT NULL DEFAULT '',
-  foto_path TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
+  foto_path TEXT NOT NULL DEFAULT '', resultado_token TEXT NOT NULL DEFAULT '',
+  status TEXT NOT NULL DEFAULT 'pendente',
   created_at INTEGER NOT NULL, reviewed_at INTEGER);
 CREATE INDEX IF NOT EXISTS campanha_inscricoes_semana_cr_idx ON campanha_inscricoes (semana_id, cr_norm);
+CREATE INDEX IF NOT EXISTS campanha_inscricoes_resultado_token_idx ON campanha_inscricoes (resultado_token);
 CREATE TABLE IF NOT EXISTS campanha_calibres (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
   calibre TEXT NOT NULL, contexto TEXT NOT NULL, classe TEXT NOT NULL,
@@ -451,5 +453,9 @@ function migrate(sqliteDb: Database) {
       sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN acao_arma TEXT NOT NULL DEFAULT '';");
     if (!campInscNames.has("categoria"))
       sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN categoria TEXT NOT NULL DEFAULT '';");
+    // Fluxo em dois passos (11/12/2026): link pessoal do resultado.
+    if (!campInscNames.has("resultado_token"))
+      sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN resultado_token TEXT NOT NULL DEFAULT '';");
+    sqliteDb.exec("CREATE INDEX IF NOT EXISTS campanha_inscricoes_resultado_token_idx ON campanha_inscricoes (resultado_token);");
   }
 }

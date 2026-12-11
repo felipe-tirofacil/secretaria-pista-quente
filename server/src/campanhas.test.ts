@@ -1,8 +1,11 @@
 // Campanha mensal de competição — testes do fluxo completo (sem rede):
 // regras puras (CR, validação, rankings), criação pelo instrutor,
-// inscrição pública pelo link, bloqueio de CR duplicado na semana,
-// prazo de encerramento, aprovação e ranking com só aprovados.
+// inscrição pública pelo link em dois passos (inscrição de casa +
+// resultado com foto depois da prova, pelo link pessoal), bloqueio de
+// CR duplicado na semana, prazo de encerramento, aprovação e ranking
+// com só aprovados.
 import { describe, expect, test, beforeAll } from "bun:test";
+import { eq } from "drizzle-orm";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -85,6 +88,8 @@ function fotoAlvo(nome = "alvo.jpg") {
   return new File([new Uint8Array([0xff, 0xd8, 0xff, 0xe0, 0x00, 0x10])], nome, { type: "image/jpeg" });
 }
 
+// Passo 1 — inscrição (sem pontuação e sem foto: o resultado chega
+// depois da prova, pelo link pessoal).
 function formInscricao(semanaId: number, over: Record<string, string> = {}) {
   const form = new FormData();
   form.append("semanaId", String(semanaId));
@@ -94,6 +99,12 @@ function formInscricao(semanaId: number, over: Record<string, string> = {}) {
   form.append("calibre", over.calibre ?? "9mm");
   form.append("tipoArma", over.tipoArma ?? "pistola");
   form.append("acaoArma", over.acaoArma ?? "");
+  return form;
+}
+
+// Passo 2 — resultado pelo link pessoal (pontuação + foto do alvo).
+function formResultado(over: Record<string, string> = {}) {
+  const form = new FormData();
   form.append("pontos", over.pontos ?? "95");
   if (!over.semFoto) form.append("foto", fotoAlvo());
   return form;
@@ -258,7 +269,7 @@ describe("inscrição pública", () => {
     semanas = pub.semanas;
   });
 
-  test("inscreve na semana aberta e aparece pendente no painel", async () => {
+  test("inscreve na semana aberta e aparece inscrito no painel, com link pessoal", async () => {
     // Semana 2: data 12/12, encerramento 13/12 — aberta em 11/12.
     const s2 = semanas.find((s) => s.numero === 2)!;
     const res = await callPublic(`/api/public/campanha/${token}/inscrever`, {
@@ -268,14 +279,19 @@ describe("inscrição pública", () => {
     expect(res?.status).toBe(200);
     const body = (await res!.json()) as any;
     expect(body.ok).toBe(true);
+    // Passo 1 devolve o link pessoal do resultado (token de 16 bytes).
+    expect(typeof body.resultadoToken).toBe("string");
+    expect(body.resultadoToken.length).toBe(32);
 
     const lista = (await (await callApi("/api/clube/campanhas"))!.json()) as any;
     const id = lista.campanhas.find((c: any) => c.nome === "Campanha inscrição").id;
     const detalhe = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
     expect(detalhe.inscricoes).toHaveLength(1);
-    expect(detalhe.inscricoes[0].status).toBe("pendente");
+    expect(detalhe.inscricoes[0].status).toBe("inscrito");
     expect(detalhe.inscricoes[0].nome).toBe("Carlos Mendes");
-    expect(detalhe.inscricoes[0].fotoUrl).toContain("/api/uploads/campanhas/");
+    expect(detalhe.inscricoes[0].pontos).toBe("");
+    expect(detalhe.inscricoes[0].fotoUrl).toBe("");
+    expect(detalhe.inscricoes[0].resultadoToken).toBe(body.resultadoToken);
     expect(JSON.stringify(detalhe)).not.toContain("cpf");
   });
 
@@ -298,24 +314,7 @@ describe("inscrição pública", () => {
     expect((await outra!.json() as any).ok).toBe(true);
   });
 
-  test("sem foto do alvo não envia; arquivo que não é foto não envia", async () => {
-    const s3 = semanas.find((s) => s.numero === 3)!;
-    const semFoto = await callPublic(`/api/public/campanha/${token}/inscrever`, {
-      method: "POST",
-      body: formInscricao(s3.id, { cr: "999001", semFoto: "1" }),
-    });
-    expect((await semFoto!.json() as any).ok).toBe(false);
-    const form = formInscricao(s3.id, { cr: "999002" });
-    form.delete("foto");
-    form.append("foto", new File(["texto"], "alvo.txt", { type: "text/plain" }));
-    const txt = await callPublic(`/api/public/campanha/${token}/inscrever`, {
-      method: "POST",
-      body: form,
-    });
-    expect((await txt!.json() as any).message).toContain("precisa ser uma imagem");
-  });
-
-  test("semana com prazo encerrado não aceita envio", async () => {
+  test("semana com prazo encerrado não aceita inscrição", async () => {
     // Semana 1: encerramento 06/12 — já passou em 11/12.
     const s1 = semanas.find((s) => s.numero === 1)!;
     const res = await callPublic(`/api/public/campanha/${token}/inscrever`, {
@@ -326,38 +325,62 @@ describe("inscrição pública", () => {
     expect((await res!.json() as any).message).toContain("prazo de envio desta prova já acabou");
   });
 
-  test("rejeitada libera o CR para enviar de novo; aprovada entra no ranking", async () => {
+  test("inscrito não pode ser aprovado; rejeitada permite reenvio do resultado e aprovada entra no ranking", async () => {
     const lista = (await (await callApi("/api/clube/campanhas"))!.json()) as any;
     const id = lista.campanhas.find((c: any) => c.nome === "Campanha inscrição").id;
     const detalhe = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
     const s2 = semanas.find((s) => s.numero === 2)!;
     const inscS2 = detalhe.inscricoes.find((i: any) => i.semanaId === s2.id)!;
+    expect(inscS2.status).toBe("inscrito");
 
-    const rej = await callApi(`/api/clube/campanhas/${id}/inscricoes/${inscS2.id}/decidir`, {
+    // Sem resultado não há o que aprovar.
+    const aprovarSemResultado = await callApi(`/api/clube/campanhas/${id}/inscricoes/${inscS2.id}/decidir`, {
+      method: "POST",
+      body: JSON.stringify({ status: "aprovada" }),
+    });
+    const aprovarSemResultadoBody = (await aprovarSemResultado!.json()) as any;
+    expect(aprovarSemResultadoBody.ok).toBe(false);
+    expect(aprovarSemResultadoBody.message).toContain("ainda não tem resultado");
+
+    // Passo 2: resultado com foto pelo link pessoal.
+    const res1 = await callPublic(`/api/public/campanha/resultado/${inscS2.resultadoToken}`, {
+      method: "POST",
+      body: formResultado({ pontos: "98" }),
+    });
+    expect((await res1!.json() as any).ok).toBe(true);
+
+    const detalhe2 = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
+    const pendente = detalhe2.inscricoes.find((i: any) => i.semanaId === s2.id)!;
+    expect(pendente.status).toBe("pendente");
+    expect(pendente.pontos).toBe("98");
+    expect(pendente.fotoUrl).toContain("/api/uploads/campanhas/");
+
+    const rej = await callApi(`/api/clube/campanhas/${id}/inscricoes/${pendente.id}/decidir`, {
       method: "POST",
       body: JSON.stringify({ status: "rejeitada" }),
     });
     expect((await rej!.json() as any).ok).toBe(true);
 
-    const novo = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+    // Rejeitada: o mesmo link pessoal aceita o resultado de novo.
+    const res2 = await callPublic(`/api/public/campanha/resultado/${inscS2.resultadoToken}`, {
       method: "POST",
-      body: formInscricao(s2.id, { nome: "Carlos Mendes", pontos: "98" }),
+      body: formResultado({ pontos: "98" }),
     });
-    expect((await novo!.json() as any).ok).toBe(true);
+    expect((await res2!.json() as any).ok).toBe(true);
 
-    const detalhe2 = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
-    const nova = detalhe2.inscricoes.find((i: any) => i.semanaId === s2.id && i.status === "pendente")!;
+    const detalhe3 = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
+    const nova = detalhe3.inscricoes.find((i: any) => i.semanaId === s2.id && i.status === "pendente")!;
     const apr = await callApi(`/api/clube/campanhas/${id}/inscricoes/${nova.id}/decidir`, {
       method: "POST",
       body: JSON.stringify({ status: "aprovada" }),
     });
     expect((await apr!.json() as any).ok).toBe(true);
 
-    const detalhe3 = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
-    const aprovadas = detalhe3.inscricoes.filter((i: any) => i.status === "aprovada");
+    const detalhe4 = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
+    const aprovadas = detalhe4.inscricoes.filter((i: any) => i.status === "aprovada");
     expect(aprovadas).toHaveLength(1);
     const mensal = rankingMensal(
-      detalhe3.inscricoes.map((i: any) => ({
+      detalhe4.inscricoes.map((i: any) => ({
         nome: i.nome,
         cr: i.cr,
         pontos: i.pontos,
@@ -508,5 +531,151 @@ describe("categorias de armas no fluxo público", () => {
       body: JSON.stringify({ calibre: "xyz", contexto: "curta", classe: "permitido" }),
     });
     expect((await invalido!.json() as any).ok).toBe(false);
+  });
+});
+
+describe("resultado em dois passos (link pessoal)", () => {
+  let token = "";
+  let semanas: Array<{ id: number; numero: number; encerramento: string }> = [];
+  let token777001 = "";
+
+  beforeAll(async () => {
+    const res = await callApi("/api/clube/campanhas", {
+      method: "POST",
+      body: JSON.stringify({ ...campanhaValida(), nome: "Campanha dois passos" }),
+    });
+    const body = (await res!.json()) as any;
+    token = body.token;
+    const pub = (await (await callPublic(`/api/public/campanha/${token}`))!.json()) as any;
+    semanas = pub.semanas;
+  });
+
+  test("inscrever devolve o link pessoal e o GET do resultado mostra a prova sem o CR", async () => {
+    const s2 = semanas.find((s) => s.numero === 2)!;
+    const res = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s2.id, { cr: "777001" }),
+    });
+    const body = (await res!.json()) as any;
+    expect(body.ok).toBe(true);
+    expect(typeof body.resultadoToken).toBe("string");
+    expect(body.resultadoToken.length).toBe(32);
+    token777001 = body.resultadoToken;
+
+    const get = (await (await callPublic(`/api/public/campanha/resultado/${token777001}`))!.json()) as any;
+    expect(get.status).toBe("ok");
+    expect(get.nome).toBe("Carlos Mendes");
+    expect(get.categoria).toBe("Pistola — Calibre Restrito");
+    expect(get.semanaNome).toBe("Semana 2");
+    // O link pessoal nunca devolve o CR.
+    expect(JSON.stringify(get)).not.toContain("777001");
+  });
+
+  test("resultado sem foto, sem pontos ou com arquivo que não é foto é recusado", async () => {
+    const semFoto = await callPublic(`/api/public/campanha/resultado/${token777001}`, {
+      method: "POST",
+      body: formResultado({ semFoto: "1" }),
+    });
+    expect((await semFoto!.json() as any).message).toContain("Tire uma foto");
+
+    const semPontos = await callPublic(`/api/public/campanha/resultado/${token777001}`, {
+      method: "POST",
+      body: formResultado({ pontos: "" }),
+    });
+    expect((await semPontos!.json() as any).message).toContain("Informe a sua pontuação");
+
+    const form = formResultado();
+    form.delete("foto");
+    form.append("foto", new File(["texto"], "alvo.txt", { type: "text/plain" }));
+    const txt = await callPublic(`/api/public/campanha/resultado/${token777001}`, {
+      method: "POST",
+      body: form,
+    });
+    expect((await txt!.json() as any).message).toContain("precisa ser uma imagem");
+  });
+
+  test("resultado enviado vira pendente e o link não aceita segundo envio", async () => {
+    const ok = await callPublic(`/api/public/campanha/resultado/${token777001}`, {
+      method: "POST",
+      body: formResultado({ pontos: "95" }),
+    });
+    expect((await ok!.json() as any).ok).toBe(true);
+
+    const get = (await (await callPublic(`/api/public/campanha/resultado/${token777001}`))!.json()) as any;
+    expect(get.status).toBe("ja_enviado");
+
+    const deNovo = await callPublic(`/api/public/campanha/resultado/${token777001}`, {
+      method: "POST",
+      body: formResultado({ pontos: "99" }),
+    });
+    expect((await deNovo!.json() as any).message).toContain("já foi enviado");
+  });
+
+  test("buscar-inscricao devolve o link pessoal pelo CR; CR desconhecido ou resultado já enviado não devolvem", async () => {
+    const s2 = semanas.find((s) => s.numero === 2)!;
+    const insc = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s2.id, { cr: "777002" }),
+    });
+    const inscBody = (await insc!.json()) as any;
+    expect(inscBody.ok).toBe(true);
+
+    const achou = await callPublic(`/api/public/campanha/${token}/buscar-inscricao`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ semanaId: s2.id, cr: "777002" }),
+    });
+    const achouBody = (await achou!.json()) as any;
+    expect(achouBody.ok).toBe(true);
+    expect(achouBody.resultadoToken).toBe(inscBody.resultadoToken);
+
+    const naoAchou = await callPublic(`/api/public/campanha/${token}/buscar-inscricao`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ semanaId: s2.id, cr: "000000" }),
+    });
+    expect((await naoAchou!.json() as any).message).toContain("Não encontramos");
+
+    const jaEnviado = await callPublic(`/api/public/campanha/${token}/buscar-inscricao`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ semanaId: s2.id, cr: "777001" }),
+    });
+    expect((await jaEnviado!.json() as any).message).toContain("já foi enviado");
+  });
+
+  test("token inválido de resultado é invalido no GET e recusado no POST", async () => {
+    const get = (await (await callPublic("/api/public/campanha/resultado/token-invalido"))!.json()) as any;
+    expect(get.status).toBe("invalido");
+    const post = await callPublic("/api/public/campanha/resultado/token-invalido", {
+      method: "POST",
+      body: formResultado(),
+    });
+    expect((await post!.json() as any).message).toContain("não é válido");
+  });
+
+  test("resultado fora do prazo é recusado e o GET mostra encerrado", async () => {
+    const s3 = semanas.find((s) => s.numero === 3)!;
+    const insc = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s3.id, { cr: "777003" }),
+    });
+    const inscBody = (await insc!.json()) as any;
+    expect(inscBody.ok).toBe(true);
+
+    // Simula o prazo vencendo depois da inscrição.
+    const db = getDb();
+    await db
+      .update(schema.campanhaSemanas)
+      .set({ encerramento: "2026-12-10" })
+      .where(eq(schema.campanhaSemanas.id, s3.id));
+
+    const get = (await (await callPublic(`/api/public/campanha/resultado/${inscBody.resultadoToken}`))!.json()) as any;
+    expect(get.status).toBe("encerrado");
+    const post = await callPublic(`/api/public/campanha/resultado/${inscBody.resultadoToken}`, {
+      method: "POST",
+      body: formResultado(),
+    });
+    expect((await post!.json() as any).message).toContain("prazo de envio desta prova já acabou");
   });
 });
