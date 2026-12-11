@@ -2172,6 +2172,102 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     });
   }
 
+  // --- Despachante — Declaração de residência (pedido do Felipe,
+  // 10/12/2026): mesmo fluxo do termo de autorização gov.br — o
+  // despachante informa só o WhatsApp do cliente e nasce um token
+  // único (link de uso único, válido por 72 horas); a declaração
+  // preenchida volta para o painel, pronta para imprimir. O nome do
+  // despachante é o fixado em dispatcher_settings (o mesmo do termo
+  // gov.br); o cliente nunca digita.
+  if (path === "/api/dispatcher/residencia-terms" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const digits = String(b.whatsapp ?? "").replace(/\D/g, "");
+    if (digits.length < 10 || digits.length > 13) {
+      return json({ ok: false, message: "Informe o WhatsApp do cliente com DDD, ex.: 22 98888-7777." }, 400);
+    }
+    const db = getDb();
+    const settings = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    const despachante = settings[0]?.despachanteNome ?? "";
+    const token = randomToken(24);
+    const expiresAt = new Date(Date.now() + TERM_TTL_MS);
+    const inserted = await db.insert(schema.residenciaTerms).values({
+      subscriberEmail: auth.email, token, whatsapp: digits, despachante, expiresAt,
+    }).returning({ id: schema.residenciaTerms.id });
+    if (!inserted[0]) return json({ ok: false, message: "Não foi possível criar a declaração. Tente de novo." }, 500);
+    return json({ ok: true, id: inserted[0].id, token, whatsapp: digits, despachante, expiresAt: expiresAt.toISOString() });
+  }
+
+  if (path === "/api/dispatcher/residencia-terms" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db.select().from(schema.residenciaTerms)
+      .where(eq(schema.residenciaTerms.subscriberEmail, auth.email))
+      .orderBy(desc(schema.residenciaTerms.id)).limit(100);
+    const now = Date.now();
+    return json({
+      ok: true,
+      terms: rows.map((r) => ({
+        id: r.id, whatsapp: r.whatsapp, despachante: r.despachante,
+        status: r.status === "encerrado" ? "expirado" : r.status === "pendente" && r.expiresAt.getTime() < now ? "expirado" : r.status,
+        declaranteNome: r.declaranteNome, declaradoNome: r.declaradoNome,
+        createdAt: r.createdAt.toISOString(),
+        expiresAt: r.expiresAt.toISOString(),
+        submittedAt: r.submittedAt ? r.submittedAt.toISOString() : "",
+      })),
+    });
+  }
+
+  if (path.startsWith("/api/dispatcher/residencia-terms/") && path.endsWith("/close") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/dispatcher/residencia-terms/".length, -"/close".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Declaração não encontrada." }, 404);
+    const db = getDb();
+    await db.update(schema.residenciaTerms).set({ status: "encerrado" })
+      .where(and(eq(schema.residenciaTerms.id, id), eq(schema.residenciaTerms.subscriberEmail, auth.email)));
+    return json({ ok: true });
+  }
+
+  if (path.startsWith("/api/dispatcher/residencia-terms/") && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/dispatcher/residencia-terms/".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Declaração não encontrada." }, 404);
+    const db = getDb();
+    const rows = await db.select().from(schema.residenciaTerms)
+      .where(and(eq(schema.residenciaTerms.id, id), eq(schema.residenciaTerms.subscriberEmail, auth.email))).limit(1);
+    const row = rows[0];
+    if (!row) {
+      return json({ ok: true, found: false, whatsapp: "", despachante: "", status: "", dados: "{}", assinaturaDeclaranteUrl: null, assinaturaDeclaradoUrl: null, submittedAt: "" });
+    }
+    const settings = await db.select().from(schema.dispatcherSettings)
+      .where(eq(schema.dispatcherSettings.subscriberEmail, auth.email)).limit(1);
+    const s = settings[0];
+    return json({
+      ok: true, found: true, whatsapp: row.whatsapp,
+      despachante: row.despachante || s?.despachanteNome || "",
+      status: row.status === "encerrado" ? "expirado" : row.status === "pendente" && row.expiresAt.getTime() < Date.now() ? "expirado" : row.status,
+      dados: row.dados,
+      assinaturaDeclaranteUrl: row.assinaturaDeclarantePath ? uploadUrl(row.assinaturaDeclarantePath) : null,
+      assinaturaDeclaradoUrl: row.assinaturaDeclaradoPath ? uploadUrl(row.assinaturaDeclaradoPath) : null,
+      assinaturaTipo: row.assinaturaTipo || "dedo",
+      pdfAssinadoGovUrl: row.pdfAssinadoGovPath ? uploadUrl(row.pdfAssinadoGovPath) : null,
+      pdfAssinadoGovEm: row.pdfAssinadoGovEm ? row.pdfAssinadoGovEm.toISOString() : "",
+      documentoUrl: row.documentoPath ? uploadUrl(row.documentoPath) : null,
+      documentoNome: row.documentoNome || "",
+      documentoTipo: row.documentoTipo || "",
+      logoUrl: s?.logoPath ? uploadUrl(s.logoPath) : null,
+      identTipo: s?.identTipo === "cnpj" ? "cnpj" : "cpf",
+      identNumero: s?.identNumero ?? "",
+      clubeCr: s?.clubeCr ?? "",
+      submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
+    });
+  }
+
   // PDF do termo gov.br com assinatura digital ICP-Brasil do clube de
   // tiro (certificado A1) — mesmo fluxo do Termo de Curso: o PDF é
   // gerado e assinado NO NAVEGADOR do despachante (o .pfx e a senha
@@ -2560,6 +2656,246 @@ export async function handlePublicGovTerm(req: Request, url: URL): Promise<Respo
     return json({
       ok: true,
       message: "Termo enviado! O despachante já recebeu o seu termo assinado pelo gov.br. O termo já vai com a sua assinatura digital — o despachante só imprime e arquiva.",
+    });
+  }
+
+  return null;
+}
+
+// --- Validação dos campos da Declaração de residência (usada nos
+// dois envios públicos: com o dedo e pelo gov.br). Devolve a
+// mensagem de erro em português, ou "" quando está tudo certo.
+function validarDeclaracaoResidencia(c: {
+  declaranteNome: string; declaranteCpf: string; declaranteRg: string;
+  declaranteCondicao: string; declaradoNome: string; declaradoCpf: string;
+  declaradoRg: string; logradouro: string; numero: string; bairro: string;
+  cidade: string; uf: string; cep: string; vinculo: string; resideDesde: string;
+  aceite: boolean;
+}): string {
+  if (c.declaranteNome.length < 3 || c.declaranteNome.length > 120) return "Informe o nome completo de quem está declarando.";
+  if (c.declaranteCpf.replace(/\D/g, "").length < 11) return "Informe o CPF completo de quem está declarando.";
+  if (c.declaranteRg.length < 4) return "Informe o RG de quem está declarando.";
+  if (c.declaranteCondicao !== "proprietario" && c.declaranteCondicao !== "inquilino") return "Informe se quem declara é proprietário ou inquilino do imóvel.";
+  if (c.declaradoNome.length < 3 || c.declaradoNome.length > 120) return "Informe o nome completo de quem é declarado.";
+  if (c.declaradoCpf.replace(/\D/g, "").length < 11) return "Informe o CPF completo de quem é declarado.";
+  if (c.declaradoRg.length < 4) return "Informe o RG de quem é declarado.";
+  if (c.logradouro.length < 3) return "Informe a rua/avenida do endereço.";
+  if (c.numero.length < 1) return "Informe o número do endereço.";
+  if (c.bairro.length < 2) return "Informe o bairro.";
+  if (c.cidade.length < 2) return "Informe a cidade.";
+  if (c.uf.replace(/[^A-Za-z]/g, "").length !== 2) return "Informe a UF com 2 letras, ex.: RJ.";
+  if (c.cep.replace(/\D/g, "").length < 8) return "Informe o CEP completo.";
+  if (c.vinculo.length < 2) return "Informe o vínculo entre quem declara e quem é declarado (grau de parentesco ou a relação, ex.: inquilino, hóspede).";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(c.resideDesde) || Number.isNaN(new Date(`${c.resideDesde}T00:00:00`).getTime())) return "Informe desde quando a pessoa mora no endereço.";
+  if (!c.aceite) return "Marque o aceite da declaração para enviar.";
+  return "";
+}
+
+function lerCamposDeclaracaoResidencia(form: { get: (k: string) => unknown }): {
+  declaranteNome: string; declaranteCpf: string; declaranteRg: string;
+  declaranteCondicao: string; declaradoNome: string; declaradoCpf: string;
+  declaradoRg: string; logradouro: string; numero: string; complemento: string;
+  bairro: string; cidade: string; uf: string; cep: string; vinculo: string;
+  resideDesde: string; aceite: boolean;
+} {
+  const str = (k: string) => String(form.get(k) ?? "").trim();
+  const aceiteRaw = String(form.get("aceite") ?? "");
+  return {
+    declaranteNome: str("declaranteNome"), declaranteCpf: str("declaranteCpf"),
+    declaranteRg: str("declaranteRg"),
+    declaranteCondicao: str("declaranteCondicao") === "inquilino" ? "inquilino" : "proprietario",
+    declaradoNome: str("declaradoNome"), declaradoCpf: str("declaradoCpf"),
+    declaradoRg: str("declaradoRg"), logradouro: str("logradouro"),
+    numero: str("numero"), complemento: str("complemento").slice(0, 60),
+    bairro: str("bairro"), cidade: str("cidade"),
+    uf: str("uf").toUpperCase().slice(0, 2), cep: str("cep"),
+    vinculo: str("vinculo").slice(0, 80), resideDesde: str("resideDesde"),
+    aceite: aceiteRaw === "true" || aceiteRaw === "1" || aceiteRaw === "on",
+  };
+}
+
+// Salva o documento do declarante (CNH digital ou RG digital, foto
+// ou PDF, até 10 MB) e devolve o caminho, ou a mensagem de erro.
+async function salvarDocumentoDeclarante(documento: File | null): Promise<{ path?: string; nome?: string; tipo?: string; erro?: string }> {
+  if (!documento) return { erro: "Anexe uma foto do documento do declarante (CNH digital ou RG digital) para enviar." };
+  const docBytes = new Uint8Array(await documento.arrayBuffer());
+  if (docBytes.length > 10 * 1024 * 1024) return { erro: "O documento pode ter no máximo 10 MB." };
+  const docImage = detectImage(docBytes);
+  const docPdf = isPdf(docBytes);
+  if (!docImage && !docPdf) return { erro: "O documento anexado precisa ser uma foto (JPG, PNG ou WebP) ou um PDF do documento." };
+  const path = saveUpload("termos", docBytes, docImage ? docImage.ext : "pdf");
+  return { path, nome: documento.name.slice(0, 200), tipo: docImage ? docImage.contentType : "application/pdf" };
+}
+
+// Salva uma assinatura feita com o dedo (PNG, até 2 MB) e devolve o
+// caminho, ou a mensagem de erro.
+async function salvarAssinaturaDedo(assinatura: File | null, rotulo: string): Promise<{ path?: string; erro?: string }> {
+  if (!assinatura) return { erro: `Assine com o dedo na caixa de assinatura ${rotulo} para enviar a declaração.` };
+  const bytes = new Uint8Array(await assinatura.arrayBuffer());
+  if (bytes.length > 2 * 1024 * 1024) return { erro: `A assinatura ${rotulo} ficou grande demais. Toque em Limpar e assine de novo.` };
+  if (!detectImage(bytes)) return { erro: `A assinatura ${rotulo} não foi reconhecida. Toque em Limpar e assine de novo com o dedo.` };
+  return { path: saveUpload("termos", bytes, detectImage(bytes)!.ext) };
+}
+
+// --- Página pública da Declaração de residência (link único do
+// cliente, sem login) — mesmo fluxo do termo gov.br: o cliente abre
+// o link no celular, preenche declarante, declarado, endereço,
+// vínculo e desde quando mora lá, anexa o documento DO DECLARANTE
+// (CNH digital ou RG digital) e assina — com o dedo (os dois, cada
+// um na sua caixa) ou pelo gov.br (os dois assinam o MESMO PDF, um
+// depois do outro, no Assinador oficial, e devolvem o PDF assinado).
+// Integração direta com a API de assinatura do gov.br NÃO é possível
+// para empresa privada: a API só atende órgãos da administração
+// pública — por isso o fluxo gov.br é baixar o PDF, assinar em
+// assinador.iti.br e devolver o PDF assinado (mesmo padrão do termo
+// gov.br). O PDF só é aceito se trouxer assinatura digital embutida
+// (/Type /Sig com /ByteRange); a validade da cadeia é conferida no
+// validador do ITI (validar.iti.gov.br), não aqui. Uso único, igual
+// ao envio com o dedo: depois de preenchido o link expira.
+export async function handlePublicResidenciaTerm(req: Request, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  const m = path.match(/^\/api\/public\/residencia-term\/([^/]+)(\/submit|\/submit-govbr)?$/);
+  if (!m) return null;
+  const token = decodeURIComponent(m[1]);
+  const db = getDb();
+  const rows = await db.select().from(schema.residenciaTerms).where(eq(schema.residenciaTerms.token, token)).limit(1);
+  const row = rows[0];
+
+  if (req.method === "GET" && !m[2]) {
+    if (!row) return json({ status: "invalido", whatsapp: "", despachante: "" });
+    let despachante = row.despachante;
+    const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+    if (!despachante) despachante = settings[0]?.despachanteNome ?? "";
+    const s = settings[0];
+    return json({
+      status: termPublicStatus(row), whatsapp: row.whatsapp, despachante,
+      logoUrl: s?.logoPath ? uploadUrl(s.logoPath) : null,
+      identTipo: s?.identTipo === "cnpj" ? "cnpj" : "cpf",
+      identNumero: s?.identNumero ?? "",
+      clubeCr: s?.clubeCr ?? "",
+    });
+  }
+
+  // Link inválido / já usado / expirado — igual nos dois envios.
+  const erroLink = (): Response | null => {
+    if (!row) return json({ ok: false, message: "Este link de declaração não é válido. Peça um link novo ao despachante." }, 400);
+    if (row.status === "preenchido") return json({ ok: false, message: "Esta declaração já foi preenchida e enviada. O link era de uso único e já expirou." }, 400);
+    if (row.status === "encerrado" || (row.expiresAt && row.expiresAt.getTime() < Date.now())) return json({ ok: false, message: "Este link de declaração expirou. Peça um link novo ao despachante." }, 400);
+    return null;
+  };
+
+  if (req.method === "POST" && m[2] === "/submit") {
+    const e = erroLink();
+    if (e) return e;
+    let campos;
+    let assinaturaDeclarante: File | null = null;
+    let assinaturaDeclarado: File | null = null;
+    let documento: File | null = null;
+    try {
+      const form = await req.formData();
+      campos = lerCamposDeclaracaoResidencia(form);
+      const a1 = form.get("assinaturaDeclarante");
+      if (a1 instanceof File) assinaturaDeclarante = a1;
+      const a2 = form.get("assinaturaDeclarado");
+      if (a2 instanceof File) assinaturaDeclarado = a2;
+      const d = form.get("documento");
+      if (d instanceof File) documento = d;
+    } catch {
+      return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
+    }
+    const erroCampos = validarDeclaracaoResidencia(campos);
+    if (erroCampos) return json({ ok: false, message: erroCampos }, 400);
+    const doc = await salvarDocumentoDeclarante(documento);
+    if (doc.erro || !doc.path) return json({ ok: false, message: doc.erro ?? "Anexe o documento do declarante." }, 400);
+    const ass1 = await salvarAssinaturaDedo(assinaturaDeclarante, "de quem está declarando");
+    if (ass1.erro || !ass1.path) return json({ ok: false, message: ass1.erro ?? "Assine com o dedo na caixa de quem está declarando." }, 400);
+    const ass2 = await salvarAssinaturaDedo(assinaturaDeclarado, "de quem é declarado");
+    if (ass2.erro || !ass2.path) return json({ ok: false, message: ass2.erro ?? "Assine com o dedo na caixa de quem é declarado." }, 400);
+    let despachanteFixo = row.despachante;
+    if (!despachanteFixo) {
+      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+      despachanteFixo = settings[0]?.despachanteNome ?? "";
+    }
+    const dados = { ...campos, despachante: despachanteFixo, aceite: true, assinatura: "dedo" };
+    await db.update(schema.residenciaTerms).set({
+      status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
+      declaranteNome: campos.declaranteNome, declaranteCpf: campos.declaranteCpf,
+      declaranteRg: campos.declaranteRg, declaranteCondicao: campos.declaranteCondicao,
+      declaradoNome: campos.declaradoNome, declaradoCpf: campos.declaradoCpf,
+      declaradoRg: campos.declaradoRg, enderecoLogradouro: campos.logradouro,
+      enderecoNumero: campos.numero, enderecoComplemento: campos.complemento,
+      enderecoBairro: campos.bairro, enderecoCidade: campos.cidade,
+      enderecoUf: campos.uf, enderecoCep: campos.cep,
+      vinculo: campos.vinculo, resideDesde: campos.resideDesde,
+      assinaturaDeclarantePath: ass1.path, assinaturaDeclaradoPath: ass2.path,
+      assinaturaTipo: "dedo",
+      documentoPath: doc.path, documentoNome: doc.nome ?? "", documentoTipo: doc.tipo ?? "",
+      submittedAt: new Date(),
+    }).where(eq(schema.residenciaTerms.id, row.id));
+    return json({
+      ok: true,
+      message: "Declaração enviada! O despachante já recebeu a sua declaração de residência preenchida e assinada pelos dois. A declaração já vai com as duas assinaturas — o despachante só imprime e arquiva.",
+    });
+  }
+
+  if (req.method === "POST" && m[2] === "/submit-govbr") {
+    const e = erroLink();
+    if (e) return e;
+    let campos;
+    let arquivo: File | null = null;
+    let documento: File | null = null;
+    try {
+      const form = await req.formData();
+      campos = lerCamposDeclaracaoResidencia(form);
+      const a = form.get("arquivo");
+      if (a instanceof File) arquivo = a;
+      const d = form.get("documento");
+      if (d instanceof File) documento = d;
+    } catch {
+      return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
+    }
+    const erroCampos = validarDeclaracaoResidencia(campos);
+    if (erroCampos) return json({ ok: false, message: erroCampos }, 400);
+    if (!arquivo) {
+      return json({ ok: false, message: "Anexe o PDF que vocês baixaram já assinado no Assinador gov.br." }, 400);
+    }
+    const doc = await salvarDocumentoDeclarante(documento);
+    if (doc.erro || !doc.path) return json({ ok: false, message: doc.erro ?? "Anexe o documento do declarante." }, 400);
+    const pdfBytes = new Uint8Array(await arquivo.arrayBuffer());
+    if (pdfBytes.length === 0 || pdfBytes.length > 10 * 1024 * 1024) {
+      return json({ ok: false, message: "O PDF assinado pode ter no máximo 10 MB." }, 400);
+    }
+    if (!isPdf(pdfBytes)) {
+      return json({ ok: false, message: "O arquivo precisa ser um PDF." }, 400);
+    }
+    const textoPdf = new TextDecoder("latin1").decode(pdfBytes);
+    if (!textoPdf.includes("/Type /Sig") || !textoPdf.includes("/ByteRange")) {
+      return json({ ok: false, message: "Este PDF não tem assinatura digital embutida. Assinem o PDF no Assinador gov.br (assinador.iti.br) — primeiro quem declara, depois quem é declarado, no mesmo arquivo — e enviem o arquivo que vocês baixaram de lá. Não usem Imprimir/Salvar em PDF, que tira a assinatura." }, 400);
+    }
+    const pdfPath = saveUpload("termos", pdfBytes, "pdf");
+    let despachanteFixo = row.despachante;
+    if (!despachanteFixo) {
+      const settings = await db.select().from(schema.dispatcherSettings).where(eq(schema.dispatcherSettings.subscriberEmail, row.subscriberEmail)).limit(1);
+      despachanteFixo = settings[0]?.despachanteNome ?? "";
+    }
+    const dados = { ...campos, despachante: despachanteFixo, aceite: true, assinatura: "govbr" };
+    await db.update(schema.residenciaTerms).set({
+      status: "preenchido", despachante: despachanteFixo, dados: JSON.stringify(dados),
+      declaranteNome: campos.declaranteNome, declaranteCpf: campos.declaranteCpf,
+      declaranteRg: campos.declaranteRg, declaranteCondicao: campos.declaranteCondicao,
+      declaradoNome: campos.declaradoNome, declaradoCpf: campos.declaradoCpf,
+      declaradoRg: campos.declaradoRg, enderecoLogradouro: campos.logradouro,
+      enderecoNumero: campos.numero, enderecoComplemento: campos.complemento,
+      enderecoBairro: campos.bairro, enderecoCidade: campos.cidade,
+      enderecoUf: campos.uf, enderecoCep: campos.cep,
+      vinculo: campos.vinculo, resideDesde: campos.resideDesde,
+      assinaturaTipo: "govbr", pdfAssinadoGovPath: pdfPath, pdfAssinadoGovEm: new Date(),
+      documentoPath: doc.path, documentoNome: doc.nome ?? "", documentoTipo: doc.tipo ?? "",
+      submittedAt: new Date(),
+    }).where(eq(schema.residenciaTerms.id, row.id));
+    return json({
+      ok: true,
+      message: "Declaração enviada! O despachante já recebeu a sua declaração de residência assinada pelo gov.br. A declaração já vai com as assinaturas digitais — o despachante só imprime e arquiva.",
     });
   }
 

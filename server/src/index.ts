@@ -8,7 +8,7 @@
 import { readFileSync, existsSync } from "node:fs";
 import { join } from "node:path";
 import { getDb, dataDir } from "./db";
-import { handleApi, handlePublicGovTerm, handlePublicTerm, json } from "./routes";
+import { handleApi, handlePublicGovTerm, handlePublicResidenciaTerm, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
 import { scheduleBackups } from "./backup";
 import { uploadPath } from "./storage";
@@ -200,6 +200,21 @@ const server = Bun.serve({
       } catch (e) {
         console.error("[gov-term] erro inesperado no envio:", e);
         return json({ ok: false, message: "Não foi possível enviar o termo agora. Confira a internet e toque em Enviar de novo." }, 500);
+      }
+      return json({ ok: false, message: "Rota não encontrada." }, 404);
+    }
+
+    // --- Pagina publica da Declaração de residência (link unico) -----
+    // Mesmo padrão do termo gov.br: erro inesperado dentro do handler
+    // devolve JSON 500 em português, em vez de derrubar a conexão
+    // (o cliente veria "Failed to fetch" ao enviar).
+    if (path.startsWith("/api/public/residencia-term/")) {
+      try {
+        const res = await handlePublicResidenciaTerm(req, url);
+        if (res) return res;
+      } catch (e) {
+        console.error("[residencia-term] erro inesperado no envio:", e);
+        return json({ ok: false, message: "Não foi possível enviar a declaração agora. Confira a internet e toque em Enviar de novo." }, 500);
       }
       return json({ ok: false, message: "Rota não encontrada." }, 404);
     }

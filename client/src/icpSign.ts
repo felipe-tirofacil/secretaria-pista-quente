@@ -779,6 +779,325 @@ export async function gerarPdfTermoAutorizacaoGovComAnexo(
   }
 }
 
+// ---------------------------------------------------------------------------
+// DECLARAÇÃO DE RESIDÊNCIA — guia Despachante (pedido do Felipe,
+// 10/12/2026). Texto exato do modelo aprovado por ele (em
+// workspace/your_files/declaracao-de-residencia.md): quem declara
+// (nome, CPF, RG, proprietário/inquilino), quem é declarado (nome,
+// CPF, RG), endereço completo, vínculo (grau de parentesco ou
+// relação) e desde quando mora lá, mais a ciência da falsidade
+// (art. 299 do Código Penal e Lei nº 7.115/83). Duas assinaturas:
+// declarante e declarado, lado a lado, como cliente e despachante no
+// termo gov.br. Medidas exatas do Termo de Curso / termo gov.br
+// (margem 28, fontes 8,5/11), para o documento anexo sair grande na
+// mesma folha A4.
+// ---------------------------------------------------------------------------
+
+export interface DeclaracaoResidenciaDados {
+  declaranteNome: string;
+  declaranteCpf: string;
+  declaranteRg: string;
+  /** "proprietario" ou "inquilino" — como quem declara se apresenta. */
+  declaranteCondicao: string;
+  declaradoNome: string;
+  declaradoCpf: string;
+  declaradoRg: string;
+  logradouro: string;
+  numero: string;
+  complemento?: string;
+  bairro: string;
+  cidade: string;
+  uf: string;
+  cep: string;
+  /** Grau de parentesco ou relação, ex.: "filho", "cônjuge", "inquilino". */
+  vinculo: string;
+  /** Data por extenso, ex.: "10 de dezembro de 2026" — data do envio. */
+  data: string;
+  /** Desde quando o declarado mora no endereço, ex.: "15/03/2024". */
+  resideDesde: string;
+  /** URL (data: ou mesma origem) da assinatura do declarante (dedo). */
+  assinaturaDeclaranteUrl?: string | null;
+  /** URL (data: ou mesma origem) da assinatura do declarado (dedo). */
+  assinaturaDeclaradoUrl?: string | null;
+  /** URL (mesma origem) da logo da Tiro Fácil, para o rodapé. */
+  tiroFacilLogoUrl?: string | null;
+  /** URL (mesma origem) da logo do(a) despachante / clube de tiro. */
+  logoUrl?: string | null;
+  /** Identificação de quem assina pelo(a) despachante / clube de
+   *  tiro, já formatada. */
+  despachanteIdent?: string;
+  /** Nome do(a) despachante fixado (aparece no rodapé do termo). */
+  despachante?: string;
+}
+
+/** Nome do arquivo do PDF da Declaração de residência. */
+export function nomeArquivoDeclaracaoResidencia(nome: string): string {
+  const base = (nome || "declaracao").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "declaracao";
+  return `declaracao-de-residencia-${base}.pdf`;
+}
+
+function formatarDataResideDesde(iso: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso);
+  if (!m) return iso;
+  return `${m[3]}/${m[2]}/${m[1]}`;
+}
+
+async function montarDeclaracaoResidencia(dados: DeclaracaoResidenciaDados): Promise<{
+  doc: any;
+  pagina: any;
+  helvetica: any;
+  helveticaBold: any;
+  rgb: any;
+  yFim: number;
+}> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle("Declaração de Residência");
+  doc.setAuthor("Tiro Fácil — Secretaria Pista Quente");
+  const helvetica = await doc.embedFont(StandardFonts.Helvetica);
+  const helveticaBold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const LARGURA = 595.28; // A4
+  const ALTURA = 841.89;
+  const MARGEM = 28; // igual ao Termo de Curso / termo gov.br
+  const LARGURA_TEXTO = LARGURA - MARGEM * 2;
+  const preto = rgb(0, 0, 0);
+  const cinza = rgb(0.35, 0.35, 0.35);
+
+  const pagina = doc.addPage([LARGURA, ALTURA]);
+  let y = ALTURA - MARGEM;
+
+  const desenharParagrafo = (texto: string, tamanho: number, fonte: any, espacamento = 11, cor = preto, larguraMax = LARGURA_TEXTO) => {
+    const linhas = quebrarTexto(texto, (t) => fonte.widthOfTextAtSize(t, tamanho), larguraMax);
+    for (const linha of linhas) {
+      pagina.drawText(linha, { x: MARGEM, y, size: tamanho, font: fonte, color: cor });
+      y -= espacamento;
+    }
+  };
+
+  let logoImg: any = null;
+  let logoLargura = 0;
+  let logoAltura = 0;
+  if (dados.logoUrl) {
+    const bytes = await buscarBytesImagem(dados.logoUrl);
+    if (bytes && (isPng(bytes) || isJpeg(bytes))) {
+      try {
+        const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+        logoLargura = Math.min(36, img.width);
+        logoAltura = (img.height / img.width) * logoLargura;
+        if (logoAltura > 36) {
+          logoAltura = 36;
+          logoLargura = (img.width / img.height) * 36;
+        }
+        logoImg = img;
+      } catch {
+        // Logo inválida: segue sem ela.
+      }
+    }
+  }
+  const larguraCabecalho = logoLargura ? LARGURA_TEXTO - logoLargura - 10 : LARGURA_TEXTO;
+
+  desenharParagrafo("DECLARAÇÃO DE RESIDÊNCIA", 11, helveticaBold, 13, preto, larguraCabecalho);
+  desenharParagrafo("Declaração de residência para fins de comprovação de endereço", 8, helvetica, 10, cinza, larguraCabecalho);
+  const identDespachante = [dados.despachante || "", dados.despachanteIdent || ""].filter(Boolean).join(" — ");
+  if (identDespachante) desenharParagrafo(identDespachante, 8.5, helveticaBold, 11, preto, larguraCabecalho);
+  if (logoImg) {
+    pagina.drawImage(logoImg, { x: LARGURA - MARGEM - logoLargura, y: ALTURA - MARGEM - logoAltura, width: logoLargura, height: logoAltura });
+  }
+  y -= 3;
+  pagina.drawLine({ start: { x: MARGEM, y }, end: { x: LARGURA - MARGEM, y }, thickness: 1.5, color: preto });
+  y -= 11;
+
+  const condicao = dados.declaranteCondicao === "inquilino" ? "inquilino(a)" : "proprietário(a)";
+  const endereco = `${dados.logradouro || "—"}, nº ${dados.numero || "—"}${dados.complemento ? `, ${dados.complemento}` : ""}, bairro ${dados.bairro || "—"}, ${dados.cidade || "—"}/${dados.uf || "—"}, CEP ${dados.cep || "—"}`;
+  // Texto exato do modelo aprovado pelo Felipe (só com os campos
+  // preenchidos no lugar dos traços).
+  desenharParagrafo("Quem está declarando", 8.5, helveticaBold, 11);
+  desenharParagrafo(`Eu, ${dados.declaranteNome || "—"}, brasileiro(a), portador(a) do CPF nº ${dados.declaranteCpf || "—"} e do RG nº ${dados.declaranteRg || "—"}, ${condicao} do imóvel no endereço abaixo, declaro, para os devidos fins e sob as penas da lei, que:`, 8.5, helvetica, 11);
+  y -= 2;
+  desenharParagrafo("Quem é o declarado", 8.5, helveticaBold, 11);
+  desenharParagrafo(`O(a) Sr(a). ${dados.declaradoNome || "—"}, brasileiro(a), portador(a) do CPF nº ${dados.declaradoCpf || "—"} e do RG nº ${dados.declaradoRg || "—"}, reside no meu endereço, no seguinte local:`, 8.5, helvetica, 11);
+  desenharParagrafo(endereco, 8.5, helvetica, 11);
+  y -= 2;
+  desenharParagrafo("Vínculo entre o declarante e o declarado", 8.5, helveticaBold, 11);
+  desenharParagrafo(`O(a) declarado(a) é meu(minha) ${dados.vinculo || "—"} e reside neste endereço desde ${formatarDataResideDesde(dados.resideDesde) || "—"}.`, 8.5, helvetica, 11);
+  y -= 2;
+  desenharParagrafo("Declaro ainda que as informações acima são verdadeiras, estando ciente de que a falsidade desta declaração configura crime, nos termos do art. 299 do Código Penal, e da Lei nº 7.115, de 29 de agosto de 1983.", 8.5, helvetica, 11);
+  y -= 2;
+  if (dados.data) desenharParagrafo(`${dados.cidade || ""}${dados.cidade ? ", " : ""}${dados.data}.`, 8, helvetica, 10);
+
+  // Assinaturas: declarante (esquerda) e declarado (direita) —
+  // mesmo bloco do termo gov.br (imagem "contain", sem distorcer).
+  const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string, linhaExtra?: string) => {
+    const largura = 230;
+    let alturaImg = 0;
+    if (url) {
+      const bytes = await buscarBytesImagem(url);
+      if (bytes && (isPng(bytes) || isJpeg(bytes))) {
+        try {
+          const img = isPng(bytes) ? await doc.embedPng(bytes) : await doc.embedJpg(bytes);
+          const escala = Math.min(largura / img.width, 34 / img.height);
+          const larguraImg = img.width * escala;
+          const altura = img.height * escala;
+          pagina.drawImage(img, { x: x + (largura - larguraImg) / 2, y: y - altura - 4, width: larguraImg, height: altura });
+          alturaImg = altura;
+        } catch {
+          // Assinatura inválida: fica só a linha em branco.
+        }
+      }
+    }
+    const linhaY = y - Math.max(alturaImg, 0) - 6;
+    pagina.drawLine({ start: { x, y: linhaY }, end: { x: x + largura, y: linhaY }, thickness: 1, color: preto });
+    const linhasNome = quebrarTexto(nome, (t) => helveticaBold.widthOfTextAtSize(t, 8), largura).slice(0, 2);
+    linhasNome.forEach((linha, i) => {
+      pagina.drawText(linha, { x, y: linhaY - 11 - i * 10, size: 8, font: helveticaBold, color: preto });
+    });
+    let rotuloY = linhaY - 11 - (linhasNome.length - 1) * 10 - 10;
+    pagina.drawText(rotulo, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });
+    if (linhaExtra) {
+      rotuloY -= 10;
+      pagina.drawText(linhaExtra, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });
+    }
+    return rotuloY - 9;
+  };
+
+  y -= 6;
+  const yDeclarante = await assinarBloco(MARGEM, dados.assinaturaDeclaranteUrl, dados.declaranteNome || "Declarante", "Assinatura do(a) declarante", dados.declaranteCpf ? `CPF ${dados.declaranteCpf}` : undefined);
+  const yDeclarado = await assinarBloco(MARGEM + 309, dados.assinaturaDeclaradoUrl, dados.declaradoNome || "Declarado(a)", "Assinatura do(a) declarado(a)", dados.declaradoCpf ? `CPF ${dados.declaradoCpf}` : undefined);
+  void yDeclarante;
+  return { doc, pagina, helvetica, helveticaBold, rgb, yFim: Math.min(yDeclarante, yDeclarado) - 6 };
+}
+
+export async function gerarPdfDeclaracaoResidencia(dados: DeclaracaoResidenciaDados): Promise<Uint8Array> {
+  const { doc, pagina, helvetica, rgb } = await montarDeclaracaoResidencia(dados);
+  await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
+  return doc.save();
+}
+
+// ---------------------------------------------------------------------------
+// PDF da Declaração de residência + documento do declarante (CNH digital
+// ou RG digital) — igual ao termo gov.br / Termo de Curso: UMA única
+// página A4, a declaração em cima e o documento reduzido embaixo, na
+// mesma folha. Até 2 páginas do documento em PDF, lado a lado.
+// ---------------------------------------------------------------------------
+
+export interface DeclaracaoResidenciaComAnexoResultado {
+  bytes: Uint8Array;
+  paginasAnexo: number;
+  aviso: string | null;
+}
+
+export async function gerarPdfDeclaracaoResidenciaComAnexo(
+  dados: DeclaracaoResidenciaDados,
+  anexo: TermoAnexo | null,
+): Promise<DeclaracaoResidenciaComAnexoResultado> {
+  if (!anexo || !anexo.bytes.length) {
+    const bytes = await gerarPdfDeclaracaoResidencia(dados);
+    return { bytes, paginasAnexo: 0, aviso: null };
+  }
+  const { PDFDocument } = await import("pdf-lib");
+  const LARGURA = 595.28; // A4
+  const MARGEM = 28;
+  const LARGURA_TEXTO = LARGURA - MARGEM * 2;
+  try {
+    const { doc, pagina, helvetica, helveticaBold, rgb, yFim } = await montarDeclaracaoResidencia(dados);
+    const chao = 44;
+    const rotuloY = yFim - 8;
+    const topoAnexo = rotuloY - 12;
+    const alturaDisp = Math.max(90, topoAnexo - chao);
+    pagina.drawText("Documento do declarante — anexo (reduzido, na mesma folha)", {
+      x: MARGEM, y: rotuloY, size: 8.5, font: helveticaBold, color: rgb(0, 0, 0),
+    });
+
+    let incluidos = 0;
+    let totalAnexo = 0;
+    let aviso: string | null = null;
+
+    const recortarPaginaAnexo = async (
+      bytesAnexo: Uint8Array,
+      indice: number,
+      larguraCaixa: number,
+      alturaCaixa: number,
+    ): Promise<{ embutida: any; largura: number; altura: number }> => {
+      const src = await PDFDocument.load(bytesAnexo);
+      const pg = src.getPage(indice);
+      if (!pg) throw new Error("página do documento não encontrada.");
+      const w = pg.getWidth();
+      const h = pg.getHeight();
+      const alturaEscalada = h * (larguraCaixa / w);
+      if (h > w && alturaEscalada > alturaCaixa && alturaEscalada <= alturaCaixa * 1.8) {
+        const tmp = await PDFDocument.create();
+        const embTmp = await tmp.embedPdf(bytesAnexo, [indice]);
+        const tp = tmp.addPage([larguraCaixa, alturaCaixa]);
+        tp.drawPage(embTmp[0]!, { x: 0, y: alturaCaixa - alturaEscalada, width: larguraCaixa, height: alturaEscalada });
+        const tmpBytes = await tmp.save();
+        const rec = await doc.embedPdf(tmpBytes, [0]);
+        return { embutida: rec[0]!, largura: larguraCaixa, altura: alturaCaixa };
+      }
+      const emb = await doc.embedPdf(bytesAnexo, [indice]);
+      const e = emb[0]!;
+      const escala = Math.min(larguraCaixa / e.width, alturaCaixa / e.height);
+      return { embutida: e, largura: e.width * escala, altura: e.height * escala };
+    };
+
+    if (anexo.tipo === "application/pdf") {
+      const docAnexo = await PDFDocument.load(anexo.bytes);
+      totalAnexo = docAnexo.getPageCount();
+      if (totalAnexo === 0) throw new Error("PDF do documento sem páginas.");
+      incluidos = Math.min(totalAnexo, 2);
+      const larguraCaixa = incluidos === 2 ? (LARGURA_TEXTO - 12) / 2 : LARGURA_TEXTO;
+      const paginas: { embutida: any; largura: number; altura: number }[] = [];
+      for (let i = 0; i < incluidos; i++) {
+        paginas.push(await recortarPaginaAnexo(anexo.bytes, i, larguraCaixa, alturaDisp));
+      }
+      const larguraTotal = paginas.reduce((s, m) => s + m.largura, 0) + 12 * (incluidos - 1);
+      let x = MARGEM + (LARGURA_TEXTO - larguraTotal) / 2;
+      paginas.forEach((m) => {
+        pagina.drawPage(m.embutida, { x, y: topoAnexo - m.altura, width: m.largura, height: m.altura });
+        x += m.largura + 12;
+      });
+    } else if (anexo.tipo.startsWith("image/")) {
+      let bytesImg = anexo.bytes;
+      let jpeg = isJpeg(bytesImg);
+      if (!jpeg && !isPng(bytesImg)) {
+        if (!isWebp(bytesImg)) throw new Error("formato de imagem sem suporte (só JPG, PNG e WebP).");
+        const convertido = await converterImagemParaJpeg(bytesImg);
+        if (!convertido) throw new Error("não foi possível converter a imagem WebP neste aparelho.");
+        bytesImg = convertido;
+        jpeg = true;
+      }
+      const img = jpeg ? await doc.embedJpg(bytesImg) : await doc.embedPng(bytesImg);
+      const escala = Math.min(LARGURA_TEXTO / img.width, alturaDisp / img.height);
+      const largura = img.width * escala;
+      const altura = img.height * escala;
+      pagina.drawImage(img, {
+        x: MARGEM + (LARGURA_TEXTO - largura) / 2,
+        y: topoAnexo - altura,
+        width: largura,
+        height: altura,
+      });
+      totalAnexo = 1;
+      incluidos = 1;
+    } else {
+      throw new Error("tipo de documento sem suporte (só PDF ou imagem).");
+    }
+
+    if (totalAnexo > incluidos) {
+      aviso = `O documento anexado tem ${totalAnexo} páginas: só ${incluidos === 1 ? "a 1ª página (foto)" : "as 2 primeiras páginas"} cabem na mesma folha da declaração. Imprima as demais páginas do documento original à parte.`;
+    }
+
+    await desenharRodapeTermo(doc, pagina, helvetica, rgb, dados.tiroFacilLogoUrl);
+    return { bytes: await doc.save(), paginasAnexo: incluidos, aviso };
+  } catch (e: any) {
+    const bytes = await gerarPdfDeclaracaoResidencia(dados);
+    return {
+      bytes,
+      paginasAnexo: 0,
+      aviso: `O documento anexado (${anexo.nome || "arquivo do cliente"}) não pôde ser incluído neste PDF: ${e?.message || "arquivo inválido."} Baixe o documento original e imprima junto com a declaração.`,
+    };
+  }
+}
+
 // --- Leitura do nome do titular no certificado (DER X.509) ---------------
 // Parser TLV mínimo, só para achar o CN (OID 2.5.4.3) no subject. Não usa
 // nenhuma lib externa: o certificado DER já vem do P12Signer.

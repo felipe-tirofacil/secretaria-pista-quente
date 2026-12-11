@@ -174,6 +174,29 @@ CREATE TABLE IF NOT EXISTS gov_terms (
   expires_at INTEGER NOT NULL, submitted_at INTEGER,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS gov_terms_token_unique ON gov_terms (token);
+CREATE TABLE IF NOT EXISTS residencia_terms (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  token TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '',
+  despachante TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
+  dados TEXT NOT NULL DEFAULT '{}',
+  declarante_nome TEXT NOT NULL DEFAULT '', declarante_cpf TEXT NOT NULL DEFAULT '',
+  declarante_rg TEXT NOT NULL DEFAULT '', declarante_condicao TEXT NOT NULL DEFAULT 'proprietario',
+  declarado_nome TEXT NOT NULL DEFAULT '', declarado_cpf TEXT NOT NULL DEFAULT '',
+  declarado_rg TEXT NOT NULL DEFAULT '',
+  endereco_logradouro TEXT NOT NULL DEFAULT '', endereco_numero TEXT NOT NULL DEFAULT '',
+  endereco_complemento TEXT NOT NULL DEFAULT '', endereco_bairro TEXT NOT NULL DEFAULT '',
+  endereco_cidade TEXT NOT NULL DEFAULT '', endereco_uf TEXT NOT NULL DEFAULT '',
+  endereco_cep TEXT NOT NULL DEFAULT '',
+  vinculo TEXT NOT NULL DEFAULT '', reside_desde TEXT NOT NULL DEFAULT '',
+  assinatura_declarante_path TEXT NOT NULL DEFAULT '',
+  assinatura_declarado_path TEXT NOT NULL DEFAULT '',
+  assinatura_tipo TEXT NOT NULL DEFAULT 'dedo',
+  pdf_assinado_gov_path TEXT NOT NULL DEFAULT '', pdf_assinado_gov_em INTEGER,
+  documento_path TEXT NOT NULL DEFAULT '', documento_nome TEXT NOT NULL DEFAULT '',
+  documento_tipo TEXT NOT NULL DEFAULT '',
+  expires_at INTEGER NOT NULL, submitted_at INTEGER,
+  created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS residencia_terms_token_unique ON residencia_terms (token);
 CREATE TABLE IF NOT EXISTS processos_clientes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL DEFAULT '',
   nome TEXT NOT NULL DEFAULT '', cpf TEXT NOT NULL DEFAULT '',

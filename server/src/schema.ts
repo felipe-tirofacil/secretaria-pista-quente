@@ -563,6 +563,76 @@ export const govTerms = sqliteTable(
   (t) => [uniqueIndex("gov_terms_token_unique").on(t.token)],
 );
 
+// DECLARAÇÃO DE RESIDÊNCIA — guia Despachante (pedido do Felipe,
+// 10/12/2026): mesmo fluxo do termo de autorização gov.br — o
+// despachante informa só o WhatsApp do cliente e nasce um token
+// único (link de uso único, válido por 72 horas); o cliente abre no
+// celular, preenche quem declara e quem é declarado, o endereço, o
+// vínculo e desde quando mora lá, anexa o documento do declarante
+// (CNH digital ou RG digital) e assina — com o dedo (os dois, cada
+// um na sua caixa) ou pelo gov.br (os dois assinam o mesmo PDF, um
+// depois do outro, no Assinador oficial e devolvem o PDF assinado).
+// O documento anexado é SEMPRE o do declarante (quem declara que a
+// pessoa mora no endereço dele). A declaração preenchida volta para
+// o painel do despachante, pronta para imprimir.
+export const residenciaTerms = sqliteTable(
+  "residencia_terms",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    token: text("token").notNull(),
+    whatsapp: text("whatsapp").notNull().default(""),
+    // Nome do(a) despachante fixado no momento da criação (cópia de
+    // dispatcher_settings); o cliente nunca digita.
+    despachante: text("despachante").notNull().default(""),
+    status: text("status", { enum: ["pendente", "preenchido", "encerrado"] })
+      .notNull()
+      .default("pendente"),
+    // Dados da declaração (JSON): declarante, declarado, endereço,
+    // vínculo, desde quando mora lá, aceite.
+    dados: text("dados").notNull().default("{}"),
+    // Quem declara (dono/inquilino do imóvel).
+    declaranteNome: text("declarante_nome").notNull().default(""),
+    declaranteCpf: text("declarante_cpf").notNull().default(""),
+    declaranteRg: text("declarante_rg").notNull().default(""),
+    declaranteCondicao: text("declarante_condicao").notNull().default("proprietario"),
+    // Quem é declarado (mora no endereço do declarante).
+    declaradoNome: text("declarado_nome").notNull().default(""),
+    declaradoCpf: text("declarado_cpf").notNull().default(""),
+    declaradoRg: text("declarado_rg").notNull().default(""),
+    // Endereço, vínculo e desde quando mora lá.
+    enderecoLogradouro: text("endereco_logradouro").notNull().default(""),
+    enderecoNumero: text("endereco_numero").notNull().default(""),
+    enderecoComplemento: text("endereco_complemento").notNull().default(""),
+    enderecoBairro: text("endereco_bairro").notNull().default(""),
+    enderecoCidade: text("endereco_cidade").notNull().default(""),
+    enderecoUf: text("endereco_uf").notNull().default(""),
+    enderecoCep: text("endereco_cep").notNull().default(""),
+    vinculo: text("vinculo").notNull().default(""),
+    resideDesde: text("reside_desde").notNull().default(""),
+    // Assinaturas com o dedo, uma de cada: PNG salvo em uploads/termos.
+    assinaturaDeclarantePath: text("assinatura_declarante_path").notNull().default(""),
+    assinaturaDeclaradoPath: text("assinatura_declarado_path").notNull().default(""),
+    assinaturaTipo: text("assinatura_tipo").notNull().default("dedo"),
+    // PDF devolvido depois de assinado no Assinador oficial do
+    // gov.br (os dois assinam o mesmo PDF, um depois do outro).
+    pdfAssinadoGovPath: text("pdf_assinado_gov_path").notNull().default(""),
+    pdfAssinadoGovEm: integer("pdf_assinado_gov_em", { mode: "timestamp_ms" }),
+    // Documento com foto DO DECLARANTE (CNH digital ou RG digital,
+    // foto ou PDF): anexado no celular, guardado em uploads/termos
+    // e impresso junto da declaração, na mesma folha A4.
+    documentoPath: text("documento_path").notNull().default(""),
+    documentoNome: text("documento_nome").notNull().default(""),
+    documentoTipo: text("documento_tipo").notNull().default(""),
+    expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+    submittedAt: integer("submitted_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("residencia_terms_token_unique").on(t.token)],
+);
+
 // NOVA — pedidos de ativacao manual (antes so existia o status
 // "pendente_manual" no assinante; agora o pedido fica registrado).
 export const manualActivations = sqliteTable("manual_activations", {

@@ -21,6 +21,7 @@ const routes = {
   "/api/processos": { clientes: [], esperaMinutos: 30 },
   "/api/dispatcher/terms/settings": { despachante: "", assinaturaUrl: null, logoUrl: null, identTipo: "cpf", identNumero: "", clubeCr: "" },
   "/api/dispatcher/terms": { terms: [] },
+  "/api/dispatcher/residencia-terms": { terms: [] },
   "/api/club/settings": { clube: "", cnpj: "", cr: "", logoUrl: null, assinaturaInstrutorUrl: null },
   "/api/club/terms": { terms: [] },
   "/api/dispatcher-page": { page: null },
@@ -107,9 +108,10 @@ await sleep(500);
 clickByLabel("Despachante");
 await waitFor("Painel do despachante", 10000);
 check("guia abre com painel/menu 'Painel do despachante'", visible("Painel do despachante"));
-check("menu mostra as 2 ferramentas", ["Consulta de processos", "Contrato / Termo de autorização"].every((t) => visible(t)));
+check("menu mostra as 3 ferramentas", ["Consulta de processos", "Contrato / Termo de autorização", "Declaração de residência"].every((t) => visible(t)));
 check("painel abre enxuto: conteúdo da Consulta NÃO visível", !visible("Próxima consulta em"));
 check("painel abre enxuto: conteúdo do Termo NÃO visível", !visible("Editar dados do despachante"));
+check("painel abre enxuto: conteúdo da Declaração NÃO visível", !visible("Criar declaração de residência"));
 check("aviso de nenhuma ferramenta aberta", visible("Nenhuma ferramenta aberta"));
 
 // 2. Consulta pelo menu
@@ -134,12 +136,20 @@ check("Termo aberto: painel de termos presente", visible("Painel de termos"));
 check("Termo aberto: cadastro recolhido atrás do botão", !visible("Fixar nome do(a) despachante"));
 check("Termo aberto: Consulta continua recolhida", !visible("Próxima consulta em"));
 
-// 5. Voltar ao menu
+// 5. Declaração de residência pelo menu
+clickByLabel("Declaração de residência");
+await waitFor("Criar declaração de residência", 8000);
+check("menu > Declaração abre só a Declaração", visible("Criar declaração de residência"));
+check("Declaração aberta: painel de declarações presente", visible("Painel de declarações"));
+check("Declaração aberta: Consulta continua recolhida", !visible("Próxima consulta em"));
+check("Declaração aberta: Termo continua recolhido", !visible("Editar dados do despachante"));
+
+// 6. Voltar ao menu
 clickByText("Voltar ao menu do painel");
 await sleep(400);
-check("'Voltar ao menu' recolhe a ferramenta", !visible("Editar dados do despachante") && visible("Painel do despachante"));
+check("'Voltar ao menu' recolhe a ferramenta", !visible("Criar declaração de residência") && visible("Painel do despachante"));
 
-// 6. Reabrir a Consulta e conferir que o botão "Voltar" também some com ela
+// 7. Reabrir a Consulta e conferir que o botão "Voltar" também some com ela
 clickByLabel("Consulta de processos");
 await waitFor("Próxima consulta em", 8000);
 check("reabrir Consulta pelo menu funciona", visible("Próxima consulta em") && visible("Voltar ao menu do painel"));

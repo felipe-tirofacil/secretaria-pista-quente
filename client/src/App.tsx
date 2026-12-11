@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { DispatcherClientView } from "./DispatcherClientView";
 import { IcpTermoSign } from "./IcpTermoSign";
-import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
+import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidencia, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
   Award,
   BookOpen,
@@ -20,6 +20,7 @@ import {
   FileSearch,
   FileText,
   GraduationCap,
+  Home,
   Image as ImageIcon,
   ListChecks,
   Map,
@@ -7369,11 +7370,554 @@ function TermoAutorizacaoGovView({
 // Consultar, extensão e temporizador informativo) e o termo continua o
 // mesmo (cadastro do despachante recolhido, envio pelo WhatsApp e painel
 // de termos).
+// ---------------------------------------------------------------------------
+// Despachante — Declaração de residência (pedido do Felipe, 10/12/2026):
+// mesmo fluxo do Contrato / Termo de autorização — o despachante
+// informa só o WhatsApp do cliente, a declaração vai pelo WhatsApp,
+// o cliente preenche no celular (quem declara, quem é declarado,
+// endereço, vínculo e desde quando mora lá), anexa o documento DO
+// DECLARANTE (CNH digital ou RG digital) e assina — com o dedo (os
+// dois) ou pelo gov.br (os dois assinam o mesmo PDF, um depois do
+// outro, no Assinador oficial) — e a declaração preenchida volta
+// para o painel, pronta para imprimir. O nome do(a) despachante é o
+// mesmo já fixado no termo gov.br (não há um cadastro separado aqui).
+// ---------------------------------------------------------------------------
+function DeclaracaoResidenciaView({
+  open,
+  onToggle,
+}: {
+  open?: boolean;
+  onToggle?: () => void;
+}) {
+  const queryClient = useQueryClient();
+  const { copied, copy } = useCopyText();
+  const [whatsapp, setWhatsapp] = useState("");
+  const [formError, setFormError] = useState("");
+  const [created, setCreated] = useState<{ token: string; whatsapp: string } | null>(null);
+  const [selectedId, setSelectedId] = useState<number | null>(null);
+  const [showPreview, setShowPreview] = useState(false);
+  const [internalOpen, setInternalOpen] = useState(true);
+  const sectionOpen = open ?? internalOpen;
+  function toggleSection() {
+    if (onToggle) onToggle();
+    else setInternalOpen((o) => !o);
+  }
+  const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [pdfErro, setPdfErro] = useState("");
+
+  // Nome/logo/identificação do(a) despachante: os mesmos já fixados
+  // no termo gov.br (api.getGovTermSettings) — sem cadastro duplicado.
+  const settings = useQuery({
+    queryKey: ["gov-term-settings"],
+    queryFn: () => api.getGovTermSettings(),
+  });
+
+  const list = useQuery({
+    queryKey: ["residencia-terms"],
+    queryFn: () => api.listResidenciaTerms({}),
+    refetchInterval: 5000,
+  });
+
+  const detail = useQuery({
+    queryKey: ["residencia-term-detail", selectedId],
+    queryFn: () => api.getResidenciaTermDetail({ id: selectedId ?? 0 }),
+    enabled: selectedId !== null,
+  });
+
+  const create = useMutation({
+    mutationFn: async () => await api.createResidenciaTerm({ whatsapp }),
+    onSuccess: (res) => {
+      setCreated({ token: res.token, whatsapp: res.whatsapp });
+      setWhatsapp("");
+      queryClient.invalidateQueries({ queryKey: ["residencia-terms"] });
+    },
+    onError: (e) =>
+      setFormError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível criar a declaração. Tente de novo.",
+      ),
+  });
+
+  const expire = useMutation({
+    mutationFn: async (id: number) => await api.closeResidenciaTerm({ id }),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["residencia-terms"] });
+    },
+  });
+
+  function handleCreate() {
+    const digits = whatsapp.replace(/\D/g, "");
+    if (digits.length < 10) {
+      setFormError("Informe o WhatsApp do cliente com DDD, ex.: 22 98888-7777.");
+      return;
+    }
+    setFormError("");
+    setCreated(null);
+    create.mutate();
+  }
+
+  const createdLink = created ? declaracaoResidenciaLinkPara(created.token) : "";
+  const nomeDespachanteMsg = (settings.data?.despachante ?? "").trim();
+  const createdWaText = created
+    ? `Olá! ${nomeDespachanteMsg ? `Aqui é o ${nomeDespachanteMsg} — ` : ""}Preencha a sua Declaração de Residência neste link (ele é único, só seu, e vale por 72 horas): ${createdLink}\n\nPreencha quem está declarando (nome, CPF, RG e se é proprietário ou inquilino), quem é declarado (nome, CPF e RG), o endereço completo, o vínculo entre vocês e desde quando a pessoa mora no endereço. Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) e assinem os dois — com o dedo na tela ou pelo gov.br. A declaração preenchida volta para o despachante, já com as duas assinaturas — o despachante só imprime.`
+    : "";
+
+  const det = detail.data?.found ? detail.data : null;
+  const detDados: Record<string, string> = (() => {
+    if (!det) return {};
+    try {
+      return JSON.parse(det.dados ?? "{}") as Record<string, string>;
+    } catch {
+      return {};
+    }
+  })();
+  const detDataExtenso = det?.submittedAt
+    ? new Date(det.submittedAt).toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" })
+    : "";
+  const detResideDesde = detDados.resideDesde
+    ? (() => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(detDados.resideDesde ?? "");
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : detDados.resideDesde;
+      })()
+    : "";
+  const detEndereco = [detDados.logradouro, detDados.numero ? `nº ${detDados.numero}` : "", detDados.complemento, detDados.bairro, detDados.cidade && detDados.uf ? `${detDados.cidade}/${detDados.uf}` : detDados.cidade, detDados.cep ? `CEP ${detDados.cep}` : ""].filter(Boolean).join(", ");
+
+  async function baixarPdfDeclaracao() {
+    if (!det) return;
+    setPdfErro("");
+    setGerandoPdf(true);
+    try {
+      let anexo: { bytes: Uint8Array; tipo: string; nome?: string } | null = null;
+      let avisoAnexo: string | null = null;
+      if (det.documentoUrl) {
+        const bytes = await buscarBytesImagem(det.documentoUrl);
+        if (bytes) {
+          anexo = { bytes, tipo: det.documentoTipo ?? "", nome: det.documentoNome ?? "" };
+        } else {
+          avisoAnexo = "O documento anexado não pôde ser baixado — o PDF saiu só com a declaração. Baixe o documento original e imprima junto.";
+        }
+      }
+      const dados = {
+        declaranteNome: detDados.declaranteNome || "",
+        declaranteCpf: detDados.declaranteCpf || "",
+        declaranteRg: detDados.declaranteRg || "",
+        declaranteCondicao: detDados.declaranteCondicao || "proprietario",
+        declaradoNome: detDados.declaradoNome || "",
+        declaradoCpf: detDados.declaradoCpf || "",
+        declaradoRg: detDados.declaradoRg || "",
+        logradouro: detDados.logradouro || "",
+        numero: detDados.numero || "",
+        complemento: detDados.complemento || "",
+        bairro: detDados.bairro || "",
+        cidade: detDados.cidade || "",
+        uf: detDados.uf || "",
+        cep: detDados.cep || "",
+        vinculo: detDados.vinculo || "",
+        data: detDataExtenso,
+        resideDesde: detDados.resideDesde || "",
+        assinaturaDeclaranteUrl: det.assinaturaDeclaranteUrl ?? null,
+        assinaturaDeclaradoUrl: det.assinaturaDeclaradoUrl ?? null,
+        tiroFacilLogoUrl,
+        logoUrl: det.logoUrl ?? null,
+        despachanteIdent: formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr),
+        despachante: det.despachante || "",
+      };
+      const res = await gerarPdfDeclaracaoResidenciaComAnexo(dados, anexo);
+      baixarArquivo(res.bytes, nomeArquivoDeclaracaoResidencia(detDados.declaradoNome || "declaracao"), "application/pdf");
+      if (res.aviso || avisoAnexo) setPdfErro(res.aviso || avisoAnexo || "");
+    } catch {
+      setPdfErro("Não foi possível gerar o PDF. Tente de novo.");
+    } finally {
+      setGerandoPdf(false);
+    }
+  }
+
+  return (
+    <section className={`${cursoCardCls} mt-6`} aria-label="Declaração de residência">
+      <button
+        type="button"
+        aria-expanded={sectionOpen}
+        aria-label="Declaração de residência"
+        onClick={toggleSection}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+          <Home aria-hidden="true" className="h-6 w-6" />
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+            Declaração de residência
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+            O cliente preenche no celular quem declara e quem é declarado,
+            anexa o documento do declarante e os dois assinam — a
+            declaração preenchida volta para cá, pronta para imprimir.
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`}
+        />
+      </button>
+      {sectionOpen && (
+      <div className="mt-4">
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        A declaração diz que uma pessoa mora no endereço de quem declara
+        — com o vínculo entre os dois (grau de parentesco ou a relação,
+        ex.: inquilino, hóspede) e desde quando mora lá. Informe só o
+        WhatsApp do cliente: a declaração vai para ele pelo WhatsApp,
+        ele preenche no celular e a declaração preenchida volta para cá,
+        pronta para imprimir.
+      </p>
+
+      {settings.data && !settings.data.despachante && (
+        <p className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100">
+          O nome do(a) despachante ainda não está fixado — ele aparece na
+          declaração. Fixe em “Contrato / Termo de autorização”, no botão
+          “Editar dados do despachante”.
+        </p>
+      )}
+
+      <div className="mt-4">
+        <label htmlFor="residencia-whatsapp" className="text-sm font-medium">
+          WhatsApp do cliente
+        </label>
+        <input
+          id="residencia-whatsapp"
+          value={whatsapp}
+          onChange={(e) => setWhatsapp(e.target.value)}
+          placeholder="22 98888-7777"
+          inputMode="tel"
+          className={`${cursoInputCls} mt-1`}
+        />
+        {formError && (
+          <p role="alert" className="mt-2 text-sm font-medium text-red-600 dark:text-red-400">
+            {formError}
+          </p>
+        )}
+        <button
+          type="button"
+          onClick={handleCreate}
+          disabled={create.isPending}
+          className={`${clubeBtnPrimaryCls} mt-3 w-full`}
+        >
+          {create.isPending ? "Criando a declaração…" : "Criar declaração de residência"}
+        </button>
+        <button
+          type="button"
+          onClick={() => setShowPreview(true)}
+          className={`${clubeBtnSecondaryCls} mt-2 w-full`}
+        >
+          Ver como o cliente vê
+        </button>
+      </div>
+
+      {created && (
+        <div className="mt-4 rounded-2xl border border-emerald-300 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/40">
+          <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
+            Declaração criada ✓
+          </p>
+          <p className="mt-1 break-all text-sm text-emerald-900 dark:text-emerald-100">
+            {createdLink}
+          </p>
+          <p className="mt-2 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
+            {createdWaText}
+          </p>
+          <div className="mt-3 flex flex-col gap-2 sm:flex-row">
+            <a
+              href={`https://wa.me/${created.whatsapp}?text=${encodeURIComponent(createdWaText)}`}
+              target="_blank"
+              rel="noreferrer"
+              className="flex flex-1 items-center justify-center gap-2 rounded-xl bg-[#25d366] px-4 py-3 text-center font-[family-name:var(--font-display)] text-sm font-bold text-[#06351b]"
+            >
+              Enviar declaração pelo WhatsApp
+            </a>
+            <button
+              type="button"
+              onClick={() => void copy("residencia-link", createdLink)}
+              className={`${clubeBtnSecondaryCls} flex-1`}
+            >
+              {copied === "residencia-link" ? "Link copiado ✓" : "Copiar o link"}
+            </button>
+          </div>
+          <p className="mt-2 text-xs text-emerald-800 dark:text-emerald-200">
+            O link é de uso único: depois que o cliente enviar a declaração, ele
+            expira e não abre mais.
+          </p>
+        </div>
+      )}
+
+      <div className="mt-6 border-t border-[var(--border)] pt-4">
+        <h3 className="font-[family-name:var(--font-display)] text-base font-extrabold">
+          Painel de declarações
+        </h3>
+        <p className="mt-1 text-sm text-[var(--dim)]">
+          As declarações preenchidas voltam para cá, já com as duas
+          assinaturas, prontas para imprimir.
+        </p>
+        {list.isLoading && (
+          <p className="mt-3 text-sm text-[var(--dim)]">Carregando as declarações…</p>
+        )}
+        {list.data && list.data.terms.length === 0 && (
+          <p className="mt-3 text-sm text-[var(--dim)]">
+            Nenhuma declaração criada ainda. Crie a primeira acima com o
+            WhatsApp do cliente.
+          </p>
+        )}
+        <ul className="mt-3 flex flex-col gap-2">
+          {(list.data?.terms ?? []).map((t: any) => {
+            const badge =
+              t.status === "preenchido"
+                ? "bg-emerald-100 text-emerald-900 dark:bg-emerald-900/60 dark:text-emerald-100"
+                : t.status === "pendente"
+                  ? "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100"
+                  : "bg-zinc-200 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300";
+            const isSelected = selectedId === t.id;
+            return (
+              <li
+                key={t.id}
+                className="rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-bold">
+                      {t.declaradoNome || t.declaranteNome || `Cliente ${t.whatsapp}`}
+                      {t.declaranteNome && t.declaradoNome ? ` (declarado por ${t.declaranteNome})` : ""}
+                    </p>
+                    <p className="text-xs text-[var(--dim)]">
+                      WhatsApp {t.whatsapp} • criado em {fmtDateTimeBR(t.createdAt)}
+                      {t.status === "pendente" &&
+                        ` • link vale até ${fmtDateTimeBR(t.expiresAt)}`}
+                      {t.status === "preenchido" &&
+                        t.submittedAt &&
+                        ` • enviado em ${fmtDateTimeBR(t.submittedAt)}`}
+                    </p>
+                  </div>
+                  <span className={`shrink-0 rounded-full px-2.5 py-1 text-[11px] font-bold ${badge}`}>
+                    {TERMO_STATUS_LABEL[t.status] ?? t.status}
+                  </span>
+                </div>
+                <div className="mt-2 flex flex-wrap gap-2">
+                  {t.status === "preenchido" && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedId(isSelected ? null : t.id)}
+                      aria-expanded={isSelected}
+                      className={clubeBtnPrimarySmCls}
+                    >
+                      {isSelected ? "Fechar a declaração" : "Ver declaração e baixar o PDF"}
+                    </button>
+                  )}
+                  {t.status === "pendente" && (
+                    <button
+                      type="button"
+                      onClick={() => expire.mutate(t.id)}
+                      disabled={expire.isPending}
+                      className={clubeBtnSecondarySmCls}
+                    >
+                      Encerrar link
+                    </button>
+                  )}
+                </div>
+                {isSelected && t.status === "preenchido" && (
+                  <div className="mt-3 border-t border-[var(--border)] pt-3">
+                    {detail.isLoading && (
+                      <p className="text-sm text-[var(--dim)]">Carregando a declaração…</p>
+                    )}
+                    {det && (
+                      <div className="flex flex-col gap-3">
+                        <div className="rounded-xl bg-white p-4 text-[13px] leading-relaxed text-black shadow-inner sm:p-5">
+                          {det.logoUrl ? (
+                            <img
+                              src={det.logoUrl}
+                              alt="Logo do(a) despachante / clube de tiro"
+                              className="mb-2 h-12 w-auto max-w-[160px] rounded-lg border border-neutral-200 bg-white object-contain p-0.5"
+                            />
+                          ) : null}
+                          <p className="font-[family-name:var(--font-display)] text-[14px] font-extrabold tracking-wide">
+                            DECLARAÇÃO DE RESIDÊNCIA
+                          </p>
+                          {det.despachante ? (
+                            <p className="mt-1 text-[12px] font-bold">
+                              {det.despachante}
+                              {formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr)
+                                ? ` — ${formatarIdentDespachante(det.identTipo, det.identNumero, det.clubeCr)}`
+                                : ""}
+                            </p>
+                          ) : null}
+                          <p className="mt-2 font-bold">Quem está declarando</p>
+                          <p>
+                            Eu, <strong>{detDados.declaranteNome || "—"}</strong>, brasileiro(a),
+                            portador(a) do CPF nº <strong>{detDados.declaranteCpf || "—"}</strong> e do
+                            RG nº <strong>{detDados.declaranteRg || "—"}</strong>,{" "}
+                            {detDados.declaranteCondicao === "inquilino" ? "inquilino(a)" : "proprietário(a)"}{" "}
+                            do imóvel no endereço abaixo, declaro, para os devidos fins e sob as penas da lei, que:
+                          </p>
+                          <p className="mt-2 font-bold">Quem é o declarado</p>
+                          <p>
+                            O(a) Sr(a). <strong>{detDados.declaradoNome || "—"}</strong>, brasileiro(a),
+                            portador(a) do CPF nº <strong>{detDados.declaradoCpf || "—"}</strong> e do
+                            RG nº <strong>{detDados.declaradoRg || "—"}</strong>, reside no meu endereço, no seguinte local:
+                          </p>
+                          <p><strong>{detEndereco || "—"}</strong></p>
+                          <p className="mt-2 font-bold">Vínculo entre o declarante e o declarado</p>
+                          <p>
+                            O(a) declarado(a) é meu(minha) <strong>{detDados.vinculo || "—"}</strong> e
+                            reside neste endereço desde <strong>{detResideDesde || "—"}</strong>.
+                          </p>
+                          <p className="mt-2">
+                            Declaro ainda que as informações acima são verdadeiras, estando ciente de que a falsidade desta declaração configura crime, nos termos do art. 299 do Código Penal, e da Lei nº 7.115, de 29 de agosto de 1983.
+                          </p>
+                          <p className="mt-2">Data: <strong>{detDataExtenso || "—"}</strong>.</p>
+                          {det.submittedAt && (
+                            <p className="mt-1 text-[12px] text-neutral-600">
+                              Enviado em: {fmtDateTimeBR(det.submittedAt)} — aceite registrado eletronicamente.
+                            </p>
+                          )}
+                          <div className="mt-4 grid grid-cols-2 gap-4">
+                            <div>
+                              {det.assinaturaDeclaranteUrl ? (
+                                <img src={det.assinaturaDeclaranteUrl} alt="Assinatura do declarante" className="h-12 w-auto max-w-full object-contain" />
+                              ) : null}
+                              <p className="border-t border-black pt-1 text-[12px] font-bold">{detDados.declaranteNome || "Declarante"}</p>
+                              <p className="text-[11px] text-neutral-600">Assinatura do(a) declarante</p>
+                            </div>
+                            <div>
+                              {det.assinaturaDeclaradoUrl ? (
+                                <img src={det.assinaturaDeclaradoUrl} alt="Assinatura do declarado" className="h-12 w-auto max-w-full object-contain" />
+                              ) : null}
+                              <p className="border-t border-black pt-1 text-[12px] font-bold">{detDados.declaradoNome || "Declarado(a)"}</p>
+                              <p className="text-[11px] text-neutral-600">Assinatura do(a) declarado(a)</p>
+                            </div>
+                          </div>
+                        </div>
+                        {det.documentoUrl &&
+                          (det.documentoTipo === "application/pdf" ? (
+                            <div>
+                              <p className="mb-1 text-sm font-semibold">
+                                Documento do declarante anexado ({det.documentoNome})
+                              </p>
+                              <PdfViewer
+                                src={det.documentoUrl}
+                                ariaLabel="Documento do declarante anexado pelo cliente"
+                                labels={{
+                                  loading: "Carregando o documento…",
+                                  loadError: "Não foi possível carregar o documento.",
+                                  pageError: "Não foi possível mostrar esta página do documento.",
+                                  previousPage: "Página anterior",
+                                  nextPage: "Próxima página",
+                                  pageIndicator: (p: number, total: number) => `Página ${p} de ${total}`,
+                                  navigationAriaLabel: "Páginas do documento",
+                                  pageAriaLabel: (p: number, total: number) => `Página ${p} de ${total} do documento`,
+                                }}
+                              />
+                            </div>
+                          ) : (
+                            <div>
+                              <p className="mb-1 text-sm font-semibold">
+                                Documento do declarante anexado ({det.documentoNome})
+                              </p>
+                              <img
+                                src={det.documentoUrl}
+                                alt="Documento do declarante anexado pelo cliente"
+                                className="max-h-96 w-auto rounded-lg border border-[var(--border)] bg-white object-contain"
+                              />
+                            </div>
+                          ))}
+                        <button
+                          type="button"
+                          onClick={baixarPdfDeclaracao}
+                          disabled={gerandoPdf}
+                          className={`${clubeBtnPrimaryCls} w-full`}
+                        >
+                          {gerandoPdf ? "Gerando PDF…" : "Baixar PDF da declaração + documento"}
+                        </button>
+                        {pdfErro && (
+                          <p role="alert" className="text-sm text-red-600">{pdfErro}</p>
+                        )}
+                        {det.pdfAssinadoGovUrl && (
+                          <div className="rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 dark:border-emerald-800 dark:bg-emerald-950/40">
+                            <p className="text-sm font-bold text-emerald-900 dark:text-emerald-100">
+                              Assinado pelo gov.br ✓
+                            </p>
+                            <p className="mt-1 text-sm leading-relaxed text-emerald-900 dark:text-emerald-100">
+                              Os dois assinaram no Assinador oficial do gov.br
+                              (assinatura digital com login gov.br) e devolveram
+                              o PDF já assinado. Este é o documento válido —
+                              não gere outro PDF por cima dele.
+                            </p>
+                            <a
+                              href={det.pdfAssinadoGovUrl}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="mt-2 inline-block rounded-lg bg-emerald-700 px-3 py-2 text-xs font-bold text-white"
+                            >
+                              Baixar o PDF assinado pelo gov.br
+                            </a>
+                            <p className="mt-2 text-xs leading-relaxed text-emerald-900 dark:text-emerald-100">
+                              Para validar as assinaturas, confira o PDF em validar.iti.gov.br.
+                            </p>
+                          </div>
+                        )}
+                        <p className="text-xs leading-relaxed text-[var(--dim)]">
+                          O PDF sai em 1 página A4, com as duas assinaturas — a de quem declara e a de quem é declarado, feitas no celular — e o documento do declarante (CNH digital ou RG digital) reduzido na mesma folha. É só imprimir e arquivar.
+                        </p>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </li>
+            );
+          })}
+        </ul>
+      </div>
+
+      <p className="mt-4 text-xs leading-relaxed text-[var(--dim)]">
+        Antes de usar em massa, vale mostrar a um advogado de confiança.
+      </p>
+
+      {showPreview && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-[var(--bg)]"
+          role="dialog"
+          aria-modal="true"
+          aria-label="Prévia da declaração do cliente"
+        >
+          <div className="sticky top-0 z-10 flex items-center justify-between gap-3 border-b border-[var(--border)] bg-[var(--surface)] px-4 py-3 shadow-sm">
+            <p className="min-w-0 text-sm font-bold">
+              Prévia — como o cliente vê a declaração
+            </p>
+            <button
+              type="button"
+              onClick={() => setShowPreview(false)}
+              className={`${clubeBtnPrimarySmCls} shrink-0`}
+            >
+              Fechar prévia
+            </button>
+          </div>
+          <PublicResidenciaView
+            token="previa"
+            preview
+            previewDespachante={settings.data?.despachante ?? ""}
+            previewLogoUrl={settings.data?.logoUrl ?? null}
+            previewIdentTipo={settings.data?.identTipo}
+            previewIdentNumero={settings.data?.identNumero}
+            previewClubeCr={settings.data?.clubeCr}
+          />
+        </div>
+      )}
+      </div>
+      )}
+    </section>
+  );
+}
+
 function ProcessosView() {
   // Painel da guia Despachante (mesmo molde do painel do clube): abre
-  // enxuto, só com o menu das 2 ferramentas. Tocar numa ferramenta abre
+  // enxuto, só com o menu das 3 ferramentas. Tocar numa ferramenta abre
   // só ela; a outra fica recolhida no menu.
-  type DespachanteTool = "consulta" | "termo";
+  type DespachanteTool = "consulta" | "termo" | "residencia";
   const [activeTool, setActiveTool] = useState<DespachanteTool | null>(null);
   function toggleTool(tool: DespachanteTool) {
     setActiveTool((cur) => (cur === tool ? null : tool));
@@ -7405,6 +7949,14 @@ function ProcessosView() {
       badge: "",
       Icon: FileText,
     },
+    {
+      id: "residencia",
+      titulo: "Declaração de residência",
+      descricao:
+        "O cliente preenche no celular quem declara e quem é declarado, o endereço, o vínculo e desde quando mora lá, anexa o documento do declarante (CNH digital ou RG digital) e os dois assinam — com o dedo ou pelo gov.br. A declaração preenchida volta para o painel, pronta para imprimir.",
+      badge: "",
+      Icon: Home,
+    },
   ];
 
   return (
@@ -7418,7 +7970,7 @@ function ProcessosView() {
         vez, no mesmo navegador.
       </p>
 
-      {/* Painel do despachante: menu das 2 ferramentas. Abre enxuto —
+      {/* Painel do despachante: menu das 3 ferramentas. Abre enxuto —
           tocar numa ferramenta abre só ela; a outra fica recolhida aqui. */}
       <section className={`${cursoCardCls} mt-6`} aria-label="Painel do despachante — menu de ferramentas">
         <div className="flex items-center gap-3">
@@ -7494,6 +8046,9 @@ function ProcessosView() {
       )}
       {activeTool === "termo" && (
         <TermoAutorizacaoGovView open onToggle={() => toggleTool("termo")} />
+      )}
+      {activeTool === "residencia" && (
+        <DeclaracaoResidenciaView open onToggle={() => toggleTool("residencia")} />
       )}
     </div>
   );
@@ -11182,6 +11737,13 @@ function termoLinkPara(token: string): string {
 function termoGovLinkPara(token: string): string {
   const url = new URL(window.location.href);
   url.search = `?termo-gov=${token}`;
+  url.hash = "";
+  return url.toString();
+}
+
+function declaracaoResidenciaLinkPara(token: string): string {
+  const url = new URL(window.location.href);
+  url.search = `?declaracao-residencia=${token}`;
   url.hash = "";
   return url.toString();
 }
@@ -15450,6 +16012,736 @@ function PublicGovTermView({ token, preview = false, previewDespachante, preview
   );
 }
 
+// Página pública da Declaração de residência: aberta pelo cliente a
+// partir do link único (?declaracao-residencia=<token>), sem login.
+// Mesmo fluxo da página pública do termo gov.br: mostra o formulário
+// só enquanto o link está válido e ainda não foi usado. O cliente
+// preenche quem declara (nome, CPF, RG, proprietário/inquilino) e
+// quem é declarado (nome, CPF, RG), o endereço completo, o vínculo
+// (grau de parentesco ou relação) e desde quando mora lá, anexa o
+// documento DO DECLARANTE (CNH digital ou RG digital) e assina —
+// com o dedo (os dois, cada um na sua caixa) ou pelo gov.br (os dois
+// assinam o mesmo PDF, um depois do outro, no Assinador oficial, e
+// devolvem o PDF assinado). A data e a hora do envio são registradas
+// automaticamente pelo sistema.
+function PublicResidenciaView({ token, preview = false, previewDespachante, previewLogoUrl, previewIdentTipo, previewIdentNumero, previewClubeCr }: { token: string; preview?: boolean; previewDespachante?: string; previewLogoUrl?: string | null; previewIdentTipo?: string; previewIdentNumero?: string; previewClubeCr?: string }) {
+  const queryClient = useQueryClient();
+  const [form, setForm] = useState({
+    declaranteNome: "", declaranteCpf: "", declaranteRg: "",
+    declaranteCondicao: "proprietario" as "proprietario" | "inquilino",
+    declaradoNome: "", declaradoCpf: "", declaradoRg: "",
+    logradouro: "", numero: "", complemento: "", bairro: "", cidade: "",
+    uf: "", cep: "", vinculo: "", resideDesde: "",
+  });
+  const [aceite, setAceite] = useState(false);
+  // Documento DO DECLARANTE (quem declara que a pessoa mora no
+  // endereço dele): CNH digital ou RG digital — obrigatório, igual
+  // ao termo gov.br: foto ou PDF, até 10 MB.
+  const [documento, setDocumento] = useState<File | null>(null);
+  // Como os dois assinam: "dedo" (assinatura na tela, padrão) ou
+  // "govbr" (baixam o PDF, assinam no Assinador oficial do gov.br —
+  // primeiro quem declara, depois quem é declarado, no mesmo arquivo
+  // — e devolvem o PDF assinado). Integração direta com a API de
+  // assinatura do gov.br NÃO existe para empresa privada.
+  const [modoAssinatura, setModoAssinatura] = useState<"dedo" | "govbr">("dedo");
+  const [arquivoGovBr, setArquivoGovBr] = useState<File | null>(null);
+  const [baixandoPdfGovBr, setBaixandoPdfGovBr] = useState(false);
+  const signatureDeclaranteRef = useRef<SignaturePadHandle>(null);
+  const signatureDeclaradoRef = useRef<SignaturePadHandle>(null);
+  const [error, setError] = useState("");
+  const [doneMessage, setDoneMessage] = useState("");
+  const [previewNotice, setPreviewNotice] = useState("");
+
+  const status = useQuery({
+    queryKey: ["residencia-term-token", token],
+    queryFn: () => api.getPublicResidenciaTerm(token),
+    enabled: !preview,
+  });
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      const arquivoDeclarante = dataUrlParaArquivo(signatureDeclaranteRef.current?.toDataURL() ?? "", "assinatura-declarante.png");
+      if (!arquivoDeclarante) throw new Error("Assinatura de quem está declarando inválida.");
+      const arquivoDeclarado = dataUrlParaArquivo(signatureDeclaradoRef.current?.toDataURL() ?? "", "assinatura-declarado.png");
+      if (!arquivoDeclarado) throw new Error("Assinatura de quem é declarado inválida.");
+      if (!documento) throw new Error("Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) para enviar.");
+      return await api.submitPublicResidenciaTerm({
+        token,
+        ...form,
+        assinaturaDeclarante: arquivoDeclarante,
+        assinaturaDeclarado: arquivoDeclarado,
+        documento: await comprimirFotoDocumento(documento),
+      });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        setDoneMessage(res.message);
+        queryClient.invalidateQueries({ queryKey: ["residencia-term-token", token] });
+      } else {
+        setError(res.message);
+      }
+    },
+    onError: (e) =>
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível enviar a declaração. Tente de novo.",
+      ),
+  });
+
+  const submitGovBr = useMutation({
+    mutationFn: async (arquivo: File) => {
+      if (!documento) throw new Error("Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) para enviar.");
+      return await api.submitPublicResidenciaTermGovBr({
+        token,
+        ...form,
+        arquivo,
+        documento: await comprimirFotoDocumento(documento),
+      });
+    },
+    onSuccess: (res) => {
+      if (res.ok) {
+        setDoneMessage(res.message);
+        queryClient.invalidateQueries({ queryKey: ["residencia-term-token", token] });
+      } else {
+        setError(res.message);
+      }
+    },
+    onError: (e) =>
+      setError(
+        e instanceof Error && e.message
+          ? e.message
+          : "Não foi possível enviar a declaração. Tente de novo.",
+      ),
+  });
+
+  function validarDadosBasicos(): string {
+    if (!form.declaranteNome.trim() || form.declaranteNome.trim().length < 3) return "Informe o nome completo de quem está declarando.";
+    if (form.declaranteCpf.replace(/\D/g, "").length < 11) return "Informe o CPF completo de quem está declarando.";
+    if (form.declaranteRg.trim().length < 4) return "Informe o RG de quem está declarando.";
+    if (!form.declaradoNome.trim() || form.declaradoNome.trim().length < 3) return "Informe o nome completo de quem é declarado.";
+    if (form.declaradoCpf.replace(/\D/g, "").length < 11) return "Informe o CPF completo de quem é declarado.";
+    if (form.declaradoRg.trim().length < 4) return "Informe o RG de quem é declarado.";
+    if (form.logradouro.trim().length < 3) return "Informe a rua/avenida do endereço.";
+    if (!form.numero.trim()) return "Informe o número do endereço.";
+    if (form.bairro.trim().length < 2) return "Informe o bairro.";
+    if (form.cidade.trim().length < 2) return "Informe a cidade.";
+    if (form.uf.replace(/[^A-Za-z]/g, "").length !== 2) return "Informe a UF com 2 letras, ex.: RJ.";
+    if (form.cep.replace(/\D/g, "").length < 8) return "Informe o CEP completo.";
+    if (form.vinculo.trim().length < 2) return "Informe o vínculo entre quem declara e quem é declarado (grau de parentesco ou a relação, ex.: inquilino, hóspede).";
+    if (!form.resideDesde) return "Informe desde quando a pessoa mora no endereço.";
+    if (!documento) return "Anexe uma foto do documento de quem está declarando (CNH digital ou RG digital) para enviar.";
+    if (!aceite) return "Marque o aceite da declaração para enviar.";
+    return "";
+  }
+
+  // PDF da declaração sem assinatura, para os dois assinarem no
+  // Assinador oficial do gov.br. A data é a de hoje, por extenso.
+  async function baixarPdfParaGovBr() {
+    if (preview) {
+      setPreviewNotice(
+        "Isto é só uma prévia: nenhum dado foi enviado e nenhuma declaração foi consumida. Feche a prévia para voltar ao painel do despachante.",
+      );
+      return;
+    }
+    const erroDados = validarDadosBasicos();
+    if (erroDados) {
+      setError(erroDados);
+      return;
+    }
+    setError("");
+    setBaixandoPdfGovBr(true);
+    try {
+      const dataHoje = new Date().toLocaleDateString("pt-BR", { day: "numeric", month: "long", year: "numeric" });
+      const bytes = await gerarPdfDeclaracaoResidencia({
+        declaranteNome: form.declaranteNome.trim(),
+        declaranteCpf: form.declaranteCpf.trim(),
+        declaranteRg: form.declaranteRg.trim(),
+        declaranteCondicao: form.declaranteCondicao,
+        declaradoNome: form.declaradoNome.trim(),
+        declaradoCpf: form.declaradoCpf.trim(),
+        declaradoRg: form.declaradoRg.trim(),
+        logradouro: form.logradouro.trim(),
+        numero: form.numero.trim(),
+        complemento: form.complemento.trim(),
+        bairro: form.bairro.trim(),
+        cidade: form.cidade.trim(),
+        uf: form.uf.trim().toUpperCase(),
+        cep: form.cep.trim(),
+        vinculo: form.vinculo.trim(),
+        data: dataHoje,
+        resideDesde: form.resideDesde,
+        assinaturaDeclaranteUrl: null,
+        assinaturaDeclaradoUrl: null,
+        tiroFacilLogoUrl,
+        logoUrl: logoRes,
+        despachanteIdent: identRes,
+        despachante: despachante || "",
+      });
+      baixarArquivo(bytes, nomeArquivoDeclaracaoResidencia(form.declaradoNome.trim() || "declaracao"), "application/pdf");
+    } catch {
+      setError("Não foi possível gerar o PDF. Tente de novo.");
+    } finally {
+      setBaixandoPdfGovBr(false);
+    }
+  }
+
+  function handleSubmitGovBr() {
+    if (preview) {
+      setPreviewNotice(
+        "Isto é só uma prévia: nenhum dado foi enviado e nenhuma declaração foi consumida. Feche a prévia para voltar ao painel do despachante.",
+      );
+      return;
+    }
+    const erroDados = validarDadosBasicos();
+    if (erroDados) {
+      setError(erroDados);
+      return;
+    }
+    if (!arquivoGovBr) {
+      setError("Anexe o PDF que vocês baixaram já assinado no Assinador gov.br.");
+      return;
+    }
+    setError("");
+    submitGovBr.mutate(arquivoGovBr);
+  }
+
+  function setField(key: keyof typeof form, value: string) {
+    setForm((prev) => ({ ...prev, [key]: value }));
+  }
+
+  function handleSubmit() {
+    if (preview) {
+      setError("");
+      setPreviewNotice(
+        "Isto é só uma prévia: nenhum dado foi enviado e nenhuma declaração foi consumida. Feche a prévia para voltar ao painel do despachante.",
+      );
+      return;
+    }
+    const erroDados = validarDadosBasicos();
+    if (erroDados) {
+      setError(erroDados);
+      return;
+    }
+    if (!signatureDeclaranteRef.current || signatureDeclaranteRef.current.isEmpty()) {
+      setError("Assine com o dedo na caixa de quem está declarando para enviar a declaração.");
+      return;
+    }
+    if (!signatureDeclaradoRef.current || signatureDeclaradoRef.current.isEmpty()) {
+      setError("Assine com o dedo na caixa de quem é declarado para enviar a declaração.");
+      return;
+    }
+    setError("");
+    submit.mutate();
+  }
+
+  const inputCls = cursoInputCls;
+  const isLoading = !preview && status.isLoading;
+  const st = preview ? "pendente" : status.data?.status;
+  const despachante = preview ? (previewDespachante ?? "") : (status.data?.despachante ?? "");
+  const logoRes = preview ? (previewLogoUrl ?? null) : (status.data?.logoUrl ?? null);
+  const identRes = formatarIdentDespachante(
+    preview ? previewIdentTipo : status.data?.identTipo,
+    preview ? previewIdentNumero : status.data?.identNumero,
+    preview ? previewClubeCr : status.data?.clubeCr,
+  );
+  const resideDesdeFormatado = form.resideDesde
+    ? (() => {
+        const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(form.resideDesde);
+        return m ? `${m[3]}/${m[2]}/${m[1]}` : form.resideDesde;
+      })()
+    : "—";
+  const enderecoPreenchido = [form.logradouro.trim(), form.numero.trim() ? `nº ${form.numero.trim()}` : "", form.complemento.trim(), form.bairro.trim(), form.cidade.trim() && form.uf.trim() ? `${form.cidade.trim()}/${form.uf.trim().toUpperCase()}` : form.cidade.trim(), form.cep.trim() ? `CEP ${form.cep.trim()}` : ""].filter(Boolean).join(", ");
+
+  return (
+    <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
+      <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
+        <div className="flex items-center gap-3.5 px-5 py-4">
+          <img
+            src={tiroFacilLogoUrl}
+            alt="Logo da Tiro Fácil"
+            className="h-12 w-12 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)]"
+          />
+          <div className="min-w-0">
+            <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white">
+              TIRO <span className="text-[var(--brand-orange)]">FÁCIL</span>
+            </p>
+            <p className="mt-0.5 text-[13px] font-medium text-[#b9cbdc]">
+              Declaração de residência
+            </p>
+          </div>
+        </div>
+        <div aria-hidden="true" className="tf-gold-rule h-1 w-full" />
+      </div>
+
+      {isLoading && (
+        <p className="mt-6 text-sm text-[var(--dim)]">Conferindo o seu link…</p>
+      )}
+
+      {!isLoading && doneMessage && (
+        <section className={`${cursoCardCls} mt-6`} aria-label="Declaração enviada">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+            Declaração enviada ✓
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed">{doneMessage}</p>
+          <p className="mt-2 text-sm text-[var(--dim)]">
+            Este link era só seu e já expirou — ele não pode ser usado de novo.
+          </p>
+        </section>
+      )}
+
+      {!isLoading && !doneMessage && st && st !== "pendente" && (
+        <section className={`${cursoCardCls} mt-6`} aria-label="Link indisponível">
+          <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+            {st === "preenchido"
+              ? "Esta declaração já foi enviada"
+              : st === "expirado"
+                ? "Este link expirou"
+                : "Link não encontrado"}
+          </h2>
+          <p className="mt-2 text-[15px] leading-relaxed text-[var(--dim)]">
+            {st === "preenchido"
+              ? "A declaração deste link já foi preenchida e enviada ao despachante. O link era de uso único e não abre mais. Se precisar de uma declaração nova, peça um link novo ao despachante."
+              : st === "expirado"
+                ? "O prazo deste link acabou (ele vale por 72 horas) ou o despachante encerrou o link. Peça um link novo ao despachante para preencher a declaração."
+                : "Este link de declaração não é válido. Confira se você abriu o link completo que o despachante enviou, ou peça um link novo ao despachante."}
+          </p>
+        </section>
+      )}
+
+      {!isLoading && !doneMessage && st === "pendente" && (
+        <>
+          {preview && (
+            <div
+              role="note"
+              className="mt-6 rounded-2xl border border-amber-300 bg-amber-50 px-4 py-3 text-sm font-medium leading-relaxed text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+            >
+              Prévia do formulário do cliente — é exatamente assim que ele
+              vê e preenche a declaração no celular. Você pode tocar nos campos e
+              assinar nas caixas para conferir, mas nada aqui é enviado e
+              nenhuma declaração é consumida.
+            </div>
+          )}
+          <section className={`${cursoCardCls} mt-6`} aria-label="Quem está declarando">
+            <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+              Quem está declarando
+            </h2>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+              Quem declara é o dono ou o inquilino do imóvel — é ele quem
+              afirma que a outra pessoa mora no endereço dele. O nome do(a)
+              despachante já vem fixado na declaração e a data e a hora do
+              envio são registradas automaticamente pelo sistema.
+            </p>
+            <div className="mt-4 flex flex-col gap-3">
+              <div>
+                <label htmlFor="pr-nome" className="text-sm font-medium">Nome completo de quem está declarando</label>
+                <input id="pr-nome" value={form.declaranteNome} onChange={(e) => setField("declaranteNome", e.target.value)} className={inputCls} autoComplete="name" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="pr-cpf" className="text-sm font-medium">CPF</label>
+                  <input id="pr-cpf" value={form.declaranteCpf} onChange={(e) => setField("declaranteCpf", e.target.value)} placeholder="000.000.000-00" inputMode="numeric" className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="pr-rg" className="text-sm font-medium">RG</label>
+                  <input id="pr-rg" value={form.declaranteRg} onChange={(e) => setField("declaranteRg", e.target.value)} className={inputCls} />
+                </div>
+              </div>
+              <div>
+                <p className="text-sm font-medium">Quem declara é</p>
+                <div className="mt-2 grid grid-cols-2 gap-2" role="group" aria-label="Quem declara é proprietário ou inquilino">
+                  <button
+                    type="button"
+                    onClick={() => setField("declaranteCondicao", "proprietario")}
+                    aria-pressed={form.declaranteCondicao === "proprietario"}
+                    className={`rounded-xl border px-3 py-3 text-sm font-bold ${form.declaranteCondicao === "proprietario" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
+                  >
+                    Proprietário(a)
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setField("declaranteCondicao", "inquilino")}
+                    aria-pressed={form.declaranteCondicao === "inquilino"}
+                    className={`rounded-xl border px-3 py-3 text-sm font-bold ${form.declaranteCondicao === "inquilino" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
+                  >
+                    Inquilino(a)
+                  </button>
+                </div>
+              </div>
+              {despachante ? (
+                <div className="rounded-xl border border-[var(--border)] bg-[var(--bg)] px-4 py-3">
+                  <p className="text-xs font-medium text-[var(--dim)]">Despachante / Clube de Tiro (já fixado na declaração)</p>
+                  <div className="mt-1 flex items-center gap-3">
+                    {logoRes ? (
+                      <img
+                        src={logoRes}
+                        alt="Logo do(a) despachante / clube de tiro"
+                        className="h-11 w-auto max-w-[88px] rounded-lg border border-[var(--border)] bg-white object-contain p-0.5"
+                      />
+                    ) : null}
+                    <div>
+                      <p className="text-sm font-bold">{despachante}</p>
+                      {identRes ? <p className="mt-0.5 text-xs text-[var(--dim)]">{identRes}</p> : null}
+                    </div>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Quem é o declarado">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Quem é declarado
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              A pessoa que mora no endereço de quem está declarando.
+            </p>
+            <div className="mt-3 flex flex-col gap-3">
+              <div>
+                <label htmlFor="pr-declarado-nome" className="text-sm font-medium">Nome completo de quem é declarado</label>
+                <input id="pr-declarado-nome" value={form.declaradoNome} onChange={(e) => setField("declaradoNome", e.target.value)} className={inputCls} autoComplete="name" />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="pr-declarado-cpf" className="text-sm font-medium">CPF</label>
+                  <input id="pr-declarado-cpf" value={form.declaradoCpf} onChange={(e) => setField("declaradoCpf", e.target.value)} placeholder="000.000.000-00" inputMode="numeric" className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="pr-declarado-rg" className="text-sm font-medium">RG</label>
+                  <input id="pr-declarado-rg" value={form.declaradoRg} onChange={(e) => setField("declaradoRg", e.target.value)} className={inputCls} />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Endereço">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Endereço
+            </h3>
+            <div className="mt-3 flex flex-col gap-3">
+              <div>
+                <label htmlFor="pr-logradouro" className="text-sm font-medium">Rua / Avenida</label>
+                <input id="pr-logradouro" value={form.logradouro} onChange={(e) => setField("logradouro", e.target.value)} className={inputCls} />
+              </div>
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label htmlFor="pr-numero" className="text-sm font-medium">Número</label>
+                  <input id="pr-numero" value={form.numero} onChange={(e) => setField("numero", e.target.value)} inputMode="numeric" className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="pr-complemento" className="text-sm font-medium">Complemento (opcional)</label>
+                  <input id="pr-complemento" value={form.complemento} onChange={(e) => setField("complemento", e.target.value)} placeholder="Apto, casa, bloco…" className={inputCls} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="pr-bairro" className="text-sm font-medium">Bairro</label>
+                <input id="pr-bairro" value={form.bairro} onChange={(e) => setField("bairro", e.target.value)} className={inputCls} />
+              </div>
+              <div className="grid grid-cols-[1fr_84px] gap-3">
+                <div>
+                  <label htmlFor="pr-cidade" className="text-sm font-medium">Cidade</label>
+                  <input id="pr-cidade" value={form.cidade} onChange={(e) => setField("cidade", e.target.value)} className={inputCls} />
+                </div>
+                <div>
+                  <label htmlFor="pr-uf" className="text-sm font-medium">UF</label>
+                  <input id="pr-uf" value={form.uf} onChange={(e) => setField("uf", e.target.value.toUpperCase().replace(/[^A-Za-z]/g, "").slice(0, 2))} placeholder="RJ" className={inputCls} />
+                </div>
+              </div>
+              <div>
+                <label htmlFor="pr-cep" className="text-sm font-medium">CEP</label>
+                <input id="pr-cep" value={form.cep} onChange={(e) => setField("cep", e.target.value)} placeholder="00000-000" inputMode="numeric" className={inputCls} />
+              </div>
+            </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Vínculo">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Vínculo entre os dois
+            </h3>
+            <div className="mt-3 flex flex-col gap-3">
+              <div>
+                <label htmlFor="pr-vinculo" className="text-sm font-medium">Grau de parentesco ou relação</label>
+                <input id="pr-vinculo" value={form.vinculo} onChange={(e) => setField("vinculo", e.target.value)} placeholder="Ex.: filho, cônjuge, irmão, inquilino, hóspede…" className={inputCls} />
+                <p className="mt-1 text-xs text-[var(--dim)]">
+                  Se for parente, escreva o grau (filho, cônjuge, pai, mãe, irmão…); se não for parente, escreva a relação (inquilino, hóspede…).
+                </p>
+              </div>
+              <div>
+                <label htmlFor="pr-reside-desde" className="text-sm font-medium">Mora neste endereço desde</label>
+                <input id="pr-reside-desde" type="date" value={form.resideDesde} onChange={(e) => setField("resideDesde", e.target.value)} className={inputCls} />
+              </div>
+            </div>
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Documento do declarante">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Documento de quem está declarando
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Anexe uma foto legível do documento de <strong>quem está
+              declarando</strong> (CNH digital ou RG digital) ou o PDF dele.
+              É o documento do declarante que vai junto da declaração, na
+              mesma folha impressa — não o do declarado.
+            </p>
+            <label
+              htmlFor="pr-documento"
+              className="mt-3 block cursor-pointer rounded-xl border border-dashed border-[var(--border)] px-4 py-4 text-center text-sm font-semibold"
+            >
+              {documento ? `Documento escolhido: ${documento.name}` : "Tocar para anexar o documento do declarante (CNH digital ou RG digital)"}
+            </label>
+            <input
+              id="pr-documento"
+              type="file"
+              accept="image/jpeg,image/png,image/webp,application/pdf"
+              aria-label="Anexar documento de quem está declarando (CNH digital ou RG digital)"
+              className="sr-only"
+              onChange={(e) => setDocumento(e.target.files?.[0] ?? null)}
+            />
+            {documento && documento.type.startsWith("image/") && (
+              <img
+                src={URL.createObjectURL(documento)}
+                alt="Prévia do documento anexado"
+                className="mt-3 max-h-64 w-auto rounded-lg border border-[var(--border)] bg-white object-contain"
+              />
+            )}
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Assinaturas">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Assinaturas dos dois
+            </h3>
+            <p className="mt-1 text-sm text-[var(--dim)]">
+              Os dois assinam a declaração: quem declara e quem é declarado.
+              Com o dedo é mais rápido; pelo gov.br a assinatura é mais
+              forte, porque confirma a identidade com o login gov.br.
+            </p>
+            <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Como assinar">
+              <button
+                type="button"
+                onClick={() => setModoAssinatura("dedo")}
+                aria-pressed={modoAssinatura === "dedo"}
+                className={`rounded-xl border px-3 py-3 text-sm font-bold ${modoAssinatura === "dedo" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
+              >
+                Assinar com o dedo
+              </button>
+              <button
+                type="button"
+                onClick={() => setModoAssinatura("govbr")}
+                aria-pressed={modoAssinatura === "govbr"}
+                className={`rounded-xl border px-3 py-3 text-sm font-bold ${modoAssinatura === "govbr" ? "border-[#0b2239] bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]" : "border-[var(--border)] bg-[var(--surface)]"}`}
+              >
+                Assinar pelo gov.br
+              </button>
+            </div>
+
+            {modoAssinatura === "dedo" && (
+              <>
+                <p className="mt-3 text-sm text-[var(--dim)]">
+                  Cada um assina com o dedo na sua caixa, na própria tela do
+                  celular. As duas assinaturas vão na declaração impressa — o
+                  despachante só imprime, vocês não precisam assinar de novo no papel.
+                </p>
+                <div className="mt-3">
+                  <p className="text-sm font-medium">Assinatura de quem está declarando</p>
+                  <div className="mt-2">
+                    <SignaturePad ref={signatureDeclaranteRef} />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <p className="text-xs text-[var(--dim)]">
+                      Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => signatureDeclaranteRef.current?.clear()}
+                      className={`${clubeBtnSecondarySmCls} shrink-0`}
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                </div>
+                <div className="mt-4">
+                  <p className="text-sm font-medium">Assinatura de quem é declarado</p>
+                  <div className="mt-2">
+                    <SignaturePad ref={signatureDeclaradoRef} />
+                  </div>
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <p className="text-xs text-[var(--dim)]">
+                      Assine como no seu documento. Errou? Toque em Limpar e assine de novo.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => signatureDeclaradoRef.current?.clear()}
+                      className={`${clubeBtnSecondarySmCls} shrink-0`}
+                    >
+                      Limpar
+                    </button>
+                  </div>
+                </div>
+              </>
+            )}
+
+            {modoAssinatura === "govbr" && (
+              <div className="mt-3">
+                <p className="text-sm leading-relaxed">
+                  A assinatura pelo gov.br é feita no portal oficial do governo
+                  (Assinador gov.br). Não dá para assinar direto aqui dentro:
+                  a integração com a assinatura do gov.br só existe para
+                  órgãos públicos, então vocês assinam no portal oficial
+                  e devolvem o PDF já assinado. Cada um precisa de uma conta
+                  gov.br nível <strong>Prata ou Ouro</strong> — conta Bronze
+                  não assina.
+                </p>
+                <ol className="mt-3 list-decimal space-y-2 pl-5 text-sm leading-relaxed">
+                  <li>
+                    Toquem em <strong>“Baixar a declaração em PDF”</strong> abaixo e
+                    salvem o arquivo no celular.
+                  </li>
+                  <li>
+                    <strong>Primeiro quem está declarando:</strong> toque em{" "}
+                    <strong>“Abrir o Assinador gov.br”</strong>, entre com o CPF e a
+                    senha do gov.br, escolha o PDF, posicione a assinatura e
+                    toque em <strong>“Assinar digitalmente”</strong>.
+                  </li>
+                  <li>
+                    <strong>Depois quem é declarado:</strong> com o arquivo já
+                    assinado pelo declarante, repita o mesmo passo no Assinador
+                    gov.br — o PDF final sai com as duas assinaturas.
+                  </li>
+                  <li>
+                    Autorizem no aplicativo gov.br (notificação ou código) e
+                    baixem o arquivo assinado.
+                  </li>
+                  <li>
+                    Voltem aqui, anexem o PDF assinado abaixo e toquem em{" "}
+                    <strong>“Enviar o PDF assinado pelo gov.br”</strong>.
+                  </li>
+                </ol>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+                  Não usem “Imprimir” nem “Salvar em PDF” para gerar cópias
+                  do arquivo assinado: isso tira as assinaturas digitais e o
+                  arquivo perde a validade.
+                </p>
+                <div className="mt-3 flex flex-col gap-2">
+                  <button
+                    type="button"
+                    onClick={baixarPdfParaGovBr}
+                    disabled={baixandoPdfGovBr}
+                    className="w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-sm font-bold disabled:opacity-60"
+                  >
+                    {baixandoPdfGovBr ? "Gerando o PDF…" : "Baixar a declaração em PDF"}
+                  </button>
+                  <a
+                    href="https://assinador.iti.br"
+                    target="_blank"
+                    rel="noreferrer"
+                    className="w-full rounded-xl bg-[#0b2239] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                  >
+                    Abrir o Assinador gov.br
+                  </a>
+                </div>
+                <div className="mt-3">
+                  <label htmlFor="pr-pdf-assinado" className="text-sm font-medium">
+                    PDF já assinado no gov.br (pelos dois)
+                  </label>
+                  <input
+                    id="pr-pdf-assinado"
+                    type="file"
+                    accept="application/pdf,.pdf"
+                    onChange={(e) => setArquivoGovBr(e.target.files?.[0] ?? null)}
+                    className={`${inputCls} mt-1`}
+                  />
+                  {arquivoGovBr && (
+                    <p className="mt-1 text-xs text-[var(--dim)]">
+                      Arquivo escolhido: {arquivoGovBr.name}
+                    </p>
+                  )}
+                </div>
+                <button
+                  type="button"
+                  onClick={handleSubmitGovBr}
+                  disabled={submitGovBr.isPending}
+                  className="mt-3 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                >
+                  {submitGovBr.isPending ? "Enviando a declaração…" : "Enviar o PDF assinado pelo gov.br"}
+                </button>
+                <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+                  Para validar as assinaturas depois, o despachante pode
+                  conferir o PDF em validar.iti.gov.br.
+                </p>
+              </div>
+            )}
+          </section>
+
+          <section className={`${cursoCardCls} mt-4`} aria-label="Declaração e aceite">
+            <h3 className="font-[family-name:var(--font-display)] text-base font-bold">
+              Declaração de residência
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed">
+              Eu, <strong>{form.declaranteNome.trim() || "—"}</strong>, brasileiro(a), portador(a) do CPF nº <strong>{form.declaranteCpf.trim() || "—"}</strong> e do RG nº <strong>{form.declaranteRg.trim() || "—"}</strong>, {form.declaranteCondicao === "inquilino" ? "inquilino(a)" : "proprietário(a)"} do imóvel no endereço abaixo, declaro, para os devidos fins e sob as penas da lei, que:
+            </p>
+            <p className="mt-2 text-sm leading-relaxed">
+              O(a) Sr(a). <strong>{form.declaradoNome.trim() || "—"}</strong>, brasileiro(a), portador(a) do CPF nº <strong>{form.declaradoCpf.trim() || "—"}</strong> e do RG nº <strong>{form.declaradoRg.trim() || "—"}</strong>, reside no meu endereço, no seguinte local:
+            </p>
+            <p className="mt-1 text-sm leading-relaxed">
+              <strong>{enderecoPreenchido || "—"}</strong>
+            </p>
+            <p className="mt-2 text-sm leading-relaxed">
+              O(a) declarado(a) é meu(minha) <strong>{form.vinculo.trim() || "—"}</strong> e reside neste endereço desde <strong>{resideDesdeFormatado}</strong>.
+            </p>
+            <p className="mt-2 text-sm leading-relaxed">
+              Declaro ainda que as informações acima são verdadeiras, estando ciente de que a falsidade desta declaração configura crime, nos termos do art. 299 do Código Penal, e da Lei nº 7.115, de 29 de agosto de 1983.
+            </p>
+            <label className="mt-4 flex cursor-pointer items-start gap-3 text-sm font-medium">
+              <input
+                type="checkbox"
+                checked={aceite}
+                onChange={(e) => setAceite(e.target.checked)}
+                aria-label="Li e aceito a Declaração de Residência"
+                className="mt-0.5 h-5 w-5 shrink-0"
+              />
+              <span>
+                Li e aceito a declaração acima e confirmo que as informações
+                são verdadeiras e que as assinaturas feitas
+                {modoAssinatura === "govbr" ? " pelo gov.br são nossas." : " nas caixas acima são nossas."}
+              </span>
+            </label>
+            {error && (
+              <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">
+                {error}
+              </p>
+            )}
+            {previewNotice && (
+              <p
+                role="status"
+                className="mt-3 rounded-xl border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900 dark:border-amber-800 dark:bg-amber-950/40 dark:text-amber-100"
+              >
+                {previewNotice}
+              </p>
+            )}
+            <button
+              type="button"
+              onClick={modoAssinatura === "govbr" ? handleSubmitGovBr : handleSubmit}
+              disabled={modoAssinatura === "govbr" ? submitGovBr.isPending : submit.isPending}
+              className="mt-4 w-full rounded-xl bg-[#0b2239] px-4 py-3.5 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60 dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+            >
+              {modoAssinatura === "govbr" ? (submitGovBr.isPending ? "Enviando a declaração…" : "Enviar o PDF assinado pelo gov.br") : (submit.isPending ? "Enviando a declaração…" : "Enviar a declaração preenchida")}
+            </button>
+            {preview && (
+              <p className="mt-2 text-center text-xs text-[var(--dim)]">
+                Na prévia, o botão Enviar não envia nada — ele só mostra este
+                aviso.
+              </p>
+            )}
+            <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+              Antes de usar em massa, vale mostrar a um advogado de confiança.
+            </p>
+          </section>
+        </>
+      )}
+    </main>
+  );
+}
+
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
@@ -15828,6 +17120,22 @@ export function App() {
       <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <PublicGovTermView token={termoGovToken} />
+      </div>
+    );
+  }
+
+  // Link público da Declaração de residência (guia Despachante):
+  // quem abre o endereço com ?declaracao-residencia=<token> vê SÓ o
+  // formulário da declaração — sem login, sem as guias. O token é
+  // único, de uso único e expira em 72 horas. Mesmo fluxo do link do
+  // termo gov.br.
+  const residenciaToken =
+    new URLSearchParams(window.location.search).get("declaracao-residencia") ?? "";
+  if (residenciaToken) {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <PublicResidenciaView token={residenciaToken} />
       </div>
     );
   }
