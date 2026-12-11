@@ -1325,6 +1325,25 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     });
   }
 
+  // Marcar um cadastro de pagina como publicado, depois de montar a
+  // pagina manualmente no modelo oficial (fora do gerador de template):
+  // tira o cadastro da lista de pendentes e registra a URL final.
+  // Só admin (token); o e-mail identifica o cadastro, um por assinante.
+  if (path === "/api/admin/page-requests/mark-published" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const email = String(b.email ?? "").trim().toLowerCase();
+    const createdPageUrl = String(b.createdPageUrl ?? "").trim().slice(0, 300);
+    if (!email || !createdPageUrl) return json({ ok: false, message: "Informe o e-mail do cadastro e a URL da página publicada." }, 400);
+    const db = getDb();
+    const rows = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, email)).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Cadastro não encontrado para este e-mail." }, 404);
+    await db.update(schema.instructorPages).set({
+      status: "publicada", creationStatus: "pronta", createdPageUrl, updatedAt: new Date(),
+    }).where(eq(schema.instructorPages.id, rows[0].id));
+    return json({ ok: true, email, slug: rows[0].slug, createdPageUrl });
+  }
+
   // --- Minha pagina de despachante ---------------------------------------
   // Mesmos campos do formulario de cadastro de despachante do Google
   // Forms (sem depender dele): nome, nome para o link, WhatsApp,

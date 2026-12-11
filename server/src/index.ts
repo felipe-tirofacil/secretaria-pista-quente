@@ -35,6 +35,13 @@ const MAIN_PAGE_HOSTS = new Set(["tirofacil.com.br", "www.tirofacil.com.br"]);
 // absoluto /instrutorfelipecruz/assets/*) e so sao servidos no host
 // principal, como a pagina principal.
 const FELIPE_PAGE_DIR = join(import.meta.dir, "../../felipe-page");
+// Pagina do Clube de Tiro IAT Sao Pedro da Aldeia (cadastro de
+// 11/12/2026, sem assinatura paga — montada mesmo assim por ordem do
+// Felipe), mesmo modelo da premium, em tirofacil.com.br/clubedetiroiat.
+// Arquivos em clubedetiroiat-page/, assets em /clubedetiroiat/assets/*.
+// O cadastro veio sem fotos: capa e avatar sao provisórios (gradiente
+// azul-marinho + logo da Tiro Fácil) até o clube enviar as fotos.
+const CLUBE_IAT_PAGE_DIR = join(import.meta.dir, "../../clubedetiroiat-page");
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -150,6 +157,17 @@ const server = Bun.serve({
       }
       if (path.startsWith("/instrutorfelipecruz/assets/") && !path.includes("..")) {
         const file = serveMainPageFile(join(FELIPE_PAGE_DIR, path.slice("/instrutorfelipecruz/".length)), req);
+        if (file) return file;
+      }
+      // --- Pagina do Clube de Tiro IAT em /clubedetiroiat -----------------
+      // Mesmo padrão da premium de Felipe: com e sem barra final; assets
+      // em /clubedetiroiat/assets/* (caminho absoluto no HTML).
+      if (path === "/clubedetiroiat" || path === "/clubedetiroiat/") {
+        const index = serveMainPageFile(join(CLUBE_IAT_PAGE_DIR, "index.html"), req);
+        if (index) return index;
+      }
+      if (path.startsWith("/clubedetiroiat/assets/") && !path.includes("..")) {
+        const file = serveMainPageFile(join(CLUBE_IAT_PAGE_DIR, path.slice("/clubedetiroiat/".length)), req);
         if (file) return file;
       }
     }
