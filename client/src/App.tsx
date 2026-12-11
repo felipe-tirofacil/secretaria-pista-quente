@@ -40,6 +40,7 @@ import {
   Files,
   GraduationCap,
   HeartCrack,
+  HelpCircle,
   Home,
   Image as ImageIcon,
   ListChecks,
@@ -17344,6 +17345,202 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 }
 
 // ---------------------------------------------------------------------------
+// Ajuda flutuante (pedido do Felipe, 11/12/2026): botão "Ajuda" visível
+// em todas as guias da área do assinante. Ao tocar, abre o painel com
+// como usar cada ferramenta e um formulário para falar com o SAC
+// (suporte@tirofacil.com.br) — bug, correção de informação ou sugestão
+// de melhoria. O formulário vai por POST /api/ajuda/sac (só assinante
+// logado); o servidor registra e avisa o suporte por e-mail.
+// ---------------------------------------------------------------------------
+const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
+  { guia: "Guia", comoUsar: "Normas, provas, balística, prazos e histórias das armas — o guia rápido do instrutor. Use a busca por palavra-chave e toque numa categoria para abrir as perguntas e respostas. No topo ficam os botões de Instrutores credenciados, Psicólogos credenciados e Armeiros licenciados, com o mapa do Brasil por estado." },
+  { guia: "Credenciamento", comoUsar: "Editais de credenciamento de IAT abertos no Brasil, com datas de inscrição e prova. Toque na sigla do estado para ver o detalhe dele, com o link \"Ver fonte\" para a página oficial da PF." },
+  { guia: "Estudos", comoUsar: "Plano de estudos de 8 semanas para o credenciamento de IAT, semana por semana, com o que estudar em cada uma." },
+  { guia: "Cursos", comoUsar: "Cursos e turmas: crie e acompanhe as turmas e os alunos de cada curso." },
+  { guia: "Clube de Tiro", comoUsar: "Termo de Curso de Fundamentos Práticos (informe só o WhatsApp do cliente e crie o termo), acervo de competições e criação da página de despachante. Os dados do clube ficam atrás do botão \"Editar dados do clube\"." },
+  { guia: "Despachante", comoUsar: "Consulta de processos na PF (com a extensão do Chrome, no computador), Contrato / Termo de autorização gov.br, Declaração de residência e as ferramentas \"I Hate PDFs\" (juntar e compactar PDFs). Em cada ferramenta, informe só o WhatsApp do cliente para gerar o link." },
+  { guia: "Minha página", comoUsar: "Sua página de instrutor: cadastre seus dados, fotos e armas, copie o link da página e acompanhe o pedido de criação." },
+  { guia: "Simulado", comoUsar: "Simulados do aluno (Essencial e Avançado) e o vídeo \"No Dia da Prova\". Os links de afiliado de cada produto ficam no passo a passo da guia." },
+  { guia: "Marketing", comoUsar: "Artes prontas para divulgar laudos e cursos, certificado e textos prontos para postar." },
+  { guia: "Circulares", comoUsar: "Circulares da PF: leia as que já estão aqui e anexe o PDF de uma circular nova para ela entrar na lista." },
+  { guia: "Armeiro", comoUsar: "Lista de peças de cada arma, por marca e modelo, com a foto da arma e o botão \"Ver vista explodida no manual oficial\". Se faltar uma arma, use o botão \"Anexar Manual\" — o manual vai para revisão e só entra na lista depois de conferido." },
+];
+
+type TipoSac = "bug" | "correcao" | "sugestao";
+const SAC_TIPOS: { value: TipoSac; label: string }[] = [
+  { value: "bug", label: "Bug — algo não funciona" },
+  { value: "correcao", label: "Correção de informação" },
+  { value: "sugestao", label: "Sugestão de melhoria" },
+];
+
+function AjudaButton() {
+  const [aberto, setAberto] = useState(false);
+  const [guiaAberta, setGuiaAberta] = useState<string | null>(null);
+  const [tipo, setTipo] = useState<TipoSac>("bug");
+  const [mensagem, setMensagem] = useState("");
+  const [contato, setContato] = useState("");
+  const [msg, setMsg] = useState("");
+  const [err, setErr] = useState("");
+  const enviar = useMutation({
+    mutationFn: async () =>
+      await api.enviarAjudaSac({ tipo, mensagem: mensagem.trim(), contato: contato.trim() }),
+    onSuccess: (res) => {
+      if (res.ok) {
+        setErr("");
+        setMsg(res.message ?? "Mensagem enviada ao SAC. Obrigado!");
+        setMensagem("");
+        setContato("");
+      } else {
+        setMsg("");
+        setErr(res.message ?? "Não foi possível enviar. Tente de novo.");
+      }
+    },
+    onError: () => {
+      setMsg("");
+      setErr("Falha de conexão ao enviar. Confira a internet e toque em Enviar de novo.");
+    },
+  });
+
+  function handleEnviar() {
+    if (mensagem.trim().length < 10) {
+      setMsg("");
+      setErr("Escreva um pouco mais: pelo menos 10 caracteres, para a gente entender o que aconteceu.");
+      return;
+    }
+    setErr("");
+    enviar.mutate();
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        onClick={() => setAberto((v) => !v)}
+        aria-label={aberto ? "Fechar ajuda" : "Ajuda"}
+        className="fixed bottom-24 right-4 z-40 flex items-center gap-2 rounded-full bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-white shadow-[0_16px_32px_-12px_rgba(11,34,57,0.7)] ring-2 ring-[var(--brand-orange)] lg:bottom-6 lg:right-6"
+      >
+        <HelpCircle aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
+        Ajuda
+      </button>
+      {aberto && (
+        <div
+          className="fixed inset-0 z-50 overflow-y-auto bg-black/50 px-4 py-6"
+          role="dialog"
+          aria-label="Ajuda da Secretaria Pista Quente"
+        >
+          <div className="mx-auto w-full max-w-lg rounded-3xl bg-[var(--surface)] p-5 shadow-xl">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">
+                  Ajuda
+                </h2>
+                <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+                  Como usar cada ferramenta da Secretaria — e, se algo estiver
+                  errado, fale com o SAC.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAberto(false)}
+                aria-label="Fechar ajuda"
+                className="shrink-0 rounded-full border border-[var(--border)] p-2"
+              >
+                <X aria-hidden="true" className="h-5 w-5" />
+              </button>
+            </div>
+
+            <h3 className="mt-5 font-[family-name:var(--font-display)] text-base font-bold">
+              Como usar cada ferramenta
+            </h3>
+            <ul className="mt-2 space-y-2">
+              {AJUDA_GUIAS.map(({ guia, comoUsar }) => (
+                <li key={guia} className="overflow-hidden rounded-2xl border border-[var(--border)]">
+                  <button
+                    type="button"
+                    onClick={() => setGuiaAberta((v) => (v === guia ? null : guia))}
+                    aria-expanded={guiaAberta === guia}
+                    className="flex w-full items-center justify-between gap-2 px-4 py-3 text-left font-[family-name:var(--font-display)] text-sm font-bold"
+                  >
+                    {guia}
+                    <ChevronDown
+                      aria-hidden="true"
+                      className={`h-4 w-4 shrink-0 transition-transform ${guiaAberta === guia ? "rotate-180" : ""}`}
+                    />
+                  </button>
+                  {guiaAberta === guia && (
+                    <p className="border-t border-[var(--border)] px-4 py-3 text-sm leading-relaxed text-[var(--dim)]">
+                      {comoUsar}
+                    </p>
+                  )}
+                </li>
+              ))}
+            </ul>
+
+            <h3 className="mt-6 font-[family-name:var(--font-display)] text-base font-bold">
+              Falar com o SAC
+            </h3>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+              Avise um bug, uma informação errada ou mande uma sugestão de
+              melhoria. A mensagem vai para o e-mail do SAC
+              (suporte@tirofacil.com.br).
+            </p>
+            <label className="mt-3 block text-sm font-bold" htmlFor="ajuda-sac-tipo">
+              O que é?
+            </label>
+            <select
+              id="ajuda-sac-tipo"
+              value={tipo}
+              onChange={(e) => setTipo(e.target.value as TipoSac)}
+              className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]"
+            >
+              {SAC_TIPOS.map((t) => (
+                <option key={t.value} value={t.value}>
+                  {t.label}
+                </option>
+              ))}
+            </select>
+            <label className="mt-3 block text-sm font-bold" htmlFor="ajuda-sac-mensagem">
+              Mensagem
+            </label>
+            <textarea
+              id="ajuda-sac-mensagem"
+              value={mensagem}
+              onChange={(e) => setMensagem(e.target.value)}
+              rows={4}
+              maxLength={2000}
+              placeholder="Ex.: o botão de psicólogos não abre no meu celular; ou: o telefone do armeiro de SP está errado."
+              className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]"
+            />
+            <label className="mt-3 block text-sm font-bold" htmlFor="ajuda-sac-contato">
+              Seu WhatsApp ou e-mail (opcional)
+            </label>
+            <input
+              id="ajuda-sac-contato"
+              type="text"
+              value={contato}
+              onChange={(e) => setContato(e.target.value)}
+              maxLength={120}
+              placeholder="Para o SAC responder você"
+              className="mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]"
+            />
+            {err && <p className="mt-3 text-sm font-bold text-red-700">{err}</p>}
+            {msg && <p className="mt-3 text-sm font-bold text-green-700">{msg}</p>}
+            <button
+              type="button"
+              onClick={handleEnviar}
+              disabled={enviar.isPending}
+              className="mt-4 w-full rounded-xl bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-white disabled:opacity-60"
+            >
+              {enviar.isPending ? "Enviando…" : "Enviar ao SAC"}
+            </button>
+          </div>
+        </div>
+      )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
 type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "circulares" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro";
@@ -17797,6 +17994,7 @@ export function App() {
             {tab === "circulares" && <CircularsView />}
             {tab === "armeiro" && <ArmeiroView />}
           </main>
+          <AjudaButton />
           <nav
             aria-label="Seções da Secretaria Pista Quente"
             className="fixed inset-x-0 bottom-0 border-t border-[#1e4258] bg-[#0b2239] pb-safe shadow-[0_-10px_28px_-14px_rgba(6,22,39,0.8)] lg:hidden"

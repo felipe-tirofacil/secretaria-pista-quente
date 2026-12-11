@@ -107,6 +107,11 @@ export const api = {
   // --- Guia do Armeiro: anexar manual para revisão (11/12/2026) ------
   // O PDF vai para revisão e não publica nada direto.
   anexarManualArmeiro: (form: FormData) => postForm("/api/armeiro/manual", form),
+  // --- Ajuda flutuante: falar com o SAC (11/12/2026) ------------------
+  // Bug, correção de informação ou sugestão de melhoria — vai por e-mail
+  // para suporte@tirofacil.com.br.
+  enviarAjudaSac: (args: { tipo: string; mensagem: string; contato?: string }) =>
+    post("/api/ajuda/sac", args),
   liberarVaga: (args: { email: string; password: string; deviceId: number }) =>
     post("/api/login/liberar-vaga", args),
   // O prototipo recebe {found, status, plano, nome}; /api/me devolve

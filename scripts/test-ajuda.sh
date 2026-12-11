@@ -1,0 +1,36 @@
+#!/bin/bash
+# Regressão 2026-12-11: botão flutuante de Ajuda em todas as guias.
+# O botão abre o painel com como usar cada ferramenta e o formulário do
+# SAC (bug / correção de informação / sugestão de melhoria) para
+# suporte@tirofacil.com.br.
+set -e
+cd "$(dirname "$0")/.."
+SRC=client/src/App.tsx
+API=client/src/api.ts
+ROUTES=server/src/routes.ts
+BUNDLE=$(ls -t client/dist/main-*.js | head -1)
+echo "bundle: $BUNDLE"
+
+# 1. Botão flutuante renderizado na área do assinante (depois do main).
+grep -q "<AjudaButton />" "$SRC" || { echo "FALHOU: <AjudaButton /> não renderizado no App"; exit 1; }
+grep -q "fixed bottom-24 right-4" "$SRC" || { echo "FALHOU: botão flutuante sem posição fixa acima da barra inferior"; exit 1; }
+
+# 2. Painel com as 11 guias e o formulário do SAC.
+for g in Guia Credenciamento Estudos Cursos "Clube de Tiro" Despachante "Minha página" Simulado Marketing Circulares Armeiro; do
+  grep -q "\"$g\"" "$SRC" || { echo "FALHOU: guia '$g' ausente no painel de Ajuda"; exit 1; }
+done
+for t in "Falar com o SAC" "Bug — algo não funciona" "Correção de informação" "Sugestão de melhoria" "suporte@tirofacil.com.br" "Enviar ao SAC"; do
+  grep -q "$t" "$SRC" || { echo "FALHOU: '$t' ausente no painel de Ajuda"; exit 1; }
+done
+
+# 3. Cliente e servidor ligados.
+grep -q "enviarAjudaSac" "$API" || { echo "FALHOU: api.enviarAjudaSac ausente"; exit 1; }
+grep -q '"/api/ajuda/sac"' "$API" "$ROUTES" || { echo "FALHOU: rota /api/ajuda/sac ausente"; exit 1; }
+grep -q "suporte@tirofacil.com.br" "$ROUTES" || { echo "FALHOU: SAC sem destino suporte@tirofacil.com.br"; exit 1; }
+
+# 4. No bundle compilado.
+for t in "Ajuda" "Falar com o SAC" "Enviar ao SAC"; do
+  grep -q "$t" "$BUNDLE" || { echo "FALHOU: '$t' ausente no bundle"; exit 1; }
+done
+
+echo "OK: botão flutuante de Ajuda com como usar cada ferramenta e formulário do SAC"

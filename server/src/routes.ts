@@ -518,6 +518,36 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({ ok: true, message: "Manual enviado para revisão. Assim que conferido, a arma entra na lista." });
   }
 
+  // --- Ajuda flutuante: falar com o SAC (pedido do Felipe, 11/12/2026)
+  // O assinante informa um bug, uma correção de informação ou uma
+  // sugestão de melhoria; a mensagem é registrada em
+  // uploads/ajuda-sac/pendentes.jsonl e avisada por e-mail ao suporte
+  // (suporte@tirofacil.com.br). O registro já foi salvo mesmo que o
+  // e-mail falhe — nada se perde.
+  if (path === "/api/ajuda/sac" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    let body: any = {};
+    try { body = await req.json(); } catch { return json({ ok: false, message: "Não foi possível ler a mensagem." }, 400); }
+    const tipo = String(body?.tipo ?? "");
+    if (!["bug", "correcao", "sugestao"].includes(tipo)) return json({ ok: false, message: "Escolha o tipo: bug, correção de informação ou sugestão de melhoria." }, 400);
+    const mensagem = String(body?.mensagem ?? "").trim();
+    if (mensagem.length < 10) return json({ ok: false, message: "Escreva um pouco mais: pelo menos 10 caracteres, para a gente entender o que aconteceu." }, 400);
+    if (mensagem.length > 2000) return json({ ok: false, message: "A mensagem pode ter no máximo 2000 caracteres." }, 400);
+    const contato = String(body?.contato ?? "").trim().slice(0, 120);
+    const registro = { data: new Date().toISOString(), email: auth.email, tipo, mensagem, contato };
+    const dir = join(dataDir(), "uploads", "ajuda-sac");
+    mkdirSync(dir, { recursive: true });
+    appendFileSync(join(dir, "pendentes.jsonl"), JSON.stringify(registro) + "\n");
+    const rotulo = tipo === "bug" ? "Bug" : tipo === "correcao" ? "Correção de informação" : "Sugestão de melhoria";
+    const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+    try {
+      await sendEmail("suporte@tirofacil.com.br", `[SAC] ${rotulo} — Secretaria Pista Quente`,
+        `<p>Mensagem enviada pelo botão Ajuda da Secretaria.</p><p>Tipo: ${esc(rotulo)}</p><p>De: ${esc(auth.email)}</p><p>Contato: ${esc(contato || "(não informado)")}</p><p>Mensagem:</p><p>${esc(mensagem).replace(/\n/g, "<br>")}</p>`);
+    } catch { /* a mensagem já foi registrada; o e-mail é só o aviso */ }
+    return json({ ok: true, message: "Mensagem enviada ao SAC. Obrigado! Assim que a equipe responder, você recebe a resposta no seu e-mail." });
+  }
+
   // --- Assinatura (quem sou eu) ----------------------------------------------
   if (path === "/api/me" && req.method === "GET") {
     const auth = await requireAuth(req);
