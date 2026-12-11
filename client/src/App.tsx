@@ -32,6 +32,7 @@ import {
   FileText,
   Files,
   GraduationCap,
+  HeartCrack,
   Home,
   Image as ImageIcon,
   ListChecks,
@@ -8913,9 +8914,9 @@ function ProcessosView() {
           aria-label="I Hate PDFs"
           aria-expanded={pdfMenuAberto}
           onClick={() => setPdfMenuAberto((o) => !o)}
-          className="flex items-center gap-2 rounded-full bg-[#0b2239] px-3 py-2.5 font-[family-name:var(--font-display)] text-xs font-extrabold text-white shadow-lg dark:bg-[var(--brand-orange)] dark:text-[#0b2239] sm:px-4 sm:py-3 sm:text-sm"
+          className={`${clubeBtnPrimaryCls} shadow-lg`}
         >
-          <Files aria-hidden="true" className="h-5 w-5" />
+          <HeartCrack aria-hidden="true" className="h-5 w-5" />
           I Hate PDFs
         </button>
       </div>
