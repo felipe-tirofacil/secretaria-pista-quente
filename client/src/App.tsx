@@ -223,6 +223,29 @@ function RenewLinks() {
 
 type LoginMode = "login" | "primeiro-acesso" | "criar-senha" | "ativacao-manual" | "codigo-2fa";
 
+// Lê o link de primeiro acesso (/primeiro-acesso?email=...&token=...):
+// com token, abre direto a tela de criar senha; sem token, mas na página
+// /primeiro-acesso, abre a tela de pedir o link de novo; fora dela, nada.
+// Extraída para função pura para o teste de regressão cobrir o bug de
+// 11/12/2026 (ninguém lia esses parâmetros e o link caía no login).
+export function parseFirstAccessLink(
+  search: string,
+  pathname: string,
+): { email: string; token: string; mode: "criar-senha" | "primeiro-acesso" | null } {
+  try {
+    const params = new URLSearchParams(search);
+    const token = params.get("token") ?? "";
+    const email = params.get("email") ?? "";
+    const onFirstAccessPage =
+      pathname === "/primeiro-acesso" || pathname === "/primeiro-acesso/";
+    if (token) return { email, token, mode: "criar-senha" };
+    if (onFirstAccessPage) return { email, token: "", mode: "primeiro-acesso" };
+    return { email: "", token: "", mode: null };
+  } catch {
+    return { email: "", token: "", mode: null };
+  }
+}
+
 function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
   const [mode, setMode] = useState<LoginMode>("login");
   const [email, setEmail] = useState("");
@@ -240,6 +263,28 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
   const [manualNome, setManualNome] = useState("");
   // Verificação em duas etapas (2FA por código no e-mail)
   const [twoFactorCode, setTwoFactorCode] = useState("");
+  // Link de primeiro acesso (11/12/2026 — correção do bug da assessoria):
+  // o e-mail traz /primeiro-acesso?email=...&token=..., mas ninguém lia
+  // esses parâmetros — a tela sempre abria no modo "login" e quem ainda
+  // não tinha senha não conseguia entrar de jeito nenhum. Agora o link
+  // abre direto na tela de criar senha, com e-mail e código já
+  // preenchidos; o token sai da URL depois de lido, para não ficar
+  // exposto na barra de endereço nem no histórico.
+  useEffect(() => {
+    try {
+      const parsed = parseFirstAccessLink(
+        window.location.search,
+        window.location.pathname,
+      );
+      if (!parsed.mode) return;
+      if (parsed.email) setEmail(parsed.email);
+      if (parsed.token) setAccessToken(parsed.token);
+      setMode(parsed.mode);
+      window.history.replaceState({}, "", window.location.pathname);
+    } catch {
+      // Sem acesso à URL (ex.: teste): segue no modo login normal.
+    }
+  }, []);
   // Janela "Limite de acessos" (11/12/2026): o login foi recusado
   // porque o aparelho passou do limite. O texto da janela e EXATO
   // (ver server/src/devices.ts) e NAO mostra o limite em numeros —
@@ -568,14 +613,18 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
           onSubmit={(e) => {
             e.preventDefault();
             setError("");
+            if (!email.trim() || !email.includes("@")) {
+              setError("Preencha o e-mail da conta.");
+              return;
+            }
             if (accessToken.trim().length < 10) {
               setError(
                 "Cole o código completo do link de primeiro acesso que chegou no seu e-mail.",
               );
               return;
             }
-            if (newPassword.length < 6) {
-              setError("A senha precisa ter pelo menos 6 caracteres.");
+            if (newPassword.length < 8) {
+              setError("A senha precisa ter pelo menos 8 caracteres.");
               return;
             }
             if (newPassword !== confirmPassword) {
@@ -589,10 +638,23 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             Criar a sua senha
           </h2>
           <p className="text-sm text-[var(--dim)]">
-            Conta de <strong>{email}</strong> — assinatura ativa. Cole o
-            código do link de primeiro acesso que chegou no seu e-mail e crie
-            a senha que você vai usar para entrar na área do assinante:
+            Cole o código do link de primeiro acesso que chegou no seu
+            e-mail e crie a senha que você vai usar para entrar na área do
+            assinante:
           </p>
+          <div>
+            <label htmlFor="fa-email-criar" className="text-sm font-medium">
+              E-mail da conta
+            </label>
+            <input
+              id="fa-email-criar"
+              type="email"
+              autoComplete="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className={loginInputCls}
+            />
+          </div>
           <div>
             <label htmlFor="fa-token" className="text-sm font-medium">
               Código do link de primeiro acesso
