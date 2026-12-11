@@ -147,6 +147,17 @@ check("nome do arquivo do PDF", nomeArquivoDeclaracaoResidencia("João da Silva"
 const comAnexo = await gerarPdfDeclaracaoResidenciaComAnexo(dadosPdf, { bytes: new Uint8Array(pngAssinatura()), tipo: "image/png", nome: "cnh.png" });
 check("PDF com anexo do declarante tem 1 página A4", (await PDFDocument.load(comAnexo.bytes)).getPageCount() === 1 && comAnexo.paginasAnexo === 1);
 
+// PDF para assinar pelo gov.br (pedido do Felipe, 11/12/2026): sem
+// assinatura de dedo e sem o espaço em branco dela — um quadrado
+// "[ assinatura gov aqui ]" acima de cada linha, só linha, nome e
+// CPF embaixo.
+const bytesGov = await gerarPdfDeclaracaoResidencia({ ...dadosPdf, espacoGovBr: true });
+const textoGov = extrairTextoPdf(bytesGov);
+check("PDF gov.br traz o quadrado de assinatura 2 vezes", (textoGov.match(/assinatura gov aqui/g) || []).length === 2);
+check("PDF gov.br traz só linha, nome e CPF (sem rótulo de assinatura)", !textoGov.includes("Assinatura do(a) declarante") && !textoGov.includes("Assinatura do(a) declarado") && textoGov.includes("Maria da Silva") && textoGov.includes("123.456.789-00"));
+check("PDF gov.br tem 1 página A4", (await PDFDocument.load(bytesGov)).getPageCount() === 1);
+check("PDF com o dedo não traz o quadrado do gov.br", !textoPdf.includes("assinatura gov aqui"));
+
 // Sobe o servidor (importa o index, que chama Bun.serve).
 await import("../server/src/index.ts");
 await new Promise((r) => setTimeout(r, 800));

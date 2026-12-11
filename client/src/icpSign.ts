@@ -819,6 +819,12 @@ export interface DeclaracaoResidenciaDados {
   assinaturaDeclaranteUrl?: string | null;
   /** URL (data: ou mesma origem) da assinatura do declarado (dedo). */
   assinaturaDeclaradoUrl?: string | null;
+  /** Quando true, o PDF é a versão para assinar pelo gov.br: sem
+   *  assinatura de dedo e sem o espaço em branco dela — no lugar de
+   *  cada assinatura fica um quadrado "[ assinatura gov aqui ]"
+   *  acima da linha, para o Assinador gov.br posicionar a
+   *  assinatura digital ali. */
+  espacoGovBr?: boolean;
   /** URL (mesma origem) da logo da Tiro Fácil, para o rodapé. */
   tiroFacilLogoUrl?: string | null;
   /** URL (mesma origem) da logo do(a) despachante / clube de tiro. */
@@ -928,10 +934,34 @@ async function montarDeclaracaoResidencia(dados: DeclaracaoResidenciaDados): Pro
 
   // Assinaturas: declarante (esquerda) e declarado (direita) —
   // mesmo bloco do termo gov.br (imagem "contain", sem distorcer).
+  // Na versão para o gov.br (espacoGovBr), NÃO desenha a assinatura
+  // de dedo nem deixa o espaço em branco dela: no lugar fica um
+  // quadrado "[ assinatura gov aqui ]" acima da linha, com só a
+  // linha, o nome e o CPF embaixo.
   const assinarBloco = async (x: number, url: string | null | undefined, nome: string, rotulo: string, linhaExtra?: string) => {
     const largura = 230;
     let alturaImg = 0;
-    if (url) {
+    if (dados.espacoGovBr) {
+      const alturaQuadrado = 72;
+      const textoQuadrado = "[ assinatura gov aqui ]";
+      pagina.drawRectangle({
+        x,
+        y: y - alturaQuadrado,
+        width: largura,
+        height: alturaQuadrado,
+        borderWidth: 1,
+        borderColor: preto,
+      });
+      const larguraTexto = helvetica.widthOfTextAtSize(textoQuadrado, 8);
+      pagina.drawText(textoQuadrado, {
+        x: x + (largura - larguraTexto) / 2,
+        y: y - alturaQuadrado / 2 - 3,
+        size: 8,
+        font: helvetica,
+        color: cinza,
+      });
+      alturaImg = alturaQuadrado;
+    } else if (url) {
       const bytes = await buscarBytesImagem(url);
       if (bytes && (isPng(bytes) || isJpeg(bytes))) {
         try {
@@ -953,7 +983,9 @@ async function montarDeclaracaoResidencia(dados: DeclaracaoResidenciaDados): Pro
       pagina.drawText(linha, { x, y: linhaY - 11 - i * 10, size: 8, font: helveticaBold, color: preto });
     });
     let rotuloY = linhaY - 11 - (linhasNome.length - 1) * 10 - 10;
-    pagina.drawText(rotulo, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });
+    if (!dados.espacoGovBr) {
+      pagina.drawText(rotulo, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });
+    }
     if (linhaExtra) {
       rotuloY -= 10;
       pagina.drawText(linhaExtra, { x, y: rotuloY, size: 7, font: helvetica, color: cinza });

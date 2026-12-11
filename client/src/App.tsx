@@ -16557,6 +16557,7 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
         resideDesde: form.resideDesde,
         assinaturaDeclaranteUrl: null,
         assinaturaDeclaradoUrl: null,
+        espacoGovBr: true,
         tiroFacilLogoUrl,
         logoUrl: logoRes,
         despachanteIdent: identRes,
