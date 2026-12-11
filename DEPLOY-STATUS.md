@@ -1,3 +1,11 @@
+## Molduras vazias nas regras impressas — corrigido e no ar em 11/12/2026 ~20:05 -03
+
+- **Pedido do Felipe (foto da tela, 11/12/2026 19:29 -03): "Continua ruim"** — depois da correção da logo. Na foto a logo já aparece no cabeçalho, então o que continuava ruim era outra coisa: o documento das regras saía pequeno, no meio da folha, dentro de 3 molduras vazias arredondadas (os cartões "Acervo", "Tipos de provas" e da modalidade), com um espaço vazio grande acima dele.
+- **Causa:** o CSS de impressão (`client/src/theme.css`, `@media print`) escondia o resto da tela com `display: none`, mas os ancestrais do documento (`:has(.regras-print-area)`) continuavam com borda, fundo, sombra, arredondamento, `padding` (`p-5`, `px-4 pb-4`) e `max-width` (`max-w-2xl` do `main`) — ou seja, as molduras imprimiam, o conteúdo não. O próprio `.regras-print-area` já era zerado no print, mas os ancestrais não.
+- **Correção (`client/src/theme.css`, só CSS de impressão):** ancestrais do documento pedido viram `display: block`, sem borda, fundo, sombra, arredondamento, margem, padding nem largura máxima — vale para regras, termo e ranking, que têm os mesmos cartões acima. A logo também ganhou `print-color-adjust: exact`, para sair em cor na impressão.
+- **Testes:** `tsc` OK, build OK (JS inalterado, `main-7a473tp7.js`, md5 `88670736c04b3d43605f4a7dcc58bdc8` — igual ao que está no ar; CSS novo `main-945s7hgs.css`, md5 `a7817ca39b1d265f11f4ffd637f59eb0`), `bun test` 181 pass, 0 fail.
+- **Push seletivo via API, commit `44930df0419a34113813ff5828d6bf508a3c4f20` (base `fa70e2a`), só `client/src/theme.css`. Verificado no ar em 11/12/2026 ~20:05 -03: `/healthz` 200, CSS ao vivo `main-945s7hgs.css` md5 `a7817ca39b1d265f11f4ffd637f59eb0` idêntico ao build local, JS ao vivo inalterado. Falta a confirmação visual do Felipe abrindo "Imprimir regras da prova" — o documento tem que começar no topo da folha, ocupando a largura da A4, sem moldura vazia em volta.
+
 ## Logo da Tiro Fácil nas regras das provas — 11/12/2026 ~19:18 -03
 
 - **Pedido do Felipe (foto da tela, 11/12/2026 19:10 -03):** corrigir o erro nas regras das provas — o círculo da logo no cabeçalho do documento impresso saía vazio, sem a logo da Tiro Fácil. O texto das regras estava certo; o defeito era só a logo, no cabeçalho comum às 6 modalidades.
