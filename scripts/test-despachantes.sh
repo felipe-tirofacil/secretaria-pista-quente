@@ -17,8 +17,9 @@ BUNDLE=$(ls -t client/dist/main-*.js | head -1)
 echo "bundle: $BUNDLE"
 
 # 1. Rótulo "Despachante" (singular, pedido do Felipe 10/12/2026 às 12:13)
-# na barra de PC e na lista de guias; nada de "Processos" como rótulo.
-grep -q 'processos: "Despachante"' "$SRC" || { echo "FALHOU: DESKTOP_TAB_LABELS sem Despachante"; exit 1; }
+# na lista de guias; nada de "Processos" como rótulo. (A barra antiga do
+# PC com os rótulos por guia não existe mais desde 2026-12-11: PC e celular
+# usam os 3 grupos, e a sub-guia aparece como "Despachante" no grupo.)
 grep -q '\["processos", "Desp.", "Despachante", FileSearch\]' "$SRC" || { echo "FALHOU: ALL_TABS sem rótulo Despachante/Desp."; exit 1; }
 if grep -q 'processos: "Processos"\|"Proc\.", "Processos"' "$SRC"; then
   echo "FALHOU: rótulo antigo 'Processos' ainda presente"
