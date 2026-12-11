@@ -88,6 +88,22 @@ import {
   revokeDevice,
 } from "./devices";
 import { asaasConfigured, createDeviceUpgradeCheckout } from "./asaas";
+import {
+  disconnectWhatsApp,
+  ensureDefaultSectors,
+  formatRemainingMs,
+  getConversationDetail,
+  getWhatsAppConfig,
+  listConversations,
+  publicConfig,
+  saveSectors,
+  saveWhatsAppConfig,
+  sendMenu,
+  sendTemplateReply,
+  sendTextReply,
+  transferConversation,
+  validateConfigInput,
+} from "./whatsapp";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
@@ -2526,6 +2542,116 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }).where(eq(schema.govTerms.id, id));
     return json({ ok: true, pdfAssinadoIcpUrl: uploadUrl(rel), pdfAssinadoIcpNome: signerName });
   }
+
+  // --- Gerenciador Tiro Fácil WhatsApp (guia "Clube de Tiro") ---------
+  // Atendimento por setor no WhatsApp do clube (Cloud API da Meta).
+  // Sem número conectado, tudo fica em modo configuração, sem erro:
+  // a tela mostra "conecte o número para começar". O token nunca
+  // volta ao cliente — só "conectado / não conectado".
+  if (path === "/api/whatsapp/config" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    await ensureDefaultSectors(auth.email);
+    return json({ ok: true, ...publicConfig(await getWhatsAppConfig(auth.email)) });
+  }
+
+  if (path === "/api/whatsapp/config" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const v = validateConfigInput(b);
+    if (!v.ok) return json({ ok: false, message: v.message }, 400);
+    const cfg = await saveWhatsAppConfig(auth.email, v.input);
+    return json({ ok: true, message: "Número conectado. Agora configure o webhook na Meta apontando para /webhooks/whatsapp.", ...cfg });
+  }
+
+  if (path === "/api/whatsapp/disconnect" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    await disconnectWhatsApp(auth.email);
+    return json({ ok: true, message: "Número desconectado. Setores e conversas ficam guardados." });
+  }
+
+  if (path === "/api/whatsapp/sectors" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const sectors = await ensureDefaultSectors(auth.email);
+    return json({ ok: true, sectors: sectors.map((s) => ({ id: s.id, nome: s.nome, ordem: s.ordem, atendente: s.atendente })) });
+  }
+
+  if (path === "/api/whatsapp/sectors" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const items = Array.isArray(b.sectors) ? b.sectors : [];
+    try {
+      const sectors = await saveSectors(auth.email, items);
+      return json({ ok: true, message: "Setores salvos.", sectors: sectors.map((s) => ({ id: s.id, nome: s.nome, ordem: s.ordem, atendente: s.atendente })) });
+    } catch (e) {
+      return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível salvar os setores." }, 400);
+    }
+  }
+
+  if (path === "/api/whatsapp/conversations" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const sectorParam = url.searchParams.get("sector") ?? "todos";
+    const sectorFilter =
+      sectorParam === "sem-setor"
+        ? "sem-setor" as const
+        : sectorParam === "todos"
+          ? "todos" as const
+          : Number(sectorParam);
+    if (typeof sectorFilter === "number" && (!Number.isFinite(sectorFilter) || sectorFilter <= 0))
+      return json({ ok: false, message: "Setor inválido." }, 400);
+    const list = await listConversations(auth.email, sectorFilter);
+    return json({ ok: true, conversations: list });
+  }
+
+  const waConvMatch = /^\/api\/whatsapp\/conversations\/(\d+)(?:\/(reply|template|transfer|menu))?$/.exec(path);
+  if (waConvMatch) {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const convId = Number(waConvMatch[1]);
+    const action = waConvMatch[2] ?? "";
+    if (req.method === "GET" && action === "") {
+      const detail = await getConversationDetail(auth.email, convId);
+      if (!detail) return json({ ok: false, message: "Conversa não encontrada." }, 404);
+      return json({ ok: true, ...detail, windowRemainingText: formatRemainingMs(detail.windowRemainingMs) });
+    }
+    if (req.method === "POST" && action === "reply") {
+      const b = await bodyJson(req);
+      const r = await sendTextReply(auth.email, convId, String(b.text ?? ""));
+      return json(r, r.ok ? 200 : 400);
+    }
+    if (req.method === "POST" && action === "template") {
+      const b = await bodyJson(req);
+      const r = await sendTemplateReply(auth.email, convId, String(b.template ?? ""), String(b.language ?? "pt_BR"));
+      return json(r, r.ok ? 200 : 400);
+    }
+    if (req.method === "POST" && action === "transfer") {
+      const b = await bodyJson(req);
+      const toRaw = b.sectorId;
+      const toSectorId = toRaw === null || toRaw === "sem-setor" ? null : Number(toRaw);
+      if (toSectorId !== null && (!Number.isFinite(toSectorId) || toSectorId <= 0))
+        return json({ ok: false, message: "Setor de destino inválido." }, 400);
+      const r = await transferConversation(auth.email, convId, toSectorId, auth.email);
+      return json(r, r.ok ? 200 : 400);
+    }
+    if (req.method === "POST" && action === "menu") {
+      const config = await getWhatsAppConfig(auth.email);
+      if (!config) return json({ ok: false, message: "Número não conectado." }, 400);
+      const detail = await getConversationDetail(auth.email, convId);
+      if (!detail) return json({ ok: false, message: "Conversa não encontrada." }, 404);
+      const db = getDb();
+      const rows = await db.select().from(schema.whatsappConversations).where(eq(schema.whatsappConversations.id, convId)).limit(1);
+      if (!rows[0]) return json({ ok: false, message: "Conversa não encontrada." }, 404);
+      const sent = await sendMenu(config, rows[0]);
+      return json(sent.ok ? { ok: true, message: "Menu reenviado." } : { ok: false, message: `A Meta recusou o envio: ${sent.error}` }, sent.ok ? 200 : 400);
+    }
+  }
+
+  return null;
 
   return null; // nao e rota de API conhecida
 }

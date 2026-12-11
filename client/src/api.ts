@@ -253,6 +253,27 @@ export const api = {
     form.append("signerName", signerName);
     return postForm(`/api/club/terms/${id}/pdf-assinado-icp`, form);
   },
+  // --- Gerenciador Tiro Fácil WhatsApp (guia "Clube de Tiro") ------------
+  // O token da Cloud API nunca volta do servidor — só "conectado / não".
+  getWhatsAppConfig: () => get("/api/whatsapp/config"),
+  saveWhatsAppConfig: (args: { numero: string; phoneNumberId: string; wabaId: string; token?: string; verifyToken?: string; appSecret?: string }) =>
+    post("/api/whatsapp/config", args),
+  disconnectWhatsApp: () => post("/api/whatsapp/disconnect"),
+  listWhatsAppSectors: () => get("/api/whatsapp/sectors"),
+  saveWhatsAppSectors: (args: { sectors: { id?: number; nome: string; atendente?: string }[] }) =>
+    post("/api/whatsapp/sectors", args),
+  listWhatsAppConversations: (sector?: string) =>
+    get(`/api/whatsapp/conversations${sector ? `?sector=${encodeURIComponent(sector)}` : ""}`),
+  getWhatsAppConversation: (args: { id: number }) =>
+    get(`/api/whatsapp/conversations/${args.id}`),
+  replyWhatsApp: (args: { id: number; text: string }) =>
+    post(`/api/whatsapp/conversations/${args.id}/reply`, { text: args.text }),
+  sendWhatsAppTemplate: (args: { id: number; template: string; language?: string }) =>
+    post(`/api/whatsapp/conversations/${args.id}/template`, { template: args.template, language: args.language ?? "pt_BR" }),
+  transferWhatsApp: (args: { id: number; sectorId: number | null }) =>
+    post(`/api/whatsapp/conversations/${args.id}/transfer`, { sectorId: args.sectorId }),
+  resendWhatsAppMenu: (args: { id: number }) =>
+    post(`/api/whatsapp/conversations/${args.id}/menu`),
   // --- Página pública do termo (link único, sem login) --------------------
   getCourseTermByToken: (args: { token: string }) =>
     get(`/api/public/term/${encodeURIComponent(args.token)}`),

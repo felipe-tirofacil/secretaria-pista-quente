@@ -741,3 +741,111 @@ export const twoFactorCodes = sqliteTable("two_factor_codes", {
     .notNull()
     .$defaultFn(() => new Date()),
 });
+
+// NOVA — Gerenciador Tiro Fácil WhatsApp (guia "Clube de Tiro",
+// 11/12/2026): atendimento por setor no WhatsApp do clube, pela
+// Cloud API oficial da Meta. Escopo fechado (ver
+// ~/workspace/especificacao-whatsapp-setores-clube.md): menu de
+// escolha de setor, roteamento por setor, caixa por setor e
+// transferência entre setores. Nada de multi-assinante aqui: cada
+// assinante conecta o SEU número e só vê as conversas dele.
+// O token da Cloud API e os segredos do webhook ficam CIFRADOS
+// (AES-256-GCM, mesmo padrão da senha gov.br em processos.ts) e
+// nunca voltam para o cliente em texto puro.
+export const whatsappConfigs = sqliteTable(
+  "whatsapp_configs",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    // Número do clube com DDI (só dígitos, ex.: 5522999998888).
+    numero: text("numero").notNull().default(""),
+    phoneNumberId: text("phone_number_id").notNull().default(""),
+    wabaId: text("waba_id").notNull().default(""),
+    // Token da Cloud API cifrado; "" = ainda não conectado.
+    tokenEnc: text("token_enc").notNull().default(""),
+    // Segredo de verificação do webhook (hub.verify_token), cifrado.
+    verifyTokenEnc: text("verify_token_enc").notNull().default(""),
+    // App Secret da Meta (validação X-Hub-Signature-256), cifrado.
+    appSecretEnc: text("app_secret_enc").notNull().default(""),
+    connectedAt: integer("connected_at", { mode: "timestamp_ms" }),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("whatsapp_configs_subscriber_email_unique").on(t.subscriberEmail)],
+);
+
+// Setores de atendimento do clube (editáveis pelo responsável:
+// renomear, criar, excluir, mudar a ordem, definir quem atende).
+// Padrão na primeira abertura: Vendas, Processos, Atendimento.
+export const whatsappSectors = sqliteTable("whatsapp_sectors", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberEmail: text("subscriber_email").notNull(),
+  nome: text("nome").notNull(),
+  // Ordem no menu que o cliente recebe (0 = primeiro).
+  ordem: integer("ordem").notNull().default(0),
+  // Quem atende o setor (nome da pessoa / computador) — texto livre.
+  atendente: text("atendente").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// Uma conversa = um cliente (número) falando com o número do clube.
+// sectorId null = fila "Sem setor" (cliente ainda não escolheu).
+export const whatsappConversations = sqliteTable(
+  "whatsapp_conversations",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    clienteNumero: text("cliente_numero").notNull(),
+    clienteNome: text("cliente_nome").notNull().default(""),
+    sectorId: integer("sector_id"),
+    // Quando o menu de setores foi enviado pela última vez.
+    menuSentAt: integer("menu_sent_at", { mode: "timestamp_ms" }),
+    // Última mensagem DO CLIENTE (abre a janela de 24h da Meta).
+    lastClientMessageAt: integer("last_client_message_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex("whatsapp_conversations_subscriber_cliente_unique").on(
+      t.subscriberEmail,
+      t.clienteNumero,
+    ),
+  ],
+);
+
+export const whatsappMessages = sqliteTable(
+  "whatsapp_messages",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    conversationId: integer("conversation_id").notNull(),
+    direction: text("direction", { enum: ["entrada", "saida"] }).notNull(),
+    body: text("body").notNull().default(""),
+    // ID da mensagem no WhatsApp (wamid): idempotência do webhook.
+    waMessageId: text("wa_message_id").notNull().default(""),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("whatsapp_messages_wa_id_unique").on(t.waMessageId)],
+);
+
+// Histórico de transferências entre setores (quem, de onde, para onde,
+// quando). A conversa transferida chega no outro setor com a marcação
+// "Transferida de [setor de origem]".
+export const whatsappTransfers = sqliteTable("whatsapp_transfers", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  conversationId: integer("conversation_id").notNull(),
+  fromSectorId: integer("from_sector_id"),
+  toSectorId: integer("to_sector_id").notNull(),
+  byEmail: text("by_email").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});

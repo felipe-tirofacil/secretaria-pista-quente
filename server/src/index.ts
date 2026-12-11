@@ -10,6 +10,11 @@ import { join } from "node:path";
 import { getDb, dataDir } from "./db";
 import { handleApi, handlePublicGovTerm, handlePublicResidenciaTerm, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
+import {
+  findConfigByVerifyToken,
+  findValidAppSecret,
+  processWhatsAppWebhook,
+} from "./whatsapp";
 import { scheduleBackups } from "./backup";
 import { uploadPath } from "./storage";
 
@@ -144,6 +149,44 @@ const server = Bun.serve({
       if (path.startsWith("/instrutorfelipecruz/assets/") && !path.includes("..")) {
         const file = serveMainPageFile(join(FELIPE_PAGE_DIR, path.slice("/instrutorfelipecruz/".length)), req);
         if (file) return file;
+      }
+    }
+
+    // --- Webhook WhatsApp (Gerenciador Tiro Fácil WhatsApp) --------------
+    // GET: verificação da Meta (hub.mode=subscribe + hub.verify_token).
+    // POST: mensagens de entrada, com assinatura HMAC-SHA256
+    // (X-Hub-Signature-256) validada contra cada App Secret conhecido;
+    // sem segredo configurado, nada é aceito. Idempotente pelo wamid.
+    if (path === "/webhooks/whatsapp" && req.method === "GET") {
+      const mode = url.searchParams.get("hub.mode");
+      const token = url.searchParams.get("hub.verify_token") ?? "";
+      const challenge = url.searchParams.get("hub.challenge") ?? "";
+      if (mode === "subscribe" && token && challenge) {
+        const config = await findConfigByVerifyToken(token);
+        if (config) return new Response(challenge, { headers: { "Content-Type": "text/plain" } });
+      }
+      return json({ ok: false, message: "Verificação do webhook inválida." }, 403);
+    }
+    if (path === "/webhooks/whatsapp" && req.method === "POST") {
+      const raw = await req.text();
+      const signature = req.headers.get("x-hub-signature-256");
+      const secret = await findValidAppSecret(raw, signature);
+      if (!secret) {
+        console.warn("[webhook-whatsapp] assinatura invalida ou segredo nao configurado — webhook recusado");
+        return json({ ok: false, message: "Assinatura do webhook inválida." }, 401);
+      }
+      let parsed: unknown;
+      try {
+        parsed = JSON.parse(raw);
+      } catch {
+        return json({ ok: false, message: "Corpo do webhook não é JSON." }, 400);
+      }
+      try {
+        const result = await processWhatsAppWebhook(parsed);
+        return json(result, 200);
+      } catch (e) {
+        console.error("[webhook-whatsapp] erro inesperado:", e);
+        return json({ ok: false, message: "Não foi possível processar o webhook agora." }, 500);
       }
     }
 

@@ -9,6 +9,7 @@ import {
 } from "./CredenciadosView";
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
+import { WhatsAppManagerView } from "./WhatsAppManagerView";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
   compactarPdf,
@@ -14839,7 +14840,7 @@ function ClubeView() {
   // só com o menu das 3 ferramentas — Termo de Curso, Competições e
   // Página de despachante. Tocar numa ferramenta abre só ela; as outras
   // ficam recolhidas no menu. Nenhuma ferramenta fica solta na tela.
-  type ClubeTool = "termo" | "competicoes" | "despachante";
+  type ClubeTool = "termo" | "competicoes" | "despachante" | "whatsapp";
   const [activeTool, setActiveTool] = useState<ClubeTool | null>(null);
   const termoOpen = activeTool === "termo";
   function toggleTool(tool: ClubeTool) {
@@ -15250,6 +15251,11 @@ function ClubeView() {
       titulo: "Criar minha página de despachante",
       Icon: ClipboardList,
     },
+    {
+      id: "whatsapp",
+      titulo: "Gerenciador Tiro Fácil WhatsApp",
+      Icon: MessagesSquare,
+    },
   ];
 
   return (
@@ -15258,7 +15264,7 @@ function ClubeView() {
       <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
         Clube de Tiro
       </h2>
-      {/* Painel do clube: só os 3 cartões das ferramentas, sem texto
+      {/* Painel do clube: só os 4 cartões das ferramentas, sem texto
           explicativo e sem cartão externo (pedido do Felipe, 11/12/2026:
           layout limpo, só título e cartões). Visual dos botões (pedido do
           Felipe, 11/12/2026: "botões mais bonitos"): mesmo padrão dos
@@ -16028,6 +16034,13 @@ function ClubeView() {
         <DispatcherPageSection
           open={activeTool === "despachante"}
           onToggle={() => toggleTool("despachante")}
+        />
+      </div>
+
+      <div hidden={activeTool !== "whatsapp"}>
+        <WhatsAppManagerView
+          open={activeTool === "whatsapp"}
+          onToggle={() => toggleTool("whatsapp")}
         />
       </div>
 
@@ -17461,7 +17474,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   { guia: "Credenciamento", comoUsar: "Editais de credenciamento de IAT abertos no Brasil, com datas de inscrição e prova. Toque na sigla do estado para ver o detalhe dele, com o link \"Ver fonte\" para a página oficial da PF." },
   { guia: "Estudos", comoUsar: "Plano de estudos de 8 semanas para o credenciamento de IAT, semana por semana, com o que estudar em cada uma." },
   { guia: "Cursos", comoUsar: "Cursos e turmas: crie e acompanhe as turmas e os alunos de cada curso." },
-  { guia: "Clube de Tiro", comoUsar: "Termo de Curso de Fundamentos Práticos (informe só o WhatsApp do cliente e crie o termo), acervo de competições e criação da página de despachante. Os dados do clube ficam atrás do botão \"Editar dados do clube\"." },
+  { guia: "Clube de Tiro", comoUsar: "Termo de Curso de Fundamentos Práticos (informe só o WhatsApp do cliente e crie o termo), acervo de competições, criação da página de despachante e Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\"." },
   { guia: "Despachante", comoUsar: "Consulta de processos na PF (com a extensão do Chrome, no computador), Contrato / Termo de autorização gov.br, Declaração de residência e as ferramentas \"I Hate PDFs\" (juntar e compactar PDFs). Em cada ferramenta, informe só o WhatsApp do cliente para gerar o link." },
   { guia: "Minha página", comoUsar: "Sua página de instrutor: cadastre seus dados, fotos e armas, copie o link da página e acompanhe o pedido de criação." },
   { guia: "Simulado", comoUsar: "Simulados do aluno (Essencial e Avançado) e o vídeo \"No Dia da Prova\". Os links de afiliado de cada produto ficam no passo a passo da guia." },
