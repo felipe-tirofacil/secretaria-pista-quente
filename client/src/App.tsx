@@ -33,6 +33,7 @@ import {
   Combine,
   Crosshair,
   Download,
+  Dumbbell,
   Eye,
   FileSearch,
   FileText,
@@ -12358,37 +12359,6 @@ function MarketingSection({ onOpenMontage }: { onOpenMontage: () => void }) {
   );
 }
 
-// Ícone de pistola (o Lucide não tem ícone de arma): mesmo estilo dos
-// ícones do Lucide — traço, cor atual, cantos arredondados — para usar
-// como logo do "Plano de treino" na guia Cursos.
-function PistolIcon({
-  className,
-  strokeWidth = 2,
-}: {
-  className?: string;
-  strokeWidth?: number | string;
-}) {
-  return (
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={strokeWidth}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-      aria-hidden="true"
-    >
-      <rect x="3" y="5" width="18" height="4" rx="1" />
-      <path d="M5 5V3.8" />
-      <path d="M19 5V3.8" />
-      <path d="M15 9 13 17.5H9.8L11 9" />
-      <path d="M8.5 9.5 7.7 13h2.9L11.2 9.5" />
-      <path d="M10.2 10.2 9.8 12" />
-    </svg>
-  );
-}
-
 // --- Guia Cursos (reúne 3 recursos) -------------------------------------------
 // Certificados e textos de Marketing moravam aqui; em 2026-12-08 foram
 // para a guia Marketing (que substituiu a guia Arte), junto das artes de
@@ -12414,7 +12384,7 @@ export function CursosView() {
       key: "treino",
       label: "Plano de treino",
       desc: "Planos por nível e por aluno, com versões e envio no WhatsApp",
-      Icon: PistolIcon as unknown as LucideIcon,
+      Icon: Dumbbell,
       tile: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
       content: <TreinoSection />,
     },
@@ -15170,24 +15140,10 @@ function ClubeView() {
       <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
         Clube de Tiro
       </h2>
-      <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        Ferramentas do clube: envie o Termo de Curso de Fundamentos Práticos pelo WhatsApp do cliente e receba o termo preenchido aqui, já com a assinatura do cliente, pronto para imprimir — e crie a sua página de despachante aqui mesmo.
-      </p>
-
-      {/* Painel do clube: menu das 3 ferramentas. Abre enxuto — tocar
-          numa ferramenta abre só ela; as outras ficam recolhidas aqui. */}
-      <section className={`${cursoCardCls} mt-6`} aria-label="Painel do clube — menu de ferramentas">
-        <div className="flex items-center gap-3">
-          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
-            <Building2 aria-hidden="true" className="h-6 w-6" />
-          </span>
-          <span className="min-w-0 flex-1">
-            <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
-              Painel do clube
-            </span>
-          </span>
-        </div>
-        <div className="mt-4 flex flex-col gap-2" role="group" aria-label="Ferramentas do clube">
+      {/* Painel do clube: só os 3 cartões das ferramentas, sem texto
+          explicativo e sem cartão externo (pedido do Felipe, 11/12/2026:
+          layout limpo, só título e cartões). */}
+      <div className="mt-6 flex flex-col gap-3" role="group" aria-label="Ferramentas do clube">
           {clubeMenuItems.map((item) => {
             const active = activeTool === item.id;
             const ItemIcon = item.Icon;
@@ -15219,13 +15175,7 @@ function ClubeView() {
               </button>
             );
           })}
-        </div>
-        {activeTool === null && (
-          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-            Nenhuma ferramenta aberta — toque em uma acima para usar.
-          </p>
-        )}
-      </section>
+      </div>
 
       {activeTool !== null && (
         <button
