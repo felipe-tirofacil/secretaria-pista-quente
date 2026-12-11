@@ -1,3 +1,10 @@
+## Logo personalizada de WhatsApp no cartão do Gerenciador — 11/12/2026
+
+- **Pedido do Felipe (11/12/2026):** "Faça uma logo de WhatsApp personalizada pro cartão do WhatsApp".
+- **O que mudou:** novo `client/src/TiroFacilWhatsAppIcon.tsx` — logo desenhada em SVG inline, no mesmo estilo dos ícones Lucide (traço, `stroke="currentColor"`): o balão de conversa do WhatsApp com o alvo da Tiro Fácil dentro (dois círculos concêntricos + ponto central). `client/src/App.tsx` (ClubeView, menu do Painel de Tiro): o cartão "Gerenciador Tiro Fácil WhatsApp" usa a logo nova no lugar do ícone genérico `MessagesSquare`; o tipo do ícone do menu agora aceita o componente personalizado além dos ícones Lucide. Tamanho compacto mantido: círculo laranja de 32px, ícone de 16px, altura mínima 56px, título branco em azul-marinho. Nenhuma função do cartão mudou.
+- **Testes:** `bun x tsc --noEmit` OK; `bun run build:client` OK (bundle local `main-dnrrb4av.js`, md5 `1b5ab174a3cf0a2482f987225c3f4e96`); `bun test` 106 pass, 1 fail — o fail é pré-existente (GET /api/admin/subscribers > dono vê contagens, falha também na árvore limpa; minha mudança é só no cliente e não toca esse endpoint).
+- **Deploy:** push seletivo via API do GitHub, só `client/src/App.tsx` + `client/src/TiroFacilWhatsAppIcon.tsx` + DEPLOY-STATUS, base `41f0727`, commit remoto `PENDENTE`.
+
 ## Cartões do Painel de Tiro mais finos e compactos — 11/12/2026
 
 - **Pedido do Felipe (11/12/2026):** "Deixe os cartões um pouco mais finos, com visual mais limpo compactado".

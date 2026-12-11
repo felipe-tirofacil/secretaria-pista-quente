@@ -1,4 +1,4 @@
-import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ReactNode } from "react";
+import { forwardRef, useEffect, useImperativeHandle, useRef, useState, type ComponentType, type ReactNode } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { DispatcherClientView } from "./DispatcherClientView";
@@ -10,6 +10,7 @@ import {
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { WhatsAppManagerView } from "./WhatsAppManagerView";
+import { TiroFacilWhatsAppIcon } from "./TiroFacilWhatsAppIcon";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
   compactarPdf,
@@ -15342,7 +15343,13 @@ function ClubeView() {
     id: ClubeTool;
     titulo: string;
     descricao?: string;
-    Icon: LucideIcon;
+    Icon:
+      | LucideIcon
+      | ComponentType<{
+          className?: string;
+          strokeWidth?: number;
+          "aria-hidden"?: boolean | "true" | "false";
+        }>;
   }[] = [
     {
       id: "termo",
@@ -15363,7 +15370,10 @@ function ClubeView() {
     {
       id: "whatsapp",
       titulo: "Gerenciador Tiro Fácil WhatsApp",
-      Icon: MessagesSquare,
+      // Logo personalizada da Tiro Fácil (pedido do Felipe, 11/12/2026):
+      // balão de conversa do WhatsApp com o alvo da marca dentro, no
+      // lugar do ícone genérico de mensagens.
+      Icon: TiroFacilWhatsAppIcon,
     },
   ];
 
