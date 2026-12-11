@@ -168,8 +168,18 @@ function CampanhaCard({
     ? inscricoes.filter((i) => i.semanaId === semanaAtiva.id)
     : [];
   const pendentesSemana = inscricoesSemana.filter((i) => i.status === "pendente");
-  const rankingSemana = semanaAtiva ? rankingSemanalCampanha(inscricoes, semanaAtiva.id) : [];
-  const rankingMes = useMemo(() => rankingMensalCampanha(inscricoes), [inscricoes]);
+  // Ranking separado por categoria: um atirador só compete com quem
+  // está na mesma categoria. A categoria escolhida volta para a
+  // primeira da lista quando a prova muda e ela não existe lá.
+  const gruposSemana = semanaAtiva ? rankingSemanalCampanha(inscricoes, semanaAtiva.id) : [];
+  const [categoriaSemana, setCategoriaSemana] = useState<string | null>(null);
+  const grupoSemanaAtivo =
+    gruposSemana.find((g) => g.categoria === categoriaSemana) ?? gruposSemana[0];
+  const rankingSemana = grupoSemanaAtivo?.linhas ?? [];
+  const gruposMes = useMemo(() => rankingMensalCampanha(inscricoes), [inscricoes]);
+  const [categoriaMes, setCategoriaMes] = useState<string | null>(null);
+  const grupoMesAtivo = gruposMes.find((g) => g.categoria === categoriaMes) ?? gruposMes[0];
+  const rankingMes = grupoMesAtivo?.linhas ?? [];
   const link = linkCampanha(resumo.token);
 
   async function copiar(chave: string, texto: string) {
@@ -188,6 +198,7 @@ function CampanhaCard({
         semanaNome: semanaAtiva.nome,
         data: semanaAtiva.data,
         clube: clubeNome || resumo.clube,
+        categoria: grupoSemanaAtivo?.categoria,
         linhas: rankingSemana,
       })
     : "";
@@ -195,6 +206,7 @@ function CampanhaCard({
     campanhaNome: resumo.nome,
     mes: resumo.mes,
     clube: clubeNome || resumo.clube,
+    categoria: grupoMesAtivo?.categoria,
     linhas: rankingMes,
   });
 
@@ -314,6 +326,9 @@ function CampanhaCard({
                             <span className="mt-0.5 block text-xs text-[var(--dim)]">
                               CR {ins.cr} • {ins.armaModelo} • {ins.calibre}
                             </span>
+                            <span className="mt-0.5 block text-xs font-bold">
+                              {ins.categoria || "Sem categoria"}
+                            </span>
                             <span className="mt-0.5 block text-sm font-extrabold">{fmtPontos(ins.pontos)} pts</span>
                           </span>
                           <span
@@ -371,6 +386,26 @@ function CampanhaCard({
                   <h4 className="mt-5 font-[family-name:var(--font-display)] text-base font-extrabold">
                     Ranking — {semanaAtiva.nome}
                   </h4>
+                  {gruposSemana.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label="Categoria do ranking">
+                      {gruposSemana.map((g) => (
+                        <button
+                          key={g.categoria}
+                          type="button"
+                          role="tab"
+                          aria-selected={grupoSemanaAtivo?.categoria === g.categoria}
+                          onClick={() => setCategoriaSemana(g.categoria)}
+                          className={`min-h-9 rounded-full px-3 py-1.5 font-[family-name:var(--font-display)] text-xs font-bold transition-colors ${
+                            grupoSemanaAtivo?.categoria === g.categoria
+                              ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                              : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                          }`}
+                        >
+                          {g.categoria}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                   <RankingLista
                     linhas={rankingSemana.map((l) => ({ nome: l.nome, pontos: l.pontos }))}
                     vazio="Nenhuma pontuação aprovada nesta prova ainda."
@@ -400,6 +435,26 @@ function CampanhaCard({
               <h4 className="mt-6 font-[family-name:var(--font-display)] text-base font-extrabold">
                 Ranking do mês — {fmtMes(resumo.mes)}
               </h4>
+              {gruposMes.length > 0 && (
+                <div className="mt-2 flex flex-wrap gap-2" role="tablist" aria-label="Categoria do ranking do mês">
+                  {gruposMes.map((g) => (
+                    <button
+                      key={g.categoria}
+                      type="button"
+                      role="tab"
+                      aria-selected={grupoMesAtivo?.categoria === g.categoria}
+                      onClick={() => setCategoriaMes(g.categoria)}
+                      className={`min-h-9 rounded-full px-3 py-1.5 font-[family-name:var(--font-display)] text-xs font-bold transition-colors ${
+                        grupoMesAtivo?.categoria === g.categoria
+                          ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                          : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                      }`}
+                    >
+                      {g.categoria}
+                    </button>
+                  ))}
+                </div>
+              )}
               <RankingLista
                 linhas={rankingMes.map((l) => ({
                   nome: l.nome,
@@ -432,6 +487,156 @@ function CampanhaCard({
         </div>
       )}
     </div>
+  );
+}
+
+function TabelaCalibresEditor() {
+  const queryClient = useQueryClient();
+  const [open, setOpen] = useState(false);
+  const [calibre, setCalibre] = useState("");
+  const [contexto, setContexto] = useState("curta");
+  const [classe, setClasse] = useState("permitido");
+  const [erro, setErro] = useState("");
+  const [salvo, setSalvo] = useState("");
+
+  const list = useQuery({
+    queryKey: ["calibres-campanha"],
+    queryFn: () => api.listCalibresCampanha({}),
+    enabled: open,
+  });
+
+  const salvar = useMutation({
+    mutationFn: () => api.saveCalibreCampanha({ calibre: calibre.trim(), contexto, classe }),
+    onSuccess: (res: any) => {
+      if (!res?.ok) {
+        setErro(res?.message ?? "Não foi possível salvar o ajuste.");
+        return;
+      }
+      setErro("");
+      setSalvo("Ajuste salvo. Vale para os próximos envios.");
+      setCalibre("");
+      queryClient.invalidateQueries({ queryKey: ["calibres-campanha"] });
+    },
+    onError: () => setErro("Não foi possível salvar o ajuste. Tente de novo."),
+  });
+
+  const remover = useMutation({
+    mutationFn: (id: number) => api.deleteCalibreCampanha({ id }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["calibres-campanha"] }),
+  });
+
+  const ajustes: Array<{ id: number; calibre: string; contexto: string; classe: string }> =
+    (list.data?.calibres ?? []) as Array<{ id: number; calibre: string; contexto: string; classe: string }>;
+  const rotuloContexto: Record<string, string> = {
+    curta: "Arma curta",
+    longa_repeticao: "Carabina de repetição",
+    espingarda: "Espingarda",
+  };
+
+  return (
+    <section className="mt-6 rounded-2xl border border-[var(--border)] bg-[var(--surface)]" aria-label="Tabela de calibres">
+      <button
+        type="button"
+        aria-expanded={open}
+        onClick={() => setOpen((o) => !o)}
+        className="flex w-full items-center gap-3 px-4 py-3.5 text-left"
+      >
+        <span className="min-w-0 flex-1">
+          <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
+            Tabela de calibres
+          </span>
+          <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+            Ajuste quando o decreto mudar — vale para os próximos envios
+          </span>
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${open ? "rotate-180" : ""}`}
+        />
+      </button>
+      {open && (
+        <div className="px-4 pb-4">
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div>
+              <label htmlFor="tabela-calibre" className="text-sm font-medium">Calibre</label>
+              <input
+                id="tabela-calibre"
+                value={calibre}
+                onChange={(e) => setCalibre(e.target.value)}
+                placeholder="Ex.: 9mm"
+                className={inputCls}
+              />
+            </div>
+            <div>
+              <label htmlFor="tabela-contexto" className="text-sm font-medium">Onde vale</label>
+              <select
+                id="tabela-contexto"
+                value={contexto}
+                onChange={(e) => setContexto(e.target.value)}
+                className={inputCls}
+              >
+                <option value="curta">Arma curta (pistola/revólver)</option>
+                <option value="longa_repeticao">Carabina/fuzil de repetição</option>
+                <option value="espingarda">Espingarda</option>
+              </select>
+            </div>
+            <div>
+              <label htmlFor="tabela-classe" className="text-sm font-medium">Classe</label>
+              <select
+                id="tabela-classe"
+                value={classe}
+                onChange={(e) => setClasse(e.target.value)}
+                className={inputCls}
+              >
+                <option value="permitido">Permitido</option>
+                <option value="restrito">Restrito</option>
+              </select>
+            </div>
+          </div>
+          {erro && (
+            <p role="alert" className="mt-3 text-sm font-medium text-red-600 dark:text-red-400">{erro}</p>
+          )}
+          {salvo && !erro && (
+            <p role="status" className="mt-3 text-sm font-medium text-emerald-700 dark:text-emerald-300">{salvo}</p>
+          )}
+          <button
+            type="button"
+            onClick={() => salvar.mutate()}
+            disabled={salvar.isPending}
+            className={`${btnPrimaryCls} mt-3 w-full sm:w-auto`}
+          >
+            {salvar.isPending ? "Salvando…" : "Salvar ajuste"}
+          </button>
+          {list.isPending && <p className="mt-3 text-sm text-[var(--dim)]">Carregando ajustes…</p>}
+          {list.data && ajustes.length === 0 && (
+            <p className="mt-3 text-sm text-[var(--dim)]">Nenhum ajuste — vale a tabela padrão.</p>
+          )}
+          {ajustes.length > 0 && (
+            <ul className="mt-3 flex flex-col gap-2">
+              {ajustes.map((a) => (
+                <li
+                  key={a.id}
+                  className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2.5 shadow-sm"
+                >
+                  <span className="min-w-0 flex-1 text-sm font-bold">
+                    {a.calibre} • {rotuloContexto[a.contexto] ?? a.contexto} •{" "}
+                    {a.classe === "permitido" ? "Permitido" : "Restrito"}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={remover.isPending}
+                    onClick={() => remover.mutate(a.id)}
+                    className={btnSmSecCls}
+                  >
+                    <X aria-hidden="true" className="h-4 w-4" /> Remover
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+    </section>
   );
 }
 
@@ -599,6 +804,8 @@ export function CampanhasClubeView({
           >
             {criar.isPending ? "Criando…" : "Criar campanha"}
           </button>
+
+          <TabelaCalibresEditor />
 
           <h3 className="mt-6 font-[family-name:var(--font-display)] text-base font-extrabold">Suas campanhas</h3>
           {list.isPending && <p className="mt-2 text-sm text-[var(--dim)]">Carregando campanhas…</p>}

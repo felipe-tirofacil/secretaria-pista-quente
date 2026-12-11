@@ -43,6 +43,11 @@ async function get(path: string): Promise<any> {
   return res.json();
 }
 
+async function del(path: string): Promise<any> {
+  const res = await fetch(path, { method: "DELETE" });
+  return res.json();
+}
+
 function base64ToFile(b64: string, filename: string, type: string): File {
   const bin = atob(b64);
   const bytes = new Uint8Array(bin.length);
@@ -467,6 +472,13 @@ export const api = {
     get(`/api/clube/campanhas/${args.id}`),
   decidirInscricaoCampanha: (args: { campanhaId: number; inscricaoId: number; status: string }) =>
     post(`/api/clube/campanhas/${args.campanhaId}/inscricoes/${args.inscricaoId}/decidir`, { status: args.status }),
+  // --- Tabela de calibres da campanha (ajustes do instrutor) --------
+  listCalibresCampanha: async (_args?: Record<string, unknown>) =>
+    get("/api/clube/campanhas/calibres"),
+  saveCalibreCampanha: (args: { calibre: string; contexto: string; classe: string }) =>
+    post("/api/clube/campanhas/calibres", args),
+  deleteCalibreCampanha: (args: { id: number }) =>
+    del(`/api/clube/campanhas/calibres/${args.id}`),
   // --- Página pública da campanha (link multiuso, sem login) -----------
   getPublicCampanha: (token: string) =>
     get(`/api/public/campanha/${encodeURIComponent(token)}`),
@@ -477,6 +489,8 @@ export const api = {
     cr: string;
     armaModelo: string;
     calibre: string;
+    tipoArma: string;
+    acaoArma: string;
     pontos: string;
     foto: File;
   }) => {
@@ -486,6 +500,8 @@ export const api = {
     form.append("cr", args.cr);
     form.append("armaModelo", args.armaModelo);
     form.append("calibre", args.calibre);
+    form.append("tipoArma", args.tipoArma);
+    form.append("acaoArma", args.acaoArma);
     form.append("pontos", args.pontos);
     form.append("foto", args.foto);
     return postForm(`/api/public/campanha/${encodeURIComponent(args.token)}/inscrever`, form);

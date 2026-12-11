@@ -282,10 +282,17 @@ CREATE TABLE IF NOT EXISTS campanha_inscricoes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, campanha_id INTEGER NOT NULL,
   semana_id INTEGER NOT NULL, nome TEXT NOT NULL, cr TEXT NOT NULL,
   cr_norm TEXT NOT NULL, arma_modelo TEXT NOT NULL DEFAULT '',
-  calibre TEXT NOT NULL DEFAULT '', pontos TEXT NOT NULL DEFAULT '',
+  calibre TEXT NOT NULL DEFAULT '', tipo_arma TEXT NOT NULL DEFAULT '',
+  acao_arma TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL DEFAULT '',
+  pontos TEXT NOT NULL DEFAULT '',
   foto_path TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'pendente',
   created_at INTEGER NOT NULL, reviewed_at INTEGER);
 CREATE INDEX IF NOT EXISTS campanha_inscricoes_semana_cr_idx ON campanha_inscricoes (semana_id, cr_norm);
+CREATE TABLE IF NOT EXISTS campanha_calibres (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  calibre TEXT NOT NULL, contexto TEXT NOT NULL, classe TEXT NOT NULL,
+  created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS campanha_calibres_assinante_calibre_contexto_unique ON campanha_calibres (subscriber_email, calibre, contexto);
 `;
 
 function migrate(sqliteDb: Database) {
@@ -430,4 +437,19 @@ function migrate(sqliteDb: Database) {
   const waNames = new Set(waCols.map((c) => c.name));
   if (waNames.size > 0 && !waNames.has("token_expires_at"))
     sqliteDb.exec("ALTER TABLE whatsapp_configs ADD COLUMN token_expires_at INTEGER;");
+  // Categorias de armas da campanha (11/12/2026) em bancos antigos:
+  // tipo + ação + categoria na inscrição (envios antigos ficam com a
+  // coluna vazia = "Sem categoria").
+  const campInscCols = sqliteDb
+    .query("PRAGMA table_info(campanha_inscricoes)")
+    .all() as { name: string }[];
+  const campInscNames = new Set(campInscCols.map((c) => c.name));
+  if (campInscNames.size > 0) {
+    if (!campInscNames.has("tipo_arma"))
+      sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN tipo_arma TEXT NOT NULL DEFAULT '';");
+    if (!campInscNames.has("acao_arma"))
+      sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN acao_arma TEXT NOT NULL DEFAULT '';");
+    if (!campInscNames.has("categoria"))
+      sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN categoria TEXT NOT NULL DEFAULT '';");
+  }
 }

@@ -962,6 +962,12 @@ export const campanhaInscricoes = sqliteTable(
     crNorm: text("cr_norm").notNull(),
     armaModelo: text("arma_modelo").notNull().default(""),
     calibre: text("calibre").notNull().default(""),
+    // Categorias de armas (11/12/2026): tipo + ação + calibre da
+    // inscrição; categoria é preenchida pelo servidor na gravação
+    // (vazia em envios antigos = "Sem categoria").
+    tipoArma: text("tipo_arma").notNull().default(""),
+    acaoArma: text("acao_arma").notNull().default(""),
+    categoria: text("categoria").notNull().default(""),
     pontos: text("pontos").notNull().default(""),
     fotoPath: text("foto_path").notNull().default(""),
     status: text("status", { enum: ["pendente", "aprovada", "rejeitada"] })
@@ -974,5 +980,32 @@ export const campanhaInscricoes = sqliteTable(
   },
   (t) => [
     index("campanha_inscricoes_semana_cr_idx").on(t.semanaId, t.crNorm),
+  ],
+);
+
+// Ajustes da tabela de calibres, por assinante (11/12/2026): o
+// instrutor pode adicionar ou corrigir um calibre, porque a
+// classificação permitido/restrito muda por decreto. O ajuste vence a
+// tabela padrão do código para aquele calibre e contexto (curta =
+// pistola/revólver; longa_repeticao = carabina/fuzil de repetição;
+// espingarda = calibre do chumbo).
+export const campanhaCalibres = sqliteTable(
+  "campanha_calibres",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    calibre: text("calibre").notNull(),
+    contexto: text("contexto", { enum: ["curta", "longa_repeticao", "espingarda"] }).notNull(),
+    classe: text("classe", { enum: ["permitido", "restrito"] }).notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [
+    uniqueIndex("campanha_calibres_assinante_calibre_contexto_unique").on(
+      t.subscriberEmail,
+      t.calibre,
+      t.contexto,
+    ),
   ],
 );

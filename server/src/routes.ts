@@ -114,7 +114,11 @@ import {
   decidirInscricao,
   detalheCampanha,
   gravarInscricaoPublica,
+  listarAjustesCalibres,
   listarCampanhas,
+  removerAjusteCalibre,
+  salvarAjusteCalibre,
+  validarAjusteCalibre,
   validarInscricaoPublica,
   validarNovaCampanha,
   type NovaCampanhaInput,
@@ -2695,6 +2699,52 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({ ok: true });
   }
 
+  // --- Tabela de calibres da campanha (ajustes do instrutor) --------
+  // Antes do detalhe "/api/clube/campanhas/:id", senão "calibres"
+  // seria lido como id da campanha.
+  if (path === "/api/clube/campanhas/calibres" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const calibres = await listarAjustesCalibres(db, auth.email);
+    return json({ ok: true, calibres });
+  }
+
+  if (path === "/api/clube/campanhas/calibres" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const input = {
+      calibre: String(b.calibre ?? ""),
+      contexto: String(b.contexto ?? ""),
+      classe: String(b.classe ?? ""),
+    };
+    const erro = validarAjusteCalibre(input);
+    if (erro) return json({ ok: false, message: erro }, 400);
+    const db = getDb();
+    try {
+      const salvo = await salvarAjusteCalibre(db, auth.email, {
+        calibre: input.calibre,
+        contexto: input.contexto as "curta" | "longa_repeticao" | "espingarda",
+        classe: input.classe as "permitido" | "restrito",
+      });
+      return json({ ok: true, calibre: salvo });
+    } catch (e) {
+      return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível salvar o ajuste." }, 400);
+    }
+  }
+
+  if (path.startsWith("/api/clube/campanhas/calibres/") && req.method === "DELETE") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/clube/campanhas/calibres/".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Ajuste não encontrado." }, 404);
+    const db = getDb();
+    const ok = await removerAjusteCalibre(db, auth.email, id);
+    if (!ok) return json({ ok: false, message: "Ajuste não encontrado." }, 404);
+    return json({ ok: true });
+  }
+
   if (path.startsWith("/api/clube/campanhas/") && req.method === "GET") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
@@ -3444,6 +3494,8 @@ export async function handlePublicCampanha(req: Request, url: URL): Promise<Resp
     let cr = "";
     let armaModelo = "";
     let calibre = "";
+    let tipoArma = "";
+    let acaoArma = "";
     let pontos = "";
     let foto: File | null = null;
     try {
@@ -3453,13 +3505,15 @@ export async function handlePublicCampanha(req: Request, url: URL): Promise<Resp
       cr = String(form.get("cr") ?? "").trim();
       armaModelo = String(form.get("armaModelo") ?? "").trim();
       calibre = String(form.get("calibre") ?? "").trim();
+      tipoArma = String(form.get("tipoArma") ?? "").trim();
+      acaoArma = String(form.get("acaoArma") ?? "").trim();
       pontos = String(form.get("pontos") ?? "").trim();
       const f = form.get("foto");
       if (f instanceof File) foto = f;
     } catch {
       return json({ ok: false, message: "Não foi possível ler o formulário. Tente de novo." }, 400);
     }
-    const input = { semanaId, nome, cr, armaModelo, calibre, pontos };
+    const input = { semanaId, nome, cr, armaModelo, calibre, tipoArma, acaoArma, pontos };
     const { erro, campanhaId, semanaId: semanaOk } = await validarInscricaoPublica(db, token, input);
     if (erro) return json({ ok: false, message: erro }, 400);
     if (!foto) {

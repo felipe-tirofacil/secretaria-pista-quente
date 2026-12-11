@@ -12,6 +12,15 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { api } from "./api";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { fmtDataBR } from "./rankingRegionais";
+import {
+  CALIBRES_POR_TIPO,
+  CALIBRE_OUTRO,
+  ROTULO_TIPO,
+  TIPOS_ARMA,
+  classificarArma,
+  type AjusteCalibre,
+  type TipoArma,
+} from "./categoriasArmas";
 import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 
 const cardCls =
@@ -42,7 +51,10 @@ export function PublicCampanhaView({ token }: { token: string }) {
   const [nome, setNome] = useState("");
   const [cr, setCr] = useState("");
   const [armaModelo, setArmaModelo] = useState("");
+  const [tipoArma, setTipoArma] = useState("");
+  const [acaoArma, setAcaoArma] = useState("");
   const [calibre, setCalibre] = useState("");
+  const [calibreOutro, setCalibreOutro] = useState("");
   const [pontos, setPontos] = useState("");
   const [foto, setFoto] = useState<File | null>(null);
   const [error, setError] = useState("");
@@ -53,6 +65,14 @@ export function PublicCampanhaView({ token }: { token: string }) {
     queryFn: () => api.getPublicCampanha(token),
   });
 
+  // Calibre efetivo: o da lista, ou o digitado quando é "Outro".
+  const calibreEfetivo = calibre === CALIBRE_OUTRO ? calibreOutro.trim() : calibre;
+  const ajustes: AjusteCalibre[] = (status.data as any)?.tabelaCalibres ?? [];
+  const categoriaPrevia =
+    tipoArma && calibreEfetivo
+      ? classificarArma(tipoArma, acaoArma, calibreEfetivo, ajustes)
+      : "";
+
   const submit = useMutation({
     mutationFn: async () => {
       if (!foto) throw new Error("Tire uma foto do seu alvo e anexe para enviar a pontuação.");
@@ -62,7 +82,9 @@ export function PublicCampanhaView({ token }: { token: string }) {
         nome: nome.trim(),
         cr: cr.trim(),
         armaModelo: armaModelo.trim(),
-        calibre: calibre.trim(),
+        calibre: calibreEfetivo,
+        tipoArma,
+        acaoArma,
         pontos: pontos.trim(),
         foto: await comprimirFotoDocumento(foto),
       });
@@ -88,7 +110,11 @@ export function PublicCampanhaView({ token }: { token: string }) {
     if (nome.trim().length < 3) return "Informe o seu nome completo.";
     if (!cr.trim()) return "Informe o seu CR.";
     if (!armaModelo.trim()) return "Informe o modelo da arma.";
-    if (!calibre.trim()) return "Informe o calibre.";
+    if (!tipoArma) return "Escolha o tipo da arma.";
+    if ((tipoArma === "carabina" || tipoArma === "espingarda") && !acaoArma) {
+      return "Informe se a arma é semiautomática ou de repetição.";
+    }
+    if (!calibreEfetivo) return "Informe o calibre.";
     if (!pontos.trim()) return "Informe a sua pontuação.";
     if (!foto) return "Tire uma foto do seu alvo e anexe para enviar a pontuação.";
     return "";
@@ -218,15 +244,83 @@ export function PublicCampanhaView({ token }: { token: string }) {
                 />
               </div>
               <div>
+                <label htmlFor="pc-tipo" className="text-sm font-medium">Tipo da arma</label>
+                <select
+                  id="pc-tipo"
+                  value={tipoArma}
+                  onChange={(e) => {
+                    setTipoArma(e.target.value);
+                    setAcaoArma("");
+                    setCalibre("");
+                    setCalibreOutro("");
+                  }}
+                  className={inputCls}
+                >
+                  <option value="">Escolha o tipo da arma</option>
+                  {TIPOS_ARMA.map((t: TipoArma) => (
+                    <option key={t} value={t}>{ROTULO_TIPO[t]}</option>
+                  ))}
+                </select>
+              </div>
+              {(tipoArma === "carabina" || tipoArma === "espingarda") && (
+                <div>
+                  <label htmlFor="pc-acao" className="text-sm font-medium">Ação da arma</label>
+                  <select
+                    id="pc-acao"
+                    value={acaoArma}
+                    onChange={(e) => setAcaoArma(e.target.value)}
+                    className={inputCls}
+                  >
+                    <option value="">Semiautomática ou repetição?</option>
+                    <option value="semi">Semiautomática</option>
+                    <option value="repeticao">
+                      {tipoArma === "espingarda" ? "Repetição ou tiro simples" : "Repetição"}
+                    </option>
+                  </select>
+                </div>
+              )}
+              <div>
                 <label htmlFor="pc-calibre" className="text-sm font-medium">Calibre</label>
-                <input
+                <select
                   id="pc-calibre"
                   value={calibre}
-                  onChange={(e) => setCalibre(e.target.value)}
-                  placeholder="Ex.: 9mm"
+                  disabled={!tipoArma}
+                  onChange={(e) => {
+                    setCalibre(e.target.value);
+                    setCalibreOutro("");
+                  }}
                   className={inputCls}
-                />
+                >
+                  <option value="">{tipoArma ? "Escolha o calibre" : "Escolha o tipo da arma primeiro"}</option>
+                  {tipoArma &&
+                    CALIBRES_POR_TIPO[tipoArma as TipoArma].map((c) => (
+                      <option key={c} value={c}>{c}</option>
+                    ))}
+                  {tipoArma && <option value={CALIBRE_OUTRO}>{CALIBRE_OUTRO}</option>}
+                </select>
               </div>
+              {calibre === CALIBRE_OUTRO && (
+                <div>
+                  <label htmlFor="pc-calibre-outro" className="text-sm font-medium">Qual calibre?</label>
+                  <input
+                    id="pc-calibre-outro"
+                    value={calibreOutro}
+                    onChange={(e) => setCalibreOutro(e.target.value)}
+                    placeholder="Ex.: .44-40"
+                    className={inputCls}
+                  />
+                </div>
+              )}
+              {categoriaPrevia && (
+                <p className="rounded-xl bg-[var(--bg)] px-4 py-3 text-sm">
+                  Sua categoria:{" "}
+                  <strong>
+                    {categoriaPrevia === "Sem categoria"
+                      ? "a confirmar pelo instrutor"
+                      : categoriaPrevia}
+                  </strong>
+                </p>
+              )}
               <div>
                 <label htmlFor="pc-pontos" className="text-sm font-medium">Pontuação</label>
                 <input

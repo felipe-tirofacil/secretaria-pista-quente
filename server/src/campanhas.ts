@@ -17,6 +17,18 @@ import { randomToken } from "./auth";
 import { uploadUrl } from "./storage";
 import type { DB } from "./db";
 import * as schema from "./schema";
+import {
+  CATEGORIAS,
+  CATEGORIA_SEM,
+  classificarArma,
+  normalizarCalibre,
+  tipoArmaValido,
+  type AcaoArma,
+  type AjusteCalibre,
+  type ClasseCalibre,
+  type ContextoCalibre,
+  type TipoArma,
+} from "./categoriasArmas";
 
 export type StatusInscricao = "pendente" | "aprovada" | "rejeitada";
 
@@ -42,6 +54,9 @@ export type InscricaoCampanha = {
   cr: string;
   armaModelo: string;
   calibre: string;
+  tipoArma: string;
+  acaoArma: string;
+  categoria: string;
   pontos: string;
   status: StatusInscricao;
   fotoUrl: string;
@@ -115,39 +130,87 @@ export function linkCampanha(token: string): string {
   return `?campanha=${token}`;
 }
 
-// --- Ranking (só aprovados; o painel e o WhatsApp usam estes) -----------
+// --- Ranking por categoria (só aprovados; o painel e o WhatsApp
+// usam estes) ----------------------------------------------------------
+// Um atirador só compete com quem está na mesma categoria: o ranking
+// semanal de cada prova e o ranking do mês são separados por categoria
+// (Pistola/Revólver/Carabina/Espingarda × Permitido/Restrito, mais
+// .22). Envios antigos, sem categoria, caem no grupo "Sem categoria".
 export type LinhaRanking = { nome: string; pontos: number };
 
+export type GrupoRankingSemanal = { categoria: string; linhas: LinhaRanking[] };
+
+type InscricaoRanking = {
+  nome: string;
+  cr: string;
+  pontos: string;
+  status: StatusInscricao;
+  semanaId: number;
+  categoria?: string;
+};
+
+function categoriaDe(i: { categoria?: string }): string {
+  const c = (i.categoria ?? "").trim();
+  return c || CATEGORIA_SEM;
+}
+
+function ordemCategoria(c: string): number {
+  const i = CATEGORIAS.indexOf(c);
+  return i === -1 ? CATEGORIAS.length : i;
+}
+
 export function rankingSemanal(
-  inscricoes: Array<{ nome: string; pontos: string; status: StatusInscricao }>,
-): LinhaRanking[] {
-  return inscricoes
-    .filter((i) => i.status === "aprovada")
-    .map((i) => ({ nome: i.nome.trim(), pontos: parsePontos(i.pontos) }))
-    .sort((a, b) => b.pontos - a.pontos);
+  inscricoes: Array<{ nome: string; pontos: string; status: StatusInscricao; categoria?: string }>,
+): GrupoRankingSemanal[] {
+  const grupos = new Map<string, LinhaRanking[]>();
+  for (const i of inscricoes) {
+    if (i.status !== "aprovada") continue;
+    const cat = categoriaDe(i);
+    const linhas = grupos.get(cat) ?? [];
+    linhas.push({ nome: i.nome.trim(), pontos: parsePontos(i.pontos) });
+    grupos.set(cat, linhas);
+  }
+  return [...grupos.entries()]
+    .map(([categoria, linhas]) => ({
+      categoria,
+      linhas: linhas.sort((a, b) => b.pontos - a.pontos),
+    }))
+    .sort((a, b) => ordemCategoria(a.categoria) - ordemCategoria(b.categoria));
 }
 
 export type LinhaRankingMes = { nome: string; total: number; provas: number };
 
-// Ranking do mês: soma as pontuações aprovadas das 4 semanas. O mesmo
-// atirador é agrupado pelo CR normalizado; quem faltar uma semana fica
-// só com menos pontos — não há média nem descarte.
+export type GrupoRankingMensal = { categoria: string; linhas: LinhaRankingMes[] };
+
+// Ranking do mês: soma as pontuações aprovadas das 4 semanas, dentro
+// de cada categoria. O mesmo atirador é agrupado pelo CR normalizado;
+// quem faltar uma semana fica só com menos pontos — não há média nem
+// descarte. O mesmo CR pode aparecer em duas categorias no mês (duas
+// armas diferentes) — cada uma soma só dentro da sua categoria.
 export function rankingMensal(
-  inscricoes: Array<{ nome: string; cr: string; pontos: string; status: StatusInscricao; semanaId: number }>,
-): LinhaRankingMes[] {
-  const porCr = new Map<string, { nome: string; total: number; semanas: Set<number> }>();
+  inscricoes: Array<InscricaoRanking>,
+): GrupoRankingMensal[] {
+  const porGrupo = new Map<string, Map<string, { nome: string; total: number; semanas: Set<number> }>>();
   for (const i of inscricoes) {
     if (i.status !== "aprovada") continue;
     const chave = normalizarCr(i.cr);
     if (!chave) continue;
+    const cat = categoriaDe(i);
+    const porCr = porGrupo.get(cat) ?? new Map();
     const atual = porCr.get(chave) ?? { nome: i.nome.trim(), total: 0, semanas: new Set<number>() };
     atual.total += parsePontos(i.pontos);
     atual.semanas.add(i.semanaId);
     porCr.set(chave, atual);
+    porGrupo.set(cat, porCr);
   }
-  return [...porCr.values()]
-    .map((a) => ({ nome: a.nome, total: a.total, provas: a.semanas.size }))
-    .sort((a, b) => b.total - a.total);
+  return [...porGrupo.entries()]
+    .map(([categoria, porCr]) => ({
+      categoria,
+      linhas: [...porCr.values()]
+        .map((a) => ({ nome: a.nome, total: a.total, provas: a.semanas.size }))
+        .sort((a, b) => b.total - a.total),
+    }))
+    .sort((a, b) => ordemCategoria(a.categoria) - ordemCategoria(b.categoria));
 }
 
 const MEDALHAS = ["🥇", "🥈", "🥉"];
@@ -157,6 +220,7 @@ export function textoRankingSemanalCampanha(args: {
   semanaNome: string;
   data: string;
   clube: string;
+  categoria?: string;
   linhas: LinhaRanking[];
 }): string {
   const linhas = args.linhas.map((l, i) => {
@@ -164,13 +228,15 @@ export function textoRankingSemanalCampanha(args: {
     return `${MEDALHAS[i] ?? `${i + 1}º`} ${l.nome} — ${pts} pts`;
   });
   const dataFmt = args.data ? ` • ${args.data.split("-").reverse().join("/")}` : "";
-  return `🏆 *RANKING — ${args.campanhaNome.toUpperCase()} — ${args.semanaNome.toUpperCase()}*\n${args.clube || "Clube de tiro"}${dataFmt}\n\n${linhas.join("\n")}\n\n— Mensagem emitida por tirofacil.com.br`;
+  const catFmt = args.categoria ? ` — ${args.categoria.toUpperCase()}` : "";
+  return `🏆 *RANKING — ${args.campanhaNome.toUpperCase()} — ${args.semanaNome.toUpperCase()}${catFmt}*\n${args.clube || "Clube de tiro"}${dataFmt}\n\n${linhas.join("\n")}\n\n— Mensagem emitida por tirofacil.com.br`;
 }
 
 export function textoRankingMensalCampanha(args: {
   campanhaNome: string;
   mes: string;
   clube: string;
+  categoria?: string;
   linhas: LinhaRankingMes[];
 }): string {
   const [y = "", m = ""] = args.mes.split("-");
@@ -179,7 +245,90 @@ export function textoRankingMensalCampanha(args: {
     const pts = l.total.toLocaleString("pt-BR");
     return `${MEDALHAS[i] ?? `${i + 1}º`} ${l.nome} — ${pts} pts (${l.provas} ${l.provas === 1 ? "prova" : "provas"})`;
   });
-  return `🏆 *RANKING DO MÊS — ${args.campanhaNome.toUpperCase()}*\n${args.clube || "Clube de tiro"} • ${mesFmt}\n\n${linhas.join("\n")}\n\n— Mensagem emitida por tirofacil.com.br`;
+  const catFmt = args.categoria ? ` — ${args.categoria.toUpperCase()}` : "";
+  return `🏆 *RANKING DO MÊS — ${args.campanhaNome.toUpperCase()}${catFmt}*\n${args.clube || "Clube de tiro"} • ${mesFmt}\n\n${linhas.join("\n")}\n\n— Mensagem emitida por tirofacil.com.br`;
+}
+
+// --- Tabela de calibres do instrutor (ajustes por assinante) -----------
+export type AjusteCalibreSalvo = AjusteCalibre & { id: number };
+
+export async function listarAjustesCalibres(db: DB, email: string): Promise<AjusteCalibreSalvo[]> {
+  const rows = await db
+    .select()
+    .from(schema.campanhaCalibres)
+    .where(eq(schema.campanhaCalibres.subscriberEmail, email))
+    .orderBy(asc(schema.campanhaCalibres.calibre));
+  return rows.map((r) => ({
+    id: r.id,
+    calibre: r.calibre,
+    contexto: r.contexto as ContextoCalibre,
+    classe: r.classe as ClasseCalibre,
+  }));
+}
+
+// Validação do ajuste: devolve o erro em português ou "".
+export function validarAjusteCalibre(input: {
+  calibre: string;
+  contexto: string;
+  classe: string;
+}): string {
+  if (!normalizarCalibre(input.calibre)) return "Informe um calibre conhecido (ex.: 9mm, .38 SPL, 12).";
+  if (input.contexto !== "curta" && input.contexto !== "longa_repeticao" && input.contexto !== "espingarda") {
+    return "Escolha onde vale o ajuste: arma curta, carabina de repetição ou espingarda.";
+  }
+  if (input.classe !== "permitido" && input.classe !== "restrito") {
+    return "Escolha a classe: permitido ou restrito.";
+  }
+  return "";
+}
+
+export async function salvarAjusteCalibre(
+  db: DB,
+  email: string,
+  input: { calibre: string; contexto: ContextoCalibre; classe: ClasseCalibre },
+): Promise<AjusteCalibreSalvo> {
+  const erro = validarAjusteCalibre(input);
+  if (erro) throw new Error(erro);
+  const calibre = normalizarCalibre(input.calibre);
+  const existentes = await db
+    .select()
+    .from(schema.campanhaCalibres)
+    .where(
+      and(
+        eq(schema.campanhaCalibres.subscriberEmail, email),
+        eq(schema.campanhaCalibres.calibre, calibre),
+        eq(schema.campanhaCalibres.contexto, input.contexto),
+      ),
+    )
+    .limit(1);
+  if (existentes[0]) {
+    await db
+      .update(schema.campanhaCalibres)
+      .set({ classe: input.classe })
+      .where(eq(schema.campanhaCalibres.id, existentes[0].id));
+    return { id: existentes[0].id, calibre, contexto: input.contexto, classe: input.classe };
+  }
+  const [row] = await db
+    .insert(schema.campanhaCalibres)
+    .values({ subscriberEmail: email, calibre, contexto: input.contexto, classe: input.classe })
+    .returning({ id: schema.campanhaCalibres.id });
+  return { id: row.id, calibre, contexto: input.contexto, classe: input.classe };
+}
+
+export async function removerAjusteCalibre(db: DB, email: string, id: number): Promise<boolean> {
+  const rows = await db
+    .select({ id: schema.campanhaCalibres.id })
+    .from(schema.campanhaCalibres)
+    .where(
+      and(
+        eq(schema.campanhaCalibres.id, id),
+        eq(schema.campanhaCalibres.subscriberEmail, email),
+      ),
+    )
+    .limit(1);
+  if (!rows[0]) return false;
+  await db.delete(schema.campanhaCalibres).where(eq(schema.campanhaCalibres.id, id));
+  return true;
 }
 
 // --- Operações de banco -----------------------------------------------------
@@ -310,6 +459,11 @@ export async function detalheCampanha(db: DB, email: string, id: number): Promis
       cr: i.cr,
       armaModelo: i.armaModelo,
       calibre: i.calibre,
+      tipoArma: i.tipoArma ?? "",
+      acaoArma: i.acaoArma ?? "",
+      // Envios antigos não têm categoria gravada: o painel mostra
+      // "Sem categoria" e o ranking os agrupa à parte.
+      categoria: i.categoria ?? "",
       pontos: i.pontos,
       status: i.status as StatusInscricao,
       fotoUrl: i.fotoPath ? uploadUrl(i.fotoPath) : "",
@@ -363,6 +517,9 @@ export type CampanhaPublica = {
     encerramento: string;
     aberta: boolean;
   }>;
+  // Ajustes da tabela de calibres do dono da campanha, para a prévia
+  // da categoria no formulário bater com o cálculo do servidor.
+  tabelaCalibres: AjusteCalibre[];
 };
 
 export async function buscarCampanhaPublica(db: DB, token: string): Promise<CampanhaPublica> {
@@ -372,7 +529,7 @@ export async function buscarCampanhaPublica(db: DB, token: string): Promise<Camp
     .where(eq(schema.campanhasCompeticao.token, token))
     .limit(1);
   const c = rows[0];
-  if (!c) return { status: "invalido", campanha: null, semanas: [] };
+  if (!c) return { status: "invalido", campanha: null, semanas: [], tabelaCalibres: [] };
   const semanas = await db
     .select()
     .from(schema.campanhaSemanas)
@@ -380,6 +537,7 @@ export async function buscarCampanhaPublica(db: DB, token: string): Promise<Camp
     .orderBy(asc(schema.campanhaSemanas.numero));
   const hoje = dataHojeSP();
   const encerrada = hoje > ultimoDiaDoMes(c.mes);
+  const ajustes = await listarAjustesCalibres(db, c.subscriberEmail);
   return {
     status: encerrada ? "encerrada" : "ok",
     campanha: { nome: c.nome, mes: c.mes, clube: c.clube },
@@ -392,6 +550,7 @@ export async function buscarCampanhaPublica(db: DB, token: string): Promise<Camp
       encerramento: s.encerramento,
       aberta: !encerrada && hoje <= s.encerramento,
     })),
+    tabelaCalibres: ajustes.map(({ calibre, contexto, classe }) => ({ calibre, contexto, classe })),
   };
 }
 
@@ -401,6 +560,8 @@ export type InscricaoPublicaInput = {
   cr: string;
   armaModelo: string;
   calibre: string;
+  tipoArma: string;
+  acaoArma: string;
   pontos: string;
 };
 
@@ -447,6 +608,20 @@ export async function validarInscricaoPublica(
   if (!input.armaModelo.trim() || input.armaModelo.trim().length > 120) {
     return { erro: "Informe o modelo da arma.", campanhaId: c.id, semanaId: semana.id };
   }
+  if (!tipoArmaValido(input.tipoArma)) {
+    return { erro: "Escolha o tipo da arma.", campanhaId: c.id, semanaId: semana.id };
+  }
+  // Arma longa precisa da ação: semiautomática é restrita (exceto
+  // .22 LR) e repetição segue o limite de 1.620 J. Vazio não vale
+  // aqui — só "semi" ou "repeticao" (o vazio só existe para pistola
+  // e revólver, que não têm ação).
+  if (
+    (input.tipoArma === "carabina" || input.tipoArma === "espingarda") &&
+    input.acaoArma !== "semi" &&
+    input.acaoArma !== "repeticao"
+  ) {
+    return { erro: "Informe se a arma é semiautomática ou de repetição.", campanhaId: c.id, semanaId: semana.id };
+  }
   if (!input.calibre.trim() || input.calibre.trim().length > 30) {
     return { erro: "Informe o calibre.", campanhaId: c.id, semanaId: semana.id };
   }
@@ -484,6 +659,22 @@ export async function gravarInscricaoPublica(
   input: InscricaoPublicaInput,
   fotoPath: string,
 ): Promise<void> {
+  // A categoria é calculada no servidor, com os ajustes do dono da
+  // campanha — o que o celular manda é só tipo, ação e calibre.
+  const campanha = await db
+    .select({ subscriberEmail: schema.campanhasCompeticao.subscriberEmail })
+    .from(schema.campanhasCompeticao)
+    .where(eq(schema.campanhasCompeticao.id, campanhaId))
+    .limit(1);
+  const ajustes = campanha[0]
+    ? await listarAjustesCalibres(db, campanha[0].subscriberEmail)
+    : [];
+  const categoria = classificarArma(
+    input.tipoArma as TipoArma,
+    input.acaoArma as AcaoArma,
+    input.calibre,
+    ajustes,
+  );
   await db.insert(schema.campanhaInscricoes).values({
     campanhaId,
     semanaId,
@@ -491,7 +682,10 @@ export async function gravarInscricaoPublica(
     cr: input.cr.trim(),
     crNorm: normalizarCr(input.cr),
     armaModelo: input.armaModelo.trim(),
-    calibre: input.calibre.trim(),
+    calibre: normalizarCalibre(input.calibre) || input.calibre.trim(),
+    tipoArma: input.tipoArma,
+    acaoArma: input.acaoArma === "semi" || input.acaoArma === "repeticao" ? input.acaoArma : "",
+    categoria: categoria === CATEGORIA_SEM ? "" : categoria,
     pontos: String(input.pontos).trim(),
     fotoPath,
     status: "pendente",

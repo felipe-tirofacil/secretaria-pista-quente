@@ -21,6 +21,7 @@ const {
   textoRankingSemanalCampanha,
   validarNovaCampanha,
 } = await import("./campanhas");
+const { classificarArma } = await import("./categoriasArmas");
 import * as schema from "./schema";
 
 const FELIPE = "campanhas-teste@exemplo.com";
@@ -91,6 +92,8 @@ function formInscricao(semanaId: number, over: Record<string, string> = {}) {
   form.append("cr", over.cr ?? "123456");
   form.append("armaModelo", over.armaModelo ?? "Pistola IWI Masada");
   form.append("calibre", over.calibre ?? "9mm");
+  form.append("tipoArma", over.tipoArma ?? "pistola");
+  form.append("acaoArma", over.acaoArma ?? "");
   form.append("pontos", over.pontos ?? "95");
   if (!over.semFoto) form.append("foto", fotoAlvo());
   return form;
@@ -115,29 +118,69 @@ describe("regras puras", () => {
     expect(validarNovaCampanha(invertida)).toContain("antes da data da prova");
   });
 
-  test("rankingSemanal só conta aprovados, do maior para o menor", () => {
+  test("rankingSemanal só conta aprovados, do maior para o menor, por categoria", () => {
     const r = rankingSemanal([
-      { nome: "Ana", pontos: "80", status: "aprovada" },
-      { nome: "Bruno", pontos: "100", status: "pendente" },
-      { nome: "Carlos", pontos: "87,5", status: "aprovada" },
+      { nome: "Ana", pontos: "80", status: "aprovada", categoria: "Revólver — Calibre Restrito" },
+      { nome: "Bruno", pontos: "100", status: "pendente", categoria: "Pistola — Calibre Restrito" },
+      { nome: "Carlos", pontos: "87,5", status: "aprovada", categoria: "Pistola — Calibre Restrito" },
+      { nome: "Duda", pontos: "95", status: "aprovada", categoria: ".22" },
+    ]);
+    expect(r.map((g) => g.categoria)).toEqual([
+      "Pistola — Calibre Restrito",
+      "Revólver — Calibre Restrito",
+      ".22",
+    ]);
+    expect(r[0]!.linhas).toEqual([{ nome: "Carlos", pontos: 87.5 }]);
+    expect(r[1]!.linhas).toEqual([{ nome: "Ana", pontos: 80 }]);
+    expect(r[2]!.linhas).toEqual([{ nome: "Duda", pontos: 95 }]);
+  });
+
+  test("rankingMensal soma as semanas por CR e conta provas, dentro da categoria", () => {
+    const r = rankingMensal([
+      { nome: "Ana", cr: "111", pontos: "90", status: "aprovada", semanaId: 1, categoria: "Pistola — Calibre Restrito" },
+      { nome: "ana", cr: "111", pontos: "85", status: "aprovada", semanaId: 2, categoria: "Pistola — Calibre Restrito" },
+      { nome: "Bruno", cr: "222", pontos: "95", status: "aprovada", semanaId: 1, categoria: ".22" },
+      { nome: "Carlos", cr: "333", pontos: "100", status: "pendente", semanaId: 1, categoria: "Pistola — Calibre Restrito" },
     ]);
     expect(r).toEqual([
-      { nome: "Carlos", pontos: 87.5 },
-      { nome: "Ana", pontos: 80 },
+      {
+        categoria: "Pistola — Calibre Restrito",
+        linhas: [{ nome: "Ana", total: 175, provas: 2 }],
+      },
+      {
+        categoria: ".22",
+        linhas: [{ nome: "Bruno", total: 95, provas: 1 }],
+      },
     ]);
   });
 
-  test("rankingMensal soma as semanas por CR e conta provas", () => {
-    const r = rankingMensal([
-      { nome: "Ana", cr: "111", pontos: "90", status: "aprovada", semanaId: 1 },
-      { nome: "ana", cr: "111", pontos: "85", status: "aprovada", semanaId: 2 },
-      { nome: "Bruno", cr: "222", pontos: "95", status: "aprovada", semanaId: 1 },
-      { nome: "Carlos", cr: "333", pontos: "100", status: "pendente", semanaId: 1 },
-    ]);
-    expect(r).toEqual([
-      { nome: "Ana", total: 175, provas: 2 },
-      { nome: "Bruno", total: 95, provas: 1 },
-    ]);
+  test("classificarArma: 9mm na pistola é restrita; .38 TPC é permitido", () => {
+    expect(classificarArma("pistola", "", "9mm")).toBe("Pistola — Calibre Restrito");
+    expect(classificarArma("pistola", "", ".38 TPC")).toBe("Pistola — Calibre Permitido");
+    expect(classificarArma("revolver", "", ".38 SPL")).toBe("Revólver — Calibre Permitido");
+  });
+
+  test("classificarArma: .357 no revólver é restrito e na carabina de repetição é permitido", () => {
+    expect(classificarArma("revolver", "", ".357 Magnum")).toBe("Revólver — Calibre Restrito");
+    expect(classificarArma("carabina", "repeticao", ".357 Magnum")).toBe(
+      "Carabina/Fuzil — Calibre Permitido",
+    );
+  });
+
+  test("classificarArma: semiautomática é restrita e .22 tem categoria própria", () => {
+    expect(classificarArma("carabina", "semi", ".38 SPL")).toBe("Carabina/Fuzil — Calibre Restrito");
+    expect(classificarArma("espingarda", "semi", "12")).toBe("Espingarda — Calibre Restrito");
+    expect(classificarArma("espingarda", "repeticao", "12")).toBe("Espingarda — Calibre Permitido");
+    expect(classificarArma("pistola", "", ".22 LR")).toBe(".22");
+    expect(classificarArma("carabina", "semi", ".22 LR")).toBe(".22");
+  });
+
+  test("classificarArma: ajuste do instrutor vence a tabela padrão", () => {
+    const ajustes = [{ calibre: ".44 Magnum", contexto: "longa_repeticao" as const, classe: "permitido" as const }];
+    expect(classificarArma("carabina", "repeticao", ".44 Magnum", ajustes)).toBe(
+      "Carabina/Fuzil — Calibre Permitido",
+    );
+    expect(classificarArma("carabina", "repeticao", ".44 Magnum")).toBe("Sem categoria");
   });
 
   test("textos do ranking trazem nome, pontos e rodapé", () => {
@@ -320,8 +363,150 @@ describe("inscrição pública", () => {
         pontos: i.pontos,
         status: i.status,
         semanaId: i.semanaId,
+        categoria: i.categoria,
       })),
     );
-    expect(mensal).toEqual([{ nome: "Carlos Mendes", total: 98, provas: 1 }]);
+    expect(mensal).toEqual([
+      {
+        categoria: "Pistola — Calibre Restrito",
+        linhas: [{ nome: "Carlos Mendes", total: 98, provas: 1 }],
+      },
+    ]);
+  });
+});
+
+describe("categorias de armas no fluxo público", () => {
+  let token = "";
+  let semanas: Array<{ id: number; numero: number; encerramento: string }> = [];
+
+  beforeAll(async () => {
+    const res = await callApi("/api/clube/campanhas", {
+      method: "POST",
+      body: JSON.stringify({ ...campanhaValida(), nome: "Campanha categorias" }),
+    });
+    const body = (await res!.json()) as any;
+    token = body.token;
+    const pub = (await (await callPublic(`/api/public/campanha/${token}`))!.json()) as any;
+    semanas = pub.semanas;
+    expect(pub.tabelaCalibres).toEqual([]);
+  });
+
+  test("envio com revólver .357 grava a categoria Restrito no painel", async () => {
+    const s2 = semanas.find((s) => s.numero === 2)!;
+    const res = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s2.id, {
+        cr: "555001",
+        armaModelo: "Revólver Taurus RT66",
+        calibre: ".357 Magnum",
+        tipoArma: "revolver",
+      }),
+    });
+    expect((await res!.json() as any).ok).toBe(true);
+
+    const lista = (await (await callApi("/api/clube/campanhas"))!.json()) as any;
+    const id = lista.campanhas.find((c: any) => c.nome === "Campanha categorias").id;
+    const detalhe = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
+    const insc = detalhe.inscricoes.find((i: any) => i.cr === "555001")!;
+    expect(insc.categoria).toBe("Revólver — Calibre Restrito");
+    expect(insc.tipoArma).toBe("revolver");
+    expect(insc.calibre).toBe(".357 Magnum");
+  });
+
+  test(".22 LR na pistola vai para a categoria própria .22", async () => {
+    const s3 = semanas.find((s) => s.numero === 3)!;
+    const res = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s3.id, {
+        cr: "555002",
+        armaModelo: "Pistola .22",
+        calibre: ".22 LR",
+        tipoArma: "pistola",
+      }),
+    });
+    expect((await res!.json() as any).ok).toBe(true);
+
+    const lista = (await (await callApi("/api/clube/campanhas"))!.json()) as any;
+    const id = lista.campanhas.find((c: any) => c.nome === "Campanha categorias").id;
+    const detalhe = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
+    const insc = detalhe.inscricoes.find((i: any) => i.cr === "555002")!;
+    expect(insc.categoria).toBe(".22");
+  });
+
+  test("sem tipo da arma não envia; carabina sem ação não envia", async () => {
+    const s2 = semanas.find((s) => s.numero === 2)!;
+    const semTipo = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s2.id, { cr: "555003", tipoArma: "" }),
+    });
+    expect((await semTipo!.json() as any).message).toContain("tipo da arma");
+
+    const semAcao = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s2.id, {
+        cr: "555004",
+        armaModelo: "Carabina CBC Puma",
+        calibre: ".357 Magnum",
+        tipoArma: "carabina",
+        acaoArma: "",
+      }),
+    });
+    expect((await semAcao!.json() as any).message).toContain("semiautomática ou de repetição");
+  });
+
+  test("ajuste do instrutor muda a categoria dos próximos envios", async () => {
+    const salvo = await callApi("/api/clube/campanhas/calibres", {
+      method: "POST",
+      body: JSON.stringify({ calibre: ".44 Magnum", contexto: "longa_repeticao", classe: "permitido" }),
+    });
+    expect((await salvo!.json() as any).ok).toBe(true);
+
+    const lista = (await (await callApi("/api/clube/campanhas/calibres"))!.json()) as any;
+    expect(lista.calibres).toHaveLength(1);
+    expect(lista.calibres[0].calibre).toBe(".44 Magnum");
+
+    const s3 = semanas.find((s) => s.numero === 3)!;
+    const res = await callPublic(`/api/public/campanha/${token}/inscrever`, {
+      method: "POST",
+      body: formInscricao(s3.id, {
+        cr: "555005",
+        armaModelo: "Carabina .44 Magnum",
+        calibre: ".44 Magnum",
+        tipoArma: "carabina",
+        acaoArma: "repeticao",
+      }),
+    });
+    expect((await res!.json() as any).ok).toBe(true);
+
+    const campanhas = (await (await callApi("/api/clube/campanhas"))!.json()) as any;
+    const id = campanhas.campanhas.find((c: any) => c.nome === "Campanha categorias").id;
+    const detalhe = (await (await callApi(`/api/clube/campanhas/${id}`))!.json()) as any;
+    const insc = detalhe.inscricoes.find((i: any) => i.cr === "555005")!;
+    expect(insc.categoria).toBe("Carabina/Fuzil — Calibre Permitido");
+
+    // Remover o ajuste volta a tabela padrão (sem categoria).
+    const del = await handleApi(
+      new Request(`http://localhost/api/clube/campanhas/calibres/${lista.calibres[0].id}`, {
+        method: "DELETE",
+        headers: { cookie },
+      }),
+      new URL(`http://localhost/api/clube/campanhas/calibres/${lista.calibres[0].id}`),
+    );
+    expect((await del!.json() as any).ok).toBe(true);
+    const lista2 = (await (await callApi("/api/clube/campanhas/calibres"))!.json()) as any;
+    expect(lista2.calibres).toHaveLength(0);
+  });
+
+  test("sem sessão a tabela de calibres nega; ajuste inválido é recusado", async () => {
+    const res = await handleApi(
+      new Request("http://localhost/api/clube/campanhas/calibres"),
+      new URL("http://localhost/api/clube/campanhas/calibres"),
+    );
+    expect(res?.status).toBe(401);
+    const invalido = await callApi("/api/clube/campanhas/calibres", {
+      method: "POST",
+      body: JSON.stringify({ calibre: "xyz", contexto: "curta", classe: "permitido" }),
+    });
+    expect((await invalido!.json() as any).ok).toBe(false);
   });
 });
