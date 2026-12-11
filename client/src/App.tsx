@@ -15367,19 +15367,32 @@ function ClubeView() {
     },
   ];
 
+  // Nome do clube cadastrado (club_settings, via GET /api/club/settings):
+  // o painel da guia se chama "Painel [nome do clube cadastrado]" —
+  // ex.: "Painel Clube de Tiro Evolution". Sem clube cadastrado, cai
+  // para "Painel de Tiro".
+  const nomeClubePainel =
+    (fixedClub.data?.clube ?? clubeFixo).trim() || "Clube de Tiro";
+
   return (
     <div className="px-4 pb-6 pt-5 sm:px-5">
+      {/* Painel de Tiro (pedido do Felipe, 11/12/2026): cabeçalho da guia
+          recriado com o nome do clube cadastrado nas configurações do
+          clube — "Painel [nome do clube]". */}
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
-      <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
-        Clube de Tiro
+      <h2 className="font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-tight">
+        Painel {nomeClubePainel}
       </h2>
       {/* Painel do clube: só os 4 cartões das ferramentas, sem texto
           explicativo e sem cartão externo (pedido do Felipe, 11/12/2026:
-          layout limpo, só título e cartões). Visual dos botões (pedido do
-          Felipe, 11/12/2026: "botões mais bonitos"): mesmo padrão dos
+          layout limpo, só título e cartões). Cartões DIMINUÍDOS (pedido
+          do Felipe, 11/12/2026): mesmo padrão reduzido dos botões de
+          credenciamento da Guia — altura mínima 72px, círculo laranja
+          de 40px, título menor, menos padding. Visual dos botões (pedido
+          do Felipe, 11/12/2026: "botões mais bonitos"): mesmo padrão dos
           botões de credenciados da Guia — cartão azul-marinho cheio,
           ícone em círculo laranja em cima e título branco centralizado. */}
-      <div className="mt-6 flex flex-col gap-3" role="group" aria-label="Ferramentas do clube">
+      <div className="mt-4 flex flex-col gap-2.5" role="group" aria-label="Ferramentas do clube">
           {clubeMenuItems.map((item) => {
             const active = activeTool === item.id;
             const ItemIcon = item.Icon;
@@ -15390,26 +15403,26 @@ function ClubeView() {
                 aria-expanded={active}
                 aria-label={item.titulo}
                 onClick={() => toggleTool(item.id)}
-                className={`flex w-full flex-col items-center justify-center gap-3 rounded-[24px] px-4 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
+                className={`flex min-h-[72px] w-full flex-col items-center justify-center gap-1.5 rounded-[18px] px-3 py-2.5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
                   active
                     ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]"
                     : "bg-[#0b2239] hover:bg-[#123252]"
                 }`}
               >
-                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
-                  <ItemIcon aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+                  <ItemIcon aria-hidden="true" className="h-5 w-5" strokeWidth={2.25} />
                 </span>
-                <span className="font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
+                <span className="font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
                   {item.titulo}
                 </span>
                 {item.descricao && (
-                  <span className="text-sm font-medium leading-snug text-white/75">
+                  <span className="text-xs font-medium leading-snug text-white/75">
                     {item.descricao}
                   </span>
                 )}
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-5 w-5 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}
+                  className={`h-4 w-4 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}
                 />
               </button>
             );
@@ -15422,7 +15435,7 @@ function ClubeView() {
           onClick={() => setActiveTool(null)}
           className={`${clubeBtnSecondaryCls} mt-5 w-full`}
         >
-          ← Voltar ao menu do painel
+          ← Voltar ao Painel de Tiro
         </button>
       )}
 
