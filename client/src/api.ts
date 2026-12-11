@@ -102,6 +102,14 @@ export const api = {
   // O servidor so responde para o e-mail do Felipe (ou x-admin-token);
   // qualquer outro assinante recebe 403. A tela so e montada para ele.
   listSubscribers: async () => get("/api/admin/subscribers"),
+  // --- Admin: verificação diária das fontes oficiais (só o dono, 11/12/2026)
+  // Lista as fontes vigiadas (listas de credenciados, editais, normas) com
+  // o status da última verificação; "Já revisei" limpa o aviso de mudança;
+  // "Verificar agora" força a rodada (CAC News + fontes) na hora.
+  listUpdateChecks: async () => get("/api/admin/update-checks"),
+  acknowledgeUpdateCheck: (key: string) =>
+    post(`/api/admin/update-checks/${encodeURIComponent(key)}/acknowledge`, {}),
+  runUpdateChecks: async () => post("/api/admin/update-checks/run", {}),
   renameDevice: (id: number, nome: string) =>
     post(`/api/devices/${id}/renomear`, { nome }),
   disconnectDevice: (id: number) =>

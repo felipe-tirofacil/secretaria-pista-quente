@@ -16,6 +16,7 @@ import {
   processWhatsAppWebhook,
 } from "./whatsapp";
 import { scheduleBackups } from "./backup";
+import { scheduleDailyUpdates } from "./dailyUpdates";
 import { uploadPath } from "./storage";
 
 const PORT = Number(process.env.PORT ?? 3000);
@@ -309,5 +310,9 @@ getDb();
 // Backup automatico do banco: 1x na subida (apos 1 min) e a cada 24h.
 // Sem custo extra: usa o proprio SQLite (VACUUM INTO) no volume /data.
 scheduleBackups();
+// Atualização diária das guias (11/12/2026): CAC News entra sozinha todo
+// dia + verificação das páginas oficiais da PF (listas, editais, normas).
+// Mesmo padrão do backup — 1x na subida (apos 2 min) e a cada 24h.
+scheduleDailyUpdates();
 console.log(`Secretaria Pista Quente no ar em http://localhost:${server.port}`);
 console.log(`DATA_DIR=${dataDir()} | EMAIL_PROVIDER=${process.env.EMAIL_PROVIDER ?? "log"} | KIWIFY_WEBHOOK=${process.env.KIWIFY_WEBHOOK_TOKEN ? "configurado" : "FALTA CONFIGURAR"}`);

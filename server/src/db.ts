@@ -39,6 +39,13 @@ CREATE TABLE IF NOT EXISTS cac_news (
   summary TEXT NOT NULL DEFAULT '', category TEXT NOT NULL,
   source TEXT NOT NULL DEFAULT '', url TEXT NOT NULL UNIQUE,
   published_at INTEGER NOT NULL, fetched_at INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS update_checks (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE,
+  label TEXT NOT NULL, url TEXT NOT NULL, status TEXT NOT NULL DEFAULT 'ok',
+  detail TEXT NOT NULL DEFAULT '', fingerprint TEXT NOT NULL DEFAULT '',
+  reviewed_fingerprint TEXT NOT NULL DEFAULT '',
+  last_checked_at INTEGER, last_changed_at INTEGER, acknowledged_at INTEGER,
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS tiro_connections (
   id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);

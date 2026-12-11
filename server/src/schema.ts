@@ -874,3 +874,42 @@ export const cacNews = sqliteTable(
   },
   (t) => [uniqueIndex("cac_news_url_unique").on(t.url)],
 );
+
+// ---------------------------------------------------------------------------
+// Verificação diária das fontes oficiais (pedido do Felipe, 11/12/2026):
+// o servidor confere 1x por dia se as páginas-índice da PF mudaram
+// (listas de credenciados, editais, normas) e avisa o dono para revisar.
+// NADA aqui publica dado sozinho: "changed" só diz que a fonte mudou e
+// precisa de conferência humana — as listas trazem CPF que nunca pode ser
+// republicado e os arquivos mudam de nome (ex.: RJ armeiros é
+// `rj-lista-atualizada-de-armeiros-2.pdf`, não o padrão). A CAC News não
+// está aqui: notícia entra sozinha todo dia (ver server/src/cacNews.ts).
+// `fingerprint` = hash do conteúdo na última verificação;
+// `reviewedFingerprint` = hash da última versão já conferida pelo dono.
+// "changed" = os dois diferem. "Já revisei" iguala os dois.
+// ---------------------------------------------------------------------------
+export const updateChecks = sqliteTable(
+  "update_checks",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    key: text("key").notNull(),
+    label: text("label").notNull(),
+    url: text("url").notNull(),
+    status: text("status", { enum: ["ok", "changed", "erro"] })
+      .notNull()
+      .default("ok"),
+    detail: text("detail").notNull().default(""),
+    fingerprint: text("fingerprint").notNull().default(""),
+    reviewedFingerprint: text("reviewed_fingerprint").notNull().default(""),
+    lastCheckedAt: integer("last_checked_at", { mode: "timestamp_ms" }),
+    lastChangedAt: integer("last_changed_at", { mode: "timestamp_ms" }),
+    acknowledgedAt: integer("acknowledged_at", { mode: "timestamp_ms" }),
+    createdAt: integer("created_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" })
+      .notNull()
+      .$defaultFn(() => new Date()),
+  },
+  (t) => [uniqueIndex("update_checks_key_unique").on(t.key)],
+);

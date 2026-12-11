@@ -1622,6 +1622,7 @@ type AdminSubscriberItem = {
 };
 
 function AdminSubscribersPanel() {
+  const queryClient = useQueryClient();
   const subsQuery = useQuery({
     queryKey: ["admin-subscribers"],
     queryFn: async () => await api.listSubscribers(),
@@ -1631,6 +1632,35 @@ function AdminSubscribersPanel() {
     | { total: number; gratis: number; pagos: number; aguardandoPrimeiroAcesso: number }
     | undefined;
   const list: AdminSubscriberItem[] = Array.isArray(data?.subscribers) ? data.subscribers : [];
+
+  // Verificação diária das fontes oficiais (11/12/2026, só o dono): a
+  // Secretaria confere todo dia se as páginas da PF mudaram. "Mudou" só
+  // avisa — nada entra na lista sem revisão humana.
+  type UpdateCheckItem = {
+    key: string;
+    label: string;
+    guia: string;
+    url: string;
+    status: "ok" | "changed" | "erro";
+    detail: string;
+    lastCheckedAt: string | null;
+    lastChangedAt: string | null;
+  };
+  const checksQuery = useQuery({
+    queryKey: ["admin-update-checks"],
+    queryFn: async () => await api.listUpdateChecks(),
+  });
+  const checks: UpdateCheckItem[] = Array.isArray(checksQuery.data?.checks)
+    ? checksQuery.data.checks
+    : [];
+  const ackMutation = useMutation({
+    mutationFn: (key: string) => api.acknowledgeUpdateCheck(key),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["admin-update-checks"] }),
+  });
+  const runMutation = useMutation({
+    mutationFn: () => api.runUpdateChecks(),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: ["admin-update-checks"] }),
+  });
 
   if (subsQuery.isPending) {
     return (
@@ -1697,6 +1727,67 @@ function AdminSubscribersPanel() {
           ))}
         </ul>
       )}
+      {/* Atualizações das fontes oficiais (11/12/2026, só o dono): a
+          Secretaria verifica todo dia se as páginas da PF mudaram.
+          "Mudou" só avisa — a lista só muda depois de revisão humana.
+          CAC News não está aqui: as notícias entram sozinhas todo dia. */}
+      <div className="mt-4 border-t border-[var(--border)] pt-3">
+        <p className="font-[family-name:var(--font-display)] text-sm font-bold">Atualizações das fontes</p>
+        <p className="mt-0.5 text-xs text-[var(--dim)]">
+          Verificação diária das páginas oficiais da PF. CAC News atualiza sozinha todo dia.
+        </p>
+        {checksQuery.isPending ? (
+          <p className="mt-2 text-xs text-[var(--dim)]">Carregando…</p>
+        ) : checks.length === 0 ? (
+          <p className="mt-2 text-xs text-[var(--dim)]">Ainda não verificado — a primeira verificação roda na subida do servidor.</p>
+        ) : (
+          <ul className="mt-2 space-y-2">
+            {checks.map((c) => (
+              <li key={c.key} className="rounded-xl border border-[var(--border)] p-3">
+                <p className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                  <span>{c.label}</span>
+                  {c.status === "changed" ? (
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-bold text-amber-800">Mudou — revisar</span>
+                  ) : c.status === "erro" ? (
+                    <span className="rounded-full bg-red-100 px-2 py-0.5 text-[11px] font-bold text-red-800">Erro na verificação</span>
+                  ) : (
+                    <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold text-emerald-800">Sem mudança</span>
+                  )}
+                </p>
+                <p className="mt-1 text-xs text-[var(--dim)]">{c.detail}</p>
+                <p className="mt-1 flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-[var(--dim)]">
+                  <span>Guia: {c.guia}</span>
+                  {c.lastCheckedAt && <span>Verificado em {fmtData(c.lastCheckedAt)}</span>}
+                  <a href={c.url} target="_blank" rel="noreferrer" className="font-bold text-[var(--accent)] underline">
+                    Ver fonte
+                  </a>
+                </p>
+                {c.status === "changed" && (
+                  <button
+                    type="button"
+                    className="mt-2 rounded-full bg-[var(--accent)] px-3 py-1 text-xs font-bold text-white disabled:opacity-50"
+                    disabled={ackMutation.isPending}
+                    onClick={() => ackMutation.mutate(c.key)}
+                  >
+                    Já revisei
+                  </button>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+        <button
+          type="button"
+          className="mt-2 rounded-full border border-[var(--border)] px-3 py-1 text-xs font-bold disabled:opacity-50"
+          disabled={runMutation.isPending}
+          onClick={() => runMutation.mutate()}
+        >
+          {runMutation.isPending ? "Verificando…" : "Verificar agora"}
+        </button>
+        {runMutation.isError && (
+          <p role="alert" className="mt-1 text-xs text-red-600">Não foi possível verificar agora. Tente de novo mais tarde.</p>
+        )}
+      </div>
     </div>
   );
 }

@@ -108,6 +108,11 @@ import {
   whatsappWebhookUrl,
 } from "./whatsapp";
 import { listCacNews, refreshCacNews } from "./cacNews";
+import {
+  acknowledgeUpdateCheck,
+  listUpdateChecks,
+  runDailyUpdates,
+} from "./dailyUpdates";
 
 const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
 const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
@@ -628,6 +633,50 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       aguardandoPrimeiroAcesso: rows.filter((r) => r.status === "aguardando_primeiro_acesso").length,
     };
     return json({ ok: true, counts, subscribers: list });
+  }
+
+  // --- Admin: verificação diária das fontes oficiais (11/12/2026) --------
+  // Só o dono (FELIPE_EMAIL ou x-admin-token), mesmo padrão de
+  // /api/admin/subscribers. GET lista as 5 fontes vigiadas (listas de
+  // credenciados, editais, normas) com o status da última verificação:
+  // "ok" = sem mudança, "changed" = a página oficial mudou e precisa de
+  // revisão humana antes de qualquer atualização, "erro" = não foi
+  // possível verificar. Nada aqui publica dado — o aviso só diz que a
+  // fonte mudou. POST /run força a rodada agora; POST /:key/acknowledge
+  // ("Já revisei") marca a versão atual como conferida e limpa o aviso.
+  async function requireAdmin(req: Request): Promise<true | Response> {
+    if (isAdminToken(req.headers.get("x-admin-token"))) return true;
+    const a = await requireAuth(req);
+    if (a instanceof Response) return a;
+    if (a.email !== FELIPE_EMAIL) return json({ ok: false, message: "Só o dono da Secretaria vê isso." }, 403);
+    return true;
+  }
+
+  if (path === "/api/admin/update-checks" && req.method === "GET") {
+    const admin = await requireAdmin(req);
+    if (admin !== true) return admin;
+    const db = getDb();
+    const checks = await listUpdateChecks(db);
+    return json({ ok: true, checks });
+  }
+
+  if (path === "/api/admin/update-checks/run" && req.method === "POST") {
+    const admin = await requireAdmin(req);
+    if (admin !== true) return admin;
+    const db = getDb();
+    const summary = await runDailyUpdates(db);
+    return json({ ok: true, cacAdded: summary.cacAdded, cacError: summary.cacError, checks: summary.checks });
+  }
+
+  const ackMatch = path.match(/^\/api\/admin\/update-checks\/([a-z0-9-]+)\/acknowledge$/);
+  if (ackMatch && req.method === "POST") {
+    const admin = await requireAdmin(req);
+    if (admin !== true) return admin;
+    const db = getDb();
+    const found = await acknowledgeUpdateCheck(db, ackMatch[1]);
+    if (!found) return json({ ok: false, message: "Fonte não encontrada." }, 404);
+    const checks = await listUpdateChecks(db);
+    return json({ ok: true, checks });
   }
 
   // --- Configuracoes do perfil -------------------------------------------
