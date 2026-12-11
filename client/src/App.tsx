@@ -4097,8 +4097,8 @@ function EstudosCard({
   );
 }
 
-function EstudosView() {
-  const [openCard, setOpenCard] = useState<string | null>("caminho");
+export function EstudosView() {
+  const [openCard, setOpenCard] = useState<string | null>(null);
   const [progress, setProgress] = useState<Record<string, boolean>>(() => {
     try {
       const raw = localStorage.getItem("iat-estudos-progresso");
