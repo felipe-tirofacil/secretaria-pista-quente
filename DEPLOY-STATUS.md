@@ -9,7 +9,7 @@
   - Guardas nos 4 pontos com o mesmo padrão inseguro (`list.data && list.data.X.length` → `list.data?.X && ...`): circulares (guia padrão), termos do gov.br, declarações de residência e painel de termos do clube.
   - `client/src/main.tsx`: error boundary na raiz — qualquer erro futuro de render mostra uma tela com botão de recarregar, em vez do branco.
 - **Testes:** `tsc` OK, `bun test` 181 pass, 0 fail, build do cliente OK (bundle novo `main-4ryqz2yd.js` local; no ar `main-4g546zmt.js`).
-- **Push seletivo via API, commit `383b33b710117316fca37674b04cbfb0c32ca91a` (base `b25012e1`), arquivos `client/src/api.ts`, `client/src/App.tsx`, `client/src/main.tsx`. Verificado no ar em 11/12/2026 ~20:50 -03: `/healthz` 200, bundle ao vivo `main-4g546zmt.js` 200 com `spq-sessao-expirada` presente. Verificação comportamental (abrir a Secretaria com sessão expirada no navegador e confirmar a tela de login em vez do branco) em andamento via tarefa de navegador no Environment 2.**
+- **Push seletivo via API, commit `383b33b710117316fca37674b04cbfb0c32ca91a` (base `b25012e1`), arquivos `client/src/api.ts`, `client/src/App.tsx`, `client/src/main.tsx`. Verificado no ar em 11/12/2026 ~20:50 -03: `/healthz` 200, bundle ao vivo `main-4g546zmt.js` 200 com `spq-sessao-expirada` presente. Verificação comportamental confirmada em 11/12/2026 ~20:50 -03 (navegador da nuvem, sessão expirada): a Secretaria abre a tela de login (e-mail, senha, "Entrar") e fica estável — nada de tela em branco.**
 - **Nenhuma mudança no servidor foi necessária:** o 401 uniforme já existia (`requireAuth`).
 
 ## Página do Clube de Tiro IAT São Pedro da Aldeia — no ar em 11/12/2026 ~20:35 -03
