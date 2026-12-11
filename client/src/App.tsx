@@ -3140,49 +3140,41 @@ function StatusBanner({ status }: { status: NonNullable<GuideEntry["status"]> })
   );
 }
 
-// Ícone, descrição curta e cor do bloco de cada categoria do guia — só
-// apresentação: o conteúdo (perguntas, respostas e fontes) continua o mesmo.
+// Ícone e cor do bloco de cada categoria do guia — só apresentação: o
+// conteúdo (perguntas, respostas e fontes) continua o mesmo.
 const GUIDE_CATEGORY_META: Record<
   string,
-  { desc: string; Icon: LucideIcon; tile: string }
+  { Icon: LucideIcon; tile: string }
 > = {
   Decretos: {
-    desc: "Decretos federais que regulam armas e tiro",
     Icon: ScrollText,
     tile: "bg-sky-100 text-sky-800 dark:bg-sky-900/60 dark:text-sky-200",
   },
   Leis: {
-    desc: "A lei principal e o Estatuto do Desarmamento",
     Icon: Scale,
     tile: "bg-violet-100 text-violet-800 dark:bg-violet-900/50 dark:text-violet-200",
   },
   "Portarias e instruções normativas": {
-    desc: "Portarias e instruções normativas da Polícia Federal",
     Icon: Stamp,
     tile: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-200",
   },
   Circulares: {
-    desc: "Circulares e comunicados oficiais",
     Icon: Megaphone,
     tile: "bg-rose-100 text-rose-800 dark:bg-rose-900/50 dark:text-rose-200",
   },
   "Provas da IN 111": {
-    desc: "Roteiros completos das provas práticas",
     Icon: Target,
     tile: "bg-emerald-100 text-emerald-800 dark:bg-emerald-900/50 dark:text-emerald-200",
   },
   Balística: {
-    desc: "Conceitos, calibres e funcionamento das armas",
     Icon: Crosshair,
     tile: "bg-orange-100 text-orange-800 dark:bg-orange-900/50 dark:text-orange-200",
   },
   "Normas e prazos": {
-    desc: "Prazos, validade e rotinas do laudo",
     Icon: CalendarClock,
     tile: "bg-teal-100 text-teal-800 dark:bg-teal-900/50 dark:text-teal-200",
   },
   "História das armas": {
-    desc: "Origem e evolução das armas de fogo",
     Icon: BookOpen,
     tile: "bg-indigo-100 text-indigo-800 dark:bg-indigo-900/50 dark:text-indigo-200",
   },
@@ -3240,16 +3232,6 @@ function GuideView() {
         Consulte normas, provas, balística, prazos e histórias das armas — o
         guia rápido do instrutor de tiro.
       </p>
-      <div className="mt-4 flex flex-wrap gap-2">
-        <span className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold">
-          {GUIDE_CATEGORIES.length} categorias
-        </span>
-        <span className="inline-flex items-center rounded-full border border-[var(--border)] bg-[var(--surface)] px-3.5 py-2 text-xs font-bold">
-          {GUIDE.length}{" "}
-          {GUIDE.length === 1 ? "pergunta e resposta" : "perguntas e respostas"}
-        </span>
-      </div>
-
       <div className="relative mt-5">
         <Search
           aria-hidden="true"
@@ -3316,7 +3298,6 @@ function GuideView() {
           const items = visible.filter((g) => g.category === cat);
           if (items.length === 0) return null;
           const meta = GUIDE_CATEGORY_META[cat] ?? {
-            desc: "Perguntas e respostas desta categoria",
             Icon: BookOpen,
             tile: "bg-[var(--bg)] text-[var(--text)]",
           };
@@ -3337,7 +3318,7 @@ function GuideView() {
                 }
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                className="flex min-h-[104px] w-full items-center gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
+                className="flex min-h-[88px] w-full items-center gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
               >
                 <span
                   aria-hidden="true"
@@ -3348,13 +3329,6 @@ function GuideView() {
                 <span className="min-w-0 flex-1">
                   <span className="block font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug sm:text-lg">
                     {cat}
-                  </span>
-                  <span className="mt-1 block text-sm leading-snug text-[var(--dim)]">
-                    {meta.desc}
-                  </span>
-                  <span className="mt-2.5 inline-flex items-center rounded-full bg-[var(--bg)] px-2.5 py-1 text-xs font-bold text-[var(--dim)]">
-                    {items.length}{" "}
-                    {items.length === 1 ? "pergunta" : "perguntas"}
                   </span>
                 </span>
                 <span

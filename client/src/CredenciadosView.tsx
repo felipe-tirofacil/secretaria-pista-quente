@@ -8,6 +8,7 @@ import { useMemo, useState } from "react";
 import {
   ArrowLeft,
   Brain,
+  ChevronRight,
   ExternalLink,
   Mail,
   MapPin,
@@ -465,41 +466,43 @@ export function CredenciadosBotoes({
 }: {
   onAbrir: (tipo: TipoCredenciado) => void;
 }) {
+  // Botões limpos, no padrão dos demais cartões da Secretaria (2026-12-11):
+  // só título e ícone, sem texto explicativo.
   return (
     <div className="mt-5 grid gap-3 sm:grid-cols-2">
       <button
         type="button"
         onClick={() => onAbrir("iat")}
-        className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-sm"
+        className="tf-card flex min-h-[88px] items-center gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 text-left shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)] transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]">
-          <Users aria-hidden="true" className="h-5 w-5" />
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]">
+          <Users aria-hidden="true" className="h-7 w-7" strokeWidth={2} />
         </span>
-        <span>
-          <span className="block font-[family-name:var(--font-display)] text-base font-bold">
-            Instrutores credenciados
-          </span>
-          <span className="block text-sm text-[var(--dim)]">
-            IATs credenciados pela PF, por estado
-          </span>
+        <span className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug">
+          Instrutores credenciados
         </span>
+        <ChevronRight
+          aria-hidden="true"
+          className="h-5 w-5 shrink-0 text-[var(--dim)]"
+          strokeWidth={2.25}
+        />
       </button>
       <button
         type="button"
         onClick={() => onAbrir("psi")}
-        className="flex items-center gap-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 text-left shadow-sm"
+        className="tf-card flex min-h-[88px] items-center gap-4 rounded-[24px] border border-[var(--border)] bg-[var(--surface)] px-5 py-5 text-left shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)] transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
       >
-        <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]">
-          <Brain aria-hidden="true" className="h-5 w-5" />
+        <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-[#0b2239] text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]">
+          <Brain aria-hidden="true" className="h-7 w-7" strokeWidth={2} />
         </span>
-        <span>
-          <span className="block font-[family-name:var(--font-display)] text-base font-bold">
-            Psicólogos credenciados
-          </span>
-          <span className="block text-sm text-[var(--dim)]">
-            Psicólogos credenciados pela PF, por estado
-          </span>
+        <span className="min-w-0 flex-1 font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug">
+          Psicólogos credenciados
         </span>
+        <ChevronRight
+          aria-hidden="true"
+          className="h-5 w-5 shrink-0 text-[var(--dim)]"
+          strokeWidth={2.25}
+        />
       </button>
     </div>
   );

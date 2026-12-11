@@ -41,6 +41,29 @@ describe("listas de credenciados da PF", () => {
     expect(html).toContain("Psicólogos credenciados");
   });
 
+  test("botões limpos: só título e ícone, sem texto explicativo", () => {
+    // Pedido do Felipe (2026-12-11): padrão limpo dos demais cartões.
+    const html = renderToString(<CredenciadosBotoes onAbrir={() => {}} />);
+    expect(html).not.toContain("IATs credenciados pela PF, por estado");
+    expect(html).not.toContain("Psicólogos credenciados pela PF, por estado");
+  });
+
+  test("Guia do instrutor: sem as pílulas de contagem e sem descrição nas categorias", () => {
+    // Pedido do Felipe (2026-12-11): apagar "8 categorias" e
+    // "70 perguntas e respostas" do layout; os cartões das categorias
+    // mostram só título e ícone, sem descrição nem contagem.
+    const src = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
+    const inicio = src.indexOf("function GuideView()");
+    expect(inicio).toBeGreaterThan(-1);
+    const fim = src.indexOf("\nfunction ", inicio + 1);
+    const corpo = src.slice(inicio, fim === -1 ? undefined : fim);
+    expect(corpo).not.toContain("categorias");
+    expect(corpo).not.toContain("perguntas e respostas");
+    expect(corpo).not.toContain("{meta.desc}");
+    // A pílula de contagem por categoria ("N perguntas") também saiu.
+    expect(corpo).not.toContain("? \"pergunta\" : \"perguntas\"");
+  });
+
   test("vista de IAT renderiza mapa e botões dos estados", () => {
     const html = renderToString(<CredenciadosView tipo="iat" onVoltar={() => {}} />).replace(
       /<!-- -->/g,
