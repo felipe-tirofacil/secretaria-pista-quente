@@ -6,12 +6,31 @@
 // para o App.tsx — copiado do prototipo — nao precisar mudar as chamadas.
 // ---------------------------------------------------------------------------
 
+// Sessão expirada — código padrão para todos os logins (11/12/2026):
+// qualquer 401 em QUALQUER chamada autenticada significa que a sessão
+// morreu no servidor. O aparelho volta a ser "não logado" (apaga as
+// flags locais) e avisa o App pelo evento, que mostra a tela de login.
+// Fica aqui — no transporte compartilhado por todas as guias e todas
+// as contas — e não em cada tela. Sem isso, a sessão expirada deixava
+// o app "logado" no cliente e a primeira lista autenticada quebrava o
+// render: tela em branco em vez do login (visto no PC do clube em
+// 11/12/2026). Não dispara em 403 (assinatura bloqueada — tem tela
+// própria de renovação) nem em erro de login (que volta 200/429).
+function sessaoExpirada() {
+  try {
+    localStorage.removeItem("iat-logged");
+    localStorage.removeItem("iat-email");
+  } catch { /* sem localStorage: segue sem gravar */ }
+  window.dispatchEvent(new Event("spq-sessao-expirada"));
+}
+
 async function post(path: string, body?: unknown): Promise<any> {
   const res = await fetch(path, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
+  if (res.status === 401) sessaoExpirada();
   return res.json();
 }
 
@@ -27,6 +46,7 @@ async function postForm(path: string, form: FormData): Promise<any> {
   } catch {
     throw new Error("Falha de conexão ao enviar. Confira a internet e toque em Enviar de novo.");
   }
+  if (res.status === 401) sessaoExpirada();
   const contentType = res.headers.get("content-type") ?? "";
   if (!contentType.includes("application/json")) {
     throw new Error("O servidor respondeu de forma inesperada. Toque em Enviar de novo.");
@@ -40,11 +60,13 @@ async function postForm(path: string, form: FormData): Promise<any> {
 
 async function get(path: string): Promise<any> {
   const res = await fetch(path);
+  if (res.status === 401) sessaoExpirada();
   return res.json();
 }
 
 async function del(path: string): Promise<any> {
   const res = await fetch(path, { method: "DELETE" });
+  if (res.status === 401) sessaoExpirada();
   return res.json();
 }
 
@@ -133,12 +155,20 @@ export const api = {
     post("/api/login/liberar-vaga", args),
   // O prototipo recebe {found, status, plano, nome}; /api/me devolve
   // {ok, email, nome, status, plano, accessUntil, twoFactorEnabled}.
+  // Sessão expirada (401) volta {ok:false} SEM status — found:false,
+  // para o App voltar ao login. Assinatura bloqueada (403) volta
+  // {ok:false} COM status — found:true com o status, para o App
+  // mostrar a tela de renovação em vez de deslogar (11/12/2026: sem
+  // essa distinção o bloqueado também caía na tela em branco).
   getMySubscription: async (args?: { email?: string }) => {
     const me = await get("/api/me");
-    if (!me || me.ok === false || !me.status) {
+    if (!me) {
       return { found: false, status: "", plano: "", nome: "", twoFactorEnabled: false, securityCardDismissed: false, accessUntil: null as string | null };
     }
-    return { found: true, status: me.status, plano: me.plano ?? "", nome: me.nome ?? "", twoFactorEnabled: !!me.twoFactorEnabled, securityCardDismissed: !!me.securityCardDismissed, accessUntil: me.accessUntil ?? null };
+    if (me.ok === false && !me.status) {
+      return { found: false, status: "", plano: "", nome: "", twoFactorEnabled: false, securityCardDismissed: false, accessUntil: null as string | null };
+    }
+    return { found: true, status: me.status ?? "", plano: me.plano ?? "", nome: me.nome ?? "", twoFactorEnabled: !!me.twoFactorEnabled, securityCardDismissed: !!me.securityCardDismissed, accessUntil: me.accessUntil ?? null };
   },
   dismissSecurityCard: () => post("/api/me/dismiss-security-card"),
   showSecurityCard: () => post("/api/me/show-security-card"),

@@ -7774,7 +7774,7 @@ function TermoAutorizacaoGovView({
         {list.isLoading && (
           <p className="mt-3 text-sm text-[var(--dim)]">Carregando os termos…</p>
         )}
-        {list.data && list.data.terms.length === 0 && (
+        {list.data?.terms && list.data.terms.length === 0 && (
           <p className="mt-3 text-sm text-[var(--dim)]">
             Nenhum termo criado ainda. Crie o primeiro termo acima com o
             WhatsApp do cliente.
@@ -8363,7 +8363,7 @@ function DeclaracaoResidenciaView({
         {list.isLoading && (
           <p className="mt-3 text-sm text-[var(--dim)]">Carregando as declarações…</p>
         )}
-        {list.data && list.data.terms.length === 0 && (
+        {list.data?.terms && list.data.terms.length === 0 && (
           <p className="mt-3 text-sm text-[var(--dim)]">
             Nenhuma declaração criada ainda. Crie a primeira acima com o
             WhatsApp do cliente.
@@ -9323,7 +9323,7 @@ function CircularesSection() {
         Enviadas
       </h3>
       {list.isPending && <p className="mt-2 text-sm text-[var(--dim)]">Carregando…</p>}
-      {list.data && list.data.circulars.length === 0 && (
+      {list.data?.circulars && list.data.circulars.length === 0 && (
         <p className="mt-2 text-sm text-[var(--dim)]">
           Nenhuma circular enviada ainda.
         </p>
@@ -16108,7 +16108,7 @@ function ClubeView() {
         {list.isLoading && (
           <p className="mt-3 text-sm text-[var(--dim)]">Carregando os termos…</p>
         )}
-        {list.data && list.data.terms.length === 0 && (
+        {list.data?.terms && list.data.terms.length === 0 && (
           <p className="mt-3 text-sm text-[var(--dim)]">
             Nenhum termo criado ainda. Crie o primeiro termo acima com o
             WhatsApp do cliente.
@@ -18324,11 +18324,33 @@ export function App() {
       subStatus === "aguardando_primeiro_acesso");
 
   function logout() {
+    // Saída padrão (11/12/2026): encerra a sessão também no servidor.
+    // Antes o "Sair" só limpava o localStorage e a sessão sobrevivia
+    // no servidor até expirar (30 dias). O /api/logout não exige
+    // sessão, então não há 401 aqui — sem risco de voltar a chamar
+    // logout em loop. Se a rede falhar, a saída local segue igual.
+    void api.logout().catch(() => {});
     localStorage.removeItem("iat-logged");
     localStorage.removeItem("iat-email");
     setLogged(false);
     setEmail("");
   }
+
+  // Sessão expirada — código padrão para todos os logins (11/12/2026):
+  // qualquer 401 em qualquer chamada autenticada (transporte
+  // compartilhado em api.ts) volta para a tela de login, para todas
+  // as contas, sem depender de "Sair". A validação da abertura reusa
+  // o subQuery que já existe: se o /api/me diz que não há sessão, o
+  // app desloga em vez de montar a área logada e quebrar o render.
+  useEffect(() => {
+    const voltar = () => logout();
+    window.addEventListener("spq-sessao-expirada", voltar);
+    return () => window.removeEventListener("spq-sessao-expirada", voltar);
+  }, []);
+
+  useEffect(() => {
+    if (logged && subQuery.isSuccess && !subQuery.data?.found) logout();
+  }, [logged, subQuery.isSuccess, subQuery.data]);
 
   // Acesso ao simulado com codigo por compra (pagina publica, sem
   // login): /acesso-simulado. O link direto antigo do Essencial
