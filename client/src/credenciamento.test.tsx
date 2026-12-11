@@ -5,20 +5,25 @@ import { renderToString } from "react-dom/server";
 import { CredenciamentoView } from "./App";
 
 describe("cartões de estado de credenciamento", () => {
-  test("só a sigla da UF no cartão: azul-marinho compacto, círculo laranja, sem título, datas ou status no cartão", () => {
+  test("só a sigla da UF no cartão: azul suave, círculo laranja, 3 na 1ª linha e 4 na 2ª, sem título, datas ou status no cartão", () => {
     // Pedido do Felipe (2026-12-11): deixar menor ainda — o cartão
-    // mostra SÓ a sigla da UF, no mesmo padrão (azul-marinho, círculo
-    // laranja). Título, datas e status só aparecem quando clica e abre
-    // o detalhe.
+    // mostra SÓ a sigla da UF, no mesmo padrão (círculo laranja).
+    // Título, datas e status só aparecem quando clica e abre o detalhe.
+    // Ajuste 2026-12-11: os 4 últimos (MA, PB, PI, RJ) cabem todos na
+    // segunda linha (primeira fileira com 3, segunda com 4) e o
+    // azul-marinho forte deu lugar a um azul mais suave.
     const html = renderToString(<CredenciamentoView />);
     // O React insere <!-- --> entre as expressões JSX; tira para comparar
     // o texto corrido.
     const texto = html.replaceAll("<!-- -->", "");
-    // Grade compacta: 3 colunas, sem a nuvem de pílulas.
+    // Duas fileiras: 3 na primeira, 4 na segunda — sem a nuvem de pílulas.
     expect(html).toContain("grid grid-cols-3 gap-2.5");
+    expect(html).toContain("grid grid-cols-4 gap-2.5");
     expect(html).not.toContain("flex flex-wrap gap-2");
-    // Padrão anterior: cartão azul-marinho cheio, círculo laranja.
-    expect(html).toContain("bg-[#0b2239]");
+    // Cor mais suave no lugar do azul-marinho forte dos botões.
+    expect(html).toContain("bg-[#54749a]");
+    expect(html).not.toContain("min-h-[84px]");
+    // Padrão: círculo laranja com a sigla.
     expect(html).toContain("bg-[var(--brand-orange)]");
     // As 7 siglas de 2026 estão na tela (dentro do círculo laranja).
     for (const uf of ["SP", "CE", "BA", "MA", "PB", "PI", "RJ"]) {

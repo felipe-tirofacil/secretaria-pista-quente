@@ -3619,12 +3619,15 @@ export function CredenciamentoView() {
         Últimos credenciamentos — 2026, Brasil inteiro
       </h3>
       {/* Padrão anterior, ainda menor (pedido do Felipe, 2026-12-11):
-          cartão azul-marinho com o círculo laranja, mas mostrando SÓ a
-          sigla da UF — sem título, sem datas e sem pílula de status no
-          cartão. Essas informações só aparecem quando clica e abre o
-          detalhe, no painel claro abaixo da grade. */}
-      <div className="mt-4 grid grid-cols-3 gap-2.5">
-        {CREDENCIAMENTOS_2026.map((c) => {
+          cartão com o círculo laranja, mas mostrando SÓ a sigla da UF —
+          sem título, sem datas e sem pílula de status no cartão. Essas
+          informações só aparecem quando clica e abre o detalhe, no painel
+          claro abaixo da grade.
+          Ajuste 2026-12-11: os 4 últimos (MA, PB, PI, RJ) cabem todos na
+          segunda linha — primeira fileira com 3, segunda com 4 — e o
+          azul-marinho forte deu lugar a um azul mais suave. */}
+      {(() => {
+        const botaoEstado = (c: (typeof CREDENCIAMENTOS_2026)[number]) => {
           const isOpen = openUf === c.uf;
           return (
             <button
@@ -3634,22 +3637,32 @@ export function CredenciamentoView() {
               aria-expanded={isOpen}
               aria-controls={`cred-estado-${c.uf}`}
               aria-label={c.estado}
-              className={`flex min-h-[84px] flex-col items-center justify-center rounded-[18px] px-2 py-3 text-center shadow-sm transition-colors ${
+              className={`flex min-h-[72px] flex-col items-center justify-center rounded-[18px] px-2 py-2.5 text-center shadow-sm transition-colors ${
                 isOpen
-                  ? "bg-[#0b2239] text-white ring-2 ring-[var(--brand-orange)]"
-                  : "bg-[#0b2239] text-white hover:bg-[#122c47]"
+                  ? "bg-[#3f5d7d] text-white ring-2 ring-[var(--brand-orange)]"
+                  : "bg-[#54749a] text-white hover:bg-[#466483]"
               }`}
             >
               <span
                 aria-hidden="true"
-                className="flex h-11 w-11 items-center justify-center rounded-full bg-[var(--brand-orange)] font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239]"
+                className="flex h-10 w-10 items-center justify-center rounded-full bg-[var(--brand-orange)] font-[family-name:var(--font-display)] text-sm font-extrabold text-[#0b2239]"
               >
                 {c.uf}
               </span>
             </button>
           );
-        })}
-      </div>
+        };
+        return (
+          <>
+            <div className="mt-4 grid grid-cols-3 gap-2.5">
+              {CREDENCIAMENTOS_2026.slice(0, 3).map(botaoEstado)}
+            </div>
+            <div className="mt-2.5 grid grid-cols-4 gap-2.5">
+              {CREDENCIAMENTOS_2026.slice(3).map(botaoEstado)}
+            </div>
+          </>
+        );
+      })()}
       {(() => {
         const c = CREDENCIAMENTOS_2026.find((x) => x.uf === openUf);
         if (!c) return null;
