@@ -10094,6 +10094,7 @@ const SIMULADO_PRODUCTS: {
     preco: "R$ 49,97",
     comissao: "R$ 9,99",
     checkout: "https://pay.kiwify.com.br/GXoQADC",
+    invite: "https://dashboard.kiwify.com/join/affiliate/Q3Lxp61M",
   },
   {
     key: "avancado",
@@ -10103,6 +10104,7 @@ const SIMULADO_PRODUCTS: {
     preco: "R$ 49,97",
     comissao: "R$ 9,99",
     checkout: "https://pay.kiwify.com.br/kbCeZsX",
+    invite: "https://dashboard.kiwify.com/join/affiliate/tjF5ut42",
   },
   {
     key: "video",
@@ -10122,6 +10124,7 @@ const SIMULADO_PRODUCTS: {
     preco: "R$ 87,97",
     comissao: "R$ 17,59",
     checkout: "https://pay.kiwify.com.br/AsA5kxZ",
+    invite: "https://dashboard.kiwify.com/join/affiliate/SA5DK8lk",
   },
 ];
 

@@ -1,3 +1,10 @@
+## Links de convite de afiliado na guia Simulado — 11/12/2026
+
+- Pedido do Felipe (11/12/2026): na guia Simulado, cada produto precisa ter o botão "Aceite a afiliação deste produto" com o link de convite da Kiwify, igual ao que só o vídeo já tinha — sem o link, o instrutor não encontra o produto para se afiliar (os produtos não estão no marketplace, a afiliação é por convite).
+- O que mudou: só `SIMULADO_PRODUCTS` em `client/src/App.tsx` (3 linhas) — Essencial `https://dashboard.kiwify.com/join/affiliate/Q3Lxp61M`, Avançado `https://dashboard.kiwify.com/join/affiliate/tjF5ut42`, Combo `https://dashboard.kiwify.com/join/affiliate/SA5DK8lk`; Vídeo "No Dia da Prova" já tinha `https://dashboard.kiwify.com/join/affiliate/dDUR6dQp` e não foi mudado. A lógica de exibição já existia (passo 2 mostra o link "Aceite a afiliação deste produto" quando `invite` existe) e não foi tocada.
+- Testes: `bun run build:client` OK, `tsc --noEmit` OK, `bun test` 62 pass, 0 fail. Bundle local `main-9jrxpgqv.js` md5 `cfd2f7cf0f25b3d4faba35f6d2e82c5a` contém os 4 links de convite.
+- Deploy: a verificar no ar após o push (bundle com os 4 links).
+
 ## Cartões limpos no Painel do clube + layout mobile da guia Despachante — 11/12/2026
 
 - Pedido do Felipe (11/12/2026, com foto): no PAINEL DO CLUBE, retirar as informações dos cartões — "Termo de Curso de Fundamentos Práticos", "Acervo de competições — provas regionais do clube" e "Criar minha página de despachante" — e também o texto do cabeçalho do painel. Ficou só título e ícone em cada cartão, e o cabeçalho "Painel do clube" sem o subtítulo explicativo. O mesmo já tinha sido feito na guia Despachante. Os textos de dentro de cada ferramenta (ex.: o parágrafo de abertura do Termo e o contador "N termo(s) no painel" no cabeçalho da ferramenta aberta) não são do cartão e ficaram como estavam.
