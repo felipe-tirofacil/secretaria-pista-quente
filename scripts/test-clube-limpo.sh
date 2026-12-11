@@ -32,6 +32,18 @@ for titulo in ("Termo de Curso de Fundamentos Práticos",
                "Criar minha página de despachante"):
     check(titulo in bloco, f"falta o cartão '{titulo}'")
 
+# Botões mais bonitos (pedido do Felipe, 11/12/2026): mesmo padrão dos
+# botões de credenciados da Guia — cartão azul-marinho cheio, ícone em
+# círculo laranja em cima e título branco centralizado. Recorta só o
+# menu (do comentário do painel até o botão "Voltar ao menu").
+mstart = bloco.index("Painel do clube:")
+mend = bloco.index("Voltar ao menu do painel")
+menu = bloco[mstart:mend]
+check("bg-[#0b2239]" in menu, "menu sem cartão azul-marinho cheio")
+check("bg-[var(--brand-orange)]" in menu, "menu sem círculo laranja no ícone")
+check("flex-col items-center" in menu, "menu sem layout vertical centralizado")
+check("bg-[var(--surface)]" not in menu, "menu ainda usa o cartão branco antigo")
+
 if erros:
     print("FALHOU:")
     for e in erros:

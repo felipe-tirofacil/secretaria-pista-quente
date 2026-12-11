@@ -12435,6 +12435,7 @@ export function CursosView() {
       content: <ModelosSection />,
     },
   ];
+
   return (
     <div className="px-4 pb-6 pt-5 sm:px-5">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
@@ -15172,7 +15173,10 @@ function ClubeView() {
       </h2>
       {/* Painel do clube: só os 3 cartões das ferramentas, sem texto
           explicativo e sem cartão externo (pedido do Felipe, 11/12/2026:
-          layout limpo, só título e cartões). */}
+          layout limpo, só título e cartões). Visual dos botões (pedido do
+          Felipe, 11/12/2026: "botões mais bonitos"): mesmo padrão dos
+          botões de credenciados da Guia — cartão azul-marinho cheio,
+          ícone em círculo laranja em cima e título branco centralizado. */}
       <div className="mt-6 flex flex-col gap-3" role="group" aria-label="Ferramentas do clube">
           {clubeMenuItems.map((item) => {
             const active = activeTool === item.id;
@@ -15184,23 +15188,21 @@ function ClubeView() {
                 aria-expanded={active}
                 aria-label={item.titulo}
                 onClick={() => toggleTool(item.id)}
-                className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
+                className={`flex w-full flex-col items-center justify-center gap-3 rounded-[24px] px-4 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
                   active
-                    ? "border-[#0b2239] bg-[var(--bg)] dark:border-[var(--brand-orange)]"
-                    : "border-[var(--border)] bg-[var(--surface)]"
+                    ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]"
+                    : "bg-[#0b2239] hover:bg-[#123252]"
                 }`}
               >
-                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
-                  <ItemIcon aria-hidden="true" className="h-6 w-6" />
+                <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+                  <ItemIcon aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
                 </span>
-                <span className="min-w-0 flex-1">
-                  <span className="block font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
-                    {item.titulo}
-                  </span>
+                <span className="font-[family-name:var(--font-display)] text-base font-extrabold leading-snug">
+                  {item.titulo}
                 </span>
                 <ChevronDown
                   aria-hidden="true"
-                  className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${active ? "rotate-180" : ""}`}
+                  className={`h-5 w-5 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}
                 />
               </button>
             );
