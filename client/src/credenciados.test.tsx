@@ -55,7 +55,11 @@ describe("listas de credenciados da PF", () => {
     const src = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
     const inicio = src.indexOf("function GuideView()");
     expect(inicio).toBeGreaterThan(-1);
-    const fim = src.indexOf("\nfunction ", inicio + 1);
+    // Fim do corpo: a próxima função — pode ser `function` ou
+    // `export function` (CredenciamentoView é exportado desde 2026-12-11
+    // para o teste dos cartões de estado).
+    const candidatos = [src.indexOf("\nfunction ", inicio + 1), src.indexOf("\nexport function ", inicio + 1)].filter((i) => i !== -1);
+    const fim = candidatos.length > 0 ? Math.min(...candidatos) : -1;
     const corpo = src.slice(inicio, fim === -1 ? undefined : fim);
     expect(corpo).not.toContain("categorias");
     expect(corpo).not.toContain("perguntas e respostas");
@@ -111,7 +115,11 @@ describe("listas de credenciados da PF", () => {
     const src = readFileSync(new URL("./App.tsx", import.meta.url), "utf8");
     const inicio = src.indexOf("function GuideView()");
     expect(inicio).toBeGreaterThan(-1);
-    const fim = src.indexOf("\nfunction ", inicio + 1);
+    // Fim do corpo: a próxima função — pode ser `function` ou
+    // `export function` (CredenciamentoView é exportado desde 2026-12-11
+    // para o teste dos cartões de estado).
+    const candidatos = [src.indexOf("\nfunction ", inicio + 1), src.indexOf("\nexport function ", inicio + 1)].filter((i) => i !== -1);
+    const fim = candidatos.length > 0 ? Math.min(...candidatos) : -1;
     const corpo = src.slice(inicio, fim === -1 ? undefined : fim);
     const retorno = corpo.indexOf("\n  if (credenciados) {");
     expect(retorno).toBeGreaterThan(-1);

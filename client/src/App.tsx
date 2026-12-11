@@ -3594,7 +3594,7 @@ const CRED_STATUS: Record<
   },
 };
 
-function CredenciamentoView() {
+export function CredenciamentoView() {
   // Cartão de estado aberto: o detalhe abre dentro do próprio cartão, de
   // forma suave, igual às categorias da Guia.
   const [openUf, setOpenUf] = useState<string | null>(null);
@@ -3626,26 +3626,30 @@ function CredenciamentoView() {
           return (
             <article
               key={c.uf}
-              className="tf-card overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(11,34,57,0.05),0_18px_38px_-20px_rgba(11,34,57,0.45)]"
+              // Cartão de estado no mesmo padrão visual dos botões de
+              // Instrutores/Psicólogos credenciados (pedido do Felipe,
+              // 2026-12-11): cartão azul-marinho cheio, sigla da UF em
+              // círculo laranja em cima e título branco centralizado.
+              className="overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)]"
             >
               <button
                 type="button"
                 onClick={() => setOpenUf(isOpen ? null : c.uf)}
                 aria-expanded={isOpen}
                 aria-controls={panelId}
-                className="flex min-h-[104px] w-full items-center gap-4 px-5 py-5 text-left transition-colors hover:bg-[var(--bg)]/50 active:bg-[var(--bg)]"
+                className="flex w-full flex-col items-center justify-center gap-3 px-4 py-5 text-center text-white transition-colors hover:bg-[#123252] active:bg-[#123252]"
               >
                 <span
                   aria-hidden="true"
-                  className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-sky-100 font-[family-name:var(--font-display)] text-lg font-extrabold tracking-wide text-sky-800 dark:bg-sky-900/60 dark:text-sky-200"
+                  className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] font-[family-name:var(--font-display)] text-lg font-extrabold tracking-wide text-[#0b2239]"
                 >
                   {c.uf}
                 </span>
-                <span className="min-w-0 flex-1">
+                <span className="min-w-0">
                   <span className="block font-[family-name:var(--font-display)] text-[17px] font-extrabold leading-snug sm:text-lg">
                     {c.estado} — SR/PF/{c.uf}
                   </span>
-                  <span className="mt-1 block text-sm leading-snug text-[var(--dim)]">
+                  <span className="mt-1 block text-sm leading-snug text-white/75">
                     Inscrições: {c.inscricoes} · Provas: {c.provas}
                   </span>
                   <span
@@ -3656,7 +3660,7 @@ function CredenciamentoView() {
                 </span>
                 <span
                   aria-hidden="true"
-                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--border)] bg-[var(--surface)] text-[var(--dim)] transition-transform duration-300 motion-reduce:transition-none ${
+                  className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/30 bg-transparent text-white transition-transform duration-300 motion-reduce:transition-none ${
                     isOpen ? "rotate-180" : ""
                   }`}
                 >
@@ -3672,14 +3676,14 @@ function CredenciamentoView() {
                 }`}
               >
                 <div className="min-h-0 overflow-hidden">
-                  <div className="border-t border-[var(--border)] bg-[var(--bg)]/45 px-5 py-5">
+                  <div className="bg-[#eef2f5] px-5 py-5 text-[#0b2239]">
                     <p className="text-[15px] leading-relaxed">
                       <strong>Inscrições:</strong> {c.inscricoes}
                     </p>
                     <p className="mt-1 text-[15px] leading-relaxed">
                       <strong>Provas:</strong> {c.provas}
                     </p>
-                    <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">
+                    <p className="mt-2 text-sm leading-relaxed text-[#33475c]">
                       {c.detalhe}
                     </p>
                     <button
