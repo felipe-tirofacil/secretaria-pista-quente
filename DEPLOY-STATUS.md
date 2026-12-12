@@ -4,7 +4,7 @@
 - **Página:** `privacidade-page/index.html`, rota `/privacidade` em qualquer host (constante `PRIVACIDADE_PAGE_DIR` em `server/src/index.ts`), azul-marinho, texto da política aprovado. URL cadastrada no aplicativo: **https://tirofacil.com.br/privacidade** (também responde em secretaria.tirofacil.com.br/privacidade).
 - **Testes:** `tsc` OK, `bun test` 181 pass, 0 fail; servidor local 200; **verificado no ar: 200 nos dois domínios, título e texto da política presentes.**
 - **Push seletivo via API, commit `53b75fb26c1e2fb042fc09c4ee660050b2f604af` (base `c6891b81`), arquivos `server/src/index.ts` e `privacidade-page/index.html`.**
-- **Próximo passo:** preencher URL + categoria (Negócios) nas configurações do aplicativo e trocar para Ao vivo na Meta for Developers; depois, App Review para acesso avançado (whatsapp_business_management/messaging) antes de cliente real conectar número próprio.
+- **Aplicativo publicado em 11/12/2026 ~22:35 -03:** a tentativa pela Lume travou na verificação em duas etapas da conta administradora (só chave de acesso ou Google do e-mail antigo); Felipe fez no iPhone, guiado: URL da privacidade + categoria Negócios salvas em Configurações → Básico e aplicativo "Tiro Fácil" trocado para Ao vivo ("Seu app foi publicado com sucesso"). Próximo: testar o botão "Conectar com a Meta" com a conta nova dele; App Review para acesso avançado (whatsapp_business_management/messaging) continua pendente antes de cliente real conectar número próprio.
 
 ## Sessão expirada mostra o login em vez de tela em branco — no ar em 11/12/2026 ~20:50 -03
 
