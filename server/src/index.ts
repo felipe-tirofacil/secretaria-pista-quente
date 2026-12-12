@@ -42,6 +42,11 @@ const FELIPE_PAGE_DIR = join(import.meta.dir, "../../felipe-page");
 // O cadastro veio sem fotos: capa e avatar sao provisórios (gradiente
 // azul-marinho + logo da Tiro Fácil) até o clube enviar as fotos.
 const CLUBE_IAT_PAGE_DIR = join(import.meta.dir, "../../clubedetiroiat-page");
+// Política de Privacidade pública (11/12/2026, publicação autorizada
+// pelo Felipe): exigida pela Meta para publicar o aplicativo
+// "Tiro Fácil" do Gerenciador WhatsApp. Servida em qualquer host —
+// tirofacil.com.br/privacidade é a URL cadastrada no aplicativo.
+const PRIVACIDADE_PAGE_DIR = join(import.meta.dir, "../../privacidade-page");
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -105,6 +110,15 @@ const server = Bun.serve({
     const path = url.pathname;
 
     if (path === "/healthz") return json({ ok: true, service: "secretaria-pista-quente" });
+
+    // --- Política de Privacidade em /privacidade -----------------------
+    // Página pública (qualquer host) exigida pela Meta para publicar o
+    // aplicativo "Tiro Fácil". URL cadastrada no aplicativo:
+    // https://tirofacil.com.br/privacidade
+    if (path === "/privacidade" || path === "/privacidade/") {
+      const index = serveMainPageFile(join(PRIVACIDADE_PAGE_DIR, "index.html"), req);
+      if (index) return index;
+    }
 
     // --- Extensão do Chrome "Tiro Fácil — Consulta de Processos" --------
     // O .zip é gerado por ./scripts/build-extensao.sh a partir de
