@@ -1299,9 +1299,16 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   if (path === "/api/admin/page-requests" && req.method === "GET") {
     if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
     const db = getDb();
-    const rows = await db.select().from(schema.instructorPages)
-      .where(eq(schema.instructorPages.status, "em_preparacao"))
-      .orderBy(desc(schema.instructorPages.cadastroConcluidoEm)).limit(100);
+    // ?email= devolve o cadastro daquele assinante em qualquer status
+    // (inclusive ja publicado), para conferir dados e fotos depois da
+    // montagem sem depender da lista de pendentes.
+    const emailParam = normalizeEmail(url.searchParams.get("email") ?? "");
+    const rows = emailParam
+      ? await db.select().from(schema.instructorPages)
+          .where(eq(schema.instructorPages.subscriberEmail, emailParam)).limit(1)
+      : await db.select().from(schema.instructorPages)
+          .where(eq(schema.instructorPages.status, "em_preparacao"))
+          .orderBy(desc(schema.instructorPages.cadastroConcluidoEm)).limit(100);
     return json({
       ok: true,
       requests: rows.map((p) => ({
