@@ -66,11 +66,11 @@
       /* ---------- Hero ---------- */
       .hero { position: relative; color: #fff; border-radius: 22px; overflow: hidden; box-shadow: var(--shadow); }
       .hero .cover { height: 300px; width: 100%; object-fit: cover; object-position: 50% 36%; display: block; }
-      /* Capa provisória: o cadastro do clube veio sem foto de capa nem de perfil — gradiente azul-marinho com brilho, até o clube enviar as fotos. */
-      .hero .cover-ph { background: radial-gradient(circle at 78% 28%, rgba(125,177,236,.30), transparent 44%), linear-gradient(160deg, #1b3a68 0%, #0f2342 55%, #0a1628 100%); }
+      /* Capa do clube: logo enviada no cadastro (fundo preto, marca dourada) — inteira, sem corte. */
+      .hero .cover-logo { object-fit: contain; object-position: 50% 26%; background: #000000; }
       .hero .shade { position: absolute; inset: 0; background: linear-gradient(180deg, rgba(10,22,40,.18) 0%, rgba(10,22,40,.9) 78%); }
       .hero .hero-body { position: absolute; inset: auto 0 0 0; padding: 14px 18px 16px; display: flex; gap: 14px; align-items: flex-end; }
-      .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pv-accent-2); flex: none; background: #132c52; }
+      .avatar { width: 96px; height: 96px; border-radius: 50%; object-fit: cover; border: 3px solid var(--pv-accent-2); flex: none; background: #000000; }
       .hero h1 { font-family: "Barlow Condensed", "Barlow", sans-serif; font-size: 29px; line-height: 1.15; text-transform: uppercase; letter-spacing: .02em; margin: 0; padding-top: 2px; }
       .hero .cred { font-size: 13.5px; opacity: .92; margin-top: 3px; line-height: 1.45; }
       .badges { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
@@ -270,10 +270,10 @@
 
       <!-- ============ TOPO ============ -->
       <header class="hero">
-        <div class="cover cover-ph" role="img" aria-label="Clube de Tiro IAT São Pedro da Aldeia"></div>
+        <img class="cover cover-logo" src="/clubedetiroiat/assets/capa-clube.png" alt="Logo do Clube de Tiro IAT — Instrução de Armamento e Tiro" />
         <div class="shade"></div>
         <div class="hero-body">
-          <img class="avatar" id="avatarImg" src="/clubedetiroiat/assets/logo-tiro-facil.png" alt="Logo da Tiro Fácil — Clube de Tiro IAT São Pedro da Aldeia" />
+          <img class="avatar" id="avatarImg" src="/clubedetiroiat/assets/perfil-clube.png" alt="Logo do Clube de Tiro IAT São Pedro da Aldeia" />
           <div>
             <h1>Clube de Tiro IAT São Pedro da Aldeia</h1>
             <div class="cred">Laudos de tiro — IAT credenciado na Polícia Federal<br />Port. 164/2026 DREX/SR/PF/RJ</div>
@@ -377,28 +377,28 @@
             <div class="options" id="finalidadeOpts" role="radiogroup" aria-label="Finalidade do laudo"></div>
             <p class="group-label">Tipo de arma</p>
             <div class="weapons" id="weaponsFoto">
-              <button type="button" class="weapon" data-name="Pistola Israelense IWI MASSADA" aria-pressed="false">
-                <span class="imgbox"><img src="/clubedetiroiat/assets/masada-icon.png" alt="Pistola IWI Masada na cor areia, sem fundo, na horizontal e apontando para a direita" /></span>
-                <span class="winfo"><span class="wname">Pistola Israelense IWI MASSADA</span><span class="wtag">Pistola</span><span class="wdesc">Semiautomática striker-fired 9×19mm, armação de polímero e carregador de 17 tiros.</span><span class="check">✓ Selecionada</span></span>
-              </button>
-              <button type="button" class="weapon" data-name="Revólver TAURUS RT66" aria-pressed="false">
-                <span class="imgbox"><img src="/clubedetiroiat/assets/rt66-icon.png" alt="Revólver Taurus RT66 inox com cabo marrom, sem fundo, na horizontal e apontando para a direita" /></span>
-                <span class="winfo"><span class="wname">Revólver TAURUS RT66</span><span class="wtag">Revólver</span><span class="wdesc">Revólver .357 Magnum de armação média, ação simples e dupla, tambor de 6 tiros — também aceita .38 SPL.</span><span class="check">✓ Selecionada</span></span>
-              </button>
-              <button type="button" class="weapon long" data-name="Carabina / Fuzil CBC PUMA 24 Polegadas" aria-pressed="false">
-                <span class="imgbox"><img src="/clubedetiroiat/assets/puma-icon.png" alt="Carabina de alavanca com coronha de madeira, sem fundo, na horizontal e apontando para a direita" /></span>
-                <span class="winfo"><span class="wname">Carabina / Fuzil CBC PUMA 24 Polegadas</span><span class="wtag">Carabina / Fuzil</span><span class="wdesc">Carabina de repetição por alavanca .38 SPL, cano octogonal de 24″ e coronha de madeira.</span><span class="check">✓ Selecionada</span></span>
-              </button>
-              <button type="button" class="weapon long nofoto" data-name="Espingarda CAL.12" aria-pressed="false">
+              <button type="button" class="weapon nofoto" data-name="Pistola" aria-pressed="false">
                 <span class="imgbox"><span class="nofoto-label">Sem foto</span></span>
-                <span class="winfo"><span class="wname">Espingarda CAL.12</span><span class="wtag">Espingarda</span><span class="wdesc">Espingarda de cano liso calibre 12, o calibre de espingarda mais difundido do mundo.</span><span class="check">✓ Selecionada</span></span>
+                <span class="winfo"><span class="wname">Pistola</span><span class="wtag">Arma de porte</span><span class="wdesc">Arma de porte semiautomática: cada disparo recarrega o próximo cartucho automaticamente, com carregador destacável.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+              <button type="button" class="weapon nofoto" data-name="Revólver" aria-pressed="false">
+                <span class="imgbox"><span class="nofoto-label">Sem foto</span></span>
+                <span class="winfo"><span class="wname">Revólver</span><span class="wtag">Arma de porte</span><span class="wdesc">Arma de porte com tambor giratório: cada câmara guarda um cartucho e gira a cada disparo.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+              <button type="button" class="weapon long nofoto" data-name="Carabina / Fuzil" aria-pressed="false">
+                <span class="imgbox"><span class="nofoto-label">Sem foto</span></span>
+                <span class="winfo"><span class="wname">Carabina / Fuzil</span><span class="wtag">Arma longa</span><span class="wdesc">Arma longa de cano raiado, feita para maior alcance e precisão a distâncias maiores.</span><span class="check">✓ Selecionada</span></span>
+              </button>
+              <button type="button" class="weapon long nofoto" data-name="Espingarda" aria-pressed="false">
+                <span class="imgbox"><span class="nofoto-label">Sem foto</span></span>
+                <span class="winfo"><span class="wname">Espingarda</span><span class="wtag">Arma longa</span><span class="wdesc">Arma longa de cano liso, que dispara cartuchos com vários projéteis de uma vez.</span><span class="check">✓ Selecionada</span></span>
               </button>
             </div>
 
             <div class="wdetail" id="wdetail" aria-live="polite">
               <div class="wdetail-head">
                 <small>Conheça a arma</small>
-                <strong id="wdName">Pistola Israelense IWI MASSADA</strong>
+                <strong id="wdName">Pistola</strong>
               </div>
               <div class="wdetail-body">
                 <h4>Descrição</h4>
@@ -409,7 +409,7 @@
                 <p id="wdHistory"></p>
                 <h4>Curiosidade</h4>
                 <div class="curiosity"><p id="wdCuriosity"></p></div>
-                <p class="wdetail-src">Fontes das fichas: <a href="https://pt.wikipedia.org/wiki/IWI_Masada" target="_blank" rel="noopener">IWI Masada (ficha do fabricante)</a> · <a href="https://www.thefirearmblog.com/blog/2022/05/11/taurus-66-review/" target="_blank" rel="noopener">Taurus 66</a> · <a href="https://alfatatica.com.br/pdf/puma_port_03-20151.pdf" target="_blank" rel="noopener">Ficha técnica Puma (Taurus)</a></p>
+                <p class="wdetail-src">Fonte: <a href="https://www.gov.br/pf/pt-br/assuntos/armas/cartilha-de-armamento-e-tiro.pdf/view" target="_blank" rel="noopener">Cartilha de Armamento e Tiro da Polícia Federal</a></p>
               </div>
             </div>
           </section>
@@ -714,28 +714,28 @@
 
         /* ===== Armas: cartões + painel "Conheça a arma" ===== */
         var weaponInfo = {
-          'Pistola Israelense IWI MASSADA': {
-            desc: 'Pistola semiautomática striker-fired da Israel Weapon Industries (IWI), no calibre 9×19mm Parabellum. Tem armação de polímero reforçado com fibra de vidro, ferrolho de aço, controles totalmente ambidestros (retém do ferrolho e do carregador dos dois lados), trilho para acessórios e backstraps intercambiáveis para ajustar a empunhadura.',
-            specs: [['Calibre','9×19mm Parabellum'],['Funcionamento','Semiautomática · striker-fired'],['Capacidade','17+1 tiros'],['Cano','104 mm (4,1″)'],['Comprimento total','189 mm'],['Peso','≈ 650 g (descarregada)'],['Alma','Raiada · raiamento poligonal'],['Miras','Fixas de 3 pontos']],
-            history: 'Lançada em 2017, a Masada foi a primeira pistola striker-fired da IWI — até então conhecida pelas pistolas de cão externo, como a Jericho. Ela foi desenvolvida ao longo de vários anos com a participação de militares, policiais e atiradores civis, pensando em uso de serviço em condições severas.',
-            curiosity: '“Masada” em hebraico significa “fortaleza” — é o nome da antiga fortaleza no deserto da Judeia, símbolo de resistência em Israel. Por dentro, o mecanismo de disparo é um chassi de aço serializado e removível: é ele, e não a armação de polímero, a parte considerada legalmente a arma.'
+          'Pistola': {
+            desc: 'Arma de porte semiautomática: a cada disparo, o próprio ciclo da arma ejeta o estojo vazio e alimenta o próximo cartucho do carregador, deixando a pistola pronta para o tiro seguinte. O carregador destacável, geralmente dentro da empunhadura, é a característica mais visível desse tipo de arma.',
+            specs: [['Tipo','Arma de porte'],['Funcionamento','Semiautomática'],['Alimentação','Carregador destacável'],['Alma','Raiada']],
+            history: 'As pistolas semiautomáticas surgiram no fim do século XIX e se consolidaram no início do século XX, com projetos como o de John Browning, que viraram referência mundial. Desde então, são a arma de porte mais difundida em forças policiais e militares.',
+            curiosity: 'O nome “pistola” é associado à cidade italiana de Pistoia, conhecida pela fabricação de armas curtas nos séculos XVI e XVII.'
           },
-          'Revólver TAURUS RT66': {
-            desc: 'Revólver brasileiro da Taurus, de armação média em aço inox, camerado em .357 Magnum. Funciona em ação simples e dupla (SA/DA): dá para armar o cão manualmente ou disparar direto pela pressão no gatilho. Tem massa de mira fixa e alça de mira regulável. Por ser .357 Magnum, ele também aceita munição .38 SPL — o calibre usado na prova do laudo — disparada com recuo bem mais suave.',
-            specs: [['Calibre','.357 Magnum · aceita .38 SPL e .38 SPL +P'],['Funcionamento','Repetição · ação simples e dupla'],['Capacidade','6 tiros'],['Cano','4″ (102 mm) ou 6″ (152 mm), conforme a versão'],['Peso','≈ 1,06 kg (cano 4″) · ≈ 1,16 kg (cano 6″)'],['Armação','Média · aço inox'],['Alma','Raiada · 6 raias à direita'],['Miras','Massa fixa · alça regulável'],['Origem','Brasil (Taurus)']],
-            history: 'O Modelo 66 foi lançado pela Taurus em 1978 e virou um dos revólveres mais vendidos da marca. O desenho segue de perto o Smith & Wesson Modelo 19: na época, Taurus e Smith & Wesson pertenciam ao mesmo grupo (Bangor Punta) e compartilhavam projetos e tecnologia.',
-            curiosity: 'Em 1999, a linha 66 ganhou uma versão com tambor de 7 tiros — um tiro a mais do que o tambor de 6 tradicional dos revólveres de armação média. E tem a versatilidade de todo .357 Magnum: o mesmo revólver dispara .38 SPL (inclusive +P) com recuo bem mais suave — é esse o calibre que vai na prova do laudo.'
+          'Revólver': {
+            desc: 'Arma de porte com tambor giratório: cada câmara do tambor guarda um cartucho e, a cada disparo, o tambor gira e alinha a próxima câmara com o cano. É um mecanismo simples e robusto, sem carregador destacável.',
+            specs: [['Tipo','Arma de porte'],['Funcionamento','Repetição, por tambor giratório'],['Alimentação','Câmaras do tambor'],['Alma','Raiada']],
+            history: 'O revólver moderno nasceu com Samuel Colt, que patenteou o mecanismo do tambor giratório em 1836. O desenho dominou o século XIX — é a arma clássica dos filmes de faroeste — e segue em uso até hoje.',
+            curiosity: 'O nome vem do inglês “revolver”, girar: é o tambor que gira a cada tiro, trazendo a próxima câmara para a posição de disparo.'
           },
-          'Carabina / Fuzil CBC PUMA 24 Polegadas': {
-            desc: 'Carabina de repetição por alavanca (lever-action) da linha Puma — criada pela Rossi e hoje produzida sob a CBC — no calibre .38 SPL. Esta versão tem cano octogonal de 24″, coronha de madeira, depósito tubular sob o cano e miras estilo Buckhorn, no visual clássico das carabinas do Velho Oeste americano.',
-            specs: [['Calibre','.38 SPL'],['Funcionamento','Repetição por alavanca'],['Capacidade','12 tiros'],['Cano','24″ (610 mm) · octogonal'],['Comprimento total','≈ 1.054 mm'],['Peso','≈ 3,2 kg'],['Miras','Estilo Buckhorn'],['Segurança','Trava manual · cão com trava']],
-            history: 'A Puma é a versão brasileira do Winchester Modelo 1892, lançada pela Amadeo Rossi em 1976, quando a Winchester já não atendia à demanda mundial pelo modelo. A produção das armas longas Rossi passou à Taurus em 2008 e, desde 2015, a linha Puma está sob o controle da CBC.',
-            curiosity: 'O nome “Puma” vem do medalhão com a cabeça de um puma que as primeiras unidades traziam gravado no lado do receptáculo. E o projeto original de 1892 é de John Moses Browning, o mais famoso projetista de armas da história.'
+          'Carabina / Fuzil': {
+            desc: 'Arma longa de cano raiado: as raias em espiral dentro do cano fazem o projétil girar em torno do próprio eixo, o que estabiliza o voo e dá alcance e precisão bem maiores que os de uma arma de porte. A carabina é a versão mais curta e leve do fuzil.',
+            specs: [['Tipo','Arma longa'],['Alma','Raiada'],['Uso típico','Tiro a distâncias maiores'],['Variante curta','Carabina']],
+            history: 'O cano raiado se popularizou no século XIX e mudou a guerra e o esporte: projéteis estabilizados pelo giro alcançavam alvos muito mais longe e com muito mais precisão que as armas de cano liso da época.',
+            curiosity: 'Em inglês, fuzil é “rifle” — palavra que vem justamente das raias (“rifling”) dentro do cano.'
           },
-          'Espingarda CAL.12': {
-            desc: 'Espingarda de cano liso no calibre 12, o calibre de espingarda mais difundido do mundo. O cano liso dispara cartuchos com vários tipos de carga — múltiplos projéteis de chumbo, balins ou um projétil único — o que torna a plataforma versátil para esporte, caça regulamentada e uso policial. Como o modelo desta espingarda não foi definido, a ficha ao lado traz os dados gerais do calibre; a ficha do modelo específico entra quando ele for escolhido.',
-            specs: [['Calibre','12 GA'],['Alma','Lisa (sem raias)'],['Câmara','70 mm (2¾″) ou 76 mm (3″), conforme o modelo'],['Funcionamento','Varia por modelo: pump, semiautomática ou canos justapostos/sobrepostos'],['Miras','Massa de mira (bead) na maioria dos modelos'],['Modelo','Não definido — cartão sem foto']],
-            history: 'As espingardas de cano liso acompanham a caça há séculos, desde as armas de antecarga. O calibre 12 se consolidou como padrão mundial ao longo do século XIX e segue assim até hoje: é o calibre do tiro ao prato olímpico (skeet e fossa) e presença constante em viaturas policiais de vários países.',
+          'Espingarda': {
+            desc: 'Arma longa de cano liso: sem raias, ela dispara cartuchos que podem conter vários projéteis de chumbo, balins ou um projétil único. É a plataforma clássica do tiro ao prato e de usos que pedem dispersão dos projéteis a curta distância.',
+            specs: [['Tipo','Arma longa'],['Alma','Lisa (sem raias)'],['Munição','Cartuchos com carga múltipla ou projétil único'],['Uso típico','Tiro esportivo e curta distância']],
+            history: 'As espingardas de cano liso acompanham a caça há séculos, desde as armas de antecarga. Com o tempo, viraram também arma de esporte: é com espingarda que se disputam as provas olímpicas de tiro ao prato, como skeet e fossa.',
             curiosity: 'O número do calibre de espingarda tem origem curiosa: ele indica quantas esferas de chumbo do diâmetro do cano dá para fundir com 1 libra de chumbo. No calibre 12, são 12 esferas — por isso, quanto menor o número, maior o diâmetro do cano.'
           }
         };
@@ -765,7 +765,7 @@
         Array.prototype.forEach.call(document.querySelectorAll("#weaponsFoto .weapon"), function (w) {
           w.addEventListener("click", function () { selectWeapon(w.getAttribute("data-name")); });
         });
-        renderWeaponInfo("Pistola Israelense IWI MASSADA");
+        renderWeaponInfo("Pistola");
 
         /* ===== Validação: só ao tentar enviar/copiar a ficha =====
            A página é única e rolável; nada bloqueia a rolagem nem a
@@ -1034,7 +1034,7 @@
           $("data").value = d.getFullYear() + "-" + pad2(d.getMonth() + 1) + "-" + pad2(d.getDate());
           $("horario").value = "10:30";
           $("finalidadeOpts").children[0].click();
-          selectWeapon("Pistola Israelense IWI MASSADA");
+          selectWeapon("Pistola");
           $("psicOpts").children[0].click();
           $("despOpts").children[1].click();
           $("despNome").value = "Despachante Exemplo";

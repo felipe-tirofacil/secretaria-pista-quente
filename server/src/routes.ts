@@ -1695,6 +1695,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     const clubes = Array.isArray(b.clubes) ? b.clubes.map(String) : [];
     const armas = parseArmas(b.armas);
+    const existing = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
+    // Fotos de perfil/capa: o cliente sobe pela rota photo-raw e manda
+    // as chaves aqui (fotoPerfilBlobKey/fotoCapaBlobKey). Sem gravar as
+    // chaves, a foto anexada no cadastro se perdia (foi o que aconteceu
+    // com o Clube de Tiro IAT em 11/12/2026). Chave vazia nao apaga a
+    // foto ja salva.
+    const fotoPerfilPath = String(b.fotoPerfilBlobKey ?? b.fotoPerfilPath ?? "").slice(0, 300) || existing[0]?.fotoPerfilPath || "";
+    const fotoCapaPath = String(b.fotoCapaBlobKey ?? b.fotoCapaPath ?? "").slice(0, 300) || existing[0]?.fotoCapaPath || "";
     const values = {
       nome: String(b.nome ?? "").slice(0, 120),
       slug, whatsapp: String(b.whatsapp ?? "").slice(0, 40),
@@ -1702,13 +1710,13 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       portaria: String(b.portaria ?? "").slice(0, 120),
       cidade: String(b.cidade ?? "").slice(0, 120),
       uf: String(b.uf ?? "").slice(0, 10),
+      fotoPerfilPath, fotoCapaPath,
       clubes: JSON.stringify(clubes),
       armas: JSON.stringify(armas.map((a) => ({ nome: a.nome, fotoBlobKey: a.fotoBlobKey }))),
       linkAfiliado: String(b.linkAfiliado ?? "").slice(0, 300),
       linksAfiliados: JSON.stringify(b.affiliateLinks ?? b.linksAfiliados ?? {}),
       termoAceito: 1, updatedAt: new Date(),
     };
-    const existing = await db.select().from(schema.instructorPages).where(eq(schema.instructorPages.subscriberEmail, auth.email)).limit(1);
     // Concluir o cadastro = pedido de criacao pendente: status volta para
     // "em_preparacao" (se a pagina ja estava pronta, a versao nova fica
     // pendente ate a Lume recriar; o arquivo da versao antiga continua
