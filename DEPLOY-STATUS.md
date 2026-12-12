@@ -1,3 +1,11 @@
+## Termo do curso: nome do perfil embaixo da assinatura do instrutor — no ar em 12/12/2026 ~10:51 -03
+
+- **Sintoma (Felipe, 12/12/2026 10:46 -03, no perfil do Clube de Tiro IAT):** o nome do perfil em Configurações ("Felipe Cruz / Marcelo Pinto CLUBE DE TIRO IAT SÃO...") não aparecia embaixo da assinatura do instrutor no Termo de Curso de Fundamentos Práticos; saía "Clube de Tiro IAT São Pedro da Aldeia", apesar do texto da tela prometer que o nome do perfil aparece ali.
+- **Causa:** o nome embaixo da assinatura vinha do nome gravado na assinatura cadastrada (pré-preenchido com o nome da página, que na conta do clube é o nome do clube) e o fallback `nomeInstrutorPadrao` também preferia o nome da página ao nome do perfil — servidor e cliente. O nome do perfil (Configurações) nunca era usado.
+- **Correção:** nome do perfil tem prioridade sobre o nome da página no servidor (`nomeInstrutorPadrao`) e no cliente (ClubeView lê `/api/me`); assinatura cadastrada com nome igual ao da página ou ao do clube fixado é substituída pelo nome do perfil na leitura (`assinaturasClubeJson` + resolvers do termo em HTML e do PDF/ICP), valendo também para termos já existentes. Nome de instrutor digitado de verdade (diferente da página/clube) continua valendo.
+- **Testes:** `tsc` servidor OK (erro pré-existente em `mobileGroups.test.ts` no cliente, confirmado na árvore limpa), `bun test` 181 pass, 0 fail.
+- **Push seletivo via API, commit `457912664b8031c49f0c0e500035bf56067a2fc3` (base `77386053`), arquivos `server/src/routes.ts`, `client/src/App.tsx`, `client/src/icpSign.ts`. Verificado no ar: `/healthz` 200, bundle novo `main-jjz8k96q.js`.**
+
 ## Fotos do cadastro de instrutor se perdiam (bug) + página do clube refeita — no ar em 11/12/2026 ~23:45 -03
 
 - **Sintoma (Felipe, 11/12/2026 23:35 -03):** ele viu a pessoa do Clube de Tiro IAT anexar as fotos no cadastro e a página saiu sem foto de perfil/capa e com as 4 armas do laudo dele.
