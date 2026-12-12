@@ -44,7 +44,7 @@ export interface TermoPdfDados {
   assinaturaInstrutorUrl?: string | null;
   /** Assinaturas de instrutores cadastradas (até 5): {nome, url}. */
   assinaturasInstrutores?: { nome: string; url: string | null }[] | null;
-  /** Nome real do instrutor logado (da Minha página): aparece embaixo
+  /** Nome real do instrutor logado (do perfil em Configurações): aparece embaixo
    *  da assinatura dele no termo quando a assinatura cadastrada não
    *  tem nome — ou só tem o genérico "Instrutor responsável" da
    *  migração da assinatura única antiga. Igual ao nome do aluno
@@ -249,8 +249,13 @@ async function montarTermo(dados: TermoPdfDados): Promise<{
     }
     return linhas;
   };
-  const resolverNomeInstrutor = (nome: string | null | undefined): string =>
-    nome && nome !== "Instrutor responsável" ? nome : (dados.nomeInstrutor?.trim() || "Instrutor responsável");
+  const resolverNomeInstrutor = (nome: string | null | undefined): string => {
+    const gravado = nome?.trim() || "";
+    const perfil = dados.nomeInstrutor?.trim() || "";
+    const substituir = !gravado || gravado === "Instrutor responsável"
+      || (perfil && gravado !== perfil && gravado === (dados.clube || "").trim());
+    return substituir ? (perfil || "Instrutor responsável") : gravado;
+  };
   const instrutores: { nome: string; url: string | null }[] =
     dados.assinaturasInstrutores && dados.assinaturasInstrutores.length > 0
       ? dados.assinaturasInstrutores.map((i) => ({ nome: resolverNomeInstrutor(i.nome), url: i.url }))

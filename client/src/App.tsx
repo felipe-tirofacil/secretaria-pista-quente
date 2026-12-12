@@ -13152,14 +13152,20 @@ function TermDocument({
   // (assinaturaInstrutorUrl) vale como o 1º instrutor.
   assinaturasInstrutores?: { nome: string; url: string | null }[] | null;
   assinaturaClube?: { rotulo: string; url: string | null } | null;
-  // Nome real do instrutor logado (da Minha página): aparece embaixo
-  // da assinatura dele quando a cadastrada não tem nome — ou só tem
-  // o genérico "Instrutor responsável" da migração antiga.
+  // Nome real do instrutor logado (do perfil em Configurações):
+  // aparece embaixo da assinatura dele quando a cadastrada não tem
+  // nome, só tem o genérico "Instrutor responsável" da migração
+  // antiga, ou foi pré-preenchida com o nome do clube (12/12/2026).
   nomeInstrutor?: string;
   anexo?: ReactNode;
 }) {
-  const resolverNomeInstrutor = (nome: string | null | undefined): string =>
-    nome && nome !== "Instrutor responsável" ? nome : (nomeInstrutor?.trim() || "Instrutor responsável");
+  const resolverNomeInstrutor = (nome: string | null | undefined): string => {
+    const gravado = nome?.trim() || "";
+    const perfil = nomeInstrutor?.trim() || "";
+    const substituir = !gravado || gravado === "Instrutor responsável"
+      || (perfil && gravado !== perfil && gravado === (dados.clube || "").trim());
+    return substituir ? (perfil || "Instrutor responsável") : gravado;
+  };
   const clubeIdent = [
     dados.clube || "",
     clubeCnpj ? `CNPJ ${clubeCnpj}` : "",
@@ -15149,17 +15155,22 @@ function ClubeView() {
     queryFn: () => api.getFixedClubName({}),
   });
 
-  // Nome real do instrutor logado (Minha página): aparece embaixo da
-  // assinatura dele no termo quando a assinatura cadastrada não tem
-  // nome — ou só tem o genérico "Instrutor responsável" da migração
-  // da assinatura única antiga. O servidor já resolve isso nas
-  // respostas; aqui é o fallback no aparelho, para o termo em HTML e
-  // no PDF não mostrarem o genérico mesmo com dados antigos em cache.
+  // Nome real do instrutor logado: primeiro o nome do perfil em
+  // Configurações (é o que a tela promete para embaixo da assinatura
+  // no termo), depois o nome da Minha página. O servidor já resolve
+  // isso nas respostas; aqui é o fallback no aparelho, para o termo
+  // em HTML e no PDF não mostrarem o genérico nem o nome do clube
+  // mesmo com dados antigos em cache (12/12/2026).
   const myPageQuery = useQuery({
     queryKey: ["my-page"],
     queryFn: () => api.getMyPage({}),
   });
-  const nomeInstrutorPadrao = myPageQuery.data?.page?.nome?.trim() || "";
+  const subQuery = useQuery({
+    queryKey: ["my-subscription"],
+    queryFn: () => api.getMySubscription(),
+  });
+  const nomeInstrutorPadrao =
+    (subQuery.data?.nome || "").trim() || myPageQuery.data?.page?.nome?.trim() || "";
 
   // Aplica a lista de assinaturas que o servidor devolve (GET
   // /api/club/settings e as respostas de salvar/remover): a 1ª é a
