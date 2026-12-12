@@ -1,3 +1,11 @@
+## Página pública de Política de Privacidade — no ar em 11/12/2026 ~22:20 -03
+
+- **Motivo:** Felipe criou uma conta nova no Facebook e testou o botão "Conectar com a Meta" do Gerenciador WhatsApp; a Meta devolveu **"Aplicativo inativo"** porque o aplicativo "Tiro Fácil" (App ID 1869811944219562) estava em modo de desenvolvimento, sem URL de Política de Privacidade nem categoria — nesse modo só contas com função no aplicativo conectam. Felipe autorizou a publicação em 11/12/2026 22:16 -03.
+- **Página:** `privacidade-page/index.html`, rota `/privacidade` em qualquer host (constante `PRIVACIDADE_PAGE_DIR` em `server/src/index.ts`), azul-marinho, texto da política aprovado. URL cadastrada no aplicativo: **https://tirofacil.com.br/privacidade** (também responde em secretaria.tirofacil.com.br/privacidade).
+- **Testes:** `tsc` OK, `bun test` 181 pass, 0 fail; servidor local 200; **verificado no ar: 200 nos dois domínios, título e texto da política presentes.**
+- **Push seletivo via API, commit `53b75fb26c1e2fb042fc09c4ee660050b2f604af` (base `c6891b81`), arquivos `server/src/index.ts` e `privacidade-page/index.html`.**
+- **Próximo passo:** preencher URL + categoria (Negócios) nas configurações do aplicativo e trocar para Ao vivo na Meta for Developers; depois, App Review para acesso avançado (whatsapp_business_management/messaging) antes de cliente real conectar número próprio.
+
 ## Sessão expirada mostra o login em vez de tela em branco — no ar em 11/12/2026 ~20:50 -03
 
 - **Sintoma (11/12/2026 ~20:40 -03, no PC do clube):** com a sessão expirada, a Secretaria abria, mostrava o menu por instantes e ficava totalmente em branco (azul claro), sem a tela de login. Servidor saudável o tempo todo (`/healthz` 200, bundle 200); a API sem sessão devolvia "Sessão expirada. Entre de novo." Resolvido na hora pelo Felipe: clicou em "Sair" e entrou de novo.
