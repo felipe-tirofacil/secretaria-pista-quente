@@ -121,12 +121,9 @@ export function DocumentosView() {
         Documentos
       </h2>
       <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        O CRAF das suas armas (SIGMA, para CAC ou militar, e SINARM, de
-        posse), as guias de trânsito, o porte instrucional, o
-        porte de defesa pessoal, o certificado de instrutor e a portaria
-        da sua publicação, guardados aqui para você abrir a qualquer
-        momento. Documento com validade avisa o vencimento com 37 dias
-        de antecedência.
+        A Tiro Fácil organiza todos os seus documentos na palma da sua
+        mão. E com aviso programado para 37 dias antes de vencer qualquer
+        documento que você tenha colocado a validade.
       </p>
 
       {alertas.length > 0 && (
