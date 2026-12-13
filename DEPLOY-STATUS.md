@@ -1,3 +1,7 @@
+## Documentos: nomes dos CRAFs e campo nome da arma — no ar em 13/12/2026 ~18:02 -03
+
+- **Correção do Felipe (13/12/2026 17:57 -03):** tipos renomeados para **CRAF SIGMA (CAC ou militar)** e **CRAF SINARM (Posse)**; **retirado** "Documento da arma (acervo militar)". CRAF e guia de trânsito ganharam campo próprio **Nome da arma**: o cartão aparece como "CRAF Pistola PT92" e "GT Pistola PT92" (prévia do nome no formulário enquanto digita). Commit `8e9fafe4` (base `346fd4f4`), bundle `main-9tn3ax5g.js` verificado no ar, `bun test` 187 pass.
+
 ## Documentos: todos os CRAFs e portes — no ar em 13/12/2026 ~17:58 -03
 
 - **Correção do Felipe (13/12/2026 17:51 -03):** o instrutor não precisa ser credenciado — civil com armas de CAC, militar com armas do acervo militar e instrutor com armas do acervo SINARM. Tipos da guia Documentos ampliados para reconhecer todos: **CRAF da arma (CAC), CRAF da arma (SINARM), Documento da arma (acervo militar), Guia de trânsito, Porte instrucional, Porte de defesa pessoal, Certificado de instrutor, Portaria de publicação e Outro documento.** Texto de abertura da guia atualizado; aviso de 37 dias vale para qualquer documento com validade. Commit `0e4e14ed` (base `3313ecd6`), bundle `main-2c849k63.js` verificado no ar, `bun test` 187 pass.
