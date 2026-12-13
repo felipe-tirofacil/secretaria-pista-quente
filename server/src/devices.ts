@@ -43,6 +43,15 @@ export const LIMITE_ACESSOS_MSG =
 
 export type DeviceTipo = "computador" | "celular";
 
+// Conta do dono (Felipe): sem limite de acessos, por ordem dele em
+// 13/12/2026 — exclusivamente a conta dele, para as verificações e o
+// trabalho na plataforma nunca travarem no limite. Os aparelhos dele
+// continuam registrados e aparecem em Configurações normalmente.
+export const DONO_EMAIL = "iatfelipecruz@gmail.com";
+export function isContaDono(email: string): boolean {
+  return (email ?? "").trim().toLowerCase() === DONO_EMAIL;
+}
+
 export const LIMITE_BASE: Record<DeviceTipo, number> = {
   computador: LIMITE_COMPUTADORES,
   celular: LIMITE_CELULARES,
@@ -198,7 +207,7 @@ export async function checkAndRegisterDevice(
   const limite = limites[tipo];
   const ativos = await listSubscriberDevices(sub.id);
   const usados = ativos.filter((d) => d.tipo === tipo).length;
-  if (usados >= limite) {
+  if (!isContaDono(sub.email) && usados >= limite) {
     return {
       allowed: false,
       tipo,

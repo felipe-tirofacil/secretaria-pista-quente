@@ -382,7 +382,8 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
         setMode("primeiro-acesso");
       }
     },
-    onError: () => setError("Confira o e-mail e a senha e tente de novo."),
+    onError: () =>
+      setError("Não foi possível entrar agora. Confira a internet e tente de novo."),
   });
 
   const verify2fa = useMutation({

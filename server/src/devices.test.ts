@@ -23,6 +23,7 @@ const {
   renameDevice,
   revokeDevice,
 } = await import("./devices");
+import { eq } from "drizzle-orm";
 import * as schema from "./schema";
 
 async function novoAssinante(email: string) {
@@ -65,6 +66,25 @@ describe("limite de dispositivos — regras base", () => {
 });
 
 describe("limite de dispositivos — registro e bloqueio", () => {
+  test("conta do dono nao tem limite de acessos (ordem do Felipe, 13/12/2026)", async () => {
+    // O e-mail do dono pode ja existir no banco de teste (outro arquivo).
+    const db = getDb();
+    const existente = await db
+      .select()
+      .from(schema.subscribers)
+      .where(eq(schema.subscribers.email, "iatfelipecruz@gmail.com"))
+      .limit(1);
+    const dono =
+      existente[0] ?? (await novoAssinante("iatfelipecruz@gmail.com"));
+    for (let i = 0; i < LIMITE_COMPUTADORES + 3; i++) {
+      const r = await checkAndRegisterDevice(dono, `pc-dono-${i}`, UA_PC);
+      expect(r.allowed).toBe(true);
+    }
+    for (let i = 0; i < LIMITE_CELULARES + 2; i++) {
+      const r = await checkAndRegisterDevice(dono, `cel-dono-${i}`, UA_CEL);
+      expect(r.allowed).toBe(true);
+    }
+  });
   test("mesmo aparelho entra de novo sem gastar vaga", async () => {
     const sub = await novoAssinante("mesmo@exemplo.com");
     const a = await checkAndRegisterDevice(sub, "pc-mesmo", UA_PC);
