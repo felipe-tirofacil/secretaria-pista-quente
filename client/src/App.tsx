@@ -1727,7 +1727,7 @@ function AdminSubscribersPanel() {
       <div className="mt-4 border-t border-[var(--border)] pt-3">
         <p className="font-[family-name:var(--font-display)] text-sm font-bold">Atualizações das fontes</p>
         <p className="mt-0.5 text-xs text-[var(--dim)]">
-          Verificação diária das páginas oficiais da PF. CAC News atualiza sozinha todo dia.
+          Verificação diária das páginas oficiais da PF. A Tiro Fácil News atualiza sozinha todo dia.
         </p>
         {checksQuery.isPending ? (
           <p className="mt-2 text-xs text-[var(--dim)]">Carregando…</p>
@@ -17796,7 +17796,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
       "Artes prontas para divulgar laudos e cursos nas redes sociais, certificado e textos prontos para postar.\n\nEscolha a arte, ajuste o texto com seus dias e horários de laudo e baixe para postar no Instagram e no status do WhatsApp.",
   },
   {
-    guia: "CAC News",
+    guia: "Tiro Fácil News",
     comoUsar:
       "Notícias do dia sobre CAC e reação a assalto, com foto, atualizadas todo dia automaticamente. A primeira notícia abre em destaque e as outras ficam em cartões: toque em \"Ler na fonte\" para abrir a matéria original no site de quem publicou. Quando a matéria não tem foto na fonte, o cartão sai com a foto padrão da Tiro Fácil News avisando \"Essa notícia não tem foto!\".\n\nUse a barra de pesquisa para procurar uma palavra nas notícias. No botão \"Meus interesses\" você marca os temas que quer acompanhar (CAC, Reação a Assalto, Clube de tiro, Armas Apreendidas, Legislação e Decretos sobre Armas, Porte e Posse) e a lista passa a mostrar só notícias desses temas. A escolha fica guardada na sua conta; sem nenhum tema marcado, mostra tudo.\n\nOs botões Todas, CAC e Reação a assalto filtram por categoria. O botão de atualizar, no topo, busca as notícias novas na hora.\n\nNo computador, uma janelinha flutuante no canto da tela passa as manchetes por cima de todas as guias. Ela pausa quando o mouse está sobre ela, pode ser recolhida para uma pílula ou fechada no X (fechada, só volta no dia seguinte). No celular ela não aparece.",
   },
@@ -18027,7 +18027,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["pagina", "Página", "Minha página", FileText],
   ["simulado", "Simul.", "Simulado", Target],
   ["marketing", "Mkt.", "Marketing", Megaphone],
-  ["cacnews", "News", "CAC News", Newspaper],
+  ["cacnews", "News", "Tiro Fácil News", Newspaper],
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
   ["documentos", "Docs", "Documentos do instrutor", Files],
 ];

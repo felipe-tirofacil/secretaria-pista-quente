@@ -1,4 +1,4 @@
-// CAC News (pedido do Felipe, 11/12/2026): notícias diárias sobre CAC e
+// Tiro Fácil News (pedido do Felipe, 11/12/2026): notícias diárias sobre CAC e
 // reação a assalto, atualizadas todo dia pelo servidor (Google Notícias,
 // sem chave). Layout com foto da notícia (pedido dele em 13/12/2026):
 // primeira notícia em destaque grande com a foto de capa, as outras em
@@ -251,7 +251,7 @@ export function CacNewsView() {
       <div className="flex items-start justify-between gap-3">
         <div>
           <h2 className="font-[family-name:var(--font-display)] text-[26px] font-extrabold leading-tight">
-            CAC News
+            Tiro Fácil News
           </h2>
           <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
             O que saiu sobre CAC e reação a assalto, num lugar só — atualizado

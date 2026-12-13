@@ -1,6 +1,6 @@
 // Janela flutuante de notícias (pedido do Felipe, 13/12/2026): só na
 // versão para computador, sobreposta a todas as guias, passando as
-// manchetes da CAC News com foto. Recolhe para uma pílula; fechar
+// manchetes da Tiro Fácil News com foto. Recolhe para uma pílula; fechar
 // esconde até o dia seguinte (guardado no aparelho).
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
@@ -74,18 +74,18 @@ export function NewsTicker({ onOpenNews }: { onOpenNews: () => void }) {
       <button
         type="button"
         onClick={() => recolher(false)}
-        aria-label="Abrir janela de notícias CAC News"
+        aria-label="Abrir janela de notícias Tiro Fácil News"
         className="fixed bottom-40 right-6 z-40 hidden items-center gap-2 rounded-full bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-white shadow-[0_16px_32px_-12px_rgba(11,34,57,0.7)] ring-2 ring-[var(--brand-orange)] lg:flex"
       >
         <Newspaper aria-hidden="true" className="h-5 w-5" />
-        CAC News
+        Tiro Fácil News
       </button>
     );
   }
 
   return (
     <aside
-      aria-label="Notícias CAC News"
+      aria-label="Notícias Tiro Fácil News"
       onMouseEnter={() => setPausado(true)}
       onMouseLeave={() => setPausado(false)}
       className="fixed bottom-40 right-6 z-40 hidden w-[360px] overflow-hidden rounded-[20px] border border-[#1e4258] bg-[#071a2e] text-white shadow-[0_24px_48px_-16px_rgba(6,22,39,0.85)] lg:block"
@@ -97,7 +97,7 @@ export function NewsTicker({ onOpenNews }: { onOpenNews: () => void }) {
           className="flex items-center gap-2 font-[family-name:var(--font-display)] text-sm font-extrabold tracking-wide"
         >
           <Newspaper aria-hidden="true" className="h-4 w-4 text-[var(--brand-orange)]" />
-          CAC News
+          Tiro Fácil News
         </button>
         <div className="flex items-center gap-1">
           <button
