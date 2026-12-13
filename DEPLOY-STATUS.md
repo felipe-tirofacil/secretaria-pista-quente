@@ -1,3 +1,12 @@
+## CAC News com foto da notícia + janela flutuante no computador — no ar em 13/12/2026 ~17:35 -03
+
+- **Pedido do Felipe (13/12/2026 17:29 -03):** página de notícias mais chamativa, com foto da notícia e layout atraente; janela flutuante só na versão para computador, passando as notícias sobreposta a todas as guias.
+- **Foto:** o RSS do Google Notícias não traz imagem; o servidor busca o `og:image` da página do link (a foto que a fonte escolheu) na atualização diária e guarda em `cac_news.image_url` (coluna nova, ALTER guardado em `db.ts`; miniatura do Google ampliada de 300px para 800px). Notícias antigas sem foto são preenchidas em segundo plano na leitura (no máximo 1x/hora, 24 por rodada, 4 em paralelo). Sem foto, o cartão sai com bloco azul-marinho e ícone — nunca quebrado.
+- **Guia CAC News:** primeira notícia em destaque grande com foto de capa e título sobreposto em gradiente; as outras em grade de 2 colunas (1 no celular) com foto 16:9 no topo e selo da categoria sobre a foto.
+- **Janela flutuante (`client/src/NewsTicker.tsx`):** só no computador (`hidden lg:block`), canto inferior direito acima do botão Ajuda, sobreposta a todas as guias (some na própria guia CAC News); passa as 8 manchetes mais recentes a cada 8 segundos com foto, selo, fonte e pontinhos; pausa com o mouse em cima; setas anterior/próxima; clicar na notícia abre a fonte, "Ver todas" abre a guia; recolhe para pílula "CAC News" e o X fecha até o dia seguinte (guardado no aparelho).
+- **Testes:** `tsc` servidor OK (erro pré-existente em `mobileGroups.test.ts` no cliente), `bun test` 183 pass, 0 fail (2 testes novos de `parseOgImage`), build do cliente OK.
+- **Push seletivo via API, commit `93d21395e776cee1176d36d761a702b3ecf5f084` (base `8ca0d250`), arquivos `server/src/cacNews.ts`, `server/src/cacNews.test.ts`, `server/src/db.ts`, `server/src/schema.ts`, `client/src/CacNewsView.tsx`, `client/src/NewsTicker.tsx`, `client/src/App.tsx`. Verificado no ar: `/healthz` 200, bundle novo `main-sda748pt.js` com a janela flutuante.**
+
 ## Termo do curso: nome do perfil embaixo da assinatura do instrutor — no ar em 12/12/2026 ~10:51 -03
 
 - **Sintoma (Felipe, 12/12/2026 10:46 -03, no perfil do Clube de Tiro IAT):** o nome do perfil em Configurações ("Felipe Cruz / Marcelo Pinto CLUBE DE TIRO IAT SÃO...") não aparecia embaixo da assinatura do instrutor no Termo de Curso de Fundamentos Práticos; saía "Clube de Tiro IAT São Pedro da Aldeia", apesar do texto da tela prometer que o nome do perfil aparece ali.
