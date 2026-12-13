@@ -339,7 +339,7 @@ async function fetchOgImage(
 
 // Busca as fotos das notícias sem foto (novas e antigas), poucas por
 // vez para não martelar as fontes. Falha de uma não trava as outras.
-async function preencherFotos(db: Db, limite = 40): Promise<number> {
+async function preencherFotos(db: Db, limite = 80): Promise<number> {
   const semFoto = await db
     .select({
       id: schema.cacNews.id,
@@ -395,7 +395,14 @@ async function preencherFotos(db: Db, limite = 40): Promise<number> {
       }
     }
   }
-  await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+  await Promise.all([
+    trabalhador(),
+    trabalhador(),
+    trabalhador(),
+    trabalhador(),
+    trabalhador(),
+    trabalhador(),
+  ]);
   console.log(
     `[cac-news] fotos: ${preenchidas}/${semFoto.length} notícias ganharam foto`,
   );
@@ -548,7 +555,7 @@ export async function listCacNews(db: Db): Promise<{
   const lastFetch = updatedAt ? new Date(updatedAt).getTime() : 0;
   // Notícias recentes sem foto (ex.: logo depois de a foto entrar no
   // sistema): busca as fotos em segundo plano, no máximo 1x a cada
-  // 15 minutos, até preencher todas.
+  // 5 minutos, até preencher todas.
   const semFotoRecente = rows
     .slice(0, 40)
     .some(
@@ -559,7 +566,7 @@ export async function listCacNews(db: Db): Promise<{
         r.url.includes("news.google.com"),
     );
   const precisaFotos =
-    semFotoRecente && Date.now() - lastPhotoBackfillAt > 15 * 60 * 1000;
+    semFotoRecente && Date.now() - lastPhotoBackfillAt > 5 * 60 * 1000;
   if (precisaFotos) lastPhotoBackfillAt = Date.now();
   const temLinkCortado = rows.some(
     (r) => r.url.length === 500 && r.url.includes("news.google.com"),

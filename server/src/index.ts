@@ -154,6 +154,31 @@ const server = Bun.serve({
     // muse.ai. Se a regra voltar a existir no Cloudflare, ela dispara
     // antes de chegar aqui e a pagina hospedada nao e alcancada.
     if (isMainPageHost(req)) {
+      // SEO (13/12/2026): robots e sitemap para o Google indexar a
+      // página principal e as páginas de instrutor/clube.
+      if (path === "/robots.txt") {
+        return new Response(
+          "User-agent: *\nAllow: /\nDisallow: /api/\nSitemap: https://tirofacil.com.br/sitemap.xml\n",
+          { headers: { "Content-Type": "text/plain; charset=utf-8" } },
+        );
+      }
+      if (path === "/sitemap.xml") {
+        const urls = [
+          "https://tirofacil.com.br/",
+          "https://tirofacil.com.br/instrutorfelipecruz",
+          "https://tirofacil.com.br/clubedetiroiat",
+          "https://tirofacil.com.br/simulado",
+          "https://tirofacil.com.br/privacidade",
+        ];
+        const xml =
+          '<?xml version="1.0" encoding="UTF-8"?>\n' +
+          '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n' +
+          urls.map((u) => `  <url><loc>${u}</loc></url>`).join("\n") +
+          "\n</urlset>\n";
+        return new Response(xml, {
+          headers: { "Content-Type": "application/xml; charset=utf-8" },
+        });
+      }
       if (path === "/") {
         const index = serveMainPageFile(join(MAIN_PAGE_DIR, "index.html"), req);
         if (index) return index;
