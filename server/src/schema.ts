@@ -894,7 +894,7 @@ export const subscriberDocuments = sqliteTable("subscriber_documents", {
   subscriberId: integer("subscriber_id").notNull(),
   email: text("email").notNull().default(""),
   tipo: text("tipo", {
-    enum: ["craf", "guia_transito", "certificado_instrutor", "portaria", "outro"],
+    enum: ["craf", "craf_sinarm", "acervo_militar", "guia_transito", "porte_instrucional", "porte_defesa", "certificado_instrutor", "portaria", "outro"],
   }).notNull(),
   titulo: text("titulo").notNull().default(""),
   arquivoPath: text("arquivo_path").notNull(),

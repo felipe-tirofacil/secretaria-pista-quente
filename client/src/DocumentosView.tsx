@@ -110,10 +110,12 @@ export function DocumentosView() {
         Documentos
       </h2>
       <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        O CRAF das suas armas, as guias de trânsito, o certificado de
-        instrutor e a portaria da sua publicação, guardados aqui para você
-        abrir a qualquer momento. A guia de trânsito avisa o vencimento
-        com 37 dias de antecedência.
+        O CRAF das suas armas (CAC ou SINARM), o documento das armas do
+        acervo militar, as guias de trânsito, o porte instrucional, o
+        porte de defesa pessoal, o certificado de instrutor e a portaria
+        da sua publicação, guardados aqui para você abrir a qualquer
+        momento. Documento com validade avisa o vencimento com 37 dias
+        de antecedência.
       </p>
 
       {alertas.length > 0 && (
@@ -168,18 +170,24 @@ export function DocumentosView() {
             </label>
             <label className="block">
               <span className="text-sm font-bold">
-                Nome para reconhecer {tipo === "craf" || tipo === "guia_transito" ? "(ex.: a arma)" : ""}
+                Nome para reconhecer {["craf", "craf_sinarm", "acervo_militar", "guia_transito"].includes(tipo) ? "(ex.: a arma)" : ""}
               </span>
               <input
                 type="text"
                 value={titulo}
                 onChange={(e) => setTitulo(e.target.value)}
                 placeholder={
-                  tipo === "craf"
-                    ? "Ex.: CRAF da Masada 9mm"
-                    : tipo === "guia_transito"
-                      ? "Ex.: Guia da Masada 9mm"
-                      : "Ex.: Certificado de instrutor"
+                  tipo === "guia_transito"
+                    ? "Ex.: Guia da Masada 9mm"
+                    : tipo === "porte_instrucional"
+                      ? "Ex.: Porte instrucional"
+                      : tipo === "porte_defesa"
+                        ? "Ex.: Porte de defesa pessoal"
+                        : tipo === "certificado_instrutor"
+                          ? "Ex.: Certificado de instrutor"
+                          : tipo === "portaria"
+                            ? "Ex.: Portaria de publicação"
+                            : "Ex.: CRAF da Masada 9mm"
                 }
                 className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
               />

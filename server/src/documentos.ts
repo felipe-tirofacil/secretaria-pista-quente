@@ -12,9 +12,17 @@ import { desc, eq } from "drizzle-orm";
 import { getDb } from "./db";
 import * as schema from "./schema";
 
+// O instrutor não precisa ser credenciado (Felipe, 13/12/2026): pode
+// ser civil com armas de CAC, militar com armas do acervo militar ou
+// instrutor com armas do acervo SINARM — os tipos reconhecem todos os
+// CRAFs, além de porte instrucional e porte de defesa pessoal.
 export const DOCUMENTO_TIPOS = [
-  { id: "craf", label: "CRAF da arma" },
+  { id: "craf", label: "CRAF da arma (CAC)" },
+  { id: "craf_sinarm", label: "CRAF da arma (SINARM)" },
+  { id: "acervo_militar", label: "Documento da arma (acervo militar)" },
   { id: "guia_transito", label: "Guia de trânsito" },
+  { id: "porte_instrucional", label: "Porte instrucional" },
+  { id: "porte_defesa", label: "Porte de defesa pessoal" },
   { id: "certificado_instrutor", label: "Certificado de instrutor" },
   { id: "portaria", label: "Portaria de publicação" },
   { id: "outro", label: "Outro documento" },
