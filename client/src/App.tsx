@@ -67,6 +67,7 @@ import {
   Target,
   Trash2,
   Trophy,
+  UserCheck,
   UserPlus,
   Wrench,
   X,
@@ -17991,7 +17992,7 @@ export const MOBILE_GROUPS: {
   {
     key: "instrutor",
     label: "Instrutor",
-    icon: BookOpen,
+    icon: UserCheck,
     tabs: ["guia", "credenciamento", "estudos", "cursos", "pagina", "simulado", "marketing", "cacnews", "armeiro", "documentos"],
   },
   { key: "clube", label: "Clube de Tiro", icon: Building2, tabs: ["clube", "cacnews"] },
