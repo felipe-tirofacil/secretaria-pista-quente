@@ -42,6 +42,9 @@ const FELIPE_PAGE_DIR = join(import.meta.dir, "../../felipe-page");
 // O cadastro veio sem fotos: capa e avatar sao provisórios (gradiente
 // azul-marinho + logo da Tiro Fácil) até o clube enviar as fotos.
 const CLUBE_IAT_PAGE_DIR = join(import.meta.dir, "../../clubedetiroiat-page");
+// Páginas de conteúdo para o Google (SEO, 13/12/2026): respondem o que
+// o aluno pesquisa e levam para a página de agendamento do Felipe.
+const CONTEUDO_PAGE_DIR = join(import.meta.dir, "../../conteudo-page");
 // Política de Privacidade pública (11/12/2026, publicação autorizada
 // pelo Felipe): exigida pela Meta para publicar o aplicativo
 // "Tiro Fácil" do Gerenciador WhatsApp. Servida em qualquer host —
@@ -166,6 +169,7 @@ const server = Bun.serve({
         const urls = [
           "https://tirofacil.com.br/",
           "https://tirofacil.com.br/instrutorfelipecruz",
+          "https://tirofacil.com.br/laudo-de-tiro",
           "https://tirofacil.com.br/clubedetiroiat",
           "https://tirofacil.com.br/simulado",
           "https://tirofacil.com.br/privacidade",
@@ -178,6 +182,10 @@ const server = Bun.serve({
         return new Response(xml, {
           headers: { "Content-Type": "application/xml; charset=utf-8" },
         });
+      }
+      if (path === "/laudo-de-tiro" || path === "/laudo-de-tiro/") {
+        const index = serveMainPageFile(join(CONTEUDO_PAGE_DIR, "laudo-de-tiro.html"), req);
+        if (index) return index;
       }
       if (path === "/") {
         const index = serveMainPageFile(join(MAIN_PAGE_DIR, "index.html"), req);
