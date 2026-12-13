@@ -960,6 +960,14 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
               um upgrade no plano por R$ 10,77 por mês por dispositivo.
               Compre aqui e libere seu acesso!
             </p>
+            <p className="mt-3 rounded-xl bg-[var(--bg)] px-3.5 py-3 text-xs leading-relaxed text-[var(--dim)]">
+              <strong className="text-[var(--text)]">Atenção:</strong> cada
+              navegador conta como um aparelho. No mesmo computador, entre
+              sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para
+              não ocupar outra vaga. Trocou de navegador ou de computador?
+              Desconecte o aparelho antigo na lista abaixo para liberar a
+              vaga.
+            </p>
             <button
               type="button"
               onClick={() => { setDeviceLimitMsg(""); setDeviceLimitErr(""); upgradeDispositivo.mutate(); }}
@@ -1453,6 +1461,13 @@ function DevicesPanel() {
         liberar um aparelho, desconecte um da lista — a vaga é liberada
         na hora. Para usar mais um aparelho, compre um acesso extra por
         R$ 10,77/mês por dispositivo.
+      </p>
+      <p className="mt-2 rounded-xl bg-[var(--bg)] px-3.5 py-3 text-xs leading-relaxed text-[var(--dim)]">
+        <strong className="text-[var(--text)]">Atenção:</strong> cada
+        navegador conta como um aparelho. No mesmo computador, entre
+        sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para
+        não ocupar outra vaga. Trocou de navegador ou de computador?
+        Desconecte o aparelho antigo da lista para liberar a vaga.
       </p>
       {devicesQuery.isPending && (
         <p className="mt-2 text-xs text-[var(--dim)]">Carregando aparelhos…</p>
