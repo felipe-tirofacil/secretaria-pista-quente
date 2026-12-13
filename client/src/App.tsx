@@ -1067,28 +1067,28 @@ function BrandBar({
   return (
     <div className="px-4 pt-4 sm:px-5">
       <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
-        <div className="flex items-center gap-3.5 px-5 py-4">
+        <div className="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5 sm:px-5 sm:py-4">
           <img
             src={tiroFacilLogoUrl}
             alt="Logo da Tiro Fácil"
-            className="h-12 w-12 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)]"
+            className="h-9 w-9 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)] sm:h-12 sm:w-12"
           />
           <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white">
+            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold tracking-[0.18em] text-white sm:text-base">
               TIRO <span className="text-[var(--brand-orange)]">FÁCIL</span>
             </p>
-            <p className="mt-0.5 truncate text-[13px] font-medium text-[#b9cbdc]">
+            <p className="truncate text-xs font-medium text-[#b9cbdc] sm:mt-0.5 sm:text-[13px]">
               Secretaria Pista Quente
             </p>
           </div>
           <Crosshair
             aria-hidden="true"
-            className="ml-auto h-6 w-6 shrink-0 text-[var(--brand-orange)]/70"
+            className="ml-auto h-5 w-5 shrink-0 text-[var(--brand-orange)]/70 sm:h-6 sm:w-6"
           />
         </div>
         <nav
           aria-label="Grupos da Secretaria"
-          className="grid grid-cols-3 border-t border-white/10 px-1.5 pb-1.5 pt-1"
+          className="grid grid-cols-3 px-1.5 pb-1 pt-0.5 sm:pb-1.5 sm:pt-1"
         >
           {MOBILE_GROUPS.map(({ key, label, icon: GroupIcon }) => {
             const active = group === key;
@@ -1099,7 +1099,7 @@ function BrandBar({
                 onClick={() => onSelectGroup(key)}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-[56px] min-w-0 flex-col items-center gap-1 whitespace-nowrap px-1 pb-2 pt-3 font-[family-name:var(--font-display)] text-[13.5px] font-extrabold leading-tight transition-colors ${
+                className={`relative flex min-h-[44px] min-w-0 flex-col items-center gap-0.5 whitespace-nowrap px-1 pb-1.5 pt-2 font-[family-name:var(--font-display)] text-xs font-extrabold leading-tight transition-colors sm:min-h-[56px] sm:gap-1 sm:pb-2 sm:pt-3 sm:text-[13.5px] ${
                   active
                     ? "text-[var(--brand-orange)]"
                     : "text-[#8fa9bf] hover:text-white"
@@ -1113,7 +1113,7 @@ function BrandBar({
                 )}
                 <GroupIcon
                   aria-hidden="true"
-                  className="h-[22px] w-[22px]"
+                  className="h-[18px] w-[18px] sm:h-[22px] sm:w-[22px]"
                   strokeWidth={active ? 2.4 : 2}
                 />
                 <span className="whitespace-nowrap">{label}</span>
@@ -16484,14 +16484,14 @@ function PublicTermView({ token, preview = false, previewClubeInfo }: { token: s
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
       <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
-        <div className="flex items-center gap-3.5 px-5 py-4">
+        <div className="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5 sm:px-5 sm:py-4">
           <img
             src={tiroFacilLogoUrl}
             alt="Logo da Tiro Fácil"
-            className="h-12 w-12 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)]"
+            className="h-9 w-9 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)] sm:h-12 sm:w-12"
           />
           <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white">
+            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold tracking-[0.18em] text-white sm:text-base">
               TIRO <span className="text-[var(--brand-orange)]">FÁCIL</span>
             </p>
             <p className="mt-0.5 text-[13px] font-medium text-[#b9cbdc]">
@@ -16946,14 +16946,14 @@ function PublicGovTermView({ token, preview = false, previewDespachante, preview
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
       <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
-        <div className="flex items-center gap-3.5 px-5 py-4">
+        <div className="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5 sm:px-5 sm:py-4">
           <img
             src={tiroFacilLogoUrl}
             alt="Logo da Tiro Fácil"
-            className="h-12 w-12 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)]"
+            className="h-9 w-9 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)] sm:h-12 sm:w-12"
           />
           <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white">
+            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold tracking-[0.18em] text-white sm:text-base">
               TIRO <span className="text-[var(--brand-orange)]">FÁCIL</span>
             </p>
             <p className="mt-0.5 text-[13px] font-medium text-[#b9cbdc]">
@@ -17431,14 +17431,14 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
   return (
     <main className="mx-auto w-full max-w-2xl px-4 pb-10 pt-4 sm:px-5">
       <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
-        <div className="flex items-center gap-3.5 px-5 py-4">
+        <div className="flex items-center gap-3 px-4 py-2.5 sm:gap-3.5 sm:px-5 sm:py-4">
           <img
             src={tiroFacilLogoUrl}
             alt="Logo da Tiro Fácil"
-            className="h-12 w-12 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)]"
+            className="h-9 w-9 shrink-0 rounded-full bg-white p-0.5 ring-2 ring-[var(--brand-orange)] sm:h-12 sm:w-12"
           />
           <div className="min-w-0">
-            <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white">
+            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold tracking-[0.18em] text-white sm:text-base">
               TIRO <span className="text-[var(--brand-orange)]">FÁCIL</span>
             </p>
             <p className="mt-0.5 text-[13px] font-medium text-[#b9cbdc]">
