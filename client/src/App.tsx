@@ -11,7 +11,7 @@ import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
 import { NewsTicker } from "./NewsTicker";
-import { DocumentosView } from "./DocumentosView";
+import { DocumentosAlertaCard, DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
@@ -1146,8 +1146,6 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
     },
   });
 
-  if (dismissed) return null;
-
   const refresh = () => {
     queryClient.invalidateQueries({ queryKey: ["my-subscription"] });
   };
@@ -1198,6 +1196,11 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
     },
     onError: () => setErr("Não foi possível desativar. Tente de novo."),
   });
+
+  // Depois de todos os hooks: retornar antes mudava a contagem de hooks
+  // ao fechar o aviso e derrubava a tela (bug visto pelo Felipe em
+  // 13/12/2026 ao clicar no X).
+  if (dismissed) return null;
 
   return (
     <div className="relative mt-3 rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 shadow-sm">
@@ -2004,9 +2007,11 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
 function SubscriptionHeader({
   email,
   onLogout,
+  onVerDocumentos,
 }: {
   email: string;
   onLogout: () => void;
+  onVerDocumentos: () => void;
 }) {
   const subQuery = useQuery({
     queryKey: ["my-subscription", email],
@@ -2068,6 +2073,9 @@ function SubscriptionHeader({
       )}
       {sub?.found && !sub.securityCardDismissed && (
         <SecurityCard enabled={!!sub.twoFactorEnabled} dismissible />
+      )}
+      {sub?.found && (
+        <DocumentosAlertaCard onVerDocumentos={onVerDocumentos} />
       )}
       {showSettings && <ProfileSettings email={email} onClose={() => setShowSettings(false)} />}
     </div>
@@ -17800,7 +17808,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Docs (meus documentos)",
     comoUsar:
-      "A Tiro Fácil organiza todos os seus documentos na palma da sua mão. Aqui você anexa o CRAF das suas armas, as guias de trânsito, o porte instrucional, o porte de defesa pessoal, o certificado de instrutor e a portaria da sua publicação, em PDF ou foto.\n\nPara anexar: toque em \"Anexar documento\", escolha o tipo (CRAF SIGMA, para CAC ou militar; CRAF SINARM, de posse; guia de trânsito; porte instrucional; porte de defesa pessoal; certificado de instrutor; portaria de publicação; ou outro), informe o nome da arma quando for CRAF ou guia (o cartão aparece como \"CRAF Pistola PT92\" ou \"GT Pistola PT92\"), coloque a validade e escolha o arquivo.\n\nDocumento com validade avisa o vencimento com 37 dias de antecedência: o cartão ganha destaque, aparece um aviso no topo da guia e um número sobre a guia Docs na barra de baixo. Na guia de trânsito a validade é obrigatória, justamente para o aviso funcionar.\n\nSeus documentos ficam guardados só na sua conta e só você, logado, consegue abrir. Para excluir, toque na lixeira do cartão e confirme.",
+      "A Tiro Fácil organiza todos os seus documentos na palma da sua mão. Aqui você anexa o CRAF das suas armas, as guias de trânsito, o porte instrucional, o porte de defesa pessoal, o certificado de instrutor e a portaria da sua publicação, em PDF ou foto.\n\nPara anexar: toque em \"Anexar documento\", escolha o tipo (CRAF SIGMA, para CAC ou militar; CRAF SINARM, de posse; guia de trânsito; porte instrucional; porte de defesa pessoal; certificado de instrutor; portaria de publicação; ou outro), informe o nome da arma quando for CRAF ou guia (o cartão aparece como \"CRAF Pistola PT92\" ou \"GT Pistola PT92\"), coloque a validade e escolha o arquivo.\n\nDocumento com validade avisa o vencimento com 37 dias de antecedência: o cartão ganha destaque, aparece um aviso no topo da guia, um número sobre a guia Docs na barra de baixo e um aviso no topo da Secretaria, igual ao de verificação em duas etapas, com botão para abrir seus documentos. Fechar esse aviso no X esconde só por hoje; no dia seguinte ele volta enquanto o documento estiver vencendo ou vencido. Na guia de trânsito a validade é obrigatória, justamente para o aviso funcionar.\n\nSeus documentos ficam guardados só na sua conta e só você, logado, consegue abrir. Para excluir, toque na lixeira do cartão e confirme.",
   },
   {
     guia: "Clube de Tiro",
@@ -18611,7 +18619,15 @@ export function App() {
         <>
           <main className="tf-main mx-auto w-full max-w-2xl pb-28 lg:max-w-6xl">
             <BrandBar group={group} onSelectGroup={selectGroup} />
-            <SubscriptionHeader email={email} onLogout={logout} />
+            <SubscriptionHeader
+              email={email}
+              onLogout={logout}
+              onVerDocumentos={() => {
+                setGroupState("instrutor");
+                setTab("documentos");
+                window.scrollTo({ top: 0, behavior: "smooth" });
+              }}
+            />
             {tab === "guia" && <GuideView />}
             {tab === "credenciamento" && <CredenciamentoView />}
             {tab === "estudos" && <EstudosView />}

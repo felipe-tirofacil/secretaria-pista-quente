@@ -13,6 +13,7 @@ import {
   Paperclip,
   Plus,
   Trash2,
+  X,
 } from "lucide-react";
 import { api } from "./api";
 
@@ -356,6 +357,80 @@ export function DocumentosView() {
         Seus documentos ficam guardados só na sua conta e só você, logado,
         consegue abrir. Ninguém mais tem acesso a eles pela Secretaria.
       </p>
+    </div>
+  );
+}
+
+// Aviso de documento vencendo no topo da área do assinante, no mesmo
+// estilo do aviso de verificação em duas etapas (pedido do Felipe,
+// 13/12/2026). O X fecha só por hoje: vencimento não pode sumir para
+// sempre, então amanhã o aviso volta enquanto houver documento em
+// alerta (vencendo em 37 dias ou menos, ou já vencido).
+const ALERTA_FECHADO_KEY = "spq_docs_alerta_fechado_em";
+
+export function DocumentosAlertaCard({
+  onVerDocumentos,
+}: {
+  onVerDocumentos: () => void;
+}) {
+  const [fechadoHoje, setFechadoHoje] = useState(() => {
+    try {
+      return localStorage.getItem(ALERTA_FECHADO_KEY) === new Date().toDateString();
+    } catch {
+      return false;
+    }
+  });
+  const list = useQuery({
+    queryKey: ["documentos"],
+    queryFn: () => api.listDocumentos(),
+    staleTime: 5 * 60 * 1000,
+  });
+  const emAlerta: Documento[] = (list.data?.documentos ?? []).filter(
+    (d: Documento) => d.alerta,
+  );
+  if (fechadoHoje || emAlerta.length === 0) return null;
+  const vencidos = emAlerta.filter((d) => d.alerta === "vencido").length;
+  return (
+    <div className="relative mt-3 rounded-2xl border border-amber-300 bg-amber-50 p-4 shadow-sm dark:border-amber-800 dark:bg-amber-950/40">
+      <button
+        type="button"
+        onClick={() => {
+          try {
+            localStorage.setItem(ALERTA_FECHADO_KEY, new Date().toDateString());
+          } catch {
+            // sem localStorage, fecha só nesta tela
+          }
+          setFechadoHoje(true);
+        }}
+        aria-label="Fechar o aviso de documento vencendo por hoje"
+        title="Fechar por hoje"
+        className="absolute right-2 top-2 rounded-full p-1.5 text-amber-800 transition-colors hover:bg-amber-100 dark:text-amber-200 dark:hover:bg-amber-900/50"
+      >
+        <X aria-hidden="true" className="h-4 w-4" />
+      </button>
+      <p className="flex items-center gap-2 pr-6 font-[family-name:var(--font-display)] text-sm font-bold text-amber-900 dark:text-amber-100">
+        <AlertTriangle aria-hidden="true" className="h-4 w-4 shrink-0" />
+        {vencidos > 0
+          ? "Documento vencido"
+          : "Documento vencendo"}
+      </p>
+      <ul className="mt-1 space-y-0.5 text-xs leading-relaxed text-amber-900 dark:text-amber-100">
+        {emAlerta.slice(0, 3).map((d) => (
+          <li key={d.id}>
+            <strong>{d.titulo}</strong> — {textoAlerta(d)}
+          </li>
+        ))}
+        {emAlerta.length > 3 && (
+          <li>E mais {emAlerta.length - 3} documento(s) em alerta.</li>
+        )}
+      </ul>
+      <button
+        type="button"
+        onClick={onVerDocumentos}
+        className="mt-3 rounded-xl bg-[#0b2239] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-white dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+      >
+        Ver meus documentos
+      </button>
     </div>
   );
 }
