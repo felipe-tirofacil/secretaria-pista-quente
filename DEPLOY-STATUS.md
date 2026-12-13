@@ -1,3 +1,8 @@
+## Informativo de dispositivos + fotos da CAC News — no ar em 13/12/2026 ~17:40 -03
+
+- **Dispositivos (decisão do Felipe, 13/12/2026 17:37 -03):** o cliente não vai juntar aparelhos nem entender isso; em vez de reconhecimento automático ou botão de juntar, ficou um **informativo** nos dois lugares: painel "Dispositivos conectados" (Configurações) e janela "Limite de acessos" (abaixo do texto exato, que não mudou). Texto: "Atenção: cada navegador conta como um aparelho. No mesmo computador, entre sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para não ocupar outra vaga. Trocou de navegador ou de computador? Desconecte o aparelho antigo da lista para liberar a vaga." Causa confirmada no código: o identificador é um código aleatório guardado em cada navegador (`spq_device_id`), então 2 navegadores no mesmo PC contam como 2 aparelhos. Commit `06cd45cc` (base `eca3149d`), bundle `main-0gsv7q6s.js` verificado no ar.
+- **Fotos da CAC News (foto do Felipe, 13/12/2026 17:38 -03):** ele abriu a guia logo após o deploy e os cartões saíram sem foto (bloco azul-marinho). Reforço: `refreshCacNews` agora preenche as fotos das notícias existentes **antes** de buscar notícias novas, sem depender do RSS; resumo limpo de `&nbsp;` na exibição e no parse. Commit `0e683860` (base `06cd45cc`). As fotos entram em segundo plano na primeira abertura após o deploy; aguardando ele reabrir e confirmar.
+
 ## CAC News com foto da notícia + janela flutuante no computador — no ar em 13/12/2026 ~17:35 -03
 
 - **Pedido do Felipe (13/12/2026 17:29 -03):** página de notícias mais chamativa, com foto da notícia e layout atraente; janela flutuante só na versão para computador, passando as notícias sobreposta a todas as guias.
