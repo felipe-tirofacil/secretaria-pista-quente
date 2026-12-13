@@ -1,3 +1,7 @@
+## Documentos: todos os CRAFs e portes — no ar em 13/12/2026 ~17:58 -03
+
+- **Correção do Felipe (13/12/2026 17:51 -03):** o instrutor não precisa ser credenciado — civil com armas de CAC, militar com armas do acervo militar e instrutor com armas do acervo SINARM. Tipos da guia Documentos ampliados para reconhecer todos: **CRAF da arma (CAC), CRAF da arma (SINARM), Documento da arma (acervo militar), Guia de trânsito, Porte instrucional, Porte de defesa pessoal, Certificado de instrutor, Portaria de publicação e Outro documento.** Texto de abertura da guia atualizado; aviso de 37 dias vale para qualquer documento com validade. Commit `0e4e14ed` (base `3313ecd6`), bundle `main-2c849k63.js` verificado no ar, `bun test` 187 pass.
+
 ## Guia Documentos do instrutor — no ar em 13/12/2026 ~17:56 -03
 
 - **Pedido do Felipe (13/12/2026 17:48 -03):** nova guia **Documentos** no grupo Instrutor (rótulo curto "Docs" na barra, depois do Armeiro) para o assinante anexar CRAF das armas, guias de trânsito, certificado de instrutor e portaria de publicação, acessíveis a qualquer momento; aviso quando a guia de trânsito estiver para vencer, com **37 dias de antecedência**. **Feito e no ar.**
