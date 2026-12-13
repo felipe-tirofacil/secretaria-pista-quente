@@ -1,3 +1,14 @@
+## Noite de 13/12/2026: topo, Ajuda, dono sem limite, aviso de documento e foto real da CAC News — no ar
+
+- **Topo integrado** (commit `079c619d`): os 3 grupos dentro do cartão azul-marinho; depois compacto no celular e sem linha divisória (`bafc57be`); ícone do Instrutor = pessoa com visto, escolha do Felipe (`21f9be78`).
+- **Ajuda detalhada** (`00fada42`): regra do Felipe — toda mudança na plataforma atualiza a Ajuda no mesmo pacote, com resposta detalhada de cada item. Refeita com navegação, todas as guias (incl. Docs), CAC News nova e aparelhos.
+- **Conta do dono sem limite de acessos** (`4111c5c0`), exclusivamente iatfelipecruz@gmail.com, ordem dele; aparelhos seguem registrados. Erro genérico de login não culpa mais e-mail/senha em falha de conexão.
+- **X do aviso 2FA quebrava a tela** (hooks depois de retorno antecipado no SecurityCard) — corrigido (`eddafa29`), junto com **aviso amarelo de documento vencendo no topo**, igual ao de 2FA, X fecha só por hoje.
+- **Foto da CAC News era o logo genérico do Google** (og:image da página do Google, igual para todas). Agora resolve o link até a matéria na fonte (data-p + batchexecute) e pega a foto real; logo genérico nunca entra e linhas antigas são reprocessadas (`aa7483f2`). Foto limpa preferida quando og:image é arte gerada com manchete (Metrovale/orshot), entidades `&#038;` limpas, preenchimento 40 por rodada a cada 15 min (`8d1763f6`).
+- **Erro 400 ao ler na fonte**: link do Google era cortado em 500 caracteres no cadastro. Agora guarda inteiro (2000), linhas cortadas são apagadas e rebuscadas, e o link gravado vira o link direto da matéria (`27261160`).
+- Verificação diária reforçada pelo Felipe (e-mail primeiro, pagamentos, simulado, páginas) — cron `verificacao-diaria-cadastros-instrutores` atualizado; login da verificação na Secretaria falha no navegador de nuvem (proteção anti-robô), não é senha nem limite.
+- Janela flutuante: Felipe relatou só no Instrutor; pelo código aparece nos 3 grupos e some só na própria guia News. Aguardando teste dele no Clube/Despachante fora da News.
+
 ## CAC News: foto corrigida + temas do Felipe — no ar em 13/12/2026 ~18:10 -03
 
 - **Foto (causa achada):** a página do Google Notícias tem ~620 KB e o `og:image` fica perto do fim (posição ~615 mil); o servidor lia só os primeiros 300 KB e nunca achava a foto. Corrigido para ler a página toda (teto 2 MB) e confirmado localmente com página real. As fotos preenchem em segundo plano na primeira abertura após o deploy.
