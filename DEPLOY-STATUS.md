@@ -1,3 +1,9 @@
+## CAC News: foto corrigida + temas do Felipe — no ar em 13/12/2026 ~18:10 -03
+
+- **Foto (causa achada):** a página do Google Notícias tem ~620 KB e o `og:image` fica perto do fim (posição ~615 mil); o servidor lia só os primeiros 300 KB e nunca achava a foto. Corrigido para ler a página toda (teto 2 MB) e confirmado localmente com página real. As fotos preenchem em segundo plano na primeira abertura após o deploy.
+- **Temas de interesse (lista do Felipe, 13/12/2026 18:06 -03):** CAC; Reação a Assalto; Clube de tiro; Armas Apreendidas; Legislação e Decretos sobre Armas; Porte; Posse. Substituem os 8 temas anteriores; palavras-chave ajustadas por tema em `NEWS_INTERESTS`.
+- Commit `07d75daf` (base `92844b2f`), `/healthz` 200, `bun test` 187 pass. Aguardando Felipe reabrir a guia e confirmar as fotos.
+
 ## Documentos: nomes dos CRAFs e campo nome da arma — no ar em 13/12/2026 ~18:02 -03
 
 - **Correção do Felipe (13/12/2026 17:57 -03):** tipos renomeados para **CRAF SIGMA (CAC ou militar)** e **CRAF SINARM (Posse)**; **retirado** "Documento da arma (acervo militar)". CRAF e guia de trânsito ganharam campo próprio **Nome da arma**: o cartão aparece como "CRAF Pistola PT92" e "GT Pistola PT92" (prévia do nome no formulário enquanto digita). Commit `8e9fafe4` (base `346fd4f4`), bundle `main-9tn3ax5g.js` verificado no ar, `bun test` 187 pass.
