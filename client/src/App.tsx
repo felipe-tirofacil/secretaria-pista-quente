@@ -17742,20 +17742,81 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 // de melhoria. O formulário vai por POST /api/ajuda/sac (só assinante
 // logado); o servidor registra e avisa o suporte por e-mail.
 // ---------------------------------------------------------------------------
+// REGRA (Felipe, 13/12/2026): toda mudança na plataforma atualiza este
+// botão de Ajuda no mesmo pacote, com resposta detalhada de cada item
+// para o assinante tirar a dúvida sozinho, sem precisar do SAC.
 const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
-  { guia: "Guia", comoUsar: "Normas, provas, balística, prazos e histórias das armas — o guia rápido do instrutor. Use a busca por palavra-chave e toque numa categoria para abrir as perguntas e respostas. No topo ficam os botões de Instrutores credenciados, Psicólogos credenciados e Armeiros licenciados, com o mapa do Brasil por estado. No rodapé ficam as Circulares da PF, para anexar o PDF de uma circular nova." },
-  { guia: "Credenciamento", comoUsar: "Editais de credenciamento de IAT abertos no Brasil, com datas de inscrição e prova. Toque na sigla do estado para ver o detalhe dele, com o link \"Ver fonte\" para a página oficial da PF." },
-  { guia: "Estudos", comoUsar: "Plano de estudos de 8 semanas para o credenciamento de IAT, semana por semana, com o que estudar em cada uma." },
-  { guia: "Cursos", comoUsar: "Cursos e turmas: crie e acompanhe as turmas e os alunos de cada curso." },
-  { guia: "Clube de Tiro", comoUsar: "Termo de Curso de Fundamentos Práticos (informe só o WhatsApp do cliente e crie o termo), acervo de competições, criação da página de despachante e Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\"." },
-  { guia: "Despachante", comoUsar: "Consulta de processos na PF (com a extensão do Chrome, no computador), Contrato / Termo de autorização gov.br, Declaração de residência e as ferramentas \"I Hate PDFs\" (juntar e compactar PDFs). Em cada ferramenta, informe só o WhatsApp do cliente para gerar o link." },
-  { guia: "Minha página", comoUsar: "Sua página de instrutor: cadastre seus dados, fotos e armas, copie o link da página e acompanhe o pedido de criação." },
-  { guia: "Simulado", comoUsar: "Simulados do aluno (Essencial e Avançado) e o vídeo \"No Dia da Prova\". Os links de afiliado de cada produto ficam no passo a passo da guia." },
-  { guia: "Marketing", comoUsar: "Artes prontas para divulgar laudos e cursos, certificado e textos prontos para postar." },
-  { guia: "CAC News", comoUsar: "Notícias diárias sobre CAC e reação a assalto, atualizadas todo dia. Use o filtro Todas / CAC / Reação a assalto e toque em \"Ler na fonte\" para abrir a matéria original. O botão de atualizar busca as notícias novas na hora." },
-  { guia: "Armeiro", comoUsar: "Lista de peças de cada arma, por marca e modelo, com a foto da arma e o botão \"Ver vista explodida no manual oficial\". Se faltar uma arma, use o botão \"Anexar Manual\" — o manual vai para revisão e só entra na lista depois de conferido." },
+  {
+    guia: "Como navegar (Instrutor, Clube de Tiro e Despachante)",
+    comoUsar:
+      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os três grupos: Instrutor, Clube de Tiro e Despachante. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. A guia News é a mesma nos três grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
+  },
+  {
+    guia: "Guia",
+    comoUsar:
+      "É o guia rápido do instrutor de tiro: normas, provas, balística, prazos e histórias das armas, em perguntas e respostas.\n\nUse a barra de busca no topo para procurar por palavra-chave ou tema, ou toque numa categoria para abrir as perguntas dela. Toque numa pergunta para ver a resposta.\n\nNo topo ficam os botões de Instrutores credenciados, Psicólogos credenciados e Armeiros licenciados: toque num deles, escolha o estado no mapa do Brasil e veja a lista oficial daquele estado. No rodapé da guia ficam as Circulares da Polícia Federal, onde dá para anexar o PDF de uma circular nova.",
+  },
+  {
+    guia: "Credenciamento",
+    comoUsar:
+      "Mostra os editais de credenciamento de IAT (instrutor de armamento e tiro) abertos no Brasil, com datas de inscrição e de prova por estado.\n\nToque na sigla do estado para ver o detalhe dele: prazos, o que é exigido e o link \"Ver fonte\", que abre a página oficial da Polícia Federal. Confira sempre o edital oficial antes de se inscrever, porque data pode mudar por retificação.",
+  },
+  {
+    guia: "Estudos",
+    comoUsar:
+      "Plano de estudos de 8 semanas para a prova de credenciamento de IAT, semana por semana, com o que estudar em cada uma.\n\nSiga a ordem das semanas: cada uma prepara para a seguinte. Use junto com a guia Guia, onde ficam as perguntas e respostas dos temas da prova.",
+  },
+  {
+    guia: "Cursos",
+    comoUsar:
+      "Para criar e acompanhar cursos e turmas: cadastre o curso, monte a turma e acompanhe os alunos de cada uma.\n\nO plano de treino fica no topo da guia, para você organizar as aulas práticas da turma.",
+  },
+  {
+    guia: "Minha página",
+    comoUsar:
+      "É a sua página de instrutor, o link que você manda para o aluno agendar o laudo e preencher a ficha.\n\nCadastre seus dados, cidade, clube, fotos (perfil, capa e foto de cada arma) e as armas que você usa no laudo. Depois copie o link da página e divulgue no seu Instagram e WhatsApp.\n\nA página só entra no ar depois de conferida. Se trocar foto ou arma, salve e aguarde a atualização aparecer no link.",
+  },
+  {
+    guia: "Simulado",
+    comoUsar:
+      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Mande o link da página de simulados para o aluno escolher o produto; quando ele compra pelo seu link, a comissão é sua. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.",
+  },
+  {
+    guia: "Marketing",
+    comoUsar:
+      "Artes prontas para divulgar laudos e cursos nas redes sociais, certificado e textos prontos para postar.\n\nEscolha a arte, ajuste o texto com seus dias e horários de laudo e baixe para postar no Instagram e no status do WhatsApp.",
+  },
+  {
+    guia: "CAC News",
+    comoUsar:
+      "Notícias do dia sobre CAC e reação a assalto, com foto, atualizadas todo dia automaticamente. A primeira notícia abre em destaque e as outras ficam em cartões: toque em \"Ler na fonte\" para abrir a matéria original no site de quem publicou.\n\nUse a barra de pesquisa para procurar uma palavra nas notícias. No botão \"Meus interesses\" você marca os temas que quer acompanhar (CAC, Reação a Assalto, Clube de tiro, Armas Apreendidas, Legislação e Decretos sobre Armas, Porte e Posse) e a lista passa a mostrar só notícias desses temas. A escolha fica guardada na sua conta; sem nenhum tema marcado, mostra tudo.\n\nOs botões Todas, CAC e Reação a assalto filtram por categoria. O botão de atualizar, no topo, busca as notícias novas na hora.\n\nNo computador, uma janelinha flutuante no canto da tela passa as manchetes por cima de todas as guias. Ela pausa quando o mouse está sobre ela, pode ser recolhida para uma pílula ou fechada no X (fechada, só volta no dia seguinte). No celular ela não aparece.",
+  },
+  {
+    guia: "Armeiro",
+    comoUsar:
+      "Lista de peças de cada arma, por marca e modelo, com a foto da arma e o botão \"Ver vista explodida no manual oficial\", que abre o manual do fabricante.\n\nProcure a marca, depois o modelo, e veja as peças com os nomes do manual. Se faltar uma arma, use o botão \"Anexar Manual\": o manual vai para revisão e só entra na lista depois de conferido.",
+  },
+  {
+    guia: "Docs (meus documentos)",
+    comoUsar:
+      "A Tiro Fácil organiza todos os seus documentos na palma da sua mão. Aqui você anexa o CRAF das suas armas, as guias de trânsito, o porte instrucional, o porte de defesa pessoal, o certificado de instrutor e a portaria da sua publicação, em PDF ou foto.\n\nPara anexar: toque em \"Anexar documento\", escolha o tipo (CRAF SIGMA, para CAC ou militar; CRAF SINARM, de posse; guia de trânsito; porte instrucional; porte de defesa pessoal; certificado de instrutor; portaria de publicação; ou outro), informe o nome da arma quando for CRAF ou guia (o cartão aparece como \"CRAF Pistola PT92\" ou \"GT Pistola PT92\"), coloque a validade e escolha o arquivo.\n\nDocumento com validade avisa o vencimento com 37 dias de antecedência: o cartão ganha destaque, aparece um aviso no topo da guia e um número sobre a guia Docs na barra de baixo. Na guia de trânsito a validade é obrigatória, justamente para o aviso funcionar.\n\nSeus documentos ficam guardados só na sua conta e só você, logado, consegue abrir. Para excluir, toque na lixeira do cartão e confirme.",
+  },
+  {
+    guia: "Clube de Tiro",
+    comoUsar:
+      "Ferramentas do clube: Termo de Curso de Fundamentos Práticos, acervo e competições, página de despachante e o Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nNas competições, a inscrição é por link (nome, CR, modelo da arma e calibre) e a pontuação com foto do alvo entra depois, por link pessoal; o ranking só conta após a aprovação do instrutor.",
+  },
+  {
+    guia: "Despachante",
+    comoUsar:
+      "Ferramentas do despachante: consulta de processos na Polícia Federal, Contrato / Termo de autorização gov.br, Declaração de residência e as ferramentas \"I Hate PDFs\" (juntar e compactar PDFs).\n\nNa consulta de processos, cadastre o cliente uma vez e use a extensão do Chrome no computador para consultar o andamento; o botão de enviar status manda a mensagem pronta para o WhatsApp do cliente.\n\nNo termo gov.br e na declaração de residência, informe só o WhatsApp do cliente para gerar o link: ele preenche e assina pelo celular, e o documento volta para o painel em PDF, pronto para imprimir.",
+  },
+  {
+    guia: "Configurações e aparelhos conectados",
+    comoUsar:
+      "Em Configurações você edita seu perfil e vê os aparelhos conectados à sua conta, podendo renomear cada um (por exemplo, \"PC do escritório\") e desconectar um aparelho para liberar a vaga na hora.\n\nAtenção: cada navegador conta como um aparelho. No mesmo computador, entre sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para não ocupar outra vaga. Trocou de navegador ou de computador? Desconecte o aparelho antigo da lista para liberar a vaga.\n\nSe aparecer a janela \"Limite de acessos\" ao entrar, desconecte um aparelho da lista para liberar a vaga, ou compre um acesso extra pelo botão da própria janela.",
+  },
 ];
-
 type TipoSac = "bug" | "correcao" | "sugestao";
 const SAC_TIPOS: { value: TipoSac; label: string }[] = [
   { value: "bug", label: "Bug — algo não funciona" },
@@ -17864,7 +17925,7 @@ function AjudaButton() {
                     />
                   </button>
                   {guiaAberta === guia && (
-                    <p className="border-t border-[var(--border)] px-4 py-3 text-sm leading-relaxed text-[var(--dim)]">
+                    <p className="whitespace-pre-line border-t border-[var(--border)] px-4 py-3 text-sm leading-relaxed text-[var(--dim)]">
                       {comoUsar}
                     </p>
                   )}
