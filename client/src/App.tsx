@@ -1054,7 +1054,16 @@ function BrandHero({ children }: { children: ReactNode }) {
   );
 }
 
-function BrandBar() {
+// Cartão da marca com os 3 grupos integrados (pedido do Felipe,
+// 13/12/2026): Instrutor, Clube de Tiro e Despachante dentro do mesmo
+// cartão azul-marinho do topo, em vez de um cartão separado abaixo.
+function BrandBar({
+  group,
+  onSelectGroup,
+}: {
+  group: GroupKey;
+  onSelectGroup: (g: GroupKey) => void;
+}) {
   return (
     <div className="px-4 pt-4 sm:px-5">
       <div className="tf-brand-band overflow-hidden rounded-[24px] shadow-[0_20px_38px_-22px_rgba(11,34,57,0.7)] ring-1 ring-white/10">
@@ -1077,63 +1086,44 @@ function BrandBar() {
             className="ml-auto h-6 w-6 shrink-0 text-[var(--brand-orange)]/70"
           />
         </div>
+        <nav
+          aria-label="Grupos da Secretaria"
+          className="grid grid-cols-3 border-t border-white/10 px-1.5 pb-1.5 pt-1"
+        >
+          {MOBILE_GROUPS.map(({ key, label, icon: GroupIcon }) => {
+            const active = group === key;
+            return (
+              <button
+                key={key}
+                type="button"
+                onClick={() => onSelectGroup(key)}
+                aria-label={label}
+                aria-current={active ? "page" : undefined}
+                className={`relative flex min-h-[56px] min-w-0 flex-col items-center gap-1 whitespace-nowrap px-1 pb-2 pt-3 font-[family-name:var(--font-display)] text-[13.5px] font-extrabold leading-tight transition-colors ${
+                  active
+                    ? "text-[var(--brand-orange)]"
+                    : "text-[#8fa9bf] hover:text-white"
+                }`}
+              >
+                {active && (
+                  <span
+                    aria-hidden="true"
+                    className="absolute left-1/2 top-[1px] h-[5px] w-11 -translate-x-1/2 rounded-full bg-[var(--brand-orange)]"
+                  />
+                )}
+                <GroupIcon
+                  aria-hidden="true"
+                  className="h-[22px] w-[22px]"
+                  strokeWidth={active ? 2.4 : 2}
+                />
+                <span className="whitespace-nowrap">{label}</span>
+              </button>
+            );
+          })}
+        </nav>
         <div aria-hidden="true" className="tf-gold-rule h-1 w-full" />
       </div>
     </div>
-  );
-}
-
-// Barra dos 3 grupos (2026-12-11, decisão do Felipe, "exatamente igual
-// do móbile", reverte a de 2026-12-10 de que o PC não mudava): vale no
-// PC e no celular. Fica logo abaixo da faixa de assinatura, em gradiente
-// azul-marinho com 3 colunas iguais; o grupo ativo ganha o âmbar + a
-// pílula no topo. A barra inferior fixa mostra só as sub-guias do
-// grupo ativo, também no PC e no celular.
-function MobileGroupBar({
-  group,
-  onSelect,
-}: {
-  group: GroupKey;
-  onSelect: (g: GroupKey) => void;
-}) {
-  return (
-    <nav
-      aria-label="Grupos da Secretaria"
-      className="mx-4 mt-4 sm:mx-5"
-    >
-      <div className="tf-brand-band grid grid-cols-3 overflow-hidden rounded-[20px] p-1.5 shadow-[0_12px_30px_-12px_rgba(6,22,39,0.5)] ring-1 ring-white/10">
-        {MOBILE_GROUPS.map(({ key, label, icon: GroupIcon }) => {
-          const active = group === key;
-          return (
-            <button
-              key={key}
-              type="button"
-              onClick={() => onSelect(key)}
-              aria-label={label}
-              aria-current={active ? "page" : undefined}
-              className={`relative flex min-h-[60px] min-w-0 flex-col items-center gap-1 whitespace-nowrap px-1 pb-2.5 pt-3.5 font-[family-name:var(--font-display)] text-[13.5px] font-extrabold leading-tight transition-colors ${
-                active
-                  ? "text-[var(--brand-orange)]"
-                  : "text-[#8fa9bf] hover:text-white"
-              }`}
-            >
-              {active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute left-1/2 top-[2px] h-[5px] w-11 -translate-x-1/2 rounded-full bg-[var(--brand-orange)]"
-                />
-              )}
-              <GroupIcon
-                aria-hidden="true"
-                className="h-[22px] w-[22px]"
-                strokeWidth={active ? 2.4 : 2}
-              />
-              <span className="whitespace-nowrap">{label}</span>
-            </button>
-          );
-        })}
-      </div>
-    </nav>
   );
 }
 
@@ -18557,9 +18547,8 @@ export function App() {
       ) : (
         <>
           <main className="tf-main mx-auto w-full max-w-2xl pb-28 lg:max-w-6xl">
-            <BrandBar />
+            <BrandBar group={group} onSelectGroup={selectGroup} />
             <SubscriptionHeader email={email} onLogout={logout} />
-            <MobileGroupBar group={group} onSelect={selectGroup} />
             {tab === "guia" && <GuideView />}
             {tab === "credenciamento" && <CredenciamentoView />}
             {tab === "estudos" && <EstudosView />}
