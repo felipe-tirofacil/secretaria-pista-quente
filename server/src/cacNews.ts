@@ -16,14 +16,13 @@ export type CacNewsCategory = "cac" | "reacao";
 // a lista passa a mostrar só notícias que falam dos temas escolhidos
 // (palavras-chave no título/resumo). Sem nenhum selecionado, mostra tudo.
 export const NEWS_INTERESTS = [
-  { id: "cac-registro", label: "CAC e registro", keywords: ["cac", "craf", "cr ", "colecionador", "atirador desportivo", "caçador", "registro de arma"] },
-  { id: "policia-federal", label: "Polícia Federal", keywords: ["polícia federal", "policia federal", "pf ", "sinarm", "sigma"] },
-  { id: "legislacao", label: "Legislação e decretos", keywords: ["decreto", "lei", "legislação", "portaria", "norma", "regulament"] },
-  { id: "porte-posse", label: "Porte e posse", keywords: ["porte de arma", "posse de arma", "defesa pessoal", "autorização de compra"] },
-  { id: "clube-competicao", label: "Clube de tiro e competições", keywords: ["clube de tiro", "competição", "campeonato", "estande", "prova de tiro"] },
-  { id: "reacao-assalto", label: "Reação a assalto", keywords: ["assalto", "reagiu", "reage", "reagir", "roubo"] },
-  { id: "armas-municao", label: "Armas e munição", keywords: ["pistola", "revólver", "fuzil", "carabina", "espingarda", "munição", "calibre"] },
-  { id: "seguranca", label: "Segurança e defesa", keywords: ["segurança", "defesa", "autodefesa", "proteção"] },
+  { id: "cac", label: "CAC", keywords: ["cac", "craf", "colecionador", "atirador desportivo", "caçador", "sigma", "guia de trânsito", "guia de tráfego"] },
+  { id: "reacao-assalto", label: "Reação a Assalto", keywords: ["assalto", "reagiu", "reage", "reagir", "roubo"] },
+  { id: "clube-de-tiro", label: "Clube de tiro", keywords: ["clube de tiro", "estande", "competição", "campeonato", "prova de tiro"] },
+  { id: "armas-apreendidas", label: "Armas Apreendidas", keywords: ["apreend", "apreensão", "arsenal", "arma apreendida", "armas apreendidas"] },
+  { id: "legislacao-decretos", label: "Legislação e Decretos sobre Armas", keywords: ["decreto", "legislação", "portaria", "lei de armas", "estatuto do desarmamento", "regulament"] },
+  { id: "porte", label: "Porte", keywords: ["porte de arma", "porte", "defesa pessoal"] },
+  { id: "posse", label: "Posse", keywords: ["posse de arma", "posse", "sinarm", "autorização de compra"] },
 ] as const;
 
 export type NewsInterestId = (typeof NEWS_INTERESTS)[number]["id"];
@@ -222,8 +221,10 @@ async function fetchOgImage(url: string): Promise<string> {
       redirect: "follow",
     });
     if (!res.ok) return "";
-    // Só o começo da página: o og:image fica no <head>.
-    const html = (await res.text()).slice(0, 300_000);
+    // A página do Google Notícias é grande e o og:image fica perto do
+    // fim (visto em 13/12/2026: posição ~615 mil) — lê a página toda,
+    // com teto de segurança.
+    const html = (await res.text()).slice(0, 2_000_000);
     return parseOgImage(html);
   } catch {
     return "";
