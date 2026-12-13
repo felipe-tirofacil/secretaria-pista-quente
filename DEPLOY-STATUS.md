@@ -1,3 +1,11 @@
+## Guia Documentos do instrutor — no ar em 13/12/2026 ~17:56 -03
+
+- **Pedido do Felipe (13/12/2026 17:48 -03):** nova guia **Documentos** no grupo Instrutor (rótulo curto "Docs" na barra, depois do Armeiro) para o assinante anexar CRAF das armas, guias de trânsito, certificado de instrutor e portaria de publicação, acessíveis a qualquer momento; aviso quando a guia de trânsito estiver para vencer, com **37 dias de antecedência**. **Feito e no ar.**
+- **Como funciona:** botão "Anexar documento" abre o formulário (tipo, nome para reconhecer — ex.: a arma —, validade e arquivo PDF ou foto até 10 MB). Validade é obrigatória na guia de trânsito (sem ela o aviso não funciona) e opcional nos outros. Cada documento vira cartão com "Abrir documento" e excluir (com confirmação).
+- **Aviso de 37 dias:** documento vencendo em até 37 dias ou vencido ganha destaque âmbar no cartão, faixa de alerta no topo da guia ("Um documento precisa da sua atenção") e selo com a contagem na guia Docs da barra inferior, visível de qualquer guia. Regra em `server/src/documentos.ts` (`AVISO_VENCIMENTO_DIAS = 37`), testada.
+- **Segurança:** arquivo em `uploads/documentos/`, pasta bloqueada no acesso público (`index.ts`, mesmo padrão das circulares — verificado no ar: 404); só sai pela rota autenticada `GET /api/documentos/:id/arquivo`, conferindo que o documento é do assinante logado. Tabela nova `subscriber_documents` (CREATE no `MIGRATION_SQL`, sem índice sobre coluna de ALTER). Rotas `GET/POST /api/documentos`, `DELETE /api/documentos/:id`.
+- **Testes:** `tsc` servidor OK, `bun test` 187 pass (4 novos de vencimento + navegação atualizada), build OK. **Push seletivo commit `4935a50010ba2150b2b6b5e0c8e2ff7945a6617a` (base `42e17e4b`), bundle `main-b9ztfyc7.js` verificado no ar.**
+
 ## CAC News: barra de pesquisa + interesses do assinante — no ar em 13/12/2026 ~17:47 -03
 
 - **Pedido do Felipe (13/12/2026 17:42 -03, com foto da guia):** barra de pesquisa dentro do app e botão para selecionar os interesses de notícias do assinante. **Feito e no ar.**
