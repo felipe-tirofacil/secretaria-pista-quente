@@ -319,6 +319,9 @@ const server = Bun.serve({
         const rel = decodeURIComponent(path.slice("/api/uploads/".length));
         if (rel.includes("..") || rel.startsWith("/")) return new Response("Not found", { status: 404 });
         if (rel.startsWith("circulares/")) return new Response("Not found", { status: 404 });
+        // Documentos do instrutor (CRAF, guias) nunca são públicos:
+        // só saem pela rota autenticada /api/documentos/:id/arquivo.
+        if (rel.startsWith("documentos/")) return new Response("Not found", { status: 404 });
         const file = serveFile(uploadPath(rel));
         return file ?? new Response("Not found", { status: 404 });
       }

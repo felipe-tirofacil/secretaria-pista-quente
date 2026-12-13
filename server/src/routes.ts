@@ -50,7 +50,9 @@ import {
   recordLoginFailure,
   verifyTwoFactorCode,
 } from "./security";
-import { detectImage, isPdf, saveUpload, uploadUrl } from "./storage";
+import { detectImage, isPdf, saveUpload, uploadPath, uploadUrl } from "./storage";
+import { DOCUMENTO_TIPOS, isDocumentoTipo, listDocumentos } from "./documentos";
+import { existsSync, readFileSync, unlinkSync } from "node:fs";
 import { generateInstructorPage, type PageData } from "./pageGenerator";
 import {
   DRIVE_ROOT_FOLDER_NAME,
@@ -970,6 +972,113 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     await db.insert(schema.circulars).values({ filename: file.name.slice(0, 200), sizeBytes: bytes.length, filePath: rel });
     return json({ ok: true, message: "Circular enviada para revisão. Ela só entra na base depois de aprovada pela equipe." });
+  }
+
+  // --- Documentos do instrutor (pedido do Felipe, 13/12/2026) --------------
+  // CRAF, guias de trânsito, certificado e portaria anexados pelo
+  // assinante. Arquivo NUNCA público: fica em uploads/documentos/ (o
+  // index.ts bloqueia a pasta) e só sai por aqui, para o dono logado.
+  if (path === "/api/documentos" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    return json({
+      ok: true,
+      tipos: DOCUMENTO_TIPOS.map(({ id, label }) => ({ id, label })),
+      documentos: await listDocumentos(auth.id),
+    });
+  }
+
+  if (path === "/api/documentos" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    const tipo = b.tipo;
+    if (!isDocumentoTipo(tipo))
+      return json({ ok: false, message: "Escolha o tipo do documento." }, 400);
+    const titulo = String(b.titulo ?? "").trim().slice(0, 120);
+    const validade = String(b.validade ?? "").trim();
+    if (validade && !/^\d{4}-\d{2}-\d{2}$/.test(validade))
+      return json({ ok: false, message: "Informe a validade no formato dia/mês/ano." }, 400);
+    if (tipo === "guia_transito" && !validade)
+      return json(
+        { ok: false, message: "Informe a validade da guia de trânsito para o aviso de vencimento funcionar." },
+        400,
+      );
+    const b64 = String(b.dataBase64 ?? "");
+    if (b64.length < 100)
+      return json({ ok: false, message: "Anexe o arquivo do documento (PDF ou foto)." }, 400);
+    const bytes = new Uint8Array(Buffer.from(b64, "base64"));
+    if (bytes.length > 10 * 1024 * 1024)
+      return json({ ok: false, message: "O arquivo pode ter no máximo 10 MB." }, 400);
+    const img = detectImage(bytes);
+    const pdf = isPdf(bytes);
+    if (!img && !pdf)
+      return json({ ok: false, message: "Envie o documento em PDF, JPG, PNG ou WebP." }, 400);
+    const ext = pdf ? "pdf" : img!.ext;
+    const contentType = pdf ? "application/pdf" : img!.contentType;
+    const rel = saveUpload("documentos", bytes, ext);
+    const db = getDb();
+    await db.insert(schema.subscriberDocuments).values({
+      subscriberId: auth.id,
+      email: auth.email,
+      tipo,
+      titulo: titulo || (DOCUMENTO_TIPOS.find((t) => t.id === tipo)?.label ?? "Documento"),
+      arquivoPath: rel,
+      arquivoNome: String(b.arquivoNome ?? "").slice(0, 160),
+      contentType,
+      validade,
+      criadoEm: new Date(),
+    });
+    return json({ ok: true, documentos: await listDocumentos(auth.id) });
+  }
+
+  const docArquivo = path.match(/^\/api\/documentos\/(\d+)\/arquivo$/);
+  if (docArquivo && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(schema.subscriberDocuments)
+      .where(eq(schema.subscriberDocuments.id, Number(docArquivo[1])))
+      .limit(1);
+    const doc = rows[0];
+    if (!doc || doc.subscriberId !== auth.id)
+      return json({ ok: false, message: "Documento não encontrado." }, 404);
+    const full = uploadPath(doc.arquivoPath);
+    if (!existsSync(full))
+      return json({ ok: false, message: "Arquivo não encontrado." }, 404);
+    return new Response(readFileSync(full), {
+      headers: {
+        "Content-Type": doc.contentType,
+        "Content-Disposition": `inline; filename="${doc.arquivoNome.replace(/[^\w. -]/g, "") || "documento"}"`,
+        "Cache-Control": "private, no-store",
+      },
+    });
+  }
+
+  const docExcluir = path.match(/^\/api\/documentos\/(\d+)$/);
+  if (docExcluir && req.method === "DELETE") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const db = getDb();
+    const rows = await db
+      .select()
+      .from(schema.subscriberDocuments)
+      .where(eq(schema.subscriberDocuments.id, Number(docExcluir[1])))
+      .limit(1);
+    const doc = rows[0];
+    if (!doc || doc.subscriberId !== auth.id)
+      return json({ ok: false, message: "Documento não encontrado." }, 404);
+    await db
+      .delete(schema.subscriberDocuments)
+      .where(eq(schema.subscriberDocuments.id, doc.id));
+    try {
+      unlinkSync(uploadPath(doc.arquivoPath));
+    } catch {
+      // arquivo já não estava lá; o registro saiu mesmo assim
+    }
+    return json({ ok: true, documentos: await listDocumentos(auth.id) });
   }
 
   // --- CAC News (pedido do Felipe, 11/12/2026) -------------------------------

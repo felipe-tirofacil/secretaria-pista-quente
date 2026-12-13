@@ -41,7 +41,7 @@ describe("navegação mobile em 3 grupos", () => {
     expect([...new Set(repetidas)].sort()).toEqual(["cacnews"]);
   });
 
-  test("Instrutor tem as guias do instrutor, na ordem da prévia (+ News e Armeiro)", () => {
+  test("Instrutor tem as guias do instrutor, na ordem da prévia (+ News, Armeiro e Documentos)", () => {
     expect(MOBILE_GROUPS[0].tabs).toEqual([
       "guia",
       "credenciamento",
@@ -52,6 +52,7 @@ describe("navegação mobile em 3 grupos", () => {
       "marketing",
       "cacnews",
       "armeiro",
+      "documentos",
     ]);
   });
 

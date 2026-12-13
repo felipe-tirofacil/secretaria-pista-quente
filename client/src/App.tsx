@@ -11,6 +11,7 @@ import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
 import { NewsTicker } from "./NewsTicker";
+import { DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
@@ -17950,7 +17951,7 @@ function AjudaButton() {
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro";
+export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -17967,6 +17968,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["marketing", "Mkt.", "Marketing", Megaphone],
   ["cacnews", "News", "CAC News", Newspaper],
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
+  ["documentos", "Docs", "Documentos do instrutor", Files],
 ];
 
 // Navegação em 3 grupos (2026-12-11, prévia aprovada pelo Felipe, "se
@@ -18000,7 +18002,7 @@ export const MOBILE_GROUPS: {
     key: "instrutor",
     label: "Instrutor",
     icon: BookOpen,
-    tabs: ["guia", "credenciamento", "estudos", "cursos", "pagina", "simulado", "marketing", "cacnews", "armeiro"],
+    tabs: ["guia", "credenciamento", "estudos", "cursos", "pagina", "simulado", "marketing", "cacnews", "armeiro", "documentos"],
   },
   { key: "clube", label: "Clube de Tiro", icon: Building2, tabs: ["clube", "cacnews"] },
   { key: "despachante", label: "Despachante", icon: FileSearch, tabs: ["processos", "cacnews"] },
@@ -18337,6 +18339,18 @@ export function App() {
   // A cada abertura, a área confere se a assinatura continua ativa:
   // atrasada, cancelada, reembolsada ou com chargeback, o acesso fecha e
   // a tela mostra os links de renovação.
+  // Aviso de vencimento da guia de trânsito (37 dias): selo na guia
+  // Docs quando algum documento está vencendo ou vencido.
+  const documentosQuery = useQuery({
+    queryKey: ["documentos"],
+    queryFn: () => api.listDocumentos(),
+    enabled: logged,
+    staleTime: 5 * 60 * 1000,
+  });
+  const documentosComAlerta = (documentosQuery.data?.documentos ?? []).filter(
+    (d: { alerta: string | null }) => d.alerta,
+  ).length;
+
   const subQuery = useQuery({
     queryKey: ["my-subscription", email],
     queryFn: () => api.getMySubscription({ email }),
@@ -18557,6 +18571,7 @@ export function App() {
             {tab === "marketing" && <MarketingView />}
             {tab === "cacnews" && <CacNewsView />}
             {tab === "armeiro" && <ArmeiroView />}
+            {tab === "documentos" && <DocumentosView />}
           </main>
           <AjudaButton />
           {tab !== "cacnews" && (
@@ -18591,11 +18606,21 @@ export function App() {
                       className="absolute left-1/2 top-[-10px] h-[5px] w-10 -translate-x-1/2 rounded-b-full bg-[var(--brand-orange)]"
                     />
                   )}
-                  <TabIcon
-                    aria-hidden="true"
-                    className="h-[21px] w-[21px]"
-                    strokeWidth={tab === key ? 2.4 : 2}
-                  />
+                  <span className="relative">
+                    <TabIcon
+                      aria-hidden="true"
+                      className="h-[21px] w-[21px]"
+                      strokeWidth={tab === key ? 2.4 : 2}
+                    />
+                    {key === "documentos" && documentosComAlerta > 0 && (
+                      <span
+                        aria-label={`${documentosComAlerta} documento(s) vencendo ou vencido(s)`}
+                        className="absolute -right-2.5 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-[var(--brand-orange)] px-1 text-[9px] font-extrabold text-white"
+                      >
+                        {documentosComAlerta}
+                      </span>
+                    )}
+                  </span>
                   {key === "guia" ? (
                     <>
                       <span className="lg:hidden">{label}</span>

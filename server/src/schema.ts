@@ -882,6 +882,32 @@ export const cacNews = sqliteTable(
 );
 
 // ---------------------------------------------------------------------------
+// Documentos do instrutor (pedido do Felipe, 13/12/2026): CRAF das armas,
+// guias de trânsito, certificado de instrutor e portaria de publicação,
+// anexados pelo assinante e acessíveis a qualquer momento na guia
+// Documentos. Arquivo em uploads/documentos/ (NUNCA público: só o dono,
+// logado, abre — ver index.ts e routes.ts). A validade alimenta o aviso
+// de vencimento da guia de trânsito (37 dias de antecedência).
+// ---------------------------------------------------------------------------
+export const subscriberDocuments = sqliteTable("subscriber_documents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberId: integer("subscriber_id").notNull(),
+  email: text("email").notNull().default(""),
+  tipo: text("tipo", {
+    enum: ["craf", "guia_transito", "certificado_instrutor", "portaria", "outro"],
+  }).notNull(),
+  titulo: text("titulo").notNull().default(""),
+  arquivoPath: text("arquivo_path").notNull(),
+  arquivoNome: text("arquivo_nome").notNull().default(""),
+  contentType: text("content_type").notNull().default("application/pdf"),
+  // Validade (data, AAAA-MM-DD); vazia quando o documento não vence.
+  validade: text("validade").notNull().default(""),
+  criadoEm: integer("criado_em", { mode: "timestamp_ms" })
+    .notNull()
+    .$defaultFn(() => new Date()),
+});
+
+// ---------------------------------------------------------------------------
 // Verificação diária das fontes oficiais (pedido do Felipe, 11/12/2026):
 // o servidor confere 1x por dia se as páginas-índice da PF mudaram
 // (listas de credenciados, editais, normas) e avisa o dono para revisar.

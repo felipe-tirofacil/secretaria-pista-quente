@@ -190,6 +190,16 @@ export const api = {
   listCacNews: async (_args?: Record<string, unknown>) => get("/api/cac-news"),
   refreshCacNews: async (_args?: Record<string, unknown>) => post("/api/cac-news/refresh", {}),
   getNewsInterests: async () => get("/api/cac-news/interests"),
+  // Documentos do instrutor (13/12/2026)
+  listDocumentos: async () => get("/api/documentos"),
+  addDocumento: async (args: {
+    tipo: string;
+    titulo: string;
+    validade: string;
+    arquivoNome: string;
+    dataBase64: string;
+  }) => post("/api/documentos", args),
+  deleteDocumento: async (id: number) => del(`/api/documentos/${id}`),
   saveNewsInterests: async (selecionados: string[]) =>
     post("/api/cac-news/interests", { selecionados }),
   // O prototipo manda {filename, dataBase64}; o servidor recebe multipart.
