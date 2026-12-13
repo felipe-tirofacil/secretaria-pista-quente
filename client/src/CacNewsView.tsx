@@ -52,12 +52,31 @@ export function FotoNoticia({
 }) {
   const [falhou, setFalhou] = useState(false);
   if (!noticia.imageUrl || falhou) {
+    // Foto padrão da Tiro Fácil News (pedido do Felipe, 13/12/2026):
+    // notícia sem foto na fonte sai com a marca e o aviso, em vez de
+    // um bloco vazio que parece erro.
     return (
       <div
-        aria-hidden="true"
-        className={`flex items-center justify-center bg-gradient-to-br from-[#0b2239] via-[#123a5c] to-[#1e5a86] ${className}`}
+        role="img"
+        aria-label="Essa notícia não tem foto!"
+        className={`relative flex flex-col items-center justify-center gap-1.5 overflow-hidden bg-gradient-to-br from-[#071a2e] via-[#0b2239] to-[#1e5a86] px-4 text-center ${className}`}
       >
-        <Newspaper className="h-10 w-10 text-white/50" />
+        <svg
+          aria-hidden="true"
+          viewBox="0 0 100 100"
+          className="h-14 w-14 shrink-0 sm:h-16 sm:w-16"
+        >
+          <circle cx="50" cy="50" r="46" fill="none" stroke="#ffffff" strokeOpacity="0.35" strokeWidth="5" />
+          <circle cx="50" cy="50" r="32" fill="none" stroke="#ffffff" strokeOpacity="0.55" strokeWidth="5" />
+          <circle cx="50" cy="50" r="18" fill="none" stroke="var(--brand-orange)" strokeWidth="5" />
+          <circle cx="50" cy="50" r="6" fill="var(--brand-orange)" />
+        </svg>
+        <p className="font-[family-name:var(--font-display)] text-base font-extrabold tracking-[0.18em] text-white sm:text-lg">
+          TIRO FÁCIL <span className="text-[var(--brand-orange)]">NEWS</span>
+        </p>
+        <p className="text-sm font-semibold text-[#b9cbdc]">
+          Essa notícia não tem foto!
+        </p>
       </div>
     );
   }
