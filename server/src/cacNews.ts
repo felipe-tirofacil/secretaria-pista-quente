@@ -203,18 +203,47 @@ export function isFotoGenericaGoogle(url: string): boolean {
   return (url ?? "").includes(GOOGLE_NEWS_LOGO_HASH);
 }
 
+function limparUrlFoto(url: string): string {
+  const limpa = url
+    .replace(/&#0?38;/g, "&")
+    .replace(/&#x26;/gi, "&")
+    .replace(/&amp;/g, "&")
+    .trim();
+  if (!/^https:\/\//i.test(limpa)) return "";
+  if (isFotoGenericaGoogle(limpa)) return "";
+  return limpa.replace(/=s0-w\d+-rw$/, "=s0-w800-rw").slice(0, 800);
+}
+
 export function parseOgImage(html: string): string {
-  const m =
-    html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i) ??
-    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i) ??
-    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
-  if (!m) return "";
-  let url = m[1].replace(/&amp;/g, "&").trim();
-  if (!/^https:\/\//i.test(url)) return "";
-  if (isFotoGenericaGoogle(url)) return "";
-  // A miniatura do Google vem em 300px; pede a mesma foto maior.
-  url = url.replace(/=s0-w\d+-rw$/, "=s0-w800-rw");
-  return url.slice(0, 800);
+  // Candidatas na ordem de preferência: a foto real da matéria costuma
+  // estar no twitter:image quando o og:image é uma arte gerada com a
+  // manchete por cima (ex.: Metrovale, visto em 13/12/2026) — nesse
+  // caso o twitter:image, que é a foto limpa, vem primeiro.
+  const og =
+    html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i)?.[1] ??
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i)?.[1] ??
+    "";
+  const twitter =
+    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i)?.[1] ??
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+name=["']twitter:image["']/i)?.[1] ??
+    "";
+  const ogLimpa = limparUrlFoto(og);
+  const twitterLimpa = limparUrlFoto(twitter);
+  const ogEhArteGerada = /orshot|dynamic-url/i.test(ogLimpa);
+  if (ogEhArteGerada && twitterLimpa) return twitterLimpa;
+  if (ogLimpa) return ogLimpa;
+  if (twitterLimpa) return twitterLimpa;
+  // Sem meta de foto: primeira imagem grande do corpo da matéria,
+  // ignorando logo, ícone e pixel de rastreamento.
+  const imgs = [...html.matchAll(/<img[^>]+src=["']([^"']+)["'][^>]*>/gi)]
+    .map((m) => limparUrlFoto(m[1]))
+    .filter(
+      (u) =>
+        u &&
+        /\.(jpe?g|png|webp)(\?|$)/i.test(u) &&
+        !/logo|icon|avatar|facebook\.com\/tr|pixel|sprite/i.test(u),
+    );
+  return imgs[0] ?? "";
 }
 
 const UA_NAVEGADOR =
@@ -308,7 +337,7 @@ async function fetchOgImage(url: string): Promise<string> {
 
 // Busca as fotos das notícias sem foto (novas e antigas), poucas por
 // vez para não martelar as fontes. Falha de uma não trava as outras.
-async function preencherFotos(db: Db, limite = 24): Promise<number> {
+async function preencherFotos(db: Db, limite = 40): Promise<number> {
   const semFoto = await db
     .select({
       id: schema.cacNews.id,
@@ -320,6 +349,8 @@ async function preencherFotos(db: Db, limite = 24): Promise<number> {
       or(
         eq(schema.cacNews.imageUrl, ""),
         like(schema.cacNews.imageUrl, `%${GOOGLE_NEWS_LOGO_HASH}%`),
+        like(schema.cacNews.imageUrl, "%orshot%"),
+        like(schema.cacNews.imageUrl, "%&#038;%"),
       ),
     )
     .orderBy(desc(schema.cacNews.publishedAt))
@@ -489,12 +520,18 @@ export async function listCacNews(db: Db): Promise<{
   // segundo plano — a leitura nunca espera a rede.
   const lastFetch = updatedAt ? new Date(updatedAt).getTime() : 0;
   // Notícias recentes sem foto (ex.: logo depois de a foto entrar no
-  // sistema): busca as fotos em segundo plano, no máximo 1x por hora.
+  // sistema): busca as fotos em segundo plano, no máximo 1x a cada
+  // 15 minutos, até preencher todas.
   const semFotoRecente = rows
-    .slice(0, 20)
-    .some((r) => !r.imageUrl || isFotoGenericaGoogle(r.imageUrl));
+    .slice(0, 40)
+    .some(
+      (r) =>
+        !r.imageUrl ||
+        isFotoGenericaGoogle(r.imageUrl) ||
+        /orshot|&#038;/.test(r.imageUrl),
+    );
   const precisaFotos =
-    semFotoRecente && Date.now() - lastPhotoBackfillAt > 60 * 60 * 1000;
+    semFotoRecente && Date.now() - lastPhotoBackfillAt > 15 * 60 * 1000;
   if (precisaFotos) lastPhotoBackfillAt = Date.now();
   if (
     (Date.now() - lastFetch > CAC_NEWS_REFRESH_MS || precisaFotos) &&
