@@ -131,6 +131,8 @@ export function parseRss(xml: string): RssItem[] {
         .replace(/&lt;/g, "<")
         .replace(/&gt;/g, ">")
         .replace(/&quot;/g, '"')
+        .replace(/&nbsp;/gi, " ")
+        .replace(/&#39;|&apos;/g, "'")
         .trim();
     };
     const title = tag("title");
@@ -238,7 +240,7 @@ export function toCacNewsItem(
   return {
     id: row.id,
     title: row.title,
-    summary: row.summary,
+    summary: row.summary.replace(/&nbsp;/gi, " ").replace(/\s+/g, " ").trim(),
     category: row.category,
     source: row.source,
     url: row.url,
@@ -275,6 +277,9 @@ export async function seedCacNews(db: Db): Promise<void> {
 // quantas entraram. Nunca apaga a semente por falha de rede — se a busca
 // falhar, a guia continua mostrando o que já tem.
 export async function refreshCacNews(db: Db): Promise<{ added: number }> {
+  // Fotos primeiro: as notícias que já estão na lista ganham foto sem
+  // esperar a busca de notícias novas (e mesmo se ela falhar).
+  await preencherFotos(db).catch(() => 0);
   const [cacItems, reacaoItems] = await Promise.all([
     // No Google Notícias, vários termos sem OR viram E — por isso as
     // consultas usam OR. "CAC-40" é bolsa, não CAC: cai no bloqueio abaixo.
