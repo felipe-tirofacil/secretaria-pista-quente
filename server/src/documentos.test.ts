@@ -52,7 +52,7 @@ describe("alerta de vencimento (37 dias)", () => {
     expect(isDocumentoTipo("certificado_instrutor")).toBe(true);
     expect(isDocumentoTipo("portaria")).toBe(true);
     expect(isDocumentoTipo("craf_sinarm")).toBe(true);
-    expect(isDocumentoTipo("acervo_militar")).toBe(true);
+    expect(isDocumentoTipo("acervo_militar")).toBe(false);
     expect(isDocumentoTipo("porte_instrucional")).toBe(true);
     expect(isDocumentoTipo("porte_defesa")).toBe(true);
     expect(isDocumentoTipo("rg")).toBe(false);

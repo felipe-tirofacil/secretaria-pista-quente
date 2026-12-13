@@ -49,6 +49,7 @@ export function DocumentosView() {
   const [formAberto, setFormAberto] = useState(false);
   const [tipo, setTipo] = useState("craf");
   const [titulo, setTitulo] = useState("");
+  const [arma, setArma] = useState("");
   const [validade, setValidade] = useState("");
   const [arquivo, setArquivo] = useState<File | null>(null);
   const [erro, setErro] = useState("");
@@ -77,9 +78,18 @@ export function DocumentosView() {
         reader.onerror = () => reject(new Error("Não foi possível ler o arquivo."));
         reader.readAsDataURL(arquivo);
       });
+      const prefixo =
+        tipo === "guia_transito"
+          ? "GT"
+          : tipo === "craf" || tipo === "craf_sinarm"
+            ? "CRAF"
+            : "";
+      const tituloFinal = prefixo
+        ? `${prefixo} ${arma.trim()}`.trim()
+        : titulo.trim();
       const res = await api.addDocumento({
         tipo,
-        titulo: titulo.trim(),
+        titulo: tituloFinal,
         validade,
         arquivoNome: arquivo.name,
         dataBase64,
@@ -91,6 +101,7 @@ export function DocumentosView() {
       invalidar();
       setFormAberto(false);
       setTitulo("");
+      setArma("");
       setValidade("");
       setArquivo(null);
       setErro("");
@@ -110,8 +121,8 @@ export function DocumentosView() {
         Documentos
       </h2>
       <p className="mt-2 max-w-prose text-[15px] leading-relaxed text-[var(--dim)]">
-        O CRAF das suas armas (CAC ou SINARM), o documento das armas do
-        acervo militar, as guias de trânsito, o porte instrucional, o
+        O CRAF das suas armas (SIGMA, para CAC ou militar, e SINARM, de
+        posse), as guias de trânsito, o porte instrucional, o
         porte de defesa pessoal, o certificado de instrutor e a portaria
         da sua publicação, guardados aqui para você abrir a qualquer
         momento. Documento com validade avisa o vencimento com 37 dias
@@ -168,18 +179,31 @@ export function DocumentosView() {
                 ))}
               </select>
             </label>
-            <label className="block">
-              <span className="text-sm font-bold">
-                Nome para reconhecer {["craf", "craf_sinarm", "acervo_militar", "guia_transito"].includes(tipo) ? "(ex.: a arma)" : ""}
-              </span>
-              <input
-                type="text"
-                value={titulo}
-                onChange={(e) => setTitulo(e.target.value)}
-                placeholder={
-                  tipo === "guia_transito"
-                    ? "Ex.: Guia da Masada 9mm"
-                    : tipo === "porte_instrucional"
+            {["craf", "craf_sinarm", "guia_transito"].includes(tipo) ? (
+              <label className="block">
+                <span className="text-sm font-bold">Nome da arma</span>
+                <input
+                  type="text"
+                  value={arma}
+                  onChange={(e) => setArma(e.target.value)}
+                  placeholder="Ex.: Pistola PT92"
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+                />
+                <span className="mt-1 block text-xs text-[var(--dim)]">
+                  {arma.trim()
+                    ? `Vai aparecer como "${tipo === "guia_transito" ? "GT" : "CRAF"} ${arma.trim()}".`
+                    : `Vai aparecer como "${tipo === "guia_transito" ? "GT" : "CRAF"} + nome da arma".`}
+                </span>
+              </label>
+            ) : (
+              <label className="block">
+                <span className="text-sm font-bold">Nome para reconhecer</span>
+                <input
+                  type="text"
+                  value={titulo}
+                  onChange={(e) => setTitulo(e.target.value)}
+                  placeholder={
+                    tipo === "porte_instrucional"
                       ? "Ex.: Porte instrucional"
                       : tipo === "porte_defesa"
                         ? "Ex.: Porte de defesa pessoal"
@@ -187,11 +211,12 @@ export function DocumentosView() {
                           ? "Ex.: Certificado de instrutor"
                           : tipo === "portaria"
                             ? "Ex.: Portaria de publicação"
-                            : "Ex.: CRAF da Masada 9mm"
-                }
-                className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
-              />
-            </label>
+                            : "Ex.: Documento"
+                  }
+                  className="mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-[15px] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+                />
+              </label>
+            )}
             <label className="block">
               <span className="text-sm font-bold">
                 Validade {tipo === "guia_transito" ? "(obrigatória)" : "(se tiver)"}

@@ -17,9 +17,8 @@ import * as schema from "./schema";
 // instrutor com armas do acervo SINARM — os tipos reconhecem todos os
 // CRAFs, além de porte instrucional e porte de defesa pessoal.
 export const DOCUMENTO_TIPOS = [
-  { id: "craf", label: "CRAF da arma (CAC)" },
-  { id: "craf_sinarm", label: "CRAF da arma (SINARM)" },
-  { id: "acervo_militar", label: "Documento da arma (acervo militar)" },
+  { id: "craf", label: "CRAF SIGMA (CAC ou militar)" },
+  { id: "craf_sinarm", label: "CRAF SINARM (Posse)" },
   { id: "guia_transito", label: "Guia de trânsito" },
   { id: "porte_instrucional", label: "Porte instrucional" },
   { id: "porte_defesa", label: "Porte de defesa pessoal" },
