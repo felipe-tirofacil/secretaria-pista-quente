@@ -107,7 +107,7 @@ import {
   validateConfigInput,
   whatsappWebhookUrl,
 } from "./whatsapp";
-import { listCacNews, refreshCacNews } from "./cacNews";
+import { listCacNews, NEWS_INTERESTS, refreshCacNews, sanitizeInterests } from "./cacNews";
 import {
   buscarCampanhaPublica,
   buscarInscricaoPorCr,
@@ -982,6 +982,31 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     const data = await listCacNews(db);
     return json({ ok: true, ...data });
+  }
+
+  // Interesses de notícias do assinante (13/12/2026): temas que ele
+  // seleciona na guia; guardados na conta dele.
+  if (path === "/api/cac-news/interests" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    return json({
+      ok: true,
+      catalogo: NEWS_INTERESTS.map(({ id, label, keywords }) => ({ id, label, keywords: [...keywords] })),
+      selecionados: sanitizeInterests(auth.newsInterests ?? ""),
+    });
+  }
+
+  if (path === "/api/cac-news/interests" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
+    const selecionados = sanitizeInterests(b.selecionados);
+    const db = getDb();
+    await db
+      .update(schema.subscribers)
+      .set({ newsInterests: selecionados.join(",") })
+      .where(eq(schema.subscribers.id, auth.id));
+    return json({ ok: true, selecionados });
   }
 
   if (path === "/api/cac-news/refresh" && req.method === "POST") {

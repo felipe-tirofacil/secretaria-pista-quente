@@ -11,6 +11,29 @@ import * as schema from "./schema";
 
 export type CacNewsCategory = "cac" | "reacao";
 
+// Interesses que o assinante pode selecionar na guia (pedido do
+// Felipe, 13/12/2026): o botão "Meus interesses" mostra estes temas;
+// a lista passa a mostrar só notícias que falam dos temas escolhidos
+// (palavras-chave no título/resumo). Sem nenhum selecionado, mostra tudo.
+export const NEWS_INTERESTS = [
+  { id: "cac-registro", label: "CAC e registro", keywords: ["cac", "craf", "cr ", "colecionador", "atirador desportivo", "caçador", "registro de arma"] },
+  { id: "policia-federal", label: "Polícia Federal", keywords: ["polícia federal", "policia federal", "pf ", "sinarm", "sigma"] },
+  { id: "legislacao", label: "Legislação e decretos", keywords: ["decreto", "lei", "legislação", "portaria", "norma", "regulament"] },
+  { id: "porte-posse", label: "Porte e posse", keywords: ["porte de arma", "posse de arma", "defesa pessoal", "autorização de compra"] },
+  { id: "clube-competicao", label: "Clube de tiro e competições", keywords: ["clube de tiro", "competição", "campeonato", "estande", "prova de tiro"] },
+  { id: "reacao-assalto", label: "Reação a assalto", keywords: ["assalto", "reagiu", "reage", "reagir", "roubo"] },
+  { id: "armas-municao", label: "Armas e munição", keywords: ["pistola", "revólver", "fuzil", "carabina", "espingarda", "munição", "calibre"] },
+  { id: "seguranca", label: "Segurança e defesa", keywords: ["segurança", "defesa", "autodefesa", "proteção"] },
+] as const;
+
+export type NewsInterestId = (typeof NEWS_INTERESTS)[number]["id"];
+
+export function sanitizeInterests(raw: unknown): NewsInterestId[] {
+  const valid = new Set<string>(NEWS_INTERESTS.map((i) => i.id));
+  const list = Array.isArray(raw) ? raw : String(raw ?? "").split(",");
+  return [...new Set(list.map((v) => String(v).trim()).filter((v) => valid.has(v)))] as NewsInterestId[];
+}
+
 export type CacNewsItem = {
   id: number;
   title: string;
@@ -192,6 +215,8 @@ async function fetchOgImage(url: string): Promise<string> {
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+        "Accept-Language": "pt-BR,pt;q=0.9",
+        Cookie: "CONSENT=YES+cb",
       },
       signal: AbortSignal.timeout(10_000),
       redirect: "follow",
@@ -231,6 +256,9 @@ async function preencherFotos(db: Db, limite = 24): Promise<number> {
     }
   }
   await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+  console.log(
+    `[cac-news] fotos: ${preenchidas}/${semFoto.length} notícias ganharam foto`,
+  );
   return preenchidas;
 }
 

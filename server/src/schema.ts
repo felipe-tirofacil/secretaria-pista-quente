@@ -243,6 +243,9 @@ export const subscribers = sqliteTable(
       mode: "timestamp_ms",
     }),
     plano: text("plano").notNull().default(""),
+    // Interesses de notícias da CAC News (ids separados por vírgula),
+    // escolhidos pelo assinante na guia — pedido do Felipe, 13/12/2026.
+    newsInterests: text("news_interests").notNull().default(""),
     kiwifyOrderId: text("kiwify_order_id").notNull().default(""),
     kiwifySubscriptionId: text("kiwify_subscription_id").notNull().default(""),
     lastEvent: text("last_event").notNull().default(""),

@@ -189,6 +189,9 @@ export const api = {
   // CAC News — notícias diárias sobre CAC e reação a assalto.
   listCacNews: async (_args?: Record<string, unknown>) => get("/api/cac-news"),
   refreshCacNews: async (_args?: Record<string, unknown>) => post("/api/cac-news/refresh", {}),
+  getNewsInterests: async () => get("/api/cac-news/interests"),
+  saveNewsInterests: async (selecionados: string[]) =>
+    post("/api/cac-news/interests", { selecionados }),
   // O prototipo manda {filename, dataBase64}; o servidor recebe multipart.
   submitCircular: (args: { filename: string; dataBase64: string }) => {
     const file = base64ToFile(args.dataBase64, args.filename, "application/pdf");

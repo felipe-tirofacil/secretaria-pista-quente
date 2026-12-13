@@ -5,7 +5,7 @@
 // cartões com foto no topo — sem foto, bloco azul-marinho com o ícone.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ExternalLink, Newspaper, RefreshCw } from "lucide-react";
+import { Check, ExternalLink, Newspaper, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { api } from "./api";
 
 type Filtro = "todas" | "cac" | "reacao";
@@ -155,6 +155,29 @@ function Cartao({ noticia }: { noticia: Noticia }) {
 export function CacNewsView() {
   const queryClient = useQueryClient();
   const [filtro, setFiltro] = useState<Filtro>("todas");
+  const [busca, setBusca] = useState("");
+  const [interessesAbertos, setInteressesAbertos] = useState(false);
+
+  const interesses = useQuery({
+    queryKey: ["cac-news-interests"],
+    queryFn: () => api.getNewsInterests(),
+  });
+  const catalogo: { id: string; label: string; keywords: string[] }[] =
+    interesses.data?.catalogo ?? [];
+  const selecionados: string[] = interesses.data?.selecionados ?? [];
+
+  const salvarInteresses = useMutation({
+    mutationFn: (novos: string[]) => api.saveNewsInterests(novos),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: ["cac-news-interests"] }),
+  });
+
+  function alternarInteresse(id: string) {
+    const novos = selecionados.includes(id)
+      ? selecionados.filter((i) => i !== id)
+      : [...selecionados, id];
+    salvarInteresses.mutate(novos);
+  }
 
   const list = useQuery({
     queryKey: ["cac-news"],
@@ -180,7 +203,21 @@ export function CacNewsView() {
     }),
     [items],
   );
-  const visiveis = filtro === "todas" ? items : items.filter((i) => i.category === filtro);
+  const palavrasInteresses = catalogo
+    .filter((c) => selecionados.includes(c.id))
+    .flatMap((c) => c.keywords);
+  const termo = busca.trim().toLowerCase();
+  const visiveis = items.filter((i) => {
+    if (filtro !== "todas" && i.category !== filtro) return false;
+    const texto = `${i.title} ${i.summary} ${i.source}`.toLowerCase();
+    if (
+      palavrasInteresses.length > 0 &&
+      !palavrasInteresses.some((k) => texto.includes(k))
+    )
+      return false;
+    if (termo && !texto.includes(termo)) return false;
+    return true;
+  });
   const [destaque, ...resto] = visiveis;
 
   const filtros: { key: Filtro; label: string }[] = [
@@ -231,6 +268,89 @@ export function CacNewsView() {
         )}
       </div>
 
+      <div className="mt-4 flex gap-2">
+        <label className="relative flex-1">
+          <Search
+            aria-hidden="true"
+            className="pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-[var(--dim)]"
+          />
+          <input
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Pesquisar nas notícias…"
+            aria-label="Pesquisar nas notícias"
+            className="min-h-11 w-full rounded-full border border-[var(--border)] bg-[var(--surface)] py-2.5 pl-11 pr-10 text-[15px] outline-none transition-shadow placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+          />
+          {busca && (
+            <button
+              type="button"
+              onClick={() => setBusca("")}
+              aria-label="Limpar pesquisa"
+              className="absolute right-2 top-1/2 flex h-8 w-8 -translate-y-1/2 items-center justify-center rounded-full text-[var(--dim)]"
+            >
+              <X aria-hidden="true" className="h-4 w-4" />
+            </button>
+          )}
+        </label>
+        <button
+          type="button"
+          onClick={() => setInteressesAbertos((v) => !v)}
+          aria-expanded={interessesAbertos}
+          className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold transition-colors ${
+            selecionados.length > 0
+              ? "bg-[var(--accent)] text-[var(--on-accent)]"
+              : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+          }`}
+        >
+          <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
+          Meus interesses
+          {selecionados.length > 0 && <span>· {selecionados.length}</span>}
+        </button>
+      </div>
+
+      {interessesAbertos && (
+        <div className="mt-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5">
+          <p className="font-[family-name:var(--font-display)] text-base font-bold">
+            O que você quer acompanhar?
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Toque nos temas do seu interesse. A lista passa a mostrar só
+            notícias desses temas. Sem nenhum tema marcado, mostra tudo.
+          </p>
+          <div className="mt-4 flex flex-wrap gap-2">
+            {catalogo.map((c) => {
+              const ativo = selecionados.includes(c.id);
+              return (
+                <button
+                  key={c.id}
+                  type="button"
+                  aria-pressed={ativo}
+                  onClick={() => alternarInteresse(c.id)}
+                  className={`flex min-h-11 items-center gap-1.5 rounded-full px-4 py-2 text-sm font-bold transition-colors ${
+                    ativo
+                      ? "bg-[#0b2239] text-white"
+                      : "border border-[var(--border)] bg-[var(--bg)] text-[var(--text)]"
+                  }`}
+                >
+                  {ativo && <Check aria-hidden="true" className="h-4 w-4" />}
+                  {c.label}
+                </button>
+              );
+            })}
+          </div>
+          {selecionados.length > 0 && (
+            <button
+              type="button"
+              onClick={() => salvarInteresses.mutate([])}
+              className="mt-4 text-sm font-bold text-[var(--accent)]"
+            >
+              Limpar interesses e mostrar tudo
+            </button>
+          )}
+        </div>
+      )}
+
       <div className="mt-4 flex gap-2" role="tablist" aria-label="Filtrar notícias">
         {filtros.map((f) => (
           <button
@@ -260,7 +380,11 @@ export function CacNewsView() {
       )}
       {list.data && visiveis.length === 0 && (
         <p className="mt-6 text-sm text-[var(--dim)]">
-          Nenhuma notícia nessa categoria hoje.
+          {termo
+            ? `Nenhuma notícia encontrada para “${busca.trim()}”.`
+            : selecionados.length > 0
+              ? "Nenhuma notícia dos seus interesses hoje. Limpe os interesses para ver tudo."
+              : "Nenhuma notícia nessa categoria hoje."}
         </p>
       )}
 
