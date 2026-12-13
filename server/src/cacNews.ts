@@ -18,6 +18,7 @@ export type CacNewsItem = {
   category: CacNewsCategory;
   source: string;
   url: string;
+  imageUrl: string;
   publishedAt: string;
 };
 
@@ -165,6 +166,72 @@ async function fetchRss(query: string): Promise<RssItem[]> {
   return parseRss(await res.text());
 }
 
+// Foto da notícia (pedido do Felipe, 13/12/2026): o RSS do Google
+// Notícias não traz imagem, mas a página do link traz og:image — a
+// foto que a fonte escolheu para a matéria. O servidor busca essa
+// foto na atualização diária e guarda a URL; a guia mostra a foto no
+// cartão. Sem foto, o cartão sai com o bloco azul-marinho padrão.
+export function parseOgImage(html: string): string {
+  const m =
+    html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i) ??
+    html.match(/<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:image(?::url)?["']/i) ??
+    html.match(/<meta[^>]+name=["']twitter:image["'][^>]+content=["']([^"']+)["']/i);
+  if (!m) return "";
+  let url = m[1].replace(/&amp;/g, "&").trim();
+  if (!/^https:\/\//i.test(url)) return "";
+  // A miniatura do Google vem em 300px; pede a mesma foto maior.
+  url = url.replace(/=s0-w\d+-rw$/, "=s0-w800-rw");
+  return url.slice(0, 800);
+}
+
+async function fetchOgImage(url: string): Promise<string> {
+  try {
+    const res = await fetch(url, {
+      headers: {
+        "User-Agent":
+          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+      },
+      signal: AbortSignal.timeout(10_000),
+      redirect: "follow",
+    });
+    if (!res.ok) return "";
+    // Só o começo da página: o og:image fica no <head>.
+    const html = (await res.text()).slice(0, 300_000);
+    return parseOgImage(html);
+  } catch {
+    return "";
+  }
+}
+
+// Busca as fotos das notícias sem foto (novas e antigas), poucas por
+// vez para não martelar as fontes. Falha de uma não trava as outras.
+async function preencherFotos(db: Db, limite = 24): Promise<number> {
+  const semFoto = await db
+    .select({ id: schema.cacNews.id, url: schema.cacNews.url })
+    .from(schema.cacNews)
+    .where(eq(schema.cacNews.imageUrl, ""))
+    .orderBy(desc(schema.cacNews.publishedAt))
+    .limit(limite);
+  let preenchidas = 0;
+  const fila = [...semFoto];
+  async function trabalhador() {
+    for (;;) {
+      const item = fila.shift();
+      if (!item) return;
+      const foto = await fetchOgImage(item.url);
+      if (foto) {
+        await db
+          .update(schema.cacNews)
+          .set({ imageUrl: foto })
+          .where(eq(schema.cacNews.id, item.id));
+        preenchidas += 1;
+      }
+    }
+  }
+  await Promise.all([trabalhador(), trabalhador(), trabalhador(), trabalhador()]);
+  return preenchidas;
+}
+
 export function toCacNewsItem(
   row: typeof schema.cacNews.$inferSelect,
 ): CacNewsItem {
@@ -175,6 +242,7 @@ export function toCacNewsItem(
     category: row.category,
     source: row.source,
     url: row.url,
+    imageUrl: row.imageUrl ?? "",
     publishedAt: row.publishedAt.toISOString(),
   };
 }
@@ -271,10 +339,13 @@ export async function refreshCacNews(db: Db): Promise<{ added: number }> {
       await db.delete(schema.cacNews).where(eq(schema.cacNews.id, extra.id));
     }
   }
+  // Fotos das notícias novas e das antigas que ainda não têm.
+  await preencherFotos(db).catch(() => 0);
   return { added };
 }
 
 let refreshRunning: Promise<{ added: number }> | null = null;
+let lastPhotoBackfillAt = 0;
 
 export async function listCacNews(db: Db): Promise<{
   items: CacNewsItem[];
@@ -293,7 +364,16 @@ export async function listCacNews(db: Db): Promise<{
   // Atualização diária: se a última busca tem mais de 24h, busca de novo em
   // segundo plano — a leitura nunca espera a rede.
   const lastFetch = updatedAt ? new Date(updatedAt).getTime() : 0;
-  if (Date.now() - lastFetch > CAC_NEWS_REFRESH_MS && !refreshRunning) {
+  // Notícias recentes sem foto (ex.: logo depois de a foto entrar no
+  // sistema): busca as fotos em segundo plano, no máximo 1x por hora.
+  const semFotoRecente = rows.slice(0, 20).some((r) => !r.imageUrl);
+  const precisaFotos =
+    semFotoRecente && Date.now() - lastPhotoBackfillAt > 60 * 60 * 1000;
+  if (precisaFotos) lastPhotoBackfillAt = Date.now();
+  if (
+    (Date.now() - lastFetch > CAC_NEWS_REFRESH_MS || precisaFotos) &&
+    !refreshRunning
+  ) {
     refreshRunning = refreshCacNews(db).finally(() => {
       refreshRunning = null;
     });

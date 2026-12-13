@@ -38,6 +38,7 @@ CREATE TABLE IF NOT EXISTS cac_news (
   id INTEGER PRIMARY KEY AUTOINCREMENT, title TEXT NOT NULL,
   summary TEXT NOT NULL DEFAULT '', category TEXT NOT NULL,
   source TEXT NOT NULL DEFAULT '', url TEXT NOT NULL UNIQUE,
+  image_url TEXT NOT NULL DEFAULT '',
   published_at INTEGER NOT NULL, fetched_at INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS update_checks (
   id INTEGER PRIMARY KEY AUTOINCREMENT, key TEXT NOT NULL UNIQUE,
@@ -385,6 +386,13 @@ function migrate(sqliteDb: Database) {
     if (!procNames.has("verificacao_detectada_em"))
       sqliteDb.exec("ALTER TABLE processos_clientes ADD COLUMN verificacao_detectada_em INTEGER;");
   }
+  // Foto da notícia da CAC News em bancos antigos (13/12/2026):
+  const newsCols = sqliteDb
+    .query("PRAGMA table_info(cac_news)")
+    .all() as { name: string }[];
+  const newsNames = new Set(newsCols.map((c) => c.name));
+  if (newsNames.size > 0 && !newsNames.has("image_url"))
+    sqliteDb.exec("ALTER TABLE cac_news ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
   // Colunas novas do Termo de autorização gov.br em bancos antigos:
   // opção de assinar pelo gov.br (baixar o PDF, assinar no Assinador
   // oficial e devolver o PDF assinado).

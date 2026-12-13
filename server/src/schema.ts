@@ -867,6 +867,9 @@ export const cacNews = sqliteTable(
     category: text("category", { enum: ["cac", "reacao"] }).notNull(),
     source: text("source").notNull().default(""),
     url: text("url").notNull(),
+    // Foto da notícia (og:image da página da fonte), buscada pelo
+    // servidor na atualização diária — pedido do Felipe em 13/12/2026.
+    imageUrl: text("image_url").notNull().default(""),
     publishedAt: integer("published_at", { mode: "timestamp_ms" }).notNull(),
     fetchedAt: integer("fetched_at", { mode: "timestamp_ms" })
       .notNull()

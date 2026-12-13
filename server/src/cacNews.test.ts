@@ -14,6 +14,7 @@ const {
   CAC_NEWS_SEED,
   classifyNews,
   listCacNews,
+  parseOgImage,
   parseRss,
   seedCacNews,
 } = await import("./cacNews");
@@ -64,5 +65,23 @@ describe("semente da guia (prévia aprovada em 11/12/2026)", () => {
     const urls = new Set(items.map((i) => i.url));
     expect(urls.size).toBe(items.length);
     expect(items.every((i) => i.title && i.source && i.url.startsWith("http"))).toBe(true);
+  });
+});
+
+describe("foto da notícia (og:image)", () => {
+  test("extrai og:image nas duas ordens de atributo e amplia a miniatura do Google", () => {
+    expect(
+      parseOgImage('<meta property="og:image" content="https://lh3.googleusercontent.com/abc=s0-w300-rw">'),
+    ).toBe("https://lh3.googleusercontent.com/abc=s0-w800-rw");
+    expect(
+      parseOgImage('<meta content="https://exemplo.com/foto.jpg" property="og:image">'),
+    ).toBe("https://exemplo.com/foto.jpg");
+  });
+
+  test("sem og:image ou com URL não-https, devolve vazio", () => {
+    expect(parseOgImage("<html><head><title>x</title></head>")).toBe("");
+    expect(
+      parseOgImage('<meta property="og:image" content="http://exemplo.com/f.jpg">'),
+    ).toBe("");
   });
 });

@@ -10,6 +10,7 @@ import {
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
+import { NewsTicker } from "./NewsTicker";
 import { CampanhasClubeView } from "./CampanhasClubeView";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
@@ -18543,6 +18544,9 @@ export function App() {
             {tab === "armeiro" && <ArmeiroView />}
           </main>
           <AjudaButton />
+          {tab !== "cacnews" && (
+            <NewsTicker onOpenNews={() => selectSub("cacnews")} />
+          )}
           <nav
             aria-label="Guias do grupo selecionado"
             className="fixed inset-x-0 bottom-0 border-t border-[#1e4258] bg-[#071a2e] pb-safe shadow-[0_-10px_28px_-14px_rgba(6,22,39,0.8)]"

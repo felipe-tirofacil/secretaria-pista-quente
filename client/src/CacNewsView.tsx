@@ -1,7 +1,8 @@
 // CAC News (pedido do Felipe, 11/12/2026): notícias diárias sobre CAC e
 // reação a assalto, atualizadas todo dia pelo servidor (Google Notícias,
-// sem chave). Cada notícia entra com título, resumo, data, fonte e link
-// para ler na fonte — nada inventado, só o que saiu.
+// sem chave). Layout com foto da notícia (pedido dele em 13/12/2026):
+// primeira notícia em destaque grande com a foto de capa, as outras em
+// cartões com foto no topo — sem foto, bloco azul-marinho com o ícone.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ExternalLink, Newspaper, RefreshCw } from "lucide-react";
@@ -9,13 +10,14 @@ import { api } from "./api";
 
 type Filtro = "todas" | "cac" | "reacao";
 
-type Noticia = {
+export type Noticia = {
   id: number;
   title: string;
   summary: string;
   category: "cac" | "reacao";
   source: string;
   url: string;
+  imageUrl?: string;
   publishedAt: string;
 };
 
@@ -23,6 +25,131 @@ function formatarData(iso: string): string {
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return "";
   return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "2-digit", year: "numeric" });
+}
+
+export function SeloCategoria({ category }: { category: Noticia["category"] }) {
+  return (
+    <span
+      className={`rounded-full px-3 py-1 text-xs font-bold shadow-sm ${
+        category === "cac"
+          ? "bg-[#0b2239] text-white"
+          : "bg-[var(--brand-orange)] text-white"
+      }`}
+    >
+      {category === "cac" ? "CAC" : "Reação a assalto"}
+    </span>
+  );
+}
+
+// Foto da notícia; se não tiver ou falhar ao carregar, bloco azul-marinho
+// com o ícone de jornal — o cartão nunca fica quebrado.
+export function FotoNoticia({
+  noticia,
+  className,
+}: {
+  noticia: Noticia;
+  className: string;
+}) {
+  const [falhou, setFalhou] = useState(false);
+  if (!noticia.imageUrl || falhou) {
+    return (
+      <div
+        aria-hidden="true"
+        className={`flex items-center justify-center bg-gradient-to-br from-[#0b2239] via-[#123a5c] to-[#1e5a86] ${className}`}
+      >
+        <Newspaper className="h-10 w-10 text-white/50" />
+      </div>
+    );
+  }
+  return (
+    <img
+      src={noticia.imageUrl}
+      alt=""
+      loading="lazy"
+      referrerPolicy="no-referrer"
+      onError={() => setFalhou(true)}
+      className={`object-cover ${className}`}
+    />
+  );
+}
+
+function Destaque({ noticia }: { noticia: Noticia }) {
+  return (
+    <li className="overflow-hidden rounded-[24px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_2px_4px_rgba(11,34,57,0.06),0_20px_40px_-20px_rgba(11,34,57,0.45)]">
+      <a href={noticia.url} target="_blank" rel="noreferrer" className="block">
+        <div className="relative">
+          <FotoNoticia noticia={noticia} className="aspect-[16/8] w-full sm:aspect-[16/6]" />
+          <div
+            aria-hidden="true"
+            className="absolute inset-0 bg-gradient-to-t from-[#071a2e]/95 via-[#071a2e]/35 to-transparent"
+          />
+          <div className="absolute inset-x-0 bottom-0 p-5 sm:p-6">
+            <div className="flex flex-wrap items-center gap-2">
+              <SeloCategoria category={noticia.category} />
+              <span className="text-xs font-semibold text-white/85">
+                {formatarData(noticia.publishedAt)}
+                {noticia.source ? ` · ${noticia.source}` : ""}
+              </span>
+            </div>
+            <h3 className="mt-3 font-[family-name:var(--font-display)] text-xl font-extrabold leading-tight text-white sm:text-2xl">
+              {noticia.title}
+            </h3>
+          </div>
+        </div>
+      </a>
+      {noticia.summary && (
+        <p className="px-5 py-4 text-sm leading-relaxed text-[var(--dim)] sm:px-6">
+          {noticia.summary}
+        </p>
+      )}
+      <div className="flex items-center justify-between gap-3 px-5 pb-5 sm:px-6">
+        <span className="min-w-0 truncate text-xs text-[var(--dim)]">{noticia.source}</span>
+        <a
+          href={noticia.url}
+          target="_blank"
+          rel="noreferrer"
+          className="flex shrink-0 items-center gap-1 text-sm font-bold text-[var(--accent)]"
+        >
+          Ler na fonte
+          <ExternalLink aria-hidden="true" className="h-4 w-4" />
+        </a>
+      </div>
+    </li>
+  );
+}
+
+function Cartao({ noticia }: { noticia: Noticia }) {
+  return (
+    <li className="flex flex-col overflow-hidden rounded-[20px] border border-[var(--border)] bg-[var(--surface)] shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]">
+      <a href={noticia.url} target="_blank" rel="noreferrer" className="relative block">
+        <FotoNoticia noticia={noticia} className="aspect-[16/9] w-full" />
+        <span className="absolute left-3 top-3">
+          <SeloCategoria category={noticia.category} />
+        </span>
+      </a>
+      <div className="flex flex-1 flex-col p-5">
+        <span className="text-xs text-[var(--dim)]">{formatarData(noticia.publishedAt)}</span>
+        <h3 className="mt-2 text-base font-bold leading-snug">{noticia.title}</h3>
+        {noticia.summary && (
+          <p className="mt-2 line-clamp-3 text-sm leading-relaxed text-[var(--dim)]">
+            {noticia.summary}
+          </p>
+        )}
+        <div className="mt-auto flex items-center justify-between gap-3 pt-4">
+          <span className="min-w-0 truncate text-xs text-[var(--dim)]">{noticia.source}</span>
+          <a
+            href={noticia.url}
+            target="_blank"
+            rel="noreferrer"
+            className="flex shrink-0 items-center gap-1 text-sm font-bold text-[var(--accent)]"
+          >
+            Ler na fonte
+            <ExternalLink aria-hidden="true" className="h-4 w-4" />
+          </a>
+        </div>
+      </div>
+    </li>
+  );
 }
 
 export function CacNewsView() {
@@ -54,6 +181,7 @@ export function CacNewsView() {
     [items],
   );
   const visiveis = filtro === "todas" ? items : items.filter((i) => i.category === filtro);
+  const [destaque, ...resto] = visiveis;
 
   const filtros: { key: Filtro; label: string }[] = [
     { key: "todas", label: "Todas" },
@@ -136,50 +264,25 @@ export function CacNewsView() {
         </p>
       )}
 
-      <ul className="mt-5 flex flex-col gap-3">
-        {visiveis.map((n) => (
-          <li
-            key={n.id}
-            className="tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]"
-          >
-            <div className="flex flex-wrap items-center gap-2">
-              <span
-                className={`rounded-full px-3 py-1 text-xs font-bold ${
-                  n.category === "cac"
-                    ? "bg-[#0b2239] text-white"
-                    : "bg-[var(--brand-orange)]/15 text-[var(--brand-orange)]"
-                }`}
-              >
-                {n.category === "cac" ? "CAC" : "Reação a assalto"}
-              </span>
-              <span className="text-xs text-[var(--dim)]">{formatarData(n.publishedAt)}</span>
-            </div>
-            <h3 className="mt-3 text-base font-bold leading-snug">{n.title}</h3>
-            {n.summary && (
-              <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{n.summary}</p>
-            )}
-            <div className="mt-3 flex items-center justify-between gap-3">
-              <span className="min-w-0 truncate text-xs text-[var(--dim)]">{n.source}</span>
-              <a
-                href={n.url}
-                target="_blank"
-                rel="noreferrer"
-                className="flex shrink-0 items-center gap-1 text-sm font-bold text-[var(--accent)]"
-              >
-                Ler na fonte
-                <ExternalLink aria-hidden="true" className="h-4 w-4" />
-              </a>
-            </div>
-          </li>
-        ))}
-      </ul>
+      {destaque && (
+        <ul className="mt-5">
+          <Destaque noticia={destaque} />
+        </ul>
+      )}
+      {resto.length > 0 && (
+        <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+          {resto.map((n) => (
+            <Cartao key={n.id} noticia={n} />
+          ))}
+        </ul>
+      )}
 
       <div className="mt-6 flex items-start gap-3 rounded-[20px] bg-[var(--surface)] px-5 py-4">
         <Newspaper aria-hidden="true" className="mt-0.5 h-5 w-5 shrink-0 text-[var(--dim)]" />
         <p className="text-sm leading-relaxed text-[var(--dim)]">
           As notícias vêm do Google Notícias, buscando “CAC” e “reação a
-          assalto” — nada inventado, só o que saiu, com o link da fonte
-          original.
+          assalto” — nada inventado, só o que saiu, com a foto e o link da
+          fonte original.
         </p>
       </div>
     </div>
