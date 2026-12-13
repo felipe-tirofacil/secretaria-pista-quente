@@ -14,6 +14,7 @@ const {
   CAC_NEWS_SEED,
   classifyNews,
   listCacNews,
+  parseGoogleNewsDataP,
   parseOgImage,
   parseRss,
   seedCacNews,
@@ -76,6 +77,24 @@ describe("foto da notícia (og:image)", () => {
     expect(
       parseOgImage('<meta content="https://exemplo.com/foto.jpg" property="og:image">'),
     ).toBe("https://exemplo.com/foto.jpg");
+  });
+
+  test("logo genérico do Google Notícias não é foto da notícia", () => {
+    expect(
+      parseOgImage(
+        '<meta property="og:image" content="https://lh3.googleusercontent.com/J6_coFbogxhRI9iM864NL_liGXvsQp2AupsKei7z0cNNfDvGUmWUy20nuUhkREQyrpY4bEeIBuc=s0-w300-rw">',
+      ),
+    ).toBe("");
+  });
+
+  test("extrai carimbo e assinatura do data-p do Google Notícias", () => {
+    const html =
+      '<div data-p="%.@.&quot;CBMiabc&quot;,[null,null,1797198968,&quot;AcrgZTB2hlDt-CPy0oWAAiWqYYRr&quot;]"></div>';
+    expect(parseGoogleNewsDataP(html)).toEqual({
+      timestamp: 1797198968,
+      signature: "AcrgZTB2hlDt-CPy0oWAAiWqYYRr",
+    });
+    expect(parseGoogleNewsDataP("<html></html>")).toBeNull();
   });
 
   test("sem og:image ou com URL não-https, devolve vazio", () => {

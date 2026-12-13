@@ -5,7 +5,7 @@
 // do dia — e guarda tudo no banco; a guia só lê o banco, nunca a internet
 // direto. A URL é a chave: a mesma notícia nunca entra duas vezes.
 // ---------------------------------------------------------------------------
-import { desc, eq, sql } from "drizzle-orm";
+import { desc, eq, like, or, sql } from "drizzle-orm";
 import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
 import * as schema from "./schema";
 
@@ -195,6 +195,14 @@ async function fetchRss(query: string): Promise<RssItem[]> {
 // foto que a fonte escolheu para a matéria. O servidor busca essa
 // foto na atualização diária e guarda a URL; a guia mostra a foto no
 // cartão. Sem foto, o cartão sai com o bloco azul-marinho padrão.
+// Logo genérico do Google Notícias: é o og:image da página do Google,
+// igual para todas as matérias (visto pelo Felipe em 13/12/2026 na
+// janela flutuante). Nunca é a foto da notícia.
+export const GOOGLE_NEWS_LOGO_HASH = "J6_coFbogxhRI9iM864NL";
+export function isFotoGenericaGoogle(url: string): boolean {
+  return (url ?? "").includes(GOOGLE_NEWS_LOGO_HASH);
+}
+
 export function parseOgImage(html: string): string {
   const m =
     html.match(/<meta[^>]+property=["']og:image(?::url)?["'][^>]+content=["']([^"']+)["']/i) ??
@@ -203,27 +211,94 @@ export function parseOgImage(html: string): string {
   if (!m) return "";
   let url = m[1].replace(/&amp;/g, "&").trim();
   if (!/^https:\/\//i.test(url)) return "";
+  if (isFotoGenericaGoogle(url)) return "";
   // A miniatura do Google vem em 300px; pede a mesma foto maior.
   url = url.replace(/=s0-w\d+-rw$/, "=s0-w800-rw");
   return url.slice(0, 800);
 }
 
+const UA_NAVEGADOR =
+  "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36";
+
+// O link do RSS é do Google Notícias, e a página dele só tem o logo
+// genérico. Para achar a foto de verdade é preciso resolver o link
+// até a matéria na fonte: a página do artigo traz assinatura e
+// carimbo (data-p) e o serviço interno do Google devolve a URL real.
+export function parseGoogleNewsDataP(html: string): {
+  timestamp: number;
+  signature: string;
+} | null {
+  const m = html.match(/data-p="([^"]+)"/);
+  if (!m) return null;
+  const raw = m[1].replace(/&quot;/g, '"');
+  const fim = raw.match(/,(\d{9,}),"([^"]+)"\]$/);
+  if (!fim) return null;
+  return { timestamp: Number(fim[1]), signature: fim[2] };
+}
+
+async function resolverUrlFonte(url: string): Promise<string> {
+  const idMatch = url.match(/news\.google\.com\/(?:rss\/)?articles\/([^/?#]+)/);
+  if (!idMatch) return url;
+  const id = idMatch[1];
+  const pageRes = await fetch(
+    `https://news.google.com/articles/${id}?hl=pt-BR&gl=BR&ceid=BR:pt-419`,
+    { headers: { "User-Agent": UA_NAVEGADOR }, signal: AbortSignal.timeout(10_000) },
+  );
+  if (!pageRes.ok) return "";
+  const cookies = (pageRes.headers.getSetCookie?.() ?? [])
+    .map((c) => c.split(";")[0])
+    .join("; ");
+  const dados = parseGoogleNewsDataP(await pageRes.text());
+  if (!dados) return "";
+  const payload = [
+    "Fbv4je",
+    `["garturlreq",[["X","X",["X","X"],null,null,1,1,"US:en",null,1,null,null,null,null,null,0,1],"X","X",1,[1,1,1],1,1,null,0,0,null,0],"${id}",${dados.timestamp},"${dados.signature}"]`,
+  ];
+  const res = await fetch(
+    "https://news.google.com/_/DotsSplashUi/data/batchexecute?rpcids=Fbv4je",
+    {
+      method: "POST",
+      headers: {
+        "User-Agent": UA_NAVEGADOR,
+        "Content-Type": "application/x-www-form-urlencoded;charset=UTF-8",
+        ...(cookies ? { Cookie: cookies } : {}),
+      },
+      body: new URLSearchParams({ "f.req": JSON.stringify([[payload]]) }),
+      signal: AbortSignal.timeout(10_000),
+    },
+  );
+  if (!res.ok) return "";
+  const text = await res.text();
+  for (const line of text.split("\n")) {
+    try {
+      const j = JSON.parse(line);
+      const inner = j?.[0]?.[2];
+      if (inner) {
+        const arr = JSON.parse(inner);
+        if (typeof arr?.[1] === "string" && /^https:\/\//.test(arr[1])) {
+          return arr[1];
+        }
+      }
+    } catch {
+      // linha que não é JSON: segue procurando
+    }
+  }
+  return "";
+}
+
 async function fetchOgImage(url: string): Promise<string> {
   try {
-    const res = await fetch(url, {
+    const fonte = await resolverUrlFonte(url);
+    if (!fonte) return "";
+    const res = await fetch(fonte, {
       headers: {
-        "User-Agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Safari/537.36",
+        "User-Agent": UA_NAVEGADOR,
         "Accept-Language": "pt-BR,pt;q=0.9",
-        Cookie: "CONSENT=YES+cb",
       },
       signal: AbortSignal.timeout(10_000),
       redirect: "follow",
     });
     if (!res.ok) return "";
-    // A página do Google Notícias é grande e o og:image fica perto do
-    // fim (visto em 13/12/2026: posição ~615 mil) — lê a página toda,
-    // com teto de segurança.
     const html = (await res.text()).slice(0, 2_000_000);
     return parseOgImage(html);
   } catch {
@@ -235,9 +310,18 @@ async function fetchOgImage(url: string): Promise<string> {
 // vez para não martelar as fontes. Falha de uma não trava as outras.
 async function preencherFotos(db: Db, limite = 24): Promise<number> {
   const semFoto = await db
-    .select({ id: schema.cacNews.id, url: schema.cacNews.url })
+    .select({
+      id: schema.cacNews.id,
+      url: schema.cacNews.url,
+      imageUrl: schema.cacNews.imageUrl,
+    })
     .from(schema.cacNews)
-    .where(eq(schema.cacNews.imageUrl, ""))
+    .where(
+      or(
+        eq(schema.cacNews.imageUrl, ""),
+        like(schema.cacNews.imageUrl, `%${GOOGLE_NEWS_LOGO_HASH}%`),
+      ),
+    )
     .orderBy(desc(schema.cacNews.publishedAt))
     .limit(limite);
   let preenchidas = 0;
@@ -247,6 +331,12 @@ async function preencherFotos(db: Db, limite = 24): Promise<number> {
       const item = fila.shift();
       if (!item) return;
       const foto = await fetchOgImage(item.url);
+      if (!foto && isFotoGenericaGoogle(item.imageUrl ?? "")) {
+        await db
+          .update(schema.cacNews)
+          .set({ imageUrl: "" })
+          .where(eq(schema.cacNews.id, item.id));
+      }
       if (foto) {
         await db
           .update(schema.cacNews)
@@ -273,7 +363,7 @@ export function toCacNewsItem(
     category: row.category,
     source: row.source,
     url: row.url,
-    imageUrl: row.imageUrl ?? "",
+    imageUrl: isFotoGenericaGoogle(row.imageUrl ?? "") ? "" : (row.imageUrl ?? ""),
     publishedAt: row.publishedAt.toISOString(),
   };
 }
@@ -400,7 +490,9 @@ export async function listCacNews(db: Db): Promise<{
   const lastFetch = updatedAt ? new Date(updatedAt).getTime() : 0;
   // Notícias recentes sem foto (ex.: logo depois de a foto entrar no
   // sistema): busca as fotos em segundo plano, no máximo 1x por hora.
-  const semFotoRecente = rows.slice(0, 20).some((r) => !r.imageUrl);
+  const semFotoRecente = rows
+    .slice(0, 20)
+    .some((r) => !r.imageUrl || isFotoGenericaGoogle(r.imageUrl));
   const precisaFotos =
     semFotoRecente && Date.now() - lastPhotoBackfillAt > 60 * 60 * 1000;
   if (precisaFotos) lastPhotoBackfillAt = Date.now();
