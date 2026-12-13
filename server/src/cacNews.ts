@@ -315,10 +315,12 @@ async function resolverUrlFonte(url: string): Promise<string> {
   return "";
 }
 
-async function fetchOgImage(url: string): Promise<string> {
+async function fetchOgImage(
+  url: string,
+): Promise<{ foto: string; fonte: string }> {
   try {
     const fonte = await resolverUrlFonte(url);
-    if (!fonte) return "";
+    if (!fonte) return { foto: "", fonte: "" };
     const res = await fetch(fonte, {
       headers: {
         "User-Agent": UA_NAVEGADOR,
@@ -327,11 +329,11 @@ async function fetchOgImage(url: string): Promise<string> {
       signal: AbortSignal.timeout(10_000),
       redirect: "follow",
     });
-    if (!res.ok) return "";
+    if (!res.ok) return { foto: "", fonte };
     const html = (await res.text()).slice(0, 2_000_000);
-    return parseOgImage(html);
+    return { foto: parseOgImage(html), fonte };
   } catch {
-    return "";
+    return { foto: "", fonte: "" };
   }
 }
 
@@ -351,6 +353,9 @@ async function preencherFotos(db: Db, limite = 40): Promise<number> {
         like(schema.cacNews.imageUrl, `%${GOOGLE_NEWS_LOGO_HASH}%`),
         like(schema.cacNews.imageUrl, "%orshot%"),
         like(schema.cacNews.imageUrl, "%&#038;%"),
+        // Link ainda do Google: resolve para a fonte mesmo se já
+        // tiver foto, para o "Ler na fonte" não dar erro 400.
+        like(schema.cacNews.url, "%news.google.com%"),
       ),
     )
     .orderBy(desc(schema.cacNews.publishedAt))
@@ -361,19 +366,32 @@ async function preencherFotos(db: Db, limite = 40): Promise<number> {
     for (;;) {
       const item = fila.shift();
       if (!item) return;
-      const foto = await fetchOgImage(item.url);
+      const { foto, fonte } = await fetchOgImage(item.url);
       if (!foto && isFotoGenericaGoogle(item.imageUrl ?? "")) {
         await db
           .update(schema.cacNews)
           .set({ imageUrl: "" })
           .where(eq(schema.cacNews.id, item.id));
       }
-      if (foto) {
+      if (foto || fonte) {
+        // Grava a foto e troca o link do Google pelo link direto da
+        // matéria: "Ler na fonte" abre a fonte, sem passar pelo
+        // Google (que às vezes devolve erro 400 no link dele).
         await db
           .update(schema.cacNews)
-          .set({ imageUrl: foto })
-          .where(eq(schema.cacNews.id, item.id));
-        preenchidas += 1;
+          .set({
+            ...(foto ? { imageUrl: foto } : {}),
+            ...(fonte && fonte !== item.url ? { url: fonte.slice(0, 2000) } : {}),
+          })
+          .where(eq(schema.cacNews.id, item.id))
+          .catch(() => {
+            // URL da fonte já existe em outra linha: grava só a foto.
+            return db
+              .update(schema.cacNews)
+              .set({ imageUrl: foto })
+              .where(eq(schema.cacNews.id, item.id));
+          });
+        if (foto) preenchidas += 1;
       }
     }
   }
@@ -427,6 +445,15 @@ export async function seedCacNews(db: Db): Promise<void> {
 // quantas entraram. Nunca apaga a semente por falha de rede — se a busca
 // falhar, a guia continua mostrando o que já tem.
 export async function refreshCacNews(db: Db): Promise<{ added: number }> {
+  // Linhas antigas com o link do Google cortado em 500 caracteres
+  // (erro 400 ao clicar, visto pelo Felipe em 13/12/2026): apaga para
+  // a busca abaixo trazer a notícia de novo, com o link inteiro.
+  await db
+    .delete(schema.cacNews)
+    .where(
+      sql`length(${schema.cacNews.url}) = 500 AND ${schema.cacNews.url} LIKE '%news.google.com%'`,
+    )
+    .catch(() => {});
   // Fotos primeiro: as notícias que já estão na lista ganham foto sem
   // esperar a busca de notícias novas (e mesmo se ela falhar).
   await preencherFotos(db).catch(() => 0);
@@ -469,7 +496,7 @@ export async function refreshCacNews(db: Db): Promise<{ added: number }> {
           summary: item.description.slice(0, 400),
           category,
           source: item.source.slice(0, 120),
-          url: url.slice(0, 500),
+          url: url.slice(0, 2000),
           publishedAt: published,
           fetchedAt: now,
         })
@@ -528,13 +555,19 @@ export async function listCacNews(db: Db): Promise<{
       (r) =>
         !r.imageUrl ||
         isFotoGenericaGoogle(r.imageUrl) ||
-        /orshot|&#038;/.test(r.imageUrl),
+        /orshot|&#038;/.test(r.imageUrl) ||
+        r.url.includes("news.google.com"),
     );
   const precisaFotos =
     semFotoRecente && Date.now() - lastPhotoBackfillAt > 15 * 60 * 1000;
   if (precisaFotos) lastPhotoBackfillAt = Date.now();
+  const temLinkCortado = rows.some(
+    (r) => r.url.length === 500 && r.url.includes("news.google.com"),
+  );
   if (
-    (Date.now() - lastFetch > CAC_NEWS_REFRESH_MS || precisaFotos) &&
+    (Date.now() - lastFetch > CAC_NEWS_REFRESH_MS ||
+      precisaFotos ||
+      temLinkCortado) &&
     !refreshRunning
   ) {
     refreshRunning = refreshCacNews(db).finally(() => {
