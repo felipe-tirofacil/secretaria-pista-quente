@@ -293,6 +293,36 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_pacientes WHERE id=?").run(pid);
       return json({ ok: true });
     }
+    const mPlanoAulas = /^\/api\/joice\/pacientes\/(\d+)\/plano-aulas$/.exec(path);
+    if (mPlanoAulas && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(Number(mPlanoAulas[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const meses = ({ Mensal: 1, Trimestral: 3, Semestral: 6 } as any)[s(b.plano, 30)];
+      const dias = Array.isArray(b.dias) ? [...new Set(b.dias.map(Number).filter((d: number) => d >= 0 && d <= 6))] : [];
+      const hora = s(b.hora, 10);
+      if (!meses) return json({ ok: false, message: "Selecione o plano: Mensal, Trimestral ou Semestral." }, 400);
+      if (!dias.length || !hora) return json({ ok: false, message: "Escolha os dias da semana e o horário das aulas." }, 400);
+      const dur = Math.max(15, Math.min(480, Number(b.duracao) || 60));
+      const inicio = /^\d{4}-\d{2}-\d{2}$/.test(s(b.inicio, 20)) ? new Date(s(b.inicio, 20) + "T12:00:00Z") : new Date();
+      const fim = new Date(inicio); fim.setUTCMonth(fim.getUTCMonth() + meses);
+      let criadas = 0; const conflitos: string[] = [];
+      for (let d = new Date(inicio); d < fim; d.setUTCDate(d.getUTCDate() + 1)) {
+        if (!dias.includes(d.getUTCDay())) continue;
+        const data = d.toISOString().slice(0, 10);
+        const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
+        if (bloq) { conflitos.push(`${data} (dia bloqueado)`); continue; }
+        const ini = minutos(hora), f = ini + dur;
+        const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado'").all(data) as any[];
+        const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < f);
+        if (choque) { conflitos.push(`${data} ${hora} (ocupado: ${choque.nome})`); continue; }
+        db.query(`INSERT INTO joice_agenda (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em)
+          VALUES (?,?,?,?,?,?,?,'agendado',?)`)
+          .run(pac.id, pac.nome, pac.whatsapp || "", data, hora, dur, "Aula de fisioterapia", now());
+        criadas++;
+      }
+      return json({ ok: true, criadas, conflitos });
+    }
     if (path === "/api/joice/agenda" && req.method === "GET") {
       const rows = db.query("SELECT * FROM joice_agenda ORDER BY data, hora").all();
       return json({ ok: true, agenda: rows });

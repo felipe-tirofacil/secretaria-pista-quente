@@ -91,7 +91,7 @@ textarea{min-height:76px;resize:vertical}
 .opcoes{display:flex;flex-wrap:nowrap;gap:6px}
 .opcoes button{flex:1;min-width:0;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:7px 2px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .opcoes button.sel{background:var(--verde2);border-color:var(--verde2);color:#fff}
-.plano-box label{margin:9px 0 4px;font-size:12.5px}.plano-box input{padding:8px 10px;font-size:14px;min-width:0;width:100%;box-sizing:border-box}.plano-box .acoes{margin-top:10px;flex-wrap:nowrap}.plano-box .acoes button{flex:1;padding:9px 4px;font-size:12.5px;white-space:nowrap}
+.plano-box label{margin:9px 0 4px;font-size:12.5px}.plano-box input{padding:8px 10px;font-size:14px;min-width:0;width:100%;box-sizing:border-box}.plano-box .acoes{margin-top:10px;flex-wrap:nowrap}.plano-box .acoes button{flex:1;padding:9px 4px;font-size:12.5px;white-space:nowrap}.dias button{padding:7px 0;font-size:11.5px}
 .link-form{background:#f4f8f4;border:1.5px solid #d7e6d3;border-radius:16px;padding:16px;margin:14px 0 4px;word-break:break-all;font-weight:700;color:var(--verde2);line-height:1.5}
 .btn-wa{display:block;text-align:center;text-decoration:none;background:#1faa55;box-shadow:0 8px 20px rgba(31,170,85,.20)}
 
@@ -356,6 +356,12 @@ function htmlPlano(p){
   <div><label>Vencimento</label>
   <input id="plano-vencimento-${p.id}" type="date" value="${esc(p.vencimento||'')}"></div>
  </div>
+ <div class="passo">Dias e horário das aulas</div>
+ <div class="opcoes dias" id="op-dias-${p.id}">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" onclick="this.classList.toggle('sel')">${n}</button>`).join('')}</div>
+ <div class="linha">
+  <div><label>Horário</label><input id="plano-hora-${p.id}" type="time" value="09:00"></div>
+  <div><label>Começa em</label><input id="plano-inicio-${p.id}" type="date"></div>
+ </div>
  <div class="passo">Pagamento</div>
  ${botoesOpcao('forma',p.id,FORMAS,p.forma_pagamento||'Pix')}
  <div class="acoes">
@@ -376,14 +382,24 @@ function dadosPlano(id){
  const numero=Number(valor.replace(/\./g,'').replace(',','.'));
  if(!valor||!(numero>0))throw new Error('Informe o valor a pagar.');
  if(!vencimento)throw new Error('Informe o vencimento.');
- return {...p,plano,modalidade,forma_pagamento:forma,valor,vencimento};
+ const dias=[...document.querySelectorAll('#op-dias-'+id+' button.sel')].map(x=>+x.dataset.dia);
+ const hora=document.getElementById('plano-hora-'+id).value;
+ const inicio=document.getElementById('plano-inicio-'+id).value;
+ return {...p,plano,modalidade,forma_pagamento:forma,valor,vencimento,dias,hora,inicio};
 }
 async function salvarPlano(id){
  try{
   const b=dadosPlano(id);
   await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  let aviso='Plano salvo ✓';
+  if(b.dias.length&&b.hora){
+   const r=await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
+    body:JSON.stringify({plano:b.plano,dias:b.dias,hora:b.hora,inicio:b.inicio})});
+   aviso+=' · '+r.criadas+' aulas marcadas na agenda';
+   if(r.conflitos.length)aviso+='. Não marcadas: '+r.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; ');
+  }
   const ok=document.getElementById('plano-ok-'+id);
-  if(ok){ok.textContent='Plano salvo ✓';ok.style.display='block'}
+  if(ok){ok.textContent=aviso;ok.style.display='block'}
   const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
  }catch(e){alert(e.message)}
 }
@@ -392,6 +408,8 @@ async function enviarPlanoWhats(id){
  const janela=window.open('','_blank');
  try{
   await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  if(b.dias.length&&b.hora)await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
+   body:JSON.stringify({plano:b.plano,dias:b.dias,hora:b.hora,inicio:b.inicio})}).catch(()=>{});
   const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
   const valorFmt=Number(b.valor.replace(/\./g,'').replace(',','.'))
    .toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -400,6 +418,7 @@ async function enviarPlanoWhats(id){
    +'Seu plano ficou assim:\n'
    +'• Plano: '+b.plano+'\n'
    +'• Modalidade: '+b.modalidade+'\n'
+   +(b.dias.length&&b.hora?'• Aulas: '+b.dias.map(d=>['domingo','segunda','terça','quarta','quinta','sexta','sábado'][d]).join(', ')+' às '+b.hora+'\n':'')
    +'• *Valor a pagar: R$ '+valorFmt+'*\n'
    +'• *Vencimento: '+fmtData(b.vencimento)+'*\n'
    +'• Pagamento: '+b.forma_pagamento+'\n\n'
