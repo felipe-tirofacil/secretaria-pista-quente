@@ -356,7 +356,7 @@ const GUIA_IAT: { titulo: string; itens: string[] }[] = [
   {
     titulo: "E o porte do IAT?",
     itens: [
-      "Os instrutores de armamento e tiro possuem uma arma de porte, que deve ser apresentada na abordagem com o documento de porte válido.",
+      "Os instrutores de armamento e tiro credenciados na Polícia Federal possuem uma arma de porte, que deve ser apresentada na abordagem com o documento de porte válido.",
       "A depender do estado, caso esse IAT não tenha porte, aplica-se a mesma situação do CAC sem guia: arma pronta para uso sem porte é irregularidade.",
       "Confira o documento de porte como faria com qualquer cidadão: validade e correspondência com a arma.",
     ],
@@ -534,7 +534,7 @@ const QUESTOES: Questao[] = [
     ],
     certa: 1,
     explicacao:
-      "Os instrutores de armamento e tiro possuem uma arma de porte, que deve ser apresentada com o documento válido. Sem porte, a depender do estado, vale a mesma situação do CAC sem guia.",
+      "Os instrutores de armamento e tiro credenciados na Polícia Federal possuem uma arma de porte, que deve ser apresentada com o documento válido. Sem porte, a depender do estado, vale a mesma situação do CAC sem guia.",
     fonte: "Lei 10.826/2003, arts. 6º e 11-A; IN DG/PF 111/2017",  },
 ];
 
