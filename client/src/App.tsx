@@ -1785,6 +1785,213 @@ function AdminSubscribersPanel() {
   );
 }
 
+// Preenchimento dos termos dentro das Configurações (pedido do Felipe,
+// 13/12/2026): o assinante preenche uma vez aqui e cada guia que
+// depende disso já nasce preenchida. Usa as MESMAS rotas e tabelas das
+// guias Clube de Tiro e Despachante — o que já está salvo continua
+// salvo e aparece aqui; salvar aqui vale lá, e vice-versa.
+function TermosSettings() {
+  const queryClient = useQueryClient();
+  const clubeQ = useQuery({
+    queryKey: ["club-settings"],
+    queryFn: () => api.getClubSettings(),
+  });
+  const despQ = useQuery({
+    queryKey: ["gov-term-settings"],
+    queryFn: () => api.getGovTermSettings(),
+  });
+  const [clube, setClube] = useState("");
+  const [clubeCnpj, setClubeCnpj] = useState("");
+  const [clubeCr, setClubeCr] = useState("");
+  const [clubeInit, setClubeInit] = useState(false);
+  const [clubeMsg, setClubeMsg] = useState("");
+  const [despachante, setDespachante] = useState("");
+  const [identTipo, setIdentTipo] = useState<"cpf" | "cnpj">("cpf");
+  const [identNumero, setIdentNumero] = useState("");
+  const [despCr, setDespCr] = useState("");
+  const [despInit, setDespInit] = useState(false);
+  const [despMsg, setDespMsg] = useState("");
+  const clubeSigRef = useRef<SignaturePadHandle>(null);
+  const despSigRef = useRef<SignaturePadHandle>(null);
+
+  if (clubeQ.data && !clubeInit) {
+    setClubeInit(true);
+    setClube(clubeQ.data.clube || "");
+    setClubeCnpj(clubeQ.data.cnpj || "");
+    setClubeCr(clubeQ.data.cr || "");
+  }
+  if (despQ.data && !despInit) {
+    setDespInit(true);
+    setDespachante(despQ.data.despachante || "");
+    setIdentTipo(despQ.data.identTipo === "cnpj" ? "cnpj" : "cpf");
+    setIdentNumero(despQ.data.identNumero || "");
+    setDespCr(despQ.data.clubeCr || "");
+  }
+
+  const salvarClube = useMutation({
+    mutationFn: () => api.saveClubSettings({ clube, cnpj: clubeCnpj, cr: clubeCr }),
+    onSuccess: () => {
+      setClubeMsg("Dados do clube salvos. O Termo de Curso já usa esses dados.");
+      queryClient.invalidateQueries({ queryKey: ["club-settings"] });
+    },
+    onError: () => setClubeMsg("Não foi possível salvar. Tente de novo."),
+  });
+  const salvarDesp = useMutation({
+    mutationFn: () =>
+      api.saveGovTermSettings({ despachante, identTipo, identNumero, clubeCr: despCr }),
+    onSuccess: () => {
+      setDespMsg("Dados do despachante salvos. Os termos já usam esses dados.");
+      queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+    },
+    onError: () => setDespMsg("Não foi possível salvar. Tente de novo."),
+  });
+  const logoClube = useMutation({
+    mutationFn: (file: File) => api.uploadClubLogo(file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["club-settings"] }),
+  });
+  const logoDesp = useMutation({
+    mutationFn: (file: File) => api.uploadGovTermLogo(file),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] }),
+  });
+  const sigClube = useMutation({
+    mutationFn: (dataBase64: string) => api.saveClubSignature({ dataBase64 }),
+    onSuccess: () => {
+      setClubeMsg("Assinatura do instrutor salva.");
+      queryClient.invalidateQueries({ queryKey: ["club-settings"] });
+    },
+    onError: () => setClubeMsg("Não foi possível salvar a assinatura. Assine no quadro e tente de novo."),
+  });
+  const sigDesp = useMutation({
+    mutationFn: (dataBase64: string) => api.saveGovTermSignature({ dataBase64 }),
+    onSuccess: () => {
+      setDespMsg("Assinatura do despachante salva.");
+      queryClient.invalidateQueries({ queryKey: ["gov-term-settings"] });
+    },
+    onError: () => setDespMsg("Não foi possível salvar a assinatura. Assine no quadro e tente de novo."),
+  });
+
+  const assinaturasClube: { id: number; nome: string; url: string }[] =
+    clubeQ.data?.assinaturasInstrutores ?? [];
+  const btnCls =
+    "rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60";
+  const labelCls = "text-xs font-medium";
+
+  return (
+    <div>
+      <p className="font-[family-name:var(--font-display)] text-sm font-bold">
+        Preenchimento dos termos
+      </p>
+      <p className="mt-1 text-xs leading-relaxed text-[var(--dim)]">
+        Preencha uma vez aqui e as guias já usam esses dados: o Termo de
+        Curso, na guia Clube de Tiro, e os termos do despachante. O que já
+        estava salvo nas guias continua salvo e aparece aqui.
+      </p>
+
+      <div className="mt-4 rounded-xl border border-[var(--border)] p-3">
+        <p className="text-sm font-bold">Termo de Curso — Clube de Tiro</p>
+        <div className="mt-2 flex flex-col gap-2">
+          <label htmlFor="cfg-clube-nome" className={labelCls}>Nome do clube</label>
+          <input id="cfg-clube-nome" type="text" value={clube} onChange={(e) => setClube(e.target.value)} placeholder="Ex.: Clube de Tiro 7.62" className={loginInputCls} />
+          <label htmlFor="cfg-clube-cnpj" className={labelCls}>CNPJ do clube</label>
+          <input id="cfg-clube-cnpj" type="text" inputMode="numeric" value={clubeCnpj} onChange={(e) => setClubeCnpj(e.target.value)} placeholder="00.000.000/0001-00" className={loginInputCls} />
+          <label htmlFor="cfg-clube-cr" className={labelCls}>CR do clube</label>
+          <input id="cfg-clube-cr" type="text" inputMode="numeric" value={clubeCr} onChange={(e) => setClubeCr(e.target.value)} placeholder="Número do CR" className={loginInputCls} />
+          <div>
+            <button type="button" disabled={salvarClube.isPending || clube.trim().length < 2} onClick={() => salvarClube.mutate()} className={btnCls}>
+              {salvarClube.isPending ? "Salvando…" : "Salvar dados do clube"}
+            </button>
+          </div>
+          <label htmlFor="cfg-clube-logo" className={labelCls}>
+            Logo do clube {clubeQ.data?.logoUrl ? "(já salva — enviar outra troca)" : ""}
+          </label>
+          {clubeQ.data?.logoUrl && (
+            <img src={clubeQ.data.logoUrl} alt="Logo do clube salva" className="h-14 w-auto rounded-lg bg-white object-contain p-1" />
+          )}
+          <input id="cfg-clube-logo" type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) logoClube.mutate(f); }} className="text-sm" />
+          <p className={labelCls}>
+            Assinatura do instrutor{" "}
+            {assinaturasClube.length > 0
+              ? `(${assinaturasClube.length} salva${assinaturasClube.length > 1 ? "s" : ""}: ${assinaturasClube.map((a) => a.nome).join(", ")})`
+              : "(nenhuma salva ainda)"}
+          </p>
+          {assinaturasClube.map((a) => (
+            <img key={a.id} src={a.url} alt={`Assinatura de ${a.nome}`} className="h-12 w-auto rounded-lg bg-white object-contain p-1" />
+          ))}
+          <SignaturePad ref={clubeSigRef} />
+          <div>
+            <button
+              type="button"
+              disabled={sigClube.isPending}
+              onClick={() => {
+                const url = clubeSigRef.current?.isEmpty() ? "" : clubeSigRef.current?.toDataURL() ?? "";
+                const b64 = url.includes(",") ? url.slice(url.indexOf(",") + 1) : url;
+                if (b64) sigClube.mutate(b64);
+                else setClubeMsg("Assine no quadro antes de salvar.");
+              }}
+              className={btnCls}
+            >
+              {sigClube.isPending ? "Salvando…" : "Salvar assinatura do instrutor"}
+            </button>
+          </div>
+          {clubeMsg && <p className="text-xs font-medium text-green-700 dark:text-green-400">{clubeMsg}</p>}
+        </div>
+      </div>
+
+      <div className="mt-4 rounded-xl border border-[var(--border)] p-3">
+        <p className="text-sm font-bold">Termos do despachante</p>
+        <div className="mt-2 flex flex-col gap-2">
+          <label htmlFor="cfg-desp-nome" className={labelCls}>Nome do despachante / clube / instrutor que assina</label>
+          <input id="cfg-desp-nome" type="text" value={despachante} onChange={(e) => setDespachante(e.target.value)} placeholder="Seu nome completo ou razão social" className={loginInputCls} />
+          <label htmlFor="cfg-desp-ident-tipo" className={labelCls}>Documento de quem assina</label>
+          <select id="cfg-desp-ident-tipo" value={identTipo} onChange={(e) => setIdentTipo(e.target.value === "cnpj" ? "cnpj" : "cpf")} className={loginInputCls}>
+            <option value="cpf">CPF</option>
+            <option value="cnpj">CNPJ</option>
+          </select>
+          <label htmlFor="cfg-desp-ident-numero" className={labelCls}>{identTipo === "cnpj" ? "CNPJ" : "CPF"}</label>
+          <input id="cfg-desp-ident-numero" type="text" inputMode="numeric" value={identNumero} onChange={(e) => setIdentNumero(e.target.value)} placeholder={identTipo === "cnpj" ? "00.000.000/0001-00" : "000.000.000-00"} className={loginInputCls} />
+          <label htmlFor="cfg-desp-cr" className={labelCls}>CR do clube (se houver)</label>
+          <input id="cfg-desp-cr" type="text" inputMode="numeric" value={despCr} onChange={(e) => setDespCr(e.target.value)} placeholder="Número do CR" className={loginInputCls} />
+          <div>
+            <button type="button" disabled={salvarDesp.isPending || despachante.trim().length < 2} onClick={() => salvarDesp.mutate()} className={btnCls}>
+              {salvarDesp.isPending ? "Salvando…" : "Salvar dados do despachante"}
+            </button>
+          </div>
+          <label htmlFor="cfg-desp-logo" className={labelCls}>
+            Logo {despQ.data?.logoUrl ? "(já salva — enviar outra troca)" : ""}
+          </label>
+          {despQ.data?.logoUrl && (
+            <img src={despQ.data.logoUrl} alt="Logo salva" className="h-14 w-auto rounded-lg bg-white object-contain p-1" />
+          )}
+          <input id="cfg-desp-logo" type="file" accept="image/*" onChange={(e) => { const f = e.target.files?.[0]; if (f) logoDesp.mutate(f); }} className="text-sm" />
+          <p className={labelCls}>
+            Assinatura {despQ.data?.assinaturaUrl ? "(já salva — assinar de novo troca)" : "(nenhuma salva ainda)"}
+          </p>
+          {despQ.data?.assinaturaUrl && (
+            <img src={despQ.data.assinaturaUrl} alt="Assinatura salva" className="h-12 w-auto rounded-lg bg-white object-contain p-1" />
+          )}
+          <SignaturePad ref={despSigRef} />
+          <div>
+            <button
+              type="button"
+              disabled={sigDesp.isPending}
+              onClick={() => {
+                const url = despSigRef.current?.isEmpty() ? "" : despSigRef.current?.toDataURL() ?? "";
+                const b64 = url.includes(",") ? url.slice(url.indexOf(",") + 1) : url;
+                if (b64) sigDesp.mutate(b64);
+                else setDespMsg("Assine no quadro antes de salvar.");
+              }}
+              className={btnCls}
+            >
+              {sigDesp.isPending ? "Salvando…" : "Salvar assinatura"}
+            </button>
+          </div>
+          {despMsg && <p className="text-xs font-medium text-green-700 dark:text-green-400">{despMsg}</p>}
+        </div>
+      </div>
+    </div>
+  );
+}
+
 function ProfileSettings({ email, onClose }: { email: string; onClose: () => void }) {
   const queryClient = useQueryClient();
   const subQuery = useQuery({
@@ -1864,7 +2071,7 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
             <p className="font-[family-name:var(--font-display)] text-lg font-bold">
               Configurações
             </p>
-            <p className="mt-0.5 text-xs text-[var(--dim)]">Meu perfil e segurança</p>
+            <p className="mt-0.5 text-xs text-[var(--dim)]">Meu perfil, termos e segurança</p>
           </div>
           <button
             type="button"
@@ -1924,6 +2131,10 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
           <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
             O e-mail é o mesmo da compra na Kiwify e não dá para trocar por aqui — para trocar, fale com o suporte: suporte@tirofacil.com.br.
           </p>
+        </div>
+
+        <div className="mt-5 border-t border-[var(--border)] pt-4">
+          <TermosSettings />
         </div>
 
         <div className="mt-5 border-t border-[var(--border)] pt-4">
@@ -17823,7 +18034,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Configurações e aparelhos conectados",
     comoUsar:
-      "Em Configurações você edita seu perfil e vê os aparelhos conectados à sua conta, podendo renomear cada um (por exemplo, \"PC do escritório\") e desconectar um aparelho para liberar a vaga na hora.\n\nAtenção: cada navegador conta como um aparelho. No mesmo computador, entre sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para não ocupar outra vaga. Trocou de navegador ou de computador? Desconecte o aparelho antigo da lista para liberar a vaga.\n\nSe aparecer a janela \"Limite de acessos\" ao entrar, desconecte um aparelho da lista para liberar a vaga, ou compre um acesso extra pelo botão da própria janela.",
+      "Em Configurações você edita seu perfil, preenche os dados dos termos uma vez só e vê os aparelhos conectados à sua conta, podendo renomear cada um (por exemplo, \"PC do escritório\") e desconectar um aparelho para liberar a vaga na hora.\n\nNo Preenchimento dos termos você deixa prontos, num lugar só, os dados que as guias usam: nome, CNPJ, CR, logo e assinatura do instrutor para o Termo de Curso da guia Clube de Tiro, e nome, CPF ou CNPJ, CR, logo e assinatura para os termos do despachante. O que já estava salvo nas guias continua salvo e aparece nas Configurações; salvar num lugar vale no outro.\n\nAtenção: cada navegador conta como um aparelho. No mesmo computador, entre sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para não ocupar outra vaga. Trocou de navegador ou de computador? Desconecte o aparelho antigo da lista para liberar a vaga.\n\nSe aparecer a janela \"Limite de acessos\" ao entrar, desconecte um aparelho da lista para liberar a vaga, ou compre um acesso extra pelo botão da própria janela.",
   },
 ];
 type TipoSac = "bug" | "correcao" | "sugestao";
