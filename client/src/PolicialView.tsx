@@ -913,6 +913,85 @@ const QUESTOES_SP: Questao[] = [
 ];
 
 
+
+const QUESTOES_POR_FAIXA: Record<string, Questao[]> = {
+  praca: [
+    { pergunta: "Na prova interna para cabo, o foco profissional costuma ser:",
+      opcoes: ["Comando de batalhão e gestão estratégica", "Procedimentos de patrulha, abordagem e legislação básica da corporação", "Apenas história militar"],
+      certa: 1,
+      explicacao: "A seleção para cabo cobra o serviço da rua: patrulhamento, abordagem, documentos e a legislação que rege a praça. Gestão estratégica é tema de oficial superior.",
+      fonte: "Editais de concursos internos para cabo" },
+    { pergunta: "Soldado que quer ser cabo deve priorizar no estudo:",
+      opcoes: ["Português, matemática e conhecimentos profissionais do edital", "Somente educação física", "Direito tributário"],
+      certa: 0,
+      explicacao: "O padrão das provas internas mistura língua portuguesa e matemática com a parte profissional. É essa combinação que decide a classificação.",
+      fonte: "Cadernos oficiais dos concursos internos" },
+    { pergunta: "Hierarquia e disciplina, na corporação militar, significam:",
+      opcoes: ["Obediência cega a qualquer ordem", "Ordenação da autoridade por posto e graduação, com cumprimento das normas e ordens legais", "Igualdade de comando entre todos"],
+      certa: 1,
+      explicacao: "Hierarquia ordena a autoridade; disciplina é o cumprimento das normas e das ordens legais. Ordem manifestamente ilegal não se cumpre.",
+      fonte: "CF, art. 142; estatutos das polícias militares" },
+  ],
+  sargento: [
+    { pergunta: "Na prova para sargento, além do serviço da rua, ganha peso:",
+      opcoes: ["Comando de guarnição, instrução da tropa e fiscalização do serviço", "Apenas digitação", "Contabilidade pública avançada"],
+      certa: 0,
+      explicacao: "O sargento comanda guarnição, instrui e fiscaliza. A prova cobra essa função de comando imediato e a legislação disciplinar.",
+      fonte: "Editais de concursos internos para sargento" },
+    { pergunta: "Sargento que constata transgressão de subordinado deve:",
+      opcoes: ["Ignorar para manter o clima da guarnição", "Comunicar e registrar pelos canais previstos, sem aplicar punição fora da sua competência", "Punir na hora com detenção"],
+      certa: 1,
+      explicacao: "Quem constata comunica e registra; a punição cabe à autoridade competente, com contraditório e ampla defesa.",
+      fonte: "Regulamentos disciplinares das polícias militares" },
+    { pergunta: "Instrução da tropa pelo sargento tem como finalidade principal:",
+      opcoes: ["Preencher o horário do quartel", "Manter a guarnição pronta, padronizada e segura no procedimento", "Substituir o curso de formação"],
+      certa: 1,
+      explicacao: "Instrução contínua padroniza procedimento e reduz erro na rua. Não substitui formação, mantém a prontidão.",
+      fonte: "Doutrina de instrução das polícias militares" },
+  ],
+  oficial: [
+    { pergunta: "Na seleção de oficiais, o peso maior costuma estar em:",
+      opcoes: ["Gestão, planejamento, legislação e comando de unidade", "Apenas ordem unida", "Somente tiro esportivo"],
+      certa: 0,
+      explicacao: "Oficial planeja, comanda e responde pela unidade. A prova cobra gestão, direito e conhecimento profissional de comando.",
+      fonte: "Editais de cursos de formação e aperfeiçoamento de oficiais" },
+    { pergunta: "Responsabilidade do comandante pela tropa inclui:",
+      opcoes: ["Só o que ele ordenou por escrito", "Instrução, fiscalização e correção das condutas sob seu comando", "Nenhuma, cada um responde só por si"],
+      certa: 1,
+      explicacao: "Comando implica instruir, fiscalizar e corrigir. Omissão diante de irregularidade conhecida também gera responsabilidade.",
+      fonte: "Estatutos e regulamentos disciplinares militares" },
+    { pergunta: "Planejamento de operação policial deve começar por:",
+      opcoes: ["Escolha do armamento mais pesado", "Missão, análise de risco, efetivo, meios e regras de engajamento", "Divulgação prévia na imprensa"],
+      certa: 1,
+      explicacao: "Operação se planeja pela missão e pelo risco, com efetivo, meios e regras claras de uso da força antes da execução.",
+      fonte: "Doutrina de planejamento operacional policial" },
+  ],
+  civil: [
+    { pergunta: "Na carreira civil, a progressão costuma depender de:",
+      opcoes: ["Tempo, avaliação de desempenho e cursos, conforme a lei da carreira", "Sorteio anual", "Indicação política"],
+      certa: 0,
+      explicacao: "Polícia Civil, Penal e Federal progridem por classe e padrão, com interstício, avaliação e capacitação definidos em lei própria.",
+      fonte: "Leis de carreira das polícias Civil, Penal e Federal" },
+    { pergunta: "Para o estudo de progressão na carreira civil, o foco é:",
+      opcoes: ["Legislação da carreira, direito aplicado e procedimentos da função", "Ordem unida e continência", "História militar"],
+      certa: 0,
+      explicacao: "Não há prova de graduação como na PM: o estudo é da lei da carreira e do direito aplicado ao cargo.",
+      fonte: "Leis de carreira e editais de capacitação" },
+    { pergunta: "Avaliação de desempenho na carreira civil serve para:",
+      opcoes: ["Punir sem processo", "Medir o trabalho e fundamentar a progressão, com critérios objetivos", "Substituir o concurso público"],
+      certa: 1,
+      explicacao: "A avaliação mede desempenho com critérios previstos e fundamenta a progressão. Não é punição nem substitui concurso.",
+      fonte: "Leis de carreira das polícias Civil, Penal e Federal" },
+  ],
+};
+
+function faixaDoPosto(corporacao: string, posto: string): string {
+  if (corporacao !== "PM") return "civil";
+  if (["Soldado", "Cabo"].includes(posto)) return "praca";
+  if (["Terceiro-sargento", "Segundo-sargento", "Primeiro-sargento", "Subtenente"].includes(posto)) return "sargento";
+  return "oficial";
+}
+
 function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
   const POR_BLOCO = 4;
   const blocos: Questao[][] = [];
@@ -1720,8 +1799,8 @@ function EstudoPromocao() {
           Simulado comentado
         </p>
         <div className="mt-2">
-          <SimuladoBlocos key={estado}
-            questoes={[...QUESTOES_ESTUDO, ...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ)]}
+          <SimuladoBlocos key={`${estado}-${corporacao}-${faixaDoPosto(corporacao, posto)}`}
+            questoes={[...QUESTOES_ESTUDO, ...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixaDoPosto(corporacao, posto)]]}
             intro={`Questões comentadas dos 5 temas da trilha, mais o bloco do ${estado === "SP" ? "São Paulo, no padrão do concurso interno da PMESP" : "Rio de Janeiro, no padrão das provas internas da PMERJ"}, com gabarito explicado e fonte em cada resposta.`} />
         </div>
       </div>
