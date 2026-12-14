@@ -1267,11 +1267,15 @@ function EscalaServico() {
           Colocar na agenda do celular
         </button>
       </div>
+      <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        Mudou a escala ou lançou serviço novo? É só clicar em “Colocar na
+        agenda do celular” de novo e abrir o arquivo: a escala nova entra
+        atualizada na agenda do celular.
+      </p>
       <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-        O botão da agenda baixa um arquivo com os plantões dos próximos 3
-        meses, os serviços lançados e o lembrete que você escolheu. É só
-        abrir o arquivo no celular que ele entra na agenda (iPhone, Android
-        e Google Agenda aceitam).
+        O botão baixa um arquivo com os plantões dos próximos 3 meses, os
+        serviços lançados e o lembrete que você escolheu. Funciona no
+        iPhone, no Android e no Google Agenda.
       </p>
     </div>
   );
