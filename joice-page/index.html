@@ -7,8 +7,8 @@
 *{box-sizing:border-box}
 :root{--verde:#0b3d2e;--verde2:#14532d;--teal:#14665f;--dourado:#b98a3e;--fundo:#f3f6f1;--linha:#e3eae0;--texto:#17352b;--suave:#5f7568}
 body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--fundo);color:var(--texto);-webkit-font-smoothing:antialiased}
-.topo{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
-.topo img{height:56px;width:auto;display:block}
+.topo{display:flex;align-items:center;justify-content:center;padding:7px 20px 5px;background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+.topo img{height:86px;width:auto;display:block}
 .topo b{font-size:20px;color:var(--verde);display:block;line-height:1.15;font-weight:800;letter-spacing:-.01em}
 .topo span{letter-spacing:.34em;font-size:11px;color:var(--dourado);font-weight:700}
 .wrap{max-width:680px;margin:0 auto;padding:22px 16px 64px}
@@ -142,7 +142,7 @@ body{overflow-x:hidden}
 .fin-graf span{font-size:10.5px;color:var(--suave);font-weight:700}
 @media(max-width:520px){
  .wrap{padding:16px 12px 56px}
- .topo{padding:8px 16px}.topo img{height:50px}.topo b{font-size:18px}
+ .topo{padding:6px 16px 4px}.topo img{height:78px}
  .hero{padding:30px 24px 28px;border-radius:26px}.hero h1{font-size:36px}
  .girassol{width:300px;height:232px;right:-138px;top:2px}.girassol img{width:300px}
  .card{padding:22px 18px;border-radius:24px}
@@ -151,8 +151,7 @@ body{overflow-x:hidden}
  .abas button{font-size:12.5px;padding:9px 1px}
 }
 </style></head><body>
-<header class="topo"><img src="/logo.png" alt="Joice Ferreira Fisioterapia">
-<div><b>Joice Ferreira</b><span>FISIOTERAPIA</span></div></header>
+<header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');

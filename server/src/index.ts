@@ -137,8 +137,8 @@ const server = Bun.serve({
           { headers: { "Content-Type": "text/plain; charset=utf-8", ...JOICE_SECURITY_HEADERS } },
         );
       }
-      if (path === "/logo.png") {
-        const logo = serveFile(join(JOICE_PAGE_DIR, "logo.png"));
+      if (path === "/logo.png" || path === "/logo-nova.png") {
+        const logo = serveFile(join(JOICE_PAGE_DIR, path === "/logo-nova.png" ? "logo-nova.png" : "logo.png"));
         if (logo) {
           for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) logo.headers.set(k, v);
           logo.headers.set("Cache-Control", "public, max-age=86400");
