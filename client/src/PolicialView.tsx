@@ -2389,6 +2389,111 @@ function EnviarDelegaciaWhatsApp() {
   );
 }
 
+
+function ContatosUnidade() {
+  const [contatos, setContatos] = useState<{ id: number; nome: string; numero: string }[]>(() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-contatos") || "[]"); }
+    catch { return []; }
+  });
+  const [form, setForm] = useState({ nome: "", numero: "" });
+  function salvar(novo: typeof contatos) {
+    setContatos(novo);
+    localStorage.setItem("spq-policial-contatos", JSON.stringify(novo));
+  }
+  return (
+    <div>
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        Batalhão, delegacia da área, hospital de referência e quem mais você
+        precisar. Guardado neste aparelho, toque para ligar.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+        <div>
+          <label htmlFor="contato-nome" className={labelCls}>Nome</label>
+          <input id="contato-nome" value={form.nome} className={inputCls}
+            placeholder="Ex.: Batalhão" onChange={(e) => setForm({ ...form, nome: e.target.value })} />
+        </div>
+        <div>
+          <label htmlFor="contato-numero" className={labelCls}>Número</label>
+          <input id="contato-numero" inputMode="tel" value={form.numero} className={inputCls}
+            placeholder="Ex.: 22 99999-9999" onChange={(e) => setForm({ ...form, numero: e.target.value })} />
+        </div>
+      </div>
+      <button type="button" className={`${btnCls} mt-3`} disabled={!form.nome || !form.numero}
+        onClick={() => { salvar([...contatos, { id: Date.now(), ...form }]); setForm({ nome: "", numero: "" }); }}>
+        Adicionar contato
+      </button>
+      {contatos.length > 0 && (
+        <div className="mt-4 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
+          {contatos.map((c) => (
+            <div key={c.id} className="flex items-center gap-3 py-3">
+              <a href={`tel:${c.numero.replace(/\D/g, "")}`} className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{c.nome}</span>
+                <span className="block text-xs text-[var(--dim)]">{c.numero}</span>
+              </a>
+              <button type="button" aria-label="Apagar contato"
+                onClick={() => salvar(contatos.filter((x) => x.id !== c.id))}
+                className="text-sm font-bold text-[var(--dim)]">✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+function CalendarioPagamento() {
+  const [dias, setDias] = useState<{ salario: string; ras: string; decimo: string }>(() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-pagamento") || "{}"); }
+    catch { return { salario: "", ras: "", decimo: "" }; }
+  });
+  function salvar(novo: typeof dias) {
+    setDias(novo);
+    localStorage.setItem("spq-policial-pagamento", JSON.stringify(novo));
+  }
+  const hoje = new Date();
+  function proxima(dia: string) {
+    const d = Number(dia);
+    if (!d) return null;
+    const candidata = new Date(hoje.getFullYear(), hoje.getMonth(), d);
+    if (candidata < new Date(hoje.getFullYear(), hoje.getMonth(), hoje.getDate()))
+      candidata.setMonth(candidata.getMonth() + 1);
+    return candidata;
+  }
+  const itens = [
+    ["salario", "Salário — dia do mês", dias.salario],
+    ["ras", "Serviço extra / RAS — dia do mês", dias.ras],
+  ] as const;
+  return (
+    <div>
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        Informe uma vez o dia de cada pagamento e veja a próxima data. O 13º
+        costuma cair em duas parcelas, novembro e dezembro, conforme a
+        corporação.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+        {itens.map(([chave, rotulo, valor]) => (
+          <div key={chave}>
+            <label htmlFor={`pag-${chave}`} className={labelCls}>{rotulo}</label>
+            <input id={`pag-${chave}`} inputMode="numeric" value={valor || ""} className={inputCls}
+              placeholder="Ex.: 5"
+              onChange={(e) => salvar({ ...dias, [chave]: e.target.value.replace(/\D/g, "").slice(0, 2) })} />
+          </div>
+        ))}
+      </div>
+      <div className="mt-4 space-y-2">
+        {itens.map(([chave, rotulo, valor]) => {
+          const data = proxima(valor || "");
+          return data ? (
+            <p key={chave} className="rounded-xl bg-[#0b2239] p-3 text-sm font-bold text-white">
+              {rotulo.split(" — ")[0]}: {data.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" })}
+            </p>
+          ) : null;
+        })}
+      </div>
+    </div>
+  );
+}
+
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
@@ -2397,7 +2502,11 @@ export function PolicialView() {
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
     { id: "estudo", titulo: "Estudo para promoção" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
+    { id: "socorros", titulo: "Primeiros socorros e torniquete" },
+    { id: "direitos", titulo: "Direitos na folga e no serviço" },
+    { id: "pagamento", titulo: "Calendário de pagamento" },
+    { id: "contatos", titulo: "Contatos da unidade" },
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, AlertTriangle, ShieldCheck, Calculator, Users][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2637,6 +2746,41 @@ export function PolicialView() {
       {ativa === "estudo" && (
         <section className={`${cardCls} mt-6`} aria-label="Estudo para promoção">
           <EstudoPromocao />
+        </section>
+      )}
+
+      {ativa === "socorros" && (
+        <section className={`${cardCls} mt-6`} aria-label="Primeiros socorros">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Primeiros socorros e torniquete</p>
+          <div className="mt-3 space-y-3 text-sm leading-relaxed">
+            <p><strong>Sangramento forte em braço ou perna:</strong> pressione o local com pano limpo. Não parou, aplique o torniquete 5 a 7 cm acima do ferimento, aperte até parar de sangrar, anote a hora e não afrouxe. Ligue 192.</p>
+            <p><strong>Parada cardíaca:</strong> pessoa inconsciente e sem respirar, ligue 192 e comprima o centro do peito forte e rápido, cerca de 100 a 120 vezes por minuto, até o socorro chegar ou o desfibrilador ser usado.</p>
+            <p><strong>Engasgo:</strong> pessoa consciente tossindo, incentive a tossir. Sem conseguir respirar, 5 tapas nas costas entre as omoplatas e 5 compressões abdominais, alternando.</p>
+            <p><strong>Não mova</strong> vítima de acidente com suspeita de coluna, salvo risco imediato de fogo ou explosão. Mantenha a via aérea livre e aguarde o socorro.</p>
+            <p className="text-xs text-[var(--dim)]">Resumo de consulta rápida. Não substitui treinamento de atendimento pré-hospitalar nem orientação médica.</p>
+          </div>
+        </section>
+      )}
+      {ativa === "direitos" && (
+        <section className={`${cardCls} mt-6`} aria-label="Direitos na folga e no serviço">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Direitos na folga e no serviço</p>
+          <div className="mt-3 space-y-3 text-sm leading-relaxed">
+            <p><strong>Porte fora de serviço:</strong> policial tem porte de arma de fogo previsto em lei, inclusive fora de serviço, nos termos do Estatuto do Desarmamento e da norma da corporação. Leve identidade funcional e documento da arma.</p>
+            <p><strong>Abordagem de policial de folga:</strong> identifique-se com a funcional, mantenha as mãos visíveis e siga a orientação da guarnição. A conferência é direito de quem aborda e proteção de quem é abordado.</p>
+            <p><strong>Dever de agir:</strong> mesmo de folga, o policial deve agir diante de crime em andamento quando for possível e seguro, e comunicar a ocorrência à corporação.</p>
+            <p><strong>Jornada e folga:</strong> escala, folga compensatória e serviço extra seguem a lei e o regulamento de cada corporação e estado. Anote plantões e trocas na Escala de serviço para conferir depois.</p>
+            <p className="text-xs text-[var(--dim)]">Fonte: Lei nº 10.826/2003, art. 6º, e regulamentos das corporações. Resumo informativo, não substitui a norma nem orientação jurídica.</p>
+          </div>
+        </section>
+      )}
+      {ativa === "pagamento" && (
+        <section className={`${cardCls} mt-6`} aria-label="Calendário de pagamento">
+          <CalendarioPagamento />
+        </section>
+      )}
+      {ativa === "contatos" && (
+        <section className={`${cardCls} mt-6`} aria-label="Contatos da unidade">
+          <ContatosUnidade />
         </section>
       )}
       {ativa === "cac" && (
