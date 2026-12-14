@@ -2164,6 +2164,57 @@ export function ControleFinanceiro() {
       {meses.length > 0 && (
         <div className="mt-5">
           <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Resumo do ano de {mesAtual.slice(0, 4)}
+          </p>
+          {(() => {
+            const ano = mesAtual.slice(0, 4);
+            const doAno = lancamentos.filter((l) => l.data.startsWith(ano));
+            const entAno = doAno.filter((l) => l.tipo === "entrada")
+              .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+            const saiAno = doAno.filter((l) => l.tipo === "saida")
+              .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+            const porMes = Array.from({ length: 12 }, (_, i) => {
+              const chave = `${ano}-${String(i + 1).padStart(2, "0")}`;
+              return doAno.filter((l) => l.data.startsWith(chave) && l.tipo === "entrada")
+                .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+            });
+            const maior = Math.max(...porMes, 1);
+            return (
+              <>
+                <div className="mt-2 grid grid-cols-3 gap-2 text-center">
+                  <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-950">
+                    <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">Entrou no ano</p>
+                    <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entAno)}</p>
+                  </div>
+                  <div className="rounded-2xl bg-red-50 p-3 dark:bg-red-950">
+                    <p className="text-xs font-bold uppercase text-red-700 dark:text-red-300">Saiu no ano</p>
+                    <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(saiAno)}</p>
+                  </div>
+                  <div className="rounded-2xl bg-[#0b2239] p-3 text-white">
+                    <p className="text-xs font-bold uppercase text-white/70">Saldo do ano</p>
+                    <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entAno - saiAno)}</p>
+                  </div>
+                </div>
+                <div className="mt-4 flex h-28 items-end gap-1" aria-label="Entradas por mês do ano">
+                  {porMes.map((valor, i) => (
+                    <button key={i} type="button"
+                      onClick={() => setMesAtual(`${ano}-${String(i + 1).padStart(2, "0")}`)}
+                      className="flex flex-1 flex-col items-center gap-1">
+                      <span className="w-full rounded-t-md bg-emerald-500"
+                        style={{ height: `${Math.max(4, (valor / maior) * 80)}px` }} />
+                      <span className="text-[10px] font-bold uppercase text-[var(--dim)]">
+                        {["jan","fev","mar","abr","mai","jun","jul","ago","set","out","nov","dez"][i]}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-1 text-xs text-[var(--dim)]">
+                  Barras verdes: quanto entrou em cada mês. Toque num mês para abrir.
+                </p>
+              </>
+            );
+          })()}
+          <p className="mt-5 font-[family-name:var(--font-display)] text-base font-extrabold">
             Quanto entrou em cada mês
           </p>
           <div className="mt-2 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
