@@ -2080,8 +2080,9 @@ function ControleFinanceiro() {
   });
   const [form, setForm] = useState({ tipo: "saida" as "entrada" | "saida", descricao: "", valor: "",
     data: new Date().toISOString().slice(0, 10) });
-  const mesAtual = new Date().toISOString().slice(0, 7);
+  const [mesAtual, setMesAtual] = useState(new Date().toISOString().slice(0, 7));
   const doMes = lancamentos.filter((l) => l.data.startsWith(mesAtual));
+  const meses = [...new Set(lancamentos.map((l) => l.data.slice(0, 7)))].sort().reverse();
   const entradas = doMes.filter((l) => l.tipo === "entrada")
     .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
   const saidas = doMes.filter((l) => l.tipo === "saida")
@@ -2099,9 +2100,14 @@ function ControleFinanceiro() {
   return (
     <div aria-label="Controle financeiro">
       <p className="text-sm leading-relaxed text-[var(--dim)]">
-        Entradas e saídas do mês, guardadas neste aparelho. O previsto dos
-        serviços extras vem sozinho da sua escala.
+        Entradas e saídas de cada mês, guardadas neste aparelho. O previsto
+        dos serviços extras vem sozinho da sua escala.
       </p>
+      <div className="mt-3 max-w-56">
+        <label htmlFor="fin-mes" className={labelCls}>Mês</label>
+        <input id="fin-mes" type="month" value={mesAtual} className={inputCls}
+          onChange={(e) => setMesAtual(e.target.value)} />
+      </div>
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-950">
           <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">Entradas</p>
@@ -2155,6 +2161,33 @@ function ControleFinanceiro() {
         }}>
         Lançar
       </button>
+      {meses.length > 0 && (
+        <div className="mt-5">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Quanto entrou em cada mês
+          </p>
+          <div className="mt-2 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
+            {meses.map((mes) => {
+              const lista = lancamentos.filter((l) => l.data.startsWith(mes));
+              const ent = lista.filter((l) => l.tipo === "entrada")
+                .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+              const sai = lista.filter((l) => l.tipo === "saida")
+                .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+              return (
+                <button key={mes} type="button" onClick={() => setMesAtual(mes)}
+                  className="flex w-full items-center gap-3 py-3 text-left">
+                  <span className="min-w-0 flex-1 font-bold capitalize">
+                    {new Date(`${mes}-15T12:00:00`).toLocaleDateString("pt-BR", { month: "long", year: "numeric" })}
+                  </span>
+                  <span className="text-sm text-emerald-500">+ {brl(ent)}</span>
+                  <span className="text-sm text-red-500">− {brl(sai)}</span>
+                  <strong>{brl(ent - sai)}</strong>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
       {doMes.length > 0 && (
         <div className="mt-4 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
           {doMes.map((l) => (
