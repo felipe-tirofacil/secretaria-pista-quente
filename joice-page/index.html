@@ -85,6 +85,26 @@ textarea{min-height:76px;resize:vertical}
 .cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default;font-weight:800;text-transform:uppercase}
 .navmes{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;color:var(--verde)}
 .navmes button{border:0;background:#eef3ec;border-radius:999px;width:38px;height:38px;font-size:19px;cursor:pointer;color:var(--verde2)}
+
+/* Financas — mesmo padrao do controle do Policial */
+.fin-modos{display:flex;gap:4px;margin-bottom:12px;background:#e8efe5;border-radius:999px;padding:4px}
+.fin-modos button{flex:1;padding:9px 2px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:13.5px}
+.fin-modos button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
+.fin-resumo{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}
+.fin-resumo div{background:#fff;border:1px solid #edf2ea;border-radius:18px;padding:14px 16px;box-shadow:0 4px 16px rgba(20,60,40,.045)}
+.fin-resumo span{font-size:11px;color:var(--suave);font-weight:800;text-transform:uppercase;letter-spacing:.06em;display:block}
+.fin-resumo b{font-size:21px;color:var(--verde);display:block;margin-top:3px}
+.fin-resumo .entrada b{color:#166534}.fin-resumo .saida b{color:#b91c1c}
+.fin-resumo small{color:var(--suave)}
+.fin-mov{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #edf2ea;border-radius:16px;padding:12px 15px;margin-top:8px}
+.fin-mov .valor{font-weight:800;white-space:nowrap}
+.fin-mov .valor.entrada{color:#166534}.fin-mov .valor.saida{color:#b91c1c}
+.fin-graf{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:10px}
+.fin-graf .mes{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
+.fin-graf .barras{display:flex;align-items:flex-end;gap:2px;height:112px}
+.fin-graf i{display:block;width:9px;border-radius:4px 4px 0 0;min-height:2px}
+.fin-graf i.e{background:#1faa55}.fin-graf i.s{background:#e0655a}
+.fin-graf span{font-size:10.5px;color:var(--suave);font-weight:700}
 @media(max-width:520px){
  .wrap{padding:16px 12px 56px}
  .topo{padding:8px 16px}.topo img{height:50px}.topo b{font-size:18px}
@@ -214,7 +234,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function telaLogin(){
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
@@ -230,8 +250,9 @@ async function entrar(){
  }catch(e){erro('#erro-login',e.message)}
 }
 async function carregar(){
- const[a,b,c]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios')]);
+ const[a,b,c,f]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios'),api('/api/joice/financeiro')]);
  pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;
+ finLanc=f.lancamentos;finAuto=f.automaticas;finReceber=f.a_receber_centavos;finVencido=f.vencido_centavos;
 }
 async function telaPainel(){app.style.maxWidth='880px';
  app.innerHTML='<section class="card"><p>Carregando...</p></section>';
@@ -246,7 +267,8 @@ function desenharPainel(){
  const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
  app.innerHTML=`
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
- <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button></div>
+ <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
+ <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button></div>
  ${aba==='pacientes'?`
  <div class="totais">
   <div><b>${pacientes.length}</b><span>Pacientes</span></div>
@@ -261,7 +283,7 @@ function desenharPainel(){
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
- :htmlAgenda()}`;
+ :aba==='financas'?htmlFinancas():htmlAgenda()}`;
 }
 function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
  const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
@@ -651,6 +673,99 @@ async function remarcar(id,data,hora){
    (a.whatsapp?'<div class="acoes"><a class="verde" target="_blank" href="'+waLink(a.whatsapp,msg)+'">Avisar no WhatsApp</a></div>':'');
  }catch(e){alert(e.message)}
 }
+
+
+/* ---------- Controle financeiro (parecido com o do Policial) ---------- */
+let finModo='mes',finMes=hojeStr().slice(0,7),finAno=+hojeStr().slice(0,4),
+    finIni=hojeStr().slice(0,8)+'01',finFim=hojeStr();
+const fmtReais=c=>(c<0?'-':'')+'R$ '+(Math.abs(c)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function finMovimentos(){return [...finAuto,...finLanc].sort((a,b)=>(b.data+String(b.id)).localeCompare(a.data+String(a.id)))}
+function finIntervalo(){
+ if(finModo==='mes')return[finMes+'-01',finMes+'-31'];
+ if(finModo==='ano')return[finAno+'-01-01',finAno+'-12-31'];
+ return[finIni,finFim];
+}
+function htmlFinancas(){
+ const[ini,fim]=finIntervalo();
+ const movs=finMovimentos().filter(m=>m.data>=ini&&m.data<=fim);
+ const entradas=movs.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor_centavos,0);
+ const saidas=movs.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor_centavos,0);
+ const nomesMes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+ const rotulo=finModo==='mes'?nomesMes[+finMes.slice(5)-1]+' de '+finMes.slice(0,4)
+  :finModo==='ano'?'Ano de '+finAno:fmtData(finIni)+' a '+fmtData(finFim);
+ return `
+ <div class="fin-modos">
+  <button class="${finModo==='mes'?'on':''}" onclick="finModo='mes';desenharPainel()">Por mês</button>
+  <button class="${finModo==='ano'?'on':''}" onclick="finModo='ano';desenharPainel()">Por ano</button>
+  <button class="${finModo==='periodo'?'on':''}" onclick="finModo='periodo';desenharPainel()">Período específico</button></div>
+ ${finModo==='mes'?`<input type="month" value="${finMes}" onchange="finMes=this.value;desenharPainel()" style="margin-bottom:12px">`:''}
+ ${finModo==='ano'?`<div class="navmes"><button onclick="finAno--;desenharPainel()">‹</button><b>${finAno}</b><button onclick="finAno++;desenharPainel()">›</button></div>`:''}
+ ${finModo==='periodo'?`<div class="linha" style="margin-bottom:12px">
+  <input type="date" value="${finIni}" onchange="finIni=this.value;desenharPainel()">
+  <input type="date" value="${finFim}" onchange="finFim=this.value;desenharPainel()"></div>`:''}
+ <div class="fin-resumo">
+  <div class="entrada"><span>Entradas · ${esc(rotulo)}</span><b>${fmtReais(entradas)}</b>
+   <small>inclui pacientes pagas</small></div>
+  <div class="saida"><span>Saídas · ${esc(rotulo)}</span><b>${fmtReais(saidas)}</b></div>
+  <div><span>Saldo do período</span><b style="color:${entradas-saidas<0?'#b91c1c':'var(--verde)'}">${fmtReais(entradas-saidas)}</b></div>
+  <div><span>A receber</span><b>${fmtReais(finReceber)}</b>
+   <small>${finVencido?fmtReais(finVencido)+' vencido':'nada vencido'}</small></div>
+ </div>
+ <button class="btn" style="margin-top:0" onclick="formLancamento()">+ Lançar entrada ou saída</button>
+ ${finModo==='ano'?htmlGraficoAno():''}
+ <h3 style="color:var(--verde);margin:20px 0 4px">Movimentos — ${esc(rotulo)}</h3>
+ ${movs.map(m=>`<div class="fin-mov">
+   <div style="flex:1"><b>${esc(m.descricao||m.categoria)}</b><br>
+   <small style="color:var(--suave)">${fmtData(m.data)} · ${esc(m.categoria)}${m.automatico?' · paciente paga':''}</small></div>
+   <span class="valor ${m.tipo}">${m.tipo==='entrada'?'+':'−'} ${fmtReais(m.valor_centavos)}</span>
+   ${m.automatico?'':`<button class="limpar" onclick='formLancamento(${JSON.stringify(m).replace(/'/g,"&#39;")})'>editar</button>
+   <button class="limpar" style="color:#b91c1c" onclick="apagarLancamento(${m.id})">apagar</button>`}
+  </div>`).join('')||'<p style="color:#5a7264">Nenhum movimento neste período.</p>'}
+ <p style="color:#5a7264;font-size:13.5px;line-height:1.55">Paciente marcada como paga no painel entra sozinha nas entradas, pelo valor informado. Para corrigir uma entrada automática, edite o valor ou o pago na paciente.</p>`;
+}
+function htmlGraficoAno(){
+ const meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+ const dados=meses.map((_,i)=>{
+  const chave=finAno+'-'+String(i+1).padStart(2,'0');
+  const doMes=finMovimentos().filter(m=>m.data.startsWith(chave));
+  return{e:doMes.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor_centavos,0),
+         s:doMes.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor_centavos,0)};
+ });
+ const max=Math.max(1,...dados.flatMap(d=>[d.e,d.s]));
+ return `<section class="card" style="margin-top:16px"><h3 style="color:var(--verde);margin:0">Ano de ${finAno}, mês a mês</h3>
+ <p style="color:#5a7264;margin:6px 0 0;font-size:13.5px"><span style="color:#1faa55">■</span> entradas &nbsp;<span style="color:#e0655a">■</span> saídas</p>
+ <div class="fin-graf">${dados.map((d,i)=>`<div class="mes" title="${meses[i]}: entradas ${fmtReais(d.e)}, saídas ${fmtReais(d.s)}">
+  <div class="barras"><i class="e" style="height:${Math.round(d.e/max*112)}px"></i><i class="s" style="height:${Math.round(d.s/max*112)}px"></i></div>
+  <span>${meses[i]}</span></div>`).join('')}</div></section>`;
+}
+const FIN_CATS={entrada:['Sessão avulsa','Pacote','Outro'],saida:['Aluguel','Material','Transporte','Outro']};
+function formLancamento(m={}){
+ const tipo=m.tipo||'entrada';
+ app.innerHTML=`<section class="card"><h2>${m.id?'Editar':'Novo'} lançamento</h2>
+ <label>Tipo</label><select id="fl-tipo" onchange="trocarTipoLanc(this.value)">
+ <option value="entrada" ${tipo==='entrada'?'selected':''}>Entrada</option>
+ <option value="saida" ${tipo==='saida'?'selected':''}>Saída</option></select>
+ <label>Categoria</label><select id="fl-categoria">${FIN_CATS[tipo].map(c=>`<option ${m.categoria===c?'selected':''}>${c}</option>`).join('')}</select>
+ <label>Descrição</label><input id="fl-descricao" value="${esc(m.descricao||'')}" placeholder="Ex.: sessão avulsa da Maria, aluguel da sala...">
+ <div class="linha"><div><label>Valor (R$)</label>
+ <input id="fl-valor" inputmode="decimal" value="${m.valor_centavos?(m.valor_centavos/100).toFixed(2).replace('.',','):''}" placeholder="Ex.: 150,00"></div>
+ <div><label>Data</label><input id="fl-data" type="date" value="${esc(m.data||hojeStr())}"></div></div>
+ <div class="erro" id="erro-fl"></div>
+ <button class="btn" onclick="salvarLancamento(${m.id||0})">Salvar lançamento</button>
+ <button class="btn btn2" onclick="aba='financas';telaPainel()">Cancelar</button></section>`;
+}
+function trocarTipoLanc(tipo){
+ $('#fl-categoria').innerHTML=FIN_CATS[tipo].map(c=>'<option>'+c+'</option>').join('');
+}
+async function salvarLancamento(id){
+ const b={tipo:$('#fl-tipo').value,categoria:$('#fl-categoria').value,
+  descricao:$('#fl-descricao').value.trim(),valor:$('#fl-valor').value.trim(),data:$('#fl-data').value};
+ try{await api('/api/joice/financeiro'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
+  aba='financas';telaPainel()}
+ catch(e){erro('#erro-fl',e.message)}
+}
+async function apagarLancamento(id){if(!confirm('Apagar este lançamento?'))return;
+ await api('/api/joice/financeiro/'+id,{method:'DELETE'});aba='financas';telaPainel()}
 
 if(location.pathname.startsWith('/evolucao/'))telaEvolucaoPublica(location.pathname.split('/')[2]);
 else if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}

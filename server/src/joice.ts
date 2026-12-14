@@ -98,11 +98,56 @@ function autenticada(req: Request): boolean {
   return !!row;
 }
 
+
+// --- Controle financeiro (14/12/2026, parecido com o do Policial) ------
+// Lancamentos manuais (entrada avulsa/pacote e saidas) ficam em tabela
+// propria criada aqui, sem mexer no schema geral da Secretaria.
+// Entrada de paciente paga NAO e lancamento: soma automatico a partir
+// de valor/pago/pago_em do painel, para nunca contar duas vezes.
+function garantirFinanceiro() {
+  const db = getSqlite();
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_financeiro (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL,
+    categoria TEXT NOT NULL DEFAULT '', descricao TEXT NOT NULL DEFAULT '',
+    valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
+  const cols = db.query("PRAGMA table_info(joice_pacientes)").all() as { name: string }[];
+  if (cols.length && !cols.some((c) => c.name === "pago_em"))
+    db.exec("ALTER TABLE joice_pacientes ADD COLUMN pago_em TEXT NOT NULL DEFAULT ''");
+}
+function hojeBR(): string {
+  return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
+function valorCentavos(v: unknown): number {
+  if (typeof v === "number") return Math.round(v * 100);
+  let txt = String(v ?? "").replace(/[^\d.,-]/g, "").trim();
+  if (!txt) return 0;
+  if (txt.includes(",")) txt = txt.replace(/\./g, "").replace(",", ".");
+  const n = Number(txt);
+  return Number.isFinite(n) ? Math.round(n * 100) : 0;
+}
+const FIN_CATEGORIAS: Record<string, string[]> = {
+  entrada: ["Sessão avulsa", "Pacote", "Outro"],
+  saida: ["Aluguel", "Material", "Transporte", "Outro"],
+};
+function validarLancamento(b: any): { erro?: string; dados?: any } {
+  const tipo = s(b.tipo, 10);
+  if (tipo !== "entrada" && tipo !== "saida") return { erro: "Informe se é entrada ou saída." };
+  const categoria = s(b.categoria, 60) || "Outro";
+  if (!FIN_CATEGORIAS[tipo].includes(categoria)) return { erro: "Categoria inválida para este tipo." };
+  const centavos = valorCentavos(b.valor);
+  if (centavos <= 0) return { erro: "Informe um valor maior que zero." };
+  const data = s(b.data, 20) || hojeBR();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data + "T12:00:00")))
+    return { erro: "Informe uma data válida." };
+  return { dados: { tipo, categoria, descricao: s(b.descricao, 200), valor_centavos: centavos, data } };
+}
+
 export async function handleJoiceApi(req: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
   if (!path.startsWith("/api/joice/")) return null;
   const db = getSqlite();
   try {
+    garantirFinanceiro();
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
@@ -180,6 +225,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
         s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
         s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, now());
+      if (b.pago) db.query("UPDATE joice_pacientes SET pago_em=? WHERE id=?")
+        .run(hojeBR(), Number(r.lastInsertRowid));
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mPdf = /^\/api\/joice\/pacientes\/(\d+)\/contrato\.pdf$/.exec(path);
@@ -201,11 +248,14 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mPac = /^\/api\/joice\/pacientes\/(\d+)$/.exec(path);
     if (mPac && req.method === "PUT") {
       const b: any = await req.json().catch(() => ({}));
+      const atual = db.query("SELECT pago, pago_em FROM joice_pacientes WHERE id=?")
+        .get(Number(mPac[1])) as any;
+      const pagoEm = !b.pago ? "" : (atual?.pago && atual?.pago_em ? atual.pago_em : hojeBR());
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
-        nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=? WHERE id=?`).run(
+        nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=? WHERE id=?`).run(
         s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
         s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
-        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, Number(mPac[1]));
+        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, pagoEm, Number(mPac[1]));
       return json({ ok: true });
     }
     if (mPac && req.method === "DELETE") {
@@ -321,6 +371,55 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mBloq = /^\/api\/joice\/bloqueios\/(\d+)$/.exec(path);
     if (mBloq && req.method === "DELETE") {
       db.query("DELETE FROM joice_bloqueios WHERE id=?").run(Number(mBloq[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/joice/financeiro" && req.method === "GET") {
+      const lancamentos = db.query(
+        "SELECT * FROM joice_financeiro ORDER BY data DESC, id DESC").all();
+      // Entradas automaticas: paciente marcada paga com valor no painel.
+      const pagas = db.query(
+        "SELECT id, nome, valor, vencimento, pago_em, criado_em FROM joice_pacientes WHERE pago=1").all() as any[];
+      const automaticas = pagas
+        .map((p) => ({
+          id: "pac-" + p.id, automatico: true, tipo: "entrada", categoria: "Paciente",
+          descricao: p.nome, valor_centavos: valorCentavos(p.valor),
+          data: p.pago_em || p.vencimento ||
+            new Date(p.criado_em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+        }))
+        .filter((e) => e.valor_centavos > 0);
+      // A receber: pendentes e vencidas com valor informado.
+      const pendentes = db.query(
+        "SELECT nome, valor, vencimento FROM joice_pacientes WHERE pago=0").all() as any[];
+      const hoje = hojeBR();
+      let aReceber = 0, vencido = 0;
+      for (const p of pendentes) {
+        const v = valorCentavos(p.valor);
+        if (v <= 0) continue;
+        aReceber += v;
+        if (p.vencimento && p.vencimento < hoje) vencido += v;
+      }
+      return json({ ok: true, lancamentos, automaticas, a_receber_centavos: aReceber, vencido_centavos: vencido });
+    }
+    if (path === "/api/joice/financeiro" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const { erro, dados } = validarLancamento(b);
+      if (erro) return json({ ok: false, message: erro }, 400);
+      const r = db.query(`INSERT INTO joice_financeiro
+        (tipo,categoria,descricao,valor_centavos,data,criado_em) VALUES (?,?,?,?,?,?)`)
+        .run(dados.tipo, dados.categoria, dados.descricao, dados.valor_centavos, dados.data, now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mFin = /^\/api\/joice\/financeiro\/(\d+)$/.exec(path);
+    if (mFin && req.method === "PUT") {
+      const b: any = await req.json().catch(() => ({}));
+      const { erro, dados } = validarLancamento(b);
+      if (erro) return json({ ok: false, message: erro }, 400);
+      db.query(`UPDATE joice_financeiro SET tipo=?,categoria=?,descricao=?,valor_centavos=?,data=? WHERE id=?`)
+        .run(dados.tipo, dados.categoria, dados.descricao, dados.valor_centavos, dados.data, Number(mFin[1]));
+      return json({ ok: true });
+    }
+    if (mFin && req.method === "DELETE") {
+      db.query("DELETE FROM joice_financeiro WHERE id=?").run(Number(mFin[1]));
       return json({ ok: true });
     }
     return json({ ok: false, message: "Rota não encontrada." }, 404);
