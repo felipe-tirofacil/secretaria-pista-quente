@@ -862,8 +862,17 @@ function SimuladoAbordagem() {
 // Escala de servico (Felipe, 14/12/2026): padrao de plantao, proximo
 // servico, folgas e anotacao de troca, guardado no aparelho.
 type ServicoDia = {
-  id: number; data: string; tipo: string; hora: string; local: string; valor: string;
+  id: number; data: string; tipo: string; hora: string; local: string; valor: string; duracao?: string;
 };
+
+function corTipo(tipo: string): string {
+  const cores: Record<string, string> = {
+    "PROEIS": "#ef4444", "Segurança Presente": "#f59e0b", "RAS": "#ec4899",
+    "Serviço extra": "#3b82f6", "Plantão extra": "#8b5cf6",
+    "Sobreaviso": "#14b8a6", "Troca de serviço": "#64748b",
+  };
+  return cores[tipo] ?? "#0b2239";
+}
 
 function EscalaServico() {
   const [padrao, setPadrao] = useState(
@@ -887,7 +896,7 @@ function EscalaServico() {
     `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`,
   );
   const [diaSel, setDiaSel] = useState(hoje.toISOString().slice(0, 10));
-  const [form, setForm] = useState({ tipo: "Serviço extra", hora: "07:00", local: "", valor: "" });
+  const [form, setForm] = useState({ tipo: "RAS", hora: "18:00", local: "", valor: "", duracao: "8" });
   const [lembrete, setLembrete] = useState(
     () => localStorage.getItem("spq-policial-lembrete") || "12",
   );
@@ -1111,7 +1120,7 @@ function EscalaServico() {
             <label htmlFor="srv-tipo" className={labelCls}>Tipo de serviço</label>
             <select id="srv-tipo" value={form.tipo} className={inputCls}
               onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
-              <option>Serviço extra</option><option>RAS</option><option>PROEIS</option>
+              <option>RAS</option><option>PROEIS</option><option>Segurança Presente</option><option>Serviço extra</option>
               <option>Plantão extra</option><option>Sobreaviso</option><option>Troca de serviço</option>
             </select>
           </div>
@@ -1119,6 +1128,14 @@ function EscalaServico() {
             <label htmlFor="srv-hora" className={labelCls}>Hora</label>
             <input id="srv-hora" type="time" value={form.hora} className={inputCls}
               onChange={(e) => setForm({ ...form, hora: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="srv-duracao" className={labelCls}>Duração</label>
+            <select id="srv-duracao" value={form.duracao} className={inputCls}
+              onChange={(e) => setForm({ ...form, duracao: e.target.value })}>
+              <option value="6">6 horas</option><option value="8">8 horas</option>
+              <option value="12">12 horas</option><option value="24">24 horas</option>
+            </select>
           </div>
           <div>
             <label htmlFor="srv-local" className={labelCls}>Local</label>
@@ -1153,6 +1170,66 @@ function EscalaServico() {
         </div>
       </div>
 
+      {servicosDoMes.length > 0 && (
+        <div className="mt-4">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Resumo de <span className="capitalize">{nomeMes}</span>
+          </p>
+          <div className="mt-2 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
+            {Object.entries(
+              servicosDoMes.reduce<Record<string, { n: number; soma: number }>>((acc, x) => {
+                const a = acc[x.tipo] ?? { n: 0, soma: 0 };
+                a.n++; a.soma += Number(x.valor.replace(",", ".")) || 0;
+                acc[x.tipo] = a; return acc;
+              }, {}),
+            ).map(([tipo, a]) => (
+              <div key={tipo} className="flex items-center gap-3 py-3">
+                <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: corTipo(tipo) }} />
+                <span className="min-w-0 flex-1">
+                  <span className="block font-bold">{tipo}</span>
+                  <span className="block text-xs text-[var(--dim)]">
+                    {a.n} {a.n === 1 ? "lançamento" : "lançamentos"}
+                  </span>
+                </span>
+                <strong>{brl(a.soma)}</strong>
+              </div>
+            ))}
+            <div className="flex items-center justify-between py-3">
+              <span className="font-[family-name:var(--font-display)] font-extrabold">Total</span>
+              <strong className="font-[family-name:var(--font-display)] text-lg">{brl(totalMes)}</strong>
+            </div>
+          </div>
+          <p className="mt-4 text-xs font-bold uppercase tracking-wide text-[var(--dim)]">
+            Lançamentos · {servicosDoMes.length} lançados
+          </p>
+          <div className="mt-2 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
+            {[...servicosDoMes].sort((a, b) => a.data.localeCompare(b.data)).map((x) => {
+              const futuro = x.data > hoje.toISOString().slice(0, 10);
+              const fim = new Date(new Date(`${x.data}T${x.hora || "07:00"}:00`).getTime() + (Number(x.duracao) || 8) * 3600_000);
+              return (
+                <div key={x.id} className="flex items-center gap-3 py-3">
+                  <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: corTipo(x.tipo) }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold capitalize">
+                      {new Date(`${x.data}T12:00:00`).toLocaleDateString("pt-BR", { day: "numeric", month: "long" })}
+                    </span>
+                    <span className="block truncate text-xs text-[var(--dim)]">
+                      {x.tipo} · {x.duracao || 8}h · {x.hora} - {String(fim.getHours()).padStart(2, "0")}:{String(fim.getMinutes()).padStart(2, "0")}
+                      {x.local ? ` · ${x.local}` : ""}
+                    </span>
+                  </span>
+                  <span className="text-right">
+                    <strong className={futuro ? "text-orange-500" : "text-emerald-500"}>
+                      {brl(Number(x.valor.replace(",", ".")) || 0)}
+                    </strong>
+                    {futuro && <span className="block text-xs text-orange-500">previsto</span>}
+                  </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
       <div className="mt-4 grid grid-cols-2 gap-2">
         <div>
           <label htmlFor="esc-lembrete" className={labelCls}>Lembrar do plantão</label>
