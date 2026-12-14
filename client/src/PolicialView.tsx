@@ -861,6 +861,10 @@ function SimuladoAbordagem() {
 
 // Escala de servico (Felipe, 14/12/2026): padrao de plantao, proximo
 // servico, folgas e anotacao de troca, guardado no aparelho.
+type ServicoDia = {
+  id: number; data: string; tipo: string; hora: string; local: string; valor: string;
+};
+
 function EscalaServico() {
   const [padrao, setPadrao] = useState(
     () => localStorage.getItem("spq-policial-escala-padrao") || "24x72",
@@ -874,32 +878,87 @@ function EscalaServico() {
   const [troca, setTroca] = useState(
     () => localStorage.getItem("spq-policial-escala-troca") || "",
   );
+  const [servicos, setServicos] = useState<ServicoDia[]>(() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-servicos") || "[]"); }
+    catch { return []; }
+  });
+  const hoje = new Date();
+  const [mesRef, setMesRef] = useState(
+    `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}`,
+  );
+  const [diaSel, setDiaSel] = useState(hoje.toISOString().slice(0, 10));
+  const [form, setForm] = useState({ tipo: "Serviço extra", hora: "07:00", local: "", valor: "" });
+  const [lembrete, setLembrete] = useState(
+    () => localStorage.getItem("spq-policial-lembrete") || "12",
+  );
+  const [praca, setPraca] = useState(
+    () => localStorage.getItem("spq-policial-praca") || "",
+  );
   const [trabalho, descanso] = padrao.split("x").map(Number);
   const ciclo = (trabalho || 24) + (descanso || 72);
+
+  function ehPlantao(dia: Date): boolean {
+    if (!inicio) return false;
+    const base = new Date(`${inicio}T00:00:00`).getTime();
+    const diffH = (dia.getTime() - base) / 3600_000;
+    const pos = ((diffH % ciclo) + ciclo) % ciclo;
+    return pos < (trabalho || 24);
+  }
   const proximos: { inicio: Date; fim: Date }[] = [];
   if (inicio) {
     let t = new Date(`${inicio}T${hora || "07:00"}:00`).getTime();
     const agora = Date.now();
     while (t + (trabalho || 24) * 3600_000 < agora) t += ciclo * 3600_000;
     for (let i = 0; i < 6; i++) {
-      proximos.push({
-        inicio: new Date(t),
-        fim: new Date(t + (trabalho || 24) * 3600_000),
-      });
+      proximos.push({ inicio: new Date(t), fim: new Date(t + (trabalho || 24) * 3600_000) });
       t += ciclo * 3600_000;
     }
   }
   const fmt = (d: Date) =>
-    d.toLocaleString("pt-BR", {
-      weekday: "short", day: "2-digit", month: "2-digit",
-      hour: "2-digit", minute: "2-digit",
-    });
+    d.toLocaleString("pt-BR", { weekday: "short", day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" });
+
+  const [ano, mes] = mesRef.split("-").map(Number);
+  const diasNoMes = new Date(ano, mes, 0).getDate();
+  const primeiroDiaSemana = new Date(ano, mes - 1, 1).getDay();
+  const nomeMes = new Date(ano, mes - 1, 1).toLocaleDateString("pt-BR", { month: "long", year: "numeric" });
+  function mudarMes(delta: number) {
+    const d = new Date(ano, mes - 1 + delta, 1);
+    setMesRef(`${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`);
+  }
+  const servicosDoMes = servicos.filter((x) => x.data.startsWith(mesRef));
+  const totalMes = servicosDoMes.reduce((soma, x) => soma + (Number(x.valor.replace(",", ".")) || 0), 0);
+  const doDia = servicos.filter((x) => x.data === diaSel);
+
+  function salvarServicos(lista: ServicoDia[]) {
+    setServicos(lista);
+    localStorage.setItem("spq-policial-servicos", JSON.stringify(lista));
+  }
+  function adicionarServico() {
+    salvarServicos([...servicos, { id: Date.now(), data: diaSel, ...form }]
+      .sort((a, b) => a.data.localeCompare(b.data)));
+    setForm({ ...form, local: "", valor: "" });
+  }
+  function compartilharMes() {
+    const linhas = [`Minha escala de ${nomeMes} (${padrao})`];
+    for (let d = 1; d <= diasNoMes; d++) {
+      const dia = new Date(ano, mes - 1, d);
+      const iso = `${mesRef}-${String(d).padStart(2, "0")}`;
+      const extras = servicos.filter((x) => x.data === iso)
+        .map((x) => ` + ${x.tipo} ${x.hora}`).join("");
+      linhas.push(`${String(d).padStart(2, "0")} ${dia.toLocaleDateString("pt-BR", { weekday: "short" })}: ${ehPlantao(dia) ? "PLANTÃO" : "folga"}${extras}`);
+    }
+    window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank");
+  }
+  const anosPraca = praca
+    ? Math.floor((Date.now() - new Date(`${praca}T00:00:00`).getTime()) / (365.25 * 24 * 3600_000))
+    : null;
+
   return (
     <div aria-label="Escala de serviço">
       <p className="text-sm text-[var(--dim)]">
-        Informe seu padrão de plantão e o dia em que ele começou: a
-        plataforma mostra os próximos serviços e as folgas, e você anota a
-        troca combinada. Fica guardado neste aparelho.
+        Informe seu padrão de plantão e um dia de plantão seu: o calendário
+        pinta plantão e folga, você lança serviço extra, troca e valor por
+        dia, e vê quanto entra no mês. Fica guardado neste aparelho.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
         <div>
@@ -924,21 +983,130 @@ function EscalaServico() {
             onChange={(e) => { setHora(e.target.value); localStorage.setItem("spq-policial-escala-hora", e.target.value); }} />
         </div>
       </div>
-      {proximos.length > 0 ? (
-        <ul className="mt-4 space-y-2">
-          {proximos.map((p, i) => (
-            <li key={p.inicio.getTime()} className={`rounded-xl p-3 text-sm ${i === 0 ? "bg-[#0b2239] font-bold text-white" : "bg-[var(--surface-muted)]"}`}>
-              {i === 0 ? "Próximo plantão: " : "Plantão: "}
-              {fmt(p.inicio)} até {fmt(p.fim)}
-              <span className={i === 0 ? "block text-xs font-normal text-white/80" : "block text-xs text-[var(--dim)]"}>
-                Folga de {descanso}h depois, até o plantão seguinte.
-              </span>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <p className="mt-4 text-sm text-[var(--dim)]">
-          Escolha o dia de um plantão seu para ver os próximos.
+
+      {proximos.length > 0 && (
+        <div className="mt-4 rounded-xl bg-[#0b2239] p-3 text-sm font-bold text-white">
+          Próximo plantão: {fmt(proximos[0].inicio)} até {fmt(proximos[0].fim)}
+          <span className="block text-xs font-normal text-white/80">
+            Depois, folga de {descanso}h. Lembrete {lembrete}h antes, ao abrir a Secretaria.
+          </span>
+        </div>
+      )}
+
+      <div className="mt-4 flex items-center justify-between">
+        <button type="button" onClick={() => mudarMes(-1)} className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm font-bold" aria-label="Mês anterior">←</button>
+        <p className="font-[family-name:var(--font-display)] text-base font-extrabold capitalize">{nomeMes}</p>
+        <button type="button" onClick={() => mudarMes(1)} className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm font-bold" aria-label="Mês seguinte">→</button>
+      </div>
+      <div className="mt-2 grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-[var(--dim)]">
+        {["dom", "seg", "ter", "qua", "qui", "sex", "sáb"].map((d) => <span key={d}>{d}</span>)}
+      </div>
+      <div className="mt-1 grid grid-cols-7 gap-1">
+        {Array.from({ length: primeiroDiaSemana }).map((_, i) => <span key={`v${i}`} />)}
+        {Array.from({ length: diasNoMes }, (_, i) => i + 1).map((d) => {
+          const dia = new Date(ano, mes - 1, d);
+          const iso = `${mesRef}-${String(d).padStart(2, "0")}`;
+          const plantao = ehPlantao(dia);
+          const temExtra = servicos.some((x) => x.data === iso);
+          const hojeIso = iso === hoje.toISOString().slice(0, 10);
+          return (
+            <button key={d} type="button" onClick={() => setDiaSel(iso)}
+              className={`relative min-h-11 rounded-lg text-sm font-bold ${
+                plantao ? "bg-[#0b2239] text-white" : "bg-[var(--surface-muted)] text-[var(--dim)]"
+              } ${diaSel === iso ? "ring-2 ring-[var(--brand-orange)]" : ""} ${hojeIso ? "underline decoration-2" : ""}`}>
+              {d}
+              {temExtra && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--brand-orange)]" aria-label="tem serviço lançado" />}
+            </button>
+          );
+        })}
+      </div>
+      <p className="mt-2 text-xs text-[var(--dim)]">
+        Azul-marinho é plantão, cinza é folga, ponto laranja é serviço
+        lançado no dia. Toque num dia para lançar ou ver o serviço dele.
+      </p>
+
+      <div className="mt-4 rounded-xl border border-[var(--border)] p-3">
+        <p className="font-[family-name:var(--font-display)] text-sm font-extrabold">
+          Dia {diaSel.split("-").reverse().join("/")}
+          {inicio ? (ehPlantao(new Date(`${diaSel}T00:00:00`)) ? " — plantão" : " — folga") : ""}
+        </p>
+        {doDia.map((x) => (
+          <p key={x.id} className="mt-2 flex items-center justify-between gap-2 text-sm">
+            <span>{x.tipo} · {x.hora}{x.local ? ` · ${x.local}` : ""}{x.valor ? ` · ${brl(Number(x.valor.replace(",", ".")) || 0)}` : ""}</span>
+            <button type="button" aria-label="Apagar serviço"
+              onClick={() => salvarServicos(servicos.filter((y) => y.id !== x.id))}
+              className="rounded-full p-1.5 text-[var(--dim)] hover:bg-[var(--surface-muted)]">
+              <Trash2 aria-hidden="true" className="h-4 w-4" />
+            </button>
+          </p>
+        ))}
+        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <div>
+            <label htmlFor="srv-tipo" className={labelCls}>Tipo de serviço</label>
+            <select id="srv-tipo" value={form.tipo} className={inputCls}
+              onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+              <option>Serviço extra</option><option>RAS</option><option>PROEIS</option>
+              <option>Plantão extra</option><option>Sobreaviso</option><option>Troca de serviço</option>
+            </select>
+          </div>
+          <div>
+            <label htmlFor="srv-hora" className={labelCls}>Hora</label>
+            <input id="srv-hora" type="time" value={form.hora} className={inputCls}
+              onChange={(e) => setForm({ ...form, hora: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="srv-local" className={labelCls}>Local</label>
+            <input id="srv-local" value={form.local} className={inputCls} placeholder="Unidade, bairro"
+              onChange={(e) => setForm({ ...form, local: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="srv-valor" className={labelCls}>Valor (R$)</label>
+            <input id="srv-valor" inputMode="decimal" value={form.valor} className={inputCls} placeholder="Ex.: 383,05"
+              onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+          </div>
+        </div>
+        <button type="button" onClick={adicionarServico} className={`${btnCls} mt-3`}>
+          <Plus aria-hidden="true" className="mr-1 inline h-4 w-4" />Lançar neste dia
+        </button>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-[var(--surface-muted)] p-3">
+          <p className="text-xs text-[var(--dim)]">Serviços no mês</p>
+          <p className="font-[family-name:var(--font-display)] text-xl font-bold">{servicosDoMes.length}</p>
+        </div>
+        <div className="rounded-xl bg-[var(--surface-muted)] p-3">
+          <p className="text-xs text-[var(--dim)]">Vai entrar no mês</p>
+          <p className="font-[family-name:var(--font-display)] text-xl font-bold">{brl(totalMes)}</p>
+        </div>
+        <div className="rounded-xl bg-[var(--surface-muted)] p-3">
+          <p className="text-xs text-[var(--dim)]">Plantões no mês</p>
+          <p className="font-[family-name:var(--font-display)] text-xl font-bold">
+            {Array.from({ length: diasNoMes }, (_, i) => new Date(ano, mes - 1, i + 1)).filter(ehPlantao).length}
+          </p>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-2 gap-2">
+        <div>
+          <label htmlFor="esc-lembrete" className={labelCls}>Lembrar do plantão</label>
+          <select id="esc-lembrete" value={lembrete} className={inputCls}
+            onChange={(e) => { setLembrete(e.target.value); localStorage.setItem("spq-policial-lembrete", e.target.value); }}>
+            <option value="2">2 horas antes</option>
+            <option value="12">12 horas antes</option>
+            <option value="24">1 dia antes</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="esc-praca" className={labelCls}>Data de praça (reserva/promoção)</label>
+          <input id="esc-praca" type="date" value={praca} className={inputCls}
+            onChange={(e) => { setPraca(e.target.value); localStorage.setItem("spq-policial-praca", e.target.value); }} />
+        </div>
+      </div>
+      {anosPraca !== null && (
+        <p className="mt-2 text-sm text-[var(--dim)]">
+          {anosPraca} anos de serviço pela data de praça. Estimativa apenas:
+          reserva e promoção oficiais são as da sua corporação (no Rio, a DGP).
         </p>
       )}
       <div className="mt-4">
@@ -947,6 +1115,9 @@ function EscalaServico() {
           placeholder="Ex.: troquei o plantão de sábado com o Sd. Fulano, pago no dia 20."
           onChange={(e) => { setTroca(e.target.value); localStorage.setItem("spq-policial-escala-troca", e.target.value); }} />
       </div>
+      <button type="button" onClick={compartilharMes} className={`${btnCls} mt-4`}>
+        Enviar minha escala do mês no WhatsApp
+      </button>
     </div>
   );
 }
