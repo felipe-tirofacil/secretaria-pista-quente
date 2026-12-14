@@ -171,7 +171,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function telaLogin(){
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="/logo.png" style="height:90px"><h2>Painel da Joice</h2>
@@ -187,8 +187,8 @@ async function entrar(){
  }catch(e){erro('#erro-login',e.message)}
 }
 async function carregar(){
- const[a,b]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda')]);
- pacientes=a.pacientes;agenda=b.agenda;
+ const[a,b,c]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios')]);
+ pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;
 }
 async function telaPainel(){
  app.innerHTML='<section class="card"><p>Carregando...</p></section>';
@@ -284,7 +284,11 @@ function htmlAgenda(){
  <section class="card">${calendario()}
  <h3 style="color:#14532d">${fmtData(diaSel)}</h3>
  ${doDia.map(cartaoAgenda).join('')||'<p style="color:#5a7264">Nenhum atendimento neste dia.</p>'}
- <button class="btn" onclick="formAgenda()">+ Agendar paciente</button></section>
+ <button class="btn" onclick="formAgenda()">+ Agendar paciente</button>
+ <button class="btn btn2" onclick="formBloqueio()">🚫 Bloquear dia / período (folga)</button>
+ ${bloqueios.filter(b=>b.fim>=hojeStr()).map(b=>`<p>🚫 <b>${fmtData(b.inicio)}${b.fim!==b.inicio?' a '+fmtData(b.fim):''}</b> — ${esc(b.motivo||'folga')}
+ <button class="limpar" onclick="apagarBloqueio(${b.id})">desbloquear</button></p>`).join('')}
+ </section>
  <section class="card" style="margin-top:14px"><h3 style="color:#14532d;margin-top:0">Próximos atendimentos</h3>
  ${proximos.map(a=>`<p><b>${fmtData(a.data)} às ${a.hora}</b> — ${esc(a.nome)} <span class="selo">${esc(a.tipo)}</span></p>`).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}
  </section>`;
@@ -307,8 +311,8 @@ function calendario(){
  ${dias.map(d=>d?botaoDia(d):'<span></span>').join('')}</div>`;
 }
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
-function botaoDia(d){const s=iso(d),tem=agenda.some(a=>a.data===s&&a.status!=='cancelado');
- return `<button class="${s===diaSel?'sel':''} ${tem?'tem':''}" onclick="diaSel='${s}';desenharPainel()">${d.getDate()}</button>`}
+function botaoDia(d){const s=iso(d),tem=agenda.some(a=>a.data===s&&a.status!=='cancelado'),bloq=bloqueios.some(b=>b.inicio<=s&&b.fim>=s);
+ return `<button class="${s===diaSel?'sel':''} ${tem?'tem':''}" style="${bloq?'background:#fdecec;color:#b91c1c;text-decoration:line-through':''}" onclick="diaSel='${s}';desenharPainel()">${d.getDate()}</button>`}
 function moverSemana(n){const d=new Date(diaSel+'T12:00');d.setDate(d.getDate()+n);diaSel=iso(d);desenharPainel()}
 function moverMes(n){mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()+n,1);desenharPainel()}
 function cartaoAgenda(a){
@@ -531,6 +535,70 @@ function avisoFaltasSeguidas(){
 async function toggleFalta(id,campo){const a=agenda.find(x=>x.id===id);
  try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,[campo]:a[campo]?0:1})});telaPainel()}
  catch(e){alert(e.message)}}
+
+
+/* ---------- Bloqueio de dias e remarcação ---------- */
+function formBloqueio(){
+ app.innerHTML=`<section class="card"><h2>Bloquear dia / período</h2>
+ <p style="color:#4c6659">Para folga, feriado ou imprevisto. Dias bloqueados não aceitam agendamento novo, e eu listo as pacientes afetadas com sugestões para remarcar.</p>
+ <label>Do dia</label><input id="fb-inicio" type="date" value="${diaSel}">
+ <label>Até o dia</label><input id="fb-fim" type="date" value="${diaSel}">
+ <label>Motivo</label><select id="fb-motivo"><option>Folga</option><option>Feriado</option>
+ <option>Imprevisto</option><option>Férias</option><option>Outro</option></select>
+ <div class="erro" id="erro-fb"></div>
+ <button class="btn" onclick="salvarBloqueio()">Bloquear e ver pacientes afetadas</button>
+ <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
+}
+async function salvarBloqueio(){
+ try{
+  const r=await api('/api/joice/bloqueios',{method:'POST',body:JSON.stringify({
+   inicio:$('#fb-inicio').value,fim:$('#fb-fim').value,motivo:$('#fb-motivo').value})});
+  await carregar();telaAfetadas(r.afetadas);
+ }catch(e){erro('#erro-fb',e.message)}
+}
+async function apagarBloqueio(id){if(!confirm('Desbloquear este período?'))return;
+ await api('/api/joice/bloqueios/'+id,{method:'DELETE'});telaPainel()}
+function sugestoesRemarcar(a){
+ const sug=[];const base=new Date(a.data+'T12:00');
+ for(let d=1;d<=14&&sug.length<3;d++){
+  for(const dir of[1,-1]){
+   const dt=new Date(base);dt.setDate(base.getDate()+dir*d);const s=iso(dt);
+   if(s<hojeStr()||dt.getDay()===0)continue;
+   if(bloqueios.some(b=>b.inicio<=s&&b.fim>=s))continue;
+   for(const hora of[a.hora,'08:00','09:00','10:00','14:00','15:00','16:00']){
+    const ini=+hora.slice(0,2)*60+ +hora.slice(3),fim=ini+a.duracao;
+    const choque=agenda.some(x=>x.data===s&&x.status!=='cancelado'&&x.id!==a.id&&
+     ini<(+x.hora.slice(0,2)*60+ +x.hora.slice(3))+x.duracao&&(+x.hora.slice(0,2)*60+ +x.hora.slice(3))<fim);
+    if(!choque&&!sug.some(x=>x.data===s&&x.hora===hora)){sug.push({data:s,hora});break}
+   }
+   if(sug.length>=3)break;
+  }
+ }
+ return sug;
+}
+function telaAfetadas(afetadas){
+ app.innerHTML=`<section class="card">
+ <h2 style="color:#14532d;margin-top:0">Pacientes afetadas pelo bloqueio</h2>
+ ${afetadas.length?afetadas.map(a=>{const sug=sugestoesRemarcar(a);
+  return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+  <b>${esc(a.nome)}</b> — era ${fmtData(a.data)} às ${a.hora}
+  <p style="color:#4c6659;margin:8px 0 4px">Remarcar com um toque:</p>
+  <div class="acoes">${sug.map(s=>`<button class="claro" onclick="remarcar(${a.id},'${s.data}','${s.hora}')">${fmtData(s.data)} às ${s.hora}</button>`).join('')||'Sem horário livre próximo.'}</div>
+  <div id="aviso-${a.id}"></div></div>`}).join('')
+ :'<p>Nenhuma paciente agendada nesse período. 🌻</p>'}
+ <button class="btn" onclick="telaPainel()">Voltar ao painel</button></section>`;
+}
+async function remarcar(id,data,hora){
+ const a=agenda.find(x=>x.id===id);
+ try{
+  await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,data,hora})});
+  await carregar();
+  const msg='Olá, '+a.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Precisei mudar nossa sessão do dia '+fmtData(a.data)+' para '+fmtData(data)+' às '+hora+'. Pode ser? Desculpe o imprevisto. 🌻';
+  document.getElementById('aviso-'+id).innerHTML=
+   '<p style="color:#166534;font-weight:700">Remarcada para '+fmtData(data)+' às '+hora+' ✓</p>'+
+   (a.whatsapp?'<div class="acoes"><a class="verde" target="_blank" href="'+waLink(a.whatsapp,msg)+'">Avisar no WhatsApp</a></div>':'');
+ }catch(e){alert(e.message)}
+}
 
 if(location.pathname.startsWith('/evolucao/'))telaEvolucaoPublica(location.pathname.split('/')[2]);
 else if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}

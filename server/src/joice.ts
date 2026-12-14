@@ -140,6 +140,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const b: any = await req.json().catch(() => ({}));
       const data = s(b.data, 20), hora = s(b.hora, 10), dur = Math.max(15, Math.min(480, Number(b.duracao) || 60));
       if (!s(b.nome) || !data || !hora) return json({ ok: false, message: "Informe nome, dia e hora." }, 400);
+      const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
+      if (bloq) return json({ ok: false, message: `Dia bloqueado (${bloq.motivo || "folga"}). Escolha outro dia.` }, 409);
       const ini = minutos(hora), fim = ini + dur;
       const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado'").all(data) as any[];
       const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
@@ -157,6 +159,10 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!atual) return json({ ok: false, message: "Agendamento não encontrado." }, 404);
       const data = s(b.data, 20) || atual.data, hora = s(b.hora, 10) || atual.hora;
       const dur = Math.max(15, Math.min(480, Number(b.duracao) || atual.duracao));
+      if (b.status !== "cancelado" && (data !== atual.data || hora !== atual.hora)) {
+        const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
+        if (bloq) return json({ ok: false, message: `Dia bloqueado (${bloq.motivo || "folga"}). Escolha outro dia.` }, 409);
+      }
       if (b.status !== "cancelado") {
         const ini = minutos(hora), fim = ini + dur;
         const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado' AND id!=?")
@@ -210,6 +216,25 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mRev = /^\/api\/joice\/compartilhar\/(\d+)\/revogar$/.exec(path);
     if (mRev && req.method === "POST") {
       db.query("UPDATE joice_compartilhamentos SET revogado=1 WHERE id=?").run(Number(mRev[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/joice/bloqueios" && req.method === "GET") {
+      return json({ ok: true, bloqueios: db.query("SELECT * FROM joice_bloqueios ORDER BY inicio").all() });
+    }
+    if (path === "/api/joice/bloqueios" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const inicio = s(b.inicio, 20), fim = s(b.fim, 20) || inicio;
+      if (!inicio) return json({ ok: false, message: "Informe o dia do bloqueio." }, 400);
+      const r = db.query("INSERT INTO joice_bloqueios (inicio, fim, motivo, criado_em) VALUES (?,?,?,?)")
+        .run(inicio, fim < inicio ? inicio : fim, s(b.motivo, 120), now());
+      const afetadas = db.query(
+        "SELECT * FROM joice_agenda WHERE data>=? AND data<=? AND status='agendado' ORDER BY data, hora")
+        .all(inicio, fim < inicio ? inicio : fim);
+      return json({ ok: true, id: Number(r.lastInsertRowid), afetadas });
+    }
+    const mBloq = /^\/api\/joice\/bloqueios\/(\d+)$/.exec(path);
+    if (mBloq && req.method === "DELETE") {
+      db.query("DELETE FROM joice_bloqueios WHERE id=?").run(Number(mBloq[1]));
       return json({ ok: true });
     }
     return json({ ok: false, message: "Rota não encontrada." }, 404);
