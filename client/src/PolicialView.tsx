@@ -2450,6 +2450,14 @@ export function PolicialView() {
             <li>Divergência de cor, modelo ou chassi é sinal de placa clonada: confira chassi, motor e documento antes de liberar.</li>
             <li>Com restrição de roubo ou furto, siga o procedimento da sua corporação e registre a consulta.</li>
           </ol>
+          <a href="intent://#Intent;package=br.gov.sinesp.cidadao.android;scheme=br.gov.sinesp.cidadao;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dbr.gov.sinesp.cidadao.android;end"
+            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--brand-orange)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-white">
+            Abrir o Sinesp Cidadão
+          </a>
+          <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+            Já tem o aplicativo instalado? Toque no botão laranja que ele abre
+            direto. Se ainda não tiver, baixe abaixo.
+          </p>
           <div className="mt-4 flex flex-wrap gap-2">
             <a href="https://play.google.com/store/apps/details?id=br.gov.sinesp.cidadao.android"
               target="_blank" rel="noreferrer"
