@@ -2396,7 +2396,7 @@ export function PolicialView() {
         </div>
         <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Consultas oficiais">
           {([
-            { id: "bnmp" as FerramentaPolicial, titulo: "BNMP — Mandados", Icone: Search },
+            { id: "bnmp" as FerramentaPolicial, titulo: "Mandados BNMP", Icone: Search },
             { id: "desaparecidos" as FerramentaPolicial, titulo: "Desaparecidos", Icone: Users },
             { id: "processos" as FerramentaPolicial, titulo: "Processos", Icone: Files },
           ]).map(({ id, titulo, Icone }) => (
@@ -2408,7 +2408,7 @@ export function PolicialView() {
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
                 <Icone aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
               </span>
-              <span className="w-full break-words text-center font-[family-name:var(--font-display)] text-[13px] font-extrabold leading-snug">
+              <span className="w-full break-words text-center font-[family-name:var(--font-display)] text-[12px] font-extrabold leading-snug">
                 {titulo}
               </span>
             </button>
