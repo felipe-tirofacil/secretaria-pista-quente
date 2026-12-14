@@ -912,6 +912,103 @@ const QUESTOES_SP: Questao[] = [
     fonte: "Editais e cadernos dos concursos internos da PMESP" },
 ];
 
+
+function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
+  const POR_BLOCO = 4;
+  const blocos: Questao[][] = [];
+  for (let i = 0; i < questoes.length; i += POR_BLOCO) blocos.push(questoes.slice(i, i + POR_BLOCO));
+  const [bloco, setBloco] = useState(0);
+  const [atual, setAtual] = useState(0);
+  const [respostas, setRespostas] = useState<Record<number, number>>({});
+  const [fim, setFim] = useState(false);
+  const inicio = bloco * POR_BLOCO;
+  const q = questoes[inicio + atual];
+  const escolhida = respostas[inicio + atual];
+  const acertos = questoes.filter((x, i) => respostas[i] === x.certa).length;
+  const respondidas = Object.keys(respostas).length;
+  function proxima() {
+    if (atual + 1 < blocos[bloco].length) setAtual(atual + 1);
+    else if (bloco + 1 < blocos.length) { setBloco(bloco + 1); setAtual(0); }
+    else setFim(true);
+  }
+  function refazer() { setBloco(0); setAtual(0); setRespostas({}); setFim(false); }
+  if (fim) return (
+    <div aria-label="Resultado do simulado">
+      <p className="text-sm text-[var(--dim)]">{intro}</p>
+      <div className="mt-3 rounded-2xl bg-[#0b2239] p-5 text-center text-white">
+        <p className="text-sm font-bold uppercase tracking-wide text-white/70">Resultado</p>
+        <p className="mt-1 font-[family-name:var(--font-display)] text-4xl font-extrabold">
+          {acertos} de {questoes.length}
+        </p>
+        <p className="mt-1 text-sm text-white/80">
+          {acertos === questoes.length ? "Fechou o simulado. É esse o padrão."
+            : "Refaça os blocos e confira os comentários das que errou."}
+        </p>
+      </div>
+      <button type="button" onClick={refazer} className={`${btnCls} mt-4`}>Refazer o simulado</button>
+    </div>
+  );
+  return (
+    <div aria-label="Simulado comentado">
+      <p className="text-sm text-[var(--dim)]">{intro}</p>
+      <div className="mt-3 flex flex-wrap gap-2">
+        {blocos.map((b, i) => {
+          const feitas = b.filter((_, j) => respostas[i * POR_BLOCO + j] !== undefined).length;
+          return (
+            <button key={i} type="button"
+              onClick={() => { setBloco(i); setAtual(0); }}
+              className={`rounded-full px-3 py-1.5 text-xs font-bold ${
+                i === bloco ? "bg-[#0b2239] text-white" : "bg-[var(--surface-muted)]"}`}>
+              Bloco {i + 1} · {feitas}/{b.length}
+            </button>
+          );
+        })}
+      </div>
+      <div className="mt-3 h-2 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+        <div className="h-full rounded-full bg-[var(--brand-orange)] transition-all"
+          style={{ width: `${questoes.length ? (respondidas / questoes.length) * 100 : 0}%` }} />
+      </div>
+      <p className="mt-2 text-xs font-bold text-[var(--dim)]">
+        Bloco {bloco + 1} de {blocos.length} · Pergunta {atual + 1} de {blocos[bloco].length}
+        {respondidas > 0 && <> · {acertos} certas até aqui</>}
+      </p>
+      <div className="mt-3 rounded-xl border border-[var(--border)] p-4">
+        <p className="font-bold">{inicio + atual + 1}. {q.pergunta}</p>
+        <div className="mt-3 grid gap-2">
+          {q.opcoes.map((opcao, j) => {
+            const marcada = escolhida === j;
+            const certa = escolhida !== undefined && j === q.certa;
+            return (
+              <button key={opcao} type="button" disabled={escolhida !== undefined}
+                onClick={() => setRespostas((r) => ({ ...r, [inicio + atual]: j }))}
+                className={`rounded-xl border px-3 py-3 text-left text-sm ${
+                  certa ? "border-green-600 bg-green-50 font-bold text-green-900 dark:bg-green-950 dark:text-green-100"
+                  : marcada ? "border-red-500 bg-red-50 font-bold text-red-900 dark:bg-red-950 dark:text-red-100"
+                  : "border-[var(--border)] bg-[var(--surface)]"}`}>
+                {opcao}
+              </button>
+            );
+          })}
+        </div>
+        {escolhida !== undefined && (
+          <>
+            <p className="mt-3 flex gap-2 text-sm text-[var(--dim)]">
+              <BadgeCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-orange)]" />
+              <span>{q.explicacao}
+                <span className="mt-1 block font-bold text-[var(--text)]">Fonte: {q.fonte}.</span>
+              </span>
+            </p>
+            <button type="button" onClick={proxima} className={`${btnCls} mt-4 w-full`}>
+              {atual + 1 < blocos[bloco].length ? "Próxima pergunta"
+                : bloco + 1 < blocos.length ? "Próximo bloco" : "Ver o resultado"}
+            </button>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function SimuladoAbordagem({ questoes = QUESTOES, intro }: { questoes?: Questao[]; intro?: string } = {}) {
   const [respostas, setRespostas] = useState<Record<number, number>>({});
   const respondidas = Object.keys(respostas).length;
@@ -1607,7 +1704,7 @@ function EstudoPromocao() {
           Simulado comentado
         </p>
         <div className="mt-2">
-          <SimuladoAbordagem
+          <SimuladoBlocos
             questoes={[...QUESTOES_ESTUDO, ...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ)]}
             intro={`Questões comentadas dos 5 temas da trilha, mais o bloco do ${estado === "SP" ? "São Paulo, no padrão do concurso interno da PMESP" : "Rio de Janeiro, no padrão das provas internas da PMERJ"}, com gabarito explicado e fonte em cada resposta.`} />
         </div>
