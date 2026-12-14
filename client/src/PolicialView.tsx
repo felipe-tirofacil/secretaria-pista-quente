@@ -44,7 +44,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "bnmp" | "desaparecidos" | "processos" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas";
+type FerramentaPolicial = "bnmp" | "desaparecidos" | "processos" | "cpf" | "delegacia" | "telefones" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -2399,6 +2399,9 @@ export function PolicialView() {
             { id: "bnmp" as FerramentaPolicial, titulo: "Mandados BNMP", Icone: Search },
             { id: "desaparecidos" as FerramentaPolicial, titulo: "Desaparecidos", Icone: Users },
             { id: "processos" as FerramentaPolicial, titulo: "Processos", Icone: Files },
+            { id: "cpf" as FerramentaPolicial, titulo: "CPF na Receita", Icone: BadgeCheck },
+            { id: "delegacia" as FerramentaPolicial, titulo: "Delegacia Virtual", Icone: ShieldCheck },
+            { id: "telefones" as FerramentaPolicial, titulo: "Telefones úteis", Icone: ClipboardCheck },
           ]).map(({ id, titulo, Icone }) => (
             <button key={id} type="button" aria-expanded={ativa === id}
               onClick={() => setAtiva(ativa === id ? null : id)}
@@ -2484,6 +2487,61 @@ export function PolicialView() {
           </p>
         </section>
       )}
+
+        {ativa === "cpf" && (
+          <section className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-label="CPF na Receita">
+            <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Situação do CPF na Receita</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+              Consulta pública e gratuita da situação cadastral do CPF na
+              Receita Federal: regular, pendente de regularização, suspenso
+              ou cancelado. Pede CPF e data de nascimento.
+            </p>
+            <a href="https://servicos.receita.fazenda.gov.br/Servicos/CPF/ConsultaSituacao/ConsultaPublica.asp"
+              target="_blank" rel="noreferrer"
+              className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+              Abrir a consulta da Receita
+            </a>
+          </section>
+        )}
+        {ativa === "delegacia" && (
+          <section className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-label="Delegacia Virtual">
+            <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Delegacia Virtual</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+              Registro de boletim de ocorrência pela internet, para orientar o
+              cidadão sem precisar ir à delegacia nos casos aceitos: perda de
+              documento, furto, extravio e outros, conforme o estado.
+            </p>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a href="https://delegaciavirtual.sinesp.gov.br" target="_blank" rel="noreferrer"
+                className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+                Delegacia Virtual nacional
+              </a>
+              <a href="https://delegaciaonline.pcivil.rj.gov.br" target="_blank" rel="noreferrer"
+                className="inline-flex min-h-11 items-center rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold">
+                Delegacia Online do Rio
+              </a>
+            </div>
+          </section>
+        )}
+        {ativa === "telefones" && (
+          <section className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-label="Telefones úteis">
+            <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Telefones úteis</p>
+            <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">Toque para ligar.</p>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              {[
+                ["190", "Polícia Militar"], ["192", "SAMU"], ["193", "Bombeiros"],
+                ["197", "Polícia Civil"], ["181", "Disque-Denúncia"], ["199", "Defesa Civil"],
+                ["191", "Polícia Rodoviária"], ["180", "Central da Mulher"],
+              ].map(([numero, nome]) => (
+                <a key={numero} href={`tel:${numero}`}
+                  className="flex min-h-14 flex-col items-center justify-center rounded-xl bg-[#0b2239] px-2 py-2 text-center text-white">
+                  <span className="font-[family-name:var(--font-display)] text-lg font-extrabold">{numero}</span>
+                  <span className="text-xs text-white/80">{nome}</span>
+                </a>
+              ))}
+            </div>
+          </section>
+        )}
         <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Ferramentas do policial">
           {itens.map((item) => {
             const active = ativa === item.id;
