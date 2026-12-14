@@ -440,8 +440,8 @@ const MODELOS_DOCS: ModeloDoc[] = [
     titulo: "CR — Certificado de Registro (CAC)",
     subtitulo: "Da atividade: colecionador, atirador desportivo ou caçador",
     foto: modeloCrDigitalUrl,
-    fotoAlt: "CR digital (CR PF) no Sinarm-CAC, com dados pessoais apagados",
-    descricao: "Na foto, a tela do Sinarm-CAC mostrando os dados do CR PF — é a tela do sistema, não o documento. O CR digital do CAC é bem parecido com o CRAF digital. Dados pessoais apagados na foto.",
+    fotoAlt: "Documento de CR digital, frente e verso, com dados pessoais apagados",
+    descricao: "Documento de CR digital, frente e verso, assinado eletronicamente, bem parecido com o CRAF digital. Dados pessoais apagados na foto.",
     campos: [
       ["Nome", "FULANO DE TAL (exemplo)"],
       ["Categoria", "Atirador Desportivo"],
@@ -453,7 +453,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
       "Categoria compatível com a atividade alegada",
       "CR em folha A4, modelo antigo, vale se não estiver vencido",
       "Vencido com protocolo de renovação no prazo: continua valendo até sair o novo (IN DG/PF 311/2025, arts. 23 e 24)",
-      "A foto é a tela do Sinarm-CAC com os dados do CR, não o documento; o CR digital e o CRAF digital são bem parecidos",
+      "O CR digital e o CRAF digital são bem parecidos, como na foto",
     ],
   },
   {
