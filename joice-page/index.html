@@ -82,10 +82,17 @@ textarea{min-height:76px;resize:vertical}
 .abas{display:flex;gap:2px;margin-bottom:16px;background:#e8efe5;border-radius:999px;padding:4px}
 .abas button{flex:1;min-width:0;padding:10px 2px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:14px;white-space:nowrap}
 .abas button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
-.voltar{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:12px;box-shadow:0 3px 10px rgba(20,60,40,.06)}
+.voltar{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:11px 20px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:12px;box-shadow:0 3px 10px rgba(20,60,40,.10);position:sticky;top:104px;z-index:4}
+.pagina-evolucao .voltar{top:10px}
 input,textarea,select{min-width:0;max-width:100%}
 input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;text-align:left}
-body{overflow-x:hidden}
+html,body{overflow-x:clip}
+body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
+/* Evolucao compartilhada: rolagem livre no celular, sem topo preso na tela */
+.pagina-evolucao .topo{position:static}
+.pagina-evolucao .wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.pagina-evolucao .hero h1{font-size:34px}
+.fim-evolucao{text-align:center;color:var(--suave);font-weight:700;margin:22px 0 6px}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .cal button{padding:10px 2px;border:1px solid transparent;background:#f7faf5;border-radius:12px;font-weight:700;cursor:pointer;color:#33513f;font-size:13.5px}
 .cal button.sel{background:var(--verde2);color:#fff}
@@ -297,7 +304,7 @@ async function telaPainel(){app.style.maxWidth='880px';
 function abasHtml(){
  return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
-function topoInterno(rotulo,acao){return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
+function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
  if(p.vencimento<hojeStr())return['Vencido','vencido'];if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
  return['Pendente','']}
@@ -549,7 +556,7 @@ async function marcarPago(id,pago){const p=pacientes.find(x=>x.id===id);
 async function apagarPaciente(id){if(!confirm('Apagar esta paciente do painel?'))return;
  await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}
 function formPaciente(p={}){
- app.innerHTML=topoInterno('Voltar às pacientes',"aba='pacientes';telaPainel()")+`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
+ app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
  ${[['nome','Nome completo'],['cpf','CPF'],['whatsapp','WhatsApp com DDD'],['email','E-mail'],
     ['endereco','Endereço'],['queixa','Queixa principal'],['observacoes','Observações'],
     ['valor','Valor (R$)']].map(([k,l])=>`<label>${l}</label><input id="fp-${k}" value="${esc(p[k]||'')}">`).join('')}
@@ -669,10 +676,13 @@ async function salvarAgenda(id,status){
 
 
 /* ---------- Evolução da paciente ---------- */
-let evoPaciente=null,evoLista=[];
+let evoPaciente=null,evoLista=[],naEvolucao=false;
+window.addEventListener('popstate',()=>{if(naEvolucao){naEvolucao=false;aba='pacientes';telaPainel()}});
 async function telaEvolucao(id){
+ naEvolucao=true;
+ try{history.pushState({joice:'evolucao'},'',location.pathname)}catch(_){}
  evoPaciente=pacientes.find(x=>x.id===id);
- app.innerHTML=topoInterno('Voltar às pacientes',"aba='pacientes';telaPainel()")+'<section class="card"><p>Carregando evolução...</p></section>';
+ app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+'<section class="card"><p>Carregando evolução...</p></section>';
  try{evoLista=(await api('/api/joice/pacientes/'+id+'/evolucao')).evolucao}catch(e){alert(e.message);return telaPainel()}
  desenharEvolucao();
 }
@@ -705,7 +715,7 @@ function graficoDor(){
 }
 function desenharEvolucao(){
  const p=evoPaciente;
- app.innerHTML=topoInterno('Voltar às pacientes',"aba='pacientes';telaPainel()")+`<section class="card">
+ app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+`<section class="card">
  <h2 style="color:#14532d;margin:4px 0">Evolução — ${esc(p.nome)}</h2>
  ${graficoDor()}
  <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
@@ -725,7 +735,7 @@ function desenharEvolucao(){
 }
 function verFoto(src){const d=document.createElement('div');
  d.style.cssText='position:fixed;inset:0;background:rgba(10,30,20,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
- d.innerHTML='<img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:14px">';
+ d.innerHTML='<button aria-label="Fechar foto" style="position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:0;border-radius:999px;background:#fff;color:#14532d;font-weight:800;font-size:15px;padding:11px 18px;cursor:pointer;font-family:inherit">✕ Fechar</button><img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:14px">';
  d.onclick=()=>d.remove();document.body.appendChild(d)}
 function formEvolucao(){
  app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`<section class="card"><h2>Registrar sessão — ${esc(evoPaciente.nome)}</h2>
@@ -802,13 +812,15 @@ async function revogarLink(id){if(!confirm('Revogar este link? A paciente não c
  await api('/api/joice/compartilhar/'+id+'/revogar',{method:'POST',body:'{}'});telaCompartilhar()}
 
 /* ---------- Página pública da evolução compartilhada ---------- */
+function voltarEvolucao(){if(history.length>1)history.back();else location.href='/'}
 async function telaEvolucaoPublica(token){
- app.innerHTML='<section class="card"><p>Carregando sua evolução...</p></section>';
+ document.body.classList.add('pagina-evolucao');
+ app.innerHTML='<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="card"><p>Carregando sua evolução...</p></section>';
  try{
   const r=await api('/api/joice/compartilhado/'+token);
   evoLista=r.evolucao;
-  app.innerHTML=`<section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
-  <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Acompanhamento com a Joice Ferreira Fisioterapia.</p></section>
+  app.innerHTML=`<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
+  <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Página de acompanhamento com a Joice Ferreira Fisioterapia. Role para ver suas sessões e toque em Voltar quando quiser sair.</p></section>
   <section class="card">${graficoDor()}
   ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
    <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
@@ -819,8 +831,11 @@ async function telaEvolucaoPublica(token){
    ${e.fotos&&e.fotos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
     ${e.fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
    </div></div>`).join('')||'<p>Ainda não há sessões compartilhadas.</p>'}
-  </section>`;
- }catch(e){app.innerHTML='<section class="card"><div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Link indisponível</h2><p>'+esc(e.message)+'</p></div></section>'}
+  </section>
+  <p class="fim-evolucao">Fim da sua evolução 🌻</p>
+  <button class="btn btn2" onclick="window.scrollTo({top:0,behavior:'smooth'})">Voltar ao topo</button>
+  <button class="btn" onclick="voltarEvolucao()">‹ Voltar</button>`;
+ }catch(e){app.innerHTML='<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="card"><div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Link indisponível</h2><p>'+esc(e.message)+'</p></div></section>'}
 }
 
 /* ---------- Controle de faltas ---------- */
