@@ -2082,7 +2082,13 @@ export function ControleFinanceiro() {
   const [form, setForm] = useState({ tipo: "saida" as "entrada" | "saida", descricao: "", valor: "",
     data: new Date().toISOString().slice(0, 10) });
   const [mesAtual, setMesAtual] = useState(new Date().toISOString().slice(0, 7));
-  const doMes = lancamentos.filter((l) => l.data.startsWith(mesAtual));
+  const [modo, setModo] = useState<"mes" | "ano" | "periodo">("mes");
+  const [periodo, setPeriodo] = useState({ de: `${new Date().getFullYear()}-01-01`, ate: new Date().toISOString().slice(0, 10) });
+  const doMes = modo === "mes"
+    ? lancamentos.filter((l) => l.data.startsWith(mesAtual))
+    : modo === "ano"
+      ? lancamentos.filter((l) => l.data.startsWith(mesAtual.slice(0, 4)))
+      : lancamentos.filter((l) => l.data >= periodo.de && l.data <= periodo.ate);
   const meses = [...new Set(lancamentos.map((l) => l.data.slice(0, 7)))].sort().reverse();
   const entradas = doMes.filter((l) => l.tipo === "entrada")
     .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
@@ -2104,11 +2110,36 @@ export function ControleFinanceiro() {
         Entradas e saídas de cada mês, guardadas neste aparelho. O previsto
         dos serviços extras vem sozinho da sua escala.
       </p>
-      <div className="mt-3 max-w-56">
-        <label htmlFor="fin-mes" className={labelCls}>Mês</label>
-        <input id="fin-mes" type="month" value={mesAtual} className={inputCls}
-          onChange={(e) => setMesAtual(e.target.value)} />
+      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Período">
+        {([["mes", "Por mês"], ["ano", "Por ano"], ["periodo", "Período específico"]] as const).map(([valor, rotulo]) => (
+          <button key={valor} type="button" onClick={() => setModo(valor)}
+            className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold ${
+              modo === valor ? "bg-[#0b2239] text-white" : "border border-[var(--border)] bg-[var(--surface)]"
+            }`}>
+            {rotulo}
+          </button>
+        ))}
       </div>
+      {modo !== "periodo" ? (
+        <div className="mt-3 max-w-56">
+          <label htmlFor="fin-mes" className={labelCls}>{modo === "ano" ? "Ano" : "Mês"}</label>
+          <input id="fin-mes" type="month" value={mesAtual} className={inputCls}
+            onChange={(e) => setMesAtual(e.target.value)} />
+        </div>
+      ) : (
+        <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+          <div>
+            <label htmlFor="fin-de" className={labelCls}>De</label>
+            <input id="fin-de" type="date" value={periodo.de} className={inputCls}
+              onChange={(e) => setPeriodo({ ...periodo, de: e.target.value })} />
+          </div>
+          <div>
+            <label htmlFor="fin-ate" className={labelCls}>Até</label>
+            <input id="fin-ate" type="date" value={periodo.ate} className={inputCls}
+              onChange={(e) => setPeriodo({ ...periodo, ate: e.target.value })} />
+          </div>
+        </div>
+      )}
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-950">
           <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">Entradas</p>
@@ -2162,7 +2193,7 @@ export function ControleFinanceiro() {
         }}>
         Lançar
       </button>
-      {meses.length > 0 && (
+      {(meses.length > 0 || modo === "ano") && (
         <div className="mt-5">
           <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
             Resumo do ano de {mesAtual.slice(0, 4)}
