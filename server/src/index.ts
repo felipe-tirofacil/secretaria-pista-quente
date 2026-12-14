@@ -56,7 +56,7 @@ const PRIVACIDADE_PAGE_DIR = join(import.meta.dir, "../../privacidade-page");
 // painel dela em joiceferreirafisio.com.br, mesmo servidor. A cliente
 // nunca ve marca Tiro Facil. Arquivos em joice-page/.
 const JOICE_PAGE_DIR = join(import.meta.dir, "../../joice-page");
-const JOICE_HOSTS = new Set(["joiceferreirafisio.com.br", "www.joiceferreirafisio.com.br"]);
+const JOICE_HOSTS = new Set(["joiceferreirafisio.com.br", "www.joiceferreirafisio.com.br", "joice-fisioterapia-production.up.railway.app"]);
 function isJoiceHost(req: Request): boolean {
   const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
   return JOICE_HOSTS.has(host);
