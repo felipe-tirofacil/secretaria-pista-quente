@@ -1727,6 +1727,7 @@ function EstudoPromocao() {
     () => localStorage.getItem("spq-policial-corporacao") || "PM");
   const [posto, setPosto] = useState(
     () => localStorage.getItem("spq-policial-posto") || "");
+  const [temaAberto, setTemaAberto] = useState<number | null>(null);
   const [feitos, setFeitos] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem("spq-policial-estudo") || "[]"); }
     catch { return []; }
@@ -1758,6 +1759,14 @@ function EstudoPromocao() {
     ...t, titulo: t.titulo.replace(/^\d+\./, `${i + 2}.`),
   }))];
   const total = trilha.reduce((soma, t) => soma + t.itens.length, 0);
+  const questoesPorTema: Questao[][] = [
+    [...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixa]],
+    [...QUESTOES.slice(0, 6), QUESTOES_ESTUDO[7]],
+    [QUESTOES_ESTUDO[0], QUESTOES_ESTUDO[1], QUESTOES_ESTUDO[5]],
+    [QUESTOES_ESTUDO[2], QUESTOES_ESTUDO[3], QUESTOES_ESTUDO[8], QUESTOES_ESTUDO[9]],
+    [QUESTOES_ESTUDO[4]],
+    [QUESTOES_ESTUDO[6]],
+  ];
   function alternar(chave: string) {
     const novo = feitos.includes(chave)
       ? feitos.filter((x) => x !== chave) : [...feitos, chave];
@@ -1826,9 +1835,23 @@ function EstudoPromocao() {
             intro={`Simulado do ${estado === "SP" ? "São Paulo" : "Rio de Janeiro"}${posto ? ` para ${posto}` : ""}: primeiro o bloco do estado e da faixa do posto, depois os 5 temas da trilha. Gabarito explicado e fonte em cada resposta.`} />
         </div>
       </div>
-      {trilha.map((trilha) => (
+      {trilha.map((trilha, trilhaIndice) => (
         <div key={trilha.titulo} className="mt-4">
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">{trilha.titulo}</p>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-[family-name:var(--font-display)] text-base font-extrabold">{trilha.titulo}</p>
+            <button type="button"
+              onClick={() => setTemaAberto(temaAberto === trilhaIndice ? null : trilhaIndice)}
+              className="rounded-full bg-[#0b2239] px-3 py-1.5 text-xs font-bold text-white">
+              {temaAberto === trilhaIndice ? "Fechar questões" : `Fazer questões deste tema (${questoesPorTema[trilhaIndice]?.length ?? 0})`}
+            </button>
+          </div>
+          {temaAberto === trilhaIndice && (
+            <div className="mt-3 rounded-2xl border border-[var(--border)] p-4">
+              <SimuladoBlocos key={`${estado}-${corporacao}-${faixa}-${trilhaIndice}`}
+                questoes={questoesPorTema[trilhaIndice] ?? []}
+                intro={`Questões do tema, no estilo das provas oficiais publicadas, comentadas e com fonte. Meta do tema: 50 questões.`} />
+            </div>
+          )}
           <ul className="mt-2 space-y-2">
             {trilha.itens.map((item) => {
               const chave = `${trilha.titulo}|${item}`;
