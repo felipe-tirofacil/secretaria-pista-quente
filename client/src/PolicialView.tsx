@@ -42,7 +42,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "extra" | "cac" | "iat" | "modelos" | "simulado";
+type FerramentaPolicial = "extra" | "cac" | "modelos" | "simulado";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -853,11 +853,10 @@ export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
-    { id: "cac", titulo: "Abordagem ao CAC — guia prático" },
-    { id: "iat", titulo: "Abordagem ao IAT credenciado" },
+    { id: "cac", titulo: "Abordagem ao CAC e ao IAT — guia prático" },
     { id: "modelos", titulo: "Modelos dos documentos" },
     { id: "simulado", titulo: "Simulado — não erre a abordagem" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, BadgeCheck, Files, ClipboardCheck][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, Files, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -936,13 +935,11 @@ export function PolicialView() {
         </section>
       )}
       {ativa === "cac" && (
-        <section className={`${cardCls} mt-6`} aria-label="Abordagem ao CAC">
+        <section className={`${cardCls} mt-6`} aria-label="Abordagem ao CAC e ao IAT">
           <GuiaAbordagemCac />
-        </section>
-      )}
-      {ativa === "iat" && (
-        <section className={`${cardCls} mt-6`} aria-label="Abordagem ao IAT credenciado">
-          <GuiaAbordagemIat />
+          <div className="mt-6 border-t-2 border-[var(--brand-orange)] pt-5">
+            <GuiaAbordagemIat />
+          </div>
         </section>
       )}
       {ativa === "modelos" && (
