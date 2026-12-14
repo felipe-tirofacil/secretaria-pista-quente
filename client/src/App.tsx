@@ -10,7 +10,7 @@ import {
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
-import { ContatosUnidade, ControleFinanceiro, PolicialView } from "./PolicialView";
+import { ContatosUnidade, ControleFinanceiro, PolicialView, PrimeirosSocorros } from "./PolicialView";
 import { NewsTicker } from "./NewsTicker";
 import { DocumentosAlertaCard, DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
@@ -50,6 +50,7 @@ import {
   Files,
   GraduationCap,
   HeartCrack,
+  HeartPulse,
   HelpCircle,
   Home,
   Image as ImageIcon,
@@ -17973,7 +17974,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
     comoUsar:
-      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os quatro grupos: Instrutor, Clube de Tiro, Despachante e Policial. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. No Policial ficam Policial, Finanças, Contatos e News. A guia News é a mesma em todos os grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
+      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os quatro grupos: Instrutor, Clube de Tiro, Despachante e Policial. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. No Policial ficam Policial, Finanças, Contatos, News e Socorros. A guia News é a mesma em todos os grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
   },
   {
     guia: "Policial",
@@ -18242,7 +18243,7 @@ function AjudaButton() {
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos" | "policial" | "financas" | "contatos";
+export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos" | "policial" | "financas" | "contatos" | "socorros";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -18263,6 +18264,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["policial", "Policial", "Policial militar, civil, penal e federal", ShieldCheck],
   ["financas", "Finanças", "Controle financeiro do policial", DollarSign],
   ["contatos", "Contatos", "Contatos da unidade", Users],
+  ["socorros", "Socorros", "Primeiros socorros e torniquete", HeartPulse],
 ];
 
 // Navegação em 3 grupos (2026-12-11, prévia aprovada pelo Felipe, "se
@@ -18303,7 +18305,7 @@ export const MOBILE_GROUPS: {
   // Grupo Policial (13/12/2026, pedido do Felipe): militar e civil, com
   // servico extra, guia de abordagem ao CAC e simulado de estudo; Docs,
   // Armeiro e News sao as mesmas guias dos outros grupos.
-  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "financas", "contatos", "cacnews"] },
+  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "financas", "contatos", "cacnews", "socorros"] },
 ];
 
 // Grupo de uma guia (a guia salva em "iat-tab" já traz o grupo junto:
@@ -18879,6 +18881,11 @@ export function App() {
             {tab === "armeiro" && <ArmeiroView />}
             {tab === "documentos" && <DocumentosView />}
             {tab === "policial" && <PolicialView />}
+            {tab === "socorros" && (
+              <section className="mx-auto w-full max-w-3xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
+                <PrimeirosSocorros />
+              </section>
+            )}
             {tab === "contatos" && (
               <section className="mx-auto w-full max-w-3xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">Contatos da unidade</h2>

@@ -20,6 +20,8 @@ import {
   Calculator,
   ChevronDown,
   ClipboardCheck,
+  GraduationCap,
+  HeartPulse,
   Plus,
   Search,
   ShieldCheck,
@@ -2494,17 +2496,30 @@ function CalendarioPagamento() {
   );
 }
 
+export function PrimeirosSocorros() {
+  return (
+    <div>
+      <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Primeiros socorros e torniquete</p>
+      <div className="mt-3 space-y-3 text-sm leading-relaxed">
+            <p><strong>Sangramento forte em braço ou perna:</strong> pressione o local com pano limpo. Não parou, aplique o torniquete 5 a 7 cm acima do ferimento, aperte até parar de sangrar, anote a hora e não afrouxe. Ligue 192.</p>
+            <p><strong>Parada cardíaca:</strong> pessoa inconsciente e sem respirar, ligue 192 e comprima o centro do peito forte e rápido, cerca de 100 a 120 vezes por minuto, até o socorro chegar ou o desfibrilador ser usado.</p>
+            <p><strong>Engasgo:</strong> pessoa consciente tossindo, incentive a tossir. Sem conseguir respirar, 5 tapas nas costas entre as omoplatas e 5 compressões abdominais, alternando.</p>
+            <p><strong>Não mova</strong> vítima de acidente com suspeita de coluna, salvo risco imediato de fogo ou explosão. Mantenha a via aérea livre e aguarde o socorro.</p>
+            <p className="text-xs text-[var(--dim)]">Resumo de consulta rápida. Não substitui treinamento de atendimento pré-hospitalar nem orientação médica.</p>
+          </div>
+    </div>
+  );
+}
+
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
+    { id: "escala", titulo: "Escala de Serviço - Agenda Fácil" },
     { id: "extra", titulo: "Calculadora RAS e Equivalentes" },
-    { id: "escala", titulo: "Escala de serviço" },
-    { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
-    { id: "relatorios", titulo: "Modelos de relatório" },
-    { id: "estudo", titulo: "Estudo para promoção" },
-    { id: "socorros", titulo: "Primeiros socorros e torniquete" },
+    { id: "cac", titulo: "Abordagem CAC - Documentos Corretos" },
+    { id: "estudo", titulo: "Minha Promoção - Estudando Simulados" },
     { id: "direitos", titulo: "Direitos na folga e no serviço" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, AlertTriangle, ShieldCheck][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [ClipboardCheck, Calculator, ShieldCheck, GraduationCap, ShieldCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2747,18 +2762,6 @@ export function PolicialView() {
         </section>
       )}
 
-      {ativa === "socorros" && (
-        <section className={`${cardCls} mt-6`} aria-label="Primeiros socorros">
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Primeiros socorros e torniquete</p>
-          <div className="mt-3 space-y-3 text-sm leading-relaxed">
-            <p><strong>Sangramento forte em braço ou perna:</strong> pressione o local com pano limpo. Não parou, aplique o torniquete 5 a 7 cm acima do ferimento, aperte até parar de sangrar, anote a hora e não afrouxe. Ligue 192.</p>
-            <p><strong>Parada cardíaca:</strong> pessoa inconsciente e sem respirar, ligue 192 e comprima o centro do peito forte e rápido, cerca de 100 a 120 vezes por minuto, até o socorro chegar ou o desfibrilador ser usado.</p>
-            <p><strong>Engasgo:</strong> pessoa consciente tossindo, incentive a tossir. Sem conseguir respirar, 5 tapas nas costas entre as omoplatas e 5 compressões abdominais, alternando.</p>
-            <p><strong>Não mova</strong> vítima de acidente com suspeita de coluna, salvo risco imediato de fogo ou explosão. Mantenha a via aérea livre e aguarde o socorro.</p>
-            <p className="text-xs text-[var(--dim)]">Resumo de consulta rápida. Não substitui treinamento de atendimento pré-hospitalar nem orientação médica.</p>
-          </div>
-        </section>
-      )}
       {ativa === "direitos" && (
         <section className={`${cardCls} mt-6`} aria-label="Direitos na folga e no serviço">
           <p className="font-[family-name:var(--font-display)] text-base font-extrabold">Direitos na folga e no serviço</p>
