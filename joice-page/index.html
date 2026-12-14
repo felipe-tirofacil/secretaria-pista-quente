@@ -85,13 +85,13 @@ textarea{min-height:76px;resize:vertical}
 .cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default;font-weight:800;text-transform:uppercase}
 .navmes{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;color:var(--verde)}
 .navmes button{border:0;background:#eef3ec;border-radius:999px;width:38px;height:38px;font-size:19px;cursor:pointer;color:var(--verde2)}
-.plano-box{background:#f4f8f4;border:1px solid #dfeade;border-radius:16px;padding:14px 16px;margin-top:12px}
-.plano-box h4{margin:0 0 4px;color:var(--verde);font-size:15.5px}
-.plano-box .passo{font-weight:800;color:var(--teal);font-size:13px;margin:14px 0 8px;text-transform:uppercase;letter-spacing:.04em}
-.opcoes{display:flex;flex-wrap:wrap;gap:8px}
-.opcoes button{flex:1;min-width:96px;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:11px 10px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit}
+.plano-box{background:#f4f8f4;border:1px solid #dfeade;border-radius:14px;padding:10px 12px;margin-top:10px}
+.plano-box h4{margin:0;color:var(--verde);font-size:14.5px}
+.plano-box .passo{font-weight:800;color:var(--teal);font-size:11.5px;margin:9px 0 5px;text-transform:uppercase;letter-spacing:.04em}
+.opcoes{display:flex;flex-wrap:nowrap;gap:6px}
+.opcoes button{flex:1;min-width:0;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:7px 2px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .opcoes button.sel{background:var(--verde2);border-color:var(--verde2);color:#fff}
-.plano-box label{margin-top:14px}
+.plano-box label{margin:9px 0 4px;font-size:12.5px}.plano-box input{padding:8px 10px;font-size:14px;min-width:0;width:100%;box-sizing:border-box}.plano-box .acoes{margin-top:10px;flex-wrap:nowrap}.plano-box .acoes button{flex:1;padding:9px 4px;font-size:12.5px;white-space:nowrap}
 .link-form{background:#f4f8f4;border:1.5px solid #d7e6d3;border-radius:16px;padding:16px;margin:14px 0 4px;word-break:break-all;font-weight:700;color:var(--verde2);line-height:1.5}
 .btn-wa{display:block;text-align:center;text-decoration:none;background:#1faa55;box-shadow:0 8px 20px rgba(31,170,85,.20)}
 
@@ -346,13 +346,12 @@ function opcaoEscolhida(campo,id){
 function htmlPlano(p){
  return `<div class="plano-box">
  <h4>${p.plano?'Plano da paciente':'Selecionar o plano da paciente'}</h4>
- <p style="margin:0;color:#4c6659;font-size:13.5px;line-height:1.5">Escolha o plano e a modalidade, informe o valor e o vencimento, e envie a confirmação para ela pelo WhatsApp.</p>
- <div class="passo">Etapa 1 · Plano</div>
+ <div class="passo">Plano</div>
  ${botoesOpcao('plano',p.id,PLANOS,p.plano||'')}
- <div class="passo">Etapa 2 · Modalidade</div>
+ <div class="passo">Modalidade</div>
  ${botoesOpcao('modalidade',p.id,MODALIDADES,p.modalidade||'')}
  <div class="linha">
-  <div><label>Valor a pagar (R$)</label>
+  <div><label>Valor (R$)</label>
   <input id="plano-valor-${p.id}" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}"></div>
   <div><label>Vencimento</label>
   <input id="plano-vencimento-${p.id}" type="date" value="${esc(p.vencimento||'')}"></div>
@@ -360,8 +359,8 @@ function htmlPlano(p){
  <div class="passo">Pagamento</div>
  ${botoesOpcao('forma',p.id,FORMAS,p.forma_pagamento||'Pix')}
  <div class="acoes">
-  <button class="claro" onclick="salvarPlano(${p.id})">Salvar plano</button>
-  ${p.whatsapp?`<button class="verde" onclick="enviarPlanoWhats(${p.id})">Enviar plano no WhatsApp</button>`:''}
+  <button class="claro" onclick="salvarPlano(${p.id})">Salvar</button>
+  ${p.whatsapp?`<button class="verde" onclick="enviarPlanoWhats(${p.id})">Enviar no WhatsApp</button>`:''}
  </div>
  <p id="plano-ok-${p.id}" style="display:none;color:#166534;font-weight:700;margin:10px 0 0"></p>
  </div>`;
