@@ -12,21 +12,26 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"He
 .topo b{font-size:20px;color:var(--verde);display:block;line-height:1.15;font-weight:800;letter-spacing:-.01em}
 .topo span{letter-spacing:.34em;font-size:11px;color:var(--dourado);font-weight:700}
 .wrap{max-width:680px;margin:0 auto;padding:22px 16px 64px}
-.hero{position:relative;overflow:hidden;border-radius:24px;padding:34px 28px 30px;margin-bottom:18px;background:linear-gradient(115deg,#e7f1e8 0%,#f4f8f2 55%,#fff 100%);border:1px solid #e7efe4}
-.hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:34px;line-height:1.15;margin:10px 0 8px;color:var(--verde);max-width:420px;position:relative;z-index:1}
-.hero p{margin:0;color:#4c6659;font-size:16px;line-height:1.5;max-width:400px;position:relative;z-index:1}
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:36px 30px 34px;margin-bottom:18px;background:linear-gradient(115deg,#e7f1e8 0%,#f4f8f2 55%,#fff 100%);border:1px solid #e7efe4}
+.hero h1{font-weight:800;font-size:38px;line-height:1.12;letter-spacing:-.02em;margin:14px 0 10px;color:var(--verde);max-width:440px;position:relative;z-index:1}
+.hero h1 em{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:500;color:var(--teal);letter-spacing:0}
+.hero p{margin:0;color:#4c6659;font-size:17px;line-height:1.55;max-width:400px;position:relative;z-index:1}
 .filete{width:46px;height:3px;background:var(--dourado);border-radius:2px;position:relative;z-index:1}
-.girassol{position:absolute;right:-70px;top:-118px;width:300px;opacity:.16;transform:rotate(10deg);pointer-events:none}
+.girassol{position:absolute;right:-150px;top:-6px;width:330px;height:255px;overflow:hidden;opacity:.30;pointer-events:none}
+.girassol img{width:330px;display:block}
 .card{background:#fff;border-radius:26px;padding:26px 24px;box-shadow:0 10px 34px rgba(20,60,40,.07);border:1px solid #edf2ea}
 .card h2{color:var(--verde);margin:0 0 6px;font-size:22px}
-.etapas{display:flex;align-items:flex-start;justify-content:space-between;margin:2px 6px 22px;position:relative}
-.etapas:before{content:"";position:absolute;left:16%;right:16%;top:17px;height:2px;background:var(--linha)}
-.etapas button{position:relative;z-index:1;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--suave);padding:0;min-width:76px}
-.etapas button i{width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #d8e2d5;color:var(--suave);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:800}
+.titulo-etapa{font-size:27px!important;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.sub-etapa{color:#4c6659;font-size:16px;line-height:1.6;margin:0 0 8px}
+.etapas{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:2px 0 12px}
+.etapas button{border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--suave);padding:0;font-family:inherit}
+.etapas button i{width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #d8e2d5;color:var(--suave);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13.5px;font-weight:800;flex:none}
 .etapas button.on{color:var(--verde)}
 .etapas button.on i{background:var(--verde2);border-color:var(--verde2);color:#fff}
-label{display:block;font-weight:700;font-size:13.5px;margin:16px 0 6px;color:#2c4a3b}
-input,textarea,select{width:100%;padding:13px 14px;border:1.5px solid #d7e0d3;border-radius:14px;font-size:16px;background:#fff;color:var(--texto);outline:none;transition:border-color .15s,box-shadow .15s}
+.progresso{height:5px;border-radius:3px;background:#e7efe4;margin-bottom:24px;overflow:hidden}
+.progresso i{display:block;height:100%;background:var(--teal);border-radius:3px;transition:width .3s}
+label{display:block;font-weight:700;font-size:15px;margin:20px 0 8px;color:#2c4a3b}
+input,textarea,select{width:100%;padding:15px 16px;border:1.5px solid #d7e0d3;border-radius:16px;font-size:16px;background:#fff;color:var(--texto);outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(20,83,45,.12)}
 textarea{min-height:76px;resize:vertical}
 .btn{width:100%;padding:16px;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-size:16.5px;font-weight:800;cursor:pointer;margin-top:22px;box-shadow:0 8px 20px rgba(20,83,45,.18)}
@@ -83,11 +88,11 @@ textarea{min-height:76px;resize:vertical}
 @media(max-width:520px){
  .wrap{padding:16px 12px 56px}
  .topo{padding:8px 16px}.topo img{height:50px}.topo b{font-size:18px}
- .hero{padding:26px 22px 24px;border-radius:22px}.hero h1{font-size:28px}
- .girassol{width:230px;right:-64px;top:-92px}
+ .hero{padding:30px 24px 28px;border-radius:26px}.hero h1{font-size:36px}
+ .girassol{width:300px;height:232px;right:-138px;top:2px}.girassol img{width:300px}
  .card{padding:22px 18px;border-radius:24px}
  .totais b{font-size:19px}
- .etapas button{min-width:64px}
+ .etapas{gap:14px}.etapas button{font-size:14px}
 }
 </style></head><body>
 <header class="topo"><img src="/logo.png" alt="Joice Ferreira Fisioterapia">
@@ -111,29 +116,34 @@ async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Typ
 let dados={}, rubricaFeita=false;
 function telaCadastro(){app.style.maxWidth='680px';
  app.innerHTML=`
- <section class="hero"><img class="girassol" src="/logo.png" alt=""><div class="filete"></div>
- <h1>Seu atendimento começa aqui.</h1><p>Cadastro e termo em poucos minutos, direto pelo celular.</p></section>
+ <section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
+ <h1>Seu atendimento<br><em>começa aqui.</em></h1><p>Cadastro e termo em poucos minutos, direto pelo celular.</p></section>
  <section class="card">
   <div class="etapas"><button class="on" onclick="irEtapa(1)"><i>1</i>Cadastro</button>
   <button onclick="irEtapa(2)"><i>2</i>Termo</button><button onclick="irEtapa(3)"><i>3</i>Conclusão</button></div>
+  <div class="progresso"><i id="progresso-barra" style="width:33%"></i></div>
   <div id="etapa1">
+   <h2 class="titulo-etapa">Conte um pouco sobre você</h2>
+   <p class="sub-etapa">Preencha com calma. Essas informações ajudam a Joice a conhecer você e preparar um atendimento individualizado.</p>
    <input id="f-site" name="site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
-   <label>Nome completo *</label><input id="f-nome" autocomplete="name">
-   <label>CPF *</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00">
-   <label>WhatsApp com DDD *</label><input id="f-whatsapp" inputmode="tel" placeholder="(00) 90000-0000">
-   <label>E-mail</label><input id="f-email" type="email" autocomplete="email">
-   <label>Endereço completo</label><input id="f-endereco" placeholder="Rua, número, bairro, cidade">
+   <label>Nome completo</label><input id="f-nome" autocomplete="name" placeholder="Ex.: Maria da Silva Santos">
+   <label>CPF</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00">
    <label>Data de nascimento</label><input id="f-nascimento" type="date">
-   <label>Queixa principal</label><textarea id="f-queixa" placeholder="O que você sente? Onde dói?"></textarea>
-   <label>Observações de saúde</label><textarea id="f-observacoes" placeholder="Cirurgias, medicamentos, restrições..."></textarea>
+   <label>WhatsApp com DDD</label><input id="f-whatsapp" inputmode="tel" placeholder="(00) 90000-0000">
+   <label>E-mail</label><input id="f-email" type="email" autocomplete="email" placeholder="Ex.: maria@email.com">
+   <label>Endereço completo</label><input id="f-endereco" placeholder="Ex.: Rua das Flores, 123, Centro, Cabo Frio">
+   <label>Queixa principal</label><textarea id="f-queixa" placeholder="Ex.: dor no ombro direito há 2 meses"></textarea>
+   <label>Observações de saúde</label><textarea id="f-observacoes" placeholder="Ex.: cirurgias, medicamentos em uso, restrições"></textarea>
    <div class="erro" id="erro1"></div>
    <button class="btn" onclick="continuar()">Continuar para o termo</button>
   </div>
   <div id="etapa2" class="oculto">
+   <h2 class="titulo-etapa">Termo de contrato</h2>
+   <p class="sub-etapa">Leia com calma e assine no final para concluir o cadastro.</p>
    <div class="termo">${termoHtml()}</div>
-   <label class="check"><input type="checkbox" id="f-aceite"><span>Li e aceito o termo de contrato acima. *</span></label>
-   <label>Assinatura — digite seu nome completo *</label><input id="f-assinatura">
-   <label>Rubrica — desenhe com o dedo *</label>
+   <label class="check"><input type="checkbox" id="f-aceite"><span>Li e aceito o termo de contrato acima.</span></label>
+   <label>Assinatura — digite seu nome completo</label><input id="f-assinatura" placeholder="Ex.: Maria da Silva Santos">
+   <label>Rubrica — desenhe com o dedo</label>
    <canvas id="rubrica" width="640" height="300"></canvas>
    <button class="limpar" onclick="limparRubrica()">Limpar rubrica</button>
    <div class="erro" id="erro2"></div>
@@ -160,6 +170,7 @@ function termoHtml(){return `
  <h3>9. Da assinatura</h3><p>Ao aceitar este termo, assinar com o nome completo e fazer a rubrica na tela, a paciente declara concordar com todas as cláusulas acima.</p>`}
 function irEtapa(n){for(const i of[1,2,3])$('#etapa'+i).classList.toggle('oculto',i!==n);
  document.querySelectorAll('.etapas button').forEach((b,i)=>b.classList.toggle('on',i===n-1));
+ const pb=$('#progresso-barra');if(pb)pb.style.width=(n*33.33)+'%';
  if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Conclusão</h2><p>Preencha o cadastro e assine o termo para concluir.</p></div>';
  window.scrollTo({top:0,behavior:'smooth'})}
 function erro(id,msg){const e=$(id);e.textContent=msg;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
@@ -242,7 +253,7 @@ function desenharPainel(){
   <div><b>${pacientes.filter(p=>p.contrato).length}</b><span>Contratos</span></div>
   <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
   <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
- ${vencidas.length?`<div class="aviso">⚠️ ${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
+ ${vencidas.length?`<div class="aviso">${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
  ${avisoFaltasSeguidas()}
  <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
  <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
@@ -522,7 +533,7 @@ async function telaEvolucaoPublica(token){
  try{
   const r=await api('/api/joice/compartilhado/'+token);
   evoLista=r.evolucao;
-  app.innerHTML=`<section class="hero"><img class="girassol" src="/logo.png" alt=""><div class="filete"></div>
+  app.innerHTML=`<section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
   <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Acompanhamento com a Joice Ferreira Fisioterapia.</p></section>
   <section class="card">${graficoDor()}
   ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
@@ -562,7 +573,7 @@ function avisoFaltasSeguidas(){
   const ultimas=feitas.slice(-2);
   if(ultimas.length===2&&ultimas.every(a=>a.status==='falta'))nomes.push(p.nome);
  }
- return nomes.length?`<div class="aviso">⚠️ Faltou 2 vezes seguidas: ${nomes.map(esc).join(', ')}.</div>`:'';
+ return nomes.length?`<div class="aviso">Faltou 2 vezes seguidas: ${nomes.map(esc).join(', ')}.</div>`:'';
 }
 async function toggleFalta(id,campo){const a=agenda.find(x=>x.id===id);
  try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,[campo]:a[campo]?0:1})});telaPainel()}
