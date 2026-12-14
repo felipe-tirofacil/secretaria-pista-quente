@@ -2329,13 +2329,12 @@ export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "bnmp", titulo: "Portal BNMP — mandado de prisão" },
-    { id: "placa", titulo: "Consulta de placa de veículo" },
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
     { id: "estudo", titulo: "Estudo para promoção" },
-  ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, Calculator][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2431,57 +2430,6 @@ export function PolicialView() {
           >
             Abrir o Portal BNMP
           </a>
-        </section>
-      )}
-      {ativa === "placa" && (
-        <section className={`${cardCls} mt-6`} aria-label="Consulta de placa de veículo">
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
-            Consulta de placa — Sinesp Cidadão
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-            Aplicativo oficial e gratuito do Ministério da Justiça: pela
-            placa, mostra marca e modelo, ano, cor, final do chassi e se há
-            restrição de roubo ou furto. Consulta de veículo não exige login.
-          </p>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
-            <li>Abra o Sinesp Cidadão e toque em <strong>Veículos</strong>.</li>
-            <li>Digite a placa; se for Mercosul, marque <strong>Placa Mercosul</strong>.</li>
-            <li>Toque em <strong>Checar situação</strong> e compare com o veículo na sua frente: modelo, cor, ano e final do chassi.</li>
-            <li>Divergência de cor, modelo ou chassi é sinal de placa clonada: confira chassi, motor e documento antes de liberar.</li>
-            <li>Com restrição de roubo ou furto, siga o procedimento da sua corporação e registre a consulta.</li>
-          </ol>
-          <button type="button"
-            onClick={() => {
-              const ehIphone = /iPhone|iPad|iPod/i.test(navigator.userAgent);
-              window.location.href = ehIphone
-                ? "https://apps.apple.com/br/app/sinesp-cidad%C3%A3o/id768157962"
-                : "intent://#Intent;package=br.gov.sinesp.cidadao.android;scheme=br.gov.sinesp.cidadao;S.browser_fallback_url=https%3A%2F%2Fplay.google.com%2Fstore%2Fapps%2Fdetails%3Fid%3Dbr.gov.sinesp.cidadao.android;end";
-            }}
-            className="mt-4 flex min-h-12 w-full items-center justify-center rounded-xl bg-[var(--brand-orange)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-white">
-            Abrir o Sinesp Cidadão
-          </button>
-          <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-            Já tem o aplicativo instalado? Toque no botão laranja: no Android
-            ele abre direto; no iPhone abre a página do aplicativo, onde
-            aparece o botão Abrir. Se ainda não tiver, baixe abaixo.
-          </p>
-          <div className="mt-4 flex flex-wrap gap-2">
-            <a href="https://play.google.com/store/apps/details?id=br.gov.sinesp.cidadao.android"
-              target="_blank" rel="noreferrer"
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
-              Baixar no Android
-            </a>
-            <a href="https://apps.apple.com/br/app/sinesp-cidad%C3%A3o/id768157962"
-              target="_blank" rel="noreferrer"
-              className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
-              Baixar no iPhone
-            </a>
-          </div>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-            Multa, débito e licenciamento são do Detran do estado, não do
-            Sinesp. Fonte: Ministério da Justiça e Segurança Pública, serviço
-            Consultar Restrição de Roubo/Furto de Veículo no gov.br.
-          </p>
         </section>
       )}
       {ativa === "escala" && (
