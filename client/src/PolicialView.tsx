@@ -6,6 +6,12 @@
 // informativo, não substitui a norma nem a orientação da corporação.
 import { useMemo, useState } from "react";
 import modeloCrDigitalUrl from "./assets/modelo-cr-digital.jpg";
+import modeloCrafDigitalUrl from "./assets/modelo-craf-digital.jpg";
+import modeloCrCrafAntigosUrl from "./assets/modelo-cr-craf-antigos.jpg";
+import modeloGuiaPfTelaUrl from "./assets/modelo-guia-pf-tela.jpg";
+import modeloCrafSinarmUrl from "./assets/modelo-craf-sinarm.jpg";
+import modeloGuiaTransitoPosseUrl from "./assets/modelo-guia-transito-posse.jpg";
+import modeloPorteDefesaPessoalUrl from "./assets/modelo-porte-defesa-pessoal.jpg";
 import {
   AlertTriangle,
   Files,
@@ -426,6 +432,7 @@ type ModeloDoc = {
   conferir: string[];
   foto?: string;
   fotoAlt?: string;
+  descricao?: string;
 };
 
 const MODELOS_DOCS: ModeloDoc[] = [
@@ -434,6 +441,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
     subtitulo: "Da atividade: colecionador, atirador desportivo ou caçador",
     foto: modeloCrDigitalUrl,
     fotoAlt: "CR digital (CR PF) no Sinarm-CAC, com dados pessoais apagados",
+    descricao: "Modelo atual: CR digital no Sinarm-CAC, como o policial vê na tela do celular do CAC. Dados pessoais apagados na foto.",
     campos: [
       ["Nome", "FULANO DE TAL (exemplo)"],
       ["Categoria", "Atirador Desportivo"],
@@ -451,6 +459,9 @@ const MODELOS_DOCS: ModeloDoc[] = [
   {
     titulo: "CRAF — arma do acervo CAC (SIGMA/Sinarm-CAC)",
     subtitulo: "De cada arma do acervo",
+    foto: modeloCrafDigitalUrl,
+    fotoAlt: "CRAF digital assinado eletronicamente, com dados pessoais apagados",
+    descricao: "CRAF digital, assinado eletronicamente, bem parecido com o CR digital. Frente com validade e titular; verso com os dados da arma. Dados pessoais apagados na foto.",
     campos: [
       ["Proprietário", "FULANO DE TAL (exemplo)"],
       ["Arma", "Pistola — marca/modelo"],
@@ -469,6 +480,9 @@ const MODELOS_DOCS: ModeloDoc[] = [
   {
     titulo: "Guia de tráfego — GT/GTE (CAC)",
     subtitulo: "Do deslocamento com as armas do acervo",
+    foto: modeloGuiaPfTelaUrl,
+    fotoAlt: "Tela da guia de tráfego da Polícia Federal no Sinarm-CAC",
+    descricao: "Guia da PF é igual à do Exército, mas sem QR Code. Na foto, a tela da guia no Sinarm-CAC: validade, origem, destino e armas. Guia do Exército não vale mais, todas venceram.",
     campos: [
       ["Titular", "FULANO DE TAL (exemplo)"],
       ["Origem → destino", "Local de guarda → clube/estande"],
@@ -487,6 +501,9 @@ const MODELOS_DOCS: ModeloDoc[] = [
   {
     titulo: "CRAF SINARM — posse (arma em casa)",
     subtitulo: "Arma de posse: fica em casa ou no local de trabalho",
+    foto: modeloCrafSinarmUrl,
+    fotoAlt: "CRAF SINARM em cartão da Polícia Federal, com dados apagados",
+    descricao: "CRAF SINARM em cartão, modelo da Polícia Federal para arma de posse. Dados apagados na foto.",
     campos: [
       ["Proprietário", "FULANO DE TAL (exemplo)"],
       ["Arma", "Revólver — marca/modelo"],
@@ -501,8 +518,48 @@ const MODELOS_DOCS: ModeloDoc[] = [
     ],
   },
   {
+    titulo: "Guia de trânsito — arma de posse (curso no estande)",
+    subtitulo: "Saída autorizada da arma de posse, por 1 dia",
+    foto: modeloGuiaTransitoPosseUrl,
+    fotoAlt: "Guia de trânsito de arma de fogo da Polícia Federal",
+    descricao: "Guia de trânsito da Polícia Federal para a arma de posse sair de casa: guia específica de 1 dia, para curso em estande com instrutor credenciado na PF, arma desmuniciada e sem pronto uso, apresentada com a identidade e o CRAF.",
+    campos: [
+      ["Titular", "FULANO DE TAL (exemplo)"],
+      ["Arma", "Relacionada na guia"],
+      ["Motivo", "Curso / treinamento em estande"],
+      ["Período", "1 dia, na data da guia"],
+      ["Origem → destino", "Residência → estande de tiro"],
+    ],
+    conferir: [
+      "Data da guia é o dia da abordagem",
+      "Destino é o estande do curso, trajeto compatível",
+      "Arma desmuniciada, em case, sem pronto uso",
+      "Apresentada com identidade e CRAF SINARM",
+    ],
+  },
+  {
+    titulo: "Modelos antigos — CR em A4 e CRAF em papel-moeda",
+    subtitulo: "Continuam válidos se não estiverem vencidos",
+    foto: modeloCrCrafAntigosUrl,
+    fotoAlt: "CR em folha A4, guia antiga e CRAF em papel-moeda, com dados apagados",
+    descricao: "Modelos antigos do tempo do Exército: CR em folha A4 e CRAF em papel-moeda continuam válidos desde que não estejam vencidos. A guia antiga do Exército, não: todas já venceram. Dados apagados na foto.",
+    campos: [
+      ["CR", "Folha A4, com atividades autorizadas"],
+      ["CRAF", "Papel-moeda, cartão do acervo"],
+      ["Guia antiga", "Exército — não vale mais"],
+    ],
+    conferir: [
+      "Validade do CR e do CRAF",
+      "Vencido com protocolo de renovação no prazo continua valendo até sair o novo",
+      "Guia válida é só a da PF, sem QR Code",
+    ],
+  },
+  {
     titulo: "Porte de arma — Cat. Defesa Pessoal (IAT)",
     subtitulo: "Documento de porte federal, apresentado com a identidade",
+    foto: modeloPorteDefesaPessoalUrl,
+    fotoAlt: "Porte Federal de Arma, categoria Defesa Pessoal, com dados apagados",
+    descricao: "Porte Federal de Arma, categoria Defesa Pessoal, como o do IAT credenciado na PF. Dados apagados na foto.",
     campos: [
       ["Titular", "FULANO DE TAL (exemplo)"],
       ["Categoria", "Defesa Pessoal"],
@@ -548,6 +605,11 @@ function ModelosDocumentos() {
                 className="w-full border-b border-[var(--border)]"
                 loading="lazy"
               />
+            )}
+            {doc.descricao && (
+              <p className="border-b border-[var(--border)] px-3 py-2.5 text-sm text-[var(--dim)]">
+                {doc.descricao}
+              </p>
             )}
             <dl className="space-y-1 px-3 py-2.5 text-sm">
               {doc.campos.map(([rotulo, valor]) => (
