@@ -263,7 +263,8 @@ const GUIA_CAC: { titulo: string; itens: string[] }[] = [
       "Arma desmuniciada: sem munição na câmara ou no tambor.",
       "Carregador desacoplado e desmuniciado.",
       "Munição em recipiente próprio, separada da arma.",
-      "Arma acondicionada sem pronto uso e sem exibição ostensiva, dentro do trajeto e do período da guia.",
+      "Arma acondicionada em case, sem demonstrar pronto uso e sem exibição ostensiva, dentro do trajeto e do período da guia.",
+      "Não existe exigência de porta-malas: quem vai ao clube de moto transporta a case na mochila, e isso é regular.",
     ],
   },
   {
@@ -409,7 +410,7 @@ type Questao = {
 const QUESTOES: Questao[] = [
   {
     pergunta:
-      "CAC abordado à noite, voltando do clube, com CR, CRAF e guia de tráfego válidos, arma desmuniciada em maleta no porta-malas e munição em caixa separada. Conduta correta?",
+      "CAC abordado à noite, voltando do clube, com CR, CRAF e guia de tráfego válidos, arma desmuniciada em case fechada, sem demonstrar pronto uso, e munição em recipiente separado. Conduta correta?",
     opcoes: [
       "Apreender a arma por estar fora do horário comercial",
       "Liberar após conferir documentos e correspondência da arma",
@@ -486,14 +487,14 @@ const QUESTOES: Questao[] = [
   {
     pergunta: "Qual destes é sinal de irregularidade de verdade numa abordagem a CAC?",
     opcoes: [
-      "Arma em maleta fechada no porta-malas",
+      "Arma desmuniciada em case fechada, na mochila de quem vai de moto ao clube",
       "Munição em caixa separada da arma",
       "Numeração da arma divergente da do CRAF",
       "Retorno do clube em trajeto compatível com a guia",
     ],
     certa: 2,
     explicacao:
-      "Divergência de numeração entre arma e CRAF é irregularidade. Maleta, munição separada e trajeto compatível são o transporte regular.",
+      "Divergência de numeração entre arma e CRAF é irregularidade. Case fechada sem pronto uso, munição separada e trajeto compatível são o transporte regular. Não há exigência de porta-malas: de moto, a case pode ir na mochila.",
   },
   {
     pergunta: "Posse de arma de fogo autoriza o cidadão a quê?",
