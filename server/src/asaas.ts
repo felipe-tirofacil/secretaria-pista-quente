@@ -27,7 +27,8 @@ export const ASAAS_DEVICE_UPGRADE_PRICE_CENTAVOS = 1077;
 
 /** Base da API v3: sandbox por padrao; producao so com ASAAS_ENV=production. */
 export function asaasBaseUrl(): string {
-  return process.env.ASAAS_ENV === "production"
+  const key = process.env.ASAAS_API_KEY ?? "";
+  return process.env.ASAAS_ENV === "production" || key.startsWith("$aact_prod_")
     ? "https://api.asaas.com/v3"
     : "https://sandbox.asaas.com/api/v3";
 }
@@ -100,4 +101,45 @@ export function handleAsaasWebhook(_payload: unknown): { ok: boolean; message: s
     message:
       "Webhook do Asaas ainda não ligado: falta a chave de API de produção (ASAAS_API_KEY).",
   };
+}
+
+// --- Webhook da assinatura direta (links mensal/anual) -------------------
+// O payload traz so o id do cliente; o e-mail vem da API com ASAAS_API_KEY.
+import { handleKiwifyEvent } from "./kiwify";
+import { normalizeEmail } from "./auth";
+
+const LINKS_ASSINATURA = new Set(["4m3j9j262uq5s7b3", "jvainkycnutstcdc"]);
+
+export async function handleAsaasWebhook(body: any) {
+  const event = String(body?.event ?? "");
+  const payment = body?.payment ?? {};
+  const paymentLink = String(payment.paymentLink ?? "");
+  if (paymentLink && !LINKS_ASSINATURA.has(paymentLink)) {
+    return { ok: true, message: "Pagamento de outro link, ignorado." };
+  }
+  const map: Record<string, string> = {
+    PAYMENT_CONFIRMED: "order_approved",
+    PAYMENT_RECEIVED: "order_approved",
+    PAYMENT_OVERDUE: "subscription_late",
+    PAYMENT_REFUNDED: "order_refunded",
+    PAYMENT_CHARGEBACK_REQUESTED: "chargeback",
+  };
+  const eventType = map[event];
+  if (!eventType) return { ok: true, message: `Evento ${event} ignorado.` };
+  const key = process.env.ASAAS_API_KEY ?? "";
+  if (!key) return { ok: false, message: "ASAAS_API_KEY nao configurada." };
+  const res = await fetch(`${asaasBaseUrl()}/customers/${String(payment.customer ?? "")}`, {
+    headers: { access_token: key, "User-Agent": "TiroFacil/1.0" },
+  });
+  if (!res.ok) return { ok: false, message: "Cliente nao encontrado no Asaas." };
+  const customer: any = await res.json();
+  const email = normalizeEmail(String(customer.email ?? ""));
+  if (!email) return { ok: false, message: "Cliente sem e-mail no Asaas." };
+  return handleKiwifyEvent({
+    eventType, email, nome: String(customer.name ?? ""), plano: "assinatura",
+    orderId: `asaas_${payment.id ?? body.id ?? ""}`,
+    subscriptionId: String(payment.subscription ?? ""),
+    accessUntil: null, productName: "Assinatura Tiro Facil", productId: paymentLink,
+    orderRef: "", raw: body,
+  });
 }

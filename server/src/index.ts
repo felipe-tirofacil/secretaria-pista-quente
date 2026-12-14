@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { getDb, dataDir } from "./db";
 import { handleApi, handlePublicCampanha, handlePublicGovTerm, handlePublicResidenciaTerm, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
+import { handleAsaasWebhook } from "./asaas";
 import {
   findConfigByVerifyToken,
   findValidAppSecret,
@@ -279,6 +280,20 @@ const server = Bun.serve({
       const payload = parseKiwifyPayload(parsed);
       if (!payload) return json({ ok: false, message: "Webhook sem e-mail ou evento." }, 400);
       const result = await handleKiwifyEvent(payload);
+      return json(result, result.ok ? 200 : 400);
+    }
+
+    // --- Webhook Asaas (assinatura direta) -------------------------------
+    if (path === "/webhooks/asaas" && req.method === "POST") {
+      const expected = process.env.ADMIN_TOKEN ?? "";
+      if (!expected || req.headers.get("asaas-access-token") !== expected) {
+        return json({ ok: false, message: "Token do webhook invalido." }, 401);
+      }
+      let parsed: unknown;
+      try { parsed = JSON.parse(await req.text()); } catch {
+        return json({ ok: false, message: "Corpo do webhook nao e JSON." }, 400);
+      }
+      const result = await handleAsaasWebhook(parsed);
       return json(result, result.ok ? 200 : 400);
     }
 
