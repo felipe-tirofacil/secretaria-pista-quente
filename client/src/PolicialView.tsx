@@ -42,7 +42,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "extra" | "cac" | "escala" | "relatorios";
+type FerramentaPolicial = "bnmp" | "extra" | "cac" | "escala" | "relatorios";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -1042,24 +1042,6 @@ function AbordagemCompleta() {
                 nome dele.
               </p>
             </div>
-            <div className="-mx-2 mt-4 rounded-2xl border-2 border-[#0b2239] px-3 py-4 dark:border-white/40">
-              <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
-                Portal BNMP — mandado de prisão
-              </p>
-              <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-                Banco Nacional de Medidas Penais e Prisões, do Conselho
-                Nacional de Justiça: consulta pública e gratuita de mandado
-                de prisão em aberto, pelo nome ou CPF, para o Brasil inteiro.
-              </p>
-              <a
-                href="https://portalbnmp.cnj.jus.br"
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white"
-              >
-                Abrir o Portal BNMP
-              </a>
-            </div>
             <div className="-mx-2 mt-4 rounded-2xl bg-[#fdf0e2] px-3 py-4 dark:bg-[#3a2812]">
               <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
                 Abordagem ao IAT credenciado
@@ -1078,11 +1060,12 @@ function AbordagemCompleta() {
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
+    { id: "bnmp", titulo: "Portal BNMP — mandado de prisão" },
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Search, Calculator, ClipboardCheck, ShieldCheck, Files][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -1158,6 +1141,26 @@ export function PolicialView() {
       {ativa === "extra" && (
         <section className={`${cardCls} mt-6`} aria-label="Serviço extra">
           <CalculadoraExtra />
+        </section>
+      )}
+      {ativa === "bnmp" && (
+        <section className={`${cardCls} mt-6`} aria-label="Portal BNMP">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Portal BNMP — mandado de prisão
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Banco Nacional de Medidas Penais e Prisões, do Conselho Nacional
+            de Justiça: consulta pública e gratuita de mandado de prisão em
+            aberto, pelo nome ou CPF, para o Brasil inteiro.
+          </p>
+          <a
+            href="https://portalbnmp.cnj.jus.br"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white"
+          >
+            Abrir o Portal BNMP
+          </a>
         </section>
       )}
       {ativa === "escala" && (
