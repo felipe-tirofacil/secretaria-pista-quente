@@ -93,7 +93,9 @@
       }
       /* ---------- bloco de apresentação: cartão da Joice ---------- */
       .apresentacao {
-        margin: 0 0 1rem;
+        /* capa mais deitada e um pouco mais estreita, sem cortar a arte */
+        max-width: 720px;
+        margin: 0 auto 1rem;
         border: 1px solid var(--line);
         border-radius: 24px;
         overflow: hidden;
@@ -104,6 +106,8 @@
         display: block;
         width: 100%;
         height: auto;
+        aspect-ratio: 984 / 860;
+        object-fit: cover;
       }
       .sr-only {
         position: absolute; width: 1px; height: 1px;
@@ -424,7 +428,7 @@
     <main class="wrap">
       <section class="apresentacao" aria-labelledby="tituloApresentacao">
         <h1 id="tituloApresentacao" class="sr-only">Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular.</h1>
-        <img src="/cartao-apresentacao.jpg" alt="Joice Ferreira Fisioterapia — Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular." width="1000" height="1048" fetchpriority="high" />
+        <img src="/cartao-apresentacao.jpg" alt="Joice Ferreira Fisioterapia — Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular." width="984" height="860" fetchpriority="high" />
       </section>
 
       <div class="card" id="cartao">
