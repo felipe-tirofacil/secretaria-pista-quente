@@ -2385,6 +2385,11 @@ function EnviarDelegaciaWhatsApp() {
           Enviar a do Rio
         </a>
       </div>
+      <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        Atenção: a mensagem sai do seu próprio WhatsApp, então a pessoa fica
+        com o seu número. Depois de enviar, se não quiser manter contato,
+        bloqueie o número dela na conversa.
+      </p>
     </div>
   );
 }
