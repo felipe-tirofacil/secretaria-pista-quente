@@ -1728,6 +1728,8 @@ function EstudoPromocao() {
   const [posto, setPosto] = useState(
     () => localStorage.getItem("spq-policial-posto") || "");
   const [temaAberto, setTemaAberto] = useState<number | null>(null);
+  const [completoAberto, setCompletoAberto] = useState(false);
+  const [semente, setSemente] = useState(1);
   const [feitos, setFeitos] = useState<string[]>(() => {
     try { return JSON.parse(localStorage.getItem("spq-policial-estudo") || "[]"); }
     catch { return []; }
@@ -1767,6 +1769,23 @@ function EstudoPromocao() {
     [QUESTOES_ESTUDO[4]],
     [QUESTOES_ESTUDO[6]],
   ];
+  const questoesCompletas = (() => {
+    let seed = semente * 9973;
+    const rand = () => { seed = (seed * 1103515245 + 12345) % 2147483648; return seed / 2147483648; };
+    const todas = questoesPorTema.flatMap((qs) => {
+      const copia = [...qs];
+      for (let i = copia.length - 1; i > 0; i--) {
+        const j = Math.floor(rand() * (i + 1));
+        [copia[i], copia[j]] = [copia[j], copia[i]];
+      }
+      return copia.slice(0, 10);
+    });
+    for (let i = todas.length - 1; i > 0; i--) {
+      const j = Math.floor(rand() * (i + 1));
+      [todas[i], todas[j]] = [todas[j], todas[i]];
+    }
+    return todas;
+  })();
   function alternar(chave: string) {
     const novo = feitos.includes(chave)
       ? feitos.filter((x) => x !== chave) : [...feitos, chave];
@@ -1825,16 +1844,6 @@ function EstudoPromocao() {
             style={{ width: `${total ? (feitos.length / total) * 100 : 0}%` }} />
         </div>
       </div>
-      <div className="mt-6 border-t border-[var(--border)] pt-4">
-        <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
-          Simulado comentado
-        </p>
-        <div className="mt-2">
-          <SimuladoBlocos key={`${estado}-${corporacao}-${faixaDoPosto(corporacao, posto)}`}
-            questoes={[...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixaDoPosto(corporacao, posto)], ...QUESTOES_ESTUDO]}
-            intro={`Simulado do ${estado === "SP" ? "São Paulo" : "Rio de Janeiro"}${posto ? ` para ${posto}` : ""}: primeiro o bloco do estado e da faixa do posto, depois os 5 temas da trilha. Gabarito explicado e fonte em cada resposta.`} />
-        </div>
-      </div>
       {trilha.map((trilha, trilhaIndice) => (
         <div key={trilha.titulo} className="mt-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -1872,6 +1881,35 @@ function EstudoPromocao() {
           </ul>
         </div>
       ))}
+      <div className="mt-6 rounded-2xl bg-[#0b2239] p-5 text-white">
+        <p className="font-[family-name:var(--font-display)] text-lg font-extrabold">
+          Simulado completo da prova
+        </p>
+        <p className="mt-1 text-sm leading-relaxed text-white/80">
+          Todos os temas misturados, como na prova de verdade: até 10
+          questões de cada tema, sorteadas do banco. Cada novo simulado
+          sorteia outra combinação.
+        </p>
+        <div className="mt-4 flex flex-wrap gap-2">
+          <button type="button" onClick={() => setCompletoAberto(!completoAberto)}
+            className="rounded-xl bg-[var(--brand-orange)] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+            {completoAberto ? "Fechar simulado completo" : "Fazer simulado completo"}
+          </button>
+          {completoAberto && (
+            <button type="button" onClick={() => setSemente(semente + 1)}
+              className="rounded-xl bg-white/15 px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+              Sortear outro simulado
+            </button>
+          )}
+        </div>
+      </div>
+      {completoAberto && (
+        <div className="mt-4 rounded-2xl border border-[var(--border)] p-4">
+          <SimuladoBlocos key={`${estado}-${corporacao}-${faixa}-${semente}`}
+            questoes={questoesCompletas}
+            intro={`Simulado completo do ${estado === "SP" ? "São Paulo" : "Rio de Janeiro"}${posto ? ` para ${posto}` : ""}, com todos os temas misturados. Gabarito explicado e fonte em cada resposta.`} />
+        </div>
+      )}
     </div>
   );
 }
