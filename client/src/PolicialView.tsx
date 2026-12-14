@@ -28,7 +28,7 @@ import {
 } from "lucide-react";
 
 const inputCls =
-  "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]";
+  "w-full min-w-0 max-w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]";
 const labelCls = "text-xs font-medium";
 const cardCls =
   "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
@@ -131,7 +131,7 @@ function CalculadoraExtra() {
         cabo) já vem preenchida; outro nível ou outro estado, digite o valor
         do seu turno uma vez.
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+      <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-4">
         <div>
           <label htmlFor="pol-estado" className={labelCls}>Estado</label>
           <input
@@ -1056,7 +1056,7 @@ function EscalaServico() {
         <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2239] px-3 py-1.5 text-white">
           <span className="h-2.5 w-2.5 rounded-sm bg-white/70" /> Plantão
         </span>
-        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-[var(--dim)]">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-slate-100 px-3 py-1.5 text-slate-600 dark:bg-slate-800 dark:text-slate-300">
           <span className="h-2.5 w-2.5 rounded-sm bg-[var(--dim)]" /> Folga
         </span>
         <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1.5 text-orange-800 dark:bg-orange-950 dark:text-orange-200">
@@ -1085,10 +1085,10 @@ function EscalaServico() {
               className={`relative flex min-h-14 flex-col items-center justify-center rounded-xl text-base font-extrabold transition ${
                 plantao
                   ? "bg-gradient-to-br from-[#0b2239] to-[#16406e] text-white shadow-sm"
-                  : "bg-[var(--surface-muted)] text-[var(--dim)]"
+                  : "bg-slate-100 text-slate-500 dark:bg-slate-800 dark:text-slate-400"
               } ${diaSel === iso ? "ring-[3px] ring-[var(--brand-orange)]" : ""} ${hojeIso ? "outline outline-2 outline-dashed outline-[var(--brand-orange)]" : ""}`}>
               {d}
-              <span className={`text-[9px] font-bold uppercase tracking-wide ${plantao ? "text-orange-300" : "text-[var(--dim)]"}`}>
+              <span className={`text-[8px] font-bold uppercase ${plantao ? "text-orange-300" : "text-[var(--dim)]"}`}>
                 {hojeIso ? "hoje" : plantao ? "plantão" : "folga"}
               </span>
               {temExtra && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-[var(--brand-orange)] ring-2 ring-white" aria-label="tem serviço lançado" />}
@@ -1115,7 +1115,7 @@ function EscalaServico() {
             </button>
           </p>
         ))}
-        <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-4">
           <div>
             <label htmlFor="srv-tipo" className={labelCls}>Tipo de serviço</label>
             <select id="srv-tipo" value={form.tipo} className={inputCls}
@@ -1230,7 +1230,7 @@ function EscalaServico() {
           </div>
         </div>
       )}
-      <div className="mt-4 grid grid-cols-2 gap-2">
+      <div className="mt-4 grid grid-cols-2 gap-2 [&>*]:min-w-0">
         <div>
           <label htmlFor="esc-lembrete" className={labelCls}>Lembrar do plantão</label>
           <select id="esc-lembrete" value={lembrete} className={inputCls}
