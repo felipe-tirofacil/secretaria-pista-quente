@@ -2390,7 +2390,7 @@ function EnviarDelegaciaWhatsApp() {
 }
 
 
-function ContatosUnidade() {
+export function ContatosUnidade() {
   const [contatos, setContatos] = useState<{ id: number; nome: string; numero: string }[]>(() => {
     try { return JSON.parse(localStorage.getItem("spq-policial-contatos") || "[]"); }
     catch { return []; }
@@ -2505,8 +2505,7 @@ export function PolicialView() {
     { id: "socorros", titulo: "Primeiros socorros e torniquete" },
     { id: "direitos", titulo: "Direitos na folga e no serviço" },
     { id: "pagamento", titulo: "Calendário de pagamento" },
-    { id: "contatos", titulo: "Contatos da unidade" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, AlertTriangle, ShieldCheck, Calculator, Users][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, AlertTriangle, ShieldCheck, Calculator][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2776,11 +2775,6 @@ export function PolicialView() {
       {ativa === "pagamento" && (
         <section className={`${cardCls} mt-6`} aria-label="Calendário de pagamento">
           <CalendarioPagamento />
-        </section>
-      )}
-      {ativa === "contatos" && (
-        <section className={`${cardCls} mt-6`} aria-label="Contatos da unidade">
-          <ContatosUnidade />
         </section>
       )}
       {ativa === "cac" && (

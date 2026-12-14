@@ -10,7 +10,7 @@ import {
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
-import { ControleFinanceiro, PolicialView } from "./PolicialView";
+import { ContatosUnidade, ControleFinanceiro, PolicialView } from "./PolicialView";
 import { NewsTicker } from "./NewsTicker";
 import { DocumentosAlertaCard, DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
@@ -71,6 +71,7 @@ import {
   Trash2,
   Trophy,
   UserCheck,
+  Users,
   UserPlus,
   Wrench,
   X,
@@ -18236,7 +18237,7 @@ function AjudaButton() {
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos" | "policial" | "financas";
+export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos" | "policial" | "financas" | "contatos";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -18256,6 +18257,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["documentos", "Docs", "Documentos do instrutor", Files],
   ["policial", "Policial", "Policial militar, civil, penal e federal", ShieldCheck],
   ["financas", "Finanças", "Controle financeiro do policial", DollarSign],
+  ["contatos", "Contatos", "Contatos da unidade", Users],
 ];
 
 // Navegação em 3 grupos (2026-12-11, prévia aprovada pelo Felipe, "se
@@ -18296,7 +18298,7 @@ export const MOBILE_GROUPS: {
   // Grupo Policial (13/12/2026, pedido do Felipe): militar e civil, com
   // servico extra, guia de abordagem ao CAC e simulado de estudo; Docs,
   // Armeiro e News sao as mesmas guias dos outros grupos.
-  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "financas", "armeiro", "cacnews"] },
+  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "financas", "contatos", "armeiro", "cacnews"] },
 ];
 
 // Grupo de uma guia (a guia salva em "iat-tab" já traz o grupo junto:
@@ -18872,6 +18874,12 @@ export function App() {
             {tab === "armeiro" && <ArmeiroView />}
             {tab === "documentos" && <DocumentosView />}
             {tab === "policial" && <PolicialView />}
+            {tab === "contatos" && (
+              <section className="mx-auto w-full max-w-3xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
+                <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">Contatos da unidade</h2>
+                <div className="mt-3"><ContatosUnidade /></div>
+              </section>
+            )}
             {tab === "financas" && (
               <section className="mx-auto w-full max-w-3xl rounded-3xl border border-[var(--border)] bg-[var(--surface)] p-5">
                 <h2 className="font-[family-name:var(--font-display)] text-xl font-extrabold">Controle financeiro</h2>
