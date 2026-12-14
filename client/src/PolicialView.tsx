@@ -1735,7 +1735,29 @@ function EstudoPromocao() {
   const anos = praca
     ? Math.floor((Date.now() - new Date(`${praca}T00:00:00`).getTime()) / (365.25 * 24 * 3600_000))
     : null;
-  const total = TRILHA_ESTUDO.reduce((soma, t) => soma + t.itens.length, 0);
+  const faixa = faixaDoPosto(corporacao, posto);
+  const trilhaEstado = {
+    titulo: `1. Prova do ${estado === "SP" ? "São Paulo" : "Rio de Janeiro"}${posto ? ` — ${posto}` : ""}`,
+    itens: estado === "SP"
+      ? ["Regulamento Disciplinar da PMESP, LC nº 893/2001",
+         "Padrão do concurso interno: 60 questões, português, matemática e conhecimentos profissionais",
+         "DEJEM e jornada extraordinária, LC nº 1.227/2013",
+         ...(faixa === "praca" ? ["Procedimentos de patrulha e abordagem para a prova de cabo"]
+           : faixa === "sargento" ? ["Comando de guarnição e instrução da tropa para a prova de sargento"]
+           : faixa === "oficial" ? ["Gestão, planejamento e comando de unidade"]
+           : ["Lei da carreira, progressão por classe e avaliação de desempenho"])]
+      : ["Estatuto da PMERJ, Lei nº 443/1981: deveres, ética e direitos",
+         "Remuneração do militar estadual, Lei nº 279/1979",
+         "Provas internas: Curso de Formação de Cabos, de Sargentos e aperfeiçoamento",
+         ...(faixa === "praca" ? ["Procedimentos de patrulha e abordagem para a prova de cabo"]
+           : faixa === "sargento" ? ["Comando de guarnição e instrução da tropa para a prova de sargento"]
+           : faixa === "oficial" ? ["Gestão, planejamento e comando de unidade"]
+           : ["Lei da carreira, progressão por classe e avaliação de desempenho"])],
+  };
+  const trilha = [trilhaEstado, ...TRILHA_ESTUDO.map((t, i) => ({
+    ...t, titulo: t.titulo.replace(/^\d+\./, `${i + 2}.`),
+  }))];
+  const total = trilha.reduce((soma, t) => soma + t.itens.length, 0);
   function alternar(chave: string) {
     const novo = feitos.includes(chave)
       ? feitos.filter((x) => x !== chave) : [...feitos, chave];
@@ -1804,7 +1826,7 @@ function EstudoPromocao() {
             intro={`Simulado do ${estado === "SP" ? "São Paulo" : "Rio de Janeiro"}${posto ? ` para ${posto}` : ""}: primeiro o bloco do estado e da faixa do posto, depois os 5 temas da trilha. Gabarito explicado e fonte em cada resposta.`} />
         </div>
       </div>
-      {TRILHA_ESTUDO.map((trilha) => (
+      {trilha.map((trilha) => (
         <div key={trilha.titulo} className="mt-4">
           <p className="font-[family-name:var(--font-display)] text-base font-extrabold">{trilha.titulo}</p>
           <ul className="mt-2 space-y-2">
