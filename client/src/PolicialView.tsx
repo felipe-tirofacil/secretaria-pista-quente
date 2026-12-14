@@ -79,6 +79,8 @@ function CalculadoraExtra() {
   const [estado, setEstado] = useState(
     () => localStorage.getItem("spq-policial-estado") || "RJ",
   );
+  const [estado, setEstado] = useState(
+    () => localStorage.getItem("spq-policial-estado") || "RJ");
   const [corporacao, setCorporacao] = useState(
     () => localStorage.getItem("spq-policial-corporacao") || "PM",
   );
@@ -845,6 +847,73 @@ const QUESTOES_ESTUDO: Questao[] = [
     fonte: "CF, art. 5º, LXII e LXIII; CPP, art. 306" },
 ];
 
+
+const QUESTOES_RJ: Questao[] = [
+  { pergunta: "Na PMERJ, o Estatuto dos Policiais Militares do Estado do Rio de Janeiro é a:",
+    opcoes: ["Lei Estadual nº 443/1981", "Lei Estadual nº 279/1979", "Lei Complementar nº 893/2001"],
+    certa: 0,
+    explicacao: "O Estatuto da PMERJ é a Lei nº 443/1981, que trata de deveres, ética, direitos e prerrogativas. A Lei nº 279/1979 é a de remuneração, e a LC nº 893/2001 é o regulamento disciplinar de São Paulo.",
+    fonte: "Lei Estadual RJ nº 443/1981" },
+  { pergunta: "A remuneração dos policiais militares do Rio de Janeiro é regulada principalmente pela:",
+    opcoes: ["Lei Estadual nº 443/1981", "Lei Estadual nº 279/1979", "Lei Federal nº 13.954/2019, sozinha"],
+    certa: 1,
+    explicacao: "Soldo, gratificações e auxílio-invalidez do militar estadual fluminense estão na Lei nº 279/1979. A Lei nº 443/1981 é o Estatuto.",
+    fonte: "Lei Estadual RJ nº 279/1979" },
+  { pergunta: "Na PMERJ, as promoções por prova interna das praças incluem:",
+    opcoes: ["Curso de Formação de Cabos e Curso de Formação de Sargentos", "Apenas promoção por tempo, sem prova", "Concurso público externo para cabo"],
+    certa: 0,
+    explicacao: "Além da promoção por tempo, há seleção interna para o Curso de Formação de Cabos, para o de Sargentos e o aperfeiçoamento de sargentos, que habilita à graduação seguinte.",
+    fonte: "Estatuto da PMERJ, Lei nº 443/1981" },
+  { pergunta: "A última graduação alcançada pela praça na PMERJ é:",
+    opcoes: ["Primeiro-sargento", "Subtenente", "Segundo-tenente"],
+    certa: 1,
+    explicacao: "A carreira das praças vai até subtenente. Segundo-tenente já é posto de oficial.",
+    fonte: "Estatuto da PMERJ, Lei nº 443/1981" },
+  { pergunta: "É dever ético do policial militar, pelo Estatuto fluminense:",
+    opcoes: ["Cumprir ordens, ainda que manifestamente ilegais", "Dedicar-se integralmente ao serviço e tratar com urbanidade o público", "Usar a farda para obter vantagem pessoal fora do serviço"],
+    certa: 1,
+    explicacao: "O Estatuto impõe dedicação ao serviço, urbanidade e conduta compatível com a função. Ordem manifestamente ilegal não deve ser cumprida, e a farda não pode gerar vantagem pessoal.",
+    fonte: "Lei Estadual RJ nº 443/1981, art. 27" },
+  { pergunta: "RAS, PROEIS e Segurança Presente, para o PM do Rio, são:",
+    opcoes: ["Promoções por merecimento", "Serviços extras remunerados por verba indenizatória", "Cursos de formação obrigatórios"],
+    certa: 1,
+    explicacao: "São programas de serviço extra remunerado, pagos como verba indenizatória por turno, fora da escala ordinária. Não são promoção nem curso.",
+    fonte: "Programas RAS, PROEIS e Segurança Presente do Estado do RJ" },
+];
+
+const QUESTOES_SP: Questao[] = [
+  { pergunta: "O Regulamento Disciplinar da Polícia Militar do Estado de São Paulo é a:",
+    opcoes: ["Lei Complementar nº 893/2001", "Lei Estadual nº 443/1981", "Lei Complementar nº 529/2014"],
+    certa: 0,
+    explicacao: "O RDPM paulista é a LC nº 893/2001. A Lei nº 443/1981 é o Estatuto da PMERJ, e a LC nº 529/2014 fixa o efetivo da PM de Mato Grosso.",
+    fonte: "Lei Complementar SP nº 893/2001" },
+  { pergunta: "Nos concursos internos da PM de São Paulo para cabo e sargento, a prova objetiva divulgada tem, em regra:",
+    opcoes: ["20 questões", "60 questões", "120 questões"],
+    certa: 1,
+    explicacao: "Os cadernos públicos dos concursos internos paulistas para cabo e sargento trazem 60 questões objetivas, com português, matemática e conhecimentos profissionais.",
+    fonte: "Cadernos oficiais dos concursos internos da PMESP" },
+  { pergunta: "São valores fundamentais determinantes da moral policial-militar, pelo RDPM de São Paulo:",
+    opcoes: ["Patriotismo, civismo e fé na missão da corporação", "Sigilo absoluto e obediência sem questionamento", "Competitividade entre unidades"],
+    certa: 0,
+    explicacao: "O RDPM lista valores como patriotismo, civismo, fé na missão, espírito de corpo e amor à profissão como base da moral policial-militar.",
+    fonte: "Lei Complementar SP nº 893/2001, art. 7º" },
+  { pergunta: "A DEJEM, em São Paulo, é:",
+    opcoes: ["Diária Especial por Jornada Extraordinária de Trabalho Policial Militar", "Delegacia especializada de jovens", "Curso de formação de cabos"],
+    certa: 0,
+    explicacao: "A DEJEM remunera a jornada extraordinária do policial militar paulista, em diárias de 8 horas calculadas em UFESP, com teto mensal.",
+    fonte: "Lei Complementar SP nº 1.227/2013" },
+  { pergunta: "Transgressão disciplinar, no RDPM paulista, é:",
+    opcoes: ["Crime militar previsto no Código Penal Militar", "Violação de dever ou proibição prevista no regulamento, punida administrativamente", "Falta abonada pelo comandante"],
+    certa: 1,
+    explicacao: "Transgressão é infração administrativa ao regulamento disciplinar. Crime militar é outra esfera, a penal militar, e pode coexistir com a punição disciplinar.",
+    fonte: "Lei Complementar SP nº 893/2001" },
+  { pergunta: "No concurso interno paulista, além de português e matemática, caem conhecimentos de:",
+    opcoes: ["Legislação policial-militar e conhecimentos profissionais", "Apenas educação física", "Somente história do Brasil"],
+    certa: 0,
+    explicacao: "O padrão das provas internas da PMESP mistura língua portuguesa, matemática e a parte profissional: regulamento disciplinar, legislação e procedimentos da corporação.",
+    fonte: "Editais e cadernos dos concursos internos da PMESP" },
+];
+
 function SimuladoAbordagem({ questoes = QUESTOES, intro }: { questoes?: Questao[]; intro?: string } = {}) {
   const [respostas, setRespostas] = useState<Record<number, number>>({});
   const respondidas = Object.keys(respostas).length;
@@ -1467,6 +1536,8 @@ const TRILHA_ESTUDO: { titulo: string; itens: string[] }[] = [
 ];
 
 function EstudoPromocao() {
+  const [estado, setEstado] = useState(
+    () => localStorage.getItem("spq-policial-estado") || "RJ");
   const [corporacao, setCorporacao] = useState(
     () => localStorage.getItem("spq-policial-corporacao") || "PM");
   const [posto, setPosto] = useState(
@@ -1495,6 +1566,14 @@ function EstudoPromocao() {
         oficial continua sendo a da sua corporação.
       </p>
       <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+        <div>
+          <label htmlFor="est-estado" className={labelCls}>Estado da prova</label>
+          <select id="est-estado" value={estado} className={inputCls}
+            onChange={(e) => { setEstado(e.target.value); localStorage.setItem("spq-policial-estado", e.target.value); }}>
+            <option value="RJ">Rio de Janeiro</option>
+            <option value="SP">São Paulo</option>
+          </select>
+        </div>
         <div>
           <label htmlFor="est-corp" className={labelCls}>Corporação</label>
           <select id="est-corp" value={corporacao} className={inputCls}
@@ -1530,8 +1609,9 @@ function EstudoPromocao() {
           Simulado comentado
         </p>
         <div className="mt-2">
-          <SimuladoAbordagem questoes={QUESTOES_ESTUDO}
-            intro="Questões comentadas dos 5 temas da trilha, com gabarito explicado e fonte em cada resposta." />
+          <SimuladoAbordagem
+            questoes={[...QUESTOES_ESTUDO, ...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ)]}
+            intro={`Questões comentadas dos 5 temas da trilha, mais o bloco do ${estado === "SP" ? "São Paulo, no padrão do concurso interno da PMESP" : "Rio de Janeiro, no padrão das provas internas da PMERJ"}, com gabarito explicado e fonte em cada resposta.`} />
         </div>
       </div>
       {TRILHA_ESTUDO.map((trilha) => (
