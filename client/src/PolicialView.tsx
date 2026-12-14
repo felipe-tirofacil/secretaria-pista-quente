@@ -1042,6 +1042,24 @@ function AbordagemCompleta() {
                 nome dele.
               </p>
             </div>
+            <div className="-mx-2 mt-4 rounded-2xl border-2 border-[#0b2239] px-3 py-4 dark:border-white/40">
+              <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+                Portal BNMP — mandado de prisão
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+                Banco Nacional de Medidas Penais e Prisões, do Conselho
+                Nacional de Justiça: consulta pública e gratuita de mandado
+                de prisão em aberto, pelo nome ou CPF, para o Brasil inteiro.
+              </p>
+              <a
+                href="https://portalbnmp.cnj.jus.br"
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white"
+              >
+                Abrir o Portal BNMP
+              </a>
+            </div>
             <div className="-mx-2 mt-4 rounded-2xl bg-[#fdf0e2] px-3 py-4 dark:bg-[#3a2812]">
               <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
                 Abordagem ao IAT credenciado
