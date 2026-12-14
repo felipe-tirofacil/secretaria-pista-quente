@@ -1720,7 +1720,7 @@ function EstudoPromocao() {
           Simulado comentado
         </p>
         <div className="mt-2">
-          <SimuladoBlocos
+          <SimuladoBlocos key={estado}
             questoes={[...QUESTOES_ESTUDO, ...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ)]}
             intro={`Questões comentadas dos 5 temas da trilha, mais o bloco do ${estado === "SP" ? "São Paulo, no padrão do concurso interno da PMESP" : "Rio de Janeiro, no padrão das provas internas da PMERJ"}, com gabarito explicado e fonte em cada resposta.`} />
         </div>
