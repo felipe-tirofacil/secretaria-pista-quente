@@ -43,7 +43,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "bnmp" | "placa" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas";
+type FerramentaPolicial = "bnmp" | "desaparecidos" | "processos" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -2329,12 +2329,14 @@ export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "bnmp", titulo: "Portal BNMP — mandado de prisão" },
+    { id: "desaparecidos", titulo: "Pessoas desaparecidas" },
+    { id: "processos", titulo: "Consulta de processo judicial" },
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
     { id: "estudo", titulo: "Estudo para promoção" },
-  ].map((item, i) => ({ ...item, Icon: [Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Search, Search, Files, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2430,6 +2432,56 @@ export function PolicialView() {
           >
             Abrir o Portal BNMP
           </a>
+        </section>
+      )}
+      {ativa === "desaparecidos" && (
+        <section className={`${cardCls} mt-6`} aria-label="Pessoas desaparecidas">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Pessoas desaparecidas — painel público
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Cadastro Nacional de Pessoas Desaparecidas, do Ministério da
+            Justiça: painel público com foto e dados básicos de quem está
+            desaparecido no Brasil, com filtro por nome, idade e local.
+            Informação sobre um caso vai para o 197 ou 181, ou pelo contato
+            do próprio cartaz.
+          </p>
+          <a href="https://cnpd.mj.gov.br/painel-publico" target="_blank" rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+            Abrir o painel de desaparecidos
+          </a>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Busca e localização de desaparecido é prioridade urgente do poder
+            público, e o registro é feito pela Polícia Civil a partir do
+            boletim de ocorrência. Fonte: Lei nº 13.812/2019.
+          </p>
+        </section>
+      )}
+      {ativa === "processos" && (
+        <section className={`${cardCls} mt-6`} aria-label="Consulta de processo judicial">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Consulta de processo judicial
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Processo que não está em segredo de justiça é público: dá para
+            consultar andamento pelo número completo, no portal Jus.br, do
+            CNJ, com login gov.br, ou direto no site do tribunal onde ele
+            corre.
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+            <li>Separe o número completo, com 20 dígitos.</li>
+            <li>Os dígitos do meio dizem o ramo e o tribunal: 8 é Justiça estadual, 4 é Federal, 5 é Trabalho.</li>
+            <li>Abra o Jus.br ou a consulta pública do tribunal e digite o número.</li>
+            <li>Processo em segredo de justiça não aparece: só as partes e os advogados veem.</li>
+          </ol>
+          <a href="https://www.jus.br" target="_blank" rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+            Abrir o Jus.br
+          </a>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Fonte: Resolução CNJ nº 65/2008, numeração única, e Resolução CNJ
+            nº 121/2010, divulgação de dados processuais.
+          </p>
         </section>
       )}
       {ativa === "escala" && (
