@@ -347,7 +347,8 @@ const GUIA_IAT: { titulo: string; itens: string[] }[] = [
   {
     titulo: "Transporte das armas do teste",
     itens: [
-      "Armas do teste vão desmuniciadas e embaladas, sem pronto uso, acompanhadas das guias de trânsito.",
+      "Armas do teste vão desmuniciadas e embaladas, em case, sem demonstrar pronto uso, acompanhadas das guias de trânsito.",
+      "Também para o IAT não existe exigência de porta-malas: o que vale é case sem pronto uso.",
       "Ele providencia arma e munição do teste: transportar várias armas e munição compatível, a caminho do estande, é o trabalho dele.",
       "Fora do trajeto guarda–estande ou com guia vencida, vale a mesma análise de irregularidade do CAC.",
     ],
