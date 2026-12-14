@@ -9352,6 +9352,7 @@ function ProcessosView() {
                 type="button"
                 aria-expanded={active}
                 aria-label={item.titulo}
+                disabled={item.id === "whatsapp"}
                 onClick={() => toggleTool(item.id)}
                 className={`flex w-full items-center gap-3 rounded-2xl border px-4 py-3 text-left ${
                   active
@@ -15756,7 +15757,8 @@ function ClubeView() {
     },
     {
       id: "whatsapp",
-      titulo: "Gerenciador Tiro Fácil WhatsApp",
+      titulo: "Gerenciador Tiro Fácil WhatsApp — em breve",
+      descricao: "Em preparação. Ainda não está liberado para uso.",
       // Logo personalizada da Tiro Fácil (pedido do Felipe, 11/12/2026):
       // balão de conversa do WhatsApp com o alvo da marca dentro, no
       // lugar do ícone genérico de mensagens.
@@ -15811,11 +15813,14 @@ function ClubeView() {
                 type="button"
                 aria-expanded={active}
                 aria-label={item.titulo}
+                disabled={item.id === "whatsapp"}
                 onClick={() => toggleTool(item.id)}
                 className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 rounded-[14px] px-3 py-2 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
-                  active
-                    ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]"
-                    : "bg-[#0b2239] hover:bg-[#123252]"
+                  item.id === "whatsapp"
+                    ? "cursor-not-allowed bg-[#0b2239] opacity-40"
+                    : active
+                      ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]"
+                      : "bg-[#0b2239] hover:bg-[#123252]"
                 }`}
               >
                 <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
