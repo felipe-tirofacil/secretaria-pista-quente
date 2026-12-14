@@ -7,6 +7,7 @@
 import { useMemo, useState } from "react";
 import {
   AlertTriangle,
+  Files,
   BadgeCheck,
   Calculator,
   ChevronDown,
@@ -33,7 +34,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "extra" | "cac" | "iat" | "simulado";
+type FerramentaPolicial = "extra" | "cac" | "iat" | "modelos" | "simulado";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -400,6 +401,150 @@ function GuiaAbordagemIat() {
   );
 }
 
+// Modelos visuais dos documentos (pedido do Felipe, 14/12/2026): cartoes
+// ilustrativos com dados ficticios e marca MODELO, para o policial
+// reconhecer o documento na rua e saber o que conferir. Nao sao copias
+// de documentos reais.
+type ModeloDoc = {
+  titulo: string;
+  subtitulo: string;
+  campos: [string, string][];
+  conferir: string[];
+};
+
+const MODELOS_DOCS: ModeloDoc[] = [
+  {
+    titulo: "CR — Certificado de Registro (CAC)",
+    subtitulo: "Da atividade: colecionador, atirador desportivo ou caçador",
+    campos: [
+      ["Nome", "FULANO DE TAL (exemplo)"],
+      ["Categoria", "Atirador Desportivo"],
+      ["Nº do CR", "000000"],
+      ["Validade", "00/00/0000"],
+    ],
+    conferir: [
+      "Nome bate com a identidade",
+      "Categoria compatível com a atividade alegada",
+      "Dentro da validade",
+    ],
+  },
+  {
+    titulo: "CRAF — arma do acervo CAC (SIGMA/Sinarm-CAC)",
+    subtitulo: "De cada arma do acervo",
+    campos: [
+      ["Proprietário", "FULANO DE TAL (exemplo)"],
+      ["Arma", "Pistola — marca/modelo"],
+      ["Calibre", "9mm"],
+      ["Nº de série", "ABC000000"],
+      ["Validade", "00/00/0000"],
+    ],
+    conferir: [
+      "Número de série igual ao da arma",
+      "Calibre e modelo correspondem",
+      "Proprietário é quem transporta",
+    ],
+  },
+  {
+    titulo: "Guia de tráfego — GT/GTE (CAC)",
+    subtitulo: "Do deslocamento com as armas do acervo",
+    campos: [
+      ["Titular", "FULANO DE TAL (exemplo)"],
+      ["Origem → destino", "Local de guarda → clube/estande"],
+      ["Finalidade", "Treino / competição"],
+      ["Período", "00/00/0000 a 00/00/0000"],
+      ["Armas", "Relacionadas na guia"],
+    ],
+    conferir: [
+      "Trajeto compatível com onde ele está",
+      "Dentro do período da guia",
+      "Armas transportadas são as da guia",
+    ],
+  },
+  {
+    titulo: "CRAF SINARM — posse (arma em casa)",
+    subtitulo: "Arma de posse: fica em casa ou no local de trabalho",
+    campos: [
+      ["Proprietário", "FULANO DE TAL (exemplo)"],
+      ["Arma", "Revólver — marca/modelo"],
+      ["Calibre", ".38 SPL"],
+      ["Nº de série", "XYZ000000"],
+      ["Endereço de guarda", "Residência do proprietário"],
+    ],
+    conferir: [
+      "Posse não autoriza sair com a arma",
+      "Só sai com guia específica de 1 dia, para curso em estande com instrutor credenciado na PF",
+      "Fora disso, arma de posse na rua é irregularidade",
+    ],
+  },
+  {
+    titulo: "Porte de arma — Cat. Defesa Pessoal (IAT)",
+    subtitulo: "Documento de porte federal, apresentado com a identidade",
+    campos: [
+      ["Titular", "FULANO DE TAL (exemplo)"],
+      ["Categoria", "Defesa Pessoal"],
+      ["Arma", "Pistola — marca/modelo"],
+      ["Nº de série", "DEF000000"],
+      ["Validade", "00/00/0000"],
+    ],
+    conferir: [
+      "Apresentado junto com a identidade",
+      "Arma de porte é a do documento",
+      "Dentro da validade e da abrangência",
+    ],
+  },
+];
+
+function ModelosDocumentos() {
+  return (
+    <div aria-label="Modelos dos documentos">
+      <p className="text-sm text-[var(--dim)]">
+        Para reconhecer na rua: como é cada documento, com dados fictícios, e
+        o que conferir em cada um. Documento real pode vir impresso ou
+        digital, com ou sem QR Code.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {MODELOS_DOCS.map((doc) => (
+          <div key={doc.titulo} className="overflow-hidden rounded-xl border border-[var(--border)]">
+            <div className="relative bg-[#0b2239] px-3 py-2.5 text-white">
+              <p className="font-[family-name:var(--font-display)] text-sm font-extrabold leading-snug">
+                {doc.titulo}
+              </p>
+              <p className="text-[11px] text-white/75">{doc.subtitulo}</p>
+              <span
+                aria-hidden="true"
+                className="absolute right-2 top-2 rotate-6 rounded border border-[var(--brand-orange)] px-1.5 py-0.5 text-[10px] font-extrabold tracking-widest text-[var(--brand-orange)]"
+              >
+                MODELO
+              </span>
+            </div>
+            <dl className="space-y-1 px-3 py-2.5 text-sm">
+              {doc.campos.map(([rotulo, valor]) => (
+                <div key={rotulo} className="flex justify-between gap-3">
+                  <dt className="shrink-0 text-[var(--dim)]">{rotulo}</dt>
+                  <dd className="text-right font-medium">{valor}</dd>
+                </div>
+              ))}
+            </dl>
+            <div className="border-t border-[var(--border)] px-3 py-2.5">
+              <p className="text-xs font-bold">Confira:</p>
+              <ul className="mt-1 list-disc space-y-1 pl-5 text-sm text-[var(--dim)]">
+                {doc.conferir.map((item) => (
+                  <li key={item}>{item}</li>
+                ))}
+              </ul>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+        Modelos ilustrativos da Tiro Fácil, com dados fictícios. Fontes: Lei
+        10.826/2003, Decreto 11.615/2023 e IN DG/PF 311/2025. Não substitui a
+        norma vigente nem a orientação da sua corporação.
+      </p>
+    </div>
+  );
+}
+
 type Questao = {
   pergunta: string;
   opcoes: string[];
@@ -611,8 +756,9 @@ export function PolicialView() {
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "cac", titulo: "Abordagem ao CAC — guia prático" },
     { id: "iat", titulo: "Abordagem ao IAT credenciado" },
+    { id: "modelos", titulo: "Modelos dos documentos" },
     { id: "simulado", titulo: "Simulado — não erre a abordagem" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, BadgeCheck, ClipboardCheck][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, BadgeCheck, Files, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -698,6 +844,11 @@ export function PolicialView() {
       {ativa === "iat" && (
         <section className={`${cardCls} mt-6`} aria-label="Abordagem ao IAT credenciado">
           <GuiaAbordagemIat />
+        </section>
+      )}
+      {ativa === "modelos" && (
+        <section className={`${cardCls} mt-6`} aria-label="Modelos dos documentos">
+          <ModelosDocumentos />
         </section>
       )}
       {ativa === "simulado" && (
