@@ -1092,7 +1092,7 @@ function BrandBar({
         </div>
         <nav
           aria-label="Grupos da Secretaria"
-          className="grid grid-cols-3 px-1.5 pb-1 pt-0.5 sm:pb-1.5 sm:pt-1"
+          className="grid grid-cols-4 px-1.5 pb-1 pt-0.5 sm:pb-1.5 sm:pt-1"
         >
           {MOBILE_GROUPS.map(({ key, label, icon: GroupIcon }) => {
             const active = group === key;
@@ -1103,7 +1103,7 @@ function BrandBar({
                 onClick={() => onSelectGroup(key)}
                 aria-label={label}
                 aria-current={active ? "page" : undefined}
-                className={`relative flex min-h-[44px] min-w-0 flex-col items-center gap-0.5 whitespace-nowrap px-1 pb-1.5 pt-2 font-[family-name:var(--font-display)] text-xs font-extrabold leading-tight transition-colors sm:min-h-[56px] sm:gap-1 sm:pb-2 sm:pt-3 sm:text-[13.5px] ${
+                className={`relative flex min-h-[44px] min-w-0 flex-col items-center gap-0.5 whitespace-nowrap px-1 pb-1.5 pt-2 font-[family-name:var(--font-display)] text-[11px] font-extrabold leading-tight transition-colors sm:min-h-[56px] sm:gap-1 sm:pb-2 sm:pt-3 sm:text-[13.5px] ${
                   active
                     ? "text-[var(--brand-orange)]"
                     : "text-[#8fa9bf] hover:text-white"

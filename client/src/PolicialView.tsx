@@ -29,40 +29,11 @@ function brl(v: number): string {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
 
-// Cada item da guia Policial e um cartao que abre e fecha (padrao das
-// outras guias da Secretaria, pedido do Felipe em 13/12/2026): fechado
-// mostra so icone e titulo, limpo; o conteudo abre no toque.
-function Cartao({
-  titulo,
-  icone: Icone,
-  children,
-}: {
-  titulo: string;
-  icone: LucideIcon;
-  children: React.ReactNode;
-}) {
-  const [aberto, setAberto] = useState(false);
-  return (
-    <section className={cardCls}>
-      <button
-        type="button"
-        onClick={() => setAberto((v) => !v)}
-        aria-expanded={aberto}
-        className="flex w-full items-center gap-3 text-left"
-      >
-        <Icone aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--brand-orange)]" />
-        <span className="flex-1 font-[family-name:var(--font-display)] text-lg font-bold">
-          {titulo}
-        </span>
-        <ChevronDown
-          aria-hidden="true"
-          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${aberto ? "rotate-180" : ""}`}
-        />
-      </button>
-      {aberto && <div className="mt-3">{children}</div>}
-    </section>
-  );
-}
+// Padrao visual do Clube de Tiro (foto do Felipe, 13/12/2026): painel
+// claro com o menu de ferramentas em cartoes azul-marinho, circulo
+// laranja com o icone, titulo branco centralizado e seta; so uma
+// ferramenta abre por vez, abaixo do painel.
+type FerramentaPolicial = "extra" | "cac" | "simulado";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -527,27 +498,99 @@ function SimuladoAbordagem() {
 }
 
 export function PolicialView() {
+  const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
+  const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
+    { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
+    { id: "cac", titulo: "Abordagem ao CAC — guia prático" },
+    { id: "simulado", titulo: "Simulado — não erre a abordagem" },
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, ClipboardCheck][i] })) as {
+    id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
+  }[];
   return (
-    <div className="space-y-4">
-      <div>
-        <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">
-          Policial
-        </h2>
-        <p className="mt-1 text-sm text-[var(--dim)]">
-          Ferramentas para o policial militar, civil, penal e federal: serviço extra,
-          abordagem ao CAC sem erro e estudo. Seus documentos ficam na guia
-          Docs, com aviso de vencimento, e as notícias na Tiro Fácil News.
-        </p>
-      </div>
-      <Cartao titulo="Serviço extra — RAS e equivalentes" icone={Calculator}>
-        <CalculadoraExtra />
-      </Cartao>
-      <Cartao titulo="Abordagem ao CAC — guia prático" icone={ShieldCheck}>
-        <GuiaAbordagemCac />
-      </Cartao>
-      <Cartao titulo="Simulado — não erre a abordagem" icone={ClipboardCheck}>
-        <SimuladoAbordagem />
-      </Cartao>
+    <div className="px-4 pb-6 pt-5 sm:px-5">
+      <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
+      <h2 className="font-[family-name:var(--font-display)] text-[22px] font-extrabold leading-tight">
+        Policial
+      </h2>
+      <section className={`${cardCls} mt-6`} aria-label="Painel do Policial — menu de ferramentas">
+        <div className="flex items-center gap-3">
+          <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl bg-[var(--bg)] text-[#0b2239] dark:text-[var(--brand-orange)]">
+            <ShieldCheck aria-hidden="true" className="h-6 w-6" />
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className="block font-[family-name:var(--font-display)] text-lg font-extrabold leading-snug">
+              Painel do Policial
+            </span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
+              Escolha uma ferramenta abaixo — só ela abre; as outras ficam
+              aqui no menu
+            </span>
+          </span>
+        </div>
+        <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Ferramentas do policial">
+          {itens.map((item) => {
+            const active = ativa === item.id;
+            const ItemIcon = item.Icon;
+            return (
+              <button
+                key={item.id}
+                type="button"
+                aria-expanded={active}
+                aria-label={item.titulo}
+                onClick={() => setAtiva(active ? null : item.id)}
+                className={`flex min-h-[56px] w-full flex-col items-center justify-center gap-1 rounded-[14px] px-3 py-2 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
+                  active
+                    ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]"
+                    : "bg-[#0b2239] hover:bg-[#123252]"
+                }`}
+              >
+                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+                  <ItemIcon aria-hidden="true" className="h-4 w-4" strokeWidth={2.25} />
+                </span>
+                <span className="font-[family-name:var(--font-display)] text-[13px] font-extrabold leading-snug">
+                  {item.titulo}
+                </span>
+                <ChevronDown
+                  aria-hidden="true"
+                  className={`h-3.5 w-3.5 shrink-0 text-white/70 transition-transform ${active ? "rotate-180" : ""}`}
+                />
+              </button>
+            );
+          })}
+        </div>
+        {ativa === null && (
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Nenhuma ferramenta aberta — toque em uma acima para usar. Seus
+            documentos ficam na guia Docs, com aviso de vencimento, e as
+            notícias na Tiro Fácil News.
+          </p>
+        )}
+      </section>
+
+      {ativa !== null && (
+        <button
+          type="button"
+          onClick={() => setAtiva(null)}
+          className="mt-5 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
+        >
+          ← Voltar ao Painel do Policial
+        </button>
+      )}
+      {ativa === "extra" && (
+        <section className={`${cardCls} mt-6`} aria-label="Serviço extra">
+          <CalculadoraExtra />
+        </section>
+      )}
+      {ativa === "cac" && (
+        <section className={`${cardCls} mt-6`} aria-label="Abordagem ao CAC">
+          <GuiaAbordagemCac />
+        </section>
+      )}
+      {ativa === "simulado" && (
+        <section className={`${cardCls} mt-6`} aria-label="Simulado de abordagem">
+          <SimuladoAbordagem />
+        </section>
+      )}
     </div>
   );
 }
