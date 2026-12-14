@@ -43,7 +43,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "bnmp" | "placa" | "extra" | "cac" | "escala" | "relatorios" | "estudo";
+type FerramentaPolicial = "bnmp" | "placa" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -2070,6 +2070,115 @@ function EstudoPromocao() {
   );
 }
 
+
+type Lancamento = { id: number; tipo: "entrada" | "saida"; descricao: string; valor: string; data: string };
+
+function ControleFinanceiro() {
+  const [lancamentos, setLancamentos] = useState<Lancamento[]>(() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-financas") || "[]"); }
+    catch { return []; }
+  });
+  const [form, setForm] = useState({ tipo: "saida" as "entrada" | "saida", descricao: "", valor: "",
+    data: new Date().toISOString().slice(0, 10) });
+  const mesAtual = new Date().toISOString().slice(0, 7);
+  const doMes = lancamentos.filter((l) => l.data.startsWith(mesAtual));
+  const entradas = doMes.filter((l) => l.tipo === "entrada")
+    .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+  const saidas = doMes.filter((l) => l.tipo === "saida")
+    .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+  const servicos: ServicoDia[] = (() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-servicos") || "[]"); }
+    catch { return []; }
+  })();
+  const previstoServicos = servicos.filter((x) => x.data.startsWith(mesAtual))
+    .reduce((soma, x) => soma + (Number(x.valor.replace(",", ".")) || 0), 0);
+  function salvar(novo: Lancamento[]) {
+    setLancamentos(novo);
+    localStorage.setItem("spq-policial-financas", JSON.stringify(novo));
+  }
+  return (
+    <div aria-label="Controle financeiro">
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        Entradas e saídas do mês, guardadas neste aparelho. O previsto dos
+        serviços extras vem sozinho da sua escala.
+      </p>
+      <div className="mt-3 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-950">
+          <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">Entradas</p>
+          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entradas)}</p>
+        </div>
+        <div className="rounded-2xl bg-red-50 p-3 dark:bg-red-950">
+          <p className="text-xs font-bold uppercase text-red-700 dark:text-red-300">Saídas</p>
+          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(saidas)}</p>
+        </div>
+        <div className="rounded-2xl bg-[#0b2239] p-3 text-white">
+          <p className="text-xs font-bold uppercase text-white/70">Saldo</p>
+          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entradas - saidas)}</p>
+        </div>
+      </div>
+      {previstoServicos > 0 && (
+        <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+          Previsto dos serviços extras deste mês: {brl(previstoServicos)}.
+          Quando cair, lance como entrada aqui.
+        </p>
+      )}
+      <div className="mt-4 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+        <div>
+          <label htmlFor="fin-tipo" className={labelCls}>Tipo</label>
+          <select id="fin-tipo" value={form.tipo} className={inputCls}
+            onChange={(e) => setForm({ ...form, tipo: e.target.value as "entrada" | "saida" })}>
+            <option value="entrada">Entrada</option>
+            <option value="saida">Saída</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="fin-valor" className={labelCls}>Valor (R$)</label>
+          <input id="fin-valor" inputMode="decimal" value={form.valor} className={inputCls}
+            placeholder="Ex.: 350,00" onChange={(e) => setForm({ ...form, valor: e.target.value })} />
+        </div>
+        <div>
+          <label htmlFor="fin-desc" className={labelCls}>Descrição</label>
+          <input id="fin-desc" value={form.descricao} className={inputCls}
+            placeholder="Ex.: RAS, mercado, parcela"
+            onChange={(e) => setForm({ ...form, descricao: e.target.value })} />
+        </div>
+        <div>
+          <label htmlFor="fin-data" className={labelCls}>Data</label>
+          <input id="fin-data" type="date" value={form.data} className={inputCls}
+            onChange={(e) => setForm({ ...form, data: e.target.value })} />
+        </div>
+      </div>
+      <button type="button" className={`${btnCls} mt-3`} disabled={!form.descricao || !form.valor}
+        onClick={() => {
+          salvar([{ id: Date.now(), ...form }, ...lancamentos]);
+          setForm({ ...form, descricao: "", valor: "" });
+        }}>
+        Lançar
+      </button>
+      {doMes.length > 0 && (
+        <div className="mt-4 divide-y divide-[var(--border)] rounded-2xl border border-[var(--border)] px-4">
+          {doMes.map((l) => (
+            <div key={l.id} className="flex items-center gap-3 py-3">
+              <span className="min-w-0 flex-1">
+                <span className="block truncate font-bold">{l.descricao}</span>
+                <span className="block text-xs text-[var(--dim)]">
+                  {new Date(`${l.data}T12:00:00`).toLocaleDateString("pt-BR")}
+                </span>
+              </span>
+              <strong className={l.tipo === "entrada" ? "text-emerald-500" : "text-red-500"}>
+                {l.tipo === "entrada" ? "+" : "−"} {brl(Number(l.valor.replace(",", ".")) || 0)}
+              </strong>
+              <button type="button" aria-label="Apagar lançamento"
+                onClick={() => salvar(lancamentos.filter((x) => x.id !== l.id))}
+                className="text-sm font-bold text-[var(--dim)]">✕</button>
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
 function AbordagemCompleta() {
   const [parte, setParte] = useState<"guia" | "modelos" | "simulado">("guia");
   const partes = [
@@ -2142,7 +2251,8 @@ export function PolicialView() {
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
     { id: "estudo", titulo: "Estudo para promoção" },
-  ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
+    { id: "financas", titulo: "Controle financeiro" },
+  ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, Calculator][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2289,6 +2399,11 @@ export function PolicialView() {
       {ativa === "estudo" && (
         <section className={`${cardCls} mt-6`} aria-label="Estudo para promoção">
           <EstudoPromocao />
+        </section>
+      )}
+      {ativa === "financas" && (
+        <section className={`${cardCls} mt-6`} aria-label="Controle financeiro">
+          <ControleFinanceiro />
         </section>
       )}
       {ativa === "cac" && (
