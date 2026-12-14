@@ -5,6 +5,7 @@
 // não errar a abordagem. Conteúdo jurídico com fonte oficial anotada;
 // informativo, não substitui a norma nem a orientação da corporação.
 import { useMemo, useState } from "react";
+import modeloCrDigitalUrl from "./assets/modelo-cr-digital.jpg";
 import {
   AlertTriangle,
   Files,
@@ -423,12 +424,16 @@ type ModeloDoc = {
   subtitulo: string;
   campos: [string, string][];
   conferir: string[];
+  foto?: string;
+  fotoAlt?: string;
 };
 
 const MODELOS_DOCS: ModeloDoc[] = [
   {
     titulo: "CR — Certificado de Registro (CAC)",
     subtitulo: "Da atividade: colecionador, atirador desportivo ou caçador",
+    foto: modeloCrDigitalUrl,
+    fotoAlt: "CR digital (CR PF) no Sinarm-CAC, com dados pessoais apagados",
     campos: [
       ["Nome", "FULANO DE TAL (exemplo)"],
       ["Categoria", "Atirador Desportivo"],
@@ -440,6 +445,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
       "Categoria compatível com a atividade alegada",
       "CR em folha A4, modelo antigo, vale se não estiver vencido",
       "Vencido com protocolo de renovação no prazo: continua valendo até sair o novo (IN DG/PF 311/2025, arts. 23 e 24)",
+      "O CR digital aparece assim no Sinarm-CAC, como na foto; o CRAF digital é bem parecido com ele",
     ],
   },
   {
@@ -535,6 +541,14 @@ function ModelosDocumentos() {
                 MODELO
               </span>
             </div>
+            {doc.foto && (
+              <img
+                src={doc.foto}
+                alt={doc.fotoAlt ?? doc.titulo}
+                className="w-full border-b border-[var(--border)]"
+                loading="lazy"
+              />
+            )}
             <dl className="space-y-1 px-3 py-2.5 text-sm">
               {doc.campos.map(([rotulo, valor]) => (
                 <div key={rotulo} className="flex justify-between gap-3">
