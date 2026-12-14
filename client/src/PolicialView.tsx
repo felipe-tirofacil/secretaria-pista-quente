@@ -2504,8 +2504,7 @@ export function PolicialView() {
     { id: "estudo", titulo: "Estudo para promoção" },
     { id: "socorros", titulo: "Primeiros socorros e torniquete" },
     { id: "direitos", titulo: "Direitos na folga e no serviço" },
-    { id: "pagamento", titulo: "Calendário de pagamento" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, AlertTriangle, ShieldCheck, Calculator][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, AlertTriangle, ShieldCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2770,11 +2769,6 @@ export function PolicialView() {
             <p><strong>Jornada e folga:</strong> escala, folga compensatória e serviço extra seguem a lei e o regulamento de cada corporação e estado. Anote plantões e trocas na Escala de serviço para conferir depois.</p>
             <p className="text-xs text-[var(--dim)]">Fonte: Lei nº 10.826/2003, art. 6º, e regulamentos das corporações. Resumo informativo, não substitui a norma nem orientação jurídica.</p>
           </div>
-        </section>
-      )}
-      {ativa === "pagamento" && (
-        <section className={`${cardCls} mt-6`} aria-label="Calendário de pagamento">
-          <CalendarioPagamento />
         </section>
       )}
       {ativa === "cac" && (
