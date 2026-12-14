@@ -368,6 +368,8 @@ const GUIA_IAT: { titulo: string; itens: string[] }[] = [
       "Confira portaria de credenciamento, CRAF e guia de cada arma antes de qualquer medida.",
       "IAT a caminho do estande, com documentos válidos e armas desmuniciadas, está trabalhando regular.",
       "Na dúvida sobre credenciamento ou porte, consulte a unidade da Polícia Federal da circunscrição antes de autuar.",
+      "Para conferir se ele é credenciado: na guia Instrutor, aqui na Tiro Fácil, pesquise pelo estado e pelo nome dele. A lista é atualizada a partir da fonte oficial da Polícia Federal.",
+      "Se houver qualquer divergência na pesquisa, confirme direto no site da Polícia Federal, buscando o nome dele na lista de instrutores credenciados.",
     ],
   },
 ];
