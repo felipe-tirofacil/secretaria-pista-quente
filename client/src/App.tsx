@@ -18261,7 +18261,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["cacnews", "News", "Tiro Fácil News", Newspaper],
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
   ["documentos", "Docs", "Documentos do instrutor", Files],
-  ["policial", "Policial", "Policial militar, civil, penal e federal", ShieldCheck],
+  ["policial", "Meu Painel", "Policial militar, civil, penal e federal", ShieldCheck],
   ["financas", "Finanças", "Controle financeiro do policial", DollarSign],
   ["contatos", "Contatos", "Contatos da unidade", Users],
   ["socorros", "Socorros", "Primeiros socorros e torniquete", HeartPulse],
