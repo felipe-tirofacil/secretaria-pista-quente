@@ -9,10 +9,12 @@ import {
   AlertTriangle,
   BadgeCheck,
   Calculator,
+  ChevronDown,
   ClipboardCheck,
   Plus,
   ShieldCheck,
   Trash2,
+  type LucideIcon,
 } from "lucide-react";
 
 const inputCls =
@@ -25,6 +27,41 @@ const btnCls =
 
 function brl(v: number): string {
   return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+// Cada item da guia Policial e um cartao que abre e fecha (padrao das
+// outras guias da Secretaria, pedido do Felipe em 13/12/2026): fechado
+// mostra so icone e titulo, limpo; o conteudo abre no toque.
+function Cartao({
+  titulo,
+  icone: Icone,
+  children,
+}: {
+  titulo: string;
+  icone: LucideIcon;
+  children: React.ReactNode;
+}) {
+  const [aberto, setAberto] = useState(false);
+  return (
+    <section className={cardCls}>
+      <button
+        type="button"
+        onClick={() => setAberto((v) => !v)}
+        aria-expanded={aberto}
+        className="flex w-full items-center gap-3 text-left"
+      >
+        <Icone aria-hidden="true" className="h-6 w-6 shrink-0 text-[var(--brand-orange)]" />
+        <span className="flex-1 font-[family-name:var(--font-display)] text-lg font-bold">
+          {titulo}
+        </span>
+        <ChevronDown
+          aria-hidden="true"
+          className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${aberto ? "rotate-180" : ""}`}
+        />
+      </button>
+      {aberto && <div className="mt-3">{children}</div>}
+    </section>
+  );
 }
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
@@ -89,12 +126,8 @@ function CalculadoraExtra() {
   }
 
   return (
-    <section className={cardCls} aria-label="Calculadora de serviço extra">
-      <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold">
-        <Calculator aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
-        Serviço extra — RAS e equivalentes
-      </h3>
-      <p className="mt-1 text-sm text-[var(--dim)]">
+    <div aria-label="Calculadora de serviço extra">
+      <p className="text-sm text-[var(--dim)]">
         Lance os turnos do mês e veja quanto entra, quantas horas já fez e
         quanto falta para o teto. No Rio, a tabela do nível D (soldado e
         cabo) já vem preenchida; outro nível ou outro estado, digite o valor
@@ -219,7 +252,7 @@ function CalculadoraExtra() {
         reajuste muda a tabela. Confira sempre o valor no seu contracheque e
         na norma da corporação.
       </p>
-    </section>
+    </div>
   );
 }
 
@@ -284,12 +317,8 @@ const GUIA_CAC: { titulo: string; itens: string[] }[] = [
 
 function GuiaAbordagemCac() {
   return (
-    <section className={cardCls} aria-label="Guia prático de abordagem ao CAC">
-      <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold">
-        <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
-        Abordagem ao CAC — guia prático
-      </h3>
-      <p className="mt-1 text-sm text-[var(--dim)]">
+    <div aria-label="Guia prático de abordagem ao CAC">
+      <p className="text-sm text-[var(--dim)]">
         Para conferir na rua, em segundos, se está tudo regular — sem
         prejudicar o CAC regular nem criar problema para você.
       </p>
@@ -311,7 +340,7 @@ function GuiaAbordagemCac() {
         informativo da Tiro Fácil; não substitui a norma vigente nem a
         orientação da sua corporação.
       </p>
-    </section>
+    </div>
   );
 }
 
@@ -430,12 +459,8 @@ function SimuladoAbordagem() {
   const respondidas = Object.keys(respostas).length;
   const acertos = QUESTOES.filter((q, i) => respostas[i] === q.certa).length;
   return (
-    <section className={cardCls} aria-label="Simulado de abordagem ao CAC">
-      <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold">
-        <ClipboardCheck aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
-        Simulado — não erre a abordagem
-      </h3>
-      <p className="mt-1 text-sm text-[var(--dim)]">
+    <div aria-label="Simulado de abordagem ao CAC">
+      <p className="text-sm text-[var(--dim)]">
         Situações reais de rua, com gabarito explicado e fonte. Estudo para
         conferir antes de autuar.
         {respondidas > 0 && (
@@ -487,7 +512,7 @@ function SimuladoAbordagem() {
           );
         })}
       </div>
-    </section>
+    </div>
   );
 }
 
@@ -504,9 +529,15 @@ export function PolicialView() {
           Docs, com aviso de vencimento, e as notícias na Tiro Fácil News.
         </p>
       </div>
-      <CalculadoraExtra />
-      <GuiaAbordagemCac />
-      <SimuladoAbordagem />
+      <Cartao titulo="Serviço extra — RAS e equivalentes" icone={Calculator}>
+        <CalculadoraExtra />
+      </Cartao>
+      <Cartao titulo="Abordagem ao CAC — guia prático" icone={ShieldCheck}>
+        <GuiaAbordagemCac />
+      </Cartao>
+      <Cartao titulo="Simulado — não erre a abordagem" icone={ClipboardCheck}>
+        <SimuladoAbordagem />
+      </Cartao>
     </div>
   );
 }
