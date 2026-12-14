@@ -75,6 +75,16 @@ const RAS_RJ_NIVEL_D: Record<number, number> = {
 
 type Turno = { id: number; data: string; horas: number; valor: number; tipo: string };
 
+// O tipo de servico extra acompanha a corporacao (Felipe, 13/12/2026):
+// RAS e PROEIS sao da PM; o federal nao tem RAS, tem sobreaviso,
+// compensacao de jornada e diaria de viagem.
+const TIPOS_POR_CORPORACAO: Record<string, string[]> = {
+  PM: ["RAS", "PROEIS", "Serviço extra"],
+  PC: ["Serviço extra", "Plantão extra", "Sobreaviso"],
+  PP: ["Serviço extra", "Plantão extra", "Sobreaviso"],
+  PF: ["Sobreaviso", "Compensação de jornada", "Diária de viagem"],
+};
+
 function lerTurnos(): Turno[] {
   try {
     const raw = localStorage.getItem("spq-policial-turnos");
@@ -94,7 +104,10 @@ function CalculadoraExtra() {
   const [turnos, setTurnos] = useState<Turno[]>(lerTurnos);
   const [data, setData] = useState(() => new Date().toISOString().slice(0, 10));
   const [horas, setHoras] = useState(12);
-  const [tipo, setTipo] = useState("RAS");
+  const [tipo, setTipo] = useState(
+    () => TIPOS_POR_CORPORACAO[corporacao]?.[0] ?? "Serviço extra",
+  );
+  const tipos = TIPOS_POR_CORPORACAO[corporacao] ?? ["Serviço extra"];
   const [valorManual, setValorManual] = useState("");
 
   const valorSugerido =
@@ -146,7 +159,7 @@ function CalculadoraExtra() {
           <label htmlFor="pol-corp" className={labelCls}>Corporação</label>
           <select
             id="pol-corp" value={corporacao}
-            onChange={(e) => { setCorporacao(e.target.value); localStorage.setItem("spq-policial-corporacao", e.target.value); }}
+            onChange={(e) => { setCorporacao(e.target.value); localStorage.setItem("spq-policial-corporacao", e.target.value); setTipo(TIPOS_POR_CORPORACAO[e.target.value]?.[0] ?? "Serviço extra"); }}
             className={inputCls}
           >
             <option value="PM">Polícia Militar</option>
@@ -162,12 +175,9 @@ function CalculadoraExtra() {
         <div>
           <label htmlFor="pol-tipo" className={labelCls}>Tipo</label>
           <select id="pol-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} className={inputCls}>
-            <option>RAS</option>
-            <option>PROEIS</option>
-            <option>Serviço extra</option>
-            <option>Sobreaviso</option>
-            <option>Diária de viagem</option>
-            <option>Outro</option>
+            {tipos.map((t) => (
+              <option key={t}>{t}</option>
+            ))}
           </select>
         </div>
         <div>
