@@ -1,0 +1,509 @@
+// Guia Policial (militar, civil e penal) — início em 13/12/2026, a pedido do
+// Felipe. Primeira versão: calculadora de serviço extra (RAS/PROEIS e
+// equivalentes, tabela do RJ conferida e valor editável para qualquer
+// estado), guia prático de abordagem ao CAC e simulado de estudo para
+// não errar a abordagem. Conteúdo jurídico com fonte oficial anotada;
+// informativo, não substitui a norma nem a orientação da corporação.
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  BadgeCheck,
+  Calculator,
+  ClipboardCheck,
+  Plus,
+  ShieldCheck,
+  Trash2,
+} from "lucide-react";
+
+const inputCls =
+  "w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-3 py-2.5 text-sm outline-none focus:border-[var(--brand-orange)]";
+const labelCls = "text-xs font-medium";
+const cardCls =
+  "rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-4 sm:p-5";
+const btnCls =
+  "rounded-xl bg-[var(--accent)] px-4 py-2.5 text-sm font-[family-name:var(--font-display)] font-bold text-[var(--on-accent)] disabled:opacity-60";
+
+function brl(v: number): string {
+  return v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
+}
+
+// Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
+// 2026. Outros níveis/estados: o policial edita o valor do turno.
+const RAS_RJ_NIVEL_D: Record<number, number> = {
+  6: 191.53,
+  8: 255.37,
+  12: 383.05,
+  24: 766.11,
+};
+
+type Turno = { id: number; data: string; horas: number; valor: number; tipo: string };
+
+function lerTurnos(): Turno[] {
+  try {
+    const raw = localStorage.getItem("spq-policial-turnos");
+    return raw ? (JSON.parse(raw) as Turno[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+function CalculadoraExtra() {
+  const [estado, setEstado] = useState(
+    () => localStorage.getItem("spq-policial-estado") || "RJ",
+  );
+  const [corporacao, setCorporacao] = useState(
+    () => localStorage.getItem("spq-policial-corporacao") || "PM",
+  );
+  const [turnos, setTurnos] = useState<Turno[]>(lerTurnos);
+  const [data, setData] = useState(() => new Date().toISOString().slice(0, 10));
+  const [horas, setHoras] = useState(12);
+  const [tipo, setTipo] = useState("RAS");
+  const [valorManual, setValorManual] = useState("");
+
+  const valorSugerido =
+    estado === "RJ" && corporacao === "PM" ? RAS_RJ_NIVEL_D[horas] : undefined;
+  const valorTurno = valorManual
+    ? Number(valorManual.replace(",", ".")) || 0
+    : valorSugerido ?? 0;
+
+  const mesAtual = data.slice(0, 7);
+  const doMes = useMemo(
+    () => turnos.filter((t) => t.data.startsWith(mesAtual)),
+    [turnos, mesAtual],
+  );
+  const totalHoras = doMes.reduce((s, t) => s + t.horas, 0);
+  const totalValor = doMes.reduce((s, t) => s + t.valor, 0);
+  const teto = 120;
+
+  function salvar(lista: Turno[]) {
+    setTurnos(lista);
+    localStorage.setItem("spq-policial-turnos", JSON.stringify(lista));
+  }
+  function adicionar() {
+    if (!data || valorTurno <= 0) return;
+    salvar(
+      [...turnos, { id: Date.now(), data, horas, valor: valorTurno, tipo }].sort(
+        (a, b) => a.data.localeCompare(b.data),
+      ),
+    );
+  }
+
+  return (
+    <section className={cardCls} aria-label="Calculadora de serviço extra">
+      <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold">
+        <Calculator aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
+        Serviço extra — RAS e equivalentes
+      </h3>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Lance os turnos do mês e veja quanto entra, quantas horas já fez e
+        quanto falta para o teto. No Rio, a tabela do nível D (soldado e
+        cabo) já vem preenchida; outro nível ou outro estado, digite o valor
+        do seu turno uma vez.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
+        <div>
+          <label htmlFor="pol-estado" className={labelCls}>Estado</label>
+          <input
+            id="pol-estado" maxLength={2} value={estado}
+            onChange={(e) => { const v = e.target.value.toUpperCase(); setEstado(v); localStorage.setItem("spq-policial-estado", v); }}
+            className={inputCls}
+          />
+        </div>
+        <div>
+          <label htmlFor="pol-corp" className={labelCls}>Corporação</label>
+          <select
+            id="pol-corp" value={corporacao}
+            onChange={(e) => { setCorporacao(e.target.value); localStorage.setItem("spq-policial-corporacao", e.target.value); }}
+            className={inputCls}
+          >
+            <option value="PM">Polícia Militar</option>
+            <option value="PC">Polícia Civil</option>
+            <option value="PP">Polícia Penal</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="pol-data" className={labelCls}>Data do turno</label>
+          <input id="pol-data" type="date" value={data} onChange={(e) => setData(e.target.value)} className={inputCls} />
+        </div>
+        <div>
+          <label htmlFor="pol-tipo" className={labelCls}>Tipo</label>
+          <select id="pol-tipo" value={tipo} onChange={(e) => setTipo(e.target.value)} className={inputCls}>
+            <option>RAS</option>
+            <option>PROEIS</option>
+            <option>Serviço extra</option>
+            <option>Outro</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="pol-horas" className={labelCls}>Duração</label>
+          <select id="pol-horas" value={horas} onChange={(e) => setHoras(Number(e.target.value))} className={inputCls}>
+            <option value={6}>6 horas</option>
+            <option value={8}>8 horas</option>
+            <option value={12}>12 horas</option>
+            <option value={24}>24 horas</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="pol-valor" className={labelCls}>
+            Valor do turno {valorSugerido ? `(tabela RJ nível D: ${brl(valorSugerido)})` : ""}
+          </label>
+          <input
+            id="pol-valor" inputMode="decimal" value={valorManual}
+            onChange={(e) => setValorManual(e.target.value)}
+            placeholder={valorSugerido ? String(valorSugerido).replace(".", ",") : "Ex.: 383,05"}
+            className={inputCls}
+          />
+        </div>
+        <div className="flex items-end">
+          <button type="button" onClick={adicionar} disabled={valorTurno <= 0} className={btnCls}>
+            <Plus aria-hidden="true" className="mr-1 inline h-4 w-4" />
+            Lançar turno
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-3 gap-2 text-center">
+        <div className="rounded-xl bg-[var(--surface-muted)] p-3">
+          <p className="text-xs text-[var(--dim)]">Turnos no mês</p>
+          <p className="font-[family-name:var(--font-display)] text-xl font-bold">{doMes.length}</p>
+        </div>
+        <div className="rounded-xl bg-[var(--surface-muted)] p-3">
+          <p className="text-xs text-[var(--dim)]">Horas no mês</p>
+          <p className="font-[family-name:var(--font-display)] text-xl font-bold">{totalHoras}h</p>
+        </div>
+        <div className="rounded-xl bg-[var(--surface-muted)] p-3">
+          <p className="text-xs text-[var(--dim)]">Vai entrar</p>
+          <p className="font-[family-name:var(--font-display)] text-xl font-bold">{brl(totalValor)}</p>
+        </div>
+      </div>
+      {totalHoras > teto ? (
+        <p className="mt-3 flex gap-2 rounded-xl bg-red-50 p-3 text-sm font-medium text-red-800 dark:bg-red-950 dark:text-red-200">
+          <AlertTriangle aria-hidden="true" className="h-5 w-5 shrink-0" />
+          Você passou de {teto} horas no mês. No RAS do Rio, turno além do
+          teto não é pago — confira a regra da sua corporação.
+        </p>
+      ) : (
+        <p className="mt-3 text-sm text-[var(--dim)]">
+          Faltam {teto - totalHoras} horas para o teto de {teto} horas do mês
+          (regra do RAS/RJ; confira a da sua corporação) e respeite o descanso
+          mínimo entre serviços.
+        </p>
+      )}
+
+      {doMes.length > 0 && (
+        <ul className="mt-3 divide-y divide-[var(--border)]">
+          {doMes.map((t) => (
+            <li key={t.id} className="flex items-center justify-between gap-3 py-2 text-sm">
+              <span>
+                {t.data.split("-").reverse().join("/")} · {t.tipo} · {t.horas}h
+              </span>
+              <span className="flex items-center gap-2">
+                <strong>{brl(t.valor)}</strong>
+                <button
+                  type="button" aria-label="Apagar turno"
+                  onClick={() => salvar(turnos.filter((x) => x.id !== t.id))}
+                  className="rounded-full p-1.5 text-[var(--dim)] hover:bg-[var(--surface-muted)]"
+                >
+                  <Trash2 aria-hidden="true" className="h-4 w-4" />
+                </button>
+              </span>
+            </li>
+          ))}
+        </ul>
+      )}
+      <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+        Valores do RAS/RJ nível D conforme tabela pública vigente em 2026;
+        reajuste muda a tabela. Confira sempre o valor no seu contracheque e
+        na norma da corporação.
+      </p>
+    </section>
+  );
+}
+
+const GUIA_CAC: { titulo: string; itens: string[] }[] = [
+  {
+    titulo: "Quem é o CAC e o que cada documento prova",
+    itens: [
+      "CAC é o cidadão registrado como colecionador, atirador desportivo ou caçador excepcional.",
+      "CR (Certificado de Registro) é da atividade: prova que ele pode exercer aquela categoria.",
+      "CRAF é de cada arma: prova o cadastro daquela arma no nome dele.",
+      "Guia de tráfego (GTE) é do deslocamento: autoriza transportar as armas do acervo naquele trajeto, finalidade e prazo.",
+    ],
+  },
+  {
+    titulo: "Documentos no deslocamento com arma",
+    itens: [
+      "Documento oficial com foto.",
+      "CR válido, na categoria da atividade.",
+      "CRAF de cada arma transportada, conferindo número de série e calibre.",
+      "Guia de tráfego válida para aquele trajeto, finalidade e período.",
+      "Caçador excepcional também apresenta os documentos ambientais da atividade.",
+    ],
+  },
+  {
+    titulo: "Transporte regular — o que você deve encontrar",
+    itens: [
+      "Arma desmuniciada: sem munição na câmara ou no tambor.",
+      "Carregador desacoplado e desmuniciado.",
+      "Munição em recipiente próprio, separada da arma.",
+      "Arma acondicionada sem pronto uso e sem exibição ostensiva, dentro do trajeto e do período da guia.",
+    ],
+  },
+  {
+    titulo: "O que a guia de tráfego NÃO autoriza",
+    itens: [
+      "Guia de tráfego não é porte: não autoriza arma pronta para uso, à cintura ou ao alcance para defesa.",
+      "Porte de defesa pessoal é documento separado, expedido pela Polícia Federal.",
+      "Posse é manter a arma em casa ou no local de trabalho, não transportar para uso na rua.",
+      "Acabou o antigo porte de trânsito com arma curta municiada: hoje o transporte do CAC é desmuniciado.",
+    ],
+  },
+  {
+    titulo: "Sinais de irregularidade de verdade",
+    itens: [
+      "Sem documento válido, ou arma fora do CRAF apresentado.",
+      "Arma municiada ou em pronto uso durante o transporte.",
+      "Fora do trajeto ou do prazo da guia, sem justificativa compatível.",
+      "Numeração adulterada, suprimida ou divergente do documento.",
+      "Munição incompatível com as armas do acervo transportado.",
+    ],
+  },
+  {
+    titulo: "Conduta que protege o CAC e você",
+    itens: [
+      "Confira validade e correspondência entre arma, CRAF, CR e guia antes de qualquer medida.",
+      "Registre o que foi apresentado; documento e arma regulares não se retêm.",
+      "Na dúvida sobre validade ou regra nova, consulte a unidade ou a Polícia Federal antes de autuar.",
+      "Desde 01/07/2025 a fiscalização do CAC é da Polícia Federal, pelo Sinarm-CAC: documento pode vir digital, com ou sem QR Code.",
+    ],
+  },
+];
+
+function GuiaAbordagemCac() {
+  return (
+    <section className={cardCls} aria-label="Guia prático de abordagem ao CAC">
+      <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold">
+        <ShieldCheck aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
+        Abordagem ao CAC — guia prático
+      </h3>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Para conferir na rua, em segundos, se está tudo regular — sem
+        prejudicar o CAC regular nem criar problema para você.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {GUIA_CAC.map((bloco) => (
+          <div key={bloco.titulo} className="rounded-xl border border-[var(--border)] p-3">
+            <p className="text-sm font-bold">{bloco.titulo}</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-[var(--dim)]">
+              {bloco.itens.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+        Fontes: Lei 10.826/2003 (Estatuto do Desarmamento), Decreto
+        11.615/2023, art. 33, e IN DG/PF 311/2025, arts. 36 a 44. Guia
+        informativo da Tiro Fácil; não substitui a norma vigente nem a
+        orientação da sua corporação.
+      </p>
+    </section>
+  );
+}
+
+type Questao = {
+  pergunta: string;
+  opcoes: string[];
+  certa: number;
+  explicacao: string;
+};
+
+const QUESTOES: Questao[] = [
+  {
+    pergunta:
+      "CAC abordado à noite, voltando do clube, com CR, CRAF e guia de tráfego válidos, arma desmuniciada em maleta no porta-malas e munição em caixa separada. Conduta correta?",
+    opcoes: [
+      "Apreender a arma por estar fora do horário comercial",
+      "Liberar após conferir documentos e correspondência da arma",
+      "Conduzir para averiguação mesmo com tudo regular",
+      "Reter a guia de tráfego até o dia seguinte",
+    ],
+    certa: 1,
+    explicacao:
+      "Transporte regular dentro do trajeto e do prazo da guia, desmuniciado e com documentos válidos, não é infração. Horário não invalida a guia. Decreto 11.615/2023, art. 33.",
+  },
+  {
+    pergunta: "A guia de tráfego do CAC autoriza o quê?",
+    opcoes: [
+      "Portar a arma pronta para uso para defesa do acervo",
+      "Transportar a arma desmuniciada no trajeto e prazo autorizados",
+      "Manter a arma em casa sem CRAF",
+      "Comprar arma de uso restrito sem registro",
+    ],
+    certa: 1,
+    explicacao:
+      "Guia de tráfego comprova o porte de trânsito: transporte desmuniciado, acondicionado sem pronto uso, só no percurso autorizado. Não é porte de defesa. IN DG/PF 311/2025, art. 36.",
+  },
+  {
+    pergunta:
+      "Na abordagem, o CAC apresenta CR válido e guia válida, mas a arma transportada não é a do CRAF apresentado. O que isso indica?",
+    opcoes: [
+      "Nada, basta o CR estar válido",
+      "Irregularidade: cada arma transportada precisa do seu CRAF correspondente",
+      "Basta ele prometer apresentar o CRAF depois",
+      "A guia cobre qualquer arma do mesmo calibre",
+    ],
+    certa: 1,
+    explicacao:
+      "CRAF é de cada arma. Arma fora do documento apresentado é sinal de irregularidade e pede as medidas cabíveis.",
+  },
+  {
+    pergunta:
+      "CAC com documentos válidos, mas com a pistola municiada e carregador acoplado dentro do carro, alegando defesa do acervo. Como tratar?",
+    opcoes: [
+      "Regular, é o porte de trânsito antigo",
+      "Regular se ele tiver CR há mais de 5 anos",
+      "Irregular: hoje o transporte do CAC é desmuniciado, sem pronto uso",
+      "Regular apenas durante o dia",
+    ],
+    certa: 2,
+    explicacao:
+      "O antigo porte de trânsito com arma curta municiada acabou. Hoje a arma vai desmuniciada, carregador desacoplado e munição separada.",
+  },
+  {
+    pergunta: "Quem fiscaliza o CAC e emite a guia de tráfego desde 01/07/2025?",
+    opcoes: [
+      "Somente o Exército, pelo SisFPC",
+      "A Polícia Federal, pelo Sinarm-CAC",
+      "A Polícia Militar de cada estado",
+      "O clube de tiro filiado",
+    ],
+    certa: 1,
+    explicacao:
+      "A gestão passou à Polícia Federal em 01/07/2025, com a IN DG/PF 311/2025; a guia é solicitada e expedida pelo Sinarm-CAC.",
+  },
+  {
+    pergunta:
+      "Documento do CAC apresentado só na tela do celular, sem QR Code. Isso, sozinho, torna o transporte irregular?",
+    opcoes: [
+      "Sim, só vale documento impresso",
+      "Sim, sem QR Code é falso",
+      "Não: documento digital pode ser válido, confira os dados e a validade",
+      "Só vale se o clube confirmar por telefone",
+    ],
+    certa: 2,
+    explicacao:
+      "Documentos do CAC podem ser apresentados em formato digital, com ou sem QR Code. Confira validade e correspondência; na dúvida, consulte antes de autuar.",
+  },
+  {
+    pergunta: "Qual destes é sinal de irregularidade de verdade numa abordagem a CAC?",
+    opcoes: [
+      "Arma em maleta fechada no porta-malas",
+      "Munição em caixa separada da arma",
+      "Numeração da arma divergente da do CRAF",
+      "Retorno do clube em trajeto compatível com a guia",
+    ],
+    certa: 2,
+    explicacao:
+      "Divergência de numeração entre arma e CRAF é irregularidade. Maleta, munição separada e trajeto compatível são o transporte regular.",
+  },
+  {
+    pergunta: "Posse de arma de fogo autoriza o cidadão a quê?",
+    opcoes: [
+      "Transportar a arma municiada no carro",
+      "Manter a arma em casa ou no local de trabalho de que é titular/responsável",
+      "Portar a arma de forma discreta na rua",
+      "Emprestar a arma para outro CAC",
+    ],
+    certa: 1,
+    explicacao:
+      "Posse é manter sob guarda na residência ou local de trabalho. Porte, para trazer consigo fora desses locais, é documento separado da PF.",
+  },
+];
+
+function SimuladoAbordagem() {
+  const [respostas, setRespostas] = useState<Record<number, number>>({});
+  const respondidas = Object.keys(respostas).length;
+  const acertos = QUESTOES.filter((q, i) => respostas[i] === q.certa).length;
+  return (
+    <section className={cardCls} aria-label="Simulado de abordagem ao CAC">
+      <h3 className="flex items-center gap-2 font-[family-name:var(--font-display)] text-lg font-bold">
+        <ClipboardCheck aria-hidden="true" className="h-5 w-5 text-[var(--brand-orange)]" />
+        Simulado — não erre a abordagem
+      </h3>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Situações reais de rua, com gabarito explicado e fonte. Estudo para
+        conferir antes de autuar.
+        {respondidas > 0 && (
+          <>
+            {" "}
+            <strong>
+              {acertos} de {respondidas} certas.
+            </strong>
+          </>
+        )}
+      </p>
+      <div className="mt-3 space-y-4">
+        {QUESTOES.map((q, i) => {
+          const escolhida = respostas[i];
+          return (
+            <div key={q.pergunta} className="rounded-xl border border-[var(--border)] p-3">
+              <p className="text-sm font-bold">
+                {i + 1}. {q.pergunta}
+              </p>
+              <div className="mt-2 grid gap-2">
+                {q.opcoes.map((opcao, j) => {
+                  const marcada = escolhida === j;
+                  const certa = escolhida !== undefined && j === q.certa;
+                  return (
+                    <button
+                      key={opcao}
+                      type="button"
+                      onClick={() => setRespostas((r) => ({ ...r, [i]: j }))}
+                      className={`rounded-xl border px-3 py-2.5 text-left text-sm ${
+                        certa
+                          ? "border-green-600 bg-green-50 font-bold text-green-900 dark:bg-green-950 dark:text-green-100"
+                          : marcada
+                            ? "border-red-500 bg-red-50 font-bold text-red-900 dark:bg-red-950 dark:text-red-100"
+                            : "border-[var(--border)] bg-[var(--surface)]"
+                      }`}
+                    >
+                      {opcao}
+                    </button>
+                  );
+                })}
+              </div>
+              {escolhida !== undefined && (
+                <p className="mt-2 flex gap-2 text-sm text-[var(--dim)]">
+                  <BadgeCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-orange)]" />
+                  {q.explicacao}
+                </p>
+              )}
+            </div>
+          );
+        })}
+      </div>
+    </section>
+  );
+}
+
+export function PolicialView() {
+  return (
+    <div className="space-y-4">
+      <div>
+        <h2 className="font-[family-name:var(--font-display)] text-2xl font-bold">
+          Policial
+        </h2>
+        <p className="mt-1 text-sm text-[var(--dim)]">
+          Ferramentas para o policial militar, civil e penal: serviço extra,
+          abordagem ao CAC sem erro e estudo. Seus documentos ficam na guia
+          Docs, com aviso de vencimento, e as notícias na Tiro Fácil News.
+        </p>
+      </div>
+      <CalculadoraExtra />
+      <GuiaAbordagemCac />
+      <SimuladoAbordagem />
+    </div>
+  );
+}

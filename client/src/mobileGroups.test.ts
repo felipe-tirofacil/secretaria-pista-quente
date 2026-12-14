@@ -15,21 +15,23 @@ import {
   type Tab,
 } from "./App";
 
-describe("navegação mobile em 3 grupos", () => {
-  test("são 3 grupos: Instrutor, Clube de Tiro e Despachante", () => {
+describe("navegação mobile em 4 grupos", () => {
+  test("são 4 grupos: Instrutor, Clube de Tiro, Despachante e Policial", () => {
     expect(MOBILE_GROUPS.map((g) => g.key)).toEqual([
       "instrutor",
       "clube",
       "despachante",
+      "policial",
     ]);
     expect(MOBILE_GROUPS.map((g) => g.label)).toEqual([
       "Instrutor",
       "Clube de Tiro",
       "Despachante",
+      "Policial",
     ]);
   });
 
-  test("toda guia aparece em pelo menos um grupo (nenhuma some); só News repete", () => {
+  test("toda guia aparece em pelo menos um grupo (nenhuma some); News, Docs e Armeiro repetem no Policial", () => {
     const emGrupos = MOBILE_GROUPS.flatMap((g) => g.tabs);
     const todas = ALL_TABS.map(([key]) => key);
     for (const tab of todas) {
@@ -38,7 +40,7 @@ describe("navegação mobile em 3 grupos", () => {
     const repetidas = emGrupos.filter(
       (tab, i) => emGrupos.indexOf(tab) !== i,
     );
-    expect([...new Set(repetidas)].sort()).toEqual(["cacnews"]);
+    expect([...new Set(repetidas)].sort()).toEqual(["armeiro", "cacnews", "documentos"]);
   });
 
   test("Instrutor tem as guias do instrutor, na ordem da prévia (+ News, Armeiro e Documentos)", () => {

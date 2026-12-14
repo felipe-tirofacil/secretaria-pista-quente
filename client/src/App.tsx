@@ -10,6 +10,7 @@ import {
 import { IcpTermoSign } from "./IcpTermoSign";
 import { ArmeiroView } from "./ArmeiroView";
 import { CacNewsView } from "./CacNewsView";
+import { PolicialView } from "./PolicialView";
 import { NewsTicker } from "./NewsTicker";
 import { DocumentosAlertaCard, DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
@@ -58,6 +59,7 @@ import {
   Newspaper,
   PenLine,
   Printer,
+  ShieldCheck,
   Scale,
   ScrollText,
   Search,
@@ -17967,9 +17969,14 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 // para o assinante tirar a dúvida sozinho, sem precisar do SAC.
 const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
-    guia: "Como navegar (Instrutor, Clube de Tiro e Despachante)",
+    guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
     comoUsar:
-      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os três grupos: Instrutor, Clube de Tiro e Despachante. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. A guia News é a mesma nos três grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
+      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os quatro grupos: Instrutor, Clube de Tiro, Despachante e Policial. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. No Policial ficam Policial, Docs, Armeiro e News. A guia News é a mesma em todos os grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
+  },
+  {
+    guia: "Policial",
+    comoUsar:
+      "Ferramentas para o policial militar, civil e penal. Na calculadora de serviço extra, escolha estado e corporação, lance os turnos do mês (RAS, PROEIS ou equivalente) e veja quanto vai entrar, quantas horas já fez e quanto falta para o teto de 120 horas. No Rio, a tabela do nível D já vem preenchida; outro nível ou outro estado, digite o valor do seu turno.\n\nO guia prático de abordagem ao CAC mostra, para conferir na rua, os documentos do deslocamento (CR, CRAF de cada arma e guia de tráfego), como é o transporte regular desmuniciado, o que a guia não autoriza e os sinais de irregularidade de verdade.\n\nO simulado traz situações reais de abordagem com gabarito explicado e fonte, para estudar e não errar a conduta. Seus documentos ficam na guia Docs, com aviso de vencimento.",
   },
   {
     guia: "Guia",
@@ -18223,7 +18230,7 @@ function AjudaButton() {
 // ---------------------------------------------------------------------------
 // App
 // ---------------------------------------------------------------------------
-export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos";
+export type Tab = "guia" | "credenciamento" | "estudos" | "marketing" | "cacnews" | "pagina" | "simulado" | "cursos" | "clube" | "processos" | "armeiro" | "documentos" | "policial";
 
 // Todas as guias aparecem sempre, todas com o mesmo visual na barra
 // azul-marinho da marca (ícone + rótulo curto); só a guia aberta ganha
@@ -18241,6 +18248,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["cacnews", "News", "Tiro Fácil News", Newspaper],
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
   ["documentos", "Docs", "Documentos do instrutor", Files],
+  ["policial", "Policial", "Policial militar, civil e penal", ShieldCheck],
 ];
 
 // Navegação em 3 grupos (2026-12-11, prévia aprovada pelo Felipe, "se
@@ -18262,7 +18270,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
 //   do Clube mantém o grupo Clube, a partir do Despachante mantém
 //   Despachante, e recarregar volta para o mesmo grupo e a mesma
 //   sub-guia. Sem grupo lembrado, News cai no Instrutor (groupOfTab).
-export type GroupKey = "instrutor" | "clube" | "despachante";
+export type GroupKey = "instrutor" | "clube" | "despachante" | "policial";
 
 export const MOBILE_GROUPS: {
   key: GroupKey;
@@ -18278,6 +18286,10 @@ export const MOBILE_GROUPS: {
   },
   { key: "clube", label: "Clube de Tiro", icon: Building2, tabs: ["clube", "cacnews"] },
   { key: "despachante", label: "Despachante", icon: FileSearch, tabs: ["processos", "cacnews"] },
+  // Grupo Policial (13/12/2026, pedido do Felipe): militar e civil, com
+  // servico extra, guia de abordagem ao CAC e simulado de estudo; Docs,
+  // Armeiro e News sao as mesmas guias dos outros grupos.
+  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "documentos", "armeiro", "cacnews"] },
 ];
 
 // Grupo de uma guia (a guia salva em "iat-tab" já traz o grupo junto:
@@ -18298,7 +18310,8 @@ export function resolveInitialGroup(
   if (
     savedGroup === "instrutor" ||
     savedGroup === "clube" ||
-    savedGroup === "despachante"
+    savedGroup === "despachante" ||
+    savedGroup === "policial"
   ) {
     return savedGroup;
   }
@@ -18851,6 +18864,7 @@ export function App() {
             {tab === "cacnews" && <CacNewsView />}
             {tab === "armeiro" && <ArmeiroView />}
             {tab === "documentos" && <DocumentosView />}
+            {tab === "policial" && <PolicialView />}
           </main>
           <AjudaButton />
           {tab !== "cacnews" && (
