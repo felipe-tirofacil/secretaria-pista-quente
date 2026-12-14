@@ -2362,6 +2362,33 @@ function AbordagemCompleta() {
   );
 }
 
+function EnviarDelegaciaWhatsApp() {
+  const [numero, setNumero] = useState("");
+  const digitos = numero.replace(/\D/g, "");
+  const completo = digitos.length >= 10 ? (digitos.startsWith("55") ? digitos : `55${digitos}`) : "";
+  const msg = (url: string, nome: string) =>
+    `https://wa.me/${completo}?text=${encodeURIComponent(`Para registrar boletim de ocorrência pela internet, acesse a ${nome}: ${url} — Mensagem emitida por tirofacil.com.br`)}`;
+  return (
+    <div className="mt-4">
+      <label htmlFor="delegacia-whats" className={labelCls}>WhatsApp do cidadão</label>
+      <input id="delegacia-whats" inputMode="tel" value={numero} className={inputCls}
+        placeholder="Ex.: 22 99999-9999" onChange={(e) => setNumero(e.target.value)} />
+      <div className="mt-2 flex flex-wrap gap-2">
+        <a target="_blank" rel="noreferrer" aria-disabled={!completo}
+          href={completo ? msg("https://delegaciavirtual.sinesp.gov.br", "Delegacia Virtual") : undefined}
+          className={`inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white ${completo ? "bg-emerald-600" : "bg-gray-400"}`}>
+          Enviar Delegacia Virtual
+        </a>
+        <a target="_blank" rel="noreferrer" aria-disabled={!completo}
+          href={completo ? msg("https://delegaciaonline.pcivil.rj.gov.br", "Delegacia Online do Rio de Janeiro") : undefined}
+          className={`inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white ${completo ? "bg-emerald-700" : "bg-gray-400"}`}>
+          Enviar a do Rio
+        </a>
+      </div>
+    </div>
+  );
+}
+
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
@@ -2521,22 +2548,8 @@ export function PolicialView() {
                 Delegacia Online do Rio
               </a>
             </div>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <a target="_blank" rel="noreferrer"
-                href={`https://wa.me/?text=${encodeURIComponent("Para registrar boletim de ocorrência pela internet, acesse a Delegacia Virtual: https://delegaciavirtual.sinesp.gov.br — Mensagem emitida por tirofacil.com.br")}`}
-                className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                Enviar no WhatsApp do cidadão
-              </a>
-              <a target="_blank" rel="noreferrer"
-                href={`https://wa.me/?text=${encodeURIComponent("Para registrar boletim de ocorrência pela internet no Rio de Janeiro, acesse a Delegacia Online: https://delegaciaonline.pcivil.rj.gov.br — Mensagem emitida por tirofacil.com.br")}`}
-                className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
-                Enviar a do Rio no WhatsApp
-              </a>
-            </div>
-            <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-              Toque no botão verde, escolha o contato do cidadão no WhatsApp
-              e a mensagem já vai pronta com o endereço.
-            </p>
+            <EnviarDelegaciaWhatsApp />
+
           </section>
         )}
         {ativa === "telefones" && (
