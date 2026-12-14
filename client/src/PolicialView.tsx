@@ -1016,7 +1016,7 @@ function EscalaServico() {
         pinta plantão e folga, você lança serviço extra, troca e valor por
         dia, e vê quanto entra no mês. Fica guardado neste aparelho.
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0 sm:grid-cols-3">
         <div>
           <label htmlFor="esc-padrao" className={labelCls}>Padrão de escala</label>
           <select id="esc-padrao" value={padrao} className={inputCls}

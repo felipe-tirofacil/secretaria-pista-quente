@@ -378,3 +378,12 @@
   .termo-print-area .termo-anexo-pagina { break-inside: avoid; page-break-inside: avoid; }
   .termo-print-area .termo-anexo img { width: 100%; max-height: 252mm; object-fit: contain; }
 }
+
+/* Campos de data e hora no iPhone nao podem passar da margem do cartao. */
+input[type="date"], input[type="time"] {
+  -webkit-appearance: none;
+  appearance: none;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+}
