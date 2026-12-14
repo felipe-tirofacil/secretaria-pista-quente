@@ -9,6 +9,7 @@ import modeloCrDigitalUrl from "./assets/modelo-cr-digital.jpg";
 import modeloCrafDigitalUrl from "./assets/modelo-craf-digital.jpg";
 import modeloCrCrafAntigosUrl from "./assets/modelo-cr-craf-antigos.jpg";
 import modeloGuiaPfTelaUrl from "./assets/modelo-guia-pf-tela.jpg";
+import modeloGuiaTrafegoUrl from "./assets/modelo-guia-trafego.jpg";
 import modeloCrafSinarmUrl from "./assets/modelo-craf-sinarm.jpg";
 import modeloGuiaTransitoPosseUrl from "./assets/modelo-guia-transito-posse.jpg";
 import modeloPorteDefesaPessoalUrl from "./assets/modelo-porte-defesa-pessoal.jpg";
@@ -481,9 +482,9 @@ const MODELOS_DOCS: ModeloDoc[] = [
   {
     titulo: "Guia de tráfego — GT/GTE (CAC)",
     subtitulo: "Do deslocamento com as armas do acervo",
-    foto: modeloGuiaPfTelaUrl,
-    fotoAlt: "Tela da guia de tráfego da Polícia Federal no Sinarm-CAC",
-    descricao: "Guia da PF é igual à do Exército, mas sem QR Code. Na foto, a tela da guia no Sinarm-CAC: validade, origem, destino e armas. Guia do Exército não vale mais, todas venceram.",
+    foto: modeloGuiaTrafegoUrl,
+    fotoAlt: "Guia de Tráfego Especial, modelo atual sem QR Code",
+    descricao: "Guia de Tráfego Especial no modelo atual: o modelo é o mesmo do Exército, mas a guia da PF vem sem QR Code, como na foto. Guia antiga do Exército, com QR Code, não vale mais: todas venceram.",
     campos: [
       ["Titular", "FULANO DE TAL (exemplo)"],
       ["Origem → destino", "Local de guarda → clube/estande"],
