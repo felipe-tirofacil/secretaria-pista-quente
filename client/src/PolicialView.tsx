@@ -42,7 +42,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "extra" | "cac" | "modelos" | "simulado";
+type FerramentaPolicial = "extra" | "cac";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -849,14 +849,62 @@ function SimuladoAbordagem() {
   );
 }
 
+function AbordagemCompleta() {
+  const [parte, setParte] = useState<"guia" | "modelos" | "simulado">("guia");
+  const partes = [
+    { id: "guia" as const, titulo: "Guia CAC e IAT" },
+    { id: "modelos" as const, titulo: "Modelos dos documentos" },
+    { id: "simulado" as const, titulo: "Simulado" },
+  ];
+  return (
+    <div>
+      <div className="flex flex-wrap gap-2" role="group" aria-label="Partes da abordagem">
+        {partes.map((item) => (
+          <button
+            key={item.id}
+            type="button"
+            aria-pressed={parte === item.id}
+            onClick={() => setParte(item.id)}
+            className={`rounded-full px-3.5 py-2 text-[13px] font-extrabold ${
+              parte === item.id
+                ? "bg-[#0b2239] text-white ring-2 ring-[var(--brand-orange)]"
+                : "border border-[var(--border)] bg-[var(--surface)]"
+            }`}
+          >
+            {item.titulo}
+          </button>
+        ))}
+      </div>
+      <div className="mt-4">
+        {parte === "guia" && (
+          <>
+            <div className="-mx-2 rounded-2xl bg-[#e8f1fb] px-3 py-4 dark:bg-[#12283f]">
+              <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
+                Abordagem ao CAC
+              </p>
+              <GuiaAbordagemCac />
+            </div>
+            <div className="-mx-2 mt-4 rounded-2xl bg-[#fdf0e2] px-3 py-4 dark:bg-[#3a2812]">
+              <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
+                Abordagem ao IAT credenciado
+              </p>
+              <GuiaAbordagemIat />
+            </div>
+          </>
+        )}
+        {parte === "modelos" && <ModelosDocumentos />}
+        {parte === "simulado" && <SimuladoAbordagem />}
+      </div>
+    </div>
+  );
+}
+
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
-    { id: "cac", titulo: "Abordagem ao CAC e ao IAT — guia prático" },
-    { id: "modelos", titulo: "Modelos dos documentos" },
-    { id: "simulado", titulo: "Simulado — não erre a abordagem" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, Files, ClipboardCheck][i] })) as {
+    { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -936,28 +984,7 @@ export function PolicialView() {
       )}
       {ativa === "cac" && (
         <section className={`${cardCls} mt-6`} aria-label="Abordagem ao CAC e ao IAT">
-          <div className="-mx-2 rounded-2xl bg-[#e8f1fb] px-3 py-4 dark:bg-[#12283f]">
-            <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
-              Abordagem ao CAC
-            </p>
-            <GuiaAbordagemCac />
-          </div>
-          <div className="-mx-2 mt-4 rounded-2xl bg-[#fdf0e2] px-3 py-4 dark:bg-[#3a2812]">
-            <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
-              Abordagem ao IAT credenciado
-            </p>
-            <GuiaAbordagemIat />
-          </div>
-        </section>
-      )}
-      {ativa === "modelos" && (
-        <section className={`${cardCls} mt-6`} aria-label="Modelos dos documentos">
-          <ModelosDocumentos />
-        </section>
-      )}
-      {ativa === "simulado" && (
-        <section className={`${cardCls} mt-6`} aria-label="Simulado de abordagem">
-          <SimuladoAbordagem />
+          <AbordagemCompleta />
         </section>
       )}
     </div>
