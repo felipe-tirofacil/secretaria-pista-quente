@@ -2505,7 +2505,7 @@ export function PrimeirosSocorros() {
             <p><strong>Parada cardíaca:</strong> pessoa inconsciente e sem respirar, ligue 192 e comprima o centro do peito forte e rápido, cerca de 100 a 120 vezes por minuto, até o socorro chegar ou o desfibrilador ser usado.</p>
             <p><strong>Engasgo:</strong> pessoa consciente tossindo, incentive a tossir. Sem conseguir respirar, 5 tapas nas costas entre as omoplatas e 5 compressões abdominais, alternando.</p>
             <p><strong>Não mova</strong> vítima de acidente com suspeita de coluna, salvo risco imediato de fogo ou explosão. Mantenha a via aérea livre e aguarde o socorro.</p>
-            <p className="text-xs text-[var(--dim)]">Resumo de consulta rápida. Não substitui treinamento de atendimento pré-hospitalar nem orientação médica.</p>
+            <p className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">Resumo de consulta rápida. Não substitui treinamento de atendimento pré-hospitalar nem orientação médica.</p>
           </div>
     </div>
   );
