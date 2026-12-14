@@ -256,6 +256,8 @@ const GUIA_CAC: { titulo: string; itens: string[] }[] = [
       "CRAF de cada arma transportada, conferindo número de série e calibre.",
       "Guia de tráfego válida para aquele trajeto, finalidade e período.",
       "Caçador excepcional também apresenta os documentos ambientais da atividade.",
+      "A guia de tráfego da Polícia Federal não vem com QR Code: ausência de QR Code não é sinal de falsidade. Fonte: IN DG/PF 311/2025, arts. 36 a 44.",
+      "Guia de tráfego do Exército não vale mais: todas já venceram. Guia válida hoje é a emitida pela Polícia Federal, pelo Sinarm-CAC. Fonte: IN DG/PF 311/2025.",
     ],
   },
   {
@@ -473,6 +475,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
       "Dentro do período da guia",
       "Armas transportadas são as da guia",
       "Guia vencida não vale e protocolo de renovação não substitui a guia",
+      "Guia da PF não tem QR Code; guia do Exército não vale mais, todas venceram",
     ],
   },
   {
