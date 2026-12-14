@@ -78,6 +78,10 @@ textarea{min-height:76px;resize:vertical}
 .abas{display:flex;gap:2px;margin-bottom:16px;background:#e8efe5;border-radius:999px;padding:4px}
 .abas button{flex:1;min-width:0;padding:10px 2px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:14px;white-space:nowrap}
 .abas button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
+.voltar{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:9px 16px;font-weight:800;font-size:14px;cursor:pointer;font-family:inherit;margin-bottom:12px;box-shadow:0 3px 10px rgba(20,60,40,.06)}
+input,textarea,select{min-width:0;max-width:100%}
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;text-align:left}
+body{overflow-x:hidden}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .cal button{padding:10px 2px;border:1px solid transparent;background:#f7faf5;border-radius:12px;font-weight:700;cursor:pointer;color:#33513f;font-size:13.5px}
 .cal button.sel{background:var(--verde2);color:#fff}
@@ -287,6 +291,10 @@ async function telaPainel(){app.style.maxWidth='880px';
  try{await carregar()}catch(e){localStorage.removeItem('joiceToken');return telaLogin()}
  desenharPainel();
 }
+function abasHtml(){
+ return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
+}
+function topoInterno(rotulo,acao){return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
  if(p.vencimento<hojeStr())return['Vencido','vencido'];if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
  return['Pendente','']}
@@ -513,7 +521,7 @@ async function marcarPago(id,pago){const p=pacientes.find(x=>x.id===id);
 async function apagarPaciente(id){if(!confirm('Apagar esta paciente do painel?'))return;
  await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}
 function formPaciente(p={}){
- app.innerHTML=`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
+ app.innerHTML=topoInterno('Voltar às pacientes',"aba='pacientes';telaPainel()")+`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
  ${[['nome','Nome completo'],['cpf','CPF'],['whatsapp','WhatsApp com DDD'],['email','E-mail'],
     ['endereco','Endereço'],['queixa','Queixa principal'],['observacoes','Observações'],
     ['valor','Valor (R$)']].map(([k,l])=>`<label>${l}</label><input id="fp-${k}" value="${esc(p[k]||'')}">`).join('')}
@@ -606,7 +614,7 @@ async function statusAgenda(id,status){const a=agenda.find(x=>x.id===id);
  try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,status})});telaPainel()}
  catch(e){alert(e.message)}}
 function formAgenda(a={}){
- app.innerHTML=`<section class="card"><h2>${a.id?'Editar':'Agendar'} atendimento</h2>
+ app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card"><h2>${a.id?'Editar':'Agendar'} atendimento</h2>
  <label>Paciente cadastrada (opcional)</label>
  <select id="fa-paciente" onchange="preencherPaciente(this.value)"><option value="">— digitar abaixo —</option>
  ${pacientes.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select>
@@ -636,7 +644,7 @@ async function salvarAgenda(id,status){
 let evoPaciente=null,evoLista=[];
 async function telaEvolucao(id){
  evoPaciente=pacientes.find(x=>x.id===id);
- app.innerHTML='<section class="card"><p>Carregando evolução...</p></section>';
+ app.innerHTML=topoInterno('Voltar às pacientes',"aba='pacientes';telaPainel()")+'<section class="card"><p>Carregando evolução...</p></section>';
  try{evoLista=(await api('/api/joice/pacientes/'+id+'/evolucao')).evolucao}catch(e){alert(e.message);return telaPainel()}
  desenharEvolucao();
 }
@@ -669,8 +677,7 @@ function graficoDor(){
 }
 function desenharEvolucao(){
  const p=evoPaciente;
- app.innerHTML=`<section class="card">
- <button class="limpar" onclick="telaPainel()">‹ Voltar às pacientes</button>
+ app.innerHTML=topoInterno('Voltar às pacientes',"aba='pacientes';telaPainel()")+`<section class="card">
  <h2 style="color:#14532d;margin:4px 0">Evolução — ${esc(p.nome)}</h2>
  ${graficoDor()}
  <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
@@ -693,7 +700,7 @@ function verFoto(src){const d=document.createElement('div');
  d.innerHTML='<img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:14px">';
  d.onclick=()=>d.remove();document.body.appendChild(d)}
 function formEvolucao(){
- app.innerHTML=`<section class="card"><h2>Registrar sessão — ${esc(evoPaciente.nome)}</h2>
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`<section class="card"><h2>Registrar sessão — ${esc(evoPaciente.nome)}</h2>
  <label>Data</label><input id="fe-data" type="date" value="${hojeStr()}">
  <label>Dor de 0 a 10: <b id="fe-dor-txt">5</b></label>
  <input id="fe-dor" type="range" min="0" max="10" step="1" value="5" oninput="document.getElementById('fe-dor-txt').textContent=this.value">
@@ -735,11 +742,10 @@ async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'
 /* ---------- Compartilhar evolução ---------- */
 async function telaCompartilhar(){
  const p=evoPaciente;
- app.innerHTML='<section class="card"><p>Carregando links...</p></section>';
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+'<section class="card"><p>Carregando links...</p></section>';
  let links=[];try{links=(await api('/api/joice/pacientes/'+p.id+'/compartilhar')).links}catch(e){alert(e.message);return desenharEvolucao()}
  const base=location.origin+'/evolucao/';
- app.innerHTML=`<section class="card">
- <button class="limpar" onclick="desenharEvolucao()">‹ Voltar à evolução</button>
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`<section class="card">
  <h2 style="color:#14532d;margin:4px 0">Compartilhar evolução — ${esc(p.nome)}</h2>
  <p style="color:#4c6659">A paciente vê só a evolução dela: gráfico da dor, sessões marcadas como visíveis e as fotos que você escolheu compartilhar.</p>
  <label>Validade do link</label>
@@ -822,7 +828,7 @@ async function toggleFalta(id,campo){const a=agenda.find(x=>x.id===id);
 
 /* ---------- Bloqueio de dias e remarcação ---------- */
 function formBloqueio(){
- app.innerHTML=`<section class="card"><h2>Bloquear dia / período</h2>
+ app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card"><h2>Bloquear dia / período</h2>
  <p style="color:#4c6659">Para folga, feriado ou imprevisto. Dias bloqueados não aceitam agendamento novo, e eu listo as pacientes afetadas com sugestões para remarcar.</p>
  <label>Do dia</label><input id="fb-inicio" type="date" value="${diaSel}">
  <label>Até o dia</label><input id="fb-fim" type="date" value="${diaSel}">
@@ -860,7 +866,7 @@ function sugestoesRemarcar(a){
  return sug;
 }
 function telaAfetadas(afetadas){
- app.innerHTML=`<section class="card">
+ app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card">
  <h2 style="color:#14532d;margin-top:0">Pacientes afetadas pelo bloqueio</h2>
  ${afetadas.length?afetadas.map(a=>{const sug=sugestoesRemarcar(a);
   return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
@@ -950,7 +956,7 @@ function htmlGraficoAno(){
 const FIN_CATS={entrada:['Sessão avulsa','Pacote','Outro'],saida:['Aluguel','Material','Transporte','Outro']};
 function formLancamento(m={}){
  const tipo=m.tipo||'entrada';
- app.innerHTML=`<section class="card"><h2>${m.id?'Editar':'Novo'} lançamento</h2>
+ app.innerHTML=topoInterno('Voltar às finanças',"aba='financas';telaPainel()")+`<section class="card"><h2>${m.id?'Editar':'Novo'} lançamento</h2>
  <label>Tipo</label><select id="fl-tipo" onchange="trocarTipoLanc(this.value)">
  <option value="entrada" ${tipo==='entrada'?'selected':''}>Entrada</option>
  <option value="saida" ${tipo==='saida'?'selected':''}>Saída</option></select>
