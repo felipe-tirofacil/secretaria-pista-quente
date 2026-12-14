@@ -2090,15 +2090,20 @@ export function ControleFinanceiro() {
       ? lancamentos.filter((l) => l.data.startsWith(mesAtual.slice(0, 4)))
       : lancamentos.filter((l) => l.data >= periodo.de && l.data <= periodo.ate);
   const meses = [...new Set(lancamentos.map((l) => l.data.slice(0, 7)))].sort().reverse();
-  const entradas = doMes.filter((l) => l.tipo === "entrada")
+  const entradasManuais = doMes.filter((l) => l.tipo === "entrada")
     .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
+  const entradas = entradasManuais;
   const saidas = doMes.filter((l) => l.tipo === "saida")
     .reduce((soma, l) => soma + (Number(l.valor.replace(",", ".")) || 0), 0);
   const servicos: ServicoDia[] = (() => {
     try { return JSON.parse(localStorage.getItem("spq-policial-servicos") || "[]"); }
     catch { return []; }
   })();
-  const previstoServicos = servicos.filter((x) => x.data.startsWith(mesAtual))
+  const servicosPeriodo = servicos.filter((x) =>
+    modo === "mes" ? x.data.startsWith(mesAtual)
+    : modo === "ano" ? x.data.startsWith(mesAtual.slice(0, 4))
+    : x.data >= periodo.de && x.data <= periodo.ate);
+  const previstoServicos = servicosPeriodo
     .reduce((soma, x) => soma + (Number(x.valor.replace(",", ".")) || 0), 0);
   function salvar(novo: Lancamento[]) {
     setLancamentos(novo);
@@ -2143,7 +2148,7 @@ export function ControleFinanceiro() {
       <div className="mt-3 grid grid-cols-3 gap-2 text-center">
         <div className="rounded-2xl bg-emerald-50 p-3 dark:bg-emerald-950">
           <p className="text-xs font-bold uppercase text-emerald-700 dark:text-emerald-300">Entradas</p>
-          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entradas)}</p>
+          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entradas + previstoServicos)}</p>
         </div>
         <div className="rounded-2xl bg-red-50 p-3 dark:bg-red-950">
           <p className="text-xs font-bold uppercase text-red-700 dark:text-red-300">Saídas</p>
@@ -2151,13 +2156,13 @@ export function ControleFinanceiro() {
         </div>
         <div className="rounded-2xl bg-[#0b2239] p-3 text-white">
           <p className="text-xs font-bold uppercase text-white/70">Saldo</p>
-          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entradas - saidas)}</p>
+          <p className="mt-1 font-[family-name:var(--font-display)] font-extrabold">{brl(entradas + previstoServicos - saidas)}</p>
         </div>
       </div>
       {previstoServicos > 0 && (
         <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-          Previsto dos serviços extras deste mês: {brl(previstoServicos)}.
-          Quando cair, lance como entrada aqui.
+          Entradas da escala neste período: {brl(previstoServicos)}, já
+          somadas acima. Entrada manual também pode lançar abaixo.
         </p>
       )}
       <div className="mt-4 grid grid-cols-2 gap-2 [&>*]:min-w-0">
