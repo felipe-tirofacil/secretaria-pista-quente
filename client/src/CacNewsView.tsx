@@ -393,7 +393,7 @@ export function CacNewsView() {
               value={novoInteresse}
               onChange={(e) => setNovoInteresse(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && fixarInteresseLivre()}
-              placeholder="Ex.: IPSC, tiro esportivo RJ…"
+              placeholder="Escreva um tema qualquer…"
               aria-label="Escrever um interesse"
               maxLength={40}
               className="min-h-11 flex-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-[15px] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)]"
@@ -406,6 +406,29 @@ export function CacNewsView() {
             >
               {salvarInteresses.isPending ? "Buscando…" : "Fixar"}
             </button>
+          </div>
+          <div className="mt-3 flex flex-wrap items-center gap-2">
+            <span className="text-sm text-[var(--dim)]">Sugestões:</span>
+            {["Esporte", "Lazer", "Concurso público"].map((sugestao) => (
+              <button
+                key={sugestao}
+                type="button"
+                disabled={
+                  livres.length >= 5 ||
+                  livres.some((t) => t.toLowerCase() === sugestao.toLowerCase()) ||
+                  salvarInteresses.isPending
+                }
+                onClick={() =>
+                  salvarInteresses.mutate({
+                    selecionados,
+                    livres: [...livres, sugestao],
+                  })
+                }
+                className="min-h-11 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2 text-sm font-bold disabled:opacity-50"
+              >
+                {sugestao}
+              </button>
+            ))}
           </div>
           {livres.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-2">
