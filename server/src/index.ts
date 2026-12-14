@@ -11,6 +11,7 @@ import { getDb, dataDir } from "./db";
 import { handleApi, handlePublicCampanha, handlePublicGovTerm, handlePublicResidenciaTerm, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
 import { handleAsaasWebhook } from "./asaas";
+import { handleJoiceApi } from "./joice";
 import {
   findConfigByVerifyToken,
   findValidAppSecret,
@@ -51,6 +52,15 @@ const CONTEUDO_PAGE_DIR = join(import.meta.dir, "../../conteudo-page");
 // "Tiro Fácil" do Gerenciador WhatsApp. Servida em qualquer host —
 // tirofacil.com.br/privacidade é a URL cadastrada no aplicativo.
 const PRIVACIDADE_PAGE_DIR = join(import.meta.dir, "../../privacidade-page");
+// Joice Ferreira Fisioterapia (14/12/2026): cadastro da paciente e
+// painel dela em joiceferreirafisio.com.br, mesmo servidor. A cliente
+// nunca ve marca Tiro Facil. Arquivos em joice-page/.
+const JOICE_PAGE_DIR = join(import.meta.dir, "../../joice-page");
+const JOICE_HOSTS = new Set(["joiceferreirafisio.com.br", "www.joiceferreirafisio.com.br"]);
+function isJoiceHost(req: Request): boolean {
+  const host = (req.headers.get("host") ?? "").split(":")[0].toLowerCase();
+  return JOICE_HOSTS.has(host);
+}
 
 const MIME: Record<string, string> = {
   ".html": "text/html; charset=utf-8",
@@ -114,6 +124,20 @@ const server = Bun.serve({
     const path = url.pathname;
 
     if (path === "/healthz") return json({ ok: true, service: "secretaria-pista-quente" });
+
+    // --- Joice Ferreira Fisioterapia ------------------------------------
+    if (path.startsWith("/api/joice/")) {
+      const res = await handleJoiceApi(req, url);
+      if (res) return res;
+    }
+    if (isJoiceHost(req)) {
+      if (path === "/logo.png") {
+        const logo = serveFile(join(JOICE_PAGE_DIR, "logo.png"));
+        if (logo) return logo;
+      }
+      const index = serveFile(join(JOICE_PAGE_DIR, "index.html"));
+      if (index) return index;
+    }
 
     // --- Política de Privacidade em /privacidade -----------------------
     // Página pública (qualquer host) exigida pela Meta para publicar o

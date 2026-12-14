@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joice Ferreira — Fisioterapia</title>
+<meta name="description" content="Cadastro e termo de atendimento — Joice Ferreira Fisioterapia.">
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#f7f8f5;color:#17352b}
+.topo{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid #e6ebe4;position:sticky;top:0;z-index:5}
+.topo img{height:52px;width:auto}.topo b{font-size:19px;color:#14532d;display:block;line-height:1.1}
+.topo span{letter-spacing:3px;font-size:11px;color:#b8862f;font-weight:700}
+.wrap{max-width:680px;margin:0 auto;padding:18px 14px 60px}
+.hero{position:relative;overflow:hidden;border-radius:20px;padding:30px 24px;margin-bottom:16px;background:linear-gradient(120deg,#e9f4ec,#fff 75%)}
+.hero h1{font-family:Georgia,serif;font-weight:500;font-size:32px;margin:6px 0;color:#14532d}
+.hero p{margin:0;color:#4c6659}.filete{width:44px;height:3px;background:#c99a3c;border-radius:2px}
+.girassol{position:absolute;right:-46px;top:-30px;font-size:170px;opacity:.16;transform:rotate(18deg);pointer-events:none}
+.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 8px 30px rgba(20,60,40,.08)}
+.etapas{display:flex;gap:8px;margin-bottom:18px}
+.etapas button{flex:1;border:1px solid #dfe8df;background:#f4f8f4;border-radius:999px;padding:9px 4px;font-weight:700;color:#5a7264;cursor:pointer;font-size:13px}
+.etapas button.on{background:#14532d;color:#fff;border-color:#14532d}
+label{display:block;font-weight:700;font-size:13px;margin:14px 0 5px;color:#2c4a3b}
+input,textarea,select{width:100%;padding:12px;border:1px solid #cfdccf;border-radius:12px;font-size:16px;background:#fcfdfc;color:#17352b}
+textarea{min-height:74px;resize:vertical}
+.btn{width:100%;padding:15px;border:0;border-radius:999px;background:#14532d;color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:20px}
+.btn2{background:#eef3ee;color:#14532d}.btn:disabled{opacity:.55}
+.erro{display:none;background:#fdecec;color:#8c1d1d;border-radius:12px;padding:12px;margin-top:14px;font-weight:600}
+.termo{max-height:340px;overflow:auto;border:1px solid #dfe8df;border-radius:14px;padding:16px;line-height:1.55;font-size:14.5px;background:#fcfdfc}
+.termo h3{color:#14532d;margin:14px 0 4px;font-size:15px}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:600}
+.check input{width:22px;height:22px;flex:none;margin-top:1px}
+#rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:14px;background:#fff;touch-action:none}
+.limpar{background:none;border:0;color:#b8862f;font-weight:800;cursor:pointer;padding:8px 0}
+.resumo{background:#f4f8f4;border-radius:14px;padding:16px;line-height:1.7}
+.resumo b{color:#14532d}.ok{text-align:center;padding:14px 0}.ok .flor{font-size:54px}
+.oculto{display:none!important}
+/* Painel */
+.totais{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
+.totais div{background:#fff;border-radius:14px;padding:12px 6px;text-align:center;box-shadow:0 4px 16px rgba(20,60,40,.06)}
+.totais b{font-size:22px;color:#14532d;display:block}.totais span{font-size:11px;color:#5a7264;font-weight:700}
+.linha{display:flex;gap:8px}.linha>*{flex:1}
+.pac{background:#fff;border-radius:16px;padding:14px;margin-top:10px;box-shadow:0 4px 16px rgba(20,60,40,.06)}
+.pac .cab{display:flex;align-items:center;gap:10px;cursor:pointer}
+.avatar{width:42px;height:42px;border-radius:50%;background:#e9f4ec;color:#14532d;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
+.selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ee;color:#5a7264}
+.selo.pago{background:#e2f4e4;color:#166534}.selo.vencido{background:#fdecec;color:#b91c1c}.selo.hoje{background:#fdf3d8;color:#92600a}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.acoes button,.acoes a{border:0;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
+.verde{background:#1faa55;color:#fff}.claro{background:#eef3ee;color:#14532d}.vermelho{background:#fdecec;color:#b91c1c}
+.detalhe{margin-top:10px;line-height:1.65;font-size:14px;color:#33513f}
+.detalhe img{max-height:80px;background:#fff;border:1px solid #e6ebe4;border-radius:10px}
+.aviso{background:#fdecec;color:#8c1d1d;border-radius:14px;padding:13px;font-weight:700;margin-bottom:12px}
+.abas{display:flex;gap:8px;margin-bottom:14px}
+.abas button{flex:1;padding:12px;border-radius:999px;border:1px solid #dfe8df;background:#fff;font-weight:800;color:#5a7264;cursor:pointer}
+.abas button.on{background:#14532d;color:#fff}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal button{padding:10px 2px;border:1px solid #e2eae2;background:#fff;border-radius:10px;font-weight:700;cursor:pointer;color:#33513f;font-size:13px}
+.cal button.sel{background:#14532d;color:#fff}.cal button.tem{border-color:#c99a3c;box-shadow:inset 0 -3px 0 #c99a3c}
+.cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default}
+.navmes{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
+.navmes button{border:0;background:#eef3ee;border-radius:999px;width:38px;height:38px;font-size:18px;cursor:pointer;color:#14532d}
+@media(max-width:520px){.totais{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:27px}}
+</style></head><body>
+<header class="topo"><img src="/logo.png" alt="Joice Ferreira Fisioterapia">
+<div><b>Joice Ferreira</b><span>FISIOTERAPIA</span></div></header>
+<main class="wrap" id="app"></main>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const soDig=s=>String(s||'').replace(/\D/g,'');
+const waLink=(tel,msg)=>'https://wa.me/55'+soDig(tel)+'?text='+encodeURIComponent(msg);
+const fmtData=d=>{if(!d)return'';const[a,m,dd]=d.split('-');return dd+'/'+m+'/'+a};
+const hojeStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function mascaraCpf(v){v=soDig(v).slice(0,11);return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+function mascaraTel(v){v=soDig(v).slice(0,11);return v.length>10?v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3'):v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3')}
+function cpfOk(cpf){const d=soDig(cpf);if(d.length!==11||/^(\d)\1+$/.test(d))return false;
+ for(const t of[9,10]){let s=0;for(let i=0;i<t;i++)s+=+d[i]*(t+1-i);if(((s*10)%11)%10!==+d[t])return false}return true}
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{})},...opts});
+ const j=await r.json().catch(()=>({ok:false,message:'Sem resposta do servidor.'}));if(!r.ok)throw new Error(j.message||'Erro.');return j}
+
+/* ---------- Cadastro público ---------- */
+let dados={}, rubricaFeita=false;
+function telaCadastro(){
+ app.innerHTML=`
+ <section class="hero"><div class="girassol">🌻</div><div class="filete"></div>
+ <h1>Seu atendimento começa aqui.</h1><p>Cadastro e termo em poucos minutos, direto pelo celular.</p></section>
+ <section class="card">
+  <div class="etapas"><button class="on" onclick="irEtapa(1)">1 · Cadastro</button>
+  <button onclick="irEtapa(2)">2 · Termo</button><button onclick="irEtapa(3)">3 · Conclusão</button></div>
+  <div id="etapa1">
+   <label>Nome completo *</label><input id="f-nome" autocomplete="name">
+   <label>CPF *</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00">
+   <label>WhatsApp com DDD *</label><input id="f-whatsapp" inputmode="tel" placeholder="(00) 90000-0000">
+   <label>E-mail</label><input id="f-email" type="email" autocomplete="email">
+   <label>Endereço completo</label><input id="f-endereco" placeholder="Rua, número, bairro, cidade">
+   <label>Data de nascimento</label><input id="f-nascimento" type="date">
+   <label>Queixa principal</label><textarea id="f-queixa" placeholder="O que você sente? Onde dói?"></textarea>
+   <label>Observações de saúde</label><textarea id="f-observacoes" placeholder="Cirurgias, medicamentos, restrições..."></textarea>
+   <div class="erro" id="erro1"></div>
+   <button class="btn" onclick="continuar()">Continuar para o termo</button>
+  </div>
+  <div id="etapa2" class="oculto">
+   <div class="termo">${termoHtml()}</div>
+   <label class="check"><input type="checkbox" id="f-aceite"><span>Li e aceito o termo de contrato acima. *</span></label>
+   <label>Assinatura — digite seu nome completo *</label><input id="f-assinatura">
+   <label>Rubrica — desenhe com o dedo *</label>
+   <canvas id="rubrica" width="640" height="300"></canvas>
+   <button class="limpar" onclick="limparRubrica()">Limpar rubrica</button>
+   <div class="erro" id="erro2"></div>
+   <button class="btn" id="btn-concluir" onclick="concluir()">Assinar e concluir</button>
+   <button class="btn btn2" onclick="irEtapa(1)">Voltar ao cadastro</button>
+  </div>
+  <div id="etapa3" class="oculto"></div>
+ </section>`;
+ $('#f-cpf').addEventListener('input',e=>e.target.value=mascaraCpf(e.target.value));
+ $('#f-whatsapp').addEventListener('input',e=>e.target.value=mascaraTel(e.target.value));
+ prepararRubrica();
+}
+function termoHtml(){return `
+ <h3>Termo de Contrato de Prestação de Serviços de Fisioterapia</h3>
+ <p>Contratada: <b>Joice Ferreira Silva</b>, fisioterapeuta. Contratante: a paciente identificada no cadastro.</p>
+ <h3>1. Do atendimento</h3><p>A contratada prestará atendimento de fisioterapia conforme avaliação, com sessões agendadas de comum acordo, respeitando a evolução e as condições de saúde da paciente.</p>
+ <h3>2. Das sessões e faltas</h3><p>Remarcações devem ser avisadas com antecedência mínima de 12 horas. A falta sem aviso poderá ser cobrada como sessão realizada.</p>
+ <h3>3. Do pagamento</h3><p>O valor e as condições de pagamento serão combinados diretamente com a profissional, antes do início do tratamento. Em caso de atraso, poderão incidir juros de 1% ao mês e correção monetária.</p>
+ <h3>4. Da saúde da paciente</h3><p>A paciente se compromete a informar seu histórico de saúde, cirurgias, medicamentos em uso e qualquer alteração durante o tratamento.</p>
+ <h3>5. Dos resultados</h3><p>A fisioterapia busca a melhora funcional da paciente, sem garantia de resultado específico, pois a evolução depende também da adesão às orientações e exercícios.</p>
+ <h3>6. Da privacidade</h3><p>Os dados do cadastro e do atendimento são sigilosos e usados apenas para a prestação do serviço, conforme a Lei Geral de Proteção de Dados (LGPD).</p>
+ <h3>7. Dos lembretes</h3><p>A paciente autoriza o envio de lembretes de sessão e de vencimento pelo WhatsApp informado no cadastro.</p>
+ <h3>8. Da rescisão</h3><p>Qualquer das partes pode encerrar o atendimento a qualquer tempo, com aviso prévio, ficando devidos os valores das sessões já realizadas.</p>
+ <h3>9. Da assinatura</h3><p>Ao aceitar este termo, assinar com o nome completo e fazer a rubrica na tela, a paciente declara concordar com todas as cláusulas acima.</p>`}
+function irEtapa(n){for(const i of[1,2,3])$('#etapa'+i).classList.toggle('oculto',i!==n);
+ document.querySelectorAll('.etapas button').forEach((b,i)=>b.classList.toggle('on',i===n-1));
+ if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><div class="flor">🌻</div><h2>Conclusão</h2><p>Preencha o cadastro e assine o termo para concluir.</p></div>';
+ window.scrollTo({top:0,behavior:'smooth'})}
+function erro(id,msg){const e=$(id);e.textContent=msg;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
+function continuar(){
+ dados={nome:$('#f-nome').value.trim(),cpf:$('#f-cpf').value.trim(),whatsapp:$('#f-whatsapp').value.trim(),
+  email:$('#f-email').value.trim(),endereco:$('#f-endereco').value.trim(),nascimento:$('#f-nascimento').value,
+  queixa:$('#f-queixa').value.trim(),observacoes:$('#f-observacoes').value.trim()};
+ if(dados.nome.split(/\s+/).length<2)return erro('#erro1','Informe o nome completo.');
+ if(!cpfOk(dados.cpf))return erro('#erro1','CPF inválido. Confira os números.');
+ if(soDig(dados.whatsapp).length<10)return erro('#erro1','Informe o WhatsApp com DDD.');
+ $('#erro1').style.display='none';irEtapa(2);
+}
+function prepararRubrica(){const c=$('#rubrica'),ctx=c.getContext('2d');let desenhando=false,ult=null,comp=0;
+ ctx.lineWidth=3.4;ctx.lineCap='round';ctx.strokeStyle='#14532d';
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.addEventListener('pointerdown',e=>{desenhando=true;ult=pos(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!desenhando)return;const p=pos(e);
+  comp+=Math.hypot(p[0]-ult[0],p[1]-ult[1]);ctx.beginPath();ctx.moveTo(...ult);ctx.lineTo(...p);ctx.stroke();ult=p;
+  if(comp>60)rubricaFeita=true});
+ c.addEventListener('pointerup',()=>desenhando=false);
+ c._limpar=()=>{ctx.clearRect(0,0,c.width,c.height);comp=0;rubricaFeita=false};
+}
+function limparRubrica(){$('#rubrica')._limpar()}
+async function concluir(){
+ if(!dados.nome){irEtapa(1);return erro('#erro1','Preencha o cadastro primeiro.')}
+ if(!$('#f-aceite').checked)return erro('#erro2','Marque que leu e aceita o termo.');
+ const assinatura=$('#f-assinatura').value.trim();
+ if(assinatura.toLowerCase()!==dados.nome.toLowerCase())
+  return erro('#erro2','A assinatura deve ser o seu nome completo, igual ao cadastro.');
+ if(!rubricaFeita)return erro('#erro2','Faça a rubrica na tela para concluir.');
+ const btn=$('#btn-concluir');btn.disabled=true;btn.textContent='Enviando...';
+ try{
+  await api('/api/joice/cadastro',{method:'POST',body:JSON.stringify({...dados,aceite:true,assinatura,
+   rubrica:$('#rubrica').toDataURL('image/png')})});
+  $('#etapa3').innerHTML=`<div class="ok"><div class="flor">🌻</div><h2>Cadastro recebido!</h2>
+   <p>Obrigada, ${esc(dados.nome.split(' ')[0])}. A Joice entra em contato pelo WhatsApp com os próximos passos do seu atendimento.</p></div>
+   <div class="resumo"><b>Paciente:</b> ${esc(dados.nome)}<br><b>WhatsApp:</b> ${esc(dados.whatsapp)}<br>
+   <b>Termo:</b> aceito, assinado e rubricado em ${new Date().toLocaleString('pt-BR')}</div>`;
+  irEtapa(3);
+ }catch(e){erro('#erro2',e.message);btn.disabled=false;btn.textContent='Assinar e concluir'}
+}
+
+/* ---------- Painel da Joice ---------- */
+let pacientes=[],agenda=[],aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+function telaLogin(){
+ app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
+ <div class="ok"><img src="/logo.png" style="height:90px"><h2>Painel da Joice</h2>
+ <p>Entre com a sua senha.</p></div>
+ <label>Senha</label><input id="login-senha" type="password">
+ <div class="erro" id="erro-login"></div>
+ <button class="btn" onclick="entrar()">Entrar</button></section>`;
+ $('#login-senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});
+}
+async function entrar(){
+ try{const r=await api('/api/joice/login',{method:'POST',body:JSON.stringify({senha:$('#login-senha').value})});
+  localStorage.joiceToken=r.token;telaPainel();
+ }catch(e){erro('#erro-login',e.message)}
+}
+async function carregar(){
+ const[a,b]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda')]);
+ pacientes=a.pacientes;agenda=b.agenda;
+}
+async function telaPainel(){
+ app.innerHTML='<section class="card"><p>Carregando...</p></section>';
+ try{await carregar()}catch(e){localStorage.removeItem('joiceToken');return telaLogin()}
+ desenharPainel();
+}
+function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
+ if(p.vencimento<hojeStr())return['Vencido','vencido'];if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
+ return['Pendente','']}
+function desenharPainel(){
+ const vencidas=pacientes.filter(p=>estadoPag(p)[1]==='vencido');
+ const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
+ app.innerHTML=`
+ <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
+ <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button></div>
+ ${aba==='pacientes'?`
+ <div class="totais">
+  <div><b>${pacientes.length}</b><span>Pacientes</span></div>
+  <div><b>${pacientes.filter(p=>p.contrato).length}</b><span>Contratos</span></div>
+  <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
+  <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
+ ${vencidas.length?`<div class="aviso">⚠️ ${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
+ <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
+ <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
+ <button class="btn" onclick="formPaciente()">+ Adicionar paciente</button>
+ <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
+ <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
+ <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
+ :htmlAgenda()}`;
+}
+function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
+ const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
+ $('#lista').innerHTML=lista.map(cartaoPaciente).join('')||'<p style="text-align:center">Nada encontrado.</p>'}
+function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
+ const dias=p.vencimento&&!p.pago?Math.round((new Date(hojeStr())-new Date(p.vencimento))/864e5):0;
+ const msg=`Olá, ${p.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Passando para lembrar do vencimento${p.valor?' de R$ '+p.valor:''}${p.vencimento?' em '+fmtData(p.vencimento):''}. Qualquer dúvida, estou à disposição. 🌻`;
+ return `<div class="pac"><div class="cab" onclick="document.getElementById('det-${p.id}').classList.toggle('oculto')">
+  <div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
+  <div style="flex:1"><b>${esc(p.nome)}</b><br><small>${esc(p.whatsapp||'sem WhatsApp')}${p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small></div>
+  <span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span></div>
+ <div class="detalhe oculto" id="det-${p.id}">
+  ${p.cpf?`<b>CPF:</b> ${esc(p.cpf)}<br>`:''}${p.email?`<b>E-mail:</b> ${esc(p.email)}<br>`:''}
+  ${p.endereco?`<b>Endereço:</b> ${esc(p.endereco)}<br>`:''}
+  ${p.nascimento?`<b>Nascimento:</b> ${fmtData(p.nascimento)}<br>`:''}
+  ${p.queixa?`<b>Queixa:</b> ${esc(p.queixa)}<br>`:''}
+  ${p.observacoes?`<b>Observações:</b> ${esc(p.observacoes)}<br>`:''}
+  <b>Contrato:</b> ${p.contrato?'assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'não assinado'}<br>
+  ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
+  ${p.rubrica?`<b>Rubrica:</b><br><img src="${p.rubrica}"><br>`:''}
+  <div class="acoes">
+   ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
+   <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
+   <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
+   <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
+  </div></div></div>`}
+async function marcarPago(id,pago){const p=pacientes.find(x=>x.id===id);
+ await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify({...p,pago})});telaPainel()}
+async function apagarPaciente(id){if(!confirm('Apagar esta paciente do painel?'))return;
+ await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}
+function formPaciente(p={}){
+ app.innerHTML=`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
+ ${[['nome','Nome completo'],['cpf','CPF'],['whatsapp','WhatsApp com DDD'],['email','E-mail'],
+    ['endereco','Endereço'],['queixa','Queixa principal'],['observacoes','Observações'],
+    ['valor','Valor (R$)']].map(([k,l])=>`<label>${l}</label><input id="fp-${k}" value="${esc(p[k]||'')}">`).join('')}
+ <label>Nascimento</label><input id="fp-nascimento" type="date" value="${esc(p.nascimento||'')}">
+ <label>Vencimento</label><input id="fp-vencimento" type="date" value="${esc(p.vencimento||'')}">
+ <label class="check"><input type="checkbox" id="fp-pago" ${p.pago?'checked':''}><span>Já pagou</span></label>
+ <div class="erro" id="erro-fp"></div>
+ <button class="btn" onclick="salvarPaciente(${p.id||0})">Salvar</button>
+ <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
+}
+async function salvarPaciente(id){
+ const b={};for(const k of['nome','cpf','whatsapp','email','endereco','queixa','observacoes','valor','nascimento','vencimento'])
+  b[k]=$('#fp-'+k).value.trim();
+ b.pago=$('#fp-pago').checked?1:0;
+ try{await api('/api/joice/pacientes'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});telaPainel()}
+ catch(e){erro('#erro-fp',e.message)}
+}
+async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 caracteres):');if(!nova)return;
+ try{await api('/api/joice/senha',{method:'POST',body:JSON.stringify({nova})});alert('Senha trocada. 🌻')}
+ catch(e){alert(e.message)}}
+
+/* ---------- Agenda ---------- */
+function htmlAgenda(){
+ const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
+ const proximos=agenda.filter(a=>a.data>=hojeStr()&&a.status==='agendado')
+  .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)).slice(0,8);
+ return `<div class="abas"><button class="${modoCal==='semana'?'on':''}" onclick="modoCal='semana';desenharPainel()">Semana</button>
+ <button class="${modoCal==='mes'?'on':''}" onclick="modoCal='mes';desenharPainel()">Mês</button></div>
+ <section class="card">${calendario()}
+ <h3 style="color:#14532d">${fmtData(diaSel)}</h3>
+ ${doDia.map(cartaoAgenda).join('')||'<p style="color:#5a7264">Nenhum atendimento neste dia.</p>'}
+ <button class="btn" onclick="formAgenda()">+ Agendar paciente</button></section>
+ <section class="card" style="margin-top:14px"><h3 style="color:#14532d;margin-top:0">Próximos atendimentos</h3>
+ ${proximos.map(a=>`<p><b>${fmtData(a.data)} às ${a.hora}</b> — ${esc(a.nome)} <span class="selo">${esc(a.tipo)}</span></p>`).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}
+ </section>`;
+}
+function calendario(){
+ const nomes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+ let dias=[];
+ if(modoCal==='semana'){const base=new Date(diaSel+'T12:00');const ini=new Date(base);ini.setDate(base.getDate()-base.getDay());
+  for(let i=0;i<7;i++){const d=new Date(ini);d.setDate(ini.getDate()+i);dias.push(d)}
+  return `<div class="navmes"><button onclick="moverSemana(-7)">‹</button><b>Semana de ${fmtData(iso(dias[0]))}</b><button onclick="moverSemana(7)">›</button></div>
+  <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<button class="dow">${d}</button>`).join('')}
+  ${dias.map(botaoDia).join('')}</div>`;
+ }
+ const ano=mesRef.getFullYear(),mes=mesRef.getMonth();
+ const primeiro=new Date(ano,mes,1),ultimo=new Date(ano,mes+1,0);
+ for(let i=0;i<primeiro.getDay();i++)dias.push(null);
+ for(let d=1;d<=ultimo.getDate();d++)dias.push(new Date(ano,mes,d));
+ return `<div class="navmes"><button onclick="moverMes(-1)">‹</button><b>${nomes[mes]} de ${ano}</b><button onclick="moverMes(1)">›</button></div>
+ <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<button class="dow">${d}</button>`).join('')}
+ ${dias.map(d=>d?botaoDia(d):'<span></span>').join('')}</div>`;
+}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function botaoDia(d){const s=iso(d),tem=agenda.some(a=>a.data===s&&a.status!=='cancelado');
+ return `<button class="${s===diaSel?'sel':''} ${tem?'tem':''}" onclick="diaSel='${s}';desenharPainel()">${d.getDate()}</button>`}
+function moverSemana(n){const d=new Date(diaSel+'T12:00');d.setDate(d.getDate()+n);diaSel=iso(d);desenharPainel()}
+function moverMes(n){mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()+n,1);desenharPainel()}
+function cartaoAgenda(a){
+ const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
+ const selo={agendado:'',presente:'pago',falta:'vencido',cancelado:''}[a.status];
+ const txt={agendado:'Agendado',presente:'Presente',falta:'Faltou',cancelado:'Cancelado'}[a.status];
+ return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+ <b>${a.hora}</b> — ${esc(a.nome)} <span class="selo">${esc(a.tipo)} · ${a.duracao}min</span>
+ <span class="selo ${selo}">${txt}</span>
+ <div class="acoes">
+  ${a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,msg)}">Confirmar no WhatsApp</a>`:''}
+  <button class="claro" onclick="statusAgenda(${a.id},'presente')">Presença</button>
+  <button class="claro" onclick="statusAgenda(${a.id},'falta')">Falta</button>
+  <button class="claro" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>Editar</button>
+  ${a.status==='cancelado'
+    ?`<button class="claro" onclick="statusAgenda(${a.id},'agendado')">Reativar</button>`
+    :`<button class="vermelho" onclick="statusAgenda(${a.id},'cancelado')">Cancelar</button>`}
+ </div></div>`}
+async function statusAgenda(id,status){const a=agenda.find(x=>x.id===id);
+ try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,status})});telaPainel()}
+ catch(e){alert(e.message)}}
+function formAgenda(a={}){
+ app.innerHTML=`<section class="card"><h2>${a.id?'Editar':'Agendar'} atendimento</h2>
+ <label>Paciente cadastrada (opcional)</label>
+ <select id="fa-paciente" onchange="preencherPaciente(this.value)"><option value="">— digitar abaixo —</option>
+ ${pacientes.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select>
+ <label>Nome *</label><input id="fa-nome" value="${esc(a.nome||'')}">
+ <label>WhatsApp com DDD</label><input id="fa-whatsapp" value="${esc(a.whatsapp||'')}">
+ <label>Dia *</label><input id="fa-data" type="date" value="${esc(a.data||diaSel)}">
+ <div class="linha"><div><label>Hora *</label><input id="fa-hora" type="time" value="${esc(a.hora||'09:00')}"></div>
+ <div><label>Duração</label><select id="fa-duracao">${[30,45,60,90,120].map(d=>`<option value="${d}" ${(a.duracao||60)===d?'selected':''}>${d} min</option>`).join('')}</select></div></div>
+ <label>Tipo de sessão</label><input id="fa-tipo" value="${esc(a.tipo||'Sessão de fisioterapia')}">
+ <div class="erro" id="erro-fa"></div>
+ <button class="btn" onclick="salvarAgenda(${a.id||0},'${esc(a.status||'agendado')}')">Salvar</button>
+ <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
+}
+function preencherPaciente(id){const p=pacientes.find(x=>x.id==id);if(!p)return;
+ $('#fa-nome').value=p.nome;$('#fa-whatsapp').value=p.whatsapp||''}
+async function salvarAgenda(id,status){
+ const b={nome:$('#fa-nome').value.trim(),whatsapp:$('#fa-whatsapp').value.trim(),
+  data:$('#fa-data').value,hora:$('#fa-hora').value,duracao:+$('#fa-duracao').value,
+  tipo:$('#fa-tipo').value.trim(),status,paciente_id:$('#fa-paciente').value||null};
+ try{await api('/api/joice/agenda'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
+  diaSel=b.data;telaPainel()}
+ catch(e){erro('#erro-fa',e.message)}
+}
+
+if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
+else telaCadastro();
+</script></body></html>

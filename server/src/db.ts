@@ -21,6 +21,11 @@ export function getDb(): DB {
   return db;
 }
 
+export function getSqlite(): Database {
+  getDb();
+  return sqlite!;
+}
+
 export function dataDir(): string {
   return (process.env.DATA_DIR ?? "./data").replace(/\/$/, "");
 }
@@ -310,6 +315,28 @@ CREATE TABLE IF NOT EXISTS campanha_calibres (
   calibre TEXT NOT NULL, contexto TEXT NOT NULL, classe TEXT NOT NULL,
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS campanha_calibres_assinante_calibre_contexto_unique ON campanha_calibres (subscriber_email, calibre, contexto);
+
+CREATE TABLE IF NOT EXISTS joice_pacientes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL,
+  cpf TEXT NOT NULL DEFAULT '', whatsapp TEXT NOT NULL DEFAULT '',
+  email TEXT NOT NULL DEFAULT '', endereco TEXT NOT NULL DEFAULT '',
+  nascimento TEXT NOT NULL DEFAULT '', queixa TEXT NOT NULL DEFAULT '',
+  observacoes TEXT NOT NULL DEFAULT '', contrato INTEGER NOT NULL DEFAULT 0,
+  assinatura TEXT NOT NULL DEFAULT '', rubrica TEXT NOT NULL DEFAULT '',
+  assinado_em INTEGER, valor TEXT NOT NULL DEFAULT '',
+  vencimento TEXT NOT NULL DEFAULT '', pago INTEGER NOT NULL DEFAULT 0,
+  criado_em INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS joice_agenda (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER,
+  nome TEXT NOT NULL, whatsapp TEXT NOT NULL DEFAULT '',
+  data TEXT NOT NULL, hora TEXT NOT NULL,
+  duracao INTEGER NOT NULL DEFAULT 60, tipo TEXT NOT NULL DEFAULT 'Sessão',
+  status TEXT NOT NULL DEFAULT 'agendado', criado_em INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS joice_config (
+  chave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '');
+CREATE TABLE IF NOT EXISTS joice_sessoes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL,
+  expira_em INTEGER NOT NULL, criado_em INTEGER NOT NULL);
 `;
 
 function migrate(sqliteDb: Database) {

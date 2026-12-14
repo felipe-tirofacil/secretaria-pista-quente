@@ -1,0 +1,171 @@
+// Joice Ferreira Fisioterapia (14/12/2026): cadastro público da paciente
+// + painel dela, servidos no domínio joiceferreirafisio.com.br pelo
+// mesmo servidor da Secretaria. A paciente nunca vê marca Tiro Fácil.
+// Cadastro concluído cai direto no painel (sem WhatsApp, sem pagamento).
+import { createHash, randomBytes } from "node:crypto";
+import { getSqlite } from "./db";
+
+function json(data: unknown, status = 200): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8" },
+  });
+}
+const now = () => Date.now();
+const s = (v: unknown, max = 500) => String(v ?? "").trim().slice(0, max);
+
+export function cpfValido(cpf: string): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11 || /^(\d)\1+$/.test(d)) return false;
+  for (const t of [9, 10]) {
+    let sum = 0;
+    for (let i = 0; i < t; i++) sum += Number(d[i]) * (t + 1 - i);
+    if (((sum * 10) % 11) % 10 !== Number(d[t])) return false;
+  }
+  return true;
+}
+
+// --- Login do painel (só a Joice) ---------------------------------------
+async function senhaHash(): Promise<string> {
+  const db = getSqlite();
+  const row = db.query("SELECT valor FROM joice_config WHERE chave='senha_hash'").get() as any;
+  if (row?.valor) return row.valor;
+  const inicial = process.env.JOICE_PANEL_PASSWORD || "girassol2026";
+  const hash = await Bun.password.hash(inicial, { algorithm: "bcrypt", cost: 10 });
+  db.query("INSERT OR REPLACE INTO joice_config (chave, valor) VALUES ('senha_hash', ?)").run(hash);
+  return hash;
+}
+function tokenHash(t: string) { return createHash("sha256").update(t).digest("hex"); }
+function autenticada(req: Request): boolean {
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return false;
+  const row = getSqlite().query(
+    "SELECT id FROM joice_sessoes WHERE token_hash=? AND expira_em>?").get(tokenHash(token), now()) as any;
+  return !!row;
+}
+
+export async function handleJoiceApi(req: Request, url: URL): Promise<Response | null> {
+  const path = url.pathname;
+  if (!path.startsWith("/api/joice/")) return null;
+  const db = getSqlite();
+  try {
+    // Cadastro público
+    if (path === "/api/joice/cadastro" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const nome = s(b.nome, 160), cpf = s(b.cpf, 20), whatsapp = s(b.whatsapp, 30);
+      if (nome.split(/\s+/).length < 2) return json({ ok: false, message: "Informe o nome completo." }, 400);
+      if (!cpfValido(cpf)) return json({ ok: false, message: "CPF inválido. Confira os números." }, 400);
+      if (whatsapp.replace(/\D/g, "").length < 10) return json({ ok: false, message: "Informe o WhatsApp com DDD." }, 400);
+      if (!b.aceite) return json({ ok: false, message: "É preciso aceitar o termo de contrato." }, 400);
+      const assinatura = s(b.assinatura, 160);
+      if (assinatura.toLowerCase() !== nome.toLowerCase())
+        return json({ ok: false, message: "A assinatura deve ser o seu nome completo, igual ao cadastro." }, 400);
+      const rubrica = s(b.rubrica, 400000);
+      if (!rubrica.startsWith("data:image/")) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
+      const r = db.query(`INSERT INTO joice_pacientes
+        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em)
+        VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,0,?)`).run(
+        nome, cpf, whatsapp, s(b.email, 160), s(b.endereco, 400), s(b.nascimento, 20),
+        s(b.queixa, 600), s(b.observacoes, 1000), assinatura, rubrica, now(), "", "", now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    // Login
+    if (path === "/api/joice/login" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const ok = await Bun.password.verify(s(b.senha, 200), await senhaHash()).catch(() => false);
+      if (!ok) return json({ ok: false, message: "Senha incorreta." }, 401);
+      const token = randomBytes(32).toString("hex");
+      db.query("INSERT INTO joice_sessoes (token_hash, expira_em, criado_em) VALUES (?,?,?)")
+        .run(tokenHash(token), now() + 30 * 864e5, now());
+      return json({ ok: true, token });
+    }
+    if (!autenticada(req)) return json({ ok: false, message: "Entre com a senha do painel." }, 401);
+
+    if (path === "/api/joice/senha" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      if (s(b.nova, 200).length < 6) return json({ ok: false, message: "A nova senha precisa de pelo menos 6 caracteres." }, 400);
+      const hash = await Bun.password.hash(s(b.nova, 200), { algorithm: "bcrypt", cost: 10 });
+      db.query("INSERT OR REPLACE INTO joice_config (chave, valor) VALUES ('senha_hash', ?)").run(hash);
+      return json({ ok: true });
+    }
+    if (path === "/api/joice/pacientes" && req.method === "GET") {
+      const rows = db.query("SELECT * FROM joice_pacientes ORDER BY criado_em DESC").all();
+      return json({ ok: true, pacientes: rows });
+    }
+    if (path === "/api/joice/pacientes" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      if (!s(b.nome)) return json({ ok: false, message: "Informe o nome." }, 400);
+      const r = db.query(`INSERT INTO joice_pacientes
+        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em)
+        VALUES (?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?)`).run(
+        s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
+        s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
+        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mPac = /^\/api\/joice\/pacientes\/(\d+)$/.exec(path);
+    if (mPac && req.method === "PUT") {
+      const b: any = await req.json().catch(() => ({}));
+      db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
+        nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=? WHERE id=?`).run(
+        s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
+        s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
+        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, Number(mPac[1]));
+      return json({ ok: true });
+    }
+    if (mPac && req.method === "DELETE") {
+      db.query("DELETE FROM joice_pacientes WHERE id=?").run(Number(mPac[1]));
+      return json({ ok: true });
+    }
+    if (path === "/api/joice/agenda" && req.method === "GET") {
+      const rows = db.query("SELECT * FROM joice_agenda ORDER BY data, hora").all();
+      return json({ ok: true, agenda: rows });
+    }
+    if (path === "/api/joice/agenda" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const data = s(b.data, 20), hora = s(b.hora, 10), dur = Math.max(15, Math.min(480, Number(b.duracao) || 60));
+      if (!s(b.nome) || !data || !hora) return json({ ok: false, message: "Informe nome, dia e hora." }, 400);
+      const ini = minutos(hora), fim = ini + dur;
+      const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado'").all(data) as any[];
+      const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
+      if (choque) return json({ ok: false, message: `Horário ocupado: ${choque.nome} às ${choque.hora}.` }, 409);
+      const r = db.query(`INSERT INTO joice_agenda
+        (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em) VALUES (?,?,?,?,?,?,?,'agendado',?)`)
+        .run(b.paciente_id ? Number(b.paciente_id) : null, s(b.nome, 160), s(b.whatsapp, 30),
+          data, hora, dur, s(b.tipo, 80) || "Sessão", now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mAg = /^\/api\/joice\/agenda\/(\d+)$/.exec(path);
+    if (mAg && req.method === "PUT") {
+      const b: any = await req.json().catch(() => ({}));
+      const atual = db.query("SELECT * FROM joice_agenda WHERE id=?").get(Number(mAg[1])) as any;
+      if (!atual) return json({ ok: false, message: "Agendamento não encontrado." }, 404);
+      const data = s(b.data, 20) || atual.data, hora = s(b.hora, 10) || atual.hora;
+      const dur = Math.max(15, Math.min(480, Number(b.duracao) || atual.duracao));
+      if (b.status !== "cancelado") {
+        const ini = minutos(hora), fim = ini + dur;
+        const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado' AND id!=?")
+          .all(data, Number(mAg[1])) as any[];
+        const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
+        if (choque) return json({ ok: false, message: `Horário ocupado: ${choque.nome} às ${choque.hora}.` }, 409);
+      }
+      db.query(`UPDATE joice_agenda SET nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=? WHERE id=?`)
+        .run(s(b.nome, 160) || atual.nome, s(b.whatsapp, 30), data, hora, dur,
+          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status, Number(mAg[1]));
+      return json({ ok: true });
+    }
+    if (mAg && req.method === "DELETE") {
+      db.query("DELETE FROM joice_agenda WHERE id=?").run(Number(mAg[1]));
+      return json({ ok: true });
+    }
+    return json({ ok: false, message: "Rota não encontrada." }, 404);
+  } catch (e) {
+    console.error("[joice] erro:", e);
+    return json({ ok: false, message: "Não foi possível concluir agora. Tente de novo." }, 500);
+  }
+}
+function minutos(hora: string): number {
+  const [h, m] = hora.split(":").map(Number);
+  return (h || 0) * 60 + (m || 0);
+}
