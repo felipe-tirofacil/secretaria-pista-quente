@@ -248,6 +248,7 @@ export function CacNewsView() {
     const texto = `${i.title} ${i.summary} ${i.source}`.toLowerCase();
     if (
       palavrasInteresses.length > 0 &&
+      i.category !== "livre" &&
       !palavrasInteresses.some((k) => texto.includes(k))
     )
       return false;
