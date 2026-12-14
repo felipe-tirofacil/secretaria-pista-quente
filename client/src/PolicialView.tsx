@@ -791,15 +791,68 @@ const QUESTOES: Questao[] = [
     fonte: "Lei 10.826/2003, arts. 6º e 11-A; IN DG/PF 111/2017",  },
 ];
 
-function SimuladoAbordagem() {
+
+const QUESTOES_ESTUDO: Questao[] = [
+  { pergunta: "Condutor abordado sem o CRLV, mas com o documento digital no aplicativo Carteira Digital de Trânsito. Conduta correta?",
+    opcoes: ["Autuar por não portar documento de porte obrigatório", "Aceitar o documento digital, que tem o mesmo valor do impresso", "Reter o veículo até apresentar o papel"],
+    certa: 1,
+    explicacao: "O CRLV digital tem a mesma validade jurídica do documento impresso. Conferido no aplicativo oficial, não cabe autuação por falta de porte.",
+    fonte: "CTB, art. 159, § 5º, e art. 232" },
+  { pergunta: "Condutor recusa o teste do etilômetro na fiscalização. O que cabe?",
+    opcoes: ["Nada, porque ninguém é obrigado a produzir prova contra si", "Autuação pela recusa, com as mesmas penalidades de dirigir sob influência de álcool", "Prisão em flagrante automática"],
+    certa: 1,
+    explicacao: "A recusa ao teste é infração própria, com multa multiplicada e suspensão do direito de dirigir. Crime de embriaguez exige sinais ou medição, não só a recusa.",
+    fonte: "CTB, arts. 165, 165-A e 306" },
+  { pergunta: "Busca pessoal em abordado: quando é permitida?",
+    opcoes: ["Sempre, em qualquer abordagem de rotina", "Quando houver fundada suspeita de arma proibida ou de objetos ligados a crime", "Somente com ordem escrita do juiz"],
+    certa: 1,
+    explicacao: "A busca pessoal independe de mandado, mas exige fundada suspeita, que deve ser registrada no relatório. Abordagem de rotina, sem fato concreto, não autoriza a busca.",
+    fonte: "CPP, arts. 240, § 2º, e 244" },
+  { pergunta: "Situação que autoriza prisão em flagrante:",
+    opcoes: ["Pessoa apontada por vizinho como autora de furto de uma semana atrás", "Pessoa encontrada, logo depois do crime, com objetos que fazem presumir ser ela a autora", "Pessoa com mandado civil de prisão por dívida de alimentos, sem ordem judicial no local"],
+    certa: 1,
+    explicacao: "É o flagrante presumido: logo depois, com instrumentos, armas ou objetos que façam presumir a autoria. Fato antigo sem perseguição não é flagrante.",
+    fonte: "CPP, art. 302" },
+  { pergunta: "Uso da força na abordagem deve observar, ao mesmo tempo:",
+    opcoes: ["Legalidade, necessidade e proporcionalidade", "Rapidez e exemplaridade para quem assiste", "Apenas a ordem do superior presente"],
+    certa: 0,
+    explicacao: "Força só é legítima quando prevista em lei, necessária para o objetivo e proporcional à resistência. Excesso responde administrativa, civil e penalmente.",
+    fonte: "Lei 13.060/2014 e CF, art. 5º" },
+  { pergunta: "Veículo com placa que, no Sinesp, mostra cor e modelo diferentes do carro abordado. Leitura correta?",
+    opcoes: ["Erro comum do sistema, liberar sem conferir", "Sinal de possível placa clonada: conferir chassi, motor e documento", "Autuar o condutor por placa falsa na hora"],
+    certa: 1,
+    explicacao: "Divergência de cor, modelo ou final do chassi é o sinal clássico de clonagem. A conferência física decide; a autuação vem depois da constatação.",
+    fonte: "CTB, arts. 114 e 230, I; consulta Sinesp Cidadão" },
+  { pergunta: "Relatório de ocorrência bem feito é aquele que:",
+    opcoes: ["Traz a opinião do policial sobre o caráter do abordado", "Descreve fato, hora, local, envolvidos e providência, sem opinião", "Resume tudo em duas linhas para não dar trabalho"],
+    certa: 1,
+    explicacao: "Relatório é registro de fato, não de impressão. Fato, hora, local, envolvidos e providência sustentam a ocorrência depois, inclusive em juízo.",
+    fonte: "CPP, art. 6º, e modelos de relatório da guia" },
+  { pergunta: "CAC com guia de tráfego vencida transportando a arma desmuniciada em case. Situação:",
+    opcoes: ["Regular, porque a arma está desmuniciada", "Irregular: guia vencida não autoriza transportar, e protocolo não substitui a guia", "Regular se ele mostrar o protocolo de renovação do CR"],
+    certa: 1,
+    explicacao: "O transporte fora do local de guarda exige guia válida. Vencida, não autoriza, ainda que a arma esteja desmuniciada e em case.",
+    fonte: "Decreto 11.615/2023, art. 33; IN DG/PF 311/2025, arts. 36 a 44" },
+  { pergunta: "Mandado de prisão em aberto localizado no BNMP durante a abordagem. Conduta:",
+    opcoes: ["Cumprir a prisão e conduzir, registrando a consulta", "Ignorar, porque o portal é só para consulta do cidadão", "Soltar se a pessoa disser que já pagou a dívida"],
+    certa: 0,
+    explicacao: "O BNMP é a base oficial do CNJ de mandados e medidas penais. Confirmada a identidade, cumpre-se a ordem judicial e registra-se a consulta.",
+    fonte: "CPP, arts. 282 a 300; Portal BNMP do CNJ" },
+  { pergunta: "Direitos da pessoa conduzida em flagrante incluem:",
+    opcoes: ["Saber o motivo da prisão e comunicar família e advogado", "Ficar sem contato até o fim do inquérito", "Assinar o auto sem ler para agilizar"],
+    certa: 0,
+    explicacao: "A prisão deve ser comunicada ao juiz e à família, e o conduzido tem direito a advogado e ao silêncio. Registrar essas garantias protege a ocorrência.",
+    fonte: "CF, art. 5º, LXII e LXIII; CPP, art. 306" },
+];
+
+function SimuladoAbordagem({ questoes = QUESTOES, intro }: { questoes?: Questao[]; intro?: string } = {}) {
   const [respostas, setRespostas] = useState<Record<number, number>>({});
   const respondidas = Object.keys(respostas).length;
-  const acertos = QUESTOES.filter((q, i) => respostas[i] === q.certa).length;
+  const acertos = questoes.filter((q, i) => respostas[i] === q.certa).length;
   return (
     <div aria-label="Simulado de abordagem ao CAC">
       <p className="text-sm text-[var(--dim)]">
-        Situações reais de rua, com gabarito explicado e fonte. Estudo para
-        conferir antes de autuar.
+        {intro ?? "Situações reais de rua, com gabarito explicado e fonte. Estudo para conferir antes de autuar."}
         {respondidas > 0 && (
           <>
             {" "}
@@ -810,7 +863,7 @@ function SimuladoAbordagem() {
         )}
       </p>
       <div className="mt-3 space-y-4">
-        {QUESTOES.map((q, i) => {
+        {questoes.map((q, i) => {
           const escolhida = respostas[i];
           return (
             <div key={q.pergunta} className="rounded-xl border border-[var(--border)] p-3">
@@ -1470,6 +1523,15 @@ function EstudoPromocao() {
         <div className="mt-1 h-3 overflow-hidden rounded-full bg-[var(--surface-muted)]">
           <div className="h-full rounded-full bg-[var(--brand-orange)] transition-all"
             style={{ width: `${total ? (feitos.length / total) * 100 : 0}%` }} />
+        </div>
+      </div>
+      <div className="mt-6 border-t border-[var(--border)] pt-4">
+        <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+          Simulado comentado
+        </p>
+        <div className="mt-2">
+          <SimuladoAbordagem questoes={QUESTOES_ESTUDO}
+            intro="Questões comentadas dos 5 temas da trilha, com gabarito explicado e fonte em cada resposta." />
         </div>
       </div>
       {TRILHA_ESTUDO.map((trilha) => (
