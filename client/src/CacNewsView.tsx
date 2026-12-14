@@ -467,24 +467,6 @@ export function CacNewsView() {
         </div>
       )}
 
-      <div className="mt-4 flex gap-2" role="tablist" aria-label="Filtrar notícias">
-        {filtros.map((f) => (
-          <button
-            key={f.key}
-            type="button"
-            role="tab"
-            aria-selected={filtro === f.key}
-            onClick={() => setFiltro(f.key)}
-            className={`min-h-11 rounded-full px-4 py-2 font-[family-name:var(--font-display)] text-sm font-bold transition-colors ${
-              filtro === f.key
-                ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
-            }`}
-          >
-            {f.label} · {counts[f.key]}
-          </button>
-        ))}
-      </div>
 
       {list.isPending && (
         <p className="mt-6 text-sm text-[var(--dim)]">Carregando notícias…</p>
