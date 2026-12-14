@@ -581,7 +581,14 @@ const MODELOS_DOCS: ModeloDoc[] = [
 function ModelosDocumentos() {
   return (
     <div aria-label="Modelos dos documentos">
-      <p className="text-sm text-[var(--dim)]">
+      <div className="rounded-xl border-2 border-[var(--brand-orange)] bg-[var(--surface)] px-3 py-2.5">
+        <p className="text-sm font-bold">
+          Modelos ilustrativos da Tiro Fácil, com dados fictícios. Fontes:
+          Lei 10.826/2003, Decreto 11.615/2023 e IN DG/PF 311/2025. Não
+          substitui a norma vigente nem a orientação da sua corporação.
+        </p>
+      </div>
+      <p className="mt-3 text-sm text-[var(--dim)]">
         Para reconhecer na rua: como é cada documento, com dados fictícios, e
         o que conferir em cada um. Documento real pode vir impresso ou
         digital, com ou sem QR Code.
@@ -633,11 +640,6 @@ function ModelosDocumentos() {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-        Modelos ilustrativos da Tiro Fácil, com dados fictícios. Fontes: Lei
-        10.826/2003, Decreto 11.615/2023 e IN DG/PF 311/2025. Não substitui a
-        norma vigente nem a orientação da sua corporação.
-      </p>
     </div>
   );
 }
