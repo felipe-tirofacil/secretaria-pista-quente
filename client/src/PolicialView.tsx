@@ -33,7 +33,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "extra" | "cac" | "simulado";
+type FerramentaPolicial = "extra" | "cac" | "iat" | "simulado";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -325,6 +325,80 @@ function GuiaAbordagemCac() {
   );
 }
 
+const GUIA_IAT: { titulo: string; itens: string[] }[] = [
+  {
+    titulo: "Quem é o IAT credenciado",
+    itens: [
+      "Instrutor de Armamento e Tiro credenciado pela Polícia Federal, após seleção por edital da superintendência do estado.",
+      "É ele quem aplica o teste e emite o laudo de capacitação técnica exigido para compra, registro, renovação, transferência, porte e CR de CAC.",
+      "O credenciamento sai em portaria publicada pela PF e vale por 4 anos; ele comunica à PF, com antecedência, local, data, horário e candidatos de cada teste.",
+    ],
+  },
+  {
+    titulo: "Documentos que ele apresenta",
+    itens: [
+      "Documento oficial com foto.",
+      "Portaria ou certificado de credenciamento de IAT, dentro da validade.",
+      "CRAF de cada arma que transporta para o teste.",
+      "Guia de trânsito própria de cada arma do teste, expedida pela unidade da PF, do local de guarda até o estande informado, com validade de seis meses.",
+    ],
+  },
+  {
+    titulo: "Transporte das armas do teste",
+    itens: [
+      "Armas do teste vão desmuniciadas e embaladas, sem pronto uso, acompanhadas das guias de trânsito.",
+      "Ele providencia arma e munição do teste: transportar várias armas e munição compatível, a caminho do estande, é o trabalho dele.",
+      "Fora do trajeto guarda–estande ou com guia vencida, vale a mesma análise de irregularidade do CAC.",
+    ],
+  },
+  {
+    titulo: "E o porte do IAT?",
+    itens: [
+      "O credenciamento, sozinho, não é porte: ele autoriza aplicar o teste e emitir o laudo.",
+      "No Rio de Janeiro, os IAT credenciados possuem porte expedido: confira o documento de porte válido apresentado, como faria com qualquer cidadão.",
+      "Em outros estados o entendimento pode variar: o que vale na abordagem é o documento de porte válido na mão dele, não o título de instrutor.",
+      "Arma pronta para uso sem documento de porte válido é irregularidade, seja IAT, CAC ou qualquer cidadão.",
+    ],
+  },
+  {
+    titulo: "Conduta que protege os dois lados",
+    itens: [
+      "Confira portaria de credenciamento, CRAF e guia de cada arma antes de qualquer medida.",
+      "IAT a caminho do estande, com documentos válidos e armas desmuniciadas, está trabalhando regular.",
+      "Na dúvida sobre credenciamento ou porte, consulte a unidade da Polícia Federal da circunscrição antes de autuar.",
+    ],
+  },
+];
+
+function GuiaAbordagemIat() {
+  return (
+    <div aria-label="Guia prático de abordagem ao IAT credenciado">
+      <p className="text-sm text-[var(--dim)]">
+        Muitos policiais nunca ouviram falar do IAT. É o instrutor
+        credenciado pela Polícia Federal que aplica o laudo de tiro — e ele
+        transporta as armas do teste para o estande.
+      </p>
+      <div className="mt-3 grid gap-3 sm:grid-cols-2">
+        {GUIA_IAT.map((bloco) => (
+          <div key={bloco.titulo} className="rounded-xl border border-[var(--border)] p-3">
+            <p className="text-sm font-bold">{bloco.titulo}</p>
+            <ul className="mt-2 list-disc space-y-1.5 pl-5 text-sm text-[var(--dim)]">
+              {bloco.itens.map((item) => (
+                <li key={item}>{item}</li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+        Fontes: Lei 10.826/2003, art. 11-A, Decreto 11.615/2023 e IN DG/PF
+        111/2017, arts. 2º e 3º. Guia informativo da Tiro Fácil; não
+        substitui a norma vigente nem a orientação da sua corporação.
+      </p>
+    </div>
+  );
+}
+
 type Questao = {
   pergunta: string;
   opcoes: string[];
@@ -433,6 +507,32 @@ const QUESTOES: Questao[] = [
     explicacao:
       "Posse é manter sob guarda na residência ou local de trabalho. Porte, para trazer consigo fora desses locais, é documento separado da PF.",
   },
+  {
+    pergunta:
+      "Abordado a caminho do estande, um homem apresenta portaria de IAT credenciado na PF, CRAF e guia de trânsito de cada arma, tudo válido, armas desmuniciadas e embaladas. Quem é ele e qual a conduta?",
+    opcoes: [
+      "Um CAC comum; apreender as armas por serem muitas",
+      "Instrutor credenciado levando as armas do teste; conferir e liberar",
+      "Um armeiro; reter as armas até o clube confirmar",
+      "Sem documento de porte, conduzir por transporte de armas",
+    ],
+    certa: 1,
+    explicacao:
+      "O IAT credenciado providencia arma e munição do teste e transporta com guia própria de cada arma, desmuniciadas e embaladas. IN DG/PF 111/2017, art. 3º.",
+  },
+  {
+    pergunta:
+      "No Rio de Janeiro, IAT credenciado abordado com arma pronta para uso apresenta documento de porte válido. E se apresentasse só a portaria de credenciamento?",
+    opcoes: [
+      "Nos dois casos está regular, credenciamento é porte",
+      "Com porte válido, regular; só a portaria não é porte",
+      "Nos dois casos é irregular, IAT nunca tem porte",
+      "Só a portaria basta no Rio, o porte é dispensável",
+    ],
+    certa: 1,
+    explicacao:
+      "Credenciamento autoriza aplicar o teste e emitir o laudo, não é porte. No RJ os IAT possuem porte expedido: vale o documento de porte válido apresentado.",
+  },
 ];
 
 function SimuladoAbordagem() {
@@ -502,8 +602,9 @@ export function PolicialView() {
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "cac", titulo: "Abordagem ao CAC — guia prático" },
+    { id: "iat", titulo: "Abordagem ao IAT credenciado" },
     { id: "simulado", titulo: "Simulado — não erre a abordagem" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, ClipboardCheck][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck, BadgeCheck, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -584,6 +685,11 @@ export function PolicialView() {
       {ativa === "cac" && (
         <section className={`${cardCls} mt-6`} aria-label="Abordagem ao CAC">
           <GuiaAbordagemCac />
+        </section>
+      )}
+      {ativa === "iat" && (
+        <section className={`${cardCls} mt-6`} aria-label="Abordagem ao IAT credenciado">
+          <GuiaAbordagemIat />
         </section>
       )}
       {ativa === "simulado" && (
