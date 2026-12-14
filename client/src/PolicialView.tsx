@@ -42,7 +42,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "extra" | "cac";
+type FerramentaPolicial = "extra" | "cac" | "escala" | "relatorios";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -91,7 +91,11 @@ function CalculadoraExtra() {
   const [valorManual, setValorManual] = useState("");
 
   const valorSugerido =
-    estado === "RJ" && corporacao === "PM" ? RAS_RJ_NIVEL_D[horas] : undefined;
+    estado === "RJ" && corporacao === "PM"
+      ? RAS_RJ_NIVEL_D[horas]
+      : estado === "SP" && corporacao === "PM" && horas === 8
+        ? 307.36
+        : undefined;
   const valorTurno = valorManual
     ? Number(valorManual.replace(",", ".")) || 0
     : valorSugerido ?? 0;
@@ -171,7 +175,7 @@ function CalculadoraExtra() {
         </div>
         <div>
           <label htmlFor="pol-valor" className={labelCls}>
-            Valor do turno {valorSugerido ? `(tabela RJ nível D: ${brl(valorSugerido)})` : ""}
+            Valor do turno {valorSugerido ? `(tabela ${estado}: ${brl(valorSugerido)})` : ""}
           </label>
           <input
             id="pol-valor" inputMode="decimal" value={valorManual}
@@ -238,9 +242,13 @@ function CalculadoraExtra() {
         </ul>
       )}
       <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-        Valores do RAS/RJ nível D conforme tabela pública vigente em 2026;
-        reajuste muda a tabela. Confira sempre o valor no seu contracheque e
-        na norma da corporação.
+        Tabelas preenchidas: RAS/RJ nível D (soldado e cabo) e DEJEM/SP
+        para praças, turno de 8 horas, R$ 307,36 em 2026 (8 UFESP, Lei
+        Complementar SP 1.227/2013; oficiais, 9,6 UFESP, R$ 368,83; teto
+        de 10 diárias no mês). Outro estado, corporação ou nível: digite o
+        valor do seu turno uma vez e ele fica lançado. Reajuste muda a
+        tabela: confira sempre o valor no contracheque e na norma da
+        corporação.
       </p>
     </div>
   );
@@ -849,6 +857,144 @@ function SimuladoAbordagem() {
   );
 }
 
+
+// Escala de servico (Felipe, 14/12/2026): padrao de plantao, proximo
+// servico, folgas e anotacao de troca, guardado no aparelho.
+function EscalaServico() {
+  const [padrao, setPadrao] = useState(
+    () => localStorage.getItem("spq-policial-escala-padrao") || "24x72",
+  );
+  const [inicio, setInicio] = useState(
+    () => localStorage.getItem("spq-policial-escala-inicio") || "",
+  );
+  const [hora, setHora] = useState(
+    () => localStorage.getItem("spq-policial-escala-hora") || "07:00",
+  );
+  const [troca, setTroca] = useState(
+    () => localStorage.getItem("spq-policial-escala-troca") || "",
+  );
+  const [trabalho, descanso] = padrao.split("x").map(Number);
+  const ciclo = (trabalho || 24) + (descanso || 72);
+  const proximos: { inicio: Date; fim: Date }[] = [];
+  if (inicio) {
+    let t = new Date(`${inicio}T${hora || "07:00"}:00`).getTime();
+    const agora = Date.now();
+    while (t + (trabalho || 24) * 3600_000 < agora) t += ciclo * 3600_000;
+    for (let i = 0; i < 6; i++) {
+      proximos.push({
+        inicio: new Date(t),
+        fim: new Date(t + (trabalho || 24) * 3600_000),
+      });
+      t += ciclo * 3600_000;
+    }
+  }
+  const fmt = (d: Date) =>
+    d.toLocaleString("pt-BR", {
+      weekday: "short", day: "2-digit", month: "2-digit",
+      hour: "2-digit", minute: "2-digit",
+    });
+  return (
+    <div aria-label="Escala de serviço">
+      <p className="text-sm text-[var(--dim)]">
+        Informe seu padrão de plantão e o dia em que ele começou: a
+        plataforma mostra os próximos serviços e as folgas, e você anota a
+        troca combinada. Fica guardado neste aparelho.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-3">
+        <div>
+          <label htmlFor="esc-padrao" className={labelCls}>Padrão de escala</label>
+          <select id="esc-padrao" value={padrao} className={inputCls}
+            onChange={(e) => { setPadrao(e.target.value); localStorage.setItem("spq-policial-escala-padrao", e.target.value); }}>
+            <option value="12x36">12x36</option>
+            <option value="12x60">12x60</option>
+            <option value="24x48">24x48</option>
+            <option value="24x72">24x72</option>
+            <option value="24x96">24x96</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="esc-inicio" className={labelCls}>Dia de um plantão seu</label>
+          <input id="esc-inicio" type="date" value={inicio} className={inputCls}
+            onChange={(e) => { setInicio(e.target.value); localStorage.setItem("spq-policial-escala-inicio", e.target.value); }} />
+        </div>
+        <div>
+          <label htmlFor="esc-hora" className={labelCls}>Hora de entrada</label>
+          <input id="esc-hora" type="time" value={hora} className={inputCls}
+            onChange={(e) => { setHora(e.target.value); localStorage.setItem("spq-policial-escala-hora", e.target.value); }} />
+        </div>
+      </div>
+      {proximos.length > 0 ? (
+        <ul className="mt-4 space-y-2">
+          {proximos.map((p, i) => (
+            <li key={p.inicio.getTime()} className={`rounded-xl p-3 text-sm ${i === 0 ? "bg-[#0b2239] font-bold text-white" : "bg-[var(--surface-muted)]"}`}>
+              {i === 0 ? "Próximo plantão: " : "Plantão: "}
+              {fmt(p.inicio)} até {fmt(p.fim)}
+              <span className={i === 0 ? "block text-xs font-normal text-white/80" : "block text-xs text-[var(--dim)]"}>
+                Folga de {descanso}h depois, até o plantão seguinte.
+              </span>
+            </li>
+          ))}
+        </ul>
+      ) : (
+        <p className="mt-4 text-sm text-[var(--dim)]">
+          Escolha o dia de um plantão seu para ver os próximos.
+        </p>
+      )}
+      <div className="mt-4">
+        <label htmlFor="esc-troca" className={labelCls}>Troca de serviço combinada</label>
+        <textarea id="esc-troca" value={troca} rows={3} className={inputCls}
+          placeholder="Ex.: troquei o plantão de sábado com o Sd. Fulano, pago no dia 20."
+          onChange={(e) => { setTroca(e.target.value); localStorage.setItem("spq-policial-escala-troca", e.target.value); }} />
+      </div>
+    </div>
+  );
+}
+
+// Modelos de relatorio (Felipe, 14/12/2026): texto pronto para copiar,
+// com campos entre colchetes para preencher.
+const MODELOS_RELATORIO: { titulo: string; texto: string }[] = [
+  {
+    titulo: "Abordagem a CAC com documentos regulares",
+    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], na posse de [arma, calibre e nº de série], transportada desmuniciada e acondicionada em case, sem pronto uso. Apresentou documento de identidade, CR nº [número] válido até [data], CRAF da arma e guia de tráfego válida para o trajeto [origem] x [destino], finalidade [treinamento/competição]. Conferidos os documentos e a correspondência com a arma, nada de irregular foi constatado, sendo liberado no local. [Nome, posto/graduação e matrícula do policial].",
+  },
+  {
+    titulo: "Abordagem a IAT credenciado na PF",
+    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], Instrutor de Armamento e Tiro credenciado na Polícia Federal, portaria [número]. Transportava as armas do teste de capacidade técnica desmuniciadas e em case, acompanhadas dos respectivos CRAF e guias de trânsito para o estande [nome do clube], onde aplicaria o laudo de tiro. Apresentou identidade e credenciamento. Conferidos os documentos, nada de irregular foi constatado. [Nome, posto/graduação e matrícula do policial].",
+  },
+  {
+    titulo: "Arma de posse com guia de trânsito para curso",
+    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], na posse de [arma, calibre e nº de série], arma de posse registrada no SINARM, CRAF nº [número]. Transportava a arma desmuniciada e em case, com guia de trânsito da Polícia Federal válida para esta data, destino [estande de tiro], para curso com instrutor credenciado na PF. Conferidos identidade, CRAF e guia, nada de irregular foi constatado. [Nome, posto/graduação e matrícula do policial].",
+  },
+  {
+    titulo: "Irregularidade constatada em abordagem",
+    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], na posse de [arma, calibre e nº de série]. Foi constatado [descrever: ausência de documento válido / arma municiada em pronto uso / fora do trajeto ou prazo da guia / numeração divergente]. Diante dos fatos, [providência adotada: condução à delegacia, apreensão da arma e documentos], para as medidas cabíveis. Testemunhas: [nomes]. [Nome, posto/graduação e matrícula do policial].",
+  },
+];
+
+function ModelosRelatorio() {
+  const [copiado, setCopiado] = useState("");
+  return (
+    <div aria-label="Modelos de relatório">
+      <p className="text-sm text-[var(--dim)]">
+        Texto pronto para copiar e preencher os campos entre colchetes.
+        Ajuste sempre ao fato real e ao padrão da sua corporação.
+      </p>
+      <div className="mt-3 space-y-3">
+        {MODELOS_RELATORIO.map((m) => (
+          <div key={m.titulo} className="rounded-xl border border-[var(--border)] p-3">
+            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold">{m.titulo}</p>
+            <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{m.texto}</p>
+            <button type="button" className={`${btnCls} mt-3`}
+              onClick={() => { navigator.clipboard?.writeText(m.texto).catch(() => {}); setCopiado(m.titulo); }}>
+              {copiado === m.titulo ? "Copiado" : "Copiar texto"}
+            </button>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function AbordagemCompleta() {
   const [parte, setParte] = useState<"guia" | "modelos" | "simulado">("guia");
   const partes = [
@@ -884,6 +1030,18 @@ function AbordagemCompleta() {
               </p>
               <GuiaAbordagemCac />
             </div>
+            <div className="-mx-2 mt-4 rounded-2xl border-2 border-[var(--brand-orange)] px-3 py-4">
+              <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+                Conferir um IAT na hora
+              </p>
+              <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+                Na guia Instrutor da Tiro Fácil dá para pesquisar o instrutor
+                credenciado pelo estado e pelo nome, na lista atualizada a
+                partir da fonte oficial da Polícia Federal. Havendo
+                divergência, confirme no site da Polícia Federal buscando o
+                nome dele.
+              </p>
+            </div>
             <div className="-mx-2 mt-4 rounded-2xl bg-[#fdf0e2] px-3 py-4 dark:bg-[#3a2812]">
               <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
                 Abordagem ao IAT credenciado
@@ -903,8 +1061,10 @@ export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
+    { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
-  ].map((item, i) => ({ ...item, Icon: [Calculator, ShieldCheck][i] })) as {
+    { id: "relatorios", titulo: "Modelos de relatório" },
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -980,6 +1140,16 @@ export function PolicialView() {
       {ativa === "extra" && (
         <section className={`${cardCls} mt-6`} aria-label="Serviço extra">
           <CalculadoraExtra />
+        </section>
+      )}
+      {ativa === "escala" && (
+        <section className={`${cardCls} mt-6`} aria-label="Escala de serviço">
+          <EscalaServico />
+        </section>
+      )}
+      {ativa === "relatorios" && (
+        <section className={`${cardCls} mt-6`} aria-label="Modelos de relatório">
+          <ModelosRelatorio />
         </section>
       )}
       {ativa === "cac" && (

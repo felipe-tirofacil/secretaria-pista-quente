@@ -4,7 +4,7 @@
 // resultado com foto depois da prova, pelo link pessoal), bloqueio de
 // CR duplicado na semana, prazo de encerramento, aprovação e ranking
 // com só aprovados.
-import { describe, expect, test, beforeAll } from "bun:test";
+import { describe, expect, test, beforeAll, setSystemTime } from "bun:test";
 import { eq } from "drizzle-orm";
 import { mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -26,6 +26,11 @@ const {
 } = await import("./campanhas");
 const { classificarArma } = await import("./categoriasArmas");
 import * as schema from "./schema";
+
+// Relógio congelado na semana 2 da campanha do cenário (encerramento
+// 2026-12-13): sem isso, os testes de "semana aberta" quebram sozinhos
+// quando o calendário real passa do encerramento da semana 2.
+setSystemTime(new Date("2026-12-11T12:00:00-03:00"));
 
 const FELIPE = "campanhas-teste@exemplo.com";
 const MES = "2026-12";
