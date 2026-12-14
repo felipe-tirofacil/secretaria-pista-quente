@@ -936,8 +936,16 @@ export function PolicialView() {
       )}
       {ativa === "cac" && (
         <section className={`${cardCls} mt-6`} aria-label="Abordagem ao CAC e ao IAT">
-          <GuiaAbordagemCac />
-          <div className="mt-6 border-t-2 border-[var(--brand-orange)] pt-5">
+          <div className="-mx-2 rounded-2xl bg-[#e8f1fb] px-3 py-4 dark:bg-[#12283f]">
+            <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
+              Abordagem ao CAC
+            </p>
+            <GuiaAbordagemCac />
+          </div>
+          <div className="-mx-2 mt-4 rounded-2xl bg-[#fdf0e2] px-3 py-4 dark:bg-[#3a2812]">
+            <p className="mb-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[#0b2239] dark:text-white">
+              Abordagem ao IAT credenciado
+            </p>
             <GuiaAbordagemIat />
           </div>
         </section>
