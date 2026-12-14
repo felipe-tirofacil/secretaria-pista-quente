@@ -985,13 +985,28 @@ function EscalaServico() {
       </div>
 
       {proximos.length > 0 && (
-        <div className="mt-4 rounded-xl bg-[#0b2239] p-3 text-sm font-bold text-white">
-          Próximo plantão: {fmt(proximos[0].inicio)} até {fmt(proximos[0].fim)}
-          <span className="block text-xs font-normal text-white/80">
-            Depois, folga de {descanso}h. Lembrete {lembrete}h antes, ao abrir a Secretaria.
-          </span>
+        <div className="mt-4 rounded-2xl bg-gradient-to-br from-[#0b2239] to-[#16406e] p-4 text-white shadow-md">
+          <p className="text-xs font-bold uppercase tracking-wide text-orange-300">Próximo plantão</p>
+          <p className="mt-1 font-[family-name:var(--font-display)] text-xl font-extrabold capitalize">
+            {fmt(proximos[0].inicio)}
+          </p>
+          <p className="text-sm text-white/85">
+            até {fmt(proximos[0].fim)} · depois, folga de {descanso}h ·
+            lembrete {lembrete}h antes
+          </p>
         </div>
       )}
+      <div className="mt-4 flex flex-wrap gap-2 text-xs font-bold">
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[#0b2239] px-3 py-1.5 text-white">
+          <span className="h-2.5 w-2.5 rounded-sm bg-white/70" /> Plantão
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-[var(--surface-muted)] px-3 py-1.5 text-[var(--dim)]">
+          <span className="h-2.5 w-2.5 rounded-sm bg-[var(--dim)]" /> Folga
+        </span>
+        <span className="inline-flex items-center gap-1.5 rounded-full bg-orange-100 px-3 py-1.5 text-orange-800 dark:bg-orange-950 dark:text-orange-200">
+          <span className="h-2.5 w-2.5 rounded-full bg-[var(--brand-orange)]" /> Serviço lançado
+        </span>
+      </div>
 
       <div className="mt-4 flex items-center justify-between">
         <button type="button" onClick={() => mudarMes(-1)} className="rounded-full border border-[var(--border)] px-3 py-1.5 text-sm font-bold" aria-label="Mês anterior">←</button>
@@ -1011,22 +1026,26 @@ function EscalaServico() {
           const hojeIso = iso === hoje.toISOString().slice(0, 10);
           return (
             <button key={d} type="button" onClick={() => setDiaSel(iso)}
-              className={`relative min-h-11 rounded-lg text-sm font-bold ${
-                plantao ? "bg-[#0b2239] text-white" : "bg-[var(--surface-muted)] text-[var(--dim)]"
-              } ${diaSel === iso ? "ring-2 ring-[var(--brand-orange)]" : ""} ${hojeIso ? "underline decoration-2" : ""}`}>
+              className={`relative flex min-h-14 flex-col items-center justify-center rounded-xl text-base font-extrabold transition ${
+                plantao
+                  ? "bg-gradient-to-br from-[#0b2239] to-[#16406e] text-white shadow-sm"
+                  : "bg-[var(--surface-muted)] text-[var(--dim)]"
+              } ${diaSel === iso ? "ring-[3px] ring-[var(--brand-orange)]" : ""} ${hojeIso ? "outline outline-2 outline-dashed outline-[var(--brand-orange)]" : ""}`}>
               {d}
-              {temExtra && <span className="absolute right-1 top-1 h-2 w-2 rounded-full bg-[var(--brand-orange)]" aria-label="tem serviço lançado" />}
+              <span className={`text-[9px] font-bold uppercase tracking-wide ${plantao ? "text-orange-300" : "text-[var(--dim)]"}`}>
+                {hojeIso ? "hoje" : plantao ? "plantão" : "folga"}
+              </span>
+              {temExtra && <span className="absolute right-1 top-1 h-2.5 w-2.5 rounded-full bg-[var(--brand-orange)] ring-2 ring-white" aria-label="tem serviço lançado" />}
             </button>
           );
         })}
       </div>
-      <p className="mt-2 text-xs text-[var(--dim)]">
-        Azul-marinho é plantão, cinza é folga, ponto laranja é serviço
-        lançado no dia. Toque num dia para lançar ou ver o serviço dele.
+      <p className="mt-2 text-center text-xs text-[var(--dim)]">
+        Toque num dia para lançar ou ver o serviço dele.
       </p>
 
-      <div className="mt-4 rounded-xl border border-[var(--border)] p-3">
-        <p className="font-[family-name:var(--font-display)] text-sm font-extrabold">
+      <div className="mt-4 rounded-2xl border-2 border-[var(--brand-orange)] p-4">
+        <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
           Dia {diaSel.split("-").reverse().join("/")}
           {inicio ? (ehPlantao(new Date(`${diaSel}T00:00:00`)) ? " — plantão" : " — folga") : ""}
         </p>
