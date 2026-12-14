@@ -159,6 +159,27 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_agenda WHERE id=?").run(Number(mAg[1]));
       return json({ ok: true });
     }
+    const mEvo = /^\/api\/joice\/pacientes\/(\d+)\/evolucao$/.exec(path);
+    if (mEvo && req.method === "GET") {
+      const rows = db.query("SELECT * FROM joice_evolucao WHERE paciente_id=? ORDER BY data, id").all(Number(mEvo[1]));
+      return json({ ok: true, evolucao: rows });
+    }
+    if (mEvo && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const fotos = Array.isArray(b.fotos) ? b.fotos.filter((f: any) => typeof f === "string" && f.startsWith("data:image/")).slice(0, 8) : [];
+      if (JSON.stringify(fotos).length > 6000000) return json({ ok: false, message: "Fotos muito grandes. Envie menos fotos por vez." }, 400);
+      const dor = b.dor === null || b.dor === undefined || b.dor === "" ? null : Math.max(0, Math.min(10, Number(b.dor)));
+      const r = db.query(`INSERT INTO joice_evolucao
+        (paciente_id,data,dor,observacoes,conduta,proximos,fotos,criado_em) VALUES (?,?,?,?,?,?,?,?)`)
+        .run(Number(mEvo[1]), s(b.data, 20) || new Date().toISOString().slice(0, 10), dor,
+          s(b.observacoes, 2000), s(b.conduta, 2000), s(b.proximos, 2000), JSON.stringify(fotos), now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);
+    if (mEvoId && req.method === "DELETE") {
+      db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      return json({ ok: true });
+    }
     return json({ ok: false, message: "Rota não encontrada." }, 404);
   } catch (e) {
     console.error("[joice] erro:", e);

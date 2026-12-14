@@ -240,6 +240,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${p.rubrica?`<b>Rubrica:</b><br><img src="${p.rubrica}"><br>`:''}
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
+   <button class="claro" onclick="telaEvolucao(${p.id})">🌻 Evolução</button>
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
    <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
    <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
@@ -352,6 +353,88 @@ async function salvarAgenda(id,status){
   diaSel=b.data;telaPainel()}
  catch(e){erro('#erro-fa',e.message)}
 }
+
+
+/* ---------- Evolução da paciente ---------- */
+let evoPaciente=null,evoLista=[];
+async function telaEvolucao(id){
+ evoPaciente=pacientes.find(x=>x.id===id);
+ app.innerHTML='<section class="card"><p>Carregando evolução...</p></section>';
+ try{evoLista=(await api('/api/joice/pacientes/'+id+'/evolucao')).evolucao}catch(e){alert(e.message);return telaPainel()}
+ desenharEvolucao();
+}
+function graficoDor(){
+ const pts=evoLista.filter(e=>e.dor!==null&&e.dor!==undefined);
+ if(pts.length<2)return pts.length?'<p style="color:#5a7264">Dor registrada: <b>'+pts[0].dor+'/10</b>. Com mais sessões, o gráfico aparece aqui.</p>':'';
+ const W=600,H=180,P=34;
+ const x=i=>P+i*(W-2*P)/(pts.length-1), y=v=>H-P-(v/10)*(H-2*P);
+ const linha=pts.map((e,i)=>x(i)+','+y(e.dor)).join(' ');
+ return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#fcfdfc;border:1px solid #e6ebe4;border-radius:14px">
+ ${[0,5,10].map(v=>`<line x1="${P}" y1="${y(v)}" x2="${W-P}" y2="${y(v)}" stroke="#e2eae2"/><text x="6" y="${y(v)+4}" font-size="13" fill="#5a7264">${v}</text>`).join('')}
+ <polyline points="${linha}" fill="none" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
+ ${pts.map((e,i)=>`<circle cx="${x(i)}" cy="${y(e.dor)}" r="6" fill="#c99a3c"/><text x="${x(i)}" y="${y(e.dor)-12}" font-size="14" font-weight="bold" text-anchor="middle" fill="#14532d">${e.dor}</text><text x="${x(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#5a7264">${fmtData(e.data).slice(0,5)}</text>`).join('')}
+ </svg><p style="color:#5a7264;margin:6px 2px">Evolução da dor (0 a 10) por sessão.</p>`;
+}
+function desenharEvolucao(){
+ const p=evoPaciente;
+ app.innerHTML=`<section class="card">
+ <button class="limpar" onclick="telaPainel()">‹ Voltar às pacientes</button>
+ <h2 style="color:#14532d;margin:4px 0">Evolução — ${esc(p.nome)}</h2>
+ ${graficoDor()}
+ <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
+ ${[...evoLista].reverse().map(e=>{let fotos=[];try{fotos=JSON.parse(e.fotos||'[]')}catch(_){}
+  return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+  <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
+  <div class="detalhe">
+  ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
+  ${e.conduta?`<b>Conduta / exercícios:</b> ${esc(e.conduta)}<br>`:''}
+  ${e.proximos?`<b>Próximos passos:</b> ${esc(e.proximos)}<br>`:''}
+  ${fotos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
+   ${fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
+  <div class="acoes"><button class="vermelho" onclick="apagarEvolucao(${e.id})">Apagar registro</button></div>
+  </div></div>`}).join('')||'<p style="color:#5a7264">Nenhuma sessão registrada ainda.</p>'}
+ </section>`;
+}
+function verFoto(src){const d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;background:rgba(10,30,20,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML='<img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:14px">';
+ d.onclick=()=>d.remove();document.body.appendChild(d)}
+function formEvolucao(){
+ app.innerHTML=`<section class="card"><h2>Registrar sessão — ${esc(evoPaciente.nome)}</h2>
+ <label>Data</label><input id="fe-data" type="date" value="${hojeStr()}">
+ <label>Dor de 0 a 10: <b id="fe-dor-txt">5</b></label>
+ <input id="fe-dor" type="range" min="0" max="10" step="1" value="5" oninput="document.getElementById('fe-dor-txt').textContent=this.value">
+ <label>Observações da sessão</label><textarea id="fe-obs" placeholder="Como a paciente chegou, o que relatou..."></textarea>
+ <label>Conduta / exercícios</label><textarea id="fe-conduta" placeholder="O que foi feito na sessão, exercícios passados..."></textarea>
+ <label>Próximos passos</label><textarea id="fe-proximos" placeholder="Plano para a próxima sessão..."></textarea>
+ <label>Fotos (antes/depois, da sessão)</label>
+ <input id="fe-fotos" type="file" accept="image/*" multiple>
+ <div id="fe-previa" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px"></div>
+ <div class="erro" id="erro-fe"></div>
+ <button class="btn" id="btn-fe" onclick="salvarEvolucao()">Salvar sessão</button>
+ <button class="btn btn2" onclick="desenharEvolucao()">Cancelar</button></section>`;
+ $('#fe-fotos').addEventListener('change',async e=>{
+  window._fotosEvo=[];
+  for(const f of [...e.target.files].slice(0,8))window._fotosEvo.push(await comprimirFoto(f));
+  $('#fe-previa').innerHTML=window._fotosEvo.map(f=>'<img src="'+f+'" style="width:100%;height:90px;object-fit:cover;border-radius:10px">').join('');
+ });
+}
+function comprimirFoto(file){return new Promise(res=>{const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');const esc2=Math.min(1,1000/Math.max(img.width,img.height));
+  c.width=img.width*esc2;c.height=img.height*esc2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  res(c.toDataURL('image/jpeg',.78))};
+ img.src=URL.createObjectURL(file)})}
+async function salvarEvolucao(){
+ const btn=$('#btn-fe');btn.disabled=true;btn.textContent='Salvando...';
+ try{await api('/api/joice/pacientes/'+evoPaciente.id+'/evolucao',{method:'POST',body:JSON.stringify({
+  data:$('#fe-data').value,dor:+$('#fe-dor').value,observacoes:$('#fe-obs').value.trim(),
+  conduta:$('#fe-conduta').value.trim(),proximos:$('#fe-proximos').value.trim(),
+  fotos:window._fotosEvo||[]})});
+  window._fotosEvo=[];telaEvolucao(evoPaciente.id);
+ }catch(e){erro('#erro-fe',e.message);btn.disabled=false;btn.textContent='Salvar sessão'}
+}
+async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'))return;
+ await api('/api/joice/evolucao/'+id,{method:'DELETE'});telaEvolucao(evoPaciente.id)}
 
 if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
 else telaCadastro();
