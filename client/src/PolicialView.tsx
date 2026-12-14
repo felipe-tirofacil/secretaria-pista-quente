@@ -21,6 +21,7 @@ import {
   ChevronDown,
   ClipboardCheck,
   Plus,
+  Search,
   ShieldCheck,
   Trash2,
   type LucideIcon,
