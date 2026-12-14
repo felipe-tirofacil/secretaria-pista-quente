@@ -18298,7 +18298,7 @@ export const MOBILE_GROUPS: {
   // Grupo Policial (13/12/2026, pedido do Felipe): militar e civil, com
   // servico extra, guia de abordagem ao CAC e simulado de estudo; Docs,
   // Armeiro e News sao as mesmas guias dos outros grupos.
-  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "financas", "contatos", "armeiro", "cacnews"] },
+  { key: "policial", label: "Policial", icon: ShieldCheck, tabs: ["policial", "financas", "contatos", "cacnews"] },
 ];
 
 // Grupo de uma guia (a guia salva em "iat-tab" já traz o grupo junto:
