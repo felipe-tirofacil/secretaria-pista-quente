@@ -401,8 +401,8 @@ async function enviarPlanoWhats(id){
    +'Seu plano ficou assim:\n'
    +'• Plano: '+b.plano+'\n'
    +'• Modalidade: '+b.modalidade+'\n'
-   +'• Valor a pagar: R$ '+valorFmt+'\n'
-   +'• Vencimento: '+fmtData(b.vencimento)+'\n'
+   +'• *Valor a pagar: R$ '+valorFmt+'*\n'
+   +'• *Vencimento: '+fmtData(b.vencimento)+'*\n'
    +'• Pagamento: '+b.forma_pagamento+'\n\n'
    +'Qualquer dúvida, estou à disposição.';
   const link=waLink(b.whatsapp,msg);
