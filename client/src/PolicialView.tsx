@@ -1089,6 +1089,65 @@ const QUESTOES_RELATORIO: Questao[] = [
     fonte: "Princípios do ato administrativo; CPP, art. 6º" },
 ];
 
+
+const QUESTOES_TRANSITO: Questao[] = [
+  { pergunta: "Condutor sem CNH, mas com a Carteira Digital de Trânsito no celular, mostrando a habilitação válida. Conduta:",
+    opcoes: ["Autuar por não portar documento", "Aceitar: a CNH digital tem o mesmo valor da impressa", "Reter o veículo"],
+    certa: 1, explicacao: "A CNH digital é documento oficial com validade jurídica igual à do papel. Conferida no aplicativo, não cabe autuação por falta de porte.",
+    fonte: "CTB, art. 159, § 5º" },
+  { pergunta: "Veículo com licenciamento vencido em circulação comete infração:",
+    opcoes: ["Leve, sem remoção", "Gravíssima, com remoção do veículo", "Média, só multa"],
+    certa: 1, explicacao: "Conduzir veículo não licenciado é infração gravíssima, com multa, remoção e recolhimento do CRLV.",
+    fonte: "CTB, art. 230, V" },
+  { pergunta: "Ultrapassagem pela contramão em faixa contínua amarela é infração:",
+    opcoes: ["Grave", "Gravíssima, com multa multiplicada por cinco", "Média"],
+    certa: 1, explicacao: "Ultrapassar pela contramão onde há sinalização de proibição é gravíssima com multa multiplicada, pelo risco de colisão frontal.",
+    fonte: "CTB, art. 203, V" },
+  { pergunta: "Celular ao volante, segurando o aparelho para ler mensagem, é infração:",
+    opcoes: ["Média", "Grave", "Gravíssima"],
+    certa: 2, explicacao: "Dirigir manuseando o celular é infração gravíssima. O uso permitido é o de viva-voz, sem segurar o aparelho.",
+    fonte: "CTB, art. 252, parágrafo único" },
+  { pergunta: "Criança de 8 anos e 1,40 m no banco traseiro deve usar:",
+    opcoes: ["Nada, já pode ir solta", "Cinto de segurança, sem cadeirinha obrigatória nessa faixa", "Banco da frente com cinto"],
+    certa: 1, explicacao: "Até 10 anos ou 1,45 m, a criança vai no banco traseiro com o dispositivo adequado à idade; aos 8 anos e 1,40 m, o cinto traseiro é o exigido, sem cadeirinha.",
+    fonte: "CTB, art. 64; Resolução CONTRAN nº 819/2021" },
+  { pergunta: "Motociclista sem capacete comete infração:",
+    opcoes: ["Grave, só multa", "Gravíssima, com suspensão do direito de dirigir e recolhimento da CNH", "Média"],
+    certa: 1, explicacao: "Conduzir moto sem capacete é gravíssima, com suspensão e recolhimento da habilitação, pelo risco direto à vida.",
+    fonte: "CTB, art. 244, I" },
+  { pergunta: "Em cruzamento sem sinalização, a preferência é de quem:",
+    opcoes: ["Chegou primeiro, sempre", "Vem pela direita do outro condutor", "Está em veículo maior"],
+    certa: 1, explicacao: "Sem sinalização, vale a regra da direita. Chegar primeiro não cria preferência onde a norma manda ceder a quem vem pela direita.",
+    fonte: "CTB, art. 29, III" },
+];
+
+const QUESTOES_PENAL: Questao[] = [
+  { pergunta: "Furto simples, sem violência, de bem de pequeno valor, é crime de:",
+    opcoes: ["Roubo", "Furto, com pena de reclusão de 1 a 4 anos e multa", "Apropriação indébita sempre"],
+    certa: 1, explicacao: "Subtrair coisa alheia sem violência é furto. Com violência ou grave ameaça, vira roubo, crime bem mais grave.",
+    fonte: "Código Penal, arts. 155 e 157" },
+  { pergunta: "Desacato a funcionário público no exercício da função é:",
+    opcoes: ["Mera infração administrativa", "Crime, com detenção de 6 meses a 2 anos ou multa", "Crime apenas se houver agressão física"],
+    certa: 1, explicacao: "Desacatar funcionário público no exercício da função é crime próprio, independente de agressão física.",
+    fonte: "Código Penal, art. 331" },
+  { pergunta: "Resistência à prisão legal, com violência contra o policial, configura:",
+    opcoes: ["Exercício regular de direito", "Crime de resistência, sem prejuízo da pena pela violência praticada", "Apenas transgressão disciplinar do conduzido"],
+    certa: 1, explicacao: "Opor-se com violência à execução de ato legal é crime de resistência, e a lesão causada responde à parte.",
+    fonte: "Código Penal, art. 329" },
+  { pergunta: "O inquérito policial é presidido por:",
+    opcoes: ["Policial militar mais antigo do local", "Delegado de polícia", "Promotor de justiça, sempre"],
+    certa: 1, explicacao: "A polícia judiciária é presidida pelo delegado. A PM preserva o local, conduz e registra, e a investigação formal é da Civil ou Federal.",
+    fonte: "CF, art. 144, § 4º; CPP, art. 4º" },
+  { pergunta: "Preso em flagrante deve ser apresentado à autoridade policial e ter a prisão comunicada:",
+    opcoes: ["Em até 24 horas, ao juiz, ao Ministério Público e à família ou pessoa indicada", "Em até 7 dias", "Só quando terminar o inquérito"],
+    certa: 0, explicacao: "O auto de prisão em flagrante é remetido ao juiz em 24 horas, com comunicação à família e ao Ministério Público.",
+    fonte: "CPP, art. 306" },
+  { pergunta: "Local de crime deve ser:",
+    opcoes: ["Liberado rápido para não travar a rua", "Preservado até a chegada da perícia, sem alterar vestígios", "Limpo pela guarnição antes da foto"],
+    certa: 1, explicacao: "Vestígio alterado não se recompõe. Preservar o local é o que permite à perícia provar o fato depois.",
+    fonte: "CPP, art. 6º, I" },
+];
+
 function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
   const POR_BLOCO = 4;
   const blocos: Questao[][] = [];
@@ -1861,8 +1920,8 @@ function EstudoPromocao() {
   const questoesPorTema: Questao[][] = [
     [...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixa]],
     [...QUESTOES.slice(0, 6), QUESTOES_ESTUDO[7]],
-    [QUESTOES_ESTUDO[0], QUESTOES_ESTUDO[1], QUESTOES_ESTUDO[5]],
-    [QUESTOES_ESTUDO[2], QUESTOES_ESTUDO[3], QUESTOES_ESTUDO[8], QUESTOES_ESTUDO[9]],
+    [QUESTOES_ESTUDO[0], QUESTOES_ESTUDO[1], QUESTOES_ESTUDO[5], ...QUESTOES_TRANSITO],
+    [QUESTOES_ESTUDO[2], QUESTOES_ESTUDO[3], QUESTOES_ESTUDO[8], QUESTOES_ESTUDO[9], ...QUESTOES_PENAL],
     [QUESTOES_ESTUDO[4], ...QUESTOES_DH],
     [QUESTOES_ESTUDO[6], ...QUESTOES_RELATORIO],
   ];
