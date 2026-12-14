@@ -2366,8 +2366,8 @@ function EnviarDelegaciaWhatsApp() {
   const [numero, setNumero] = useState("");
   const digitos = numero.replace(/\D/g, "");
   const completo = digitos.length >= 10 ? (digitos.startsWith("55") ? digitos : `55${digitos}`) : "";
-  const msg = (url: string, nome: string) =>
-    `https://wa.me/${completo}?text=${encodeURIComponent(`Para registrar boletim de ocorrência pela internet, acesse a ${nome}: ${url} — Mensagem emitida por tirofacil.com.br`)}`;
+  const msg = () =>
+    `https://wa.me/${completo}?text=${encodeURIComponent("Para registrar boletim de ocorrência pela internet:\n\nDelegacia Virtual nacional: https://delegaciavirtual.sinesp.gov.br\n\nDelegacia Online do Rio de Janeiro: https://delegaciaonline.pcivil.rj.gov.br\n\n— Mensagem emitida por tirofacil.com.br")}`;
   return (
     <div className="mt-4">
       <label htmlFor="delegacia-whats" className={labelCls}>WhatsApp do cidadão</label>
@@ -2375,14 +2375,9 @@ function EnviarDelegaciaWhatsApp() {
         placeholder="Ex.: 22 99999-9999" onChange={(e) => setNumero(e.target.value)} />
       <div className="mt-2 flex flex-wrap gap-2">
         <a target="_blank" rel="noreferrer" aria-disabled={!completo}
-          href={completo ? msg("https://delegaciavirtual.sinesp.gov.br", "Delegacia Virtual") : undefined}
+          href={completo ? msg() : undefined}
           className={`inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white ${completo ? "bg-emerald-600" : "bg-gray-400"}`}>
-          Enviar Delegacia Virtual
-        </a>
-        <a target="_blank" rel="noreferrer" aria-disabled={!completo}
-          href={completo ? msg("https://delegaciaonline.pcivil.rj.gov.br", "Delegacia Online do Rio de Janeiro") : undefined}
-          className={`inline-flex min-h-11 items-center rounded-xl px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white ${completo ? "bg-emerald-700" : "bg-gray-400"}`}>
-          Enviar a do Rio
+          Enviar os dois endereços
         </a>
       </div>
       <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
