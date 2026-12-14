@@ -182,6 +182,22 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, now());
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
+    const mPdf = /^\/api\/joice\/pacientes\/(\d+)\/contrato\.pdf$/.exec(path);
+    if (mPdf && req.method === "GET") {
+      const p = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(Number(mPdf[1])) as any;
+      if (!p) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      if (!p.contrato) return json({ ok: false, message: "Esta paciente ainda não assinou o contrato pelo cadastro." }, 400);
+      const pdf = await contratoPdf(p);
+      const nomeArquivo = `Contrato - ${p.nome}.pdf`;
+      const ascii = nomeArquivo.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^\w .()-]/g, "");
+      return new Response(pdf, {
+        headers: {
+          "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(nomeArquivo)}`,
+          ...JOICE_SECURITY_HEADERS,
+        },
+      });
+    }
     const mPac = /^\/api\/joice\/pacientes\/(\d+)$/.exec(path);
     if (mPac && req.method === "PUT") {
       const b: any = await req.json().catch(() => ({}));
@@ -310,4 +326,106 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
 function minutos(hora: string): number {
   const [h, m] = hora.split(":").map(Number);
   return (h || 0) * 60 + (m || 0);
+}
+
+// --- PDF do contrato assinado (pedido do Felipe, 14/12/2026) -----------
+// Texto EXATO do contrato autorizado na pagina de cadastro. Se o texto
+// da pagina mudar, mudar aqui junto, palavra por palavra.
+const CONTRATO_TITULO = "Contrato de Prestação de Serviços de Fisioterapia";
+const CONTRATO_INTRO =
+  "Pelo presente termo, de um lado Joice Ferreira Silva, fisioterapeuta, doravante denominada PROFISSIONAL, e de outro lado o(a) cliente identificado(a) no cadastro acima, doravante denominado(a) CLIENTE, celebram o presente contrato de prestação de serviços de fisioterapia, nas condições a seguir.";
+const CONTRATO_CLAUSULAS: [string, string][] = [
+  ["1. Do objeto.", "A PROFISSIONAL prestará ao(à) CLIENTE serviços de fisioterapia, que podem incluir avaliação, planejamento terapêutico e sessões de tratamento, de acordo com a necessidade clínica identificada e com a conduta profissional adequada a cada caso."],
+  ["2. Das sessões e do agendamento.", "As sessões serão realizadas em datas e horários combinados previamente entre as partes. O(A) CLIENTE compromete-se a comparecer pontualmente e, caso precise faltar ou remarcar, a avisar a PROFISSIONAL com a maior antecedência possível, para que o horário possa ser reorganizado."],
+  ["3. Do valor e do pagamento.", "O valor do atendimento é aquele combinado previamente entre as partes e informado ao(à) CLIENTE antes do início do tratamento. O pagamento será combinado diretamente com a PROFISSIONAL. O comprovante de pagamento poderá ser solicitado pela PROFISSIONAL. O(A) CLIENTE autoriza o envio de lembretes de vencimento e cobranças para o número de WhatsApp informado neste cadastro."],
+  ["4. Das informações de saúde.", "O(A) CLIENTE declara que as informações prestadas neste cadastro são verdadeiras e compromete-se a informar à PROFISSIONAL sobre doenças, cirurgias, medicamentos em uso, alergias, gravidez ou qualquer outra condição que possa influenciar o tratamento, bem como a comunicar qualquer alteração do seu estado de saúde ao longo do acompanhamento."],
+  ["5. Da colaboração com o tratamento.", "O(A) CLIENTE compromete-se a seguir as orientações da PROFISSIONAL, incluindo exercícios e cuidados indicados para casa, ciente de que os resultados do tratamento dependem também da sua adesão e regularidade, e de que não há garantia de resultado específico, por se tratar de obrigação de meio."],
+  ["6. Do sigilo e dos dados pessoais.", "As informações de saúde e os dados pessoais do(a) CLIENTE serão utilizados exclusivamente para fins do atendimento fisioterapêutico, do agendamento e da cobrança, e serão tratados com sigilo profissional, nos termos da Lei Geral de Proteção de Dados (Lei nº 13.709/2018). Os dados não serão compartilhados com terceiros, salvo com autorização do(a) CLIENTE ou por obrigação legal."],
+  ["7. Das situações de urgência.", "Este atendimento não substitui atendimento médico de urgência. Em caso de sintomas graves ou emergência, o(a) CLIENTE deve procurar imediatamente um serviço de saúde ou ligar para o SAMU (192)."],
+  ["8. Da rescisão.", "Qualquer das partes pode encerrar este contrato a qualquer tempo, mediante comunicação à outra parte, ficando devidos apenas os valores referentes às sessões já realizadas."],
+  ["9. Do aceite eletrônico.", "O(A) CLIENTE declara ter lido e compreendido este termo e concorda com todas as suas cláusulas. O aceite registrado nesta página, acompanhado da assinatura digitada com o nome completo e da rubrica feita na tela logo abaixo, com data e hora, vale como manifestação expressa de concordância com este contrato."],
+];
+function fmtDataBR(v: string): string {
+  const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(v || "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : v || "";
+}
+export async function contratoPdf(p: any): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Contrato - ${p.nome}`);
+  doc.setAuthor("Joice Ferreira Silva - Fisioterapia");
+  const fonte = await doc.embedFont(StandardFonts.Helvetica);
+  const fonteBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const fonteItalica = await doc.embedFont(StandardFonts.HelveticaOblique);
+  const verde = rgb(0.05, 0.23, 0.16), cinza = rgb(0.25, 0.32, 0.28), dourado = rgb(0.72, 0.55, 0.25);
+  const LARG = 595.28, ALT = 841.89, MARG = 56, UTIL = LARG - MARG * 2;
+  let pagina = doc.addPage([LARG, ALT]);
+  let y = ALT - MARG;
+  const novaPaginaSePrecisar = (altura: number) => {
+    if (y - altura < MARG) { pagina = doc.addPage([LARG, ALT]); y = ALT - MARG; }
+  };
+  const linhas = (texto: string, f: any, tam: number): string[] => {
+    const out: string[] = []; let atual = "";
+    for (const palavra of texto.split(/\s+/)) {
+      const teste = atual ? atual + " " + palavra : palavra;
+      if (f.widthOfTextAtSize(teste, tam) > UTIL && atual) { out.push(atual); atual = palavra; }
+      else atual = teste;
+    }
+    if (atual) out.push(atual);
+    return out;
+  };
+  const paragrafo = (texto: string, f: any = fonte, tam = 10.5, cor = cinza, espacoDepois = 8) => {
+    for (const linha of linhas(texto, f, tam)) {
+      novaPaginaSePrecisar(tam * 1.45);
+      pagina.drawText(linha, { x: MARG, y, size: tam, font: f, color: cor });
+      y -= tam * 1.45;
+    }
+    y -= espacoDepois;
+  };
+  // Cabecalho
+  paragrafo("Joice Ferreira Silva", fonteBold, 15, verde, 0);
+  paragrafo("FISIOTERAPIA", fonteBold, 9, dourado, 4);
+  pagina.drawLine({ start: { x: MARG, y }, end: { x: LARG - MARG, y }, thickness: 1.2, color: dourado });
+  y -= 26;
+  paragrafo(CONTRATO_TITULO, fonteBold, 16, verde, 12);
+  // Dados do cadastro
+  paragrafo("Dados do cadastro", fonteBold, 11.5, verde, 4);
+  const dados: [string, string][] = [
+    ["Nome completo", p.nome], ["CPF", p.cpf], ["Data de nascimento", fmtDataBR(p.nascimento)],
+    ["Telefone / WhatsApp", p.whatsapp], ["E-mail", p.email], ["Endereço", p.endereco],
+    ["Queixa principal", p.queixa], ["Observações de saúde", p.observacoes],
+  ];
+  for (const [rotulo, valor] of dados) if (valor) paragrafo(`${rotulo}: ${valor}`, fonte, 10.5, cinza, 2);
+  y -= 8;
+  paragrafo(CONTRATO_INTRO);
+  for (const [titulo, texto] of CONTRATO_CLAUSULAS) {
+    paragrafo(titulo, fonteBold, 11, verde, 2);
+    paragrafo(texto);
+  }
+  // Aceite, assinatura e rubrica
+  const quando = p.assinado_em
+    ? new Date(p.assinado_em).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }) : "";
+  y -= 6;
+  paragrafo("Aceite e assinatura", fonteBold, 11.5, verde, 4);
+  paragrafo(`Termo aceito eletronicamente em ${quando}.`, fonte, 10.5, cinza, 10);
+  paragrafo("Assinatura (nome completo digitado):", fonte, 10.5, cinza, 2);
+  paragrafo(p.assinatura || p.nome, fonteItalica, 14, verde, 12);
+  if (p.rubrica && String(p.rubrica).startsWith("data:image/")) {
+    try {
+      const b64 = String(p.rubrica).split(",")[1] || "";
+      const bytes = Uint8Array.from(Buffer.from(b64, "base64"));
+      const img = String(p.rubrica).startsWith("data:image/jpeg") || String(p.rubrica).startsWith("data:image/jpg")
+        ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+      const escala = Math.min(220 / img.width, 110 / img.height, 1);
+      const w = img.width * escala, h = img.height * escala;
+      novaPaginaSePrecisar(h + 30);
+      paragrafo("Rubrica feita na tela:", fonte, 10.5, cinza, 4);
+      novaPaginaSePrecisar(h + 6);
+      pagina.drawImage(img, { x: MARG, y: y - h, width: w, height: h });
+      y -= h + 14;
+    } catch (e) { console.error("[joice] rubrica no PDF:", e); }
+  }
+  paragrafo(`Cliente: ${p.nome}${p.cpf ? " - CPF " + p.cpf : ""}`, fonte, 10.5, cinza, 2);
+  paragrafo("Profissional: Joice Ferreira Silva - Fisioterapia", fonte, 10.5, cinza, 0);
+  return doc.save();
 }

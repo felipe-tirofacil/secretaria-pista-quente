@@ -285,11 +285,20 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${htmlFaltas(p)}
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
+   ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`:''}
    <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
    <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
    <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
   </div></div></div>`}
+async function baixarContrato(id){const p=pacientes.find(x=>x.id===id);
+ try{const r=await fetch('/api/joice/pacientes/'+id+'/contrato.pdf',
+  {headers:localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{}});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Não foi possível gerar o PDF.')}
+  const blob=await r.blob();const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='Contrato - '+(p?p.nome:'paciente')+'.pdf';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }catch(e){alert(e.message)}}
 async function marcarPago(id,pago){const p=pacientes.find(x=>x.id===id);
  await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify({...p,pago})});telaPainel()}
 async function apagarPaciente(id){if(!confirm('Apagar esta paciente do painel?'))return;
