@@ -99,7 +99,11 @@ textarea{min-height:76px;resize:vertical}
 .dor-resumo b{font-size:19px;color:var(--verde);display:block;line-height:1.1}
 .dor-resumo span{font-size:10.5px;color:var(--suave);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
 #config-rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:16px;background:#fff;touch-action:none}
-.cobrar-mini{background:#1faa55;color:#fff;border:0;border-radius:999px;padding:6px 11px;font-weight:800;font-size:11.5px;cursor:pointer;white-space:nowrap;text-decoration:none}
+.cobrar-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#128c4a;font-weight:800;font-size:10px;line-height:1}
+.cobrar-mini svg{width:26px;height:26px;display:block}
+.pac .cab{min-width:0}
+.pac .cab>div{min-width:0;overflow:hidden}
+.pac .cab b,.pac .cab small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .horarios-dia{margin-top:8px;display:grid;gap:6px}
 .horarios-dia .hd{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfeade;border-radius:12px;padding:7px 10px}
 .horarios-dia .hd b{color:var(--verde);font-size:13px;min-width:74px}
@@ -329,7 +333,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   <div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
   <div style="flex:1"><b>${esc(p.nome)}</b><br><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(p.modalidade):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small></div>
   <span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>
-  ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}">Cobrar no WhatsApp</a>`:''}</div>
+  ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
  <div class="detalhe oculto" id="det-${p.id}">
   ${p.cpf?`<b>CPF:</b> ${esc(p.cpf)}<br>`:''}${p.email?`<b>E-mail:</b> ${esc(p.email)}<br>`:''}
   ${p.endereco?`<b>Endereço:</b> ${esc(p.endereco)}<br>`:''}
