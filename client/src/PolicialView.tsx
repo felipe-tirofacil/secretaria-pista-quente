@@ -278,6 +278,15 @@ const GUIA_CAC: { titulo: string; itens: string[] }[] = [
     ],
   },
   {
+    titulo: "Documento vencido, prorrogação e protocolo",
+    itens: [
+      "CR em folha A4 e CRAF em papel-moeda, modelos antigos, continuam válidos desde que não estejam vencidos.",
+      "CRAF de CAC concedido antes de 21/07/2023 e válido em 20/07/2026 teve a renovação prorrogada por calendário pelo mês de aniversário do dono, de agosto de 2026 a agosto de 2027: até a data-limite do mês dele, o CRAF continua regular, mesmo com a data impressa vencida. Fonte: IN DG/PF 330/2026, que alterou a IN DG/PF 311/2025 (art. 81-A e Anexo I).",
+      "CR ou CRAF vencido com protocolo de renovação apresentado no prazo continua valendo até sair o documento novo: confira o protocolo junto do documento. Fonte: IN DG/PF 311/2025, arts. 23 e 24; orientação da PF no Ofício Circular 15/2026 (RJ).",
+      "A guia de tráfego não entra nisso: GTE vencida não autoriza transportar, e protocolo de renovação não substitui a guia. Para deslocar, precisa de guia válida e CR válido para emiti-la. Fonte: Decreto 11.615/2023, art. 33; IN DG/PF 311/2025, arts. 36 a 44.",
+    ],
+  },
+  {
     titulo: "Sinais de irregularidade de verdade",
     itens: [
       "Sem documento válido, ou arma fora do CRAF apresentado.",
@@ -427,7 +436,8 @@ const MODELOS_DOCS: ModeloDoc[] = [
     conferir: [
       "Nome bate com a identidade",
       "Categoria compatível com a atividade alegada",
-      "Dentro da validade",
+      "CR em folha A4, modelo antigo, vale se não estiver vencido",
+      "Vencido com protocolo de renovação no prazo: continua valendo até sair o novo (IN DG/PF 311/2025, arts. 23 e 24)",
     ],
   },
   {
@@ -444,6 +454,8 @@ const MODELOS_DOCS: ModeloDoc[] = [
       "Número de série igual ao da arma",
       "Calibre e modelo correspondem",
       "Proprietário é quem transporta",
+      "CRAF em papel-moeda, modelo antigo, vale se não estiver vencido",
+      "CRAF antigo de CAC: renovação prorrogada pelo mês de aniversário (IN DG/PF 330/2026); vencido com protocolo no prazo continua valendo até sair o novo",
     ],
   },
   {
@@ -460,6 +472,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
       "Trajeto compatível com onde ele está",
       "Dentro do período da guia",
       "Armas transportadas são as da guia",
+      "Guia vencida não vale e protocolo de renovação não substitui a guia",
     ],
   },
   {
