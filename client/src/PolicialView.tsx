@@ -43,7 +43,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "bnmp" | "placa" | "extra" | "cac" | "escala" | "relatorios";
+type FerramentaPolicial = "bnmp" | "placa" | "extra" | "cac" | "escala" | "relatorios" | "estudo";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -1381,6 +1381,124 @@ function ModelosRelatorio() {
   );
 }
 
+
+const TRILHA_ESTUDO: { titulo: string; itens: string[] }[] = [
+  { titulo: "1. Legislação de armas e abordagem", itens: [
+    "Lei 10.826/2003: posse, porte, registro e crimes",
+    "Decreto 11.615/2023 e IN DG/PF 311/2025: CAC, CR, CRAF e guia",
+    "Abordagem ao CAC e ao IAT credenciado, com os modelos dos documentos",
+    "Refazer o simulado da abordagem até fechar sem erro",
+  ]},
+  { titulo: "2. Código de Trânsito na fiscalização", itens: [
+    "Documentos do condutor e do veículo, licenciamento e CNH",
+    "Infrações mais autuadas e o enquadramento certo de cada uma",
+    "Alcoolemia, recusa ao teste e as medidas administrativas",
+    "Veículo com restrição, placa clonada e consulta no Sinesp",
+  ]},
+  { titulo: "3. Penal e processo penal da rua", itens: [
+    "Flagrante: hipóteses, condução e direitos do conduzido",
+    "Busca pessoal e veicular: fundamento e registro",
+    "Crimes mais comuns na abordagem e a tipificação básica",
+    "Mandado de prisão: conferência no BNMP e cumprimento",
+  ]},
+  { titulo: "4. Direitos humanos e uso da força", itens: [
+    "Uso diferenciado da força: legalidade, necessidade e proporcionalidade",
+    "Abordagem sem discriminação e registro do que foi feito",
+    "Atendimento a vítima e preservação do local",
+  ]},
+  { titulo: "5. Redação de relatório e ocorrência", itens: [
+    "Estrutura do relatório: fato, hora, local, envolvidos e providência",
+    "Usar os modelos prontos e ajustar ao fato real",
+    "Linguagem clara, sem opinião, com fonte quando citar norma",
+  ]},
+];
+
+function EstudoPromocao() {
+  const [corporacao, setCorporacao] = useState(
+    () => localStorage.getItem("spq-policial-corporacao") || "PM");
+  const [posto, setPosto] = useState(
+    () => localStorage.getItem("spq-policial-posto") || "");
+  const [feitos, setFeitos] = useState<string[]>(() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-estudo") || "[]"); }
+    catch { return []; }
+  });
+  const praca = localStorage.getItem("spq-policial-praca") || "";
+  const anos = praca
+    ? Math.floor((Date.now() - new Date(`${praca}T00:00:00`).getTime()) / (365.25 * 24 * 3600_000))
+    : null;
+  const total = TRILHA_ESTUDO.reduce((soma, t) => soma + t.itens.length, 0);
+  function alternar(chave: string) {
+    const novo = feitos.includes(chave)
+      ? feitos.filter((x) => x !== chave) : [...feitos, chave];
+    setFeitos(novo);
+    localStorage.setItem("spq-policial-estudo", JSON.stringify(novo));
+  }
+  return (
+    <div aria-label="Estudo para promoção">
+      <p className="text-sm leading-relaxed text-[var(--dim)]">
+        Trilha curta do que cai e do que você usa na rua. Promoção depende da
+        corporação, do estado, do posto atual, do tempo de serviço e de
+        curso ou prova interna: aqui você acompanha o estudo, e a regra
+        oficial continua sendo a da sua corporação.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2 [&>*]:min-w-0">
+        <div>
+          <label htmlFor="est-corp" className={labelCls}>Corporação</label>
+          <select id="est-corp" value={corporacao} className={inputCls}
+            onChange={(e) => { setCorporacao(e.target.value); localStorage.setItem("spq-policial-corporacao", e.target.value); }}>
+            <option value="PM">Polícia Militar</option>
+            <option value="PC">Polícia Civil</option>
+            <option value="PP">Polícia Penal</option>
+            <option value="PF">Polícia Federal</option>
+          </select>
+        </div>
+        <div>
+          <label htmlFor="est-posto" className={labelCls}>Posto ou cargo atual</label>
+          <input id="est-posto" value={posto} className={inputCls} placeholder="Ex.: Cabo, Agente"
+            onChange={(e) => { setPosto(e.target.value); localStorage.setItem("spq-policial-posto", e.target.value); }} />
+        </div>
+      </div>
+      <p className="mt-3 rounded-xl bg-[var(--surface-muted)] p-3 text-sm">
+        {anos !== null
+          ? `${anos} anos de serviço pela data de praça informada na escala${posto ? `, hoje ${posto}` : ""}. Confira o interstício e o curso exigidos na sua corporação.`
+          : "Informe a data de praça na Escala de serviço para ver seu tempo de serviço aqui."}
+      </p>
+      <div className="mt-4">
+        <div className="flex items-center justify-between text-sm font-bold">
+          <span>Seu progresso</span><span>{feitos.length} de {total}</span>
+        </div>
+        <div className="mt-1 h-3 overflow-hidden rounded-full bg-[var(--surface-muted)]">
+          <div className="h-full rounded-full bg-[var(--brand-orange)] transition-all"
+            style={{ width: `${total ? (feitos.length / total) * 100 : 0}%` }} />
+        </div>
+      </div>
+      {TRILHA_ESTUDO.map((trilha) => (
+        <div key={trilha.titulo} className="mt-4">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">{trilha.titulo}</p>
+          <ul className="mt-2 space-y-2">
+            {trilha.itens.map((item) => {
+              const chave = `${trilha.titulo}|${item}`;
+              const feito = feitos.includes(chave);
+              return (
+                <li key={chave}>
+                  <button type="button" onClick={() => alternar(chave)}
+                    className={`flex w-full items-start gap-3 rounded-xl border p-3 text-left text-sm ${
+                      feito ? "border-emerald-300 bg-emerald-50 dark:bg-emerald-950" : "border-[var(--border)]"}`}>
+                    <span className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md text-xs font-bold text-white ${feito ? "bg-emerald-500" : "bg-slate-300 dark:bg-slate-600"}`}>
+                      {feito ? "✓" : ""}
+                    </span>
+                    <span className={feito ? "line-through opacity-70" : ""}>{item}</span>
+                  </button>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function AbordagemCompleta() {
   const [parte, setParte] = useState<"guia" | "modelos" | "simulado">("guia");
   const partes = [
@@ -1452,7 +1570,8 @@ export function PolicialView() {
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
-  ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files][i] })) as {
+    { id: "estudo", titulo: "Estudo para promoção" },
+  ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -1594,6 +1713,11 @@ export function PolicialView() {
       {ativa === "relatorios" && (
         <section className={`${cardCls} mt-6`} aria-label="Modelos de relatório">
           <ModelosRelatorio />
+        </section>
+      )}
+      {ativa === "estudo" && (
+        <section className={`${cardCls} mt-6`} aria-label="Estudo para promoção">
+          <EstudoPromocao />
         </section>
       )}
       {ativa === "cac" && (
