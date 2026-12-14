@@ -118,6 +118,61 @@ function garantirFinanceiro() {
   for (const col of ["plano", "modalidade", "forma_pagamento"])
     if (cols.length && !cols.some((c) => c.name === col))
       db.exec(`ALTER TABLE joice_pacientes ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
+  // Vencimento por dia do mes (14/12/2026): dia_vencimento guarda o
+  // dia escolhido (ex.: todo dia 10); vencimento guarda a data do
+  // proximo vencimento calculado. Historico de pagamentos fica em
+  // tabela propria para a virada automatica nao apagar as Financas.
+  if (cols.length && !cols.some((c) => c.name === "dia_vencimento"))
+    db.exec("ALTER TABLE joice_pacientes ADD COLUMN dia_vencimento INTEGER NOT NULL DEFAULT 0");
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
+  // Migracao: quem ja tinha data de vencimento ganha o dia dela; quem
+  // ja estava paga ganha o registro no historico (uma vez so).
+  db.exec(`UPDATE joice_pacientes SET dia_vencimento=CAST(substr(vencimento,9,2) AS INTEGER)
+    WHERE dia_vencimento=0 AND vencimento LIKE '____-__-__'`);
+  const pagas = db.query("SELECT id, valor, pago_em FROM joice_pacientes WHERE pago=1").all() as any[];
+  for (const pac of pagas) {
+    const existe = db.query("SELECT id FROM joice_pagamentos WHERE paciente_id=?").get(pac.id) as any;
+    if (!existe && valorCentavos(pac.valor) > 0)
+      db.query("INSERT INTO joice_pagamentos (paciente_id, valor_centavos, data, criado_em) VALUES (?,?,?,?)")
+        .run(pac.id, valorCentavos(pac.valor), pac.pago_em || hojeBR(), now());
+  }
+}
+// Ciclo de cobranca pelo plano: mensal cobra todo mes, trimestral a
+// cada 3 meses, semestral a cada 6, sempre no dia escolhido.
+function cicloMeses(plano: string): number {
+  return plano === "Trimestral" ? 3 : plano === "Semestral" ? 6 : 1;
+}
+function dataNoDia(ano: number, mes: number, dia: number): string {
+  const ultimo = new Date(Date.UTC(ano, mes + 1, 0)).getUTCDate();
+  const d = Math.min(Math.max(1, dia), ultimo);
+  return `${ano}-${String(mes + 1).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
+}
+function somarMeses(data: string, meses: number, dia: number): string {
+  const [a, m] = data.split("-").map(Number);
+  const total = (a * 12 + (m - 1)) + meses;
+  return dataNoDia(Math.floor(total / 12), total % 12, dia);
+}
+function proximaDataDia(dia: number, aPartirDe: string): string {
+  const [a, m] = aPartirDe.split("-").map(Number);
+  const nesteMes = dataNoDia(a, m - 1, dia);
+  return nesteMes >= aPartirDe ? nesteMes : somarMeses(nesteMes, 1, dia);
+}
+// Virada automatica: chegou o dia do vencimento do ciclo seguinte,
+// a paciente paga volta para pendente (novo a receber), mantendo o
+// historico de pagamentos nas Financas.
+function aplicarViradaVencimento() {
+  const hoje = hojeBR();
+  getSqlite().query(
+    "UPDATE joice_pacientes SET pago=0 WHERE pago=1 AND vencimento!='' AND vencimento<=?")
+    .run(hoje);
+}
+function perfilJoice(): { rubrica: string; crefito: string } {
+  return {
+    rubrica: String(configGet("perfil_rubrica") ?? ""),
+    crefito: String(configGet("perfil_crefito") ?? ""),
+  };
 }
 function hojeBR(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -147,6 +202,12 @@ function validarLancamento(b: any): { erro?: string; dados?: any } {
   return { dados: { tipo, categoria, descricao: s(b.descricao, 200), valor_centavos: centavos, data } };
 }
 
+function diaVencimentoDe(b: any, atual: any): number {
+  let dia = Number(b.dia_vencimento) || 0;
+  if (!dia && /^\d{4}-\d{2}-\d{2}$/.test(s(b.vencimento, 20))) dia = Number(s(b.vencimento, 20).slice(8, 10));
+  if (!dia && atual?.dia_vencimento) dia = Number(atual.dia_vencimento);
+  return dia >= 1 && dia <= 31 ? dia : 0;
+}
 const PLANOS = ["Mensal", "Trimestral", "Semestral"];
 const MODALIDADES = ["Aula individual", "Dupla", "Trio"];
 const FORMAS_PAGAMENTO = ["Pix", "Dinheiro"];
@@ -166,6 +227,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
   const db = getSqlite();
   try {
     garantirFinanceiro();
+    aplicarViradaVencimento();
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
@@ -230,6 +292,20 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_sessoes WHERE token_hash!=?").run(tokenHash(atual));
       return json({ ok: true });
     }
+    if (path === "/api/joice/configuracoes" && req.method === "GET") {
+      return json({ ok: true, ...perfilJoice() });
+    }
+    if (path === "/api/joice/configuracoes" && req.method === "PUT") {
+      const b: any = await req.json().catch(() => ({}));
+      if (b.rubrica !== undefined) {
+        const rub = s(b.rubrica, 400000);
+        if (rub && !rub.startsWith("data:image/"))
+          return json({ ok: false, message: "Rubrica inválida. Desenhe de novo." }, 400);
+        configSet("perfil_rubrica", rub);
+      }
+      if (b.crefito !== undefined) configSet("perfil_crefito", s(b.crefito, 60));
+      return json({ ok: true, ...perfilJoice() });
+    }
     if (path === "/api/joice/pacientes" && req.method === "GET") {
       const rows = db.query("SELECT * FROM joice_pacientes ORDER BY criado_em DESC").all();
       return json({ ok: true, pacientes: rows });
@@ -239,14 +315,22 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!s(b.nome)) return json({ ok: false, message: "Informe o nome." }, 400);
       const vp = validarPlano(b);
       if (vp.erro) return json({ ok: false, message: vp.erro }, 400);
+      const diaV = diaVencimentoDe(b, null);
+      let venc = diaV ? proximaDataDia(diaV, hojeBR()) : s(b.vencimento, 20);
+      if (b.pago && venc) { venc = somarMeses(venc, cicloMeses(vp.plano), diaV || Number(venc.slice(8, 10))); }
       const r = db.query(`INSERT INTO joice_pacientes
-        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em,plano,modalidade,forma_pagamento)
-        VALUES (?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?,?,?,?)`).run(
+        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em,plano,modalidade,forma_pagamento,dia_vencimento)
+        VALUES (?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?,?,?,?,?)`).run(
         s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
         s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
-        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, now(), vp.plano, vp.modalidade, vp.forma);
-      if (b.pago) db.query("UPDATE joice_pacientes SET pago_em=? WHERE id=?")
-        .run(hojeBR(), Number(r.lastInsertRowid));
+        s(b.valor, 30), venc, b.pago ? 1 : 0, now(), vp.plano, vp.modalidade, vp.forma, diaV);
+      if (b.pago) {
+        db.query("UPDATE joice_pacientes SET pago_em=? WHERE id=?")
+          .run(hojeBR(), Number(r.lastInsertRowid));
+        if (valorCentavos(b.valor) > 0)
+          db.query("INSERT INTO joice_pagamentos (paciente_id, valor_centavos, data, criado_em) VALUES (?,?,?,?)")
+            .run(Number(r.lastInsertRowid), valorCentavos(b.valor), hojeBR(), now());
+      }
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mPdf = /^\/api\/joice\/pacientes\/(\d+)\/contrato\.pdf$/.exec(path);
@@ -273,15 +357,42 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!atual) return json({ ok: false, message: "Paciente não encontrada." }, 404);
       const vp = validarPlano(b, atual);
       if (vp.erro) return json({ ok: false, message: vp.erro }, 400);
-      const pagoEm = !b.pago ? "" : (atual?.pago && atual?.pago_em ? atual.pago_em : hojeBR());
+      const hoje = hojeBR();
+      const diaV = diaVencimentoDe(b, atual);
+      const valor = b.valor === undefined ? atual.valor : s(b.valor, 30);
+      let venc = atual.vencimento || "";
+      const diaMudou = diaV && diaV !== Number(atual.dia_vencimento || 0);
+      if (diaV && (diaMudou || !venc)) venc = proximaDataDia(diaV, hoje);
+      if (!diaV && b.vencimento !== undefined) venc = s(b.vencimento, 20);
+      let pagoEm = atual.pago_em || "";
+      if (b.pago && !atual.pago) {
+        // Marcou paga: entra no historico e o proximo vencimento pula
+        // um ciclo (mes/trimestre/semestre) a partir do vencimento atual.
+        pagoEm = hoje;
+        if (valorCentavos(valor) > 0)
+          db.query("INSERT INTO joice_pagamentos (paciente_id, valor_centavos, data, criado_em) VALUES (?,?,?,?)")
+            .run(Number(mPac[1]), valorCentavos(valor), hoje, now());
+        if (diaV) {
+          venc = somarMeses(venc || proximaDataDia(diaV, hoje), cicloMeses(vp.plano), diaV);
+          while (venc <= hoje) venc = somarMeses(venc, cicloMeses(vp.plano), diaV);
+        }
+      } else if (!b.pago && atual.pago) {
+        // Voltar para pendente na mao e correcao: tira o ultimo
+        // pagamento do historico. A virada automatica nao passa aqui.
+        pagoEm = "";
+        const ultimo = db.query(
+          "SELECT id FROM joice_pagamentos WHERE paciente_id=? ORDER BY id DESC").get(Number(mPac[1])) as any;
+        if (ultimo) db.query("DELETE FROM joice_pagamentos WHERE id=?").run(ultimo.id);
+        if (diaV) venc = proximaDataDia(diaV, hoje);
+      }
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
         nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=?,
-        plano=?,modalidade=?,forma_pagamento=? WHERE id=?`).run(
+        plano=?,modalidade=?,forma_pagamento=?,dia_vencimento=? WHERE id=?`).run(
         s(b.nome, 160) || atual.nome, s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
         s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
-        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, pagoEm,
-        vp.plano, vp.modalidade, vp.forma, Number(mPac[1]));
-      return json({ ok: true });
+        valor, venc, b.pago ? 1 : 0, pagoEm,
+        vp.plano, vp.modalidade, vp.forma, diaV, Number(mPac[1]));
+      return json({ ok: true, vencimento: venc, dia_vencimento: diaV });
     }
     if (mPac && req.method === "DELETE") {
       // Apagar a paciente apaga junto agenda, evolucao e links dela:
@@ -290,6 +401,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_agenda WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pacientes WHERE id=?").run(pid);
       return json({ ok: true });
     }
@@ -431,17 +543,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (path === "/api/joice/financeiro" && req.method === "GET") {
       const lancamentos = db.query(
         "SELECT * FROM joice_financeiro ORDER BY data DESC, id DESC").all();
-      // Entradas automaticas: paciente marcada paga com valor no painel.
-      const pagas = db.query(
-        "SELECT id, nome, valor, vencimento, pago_em, criado_em FROM joice_pacientes WHERE pago=1").all() as any[];
-      const automaticas = pagas
-        .map((p) => ({
-          id: "pac-" + p.id, automatico: true, tipo: "entrada", categoria: "Paciente",
-          descricao: p.nome, valor_centavos: valorCentavos(p.valor),
-          data: p.pago_em || p.vencimento ||
-            new Date(p.criado_em).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
-        }))
-        .filter((e) => e.valor_centavos > 0);
+      // Entradas automaticas: historico de pagamentos das pacientes.
+      // A virada de vencimento volta a paciente para pendente sem
+      // apagar o que ja foi pago.
+      const pagamentos = db.query(
+        `SELECT pg.id, pg.valor_centavos, pg.data, p.nome FROM joice_pagamentos pg
+         JOIN joice_pacientes p ON p.id=pg.paciente_id ORDER BY pg.data DESC, pg.id DESC`).all() as any[];
+      const automaticas = pagamentos.map((pg) => ({
+        id: "pag-" + pg.id, automatico: true, tipo: "entrada", categoria: "Paciente",
+        descricao: pg.nome, valor_centavos: pg.valor_centavos, data: pg.data,
+      }));
       // A receber: pendentes e vencidas com valor informado.
       const pendentes = db.query(
         "SELECT nome, valor, vencimento FROM joice_pacientes WHERE pago=0").all() as any[];
@@ -543,8 +654,10 @@ export async function contratoPdf(p: any): Promise<Uint8Array> {
     y -= espacoDepois;
   };
   // Cabecalho
+  const perfil = perfilJoice();
   paragrafo("Joice Ferreira Silva", fonteBold, 15, verde, 0);
-  paragrafo("FISIOTERAPIA", fonteBold, 9, dourado, 4);
+  paragrafo("FISIOTERAPIA", fonteBold, 9, dourado, perfil.crefito ? 2 : 4);
+  if (perfil.crefito) paragrafo("CREFITO " + perfil.crefito, fonte, 9.5, cinza, 4);
   pagina.drawLine({ start: { x: MARG, y }, end: { x: LARG - MARG, y }, thickness: 1.2, color: dourado });
   y -= 26;
   paragrafo(CONTRATO_TITULO, fonteBold, 16, verde, 12);
@@ -570,22 +683,26 @@ export async function contratoPdf(p: any): Promise<Uint8Array> {
   paragrafo(`Termo aceito eletronicamente em ${quando}.`, fonte, 10.5, cinza, 10);
   paragrafo("Assinatura (nome completo digitado):", fonte, 10.5, cinza, 2);
   paragrafo(p.assinatura || p.nome, fonteItalica, 14, verde, 12);
-  if (p.rubrica && String(p.rubrica).startsWith("data:image/")) {
+  const desenharRubrica = async (dataUrl: string, rotulo: string) => {
+    if (!dataUrl || !dataUrl.startsWith("data:image/")) return;
     try {
-      const b64 = String(p.rubrica).split(",")[1] || "";
+      const b64 = dataUrl.split(",")[1] || "";
       const bytes = Uint8Array.from(Buffer.from(b64, "base64"));
-      const img = String(p.rubrica).startsWith("data:image/jpeg") || String(p.rubrica).startsWith("data:image/jpg")
+      const img = dataUrl.startsWith("data:image/jpeg") || dataUrl.startsWith("data:image/jpg")
         ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
       const escala = Math.min(220 / img.width, 110 / img.height, 1);
       const w = img.width * escala, h = img.height * escala;
       novaPaginaSePrecisar(h + 30);
-      paragrafo("Rubrica feita na tela:", fonte, 10.5, cinza, 4);
+      paragrafo(rotulo, fonte, 10.5, cinza, 4);
       novaPaginaSePrecisar(h + 6);
       pagina.drawImage(img, { x: MARG, y: y - h, width: w, height: h });
       y -= h + 14;
     } catch (e) { console.error("[joice] rubrica no PDF:", e); }
-  }
+  };
+  await desenharRubrica(String(p.rubrica || ""), "Rubrica da paciente, feita na tela:");
+  await desenharRubrica(perfil.rubrica, "Rubrica da profissional:");
   paragrafo(`Cliente: ${p.nome}${p.cpf ? " - CPF " + p.cpf : ""}`, fonte, 10.5, cinza, 2);
-  paragrafo("Profissional: Joice Ferreira Silva - Fisioterapia", fonte, 10.5, cinza, 0);
+  paragrafo("Profissional: Joice Ferreira Silva - Fisioterapia" +
+    (perfil.crefito ? " - CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
   return doc.save();
 }

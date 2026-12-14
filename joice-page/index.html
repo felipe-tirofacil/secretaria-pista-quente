@@ -92,6 +92,13 @@ textarea{min-height:76px;resize:vertical}
 .opcoes button{flex:1;min-width:0;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:7px 2px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
 .opcoes button.sel{background:var(--verde2);border-color:var(--verde2);color:#fff}
 .plano-box label{margin:9px 0 4px;font-size:12.5px}.plano-box input{padding:8px 10px;font-size:14px;min-width:0;width:100%;box-sizing:border-box}.plano-box .acoes{margin-top:10px;flex-wrap:nowrap}.plano-box .acoes button{flex:1;padding:9px 4px;font-size:12.5px;white-space:nowrap}.dias button{padding:7px 0;font-size:11.5px}
+.grafico-dor{background:linear-gradient(180deg,#f4f8f4,#fff);border:1px solid #dfeade;border-radius:18px;padding:16px 14px 10px;margin:12px 0}
+.grafico-dor h3{margin:0;color:var(--verde);font-size:17px}
+.dor-resumo{display:flex;gap:8px;margin:10px 0 4px}
+.dor-resumo div{flex:1;background:#fff;border:1px solid #e6ebe4;border-radius:14px;padding:9px 6px;text-align:center}
+.dor-resumo b{font-size:19px;color:var(--verde);display:block;line-height:1.1}
+.dor-resumo span{font-size:10.5px;color:var(--suave);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#config-rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:16px;background:#fff;touch-action:none}
 .link-form{background:#f4f8f4;border:1.5px solid #d7e6d3;border-radius:16px;padding:16px;margin:14px 0 4px;word-break:break-all;font-weight:700;color:var(--verde2);line-height:1.5}
 .btn-wa{display:block;text-align:center;text-decoration:none;background:#1faa55;box-shadow:0 8px 20px rgba(31,170,85,.20)}
 
@@ -244,7 +251,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function telaLogin(){
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
@@ -260,8 +267,8 @@ async function entrar(){
  }catch(e){erro('#erro-login',e.message)}
 }
 async function carregar(){
- const[a,b,c,f]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios'),api('/api/joice/financeiro')]);
- pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;
+ const[a,b,c,f,g]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios'),api('/api/joice/financeiro'),api('/api/joice/configuracoes')]);
+ pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;configJoice=g;
  finLanc=f.lancamentos;finAuto=f.automaticas;finReceber=f.a_receber_centavos;finVencido=f.vencido_centavos;
 }
 async function telaPainel(){app.style.maxWidth='880px';
@@ -279,7 +286,8 @@ function desenharPainel(){
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
  <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
  <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button>
- <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button></div>
+ <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button>
+ <button class="${aba==='config'?'on':''}" onclick="aba='config';desenharPainel()">Ajustes</button></div>
  ${aba==='pacientes'?`
  <div class="totais">
   <div><b>${pacientes.length}</b><span>Pacientes</span></div>
@@ -294,7 +302,8 @@ function desenharPainel(){
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
- :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():htmlAgenda()}`;
+ :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
+ if(aba==='config')prepararConfigRubrica();
 }
 function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
  const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
@@ -314,7 +323,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${p.observacoes?`<b>Observações:</b> ${esc(p.observacoes)}<br>`:''}
   <b>Contrato:</b> ${p.contrato?'assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'não assinado'}<br>
   ${p.plano?`<b>Plano:</b> ${esc(p.plano)}${p.modalidade?' · '+esc(p.modalidade):''}<br>`:''}
-  ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
+  ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.dia_vencimento?`<b>Vencimento:</b> todo dia ${p.dia_vencimento}${p.vencimento?' · próximo: '+fmtData(p.vencimento):''}<br>`:p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
   ${p.forma_pagamento?`<b>Pagamento:</b> ${esc(p.forma_pagamento)}<br>`:''}
   ${htmlPlano(p)}
   ${p.rubrica?`<b>Rubrica:</b><br><img src="${p.rubrica}"><br>`:''}
@@ -353,9 +362,10 @@ function htmlPlano(p){
  <div class="linha">
   <div><label>Valor (R$)</label>
   <input id="plano-valor-${p.id}" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}"></div>
-  <div><label>Vencimento</label>
-  <input id="plano-vencimento-${p.id}" type="date" value="${esc(p.vencimento||'')}"></div>
+  <div><label>Dia do vencimento</label>
+  <input id="plano-dia-${p.id}" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" value="${p.dia_vencimento||''}"></div>
  </div>
+ <p style="color:#5a7264;font-size:12.5px;margin:7px 0 0;line-height:1.5">${p.vencimento?'Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>. ':''}Cobra ${p.plano==='Trimestral'?'a cada 3 meses':p.plano==='Semestral'?'a cada 6 meses':'todo mês'}, sempre nesse dia. Quando o dia chegar, ela volta para pendente sozinha.</p>
  <div class="passo">Dias e horário das aulas</div>
  <div class="opcoes dias" id="op-dias-${p.id}">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" onclick="this.classList.toggle('sel')">${n}</button>`).join('')}</div>
  <div class="linha">
@@ -376,22 +386,23 @@ function dadosPlano(id){
  const plano=opcaoEscolhida('plano',id),modalidade=opcaoEscolhida('modalidade',id);
  const forma=opcaoEscolhida('forma',id)||'Pix';
  const valor=document.getElementById('plano-valor-'+id).value.trim();
- const vencimento=document.getElementById('plano-vencimento-'+id).value;
+ const dia_vencimento=+document.getElementById('plano-dia-'+id).value||0;
  if(!plano)throw new Error('Selecione o plano: Mensal, Trimestral ou Semestral.');
  if(!modalidade)throw new Error('Selecione a modalidade: Aula individual, Dupla ou Trio.');
  const numero=Number(valor.replace(/\./g,'').replace(',','.'));
  if(!valor||!(numero>0))throw new Error('Informe o valor a pagar.');
- if(!vencimento)throw new Error('Informe o vencimento.');
+ if(!(dia_vencimento>=1&&dia_vencimento<=31))throw new Error('Informe o dia do vencimento, de 1 a 31. Ex.: todo dia 10.');
  const dias=[...document.querySelectorAll('#op-dias-'+id+' button.sel')].map(x=>+x.dataset.dia);
  const hora=document.getElementById('plano-hora-'+id).value;
  const inicio=document.getElementById('plano-inicio-'+id).value;
- return {...p,plano,modalidade,forma_pagamento:forma,valor,vencimento,dias,hora,inicio};
+ return {...p,plano,modalidade,forma_pagamento:forma,valor,dia_vencimento,dias,hora,inicio};
 }
 async function salvarPlano(id){
  try{
   const b=dadosPlano(id);
-  await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
-  let aviso='Plano salvo ✓';
+  const resp=await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  if(resp.vencimento)b.vencimento=resp.vencimento;
+  let aviso='Plano salvo ✓'+(b.vencimento?' · próximo vencimento '+fmtData(b.vencimento):'');
   if(b.dias.length&&b.hora){
    const r=await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
     body:JSON.stringify({plano:b.plano,dias:b.dias,hora:b.hora,inicio:b.inicio})});
@@ -407,7 +418,8 @@ async function enviarPlanoWhats(id){
  let b;try{b=dadosPlano(id)}catch(e){return alert(e.message)}
  const janela=window.open('','_blank');
  try{
-  await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  const resp=await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  if(resp.vencimento)b.vencimento=resp.vencimento;
   if(b.dias.length&&b.hora)await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
    body:JSON.stringify({plano:b.plano,dias:b.dias,hora:b.hora,inicio:b.inicio})}).catch(()=>{});
   const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
@@ -420,9 +432,10 @@ async function enviarPlanoWhats(id){
    +'• Modalidade: '+b.modalidade+'\n'
    +(b.dias.length&&b.hora?'• Aulas: '+b.dias.map(d=>['domingo','segunda','terça','quarta','quinta','sexta','sábado'][d]).join(', ')+' às '+b.hora+'\n':'')
    +'• *Valor a pagar: R$ '+valorFmt+'*\n'
-   +'• *Vencimento: '+fmtData(b.vencimento)+'*\n'
+   +'• *Vencimento: todo dia '+b.dia_vencimento+(b.vencimento?' (próximo: '+fmtData(b.vencimento)+')':'')+'*\n'
    +'• Pagamento: '+b.forma_pagamento+'\n\n'
-   +'Qualquer dúvida, estou à disposição.';
+   +'Qualquer dúvida, estou à disposição.'
+   +(configJoice.crefito?'\n\nJoice Ferreira Silva — Fisioterapeuta\nCREFITO '+configJoice.crefito:'');
   const link=waLink(b.whatsapp,msg);
   if(janela)janela.location=link;else location.href=link;
   telaPainel();
@@ -452,14 +465,15 @@ function formPaciente(p={}){
  <label>Forma de pagamento</label><select id="fp-forma_pagamento">
  ${['Pix','Dinheiro'].map(o=>`<option ${(p.forma_pagamento||'Pix')===o?'selected':''}>${o}</option>`).join('')}</select>
  <label>Nascimento</label><input id="fp-nascimento" type="date" value="${esc(p.nascimento||'')}">
- <label>Vencimento</label><input id="fp-vencimento" type="date" value="${esc(p.vencimento||'')}">
+ <label>Dia do vencimento (1 a 31)</label><input id="fp-dia_vencimento" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" value="${p.dia_vencimento||''}">
+ <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Cobra sempre nesse dia${p.vencimento?'. Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>':''}. Ao chegar o dia, volta para pendente sozinha.</p>
  <label class="check"><input type="checkbox" id="fp-pago" ${p.pago?'checked':''}><span>Já pagou</span></label>
  <div class="erro" id="erro-fp"></div>
  <button class="btn" onclick="salvarPaciente(${p.id||0})">Salvar</button>
  <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
 }
 async function salvarPaciente(id){
- const b={};for(const k of['nome','cpf','whatsapp','email','endereco','queixa','observacoes','valor','nascimento','vencimento','plano','modalidade','forma_pagamento'])
+ const b={};for(const k of['nome','cpf','whatsapp','email','endereco','queixa','observacoes','valor','nascimento','dia_vencimento','plano','modalidade','forma_pagamento'])
   b[k]=$('#fp-'+k).value.trim();
  b.pago=$('#fp-pago').checked?1:0;
  try{await api('/api/joice/pacientes'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});telaPainel()}
@@ -569,15 +583,30 @@ async function telaEvolucao(id){
 }
 function graficoDor(){
  const pts=evoLista.filter(e=>e.dor!==null&&e.dor!==undefined);
- if(pts.length<2)return pts.length?'<p style="color:#5a7264">Dor registrada: <b>'+pts[0].dor+'/10</b>. Com mais sessões, o gráfico aparece aqui.</p>':'';
- const W=600,H=180,P=34;
- const x=i=>P+i*(W-2*P)/(pts.length-1), y=v=>H-P-(v/10)*(H-2*P);
+ if(!pts.length)return '<div class="grafico-dor"><h3>Escala de dor</h3><p style="color:#5a7264;margin:8px 0 4px">Registre a primeira sessão com a dor de 0 a 10 e o gráfico aparece aqui.</p></div>';
+ const primeira=pts[0].dor,atual=pts[pts.length-1].dor,melhora=primeira-atual;
+ const W=640,H=270,P=40,base=H-44,topo=26;
+ const passo=(W-2*P)/Math.max(pts.length,1);
+ const x=i=>P+passo*i+passo/2, y=v=>base-(v/10)*(base-topo);
+ const cor=v=>v>=7?'#d9534f':v>=4?'#e0a63c':'#1faa55';
+ const larg=Math.min(46,passo*0.55);
  const linha=pts.map((e,i)=>x(i)+','+y(e.dor)).join(' ');
- return `<svg viewBox="0 0 ${W} ${H}" style="width:100%;background:#fcfdfc;border:1px solid #e6ebe4;border-radius:14px">
- ${[0,5,10].map(v=>`<line x1="${P}" y1="${y(v)}" x2="${W-P}" y2="${y(v)}" stroke="#e2eae2"/><text x="6" y="${y(v)+4}" font-size="13" fill="#5a7264">${v}</text>`).join('')}
- <polyline points="${linha}" fill="none" stroke="#14532d" stroke-width="3" stroke-linejoin="round"/>
- ${pts.map((e,i)=>`<circle cx="${x(i)}" cy="${y(e.dor)}" r="6" fill="#c99a3c"/><text x="${x(i)}" y="${y(e.dor)-12}" font-size="14" font-weight="bold" text-anchor="middle" fill="#14532d">${e.dor}</text><text x="${x(i)}" y="${H-8}" font-size="11" text-anchor="middle" fill="#5a7264">${fmtData(e.data).slice(0,5)}</text>`).join('')}
- </svg><p style="color:#5a7264;margin:6px 2px">Evolução da dor (0 a 10) por sessão.</p>`;
+ return `<div class="grafico-dor"><h3>Escala de dor (0 a 10)</h3>
+ <div class="dor-resumo">
+  <div><b>${primeira}/10</b><span>Primeira sessão</span></div>
+  <div><b>${atual}/10</b><span>Última sessão</span></div>
+  <div><b style="color:${melhora>0?'#166534':melhora<0?'#b91c1c':'var(--verde)'}">${melhora>0?'−'+melhora:melhora<0?'+'+(-melhora):'0'}</b><span>${melhora>0?'Melhora':melhora<0?'Piora':'Sem mudança'}</span></div>
+ </div>
+ <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block" role="img" aria-label="Gráfico da dor por sessão">
+ ${[0,2,4,6,8,10].map(v=>`<line x1="${P}" y1="${y(v)}" x2="${W-P+14}" y2="${y(v)}" stroke="#e2eae2"/><text x="8" y="${y(v)+5}" font-size="15" font-weight="bold" fill="#5a7264">${v}</text>`).join('')}
+ ${pts.map((e,i)=>`<rect x="${x(i)-larg/2}" y="${y(e.dor)}" width="${larg}" height="${Math.max(3,base-y(e.dor))}" rx="7" fill="${cor(e.dor)}" opacity=".82"/>`).join('')}
+ ${pts.length>1?`<polyline points="${linha}" fill="none" stroke="#14532d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+ ${pts.map((e,i)=>`<circle cx="${x(i)}" cy="${y(e.dor)}" r="7" fill="#fff" stroke="#14532d" stroke-width="3.5"/>
+  <text x="${x(i)}" y="${y(e.dor)-14}" font-size="17" font-weight="bold" text-anchor="middle" fill="#14532d">${e.dor}</text>
+  <text x="${x(i)}" y="${H-20}" font-size="13" font-weight="bold" text-anchor="middle" fill="#5a7264">${fmtData(e.data).slice(0,5)}</text>
+  <text x="${x(i)}" y="${H-4}" font-size="11" text-anchor="middle" fill="#8aa393">${e.data.slice(0,4)}</text>`).join('')}
+ </svg>
+ <p style="color:#5a7264;margin:2px 2px 6px;font-size:13px">Cada barra é uma sessão. Quanto menor a dor, melhor a evolução.</p></div>`;
 }
 function desenharEvolucao(){
  const p=evoPaciente;
@@ -887,6 +916,46 @@ async function salvarLancamento(id){
 }
 async function apagarLancamento(id){if(!confirm('Apagar este lançamento?'))return;
  await api('/api/joice/financeiro/'+id,{method:'DELETE'});aba='financas';telaPainel()}
+
+/* ---------- Configurações: rubrica dela + CREFITO ---------- */
+let configRubricaFeita=false;
+function htmlConfig(){
+ return `<section class="card">
+ <h2 style="color:var(--verde);margin-top:0">Configurações</h2>
+ <p style="color:#4c6659;line-height:1.6;margin:0">Sua rubrica e seu registro saem em todos os contratos em PDF. O registro também aparece na mensagem do plano no WhatsApp.</p>
+ <label>Número de registro de fisioterapeuta (CREFITO)</label>
+ <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
+ <label>Sua rubrica — desenhe com o dedo</label>
+ ${configJoice.rubrica?'<p style="color:#166534;font-weight:700;margin:0 0 8px">Rubrica salva ✓ Desenhe de novo só se quiser trocar.</p><img src="'+configJoice.rubrica+'" style="max-height:90px;background:#fff;border:1px solid var(--linha);border-radius:12px;margin-bottom:10px">':''}
+ <canvas id="config-rubrica" width="640" height="300"></canvas>
+ <button class="limpar" onclick="limparConfigRubrica()">Limpar desenho</button>
+ <div class="erro" id="erro-config"></div>
+ <button class="btn" onclick="salvarConfig()">Salvar configurações</button>
+ <p id="config-ok" style="display:none;color:#166534;font-weight:700;text-align:center"></p>
+ <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
+ </section>`;
+}
+function prepararConfigRubrica(){
+ const c=$('#config-rubrica');if(!c)return;
+ const ctx=c.getContext('2d');let desenhando=false,ult=null,comp=0;configRubricaFeita=false;
+ ctx.lineWidth=3.4;ctx.lineCap='round';ctx.strokeStyle='#14532d';
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.addEventListener('pointerdown',e=>{desenhando=true;ult=pos(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!desenhando)return;const p=pos(e);
+  comp+=Math.hypot(p[0]-ult[0],p[1]-ult[1]);ctx.beginPath();ctx.moveTo(...ult);ctx.lineTo(...p);ctx.stroke();ult=p;
+  if(comp>60)configRubricaFeita=true});
+ c.addEventListener('pointerup',()=>desenhando=false);
+ c._limpar=()=>{ctx.clearRect(0,0,c.width,c.height);comp=0;configRubricaFeita=false};
+}
+function limparConfigRubrica(){const c=$('#config-rubrica');if(c&&c._limpar)c._limpar()}
+async function salvarConfig(){
+ const b={crefito:$('#config-crefito').value.trim()};
+ if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
+ try{configJoice=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify(b)});
+  const ok=$('#config-ok');ok.textContent='Configurações salvas ✓';ok.style.display='block';
+  setTimeout(()=>desenharPainel(),900);
+ }catch(e){erro('#erro-config',e.message)}
+}
 
 /* ---------- Formulário de cadastro (link salvo) ---------- */
 function linkFormulario(){return location.origin+'/'}
