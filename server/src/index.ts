@@ -137,16 +137,16 @@ const server = Bun.serve({
           { headers: { "Content-Type": "text/plain; charset=utf-8", ...JOICE_SECURITY_HEADERS } },
         );
       }
-      if (path === "/logo.png" || path === "/logo-nova.png") {
-        const logo = serveFile(join(JOICE_PAGE_DIR, path === "/logo-nova.png" ? "logo-nova.png" : "logo.png"));
+      if (path === "/logo.png" || path === "/logo-nova.png" || path === "/cartao-apresentacao.jpg") {
+        const logo = serveFile(join(JOICE_PAGE_DIR, path.slice(1)));
         if (logo) {
           for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) logo.headers.set(k, v);
           logo.headers.set("Cache-Control", "public, max-age=86400");
           return logo;
         }
       }
-      // Cadastro publico = codigo exato da previa aprovada (joice-page/cadastro.html,
-      // girassol SVG em linhas finas douradas); painel/evolucao seguem no index.html.
+      // Cadastro publico = joice-page/cadastro.html, com o cartao de
+      // apresentacao da Joice no topo; painel/evolucao seguem no index.html.
       const paginaJoice = (path === "/" || path === "/cadastro") ? "cadastro.html" : "index.html";
       const index = serveFile(join(JOICE_PAGE_DIR, paginaJoice));
       if (index) {

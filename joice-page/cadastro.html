@@ -91,57 +91,24 @@
         margin: 0 auto;
         padding: clamp(1rem, 3vw, 1.6rem) clamp(1rem, 4vw, 1.5rem) 2.2rem;
       }
-      /* ---------- bloco de apresentação ---------- */
+      /* ---------- bloco de apresentação: cartão da Joice ---------- */
       .apresentacao {
-        position: relative;
-        overflow: hidden;
-        isolation: isolate;
-        margin-bottom: 1rem;
-        padding: clamp(1.7rem, 4.5vw, 2.7rem) clamp(1.35rem, 4.5vw, 2.8rem);
+        margin: 0 0 1rem;
         border: 1px solid var(--line);
         border-radius: 24px;
-        background: linear-gradient(118deg, #e7f0e8 0%, #f2f7f1 46%, #ffffff 100%);
+        overflow: hidden;
+        background: #f3e9dc;
         box-shadow: var(--shadow);
       }
-      .apresentacao .girassol {
-        position: absolute;
-        z-index: -1;
-        top: 50%;
-        right: clamp(-96px, -6vw, -44px);
-        width: clamp(250px, 38vw, 360px);
+      .apresentacao img {
+        display: block;
+        width: 100%;
         height: auto;
-        transform: translateY(-50%) rotate(8deg);
-        opacity: 0.2;
-        pointer-events: none;
       }
-      .apresentacao .filete {
-        width: 46px; height: 3px;
-        margin-bottom: 1.05rem;
-        border-radius: 999px;
-        background: var(--gold);
-      }
-      .apresentacao h1 {
-        margin: 0;
-        max-width: 11.5ch;
-        font-size: clamp(2.15rem, 5.4vw, 3.05rem);
-        font-weight: 800;
-        line-height: 1.07;
-        letter-spacing: -0.03em;
-        color: var(--deep);
-      }
-      .apresentacao h1 em {
-        font-family: "Cormorant Garamond", Georgia, serif;
-        font-style: italic;
-        font-weight: 600;
-        letter-spacing: 0;
-        color: var(--teal);
-      }
-      .apresentacao p {
-        margin: 0.95rem 0 0;
-        max-width: 28rem;
-        font-size: clamp(1rem, 2.4vw, 1.12rem);
-        line-height: 1.55;
-        color: var(--muted);
+      .sr-only {
+        position: absolute; width: 1px; height: 1px;
+        margin: -1px; padding: 0; overflow: hidden;
+        clip: rect(0 0 0 0); white-space: nowrap; border: 0;
       }
 
       /* ---------- cartão do formulário ---------- */
@@ -414,9 +381,7 @@
       footer strong { color: var(--deep); }
 
       @media (max-width: 560px) {
-        .apresentacao { padding: 1.65rem 1.3rem 1.75rem; }
-        .apresentacao .girassol { width: 262px; right: -104px; opacity: 0.17; }
-        .apresentacao p { max-width: 16.5rem; }
+        .apresentacao { border-radius: 20px; }
         .grid { grid-template-columns: 1fr; }
         .marca img { height: 48px; }
         .marca-nome strong { font-size: 0.95rem; }
@@ -447,73 +412,11 @@
     </style>
   </head>
   <body>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="marca">
-          <img src="/logo-nova.png" alt="Logo de Joice Ferreira — Fisioterapia" width="560" height="384" />
-        </div>
-        <span class="area">Área do paciente</span>
-      </div>
-    </header>
 
     <main class="wrap">
       <section class="apresentacao" aria-labelledby="tituloApresentacao">
-        <svg class="girassol" viewBox="-170 -170 340 340" aria-hidden="true" focusable="false">
-          <defs>
-            <path id="petala" d="M0 -158 C 24 -118 24 -72 0 -40 C -24 -72 -24 -118 0 -158 Z" />
-            <path id="petala-interna" d="M0 -122 C 19 -92 19 -62 0 -38 C -19 -62 -19 -92 0 -122 Z" />
-          </defs>
-          <g fill="rgba(169, 124, 69, 0.14)" stroke="#a97c45" stroke-width="2">
-            <use href="#petala" />
-            <use href="#petala" transform="rotate(22.5)" />
-            <use href="#petala" transform="rotate(45)" />
-            <use href="#petala" transform="rotate(67.5)" />
-            <use href="#petala" transform="rotate(90)" />
-            <use href="#petala" transform="rotate(112.5)" />
-            <use href="#petala" transform="rotate(135)" />
-            <use href="#petala" transform="rotate(157.5)" />
-            <use href="#petala" transform="rotate(180)" />
-            <use href="#petala" transform="rotate(202.5)" />
-            <use href="#petala" transform="rotate(225)" />
-            <use href="#petala" transform="rotate(247.5)" />
-            <use href="#petala" transform="rotate(270)" />
-            <use href="#petala" transform="rotate(292.5)" />
-            <use href="#petala" transform="rotate(315)" />
-            <use href="#petala" transform="rotate(337.5)" />
-          </g>
-          <g fill="rgba(255, 255, 255, 0.55)" stroke="#a97c45" stroke-width="1.6">
-            <use href="#petala-interna" transform="rotate(11.25)" />
-            <use href="#petala-interna" transform="rotate(33.75)" />
-            <use href="#petala-interna" transform="rotate(56.25)" />
-            <use href="#petala-interna" transform="rotate(78.75)" />
-            <use href="#petala-interna" transform="rotate(101.25)" />
-            <use href="#petala-interna" transform="rotate(123.75)" />
-            <use href="#petala-interna" transform="rotate(146.25)" />
-            <use href="#petala-interna" transform="rotate(168.75)" />
-            <use href="#petala-interna" transform="rotate(191.25)" />
-            <use href="#petala-interna" transform="rotate(213.75)" />
-            <use href="#petala-interna" transform="rotate(236.25)" />
-            <use href="#petala-interna" transform="rotate(258.75)" />
-            <use href="#petala-interna" transform="rotate(281.25)" />
-            <use href="#petala-interna" transform="rotate(303.75)" />
-            <use href="#petala-interna" transform="rotate(326.25)" />
-            <use href="#petala-interna" transform="rotate(348.75)" />
-          </g>
-          <circle r="46" fill="#123f38" stroke="#a97c45" stroke-width="2.5" />
-          <g fill="#d9b77c">
-            <circle cx="-24" cy="-18" r="3.2" /><circle cx="-8" cy="-26" r="3.2" />
-            <circle cx="9" cy="-26" r="3.2" /><circle cx="24" cy="-17" r="3.2" />
-            <circle cx="-30" cy="0" r="3.2" /><circle cx="-15" cy="-8" r="3.2" />
-            <circle cx="0" cy="-10" r="3.2" /><circle cx="15" cy="-8" r="3.2" />
-            <circle cx="30" cy="0" r="3.2" /><circle cx="-22" cy="14" r="3.2" />
-            <circle cx="-7" cy="7" r="3.2" /><circle cx="8" cy="7" r="3.2" />
-            <circle cx="22" cy="14" r="3.2" /><circle cx="-12" cy="25" r="3.2" />
-            <circle cx="3" cy="22" r="3.2" /><circle cx="15" cy="27" r="3.2" />
-          </g>
-        </svg>
-        <div class="filete" aria-hidden="true"></div>
-        <h1 id="tituloApresentacao">Seu atendimento <em>começa aqui.</em></h1>
-        <p>Cadastro e termo em poucos minutos, direto pelo celular.</p>
+        <h1 id="tituloApresentacao" class="sr-only">Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular.</h1>
+        <img src="/cartao-apresentacao.jpg" alt="Joice Ferreira Fisioterapia — Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular." width="1000" height="1048" fetchpriority="high" />
       </section>
 
       <div class="card" id="cartao">
