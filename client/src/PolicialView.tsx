@@ -79,8 +79,6 @@ function CalculadoraExtra() {
   const [estado, setEstado] = useState(
     () => localStorage.getItem("spq-policial-estado") || "RJ",
   );
-  const [estado, setEstado] = useState(
-    () => localStorage.getItem("spq-policial-estado") || "RJ");
   const [corporacao, setCorporacao] = useState(
     () => localStorage.getItem("spq-policial-corporacao") || "PM",
   );
