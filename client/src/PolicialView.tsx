@@ -1800,8 +1800,8 @@ function EstudoPromocao() {
         </p>
         <div className="mt-2">
           <SimuladoBlocos key={`${estado}-${corporacao}-${faixaDoPosto(corporacao, posto)}`}
-            questoes={[...QUESTOES_ESTUDO, ...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixaDoPosto(corporacao, posto)]]}
-            intro={`Questões comentadas dos 5 temas da trilha, mais o bloco do ${estado === "SP" ? "São Paulo, no padrão do concurso interno da PMESP" : "Rio de Janeiro, no padrão das provas internas da PMERJ"}, com gabarito explicado e fonte em cada resposta.`} />
+            questoes={[...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixaDoPosto(corporacao, posto)], ...QUESTOES_ESTUDO]}
+            intro={`Simulado do ${estado === "SP" ? "São Paulo" : "Rio de Janeiro"}${posto ? ` para ${posto}` : ""}: primeiro o bloco do estado e da faixa do posto, depois os 5 temas da trilha. Gabarito explicado e fonte em cada resposta.`} />
         </div>
       </div>
       {TRILHA_ESTUDO.map((trilha) => (
