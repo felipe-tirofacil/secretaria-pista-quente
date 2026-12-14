@@ -1005,6 +1005,15 @@ function EscalaServico() {
     a.href = url; a.download = "minha-escala-tiro-facil.ics"; a.click();
     URL.revokeObjectURL(url);
   }
+  const [diasPagamento, setDiasPagamento] = useState<Record<string, string>>(() => {
+    try { return JSON.parse(localStorage.getItem("spq-policial-dias-pagamento") || "{}"); }
+    catch { return {}; }
+  });
+  function salvarDiaPagamento(tipo: string, dia: string) {
+    const novo = { ...diasPagamento, [tipo]: dia };
+    setDiasPagamento(novo);
+    localStorage.setItem("spq-policial-dias-pagamento", JSON.stringify(novo));
+  }
   const anosPraca = praca
     ? Math.floor((Date.now() - new Date(`${praca}T00:00:00`).getTime()) / (365.25 * 24 * 3600_000))
     : null;
@@ -1224,6 +1233,52 @@ function EscalaServico() {
                     </strong>
                     {futuro && <span className="block text-xs text-orange-500">previsto</span>}
                   </span>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+      )}
+      {servicosDoMes.length > 0 && (
+        <div className="mt-4 rounded-2xl border border-[var(--border)] p-4">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Quando cai o dinheiro
+          </p>
+          <p className="mt-1 text-sm text-[var(--dim)]">
+            Informe o dia do mês em que cada serviço costuma pagar: a
+            plataforma mostra a próxima data e quanto entra em cada uma.
+          </p>
+          <div className="mt-3 space-y-3">
+            {Object.entries(
+              servicosDoMes.reduce<Record<string, number>>((acc, x) => {
+                acc[x.tipo] = (acc[x.tipo] ?? 0) + (Number(x.valor.replace(",", ".")) || 0);
+                return acc;
+              }, {}),
+            ).map(([tipo, soma]) => {
+              const dia = Number(diasPagamento[tipo]) || 0;
+              let proxima = "";
+              if (dia >= 1 && dia <= 31) {
+                const d = new Date(hoje.getFullYear(), hoje.getMonth(), dia);
+                if (d.getTime() < hoje.getTime()) d.setMonth(d.getMonth() + 1);
+                proxima = d.toLocaleDateString("pt-BR", { day: "2-digit", month: "long" });
+              }
+              return (
+                <div key={tipo} className="flex items-center gap-3">
+                  <span className="h-9 w-9 shrink-0 rounded-[10px]" style={{ background: corTipo(tipo) }} />
+                  <span className="min-w-0 flex-1">
+                    <span className="block font-bold">{tipo} · {brl(soma)}</span>
+                    <span className="block text-xs text-[var(--dim)]">
+                      {proxima ? `Próximo pagamento: ${proxima}` : "Informe o dia que costuma cair"}
+                    </span>
+                  </span>
+                  <label className="flex items-center gap-1 text-xs font-bold">
+                    dia
+                    <input type="number" min={1} max={31} inputMode="numeric"
+                      value={diasPagamento[tipo] ?? ""}
+                      onChange={(e) => salvarDiaPagamento(tipo, e.target.value)}
+                      className="w-16 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-2 py-2 text-sm"
+                      aria-label={`Dia do pagamento de ${tipo}`} />
+                  </label>
                 </div>
               );
             })}
