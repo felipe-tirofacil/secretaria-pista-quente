@@ -24,6 +24,7 @@ import {
   Search,
   ShieldCheck,
   Trash2,
+  Users,
   type LucideIcon,
 } from "lucide-react";
 
@@ -2328,15 +2329,12 @@ function AbordagemCompleta() {
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
-    { id: "bnmp", titulo: "Portal BNMP — mandado de prisão" },
-    { id: "desaparecidos", titulo: "Pessoas desaparecidas" },
-    { id: "processos", titulo: "Consulta de processo judicial" },
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
     { id: "estudo", titulo: "Estudo para promoção" },
-  ].map((item, i) => ({ ...item, Icon: [Search, Search, Files, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -2359,6 +2357,26 @@ export function PolicialView() {
               aqui no menu
             </span>
           </span>
+        </div>
+        <div className="mt-4 grid grid-cols-3 gap-2 sm:gap-3" role="group" aria-label="Consultas oficiais">
+          {([
+            { id: "bnmp" as FerramentaPolicial, titulo: "Mandado de prisão — BNMP", Icone: Search },
+            { id: "desaparecidos" as FerramentaPolicial, titulo: "Pessoas desaparecidas", Icone: Users },
+            { id: "processos" as FerramentaPolicial, titulo: "Processo judicial", Icone: Files },
+          ]).map(({ id, titulo, Icone }) => (
+            <button key={id} type="button" aria-expanded={ativa === id}
+              onClick={() => setAtiva(ativa === id ? null : id)}
+              className={`flex min-h-[132px] flex-col items-center justify-center gap-3 rounded-[24px] px-2 py-5 text-center text-white shadow-[0_1px_2px_rgba(11,34,57,0.2),0_18px_38px_-20px_rgba(11,34,57,0.6)] transition-colors ${
+                ativa === id ? "bg-[#123252] ring-2 ring-[var(--brand-orange)]" : "bg-[#0b2239] hover:bg-[#123252]"
+              }`}>
+              <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
+                <Icone aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
+              </span>
+              <span className="font-[family-name:var(--font-display)] text-[14px] font-extrabold leading-snug">
+                {titulo}
+              </span>
+            </button>
+          ))}
         </div>
         <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Ferramentas do policial">
           {itens.map((item) => {
@@ -2393,9 +2411,8 @@ export function PolicialView() {
         </div>
         {ativa === null && (
           <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-            Nenhuma ferramenta aberta — toque em uma acima para usar. Seus
-            documentos ficam na guia Docs, com aviso de vencimento, e as
-            notícias na Tiro Fácil News.
+            Nenhuma ferramenta aberta — toque em uma acima para usar. As
+            notícias ficam na Tiro Fácil News.
           </p>
         )}
       </section>
