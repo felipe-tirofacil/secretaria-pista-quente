@@ -1630,6 +1630,17 @@ const TRILHA_ESTUDO: { titulo: string; itens: string[] }[] = [
   ]},
 ];
 
+const POSTOS_POR_CORPORACAO: Record<string, string[]> = {
+  PM: ["Soldado", "Cabo", "Terceiro-sargento", "Segundo-sargento", "Primeiro-sargento",
+    "Subtenente", "Segundo-tenente", "Primeiro-tenente", "Capitão", "Major",
+    "Tenente-coronel", "Coronel"],
+  PC: ["Agente de polícia", "Escrivão", "Inspetor", "Oficial de polícia",
+    "Perito criminal", "Delegado"],
+  PP: ["Policial penal", "Policial penal classe especial", "Supervisor", "Diretor de unidade"],
+  PF: ["Agente de polícia federal", "Escrivão de polícia federal",
+    "Papiloscopista policial federal", "Perito criminal federal", "Delegado de polícia federal"],
+};
+
 function EstudoPromocao() {
   const [estado, setEstado] = useState(
     () => localStorage.getItem("spq-policial-estado") || "RJ");
@@ -1672,7 +1683,7 @@ function EstudoPromocao() {
         <div>
           <label htmlFor="est-corp" className={labelCls}>Corporação</label>
           <select id="est-corp" value={corporacao} className={inputCls}
-            onChange={(e) => { setCorporacao(e.target.value); localStorage.setItem("spq-policial-corporacao", e.target.value); }}>
+            onChange={(e) => { setCorporacao(e.target.value); localStorage.setItem("spq-policial-corporacao", e.target.value); setPosto(""); localStorage.removeItem("spq-policial-posto"); }}>
             <option value="PM">Polícia Militar</option>
             <option value="PC">Polícia Civil</option>
             <option value="PP">Polícia Penal</option>
@@ -1681,8 +1692,13 @@ function EstudoPromocao() {
         </div>
         <div>
           <label htmlFor="est-posto" className={labelCls}>Posto ou cargo atual</label>
-          <input id="est-posto" value={posto} className={inputCls} placeholder="Ex.: Cabo, Agente"
-            onChange={(e) => { setPosto(e.target.value); localStorage.setItem("spq-policial-posto", e.target.value); }} />
+          <select id="est-posto" value={posto} className={inputCls}
+            onChange={(e) => { setPosto(e.target.value); localStorage.setItem("spq-policial-posto", e.target.value); }}>
+            <option value="">Selecione</option>
+            {(POSTOS_POR_CORPORACAO[corporacao] ?? []).map((nome) => (
+              <option key={nome} value={nome}>{nome}</option>
+            ))}
+          </select>
         </div>
       </div>
       <p className="mt-3 rounded-xl bg-[var(--surface-muted)] p-3 text-sm">
