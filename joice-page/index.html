@@ -75,8 +75,8 @@ textarea{min-height:76px;resize:vertical}
 .detalhe b{color:var(--teal)}
 .detalhe img{max-height:80px;background:#fff;border:1px solid var(--linha);border-radius:10px}
 .aviso{background:#fdf3d8;color:#7a5205;border-radius:16px;padding:13px 15px;font-weight:700;margin-bottom:12px;line-height:1.5}
-.abas{display:flex;gap:4px;margin-bottom:16px;background:#e8efe5;border-radius:999px;padding:4px}
-.abas button{flex:1;padding:10px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:14.5px}
+.abas{display:flex;gap:2px;margin-bottom:16px;background:#e8efe5;border-radius:999px;padding:4px}
+.abas button{flex:1;min-width:0;padding:10px 2px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:14px;white-space:nowrap}
 .abas button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
 .cal button{padding:10px 2px;border:1px solid transparent;background:#f7faf5;border-radius:12px;font-weight:700;cursor:pointer;color:#33513f;font-size:13.5px}
@@ -85,6 +85,8 @@ textarea{min-height:76px;resize:vertical}
 .cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default;font-weight:800;text-transform:uppercase}
 .navmes{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;color:var(--verde)}
 .navmes button{border:0;background:#eef3ec;border-radius:999px;width:38px;height:38px;font-size:19px;cursor:pointer;color:var(--verde2)}
+.link-form{background:#f4f8f4;border:1.5px solid #d7e6d3;border-radius:16px;padding:16px;margin:14px 0 4px;word-break:break-all;font-weight:700;color:var(--verde2);line-height:1.5}
+.btn-wa{display:block;text-align:center;text-decoration:none;background:#1faa55;box-shadow:0 8px 20px rgba(31,170,85,.20)}
 
 /* Financas — mesmo padrao do controle do Policial */
 .fin-modos{display:flex;gap:4px;margin-bottom:12px;background:#e8efe5;border-radius:999px;padding:4px}
@@ -113,6 +115,7 @@ textarea{min-height:76px;resize:vertical}
  .card{padding:22px 18px;border-radius:24px}
  .totais b{font-size:19px}
  .etapas{gap:14px}.etapas button{font-size:14px}
+ .abas button{font-size:12.5px;padding:9px 1px}
 }
 </style></head><body>
 <header class="topo"><img src="/logo.png" alt="Joice Ferreira Fisioterapia">
@@ -268,7 +271,8 @@ function desenharPainel(){
  app.innerHTML=`
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
  <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
- <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button></div>
+ <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button>
+ <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button></div>
  ${aba==='pacientes'?`
  <div class="totais">
   <div><b>${pacientes.length}</b><span>Pacientes</span></div>
@@ -283,7 +287,7 @@ function desenharPainel(){
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
- :aba==='financas'?htmlFinancas():htmlAgenda()}`;
+ :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():htmlAgenda()}`;
 }
 function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
  const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
@@ -766,6 +770,29 @@ async function salvarLancamento(id){
 }
 async function apagarLancamento(id){if(!confirm('Apagar este lançamento?'))return;
  await api('/api/joice/financeiro/'+id,{method:'DELETE'});aba='financas';telaPainel()}
+
+/* ---------- Formulário de cadastro (link salvo) ---------- */
+function linkFormulario(){return location.origin+'/'}
+function htmlFormulario(){
+ const link=linkFormulario();
+ const msg='Olá! Aqui é a Joice Ferreira, da fisioterapia. Para começarmos seu atendimento, preencha seu cadastro e assine o termo por este link: '+link+' Leva poucos minutos, direto pelo celular. Qualquer dúvida, estou à disposição. 🌻';
+ return `<section class="card">
+ <h2 style="color:var(--verde);margin-top:0">Formulário de cadastro</h2>
+ <p style="color:#4c6659;line-height:1.6;margin:0">Este é o link que você envia para a paciente se cadastrar e assinar o termo. Ao concluir, o cadastro cai direto aqui no seu painel. O link fica salvo nesta aba, para você não esquecer.</p>
+ <div class="link-form">${esc(link)}</div>
+ <button class="btn" id="btn-copiar-link" onclick="copiarLinkFormulario()">Copiar link</button>
+ <a class="btn btn-wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar pelo WhatsApp</a>
+ <a class="btn btn2" style="display:block;text-align:center;text-decoration:none" target="_blank" href="${esc(link)}">Abrir formulário</a>
+ <p style="color:#5a7264;font-size:13.5px;line-height:1.55">No WhatsApp, você escolhe a paciente e a mensagem já vai pronta, com o link do cadastro.</p>
+ </section>`;
+}
+async function copiarLinkFormulario(){
+ const btn=$('#btn-copiar-link'),link=linkFormulario();
+ try{await navigator.clipboard.writeText(link)}
+ catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);
+  t.select();document.execCommand('copy');t.remove()}
+ if(btn){btn.textContent='Link copiado ✓';setTimeout(()=>btn.textContent='Copiar link',2500)}
+}
 
 if(location.pathname.startsWith('/evolucao/'))telaEvolucaoPublica(location.pathname.split('/')[2]);
 else if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
