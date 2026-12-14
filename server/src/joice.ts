@@ -307,8 +307,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       return json({ ok: true, ...perfilJoice() });
     }
     if (path === "/api/joice/pacientes" && req.method === "GET") {
-      const rows = db.query("SELECT * FROM joice_pacientes ORDER BY criado_em DESC").all();
+      // Lista sem a rubrica (imagem pesada): ela vem ao abrir a paciente.
+      const rows = (db.query("SELECT * FROM joice_pacientes ORDER BY criado_em DESC").all() as any[])
+        .map((r) => ({ ...r, rubrica: "", tem_rubrica: r.rubrica ? 1 : 0 }));
       return json({ ok: true, pacientes: rows });
+    }
+    const mRub = /^\/api\/joice\/pacientes\/(\d+)\/rubrica$/.exec(path);
+    if (mRub && req.method === "GET") {
+      const r = db.query("SELECT rubrica FROM joice_pacientes WHERE id=?").get(Number(mRub[1])) as any;
+      if (!r) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      return json({ ok: true, rubrica: r.rubrica || "" });
     }
     if (path === "/api/joice/pacientes" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
@@ -413,24 +421,31 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const meses = ({ Mensal: 1, Trimestral: 3, Semestral: 6 } as any)[s(b.plano, 30)];
       const dias = Array.isArray(b.dias) ? [...new Set(b.dias.map(Number).filter((d: number) => d >= 0 && d <= 6))] : [];
       const hora = s(b.hora, 10);
+      // Horario por dia da semana (14/12/2026): {1:"09:00",3:"14:00"}.
+      const horarios: Record<string, string> = {};
+      if (b.horarios && typeof b.horarios === "object")
+        for (const d of dias) if (/^\d{2}:\d{2}$/.test(s(b.horarios[d], 10))) horarios[d] = s(b.horarios[d], 10);
       if (!meses) return json({ ok: false, message: "Selecione o plano: Mensal, Trimestral ou Semestral." }, 400);
-      if (!dias.length || !hora) return json({ ok: false, message: "Escolha os dias da semana e o horário das aulas." }, 400);
+      if (!dias.length || (!hora && !Object.keys(horarios).length))
+        return json({ ok: false, message: "Escolha os dias da semana e o horário de cada dia." }, 400);
       const dur = Math.max(15, Math.min(480, Number(b.duracao) || 60));
       const inicio = /^\d{4}-\d{2}-\d{2}$/.test(s(b.inicio, 20)) ? new Date(s(b.inicio, 20) + "T12:00:00Z") : new Date();
       const fim = new Date(inicio); fim.setUTCMonth(fim.getUTCMonth() + meses);
       let criadas = 0; const conflitos: string[] = [];
       for (let d = new Date(inicio); d < fim; d.setUTCDate(d.getUTCDate() + 1)) {
         if (!dias.includes(d.getUTCDay())) continue;
+        const horaDia = horarios[d.getUTCDay()] || hora;
+        if (!horaDia) continue;
         const data = d.toISOString().slice(0, 10);
         const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
         if (bloq) { conflitos.push(`${data} (dia bloqueado)`); continue; }
-        const ini = minutos(hora), f = ini + dur;
+        const ini = minutos(horaDia), f = ini + dur;
         const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado'").all(data) as any[];
         const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < f);
-        if (choque) { conflitos.push(`${data} ${hora} (ocupado: ${choque.nome})`); continue; }
+        if (choque) { conflitos.push(`${data} ${horaDia} (ocupado: ${choque.nome})`); continue; }
         db.query(`INSERT INTO joice_agenda (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em)
           VALUES (?,?,?,?,?,?,?,'agendado',?)`)
-          .run(pac.id, pac.nome, pac.whatsapp || "", data, hora, dur, "Aula de fisioterapia", now());
+          .run(pac.id, pac.nome, pac.whatsapp || "", data, horaDia, dur, "Aula de fisioterapia", now());
         criadas++;
       }
       return json({ ok: true, criadas, conflitos });
