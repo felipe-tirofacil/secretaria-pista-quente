@@ -1296,7 +1296,7 @@ function EscalaServico() {
           </select>
         </div>
         <div>
-          <label htmlFor="esc-praca" className={labelCls}>Data de praça (reserva/promoção)</label>
+          <label htmlFor="esc-praca" className={labelCls}>Data de praça</label>
           <input id="esc-praca" type="date" value={praca} className={inputCls}
             onChange={(e) => { setPraca(e.target.value); localStorage.setItem("spq-policial-praca", e.target.value); }} />
         </div>
