@@ -2073,7 +2073,7 @@ function EstudoPromocao() {
 
 type Lancamento = { id: number; tipo: "entrada" | "saida"; descricao: string; valor: string; data: string };
 
-function ControleFinanceiro() {
+export function ControleFinanceiro() {
   const [lancamentos, setLancamentos] = useState<Lancamento[]>(() => {
     try { return JSON.parse(localStorage.getItem("spq-policial-financas") || "[]"); }
     catch { return []; }
@@ -2284,7 +2284,6 @@ export function PolicialView() {
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
     { id: "estudo", titulo: "Estudo para promoção" },
-    { id: "financas", titulo: "Controle financeiro" },
   ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files, ClipboardCheck, Calculator][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
@@ -2432,11 +2431,6 @@ export function PolicialView() {
       {ativa === "estudo" && (
         <section className={`${cardCls} mt-6`} aria-label="Estudo para promoção">
           <EstudoPromocao />
-        </section>
-      )}
-      {ativa === "financas" && (
-        <section className={`${cardCls} mt-6`} aria-label="Controle financeiro">
-          <ControleFinanceiro />
         </section>
       )}
       {ativa === "cac" && (
