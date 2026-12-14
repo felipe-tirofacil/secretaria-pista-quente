@@ -120,8 +120,8 @@ function telaCadastro(){app.style.maxWidth='680px';
  <h1>Seu atendimento<br><em>começa aqui.</em></h1><p>Cadastro e termo em poucos minutos, direto pelo celular.</p></section>
  <section class="card">
   <div class="etapas"><button class="on" onclick="irEtapa(1)"><i>1</i>Cadastro</button>
-  <button onclick="irEtapa(2)"><i>2</i>Termo</button><button onclick="irEtapa(3)"><i>3</i>Conclusão</button></div>
-  <div class="progresso"><i id="progresso-barra" style="width:33%"></i></div>
+  <button onclick="irEtapa(2)"><i>2</i>Termo</button></div>
+  <div class="progresso"><i id="progresso-barra" style="width:50%"></i></div>
   <div id="etapa1">
    <h2 class="titulo-etapa">Conte um pouco sobre você</h2>
    <p class="sub-etapa">Preencha com calma. Essas informações ajudam a Joice a conhecer você e preparar um atendimento individualizado.</p>
@@ -169,9 +169,9 @@ function termoHtml(){return `
  <h3>8. Da rescisão</h3><p>Qualquer das partes pode encerrar o atendimento a qualquer tempo, com aviso prévio, ficando devidos os valores das sessões já realizadas.</p>
  <h3>9. Da assinatura</h3><p>Ao aceitar este termo, assinar com o nome completo e fazer a rubrica na tela, a paciente declara concordar com todas as cláusulas acima.</p>`}
 function irEtapa(n){for(const i of[1,2,3])$('#etapa'+i).classList.toggle('oculto',i!==n);
- document.querySelectorAll('.etapas button').forEach((b,i)=>b.classList.toggle('on',i===n-1));
- const pb=$('#progresso-barra');if(pb)pb.style.width=(n*33.33)+'%';
- if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Conclusão</h2><p>Preencha o cadastro e assine o termo para concluir.</p></div>';
+ document.querySelectorAll('.etapas button').forEach((b,i)=>b.classList.toggle('on',i===Math.min(n,2)-1));
+ const pb=$('#progresso-barra');if(pb)pb.style.width=(Math.min(n,2)*50)+'%';
+ if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Cadastro recebido!</h2></div>';
  window.scrollTo({top:0,behavior:'smooth'})}
 function erro(id,msg){const e=$(id);e.textContent=msg;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
 function continuar(){
