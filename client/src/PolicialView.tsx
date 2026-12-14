@@ -43,7 +43,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "bnmp" | "extra" | "cac" | "escala" | "relatorios";
+type FerramentaPolicial = "bnmp" | "placa" | "extra" | "cac" | "escala" | "relatorios";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -1447,11 +1447,12 @@ export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
     { id: "bnmp", titulo: "Portal BNMP — mandado de prisão" },
+    { id: "placa", titulo: "Consulta de placa de veículo" },
     { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
-  ].map((item, i) => ({ ...item, Icon: [Search, Calculator, ClipboardCheck, ShieldCheck, Files][i] })) as {
+  ].map((item, i) => ({ ...item, Icon: [Search, Search, Calculator, ClipboardCheck, ShieldCheck, Files][i] })) as {
     id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
   }[];
   return (
@@ -1547,6 +1548,42 @@ export function PolicialView() {
           >
             Abrir o Portal BNMP
           </a>
+        </section>
+      )}
+      {ativa === "placa" && (
+        <section className={`${cardCls} mt-6`} aria-label="Consulta de placa de veículo">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Consulta de placa — Sinesp Cidadão
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Aplicativo oficial e gratuito do Ministério da Justiça: pela
+            placa, mostra marca e modelo, ano, cor, final do chassi e se há
+            restrição de roubo ou furto. Consulta de veículo não exige login.
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+            <li>Abra o Sinesp Cidadão e toque em <strong>Veículos</strong>.</li>
+            <li>Digite a placa; se for Mercosul, marque <strong>Placa Mercosul</strong>.</li>
+            <li>Toque em <strong>Checar situação</strong> e compare com o veículo na sua frente: modelo, cor, ano e final do chassi.</li>
+            <li>Divergência de cor, modelo ou chassi é sinal de placa clonada: confira chassi, motor e documento antes de liberar.</li>
+            <li>Com restrição de roubo ou furto, siga o procedimento da sua corporação e registre a consulta.</li>
+          </ol>
+          <div className="mt-4 flex flex-wrap gap-2">
+            <a href="https://play.google.com/store/apps/details?id=br.gov.sinesp.cidadao.android"
+              target="_blank" rel="noreferrer"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+              Baixar no Android
+            </a>
+            <a href="https://apps.apple.com/br/app/sinesp-cidad%C3%A3o/id768157962"
+              target="_blank" rel="noreferrer"
+              className="inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+              Baixar no iPhone
+            </a>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Multa, débito e licenciamento são do Detran do estado, não do
+            Sinesp. Fonte: Ministério da Justiça e Segurança Pública, serviço
+            Consultar Restrição de Roubo/Furto de Veículo no gov.br.
+          </p>
         </section>
       )}
       {ativa === "escala" && (
