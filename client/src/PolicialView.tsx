@@ -949,6 +949,53 @@ function EscalaServico() {
     }
     window.open(`https://wa.me/?text=${encodeURIComponent(linhas.join("\n"))}`, "_blank");
   }
+  function baixarAgenda() {
+    const fmtIcs = (d: Date) =>
+      d.toISOString().replace(/[-:]/g, "").split(".")[0] + "Z";
+    const eventos: string[] = [];
+    let t = new Date(`${inicio}T${hora || "07:00"}:00`).getTime();
+    const agora = Date.now();
+    while (t + (trabalho || 24) * 3600_000 < agora) t += ciclo * 3600_000;
+    const limite = agora + 90 * 24 * 3600_000;
+    let n = 0;
+    while (t < limite) {
+      eventos.push([
+        "BEGIN:VEVENT",
+        `UID:plantao-${t}@tirofacil.com.br`,
+        `DTSTAMP:${fmtIcs(new Date())}`,
+        `DTSTART:${fmtIcs(new Date(t))}`,
+        `DTEND:${fmtIcs(new Date(t + (trabalho || 24) * 3600_000))}`,
+        `SUMMARY:Plantão ${padrao} — Tiro Fácil`,
+        "BEGIN:VALARM", "ACTION:DISPLAY",
+        `TRIGGER:-PT${lembrete}H`,
+        "DESCRIPTION:Seu plantão está chegando",
+        "END:VALARM", "END:VEVENT",
+      ].join("\r\n"));
+      t += ciclo * 3600_000; n++;
+      if (n > 200) break;
+    }
+    for (const x of servicos) {
+      const ini = new Date(`${x.data}T${x.hora || "07:00"}:00`);
+      eventos.push([
+        "BEGIN:VEVENT",
+        `UID:servico-${x.id}@tirofacil.com.br`,
+        `DTSTAMP:${fmtIcs(new Date())}`,
+        `DTSTART:${fmtIcs(ini)}`,
+        `DTEND:${fmtIcs(new Date(ini.getTime() + 3600_000))}`,
+        `SUMMARY:${x.tipo}${x.local ? ` — ${x.local}` : ""} — Tiro Fácil`,
+        "BEGIN:VALARM", "ACTION:DISPLAY",
+        `TRIGGER:-PT${lembrete}H`,
+        `DESCRIPTION:${x.tipo} chegando`,
+        "END:VALARM", "END:VEVENT",
+      ].join("\r\n"));
+    }
+    const ics = ["BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//Tiro Facil//Escala//PT-BR",
+      ...eventos, "END:VCALENDAR"].join("\r\n");
+    const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "minha-escala-tiro-facil.ics"; a.click();
+    URL.revokeObjectURL(url);
+  }
   const anosPraca = praca
     ? Math.floor((Date.now() - new Date(`${praca}T00:00:00`).getTime()) / (365.25 * 24 * 3600_000))
     : null;
@@ -1134,9 +1181,21 @@ function EscalaServico() {
           placeholder="Ex.: troquei o plantão de sábado com o Sd. Fulano, pago no dia 20."
           onChange={(e) => { setTroca(e.target.value); localStorage.setItem("spq-policial-escala-troca", e.target.value); }} />
       </div>
-      <button type="button" onClick={compartilharMes} className={`${btnCls} mt-4`}>
-        Enviar minha escala do mês no WhatsApp
-      </button>
+      <div className="mt-4 flex flex-wrap gap-2">
+        <button type="button" onClick={compartilharMes} className={btnCls}>
+          Enviar minha escala do mês no WhatsApp
+        </button>
+        <button type="button" onClick={baixarAgenda} disabled={!inicio}
+          className="rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white disabled:opacity-50">
+          Colocar na agenda do celular
+        </button>
+      </div>
+      <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+        O botão da agenda baixa um arquivo com os plantões dos próximos 3
+        meses, os serviços lançados e o lembrete que você escolheu. É só
+        abrir o arquivo no celular que ele entra na agenda (iPhone, Android
+        e Google Agenda aceitam).
+      </p>
     </div>
   );
 }
