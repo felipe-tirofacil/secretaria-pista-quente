@@ -262,7 +262,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function telaLogin(){
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
@@ -314,7 +314,7 @@ function desenharPainel(){
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
  :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
- if(aba==='config')prepararConfigRubrica();
+ if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca()}
 }
 async function abrirPaciente(id){
  const det=document.getElementById('det-'+id);det.classList.toggle('oculto');
@@ -328,9 +328,27 @@ async function abrirPaciente(id){
 function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
  const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
  $('#lista').innerHTML=lista.map(cartaoPaciente).join('')||'<p style="text-align:center">Nada encontrado.</p>'}
+/* Mensagem de cobrança: personalizada nos Ajustes ou a padrão do sistema.
+   Marcadores trocados sozinhos: {nome} {valor} {vencimento} {plano} */
+function aplicarMarcadores(texto,p){
+ return texto
+  .replaceAll('{nome}',(p.nome||'').split(' ')[0])
+  .replaceAll('{valor}',p.valor?'R$ '+p.valor:'')
+  .replaceAll('{vencimento}',p.vencimento?fmtData(p.vencimento):'')
+  .replaceAll('{plano}',p.plano||'')
+  .replace(/[ \t]{2,}/g,' ').replace(/ ([.,!?])/g,'$1').trim();
+}
+function msgPadraoCobranca(p){
+ return `Olá, ${p.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Passando para lembrar do vencimento${p.valor?' de R$ '+p.valor:''}${p.vencimento?' em '+fmtData(p.vencimento):''}. Qualquer dúvida, estou à disposição. 🌻`;
+}
+function msgCobranca(p){
+ const personalizada=(configJoice.mensagem_cobranca||'').trim();
+ if(personalizada&&!p.pago)return aplicarMarcadores(personalizada,p);
+ return msgPadraoCobranca(p);
+}
 function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
  const dias=p.vencimento&&!p.pago?Math.round((new Date(hojeStr())-new Date(p.vencimento))/864e5):0;
- const msg=`Olá, ${p.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Passando para lembrar do vencimento${p.valor?' de R$ '+p.valor:''}${p.vencimento?' em '+fmtData(p.vencimento):''}. Qualquer dúvida, estou à disposição. 🌻`;
+ const msg=msgCobranca(p);
  return `<div class="pac"><div class="cab" onclick="abrirPaciente(${p.id})">
   <div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
   <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(p.modalidade):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
@@ -966,6 +984,12 @@ function htmlConfig(){
  <p style="color:#4c6659;line-height:1.6;margin:0">Sua rubrica e seu registro saem em todos os contratos em PDF. O registro também aparece na mensagem do plano no WhatsApp.</p>
  <label>Número de registro de fisioterapeuta (CREFITO)</label>
  <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
+ <label>Mensagem de cobrança no WhatsApp</label>
+ <p style="color:#4c6659;line-height:1.55;margin:0 0 8px;font-size:14px">Escreva do seu jeito. Deixe vazio para usar a mensagem padrão do sistema. Estes marcadores são trocados sozinhos pelos dados de cada paciente: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
+ <textarea id="config-msg-cobranca" maxlength="1000" placeholder="Ex.: Olá, {nome}! Passando para lembrar que seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada! 🌻" oninput="atualizarPreviaCobranca()">${esc(configJoice.mensagem_cobranca||'')}</textarea>
+ <p style="color:#5a7264;font-size:13.5px;margin:10px 0 4px;font-weight:700">Prévia de como a paciente recebe:</p>
+ <div id="previa-cobranca" style="background:#e7f6ec;border:1px solid #cfe8d4;border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap"></div>
+ <button class="limpar" onclick="voltarMsgPadrao()">Voltar à mensagem padrão</button>
  <label>Sua rubrica — desenhe com o dedo</label>
  ${configJoice.rubrica?'<p style="color:#166534;font-weight:700;margin:0 0 8px">Rubrica salva ✓ Desenhe de novo só se quiser trocar.</p><img src="'+configJoice.rubrica+'" style="max-height:90px;background:#fff;border:1px solid var(--linha);border-radius:12px;margin-bottom:10px">':''}
  <canvas id="config-rubrica" width="640" height="300"></canvas>
@@ -975,6 +999,18 @@ function htmlConfig(){
  <p id="config-ok" style="display:none;color:#166534;font-weight:700;text-align:center"></p>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  </section>`;
+}
+function atualizarPreviaCobranca(){
+ const campo=$('#config-msg-cobranca'),previa=$('#previa-cobranca');
+ if(!campo||!previa)return;
+ const exemplo={nome:'Maria',valor:'350,00',vencimento:hojeStr(),plano:'Mensal',pago:0};
+ const texto=campo.value.trim();
+ previa.textContent=texto?aplicarMarcadores(texto,exemplo)
+  :msgPadraoCobranca(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function voltarMsgPadrao(){
+ const campo=$('#config-msg-cobranca');if(!campo)return;
+ campo.value='';atualizarPreviaCobranca();
 }
 function prepararConfigRubrica(){
  const c=$('#config-rubrica');if(!c)return;
@@ -990,7 +1026,7 @@ function prepararConfigRubrica(){
 }
 function limparConfigRubrica(){const c=$('#config-rubrica');if(c&&c._limpar)c._limpar()}
 async function salvarConfig(){
- const b={crefito:$('#config-crefito').value.trim()};
+ const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim()};
  if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
  try{configJoice=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify(b)});
   const ok=$('#config-ok');ok.textContent='Configurações salvas ✓';ok.style.display='block';
