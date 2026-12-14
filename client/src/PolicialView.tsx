@@ -2378,6 +2378,76 @@ export function PolicialView() {
             </button>
           ))}
         </div>
+        {ativa === "bnmp" && (
+        <section className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-label="Portal BNMP">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Portal BNMP — mandado de prisão
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Banco Nacional de Medidas Penais e Prisões, do Conselho Nacional
+            de Justiça: consulta pública e gratuita de mandado de prisão em
+            aberto, pelo nome ou CPF, para o Brasil inteiro.
+          </p>
+          <a
+            href="https://portalbnmp.cnj.jus.br"
+            target="_blank"
+            rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white"
+          >
+            Abrir o Portal BNMP
+          </a>
+        </section>
+      )}
+        {ativa === "desaparecidos" && (
+        <section className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-label="Pessoas desaparecidas">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Pessoas desaparecidas — painel público
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Cadastro Nacional de Pessoas Desaparecidas, do Ministério da
+            Justiça: painel público com foto e dados básicos de quem está
+            desaparecido no Brasil, com filtro por nome, idade e local.
+            Informação sobre um caso vai para o 197 ou 181, ou pelo contato
+            do próprio cartaz.
+          </p>
+          <a href="https://cnpd.mj.gov.br/painel-publico" target="_blank" rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+            Abrir o painel de desaparecidos
+          </a>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Busca e localização de desaparecido é prioridade urgente do poder
+            público, e o registro é feito pela Polícia Civil a partir do
+            boletim de ocorrência. Fonte: Lei nº 13.812/2019.
+          </p>
+        </section>
+      )}
+        {ativa === "processos" && (
+        <section className="mt-3 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-4" aria-label="Consulta de processo judicial">
+          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+            Consulta de processo judicial
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Processo que não está em segredo de justiça é público: dá para
+            consultar andamento pelo número completo, no portal Jus.br, do
+            CNJ, com login gov.br, ou direto no site do tribunal onde ele
+            corre.
+          </p>
+          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
+            <li>Separe o número completo, com 20 dígitos.</li>
+            <li>Os dígitos do meio dizem o ramo e o tribunal: 8 é Justiça estadual, 4 é Federal, 5 é Trabalho.</li>
+            <li>Abra o Jus.br ou a consulta pública do tribunal e digite o número.</li>
+            <li>Processo em segredo de justiça não aparece: só as partes e os advogados veem.</li>
+          </ol>
+          <a href="https://www.jus.br" target="_blank" rel="noreferrer"
+            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+            Abrir o Jus.br
+          </a>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Fonte: Resolução CNJ nº 65/2008, numeração única, e Resolução CNJ
+            nº 121/2010, divulgação de dados processuais.
+          </p>
+        </section>
+      )}
         <div className="mt-3 flex flex-col gap-2" role="group" aria-label="Ferramentas do policial">
           {itens.map((item) => {
             const active = ativa === item.id;
@@ -2429,76 +2499,6 @@ export function PolicialView() {
       {ativa === "extra" && (
         <section className={`${cardCls} mt-6`} aria-label="Serviço extra">
           <CalculadoraExtra />
-        </section>
-      )}
-      {ativa === "bnmp" && (
-        <section className={`${cardCls} mt-6`} aria-label="Portal BNMP">
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
-            Portal BNMP — mandado de prisão
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-            Banco Nacional de Medidas Penais e Prisões, do Conselho Nacional
-            de Justiça: consulta pública e gratuita de mandado de prisão em
-            aberto, pelo nome ou CPF, para o Brasil inteiro.
-          </p>
-          <a
-            href="https://portalbnmp.cnj.jus.br"
-            target="_blank"
-            rel="noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white"
-          >
-            Abrir o Portal BNMP
-          </a>
-        </section>
-      )}
-      {ativa === "desaparecidos" && (
-        <section className={`${cardCls} mt-6`} aria-label="Pessoas desaparecidas">
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
-            Pessoas desaparecidas — painel público
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-            Cadastro Nacional de Pessoas Desaparecidas, do Ministério da
-            Justiça: painel público com foto e dados básicos de quem está
-            desaparecido no Brasil, com filtro por nome, idade e local.
-            Informação sobre um caso vai para o 197 ou 181, ou pelo contato
-            do próprio cartaz.
-          </p>
-          <a href="https://cnpd.mj.gov.br/painel-publico" target="_blank" rel="noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
-            Abrir o painel de desaparecidos
-          </a>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-            Busca e localização de desaparecido é prioridade urgente do poder
-            público, e o registro é feito pela Polícia Civil a partir do
-            boletim de ocorrência. Fonte: Lei nº 13.812/2019.
-          </p>
-        </section>
-      )}
-      {ativa === "processos" && (
-        <section className={`${cardCls} mt-6`} aria-label="Consulta de processo judicial">
-          <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
-            Consulta de processo judicial
-          </p>
-          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-            Processo que não está em segredo de justiça é público: dá para
-            consultar andamento pelo número completo, no portal Jus.br, do
-            CNJ, com login gov.br, ou direto no site do tribunal onde ele
-            corre.
-          </p>
-          <ol className="mt-3 list-decimal space-y-1 pl-5 text-sm leading-relaxed">
-            <li>Separe o número completo, com 20 dígitos.</li>
-            <li>Os dígitos do meio dizem o ramo e o tribunal: 8 é Justiça estadual, 4 é Federal, 5 é Trabalho.</li>
-            <li>Abra o Jus.br ou a consulta pública do tribunal e digite o número.</li>
-            <li>Processo em segredo de justiça não aparece: só as partes e os advogados veem.</li>
-          </ol>
-          <a href="https://www.jus.br" target="_blank" rel="noreferrer"
-            className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-[#0b2239] px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
-            Abrir o Jus.br
-          </a>
-          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
-            Fonte: Resolução CNJ nº 65/2008, numeração única, e Resolução CNJ
-            nº 121/2010, divulgação de dados processuais.
-          </p>
         </section>
       )}
       {ativa === "escala" && (
