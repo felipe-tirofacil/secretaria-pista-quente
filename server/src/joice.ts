@@ -80,6 +80,20 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         .run(tokenHash(token), now() + 30 * 864e5, now());
       return json({ ok: true, token });
     }
+    const mComp = /^\/api\/joice\/compartilhado\/([a-f0-9]{32,})$/.exec(path);
+    if (mComp && req.method === "GET") {
+      const comp = db.query("SELECT * FROM joice_compartilhamentos WHERE token=? AND revogado=0").get(mComp[1]) as any;
+      if (!comp || (comp.expira_em && comp.expira_em < now()))
+        return json({ ok: false, message: "Este link não está mais válido. Peça um novo para a Joice." }, 404);
+      const pac = db.query("SELECT nome FROM joice_pacientes WHERE id=?").get(comp.paciente_id) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const regs = (db.query("SELECT * FROM joice_evolucao WHERE paciente_id=? AND visivel=1 ORDER BY data, id")
+        .all(comp.paciente_id) as any[]).map((e) => ({
+          data: e.data, dor: e.dor, observacoes: e.observacoes, conduta: e.conduta,
+          proximos: e.proximos, fotos: e.fotos_visiveis ? JSON.parse(e.fotos || "[]") : [],
+        }));
+      return json({ ok: true, nome: pac.nome, evolucao: regs });
+    }
     if (!autenticada(req)) return json({ ok: false, message: "Entre com a senha do painel." }, 401);
 
     if (path === "/api/joice/senha" && req.method === "POST") {
@@ -150,9 +164,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
         if (choque) return json({ ok: false, message: `Horário ocupado: ${choque.nome} às ${choque.hora}.` }, 409);
       }
-      db.query(`UPDATE joice_agenda SET nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=? WHERE id=?`)
+      db.query(`UPDATE joice_agenda SET nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=?,justificada=?,reposicao=? WHERE id=?`)
         .run(s(b.nome, 160) || atual.nome, s(b.whatsapp, 30), data, hora, dur,
-          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status, Number(mAg[1]));
+          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status, b.justificada ? 1 : 0, b.reposicao ? 1 : 0, Number(mAg[1]));
       return json({ ok: true });
     }
     if (mAg && req.method === "DELETE") {
@@ -170,14 +184,32 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (JSON.stringify(fotos).length > 6000000) return json({ ok: false, message: "Fotos muito grandes. Envie menos fotos por vez." }, 400);
       const dor = b.dor === null || b.dor === undefined || b.dor === "" ? null : Math.max(0, Math.min(10, Number(b.dor)));
       const r = db.query(`INSERT INTO joice_evolucao
-        (paciente_id,data,dor,observacoes,conduta,proximos,fotos,criado_em) VALUES (?,?,?,?,?,?,?,?)`)
+        (paciente_id,data,dor,observacoes,conduta,proximos,fotos,visivel,fotos_visiveis,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?)`)
         .run(Number(mEvo[1]), s(b.data, 20) || new Date().toISOString().slice(0, 10), dor,
-          s(b.observacoes, 2000), s(b.conduta, 2000), s(b.proximos, 2000), JSON.stringify(fotos), now());
+          s(b.observacoes, 2000), s(b.conduta, 2000), s(b.proximos, 2000), JSON.stringify(fotos), b.visivel === false ? 0 : 1, b.fotos_visiveis ? 1 : 0, now());
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);
     if (mEvoId && req.method === "DELETE") {
       db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      return json({ ok: true });
+    }
+    const mShare = /^\/api\/joice\/pacientes\/(\d+)\/compartilhar$/.exec(path);
+    if (mShare && req.method === "GET") {
+      const rows = db.query("SELECT id, token, expira_em, revogado, criado_em FROM joice_compartilhamentos WHERE paciente_id=? ORDER BY criado_em DESC").all(Number(mShare[1]));
+      return json({ ok: true, links: rows });
+    }
+    if (mShare && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const dias = Number(b.dias) || 0;
+      const token = randomBytes(24).toString("hex");
+      const r = db.query("INSERT INTO joice_compartilhamentos (paciente_id, token, expira_em, criado_em) VALUES (?,?,?,?)")
+        .run(Number(mShare[1]), token, dias > 0 ? now() + dias * 864e5 : null, now());
+      return json({ ok: true, id: Number(r.lastInsertRowid), token });
+    }
+    const mRev = /^\/api\/joice\/compartilhar\/(\d+)\/revogar$/.exec(path);
+    if (mRev && req.method === "POST") {
+      db.query("UPDATE joice_compartilhamentos SET revogado=1 WHERE id=?").run(Number(mRev[1]));
       return json({ ok: true });
     }
     return json({ ok: false, message: "Rota não encontrada." }, 404);

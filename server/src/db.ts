@@ -337,6 +337,10 @@ CREATE TABLE IF NOT EXISTS joice_evolucao (
   data TEXT NOT NULL, dor INTEGER, observacoes TEXT NOT NULL DEFAULT '',
   conduta TEXT NOT NULL DEFAULT '', proximos TEXT NOT NULL DEFAULT '',
   fotos TEXT NOT NULL DEFAULT '[]', criado_em INTEGER NOT NULL);
+CREATE TABLE IF NOT EXISTS joice_compartilhamentos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+  token TEXT NOT NULL UNIQUE, expira_em INTEGER, revogado INTEGER NOT NULL DEFAULT 0,
+  criado_em INTEGER NOT NULL);
 CREATE TABLE IF NOT EXISTS joice_config (
   chave TEXT PRIMARY KEY, valor TEXT NOT NULL DEFAULT '');
 CREATE TABLE IF NOT EXISTS joice_sessoes (
@@ -519,5 +523,20 @@ function migrate(sqliteDb: Database) {
     if (!campInscNames.has("resultado_token"))
       sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN resultado_token TEXT NOT NULL DEFAULT '';");
     sqliteDb.exec("CREATE INDEX IF NOT EXISTS campanha_inscricoes_resultado_token_idx ON campanha_inscricoes (resultado_token);");
+  }
+  // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
+  const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
+  if (evoCols.length > 0) {
+    if (!evoCols.some((c) => c.name === "visivel"))
+      sqliteDb.exec("ALTER TABLE joice_evolucao ADD COLUMN visivel INTEGER NOT NULL DEFAULT 1;");
+    if (!evoCols.some((c) => c.name === "fotos_visiveis"))
+      sqliteDb.exec("ALTER TABLE joice_evolucao ADD COLUMN fotos_visiveis INTEGER NOT NULL DEFAULT 0;");
+  }
+  const agCols = sqliteDb.query("PRAGMA table_info(joice_agenda)").all() as { name: string }[];
+  if (agCols.length > 0) {
+    if (!agCols.some((c) => c.name === "justificada"))
+      sqliteDb.exec("ALTER TABLE joice_agenda ADD COLUMN justificada INTEGER NOT NULL DEFAULT 0;");
+    if (!agCols.some((c) => c.name === "reposicao"))
+      sqliteDb.exec("ALTER TABLE joice_agenda ADD COLUMN reposicao INTEGER NOT NULL DEFAULT 0;");
   }
 }

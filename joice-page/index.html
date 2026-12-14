@@ -211,6 +211,7 @@ function desenharPainel(){
   <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
   <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
  ${vencidas.length?`<div class="aviso">⚠️ ${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
+ ${avisoFaltasSeguidas()}
  <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
  <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
  <button class="btn" onclick="formPaciente()">+ Adicionar paciente</button>
@@ -238,6 +239,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   <b>Contrato:</b> ${p.contrato?'assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'não assinado'}<br>
   ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
   ${p.rubrica?`<b>Rubrica:</b><br><img src="${p.rubrica}"><br>`:''}
+  ${htmlFaltas(p)}
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
    <button class="claro" onclick="telaEvolucao(${p.id})">🌻 Evolução</button>
@@ -321,6 +323,9 @@ function cartaoAgenda(a){
   <button class="claro" onclick="statusAgenda(${a.id},'presente')">Presença</button>
   <button class="claro" onclick="statusAgenda(${a.id},'falta')">Falta</button>
   <button class="claro" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>Editar</button>
+  ${a.status==='falta'?`<button class="claro" onclick="toggleFalta(${a.id},'justificada')">${a.justificada?'Justificada ✓':'Marcar justificada'}</button>
+  <button class="claro" onclick="toggleFalta(${a.id},'reposicao')">${a.reposicao?'Reposição: sim ✓':'Reposição: não'}</button>
+  ${a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,'Olá, '+a.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na sessão de '+fmtData(a.data)+'. Está tudo bem? Vamos remarcar? 🌻')}">Falar com quem faltou</a>`:''}`:''}
   ${a.status==='cancelado'
     ?`<button class="claro" onclick="statusAgenda(${a.id},'agendado')">Reativar</button>`
     :`<button class="vermelho" onclick="statusAgenda(${a.id},'cancelado')">Cancelar</button>`}
@@ -382,6 +387,7 @@ function desenharEvolucao(){
  <h2 style="color:#14532d;margin:4px 0">Evolução — ${esc(p.nome)}</h2>
  ${graficoDor()}
  <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
+ <button class="btn btn2" onclick="telaCompartilhar()">🔗 Compartilhar evolução com a paciente</button>
  ${[...evoLista].reverse().map(e=>{let fotos=[];try{fotos=JSON.parse(e.fotos||'[]')}catch(_){}
   return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
   <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
@@ -410,6 +416,8 @@ function formEvolucao(){
  <label>Fotos (antes/depois, da sessão)</label>
  <input id="fe-fotos" type="file" accept="image/*" multiple>
  <div id="fe-previa" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px"></div>
+ <label class="check"><input type="checkbox" id="fe-visivel" checked><span>Mostrar esta sessão para a paciente no link de evolução</span></label>
+ <label class="check"><input type="checkbox" id="fe-fotos-visiveis"><span>Compartilhar as fotos desta sessão com a paciente</span></label>
  <div class="erro" id="erro-fe"></div>
  <button class="btn" id="btn-fe" onclick="salvarEvolucao()">Salvar sessão</button>
  <button class="btn btn2" onclick="desenharEvolucao()">Cancelar</button></section>`;
@@ -429,13 +437,102 @@ async function salvarEvolucao(){
  try{await api('/api/joice/pacientes/'+evoPaciente.id+'/evolucao',{method:'POST',body:JSON.stringify({
   data:$('#fe-data').value,dor:+$('#fe-dor').value,observacoes:$('#fe-obs').value.trim(),
   conduta:$('#fe-conduta').value.trim(),proximos:$('#fe-proximos').value.trim(),
-  fotos:window._fotosEvo||[]})});
+  fotos:window._fotosEvo||[],visivel:$('#fe-visivel').checked,fotos_visiveis:$('#fe-fotos-visiveis').checked})});
   window._fotosEvo=[];telaEvolucao(evoPaciente.id);
  }catch(e){erro('#erro-fe',e.message);btn.disabled=false;btn.textContent='Salvar sessão'}
 }
 async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'))return;
  await api('/api/joice/evolucao/'+id,{method:'DELETE'});telaEvolucao(evoPaciente.id)}
 
-if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
+
+/* ---------- Compartilhar evolução ---------- */
+async function telaCompartilhar(){
+ const p=evoPaciente;
+ app.innerHTML='<section class="card"><p>Carregando links...</p></section>';
+ let links=[];try{links=(await api('/api/joice/pacientes/'+p.id+'/compartilhar')).links}catch(e){alert(e.message);return desenharEvolucao()}
+ const base=location.origin+'/evolucao/';
+ app.innerHTML=`<section class="card">
+ <button class="limpar" onclick="desenharEvolucao()">‹ Voltar à evolução</button>
+ <h2 style="color:#14532d;margin:4px 0">Compartilhar evolução — ${esc(p.nome)}</h2>
+ <p style="color:#4c6659">A paciente vê só a evolução dela: gráfico da dor, sessões marcadas como visíveis e as fotos que você escolheu compartilhar.</p>
+ <label>Validade do link</label>
+ <select id="comp-dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option>
+ <option value="90">90 dias</option><option value="0">Sem validade</option></select>
+ <button class="btn" onclick="gerarLink()">Gerar link pessoal</button>
+ <div id="comp-novo"></div>
+ <h3 style="color:#14532d">Links gerados</h3>
+ ${links.map(l=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+  <small style="word-break:break-all">${base}${l.token}</small><br>
+  <span class="selo ${l.revogado?'vencido':'pago'}">${l.revogado?'Revogado':'Ativo'}</span>
+  <small>${l.expira_em?'válido até '+new Date(l.expira_em).toLocaleDateString('pt-BR'):'sem validade'}</small>
+  ${!l.revogado?`<div class="acoes">
+   ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,'Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira. Preparei sua evolução para você acompanhar: '+base+l.token+' 🌻')}">Enviar pelo WhatsApp</a>`:''}
+   <button class="claro" onclick="navigator.clipboard&&navigator.clipboard.writeText('${base}${l.token}');this.textContent='Copiado ✓'">Copiar link</button>
+   <button class="vermelho" onclick="revogarLink(${l.id})">Revogar</button></div>`:''}
+ </div>`).join('')||'<p style="color:#5a7264">Nenhum link ainda.</p>'}
+ </section>`;
+}
+async function gerarLink(){
+ await api('/api/joice/pacientes/'+evoPaciente.id+'/compartilhar',{method:'POST',
+  body:JSON.stringify({dias:+$('#comp-dias').value})});
+ telaCompartilhar();
+}
+async function revogarLink(id){if(!confirm('Revogar este link? A paciente não conseguirá mais abrir.'))return;
+ await api('/api/joice/compartilhar/'+id+'/revogar',{method:'POST',body:'{}'});telaCompartilhar()}
+
+/* ---------- Página pública da evolução compartilhada ---------- */
+async function telaEvolucaoPublica(token){
+ app.innerHTML='<section class="card"><p>Carregando sua evolução...</p></section>';
+ try{
+  const r=await api('/api/joice/compartilhado/'+token);
+  evoLista=r.evolucao;
+  app.innerHTML=`<section class="hero"><div class="girassol">🌻</div><div class="filete"></div>
+  <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Acompanhamento com a Joice Ferreira Fisioterapia.</p></section>
+  <section class="card">${graficoDor()}
+  ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+   <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
+   <div class="detalhe">
+   ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
+   ${e.conduta?`<b>Conduta / exercícios:</b> ${esc(e.conduta)}<br>`:''}
+   ${e.proximos?`<b>Próximos passos:</b> ${esc(e.proximos)}<br>`:''}
+   ${e.fotos&&e.fotos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
+    ${e.fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
+   </div></div>`).join('')||'<p>Ainda não há sessões compartilhadas.</p>'}
+  </section>`;
+ }catch(e){app.innerHTML='<section class="card"><div class="ok"><div class="flor">🌻</div><h2>Link indisponível</h2><p>'+esc(e.message)+'</p></div></section>'}
+}
+
+/* ---------- Controle de faltas ---------- */
+function sessoesDaPaciente(p){
+ return agenda.filter(a=>(a.paciente_id&&a.paciente_id===p.id)||(!a.paciente_id&&a.nome.toLowerCase()===p.nome.toLowerCase()))
+  .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+}
+function htmlFaltas(p){
+ const s=sessoesDaPaciente(p),feitas=s.filter(a=>a.status==='presente'||a.status==='falta');
+ const pres=feitas.filter(a=>a.status==='presente').length,faltas=feitas.filter(a=>a.status==='falta');
+ if(!feitas.length)return '';
+ const taxa=Math.round(pres/feitas.length*100);
+ const msgFalta='Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na última sessão. Está tudo bem? Vamos remarcar? 🌻';
+ return `<div style="background:#f4f8f4;border-radius:12px;padding:12px;margin-top:10px">
+ <b>Sessões:</b> ${feitas.length} · <b>Presenças:</b> ${pres} · <b>Faltas:</b> ${faltas.length} · <b>Taxa de presença:</b> ${taxa}%
+ ${faltas.length?`<br><b>Faltas:</b><br>${faltas.map(a=>fmtData(a.data)+' — '+(a.justificada?'justificada':'não justificada')+' · reposição: '+(a.reposicao?'sim':'não')).join('<br>')}`:''}
+ ${faltas.length&&p.whatsapp?`<div class="acoes"><a class="verde" target="_blank" href="${waLink(p.whatsapp,msgFalta)}">Falar com quem faltou</a></div>`:''}
+ </div>`;
+}
+function avisoFaltasSeguidas(){
+ const nomes=[];
+ for(const p of pacientes){
+  const feitas=sessoesDaPaciente(p).filter(a=>a.status==='presente'||a.status==='falta');
+  const ultimas=feitas.slice(-2);
+  if(ultimas.length===2&&ultimas.every(a=>a.status==='falta'))nomes.push(p.nome);
+ }
+ return nomes.length?`<div class="aviso">⚠️ Faltou 2 vezes seguidas: ${nomes.map(esc).join(', ')}.</div>`:'';
+}
+async function toggleFalta(id,campo){const a=agenda.find(x=>x.id===id);
+ try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,[campo]:a[campo]?0:1})});telaPainel()}
+ catch(e){alert(e.message)}}
+
+if(location.pathname.startsWith('/evolucao/'))telaEvolucaoPublica(location.pathname.split('/')[2]);
+else if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
 else telaCadastro();
 </script></body></html>
