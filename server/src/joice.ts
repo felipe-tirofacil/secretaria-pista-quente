@@ -5,11 +5,64 @@
 import { createHash, randomBytes } from "node:crypto";
 import { getSqlite } from "./db";
 
+// Mesmas protecoes da Secretaria (14/12/2026, pedido do Felipe):
+// cabecalhos de seguranca em toda resposta, nada em cache, painel e
+// dados fora de indice de busca.
+export const JOICE_SECURITY_HEADERS: Record<string, string> = {
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+  "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+  "Cache-Control": "no-store",
+};
 function json(data: unknown, status = 200): Response {
   return new Response(JSON.stringify(data), {
     status,
-    headers: { "Content-Type": "application/json; charset=utf-8" },
+    headers: { "Content-Type": "application/json; charset=utf-8", ...JOICE_SECURITY_HEADERS },
   });
+}
+function clientIp(req: Request): string {
+  const fwd = (req.headers.get("x-forwarded-for") ?? "").split(",")[0]?.trim();
+  return fwd || req.headers.get("cf-connecting-ip") || req.headers.get("x-real-ip") || "desconhecido";
+}
+// Trava de tentativas igual a Secretaria: 5 erros -> 15 min, dobra a
+// cada novo bloqueio ate 60 min, expira sozinha. Guardado no banco.
+function configGet(chave: string): any {
+  const row = getSqlite().query("SELECT valor FROM joice_config WHERE chave=?").get(chave) as any;
+  try { return row?.valor ? JSON.parse(row.valor) : null; } catch { return null; }
+}
+function configSet(chave: string, valor: unknown) {
+  getSqlite().query("INSERT OR REPLACE INTO joice_config (chave, valor) VALUES (?,?)")
+    .run(chave, JSON.stringify(valor));
+}
+function loginBloqueadoMin(ip: string): number {
+  const st = configGet("login_tentativas:" + ip);
+  if (st?.ate && st.ate > now()) return Math.max(1, Math.ceil((st.ate - now()) / 60000));
+  return 0;
+}
+function registrarFalhaLogin(ip: string) {
+  const chave = "login_tentativas:" + ip;
+  const st = configGet(chave) ?? { falhas: 0, bloqueios: 0, ate: 0 };
+  st.falhas = (st.falhas ?? 0) + 1;
+  if (st.falhas >= 5) {
+    const minutos = Math.min(15 * 2 ** (st.bloqueios ?? 0), 60);
+    st.ate = now() + minutos * 60000;
+    st.bloqueios = (st.bloqueios ?? 0) + 1;
+    st.falhas = 0;
+  }
+  configSet(chave, st);
+}
+// Limite anti-spam do cadastro publico: 5 envios por hora e 20 por
+// dia por IP (paciente de verdade cadastra uma vez).
+function cadastroPermitido(ip: string): boolean {
+  const chave = "cadastro_envios:" + ip;
+  const lista: number[] = (configGet(chave) ?? []).filter((t: number) => t > now() - 864e5);
+  const ultimaHora = lista.filter((t) => t > now() - 36e5).length;
+  if (ultimaHora >= 5 || lista.length >= 20) { configSet(chave, lista); return false; }
+  lista.push(now());
+  configSet(chave, lista);
+  return true;
 }
 const now = () => Date.now();
 const s = (v: unknown, max = 500) => String(v ?? "").trim().slice(0, max);
@@ -53,6 +106,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
+      if (s(b.site, 100)) return json({ ok: true }); // campo isca: robo preenche, pessoa nao ve
+      if (!cadastroPermitido(clientIp(req)))
+        return json({ ok: false, message: "Muitos envios seguidos. Aguarde um pouco e tente de novo." }, 429);
       const nome = s(b.nome, 160), cpf = s(b.cpf, 20), whatsapp = s(b.whatsapp, 30);
       if (nome.split(/\s+/).length < 2) return json({ ok: false, message: "Informe o nome completo." }, 400);
       if (!cpfValido(cpf)) return json({ ok: false, message: "CPF inválido. Confira os números." }, 400);
@@ -72,12 +128,18 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     }
     // Login
     if (path === "/api/joice/login" && req.method === "POST") {
+      const ip = clientIp(req);
+      const bloqueado = loginBloqueadoMin(ip);
+      if (bloqueado)
+        return json({ ok: false, message: `Muitas tentativas incorretas. Por segurança, o login foi bloqueado por ${bloqueado} minuto${bloqueado > 1 ? "s" : ""}. Tente de novo depois — o bloqueio expira sozinho.` }, 429);
       const b: any = await req.json().catch(() => ({}));
       const ok = await Bun.password.verify(s(b.senha, 200), await senhaHash()).catch(() => false);
-      if (!ok) return json({ ok: false, message: "Senha incorreta." }, 401);
+      if (!ok) { registrarFalhaLogin(ip); return json({ ok: false, message: "Senha incorreta." }, 401); }
+      db.query("DELETE FROM joice_config WHERE chave=?").run("login_tentativas:" + ip);
+      db.query("DELETE FROM joice_sessoes WHERE expira_em<=?").run(now());
       const token = randomBytes(32).toString("hex");
       db.query("INSERT INTO joice_sessoes (token_hash, expira_em, criado_em) VALUES (?,?,?)")
-        .run(tokenHash(token), now() + 30 * 864e5, now());
+        .run(tokenHash(token), now() + 7 * 864e5, now());
       return json({ ok: true, token });
     }
     const mComp = /^\/api\/joice\/compartilhado\/([a-f0-9]{32,})$/.exec(path);
@@ -101,6 +163,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (s(b.nova, 200).length < 6) return json({ ok: false, message: "A nova senha precisa de pelo menos 6 caracteres." }, 400);
       const hash = await Bun.password.hash(s(b.nova, 200), { algorithm: "bcrypt", cost: 10 });
       db.query("INSERT OR REPLACE INTO joice_config (chave, valor) VALUES ('senha_hash', ?)").run(hash);
+      const atual = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
+      db.query("DELETE FROM joice_sessoes WHERE token_hash!=?").run(tokenHash(atual));
       return json({ ok: true });
     }
     if (path === "/api/joice/pacientes" && req.method === "GET") {

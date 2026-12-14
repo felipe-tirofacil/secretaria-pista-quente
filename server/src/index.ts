@@ -11,7 +11,7 @@ import { getDb, dataDir } from "./db";
 import { handleApi, handlePublicCampanha, handlePublicGovTerm, handlePublicResidenciaTerm, handlePublicTerm, json } from "./routes";
 import { handleKiwifyEvent, isValidSignature, parseKiwifyPayload } from "./kiwify";
 import { handleAsaasWebhook } from "./asaas";
-import { handleJoiceApi } from "./joice";
+import { handleJoiceApi, JOICE_SECURITY_HEADERS } from "./joice";
 import {
   findConfigByVerifyToken,
   findValidAppSecret,
@@ -131,12 +131,30 @@ const server = Bun.serve({
       if (res) return res;
     }
     if (isJoiceHost(req)) {
+      if (path === "/robots.txt") {
+        return new Response(
+          "User-agent: *\nAllow: /$\nDisallow: /painel\nDisallow: /evolucao/\nDisallow: /api/\n",
+          { headers: { "Content-Type": "text/plain; charset=utf-8", ...JOICE_SECURITY_HEADERS } },
+        );
+      }
       if (path === "/logo.png") {
         const logo = serveFile(join(JOICE_PAGE_DIR, "logo.png"));
-        if (logo) return logo;
+        if (logo) {
+          for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) logo.headers.set(k, v);
+          logo.headers.set("Cache-Control", "public, max-age=86400");
+          return logo;
+        }
       }
       const index = serveFile(join(JOICE_PAGE_DIR, "index.html"));
-      if (index) return index;
+      if (index) {
+        for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) index.headers.set(k, v);
+        index.headers.set("Content-Security-Policy",
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
+          "img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+        if (path.startsWith("/painel") || path.startsWith("/evolucao"))
+          index.headers.set("X-Robots-Tag", "noindex, nofollow");
+        return index;
+      }
     }
 
     // --- Política de Privacidade em /privacidade -----------------------

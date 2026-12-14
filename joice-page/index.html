@@ -117,6 +117,7 @@ function telaCadastro(){app.style.maxWidth='680px';
   <div class="etapas"><button class="on" onclick="irEtapa(1)"><i>1</i>Cadastro</button>
   <button onclick="irEtapa(2)"><i>2</i>Termo</button><button onclick="irEtapa(3)"><i>3</i>Conclusão</button></div>
   <div id="etapa1">
+   <input id="f-site" name="site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
    <label>Nome completo *</label><input id="f-nome" autocomplete="name">
    <label>CPF *</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00">
    <label>WhatsApp com DDD *</label><input id="f-whatsapp" inputmode="tel" placeholder="(00) 90000-0000">
@@ -191,7 +192,7 @@ async function concluir(){
  if(!rubricaFeita)return erro('#erro2','Faça a rubrica na tela para concluir.');
  const btn=$('#btn-concluir');btn.disabled=true;btn.textContent='Enviando...';
  try{
-  await api('/api/joice/cadastro',{method:'POST',body:JSON.stringify({...dados,aceite:true,assinatura,
+  await api('/api/joice/cadastro',{method:'POST',body:JSON.stringify({...dados,site:$('#f-site').value,aceite:true,assinatura,
    rubrica:$('#rubrica').toDataURL('image/png')})});
   $('#etapa3').innerHTML=`<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Cadastro recebido!</h2>
    <p>Obrigada, ${esc(dados.nome.split(' ')[0])}. A Joice entra em contato pelo WhatsApp com os próximos passos do seu atendimento.</p></div>
