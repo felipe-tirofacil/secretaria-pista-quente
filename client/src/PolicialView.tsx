@@ -2329,7 +2329,7 @@ function AbordagemCompleta() {
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
-    { id: "extra", titulo: "Serviço extra — RAS e equivalentes" },
+    { id: "extra", titulo: "Calculadora RAS e Equivalentes" },
     { id: "escala", titulo: "Escala de serviço" },
     { id: "cac", titulo: "Abordagem — CAC, IAT, modelos e simulado" },
     { id: "relatorios", titulo: "Modelos de relatório" },
