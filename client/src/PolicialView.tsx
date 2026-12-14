@@ -119,6 +119,7 @@ function CalculadoraExtra() {
             <option value="PM">Polícia Militar</option>
             <option value="PC">Polícia Civil</option>
             <option value="PP">Polícia Penal</option>
+            <option value="PF">Polícia Federal</option>
           </select>
         </div>
         <div>
@@ -131,6 +132,8 @@ function CalculadoraExtra() {
             <option>RAS</option>
             <option>PROEIS</option>
             <option>Serviço extra</option>
+            <option>Sobreaviso</option>
+            <option>Diária de viagem</option>
             <option>Outro</option>
           </select>
         </div>
@@ -496,7 +499,7 @@ export function PolicialView() {
           Policial
         </h2>
         <p className="mt-1 text-sm text-[var(--dim)]">
-          Ferramentas para o policial militar, civil e penal: serviço extra,
+          Ferramentas para o policial militar, civil, penal e federal: serviço extra,
           abordagem ao CAC sem erro e estudo. Seus documentos ficam na guia
           Docs, com aviso de vencimento, e as notícias na Tiro Fácil News.
         </p>

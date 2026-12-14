@@ -17976,7 +17976,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Policial",
     comoUsar:
-      "Ferramentas para o policial militar, civil e penal. Na calculadora de serviço extra, escolha estado e corporação, lance os turnos do mês (RAS, PROEIS ou equivalente) e veja quanto vai entrar, quantas horas já fez e quanto falta para o teto de 120 horas. No Rio, a tabela do nível D já vem preenchida; outro nível ou outro estado, digite o valor do seu turno.\n\nO guia prático de abordagem ao CAC mostra, para conferir na rua, os documentos do deslocamento (CR, CRAF de cada arma e guia de tráfego), como é o transporte regular desmuniciado, o que a guia não autoriza e os sinais de irregularidade de verdade.\n\nO simulado traz situações reais de abordagem com gabarito explicado e fonte, para estudar e não errar a conduta. Seus documentos ficam na guia Docs, com aviso de vencimento.",
+      "Ferramentas para o policial militar, civil, penal e federal. Na calculadora de serviço extra, escolha estado e corporação, lance os turnos do mês (RAS, PROEIS ou equivalente) e veja quanto vai entrar, quantas horas já fez e quanto falta para o teto de 120 horas. No Rio, a tabela do nível D já vem preenchida; outro nível ou outro estado, digite o valor do seu turno.\n\nO guia prático de abordagem ao CAC mostra, para conferir na rua, os documentos do deslocamento (CR, CRAF de cada arma e guia de tráfego), como é o transporte regular desmuniciado, o que a guia não autoriza e os sinais de irregularidade de verdade.\n\nO simulado traz situações reais de abordagem com gabarito explicado e fonte, para estudar e não errar a conduta. Seus documentos ficam na guia Docs, com aviso de vencimento.",
   },
   {
     guia: "Guia",
@@ -18248,7 +18248,7 @@ export const ALL_TABS: [Tab, string, string, LucideIcon][] = [
   ["cacnews", "News", "Tiro Fácil News", Newspaper],
   ["armeiro", "Armeiro", "Armeiro — lista de peças", Wrench],
   ["documentos", "Docs", "Documentos do instrutor", Files],
-  ["policial", "Policial", "Policial militar, civil e penal", ShieldCheck],
+  ["policial", "Policial", "Policial militar, civil, penal e federal", ShieldCheck],
 ];
 
 // Navegação em 3 grupos (2026-12-11, prévia aprovada pelo Felipe, "se
