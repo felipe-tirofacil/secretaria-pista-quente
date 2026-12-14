@@ -68,6 +68,10 @@ textarea{min-height:76px;resize:vertical}
 .avatar{width:40px;height:40px;border-radius:50%;background:#e7f1e8;color:var(--verde2);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
 .selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ec;color:var(--suave);white-space:nowrap}
 .selo.pago{background:#e2f4e4;color:#166534}.selo.vencido{background:#fdecec;color:#b91c1c}.selo.hoje{background:#fdf3d8;color:#92600a}
+.selo.lembrete{background:#fff3d6;color:#92600a;border:1px solid #f0d48a}
+.selos{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.lembrete-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#92600a;font-weight:800;font-size:10px;line-height:1}
+.lembrete-mini svg{width:26px;height:26px;display:block}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .acoes button,.acoes a{border:0;border-radius:999px;padding:10px 15px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
 .verde{background:#1faa55;color:#fff}.claro{background:#eef3ec;color:var(--verde2)}.vermelho{background:#fdecec;color:#b91c1c}
@@ -300,6 +304,7 @@ function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['P
  return['Pendente','']}
 function desenharPainel(){
  const vencidas=pacientes.filter(p=>estadoPag(p)[1]==='vencido');
+ const vencendo=pacientes.filter(p=>naJanelaLembrete(p));
  const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
  app.innerHTML=`
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
@@ -314,6 +319,7 @@ function desenharPainel(){
   <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
   <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
  ${vencidas.length?`<div class="aviso">${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
+ ${vencendo.length?`<div class="aviso">🔔 ${vencendo.length} paciente(s) vencendo em até 3 dias: ${vencendo.map(p=>esc(p.nome.split(' ')[0])+' ('+textoDiasVencer(p).toLowerCase()+')').join(', ')}. Toque em Lembrar para enviar o lembrete.</div>`:''}
  ${avisoFaltasSeguidas()}
  <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
  <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
@@ -322,7 +328,7 @@ function desenharPainel(){
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
  :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
- if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca()}
+ if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete()}
 }
 async function abrirPaciente(id){
  const det=document.getElementById('det-'+id);det.classList.toggle('oculto');
@@ -354,14 +360,35 @@ function msgCobranca(p){
  if(personalizada&&!p.pago)return aplicarMarcadores(personalizada,p);
  return msgPadraoCobranca(p);
 }
+/* Lembrete de vencimento: janela de 3 dias antes (3, 2, 1 e hoje),
+   valendo paga ou pendente, pois o vencimento e o proximo ciclo. */
+function diasParaVencer(p){
+ if(!p.vencimento)return null;
+ return Math.round((new Date(p.vencimento+'T12:00:00')-new Date(hojeStr()+'T12:00:00'))/864e5);
+}
+function naJanelaLembrete(p){const d=diasParaVencer(p);return d!==null&&d>=0&&d<=3}
+function textoDiasVencer(p){const d=diasParaVencer(p);
+ if(d===0)return 'Vence hoje';if(d===1)return 'Vence amanhã';
+ return 'Vence em '+d+' dias'}
+function msgPadraoLembrete(p){
+ const d=diasParaVencer(p);
+ const quando=d===0?'hoje':d===1?'amanhã':'em '+d+' dias';
+ return `Olá, ${p.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. 🌻 Só um lembrete carinhoso: seu plano${p.plano?' '+p.plano:''} vence ${quando}${p.vencimento?', dia '+fmtData(p.vencimento):''}${p.valor?', no valor de R$ '+p.valor:''}. Pode pagar por Pix ou em dinheiro na próxima aula, como ficar melhor para você. Se já pagou, desconsidere. Obrigada!`;
+}
+function msgLembrete(p){
+ const personalizada=(configJoice.mensagem_lembrete||'').trim();
+ if(personalizada)return aplicarMarcadores(personalizada,p);
+ return msgPadraoLembrete(p);
+}
 function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
  const dias=p.vencimento&&!p.pago?Math.round((new Date(hojeStr())-new Date(p.vencimento))/864e5):0;
- const msg=msgCobranca(p);
+ const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);
  return `<div class="pac"><div class="cab" onclick="abrirPaciente(${p.id})">
   <div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
   <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(p.modalidade):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
   <button type="button" class="evo-mini" title="Evolução" aria-label="Evolução de ${esc(p.nome)}" onclick="event.stopPropagation();telaEvolucao(${p.id})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e7f1e8"/><path d="M5 16.5 9 11l3.2 3L17.5 7" fill="none" stroke="#14665f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="11" r="1.7" fill="#b98a3e"/><circle cx="17.5" cy="7" r="1.7" fill="#b98a3e"/></svg><span>Evolução</span></button></div>
-  <span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>
+  <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}</span>
+  ${lembrar&&p.whatsapp?`<a class="lembrete-mini" target="_blank" title="Enviar lembrete do vencimento" aria-label="Enviar lembrete do vencimento para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgLembrete(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5b921"/><path fill="#fff" d="M16 7a6.5 6.5 0 0 0-6.5 6.5c0 4.5-1.8 6-1.8 6h16.6s-1.8-1.5-1.8-6A6.5 6.5 0 0 0 16 7zm0 16.8a2.6 2.6 0 0 0 2.6-2.6H13.4A2.6 2.6 0 0 0 16 23.8z"/></svg><span>Lembrar</span></a>`:''}
   ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
  <div class="detalhe oculto" id="det-${p.id}">
   ${p.cpf?`<b>CPF:</b> ${esc(p.cpf)}<br>`:''}${p.email?`<b>E-mail:</b> ${esc(p.email)}<br>`:''}
@@ -373,11 +400,13 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${p.plano?`<b>Plano:</b> ${esc(p.plano)}${p.modalidade?' · '+esc(p.modalidade):''}<br>`:''}
   ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.dia_vencimento?`<b>Vencimento:</b> todo dia ${p.dia_vencimento}${p.vencimento?' · próximo: '+fmtData(p.vencimento):''}<br>`:p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
   ${p.forma_pagamento?`<b>Pagamento:</b> ${esc(p.forma_pagamento)}<br>`:''}
+  ${lembrar?`<div class="aviso" style="margin:10px 0 0">🔔 ${textoDiasVencer(p)}${p.vencimento?' · '+fmtData(p.vencimento):''}${p.valor?' · R$ '+esc(p.valor):''}. Envie o lembrete pelo botão abaixo.</div>`:''}
   ${htmlPlano(p)}
   ${p.tem_rubrica||p.rubrica?`<b>Rubrica:</b><br><span id="rubrica-${p.id}">${p.rubrica?'<img src="'+p.rubrica+'">':'carregando...'}</span><br>`:''}
   ${htmlFaltas(p)}
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
+   ${p.whatsapp&&p.vencimento?`<a class="claro" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">Enviar lembrete do vencimento</a>`:''}
    ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`:''}
    <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
@@ -996,6 +1025,12 @@ function htmlConfig(){
  <p style="color:#5a7264;font-size:13.5px;margin:10px 0 4px;font-weight:700">Prévia de como a paciente recebe:</p>
  <div id="previa-cobranca" style="background:#e7f6ec;border:1px solid #cfe8d4;border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap"></div>
  <button class="limpar" onclick="voltarMsgPadrao()">Voltar à mensagem padrão</button>
+ <label>Mensagem de lembrete do vencimento no WhatsApp</label>
+ <p style="color:#4c6659;line-height:1.55;margin:0 0 8px;font-size:14px">Este lembrete aparece 3 dias antes do vencimento de cada paciente, com botão para enviar. Escreva do seu jeito ou deixe vazio para usar a mensagem padrão do sistema. Marcadores trocados sozinhos: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
+ <textarea id="config-msg-lembrete" maxlength="1000" placeholder="Ex.: Olá, {nome}! 🌻 Só um lembrete: seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada!" oninput="atualizarPreviaLembrete()">${esc(configJoice.mensagem_lembrete||'')}</textarea>
+ <p style="color:#5a7264;font-size:13.5px;margin:10px 0 4px;font-weight:700">Prévia de como a paciente recebe:</p>
+ <div id="previa-lembrete" style="background:#fff8e6;border:1px solid #f0d48a;border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap"></div>
+ <button class="limpar" onclick="voltarLembretePadrao()">Voltar à mensagem padrão</button>
  <label>Sua rubrica — desenhe com o dedo</label>
  ${configJoice.rubrica?'<p style="color:#166534;font-weight:700;margin:0 0 8px">Rubrica salva ✓ Desenhe de novo só se quiser trocar.</p><img src="'+configJoice.rubrica+'" style="max-height:90px;background:#fff;border:1px solid var(--linha);border-radius:12px;margin-bottom:10px">':''}
  <canvas id="config-rubrica" width="640" height="300"></canvas>
@@ -1013,6 +1048,21 @@ function atualizarPreviaCobranca(){
  const texto=campo.value.trim();
  previa.textContent=texto?aplicarMarcadores(texto,exemplo)
   :msgPadraoCobranca(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function exemploLembrete(){
+ const d=new Date();d.setDate(d.getDate()+3);
+ return {nome:'Maria',valor:'350,00',vencimento:d.toISOString().slice(0,10),plano:'Mensal',pago:0};
+}
+function atualizarPreviaLembrete(){
+ const campo=$('#config-msg-lembrete'),previa=$('#previa-lembrete');
+ if(!campo||!previa)return;
+ const exemplo=exemploLembrete(),texto=campo.value.trim();
+ previa.textContent=texto?aplicarMarcadores(texto,exemplo)
+  :msgPadraoLembrete(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function voltarLembretePadrao(){
+ const campo=$('#config-msg-lembrete');if(!campo)return;
+ campo.value='';atualizarPreviaLembrete();
 }
 function voltarMsgPadrao(){
  const campo=$('#config-msg-cobranca');if(!campo)return;
@@ -1032,7 +1082,7 @@ function prepararConfigRubrica(){
 }
 function limparConfigRubrica(){const c=$('#config-rubrica');if(c&&c._limpar)c._limpar()}
 async function salvarConfig(){
- const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim()};
+ const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim()};
  if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
  try{configJoice=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify(b)});
   const ok=$('#config-ok');ok.textContent='Configurações salvas ✓';ok.style.display='block';

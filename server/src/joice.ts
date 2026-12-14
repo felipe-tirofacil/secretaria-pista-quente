@@ -168,11 +168,12 @@ function aplicarViradaVencimento() {
     "UPDATE joice_pacientes SET pago=0 WHERE pago=1 AND vencimento!='' AND vencimento<=?")
     .run(hoje);
 }
-function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string } {
+function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string } {
   return {
     rubrica: String(configGet("perfil_rubrica") ?? ""),
     crefito: String(configGet("perfil_crefito") ?? ""),
     mensagem_cobranca: String(configGet("perfil_msg_cobranca") ?? ""),
+    mensagem_lembrete: String(configGet("perfil_msg_lembrete") ?? ""),
   };
 }
 function hojeBR(): string {
@@ -306,6 +307,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       }
       if (b.crefito !== undefined) configSet("perfil_crefito", s(b.crefito, 60));
       if (b.mensagem_cobranca !== undefined) configSet("perfil_msg_cobranca", s(b.mensagem_cobranca, 1000).trim());
+      if (b.mensagem_lembrete !== undefined) configSet("perfil_msg_lembrete", s(b.mensagem_lembrete, 1000).trim());
       return json({ ok: true, ...perfilJoice() });
     }
     if (path === "/api/joice/pacientes" && req.method === "GET") {
