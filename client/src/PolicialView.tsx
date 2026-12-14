@@ -441,7 +441,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
     subtitulo: "Da atividade: colecionador, atirador desportivo ou caçador",
     foto: modeloCrDigitalUrl,
     fotoAlt: "CR digital (CR PF) no Sinarm-CAC, com dados pessoais apagados",
-    descricao: "Modelo atual: CR digital no Sinarm-CAC, como o policial vê na tela do celular do CAC. Dados pessoais apagados na foto.",
+    descricao: "Na foto, a tela do Sinarm-CAC mostrando os dados do CR PF — é a tela do sistema, não o documento. O CR digital do CAC é bem parecido com o CRAF digital. Dados pessoais apagados na foto.",
     campos: [
       ["Nome", "FULANO DE TAL (exemplo)"],
       ["Categoria", "Atirador Desportivo"],
@@ -453,7 +453,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
       "Categoria compatível com a atividade alegada",
       "CR em folha A4, modelo antigo, vale se não estiver vencido",
       "Vencido com protocolo de renovação no prazo: continua valendo até sair o novo (IN DG/PF 311/2025, arts. 23 e 24)",
-      "O CR digital aparece assim no Sinarm-CAC, como na foto; o CRAF digital é bem parecido com ele",
+      "A foto é a tela do Sinarm-CAC com os dados do CR, não o documento; o CR digital e o CRAF digital são bem parecidos",
     ],
   },
   {
@@ -461,7 +461,7 @@ const MODELOS_DOCS: ModeloDoc[] = [
     subtitulo: "De cada arma do acervo",
     foto: modeloCrafDigitalUrl,
     fotoAlt: "CRAF digital assinado eletronicamente, com dados pessoais apagados",
-    descricao: "CRAF digital, assinado eletronicamente, bem parecido com o CR digital. Frente com validade e titular; verso com os dados da arma. Dados pessoais apagados na foto.",
+    descricao: "CRAF digital assinado eletronicamente, bem parecido com o CR digital. Frente com validade e titular; verso com os dados da arma. Dados pessoais apagados na foto.",
     campos: [
       ["Proprietário", "FULANO DE TAL (exemplo)"],
       ["Arma", "Pistola — marca/modelo"],
