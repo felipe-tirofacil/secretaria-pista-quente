@@ -113,6 +113,11 @@ function garantirFinanceiro() {
   const cols = db.query("PRAGMA table_info(joice_pacientes)").all() as { name: string }[];
   if (cols.length && !cols.some((c) => c.name === "pago_em"))
     db.exec("ALTER TABLE joice_pacientes ADD COLUMN pago_em TEXT NOT NULL DEFAULT ''");
+  // Plano da paciente (14/12/2026): periodo + modalidade + forma de
+  // pagamento escolhidos pela Joice no painel apos o cadastro.
+  for (const col of ["plano", "modalidade", "forma_pagamento"])
+    if (cols.length && !cols.some((c) => c.name === col))
+      db.exec(`ALTER TABLE joice_pacientes ADD COLUMN ${col} TEXT NOT NULL DEFAULT ''`);
 }
 function hojeBR(): string {
   return new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
@@ -140,6 +145,19 @@ function validarLancamento(b: any): { erro?: string; dados?: any } {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data + "T12:00:00")))
     return { erro: "Informe uma data válida." };
   return { dados: { tipo, categoria, descricao: s(b.descricao, 200), valor_centavos: centavos, data } };
+}
+
+const PLANOS = ["Mensal", "Trimestral", "Semestral"];
+const MODALIDADES = ["Aula individual", "Dupla", "Trio"];
+const FORMAS_PAGAMENTO = ["Pix", "Dinheiro"];
+function validarPlano(b: any, atual: any = {}): { erro?: string; plano: string; modalidade: string; forma: string } {
+  const plano = b.plano === undefined ? (atual.plano ?? "") : s(b.plano, 30);
+  const modalidade = b.modalidade === undefined ? (atual.modalidade ?? "") : s(b.modalidade, 30);
+  const forma = b.forma_pagamento === undefined ? (atual.forma_pagamento ?? "") : s(b.forma_pagamento, 20);
+  if (plano && !PLANOS.includes(plano)) return { erro: "Plano inválido. Escolha Mensal, Trimestral ou Semestral.", plano, modalidade, forma };
+  if (modalidade && !MODALIDADES.includes(modalidade)) return { erro: "Modalidade inválida. Escolha Aula individual, Dupla ou Trio.", plano, modalidade, forma };
+  if (forma && !FORMAS_PAGAMENTO.includes(forma)) return { erro: "Forma de pagamento inválida. Escolha Pix ou Dinheiro.", plano, modalidade, forma };
+  return { plano, modalidade, forma };
 }
 
 export async function handleJoiceApi(req: Request, url: URL): Promise<Response | null> {
@@ -219,12 +237,14 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (path === "/api/joice/pacientes" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
       if (!s(b.nome)) return json({ ok: false, message: "Informe o nome." }, 400);
+      const vp = validarPlano(b);
+      if (vp.erro) return json({ ok: false, message: vp.erro }, 400);
       const r = db.query(`INSERT INTO joice_pacientes
-        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em)
-        VALUES (?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?)`).run(
+        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em,plano,modalidade,forma_pagamento)
+        VALUES (?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?,?,?,?)`).run(
         s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
         s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
-        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, now());
+        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, now(), vp.plano, vp.modalidade, vp.forma);
       if (b.pago) db.query("UPDATE joice_pacientes SET pago_em=? WHERE id=?")
         .run(hojeBR(), Number(r.lastInsertRowid));
       return json({ ok: true, id: Number(r.lastInsertRowid) });
@@ -248,14 +268,19 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mPac = /^\/api\/joice\/pacientes\/(\d+)$/.exec(path);
     if (mPac && req.method === "PUT") {
       const b: any = await req.json().catch(() => ({}));
-      const atual = db.query("SELECT pago, pago_em FROM joice_pacientes WHERE id=?")
+      const atual = db.query("SELECT * FROM joice_pacientes WHERE id=?")
         .get(Number(mPac[1])) as any;
+      if (!atual) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const vp = validarPlano(b, atual);
+      if (vp.erro) return json({ ok: false, message: vp.erro }, 400);
       const pagoEm = !b.pago ? "" : (atual?.pago && atual?.pago_em ? atual.pago_em : hojeBR());
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
-        nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=? WHERE id=?`).run(
-        s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
+        nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=?,
+        plano=?,modalidade=?,forma_pagamento=? WHERE id=?`).run(
+        s(b.nome, 160) || atual.nome, s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
         s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
-        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, pagoEm, Number(mPac[1]));
+        s(b.valor, 30), s(b.vencimento, 20), b.pago ? 1 : 0, pagoEm,
+        vp.plano, vp.modalidade, vp.forma, Number(mPac[1]));
       return json({ ok: true });
     }
     if (mPac && req.method === "DELETE") {
