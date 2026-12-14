@@ -406,6 +406,8 @@ type Questao = {
   opcoes: string[];
   certa: number;
   explicacao: string;
+  // Toda resposta mostra a lei/decreto (Felipe, 13/12/2026).
+  fonte: string;
 };
 
 const QUESTOES: Questao[] = [
@@ -421,7 +423,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "Transporte regular dentro do trajeto e do prazo da guia, desmuniciado e com documentos válidos, não é infração. Horário não invalida a guia. Decreto 11.615/2023, art. 33.",
-  },
+    fonte: "Decreto 11.615/2023, art. 33; IN DG/PF 311/2025, arts. 36 a 44",  },
   {
     pergunta: "A guia de tráfego do CAC autoriza o quê?",
     opcoes: [
@@ -433,7 +435,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "Guia de tráfego comprova o porte de trânsito: transporte desmuniciado, acondicionado sem pronto uso, só no percurso autorizado. Não é porte de defesa. IN DG/PF 311/2025, art. 36.",
-  },
+    fonte: "Decreto 11.615/2023, art. 33; IN DG/PF 311/2025, art. 36",  },
   {
     pergunta:
       "Na abordagem, o CAC apresenta CR válido e guia válida, mas a arma transportada não é a do CRAF apresentado. O que isso indica?",
@@ -446,7 +448,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "CRAF é de cada arma. Arma fora do documento apresentado é sinal de irregularidade e pede as medidas cabíveis.",
-  },
+    fonte: "Lei 10.826/2003, art. 5º; Decreto 11.615/2023 (CRAF de cada arma do acervo)",  },
   {
     pergunta:
       "CAC com documentos válidos, mas com a pistola municiada e carregador acoplado dentro do carro, alegando defesa do acervo. Como tratar?",
@@ -459,7 +461,7 @@ const QUESTOES: Questao[] = [
     certa: 2,
     explicacao:
       "O antigo porte de trânsito com arma curta municiada acabou. Hoje a arma vai desmuniciada, carregador desacoplado e munição separada.",
-  },
+    fonte: "Decreto 11.615/2023, art. 33; IN DG/PF 311/2025, arts. 36 a 44",  },
   {
     pergunta: "Quem fiscaliza o CAC e emite a guia de tráfego desde 01/07/2025?",
     opcoes: [
@@ -471,7 +473,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "A gestão passou à Polícia Federal em 01/07/2025, com a IN DG/PF 311/2025; a guia é solicitada e expedida pelo Sinarm-CAC.",
-  },
+    fonte: "IN DG/PF 311/2025 (fiscalização do CAC pela Polícia Federal desde 01/07/2025)",  },
   {
     pergunta:
       "Documento do CAC apresentado só na tela do celular, sem QR Code. Isso, sozinho, torna o transporte irregular?",
@@ -484,7 +486,7 @@ const QUESTOES: Questao[] = [
     certa: 2,
     explicacao:
       "Documentos do CAC podem ser apresentados em formato digital, com ou sem QR Code. Confira validade e correspondência; na dúvida, consulte antes de autuar.",
-  },
+    fonte: "IN DG/PF 311/2025 (documentos do CAC em formato digital, Sinarm-CAC)",  },
   {
     pergunta: "Qual destes é sinal de irregularidade de verdade numa abordagem a CAC?",
     opcoes: [
@@ -496,7 +498,7 @@ const QUESTOES: Questao[] = [
     certa: 2,
     explicacao:
       "Divergência de numeração entre arma e CRAF é irregularidade. Case fechada sem pronto uso, munição separada e trajeto compatível são o transporte regular. Não há exigência de porta-malas: de moto, a case pode ir na mochila.",
-  },
+    fonte: "Lei 10.826/2003, arts. 14 e 16; Decreto 11.615/2023, art. 33",  },
   {
     pergunta: "Posse de arma de fogo autoriza o cidadão a quê?",
     opcoes: [
@@ -508,7 +510,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "Posse é manter sob guarda na residência ou local de trabalho. Porte, para trazer consigo fora desses locais, é documento separado da PF.",
-  },
+    fonte: "Lei 10.826/2003, arts. 5º e 6º; Decreto 11.615/2023",  },
   {
     pergunta:
       "Abordado a caminho do estande, um homem apresenta portaria de IAT credenciado na PF, CRAF e guia de trânsito de cada arma, tudo válido, armas desmuniciadas e embaladas. Quem é ele e qual a conduta?",
@@ -521,7 +523,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "O IAT credenciado providencia arma e munição do teste e transporta com guia própria de cada arma, desmuniciadas e embaladas. IN DG/PF 111/2017, art. 3º.",
-  },
+    fonte: "Lei 10.826/2003, art. 11-A; IN DG/PF 111/2017, arts. 2º e 3º",  },
   {
     pergunta:
       "No Rio de Janeiro, IAT credenciado abordado com arma pronta para uso apresenta documento de porte válido. E se apresentasse só a portaria de credenciamento?",
@@ -534,7 +536,7 @@ const QUESTOES: Questao[] = [
     certa: 1,
     explicacao:
       "Credenciamento autoriza aplicar o teste e emitir o laudo, não é porte. No RJ os IAT possuem porte expedido: vale o documento de porte válido apresentado.",
-  },
+    fonte: "Lei 10.826/2003, arts. 6º e 11-A; IN DG/PF 111/2017",  },
 ];
 
 function SimuladoAbordagem() {
@@ -588,7 +590,12 @@ function SimuladoAbordagem() {
               {escolhida !== undefined && (
                 <p className="mt-2 flex gap-2 text-sm text-[var(--dim)]">
                   <BadgeCheck aria-hidden="true" className="h-5 w-5 shrink-0 text-[var(--brand-orange)]" />
-                  {q.explicacao}
+                  <span>
+                    {q.explicacao}
+                    <span className="mt-1 block font-bold text-[var(--text)]">
+                      Fonte: {q.fonte}.
+                    </span>
+                  </span>
                 </p>
               )}
             </div>
