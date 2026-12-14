@@ -2438,7 +2438,7 @@ export function PolicialView() {
               <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-[#0b2239]">
                 <Icone aria-hidden="true" className="h-6 w-6" strokeWidth={2.25} />
               </span>
-              <span className="w-full break-words text-center font-[family-name:var(--font-display)] text-[14px] font-extrabold leading-snug">
+              <span className={`w-full break-words text-center font-[family-name:var(--font-display)] font-extrabold leading-snug ${titulo.length > 12 ? "text-[11px]" : "text-[14px]"}`}>
                 {titulo}
               </span>
             </button>
