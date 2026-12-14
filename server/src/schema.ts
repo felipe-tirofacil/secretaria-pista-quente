@@ -246,6 +246,9 @@ export const subscribers = sqliteTable(
     // Interesses de notícias da CAC News (ids separados por vírgula),
     // escolhidos pelo assinante na guia — pedido do Felipe, 13/12/2026.
     newsInterests: text("news_interests").notNull().default(""),
+    // Interesses livres escritos pelo assinante (JSON), buscados pela
+    // plataforma no Google Noticias — pedido do Felipe, 14/12/2026.
+    newsCustomInterests: text("news_custom_interests").notNull().default("[]"),
     kiwifyOrderId: text("kiwify_order_id").notNull().default(""),
     kiwifySubscriptionId: text("kiwify_subscription_id").notNull().default(""),
     lastEvent: text("last_event").notNull().default(""),
@@ -867,7 +870,7 @@ export const cacNews = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     title: text("title").notNull(),
     summary: text("summary").notNull().default(""),
-    category: text("category", { enum: ["cac", "reacao"] }).notNull(),
+    category: text("category", { enum: ["cac", "reacao", "livre"] }).notNull(),
     source: text("source").notNull().default(""),
     url: text("url").notNull(),
     // Foto da notícia (og:image da página da fonte), buscada pelo

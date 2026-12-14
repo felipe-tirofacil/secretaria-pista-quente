@@ -109,7 +109,7 @@ import {
   validateConfigInput,
   whatsappWebhookUrl,
 } from "./whatsapp";
-import { listCacNews, NEWS_INTERESTS, refreshCacNews, sanitizeInterests } from "./cacNews";
+import { buscarInteressesLivres, listCacNews, NEWS_INTERESTS, refreshCacNews, sanitizeCustomInterests, sanitizeInterests } from "./cacNews";
 import {
   buscarCampanhaPublica,
   buscarInscricaoPorCr,
@@ -1102,6 +1102,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       ok: true,
       catalogo: NEWS_INTERESTS.map(({ id, label, keywords }) => ({ id, label, keywords: [...keywords] })),
       selecionados: sanitizeInterests(auth.newsInterests ?? ""),
+      livres: sanitizeCustomInterests(auth.newsCustomInterests ?? "[]"),
     });
   }
 
@@ -1110,12 +1111,24 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (auth instanceof Response) return auth;
     const b = (await req.json().catch(() => ({}))) as Record<string, unknown>;
     const selecionados = sanitizeInterests(b.selecionados);
+    const livres = sanitizeCustomInterests(b.livres);
+    const anteriores = sanitizeCustomInterests(auth.newsCustomInterests ?? "[]");
     const db = getDb();
     await db
       .update(schema.subscribers)
-      .set({ newsInterests: selecionados.join(",") })
+      .set({
+        newsInterests: selecionados.join(","),
+        newsCustomInterests: JSON.stringify(livres),
+      })
       .where(eq(schema.subscribers.id, auth.id));
-    return json({ ok: true, selecionados });
+    // Tema livre novo: busca na hora, sem esperar a atualizacao diaria.
+    const novos = livres.filter(
+      (t) => !anteriores.some((a) => a.toLowerCase() === t.toLowerCase()),
+    );
+    let added = 0;
+    if (novos.length > 0)
+      added = await buscarInteressesLivres(db, novos).catch(() => 0);
+    return json({ ok: true, selecionados, livres, added });
   }
 
   if (path === "/api/cac-news/refresh" && req.method === "POST") {

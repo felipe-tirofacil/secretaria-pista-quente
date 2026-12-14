@@ -200,8 +200,8 @@ export const api = {
     dataBase64: string;
   }) => post("/api/documentos", args),
   deleteDocumento: async (id: number) => del(`/api/documentos/${id}`),
-  saveNewsInterests: async (selecionados: string[]) =>
-    post("/api/cac-news/interests", { selecionados }),
+  saveNewsInterests: async (selecionados: string[], livres: string[] = []) =>
+    post("/api/cac-news/interests", { selecionados, livres }),
   // O prototipo manda {filename, dataBase64}; o servidor recebe multipart.
   submitCircular: (args: { filename: string; dataBase64: string }) => {
     const file = base64ToFile(args.dataBase64, args.filename, "application/pdf");

@@ -96,6 +96,7 @@ CREATE TABLE IF NOT EXISTS subscribers (
   kiwify_subscription_id TEXT NOT NULL DEFAULT '',
   last_event TEXT NOT NULL DEFAULT '', last_event_at INTEGER,
   news_interests TEXT NOT NULL DEFAULT '',
+  news_custom_interests TEXT NOT NULL DEFAULT '[]',
   access_until INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS subscribers_email_unique ON subscribers (email);
 CREATE TABLE IF NOT EXISTS schedules (
@@ -400,6 +401,8 @@ function migrate(sqliteDb: Database) {
     .all() as { name: string }[];
   if (subCols.length > 0 && !subCols.some((c) => c.name === "news_interests"))
     sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN news_interests TEXT NOT NULL DEFAULT '';");
+  if (subCols.length > 0 && !subCols.some((c) => c.name === "news_custom_interests"))
+    sqliteDb.exec("ALTER TABLE subscribers ADD COLUMN news_custom_interests TEXT NOT NULL DEFAULT '[]';");
   // Foto da notícia da CAC News em bancos antigos (13/12/2026):
   const newsCols = sqliteDb
     .query("PRAGMA table_info(cac_news)")

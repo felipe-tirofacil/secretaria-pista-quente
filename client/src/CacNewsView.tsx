@@ -8,13 +8,13 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, ExternalLink, Newspaper, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { api } from "./api";
 
-type Filtro = "todas" | "cac" | "reacao";
+type Filtro = "todas" | "cac" | "reacao" | "livre";
 
 export type Noticia = {
   id: number;
   title: string;
   summary: string;
-  category: "cac" | "reacao";
+  category: "cac" | "reacao" | "livre";
   source: string;
   url: string;
   imageUrl?: string;
@@ -33,10 +33,12 @@ export function SeloCategoria({ category }: { category: Noticia["category"] }) {
       className={`rounded-full px-3 py-1 text-xs font-bold shadow-sm ${
         category === "cac"
           ? "bg-[#0b2239] text-white"
-          : "bg-[var(--brand-orange)] text-white"
+          : category === "livre"
+            ? "bg-emerald-700 text-white"
+            : "bg-[var(--brand-orange)] text-white"
       }`}
     >
-      {category === "cac" ? "CAC" : "Reação a assalto"}
+      {category === "cac" ? "CAC" : category === "livre" ? "Meu interesse" : "Reação a assalto"}
     </span>
   );
 }
@@ -184,18 +186,31 @@ export function CacNewsView() {
   const catalogo: { id: string; label: string; keywords: string[] }[] =
     interesses.data?.catalogo ?? [];
   const selecionados: string[] = interesses.data?.selecionados ?? [];
+  const livres: string[] = interesses.data?.livres ?? [];
+  const [novoInteresse, setNovoInteresse] = useState("");
 
   const salvarInteresses = useMutation({
-    mutationFn: (novos: string[]) => api.saveNewsInterests(novos),
-    onSuccess: () =>
-      queryClient.invalidateQueries({ queryKey: ["cac-news-interests"] }),
+    mutationFn: (args: { selecionados: string[]; livres: string[] }) =>
+      api.saveNewsInterests(args.selecionados, args.livres),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: ["cac-news-interests"] });
+      queryClient.invalidateQueries({ queryKey: ["cac-news"] });
+    },
   });
 
   function alternarInteresse(id: string) {
     const novos = selecionados.includes(id)
       ? selecionados.filter((i) => i !== id)
       : [...selecionados, id];
-    salvarInteresses.mutate(novos);
+    salvarInteresses.mutate({ selecionados: novos, livres });
+  }
+
+  function fixarInteresseLivre() {
+    const termo = novoInteresse.trim().slice(0, 40);
+    if (termo.length < 3 || livres.length >= 5) return;
+    if (livres.some((t) => t.toLowerCase() === termo.toLowerCase())) return;
+    setNovoInteresse("");
+    salvarInteresses.mutate({ selecionados, livres: [...livres, termo] });
   }
 
   const list = useQuery({
@@ -219,12 +234,14 @@ export function CacNewsView() {
       todas: items.length,
       cac: items.filter((i) => i.category === "cac").length,
       reacao: items.filter((i) => i.category === "reacao").length,
+      livre: items.filter((i) => i.category === "livre").length,
     }),
     [items],
   );
-  const palavrasInteresses = catalogo
-    .filter((c) => selecionados.includes(c.id))
-    .flatMap((c) => c.keywords);
+  const palavrasInteresses = [
+    ...catalogo.filter((c) => selecionados.includes(c.id)).flatMap((c) => c.keywords),
+    ...livres.map((t) => t.toLowerCase()),
+  ];
   const termo = busca.trim().toLowerCase();
   const visiveis = items.filter((i) => {
     if (filtro !== "todas" && i.category !== filtro) return false;
@@ -243,6 +260,9 @@ export function CacNewsView() {
     { key: "todas", label: "Todas" },
     { key: "cac", label: "CAC" },
     { key: "reacao", label: "Reação a assalto" },
+    ...(livres.length > 0
+      ? [{ key: "livre" as Filtro, label: "Meus interesses" }]
+      : []),
   ];
 
   return (
@@ -317,14 +337,16 @@ export function CacNewsView() {
           onClick={() => setInteressesAbertos((v) => !v)}
           aria-expanded={interessesAbertos}
           className={`flex min-h-11 shrink-0 items-center gap-2 rounded-full px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold transition-colors ${
-            selecionados.length > 0
+            selecionados.length + livres.length > 0
               ? "bg-[var(--accent)] text-[var(--on-accent)]"
               : "border border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
           }`}
         >
           <SlidersHorizontal aria-hidden="true" className="h-4 w-4" />
           Meus interesses
-          {selecionados.length > 0 && <span>· {selecionados.length}</span>}
+          {selecionados.length + livres.length > 0 && (
+            <span>· {selecionados.length + livres.length}</span>
+          )}
         </button>
       </div>
 
@@ -358,10 +380,62 @@ export function CacNewsView() {
               );
             })}
           </div>
-          {selecionados.length > 0 && (
+          <p className="mt-5 font-[family-name:var(--font-display)] text-sm font-bold">
+            Ou escreva o seu interesse
+          </p>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Escreva um tema, toque em Fixar e a plataforma busca as
+            notícias dele para você, todo dia. Até 5 temas.
+          </p>
+          <div className="mt-3 flex gap-2">
+            <input
+              type="text"
+              value={novoInteresse}
+              onChange={(e) => setNovoInteresse(e.target.value)}
+              onKeyDown={(e) => e.key === "Enter" && fixarInteresseLivre()}
+              placeholder="Ex.: IPSC, tiro esportivo RJ…"
+              aria-label="Escrever um interesse"
+              maxLength={40}
+              className="min-h-11 flex-1 rounded-full border border-[var(--border)] bg-[var(--bg)] px-4 py-2.5 text-[15px] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)]"
+            />
             <button
               type="button"
-              onClick={() => salvarInteresses.mutate([])}
+              onClick={fixarInteresseLivre}
+              disabled={novoInteresse.trim().length < 3 || livres.length >= 5 || salvarInteresses.isPending}
+              className="min-h-11 shrink-0 rounded-full bg-[#0b2239] px-5 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white disabled:opacity-50"
+            >
+              {salvarInteresses.isPending ? "Buscando…" : "Fixar"}
+            </button>
+          </div>
+          {livres.length > 0 && (
+            <div className="mt-3 flex flex-wrap gap-2">
+              {livres.map((termoLivre) => (
+                <span
+                  key={termoLivre}
+                  className="flex min-h-11 items-center gap-1.5 rounded-full bg-emerald-700 px-4 py-2 text-sm font-bold text-white"
+                >
+                  {termoLivre}
+                  <button
+                    type="button"
+                    aria-label={`Remover interesse ${termoLivre}`}
+                    onClick={() =>
+                      salvarInteresses.mutate({
+                        selecionados,
+                        livres: livres.filter((t) => t !== termoLivre),
+                      })
+                    }
+                    className="flex h-6 w-6 items-center justify-center rounded-full bg-white/20"
+                  >
+                    <X aria-hidden="true" className="h-3.5 w-3.5" />
+                  </button>
+                </span>
+              ))}
+            </div>
+          )}
+          {selecionados.length + livres.length > 0 && (
+            <button
+              type="button"
+              onClick={() => salvarInteresses.mutate({ selecionados: [], livres: [] })}
               className="mt-4 text-sm font-bold text-[var(--accent)]"
             >
               Limpar interesses e mostrar tudo
@@ -401,7 +475,7 @@ export function CacNewsView() {
         <p className="mt-6 text-sm text-[var(--dim)]">
           {termo
             ? `Nenhuma notícia encontrada para “${busca.trim()}”.`
-            : selecionados.length > 0
+            : selecionados.length + livres.length > 0
               ? "Nenhuma notícia dos seus interesses hoje. Limpe os interesses para ver tudo."
               : "Nenhuma notícia nessa categoria hoje."}
         </p>

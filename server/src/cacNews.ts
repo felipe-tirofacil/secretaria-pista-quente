@@ -9,7 +9,7 @@ import { desc, eq, like, or, sql } from "drizzle-orm";
 import type { BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
 import * as schema from "./schema";
 
-export type CacNewsCategory = "cac" | "reacao";
+export type CacNewsCategory = "cac" | "reacao" | "livre";
 
 // Interesses que o assinante pode selecionar na guia (pedido do
 // Felipe, 13/12/2026): o botão "Meus interesses" mostra estes temas;
@@ -26,6 +26,29 @@ export const NEWS_INTERESTS = [
 ] as const;
 
 export type NewsInterestId = (typeof NEWS_INTERESTS)[number]["id"];
+
+// Interesses livres (Felipe, 14/12/2026): o assinante escreve o tema,
+// fixa na conta e a plataforma busca no Google Noticias. Ate 5 temas
+// por assinante, 40 caracteres cada.
+export function sanitizeCustomInterests(raw: unknown): string[] {
+  let list: unknown[] = [];
+  if (Array.isArray(raw)) list = raw;
+  else {
+    try { list = JSON.parse(String(raw ?? "[]")); } catch { list = []; }
+    if (!Array.isArray(list)) list = [];
+  }
+  const seen = new Set<string>();
+  const out: string[] = [];
+  for (const v of list) {
+    const termo = String(v).replace(/[\u0000-\u001f<>"]/g, " ").replace(/\s+/g, " ").trim().slice(0, 40);
+    const chave = termo.toLowerCase();
+    if (termo.length < 3 || seen.has(chave)) continue;
+    seen.add(chave);
+    out.push(termo);
+    if (out.length >= 5) break;
+  }
+  return out;
+}
 
 export function sanitizeInterests(raw: unknown): NewsInterestId[] {
   const valid = new Set<string>(NEWS_INTERESTS.map((i) => i.id));
@@ -528,9 +551,64 @@ export async function refreshCacNews(db: Db): Promise<{ added: number }> {
       await db.delete(schema.cacNews).where(eq(schema.cacNews.id, extra.id));
     }
   }
+  // Interesses livres de todos os assinantes: busca cada tema distinto
+  // (teto de 20 temas por rodada) e guarda como categoria "livre".
+  added += await buscarInteressesLivres(db).catch(() => 0);
   // Fotos das notícias novas e das antigas que ainda não têm.
   await preencherFotos(db).catch(() => 0);
   return { added };
+}
+
+export async function buscarInteressesLivres(
+  db: Db,
+  termosForcados?: string[],
+): Promise<number> {
+  let termos = termosForcados ?? [];
+  if (!termosForcados) {
+    const subs = await db
+      .select({ custom: schema.subscribers.newsCustomInterests })
+      .from(schema.subscribers);
+    const distintos = new Map<string, string>();
+    for (const sub of subs)
+      for (const termo of sanitizeCustomInterests(sub.custom))
+        distintos.set(termo.toLowerCase(), termo);
+    termos = [...distintos.values()].slice(0, 20);
+  }
+  const now = new Date();
+  let added = 0;
+  for (const termo of termos.slice(0, 20)) {
+    const items = await fetchRss(`"${termo}"`).catch(() => []);
+    for (const item of items.slice(0, 15)) {
+      const url = item.link.split("?")[0];
+      const title = item.title.replace(/ - [^-]+$/, "");
+      const published = item.pubDate ? new Date(item.pubDate) : now;
+      if (Number.isNaN(published.getTime())) continue;
+      const res = await db
+        .insert(schema.cacNews)
+        .values({
+          title: title.slice(0, 300),
+          summary: item.description.slice(0, 400),
+          category: "livre",
+          source: item.source.slice(0, 120),
+          url: url.slice(0, 2000),
+          publishedAt: published,
+          fetchedAt: now,
+        })
+        .onConflictDoNothing()
+        .returning({ id: schema.cacNews.id });
+      if (res.length > 0) added += 1;
+    }
+  }
+  // Teto das livres: 60 mais recentes.
+  const livres = await db
+    .select({ id: schema.cacNews.id })
+    .from(schema.cacNews)
+    .where(eq(schema.cacNews.category, "livre"))
+    .orderBy(desc(schema.cacNews.publishedAt));
+  for (const extra of livres.slice(60))
+    await db.delete(schema.cacNews).where(eq(schema.cacNews.id, extra.id));
+  await preencherFotos(db).catch(() => 0);
+  return added;
 }
 
 let refreshRunning: Promise<{ added: number }> | null = null;
@@ -545,7 +623,7 @@ export async function listCacNews(db: Db): Promise<{
     .select()
     .from(schema.cacNews)
     .orderBy(desc(schema.cacNews.publishedAt))
-    .limit(CAC_NEWS_MAX_ITEMS);
+    .limit(CAC_NEWS_MAX_ITEMS + 60);
   const updatedAt =
     rows.length > 0
       ? new Date(Math.max(...rows.map((r) => r.fetchedAt.getTime()))).toISOString()
