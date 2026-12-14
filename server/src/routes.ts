@@ -134,8 +134,8 @@ import {
   runDailyUpdates,
 } from "./dailyUpdates";
 
-const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://pay.kiwify.com.br/HiX3tAT";
-const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://pay.kiwify.com.br/elo0mth";
+const RENEW_MENSAL = process.env.RENEW_MENSAL ?? "https://www.asaas.com/000/c/4m3j9j262uq5s7b3";
+const RENEW_ANUAL = process.env.RENEW_ANUAL ?? "https://www.asaas.com/000/c/jvainkycnutstcdc";
 
 export function json(data: unknown, status = 200, headers?: Record<string, string>): Response {
   return new Response(JSON.stringify(data), {

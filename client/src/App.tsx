@@ -197,8 +197,8 @@ function renderRich(text: string): ReactNode {
 // Abaixo ficam o primeiro acesso (criar a senha pelo link), a ativação
 // manual por e-mail (quando o webhook falha) e a área da equipe.
 // ---------------------------------------------------------------------------
-const RENEW_MENSAL_URL = "https://pay.kiwify.com.br/HiX3tAT";
-const RENEW_ANUAL_URL = "https://pay.kiwify.com.br/elo0mth";
+const RENEW_MENSAL_URL = "https://www.asaas.com/000/c/4m3j9j262uq5s7b3";
+const RENEW_ANUAL_URL = "https://www.asaas.com/000/c/jvainkycnutstcdc";
 const BLOCKED_STATUSES = ["atrasada", "cancelada", "reembolsada", "chargeback"];
 
 // Dono/desenvolvedor da Secretaria: so este e-mail ve a tela de admin
