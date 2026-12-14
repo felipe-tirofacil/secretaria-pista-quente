@@ -145,12 +145,15 @@ const server = Bun.serve({
           return logo;
         }
       }
-      const index = serveFile(join(JOICE_PAGE_DIR, "index.html"));
+      // Cadastro publico = codigo exato da previa aprovada (joice-page/cadastro.html,
+      // girassol SVG em linhas finas douradas); painel/evolucao seguem no index.html.
+      const paginaJoice = (path === "/" || path === "/cadastro") ? "cadastro.html" : "index.html";
+      const index = serveFile(join(JOICE_PAGE_DIR, paginaJoice));
       if (index) {
         for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) index.headers.set(k, v);
         index.headers.set("Content-Security-Policy",
-          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; " +
-          "img-src 'self' data: blob:; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+          "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
+          "img-src 'self' data: blob:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
         if (path.startsWith("/painel") || path.startsWith("/evolucao"))
           index.headers.set("X-Robots-Tag", "noindex, nofollow");
         return index;
