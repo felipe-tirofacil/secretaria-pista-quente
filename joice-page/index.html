@@ -4,60 +4,91 @@
 <title>Joice Ferreira — Fisioterapia</title>
 <meta name="description" content="Cadastro e termo de atendimento — Joice Ferreira Fisioterapia.">
 <style>
-*{box-sizing:border-box}body{margin:0;font-family:-apple-system,"Segoe UI",Roboto,sans-serif;background:#f7f8f5;color:#17352b}
-.topo{display:flex;align-items:center;gap:12px;padding:10px 18px;background:#fff;border-bottom:1px solid #e6ebe4;position:sticky;top:0;z-index:5}
-.topo img{height:52px;width:auto}.topo b{font-size:19px;color:#14532d;display:block;line-height:1.1}
-.topo span{letter-spacing:3px;font-size:11px;color:#b8862f;font-weight:700}
-.wrap{max-width:680px;margin:0 auto;padding:18px 14px 60px}
-.hero{position:relative;overflow:hidden;border-radius:20px;padding:30px 24px;margin-bottom:16px;background:linear-gradient(120deg,#e9f4ec,#fff 75%)}
-.hero h1{font-family:Georgia,serif;font-weight:500;font-size:32px;margin:6px 0;color:#14532d}
-.hero p{margin:0;color:#4c6659}.filete{width:44px;height:3px;background:#c99a3c;border-radius:2px}
-.girassol{position:absolute;right:-46px;top:-30px;font-size:170px;opacity:.16;transform:rotate(18deg);pointer-events:none}
-.card{background:#fff;border-radius:20px;padding:22px;box-shadow:0 8px 30px rgba(20,60,40,.08)}
-.etapas{display:flex;gap:8px;margin-bottom:18px}
-.etapas button{flex:1;border:1px solid #dfe8df;background:#f4f8f4;border-radius:999px;padding:9px 4px;font-weight:700;color:#5a7264;cursor:pointer;font-size:13px}
-.etapas button.on{background:#14532d;color:#fff;border-color:#14532d}
-label{display:block;font-weight:700;font-size:13px;margin:14px 0 5px;color:#2c4a3b}
-input,textarea,select{width:100%;padding:12px;border:1px solid #cfdccf;border-radius:12px;font-size:16px;background:#fcfdfc;color:#17352b}
-textarea{min-height:74px;resize:vertical}
-.btn{width:100%;padding:15px;border:0;border-radius:999px;background:#14532d;color:#fff;font-size:16px;font-weight:800;cursor:pointer;margin-top:20px}
-.btn2{background:#eef3ee;color:#14532d}.btn:disabled{opacity:.55}
-.erro{display:none;background:#fdecec;color:#8c1d1d;border-radius:12px;padding:12px;margin-top:14px;font-weight:600}
-.termo{max-height:340px;overflow:auto;border:1px solid #dfe8df;border-radius:14px;padding:16px;line-height:1.55;font-size:14.5px;background:#fcfdfc}
-.termo h3{color:#14532d;margin:14px 0 4px;font-size:15px}
-.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:600}
-.check input{width:22px;height:22px;flex:none;margin-top:1px}
-#rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:14px;background:#fff;touch-action:none}
-.limpar{background:none;border:0;color:#b8862f;font-weight:800;cursor:pointer;padding:8px 0}
-.resumo{background:#f4f8f4;border-radius:14px;padding:16px;line-height:1.7}
-.resumo b{color:#14532d}.ok{text-align:center;padding:14px 0}.ok .flor{font-size:54px}
+*{box-sizing:border-box}
+:root{--verde:#0b3d2e;--verde2:#14532d;--teal:#14665f;--dourado:#b98a3e;--fundo:#f3f6f1;--linha:#e3eae0;--texto:#17352b;--suave:#5f7568}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--fundo);color:var(--texto);-webkit-font-smoothing:antialiased}
+.topo{display:flex;align-items:center;gap:12px;padding:10px 20px;background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+.topo img{height:56px;width:auto;display:block}
+.topo b{font-size:20px;color:var(--verde);display:block;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.topo span{letter-spacing:.34em;font-size:11px;color:var(--dourado);font-weight:700}
+.wrap{max-width:680px;margin:0 auto;padding:22px 16px 64px}
+.hero{position:relative;overflow:hidden;border-radius:24px;padding:34px 28px 30px;margin-bottom:18px;background:linear-gradient(115deg,#e7f1e8 0%,#f4f8f2 55%,#fff 100%);border:1px solid #e7efe4}
+.hero h1{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:34px;line-height:1.15;margin:10px 0 8px;color:var(--verde);max-width:420px;position:relative;z-index:1}
+.hero p{margin:0;color:#4c6659;font-size:16px;line-height:1.5;max-width:400px;position:relative;z-index:1}
+.filete{width:46px;height:3px;background:var(--dourado);border-radius:2px;position:relative;z-index:1}
+.girassol{position:absolute;right:-70px;top:-118px;width:300px;opacity:.16;transform:rotate(10deg);pointer-events:none}
+.card{background:#fff;border-radius:26px;padding:26px 24px;box-shadow:0 10px 34px rgba(20,60,40,.07);border:1px solid #edf2ea}
+.card h2{color:var(--verde);margin:0 0 6px;font-size:22px}
+.etapas{display:flex;align-items:flex-start;justify-content:space-between;margin:2px 6px 22px;position:relative}
+.etapas:before{content:"";position:absolute;left:16%;right:16%;top:17px;height:2px;background:var(--linha)}
+.etapas button{position:relative;z-index:1;border:0;background:none;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;font-size:12.5px;font-weight:700;color:var(--suave);padding:0;min-width:76px}
+.etapas button i{width:34px;height:34px;border-radius:50%;background:#fff;border:2px solid #d8e2d5;color:var(--suave);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:14px;font-weight:800}
+.etapas button.on{color:var(--verde)}
+.etapas button.on i{background:var(--verde2);border-color:var(--verde2);color:#fff}
+label{display:block;font-weight:700;font-size:13.5px;margin:16px 0 6px;color:#2c4a3b}
+input,textarea,select{width:100%;padding:13px 14px;border:1.5px solid #d7e0d3;border-radius:14px;font-size:16px;background:#fff;color:var(--texto);outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(20,83,45,.12)}
+textarea{min-height:76px;resize:vertical}
+.btn{width:100%;padding:16px;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-size:16.5px;font-weight:800;cursor:pointer;margin-top:22px;box-shadow:0 8px 20px rgba(20,83,45,.18)}
+.btn:active{transform:scale(.99)}
+.btn2{background:#eef3ec;color:var(--verde2);box-shadow:none}
+.btn:disabled{opacity:.55}
+.erro{display:none;background:#fdecec;color:#8c1d1d;border-radius:14px;padding:13px 15px;margin-top:16px;font-weight:600}
+.termo{max-height:340px;overflow:auto;border:1px solid var(--linha);border-radius:18px;padding:18px 20px;line-height:1.6;font-size:14.5px;background:#fcfdfa;color:#33513f}
+.termo h3{color:var(--verde);margin:16px 0 4px;font-size:15px}
+.termo h3:first-child{margin-top:0;font-family:Georgia,serif;font-size:18px;font-weight:600}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:600;line-height:1.45}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--verde2)}
+#rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:16px;background:#fff;touch-action:none}
+.limpar{background:none;border:0;color:var(--dourado);font-weight:800;cursor:pointer;padding:8px 0;font-size:14px}
+.resumo{background:#eef3ec;border-radius:20px;padding:20px 22px;line-height:1.75;margin-top:16px}
+.resumo b{color:var(--teal)}
+.ok{text-align:center;padding:10px 0 4px}
+.ok h2{font-family:Georgia,serif;font-weight:600;font-size:27px}
+.ok p{color:#4c6659;line-height:1.6}
+.ok .flor{width:74px;height:auto;margin:0 auto 4px;display:block}
 .oculto{display:none!important}
-/* Painel */
-.totais{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:14px}
-.totais div{background:#fff;border-radius:14px;padding:12px 6px;text-align:center;box-shadow:0 4px 16px rgba(20,60,40,.06)}
-.totais b{font-size:22px;color:#14532d;display:block}.totais span{font-size:11px;color:#5a7264;font-weight:700}
-.linha{display:flex;gap:8px}.linha>*{flex:1}
-.pac{background:#fff;border-radius:16px;padding:14px;margin-top:10px;box-shadow:0 4px 16px rgba(20,60,40,.06)}
-.pac .cab{display:flex;align-items:center;gap:10px;cursor:pointer}
-.avatar{width:42px;height:42px;border-radius:50%;background:#e9f4ec;color:#14532d;font-weight:800;display:flex;align-items:center;justify-content:center;flex:none}
-.selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ee;color:#5a7264}
+/* Painel — mesmo visual limpo da previa */
+.totais{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #edf2ea;border-radius:18px;box-shadow:0 6px 22px rgba(20,60,40,.05);margin-bottom:14px;overflow:hidden}
+.totais div{padding:13px 4px 11px;text-align:center}
+.totais div+div{border-left:1px solid var(--linha)}
+.totais b{font-size:22px;color:var(--verde);display:block;line-height:1.1}
+.totais span{font-size:10.5px;color:var(--suave);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.linha{display:flex;gap:8px}.linha>*{flex:1;min-width:0}
+#busca{flex:2.2}
+.pac{background:#fff;border:1px solid #edf2ea;border-radius:18px;padding:13px 15px;margin-top:9px;box-shadow:0 4px 16px rgba(20,60,40,.045)}
+.pac .cab{display:flex;align-items:center;gap:11px;cursor:pointer}
+.pac .cab b{color:var(--verde);font-size:15.5px}
+.pac .cab small{color:var(--suave);font-size:12.5px}
+.avatar{width:40px;height:40px;border-radius:50%;background:#e7f1e8;color:var(--verde2);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ec;color:var(--suave);white-space:nowrap}
 .selo.pago{background:#e2f4e4;color:#166534}.selo.vencido{background:#fdecec;color:#b91c1c}.selo.hoje{background:#fdf3d8;color:#92600a}
-.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.acoes button,.acoes a{border:0;border-radius:999px;padding:10px 14px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
-.verde{background:#1faa55;color:#fff}.claro{background:#eef3ee;color:#14532d}.vermelho{background:#fdecec;color:#b91c1c}
-.detalhe{margin-top:10px;line-height:1.65;font-size:14px;color:#33513f}
-.detalhe img{max-height:80px;background:#fff;border:1px solid #e6ebe4;border-radius:10px}
-.aviso{background:#fdecec;color:#8c1d1d;border-radius:14px;padding:13px;font-weight:700;margin-bottom:12px}
-.abas{display:flex;gap:8px;margin-bottom:14px}
-.abas button{flex:1;padding:12px;border-radius:999px;border:1px solid #dfe8df;background:#fff;font-weight:800;color:#5a7264;cursor:pointer}
-.abas button.on{background:#14532d;color:#fff}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.acoes button,.acoes a{border:0;border-radius:999px;padding:10px 15px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
+.verde{background:#1faa55;color:#fff}.claro{background:#eef3ec;color:var(--verde2)}.vermelho{background:#fdecec;color:#b91c1c}
+.detalhe{margin-top:11px;padding-top:11px;border-top:1px solid var(--linha);line-height:1.7;font-size:14px;color:#33513f}
+.detalhe b{color:var(--teal)}
+.detalhe img{max-height:80px;background:#fff;border:1px solid var(--linha);border-radius:10px}
+.aviso{background:#fdf3d8;color:#7a5205;border-radius:16px;padding:13px 15px;font-weight:700;margin-bottom:12px;line-height:1.5}
+.abas{display:flex;gap:4px;margin-bottom:16px;background:#e8efe5;border-radius:999px;padding:4px}
+.abas button{flex:1;padding:10px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:14.5px}
+.abas button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
 .cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
-.cal button{padding:10px 2px;border:1px solid #e2eae2;background:#fff;border-radius:10px;font-weight:700;cursor:pointer;color:#33513f;font-size:13px}
-.cal button.sel{background:#14532d;color:#fff}.cal button.tem{border-color:#c99a3c;box-shadow:inset 0 -3px 0 #c99a3c}
-.cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default}
-.navmes{display:flex;align-items:center;justify-content:space-between;margin:10px 0}
-.navmes button{border:0;background:#eef3ee;border-radius:999px;width:38px;height:38px;font-size:18px;cursor:pointer;color:#14532d}
-@media(max-width:520px){.totais{grid-template-columns:repeat(2,1fr)}.hero h1{font-size:27px}}
+.cal button{padding:10px 2px;border:1px solid transparent;background:#f7faf5;border-radius:12px;font-weight:700;cursor:pointer;color:#33513f;font-size:13.5px}
+.cal button.sel{background:var(--verde2);color:#fff}
+.cal button.tem{box-shadow:inset 0 -3px 0 var(--dourado)}
+.cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default;font-weight:800;text-transform:uppercase}
+.navmes{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;color:var(--verde)}
+.navmes button{border:0;background:#eef3ec;border-radius:999px;width:38px;height:38px;font-size:19px;cursor:pointer;color:var(--verde2)}
+@media(max-width:520px){
+ .wrap{padding:16px 12px 56px}
+ .topo{padding:8px 16px}.topo img{height:50px}.topo b{font-size:18px}
+ .hero{padding:26px 22px 24px;border-radius:22px}.hero h1{font-size:28px}
+ .girassol{width:230px;right:-64px;top:-92px}
+ .card{padding:22px 18px;border-radius:24px}
+ .totais b{font-size:19px}
+ .etapas button{min-width:64px}
+}
 </style></head><body>
 <header class="topo"><img src="/logo.png" alt="Joice Ferreira Fisioterapia">
 <div><b>Joice Ferreira</b><span>FISIOTERAPIA</span></div></header>
@@ -78,13 +109,13 @@ async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Typ
 
 /* ---------- Cadastro público ---------- */
 let dados={}, rubricaFeita=false;
-function telaCadastro(){
+function telaCadastro(){app.style.maxWidth='680px';
  app.innerHTML=`
- <section class="hero"><div class="girassol">🌻</div><div class="filete"></div>
+ <section class="hero"><img class="girassol" src="/logo.png" alt=""><div class="filete"></div>
  <h1>Seu atendimento começa aqui.</h1><p>Cadastro e termo em poucos minutos, direto pelo celular.</p></section>
  <section class="card">
-  <div class="etapas"><button class="on" onclick="irEtapa(1)">1 · Cadastro</button>
-  <button onclick="irEtapa(2)">2 · Termo</button><button onclick="irEtapa(3)">3 · Conclusão</button></div>
+  <div class="etapas"><button class="on" onclick="irEtapa(1)"><i>1</i>Cadastro</button>
+  <button onclick="irEtapa(2)"><i>2</i>Termo</button><button onclick="irEtapa(3)"><i>3</i>Conclusão</button></div>
   <div id="etapa1">
    <label>Nome completo *</label><input id="f-nome" autocomplete="name">
    <label>CPF *</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00">
@@ -128,7 +159,7 @@ function termoHtml(){return `
  <h3>9. Da assinatura</h3><p>Ao aceitar este termo, assinar com o nome completo e fazer a rubrica na tela, a paciente declara concordar com todas as cláusulas acima.</p>`}
 function irEtapa(n){for(const i of[1,2,3])$('#etapa'+i).classList.toggle('oculto',i!==n);
  document.querySelectorAll('.etapas button').forEach((b,i)=>b.classList.toggle('on',i===n-1));
- if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><div class="flor">🌻</div><h2>Conclusão</h2><p>Preencha o cadastro e assine o termo para concluir.</p></div>';
+ if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Conclusão</h2><p>Preencha o cadastro e assine o termo para concluir.</p></div>';
  window.scrollTo({top:0,behavior:'smooth'})}
 function erro(id,msg){const e=$(id);e.textContent=msg;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
 function continuar(){
@@ -162,7 +193,7 @@ async function concluir(){
  try{
   await api('/api/joice/cadastro',{method:'POST',body:JSON.stringify({...dados,aceite:true,assinatura,
    rubrica:$('#rubrica').toDataURL('image/png')})});
-  $('#etapa3').innerHTML=`<div class="ok"><div class="flor">🌻</div><h2>Cadastro recebido!</h2>
+  $('#etapa3').innerHTML=`<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Cadastro recebido!</h2>
    <p>Obrigada, ${esc(dados.nome.split(' ')[0])}. A Joice entra em contato pelo WhatsApp com os próximos passos do seu atendimento.</p></div>
    <div class="resumo"><b>Paciente:</b> ${esc(dados.nome)}<br><b>WhatsApp:</b> ${esc(dados.whatsapp)}<br>
    <b>Termo:</b> aceito, assinado e rubricado em ${new Date().toLocaleString('pt-BR')}</div>`;
@@ -174,7 +205,7 @@ async function concluir(){
 let pacientes=[],agenda=[],bloqueios=[],aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function telaLogin(){
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
- <div class="ok"><img src="/logo.png" style="height:90px"><h2>Painel da Joice</h2>
+ <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
  <p>Entre com a sua senha.</p></div>
  <label>Senha</label><input id="login-senha" type="password">
  <div class="erro" id="erro-login"></div>
@@ -190,7 +221,7 @@ async function carregar(){
  const[a,b,c]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios')]);
  pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;
 }
-async function telaPainel(){
+async function telaPainel(){app.style.maxWidth='880px';
  app.innerHTML='<section class="card"><p>Carregando...</p></section>';
  try{await carregar()}catch(e){localStorage.removeItem('joiceToken');return telaLogin()}
  desenharPainel();
@@ -242,7 +273,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${htmlFaltas(p)}
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
-   <button class="claro" onclick="telaEvolucao(${p.id})">🌻 Evolução</button>
+   <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
    <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
    <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
@@ -285,8 +316,8 @@ function htmlAgenda(){
  <h3 style="color:#14532d">${fmtData(diaSel)}</h3>
  ${doDia.map(cartaoAgenda).join('')||'<p style="color:#5a7264">Nenhum atendimento neste dia.</p>'}
  <button class="btn" onclick="formAgenda()">+ Agendar paciente</button>
- <button class="btn btn2" onclick="formBloqueio()">🚫 Bloquear dia / período (folga)</button>
- ${bloqueios.filter(b=>b.fim>=hojeStr()).map(b=>`<p>🚫 <b>${fmtData(b.inicio)}${b.fim!==b.inicio?' a '+fmtData(b.fim):''}</b> — ${esc(b.motivo||'folga')}
+ <button class="btn btn2" onclick="formBloqueio()">Bloquear dia / período (folga)</button>
+ ${bloqueios.filter(b=>b.fim>=hojeStr()).map(b=>`<p><b>${fmtData(b.inicio)}${b.fim!==b.inicio?' a '+fmtData(b.fim):''}</b> — ${esc(b.motivo||'folga')}
  <button class="limpar" onclick="apagarBloqueio(${b.id})">desbloquear</button></p>`).join('')}
  </section>
  <section class="card" style="margin-top:14px"><h3 style="color:#14532d;margin-top:0">Próximos atendimentos</h3>
@@ -391,7 +422,7 @@ function desenharEvolucao(){
  <h2 style="color:#14532d;margin:4px 0">Evolução — ${esc(p.nome)}</h2>
  ${graficoDor()}
  <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
- <button class="btn btn2" onclick="telaCompartilhar()">🔗 Compartilhar evolução com a paciente</button>
+ <button class="btn btn2" onclick="telaCompartilhar()">Compartilhar evolução com a paciente</button>
  ${[...evoLista].reverse().map(e=>{let fotos=[];try{fotos=JSON.parse(e.fotos||'[]')}catch(_){}
   return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
   <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
@@ -490,7 +521,7 @@ async function telaEvolucaoPublica(token){
  try{
   const r=await api('/api/joice/compartilhado/'+token);
   evoLista=r.evolucao;
-  app.innerHTML=`<section class="hero"><div class="girassol">🌻</div><div class="filete"></div>
+  app.innerHTML=`<section class="hero"><img class="girassol" src="/logo.png" alt=""><div class="filete"></div>
   <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Acompanhamento com a Joice Ferreira Fisioterapia.</p></section>
   <section class="card">${graficoDor()}
   ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
@@ -503,7 +534,7 @@ async function telaEvolucaoPublica(token){
     ${e.fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
    </div></div>`).join('')||'<p>Ainda não há sessões compartilhadas.</p>'}
   </section>`;
- }catch(e){app.innerHTML='<section class="card"><div class="ok"><div class="flor">🌻</div><h2>Link indisponível</h2><p>'+esc(e.message)+'</p></div></section>'}
+ }catch(e){app.innerHTML='<section class="card"><div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Link indisponível</h2><p>'+esc(e.message)+'</p></div></section>'}
 }
 
 /* ---------- Controle de faltas ---------- */
