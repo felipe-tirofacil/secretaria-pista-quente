@@ -2110,10 +2110,10 @@ export function ControleFinanceiro() {
         Entradas e saídas de cada mês, guardadas neste aparelho. O previsto
         dos serviços extras vem sozinho da sua escala.
       </p>
-      <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Período">
+      <div className="mt-3 grid grid-cols-3 gap-2" role="group" aria-label="Período">
         {([["mes", "Por mês"], ["ano", "Por ano"], ["periodo", "Período específico"]] as const).map(([valor, rotulo]) => (
           <button key={valor} type="button" onClick={() => setModo(valor)}
-            className={`min-h-11 rounded-xl px-4 py-2.5 text-sm font-bold ${
+            className={`min-h-11 rounded-xl px-2 py-2.5 text-[13px] font-bold leading-tight ${
               modo === valor ? "bg-[#0b2239] text-white" : "border border-[var(--border)] bg-[var(--surface)]"
             }`}>
             {rotulo}
