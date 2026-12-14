@@ -209,7 +209,13 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       return json({ ok: true });
     }
     if (mPac && req.method === "DELETE") {
-      db.query("DELETE FROM joice_pacientes WHERE id=?").run(Number(mPac[1]));
+      // Apagar a paciente apaga junto agenda, evolucao e links dela:
+      // nada de dado orfao sobrando no painel (inspecao 14/12/2026).
+      const pid = Number(mPac[1]);
+      db.query("DELETE FROM joice_agenda WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_pacientes WHERE id=?").run(pid);
       return json({ ok: true });
     }
     if (path === "/api/joice/agenda" && req.method === "GET") {
