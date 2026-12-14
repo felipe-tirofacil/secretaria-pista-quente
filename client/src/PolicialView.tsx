@@ -330,16 +330,16 @@ const GUIA_IAT: { titulo: string; itens: string[] }[] = [
   {
     titulo: "Quem é o IAT credenciado",
     itens: [
-      "Instrutor de Armamento e Tiro credenciado pela Polícia Federal, após seleção por edital da superintendência do estado.",
-      "É ele quem aplica o teste e emite o laudo de capacitação técnica exigido para compra, registro, renovação, transferência, porte e CR de CAC.",
-      "O credenciamento sai em portaria publicada pela PF e vale por 4 anos; ele comunica à PF, com antecedência, local, data, horário e candidatos de cada teste.",
+      "Instrutor de Armamento e Tiro credenciado pela Polícia Federal: profissional selecionado em processo rigoroso da PF, com edital por estado e 4 dias de provas — teórica, prática de tiro, oral, comandos de linha de tiro e desmontagem e montagem de armas.",
+      "É ele quem aplica o teste e emite o laudo de capacitação técnica exigido para compra, registro, renovação, transferência, porte e CR de CAC. Sem o laudo dele, ninguém comprova capacitação técnica perante o Estado.",
+      "O credenciamento sai em portaria publicada pela PF, e ele comunica à PF, com antecedência, local, data, horário e candidatos de cada teste. É um profissional fiscalizado pela Polícia Federal no exercício da função.",
     ],
   },
   {
     titulo: "Documentos que ele apresenta",
     itens: [
       "Documento oficial com foto.",
-      "Portaria ou certificado de credenciamento de IAT, dentro da validade.",
+      "Portaria ou certificado de credenciamento de IAT.",
       "CRAF de cada arma que transporta para o teste.",
       "Guia de trânsito própria de cada arma do teste, expedida pela unidade da PF, do local de guarda até o estande informado, com validade de seis meses.",
     ],
@@ -356,10 +356,9 @@ const GUIA_IAT: { titulo: string; itens: string[] }[] = [
   {
     titulo: "E o porte do IAT?",
     itens: [
-      "O credenciamento, sozinho, não é porte: ele autoriza aplicar o teste e emitir o laudo.",
-      "No Rio de Janeiro, os IAT credenciados possuem porte expedido: confira o documento de porte válido apresentado, como faria com qualquer cidadão.",
-      "Em outros estados o entendimento pode variar: o que vale na abordagem é o documento de porte válido na mão dele, não o título de instrutor.",
-      "Arma pronta para uso sem documento de porte válido é irregularidade, seja IAT, CAC ou qualquer cidadão.",
+      "Os instrutores de armamento e tiro possuem uma arma de porte, que deve ser apresentada na abordagem com o documento de porte válido.",
+      "A depender do estado, caso esse IAT não tenha porte, aplica-se a mesma situação do CAC sem guia: arma pronta para uso sem porte é irregularidade.",
+      "Confira o documento de porte como faria com qualquer cidadão: validade e correspondência com a arma.",
     ],
   },
   {
@@ -535,7 +534,7 @@ const QUESTOES: Questao[] = [
     ],
     certa: 1,
     explicacao:
-      "Credenciamento autoriza aplicar o teste e emitir o laudo, não é porte. No RJ os IAT possuem porte expedido: vale o documento de porte válido apresentado.",
+      "Os instrutores de armamento e tiro possuem uma arma de porte, que deve ser apresentada com o documento válido. Sem porte, a depender do estado, vale a mesma situação do CAC sem guia.",
     fonte: "Lei 10.826/2003, arts. 6º e 11-A; IN DG/PF 111/2017",  },
 ];
 
