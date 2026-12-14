@@ -2521,6 +2521,22 @@ export function PolicialView() {
                 Delegacia Online do Rio
               </a>
             </div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <a target="_blank" rel="noreferrer"
+                href={`https://wa.me/?text=${encodeURIComponent("Para registrar boletim de ocorrência pela internet, acesse a Delegacia Virtual: https://delegaciavirtual.sinesp.gov.br — Mensagem emitida por tirofacil.com.br")}`}
+                className="inline-flex min-h-11 items-center rounded-xl bg-emerald-600 px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+                Enviar no WhatsApp do cidadão
+              </a>
+              <a target="_blank" rel="noreferrer"
+                href={`https://wa.me/?text=${encodeURIComponent("Para registrar boletim de ocorrência pela internet no Rio de Janeiro, acesse a Delegacia Online: https://delegaciaonline.pcivil.rj.gov.br — Mensagem emitida por tirofacil.com.br")}`}
+                className="inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-4 py-2.5 font-[family-name:var(--font-display)] text-sm font-bold text-white">
+                Enviar a do Rio no WhatsApp
+              </a>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
+              Toque no botão verde, escolha o contato do cidadão no WhatsApp
+              e a mensagem já vai pronta com o endereço.
+            </p>
           </section>
         )}
         {ativa === "telefones" && (
