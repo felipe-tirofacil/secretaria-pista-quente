@@ -620,18 +620,28 @@ async function apagarPaciente(id){if(!confirm('Apagar esta paciente do painel?')
  await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}
 function formPaciente(p={}){
  app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
- ${[['nome','Nome completo'],['cpf','CPF'],['whatsapp','WhatsApp com DDD'],['email','E-mail'],
-    ['endereco','Endereço'],['queixa','Queixa principal'],['observacoes','Observações'],
-    ['valor','Valor (R$)']].map(([k,l])=>`<label>${l}</label><input id="fp-${k}" value="${esc(p[k]||'')}">`).join('')}
+ <label>Nome completo</label><input id="fp-nome" autocomplete="name" placeholder="Ex.: Maria da Silva Santos" value="${esc(p.nome||'')}">
+ <label>CPF</label><input id="fp-cpf" inputmode="numeric" placeholder="000.000.000-00" value="${esc(p.cpf||'')}">
+ <label>Data de nascimento</label><input id="fp-nascimento" type="date" max="${hojeStr()}" value="${esc(p.nascimento||'')}">
+ <label>WhatsApp com DDD</label><input id="fp-whatsapp" inputmode="tel" placeholder="(00) 90000-0000" value="${esc(p.whatsapp||'')}">
+ <label>E-mail</label><input id="fp-email" type="email" placeholder="voce@email.com" value="${esc(p.email||'')}">
+ <label>Endereço completo</label><input id="fp-endereco" placeholder="Rua, número, bairro, cidade/UF" value="${esc(p.endereco||'')}">
+ <label>Queixa principal</label><textarea id="fp-queixa" placeholder="Ex.: dor no ombro direito há 2 meses">${esc(p.queixa||'')}</textarea>
+ <label>Observações de saúde</label><textarea id="fp-observacoes" placeholder="Ex.: cirurgias, doenças, medicamentos em uso, alergias...">${esc(p.observacoes||'')}</textarea>
  <label>Plano</label><select id="fp-plano"><option value="">— selecionar depois —</option>
  ${['Mensal','Trimestral','Semestral'].map(o=>`<option ${p.plano===o?'selected':''}>${o}</option>`).join('')}</select>
  <label>Modalidade</label><select id="fp-modalidade"><option value="">— selecionar depois —</option>
  ${['Aula individual','Dupla','Trio'].map(o=>`<option ${p.modalidade===o?'selected':''}>${o}</option>`).join('')}</select>
- <label>Forma de pagamento</label><select id="fp-forma_pagamento">
- ${['Pix','Dinheiro'].map(o=>`<option ${(p.forma_pagamento||'Pix')===o?'selected':''}>${o}</option>`).join('')}</select>
- <label>Nascimento</label><input id="fp-nascimento" type="date" value="${esc(p.nascimento||'')}">
+ <label>Valor (R$)</label><input id="fp-valor" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}">
  <label>Dia do vencimento (1 a 31)</label><input id="fp-dia_vencimento" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" value="${p.dia_vencimento||''}">
  <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Cobra sempre nesse dia${p.vencimento?'. Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>':''}. Ao chegar o dia, volta para pendente sozinha.</p>
+ <label>Forma de pagamento</label><select id="fp-forma_pagamento">
+ ${['Pix','Dinheiro'].map(o=>`<option ${(p.forma_pagamento||'Pix')===o?'selected':''}>${o}</option>`).join('')}</select>
+ <label>Dias e horário das aulas</label>
+ <div class="opcoes dias" id="op-dias-0">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" data-nome="${n}" onclick="alternarDiaAula(0,this)">${n}</button>`).join('')}</div>
+ <div class="horarios-dia" id="horarios-dia-0"></div>
+ <label>Começa em</label><input id="fp-inicio" type="date">
+ <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Ao salvar, as aulas do plano são marcadas na agenda nesses dias e horários, respeitando a capacidade (individual só ela, dupla até 2, trio até 3).</p>
  <label class="check"><input type="checkbox" id="fp-pago" ${p.pago?'checked':''}><span>Já pagou</span></label>
  <div class="erro" id="erro-fp"></div>
  <button class="btn" onclick="salvarPaciente(${p.id||0})">Salvar</button>
@@ -641,8 +651,25 @@ async function salvarPaciente(id){
  const b={};for(const k of['nome','cpf','whatsapp','email','endereco','queixa','observacoes','valor','nascimento','dia_vencimento','plano','modalidade','forma_pagamento'])
   b[k]=$('#fp-'+k).value.trim();
  b.pago=$('#fp-pago').checked?1:0;
- try{await api('/api/joice/pacientes'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});telaPainel()}
- catch(e){erro('#erro-fp',e.message)}
+ const dias=[...document.querySelectorAll('#op-dias-0 button.sel')].map(x=>+x.dataset.dia);
+ const horarios={};
+ for(const d of dias){const el=document.getElementById('hora-dia-0-'+d);
+  if(!el||!el.value)return erro('#erro-fp','Informe o horário de '+NOMES_DIA[d]+'.');
+  horarios[d]=el.value}
+ if(dias.length&&!b.plano)return erro('#erro-fp','Selecione o plano para marcar as aulas recorrentes.');
+ if(dias.length&&!b.modalidade)return erro('#erro-fp','Selecione a modalidade para marcar as aulas recorrentes.');
+ try{
+  const r=await api('/api/joice/pacientes'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
+  const pid=id||r.id;
+  if(dias.length){
+   const a=await api('/api/joice/pacientes/'+pid+'/plano-aulas',{method:'POST',
+    body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias,horarios,
+     hora:horarios[dias[0]],inicio:$('#fp-inicio').value})});
+   alert('Paciente salva ✓ · '+a.criadas+' aulas marcadas na agenda'
+    +(a.conflitos.length?'. Não marcadas: '+a.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; '):''));
+  }
+  telaPainel();
+ }catch(e){erro('#erro-fp',e.message)}
 }
 async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 caracteres):');if(!nova)return;
  try{await api('/api/joice/senha',{method:'POST',body:JSON.stringify({nova})});alert('Senha trocada. 🌻')}
