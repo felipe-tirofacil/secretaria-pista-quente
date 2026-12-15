@@ -514,11 +514,6 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .rel-texto{width:100%;min-height:340px;border:1px solid #e3d5c0;border-radius:12px;background:repeating-linear-gradient(#fffdf9,#fffdf9 35px,#d8c9ae 36px);line-height:36px;font-family:Georgia,serif;font-size:15px;padding:0 12px;box-sizing:border-box}
 .rel-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
 .rel-hist{margin-top:16px}
-
-/* Botoes dourados (pedido de Felipe, 15/12/2026): Adicionar paciente, Pacientes ativa e Ajuda */
-.btn-dourado,.btn-ajuda{background:linear-gradient(120deg,#e3c07a,#c69a4a 55%,#b98a3e)!important;color:#2e2410!important;border:1.5px solid #a67c2e!important;box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 14px 30px rgba(150,110,40,.32)!important}
-.btn-dourado:hover,.btn-ajuda:hover{filter:brightness(1.05)}
-.barra-baixo button.aba-pacientes.on,.abas button.aba-pacientes.on{background:linear-gradient(120deg,#e3c07a,#c69a4a 55%,#b98a3e)!important;color:#2e2410!important;box-shadow:inset 0 0 0 1.5px #a67c2e,0 8px 20px rgba(150,110,40,.30)!important}
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -707,7 +702,7 @@ function atualizarBarraBaixo(mostrar=true){
  if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
   nav.setAttribute('aria-label','Guias do painel');document.body.appendChild(nav)}
  nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
-  .map(([k,l])=>`<button class="${k==='pacientes'?'aba-pacientes ':''}${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
+  .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
 }
 
 /* ---------- Ajuda: passo a passo de cada item ---------- */
@@ -783,7 +778,7 @@ async function telaPainel(){app.style.maxWidth='880px';
  desenharPainel();
 }
 function abasHtml(){atualizarBarraBaixo(true);
- return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${k==='pacientes'?'aba-pacientes ':''}${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
+ return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
 function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
@@ -795,7 +790,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  const aniversariantes=pacientes.filter(p=>naJanelaAniversario(p)).sort((a,b)=>diasParaAniversario(a)-diasParaAniversario(b));
  const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
  app.innerHTML=`
- <div class="abas"><button class="aba-pacientes ${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
+ <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
  <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
  <button class="${aba==='avaliacao'?'on':''}" onclick="aba='avaliacao';desenharPainel()">Avaliação</button>
  <button class="${aba==='relatorio'?'on':''}" onclick="aba='relatorio';desenharPainel()">Relatório</button>
@@ -814,7 +809,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  ${avisoFaltasSeguidas()}
  <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
  <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
- <button class="btn btn-dourado" onclick="formPaciente()">+ Adicionar paciente</button>
+ <button class="btn" onclick="formPaciente()">+ Adicionar paciente</button>
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
