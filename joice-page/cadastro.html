@@ -147,9 +147,9 @@
         -webkit-tap-highlight-color: transparent;
       }
       .steps button:hover .num { border-color: var(--ink); color: var(--ink); }
-      .steps li.ativo button:hover .num { color: #fff; }
+      .steps li.ativo button:hover .num, .steps li.feito button:hover .num { color: #fff; }
       .steps button:active .num { transform: scale(0.92); }
-      .steps button:focus-visible { outline: 2px solid var(--teal); outline-offset: 2px; }
+      .steps button:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
       .steps .num {
         width: 24px; height: 24px; flex: none;
         display: grid; place-items: center;
@@ -159,9 +159,9 @@
         transition: background 0.2s, color 0.2s, border-color 0.2s, transform 0.1s;
       }
       .steps li.ativo { color: var(--ink); }
-      .steps li.ativo .num { border-color: var(--button); background: var(--button); color: #fff; }
+      .steps li.ativo .num { border-color: var(--ink); background: var(--ink); color: #fff; }
       .steps li.feito { color: var(--ink); }
-      .steps li.feito .num { border-color: var(--mint); background: var(--mint); color: var(--ink); }
+      .steps li.feito .num { border-color: var(--ink); background: var(--ink); color: #fff; }
       .contador {
         flex: none;
         color: var(--muted);
@@ -169,13 +169,13 @@
       }
       .progresso {
         height: 4px; overflow: hidden;
-        border-radius: 999px; background: var(--mint);
+        border-radius: 999px; background: #e5e5e5;
         margin-bottom: clamp(1.4rem, 3.5vw, 2rem);
       }
       .progresso span {
         display: block; width: 50%; height: 100%;
         border-radius: inherit;
-        background: var(--teal);
+        background: var(--ink);
         transition: width 0.45s cubic-bezier(.22,.8,.24,1);
       }
 
