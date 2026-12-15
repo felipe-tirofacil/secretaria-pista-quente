@@ -415,7 +415,7 @@
       }
 
       /* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
-      :root{--cor-borda:var(--cor-borda);--borda-dourada:color-mix(in srgb,var(--cor-borda) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--cor-borda) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--cor-borda) 22%,#fff)}
+      :root{--cor-borda:#b98a3e;--borda-dourada:color-mix(in srgb,var(--cor-borda) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--cor-borda) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--cor-borda) 22%,#fff)}
       .topbar{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--cor-borda) 18%,#fff)}
       .topbar .area{border:1.5px solid var(--borda-dourada)}
       .apresentacao{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),var(--shadow)}
@@ -445,6 +445,27 @@
         .termo,.resumo,.aceite{border-color:var(--borda-dourada)}
       }
     
+
+      /* ===== Layout moderno (pedido de Felipe, 15/12/2026) — versao anterior salva em joice-page/versao-original/ ===== */
+      :root{--cor-borda:#a97c45}
+      body{background:radial-gradient(900px 520px at 88% -10%,rgba(169,124,69,.18),transparent 60%),radial-gradient(820px 560px at -15% 0%,rgba(23,104,92,.16),transparent 55%),linear-gradient(180deg,#fbfcfa,var(--bg));background-attachment:fixed}
+      ::selection{background:rgba(169,124,69,.32)}
+      .topbar{background:rgba(255,255,255,.82);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
+      .apresentacao{border-radius:30px;box-shadow:var(--anel-dourado),0 22px 52px rgba(18,63,56,.14)}
+      .card{border-radius:32px;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);box-shadow:var(--anel-dourado),0 22px 52px rgba(18,63,56,.12)}
+      input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea{border-radius:17px;background:rgba(255,255,255,.96);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(18,63,56,.04)}
+      .btn{border-radius:19px;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(18,63,56,.22);transition:transform .15s,filter .15s,box-shadow .15s}
+      .btn-primario{background:linear-gradient(120deg,var(--deep),var(--button) 55%,var(--teal))}
+      .btn-primario:hover{background:linear-gradient(120deg,var(--deep),var(--button) 55%,var(--teal));filter:brightness(1.07)}
+      .btn-wa{background:linear-gradient(120deg,var(--wa-dark),var(--wa))}
+      .btn:active{transform:scale(.985)}
+      .btn-voltar,.btn-limpar{background:rgba(255,255,255,.85);backdrop-filter:blur(8px)}
+      .resumo,.termo,.aceite,.aviso-contato{border-radius:22px}
+      .steps .num{box-shadow:inset 0 1px 0 #fff}
+      .progresso{border-radius:999px;overflow:hidden}
+      @media(max-width:560px){.card{border-radius:26px}.apresentacao{border-radius:24px}}
+      @media(min-width:761px){.btn:hover{transform:translateY(-1px)}.card:hover,.apresentacao:hover{box-shadow:var(--anel-dourado),0 26px 60px rgba(18,63,56,.15)}}
+
 </style>
   </head>
   <body>

@@ -1,0 +1,1690 @@
+<!DOCTYPE html>
+<html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Joice Ferreira — Fisioterapia</title>
+<meta name="description" content="Cadastro e termo de atendimento — Joice Ferreira Fisioterapia.">
+<style>
+*{box-sizing:border-box}
+:root{--verde:#0b3d2e;--verde2:#14532d;--teal:#14665f;--dourado:#b98a3e;--fundo:#f3f6f1;--linha:#e3eae0;--texto:#17352b;--suave:#5f7568}
+body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;background:var(--fundo);color:var(--texto);-webkit-font-smoothing:antialiased}
+.topo{display:flex;align-items:center;justify-content:center;padding:7px 20px 5px;background:#fff;border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:5}
+.topo img{height:86px;width:auto;display:block}
+.topo b{font-size:20px;color:var(--verde);display:block;line-height:1.15;font-weight:800;letter-spacing:-.01em}
+.topo span{letter-spacing:.34em;font-size:11px;color:var(--dourado);font-weight:700}
+.wrap{max-width:680px;margin:0 auto;padding:22px 16px 96px}
+.hero{position:relative;overflow:hidden;border-radius:28px;padding:36px 30px 34px;margin-bottom:18px;background:linear-gradient(115deg,#e7f1e8 0%,#f4f8f2 55%,#fff 100%);border:1px solid #e7efe4}
+.hero h1{font-weight:800;font-size:38px;line-height:1.12;letter-spacing:-.02em;margin:14px 0 10px;color:var(--verde);max-width:440px;position:relative;z-index:1}
+.hero h1 em{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:500;color:var(--teal);letter-spacing:0}
+.hero p{margin:0;color:#4c6659;font-size:17px;line-height:1.55;max-width:400px;position:relative;z-index:1}
+.filete{width:46px;height:3px;background:var(--dourado);border-radius:2px;position:relative;z-index:1}
+.girassol{position:absolute;right:-150px;top:-6px;width:330px;height:255px;overflow:hidden;opacity:.30;pointer-events:none}
+.girassol img{width:330px;display:block}
+.card{background:#fff;border-radius:26px;padding:26px 24px;box-shadow:0 10px 34px rgba(20,60,40,.07);border:1px solid #edf2ea}
+.card h2{color:var(--verde);margin:0 0 6px;font-size:22px}
+.titulo-etapa{font-size:27px!important;font-weight:800;letter-spacing:-.02em;line-height:1.2}
+.sub-etapa{color:#4c6659;font-size:16px;line-height:1.6;margin:0 0 8px}
+.etapas{display:flex;align-items:center;gap:20px;flex-wrap:wrap;margin:2px 0 12px}
+.etapas button{border:0;background:none;cursor:pointer;display:flex;align-items:center;gap:8px;font-size:15px;font-weight:700;color:var(--suave);padding:0;font-family:inherit}
+.etapas button i{width:28px;height:28px;border-radius:50%;background:#fff;border:1.5px solid #d8e2d5;color:var(--suave);display:flex;align-items:center;justify-content:center;font-style:normal;font-size:13.5px;font-weight:800;flex:none}
+.etapas button.on{color:var(--verde)}
+.etapas button.on i{background:var(--verde2);border-color:var(--verde2);color:#fff}
+.progresso{height:5px;border-radius:3px;background:#e7efe4;margin-bottom:24px;overflow:hidden}
+.progresso i{display:block;height:100%;background:var(--teal);border-radius:3px;transition:width .3s}
+label{display:block;font-weight:700;font-size:15px;margin:20px 0 8px;color:#2c4a3b}
+input,textarea,select{width:100%;padding:15px 16px;border:1.5px solid #d7e0d3;border-radius:16px;font-size:16px;background:#fff;color:var(--texto);outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus,select:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(20,83,45,.12)}
+textarea{min-height:76px;resize:vertical}
+.btn{width:100%;padding:16px;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-size:16.5px;font-weight:800;cursor:pointer;margin-top:22px;box-shadow:0 8px 20px rgba(20,83,45,.18)}
+.btn:active{transform:scale(.99)}
+.btn2{background:#eef3ec;color:var(--verde2);box-shadow:none}
+.btn:disabled{opacity:.55}
+.erro{display:none;background:#fdecec;color:#8c1d1d;border-radius:14px;padding:13px 15px;margin-top:16px;font-weight:600}
+.termo{max-height:340px;overflow:auto;border:1px solid var(--linha);border-radius:18px;padding:18px 20px;line-height:1.6;font-size:14.5px;background:#fcfdfa;color:#33513f}
+.termo h3{color:var(--verde);margin:16px 0 4px;font-size:15px}
+.termo h3:first-child{margin-top:0;font-family:Georgia,serif;font-size:18px;font-weight:600}
+.check{display:flex;gap:10px;align-items:flex-start;margin-top:16px;font-weight:600;line-height:1.45}
+.check input{width:22px;height:22px;flex:none;margin-top:1px;accent-color:var(--verde2)}
+#rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:16px;background:#fff;touch-action:none}
+.limpar{background:none;border:0;color:var(--dourado);font-weight:800;cursor:pointer;padding:8px 0;font-size:14px}
+.resumo{background:#eef3ec;border-radius:20px;padding:20px 22px;line-height:1.75;margin-top:16px}
+.resumo b{color:var(--teal)}
+.ok{text-align:center;padding:10px 0 4px}
+.ok h2{font-family:Georgia,serif;font-weight:600;font-size:27px}
+.ok p{color:#4c6659;line-height:1.6}
+.ok .flor{width:74px;height:auto;margin:0 auto 4px;display:block}
+.oculto{display:none!important}
+/* Painel — mesmo visual limpo da previa */
+.totais{display:grid;grid-template-columns:repeat(4,1fr);background:#fff;border:1px solid #edf2ea;border-radius:18px;box-shadow:0 6px 22px rgba(20,60,40,.05);margin-bottom:14px;overflow:hidden}
+.totais div{padding:13px 4px 11px;text-align:center}
+.totais div+div{border-left:1px solid var(--linha)}
+.totais b{font-size:22px;color:var(--verde);display:block;line-height:1.1}
+.totais span{font-size:10.5px;color:var(--suave);font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.linha{display:flex;gap:8px}.linha>*{flex:1;min-width:0}
+#busca{flex:2.2}
+.pac{background:#fff;border:1px solid #edf2ea;border-radius:18px;padding:13px 15px;margin-top:9px;box-shadow:0 4px 16px rgba(20,60,40,.045)}
+.pac .cab{display:flex;align-items:center;gap:11px;cursor:pointer}
+.pac .cab b{color:var(--verde);font-size:15.5px}
+.pac .cab small{color:var(--suave);font-size:12.5px}
+.avatar{width:40px;height:40px;border-radius:50%;background:#e7f1e8;color:var(--verde2);font-weight:800;font-size:14px;display:flex;align-items:center;justify-content:center;flex:none}
+.selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ec;color:var(--suave);white-space:nowrap}
+.selo.pago{background:#e2f4e4;color:#166534}.selo.vencido{background:#fdecec;color:#b91c1c}.selo.hoje{background:#fdf3d8;color:#92600a}
+.selo.lembrete{background:#fff3d6;color:#92600a;border:1px solid #f0d48a}
+.selo.aniversario{background:#fde7f1;color:#9d174d;border:1px solid #f5b8d0}
+/* Cor por modalidade na agenda (duvida da Joice, 14/12/2026) */
+.selo.mod-individual{background:#dff0ea;color:#0f5a4d}
+.selo.mod-dupla{background:#efe7fd;color:#5b21b6}
+.selo.mod-trio{background:#fde7f1;color:#9d174d}
+.pac.ag-individual{border-left:6px solid #14665f;background:#f2f8f5}
+.pac.ag-dupla{border-left:6px solid #7c3aed;background:#faf7ff}
+.pac.ag-trio{border-left:6px solid #db2777;background:#fff7fa}
+.legenda-mod{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;font-size:12.5px;font-weight:700;color:var(--suave)}
+.legenda-mod span{display:inline-flex;align-items:center;gap:6px}
+.legenda-mod i{width:13px;height:13px;border-radius:4px;display:inline-block}
+.ponto-mod{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:baseline}
+.selos{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
+.lembrete-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#92600a;font-weight:800;font-size:10px;line-height:1}
+.lembrete-mini svg{width:26px;height:26px;display:block}
+.aniversario-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#9d174d;font-weight:800;font-size:10px;line-height:1}
+.aniversario-mini svg{width:26px;height:26px;display:block}
+.acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
+.acoes button,.acoes a{border:0;border-radius:999px;padding:10px 15px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
+.verde{background:#1faa55;color:#fff}.claro{background:#eef3ec;color:var(--verde2)}.vermelho{background:#fdecec;color:#b91c1c}
+
+/* Cartao de atendimento profissional (pedido de Felipe, 14/12/2026) */
+.ag-cartao{padding:0;overflow:hidden}
+.ag-topo{display:flex;align-items:center;gap:13px;padding:14px 16px 12px}
+.ag-hora{flex:none;text-align:center;color:var(--verde);font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.ag-hora small{display:block;color:var(--suave);font-size:11px;font-weight:700;margin-top:2px}
+.ag-quem{flex:1;min-width:0;border-left:1px solid var(--linha);padding-left:13px}
+.ag-quem b{display:block;color:var(--verde);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-quem span{display:flex;align-items:center;gap:5px;color:var(--suave);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-quem span i{width:8px;height:8px;border-radius:50%;flex:none}
+.ag-status{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--suave)}
+.ag-status i{width:7px;height:7px;border-radius:50%;background:#b9c9ba}
+.ag-status.falta{color:#b91c1c}.ag-status.falta i{background:#dc2626}
+.ag-status.cancelado{color:#9aa79c}
+.ag-cartao.cancelado .ag-quem b,.ag-cartao.cancelado .ag-hora{color:#8aa393;text-decoration:line-through}
+.ag-acoes{display:grid;border-top:1px solid var(--linha);background:rgba(255,255,255,.55)}
+.ag-acao{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 9px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;color:#3d5a4a;text-decoration:none}
+.ag-acao+.ag-acao{border-left:1px solid var(--linha)}
+.ag-acao svg{width:21px;height:21px}
+.ag-acao:active{background:#eef3ec}
+.ag-acao.wa{color:#128c4a}
+.ag-acao.perigo{color:#b91c1c}
+.ag-acao.ativo-falta{background:#fdecec;color:#b91c1c}
+.ag-extras{display:grid;gap:8px;padding:10px 12px;border-top:1px solid var(--linha)}
+.ag-extras button,.ag-extras a{border:1.5px solid #d7e6d3;background:#fff;border-radius:12px;padding:9px 4px;font-family:inherit;font-size:12px;font-weight:800;color:var(--verde2);cursor:pointer;text-decoration:none;text-align:center;white-space:nowrap}
+.ag-extras .verde{border-color:#1faa55;background:#1faa55;color:#fff}
+
+/* Proximos atendimentos em linhas limpas (pedido de Felipe, 14/12/2026) */
+.prox-lista{margin-top:4px}
+.prox{display:flex;align-items:center;gap:13px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--linha);background:none;cursor:pointer;font-family:inherit;text-align:left}
+.prox:first-child{border-top:0}
+.prox:active{background:#f4f8f4}
+.prox-data{flex:none;width:44px;text-align:center}
+.prox-data b{display:block;color:var(--verde);font-size:19px;line-height:1.05}
+.prox-data span{color:var(--suave);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.prox-quem{flex:1;min-width:0;border-left:1px solid var(--linha);padding-left:13px}
+.prox-quem b{display:block;color:var(--verde);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prox-quem span{display:block;color:var(--suave);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prox-hora{flex:none;text-align:right}
+.prox-hora b{display:block;color:var(--verde);font-size:15px}
+.prox-hora span{display:inline-flex;align-items:center;gap:5px;color:var(--suave);font-size:11.5px;font-weight:700;margin-top:3px}
+.prox-hora span i{width:8px;height:8px;border-radius:50%}
+.detalhe{margin-top:11px;padding-top:11px;border-top:1px solid var(--linha);line-height:1.7;font-size:14px;color:#33513f}
+.detalhe b{color:var(--teal)}
+.detalhe img{max-height:80px;background:#fff;border:1px solid var(--linha);border-radius:10px}
+.aviso{background:#fdf3d8;color:#7a5205;border-radius:16px;padding:13px 15px;font-weight:700;margin-bottom:12px;line-height:1.5}
+.abas{display:flex;gap:2px;margin-bottom:16px;background:#e8efe5;border-radius:999px;padding:4px}
+.abas button{flex:1;min-width:0;padding:10px 2px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:14px;white-space:nowrap}
+.abas button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
+.voltar{display:inline-flex;align-items:center;gap:4px;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:11px 20px;font-weight:800;font-size:15px;cursor:pointer;font-family:inherit;margin-bottom:12px;box-shadow:0 3px 10px rgba(20,60,40,.10);position:sticky;top:104px;z-index:4}
+.pagina-evolucao .voltar{top:10px}
+input,textarea,select{min-width:0;max-width:100%}
+input[type=date],input[type=time],input[type=month]{-webkit-appearance:none;appearance:none;text-align:left}
+html,body{overflow-x:clip}
+body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
+/* Evolucao compartilhada: rolagem livre no celular, sem topo preso na tela */
+.pagina-evolucao .topo{position:static}
+.pagina-evolucao .wrap{padding-bottom:calc(72px + env(safe-area-inset-bottom))}
+.pagina-evolucao .hero h1{font-size:34px}
+.fim-evolucao{text-align:center;color:var(--suave);font-weight:700;margin:22px 0 6px}
+.cal{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}
+.cal button{padding:10px 2px;border:1px solid transparent;background:#f7faf5;border-radius:12px;font-weight:700;cursor:pointer;color:#33513f;font-size:13.5px}
+.cal button.sel{background:var(--verde2);color:#fff}
+.cal button.tem{box-shadow:inset 0 -3px 0 var(--dourado)}
+.cal .dow{border:0;background:none;color:#8aa393;font-size:11px;cursor:default;font-weight:800;text-transform:uppercase}
+.navmes{display:flex;align-items:center;justify-content:space-between;margin:2px 0 12px;color:var(--verde)}
+.navmes button{border:0;background:#eef3ec;border-radius:999px;width:38px;height:38px;font-size:19px;cursor:pointer;color:var(--verde2)}
+.plano-box{background:#f4f8f4;border:1px solid #dfeade;border-radius:14px;padding:10px 12px;margin-top:10px}
+.plano-box h4{margin:0;color:var(--verde);font-size:14.5px}
+.plano-box .passo{font-weight:800;color:var(--teal);font-size:11.5px;margin:9px 0 5px;text-transform:uppercase;letter-spacing:.04em}
+.opcoes{display:flex;flex-wrap:nowrap;gap:6px}
+.opcoes button{flex:1;min-width:0;border:1.5px solid #cfe0cc;background:#fff;color:var(--verde2);border-radius:999px;padding:7px 2px;font-weight:800;font-size:12.5px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.opcoes button.sel{background:var(--verde2);border-color:var(--verde2);color:#fff}
+.plano-box label{margin:9px 0 4px;font-size:12.5px}.plano-box input{padding:8px 10px;font-size:14px;min-width:0;width:100%;box-sizing:border-box}.plano-box .acoes{margin-top:10px;flex-wrap:nowrap}.plano-box .acoes button{flex:1;padding:9px 4px;font-size:12.5px;white-space:nowrap}.dias button{padding:7px 0;font-size:11.5px}
+.grafico-dor{background:linear-gradient(180deg,#f4f8f4,#fff);border:1px solid #dfeade;border-radius:18px;padding:16px 14px 10px;margin:12px 0}
+.grafico-dor h3{margin:0;color:var(--verde);font-size:17px}
+.dor-resumo{display:flex;gap:8px;margin:10px 0 4px}
+.dor-resumo div{flex:1;background:#fff;border:1px solid #e6ebe4;border-radius:14px;padding:9px 6px;text-align:center}
+.dor-resumo b{font-size:19px;color:var(--verde);display:block;line-height:1.1}
+.dor-resumo span{font-size:10.5px;color:var(--suave);font-weight:700;text-transform:uppercase;letter-spacing:.05em}
+#config-rubrica{width:100%;height:150px;border:2px dashed #b9cdb9;border-radius:16px;background:#fff;touch-action:none}
+.evo-mini{flex:none;display:inline-flex;align-items:center;gap:4px;text-decoration:none;color:var(--teal);font-weight:800;font-size:10.5px;line-height:1;background:none;border:0;cursor:pointer;padding:2px 0;font-family:inherit}
+.evo-mini svg{width:20px;height:20px;display:block}
+.cobrar-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#128c4a;font-weight:800;font-size:10px;line-height:1}
+.cobrar-mini svg{width:26px;height:26px;display:block}
+.pac .cab{min-width:0}
+.pac .cab>div{min-width:0;overflow:hidden}
+.pac .cab b,.pac .cab small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.horarios-dia{margin-top:8px;display:grid;gap:6px}
+.horarios-dia .hd{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfeade;border-radius:12px;padding:7px 10px}
+.horarios-dia .hd b{color:var(--verde);font-size:13px;min-width:74px}
+.horarios-dia input{padding:7px 9px;font-size:14px}
+.link-form{background:#f4f8f4;border:1.5px solid #d7e6d3;border-radius:16px;padding:16px;margin:14px 0 4px;word-break:break-all;font-weight:700;color:var(--verde2);line-height:1.5}
+.btn-wa{display:block;text-align:center;text-decoration:none;background:#1faa55;box-shadow:0 8px 20px rgba(31,170,85,.20)}
+
+/* Financas — mesmo padrao do controle do Policial */
+.fin-modos{display:flex;gap:4px;margin-bottom:12px;background:#e8efe5;border-radius:999px;padding:4px}
+.fin-modos button{flex:1;padding:9px 2px;border-radius:999px;border:0;background:transparent;font-weight:800;color:var(--suave);cursor:pointer;font-size:13.5px}
+.fin-modos button.on{background:#fff;color:var(--verde);box-shadow:0 3px 10px rgba(20,60,40,.10)}
+.fin-resumo{display:grid;grid-template-columns:repeat(2,1fr);gap:9px;margin-bottom:14px}
+.fin-resumo div{background:#fff;border:1px solid #edf2ea;border-radius:18px;padding:14px 16px;box-shadow:0 4px 16px rgba(20,60,40,.045)}
+.fin-resumo span{font-size:11px;color:var(--suave);font-weight:800;text-transform:uppercase;letter-spacing:.06em;display:block}
+.fin-resumo b{font-size:21px;color:var(--verde);display:block;margin-top:3px}
+.fin-resumo .entrada b{color:#166534}.fin-resumo .saida b{color:#b91c1c}
+.fin-resumo small{color:var(--suave)}
+.fin-mov{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #edf2ea;border-radius:16px;padding:12px 15px;margin-top:8px}
+.fin-mov .valor{font-weight:800;white-space:nowrap}
+.fin-mov .valor.entrada{color:#166534}.fin-mov .valor.saida{color:#b91c1c}
+.fin-graf{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:10px}
+.fin-graf .mes{flex:1;display:flex;flex-direction:column;align-items:center;gap:3px;height:100%;justify-content:flex-end}
+.fin-graf .barras{display:flex;align-items:flex-end;gap:2px;height:112px}
+.fin-graf i{display:block;width:9px;border-radius:4px 4px 0 0;min-height:2px}
+.fin-graf i.e{background:#1faa55}.fin-graf i.s{background:#e0655a}
+.fin-graf span{font-size:10.5px;color:var(--suave);font-weight:700}
+/* Grade do dia hora a hora, igual a agenda do celular (14/12/2026) */
+.grade-dia{position:relative;margin-top:10px;border:1px solid #e6ebe4;border-radius:16px;overflow:hidden;background:#fff}
+.grade-hora{position:absolute;left:0;right:0;border-top:1px solid #eef2ec}
+.grade-hora span{position:absolute;left:8px;top:4px;font-size:11px;font-weight:700;color:#8aa393}
+.grade-livre{position:absolute;left:52px;right:0;border:0;background:transparent;cursor:pointer;padding:0}
+.grade-livre:active{background:#f0f6ee}
+.grade-bloco{position:absolute;border:0;border-left:5px solid #999;border-radius:10px;padding:5px 9px;text-align:left;cursor:pointer;font-family:inherit;overflow:hidden;box-shadow:0 2px 8px rgba(20,60,40,.10)}
+.grade-bloco b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grade-bloco small{font-size:11px;opacity:.85}
+.grade-bloco.ag-individual{background:#dff0ea;color:#0f5a4d;border-left-color:#14665f}
+.grade-bloco.ag-dupla{background:#efe7fd;color:#5b21b6;border-left-color:#7c3aed}
+.grade-bloco.ag-trio{background:#fde7f1;color:#9d174d;border-left-color:#db2777}
+.grade-bloco.cancelado{opacity:.45;text-decoration:line-through}
+/* Barra de tarefas embaixo no celular, igual a Secretaria */
+.barra-baixo{display:none}
+@media(max-width:760px){
+ .abas{display:none}
+ .wrap{padding-bottom:calc(158px + env(safe-area-inset-bottom))}
+ .barra-baixo{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:var(--barra-fundo,#fff);border-top:1px solid var(--barra-linha,#e2eadf);padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(20,60,40,.08)}
+ .barra-baixo button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;border-radius:14px;color:var(--barra-texto,#5f7768);font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+ .barra-baixo svg{width:23px;height:23px}
+ .barra-baixo button.on{color:var(--barra-ativa,var(--verde2));background:var(--barra-ativa-fundo,#e9f3e7)}
+}
+@media(max-width:520px){
+ .wrap{padding:16px 12px 56px}
+ .topo{padding:6px 16px 4px}.topo img{height:78px}
+ .hero{padding:30px 24px 28px;border-radius:26px}.hero h1{font-size:36px}
+ .girassol{width:300px;height:232px;right:-138px;top:2px}.girassol img{width:300px}
+ .card{padding:22px 18px;border-radius:24px}
+ .totais b{font-size:19px}
+ .etapas{gap:14px}.etapas button{font-size:14px}
+ .abas button{font-size:12.5px;padding:9px 1px}
+}
+
+/* Ajustes setorizados, visual profissional (pedido de Felipe, 14/12/2026) */
+.aj-intro{margin:2px 2px 14px}
+.aj-intro h2{color:var(--verde);margin:0;font-size:24px;letter-spacing:-.01em}
+.aj-intro p{color:var(--suave);line-height:1.55;margin:5px 0 0;font-size:14.5px}
+.aj-setor{margin-bottom:14px;padding:20px 20px 22px}
+.aj-cab{display:flex;align-items:center;gap:13px;padding-bottom:14px;border-bottom:1px solid var(--linha)}
+.aj-icone{width:44px;height:44px;flex:none;border-radius:14px;background:#e9f3e7;color:var(--verde2);display:flex;align-items:center;justify-content:center}
+.aj-icone svg{width:23px;height:23px}
+.aj-cab h3{margin:0;color:var(--verde);font-size:18px;letter-spacing:-.01em}
+.aj-cab p{margin:3px 0 0;color:var(--suave);font-size:13px;line-height:1.45}
+.aj-setor label{margin-top:16px}
+.aj-dica{color:var(--suave);line-height:1.55;margin:0 0 9px;font-size:13.5px}
+.aj-sub{margin-top:18px;padding-top:16px;border-top:1px solid var(--linha)}
+.aj-sub:first-of-type{margin-top:4px;padding-top:0;border-top:0}
+.aj-sub h4{margin:0 0 5px;color:var(--verde);font-size:15.5px;display:flex;align-items:center;gap:8px}
+.aj-sub h4 i{width:8px;height:8px;border-radius:50%;flex:none}
+.aj-previa-rotulo{color:var(--suave);font-size:12px;margin:12px 0 5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.aj-previa{border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap;font-size:14.5px}
+.aj-previa.cobranca{background:#e7f6ec;border:1px solid #cfe8d4}
+.aj-previa.lembrete{background:#fff8e6;border:1px solid #f0d48a}
+.aj-previa.aniversario{background:#fdf2f7;border:1px solid #f5b8d0}
+.aj-acoes-linha{display:flex;justify-content:flex-end}
+.aj-rubrica-salva{display:flex;align-items:center;gap:12px;background:#f4f8f4;border:1px solid #dfeade;border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.aj-rubrica-salva img{max-height:56px;max-width:130px;background:#fff;border:1px solid var(--linha);border-radius:10px}
+.aj-rubrica-salva span{color:#166534;font-weight:700;font-size:13.5px;line-height:1.45}
+.aj-salvar{margin:2px 0 14px}
+.aj-salvar .btn{margin-top:0}
+.aj-salvar p{text-align:center;color:var(--suave);font-size:12.5px;margin:8px 0 0}
+.aj-conta .btn{margin-top:16px}
+@media(max-width:520px){.aj-setor{padding:18px 16px 20px}}
+
+/* Aparencia: cores da Joice (pedido de Felipe, 14/12/2026) */
+.btn2{background:color-mix(in srgb,var(--verde2) 9%,#fff)}
+.abas,.fin-modos{background:color-mix(in srgb,var(--verde2) 11%,#fff)}
+.aj-icone,.avatar{background:color-mix(in srgb,var(--verde2) 12%,#fff)}
+.selo{background:color-mix(in srgb,var(--verde2) 8%,#fff)}
+.link-form,.plano-box,.grafico-dor{background:color-mix(in srgb,var(--verde2) 6%,#fff);border-color:color-mix(in srgb,var(--verde2) 20%,#fff)}
+/* fundo da guia ativa calculado em aplicarCores, com contraste garantido */
+.paletas{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:14px}
+.paleta{border:1.5px solid var(--linha);background:#fff;border-radius:16px;padding:10px 4px 8px;cursor:pointer;font-family:inherit;text-align:center}
+.paleta:active{transform:scale(.98)}
+.paleta .bolas{display:flex;justify-content:center}
+.paleta i{width:26px;height:26px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 5px rgba(0,0,0,.18)}
+.paleta i+i{margin-left:-9px}
+.paleta span{display:block;margin-top:6px;font-size:11px;font-weight:700;color:var(--suave);line-height:1.25}
+.cor-linha{display:flex;align-items:center;gap:12px;margin-top:14px}
+.cor-linha>div{flex:1;min-width:0}
+.cor-linha b{display:block;color:var(--verde);font-size:14.5px}
+.cor-linha small{color:var(--suave);font-size:12.5px}
+.cor-linha input[type=color]{width:58px;height:44px;flex:none;padding:3px;border:1.5px solid var(--linha);border-radius:14px;background:#fff;cursor:pointer}
+.cor-previa{margin-top:16px;border:1px solid var(--linha);border-radius:18px;padding:16px;background:var(--fundo)}
+.cor-previa .mini{background:#fff;border:1px solid var(--linha);border-radius:14px;padding:14px}
+.cor-previa h5{margin:0;color:var(--verde);font-size:16px}
+.cor-previa .filete{margin:8px 0}
+.cor-previa p{margin:0 0 12px;color:var(--suave);font-size:13px;line-height:1.5}
+.cor-previa .mini-btn{display:inline-block;background:var(--verde2);color:#fff;font-weight:800;font-size:13px;border-radius:999px;padding:9px 18px}
+.cor-previa .mini-selo{display:inline-block;margin-left:8px;color:var(--dourado);font-weight:800;font-size:12.5px}
+.barra-amostras{display:flex;gap:9px;flex-wrap:wrap;margin-top:10px}
+.barra-amostras button{width:38px;height:38px;border-radius:50%;border:2px solid #fff;box-shadow:0 1px 6px rgba(0,0,0,.25);cursor:pointer;padding:0}
+.barra-amostras button:active{transform:scale(.94)}
+.mini-barra{display:flex;margin-top:14px;border-radius:16px;padding:7px 4px;background:var(--barra-fundo,#fff);border:1px solid var(--barra-linha,#e2eadf);box-shadow:0 4px 14px rgba(20,60,40,.10)}
+.mini-barra span{flex:1;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;border-radius:12px;color:var(--barra-texto,#5f7768);font-size:10.5px;font-weight:700}
+.mini-barra svg{width:21px;height:21px}
+.mini-barra span.on{color:var(--barra-ativa,var(--verde2));background:var(--barra-ativa-fundo,#e9f3e7)}
+@media(max-width:520px){.paletas{grid-template-columns:repeat(4,1fr);gap:7px}.paleta span{font-size:10px}}
+
+/* Botao de Ajuda, igual ao da Secretaria (14/12/2026) */
+.btn-ajuda{position:fixed;right:16px;bottom:18px;z-index:60;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:11px 18px;cursor:pointer;box-shadow:0 8px 22px rgba(20,60,40,.28);display:inline-flex;align-items:center;gap:7px}
+.btn-ajuda svg{width:18px;height:18px}
+.ajuda-fundo{position:fixed;inset:0;z-index:80;background:rgba(11,40,28,.55);display:flex;align-items:flex-end;justify-content:center}
+.ajuda-caixa{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+.ajuda-caixa h2{margin:0;color:var(--verde);font-size:22px}
+.ajuda-caixa .sub{color:var(--suave);line-height:1.55;margin:6px 0 14px}
+.ajuda-item{border:1px solid #e6ebe4;border-radius:16px;margin-top:9px;overflow:hidden}
+.ajuda-item button{width:100%;border:0;background:#f7faf5;text-align:left;font-family:inherit;font-weight:800;color:var(--verde);font-size:15px;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ajuda-item .resp{display:none;padding:4px 16px 15px;line-height:1.65;color:#33513f;font-size:14.5px}
+.ajuda-item.aberto .resp{display:block}
+.ajuda-item .resp ol,.ajuda-item .resp ul{margin:8px 0;padding-left:20px}
+.ajuda-fechar{width:100%;margin-top:16px}
+@media(max-width:760px){.btn-ajuda{bottom:calc(86px + env(safe-area-inset-bottom));right:14px;padding:10px 15px}}
+@media(min-width:761px){.ajuda-fundo{align-items:center}.ajuda-caixa{border-radius:24px}}
+
+/* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
+:root{--cor-borda:var(--cor-borda);--borda-dourada:color-mix(in srgb,var(--cor-borda) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--cor-borda) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--cor-borda) 22%,#fff)}
+.topo{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--cor-borda) 18%,#fff)}
+.hero,.card{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),0 12px 34px rgba(120,88,32,.10)}
+.totais,.pac,.fin-resumo div,.fin-mov,.grade-dia,.ajuda-caixa{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado),0 6px 22px rgba(120,88,32,.07)}
+.totais div+div{border-left:1px solid var(--borda-dourada-suave)}
+.avatar,.aj-icone{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+input,textarea,select{border:1.5px solid var(--borda-dourada-suave)}
+input:focus,textarea:focus,select:focus{border-color:var(--cor-borda);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
+.btn{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(20,60,40,.18)}
+.btn2{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
+.btn-ajuda{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 22px rgba(20,60,40,.28)}
+.acoes button,.acoes a{border:1.5px solid var(--borda-dourada-suave)}
+.acoes .verde,.ag-extras .verde{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff)}
+.voltar,.opcoes button,.ag-extras button,.ag-extras a,.paleta,.cor-linha input[type=color]{border:1.5px solid var(--borda-dourada)}
+.opcoes button.sel{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.etapas button i{border:1.5px solid var(--borda-dourada)}
+.etapas button.on i{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff)}
+.progresso i{background:linear-gradient(90deg,var(--teal),var(--dourado))}
+.termo,.resumo,.plano-box,.link-form,.grafico-dor,.dor-resumo div,.horarios-dia .hd,.aj-rubrica-salva,.cor-previa,.cor-previa .mini,.ajuda-item{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+#rubrica,#config-rubrica{border:2px dashed var(--borda-dourada)}
+.abas,.fin-modos{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+.abas button.on,.fin-modos button.on{border:1px solid var(--borda-dourada-suave)}
+.cal button{border:1px solid var(--borda-dourada-suave)}
+.cal button.sel{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff)}
+.navmes button{border:1.5px solid var(--borda-dourada-suave)}
+.aj-cab{border-bottom:1px solid var(--borda-dourada-suave)}
+.aj-sub{border-top:1px solid var(--borda-dourada-suave)}
+.detalhe{border-top:1px solid var(--borda-dourada-suave)}
+.detalhe img,.aj-rubrica-salva img{border:1.5px solid var(--borda-dourada-suave)}
+.mini-barra{border:1.5px solid var(--borda-dourada-suave)}
+.cor-previa .mini-btn{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff)}
+@media(max-width:760px){.barra-baixo{border-top:1.5px solid var(--borda-dourada-suave);box-shadow:0 -1px 0 color-mix(in srgb,var(--cor-borda) 18%,#fff),0 -4px 18px rgba(20,60,40,.08)}.barra-baixo button.on{box-shadow:inset 0 0 0 1.5px var(--borda-dourada-suave)}}
+@media(min-width:761px){.abas{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),0 6px 22px rgba(120,88,32,.08)}.abas button:hover{box-shadow:inset 0 0 0 1.5px var(--borda-dourada)}.card,.hero,.totais,.pac,.fin-resumo div,.fin-mov{transition:border-color .15s,box-shadow .15s}.card:hover,.pac:hover,.fin-mov:hover{border-color:var(--borda-dourada)}input:hover,textarea:hover,select:hover{border-color:var(--borda-dourada)}.btn:hover,.btn-ajuda:hover{border-color:var(--cor-borda)}.ajuda-caixa{border:1.5px solid var(--borda-dourada)}.grade-dia,.grafico-dor,.termo{border-color:var(--borda-dourada)}}
+.interruptor{position:relative;width:58px;height:34px;flex:none;cursor:pointer}.interruptor input{position:absolute;opacity:0;inset:0;cursor:pointer}.interruptor i{position:absolute;inset:0;border-radius:999px;background:#cfd8d0;transition:.2s}.interruptor i:after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.25);transition:.2s}.interruptor input:checked+i{background:var(--verde2)}.interruptor input:checked+i:after{transform:translateX(24px)}
+</style></head><body>
+<header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
+<main class="wrap" id="app"></main>
+<script>
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const soDig=s=>String(s||'').replace(/\D/g,'');
+const waLink=(tel,msg)=>'https://wa.me/55'+soDig(tel)+'?text='+encodeURIComponent(msg);
+const fmtData=d=>{if(!d)return'';const[a,m,dd]=d.split('-');return dd+'/'+m+'/'+a};
+const hojeStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function mascaraCpf(v){v=soDig(v).slice(0,11);return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
+function mascaraTel(v){v=soDig(v).slice(0,11);return v.length>10?v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3'):v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3')}
+function cpfOk(cpf){const d=soDig(cpf);if(d.length!==11||/^(\d)\1+$/.test(d))return false;
+ for(const t of[9,10]){let s=0;for(let i=0;i<t;i++)s+=+d[i]*(t+1-i);if(((s*10)%11)%10!==+d[t])return false}return true}
+async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{})},...opts});
+ const j=await r.json().catch(()=>({ok:false,message:'Sem resposta do servidor.'}));if(!r.ok)throw new Error(j.message||'Erro.');return j}
+
+/* ---------- Cadastro público ---------- */
+let dados={}, rubricaFeita=false;
+function telaCadastro(){app.style.maxWidth='680px';
+ app.innerHTML=`
+ <section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
+ <h1>Seu atendimento<br><em>começa aqui.</em></h1><p>Cadastro e termo em poucos minutos, direto pelo celular.</p></section>
+ <section class="card">
+  <div class="etapas"><button class="on" onclick="irEtapa(1)"><i>1</i>Cadastro</button>
+  <button onclick="irEtapa(2)"><i>2</i>Termo</button></div>
+  <div class="progresso"><i id="progresso-barra" style="width:50%"></i></div>
+  <div id="etapa1">
+   <h2 class="titulo-etapa">Conte um pouco sobre você</h2>
+   <p class="sub-etapa">Preencha com calma. Essas informações ajudam a Joice a conhecer você e preparar um atendimento individualizado.</p>
+   <input id="f-site" name="site" tabindex="-1" autocomplete="off" style="position:absolute;left:-9999px;width:1px;height:1px;opacity:0" aria-hidden="true">
+   <label>Nome completo</label><input id="f-nome" autocomplete="name" placeholder="Ex.: Maria da Silva Santos">
+   <label>CPF</label><input id="f-cpf" inputmode="numeric" placeholder="000.000.000-00">
+   <label>Data de nascimento</label><input id="f-nascimento" type="date">
+   <label>WhatsApp com DDD</label><input id="f-whatsapp" inputmode="tel" placeholder="(00) 90000-0000">
+   <label>E-mail</label><input id="f-email" type="email" autocomplete="email" placeholder="Ex.: maria@email.com">
+   <label>Endereço completo</label><input id="f-endereco" placeholder="Ex.: Rua das Flores, 123, Centro, Cabo Frio">
+   <label>Queixa principal</label><textarea id="f-queixa" placeholder="Ex.: dor no ombro direito há 2 meses"></textarea>
+   <label>Observações de saúde</label><textarea id="f-observacoes" placeholder="Ex.: cirurgias, medicamentos em uso, restrições"></textarea>
+   <div class="erro" id="erro1"></div>
+   <button class="btn" onclick="continuar()">Continuar para o termo</button>
+  </div>
+  <div id="etapa2" class="oculto">
+   <h2 class="titulo-etapa">Termo de contrato</h2>
+   <p class="sub-etapa">Leia com calma e assine no final para concluir o cadastro.</p>
+   <div class="termo">${termoHtml()}</div>
+   <label class="check"><input type="checkbox" id="f-aceite"><span>Li e aceito o termo de contrato acima.</span></label>
+   <label>Assinatura — digite seu nome completo</label><input id="f-assinatura" placeholder="Ex.: Maria da Silva Santos">
+   <label>Rubrica — desenhe com o dedo</label>
+   <canvas id="rubrica" width="640" height="300"></canvas>
+   <button class="limpar" onclick="limparRubrica()">Limpar rubrica</button>
+   <div class="erro" id="erro2"></div>
+   <button class="btn" id="btn-concluir" onclick="concluir()">Assinar e concluir</button>
+   <button class="btn btn2" onclick="irEtapa(1)">Voltar ao cadastro</button>
+  </div>
+  <div id="etapa3" class="oculto"></div>
+ </section>`;
+ $('#f-cpf').addEventListener('input',e=>e.target.value=mascaraCpf(e.target.value));
+ $('#f-whatsapp').addEventListener('input',e=>e.target.value=mascaraTel(e.target.value));
+ prepararRubrica();
+}
+function termoHtml(){return `
+ <h3>Termo de Contrato de Prestação de Serviços de Fisioterapia</h3>
+ <p>Contratada: <b>Joice Ferreira Silva</b>, fisioterapeuta. Contratante: a paciente identificada no cadastro.</p>
+ <h3>1. Do atendimento</h3><p>A contratada prestará atendimento de fisioterapia conforme avaliação, com sessões agendadas de comum acordo, respeitando a evolução e as condições de saúde da paciente.</p>
+ <h3>2. Das sessões e faltas</h3><p>Remarcações devem ser avisadas com antecedência mínima de 12 horas. A falta sem aviso poderá ser cobrada como sessão realizada.</p>
+ <h3>3. Do pagamento</h3><p>O valor e as condições de pagamento serão combinados diretamente com a profissional, antes do início do tratamento. Em caso de atraso, poderão incidir juros de 1% ao mês e correção monetária.</p>
+ <h3>4. Da saúde da paciente</h3><p>A paciente se compromete a informar seu histórico de saúde, cirurgias, medicamentos em uso e qualquer alteração durante o tratamento.</p>
+ <h3>5. Dos resultados</h3><p>A fisioterapia busca a melhora funcional da paciente, sem garantia de resultado específico, pois a evolução depende também da adesão às orientações e exercícios.</p>
+ <h3>6. Da privacidade</h3><p>Os dados do cadastro e do atendimento são sigilosos e usados apenas para a prestação do serviço, conforme a Lei Geral de Proteção de Dados (LGPD).</p>
+ <h3>7. Dos lembretes</h3><p>A paciente autoriza o envio de lembretes de sessão e de vencimento pelo WhatsApp informado no cadastro.</p>
+ <h3>8. Da rescisão</h3><p>Qualquer das partes pode encerrar o atendimento a qualquer tempo, com aviso prévio, ficando devidos os valores das sessões já realizadas.</p>
+ <h3>9. Da assinatura</h3><p>Ao aceitar este termo, assinar com o nome completo e fazer a rubrica na tela, a paciente declara concordar com todas as cláusulas acima.</p>`}
+function irEtapa(n){for(const i of[1,2,3])$('#etapa'+i).classList.toggle('oculto',i!==n);
+ document.querySelectorAll('.etapas button').forEach((b,i)=>b.classList.toggle('on',i===Math.min(n,2)-1));
+ const pb=$('#progresso-barra');if(pb)pb.style.width=(Math.min(n,2)*50)+'%';
+ if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Cadastro recebido!</h2></div>';
+ window.scrollTo({top:0,behavior:'smooth'})}
+function erro(id,msg){const e=$(id);e.textContent=msg;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
+function continuar(){
+ dados={nome:$('#f-nome').value.trim(),cpf:$('#f-cpf').value.trim(),whatsapp:$('#f-whatsapp').value.trim(),
+  email:$('#f-email').value.trim(),endereco:$('#f-endereco').value.trim(),nascimento:$('#f-nascimento').value,
+  queixa:$('#f-queixa').value.trim(),observacoes:$('#f-observacoes').value.trim()};
+ if(dados.nome.split(/\s+/).length<2)return erro('#erro1','Informe o nome completo.');
+ if(!cpfOk(dados.cpf))return erro('#erro1','CPF inválido. Confira os números.');
+ if(soDig(dados.whatsapp).length<10)return erro('#erro1','Informe o WhatsApp com DDD.');
+ $('#erro1').style.display='none';irEtapa(2);
+}
+function prepararRubrica(){const c=$('#rubrica'),ctx=c.getContext('2d');let desenhando=false,ult=null,comp=0;
+ ctx.lineWidth=3.4;ctx.lineCap='round';ctx.strokeStyle=corLegivel(configJoice.cor_principal||COR_PADRAO.principal);
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.addEventListener('pointerdown',e=>{desenhando=true;ult=pos(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!desenhando)return;const p=pos(e);
+  comp+=Math.hypot(p[0]-ult[0],p[1]-ult[1]);ctx.beginPath();ctx.moveTo(...ult);ctx.lineTo(...p);ctx.stroke();ult=p;
+  if(comp>60)rubricaFeita=true});
+ c.addEventListener('pointerup',()=>desenhando=false);
+ c._limpar=()=>{ctx.clearRect(0,0,c.width,c.height);comp=0;rubricaFeita=false};
+}
+function limparRubrica(){$('#rubrica')._limpar()}
+async function concluir(){
+ if(!dados.nome){irEtapa(1);return erro('#erro1','Preencha o cadastro primeiro.')}
+ if(!$('#f-aceite').checked)return erro('#erro2','Marque que leu e aceita o termo.');
+ const assinatura=$('#f-assinatura').value.trim();
+ if(assinatura.toLowerCase()!==dados.nome.toLowerCase())
+  return erro('#erro2','A assinatura deve ser o seu nome completo, igual ao cadastro.');
+ if(!rubricaFeita)return erro('#erro2','Faça a rubrica na tela para concluir.');
+ const btn=$('#btn-concluir');btn.disabled=true;btn.textContent='Enviando...';
+ try{
+  await api('/api/joice/cadastro',{method:'POST',body:JSON.stringify({...dados,site:$('#f-site').value,aceite:true,assinatura,
+   rubrica:$('#rubrica').toDataURL('image/png')})});
+  $('#etapa3').innerHTML=`<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Cadastro recebido!</h2>
+   <p>Obrigada, ${esc(dados.nome.split(' ')[0])}. A Joice entra em contato pelo WhatsApp com os próximos passos do seu atendimento.</p></div>
+   <div class="resumo"><b>Paciente:</b> ${esc(dados.nome)}<br><b>WhatsApp:</b> ${esc(dados.whatsapp)}<br>
+   <b>Termo:</b> aceito, assinado e rubricado em ${new Date().toLocaleString('pt-BR')}</div>`;
+  irEtapa(3);
+ }catch(e){erro('#erro2',e.message);btn.disabled=false;btn.textContent='Assinar e concluir'}
+}
+
+/* ---------- Painel da Joice ---------- */
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+/* Aparencia: cores escolhidas pela Joice, com contraste legivel garantido */
+const COR_PADRAO={principal:'#14532d',destaque:'#b98a3e',barra:'#ffffff',fundo:'#f3f6f1',borda:'#b98a3e'};
+const CORES_BORDA=[['Dourado da logo','#b98a3e'],['Rosé','#b45a6e'],['Prata','#8a9299'],['Azul','#3d6ea5'],['Verde','#2e7d5b'],['Roxo','#7a4fa3'],['Preto','#333333']];
+const CORES_FUNDO=[['Padrão','#f3f6f1'],['Azul da Secretaria','#e9eef4'],['Branco','#ffffff'],['Bege','#f6efe3'],['Rosa claro','#fbeef3'],['Lilás','#f0eaf8'],['Cinza','#eceff1'],['Verde claro','#e6f2e4']];
+const CORES_BARRA=[['Branco','#ffffff'],['Bege','#f3ead9'],['Rosa claro','#fbe7ef'],['Cinza','#e8eaed'],
+['Verde escuro','#14532d'],['Azul-marinho','#123a5f'],['Vinho','#6d1f35'],['Preto','#1c1c1c']];
+const PALETAS=[['Verde e dourado','#14532d','#b98a3e'],['Azul e dourado','#123a5f','#c19a3d'],
+['Vinho e rosé','#6d1f35','#b45a6e'],['Roxo e lilás','#4c2a6d','#8a63b8'],
+['Terracota','#8a3b1e','#c08a3e'],['Preto e dourado','#1c1c1c','#b98a3e'],
+['Verde-azulado','#0f5a52','#c65d3b'],['Rosa e dourado','#8a2450','#b98a3e']];
+function rgbDe(hex){const n=parseInt(String(hex).slice(1),16);return[n>>16&255,n>>8&255,n&255]}
+function hexDe(rgb){return '#'+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
+function mistura(hex,alvo,peso){const a=rgbDe(hex),b=rgbDe(alvo);return hexDe(a.map((v,i)=>v+(b[i]-v)*peso))}
+function luminancia(hex){const c=rgbDe(hex).map(v=>{v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4)});
+ return .2126*c[0]+.7152*c[1]+.0722*c[2]}
+function contrasteBranco(hex){return 1.05/(luminancia(hex)+.05)}
+function contrasteEntre(a,b){const x=luminancia(a),y=luminancia(b);return (Math.max(x,y)+.05)/(Math.min(x,y)+.05)}
+/* Texto legivel sobre um fundo qualquer: preto ou branco, o que contrasta mais */
+function textoSobre(fundo){return contrasteEntre('#000000',fundo)>=contrasteEntre('#ffffff',fundo)?'#000000':'#ffffff'}
+/* Suaviza o texto em direcao ao fundo sem perder 4.5:1 de contraste */
+function textoSuaveSobre(fundo){const base=textoSobre(fundo);let cor=mistura(base,fundo,.32);
+ for(let i=0;i<30&&contrasteEntre(cor,fundo)<4.5;i++)cor=mistura(cor,base,.12);return cor}
+/* Escurece ate ler bem no branco e com texto branco por cima (4.5:1) */
+function corLegivel(hex){let cor=hex;for(let i=0;i<40&&contrasteBranco(cor)<4.5;i++)cor=mistura(cor,'#000000',.08);return cor}
+/* Fundo da pagina: clareia sozinho se ficar escuro demais para o texto */
+function fundoLegivel(hex){let cor=hex;for(let i=0;i<40&&contrasteEntre(cor,'#17352b')<4.5;i++)cor=mistura(cor,'#ffffff',.08);return cor}
+function aplicarCores(principal,destaque,barra,fundo,borda,bordasAtivas){
+ const p=corLegivel(principal||COR_PADRAO.principal),d=corLegivel(destaque||COR_PADRAO.destaque);
+ const fundoBarra=/^#[0-9a-f]{6}$/i.test(barra||'')?barra:COR_PADRAO.barra;
+ const r=document.documentElement.style;
+ r.setProperty('--verde',mistura(p,'#000000',.18));r.setProperty('--verde2',p);r.setProperty('--teal',p);
+ r.setProperty('--dourado',d);r.setProperty('--fundo',/^#[0-9a-f]{6}$/i.test(fundo||'')?fundoLegivel(fundo):mistura(p,'#ffffff',.94));
+ r.setProperty('--linha',mistura(p,'#ffffff',.86));r.setProperty('--texto',mistura(p,'#000000',.45));
+ r.setProperty('--suave',mistura(p,'#6b7a70',.55));
+ /* Bordas dos cartoes: cor propria (padrao dourado da logo) e liga/desliga */
+ const corBorda=bordasAtivas===false?mistura(p,'#ffffff',.86):(/^#[0-9a-f]{6}$/i.test(borda||'')?borda:d);
+ r.setProperty('--cor-borda',corBorda);
+ r.setProperty('--borda-dourada',mistura(corBorda,'#ffffff',.38));
+ r.setProperty('--borda-dourada-suave',mistura(corBorda,'#ffffff',.62));
+ r.setProperty('--anel-dourado',bordasAtivas===false?'inset 0 0 0 1px transparent':'inset 0 0 0 1px '+mistura(corBorda,'#ffffff',.78));
+ /* Barra de tarefas do fundo: icones e nomes sempre legiveis */
+ const ativaFundo=mistura(p,fundoBarra,.16);
+ let ativa=contrasteEntre(p,ativaFundo)>=4.5?p:textoSobre(ativaFundo);
+ r.setProperty('--barra-fundo',fundoBarra);
+ r.setProperty('--barra-linha',mistura(fundoBarra,textoSobre(fundoBarra),.14));
+ r.setProperty('--barra-texto',textoSuaveSobre(fundoBarra));
+ r.setProperty('--barra-ativa',ativa);r.setProperty('--barra-ativa-fundo',ativaFundo);
+ return[p,d,fundoBarra];
+}
+function aplicarCoresSalvas(){aplicarCores(configJoice.cor_principal,configJoice.cor_destaque,configJoice.cor_barra,configJoice.cor_fundo,configJoice.cor_borda,configJoice.bordas_ativas)}
+fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{
+ if(j&&j.ok){configJoice.cor_principal=j.cor_principal||'';configJoice.cor_destaque=j.cor_destaque||'';configJoice.cor_barra=j.cor_barra||'';configJoice.cor_fundo=j.cor_fundo||'';configJoice.cor_borda=j.cor_borda||'';configJoice.bordas_ativas=j.bordas_ativas!==false;aplicarCoresSalvas()}
+}).catch(()=>{});
+const ICONES_BARRA={
+ pacientes:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>',
+ agenda:'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+ financas:'<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M7 15.5h4"/>',
+ formulario:'<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9.5 4.5h5M9.5 10h5M9.5 13.5h5M9.5 17h3"/>',
+ config:'<path d="M5 8h9M18 8h1M5 16h3M12 16h7"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/>'};
+function atualizarBarraBaixo(mostrar=true){
+ atualizarAjuda(mostrar);
+ let nav=document.getElementById('barra-baixo');
+ if(!mostrar){if(nav)nav.remove();return}
+ if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
+  nav.setAttribute('aria-label','Guias do painel');document.body.appendChild(nav)}
+ nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
+  .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
+}
+
+/* ---------- Ajuda: passo a passo de cada item ---------- */
+const AJUDA=[
+['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Formulário</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo, aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
+['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, WhatsApp, e-mail, endereço, queixa e observações.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
+['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
+['Selecionar o plano da paciente','<p>Dentro da paciente, na caixa <b>Selecionar o plano da paciente</b>, são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Aula individual, Dupla ou Trio.</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação para ela, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
+['Dias da semana e horário das aulas','<ol><li>Na caixa do plano, toque nos <b>dias da semana</b> em que ela faz aula.</li><li>Em cada dia marcado abre uma caixinha para o <b>horário daquele dia</b> — pode ser horário diferente em cada dia.</li><li>Confira a <b>data de início</b> e salve.</li><li>O sistema marca as aulas de <b>todo o período do plano</b> de uma vez: 1 mês no Mensal, 3 no Trimestral e 6 no Semestral.</li></ol><p>Se algum horário já estiver cheio ou o dia estiver bloqueado, aquela aula é pulada e o sistema avisa quais foram.</p>'],
+['Agenda: Dia, Semana e Mês','<ul><li><b>Dia:</b> a grade hora a hora, das 05h às 21h, igual à agenda do celular. Toque num <b>horário livre</b> para agendar nele, e toque num <b>bloco</b> para editar aquele atendimento.</li><li><b>Semana:</b> os 7 dias da semana; toque num dia para ver os atendimentos dele.</li><li><b>Mês:</b> o calendário do mês inteiro; dia com atendimento tem uma marquinha embaixo.</li></ul><p>Use as setinhas para andar para frente e para trás. Abaixo da grade fica a lista do dia, onde você só marca <b>falta</b> quando a paciente não vier e confirma pelo WhatsApp. Se não marcar falta, o atendimento que já passou conta como presença sozinho.</p>'],
+['Cores da agenda: individual, dupla e trio','<ul><li><b>Verde-azulado:</b> aula individual, só ela naquele horário.</li><li><b>Roxo:</b> dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> trio, até 3 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
+['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2 e <b>trio</b> até 3; a seguinte é recusada.</li><li>Paciente individual também não entra em horário já ocupado por dupla ou trio.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
+['Cobrar uma paciente','<ol><li>Na lista, paciente <b>pendente ou vencida</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome dela, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quando ela pagar, abra a paciente e marque como <b>paga</b>: o valor entra sozinho nas Finanças.</p>'],
+['Lembrete 3 dias antes do vencimento','<p>Quando faltam <b>3 dias ou menos</b> para vencer, aparece o selo amarelo <b>🔔 Vence em 3 dias</b> (ou amanhã, ou hoje) e um aviso no topo da lista.</p><ol><li>Toque no ícone <b>Lembrar</b> ao lado do Cobrar, ou abra a paciente e toque em <b>Enviar lembrete do vencimento</b>.</li><li>Abre o WhatsApp com um lembrete educado, sem tom de cobrança, dizendo que se já pagou é para desconsiderar.</li></ol><p>Vale também para quem está paga, porque é o próximo vencimento dela.</p>'],
+['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
+['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
+['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
+['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
+['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
+['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
+['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
+['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
+['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez.</li><li>Preencha o seu <b>CREFITO</b> e toque em <b>Salvar configurações</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
+['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
+['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
+['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b> (também fica no fim da lista de Pacientes).</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
+];
+function atualizarAjuda(mostrar=true){
+ let b=document.getElementById('btn-ajuda');
+ if(!mostrar){if(b)b.remove();fecharAjuda();return}
+ if(b)return;
+ b=document.createElement('button');b.id='btn-ajuda';b.className='btn-ajuda';b.type='button';
+ b.setAttribute('aria-label','Abrir ajuda');
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.3c-.8.35-1.1.8-1.1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Ajuda';
+ b.onclick=abrirAjuda;document.body.appendChild(b);
+}
+function abrirAjuda(){
+ fecharAjuda();
+ const f=document.createElement('div');f.className='ajuda-fundo';f.id='ajuda-fundo';
+ f.innerHTML=`<div class="ajuda-caixa" role="dialog" aria-modal="true" aria-label="Ajuda">
+ <h2>Ajuda</h2><p class="sub">Toque numa pergunta para ver o passo a passo. Toque de novo para fechar.</p>
+ ${AJUDA.map(([q,r],i)=>`<div class="ajuda-item" id="ajuda-item-${i}"><button type="button" onclick="document.getElementById('ajuda-item-${i}').classList.toggle('aberto')"><span>${q}</span><span aria-hidden="true">▾</span></button><div class="resp">${r}</div></div>`).join('')}
+ <button class="btn ajuda-fechar" type="button" onclick="fecharAjuda()">Fechar</button></div>`;
+ f.addEventListener('click',e=>{if(e.target===f)fecharAjuda()});
+ document.body.appendChild(f);
+}
+function fecharAjuda(){const f=document.getElementById('ajuda-fundo');if(f)f.remove()}
+
+function telaLogin(){atualizarBarraBaixo(false);atualizarAjuda(false);
+ app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
+ <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
+ <p>Entre com a sua senha.</p></div>
+ <label>Senha</label><input id="login-senha" type="password">
+ <div class="erro" id="erro-login"></div>
+ <button class="btn" onclick="entrar()">Entrar</button></section>`;
+ $('#login-senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});
+}
+async function entrar(){
+ try{const r=await api('/api/joice/login',{method:'POST',body:JSON.stringify({senha:$('#login-senha').value})});
+  localStorage.joiceToken=r.token;telaPainel();
+ }catch(e){erro('#erro-login',e.message)}
+}
+async function carregar(){
+ const[a,b,c,f,g]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios'),api('/api/joice/financeiro'),api('/api/joice/configuracoes')]);
+ pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;configJoice=g;aplicarCoresSalvas();
+ finLanc=f.lancamentos;finAuto=f.automaticas;finReceber=f.a_receber_centavos;finVencido=f.vencido_centavos;
+}
+async function telaPainel(){app.style.maxWidth='880px';
+ app.innerHTML='<section class="card"><p>Carregando...</p></section>';
+ try{await carregar()}catch(e){localStorage.removeItem('joiceToken');return telaLogin()}
+ desenharPainel();
+}
+function abasHtml(){atualizarBarraBaixo(true);
+ return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
+}
+function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
+function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
+ if(p.vencimento<hojeStr())return['Vencido','vencido'];if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
+ return['Pendente','']}
+function desenharPainel(){atualizarBarraBaixo(true);
+ const vencidas=pacientes.filter(p=>estadoPag(p)[1]==='vencido');
+ const vencendo=pacientes.filter(p=>naJanelaLembrete(p));
+ const aniversariantes=pacientes.filter(p=>naJanelaAniversario(p)).sort((a,b)=>diasParaAniversario(a)-diasParaAniversario(b));
+ const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
+ app.innerHTML=`
+ <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
+ <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
+ <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button>
+ <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button>
+ <button class="${aba==='config'?'on':''}" onclick="aba='config';desenharPainel()">Ajustes</button></div>
+ ${aba==='pacientes'?`
+ <div class="totais">
+  <div><b>${pacientes.length}</b><span>Pacientes</span></div>
+  <div><b>${pacientes.filter(p=>p.contrato).length}</b><span>Contratos</span></div>
+  <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
+  <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
+ ${vencidas.length?`<div class="aviso">${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
+ ${aniversariantes.length?`<div class="aviso">🎂 Aniversário chegando: ${aniversariantes.map(p=>esc(p.nome.split(' ')[0])+' — '+fmtDiaMes(proximoAniversario(p))+' ('+textoAniversario(p).toLowerCase()+')').join(', ')}. Toque em Parabéns para enviar no WhatsApp.</div>`:''}
+ ${vencendo.length?`<div class="aviso">🔔 ${vencendo.length} paciente(s) vencendo em até 3 dias: ${vencendo.map(p=>esc(p.nome.split(' ')[0])+' ('+textoDiasVencer(p).toLowerCase()+')').join(', ')}. Toque em Lembrar para enviar o lembrete.</div>`:''}
+ ${avisoFaltasSeguidas()}
+ <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
+ <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
+ <button class="btn" onclick="formPaciente()">+ Adicionar paciente</button>
+ <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
+ <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
+ <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
+ :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
+ if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
+}
+async function abrirPaciente(id){
+ const det=document.getElementById('det-'+id);det.classList.toggle('oculto');
+ const alvo=document.getElementById('rubrica-'+id);
+ if(alvo&&!det.classList.contains('oculto')&&alvo.textContent.includes('carregando')){
+  try{const r=await api('/api/joice/pacientes/'+id+'/rubrica');
+   alvo.innerHTML=r.rubrica?'<img src="'+r.rubrica+'">':'—';
+  }catch(e){alvo.textContent='—'}
+ }
+}
+function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
+ const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
+ $('#lista').innerHTML=lista.map(cartaoPaciente).join('')||'<p style="text-align:center">Nada encontrado.</p>'}
+/* Mensagem de cobrança: personalizada nos Ajustes ou a padrão do sistema.
+   Marcadores trocados sozinhos: {nome} {valor} {vencimento} {plano} */
+function aplicarMarcadores(texto,p){
+ return texto
+  .replaceAll('{nome}',(p.nome||'').split(' ')[0])
+  .replaceAll('{valor}',p.valor?'R$ '+p.valor:'')
+  .replaceAll('{vencimento}',p.vencimento?fmtData(p.vencimento):'')
+  .replaceAll('{plano}',p.plano||'')
+  .replace(/[ \t]{2,}/g,' ').replace(/ ([.,!?])/g,'$1').trim();
+}
+function msgPadraoCobranca(p){
+ return `Olá, ${p.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Passando para lembrar do vencimento${p.valor?' de R$ '+p.valor:''}${p.vencimento?' em '+fmtData(p.vencimento):''}. Qualquer dúvida, estou à disposição. 🌻`;
+}
+function msgCobranca(p){
+ const personalizada=(configJoice.mensagem_cobranca||'').trim();
+ if(personalizada&&!p.pago)return aplicarMarcadores(personalizada,p);
+ return msgPadraoCobranca(p);
+}
+/* Lembrete de vencimento: janela de 3 dias antes (3, 2, 1 e hoje),
+   valendo paga ou pendente, pois o vencimento e o proximo ciclo. */
+function diasParaVencer(p){
+ if(!p.vencimento)return null;
+ return Math.round((new Date(p.vencimento+'T12:00:00')-new Date(hojeStr()+'T12:00:00'))/864e5);
+}
+function naJanelaLembrete(p){const d=diasParaVencer(p);return d!==null&&d>=0&&d<=3}
+function textoDiasVencer(p){const d=diasParaVencer(p);
+ if(d===0)return 'Vence hoje';if(d===1)return 'Vence amanhã';
+ return 'Vence em '+d+' dias'}
+function msgPadraoLembrete(p){
+ const d=diasParaVencer(p);
+ const quando=d===0?'hoje':d===1?'amanhã':'em '+d+' dias';
+ return `Olá, ${p.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. 🌻 Só um lembrete carinhoso: seu plano${p.plano?' '+p.plano:''} vence ${quando}${p.vencimento?', dia '+fmtData(p.vencimento):''}${p.valor?', no valor de R$ '+p.valor:''}. Pode pagar por Pix ou em dinheiro na próxima aula, como ficar melhor para você. Se já pagou, desconsidere. Obrigada!`;
+}
+function msgLembrete(p){
+ const personalizada=(configJoice.mensagem_lembrete||'').trim();
+ if(personalizada)return aplicarMarcadores(personalizada,p);
+ return msgPadraoLembrete(p);
+}
+/* Aniversario: aviso uma semana antes (7, 6, ... 1 e hoje),
+   usando a data de nascimento do cadastro. */
+function proximoAniversario(p){
+ if(!p.nascimento)return null;
+ const partes=String(p.nascimento).split('-').map(Number);
+ if(partes.length!==3||!partes[1]||!partes[2])return null;
+ const hoje=new Date(hojeStr()+'T12:00:00');
+ const montar=ano=>{let d=new Date(ano,partes[1]-1,partes[2],12);
+  if(d.getMonth()!==partes[1]-1)d=new Date(ano,partes[1]-1+1,0,12); /* 29/02 em ano sem bissexto: 28/02 */
+  return d};
+ let d=montar(hoje.getFullYear());
+ if(d<hoje)d=montar(hoje.getFullYear()+1);
+ return d;
+}
+function diasParaAniversario(p){const d=proximoAniversario(p);
+ if(!d)return null;
+ return Math.round((d-new Date(hojeStr()+'T12:00:00'))/864e5)}
+function naJanelaAniversario(p){const d=diasParaAniversario(p);return d!==null&&d>=0&&d<=7}
+function textoAniversario(p){const d=diasParaAniversario(p);
+ if(d===0)return 'Aniversário hoje';if(d===1)return 'Aniversário amanhã';
+ return 'Aniversário em '+d+' dias'}
+function fmtDiaMes(d){return d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'):''}
+function msgPadraoAniversario(p){
+ return `Feliz aniversário, ${p.nome.split(' ')[0]}! 🎂🎉 Aqui é a Joice Ferreira, da fisioterapia. Que seu novo ano venha com muita saúde, alegria e conquistas. Um abraço carinhoso! 🌻`;
+}
+function msgAniversario(p){
+ const personalizada=(configJoice.mensagem_aniversario||'').trim();
+ if(personalizada)return aplicarMarcadores(personalizada,p);
+ return msgPadraoAniversario(p);
+}
+function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
+ const dias=p.vencimento&&!p.pago?Math.round((new Date(hojeStr())-new Date(p.vencimento))/864e5):0;
+ const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);const aniversario=naJanelaAniversario(p);
+ return `<div class="pac"><div class="cab" onclick="abrirPaciente(${p.id})">
+  <div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
+  <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(p.modalidade):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
+  <button type="button" class="evo-mini" title="Evolução" aria-label="Evolução de ${esc(p.nome)}" onclick="event.stopPropagation();telaEvolucao(${p.id})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e7f1e8"/><path d="M5 16.5 9 11l3.2 3L17.5 7" fill="none" stroke="#14665f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="11" r="1.7" fill="#b98a3e"/><circle cx="17.5" cy="7" r="1.7" fill="#b98a3e"/></svg><span>Evolução</span></button></div>
+  <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}${aniversario?`<span class="selo aniversario">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}</span>`:''}</span>
+  ${aniversario&&p.whatsapp?`<a class="aniversario-mini" target="_blank" title="Enviar parabéns no WhatsApp" aria-label="Enviar parabéns para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgAniversario(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#db2777"/><path fill="#fff" d="M16 6.2c.9 1 1.4 1.7 1.4 2.5 0 .9-.6 1.5-1.4 1.5s-1.4-.6-1.4-1.5c0-.8.5-1.5 1.4-2.5zm-1 5h2v3h-2zm-7.5 3.2c1.2 0 1.6.8 2.8.8s1.6-.8 2.8-.8 1.6.8 2.9.8 1.6-.8 2.8-.8 1.6.8 2.7.8v6.1a2.2 2.2 0 0 1-2.2 2.2H9.7a2.2 2.2 0 0 1-2.2-2.2z"/></svg><span>Parabéns</span></a>`:''}
+  ${lembrar&&p.whatsapp?`<a class="lembrete-mini" target="_blank" title="Enviar lembrete do vencimento" aria-label="Enviar lembrete do vencimento para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgLembrete(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5b921"/><path fill="#fff" d="M16 7a6.5 6.5 0 0 0-6.5 6.5c0 4.5-1.8 6-1.8 6h16.6s-1.8-1.5-1.8-6A6.5 6.5 0 0 0 16 7zm0 16.8a2.6 2.6 0 0 0 2.6-2.6H13.4A2.6 2.6 0 0 0 16 23.8z"/></svg><span>Lembrar</span></a>`:''}
+  ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
+ <div class="detalhe oculto" id="det-${p.id}">
+  ${p.cpf?`<b>CPF:</b> ${esc(p.cpf)}<br>`:''}${p.email?`<b>E-mail:</b> ${esc(p.email)}<br>`:''}
+  ${p.endereco?`<b>Endereço:</b> ${esc(p.endereco)}<br>`:''}
+  ${p.nascimento?`<b>Nascimento:</b> ${fmtData(p.nascimento)}<br>`:''}
+  ${p.queixa?`<b>Queixa:</b> ${esc(p.queixa)}<br>`:''}
+  ${p.observacoes?`<b>Observações:</b> ${esc(p.observacoes)}<br>`:''}
+  <b>Contrato:</b> ${p.contrato?'assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'não assinado'}<br>
+  ${p.plano?`<b>Plano:</b> ${esc(p.plano)}${p.modalidade?' · '+esc(p.modalidade):''}<br>`:''}
+  ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.dia_vencimento?`<b>Vencimento:</b> todo dia ${p.dia_vencimento}${p.vencimento?' · próximo: '+fmtData(p.vencimento):''}<br>`:p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
+  ${p.forma_pagamento?`<b>Pagamento:</b> ${esc(p.forma_pagamento)}<br>`:''}
+  ${aniversario?`<div class="aviso" style="margin:10px 0 0">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}. Envie os parabéns pelo botão abaixo.</div>`:''}
+  ${lembrar?`<div class="aviso" style="margin:10px 0 0">🔔 ${textoDiasVencer(p)}${p.vencimento?' · '+fmtData(p.vencimento):''}${p.valor?' · R$ '+esc(p.valor):''}. Envie o lembrete pelo botão abaixo.</div>`:''}
+  ${htmlPlano(p)}
+  ${p.tem_rubrica||p.rubrica?`<b>Rubrica:</b><br><span id="rubrica-${p.id}">${p.rubrica?'<img src="'+p.rubrica+'">':'carregando...'}</span><br>`:''}
+  ${htmlFaltas(p)}
+  <div class="acoes">
+   ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
+   ${p.whatsapp&&p.vencimento?`<a class="claro" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">Enviar lembrete do vencimento</a>`:''}
+   ${aniversario&&p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msgAniversario(p))}">Enviar parabéns no WhatsApp</a>`:''}
+   ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`
+    :p.whatsapp?`<button class="verde" onclick="enviarContratoWhats(${p.id})">Enviar contrato para assinar</button>`:''}
+   <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
+   <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
+   <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
+   <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
+  </div></div></div>`}
+/* ---------- Plano da paciente: periodo + modalidade + preco ---------- */
+const PLANOS=['Mensal','Trimestral','Semestral'];
+const MODALIDADES=['Aula individual','Dupla','Trio'];
+const FORMAS=['Pix','Dinheiro'];
+function botoesOpcao(campo,id,opcoes,atual){
+ return `<div class="opcoes" id="op-${campo}-${id}">${opcoes.map(o=>
+  `<button type="button" class="${o===atual?'sel':''}" data-valor="${esc(o)}"
+   onclick="selecionarOpcao('${campo}',${id},this)">${esc(o)}</button>`).join('')}</div>`;
+}
+function selecionarOpcao(campo,id,btn){
+ document.querySelectorAll('#op-'+campo+'-'+id+' button').forEach(b=>b.classList.toggle('sel',b===btn));
+}
+function opcaoEscolhida(campo,id){
+ const b=document.querySelector('#op-'+campo+'-'+id+' button.sel');
+ return b?b.dataset.valor:'';
+}
+function htmlPlano(p){
+ return `<div class="plano-box">
+ <h4>${p.plano?'Plano da paciente':'Selecionar o plano da paciente'}</h4>
+ <div class="passo">Plano</div>
+ ${botoesOpcao('plano',p.id,PLANOS,p.plano||'')}
+ <div class="passo">Modalidade</div>
+ ${botoesOpcao('modalidade',p.id,MODALIDADES,p.modalidade||'')}
+ <div class="linha">
+  <div><label>Valor (R$)</label>
+  <input id="plano-valor-${p.id}" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}"></div>
+  <div><label>Dia do vencimento</label>
+  <input id="plano-dia-${p.id}" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" value="${p.dia_vencimento||''}"></div>
+ </div>
+ <p style="color:#5a7264;font-size:12.5px;margin:7px 0 0;line-height:1.5">${p.vencimento?'Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>. ':''}Cobra ${p.plano==='Trimestral'?'a cada 3 meses':p.plano==='Semestral'?'a cada 6 meses':'todo mês'}, sempre nesse dia. Quando o dia chegar, ela volta para pendente sozinha.</p>
+ <div class="passo">Dias e horário das aulas</div>
+ <div class="opcoes dias" id="op-dias-${p.id}">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" data-nome="${n}" onclick="alternarDiaAula(${p.id},this)">${n}</button>`).join('')}</div>
+ <div class="horarios-dia" id="horarios-dia-${p.id}"></div>
+ <div class="linha"><div><label>Começa em</label><input id="plano-inicio-${p.id}" type="date"></div></div>
+ <div class="passo">Pagamento</div>
+ ${botoesOpcao('forma',p.id,FORMAS,p.forma_pagamento||'Pix')}
+ <div class="acoes">
+  <button class="claro" onclick="salvarPlano(${p.id})">Salvar</button>
+  ${p.whatsapp?`<button class="verde" onclick="enviarPlanoWhats(${p.id})">Enviar plano no WhatsApp</button>`:''}
+ </div>
+ <p id="plano-ok-${p.id}" style="display:none;color:#166534;font-weight:700;margin:10px 0 0"></p>
+ </div>`;
+}
+const NOMES_DIA={1:'Segunda',2:'Terça',3:'Quarta',4:'Quinta',5:'Sexta',6:'Sábado'};
+function alternarDiaAula(id,btn){
+ btn.classList.toggle('sel');
+ const caixa=document.getElementById('horarios-dia-'+id);
+ const dia=btn.dataset.dia;
+ if(btn.classList.contains('sel')){
+  if(!document.getElementById('hora-dia-'+id+'-'+dia)){
+   const div=document.createElement('div');div.className='hd';div.id='hd-'+id+'-'+dia;
+   div.innerHTML='<b>'+NOMES_DIA[dia]+'</b><input type="time" id="hora-dia-'+id+'-'+dia+'" value="09:00">';
+   caixa.appendChild(div);
+  }
+ }else{
+  const div=document.getElementById('hd-'+id+'-'+dia);if(div)div.remove();
+ }
+ // mantem ordem seg..sab
+ [...caixa.children].sort((a,b)=>a.id.localeCompare(b.id)).forEach(el=>caixa.appendChild(el));
+}
+function dadosPlano(id){
+ const p=pacientes.find(x=>x.id===id);
+ const plano=opcaoEscolhida('plano',id),modalidade=opcaoEscolhida('modalidade',id);
+ const forma=opcaoEscolhida('forma',id)||'Pix';
+ const valor=document.getElementById('plano-valor-'+id).value.trim();
+ const dia_vencimento=+document.getElementById('plano-dia-'+id).value||0;
+ if(!plano)throw new Error('Selecione o plano: Mensal, Trimestral ou Semestral.');
+ if(!modalidade)throw new Error('Selecione a modalidade: Aula individual, Dupla ou Trio.');
+ const numero=Number(valor.replace(/\./g,'').replace(',','.'));
+ if(!valor||!(numero>0))throw new Error('Informe o valor a pagar.');
+ if(!(dia_vencimento>=1&&dia_vencimento<=31))throw new Error('Informe o dia do vencimento, de 1 a 31. Ex.: todo dia 10.');
+ const dias=[...document.querySelectorAll('#op-dias-'+id+' button.sel')].map(x=>+x.dataset.dia);
+ const horarios={};
+ for(const d of dias){const el=document.getElementById('hora-dia-'+id+'-'+d);
+  if(!el||!el.value)throw new Error('Informe o horário de '+NOMES_DIA[d]+'.');
+  horarios[d]=el.value}
+ const hora=dias.length?horarios[dias[0]]:'';
+ const inicio=document.getElementById('plano-inicio-'+id).value;
+ return {...p,plano,modalidade,forma_pagamento:forma,valor,dia_vencimento,dias,hora,horarios,inicio};
+}
+async function salvarPlano(id){
+ try{
+  const b=dadosPlano(id);
+  const resp=await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  if(resp.vencimento)b.vencimento=resp.vencimento;
+  let aviso='Plano salvo ✓'+(b.vencimento?' · próximo vencimento '+fmtData(b.vencimento):'');
+  if(b.dias.length&&b.hora){
+   const r=await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
+    body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})});
+   aviso+=' · '+r.criadas+' aulas marcadas na agenda';
+   if(r.conflitos.length)aviso+='. Não marcadas: '+r.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; ');
+  }
+  const ok=document.getElementById('plano-ok-'+id);
+  if(ok){ok.textContent=aviso;ok.style.display='block'}
+  const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
+ }catch(e){alert(e.message)}
+}
+async function enviarPlanoWhats(id){
+ let b;try{b=dadosPlano(id)}catch(e){return alert(e.message)}
+ const janela=window.open('','_blank');
+ try{
+  const resp=await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
+  if(resp.vencimento)b.vencimento=resp.vencimento;
+  if(b.dias.length&&b.hora)await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
+   body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})}).catch(()=>{});
+  const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
+  const valorFmt=Number(b.valor.replace(/\./g,'').replace(',','.'))
+   .toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const msg='Olá, '+b.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. '
+   +'Seu cadastro foi recebido e confirmado. 🌻\n\n'
+   +'Seu plano ficou assim:\n'
+   +'• Plano: '+b.plano+'\n'
+   +'• Modalidade: '+b.modalidade+'\n'
+   +(b.dias.length?'• Aulas: '+b.dias.map(d=>['domingo','segunda','terça','quarta','quinta','sexta','sábado'][d]+' às '+(b.horarios[d]||b.hora)).join(', ')+'\n':'')
+   +'• *Valor a pagar: R$ '+valorFmt+'*\n'
+   +'• *Vencimento: todo dia '+b.dia_vencimento+(b.vencimento?' (próximo: '+fmtData(b.vencimento)+')':'')+'*\n'
+   +'• Pagamento: '+b.forma_pagamento+'\n\n'
+   +'Qualquer dúvida, estou à disposição.'
+   +(configJoice.crefito?'\n\nJoice Ferreira Silva — Fisioterapeuta\nCREFITO '+configJoice.crefito:'');
+  const link=waLink(b.whatsapp,msg);
+  if(janela)janela.location=link;else location.href=link;
+  telaPainel();
+ }catch(e){if(janela)janela.close();alert(e.message)}
+}
+/* Paciente cadastrada manualmente: link pessoal para assinar o
+   contrato depois, sem duplicar cadastro nem mexer na agenda. */
+async function enviarContratoWhats(id){const p=pacientes.find(x=>x.id===id);
+ const janela=window.open('','_blank');
+ try{const r=await api('/api/joice/pacientes/'+id+'/contrato-link',{method:'POST',body:'{}'});
+  const link=location.origin+'/?contrato='+r.token;
+  const msg='Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. 🌻 '
+   +'Para deixar tudo certinho, falta só você assinar o termo de contrato. '
+   +'É rápido, direto pelo celular, e seus dados já estão preenchidos — é só conferir: '+link
+   +'\n\nO link vale por 30 dias. Qualquer dúvida, estou à disposição.'
+   +(configJoice.crefito?'\n\nJoice Ferreira Silva — Fisioterapeuta\nCREFITO '+configJoice.crefito:'');
+  const wa=waLink(p.whatsapp,msg);
+  if(janela)janela.location=wa;else location.href=wa;
+ }catch(e){if(janela)janela.close();alert(e.message)}}
+async function baixarContrato(id){const p=pacientes.find(x=>x.id===id);
+ try{const r=await fetch('/api/joice/pacientes/'+id+'/contrato.pdf',
+  {headers:localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{}});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Não foi possível gerar o PDF.')}
+  const blob=await r.blob();const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download='Contrato - '+(p?p.nome:'paciente')+'.pdf';
+  document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }catch(e){alert(e.message)}}
+async function marcarPago(id,pago){const p=pacientes.find(x=>x.id===id);
+ await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify({...p,pago})});telaPainel()}
+async function apagarPaciente(id){if(!confirm('Apagar esta paciente do painel?'))return;
+ await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}
+function formPaciente(p={}){
+ app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
+ <label>Nome completo</label><input id="fp-nome" autocomplete="name" placeholder="Ex.: Maria da Silva Santos" value="${esc(p.nome||'')}">
+ <label>CPF</label><input id="fp-cpf" inputmode="numeric" placeholder="000.000.000-00" value="${esc(p.cpf||'')}">
+ <label>Data de nascimento</label><input id="fp-nascimento" type="date" max="${hojeStr()}" value="${esc(p.nascimento||'')}">
+ <label>WhatsApp com DDD</label><input id="fp-whatsapp" inputmode="tel" placeholder="(00) 90000-0000" value="${esc(p.whatsapp||'')}">
+ <label>E-mail</label><input id="fp-email" type="email" placeholder="voce@email.com" value="${esc(p.email||'')}">
+ <label>Endereço completo</label><input id="fp-endereco" placeholder="Rua, número, bairro, cidade/UF" value="${esc(p.endereco||'')}">
+ <label>Queixa principal</label><textarea id="fp-queixa" placeholder="Ex.: dor no ombro direito há 2 meses">${esc(p.queixa||'')}</textarea>
+ <label>Observações de saúde</label><textarea id="fp-observacoes" placeholder="Ex.: cirurgias, doenças, medicamentos em uso, alergias...">${esc(p.observacoes||'')}</textarea>
+ <label>Plano</label><select id="fp-plano"><option value="">— selecionar depois —</option>
+ ${['Mensal','Trimestral','Semestral'].map(o=>`<option ${p.plano===o?'selected':''}>${o}</option>`).join('')}</select>
+ <label>Modalidade</label><select id="fp-modalidade"><option value="">— selecionar depois —</option>
+ ${['Aula individual','Dupla','Trio'].map(o=>`<option ${p.modalidade===o?'selected':''}>${o}</option>`).join('')}</select>
+ <label>Valor (R$)</label><input id="fp-valor" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}">
+ <label>Dia do vencimento (1 a 31)</label><input id="fp-dia_vencimento" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" value="${p.dia_vencimento||''}">
+ <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Cobra sempre nesse dia${p.vencimento?'. Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>':''}. Ao chegar o dia, volta para pendente sozinha.</p>
+ <label>Forma de pagamento</label><select id="fp-forma_pagamento">
+ ${['Pix','Dinheiro'].map(o=>`<option ${(p.forma_pagamento||'Pix')===o?'selected':''}>${o}</option>`).join('')}</select>
+ <label>Dias e horário das aulas</label>
+ <div class="opcoes dias" id="op-dias-0">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" data-nome="${n}" onclick="alternarDiaAula(0,this)">${n}</button>`).join('')}</div>
+ <div class="horarios-dia" id="horarios-dia-0"></div>
+ <label>Começa em</label><input id="fp-inicio" type="date">
+ <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Ao salvar, as aulas do plano são marcadas na agenda nesses dias e horários, respeitando a capacidade (individual só ela, dupla até 2, trio até 3).</p>
+ <label class="check"><input type="checkbox" id="fp-pago" ${p.pago?'checked':''}><span>Já pagou</span></label>
+ <div class="erro" id="erro-fp"></div>
+ <button class="btn" onclick="salvarPaciente(${p.id||0})">Salvar</button>
+ <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
+}
+async function salvarPaciente(id){
+ const b={};for(const k of['nome','cpf','whatsapp','email','endereco','queixa','observacoes','valor','nascimento','dia_vencimento','plano','modalidade','forma_pagamento'])
+  b[k]=$('#fp-'+k).value.trim();
+ b.pago=$('#fp-pago').checked?1:0;
+ const dias=[...document.querySelectorAll('#op-dias-0 button.sel')].map(x=>+x.dataset.dia);
+ const horarios={};
+ for(const d of dias){const el=document.getElementById('hora-dia-0-'+d);
+  if(!el||!el.value)return erro('#erro-fp','Informe o horário de '+NOMES_DIA[d]+'.');
+  horarios[d]=el.value}
+ if(dias.length&&!b.plano)return erro('#erro-fp','Selecione o plano para marcar as aulas recorrentes.');
+ if(dias.length&&!b.modalidade)return erro('#erro-fp','Selecione a modalidade para marcar as aulas recorrentes.');
+ try{
+  const r=await api('/api/joice/pacientes'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
+  const pid=id||r.id;
+  if(dias.length){
+   const a=await api('/api/joice/pacientes/'+pid+'/plano-aulas',{method:'POST',
+    body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias,horarios,
+     hora:horarios[dias[0]],inicio:$('#fp-inicio').value})});
+   alert('Paciente salva ✓ · '+a.criadas+' aulas marcadas na agenda'
+    +(a.conflitos.length?'. Não marcadas: '+a.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; '):''));
+  }
+  telaPainel();
+ }catch(e){erro('#erro-fp',e.message)}
+}
+async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 caracteres):');if(!nova)return;
+ try{await api('/api/joice/senha',{method:'POST',body:JSON.stringify({nova})});alert('Senha trocada. 🌻')}
+ catch(e){alert(e.message)}}
+
+/* ---------- Agenda ---------- */
+/* Cor por modalidade: individual verde-azulado, dupla roxo, trio rosa,
+   para a Joice nao colocar outra paciente no horario de quem e individual. */
+const CORES_MOD={'Aula individual':['mod-individual','ag-individual','#14665f'],
+ 'Dupla':['mod-dupla','ag-dupla','#7c3aed'],'Trio':['mod-trio','ag-trio','#db2777']};
+function modalidadeDe(a){
+ if(a.modalidade)return a.modalidade;
+ const p=pacientes.find(x=>x.id===a.paciente_id);
+ return p?p.modalidade||'':'';
+}
+function seloModalidade(a){
+ const m=modalidadeDe(a);
+ return m?` <span class="selo ${(CORES_MOD[m]||[])[0]||''}">${esc(m)}</span>`:'';
+}
+function legendaModalidades(){
+ return `<div class="legenda-mod">${Object.entries(CORES_MOD).map(([m,c])=>
+  `<span><i style="background:${c[2]}"></i>${esc(m)}${m==='Aula individual'?' (só ela)':m==='Dupla'?' (até 2)':' (até 3)'}</span>`).join('')}</div>`;
+}
+function htmlAgenda(){
+ const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
+ const proximos=agenda.filter(a=>a.data>=hojeStr()&&a.status==='agendado')
+  .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)).slice(0,8);
+ return `<div class="abas" style="display:flex"><button class="${modoCal==='dia'?'on':''}" onclick="modoCal='dia';desenharPainel()">Dia</button>
+ <button class="${modoCal==='semana'?'on':''}" onclick="modoCal='semana';desenharPainel()">Semana</button>
+ <button class="${modoCal==='mes'?'on':''}" onclick="modoCal='mes';desenharPainel()">Mês</button></div>
+ <section class="card">${calendario()}
+ ${legendaModalidades()}
+ <h3 style="color:#14532d">${fmtData(diaSel)}</h3>
+ ${modoCal==='dia'?gradeDia(doDia):''}
+ ${doDia.map(cartaoAgenda).join('')||'<p style="color:#5a7264">Nenhum atendimento neste dia.</p>'}
+ <button class="btn" onclick="formAgenda()">+ Agendar paciente</button>
+ <button class="btn btn2" onclick="formBloqueio()">Bloquear dia / período (folga)</button>
+ ${bloqueios.filter(b=>b.fim>=hojeStr()).map(b=>`<p><b>${fmtData(b.inicio)}${b.fim!==b.inicio?' a '+fmtData(b.fim):''}</b> — ${esc(b.motivo||'folga')}
+ <button class="limpar" onclick="apagarBloqueio(${b.id})">desbloquear</button></p>`).join('')}
+ </section>
+ <section class="card" style="margin-top:14px;padding-top:20px;padding-bottom:12px"><h3 style="color:#14532d;margin:0 0 6px">Próximos atendimentos</h3>
+ <div class="prox-lista">${proximos.map(a=>{const d=new Date(a.data+'T12:00'),m=modalidadeDe(a);
+  return `<button type="button" class="prox" onclick="diaSel='${a.data}';modoCal='dia';desenharPainel();window.scrollTo(0,0)">
+   <span class="prox-data"><b>${d.getDate()}</b><span>${['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()]}</span></span>
+   <span class="prox-quem"><b>${esc(a.nome)}</b><span>${esc(a.tipo)} · ${a.duracao} min</span></span>
+   <span class="prox-hora"><b>${a.hora}</b>${m?`<span><i style="background:${(CORES_MOD[m]||[])[2]||'#999'}"></i>${esc(m)}</span>`:''}</span>
+  </button>`}).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}</div>
+ </section>`;
+}
+function calendario(){
+ const nomes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+ let dias=[];
+ if(modoCal==='semana'||modoCal==='dia'){const base=new Date(diaSel+'T12:00');const ini=new Date(base);ini.setDate(base.getDate()-base.getDay());
+  for(let i=0;i<7;i++){const d=new Date(ini);d.setDate(ini.getDate()+i);dias.push(d)}
+  return `<div class="navmes"><button onclick="moverSemana(-7)">‹</button><b>Semana de ${fmtData(iso(dias[0]))}</b><button onclick="moverSemana(7)">›</button></div>
+  <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<button class="dow">${d}</button>`).join('')}
+  ${dias.map(botaoDia).join('')}</div>`;
+ }
+ const ano=mesRef.getFullYear(),mes=mesRef.getMonth();
+ const primeiro=new Date(ano,mes,1),ultimo=new Date(ano,mes+1,0);
+ for(let i=0;i<primeiro.getDay();i++)dias.push(null);
+ for(let d=1;d<=ultimo.getDate();d++)dias.push(new Date(ano,mes,d));
+ return `<div class="navmes"><button onclick="moverMes(-1)">‹</button><b>${nomes[mes]} de ${ano}</b><button onclick="moverMes(1)">›</button></div>
+ <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<button class="dow">${d}</button>`).join('')}
+ ${dias.map(d=>d?botaoDia(d):'<span></span>').join('')}</div>`;
+}
+const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+function botaoDia(d){const s=iso(d),tem=agenda.some(a=>a.data===s&&a.status!=='cancelado'),bloq=bloqueios.some(b=>b.inicio<=s&&b.fim>=s);
+ return `<button class="${s===diaSel?'sel':''} ${tem?'tem':''}" style="${bloq?'background:#fdecec;color:#b91c1c;text-decoration:line-through':''}" onclick="diaSel='${s}';modoCal='dia';desenharPainel()">${d.getDate()}</button>`}
+function moverSemana(n){const d=new Date(diaSel+'T12:00');d.setDate(d.getDate()+n);diaSel=iso(d);desenharPainel()}
+function moverMes(n){mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()+n,1);desenharPainel()}
+function gradeDia(doDia){
+ const H0=5,H1=21,ALT=56;
+ const bloq=bloqueios.find(b=>b.inicio<=diaSel&&b.fim>=diaSel);
+ let html=bloq?`<div class="aviso">Dia bloqueado (${esc(bloq.motivo||'folga')}).</div>`:'';
+ html+=`<div class="grade-dia" style="height:${(H1-H0)*ALT}px">`;
+ for(let h=H0;h<H1;h++){
+  const top=(h-H0)*ALT,hh=String(h).padStart(2,'0')+':00';
+  html+=`<div class="grade-hora" style="top:${top}px;height:${ALT}px"><span>${hh}</span></div>`;
+  if(!bloq)html+=`<button type="button" class="grade-livre" style="top:${top}px;height:${ALT}px" aria-label="Agendar às ${hh}" onclick="formAgenda({data:'${diaSel}',hora:'${hh}'})"></button>`;
+ }
+ const ativos=doDia.filter(a=>a.status!=='cancelado');
+ doDia.forEach(a=>{
+  const ini=a.hora.split(':').map(Number),start=ini[0]*60+(ini[1]||0);
+  const top=Math.max(0,(start-H0*60)/60*ALT);
+  const alt=Math.max(30,(a.duracao||60)/60*ALT-4);
+  const choque=ativos.filter(x=>x!==a&&start<(x.hora.split(':')[0]*60+ +(x.hora.split(':')[1]||0))+(x.duracao||60)
+    &&(x.hora.split(':')[0]*60+ +(x.hora.split(':')[1]||0))<start+(a.duracao||60));
+  const col=choque.filter(x=>x.id<a.id).length,total=choque.length+1;
+  const larg=`calc((100% - 58px) / ${total})`,esq=`calc(54px + (100% - 58px) / ${total} * ${col})`;
+  const fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
+  const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
+  html+=`<button type="button" class="grade-bloco ${(CORES_MOD[modalidadeDe(a)]||[])[1]||''} ${a.status==='cancelado'?'cancelado':''}"
+   style="top:${top+2}px;height:${alt}px;left:${esq};width:${larg}"
+   onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>
+   <b>${esc(a.nome)}</b><small>${a.hora}–${fimTxt}${modalidadeDe(a)?' · '+esc(modalidadeDe(a)):''}</small></button>`;
+ });
+ return html+'</div><p style="color:#5a7264;font-size:12.5px;margin:8px 0 0">Toque num horário livre para agendar nele. Toque num atendimento para editar.</p>';
+}
+function cartaoAgenda(a){
+ const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
+ const txt=a.status==='falta'?'Faltou':a.status==='cancelado'?'Cancelado':'Agendado';
+ const statusClasse=a.status==='falta'?'falta':a.status==='cancelado'?'cancelado':'agendado';
+ const mod=modalidadeDe(a),cor=(CORES_MOD[mod]||[])[2]||'#b9c9ba';
+ const ini=a.hora.split(':').map(Number),fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
+ const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
+ const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+ const acoes=[
+  a.whatsapp?`<a class="ag-acao wa" target="_blank" href="${waLink(a.whatsapp,msg)}">${ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.8 8.2c.2-.5.6-.8 1-.8l.9 1.9-.7.8a7.6 7.6 0 0 0 3.4 3.4l.8-.7 1.9.9c0 .4-.3.8-.8 1-2.9.9-7.4-3.6-6.5-6.5z"/>')}<span>Confirmar</span></a>`:'',
+  `<button class="ag-acao ${a.status==='falta'?'ativo-falta':''}" onclick="statusAgenda(${a.id},'${a.status==='falta'?'agendado':'falta'}')">${ic('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')}<span>Falta</span></button>`,
+  `<button class="ag-acao" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>${ic('<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/><path d="m14.5 6.5 3 3"/>')}<span>Editar</span></button>`,
+  a.status==='cancelado'
+   ?`<button class="ag-acao" onclick="statusAgenda(${a.id},'agendado')">${ic('<path d="M4 10a8 8 0 1 1 2 6"/><path d="M4 4v6h6"/>')}<span>Reativar</span></button>`
+   :`<button class="ag-acao perigo" onclick="statusAgenda(${a.id},'cancelado')">${ic('<circle cx="12" cy="12" r="9"/><path d="M5.8 5.8l12.4 12.4"/>')}<span>Cancelar</span></button>`
+ ].filter(Boolean);
+ const extras=a.status==='falta'?[
+  `<button onclick="toggleFalta(${a.id},'justificada')">${a.justificada?'Justificada ✓':'Marcar justificada'}</button>`,
+  `<button onclick="toggleFalta(${a.id},'reposicao')">${a.reposicao?'Reposição: sim ✓':'Reposição: não'}</button>`,
+  a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,'Olá, '+a.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na sessão de '+fmtData(a.data)+'. Está tudo bem? Vamos remarcar? 🌻')}">Falar com ela</a>`:''
+ ].filter(Boolean):[];
+ return `<div class="pac ag-cartao ${(CORES_MOD[mod]||[])[1]||''} ${a.status==='cancelado'?'cancelado':''}">
+  <div class="ag-topo">
+   <div class="ag-hora">${a.hora}<small>até ${fimTxt}</small></div>
+   <div class="ag-quem"><b>${esc(a.nome)}</b>
+    <span><i style="background:${cor}"></i>${mod?esc(mod)+' · ':''}${esc(a.tipo)} · ${a.duracao} min</span></div>
+   <span class="ag-status ${statusClasse}"><i></i>${txt}</span>
+  </div>
+  <div class="ag-acoes" style="grid-template-columns:repeat(${acoes.length},1fr)">${acoes.join('')}</div>
+  ${extras.length?`<div class="ag-extras" style="grid-template-columns:repeat(${extras.length},1fr)">${extras.join('')}</div>`:''}
+ </div>`}
+async function statusAgenda(id,status){const a=agenda.find(x=>x.id===id);
+ try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,status})});telaPainel()}
+ catch(e){alert(e.message)}}
+function formAgenda(a={}){
+ app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card"><h2>${a.id?'Editar':'Agendar'} atendimento</h2>
+ <label>Paciente cadastrada (opcional)</label>
+ <select id="fa-paciente" onchange="preencherPaciente(this.value)"><option value="">— digitar abaixo —</option>
+ ${pacientes.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select>
+ <label>Nome *</label><input id="fa-nome" value="${esc(a.nome||'')}">
+ <label>WhatsApp com DDD</label><input id="fa-whatsapp" value="${esc(a.whatsapp||'')}">
+ <label>Dia *</label><input id="fa-data" type="date" value="${esc(a.data||diaSel)}">
+ <div class="linha"><div><label>Hora *</label><input id="fa-hora" type="time" value="${esc(a.hora||'09:00')}"></div>
+ <div><label>Duração</label><select id="fa-duracao">${[30,45,60,90,120].map(d=>`<option value="${d}" ${(a.duracao||60)===d?'selected':''}>${d} min</option>`).join('')}</select></div></div>
+ <label>Modalidade</label><select id="fa-modalidade"><option value="">— sem modalidade (horário só dela) —</option>
+ ${MODALIDADES.map(o=>`<option ${(a.modalidade||'')===o?'selected':''}>${o}</option>`).join('')}</select>
+ <p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Aula individual não aceita outra paciente no mesmo horário. Dupla aceita até 2 e Trio até 3.</p>
+ <label>Tipo de sessão</label><input id="fa-tipo" value="${esc(a.tipo||'Sessão de fisioterapia')}">
+ <div class="erro" id="erro-fa"></div>
+ <button class="btn" onclick="salvarAgenda(${a.id||0},'${esc(a.status==='presente'?'agendado':(a.status||'agendado'))}')">Salvar</button>
+ <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
+}
+function preencherPaciente(id){const p=pacientes.find(x=>x.id==id);if(!p)return;
+ $('#fa-nome').value=p.nome;$('#fa-whatsapp').value=p.whatsapp||'';
+ if(p.modalidade)$('#fa-modalidade').value=p.modalidade}
+async function salvarAgenda(id,status){
+ const b={nome:$('#fa-nome').value.trim(),whatsapp:$('#fa-whatsapp').value.trim(),
+  data:$('#fa-data').value,hora:$('#fa-hora').value,duracao:+$('#fa-duracao').value,
+  tipo:$('#fa-tipo').value.trim(),status,paciente_id:$('#fa-paciente').value||null,
+  modalidade:$('#fa-modalidade').value};
+ try{await api('/api/joice/agenda'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
+  diaSel=b.data;telaPainel()}
+ catch(e){erro('#erro-fa',e.message)}
+}
+
+
+/* ---------- Evolução da paciente ---------- */
+let evoPaciente=null,evoLista=[],naEvolucao=false;
+window.addEventListener('popstate',()=>{if(naEvolucao){naEvolucao=false;aba='pacientes';telaPainel()}});
+async function telaEvolucao(id){
+ naEvolucao=true;
+ try{history.pushState({joice:'evolucao'},'',location.pathname)}catch(_){}
+ evoPaciente=pacientes.find(x=>x.id===id);
+ app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+'<section class="card"><p>Carregando evolução...</p></section>';
+ try{evoLista=(await api('/api/joice/pacientes/'+id+'/evolucao')).evolucao}catch(e){alert(e.message);return telaPainel()}
+ desenharEvolucao();
+}
+function graficoDor(){
+ const pts=evoLista.filter(e=>e.dor!==null&&e.dor!==undefined);
+ if(!pts.length)return '<div class="grafico-dor"><h3>Escala de dor</h3><p style="color:#5a7264;margin:8px 0 4px">Registre a primeira sessão com a dor de 0 a 10 e o gráfico aparece aqui.</p></div>';
+ const primeira=pts[0].dor,atual=pts[pts.length-1].dor,melhora=primeira-atual;
+ const W=640,H=270,P=40,base=H-44,topo=26;
+ const passo=(W-2*P)/Math.max(pts.length,1);
+ const x=i=>P+passo*i+passo/2, y=v=>base-(v/10)*(base-topo);
+ const cor=v=>v>=7?'#d9534f':v>=4?'#e0a63c':'#1faa55';
+ const larg=Math.min(46,passo*0.55);
+ const linha=pts.map((e,i)=>x(i)+','+y(e.dor)).join(' ');
+ return `<div class="grafico-dor"><h3>Escala de dor (0 a 10)</h3>
+ <div class="dor-resumo">
+  <div><b>${primeira}/10</b><span>Primeira sessão</span></div>
+  <div><b>${atual}/10</b><span>Última sessão</span></div>
+  <div><b style="color:${melhora>0?'#166534':melhora<0?'#b91c1c':'var(--verde)'}">${melhora>0?'−'+melhora:melhora<0?'+'+(-melhora):'0'}</b><span>${melhora>0?'Melhora':melhora<0?'Piora':'Sem mudança'}</span></div>
+ </div>
+ <svg viewBox="0 0 ${W} ${H}" style="width:100%;display:block" role="img" aria-label="Gráfico da dor por sessão">
+ ${[0,2,4,6,8,10].map(v=>`<line x1="${P}" y1="${y(v)}" x2="${W-P+14}" y2="${y(v)}" stroke="#e2eae2"/><text x="8" y="${y(v)+5}" font-size="15" font-weight="bold" fill="#5a7264">${v}</text>`).join('')}
+ ${pts.map((e,i)=>`<rect x="${x(i)-larg/2}" y="${y(e.dor)}" width="${larg}" height="${Math.max(3,base-y(e.dor))}" rx="7" fill="${cor(e.dor)}" opacity=".82"/>`).join('')}
+ ${pts.length>1?`<polyline points="${linha}" fill="none" stroke="#14532d" stroke-width="3.5" stroke-linejoin="round" stroke-linecap="round"/>`:''}
+ ${pts.map((e,i)=>`<circle cx="${x(i)}" cy="${y(e.dor)}" r="7" fill="#fff" stroke="#14532d" stroke-width="3.5"/>
+  <text x="${x(i)}" y="${y(e.dor)-14}" font-size="17" font-weight="bold" text-anchor="middle" fill="#14532d">${e.dor}</text>
+  <text x="${x(i)}" y="${H-20}" font-size="13" font-weight="bold" text-anchor="middle" fill="#5a7264">${fmtData(e.data).slice(0,5)}</text>
+  <text x="${x(i)}" y="${H-4}" font-size="11" text-anchor="middle" fill="#8aa393">${e.data.slice(0,4)}</text>`).join('')}
+ </svg>
+ <p style="color:#5a7264;margin:2px 2px 6px;font-size:13px">Cada barra é uma sessão. Quanto menor a dor, melhor a evolução.</p></div>`;
+}
+function desenharEvolucao(){
+ const p=evoPaciente;
+ app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+`<section class="card">
+ <h2 style="color:#14532d;margin:4px 0">Evolução — ${esc(p.nome)}</h2>
+ ${graficoDor()}
+ <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
+ <button class="btn btn2" onclick="telaCompartilhar()">Compartilhar evolução com a paciente</button>
+ ${[...evoLista].reverse().map(e=>{let fotos=[];try{fotos=JSON.parse(e.fotos||'[]')}catch(_){}
+  return `<div class="pac" style="box-shadow:none">
+  <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
+  <div class="detalhe">
+  ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
+  ${e.conduta?`<b>Conduta / exercícios:</b> ${esc(e.conduta)}<br>`:''}
+  ${e.proximos?`<b>Próximos passos:</b> ${esc(e.proximos)}<br>`:''}
+  ${fotos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
+   ${fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
+  <div class="acoes"><button class="vermelho" onclick="apagarEvolucao(${e.id})">Apagar registro</button></div>
+  </div></div>`}).join('')||'<p style="color:#5a7264">Nenhuma sessão registrada ainda.</p>'}
+ </section>`;
+}
+function verFoto(src){const d=document.createElement('div');
+ d.style.cssText='position:fixed;inset:0;background:rgba(10,30,20,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
+ d.innerHTML='<button aria-label="Fechar foto" style="position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:0;border-radius:999px;background:#fff;color:#14532d;font-weight:800;font-size:15px;padding:11px 18px;cursor:pointer;font-family:inherit">✕ Fechar</button><img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:14px">';
+ d.onclick=()=>d.remove();document.body.appendChild(d)}
+function formEvolucao(){
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`<section class="card"><h2>Registrar sessão — ${esc(evoPaciente.nome)}</h2>
+ <label>Data</label><input id="fe-data" type="date" value="${hojeStr()}">
+ <label>Dor de 0 a 10: <b id="fe-dor-txt">5</b></label>
+ <input id="fe-dor" type="range" min="0" max="10" step="1" value="5" oninput="document.getElementById('fe-dor-txt').textContent=this.value">
+ <label>Observações da sessão</label><textarea id="fe-obs" placeholder="Como a paciente chegou, o que relatou..."></textarea>
+ <label>Conduta / exercícios</label><textarea id="fe-conduta" placeholder="O que foi feito na sessão, exercícios passados..."></textarea>
+ <label>Próximos passos</label><textarea id="fe-proximos" placeholder="Plano para a próxima sessão..."></textarea>
+ <label>Fotos (antes/depois, da sessão)</label>
+ <input id="fe-fotos" type="file" accept="image/*" multiple>
+ <div id="fe-previa" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px"></div>
+ <label class="check"><input type="checkbox" id="fe-visivel" checked><span>Mostrar esta sessão para a paciente no link de evolução</span></label>
+ <label class="check"><input type="checkbox" id="fe-fotos-visiveis"><span>Compartilhar as fotos desta sessão com a paciente</span></label>
+ <div class="erro" id="erro-fe"></div>
+ <button class="btn" id="btn-fe" onclick="salvarEvolucao()">Salvar sessão</button>
+ <button class="btn btn2" onclick="desenharEvolucao()">Cancelar</button></section>`;
+ $('#fe-fotos').addEventListener('change',async e=>{
+  window._fotosEvo=[];
+  for(const f of [...e.target.files].slice(0,8))window._fotosEvo.push(await comprimirFoto(f));
+  $('#fe-previa').innerHTML=window._fotosEvo.map(f=>'<img src="'+f+'" style="width:100%;height:90px;object-fit:cover;border-radius:10px">').join('');
+ });
+}
+function comprimirFoto(file){return new Promise(res=>{const img=new Image();
+ img.onload=()=>{const c=document.createElement('canvas');const esc2=Math.min(1,1000/Math.max(img.width,img.height));
+  c.width=img.width*esc2;c.height=img.height*esc2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  res(c.toDataURL('image/jpeg',.78))};
+ img.src=URL.createObjectURL(file)})}
+async function salvarEvolucao(){
+ const btn=$('#btn-fe');btn.disabled=true;btn.textContent='Salvando...';
+ try{await api('/api/joice/pacientes/'+evoPaciente.id+'/evolucao',{method:'POST',body:JSON.stringify({
+  data:$('#fe-data').value,dor:+$('#fe-dor').value,observacoes:$('#fe-obs').value.trim(),
+  conduta:$('#fe-conduta').value.trim(),proximos:$('#fe-proximos').value.trim(),
+  fotos:window._fotosEvo||[],visivel:$('#fe-visivel').checked,fotos_visiveis:$('#fe-fotos-visiveis').checked})});
+  window._fotosEvo=[];telaEvolucao(evoPaciente.id);
+ }catch(e){erro('#erro-fe',e.message);btn.disabled=false;btn.textContent='Salvar sessão'}
+}
+async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'))return;
+ await api('/api/joice/evolucao/'+id,{method:'DELETE'});telaEvolucao(evoPaciente.id)}
+
+
+/* ---------- Compartilhar evolução ---------- */
+async function telaCompartilhar(){
+ const p=evoPaciente;
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+'<section class="card"><p>Carregando links...</p></section>';
+ let links=[];try{links=(await api('/api/joice/pacientes/'+p.id+'/compartilhar')).links}catch(e){alert(e.message);return desenharEvolucao()}
+ const base=location.origin+'/evolucao/';
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`<section class="card">
+ <h2 style="color:#14532d;margin:4px 0">Compartilhar evolução — ${esc(p.nome)}</h2>
+ <p style="color:#4c6659">A paciente vê só a evolução dela: gráfico da dor, sessões marcadas como visíveis e as fotos que você escolheu compartilhar.</p>
+ <label>Validade do link</label>
+ <select id="comp-dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option>
+ <option value="90">90 dias</option><option value="0">Sem validade</option></select>
+ <button class="btn" onclick="gerarLink()">Gerar link pessoal</button>
+ <div id="comp-novo"></div>
+ <h3 style="color:#14532d">Links gerados</h3>
+ ${links.map(l=>`<div class="pac" style="box-shadow:none">
+  <small style="word-break:break-all">${base}${l.token}</small><br>
+  <span class="selo ${l.revogado?'vencido':'pago'}">${l.revogado?'Revogado':'Ativo'}</span>
+  <small>${l.expira_em?'válido até '+new Date(l.expira_em).toLocaleDateString('pt-BR'):'sem validade'}</small>
+  ${!l.revogado?`<div class="acoes">
+   ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,'Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira. Preparei sua evolução para você acompanhar: '+base+l.token+' 🌻')}">Enviar pelo WhatsApp</a>`:''}
+   <button class="claro" onclick="navigator.clipboard&&navigator.clipboard.writeText('${base}${l.token}');this.textContent='Copiado ✓'">Copiar link</button>
+   <button class="vermelho" onclick="revogarLink(${l.id})">Revogar</button></div>`:''}
+ </div>`).join('')||'<p style="color:#5a7264">Nenhum link ainda.</p>'}
+ </section>`;
+}
+async function gerarLink(){
+ await api('/api/joice/pacientes/'+evoPaciente.id+'/compartilhar',{method:'POST',
+  body:JSON.stringify({dias:+$('#comp-dias').value})});
+ telaCompartilhar();
+}
+async function revogarLink(id){if(!confirm('Revogar este link? A paciente não conseguirá mais abrir.'))return;
+ await api('/api/joice/compartilhar/'+id+'/revogar',{method:'POST',body:'{}'});telaCompartilhar()}
+
+/* ---------- Página pública da evolução compartilhada ---------- */
+function voltarEvolucao(){if(history.length>1)history.back();else location.href='/'}
+async function telaEvolucaoPublica(token){
+ document.body.classList.add('pagina-evolucao');
+ app.innerHTML='<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="card"><p>Carregando sua evolução...</p></section>';
+ try{
+  const r=await api('/api/joice/compartilhado/'+token);
+  evoLista=r.evolucao;
+  app.innerHTML=`<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
+  <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Página de acompanhamento com a Joice Ferreira Fisioterapia. Role para ver suas sessões e toque em Voltar quando quiser sair.</p></section>
+  <section class="card">${graficoDor()}
+  ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none">
+   <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
+   <div class="detalhe">
+   ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
+   ${e.conduta?`<b>Conduta / exercícios:</b> ${esc(e.conduta)}<br>`:''}
+   ${e.proximos?`<b>Próximos passos:</b> ${esc(e.proximos)}<br>`:''}
+   ${e.fotos&&e.fotos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
+    ${e.fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
+   </div></div>`).join('')||'<p>Ainda não há sessões compartilhadas.</p>'}
+  </section>
+  <p class="fim-evolucao">Fim da sua evolução 🌻</p>
+  <button class="btn btn2" onclick="window.scrollTo({top:0,behavior:'smooth'})">Voltar ao topo</button>
+  <button class="btn" onclick="voltarEvolucao()">‹ Voltar</button>`;
+ }catch(e){app.innerHTML='<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="card"><div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Link indisponível</h2><p>'+esc(e.message)+'</p></div></section>'}
+}
+
+/* ---------- Controle de faltas ---------- */
+function sessoesDaPaciente(p){
+ return agenda.filter(a=>(a.paciente_id&&a.paciente_id===p.id)||(!a.paciente_id&&a.nome.toLowerCase()===p.nome.toLowerCase()))
+  .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+}
+function atendimentoPassado(a){const fim=new Date(a.data+'T'+a.hora+':00');if(isNaN(fim))return false;fim.setMinutes(fim.getMinutes()+(a.duracao||60));return fim<=new Date()}
+function sessoesRealizadas(p){return sessoesDaPaciente(p).filter(a=>a.status!=='cancelado'&&atendimentoPassado(a))}
+function htmlFaltas(p){
+ const feitas=sessoesRealizadas(p);
+ const pres=feitas.filter(a=>a.status!=='falta').length,faltas=feitas.filter(a=>a.status==='falta');
+ if(!feitas.length)return '';
+ const taxa=Math.round(pres/feitas.length*100);
+ const msgFalta='Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na última sessão. Está tudo bem? Vamos remarcar? 🌻';
+ return `<div style="background:#f4f8f4;border-radius:12px;padding:12px;margin-top:10px">
+ <b>Sessões:</b> ${feitas.length} · <b>Presenças:</b> ${pres} · <b>Faltas:</b> ${faltas.length} · <b>Taxa de presença:</b> ${taxa}%
+ ${faltas.length?`<br><b>Faltas:</b><br>${faltas.map(a=>fmtData(a.data)+' — '+(a.justificada?'justificada':'não justificada')+' · reposição: '+(a.reposicao?'sim':'não')).join('<br>')}`:''}
+ ${faltas.length&&p.whatsapp?`<div class="acoes"><a class="verde" target="_blank" href="${waLink(p.whatsapp,msgFalta)}">Falar com quem faltou</a></div>`:''}
+ </div>`;
+}
+function avisoFaltasSeguidas(){
+ const nomes=[];
+ for(const p of pacientes){
+  const feitas=sessoesRealizadas(p);
+  const ultimas=feitas.slice(-2);
+  if(ultimas.length===2&&ultimas.every(a=>a.status==='falta'))nomes.push(p.nome);
+ }
+ return nomes.length?`<div class="aviso">Faltou 2 vezes seguidas: ${nomes.map(esc).join(', ')}.</div>`:'';
+}
+async function toggleFalta(id,campo){const a=agenda.find(x=>x.id===id);
+ try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,[campo]:a[campo]?0:1})});telaPainel()}
+ catch(e){alert(e.message)}}
+
+
+/* ---------- Bloqueio de dias e remarcação ---------- */
+function formBloqueio(){
+ app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card"><h2>Bloquear dia / período</h2>
+ <p style="color:#4c6659">Para folga, feriado ou imprevisto. Dias bloqueados não aceitam agendamento novo, e eu listo as pacientes afetadas com sugestões para remarcar.</p>
+ <label>Do dia</label><input id="fb-inicio" type="date" value="${diaSel}">
+ <label>Até o dia</label><input id="fb-fim" type="date" value="${diaSel}">
+ <label>Motivo</label><select id="fb-motivo"><option>Folga</option><option>Feriado</option>
+ <option>Imprevisto</option><option>Férias</option><option>Outro</option></select>
+ <div class="erro" id="erro-fb"></div>
+ <button class="btn" onclick="salvarBloqueio()">Bloquear e ver pacientes afetadas</button>
+ <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
+}
+async function salvarBloqueio(){
+ try{
+  const r=await api('/api/joice/bloqueios',{method:'POST',body:JSON.stringify({
+   inicio:$('#fb-inicio').value,fim:$('#fb-fim').value,motivo:$('#fb-motivo').value})});
+  await carregar();telaAfetadas(r.afetadas);
+ }catch(e){erro('#erro-fb',e.message)}
+}
+async function apagarBloqueio(id){if(!confirm('Desbloquear este período?'))return;
+ await api('/api/joice/bloqueios/'+id,{method:'DELETE'});telaPainel()}
+function sugestoesRemarcar(a){
+ const sug=[];const base=new Date(a.data+'T12:00');
+ for(let d=1;d<=14&&sug.length<3;d++){
+  for(const dir of[1,-1]){
+   const dt=new Date(base);dt.setDate(base.getDate()+dir*d);const s=iso(dt);
+   if(s<hojeStr()||dt.getDay()===0)continue;
+   if(bloqueios.some(b=>b.inicio<=s&&b.fim>=s))continue;
+   for(const hora of[a.hora,'08:00','09:00','10:00','14:00','15:00','16:00']){
+    const ini=+hora.slice(0,2)*60+ +hora.slice(3),fim=ini+a.duracao;
+    const noHorario=agenda.filter(x=>x.data===s&&x.status!=='cancelado'&&x.id!==a.id&&
+     ini<(+x.hora.slice(0,2)*60+ +x.hora.slice(3))+x.duracao&&(+x.hora.slice(0,2)*60+ +x.hora.slice(3))<fim);
+    const cap=m=>m==='Trio'?3:m==='Dupla'?2:1;
+    const capacidade=Math.min(cap(modalidadeDe(a)),...noHorario.map(x=>cap(modalidadeDe(x))));
+    const choque=noHorario.length+1>capacidade;
+    if(!choque&&!sug.some(x=>x.data===s&&x.hora===hora)){sug.push({data:s,hora});break}
+   }
+   if(sug.length>=3)break;
+  }
+ }
+ return sug;
+}
+function telaAfetadas(afetadas){
+ app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card">
+ <h2 style="color:#14532d;margin-top:0">Pacientes afetadas pelo bloqueio</h2>
+ ${afetadas.length?afetadas.map(a=>{const sug=sugestoesRemarcar(a);
+  return `<div class="pac" style="box-shadow:none">
+  <b>${esc(a.nome)}</b> — era ${fmtData(a.data)} às ${a.hora}
+  <p style="color:#4c6659;margin:8px 0 4px">Remarcar com um toque:</p>
+  <div class="acoes">${sug.map(s=>`<button class="claro" onclick="remarcar(${a.id},'${s.data}','${s.hora}')">${fmtData(s.data)} às ${s.hora}</button>`).join('')||'Sem horário livre próximo.'}</div>
+  <div id="aviso-${a.id}"></div></div>`}).join('')
+ :'<p>Nenhuma paciente agendada nesse período. 🌻</p>'}
+ <button class="btn" onclick="telaPainel()">Voltar ao painel</button></section>`;
+}
+async function remarcar(id,data,hora){
+ const a=agenda.find(x=>x.id===id);
+ try{
+  await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,data,hora})});
+  await carregar();
+  const msg='Olá, '+a.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Precisei mudar nossa sessão do dia '+fmtData(a.data)+' para '+fmtData(data)+' às '+hora+'. Pode ser? Desculpe o imprevisto. 🌻';
+  document.getElementById('aviso-'+id).innerHTML=
+   '<p style="color:#166534;font-weight:700">Remarcada para '+fmtData(data)+' às '+hora+' ✓</p>'+
+   (a.whatsapp?'<div class="acoes"><a class="verde" target="_blank" href="'+waLink(a.whatsapp,msg)+'">Avisar no WhatsApp</a></div>':'');
+ }catch(e){alert(e.message)}
+}
+
+
+/* ---------- Controle financeiro (parecido com o do Policial) ---------- */
+let finModo='mes',finMes=hojeStr().slice(0,7),finAno=+hojeStr().slice(0,4),
+    finIni=hojeStr().slice(0,8)+'01',finFim=hojeStr();
+const fmtReais=c=>(c<0?'-':'')+'R$ '+(Math.abs(c)/100).toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
+function finMovimentos(){return [...finAuto,...finLanc].sort((a,b)=>(b.data+String(b.id)).localeCompare(a.data+String(a.id)))}
+function finIntervalo(){
+ if(finModo==='mes')return[finMes+'-01',finMes+'-31'];
+ if(finModo==='ano')return[finAno+'-01-01',finAno+'-12-31'];
+ return[finIni,finFim];
+}
+function htmlFinancas(){
+ const[ini,fim]=finIntervalo();
+ const movs=finMovimentos().filter(m=>m.data>=ini&&m.data<=fim);
+ const entradas=movs.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor_centavos,0);
+ const saidas=movs.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor_centavos,0);
+ const nomesMes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+ const rotulo=finModo==='mes'?nomesMes[+finMes.slice(5)-1]+' de '+finMes.slice(0,4)
+  :finModo==='ano'?'Ano de '+finAno:fmtData(finIni)+' a '+fmtData(finFim);
+ return `
+ <div class="fin-modos">
+  <button class="${finModo==='mes'?'on':''}" onclick="finModo='mes';desenharPainel()">Por mês</button>
+  <button class="${finModo==='ano'?'on':''}" onclick="finModo='ano';desenharPainel()">Por ano</button>
+  <button class="${finModo==='periodo'?'on':''}" onclick="finModo='periodo';desenharPainel()">Período específico</button></div>
+ ${finModo==='mes'?`<input type="month" value="${finMes}" onchange="finMes=this.value;desenharPainel()" style="margin-bottom:12px">`:''}
+ ${finModo==='ano'?`<div class="navmes"><button onclick="finAno--;desenharPainel()">‹</button><b>${finAno}</b><button onclick="finAno++;desenharPainel()">›</button></div>`:''}
+ ${finModo==='periodo'?`<div class="linha" style="margin-bottom:12px">
+  <input type="date" value="${finIni}" onchange="finIni=this.value;desenharPainel()">
+  <input type="date" value="${finFim}" onchange="finFim=this.value;desenharPainel()"></div>`:''}
+ <div class="fin-resumo">
+  <div class="entrada"><span>Entradas · ${esc(rotulo)}</span><b>${fmtReais(entradas)}</b>
+   <small>inclui pacientes pagas</small></div>
+  <div class="saida"><span>Saídas · ${esc(rotulo)}</span><b>${fmtReais(saidas)}</b></div>
+  <div><span>Saldo do período</span><b style="color:${entradas-saidas<0?'#b91c1c':'var(--verde)'}">${fmtReais(entradas-saidas)}</b></div>
+  <div><span>A receber</span><b>${fmtReais(finReceber)}</b>
+   <small>${finVencido?fmtReais(finVencido)+' vencido':'nada vencido'}</small></div>
+ </div>
+ <button class="btn" style="margin-top:0" onclick="formLancamento()">+ Lançar entrada ou saída</button>
+ ${finModo==='ano'?htmlGraficoAno():''}
+ <h3 style="color:var(--verde);margin:20px 0 4px">Movimentos — ${esc(rotulo)}</h3>
+ ${movs.map(m=>`<div class="fin-mov">
+   <div style="flex:1"><b>${esc(m.descricao||m.categoria)}</b><br>
+   <small style="color:var(--suave)">${fmtData(m.data)} · ${esc(m.categoria)}${m.automatico?' · paciente paga':''}</small></div>
+   <span class="valor ${m.tipo}">${m.tipo==='entrada'?'+':'−'} ${fmtReais(m.valor_centavos)}</span>
+   ${m.automatico?'':`<button class="limpar" onclick='formLancamento(${JSON.stringify(m).replace(/'/g,"&#39;")})'>editar</button>
+   <button class="limpar" style="color:#b91c1c" onclick="apagarLancamento(${m.id})">apagar</button>`}
+  </div>`).join('')||'<p style="color:#5a7264">Nenhum movimento neste período.</p>'}
+ <p style="color:#5a7264;font-size:13.5px;line-height:1.55">Paciente marcada como paga no painel entra sozinha nas entradas, pelo valor informado. Para corrigir uma entrada automática, edite o valor ou o pago na paciente.</p>`;
+}
+function htmlGraficoAno(){
+ const meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
+ const dados=meses.map((_,i)=>{
+  const chave=finAno+'-'+String(i+1).padStart(2,'0');
+  const doMes=finMovimentos().filter(m=>m.data.startsWith(chave));
+  return{e:doMes.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor_centavos,0),
+         s:doMes.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor_centavos,0)};
+ });
+ const max=Math.max(1,...dados.flatMap(d=>[d.e,d.s]));
+ return `<section class="card" style="margin-top:16px"><h3 style="color:var(--verde);margin:0">Ano de ${finAno}, mês a mês</h3>
+ <p style="color:#5a7264;margin:6px 0 0;font-size:13.5px"><span style="color:#1faa55">■</span> entradas &nbsp;<span style="color:#e0655a">■</span> saídas</p>
+ <div class="fin-graf">${dados.map((d,i)=>`<div class="mes" title="${meses[i]}: entradas ${fmtReais(d.e)}, saídas ${fmtReais(d.s)}">
+  <div class="barras"><i class="e" style="height:${Math.round(d.e/max*112)}px"></i><i class="s" style="height:${Math.round(d.s/max*112)}px"></i></div>
+  <span>${meses[i]}</span></div>`).join('')}</div></section>`;
+}
+const FIN_CATS={entrada:['Sessão avulsa','Pacote','Outro'],saida:['Aluguel','Material','Transporte','Outro']};
+function formLancamento(m={}){
+ const tipo=m.tipo||'entrada';
+ app.innerHTML=topoInterno('Voltar às finanças',"aba='financas';telaPainel()")+`<section class="card"><h2>${m.id?'Editar':'Novo'} lançamento</h2>
+ <label>Tipo</label><select id="fl-tipo" onchange="trocarTipoLanc(this.value)">
+ <option value="entrada" ${tipo==='entrada'?'selected':''}>Entrada</option>
+ <option value="saida" ${tipo==='saida'?'selected':''}>Saída</option></select>
+ <label>Categoria</label><select id="fl-categoria">${FIN_CATS[tipo].map(c=>`<option ${m.categoria===c?'selected':''}>${c}</option>`).join('')}</select>
+ <label>Descrição</label><input id="fl-descricao" value="${esc(m.descricao||'')}" placeholder="Ex.: sessão avulsa da Maria, aluguel da sala...">
+ <div class="linha"><div><label>Valor (R$)</label>
+ <input id="fl-valor" inputmode="decimal" value="${m.valor_centavos?(m.valor_centavos/100).toFixed(2).replace('.',','):''}" placeholder="Ex.: 150,00"></div>
+ <div><label>Data</label><input id="fl-data" type="date" value="${esc(m.data||hojeStr())}"></div></div>
+ <div class="erro" id="erro-fl"></div>
+ <button class="btn" onclick="salvarLancamento(${m.id||0})">Salvar lançamento</button>
+ <button class="btn btn2" onclick="aba='financas';telaPainel()">Cancelar</button></section>`;
+}
+function trocarTipoLanc(tipo){
+ $('#fl-categoria').innerHTML=FIN_CATS[tipo].map(c=>'<option>'+c+'</option>').join('');
+}
+async function salvarLancamento(id){
+ const b={tipo:$('#fl-tipo').value,categoria:$('#fl-categoria').value,
+  descricao:$('#fl-descricao').value.trim(),valor:$('#fl-valor').value.trim(),data:$('#fl-data').value};
+ try{await api('/api/joice/financeiro'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
+  aba='financas';telaPainel()}
+ catch(e){erro('#erro-fl',e.message)}
+}
+async function apagarLancamento(id){if(!confirm('Apagar este lançamento?'))return;
+ await api('/api/joice/financeiro/'+id,{method:'DELETE'});aba='financas';telaPainel()}
+
+/* ---------- Configurações: rubrica dela + CREFITO ---------- */
+let configRubricaFeita=false;
+function htmlConfig(){
+ return `<div class="aj-intro"><h2>Ajustes</h2>
+ <p>Cada assunto no seu setor. Depois de mexer, toque em <b>Salvar configurações</b>.</p></div>
+
+ <section class="card aj-setor">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-.8-.6-1.2-.6-2 0-.9.8-1.6 1.9-1.6H17a4.5 4.5 0 0 0 4.5-4.5C21.5 6 17.2 3.5 12 3.5Z"/><circle cx="7.5" cy="10" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16.5" cy="10" r="1.1"/></svg></span><div><h3>Aparência</h3>
+  <p>As cores da sua página: valem no painel e no formulário que a paciente vê.</p></div></div>
+  <p class="aj-dica" style="margin-top:14px">Toque numa paleta pronta ou escolha cada cor do seu jeito. A prévia muda na hora; se a cor ficar clara demais para ler, o sistema escurece um pouco sozinho.</p>
+  <div class="paletas">${PALETAS.map(([nome,p,d])=>`<button type="button" class="paleta" onclick="escolherPaleta('${p}','${d}')" aria-label="Paleta ${nome}"><span class="bolas"><i style="background:${p}"></i><i style="background:${d}"></i></span><span>${nome}</span></button>`).join('')}</div>
+  <div class="cor-linha"><div><b>Cor principal</b><small>Botões e títulos</small></div>
+   <input type="color" id="config-cor-principal" value="${esc(configJoice.cor_principal||COR_PADRAO.principal)}" oninput="previaCores()" aria-label="Escolher cor principal"></div>
+  <div class="cor-linha"><div><b>Cor de destaque</b><small>Detalhes, filetes e selos</small></div>
+   <input type="color" id="config-cor-destaque" value="${esc(configJoice.cor_destaque||COR_PADRAO.destaque)}" oninput="previaCores()" aria-label="Escolher cor de destaque"></div>
+  <div class="cor-linha"><div><b>Barra de tarefas</b><small>Fundo da barra de baixo do celular</small></div>
+   <input type="color" id="config-cor-barra" value="${esc(configJoice.cor_barra||COR_PADRAO.barra)}" oninput="previaCores()" aria-label="Escolher cor da barra de tarefas"></div>
+  <div class="barra-amostras">${CORES_BARRA.map(([nome,c])=>`<button type="button" style="background:${c}" onclick="escolherCorBarra('${c}')" aria-label="Barra ${nome}" title="${nome}"></button>`).join('')}</div>
+  <div class="cor-linha"><div><b>Fundo da página</b><small>A cor por trás dos cartões do painel e do formulário</small></div>
+   <input type="color" id="config-cor-fundo" value="${esc(configJoice.cor_fundo||COR_PADRAO.fundo)}" oninput="previaCores()" aria-label="Escolher cor de fundo da página"></div>
+  <div class="barra-amostras">${CORES_FUNDO.map(([nome,c])=>`<button type="button" style="background:${c}" onclick="escolherCorFundo('${c}')" aria-label="Fundo ${nome}" title="${nome}"></button>`).join('')}</div>
+  <div class="cor-linha"><div><b>Bordas dos cartões</b><small>Design dourado da logo nos cartões, campos e botões</small></div>
+   <label class="interruptor"><input type="checkbox" id="config-bordas-ativas" ${configJoice.bordas_ativas===false?'':'checked'} onchange="previaCores()" aria-label="Ligar ou desligar as bordas"><i></i></label></div>
+  <div class="cor-linha"><div><b>Cor das bordas</b><small>Troque o dourado por outra cor, se quiser</small></div>
+   <input type="color" id="config-cor-borda" value="${esc(configJoice.cor_borda||COR_PADRAO.borda)}" oninput="previaCores()" aria-label="Escolher cor das bordas"></div>
+  <div class="barra-amostras">${CORES_BORDA.map(([nome,c])=>`<button type="button" style="background:${c}" onclick="escolherCorBorda('${c}')" aria-label="Borda ${nome}" title="${nome}"></button>`).join('')}</div>
+  <p class="aj-previa-rotulo">Prévia</p>
+  <div class="cor-previa"><div class="mini"><h5>Joice Ferreira — Fisioterapia</h5><div class="filete"></div>
+   <p>Assim ficam os títulos, os botões e os detalhes da sua página.</p>
+   <span class="mini-btn">Agendar atendimento</span><span class="mini-selo">● Destaque</span>
+   <div class="mini-barra" aria-hidden="true">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<span class="${k==='config'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONES_BARRA[k]}</svg>${l}</span>`).join('')}</div>
+   </div></div>
+  <div class="aj-acoes-linha"><button class="limpar" onclick="voltarCoresPadrao()">Voltar às cores padrão da plataforma</button></div>
+ </section>
+
+ <section class="card aj-setor">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16.5c.7-1.6 1.7-2.3 3-2.3s2.3.7 3 2.3M15 9.5h3.5M15 13h3.5"/></svg></span><div><h3>Profissional</h3>
+  <p>Seu registro e sua rubrica, que saem nos contratos.</p></div></div>
+  <label>Número de registro de fisioterapeuta (CREFITO)</label>
+  <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
+  <p class="aj-dica" style="margin-top:8px">Aparece no contrato em PDF e na mensagem do plano no WhatsApp. Em branco, nada aparece.</p>
+  <label>Sua rubrica — desenhe com o dedo</label>
+  ${configJoice.rubrica?'<div class="aj-rubrica-salva"><img src="'+configJoice.rubrica+'" alt="Rubrica salva"><span>Rubrica salva ✓<br>Desenhe de novo só se quiser trocar.</span></div>':''}
+  <canvas id="config-rubrica" width="640" height="300"></canvas>
+  <div class="aj-acoes-linha"><button class="limpar" onclick="limparConfigRubrica()">Limpar desenho</button></div>
+  <p class="aj-dica" style="margin:0">A rubrica sai em todos os contratos em PDF, ao lado da rubrica da paciente.</p>
+ </section>
+
+ <section class="card aj-setor">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span><div><h3>Mensagens do WhatsApp</h3>
+  <p>Escreva do seu jeito ou deixe vazio para usar a mensagem padrão do sistema.</p></div></div>
+  <div class="aj-sub">
+   <h4><i style="background:#1faa55"></i>Mensagem de cobrança</h4>
+   <p class="aj-dica">Enviada pelo botão <b>Cobrar</b>. Os marcadores <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> são trocados sozinhos pelos dados de cada paciente.</p>
+   <textarea id="config-msg-cobranca" maxlength="1000" placeholder="Ex.: Olá, {nome}! Passando para lembrar que seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada! 🌻" oninput="atualizarPreviaCobranca()">${esc(configJoice.mensagem_cobranca||'')}</textarea>
+   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <div id="previa-cobranca" class="aj-previa cobranca"></div>
+   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarMsgPadrao()">Voltar à mensagem padrão</button></div>
+  </div>
+  <div class="aj-sub">
+   <h4><i style="background:#d9a441"></i>Mensagem de lembrete do vencimento</h4>
+   <p class="aj-dica">Aparece <b>3 dias antes</b> do vencimento de cada paciente, com botão para enviar. Marcadores trocados sozinhos: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
+   <textarea id="config-msg-lembrete" maxlength="1000" placeholder="Ex.: Olá, {nome}! 🌻 Só um lembrete: seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada!" oninput="atualizarPreviaLembrete()">${esc(configJoice.mensagem_lembrete||'')}</textarea>
+   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <div id="previa-lembrete" class="aj-previa lembrete"></div>
+   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarLembretePadrao()">Voltar à mensagem padrão</button></div>
+  </div>
+  <div class="aj-sub">
+   <h4><i style="background:#db2777"></i>Mensagem de aniversário</h4>
+   <p class="aj-dica">O sistema avisa <b>7 dias antes</b> do aniversário de cada paciente, com selo na lista e botão para enviar os parabéns. O marcador <b>{nome}</b> é trocado sozinho pelo nome de cada paciente.</p>
+   <textarea id="config-msg-aniversario" maxlength="1000" placeholder="Ex.: Feliz aniversário, {nome}! 🎂 Que seu novo ano venha com muita saúde e alegria. Um abraço carinhoso! 🌻" oninput="atualizarPreviaAniversario()">${esc(configJoice.mensagem_aniversario||'')}</textarea>
+   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <div id="previa-aniversario" class="aj-previa aniversario"></div>
+   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarAniversarioPadrao()">Voltar à mensagem padrão</button></div>
+  </div>
+ </section>
+
+ <div class="aj-salvar">
+  <div class="erro" id="erro-config"></div>
+  <button class="btn" onclick="salvarConfig()">Salvar configurações</button>
+  <p id="config-ok" style="display:none;color:#166534;font-weight:700"></p>
+  <p>Vale para os setores Aparência, Profissional e Mensagens do WhatsApp.</p>
+ </div>
+
+ <section class="card aj-setor aj-conta">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6v5c0 4.6 3 7.8 7 9.5 4-1.7 7-4.9 7-9.5V6Z"/><rect x="9.3" y="11" width="5.4" height="4.4" rx="1.2"/><path d="M10.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11"/></svg></span><div><h3>Conta e segurança</h3>
+  <p>Sua senha de acesso ao painel.</p></div></div>
+  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
+  <p class="aj-dica" style="margin:10px 0 0">Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado.</p>
+ </section>`;
+}
+function atualizarPreviaCobranca(){
+ const campo=$('#config-msg-cobranca'),previa=$('#previa-cobranca');
+ if(!campo||!previa)return;
+ const exemplo={nome:'Maria',valor:'350,00',vencimento:hojeStr(),plano:'Mensal',pago:0};
+ const texto=campo.value.trim();
+ previa.textContent=texto?aplicarMarcadores(texto,exemplo)
+  :msgPadraoCobranca(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function exemploLembrete(){
+ const d=new Date();d.setDate(d.getDate()+3);
+ return {nome:'Maria',valor:'350,00',vencimento:d.toISOString().slice(0,10),plano:'Mensal',pago:0};
+}
+function atualizarPreviaLembrete(){
+ const campo=$('#config-msg-lembrete'),previa=$('#previa-lembrete');
+ if(!campo||!previa)return;
+ const exemplo=exemploLembrete(),texto=campo.value.trim();
+ previa.textContent=texto?aplicarMarcadores(texto,exemplo)
+  :msgPadraoLembrete(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function voltarLembretePadrao(){
+ const campo=$('#config-msg-lembrete');if(!campo)return;
+ campo.value='';atualizarPreviaLembrete();
+}
+function atualizarPreviaAniversario(){
+ const campo=$('#config-msg-aniversario'),previa=$('#previa-aniversario');
+ if(!campo||!previa)return;
+ const exemplo={nome:'Maria'},texto=campo.value.trim();
+ previa.textContent=texto?aplicarMarcadores(texto,exemplo)
+  :msgPadraoAniversario(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function voltarAniversarioPadrao(){
+ const campo=$('#config-msg-aniversario');if(!campo)return;
+ campo.value='';atualizarPreviaAniversario();
+}
+function voltarMsgPadrao(){
+ const campo=$('#config-msg-cobranca');if(!campo)return;
+ campo.value='';atualizarPreviaCobranca();
+}
+function prepararConfigRubrica(){
+ const c=$('#config-rubrica');if(!c)return;
+ const ctx=c.getContext('2d');let desenhando=false,ult=null,comp=0;configRubricaFeita=false;
+ ctx.lineWidth=3.4;ctx.lineCap='round';ctx.strokeStyle=corLegivel(configJoice.cor_principal||COR_PADRAO.principal);
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.addEventListener('pointerdown',e=>{desenhando=true;ult=pos(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!desenhando)return;const p=pos(e);
+  comp+=Math.hypot(p[0]-ult[0],p[1]-ult[1]);ctx.beginPath();ctx.moveTo(...ult);ctx.lineTo(...p);ctx.stroke();ult=p;
+  if(comp>60)configRubricaFeita=true});
+ c.addEventListener('pointerup',()=>desenhando=false);
+ c._limpar=()=>{ctx.clearRect(0,0,c.width,c.height);comp=0;configRubricaFeita=false};
+}
+function limparConfigRubrica(){const c=$('#config-rubrica');if(c&&c._limpar)c._limpar()}
+function previaCores(){
+ const p=$('#config-cor-principal'),d=$('#config-cor-destaque'),b=$('#config-cor-barra'),f=$('#config-cor-fundo'),bd=$('#config-cor-borda'),ba=$('#config-bordas-ativas');if(!p||!d)return;
+ aplicarCores(p.value,d.value,b?b.value:'',f?f.value:'',bd?bd.value:'',ba?ba.checked:true);
+}
+function escolherCorFundo(c){const f=$('#config-cor-fundo');if(!f)return;f.value=c;previaCores()}
+function escolherCorBarra(c){const b=$('#config-cor-barra');if(!b)return;b.value=c;previaCores()}
+function escolherCorBorda(c){const b=$('#config-cor-borda'),a=$('#config-bordas-ativas');if(!b)return;b.value=c;if(a)a.checked=true;previaCores()}
+function escolherPaleta(p,d){
+ const cp=$('#config-cor-principal'),cd=$('#config-cor-destaque');if(!cp||!cd)return;
+ cp.value=p;cd.value=d;previaCores();
+}
+async function voltarCoresPadrao(){
+ try{const r=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify({cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true})});
+  configJoice.cor_principal='';configJoice.cor_destaque='';configJoice.cor_barra='';configJoice.cor_fundo='';configJoice.cor_borda='';configJoice.bordas_ativas=true;
+  const cp=$('#config-cor-principal'),cd=$('#config-cor-destaque'),cb=$('#config-cor-barra'),cf=$('#config-cor-fundo'),cbd=$('#config-cor-borda'),cba=$('#config-bordas-ativas');
+  if(cp)cp.value=COR_PADRAO.principal;if(cd)cd.value=COR_PADRAO.destaque;if(cb)cb.value=COR_PADRAO.barra;if(cf)cf.value=COR_PADRAO.fundo;if(cbd)cbd.value=COR_PADRAO.borda;if(cba)cba.checked=true;
+  aplicarCoresSalvas();
+  const ok=$('#config-ok');if(ok){ok.textContent='Cores padrão restauradas ✓';ok.style.display='block'}
+ }catch(e){erro('#erro-config',e.message)}
+}
+async function salvarConfig(){
+ const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim(),mensagem_aniversario:$('#config-msg-aniversario').value.trim(),
+  cor_principal:$('#config-cor-principal').value,cor_destaque:$('#config-cor-destaque').value,cor_barra:$('#config-cor-barra').value,cor_fundo:$('#config-cor-fundo').value,cor_borda:$('#config-cor-borda').value,bordas_ativas:$('#config-bordas-ativas').checked};
+ if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
+ try{configJoice=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify(b)});aplicarCoresSalvas();
+  const ok=$('#config-ok');ok.textContent='Configurações salvas ✓';ok.style.display='block';
+  setTimeout(()=>desenharPainel(),900);
+ }catch(e){erro('#erro-config',e.message)}
+}
+
+/* ---------- Formulário de cadastro (link salvo) ---------- */
+function linkFormulario(){return location.origin+'/'}
+function htmlFormulario(){
+ const link=linkFormulario();
+ const msg='Olá! Aqui é a Joice Ferreira, da fisioterapia. Para começarmos seu atendimento, preencha seu cadastro e assine o termo por este link: '+link+' Leva poucos minutos, direto pelo celular. Qualquer dúvida, estou à disposição. 🌻';
+ return `<section class="card">
+ <h2 style="color:var(--verde);margin-top:0">Formulário de cadastro</h2>
+ <p style="color:#4c6659;line-height:1.6;margin:0">Este é o link que você envia para a paciente se cadastrar e assinar o termo. Ao concluir, o cadastro cai direto aqui no seu painel. O link fica salvo nesta aba, para você não esquecer.</p>
+ <div class="link-form">${esc(link)}</div>
+ <button class="btn" id="btn-copiar-link" onclick="copiarLinkFormulario()">Copiar link</button>
+ <a class="btn btn-wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar pelo WhatsApp</a>
+ <a class="btn btn2" style="display:block;text-align:center;text-decoration:none" target="_blank" href="${esc(link)}">Abrir formulário</a>
+ <p style="color:#5a7264;font-size:13.5px;line-height:1.55">No WhatsApp, você escolhe a paciente e a mensagem já vai pronta, com o link do cadastro.</p>
+ </section>`;
+}
+async function copiarLinkFormulario(){
+ const btn=$('#btn-copiar-link'),link=linkFormulario();
+ try{await navigator.clipboard.writeText(link)}
+ catch(e){const t=document.createElement('textarea');t.value=link;document.body.appendChild(t);
+  t.select();document.execCommand('copy');t.remove()}
+ if(btn){btn.textContent='Link copiado ✓';setTimeout(()=>btn.textContent='Copiar link',2500)}
+}
+
+if(location.pathname.startsWith('/evolucao/'))telaEvolucaoPublica(location.pathname.split('/')[2]);
+else if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
+else telaCadastro();
+</script></body></html>
