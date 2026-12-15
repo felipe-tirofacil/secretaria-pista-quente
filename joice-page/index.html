@@ -69,6 +69,17 @@ textarea{min-height:76px;resize:vertical}
 .selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ec;color:var(--suave);white-space:nowrap}
 .selo.pago{background:#e2f4e4;color:#166534}.selo.vencido{background:#fdecec;color:#b91c1c}.selo.hoje{background:#fdf3d8;color:#92600a}
 .selo.lembrete{background:#fff3d6;color:#92600a;border:1px solid #f0d48a}
+/* Cor por modalidade na agenda (duvida da Joice, 14/12/2026) */
+.selo.mod-individual{background:#dff0ea;color:#0f5a4d}
+.selo.mod-dupla{background:#efe7fd;color:#5b21b6}
+.selo.mod-trio{background:#fde7f1;color:#9d174d}
+.pac.ag-individual{border-left:6px solid #14665f;background:#f2f8f5}
+.pac.ag-dupla{border-left:6px solid #7c3aed;background:#faf7ff}
+.pac.ag-trio{border-left:6px solid #db2777;background:#fff7fa}
+.legenda-mod{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;font-size:12.5px;font-weight:700;color:var(--suave)}
+.legenda-mod span{display:inline-flex;align-items:center;gap:6px}
+.legenda-mod i{width:13px;height:13px;border-radius:4px;display:inline-block}
+.ponto-mod{width:10px;height:10px;border-radius:50%;display:inline-block;margin-right:5px;vertical-align:baseline}
 .selos{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .lembrete-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#92600a;font-weight:800;font-size:10px;line-height:1}
 .lembrete-mini svg{width:26px;height:26px;display:block}
@@ -507,7 +518,7 @@ async function salvarPlano(id){
   let aviso='Plano salvo ✓'+(b.vencimento?' · próximo vencimento '+fmtData(b.vencimento):'');
   if(b.dias.length&&b.hora){
    const r=await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
-    body:JSON.stringify({plano:b.plano,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})});
+    body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})});
    aviso+=' · '+r.criadas+' aulas marcadas na agenda';
    if(r.conflitos.length)aviso+='. Não marcadas: '+r.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; ');
   }
@@ -523,7 +534,7 @@ async function enviarPlanoWhats(id){
   const resp=await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
   if(resp.vencimento)b.vencimento=resp.vencimento;
   if(b.dias.length&&b.hora)await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
-   body:JSON.stringify({plano:b.plano,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})}).catch(()=>{});
+   body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})}).catch(()=>{});
   const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
   const valorFmt=Number(b.valor.replace(/\./g,'').replace(',','.'))
    .toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
@@ -586,6 +597,23 @@ async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 
  catch(e){alert(e.message)}}
 
 /* ---------- Agenda ---------- */
+/* Cor por modalidade: individual verde-azulado, dupla roxo, trio rosa,
+   para a Joice nao colocar outra paciente no horario de quem e individual. */
+const CORES_MOD={'Aula individual':['mod-individual','ag-individual','#14665f'],
+ 'Dupla':['mod-dupla','ag-dupla','#7c3aed'],'Trio':['mod-trio','ag-trio','#db2777']};
+function modalidadeDe(a){
+ if(a.modalidade)return a.modalidade;
+ const p=pacientes.find(x=>x.id===a.paciente_id);
+ return p?p.modalidade||'':'';
+}
+function seloModalidade(a){
+ const m=modalidadeDe(a);
+ return m?` <span class="selo ${(CORES_MOD[m]||[])[0]||''}">${esc(m)}</span>`:'';
+}
+function legendaModalidades(){
+ return `<div class="legenda-mod">${Object.entries(CORES_MOD).map(([m,c])=>
+  `<span><i style="background:${c[2]}"></i>${esc(m)}${m==='Aula individual'?' (só ela)':m==='Dupla'?' (até 2)':' (até 3)'}</span>`).join('')}</div>`;
+}
 function htmlAgenda(){
  const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
  const proximos=agenda.filter(a=>a.data>=hojeStr()&&a.status==='agendado')
@@ -593,6 +621,7 @@ function htmlAgenda(){
  return `<div class="abas"><button class="${modoCal==='semana'?'on':''}" onclick="modoCal='semana';desenharPainel()">Semana</button>
  <button class="${modoCal==='mes'?'on':''}" onclick="modoCal='mes';desenharPainel()">Mês</button></div>
  <section class="card">${calendario()}
+ ${legendaModalidades()}
  <h3 style="color:#14532d">${fmtData(diaSel)}</h3>
  ${doDia.map(cartaoAgenda).join('')||'<p style="color:#5a7264">Nenhum atendimento neste dia.</p>'}
  <button class="btn" onclick="formAgenda()">+ Agendar paciente</button>
@@ -601,7 +630,7 @@ function htmlAgenda(){
  <button class="limpar" onclick="apagarBloqueio(${b.id})">desbloquear</button></p>`).join('')}
  </section>
  <section class="card" style="margin-top:14px"><h3 style="color:#14532d;margin-top:0">Próximos atendimentos</h3>
- ${proximos.map(a=>`<p><b>${fmtData(a.data)} às ${a.hora}</b> — ${esc(a.nome)} <span class="selo">${esc(a.tipo)}</span></p>`).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}
+ ${proximos.map(a=>`<p>${modalidadeDe(a)?`<span class="ponto-mod" style="background:${(CORES_MOD[modalidadeDe(a)]||[])[2]||'#999'}"></span>`:''}<b>${fmtData(a.data)} às ${a.hora}</b> — ${esc(a.nome)}${seloModalidade(a)} <span class="selo">${esc(a.tipo)}</span></p>`).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}
  </section>`;
 }
 function calendario(){
@@ -630,8 +659,8 @@ function cartaoAgenda(a){
  const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
  const selo={agendado:'',presente:'pago',falta:'vencido',cancelado:''}[a.status];
  const txt={agendado:'Agendado',presente:'Presente',falta:'Faltou',cancelado:'Cancelado'}[a.status];
- return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
- <b>${a.hora}</b> — ${esc(a.nome)} <span class="selo">${esc(a.tipo)} · ${a.duracao}min</span>
+ return `<div class="pac ${(CORES_MOD[modalidadeDe(a)]||[])[1]||''}" style="box-shadow:none;border-top:1px solid #e6ebe4;border-right:1px solid #e6ebe4;border-bottom:1px solid #e6ebe4">
+ <b>${a.hora}</b> — ${esc(a.nome)}${seloModalidade(a)} <span class="selo">${esc(a.tipo)} · ${a.duracao}min</span>
  <span class="selo ${selo}">${txt}</span>
  <div class="acoes">
   ${a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,msg)}">Confirmar no WhatsApp</a>`:''}
@@ -658,17 +687,22 @@ function formAgenda(a={}){
  <label>Dia *</label><input id="fa-data" type="date" value="${esc(a.data||diaSel)}">
  <div class="linha"><div><label>Hora *</label><input id="fa-hora" type="time" value="${esc(a.hora||'09:00')}"></div>
  <div><label>Duração</label><select id="fa-duracao">${[30,45,60,90,120].map(d=>`<option value="${d}" ${(a.duracao||60)===d?'selected':''}>${d} min</option>`).join('')}</select></div></div>
+ <label>Modalidade</label><select id="fa-modalidade"><option value="">— sem modalidade (horário só dela) —</option>
+ ${MODALIDADES.map(o=>`<option ${(a.modalidade||'')===o?'selected':''}>${o}</option>`).join('')}</select>
+ <p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Aula individual não aceita outra paciente no mesmo horário. Dupla aceita até 2 e Trio até 3.</p>
  <label>Tipo de sessão</label><input id="fa-tipo" value="${esc(a.tipo||'Sessão de fisioterapia')}">
  <div class="erro" id="erro-fa"></div>
  <button class="btn" onclick="salvarAgenda(${a.id||0},'${esc(a.status||'agendado')}')">Salvar</button>
  <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
 }
 function preencherPaciente(id){const p=pacientes.find(x=>x.id==id);if(!p)return;
- $('#fa-nome').value=p.nome;$('#fa-whatsapp').value=p.whatsapp||''}
+ $('#fa-nome').value=p.nome;$('#fa-whatsapp').value=p.whatsapp||'';
+ if(p.modalidade)$('#fa-modalidade').value=p.modalidade}
 async function salvarAgenda(id,status){
  const b={nome:$('#fa-nome').value.trim(),whatsapp:$('#fa-whatsapp').value.trim(),
   data:$('#fa-data').value,hora:$('#fa-hora').value,duracao:+$('#fa-duracao').value,
-  tipo:$('#fa-tipo').value.trim(),status,paciente_id:$('#fa-paciente').value||null};
+  tipo:$('#fa-tipo').value.trim(),status,paciente_id:$('#fa-paciente').value||null,
+  modalidade:$('#fa-modalidade').value};
  try{await api('/api/joice/agenda'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
   diaSel=b.data;telaPainel()}
  catch(e){erro('#erro-fa',e.message)}
@@ -899,8 +933,11 @@ function sugestoesRemarcar(a){
    if(bloqueios.some(b=>b.inicio<=s&&b.fim>=s))continue;
    for(const hora of[a.hora,'08:00','09:00','10:00','14:00','15:00','16:00']){
     const ini=+hora.slice(0,2)*60+ +hora.slice(3),fim=ini+a.duracao;
-    const choque=agenda.some(x=>x.data===s&&x.status!=='cancelado'&&x.id!==a.id&&
+    const noHorario=agenda.filter(x=>x.data===s&&x.status!=='cancelado'&&x.id!==a.id&&
      ini<(+x.hora.slice(0,2)*60+ +x.hora.slice(3))+x.duracao&&(+x.hora.slice(0,2)*60+ +x.hora.slice(3))<fim);
+    const cap=m=>m==='Trio'?3:m==='Dupla'?2:1;
+    const capacidade=Math.min(cap(modalidadeDe(a)),...noHorario.map(x=>cap(modalidadeDe(x))));
+    const choque=noHorario.length+1>capacidade;
     if(!choque&&!sug.some(x=>x.data===s&&x.hora===hora)){sug.push({data:s,hora});break}
    }
    if(sug.length>=3)break;

@@ -131,6 +131,17 @@ function garantirFinanceiro() {
   // ja estava paga ganha o registro no historico (uma vez so).
   db.exec(`UPDATE joice_pacientes SET dia_vencimento=CAST(substr(vencimento,9,2) AS INTEGER)
     WHERE dia_vencimento=0 AND vencimento LIKE '____-__-__'`);
+  // Modalidade em cada atendimento (14/12/2026, duvida da Joice):
+  // cor diferente na agenda e trava de capacidade por horario
+  // (individual 1, dupla 2, trio 3). Atendimentos antigos herdam a
+  // modalidade atual da paciente.
+  const colsAgenda = db.query("PRAGMA table_info(joice_agenda)").all() as { name: string }[];
+  if (colsAgenda.length && !colsAgenda.some((c) => c.name === "modalidade")) {
+    db.exec("ALTER TABLE joice_agenda ADD COLUMN modalidade TEXT NOT NULL DEFAULT ''");
+    db.exec(`UPDATE joice_agenda SET modalidade=COALESCE(
+      (SELECT modalidade FROM joice_pacientes WHERE joice_pacientes.id=joice_agenda.paciente_id), '')
+      WHERE modalidade=''`);
+  }
   const pagas = db.query("SELECT id, valor, pago_em FROM joice_pacientes WHERE pago=1").all() as any[];
   for (const pac of pagas) {
     const existe = db.query("SELECT id FROM joice_pagamentos WHERE paciente_id=?").get(pac.id) as any;
@@ -221,6 +232,36 @@ function validarPlano(b: any, atual: any = {}): { erro?: string; plano: string; 
   if (modalidade && !MODALIDADES.includes(modalidade)) return { erro: "Modalidade inválida. Escolha Aula individual, Dupla ou Trio.", plano, modalidade, forma };
   if (forma && !FORMAS_PAGAMENTO.includes(forma)) return { erro: "Forma de pagamento inválida. Escolha Pix ou Dinheiro.", plano, modalidade, forma };
   return { plano, modalidade, forma };
+}
+// Capacidade do horario pela modalidade: individual nao aceita outra
+// paciente, dupla aceita ate 2 e trio ate 3. Sem modalidade conhecida,
+// vale 1 (comportamento antigo: horario ocupado).
+function capacidadeModalidade(modalidade: string): number {
+  return modalidade === "Trio" ? 3 : modalidade === "Dupla" ? 2 : 1;
+}
+function modalidadeValida(v: unknown): string {
+  const m = s(v, 30);
+  return MODALIDADES.includes(m) ? m : "";
+}
+// Devolve a mensagem de trava se o novo atendimento estourar a
+// capacidade do horario, nomeando quem ja esta nele; senao, null.
+function travaCapacidade(db: any, data: string, ini: number, fim: number,
+  modalidadeNova: string, pacienteId: number | null, excluirId = 0): string | null {
+  const doDia = db.query(
+    "SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado' AND id!=?")
+    .all(data, excluirId) as any[];
+  const choque = doDia.filter((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
+  if (!choque.length) return null;
+  const quem = choque.map((a) => `${a.nome} (${a.modalidade || "Aula individual"})`).join(", ");
+  if (pacienteId && choque.some((a) => a.paciente_id === pacienteId))
+    return `Essa paciente já está agendada nesse horário: ${quem}.`;
+  const capacidade = Math.min(capacidadeModalidade(modalidadeNova),
+    ...choque.map((a) => capacidadeModalidade(a.modalidade || "")));
+  if (choque.length + 1 <= capacidade) return null;
+  const hora = choque[0].hora;
+  if (capacidade === 1)
+    return `Horário das ${hora} é de aula individual e não aceita outra paciente. Já está: ${quem}.`;
+  return `Horário das ${hora} já está cheio (capacidade de ${capacidade} pacientes). Já estão: ${quem}.`;
 }
 
 export async function handleJoiceApi(req: Request, url: URL): Promise<Response | null> {
@@ -444,18 +485,22 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
         if (bloq) { conflitos.push(`${data} (dia bloqueado)`); continue; }
         const ini = minutos(horaDia), f = ini + dur;
-        const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado'").all(data) as any[];
-        const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < f);
-        if (choque) { conflitos.push(`${data} ${horaDia} (ocupado: ${choque.nome})`); continue; }
-        db.query(`INSERT INTO joice_agenda (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em)
-          VALUES (?,?,?,?,?,?,?,'agendado',?)`)
-          .run(pac.id, pac.nome, pac.whatsapp || "", data, horaDia, dur, "Aula de fisioterapia", now());
+        const modalidadeAula = modalidadeValida(b.modalidade) || pac.modalidade || "";
+        const trava = travaCapacidade(db, data, ini, f, modalidadeAula, pac.id);
+        if (trava) { conflitos.push(`${data} ${horaDia} (${trava})`); continue; }
+        db.query(`INSERT INTO joice_agenda (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em,modalidade)
+          VALUES (?,?,?,?,?,?,?,'agendado',?,?)`)
+          .run(pac.id, pac.nome, pac.whatsapp || "", data, horaDia, dur, "Aula de fisioterapia", now(), modalidadeAula);
         criadas++;
       }
       return json({ ok: true, criadas, conflitos });
     }
     if (path === "/api/joice/agenda" && req.method === "GET") {
-      const rows = db.query("SELECT * FROM joice_agenda ORDER BY data, hora").all();
+      const rows = db.query(`SELECT a.*,
+        CASE WHEN a.modalidade!='' THEN a.modalidade
+             ELSE COALESCE(p.modalidade,'') END AS modalidade
+        FROM joice_agenda a LEFT JOIN joice_pacientes p ON p.id=a.paciente_id
+        ORDER BY a.data, a.hora`).all();
       return json({ ok: true, agenda: rows });
     }
     if (path === "/api/joice/agenda" && req.method === "POST") {
@@ -465,13 +510,18 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
       if (bloq) return json({ ok: false, message: `Dia bloqueado (${bloq.motivo || "folga"}). Escolha outro dia.` }, 409);
       const ini = minutos(hora), fim = ini + dur;
-      const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado'").all(data) as any[];
-      const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
-      if (choque) return json({ ok: false, message: `Horário ocupado: ${choque.nome} às ${choque.hora}.` }, 409);
+      const pacienteId = b.paciente_id ? Number(b.paciente_id) : null;
+      let modalidade = modalidadeValida(b.modalidade);
+      if (!modalidade && pacienteId) {
+        const pac = db.query("SELECT modalidade FROM joice_pacientes WHERE id=?").get(pacienteId) as any;
+        modalidade = pac?.modalidade || "";
+      }
+      const trava = travaCapacidade(db, data, ini, fim, modalidade, pacienteId);
+      if (trava) return json({ ok: false, message: trava }, 409);
       const r = db.query(`INSERT INTO joice_agenda
-        (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em) VALUES (?,?,?,?,?,?,?,'agendado',?)`)
-        .run(b.paciente_id ? Number(b.paciente_id) : null, s(b.nome, 160), s(b.whatsapp, 30),
-          data, hora, dur, s(b.tipo, 80) || "Sessão", now());
+        (paciente_id,nome,whatsapp,data,hora,duracao,tipo,status,criado_em,modalidade) VALUES (?,?,?,?,?,?,?,'agendado',?,?)`)
+        .run(pacienteId, s(b.nome, 160), s(b.whatsapp, 30),
+          data, hora, dur, s(b.tipo, 80) || "Sessão", now(), modalidade);
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mAg = /^\/api\/joice\/agenda\/(\d+)$/.exec(path);
@@ -485,16 +535,18 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
         if (bloq) return json({ ok: false, message: `Dia bloqueado (${bloq.motivo || "folga"}). Escolha outro dia.` }, 409);
       }
+      const modalidade = b.modalidade === undefined
+        ? (atual.modalidade || "") : modalidadeValida(b.modalidade);
       if (b.status !== "cancelado") {
         const ini = minutos(hora), fim = ini + dur;
-        const doDia = db.query("SELECT * FROM joice_agenda WHERE data=? AND status!='cancelado' AND id!=?")
-          .all(data, Number(mAg[1])) as any[];
-        const choque = doDia.find((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
-        if (choque) return json({ ok: false, message: `Horário ocupado: ${choque.nome} às ${choque.hora}.` }, 409);
+        const trava = travaCapacidade(db, data, ini, fim, modalidade,
+          atual.paciente_id ? Number(atual.paciente_id) : null, Number(mAg[1]));
+        if (trava) return json({ ok: false, message: trava }, 409);
       }
-      db.query(`UPDATE joice_agenda SET nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=?,justificada=?,reposicao=? WHERE id=?`)
+      db.query(`UPDATE joice_agenda SET nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=?,justificada=?,reposicao=?,modalidade=? WHERE id=?`)
         .run(s(b.nome, 160) || atual.nome, s(b.whatsapp, 30), data, hora, dur,
-          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status, b.justificada ? 1 : 0, b.reposicao ? 1 : 0, Number(mAg[1]));
+          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status, b.justificada ? 1 : 0, b.reposicao ? 1 : 0,
+          modalidade, Number(mAg[1]));
       return json({ ok: true });
     }
     if (mAg && req.method === "DELETE") {
