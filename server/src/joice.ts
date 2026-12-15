@@ -287,6 +287,7 @@ const AVALIACAO_CAMPOS = [
   "queixa", "dor_local", "dor_tipo", "dor_inicio", "dor_piora",
   "dor_alivia", "limitacao_diaria",
   "postural_anterior_obs", "postural_lateral_obs", "postural_posterior_obs",
+  "postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto",
   "avaliacao_fisica", "testes_lista", "observacoes",
   "objetivos_terapeuticos", "frequencia_semanal", "planejamento_inicial",
   "reavaliacao",
@@ -327,7 +328,7 @@ function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string
   if (!AVALIACAO_TIPOS.includes(tipo)) return { erro: "Tipo de avaliação inválido." };
   const dados: Record<string, unknown> = {};
   for (const campo of AVALIACAO_CAMPOS)
-    dados[campo] = s(b[campo], campo === "testes_lista" ? 12000 : 4000);
+    dados[campo] = s(b[campo], campo.endsWith("_foto") ? 1200000 : campo === "testes_lista" ? 12000 : 4000);
   if (!dados.objetivo_principal)
     return { erro: "Informe o objetivo principal do tratamento." };
   if (!dados.queixa) return { erro: "Informe a queixa principal da paciente." };
@@ -352,6 +353,11 @@ function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string
   for (const campo of ["reavaliacao", "cirurgias_quando", "dor_inicio"])
     if (dados[campo] && !/^\d{4}-\d{2}-\d{2}$/.test(String(dados[campo])))
       return { erro: "Data inválida na ficha de avaliação." };
+  // Fotos posturais: so imagem embutida (jpeg/png/webp), com teto.
+  for (const campo of ["postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto"]) {
+    const foto = String(dados[campo] || "");
+    dados[campo] = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto) ? foto : "";
+  }
   dados.dor = b.dor === null || b.dor === undefined || b.dor === ""
     ? null : Math.max(0, Math.min(10, Number(b.dor)));
   if (dados.dor !== null && Number.isNaN(dados.dor as number)) dados.dor = null;

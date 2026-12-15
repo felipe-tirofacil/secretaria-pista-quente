@@ -458,7 +458,10 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .avf-postural{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:8px}
 .avf-vista-titulo{font-family:Georgia,serif;font-size:14.5px;color:#3c4230;text-align:center;margin-bottom:7px}
 .avf-vista{display:grid;grid-template-columns:94px 1fr;gap:11px;align-items:stretch}
-.avf-corpo{background:#f1ebdb;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:10px 4px 4px}
+.avf-corpo{background:#f1ebdb;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:10px 4px 4px;position:relative;overflow:hidden;cursor:pointer;min-height:206px}
+.avf-corpo img.foto-postural{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.avf-foto-btn{position:absolute;left:6px;right:6px;bottom:6px;z-index:2;border:0;border-radius:999px;background:rgba(92,102,68,.92);color:#fff;font-family:inherit;font-weight:700;font-size:11.5px;padding:7px 4px;cursor:pointer}
+.avf-foto-remover{position:absolute;top:6px;right:6px;z-index:3;border:0;border-radius:999px;background:rgba(255,255,255,.94);color:#8c3a1d;font-family:inherit;font-weight:800;font-size:11px;padding:5px 9px;cursor:pointer;box-shadow:0 2px 8px rgba(0,0,0,.18)}
 .avf-corpo svg{height:196px;width:auto}
 .avf-vista textarea{min-height:150px;height:calc(100% - 31px)}
 .avf-testes{width:100%;border-collapse:collapse;margin-top:8px}
@@ -690,7 +693,7 @@ const AJUDA=[
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
-['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior, com observações em cada uma; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
+['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente para comparar ao longo do tratamento; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
@@ -1270,14 +1273,14 @@ async function salvarAgenda(id,status){
 
 
 /* ---------- Evolução da paciente ---------- */
-let evoPaciente=null,evoLista=[],naEvolucao=false;
+let evoPaciente=null,evoLista=[],evoAvaliacoes=[],naEvolucao=false;
 window.addEventListener('popstate',()=>{if(naEvolucao){naEvolucao=false;aba='pacientes';telaPainel()}});
 async function telaEvolucao(id){
  naEvolucao=true;
  try{history.pushState({joice:'evolucao'},'',location.pathname)}catch(_){}
  evoPaciente=pacientes.find(x=>x.id===id);
  app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+'<section class="card"><p>Carregando evolução...</p></section>';
- try{evoLista=(await api('/api/joice/pacientes/'+id+'/evolucao')).evolucao}catch(e){alert(e.message);return telaPainel()}
+ try{evoLista=(await api('/api/joice/pacientes/'+id+'/evolucao')).evolucao;try{evoAvaliacoes=(await api('/api/joice/pacientes/'+id+'/avaliacoes')).avaliacoes||[]}catch(_){evoAvaliacoes=[]}}catch(e){alert(e.message);return telaPainel()}
  desenharEvolucao();
 }
 function graficoDor(){
@@ -1314,6 +1317,10 @@ function desenharEvolucao(){
  ${graficoDor()}
  <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
  <button class="btn btn2" onclick="telaCompartilhar()">Compartilhar evolução com a paciente</button>
+ ${evoAvaliacoes.filter(a=>a.postural_anterior_foto||a.postural_lateral_foto||a.postural_posterior_foto).length?`<h3 style="color:#14532d;margin:18px 0 4px">Fotos posturais das avaliações</h3>
+ <p style="color:#5a7264;margin:0 0 8px;font-size:13.5px">Anterior, lateral e posterior de cada avaliação, para comparar a postura ao longo do tratamento. Toque numa foto para ampliar.</p>
+ ${[...evoAvaliacoes].reverse().filter(a=>a.postural_anterior_foto||a.postural_lateral_foto||a.postural_posterior_foto).map(a=>`<div class="pac" style="box-shadow:none"><b>${fmtData(a.data)}</b> <span class="selo pago">${esc(a.tipo)}</span>
+  <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${[['anterior','Vista anterior'],['lateral','Vista lateral'],['posterior','Vista posterior']].filter(([v])=>a['postural_'+v+'_foto']).map(([v,r])=>`<figure style="margin:0"><img src="${a['postural_'+v+'_foto']}" alt="Foto postural ${r}" style="width:100%;height:150px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)"><figcaption style="font-size:12px;color:#5a7264;text-align:center">${r}</figcaption></figure>`).join('')}</div></div>`).join('')}`:''}
  ${[...evoLista].reverse().map(e=>{let fotos=[];try{fotos=JSON.parse(e.fotos||'[]')}catch(_){}
   return `<div class="pac" style="box-shadow:none">
   <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
@@ -1376,7 +1383,7 @@ async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'
    bege/serifado com cartões. Os campos da ficha anterior continuam
    guardados e editáveis (seção recolhida no fim da ficha) para
    nenhuma avaliação antiga perder informação. */
-let avResumo=null,avPaciente=null,avLista=[],avTela='lista',avEditando=null,avBusca='';
+let avResumo=null,avPaciente=null,avLista=[],avTela='lista',avEditando=null,avBusca='',avFotos={};
 const AV_INDICACAO_DE=['Médico','Outro profissional da saúde','Amigo(a) / familiar','Internet / rede social','Outros'];
 const AV_CONDICOES=['Hipertensão arterial','Diabetes','Alterações na coluna','Osteoporose / Osteopenia','Problemas cardíacos','Alterações hormonais','Outras'];
 const AV_FISICA=['Mobilidade articular','Flexibilidade muscular','Força muscular','Equilíbrio e coordenação','Estabilidade do core','Padrão respiratório','Controle motor','Amplitude de movimento'];
@@ -1514,6 +1521,7 @@ function htmlAvaliacaoPaciente(){
     return '<div class="av-secao-titulo">Ficha anterior</div>'+antigos.map(([c,r])=>
      `<b>${r}:</b> ${esc(a[c]).replace(/\n/g,'<br>')}<br>`).join('')})()}
   </div>
+  ${[['anterior','Vista anterior'],['lateral','Vista lateral'],['posterior','Vista posterior']].filter(([v])=>a['postural_'+v+'_foto']).length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">${[['anterior','Vista anterior'],['lateral','Vista lateral'],['posterior','Vista posterior']].filter(([v])=>a['postural_'+v+'_foto']).map(([v,r])=>`<figure style="margin:0"><img src="${a['postural_'+v+'_foto']}" alt="Foto postural ${r}" style="width:100%;height:130px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)"><figcaption style="font-size:12px;color:#5a7264;text-align:center">${r}</figcaption></figure>`).join('')}</div>`:''}
   <div class="acoes">
    <button class="claro" onclick="editarAvaliacao(${a.id})">Editar</button>
    <button class="claro" onclick="copiarAvaliacao(${a.id},this)">Copiar resumo</button>
@@ -1525,11 +1533,13 @@ function htmlAvaliacaoPaciente(){
 function novaAvaliacao(){
  avEditando={data:hojeStr(),tipo:avLista.length?'Reavaliação':'Avaliação inicial',
   queixa:avPaciente.queixa||'',condicoes_outras:avPaciente.observacoes||''};
+ avFotos={anterior:'',lateral:'',posterior:''};
  avTela='form';desenharPainel();window.scrollTo(0,0);
 }
 function editarAvaliacao(id){
  avEditando=avLista.find(a=>a.id===id)||null;
  if(!avEditando)return;
+ avFotos={anterior:avEditando.postural_anterior_foto||'',lateral:avEditando.postural_lateral_foto||'',posterior:avEditando.postural_posterior_foto||''};
  avTela='form';desenharPainel();window.scrollTo(0,0);
 }
 /* Ícones finos dos cartões, no espírito da foto de referência. */
@@ -1658,7 +1668,7 @@ function htmlFormAvaliacao(){
  ${cartao('pessoa','Avaliação postural',`<div class="avf-postural">
    ${[['anterior','Vista anterior'],['lateral','Vista lateral'],['posterior','Vista posterior']]
     .map(([vista,rotulo])=>`<div><div class="avf-vista-titulo">${rotulo}</div>
-     <div class="avf-vista"><div class="avf-corpo">${avCorpo(vista)}</div>
+     <div class="avf-vista"><div class="avf-corpo" id="av-corpo-${vista}" title="Adicionar foto da ${rotulo.toLowerCase()}" onclick="document.getElementById('av-foto-${vista}').click()">${avCorpo(vista)}${avFotos[vista]?`<img class="foto-postural" src="${avFotos[vista]}" alt="Foto ${rotulo}"><button type="button" class="avf-foto-remover" onclick="event.stopPropagation();removerFotoPostural('${vista}')">Remover</button>`:''}<button type="button" class="avf-foto-btn">${avFotos[vista]?'Trocar foto':'Adicionar foto'}</button><input id="av-foto-${vista}" type="file" accept="image/*" style="display:none" onchange="escolherFotoPostural('${vista}',this)"></div>
      <div><label for="av-postural_${vista}_obs">Observações</label>
      <textarea id="av-postural_${vista}_obs">${vista==='anterior'?v('postural_anterior_obs','inspecao'):esc(a['postural_'+vista+'_obs']||'')}</textarea></div>
      </div></div>`).join('')}
@@ -1691,6 +1701,27 @@ function htmlFormAvaliacao(){
   <button type="button" class="avf-salvar" id="btn-av" onclick="salvarAvaliacao()">${a.id?'Salvar alterações':'Salvar avaliação'}</button>
  </div>
  </div>`;
+}
+async function escolherFotoPostural(vista,input){
+ const f=input.files&&input.files[0];input.value='';if(!f)return;
+ avFotos[vista]=await comprimirFoto(f);
+ const box=document.getElementById('av-corpo-'+vista);if(!box)return;
+ let img=box.querySelector('img.foto-postural');
+ if(!img){img=document.createElement('img');img.className='foto-postural';box.insertBefore(img,box.querySelector('.avf-foto-btn'))}
+ img.src=avFotos[vista];
+ box.querySelector('.avf-foto-btn').textContent='Trocar foto';
+ if(!box.querySelector('.avf-foto-remover')){
+  const b=document.createElement('button');b.type='button';b.className='avf-foto-remover';b.textContent='Remover';
+  b.onclick=e=>{e.stopPropagation();removerFotoPostural(vista)};
+  box.insertBefore(b,box.querySelector('.avf-foto-btn'));
+ }
+}
+function removerFotoPostural(vista){
+ avFotos[vista]='';
+ const box=document.getElementById('av-corpo-'+vista);if(!box)return;
+ const img=box.querySelector('img.foto-postural');if(img)img.remove();
+ const b=box.querySelector('.avf-foto-remover');if(b)b.remove();
+ box.querySelector('.avf-foto-btn').textContent='Adicionar foto';
 }
 function irPlanejamento(){
  const card=document.querySelector('.avf-planejamento');if(!card)return;
@@ -1737,6 +1768,7 @@ async function salvarAvaliacao(){
   b[c]=valor(c);
  for(const c of['medicamentos_uso','historico_cirurgico','dor_tipo','limitacao_diaria'])b[c]=radio(c);
  for(const c of['indicacao_de','condicoes_saude','avaliacao_fisica'])b[c]=marcados(c);
+ b.postural_anterior_foto=avFotos.anterior||'';b.postural_lateral_foto=avFotos.lateral||'';b.postural_posterior_foto=avFotos.posterior||'';
  b.testes_lista=JSON.stringify([...document.querySelectorAll('#av-testes-corpo tr')]
   .map(tr=>({teste:tr.querySelector('.av-teste-nome').value.trim(),
              resultado:tr.querySelector('.av-teste-resultado').value.trim()}))
