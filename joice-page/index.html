@@ -158,6 +158,29 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .fin-graf i{display:block;width:9px;border-radius:4px 4px 0 0;min-height:2px}
 .fin-graf i.e{background:#1faa55}.fin-graf i.s{background:#e0655a}
 .fin-graf span{font-size:10.5px;color:var(--suave);font-weight:700}
+/* Grade do dia hora a hora, igual a agenda do celular (14/12/2026) */
+.grade-dia{position:relative;margin-top:10px;border:1px solid #e6ebe4;border-radius:16px;overflow:hidden;background:#fff}
+.grade-hora{position:absolute;left:0;right:0;border-top:1px solid #eef2ec}
+.grade-hora span{position:absolute;left:8px;top:4px;font-size:11px;font-weight:700;color:#8aa393}
+.grade-livre{position:absolute;left:52px;right:0;border:0;background:transparent;cursor:pointer;padding:0}
+.grade-livre:active{background:#f0f6ee}
+.grade-bloco{position:absolute;border:0;border-left:5px solid #999;border-radius:10px;padding:5px 9px;text-align:left;cursor:pointer;font-family:inherit;overflow:hidden;box-shadow:0 2px 8px rgba(20,60,40,.10)}
+.grade-bloco b{display:block;font-size:13px;line-height:1.25;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.grade-bloco small{font-size:11px;opacity:.85}
+.grade-bloco.ag-individual{background:#dff0ea;color:#0f5a4d;border-left-color:#14665f}
+.grade-bloco.ag-dupla{background:#efe7fd;color:#5b21b6;border-left-color:#7c3aed}
+.grade-bloco.ag-trio{background:#fde7f1;color:#9d174d;border-left-color:#db2777}
+.grade-bloco.cancelado{opacity:.45;text-decoration:line-through}
+/* Barra de tarefas embaixo no celular, igual a Secretaria */
+.barra-baixo{display:none}
+@media(max-width:760px){
+ .abas{display:none}
+ .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .barra-baixo{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid #e2eadf;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(20,60,40,.08)}
+ .barra-baixo button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;border-radius:14px;color:#7d9384;font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
+ .barra-baixo svg{width:23px;height:23px}
+ .barra-baixo button.on{color:var(--verde2);background:#e9f3e7}
+}
 @media(max-width:520px){
  .wrap{padding:16px 12px 56px}
  .topo{padding:6px 16px 4px}.topo img{height:78px}
@@ -288,7 +311,21 @@ async function concluir(){
 
 /* ---------- Painel da Joice ---------- */
 let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
-function telaLogin(){
+const ICONES_BARRA={
+ pacientes:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>',
+ agenda:'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+ financas:'<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M7 15.5h4"/>',
+ formulario:'<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9.5 4.5h5M9.5 10h5M9.5 13.5h5M9.5 17h3"/>',
+ config:'<path d="M5 8h9M18 8h1M5 16h3M12 16h7"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/>'};
+function atualizarBarraBaixo(mostrar=true){
+ let nav=document.getElementById('barra-baixo');
+ if(!mostrar){if(nav)nav.remove();return}
+ if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
+  nav.setAttribute('aria-label','Guias do painel');document.body.appendChild(nav)}
+ nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
+  .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
+}
+function telaLogin(){atualizarBarraBaixo(false);
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
  <p>Entre com a sua senha.</p></div>
@@ -312,14 +349,14 @@ async function telaPainel(){app.style.maxWidth='880px';
  try{await carregar()}catch(e){localStorage.removeItem('joiceToken');return telaLogin()}
  desenharPainel();
 }
-function abasHtml(){
+function abasHtml(){atualizarBarraBaixo(true);
  return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
 function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
  if(p.vencimento<hojeStr())return['Vencido','vencido'];if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
  return['Pendente','']}
-function desenharPainel(){
+function desenharPainel(){atualizarBarraBaixo(true);
  const vencidas=pacientes.filter(p=>estadoPag(p)[1]==='vencido');
  const vencendo=pacientes.filter(p=>naJanelaLembrete(p));
  const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
@@ -633,11 +670,13 @@ function htmlAgenda(){
  const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
  const proximos=agenda.filter(a=>a.data>=hojeStr()&&a.status==='agendado')
   .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)).slice(0,8);
- return `<div class="abas"><button class="${modoCal==='semana'?'on':''}" onclick="modoCal='semana';desenharPainel()">Semana</button>
+ return `<div class="abas" style="display:flex"><button class="${modoCal==='dia'?'on':''}" onclick="modoCal='dia';desenharPainel()">Dia</button>
+ <button class="${modoCal==='semana'?'on':''}" onclick="modoCal='semana';desenharPainel()">Semana</button>
  <button class="${modoCal==='mes'?'on':''}" onclick="modoCal='mes';desenharPainel()">Mês</button></div>
  <section class="card">${calendario()}
  ${legendaModalidades()}
  <h3 style="color:#14532d">${fmtData(diaSel)}</h3>
+ ${modoCal==='dia'?gradeDia(doDia):''}
  ${doDia.map(cartaoAgenda).join('')||'<p style="color:#5a7264">Nenhum atendimento neste dia.</p>'}
  <button class="btn" onclick="formAgenda()">+ Agendar paciente</button>
  <button class="btn btn2" onclick="formBloqueio()">Bloquear dia / período (folga)</button>
@@ -651,7 +690,7 @@ function htmlAgenda(){
 function calendario(){
  const nomes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
  let dias=[];
- if(modoCal==='semana'){const base=new Date(diaSel+'T12:00');const ini=new Date(base);ini.setDate(base.getDate()-base.getDay());
+ if(modoCal==='semana'||modoCal==='dia'){const base=new Date(diaSel+'T12:00');const ini=new Date(base);ini.setDate(base.getDate()-base.getDay());
   for(let i=0;i<7;i++){const d=new Date(ini);d.setDate(ini.getDate()+i);dias.push(d)}
   return `<div class="navmes"><button onclick="moverSemana(-7)">‹</button><b>Semana de ${fmtData(iso(dias[0]))}</b><button onclick="moverSemana(7)">›</button></div>
   <div class="cal">${['Dom','Seg','Ter','Qua','Qui','Sex','Sáb'].map(d=>`<button class="dow">${d}</button>`).join('')}
@@ -667,9 +706,37 @@ function calendario(){
 }
 const iso=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 function botaoDia(d){const s=iso(d),tem=agenda.some(a=>a.data===s&&a.status!=='cancelado'),bloq=bloqueios.some(b=>b.inicio<=s&&b.fim>=s);
- return `<button class="${s===diaSel?'sel':''} ${tem?'tem':''}" style="${bloq?'background:#fdecec;color:#b91c1c;text-decoration:line-through':''}" onclick="diaSel='${s}';desenharPainel()">${d.getDate()}</button>`}
+ return `<button class="${s===diaSel?'sel':''} ${tem?'tem':''}" style="${bloq?'background:#fdecec;color:#b91c1c;text-decoration:line-through':''}" onclick="diaSel='${s}';modoCal='dia';desenharPainel()">${d.getDate()}</button>`}
 function moverSemana(n){const d=new Date(diaSel+'T12:00');d.setDate(d.getDate()+n);diaSel=iso(d);desenharPainel()}
 function moverMes(n){mesRef=new Date(mesRef.getFullYear(),mesRef.getMonth()+n,1);desenharPainel()}
+function gradeDia(doDia){
+ const H0=5,H1=21,ALT=56;
+ const bloq=bloqueios.find(b=>b.inicio<=diaSel&&b.fim>=diaSel);
+ let html=bloq?`<div class="aviso">Dia bloqueado (${esc(bloq.motivo||'folga')}).</div>`:'';
+ html+=`<div class="grade-dia" style="height:${(H1-H0)*ALT}px">`;
+ for(let h=H0;h<H1;h++){
+  const top=(h-H0)*ALT,hh=String(h).padStart(2,'0')+':00';
+  html+=`<div class="grade-hora" style="top:${top}px;height:${ALT}px"><span>${hh}</span></div>`;
+  if(!bloq)html+=`<button type="button" class="grade-livre" style="top:${top}px;height:${ALT}px" aria-label="Agendar às ${hh}" onclick="formAgenda({data:'${diaSel}',hora:'${hh}'})"></button>`;
+ }
+ const ativos=doDia.filter(a=>a.status!=='cancelado');
+ doDia.forEach(a=>{
+  const ini=a.hora.split(':').map(Number),start=ini[0]*60+(ini[1]||0);
+  const top=Math.max(0,(start-H0*60)/60*ALT);
+  const alt=Math.max(30,(a.duracao||60)/60*ALT-4);
+  const choque=ativos.filter(x=>x!==a&&start<(x.hora.split(':')[0]*60+ +(x.hora.split(':')[1]||0))+(x.duracao||60)
+    &&(x.hora.split(':')[0]*60+ +(x.hora.split(':')[1]||0))<start+(a.duracao||60));
+  const col=choque.filter(x=>x.id<a.id).length,total=choque.length+1;
+  const larg=`calc((100% - 58px) / ${total})`,esq=`calc(54px + (100% - 58px) / ${total} * ${col})`;
+  const fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
+  const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
+  html+=`<button type="button" class="grade-bloco ${(CORES_MOD[modalidadeDe(a)]||[])[1]||''} ${a.status==='cancelado'?'cancelado':''}"
+   style="top:${top+2}px;height:${alt}px;left:${esq};width:${larg}"
+   onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>
+   <b>${esc(a.nome)}</b><small>${a.hora}–${fimTxt}${modalidadeDe(a)?' · '+esc(modalidadeDe(a)):''}</small></button>`;
+ });
+ return html+'</div><p style="color:#5a7264;font-size:12.5px;margin:8px 0 0">Toque num horário livre para agendar nele. Toque num atendimento para editar.</p>';
+}
 function cartaoAgenda(a){
  const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
  const selo={agendado:'',presente:'pago',falta:'vencido',cancelado:''}[a.status];
