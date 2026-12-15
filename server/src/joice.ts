@@ -192,7 +192,7 @@ function corValida(v: unknown): string | null {
   if (!cor) return "";
   return /^#[0-9a-f]{6}$/.test(cor) ? cor : null;
 }
-function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; cor_principal: string; cor_destaque: string } {
+function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; cor_principal: string; cor_destaque: string; cor_barra: string } {
   return {
     rubrica: String(configGet("perfil_rubrica") ?? ""),
     crefito: String(configGet("perfil_crefito") ?? ""),
@@ -200,6 +200,7 @@ function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: s
     mensagem_lembrete: String(configGet("perfil_msg_lembrete") ?? ""),
     cor_principal: corValida(configGet("perfil_cor_principal")) ?? "",
     cor_destaque: corValida(configGet("perfil_cor_destaque")) ?? "",
+    cor_barra: corValida(configGet("perfil_cor_barra")) ?? "",
   };
 }
 function hojeBR(): string {
@@ -290,7 +291,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     // da paciente abrir nas cores dela. Nenhum dado pessoal.
     if (path === "/api/joice/aparencia" && req.method === "GET") {
       const perfil = perfilJoice();
-      return json({ ok: true, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque });
+      return json({ ok: true, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra });
     }
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
@@ -419,7 +420,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (b.crefito !== undefined) configSet("perfil_crefito", s(b.crefito, 60));
       if (b.mensagem_cobranca !== undefined) configSet("perfil_msg_cobranca", s(b.mensagem_cobranca, 1000).trim());
       if (b.mensagem_lembrete !== undefined) configSet("perfil_msg_lembrete", s(b.mensagem_lembrete, 1000).trim());
-      for (const [campo, chave] of [["cor_principal", "perfil_cor_principal"], ["cor_destaque", "perfil_cor_destaque"]] as const) {
+      for (const [campo, chave] of [["cor_principal", "perfil_cor_principal"], ["cor_destaque", "perfil_cor_destaque"], ["cor_barra", "perfil_cor_barra"]] as const) {
         if (b[campo] !== undefined) {
           const cor = corValida(b[campo]);
           if (cor === null) return json({ ok: false, message: "Cor inválida. Escolha de novo na paleta." }, 400);
