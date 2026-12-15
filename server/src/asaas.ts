@@ -108,7 +108,7 @@ export function handleAsaasWebhook(_payload: unknown): { ok: boolean; message: s
 import { handleKiwifyEvent } from "./kiwify";
 import { normalizeEmail } from "./auth";
 
-const LINKS_ASSINATURA = new Set(["4m3j9j262uq5s7b3", "jvainkycnutstcdc"]);
+const LINKS_ASSINATURA = new Set(["4m3j9j262uq5s7b3", "jvainkycnutstcdc", "ddrq1sa12p7tqz0q", "4c1ef4y4l67qp7pw"]);
 
 export async function handleAsaasWebhook(body: any) {
   const event = String(body?.event ?? "");

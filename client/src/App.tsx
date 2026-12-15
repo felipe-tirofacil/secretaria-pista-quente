@@ -199,6 +199,8 @@ function renderRich(text: string): ReactNode {
 // ---------------------------------------------------------------------------
 const RENEW_MENSAL_URL = "https://www.asaas.com/000/c/4m3j9j262uq5s7b3";
 const RENEW_ANUAL_URL = "https://www.asaas.com/000/c/jvainkycnutstcdc";
+const RENEW_MENSAL_PIX_URL = "https://www.asaas.com/000/c/ddrq1sa12p7tqz0q";
+const RENEW_ANUAL_PIX_URL = "https://www.asaas.com/000/c/4c1ef4y4l67qp7pw";
 const BLOCKED_STATUSES = ["atrasada", "cancelada", "reembolsada", "chargeback"];
 
 // Dono/desenvolvedor da Secretaria: so este e-mail ve a tela de admin
@@ -223,12 +225,28 @@ function RenewLinks() {
   return (
     <div className="flex flex-col gap-2">
       <a
+        href={RENEW_MENSAL_PIX_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-xl bg-[var(--brand-orange)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[#0b2239]"
+      >
+        Renovar no Pix — R$ 17,77/mês
+      </a>
+      <a
+        href={RENEW_ANUAL_PIX_URL}
+        target="_blank"
+        rel="noreferrer"
+        className="rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
+      >
+        Renovar no Pix — R$ 177,70/ano (2 meses grátis)
+      </a>
+      <a
         href={RENEW_MENSAL_URL}
         target="_blank"
         rel="noreferrer"
         className="rounded-xl bg-[var(--brand-orange)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[#0b2239]"
       >
-        Renovar — R$ 17,77/mês
+        Renovar no boleto ou cartão — R$ 17,77/mês
       </a>
       <a
         href={RENEW_ANUAL_URL}
@@ -236,7 +254,7 @@ function RenewLinks() {
         rel="noreferrer"
         className="rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm outline-none transition-shadow focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40"
       >
-        Renovar — R$ 177,70/ano (2 meses grátis)
+        Renovar no boleto ou cartão — R$ 177,70/ano (2 meses grátis)
       </a>
     </div>
   );
