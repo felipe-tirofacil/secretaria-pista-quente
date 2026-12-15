@@ -142,6 +142,16 @@ function garantirFinanceiro() {
     atualizado_em INTEGER NOT NULL)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_avaliacoes_paciente
     ON joice_avaliacoes (paciente_id, data, id)`);
+  // Fotos posturais da evolucao (15/12/2026): registros novos ao
+  // longo do tratamento, comparados com a foto da avaliacao inicial,
+  // que fica fixa como inicio do tratamento.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_fotos_posturais (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    data TEXT NOT NULL, anterior TEXT NOT NULL DEFAULT '',
+    lateral TEXT NOT NULL DEFAULT '', posterior TEXT NOT NULL DEFAULT '',
+    observacao TEXT NOT NULL DEFAULT '', criado_em INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_fotos_posturais_paciente
+    ON joice_fotos_posturais (paciente_id, data, id)`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -665,6 +675,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_agenda WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_avaliacoes WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_fotos_posturais WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_contrato_links WHERE paciente_id=?").run(pid);
@@ -785,6 +796,38 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);
     if (mEvoId && req.method === "DELETE") {
       db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      return json({ ok: true });
+    }
+    // Fotos posturais novas da evolucao: listar, adicionar e apagar.
+    // A foto inicial nao mora aqui: vem da avaliacao e fica fixa.
+    const mFotosPost = /^\/api\/joice\/pacientes\/(\d+)\/fotos-posturais$/.exec(path);
+    if (mFotosPost && req.method === "GET") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mFotosPost[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const rows = db.query(
+        "SELECT * FROM joice_fotos_posturais WHERE paciente_id=? ORDER BY data, id").all(Number(mFotosPost[1]));
+      return json({ ok: true, fotos_posturais: rows });
+    }
+    if (mFotosPost && req.method === "POST") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mFotosPost[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const fotoOk = (v: any) => {
+        const f = s(v, 1200000);
+        return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : "";
+      };
+      const anterior = fotoOk(b.anterior), lateral = fotoOk(b.lateral), posterior = fotoOk(b.posterior);
+      if (!anterior && !lateral && !posterior)
+        return json({ ok: false, message: "Adicione pelo menos uma foto postural." }, 400);
+      const data = /^\d{4}-\d{2}-\d{2}$/.test(s(b.data, 20)) ? s(b.data, 20) : hojeBR();
+      const r = db.query(`INSERT INTO joice_fotos_posturais
+        (paciente_id,data,anterior,lateral,posterior,observacao,criado_em) VALUES (?,?,?,?,?,?,?)`)
+        .run(Number(mFotosPost[1]), data, anterior, lateral, posterior, s(b.observacao, 2000), now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mFotoPostId = /^\/api\/joice\/fotos-posturais\/(\d+)$/.exec(path);
+    if (mFotoPostId && req.method === "DELETE") {
+      db.query("DELETE FROM joice_fotos_posturais WHERE id=?").run(Number(mFotoPostId[1]));
       return json({ ok: true });
     }
     // Avaliacao: resumo para a guia (quantas e a ultima de cada
