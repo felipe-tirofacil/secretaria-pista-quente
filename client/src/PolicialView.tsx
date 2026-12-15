@@ -1919,9 +1919,9 @@ function RelatorioDepoimentos() {
 
   const campoRel = (
     campo: keyof typeof RELATORIO_VAZIO, rotulo: string,
-    opcoes?: { tipo?: string; placeholder?: string; linhas?: number },
+    opcoes?: { tipo?: string; placeholder?: string; linhas?: number; largo?: boolean },
   ) => (
-    <div key={campo} className={opcoes?.linhas ? "sm:col-span-2" : ""}>
+    <div key={campo} className={opcoes?.linhas || opcoes?.largo ? "col-span-2" : ""}>
       <label htmlFor={`rel-${campo}`} className={labelCls}>{rotulo}</label>
       {opcoes?.linhas ? (
         <textarea id={`rel-${campo}`} rows={opcoes.linhas} value={rel[campo] as string}
@@ -1936,9 +1936,9 @@ function RelatorioDepoimentos() {
   );
   const campoTermo = (
     campo: keyof typeof TERMO_VAZIO, rotulo: string,
-    opcoes?: { tipo?: string; placeholder?: string; linhas?: number },
+    opcoes?: { tipo?: string; placeholder?: string; linhas?: number; largo?: boolean },
   ) => (
-    <div key={campo} className={opcoes?.linhas ? "sm:col-span-2" : ""}>
+    <div key={campo} className={opcoes?.linhas || opcoes?.largo ? "col-span-2" : ""}>
       <label htmlFor={`termo-${campo}`} className={labelCls}>{rotulo}</label>
       {opcoes?.linhas ? (
         <textarea id={`termo-${campo}`} rows={opcoes.linhas} value={termo[campo]}
@@ -1953,9 +1953,9 @@ function RelatorioDepoimentos() {
   );
   const campoPrestado = (
     campo: keyof typeof PRESTADO_VAZIO, rotulo: string,
-    opcoes?: { tipo?: string; placeholder?: string; linhas?: number },
+    opcoes?: { tipo?: string; placeholder?: string; linhas?: number; largo?: boolean },
   ) => (
-    <div key={campo} className={opcoes?.linhas ? "sm:col-span-2" : ""}>
+    <div key={campo} className={opcoes?.linhas || opcoes?.largo ? "col-span-2" : ""}>
       <label htmlFor={`prest-${campo}`} className={labelCls}>{rotulo}</label>
       {opcoes?.linhas ? (
         <textarea id={`prest-${campo}`} rows={opcoes.linhas} value={prestado[campo]}
@@ -1972,27 +1972,59 @@ function RelatorioDepoimentos() {
   const relTexto = textoRelatorio(rel);
   const termoTexto = textoTermo(termo);
   const tituloModelo = MODELOS_SERVICO.find((m) => m.id === rel.modelo)?.titulo || "Relatório de serviço";
+  const waHref = (texto: string) =>
+    `https://wa.me/?text=${encodeURIComponent(`${texto}\n\n— Mensagem emitida por tirofacil.com.br`)}`;
+  const secao = (numero: string, titulo: string) => (
+    <p className="mt-5 flex items-center gap-2 font-[family-name:var(--font-display)] text-sm font-extrabold">
+      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0b2239] text-xs font-extrabold text-white">
+        {numero}
+      </span>
+      {titulo}
+      <span className="h-px flex-1 bg-[var(--border)]" />
+    </p>
+  );
+  const botoesTexto = (
+    chave: string, texto: string, rotuloSalvar: string,
+    aoSalvar: () => void, aoLimpar: () => void,
+  ) => (
+    <div className="mt-3 grid grid-cols-2 gap-2">
+      <a href={waHref(texto)} target="_blank" rel="noopener noreferrer"
+        className="col-span-2 rounded-xl bg-[#128c4a] px-4 py-3 text-center font-[family-name:var(--font-display)] text-sm font-extrabold text-white">
+        Enviar no WhatsApp
+      </a>
+      <button type="button" className={btnCls} onClick={() => copiar(chave, texto)}>
+        {copiado === chave ? "Copiado" : "Copiar texto"}
+      </button>
+      <button type="button"
+        className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
+        onClick={aoSalvar}>
+        {rotuloSalvar}
+      </button>
+      <button type="button"
+        className="col-span-2 py-1 text-center text-sm font-bold text-[var(--dim)]"
+        onClick={aoLimpar}>
+        Limpar campos
+      </button>
+    </div>
+  );
 
   return (
     <div aria-label="Relatório e Depoimentos">
       <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
         Relatório e Depoimentos
       </p>
-      <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-        Preencha os campos e copie o texto pronto. Rascunhos, relatórios
-        salvos e histórico ficam só neste aparelho, sem ir para a plataforma.
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        Preencha, confira o texto pronto e envie. Tudo fica só neste aparelho.
       </p>
-      <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Relatório ou depoimentos">
+      <div className="mt-3 grid grid-cols-2 gap-1 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-1" role="group" aria-label="Relatório ou depoimentos">
         {([
           ["relatorio", "Relatório de serviço"],
           ["depoimentos", "Depoimentos prestados"],
         ] as const).map(([id, titulo]) => (
           <button key={id} type="button" aria-pressed={subaba === id}
             onClick={() => setSubaba(id)}
-            className={`min-h-11 rounded-xl px-3 py-2.5 text-center font-[family-name:var(--font-display)] text-sm font-extrabold ${
-              subaba === id
-                ? "bg-[#0b2239] text-white ring-2 ring-[var(--brand-orange)]"
-                : "border border-[var(--border)] bg-[var(--surface)]"
+            className={`rounded-xl px-2 py-2.5 text-center font-[family-name:var(--font-display)] text-sm font-extrabold ${
+              subaba === id ? "bg-[#0b2239] text-white" : "text-[var(--dim)]"
             }`}>
             {titulo}
           </button>
@@ -2003,13 +2035,13 @@ function RelatorioDepoimentos() {
       )}
 
       {subaba === "relatorio" && (
-        <div className="mt-4">
-          <p className={labelCls}>Modelo</p>
+        <div className="mt-2">
+          {secao("1", "Modelo de relatório")}
           <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Modelo de relatório">
             {MODELOS_SERVICO.map((m) => (
               <button key={m.id} type="button" aria-pressed={rel.modelo === m.id}
                 onClick={() => mudarRel("modelo", m.id)}
-                className={`min-h-11 rounded-xl px-3 py-2.5 text-center text-sm font-bold ${
+                className={`rounded-xl px-2 py-2.5 text-center text-[13px] font-bold leading-tight ${
                   rel.modelo === m.id
                     ? "bg-[var(--brand-orange)] text-[#0b2239]"
                     : "border border-[var(--border)] bg-[var(--surface)]"
@@ -2018,13 +2050,14 @@ function RelatorioDepoimentos() {
               </button>
             ))}
           </div>
-          <div className="mt-3 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+          {secao("2", "Dados da ocorrência")}
+          <div className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0">
             {campoRel("data", "Data", { tipo: "date" })}
             {campoRel("hora", "Hora", { tipo: "time" })}
             {campoRel("unidade", "Unidade / viatura", { placeholder: "Ex.: viatura 54-1234, 1ª Cia" })}
-            {campoRel("guarnicao", "Guarnição", { placeholder: "Nomes/postos da guarnição" })}
-            {campoRel("natureza", "Natureza da ocorrência", { placeholder: "Ex.: furto, abordagem, apreensão" })}
-            {campoRel("local", "Local", { placeholder: "Endereço ou referência do local" })}
+            {campoRel("guarnicao", "Guarnição", { largo: true, placeholder: "Nomes/postos da guarnição" })}
+            {campoRel("natureza", "Natureza da ocorrência", { largo: true, placeholder: "Ex.: furto, abordagem, apreensão" })}
+            {campoRel("local", "Local", { largo: true, placeholder: "Endereço ou referência do local" })}
             <div>
               <label htmlFor="rel-conhecimento" className={labelCls}>Como tomou conhecimento</label>
               <select id="rel-conhecimento" value={rel.conhecimento} className={inputCls}
@@ -2038,37 +2071,26 @@ function RelatorioDepoimentos() {
               </select>
             </div>
             {campoRel("destino", "Destino", { placeholder: "Delegacia, hospital, liberação..." })}
+          </div>
+          {secao("3", "Fato e providências")}
+          <div className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0">
             {campoRel("fato", "Fato constatado", { linhas: 4, placeholder: "Descreva claro e objetivo, sem opinião pessoal misturada ao fato" })}
             {campoRel("envolvidos", "Envolvidos", { linhas: 2, placeholder: "Nome, documento e qualificação" })}
             {campoRel("objetos", "Objetos apreendidos / arma conferida", { linhas: 2, placeholder: "Descrição completa, ou nenhum" })}
             {campoRel("providencias", "Providências adotadas", { linhas: 3, placeholder: "O que a guarnição fez diante dos fatos" })}
-            {campoRel("policial", "Assinatura", { placeholder: "Nome, posto/graduação e matrícula" })}
+            {campoRel("policial", "Assinatura", { largo: true, placeholder: "Nome, posto/graduação e matrícula" })}
           </div>
-          <p className="mt-4 font-[family-name:var(--font-display)] text-sm font-extrabold">
-            Texto pronto — {tituloModelo}
-          </p>
-          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm leading-relaxed">
+          {secao("4", `Texto pronto — ${tituloModelo}`)}
+          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-[var(--border)] border-l-4 border-l-[var(--brand-orange)] bg-[var(--bg)] p-3 text-sm leading-relaxed">
             {relTexto}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={() => copiar("relatorio", relTexto)}>
-              {copiado === "relatorio" ? "Copiado" : "Copiar texto"}
-            </button>
-            <button type="button"
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
-              onClick={() => salvarRegistro(tituloModelo, rel.data, relTexto)}>
-              Salvar neste aparelho
-            </button>
-            <button type="button"
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
-              onClick={() => {
-                setRel({ ...RELATORIO_VAZIO, modelo: rel.modelo });
-                localStorage.removeItem("spq-policial-relatorio-rascunho");
-                setCopiado("");
-              }}>
-              Limpar campos
-            </button>
-          </div>
+          {botoesTexto("relatorio", relTexto, "Salvar neste aparelho",
+            () => salvarRegistro(tituloModelo, rel.data, relTexto),
+            () => {
+              setRel({ ...RELATORIO_VAZIO, modelo: rel.modelo });
+              localStorage.removeItem("spq-policial-relatorio-rascunho");
+              setCopiado("");
+            })}
           <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
             Estrutura no padrão dos manuais oficiais: começar pela natureza,
             descrever claro e objetivo, responder por quê, como e qual foi a
@@ -2081,55 +2103,42 @@ function RelatorioDepoimentos() {
       )}
 
       {subaba === "depoimentos" && (
-        <div className="mt-4">
-          <p className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
-            Atenção: depoimento é oral e não pode ser levado por escrito
-            pronto. Esta aba serve para organizar apontamentos, com breve
-            consulta permitida, e registrar depois o que foi prestado.
+        <div className="mt-2">
+          <p className="mt-3 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            Depoimento é oral: esta aba é para apontamentos e para registrar
+            depois o que foi prestado.
           </p>
-          <p className="mt-4 font-[family-name:var(--font-display)] text-sm font-extrabold">
-            Preparar o termo — qualificação e relato
-          </p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+          {secao("1", "Preparar o termo — qualificação")}
+          <div className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0">
             {campoTermo("data", "Data", { tipo: "date" })}
             {campoTermo("local", "Unidade / delegacia", { placeholder: "Onde o termo é lavrado" })}
-            {campoTermo("nome", "Nome completo")}
+            {campoTermo("nome", "Nome completo", { largo: true })}
             {campoTermo("idade", "Idade", { placeholder: "Ex.: 34 anos" })}
             {campoTermo("estadoCivil", "Estado civil")}
             {campoTermo("profissao", "Profissão")}
-            {campoTermo("residencia", "Residência", { placeholder: "Endereço de residência" })}
+            {campoTermo("residencia", "Residência", { largo: true, placeholder: "Endereço de residência" })}
             {campoTermo("trabalho", "Local de trabalho")}
-            {campoTermo("relacao", "Relação com as partes", { placeholder: "Parentesco, amizade, ou nenhuma" })}
+            {campoTermo("relacao", "Relação com as partes", { largo: true, placeholder: "Parentesco, amizade, ou nenhuma" })}
+          </div>
+          {secao("2", "Relato")}
+          <div className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0">
             {campoTermo("relato", "Relato do que sabe", { linhas: 4 })}
             {campoTermo("ciencia", "Razões da ciência", { linhas: 2, placeholder: "Como tomou conhecimento dos fatos" })}
           </div>
-          <p className="mt-3 whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm leading-relaxed">
+          {secao("3", "Texto pronto — termo de depoimento")}
+          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-[var(--border)] border-l-4 border-l-[var(--brand-orange)] bg-[var(--bg)] p-3 text-sm leading-relaxed">
             {termoTexto}
           </p>
-          <div className="mt-3 flex flex-wrap gap-2">
-            <button type="button" className={btnCls} onClick={() => copiar("termo", termoTexto)}>
-              {copiado === "termo" ? "Copiado" : "Copiar texto"}
-            </button>
-            <button type="button"
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
-              onClick={() => salvarRegistro("Termo de depoimento", termo.data, termoTexto)}>
-              Salvar apontamento
-            </button>
-            <button type="button"
-              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
-              onClick={() => {
-                setTermo(TERMO_VAZIO);
-                localStorage.removeItem("spq-policial-termo-rascunho");
-                setCopiado("");
-              }}>
-              Limpar campos
-            </button>
-          </div>
+          {botoesTexto("termo", termoTexto, "Salvar apontamento",
+            () => salvarRegistro("Termo de depoimento", termo.data, termoTexto),
+            () => {
+              setTermo(TERMO_VAZIO);
+              localStorage.removeItem("spq-policial-termo-rascunho");
+              setCopiado("");
+            })}
 
-          <p className="mt-6 font-[family-name:var(--font-display)] text-sm font-extrabold">
-            Registrar depoimento já prestado
-          </p>
-          <div className="mt-2 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+          {secao("4", "Registrar depoimento já prestado")}
+          <div className="mt-2 grid grid-cols-2 gap-2 [&>*]:min-w-0">
             {campoPrestado("data", "Data", { tipo: "date" })}
             {campoPrestado("local", "Local", { placeholder: "Cidade/local do depoimento" })}
             {campoPrestado("orgao", "Delegacia / fórum")}
@@ -2138,7 +2147,7 @@ function RelatorioDepoimentos() {
             {campoPrestado("proximo", "Próximo passo", { placeholder: "Ex.: aguardar intimação" })}
             {campoPrestado("resumo", "Resumo do que foi dito", { linhas: 3 })}
           </div>
-          <button type="button" className={`${btnCls} mt-3`}
+          <button type="button" className={`${btnCls} mt-3 w-full py-3`}
             disabled={!prestado.data && !prestado.resumo && !prestado.numero}
             onClick={registrarPrestado}>
             Registrar no histórico
@@ -2187,6 +2196,10 @@ function RelatorioDepoimentos() {
                 {r.texto}
               </p>
               <div className="mt-2 flex flex-wrap gap-3">
+                <a href={waHref(r.texto)} target="_blank" rel="noopener noreferrer"
+                  className="text-sm font-bold text-[#128c4a]">
+                  Enviar no WhatsApp
+                </a>
                 <button type="button" className="text-sm font-bold"
                   onClick={() => copiar(`salvo-${r.id}`, r.texto)}>
                   {copiado === `salvo-${r.id}` ? "Copiado" : "Copiar"}
