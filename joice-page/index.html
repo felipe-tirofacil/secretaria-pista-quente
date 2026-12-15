@@ -86,6 +86,50 @@ textarea{min-height:76px;resize:vertical}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .acoes button,.acoes a{border:0;border-radius:999px;padding:10px 15px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
 .verde{background:#1faa55;color:#fff}.claro{background:#eef3ec;color:var(--verde2)}.vermelho{background:#fdecec;color:#b91c1c}
+
+/* Cartao de atendimento profissional (pedido de Felipe, 14/12/2026) */
+.ag-cartao{padding:0;overflow:hidden}
+.ag-topo{display:flex;align-items:center;gap:13px;padding:14px 16px 12px}
+.ag-hora{flex:none;text-align:center;color:var(--verde);font-size:19px;font-weight:800;letter-spacing:-.02em;line-height:1.1}
+.ag-hora small{display:block;color:var(--suave);font-size:11px;font-weight:700;margin-top:2px}
+.ag-quem{flex:1;min-width:0;border-left:1px solid var(--linha);padding-left:13px}
+.ag-quem b{display:block;color:var(--verde);font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-quem span{display:flex;align-items:center;gap:5px;color:var(--suave);font-size:12.5px;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ag-quem span i{width:8px;height:8px;border-radius:50%;flex:none}
+.ag-status{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--suave)}
+.ag-status i{width:7px;height:7px;border-radius:50%;background:#b9c9ba}
+.ag-status.presente{color:#166534}.ag-status.presente i{background:#22a35a}
+.ag-status.falta{color:#b91c1c}.ag-status.falta i{background:#dc2626}
+.ag-status.cancelado{color:#9aa79c}
+.ag-cartao.cancelado .ag-quem b,.ag-cartao.cancelado .ag-hora{color:#8aa393;text-decoration:line-through}
+.ag-acoes{display:grid;border-top:1px solid var(--linha);background:rgba(255,255,255,.55)}
+.ag-acao{display:flex;flex-direction:column;align-items:center;gap:4px;padding:10px 2px 9px;border:0;background:none;cursor:pointer;font-family:inherit;font-size:11px;font-weight:700;color:#3d5a4a;text-decoration:none}
+.ag-acao+.ag-acao{border-left:1px solid var(--linha)}
+.ag-acao svg{width:21px;height:21px}
+.ag-acao:active{background:#eef3ec}
+.ag-acao.wa{color:#128c4a}
+.ag-acao.perigo{color:#b91c1c}
+.ag-acao.ativo-ok{background:#e2f4e4;color:#166534}
+.ag-acao.ativo-falta{background:#fdecec;color:#b91c1c}
+.ag-extras{display:grid;gap:8px;padding:10px 12px;border-top:1px solid var(--linha)}
+.ag-extras button,.ag-extras a{border:1.5px solid #d7e6d3;background:#fff;border-radius:12px;padding:9px 4px;font-family:inherit;font-size:12px;font-weight:800;color:var(--verde2);cursor:pointer;text-decoration:none;text-align:center;white-space:nowrap}
+.ag-extras .verde{border-color:#1faa55;background:#1faa55;color:#fff}
+
+/* Proximos atendimentos em linhas limpas (pedido de Felipe, 14/12/2026) */
+.prox-lista{margin-top:4px}
+.prox{display:flex;align-items:center;gap:13px;width:100%;padding:11px 2px;border:0;border-top:1px solid var(--linha);background:none;cursor:pointer;font-family:inherit;text-align:left}
+.prox:first-child{border-top:0}
+.prox:active{background:#f4f8f4}
+.prox-data{flex:none;width:44px;text-align:center}
+.prox-data b{display:block;color:var(--verde);font-size:19px;line-height:1.05}
+.prox-data span{color:var(--suave);font-size:10.5px;font-weight:800;text-transform:uppercase;letter-spacing:.05em}
+.prox-quem{flex:1;min-width:0;border-left:1px solid var(--linha);padding-left:13px}
+.prox-quem b{display:block;color:var(--verde);font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prox-quem span{display:block;color:var(--suave);font-size:12.5px;margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prox-hora{flex:none;text-align:right}
+.prox-hora b{display:block;color:var(--verde);font-size:15px}
+.prox-hora span{display:inline-flex;align-items:center;gap:5px;color:var(--suave);font-size:11.5px;font-weight:700;margin-top:3px}
+.prox-hora span i{width:8px;height:8px;border-radius:50%}
 .detalhe{margin-top:11px;padding-top:11px;border-top:1px solid var(--linha);line-height:1.7;font-size:14px;color:#33513f}
 .detalhe b{color:var(--teal)}
 .detalhe img{max-height:80px;background:#fff;border:1px solid var(--linha);border-radius:10px}
@@ -772,8 +816,13 @@ function htmlAgenda(){
  ${bloqueios.filter(b=>b.fim>=hojeStr()).map(b=>`<p><b>${fmtData(b.inicio)}${b.fim!==b.inicio?' a '+fmtData(b.fim):''}</b> — ${esc(b.motivo||'folga')}
  <button class="limpar" onclick="apagarBloqueio(${b.id})">desbloquear</button></p>`).join('')}
  </section>
- <section class="card" style="margin-top:14px"><h3 style="color:#14532d;margin-top:0">Próximos atendimentos</h3>
- ${proximos.map(a=>`<p>${modalidadeDe(a)?`<span class="ponto-mod" style="background:${(CORES_MOD[modalidadeDe(a)]||[])[2]||'#999'}"></span>`:''}<b>${fmtData(a.data)} às ${a.hora}</b> — ${esc(a.nome)}${seloModalidade(a)} <span class="selo">${esc(a.tipo)}</span></p>`).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}
+ <section class="card" style="margin-top:14px;padding-top:20px;padding-bottom:12px"><h3 style="color:#14532d;margin:0 0 6px">Próximos atendimentos</h3>
+ <div class="prox-lista">${proximos.map(a=>{const d=new Date(a.data+'T12:00'),m=modalidadeDe(a);
+  return `<button type="button" class="prox" onclick="diaSel='${a.data}';modoCal='dia';desenharPainel();window.scrollTo(0,0)">
+   <span class="prox-data"><b>${d.getDate()}</b><span>${['dom','seg','ter','qua','qui','sex','sáb'][d.getDay()]}</span></span>
+   <span class="prox-quem"><b>${esc(a.nome)}</b><span>${esc(a.tipo)} · ${a.duracao} min</span></span>
+   <span class="prox-hora"><b>${a.hora}</b>${m?`<span><i style="background:${(CORES_MOD[m]||[])[2]||'#999'}"></i>${esc(m)}</span>`:''}</span>
+  </button>`}).join('')||'<p style="color:#5a7264">Nada agendado.</p>'}</div>
  </section>`;
 }
 function calendario(){
@@ -828,23 +877,35 @@ function gradeDia(doDia){
 }
 function cartaoAgenda(a){
  const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
- const selo={agendado:'',presente:'pago',falta:'vencido',cancelado:''}[a.status];
  const txt={agendado:'Agendado',presente:'Presente',falta:'Faltou',cancelado:'Cancelado'}[a.status];
- return `<div class="pac ${(CORES_MOD[modalidadeDe(a)]||[])[1]||''}" style="box-shadow:none;border-top:1px solid #e6ebe4;border-right:1px solid #e6ebe4;border-bottom:1px solid #e6ebe4">
- <b>${a.hora}</b> — ${esc(a.nome)}${seloModalidade(a)} <span class="selo">${esc(a.tipo)} · ${a.duracao}min</span>
- <span class="selo ${selo}">${txt}</span>
- <div class="acoes">
-  ${a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,msg)}">Confirmar no WhatsApp</a>`:''}
-  <button class="claro" onclick="statusAgenda(${a.id},'presente')">Presença</button>
-  <button class="claro" onclick="statusAgenda(${a.id},'falta')">Falta</button>
-  <button class="claro" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>Editar</button>
-  ${a.status==='falta'?`<button class="claro" onclick="toggleFalta(${a.id},'justificada')">${a.justificada?'Justificada ✓':'Marcar justificada'}</button>
-  <button class="claro" onclick="toggleFalta(${a.id},'reposicao')">${a.reposicao?'Reposição: sim ✓':'Reposição: não'}</button>
-  ${a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,'Olá, '+a.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na sessão de '+fmtData(a.data)+'. Está tudo bem? Vamos remarcar? 🌻')}">Falar com quem faltou</a>`:''}`:''}
-  ${a.status==='cancelado'
-    ?`<button class="claro" onclick="statusAgenda(${a.id},'agendado')">Reativar</button>`
-    :`<button class="vermelho" onclick="statusAgenda(${a.id},'cancelado')">Cancelar</button>`}
- </div></div>`}
+ const mod=modalidadeDe(a),cor=(CORES_MOD[mod]||[])[2]||'#b9c9ba';
+ const ini=a.hora.split(':').map(Number),fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
+ const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
+ const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+ const acoes=[
+  a.whatsapp?`<a class="ag-acao wa" target="_blank" href="${waLink(a.whatsapp,msg)}">${ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.8 8.2c.2-.5.6-.8 1-.8l.9 1.9-.7.8a7.6 7.6 0 0 0 3.4 3.4l.8-.7 1.9.9c0 .4-.3.8-.8 1-2.9.9-7.4-3.6-6.5-6.5z"/>')}<span>Confirmar</span></a>`:'',
+  `<button class="ag-acao ${a.status==='presente'?'ativo-ok':''}" onclick="statusAgenda(${a.id},'presente')">${ic('<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>')}<span>Presença</span></button>`,
+  `<button class="ag-acao ${a.status==='falta'?'ativo-falta':''}" onclick="statusAgenda(${a.id},'falta')">${ic('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')}<span>Falta</span></button>`,
+  `<button class="ag-acao" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>${ic('<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/><path d="m14.5 6.5 3 3"/>')}<span>Editar</span></button>`,
+  a.status==='cancelado'
+   ?`<button class="ag-acao" onclick="statusAgenda(${a.id},'agendado')">${ic('<path d="M4 10a8 8 0 1 1 2 6"/><path d="M4 4v6h6"/>')}<span>Reativar</span></button>`
+   :`<button class="ag-acao perigo" onclick="statusAgenda(${a.id},'cancelado')">${ic('<circle cx="12" cy="12" r="9"/><path d="M5.8 5.8l12.4 12.4"/>')}<span>Cancelar</span></button>`
+ ].filter(Boolean);
+ const extras=a.status==='falta'?[
+  `<button onclick="toggleFalta(${a.id},'justificada')">${a.justificada?'Justificada ✓':'Marcar justificada'}</button>`,
+  `<button onclick="toggleFalta(${a.id},'reposicao')">${a.reposicao?'Reposição: sim ✓':'Reposição: não'}</button>`,
+  a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,'Olá, '+a.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na sessão de '+fmtData(a.data)+'. Está tudo bem? Vamos remarcar? 🌻')}">Falar com ela</a>`:''
+ ].filter(Boolean):[];
+ return `<div class="pac ag-cartao ${(CORES_MOD[mod]||[])[1]||''} ${a.status==='cancelado'?'cancelado':''}">
+  <div class="ag-topo">
+   <div class="ag-hora">${a.hora}<small>até ${fimTxt}</small></div>
+   <div class="ag-quem"><b>${esc(a.nome)}</b>
+    <span><i style="background:${cor}"></i>${mod?esc(mod)+' · ':''}${esc(a.tipo)} · ${a.duracao} min</span></div>
+   <span class="ag-status ${a.status}"><i></i>${txt}</span>
+  </div>
+  <div class="ag-acoes" style="grid-template-columns:repeat(${acoes.length},1fr)">${acoes.join('')}</div>
+  ${extras.length?`<div class="ag-extras" style="grid-template-columns:repeat(${extras.length},1fr)">${extras.join('')}</div>`:''}
+ </div>`}
 async function statusAgenda(id,status){const a=agenda.find(x=>x.id===id);
  try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,status})});telaPainel()}
  catch(e){alert(e.message)}}
