@@ -152,6 +152,12 @@ function garantirFinanceiro() {
     observacao TEXT NOT NULL DEFAULT '', criado_em INTEGER NOT NULL)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_fotos_posturais_paciente
     ON joice_fotos_posturais (paciente_id, data, id)`);
+  // Evolucao no modelo Pilates Classico (15/12/2026): campos da
+  // ficha nova guardados em JSON na coluna dados, sem perder os
+  // campos antigos (dor/observacoes/conduta/proximos/fotos).
+  const colsEvo = db.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
+  if (colsEvo.length && !colsEvo.some((c) => c.name === "dados"))
+    db.exec("ALTER TABLE joice_evolucao ADD COLUMN dados TEXT NOT NULL DEFAULT '{}'");
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -787,10 +793,12 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const fotos = Array.isArray(b.fotos) ? b.fotos.filter((f: any) => typeof f === "string" && f.startsWith("data:image/")).slice(0, 8) : [];
       if (JSON.stringify(fotos).length > 6000000) return json({ ok: false, message: "Fotos muito grandes. Envie menos fotos por vez." }, 400);
       const dor = b.dor === null || b.dor === undefined || b.dor === "" ? null : Math.max(0, Math.min(10, Number(b.dor)));
+      const dadosEvo = b.dados && typeof b.dados === "object" ? JSON.stringify(b.dados) : "{}";
+      if (dadosEvo.length > 1500000) return json({ ok: false, message: "Ficha muito grande." }, 400);
       const r = db.query(`INSERT INTO joice_evolucao
-        (paciente_id,data,dor,observacoes,conduta,proximos,fotos,visivel,fotos_visiveis,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+        (paciente_id,data,dor,observacoes,conduta,proximos,fotos,visivel,fotos_visiveis,criado_em,dados) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
         .run(Number(mEvo[1]), s(b.data, 20) || new Date().toISOString().slice(0, 10), dor,
-          s(b.observacoes, 2000), s(b.conduta, 2000), s(b.proximos, 2000), JSON.stringify(fotos), b.visivel === false ? 0 : 1, b.fotos_visiveis ? 1 : 0, now());
+          s(b.observacoes, 2000), s(b.conduta, 2000), s(b.proximos, 2000), JSON.stringify(fotos), b.visivel === false ? 0 : 1, b.fotos_visiveis ? 1 : 0, now(), dadosEvo);
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);

@@ -490,6 +490,17 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .avf-pdf-btn.verde{background:#1d7a4f;border-color:#1d7a4f;color:#fff}
 .avf-pdf-btn:disabled{opacity:.55}
 .avficha .erro{background:#f9e8e2;color:#8c3a1d}
+.evf-meta{display:grid;grid-template-columns:1.4fr 1fr .7fr;gap:14px;margin-top:14px}
+.evf-chegada{display:grid;grid-template-columns:.85fr 1.3fr 1fr;gap:14px;margin-top:14px}
+.evf-corpos{display:flex;gap:10px;justify-content:center}.evf-corpos svg{height:190px;width:auto}
+.evf-regioes{display:grid;grid-template-columns:1fr 1fr;gap:0 10px}
+.evf-opcoes{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:4px 14px;margin-top:6px}
+.evf-foco{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:8px}
+.evf-foco label{border:1.5px solid #e3dcc7;border-radius:14px;padding:12px;background:rgba(255,255,255,.55);margin:0!important}
+.evf-foco b{font-family:Georgia,serif;font-size:16px;color:#2e3324;display:block}
+.evf-foco span{font-size:12px;color:#7a7d63}
+.evf-resposta{display:grid;grid-template-columns:.85fr 1.6fr;gap:14px;margin-top:14px}
+@media(max-width:900px){.evf-chegada,.evf-meta,.evf-resposta{grid-template-columns:1fr}}
 @media(max-width:900px){.avf-grid3{grid-template-columns:1fr}.avf-postural{grid-template-columns:1fr}.avf-vista{grid-template-columns:110px 1fr}}
 @media(max-width:760px){.avf-grid2,.avf-queixa,.avf-conduta{grid-template-columns:1fr}.avf-dor-grid{grid-template-columns:1fr 1fr}.avf-topo{flex-direction:column;align-items:flex-start;gap:14px}.avf-passos{margin:0;width:100%;max-width:none}.avf-folhas{width:120px;opacity:.35}}
 @media(max-width:520px){.avficha{padding:18px 14px 14px;border-radius:22px}.avf-titulo{font-size:27px}.avf-dupla,.avf-dor-grid{grid-template-columns:1fr}.avf-vista{grid-template-columns:88px 1fr}.avf-corpo svg{height:168px}.avf-salvar{padding:14px 24px}.avf-voltar{padding:12px 18px}}
@@ -698,7 +709,7 @@ const AJUDA=[
 ['Lembrete 3 dias antes do vencimento','<p>Quando faltam <b>3 dias ou menos</b> para vencer, aparece o selo amarelo <b>🔔 Vence em 3 dias</b> (ou amanhã, ou hoje) e um aviso no topo da lista.</p><ol><li>Toque no ícone <b>Lembrar</b> ao lado do Cobrar, ou abra a paciente e toque em <b>Enviar lembrete do vencimento</b>.</li><li>Abre o WhatsApp com um lembrete educado, sem tom de cobrança, dizendo que se já pagou é para desconsiderar.</li></ol><p>Vale também para quem está paga, porque é o próximo vencimento dela.</p>'],
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
-['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li><li>Em <b>Fotos posturais — evolução</b>, a foto da <b>avaliação inicial</b> fica fixa no topo como <b>início do tratamento</b>. Toque em <b>+ Adicionar novas fotos posturais</b> para tirar ou escolher as fotos de hoje (anterior, lateral e posterior, ou uma vista só), com data e observação: cada foto nova aparece <b>lado a lado com a do início</b>, para avaliar a evolução da postura. Fotos novas podem ser apagadas; a do início não muda.</li></ol>'],
+['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>+ Registrar sessão</b>: abre a ficha <b>Evolução do Paciente – Pilates Clássico</b>. Preencha data e número da sessão, <b>chegada do paciente</b>, <b>local da dor/desconforto</b> (marque as regiões), <b>intensidade da dor de 0 a 10</b> nos botõezinhos e observações da chegada; <b>foco da sessão</b>; <b>objetivo da sessão</b>; <b>equipamentos e acessórios</b> utilizados; técnicas de <b>fisioterapia</b>; <b>observação dos exercícios</b>; <b>orientações para casa</b>; <b>resposta do paciente pós-sessão</b> e <b>evolução e observações</b>. Fotos da sessão são opcionais. No fim, <b>assine com o dedo</b> (seu nome e CREFITO saem ao lado) e toque em <b>Salvar evolução</b>. A intensidade da dor alimenta o gráfico.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li><li>Em <b>Fotos posturais — evolução</b>, a foto da <b>avaliação inicial</b> fica fixa no topo como <b>início do tratamento</b>. Toque em <b>+ Adicionar novas fotos posturais</b> para tirar ou escolher as fotos de hoje (anterior, lateral e posterior, ou uma vista só), com data e observação: cada foto nova aparece <b>lado a lado com a do início</b>, para avaliar a evolução da postura. Fotos novas podem ser apagadas; a do início não muda.</li></ol>'],
 ['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li><li>No fim da ficha, <b>assine com o dedo</b> no quadro de assinatura (seu nome e CREFITO saem ao lado): a assinatura fica salva na ficha e sai no PDF; <b>Limpar assinatura</b> apaga para assinar de novo. Assinar é opcional — dá para <b>salvar o PDF sem assinar</b> e assinar no papel depois de imprimir.</li><li><b>Salvar ficha em PDF</b> baixa o PDF da ficha do jeito que ela está na tela, mesmo sem salvar a avaliação, pronto para imprimir. <b>Enviar PDF no WhatsApp</b> compartilha o arquivo: no celular, escolha o WhatsApp e a conversa; se o aparelho não compartilhar arquivo, o PDF baixa e o WhatsApp da paciente abre para você anexar pelo clipe. No histórico, cada avaliação também tem <b>Salvar PDF</b> e <b>Enviar PDF no WhatsApp</b>.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
@@ -1331,7 +1342,8 @@ function desenharEvolucao(){
   <div class="detalhe">
   ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
   ${e.conduta?`<b>Conduta / exercícios:</b> ${esc(e.conduta)}<br>`:''}
-  ${e.proximos?`<b>Próximos passos:</b> ${esc(e.proximos)}<br>`:''}
+  ${e.proximos?`<b>Orientações / próximos passos:</b> ${esc(e.proximos)}<br>`:''}
+  ${resumoDadosEvolucao(e)}
   ${fotos.length?`<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px">
    ${fotos.map(f=>`<img src="${f}" style="width:100%;height:110px;object-fit:cover;border-radius:10px;cursor:pointer" onclick="verFoto(this.src)">`).join('')}</div>`:''}
   <div class="acoes"><button class="vermelho" onclick="apagarEvolucao(${e.id})">Apagar registro</button></div>
@@ -1411,42 +1423,171 @@ function verFoto(src){const d=document.createElement('div');
  d.style.cssText='position:fixed;inset:0;background:rgba(10,30,20,.92);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px';
  d.innerHTML='<button aria-label="Fechar foto" style="position:absolute;top:calc(14px + env(safe-area-inset-top));right:14px;border:0;border-radius:999px;background:#fff;color:#14532d;font-weight:800;font-size:15px;padding:11px 18px;cursor:pointer;font-family:inherit">✕ Fechar</button><img src="'+src+'" style="max-width:100%;max-height:100%;border-radius:14px">';
  d.onclick=()=>d.remove();document.body.appendChild(d)}
+
+/* Evolução no modelo da foto (15/12/2026): ficha bege/serifada
+   "Evolução do Paciente – Pilates Clássico", mesmos campos e cartões.
+   Gráfico da dor, fotos posturais e compartilhamento continuam. */
+const EV_CHEGADA=['Sem dor','Com dor','Com desconforto','Cansado(a)'];
+const EV_REGIOES=['Cervical','Torácica','Lombar','Ombro','Cotovelo','Punho / Mão','Quadril','Joelho','Tornozelo / Pé'];
+const EV_FOCO=[['Inferiores','Membros inferiores'],['Superiores','Membros superiores'],['Abdômen','Core'],['Geral','Full Body'],['Coluna','Mobilidade e Estabilidade'],['Controle da Dor',''],['Fisioterapia','']];
+const EV_OBJETIVO=['Fortalecimento','Mobilidade','Estabilidade','Controle motor','Flexibilidade','Postura / Alinhamento','Alongamento','Alívio da dor','Condicionamento'];
+const EV_EQUIP=['Reformer','Cadillac (Trapeze Table)','Wall Unit','Wunda Chair (Chair)','Baby Chair (Arm Chair)','Electric Chair','Barril (Ladder Barrel)','Pedi Pole','Guilhotina (Guillotine)'];
+const EV_ACESS=['Hand Tens-o-Meter','Neck Stretcher','Bean Bag','Magic Circle Archive','Toe Exerciser','Breath a Cizer','Two by Four','Spine Corrector','Push Up Device','Foot Corrector Aluminum'];
+const EV_FISIO=['Liberação (miofascial / tecidual)','Dry Needling (agulhamento a seco)','TENS (estimulação elétrica transcutânea)','FES (estimulação elétrica funcional)','Laser (fotobiomodulação)','Ultrassom (terapêutico)','Mobilização Articular','Quiropraxia (ajuste articular)','Fisioterapia Pélvica'];
+const EV_RESPOSTA=['Sem dor','Dor leve','Dor moderada','Dor intensa','Sem desconforto','Com fadiga','Bem disposto(a)'];
+function evDados(e){try{return JSON.parse(e.dados||'{}')}catch(_){return{}}}
+function resumoDadosEvolucao(e){
+ const d=evDados(e);if(!Object.keys(d).length)return'';
+ const lista=v=>Array.isArray(v)&&v.length?v.join(', '):'';
+ const linhas=[
+  ['Sessão Nº',d.sessao_numero],['Chegada do paciente',[d.chegada,d.chegada_outros].filter(Boolean).join(' — ')],
+  ['Local da dor / desconforto',[lista(d.regioes),d.regioes_outros].filter(Boolean).join(' — ')],
+  ['Observações da chegada',d.obs_chegada],['Foco da sessão',lista(d.foco)],
+  ['Objetivo da sessão',[lista(d.objetivo),d.objetivo_outros].filter(Boolean).join(' — ')],
+  ['Equipamentos utilizados',lista(d.equipamentos)],['Acessórios utilizados',lista(d.acessorios)],
+  ['Acessórios de fisioterapia',d.acessorios_fisio],['Atendimento de fisioterapia',lista(d.fisio)],
+  ['Resposta do paciente (pós-sessão)',[lista(d.resposta),d.resposta_outros].filter(Boolean).join(' — ')],
+  ['Evolução e observações',d.evolucao_obs]];
+ let h=linhas.filter(([,v])=>v).map(([r,v])=>`<b>${r}:</b> ${esc(v)}<br>`).join('');
+ if(d.assinatura_fisio)h+=`<div style="margin-top:8px"><img src="${d.assinatura_fisio}" alt="Assinatura da fisioterapeuta" style="max-width:260px;max-height:90px;display:block"><b>Joice Ferreira Silva</b>${configJoice.crefito?' · CREFITO '+esc(configJoice.crefito):''} — Fisioterapeuta</div>`;
+ return h;
+}
+let evDorSel=null,evAssinaturaFeita=false;
+function evCheck(nome,valor){return `<label class="avf-check"><input type="checkbox" name="ev-${nome}" value="${esc(valor)}"><span>${esc(valor)}</span></label>`}
 function formEvolucao(){
- app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`<section class="card"><h2>Registrar sessão — ${esc(evoPaciente.nome)}</h2>
- <label>Data</label><input id="fe-data" type="date" value="${hojeStr()}">
- <label>Dor de 0 a 10: <b id="fe-dor-txt">5</b></label>
- <input id="fe-dor" type="range" min="0" max="10" step="1" value="5" oninput="document.getElementById('fe-dor-txt').textContent=this.value">
- <label>Observações da sessão</label><textarea id="fe-obs" placeholder="Como a paciente chegou, o que relatou..."></textarea>
- <label>Conduta / exercícios</label><textarea id="fe-conduta" placeholder="O que foi feito na sessão, exercícios passados..."></textarea>
- <label>Próximos passos</label><textarea id="fe-proximos" placeholder="Plano para a próxima sessão..."></textarea>
- <label>Fotos (antes/depois, da sessão)</label>
- <input id="fe-fotos" type="file" accept="image/*" multiple>
- <div id="fe-previa" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px"></div>
- <label class="check"><input type="checkbox" id="fe-visivel" checked><span>Mostrar esta sessão para a paciente no link de evolução</span></label>
- <label class="check"><input type="checkbox" id="fe-fotos-visiveis"><span>Compartilhar as fotos desta sessão com a paciente</span></label>
- <div class="erro" id="erro-fe"></div>
- <button class="btn" id="btn-fe" onclick="salvarEvolucao()">Salvar sessão</button>
- <button class="btn btn2" onclick="desenharEvolucao()">Cancelar</button></section>`;
+ evDorSel=null;evAssinaturaFeita=false;window._fotosEvo=[];
+ const numero=evoLista.length+1;
+ app.innerHTML=topoInterno('Voltar à evolução','desenharEvolucao()')+`
+ <section class="avficha">
+  <div class="avf-topo"><nav class="avf-passos" aria-label="Avaliação, Planejamento e Evolução">
+   <button type="button" class="avf-passo" onclick="abrirAvaliacao(${evoPaciente.id})"><i>${avIcone('prancheta')}</i>Avaliação</button><span class="avf-linha"></span>
+   <button type="button" class="avf-passo" onclick="abrirAvaliacao(${evoPaciente.id})"><i>${avIcone('alvo')}</i>Planejamento</button><span class="avf-linha"></span>
+   <button type="button" class="avf-passo on"><i>${avIcone('grafico')}</i>Evolução</button>
+  </nav></div>
+  <h2 class="avf-titulo">Evolução do Paciente – Pilates Clássico</h2>
+  <p class="avf-sub">Registro da sessão, conduta e evolução do tratamento</p>
+  <div class="evf-meta">
+   <div class="avf-card"><label>Paciente</label><select id="fe-paciente"><option>${esc(evoPaciente.nome)}</option></select></div>
+   <div class="avf-card"><label>Data da sessão</label><input id="fe-data" type="date" value="${hojeStr()}"></div>
+   <div class="avf-card"><label>Sessão Nº</label><input id="fe-numero" type="number" min="1" value="${numero}"></div>
+  </div>
+  <div class="evf-chegada">
+   <div class="avf-card"><h3>${avIcone('pessoa')} Chegada do Paciente</h3>
+    <p style="margin:0;color:#6d7057;font-size:13px">Como o paciente chegou hoje?</p>
+    ${EV_CHEGADA.map(v=>`<label class="avf-check"><input type="radio" name="ev-chegada" value="${v}"><span>${v}</span></label>`).join('')}
+    <label>Outros:</label><input id="fe-chegada-outros"></div>
+   <div class="avf-card"><h3>Local da dor / desconforto</h3>
+    <p style="margin:0 0 6px;color:#6d7057;font-size:13px">Marque a(s) região(ões):</p>
+    <div class="evf-corpos">${avCorpo('anterior')}${avCorpo('posterior')}</div>
+    <div class="evf-regioes">${EV_REGIOES.map(v=>evCheck('regioes',v)).join('')}</div>
+    <label>Outros:</label><input id="fe-regioes-outros"></div>
+   <div class="avf-card"><h3>Intensidade da dor</h3>
+    <p style="margin:0 0 8px;color:#6d7057;font-size:13px">(Escala de 0 a 10)</p>
+    <div class="avf-dor-btns" id="fe-dor-btns">${Array.from({length:11},(_,i)=>`<button type="button" data-dor="${i}" onclick="evDorSel=${i};document.querySelectorAll('#fe-dor-btns button').forEach(b=>b.classList.toggle('sel',+b.dataset.dor===${i}))">${i}</button>`).join('')}</div>
+    <label>Observações da chegada</label>
+    <textarea id="fe-obs-chegada" placeholder="Ex.: queixas, limitações, rigidez, como se sentiu nos últimos dias..."></textarea></div>
+  </div>
+  <div class="avf-card full"><h3>${avIcone('alvo')} Foco da Sessão</h3>
+   <p style="margin:0;color:#6d7057;font-size:13px">Selecione o principal objetivo do treino de hoje.</p>
+   <div class="evf-foco">${EV_FOCO.map(([v,s])=>`<label class="avf-check"><input type="checkbox" name="ev-foco" value="${v}"><span><b>${v}</b>${s?`<span>(${s})</span>`:''}</span></label>`).join('')}</div></div>
+  <div class="avf-grid2">
+   <div class="avf-card"><h3>${avIcone('alvo')} Objetivo da Sessão</h3>
+    ${EV_OBJETIVO.map(v=>evCheck('objetivo',v)).join('')}
+    <label>Outros:</label><input id="fe-objetivo-outros"></div>
+   <div class="avf-card"><h3>Equipamentos Utilizados – Pilates Clássico</h3>
+    <p style="margin:0;color:#6d7057;font-size:13px">Selecione os equipamentos utilizados na sessão.</p>
+    <div class="evf-opcoes">${EV_EQUIP.map(v=>evCheck('equipamentos',v)).join('')}</div>
+    <h3 style="margin-top:16px">Acessórios Utilizados</h3>
+    <p style="margin:0;color:#6d7057;font-size:13px">Selecione os acessórios utilizados na sessão.</p>
+    <div class="evf-opcoes">${EV_ACESS.map(v=>evCheck('acessorios',v)).join('')}</div>
+    <label>Acessórios de Fisioterapia — descreva o(s) acessório(s) utilizado(s):</label>
+    <input id="fe-acessorios-fisio"></div>
+  </div>
+  <div class="avf-card full"><h3>Atendimento de Fisioterapia</h3>
+   <p style="margin:0;color:#6d7057;font-size:13px">Marque os recursos e técnicas utilizados no atendimento.</p>
+   <div class="evf-opcoes">${EV_FISIO.map(v=>evCheck('fisio',v)).join('')}</div></div>
+  <div class="avf-card full"><h3>${avIcone('prancheta')} Observação dos Exercícios Realizados</h3>
+   <label>Registre os principais exercícios e observações da sessão.</label>
+   <textarea id="fe-exercicios"></textarea></div>
+  <div class="avf-card full"><h3>Orientações para Casa</h3>
+   <label>Registre as orientações e exercícios recomendados para o paciente realizar em casa.</label>
+   <textarea id="fe-orientacoes"></textarea></div>
+  <div class="evf-resposta">
+   <div class="avf-card"><h3>${avIcone('coracao')} Resposta do Paciente (pós-sessão)</h3>
+    <p style="margin:0;color:#6d7057;font-size:13px">Como o paciente se sentiu ao final da sessão?</p>
+    ${EV_RESPOSTA.map(v=>evCheck('resposta',v)).join('')}
+    <label>Outros:</label><input id="fe-resposta-outros"></div>
+   <div class="avf-card"><h3>${avIcone('prancheta')} Evolução e Observações</h3>
+    <label>Registro da evolução, ajustes, desempenho, comportamento e outras observações relevantes.</label>
+    <textarea id="fe-evolucao-obs" style="min-height:150px"></textarea></div>
+  </div>
+  <div class="avf-card full"><h3>Fotos da sessão (opcional)</h3>
+   <input id="fe-fotos" type="file" accept="image/*" multiple>
+   <div id="fe-previa" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:8px"></div>
+   <label class="avf-check"><input type="checkbox" id="fe-visivel" checked><span>Mostrar esta sessão para a paciente no link de evolução</span></label>
+   <label class="avf-check"><input type="checkbox" id="fe-fotos-visiveis"><span>Compartilhar as fotos desta sessão com a paciente</span></label></div>
+  <div class="avf-card full"><h3>${avIcone('lapis')} Assinatura da Fisioterapeuta</h3>
+   <div class="avf-assinatura"><canvas id="fe-assinatura" width="640" height="300"></canvas>
+   <div class="avf-ass-nome"><b>Joice Ferreira Silva</b>${configJoice.crefito?' · CREFITO '+esc(configJoice.crefito):''} — Fisioterapeuta</div>
+   <button type="button" class="avf-add" onclick="limparAssinaturaEvolucao()">Limpar assinatura</button></div></div>
+  <div class="erro" id="erro-fe"></div>
+  <div class="avf-rodape">
+   <button type="button" class="avf-voltar" onclick="desenharEvolucao()">‹ Voltar</button>
+   <div style="text-align:center;color:#6d7057;font-size:13px">Assinatura do Fisioterapeuta<br><b>Joice Ferreira Silva</b>${configJoice.crefito?' · CREFITO: '+esc(configJoice.crefito):''}</div>
+   <button type="button" class="avf-salvar" id="btn-fe" onclick="salvarEvolucao()">✓ Salvar evolução</button>
+  </div>
+ </section>`;
+ window.scrollTo(0,0);
+ prepararAssinaturaEvolucao();
  $('#fe-fotos').addEventListener('change',async e=>{
   window._fotosEvo=[];
   for(const f of [...e.target.files].slice(0,8))window._fotosEvo.push(await comprimirFoto(f));
   $('#fe-previa').innerHTML=window._fotosEvo.map(f=>'<img src="'+f+'" style="width:100%;height:90px;object-fit:cover;border-radius:10px">').join('');
  });
 }
+function prepararAssinaturaEvolucao(){
+ const c=document.getElementById('fe-assinatura');if(!c||c._pronto)return;c._pronto=true;
+ const ctx=c.getContext('2d');let desenhando=false,ult=null,comp=0;
+ ctx.lineWidth=3.4;ctx.lineCap='round';ctx.strokeStyle='#243020';
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.addEventListener('pointerdown',e=>{desenhando=true;ult=pos(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!desenhando)return;const q=pos(e);
+  comp+=Math.hypot(q[0]-ult[0],q[1]-ult[1]);ctx.beginPath();ctx.moveTo(...ult);ctx.lineTo(...q);ctx.stroke();ult=q;
+  if(comp>40)evAssinaturaFeita=true});
+ c.addEventListener('pointerup',()=>desenhando=false);
+ c._limpar=()=>{ctx.clearRect(0,0,c.width,c.height);comp=0;evAssinaturaFeita=false};
+}
+function limparAssinaturaEvolucao(){const c=document.getElementById('fe-assinatura');if(c&&c._limpar)c._limpar()}
 function comprimirFoto(file){return new Promise(res=>{const img=new Image();
  img.onload=()=>{const c=document.createElement('canvas');const esc2=Math.min(1,1000/Math.max(img.width,img.height));
   c.width=img.width*esc2;c.height=img.height*esc2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
   res(c.toDataURL('image/jpeg',.78))};
  img.src=URL.createObjectURL(file)})}
 async function salvarEvolucao(){
+ const marcados=n=>[...document.querySelectorAll(`input[name="ev-${n}"]:checked`)].map(el=>el.value);
+ const chegada=document.querySelector('input[name="ev-chegada"]:checked');
+ const ass=document.getElementById('fe-assinatura');
+ const dados={
+  sessao_numero:$('#fe-numero').value.trim(),
+  chegada:chegada?chegada.value:'',chegada_outros:$('#fe-chegada-outros').value.trim(),
+  regioes:marcados('regioes'),regioes_outros:$('#fe-regioes-outros').value.trim(),
+  obs_chegada:$('#fe-obs-chegada').value.trim(),foco:marcados('foco'),
+  objetivo:marcados('objetivo'),objetivo_outros:$('#fe-objetivo-outros').value.trim(),
+  equipamentos:marcados('equipamentos'),acessorios:marcados('acessorios'),
+  acessorios_fisio:$('#fe-acessorios-fisio').value.trim(),fisio:marcados('fisio'),
+  resposta:marcados('resposta'),resposta_outros:$('#fe-resposta-outros').value.trim(),
+  evolucao_obs:$('#fe-evolucao-obs').value.trim(),
+  assinatura_fisio:(ass&&evAssinaturaFeita)?ass.toDataURL('image/png'):''};
  const btn=$('#btn-fe');btn.disabled=true;btn.textContent='Salvando...';
  try{await api('/api/joice/pacientes/'+evoPaciente.id+'/evolucao',{method:'POST',body:JSON.stringify({
-  data:$('#fe-data').value,dor:+$('#fe-dor').value,observacoes:$('#fe-obs').value.trim(),
-  conduta:$('#fe-conduta').value.trim(),proximos:$('#fe-proximos').value.trim(),
+  data:$('#fe-data').value,dor:evDorSel,
+  observacoes:dados.obs_chegada,conduta:$('#fe-exercicios').value.trim(),
+  proximos:$('#fe-orientacoes').value.trim(),dados,
   fotos:window._fotosEvo||[],visivel:$('#fe-visivel').checked,fotos_visiveis:$('#fe-fotos-visiveis').checked})});
   window._fotosEvo=[];telaEvolucao(evoPaciente.id);
- }catch(e){erro('#erro-fe',e.message);btn.disabled=false;btn.textContent='Salvar sessão'}
+ }catch(e){erro('#erro-fe',e.message);btn.disabled=false;btn.textContent='✓ Salvar evolução'}
 }
+
 async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'))return;
  await api('/api/joice/evolucao/'+id,{method:'DELETE'});telaEvolucao(evoPaciente.id)}
 
