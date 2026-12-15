@@ -437,6 +437,13 @@
       .sucesso .check{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
       .aviso-contato{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
       .aviso-contato .icone{border:1.5px solid color-mix(in srgb,var(--gold) 72%,#fff)}
+          @media (min-width: 761px) {
+        .card,.apresentacao{transition:border-color .15s,box-shadow .15s}
+        .card:hover,.apresentacao:hover{border-color:var(--gold)}
+        .topbar .area:hover{border-color:var(--gold)}
+        .btn:hover{border-color:var(--gold)}
+        .termo,.resumo,.aceite{border-color:var(--borda-dourada)}
+      }
     </style>
   </head>
   <body>
