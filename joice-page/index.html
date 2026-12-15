@@ -69,6 +69,7 @@ textarea{min-height:76px;resize:vertical}
 .selo{font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px;background:#eef3ec;color:var(--suave);white-space:nowrap}
 .selo.pago{background:#e2f4e4;color:#166534}.selo.vencido{background:#fdecec;color:#b91c1c}.selo.hoje{background:#fdf3d8;color:#92600a}
 .selo.lembrete{background:#fff3d6;color:#92600a;border:1px solid #f0d48a}
+.selo.aniversario{background:#fde7f1;color:#9d174d;border:1px solid #f5b8d0}
 /* Cor por modalidade na agenda (duvida da Joice, 14/12/2026) */
 .selo.mod-individual{background:#dff0ea;color:#0f5a4d}
 .selo.mod-dupla{background:#efe7fd;color:#5b21b6}
@@ -83,6 +84,8 @@ textarea{min-height:76px;resize:vertical}
 .selos{display:flex;flex-direction:column;align-items:flex-end;gap:4px;flex:none}
 .lembrete-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#92600a;font-weight:800;font-size:10px;line-height:1}
 .lembrete-mini svg{width:26px;height:26px;display:block}
+.aniversario-mini{flex:none;display:flex;flex-direction:column;align-items:center;gap:1px;text-decoration:none;color:#9d174d;font-weight:800;font-size:10px;line-height:1}
+.aniversario-mini svg{width:26px;height:26px;display:block}
 .acoes{display:flex;flex-wrap:wrap;gap:8px;margin-top:13px}
 .acoes button,.acoes a{border:0;border-radius:999px;padding:10px 15px;font-weight:800;font-size:13px;cursor:pointer;text-decoration:none}
 .verde{background:#1faa55;color:#fff}.claro{background:#eef3ec;color:var(--verde2)}.vermelho{background:#fdecec;color:#b91c1c}
@@ -254,6 +257,7 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .aj-previa{border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap;font-size:14.5px}
 .aj-previa.cobranca{background:#e7f6ec;border:1px solid #cfe8d4}
 .aj-previa.lembrete{background:#fff8e6;border:1px solid #f0d48a}
+.aj-previa.aniversario{background:#fdf2f7;border:1px solid #f5b8d0}
 .aj-acoes-linha{display:flex;justify-content:flex-end}
 .aj-rubrica-salva{display:flex;align-items:center;gap:12px;background:#f4f8f4;border:1px solid #dfeade;border-radius:14px;padding:10px 14px;margin-bottom:10px}
 .aj-rubrica-salva img{max-height:56px;max-width:130px;background:#fff;border:1px solid var(--linha);border-radius:10px}
@@ -433,7 +437,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:'',cor_principal:'',cor_destaque:'',cor_barra:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 /* Aparencia: cores escolhidas pela Joice, com contraste legivel garantido */
 const COR_PADRAO={principal:'#14532d',destaque:'#b98a3e',barra:'#ffffff'};
 const CORES_BARRA=[['Branco','#ffffff'],['Bege','#f3ead9'],['Rosa claro','#fbe7ef'],['Cinza','#e8eaed'],
@@ -505,6 +509,7 @@ const AJUDA=[
 ['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2 e <b>trio</b> até 3; a seguinte é recusada.</li><li>Paciente individual também não entra em horário já ocupado por dupla ou trio.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
 ['Cobrar uma paciente','<ol><li>Na lista, paciente <b>pendente ou vencida</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome dela, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quando ela pagar, abra a paciente e marque como <b>paga</b>: o valor entra sozinho nas Finanças.</p>'],
 ['Lembrete 3 dias antes do vencimento','<p>Quando faltam <b>3 dias ou menos</b> para vencer, aparece o selo amarelo <b>🔔 Vence em 3 dias</b> (ou amanhã, ou hoje) e um aviso no topo da lista.</p><ol><li>Toque no ícone <b>Lembrar</b> ao lado do Cobrar, ou abra a paciente e toque em <b>Enviar lembrete do vencimento</b>.</li><li>Abre o WhatsApp com um lembrete educado, sem tom de cobrança, dizendo que se já pagou é para desconsiderar.</li></ol><p>Vale também para quem está paga, porque é o próximo vencimento dela.</p>'],
+['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
@@ -513,7 +518,7 @@ const AJUDA=[
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
 ['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
 ['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez.</li><li>Preencha o seu <b>CREFITO</b> e toque em <b>Salvar configurações</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
-['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b> e outro para a <b>mensagem de lembrete</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
+['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
 ['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b> e a <b>cor da barra de tarefas</b> (a barra de baixo do celular) nos seletores.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
 ['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b> (também fica no fim da lista de Pacientes).</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
@@ -572,6 +577,7 @@ function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['P
 function desenharPainel(){atualizarBarraBaixo(true);
  const vencidas=pacientes.filter(p=>estadoPag(p)[1]==='vencido');
  const vencendo=pacientes.filter(p=>naJanelaLembrete(p));
+ const aniversariantes=pacientes.filter(p=>naJanelaAniversario(p)).sort((a,b)=>diasParaAniversario(a)-diasParaAniversario(b));
  const ordenadas=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em);
  app.innerHTML=`
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
@@ -586,6 +592,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
   <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
   <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
  ${vencidas.length?`<div class="aviso">${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
+ ${aniversariantes.length?`<div class="aviso">🎂 Aniversário chegando: ${aniversariantes.map(p=>esc(p.nome.split(' ')[0])+' — '+fmtDiaMes(proximoAniversario(p))+' ('+textoAniversario(p).toLowerCase()+')').join(', ')}. Toque em Parabéns para enviar no WhatsApp.</div>`:''}
  ${vencendo.length?`<div class="aviso">🔔 ${vencendo.length} paciente(s) vencendo em até 3 dias: ${vencendo.map(p=>esc(p.nome.split(' ')[0])+' ('+textoDiasVencer(p).toLowerCase()+')').join(', ')}. Toque em Lembrar para enviar o lembrete.</div>`:''}
  ${avisoFaltasSeguidas()}
  <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
@@ -595,7 +602,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
  :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
- if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete()}
+ if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
 }
 async function abrirPaciente(id){
  const det=document.getElementById('det-'+id);det.classList.toggle('oculto');
@@ -647,14 +654,45 @@ function msgLembrete(p){
  if(personalizada)return aplicarMarcadores(personalizada,p);
  return msgPadraoLembrete(p);
 }
+/* Aniversario: aviso uma semana antes (7, 6, ... 1 e hoje),
+   usando a data de nascimento do cadastro. */
+function proximoAniversario(p){
+ if(!p.nascimento)return null;
+ const partes=String(p.nascimento).split('-').map(Number);
+ if(partes.length!==3||!partes[1]||!partes[2])return null;
+ const hoje=new Date(hojeStr()+'T12:00:00');
+ const montar=ano=>{let d=new Date(ano,partes[1]-1,partes[2],12);
+  if(d.getMonth()!==partes[1]-1)d=new Date(ano,partes[1]-1+1,0,12); /* 29/02 em ano sem bissexto: 28/02 */
+  return d};
+ let d=montar(hoje.getFullYear());
+ if(d<hoje)d=montar(hoje.getFullYear()+1);
+ return d;
+}
+function diasParaAniversario(p){const d=proximoAniversario(p);
+ if(!d)return null;
+ return Math.round((d-new Date(hojeStr()+'T12:00:00'))/864e5)}
+function naJanelaAniversario(p){const d=diasParaAniversario(p);return d!==null&&d>=0&&d<=7}
+function textoAniversario(p){const d=diasParaAniversario(p);
+ if(d===0)return 'Aniversário hoje';if(d===1)return 'Aniversário amanhã';
+ return 'Aniversário em '+d+' dias'}
+function fmtDiaMes(d){return d?String(d.getDate()).padStart(2,'0')+'/'+String(d.getMonth()+1).padStart(2,'0'):''}
+function msgPadraoAniversario(p){
+ return `Feliz aniversário, ${p.nome.split(' ')[0]}! 🎂🎉 Aqui é a Joice Ferreira, da fisioterapia. Que seu novo ano venha com muita saúde, alegria e conquistas. Um abraço carinhoso! 🌻`;
+}
+function msgAniversario(p){
+ const personalizada=(configJoice.mensagem_aniversario||'').trim();
+ if(personalizada)return aplicarMarcadores(personalizada,p);
+ return msgPadraoAniversario(p);
+}
 function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
  const dias=p.vencimento&&!p.pago?Math.round((new Date(hojeStr())-new Date(p.vencimento))/864e5):0;
- const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);
+ const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);const aniversario=naJanelaAniversario(p);
  return `<div class="pac"><div class="cab" onclick="abrirPaciente(${p.id})">
   <div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
   <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(p.modalidade):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
   <button type="button" class="evo-mini" title="Evolução" aria-label="Evolução de ${esc(p.nome)}" onclick="event.stopPropagation();telaEvolucao(${p.id})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e7f1e8"/><path d="M5 16.5 9 11l3.2 3L17.5 7" fill="none" stroke="#14665f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="11" r="1.7" fill="#b98a3e"/><circle cx="17.5" cy="7" r="1.7" fill="#b98a3e"/></svg><span>Evolução</span></button></div>
-  <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}</span>
+  <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}${aniversario?`<span class="selo aniversario">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}</span>`:''}</span>
+  ${aniversario&&p.whatsapp?`<a class="aniversario-mini" target="_blank" title="Enviar parabéns no WhatsApp" aria-label="Enviar parabéns para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgAniversario(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#db2777"/><path fill="#fff" d="M16 6.2c.9 1 1.4 1.7 1.4 2.5 0 .9-.6 1.5-1.4 1.5s-1.4-.6-1.4-1.5c0-.8.5-1.5 1.4-2.5zm-1 5h2v3h-2zm-7.5 3.2c1.2 0 1.6.8 2.8.8s1.6-.8 2.8-.8 1.6.8 2.9.8 1.6-.8 2.8-.8 1.6.8 2.7.8v6.1a2.2 2.2 0 0 1-2.2 2.2H9.7a2.2 2.2 0 0 1-2.2-2.2z"/></svg><span>Parabéns</span></a>`:''}
   ${lembrar&&p.whatsapp?`<a class="lembrete-mini" target="_blank" title="Enviar lembrete do vencimento" aria-label="Enviar lembrete do vencimento para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgLembrete(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5b921"/><path fill="#fff" d="M16 7a6.5 6.5 0 0 0-6.5 6.5c0 4.5-1.8 6-1.8 6h16.6s-1.8-1.5-1.8-6A6.5 6.5 0 0 0 16 7zm0 16.8a2.6 2.6 0 0 0 2.6-2.6H13.4A2.6 2.6 0 0 0 16 23.8z"/></svg><span>Lembrar</span></a>`:''}
   ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
  <div class="detalhe oculto" id="det-${p.id}">
@@ -667,6 +705,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${p.plano?`<b>Plano:</b> ${esc(p.plano)}${p.modalidade?' · '+esc(p.modalidade):''}<br>`:''}
   ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.dia_vencimento?`<b>Vencimento:</b> todo dia ${p.dia_vencimento}${p.vencimento?' · próximo: '+fmtData(p.vencimento):''}<br>`:p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
   ${p.forma_pagamento?`<b>Pagamento:</b> ${esc(p.forma_pagamento)}<br>`:''}
+  ${aniversario?`<div class="aviso" style="margin:10px 0 0">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}. Envie os parabéns pelo botão abaixo.</div>`:''}
   ${lembrar?`<div class="aviso" style="margin:10px 0 0">🔔 ${textoDiasVencer(p)}${p.vencimento?' · '+fmtData(p.vencimento):''}${p.valor?' · R$ '+esc(p.valor):''}. Envie o lembrete pelo botão abaixo.</div>`:''}
   ${htmlPlano(p)}
   ${p.tem_rubrica||p.rubrica?`<b>Rubrica:</b><br><span id="rubrica-${p.id}">${p.rubrica?'<img src="'+p.rubrica+'">':'carregando...'}</span><br>`:''}
@@ -674,6 +713,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
    ${p.whatsapp&&p.vencimento?`<a class="claro" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">Enviar lembrete do vencimento</a>`:''}
+   ${aniversario&&p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msgAniversario(p))}">Enviar parabéns no WhatsApp</a>`:''}
    ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`
     :p.whatsapp?`<button class="verde" onclick="enviarContratoWhats(${p.id})">Enviar contrato para assinar</button>`:''}
    <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
@@ -1462,6 +1502,14 @@ function htmlConfig(){
    <div id="previa-lembrete" class="aj-previa lembrete"></div>
    <div class="aj-acoes-linha"><button class="limpar" onclick="voltarLembretePadrao()">Voltar à mensagem padrão</button></div>
   </div>
+  <div class="aj-sub">
+   <h4><i style="background:#db2777"></i>Mensagem de aniversário</h4>
+   <p class="aj-dica">O sistema avisa <b>7 dias antes</b> do aniversário de cada paciente, com selo na lista e botão para enviar os parabéns. O marcador <b>{nome}</b> é trocado sozinho pelo nome de cada paciente.</p>
+   <textarea id="config-msg-aniversario" maxlength="1000" placeholder="Ex.: Feliz aniversário, {nome}! 🎂 Que seu novo ano venha com muita saúde e alegria. Um abraço carinhoso! 🌻" oninput="atualizarPreviaAniversario()">${esc(configJoice.mensagem_aniversario||'')}</textarea>
+   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <div id="previa-aniversario" class="aj-previa aniversario"></div>
+   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarAniversarioPadrao()">Voltar à mensagem padrão</button></div>
+  </div>
  </section>
 
  <div class="aj-salvar">
@@ -1501,6 +1549,17 @@ function voltarLembretePadrao(){
  const campo=$('#config-msg-lembrete');if(!campo)return;
  campo.value='';atualizarPreviaLembrete();
 }
+function atualizarPreviaAniversario(){
+ const campo=$('#config-msg-aniversario'),previa=$('#previa-aniversario');
+ if(!campo||!previa)return;
+ const exemplo={nome:'Maria'},texto=campo.value.trim();
+ previa.textContent=texto?aplicarMarcadores(texto,exemplo)
+  :msgPadraoAniversario(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+}
+function voltarAniversarioPadrao(){
+ const campo=$('#config-msg-aniversario');if(!campo)return;
+ campo.value='';atualizarPreviaAniversario();
+}
 function voltarMsgPadrao(){
  const campo=$('#config-msg-cobranca');if(!campo)return;
  campo.value='';atualizarPreviaCobranca();
@@ -1537,7 +1596,7 @@ async function voltarCoresPadrao(){
  }catch(e){erro('#erro-config',e.message)}
 }
 async function salvarConfig(){
- const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim(),
+ const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim(),mensagem_aniversario:$('#config-msg-aniversario').value.trim(),
   cor_principal:$('#config-cor-principal').value,cor_destaque:$('#config-cor-destaque').value,cor_barra:$('#config-cor-barra').value};
  if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
  try{configJoice=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify(b)});aplicarCoresSalvas();
