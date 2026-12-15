@@ -106,8 +106,8 @@
         display: block;
         width: 100%;
         height: auto;
-        aspect-ratio: 1102 / 538;
-        object-fit: cover;
+        /* proporção natural da arte, sem cortar nada */
+        object-fit: contain;
       }
       .sr-only {
         position: absolute; width: 1px; height: 1px;
@@ -428,7 +428,7 @@
     <main class="wrap">
       <section class="apresentacao" aria-labelledby="tituloApresentacao">
         <h1 id="tituloApresentacao" class="sr-only">Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular.</h1>
-        <img src="/cartao-apresentacao.jpg" alt="Joice Ferreira Fisioterapia — Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular." width="1102" height="538" fetchpriority="high" />
+        <img src="/cartao-apresentacao.jpg?v=2" alt="Joice Ferreira Fisioterapia — Seu atendimento começa aqui. Cadastro e termo em poucos minutos, direto pelo celular." width="1102" height="538" fetchpriority="high" />
       </section>
 
       <div class="card" id="cartao">
