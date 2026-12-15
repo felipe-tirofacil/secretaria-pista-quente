@@ -483,6 +483,12 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .avf-voltar{border:1.5px solid #cfc7ab;background:transparent;color:#5c6644;border-radius:999px;padding:12px 26px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer}
 .avf-salvar{border:0;background:#5c6644;color:#fff;border-radius:999px;padding:14px 40px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 10px 24px rgba(92,102,68,.3)}
 .avf-salvar:disabled{opacity:.55}
+.avf-assinatura canvas{width:100%;height:150px;border:2px dashed #b9a86a;border-radius:14px;background:#fff;touch-action:none;display:block}
+.avf-assinatura .avf-ass-nome{margin-top:8px;color:#3c4630;font-size:14px}
+.avf-pdf-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px;position:relative;z-index:1}
+.avf-pdf-btn{border:1.5px solid #5c6644;background:#fff;color:#42512f;border-radius:999px;padding:12px 22px;font-family:inherit;font-weight:800;font-size:14.5px;cursor:pointer}
+.avf-pdf-btn.verde{background:#1d7a4f;border-color:#1d7a4f;color:#fff}
+.avf-pdf-btn:disabled{opacity:.55}
 .avficha .erro{background:#f9e8e2;color:#8c3a1d}
 @media(max-width:900px){.avf-grid3{grid-template-columns:1fr}.avf-postural{grid-template-columns:1fr}.avf-vista{grid-template-columns:110px 1fr}}
 @media(max-width:760px){.avf-grid2,.avf-queixa,.avf-conduta{grid-template-columns:1fr}.avf-dor-grid{grid-template-columns:1fr 1fr}.avf-topo{flex-direction:column;align-items:flex-start;gap:14px}.avf-passos{margin:0;width:100%;max-width:none}.avf-folhas{width:120px;opacity:.35}}
@@ -693,7 +699,7 @@ const AJUDA=[
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li><li>Em <b>Fotos posturais — evolução</b>, a foto da <b>avaliação inicial</b> fica fixa no topo como <b>início do tratamento</b>. Toque em <b>+ Adicionar novas fotos posturais</b> para tirar ou escolher as fotos de hoje (anterior, lateral e posterior, ou uma vista só), com data e observação: cada foto nova aparece <b>lado a lado com a do início</b>, para avaliar a evolução da postura. Fotos novas podem ser apagadas; a do início não muda.</li></ol>'],
-['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
+['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li><li>No fim da ficha, <b>assine com o dedo</b> no quadro de assinatura (seu nome e CREFITO saem ao lado): a assinatura fica salva na ficha e sai no PDF; <b>Limpar assinatura</b> apaga para assinar de novo. Assinar é opcional — dá para <b>salvar o PDF sem assinar</b> e assinar no papel depois de imprimir.</li><li><b>Salvar ficha em PDF</b> baixa o PDF da ficha do jeito que ela está na tela, mesmo sem salvar a avaliação, pronto para imprimir. <b>Enviar PDF no WhatsApp</b> compartilha o arquivo: no celular, escolha o WhatsApp e a conversa; se o aparelho não compartilhar arquivo, o PDF baixa e o WhatsApp da paciente abre para você anexar pelo clipe. No histórico, cada avaliação também tem <b>Salvar PDF</b> e <b>Enviar PDF no WhatsApp</b>.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
@@ -785,6 +791,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
  :aba==='avaliacao'?htmlAvaliacao():aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
+ if(aba==='avaliacao'&&avTela==='form')prepararAssinaturaAvaliacao();
  if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
 }
 async function abrirPaciente(id){
@@ -1023,7 +1030,7 @@ async function enviarPlanoWhats(id){
    +'• *Vencimento: todo dia '+b.dia_vencimento+(b.vencimento?' (próximo: '+fmtData(b.vencimento)+')':'')+'*\n'
    +'• Pagamento: '+b.forma_pagamento+'\n\n'
    +'Qualquer dúvida, estou à disposição.'
-   +(configJoice.crefito?'\n\nJoice Ferreira Silva — Fisioterapeuta\nCREFITO '+configJoice.crefito:'');
+   +(configJoice.crefito?'\n\nJoice Ferreira Silva · CREFITO '+configJoice.crefito:'');
   const link=waLink(b.whatsapp,msg);
   if(janela)janela.location=link;else location.href=link;
   telaPainel();
@@ -1039,7 +1046,7 @@ async function enviarContratoWhats(id){const p=pacientes.find(x=>x.id===id);
    +'Para deixar tudo certinho, falta só você assinar o termo de contrato. '
    +'É rápido, direto pelo celular, e seus dados já estão preenchidos — é só conferir: '+link
    +'\n\nO link vale por 30 dias. Qualquer dúvida, estou à disposição.'
-   +(configJoice.crefito?'\n\nJoice Ferreira Silva — Fisioterapeuta\nCREFITO '+configJoice.crefito:'');
+   +(configJoice.crefito?'\n\nJoice Ferreira Silva · CREFITO '+configJoice.crefito:'');
   const wa=waLink(p.whatsapp,msg);
   if(janela)janela.location=wa;else location.href=wa;
  }catch(e){if(janela)janela.close();alert(e.message)}}
@@ -1591,6 +1598,8 @@ function htmlAvaliacaoPaciente(){
   <div class="acoes">
    <button class="claro" onclick="editarAvaliacao(${a.id})">Editar</button>
    <button class="claro" onclick="copiarAvaliacao(${a.id},this)">Copiar resumo</button>
+   <button class="claro" onclick="baixarPdfAvaliacaoSalva(${a.id},this)">Salvar PDF</button>
+   <button class="claro" onclick="enviarPdfAvaliacaoSalvaWhats(${a.id},this)">Enviar PDF no WhatsApp</button>
    <button class="vermelho" onclick="apagarAvaliacao(${a.id})">Apagar</button>
   </div></div>`).join('')
  :'<p style="color:#5a7264">Nenhuma avaliação registrada ainda para esta paciente. Toque em <b>+ Nova avaliação</b> para fazer a primeira.</p>'}
@@ -1759,6 +1768,16 @@ function htmlFormAvaliacao(){
   <p>Estes campos vieram da ficha antiga desta avaliação e continuam salvos. Edite aqui se precisar; o que já foi aproveitado na ficha nova aparece preenchido nos cartões acima.</p>
   ${antigos.map(([c,r])=>`<label for="av-ant-${c}">${r}</label><textarea id="av-ant-${c}">${esc(a[c])}</textarea>`).join('')}
  </details>`:''}
+ ${cartao('lapis','Assinatura da fisioterapeuta',`<div class="avf-assinatura">
+   <p style="margin:0 0 10px;color:#5c6644;font-size:14px">Assine com o dedo no quadro abaixo. A assinatura fica salva nesta ficha e sai no PDF. Se preferir, pode salvar o PDF sem assinar e assinar no papel depois de imprimir.</p>
+   <canvas id="av-assinatura" width="640" height="300"></canvas>
+   <div class="avf-ass-nome"><b>Joice Ferreira Silva</b>${configJoice.crefito?' · CREFITO '+esc(configJoice.crefito):''} — Fisioterapeuta</div>
+   <button type="button" class="avf-add" onclick="limparAssinaturaAvaliacao()">Limpar assinatura</button>
+  </div>`,'full')}
+ <div class="avf-pdf-acoes">
+  <button type="button" class="avf-pdf-btn" onclick="baixarPdfAvaliacao(this)">Salvar ficha em PDF</button>
+  <button type="button" class="avf-pdf-btn verde" onclick="enviarPdfAvaliacaoWhats(this)">Enviar PDF no WhatsApp</button>
+ </div>
  <div class="erro" id="erro-av"></div>
  <div class="avf-rodape">
   <button type="button" class="avf-voltar" onclick="avTela='paciente';desenharPainel();window.scrollTo(0,0)">‹ Voltar</button>
@@ -1808,6 +1827,105 @@ function adicionarTeste(){
  corpo.appendChild(tr);
  const campo=tr.querySelector('.av-teste-nome');if(campo)campo.focus();
 }
+let avAssinaturaFeita=false;
+function prepararAssinaturaAvaliacao(){
+ const c=document.getElementById('av-assinatura');if(!c||c._pronto)return;c._pronto=true;
+ const ctx=c.getContext('2d');let desenhando=false,ult=null,comp=0;avAssinaturaFeita=false;
+ ctx.lineWidth=3.4;ctx.lineCap='round';ctx.strokeStyle='#243020';
+ if(avEditando&&avEditando.assinatura_fisio){
+  const img=new Image();img.onload=()=>{ctx.drawImage(img,0,0,c.width,c.height);avAssinaturaFeita=true};
+  img.src=avEditando.assinatura_fisio;
+ }
+ const pos=e=>{const r=c.getBoundingClientRect();return[(e.clientX-r.left)*c.width/r.width,(e.clientY-r.top)*c.height/r.height]};
+ c.addEventListener('pointerdown',e=>{desenhando=true;ult=pos(e);c.setPointerCapture(e.pointerId)});
+ c.addEventListener('pointermove',e=>{if(!desenhando)return;const q=pos(e);
+  comp+=Math.hypot(q[0]-ult[0],q[1]-ult[1]);ctx.beginPath();ctx.moveTo(...ult);ctx.lineTo(...q);ctx.stroke();ult=q;
+  if(comp>40)avAssinaturaFeita=true});
+ c.addEventListener('pointerup',()=>desenhando=false);
+ c._limpar=()=>{ctx.clearRect(0,0,c.width,c.height);comp=0;avAssinaturaFeita=false};
+}
+function limparAssinaturaAvaliacao(){const c=document.getElementById('av-assinatura');if(c&&c._limpar)c._limpar()}
+function coletarAvaliacao(){
+ const valor=id=>{const el=document.getElementById('av-'+id);return el?el.value.trim():''};
+ const radio=c=>{const el=document.querySelector(`input[name="av-${c}"]:checked`);return el?el.value:''};
+ const marcados=c=>JSON.stringify([...document.querySelectorAll(`input[name="av-${c}"]:checked`)].map(el=>el.value));
+ const dorBtn=document.querySelector('#av-dor-btns button.sel');
+ const b={data:$('#av-data').value,tipo:$('#av-tipo').value,dor:dorBtn?+dorBtn.dataset.dor:null};
+ for(const c of['objetivo_principal','objetivos_especificos','diagnostico_medico','diagnostico_qual',
+  'medico_responsavel','especialidade','medicamentos_quais','indicacao_como_chegou',
+  'cirurgias_quais','cirurgias_quando','condicoes_outras','queixa','dor_local','dor_inicio',
+  'dor_piora','dor_alivia','postural_anterior_obs','postural_lateral_obs','postural_posterior_obs',
+  'observacoes','objetivos_terapeuticos','frequencia_semanal','planejamento_inicial','reavaliacao'])
+  b[c]=valor(c);
+ for(const c of['medicamentos_uso','historico_cirurgico','dor_tipo','limitacao_diaria'])b[c]=radio(c);
+ for(const c of['indicacao_de','condicoes_saude','avaliacao_fisica'])b[c]=marcados(c);
+ b.postural_anterior_foto=avFotos.anterior||'';b.postural_lateral_foto=avFotos.lateral||'';b.postural_posterior_foto=avFotos.posterior||'';
+ const ass=document.getElementById('av-assinatura');
+ b.assinatura_fisio=(ass&&avAssinaturaFeita)?ass.toDataURL('image/png'):'';
+ b.testes_lista=JSON.stringify([...document.querySelectorAll('#av-testes-corpo tr')]
+  .map(tr=>({teste:tr.querySelector('.av-teste-nome').value.trim(),
+             resultado:tr.querySelector('.av-teste-resultado').value.trim()}))
+  .filter(t=>t.teste||t.resultado));
+ for(const[c]of AV_ANTIGOS){
+  const el=document.getElementById('av-ant-'+c);
+  b[c]=el?el.value.trim():(avEditando&&avEditando[c])||'';
+ }
+ return b;
+}
+async function gerarPdfAvaliacaoAtual(){
+ const r=await fetch('/api/joice/pacientes/'+avPaciente.id+'/avaliacoes/pdf',
+  {method:'POST',headers:{'Content-Type':'application/json',
+   ...(localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{})},
+   body:JSON.stringify(coletarAvaliacao())});
+ if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Não foi possível gerar o PDF.')}
+ return r.blob();
+}
+async function gerarPdfAvaliacaoSalva(id){
+ const r=await fetch('/api/joice/avaliacoes/'+id+'/pdf',
+  {headers:localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{}});
+ if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Não foi possível gerar o PDF.')}
+ return r.blob();
+}
+function nomePdfAvaliacao(){return 'Avaliação - '+(avPaciente?avPaciente.nome:'paciente')+'.pdf'}
+function salvarBlobPdf(blob){
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=nomePdfAvaliacao();
+ document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+}
+async function compartilharPdfWhats(blob,btn){
+ const arquivo=new File([blob],nomePdfAvaliacao(),{type:'application/pdf'});
+ if(navigator.canShare&&navigator.canShare({files:[arquivo]})){
+  await navigator.share({files:[arquivo],title:'Avaliação Fisioterapêutica',
+   text:'Avaliação fisioterapêutica de '+(avPaciente?avPaciente.nome:'')});
+  return;
+ }
+ /* Sem compartilhamento de arquivo neste aparelho: baixa o PDF e abre
+    o WhatsApp da paciente para anexar o arquivo baixado. */
+ salvarBlobPdf(blob);
+ const msg='Olá, '+(avPaciente?avPaciente.nome.split(' ')[0]:'')+'! Segue a sua avaliação fisioterapêutica em PDF. 🌻'
+  +'\n\nJoice Ferreira Silva'+(configJoice.crefito?' · CREFITO '+configJoice.crefito:'')+' — Fisioterapeuta';
+ alert('O PDF foi baixado neste aparelho. Agora vou abrir o WhatsApp: toque no clipe e anexe o PDF baixado para enviar ou imprimir.');
+ if(avPaciente&&avPaciente.whatsapp)window.open(waLink(avPaciente.whatsapp,msg),'_blank');
+}
+async function baixarPdfAvaliacao(btn){
+ const antes=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF...';
+ try{salvarBlobPdf(await gerarPdfAvaliacaoAtual())}
+ catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent=antes}
+}
+async function enviarPdfAvaliacaoWhats(btn){
+ const antes=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF...';
+ try{await compartilharPdfWhats(await gerarPdfAvaliacaoAtual(),btn)}
+ catch(e){if(e.name!=='AbortError')alert(e.message)}finally{btn.disabled=false;btn.textContent=antes}
+}
+async function baixarPdfAvaliacaoSalva(id,btn){
+ const antes=btn.textContent;btn.disabled=true;btn.textContent='Gerando...';
+ try{salvarBlobPdf(await gerarPdfAvaliacaoSalva(id))}
+ catch(e){alert(e.message)}finally{btn.disabled=false;btn.textContent=antes}
+}
+async function enviarPdfAvaliacaoSalvaWhats(id,btn){
+ const antes=btn.textContent;btn.disabled=true;btn.textContent='Gerando...';
+ try{await compartilharPdfWhats(await gerarPdfAvaliacaoSalva(id),btn)}
+ catch(e){if(e.name!=='AbortError')alert(e.message)}finally{btn.disabled=false;btn.textContent=antes}
+}
 async function salvarAvaliacao(){
  const objetivo=$('#av-objetivo_principal').value.trim();
  const queixa=$('#av-queixa').value.trim();
@@ -1818,31 +1936,7 @@ async function salvarAvaliacao(){
   return;
  }
  const btn=$('#btn-av');btn.disabled=true;btn.textContent='Salvando...';
- const valor=id=>{const el=document.getElementById('av-'+id);return el?el.value.trim():''};
- const radio=c=>{const el=document.querySelector(`input[name="av-${c}"]:checked`);return el?el.value:''};
- const marcados=c=>JSON.stringify([...document.querySelectorAll(`input[name="av-${c}"]:checked`)].map(el=>el.value));
- const dorBtn=document.querySelector('#av-dor-btns button.sel');
- const b={data:$('#av-data').value,tipo:$('#av-tipo').value,
-  dor:dorBtn?+dorBtn.dataset.dor:null};
- for(const c of['objetivo_principal','objetivos_especificos','diagnostico_medico','diagnostico_qual',
-  'medico_responsavel','especialidade','medicamentos_quais','indicacao_como_chegou',
-  'cirurgias_quais','cirurgias_quando','condicoes_outras','queixa','dor_local','dor_inicio',
-  'dor_piora','dor_alivia','postural_anterior_obs','postural_lateral_obs','postural_posterior_obs',
-  'observacoes','objetivos_terapeuticos','frequencia_semanal','planejamento_inicial','reavaliacao'])
-  b[c]=valor(c);
- for(const c of['medicamentos_uso','historico_cirurgico','dor_tipo','limitacao_diaria'])b[c]=radio(c);
- for(const c of['indicacao_de','condicoes_saude','avaliacao_fisica'])b[c]=marcados(c);
- b.postural_anterior_foto=avFotos.anterior||'';b.postural_lateral_foto=avFotos.lateral||'';b.postural_posterior_foto=avFotos.posterior||'';
- b.testes_lista=JSON.stringify([...document.querySelectorAll('#av-testes-corpo tr')]
-  .map(tr=>({teste:tr.querySelector('.av-teste-nome').value.trim(),
-             resultado:tr.querySelector('.av-teste-resultado').value.trim()}))
-  .filter(t=>t.teste||t.resultado));
- /* Campos antigos: o que estiver na seção recolhida vale; o resto
-    continua exatamente como estava na avaliação. */
- for(const[c]of AV_ANTIGOS){
-  const el=document.getElementById('av-ant-'+c);
-  b[c]=el?el.value.trim():(avEditando&&avEditando[c])||'';
- }
+ const b=coletarAvaliacao();
  try{
   if(avEditando&&avEditando.id)
    await api('/api/joice/avaliacoes/'+avEditando.id,{method:'PUT',body:JSON.stringify(b)});
@@ -2175,7 +2269,7 @@ function htmlConfig(){
   <label>Número de registro de fisioterapeuta (CREFITO)</label>
   <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
   <p class="aj-dica" style="margin-top:8px">Aparece no contrato em PDF e na mensagem do plano no WhatsApp. Em branco, nada aparece.</p>
-  <label>Sua rubrica — desenhe com o dedo</label>
+  <label>Sua rubrica — desenhe com o dedo (Joice Ferreira Silva${configJoice.crefito?' · CREFITO '+esc(configJoice.crefito):''})</label>
   ${configJoice.rubrica?'<div class="aj-rubrica-salva"><img src="'+configJoice.rubrica+'" alt="Rubrica salva"><span>Rubrica salva ✓<br>Desenhe de novo só se quiser trocar.</span></div>':''}
   <canvas id="config-rubrica" width="640" height="300"></canvas>
   <div class="aj-acoes-linha"><button class="limpar" onclick="limparConfigRubrica()">Limpar desenho</button></div>

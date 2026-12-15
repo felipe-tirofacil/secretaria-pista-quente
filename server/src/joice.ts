@@ -300,7 +300,7 @@ const AVALIACAO_CAMPOS = [
   "postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto",
   "avaliacao_fisica", "testes_lista", "observacoes",
   "objetivos_terapeuticos", "frequencia_semanal", "planejamento_inicial",
-  "reavaliacao",
+  "reavaliacao", "assinatura_fisio",
   // Ficha anterior (preservados).
   "historia", "diagnostico", "antecedentes", "medicamentos", "exames",
   "inspecao", "palpacao", "adm", "forca", "testes", "funcionalidade",
@@ -330,7 +330,7 @@ const AVALIACAO_LISTAS: Record<string, string[]> = {
     "Padrão respiratório", "Controle motor", "Amplitude de movimento"],
 };
 const AVALIACAO_TIPOS = ["Avaliação inicial", "Reavaliação", "Avaliação complementar"];
-function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string; dados?: any } {
+function validarAvaliacao(b: any, parcial = false): { erro?: string; data?: string; tipo?: string; dados?: any } {
   const data = s(b.data, 20) || hojeBR();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data + "T12:00:00")))
     return { erro: "Informe uma data válida para a avaliação." };
@@ -338,10 +338,10 @@ function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string
   if (!AVALIACAO_TIPOS.includes(tipo)) return { erro: "Tipo de avaliação inválido." };
   const dados: Record<string, unknown> = {};
   for (const campo of AVALIACAO_CAMPOS)
-    dados[campo] = s(b[campo], campo.endsWith("_foto") ? 1200000 : campo === "testes_lista" ? 12000 : 4000);
-  if (!dados.objetivo_principal)
+    dados[campo] = s(b[campo], campo.endsWith("_foto") || campo === "assinatura_fisio" ? 1200000 : campo === "testes_lista" ? 12000 : 4000);
+  if (!parcial && !dados.objetivo_principal)
     return { erro: "Informe o objetivo principal do tratamento." };
-  if (!dados.queixa) return { erro: "Informe a queixa principal da paciente." };
+  if (!parcial && !dados.queixa) return { erro: "Informe a queixa principal da paciente." };
   for (const [campo, opcoes] of Object.entries(AVALIACAO_OPCOES))
     if (dados[campo] && !opcoes.includes(String(dados[campo]))) dados[campo] = "";
   // Caixinhas marcadas: lista JSON so com opcoes conhecidas.
@@ -364,7 +364,7 @@ function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string
     if (dados[campo] && !/^\d{4}-\d{2}-\d{2}$/.test(String(dados[campo])))
       return { erro: "Data inválida na ficha de avaliação." };
   // Fotos posturais: so imagem embutida (jpeg/png/webp), com teto.
-  for (const campo of ["postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto"]) {
+  for (const campo of ["postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto", "assinatura_fisio"]) {
     const foto = String(dados[campo] || "");
     dados[campo] = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto) ? foto : "";
   }
@@ -879,6 +879,28 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_avaliacoes WHERE id=?").run(Number(mAvId[1]));
       return json({ ok: true });
     }
+    // PDF da ficha: da avaliacao salva (historico) ou da ficha ainda
+    // aberta na tela (POST, sem salvar e sem exigir assinatura).
+    const mAvPdf = /^\/api\/joice\/avaliacoes\/(\d+)\/pdf$/.exec(path);
+    if (mAvPdf && req.method === "GET") {
+      const row = db.query("SELECT * FROM joice_avaliacoes WHERE id=?").get(Number(mAvPdf[1])) as any;
+      if (!row) return json({ ok: false, message: "Avaliação não encontrada." }, 404);
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(row.paciente_id) as any;
+      const pdf = await avaliacaoPdf(pac || {}, avaliacaoJson(row));
+      return new Response(pdf, { headers: { "Content-Type": "application/pdf",
+        "Content-Disposition": 'attachment; filename="avaliacao.pdf"', ...JOICE_SECURITY_HEADERS } });
+    }
+    const mAvPdfNovo = /^\/api\/joice\/pacientes\/(\d+)\/avaliacoes\/pdf$/.exec(path);
+    if (mAvPdfNovo && req.method === "POST") {
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(Number(mAvPdfNovo[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const v = validarAvaliacao(b, true);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      const pdf = await avaliacaoPdf(pac, { data: v.data, tipo: v.tipo, ...v.dados });
+      return new Response(pdf, { headers: { "Content-Type": "application/pdf",
+        "Content-Disposition": 'attachment; filename="avaliacao.pdf"', ...JOICE_SECURITY_HEADERS } });
+    }
     const mShare = /^\/api\/joice\/pacientes\/(\d+)\/compartilhar$/.exec(path);
     if (mShare && req.method === "GET") {
       const rows = db.query("SELECT id, token, expira_em, revogado, criado_em FROM joice_compartilhamentos WHERE paciente_id=? ORDER BY criado_em DESC").all(Number(mShare[1]));
@@ -1080,5 +1102,128 @@ export async function contratoPdf(p: any): Promise<Uint8Array> {
   paragrafo(`Cliente: ${p.nome}${p.cpf ? " - CPF " + p.cpf : ""}`, fonte, 10.5, cinza, 2);
   paragrafo("Profissional: Joice Ferreira Silva - Fisioterapia" +
     (perfil.crefito ? " - CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
+  return doc.save();
+}
+
+
+// --- PDF da ficha de avaliacao (15/12/2026, pedido do Felipe) -------
+// Assinatura da fisioterapeuta desenhada com o dedo na ficha; sem
+// assinatura, sai a linha em branco para assinar no papel impresso.
+const AV_PDF_SECOES: [string, [string, string, string?][]][] = [
+  ["Objetivo principal", [["objetivo_principal", "Qual é o seu principal objetivo com o tratamento?"],
+    ["objetivos_especificos", "Objetivos específicos"]]],
+  ["Acompanhamento médico", [["diagnostico_medico", "Possui algum diagnóstico médico?"],
+    ["diagnostico_qual", "Diagnóstico"], ["medico_responsavel", "Médico responsável"],
+    ["especialidade", "Especialidade"], ["medicamentos_uso", "Faz uso de medicamentos?"],
+    ["medicamentos_quais", "Medicamentos — quais?"]]],
+  ["Indicação", [["indicacao_como_chegou", "Como chegou até o Pilates / Fisioterapia?"],
+    ["indicacao_de", "Indicação de", "lista"]]],
+  ["Histórico cirúrgico", [["historico_cirurgico", "Já realizou alguma cirurgia?"],
+    ["cirurgias_quais", "Qual(is)?"], ["cirurgias_quando", "Quando?", "data"]]],
+  ["Condições de saúde", [["condicoes_saude", "Condições", "lista"],
+    ["condicoes_outras", "Outras condições / detalhes"]]],
+  ["Queixa principal e dor", [["queixa", "Queixa principal"], ["dor_local", "Local da dor"],
+    ["dor_tipo", "A dor é"], ["dor_inicio", "Quando iniciou?", "data"],
+    ["dor_piora", "O que piora?"], ["dor_alivia", "O que alivia?"],
+    ["limitacao_diaria", "Há limitação nas atividades diárias?"]]],
+  ["Avaliação postural", [["postural_anterior_obs", "Vista anterior — observações"],
+    ["postural_lateral_obs", "Vista lateral — observações"],
+    ["postural_posterior_obs", "Vista posterior — observações"]]],
+  ["Avaliação física e funcional", [["avaliacao_fisica", "Itens avaliados", "lista"]]],
+  ["Testes", [["testes_lista", "Testes", "testes"]]],
+  ["Observações do fisioterapeuta", [["observacoes", "Observações"]]],
+  ["Conduta e planejamento terapêutico", [["objetivos_terapeuticos", "Objetivos terapêuticos"],
+    ["frequencia_semanal", "Frequência semanal recomendada"],
+    ["planejamento_inicial", "Planejamento inicial / conduta"],
+    ["reavaliacao", "Reavaliação prevista", "data"]]],
+];
+export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Avaliação Fisioterapêutica - ${p.nome || "paciente"}`);
+  doc.setAuthor("Joice Ferreira Silva - Fisioterapia");
+  const fonte = await doc.embedFont(StandardFonts.Helvetica);
+  const fonteBold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const verde = rgb(0.05, 0.23, 0.16), cinza = rgb(0.25, 0.32, 0.28), dourado = rgb(0.72, 0.55, 0.25);
+  const LARG = 595.28, ALT = 841.89, MARG = 56, UTIL = LARG - MARG * 2;
+  let pagina = doc.addPage([LARG, ALT]);
+  let y = ALT - MARG;
+  const novaPaginaSePrecisar = (altura: number) => {
+    if (y - altura < MARG) { pagina = doc.addPage([LARG, ALT]); y = ALT - MARG; }
+  };
+  const paragrafo = (texto: string, f: any = fonte, tam = 10.5, cor = cinza, espacoDepois = 6) => {
+    for (const trecho of String(texto).split("\n")) {
+      let atual = "";
+      const palavras = trecho.split(/\s+/).filter(Boolean);
+      const linhas: string[] = [];
+      for (const palavra of palavras) {
+        const teste = atual ? atual + " " + palavra : palavra;
+        if (f.widthOfTextAtSize(teste, tam) > UTIL && atual) { linhas.push(atual); atual = palavra; }
+        else atual = teste;
+      }
+      if (atual || !linhas.length) linhas.push(atual);
+      for (const linha of linhas) {
+        novaPaginaSePrecisar(tam * 1.45);
+        if (linha) pagina.drawText(linha, { x: MARG, y, size: tam, font: f, color: cor });
+        y -= tam * 1.45;
+      }
+    }
+    y -= espacoDepois;
+  };
+  const perfil = perfilJoice();
+  paragrafo("Joice Ferreira Silva", fonteBold, 15, verde, 0);
+  paragrafo("FISIOTERAPIA" + (perfil.crefito ? "  ·  CREFITO " + perfil.crefito : ""), fonteBold, 9, dourado, 4);
+  pagina.drawLine({ start: { x: MARG, y }, end: { x: LARG - MARG, y }, thickness: 1.2, color: dourado });
+  y -= 26;
+  paragrafo("Avaliação Fisioterapêutica", fonteBold, 16, verde, 4);
+  paragrafo(`Paciente: ${p.nome || ""}${p.nascimento ? "  ·  Nascimento: " + fmtDataBR(p.nascimento) : ""}`, fonte, 10.5, cinza, 2);
+  paragrafo(`${a.tipo || "Avaliação inicial"} em ${fmtDataBR(a.data || "")}` +
+    (a.dor !== null && a.dor !== undefined ? `  ·  Dor ${a.dor}/10` : ""), fonte, 10.5, cinza, 10);
+  const valor = (campo: string, tipo?: string): string => {
+    if (tipo === "data") return a[campo] ? fmtDataBR(a[campo]) : "";
+    if (tipo === "lista") {
+      try { const l = JSON.parse(a[campo] || "[]"); return Array.isArray(l) ? l.join(", ") : ""; }
+      catch { return String(a[campo] || ""); }
+    }
+    if (tipo === "testes") {
+      try {
+        const l = JSON.parse(a[campo] || "[]");
+        return Array.isArray(l) ? l.map((x: any) => (x.teste ? x.teste + ": " : "") + (x.resultado || "")).join("\n") : "";
+      } catch { return ""; }
+    }
+    return String(a[campo] || "");
+  };
+  for (const [titulo, campos] of AV_PDF_SECOES) {
+    const cheios = campos.map(([c, r, tp]) => [r, valor(c, tp)] as [string, string]).filter(([, v]) => v.trim());
+    if (!cheios.length) continue;
+    paragrafo(titulo, fonteBold, 11.5, verde, 3);
+    for (const [rotulo, v] of cheios) paragrafo(`${rotulo}: ${v}`, fonte, 10.5, cinza, 3);
+    y -= 4;
+  }
+  const desenharImagem = async (dataUrl: string, rotulo: string, maxW: number, maxH: number) => {
+    if (!dataUrl || !dataUrl.startsWith("data:image/")) return false;
+    try {
+      const bytes = Uint8Array.from(Buffer.from(dataUrl.split(",")[1] || "", "base64"));
+      const img = dataUrl.startsWith("data:image/jpeg") || dataUrl.startsWith("data:image/jpg")
+        ? await doc.embedJpg(bytes) : await doc.embedPng(bytes);
+      const escala = Math.min(maxW / img.width, maxH / img.height, 1);
+      const w = img.width * escala, h = img.height * escala;
+      novaPaginaSePrecisar(h + 26);
+      if (rotulo) paragrafo(rotulo, fonte, 10.5, cinza, 4);
+      novaPaginaSePrecisar(h + 6);
+      pagina.drawImage(img, { x: MARG, y: y - h, width: w, height: h });
+      y -= h + 12;
+      return true;
+    } catch (e) { console.error("[joice] imagem no PDF da avaliacao:", e); return false; }
+  };
+  for (const [vista, rotulo] of [["anterior", "Vista anterior"], ["lateral", "Vista lateral"], ["posterior", "Vista posterior"]] as const)
+    await desenharImagem(String(a["postural_" + vista + "_foto"] || ""), "Foto postural — " + rotulo + ":", 220, 300);
+  y -= 8;
+  const assinou = await desenharImagem(String(a.assinatura_fisio || ""), "", 260, 110);
+  if (!assinou) { novaPaginaSePrecisar(40); y -= 34; }
+  pagina.drawLine({ start: { x: MARG, y }, end: { x: MARG + 280, y }, thickness: 1, color: cinza });
+  y -= 16;
+  paragrafo("Assinatura da fisioterapeuta", fonte, 10.5, cinza, 2);
+  paragrafo("Joice Ferreira Silva — Fisioterapeuta" + (perfil.crefito ? " — CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
   return doc.save();
 }
