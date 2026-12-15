@@ -10,7 +10,7 @@
 // ---------------------------------------------------------------------------
 import { and, asc, desc, eq } from "drizzle-orm";
 import { createHash } from "node:crypto";
-import { appendFileSync, mkdirSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { dataDir, getDb } from "./db";
 import * as schema from "./schema";
@@ -33,6 +33,8 @@ import {
 import { sendDispatcherPageRegistrationEmail, sendEmail, sendFirstAccessEmail, sendPageRegistrationEmail, sendTwoFactorCodeEmail, type DispatcherPageRegistrationData, type PageRegistrationData } from "./email";
 import {
   checkSimuladoAccess,
+  emailFromVideoToken,
+  hasApprovedVideoPurchase,
   identifyKiwifyProduct,
   recordSimuladoPurchase,
   resendSimuladoCode,
@@ -858,6 +860,40 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const b = await bodyJson(req);
     const res = await checkSimuladoAccess(String(b.email ?? ""), String(b.codigo ?? ""));
     return json(res, res.ok ? 200 : 404);
+  }
+
+  // Video "No Dia da Prova": so com o token temporario gerado apos
+  // validar e-mail + codigo, e com a compra ainda aprovada (reembolso
+  // corta). Suporte a Range para tocar progressivamente no celular.
+  if (path === "/api/simulado/video" && req.method === "GET") {
+    const email = emailFromVideoToken(url.searchParams.get("t") ?? "");
+    if (!email || !(await hasApprovedVideoPurchase(email))) {
+      return json(
+        { ok: false, message: "Acesso ao vídeo expirado. Volte à página de acesso e entre de novo com seu e-mail e código." },
+        403,
+      );
+    }
+    const file = join(import.meta.dir, "../../simulado-page/no-dia-da-prova.mp4");
+    if (!existsSync(file)) return json({ ok: false, message: "Vídeo indisponível no momento." }, 404);
+    const data = readFileSync(file);
+    const headers: Record<string, string> = {
+      "Content-Type": "video/mp4",
+      "Accept-Ranges": "bytes",
+      "Cache-Control": "private, no-store",
+    };
+    const range = req.headers.get("range");
+    const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+    if (m) {
+      const start = m[1] ? Number(m[1]) : 0;
+      const end = m[2] ? Math.min(Number(m[2]), data.length - 1) : data.length - 1;
+      if (start < data.length && start <= end) {
+        headers["Content-Range"] = `bytes ${start}-${end}/${data.length}`;
+        headers["Content-Length"] = String(end - start + 1);
+        return new Response(data.subarray(start, end + 1), { status: 206, headers });
+      }
+    }
+    headers["Content-Length"] = String(data.length);
+    return new Response(data, { headers });
   }
 
   if (path === "/api/simulado/reenviar-codigo" && req.method === "POST") {

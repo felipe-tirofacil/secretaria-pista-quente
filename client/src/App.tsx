@@ -18047,7 +18047,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Simulado",
     comoUsar:
-      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Quando o aluno compra pelo seu link de afiliado, a venda é pela Kiwify e a comissão de 20% é sua. A venda direta no site (tirofacil.com.br/simulado) é pelo Asaas, no Pix, boleto ou cartão, sem comissão — por isso, para ganhar a comissão, mande sempre o seu link de afiliado. Nos dois caminhos o aluno recebe o código de acesso no e-mail e entra pela página de acesso do simulado, sem área de membros. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.",
+      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Quando o aluno compra pelo seu link de afiliado, a venda é pela Kiwify e a comissão de 20% é sua. A venda direta no site (tirofacil.com.br/simulado) é pelo Asaas, no Pix, boleto ou cartão, sem comissão — por isso, para ganhar a comissão, mande sempre o seu link de afiliado. Nos dois caminhos o aluno recebe o código de acesso no e-mail e entra pela página de acesso do simulado, sem área de membros: lá ele abre o simulado que comprou e, se comprou o vídeo ou o combo, assiste ao vídeo “No Dia da Prova” pelo botão “Assistir ao vídeo”, na mesma página. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.",
   },
   {
     guia: "Marketing",
@@ -18531,12 +18531,12 @@ function SimuladoAccessView() {
                   rel="noreferrer"
                   className="mt-3 block rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
                 >
-                  Abrir o simulado
+                  {p.key === "video" ? "Assistir ao vídeo" : "Abrir o simulado"}
                 </a>
               ) : (
                 <p className="mt-3 rounded-xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                  Vídeo “No Dia da Prova”: assista na área de membros da
-                  Kiwify, com o mesmo e-mail e senha da compra.
+                  Não foi possível liberar este item agora. Saia e entre de
+                  novo com seu e-mail e código, ou fale com o suporte.
                 </p>
               )}
             </div>

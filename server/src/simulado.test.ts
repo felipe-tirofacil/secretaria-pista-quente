@@ -1,9 +1,12 @@
 import { describe, expect, test } from "bun:test";
+process.env.SESSION_SECRET = "segredo-de-teste-simulado";
 import {
   SIMULADO_PRODUCTS,
   accessCodeFor,
+  emailFromVideoToken,
   hashCode,
   identifyKiwifyProduct,
+  videoAccessUrl,
 } from "./simulado";
 
 describe("acesso ao simulado — identificacao do produto no webhook", () => {
@@ -33,6 +36,16 @@ describe("acesso ao simulado — codigo por compra", () => {
     const derived = accessCodeFor("a1b2c3d4-0000-4000-8000-1234567890ab", "");
     expect(derived).toHaveLength(8);
     expect(accessCodeFor("a1b2c3d4-0000-4000-8000-1234567890ab", "")).toBe(derived);
+  });
+  test("token do video valida o e-mail, expira e rejeita adulteracao", () => {
+    const now = Date.now();
+    const url = videoAccessUrl("Aluno@Exemplo.com", now);
+    expect(url).toStartWith("/api/simulado/video?t=");
+    const token = url!.split("t=")[1]!;
+    expect(emailFromVideoToken(token, now)).toBe("aluno@exemplo.com");
+    expect(emailFromVideoToken(token, now + 3 * 60 * 60 * 1000)).toBeNull();
+    expect(emailFromVideoToken(token + "x", now)).toBeNull();
+    expect(emailFromVideoToken("", now)).toBeNull();
   });
   test("hash do codigo e estavel e nao e o codigo em si", () => {
     const h = hashCode("UOCHGBY");
