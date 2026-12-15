@@ -1,11 +1,19 @@
 // ---------------------------------------------------------------------------
-// Acesso ao simulado com codigo por compra (sem area de membros da Kiwify)
-//  - O aluno paga na Kiwify (Essencial, Avancado, video ou Combo) e o
-//    webhook registra a compra aprovada aqui, com e-mail, produto e
-//    pedido. O aluno recebe um e-mail com o codigo de acesso e abre a
-//    pagina /acesso-simulado (ou tirofacil.com.br/acesso-simulado):
-//    digita o e-mail da compra + o codigo e ve so os produtos que
-//    comprou, abrindo o simulado direto.
+// Acesso ao simulado com codigo por compra (sem area de membros)
+//  - VENDA DIRETA (tirofacil.com.br/simulado): o aluno paga pelo Asaas
+//    (Pix, boleto ou cartao) e o webhook registra a compra aprovada
+//    aqui, com e-mail, produto e pedido. Ligado em 15/12/2026, por
+//    ordem do Felipe. Links em SIMULADO_ASAAS_LINKS abaixo; o webhook
+//    (server/src/asaas.ts) reconhece o produto pelo ID do link.
+//  - VENDA POR AFILIADO: continua na Kiwify (comissao de 20% do
+//    instrutor); o webhook da Kiwify registra do mesmo jeito. Os
+//    links de afiliado dos instrutores NAO mudam.
+//  - Nos dois caminhos o aluno recebe um e-mail com o codigo de
+//    acesso e abre a pagina /acesso-simulado (ou
+//    tirofacil.com.br/acesso-simulado): digita o e-mail da compra + o
+//    codigo e ve so os produtos que comprou, abrindo o simulado
+//    direto. No Asaas, apos pagar ele cai nessa pagina (callback do
+//    link, quando o dominio estiver autorizado na conta Asaas).
 //  - O codigo e o order_ref da Kiwify (curto, aparece no comprovante)
 //    quando existir; sem ele, os 8 primeiros caracteres do SHA-256 do
 //    order_id. No banco fica so o SHA-256 do codigo (codeHash) — o
@@ -72,12 +80,60 @@ export const SIMULADO_PRODUCTS: Record<SimuladoProductKey, SimuladoProduct> = {
   },
 };
 
+// Checkouts da Kiwify: venda POR AFILIADO (comissao de 20% do
+// instrutor). A venda direta no site e pelo Asaas (abaixo).
 export const SIMULADO_CHECKOUTS: Record<SimuladoProductKey, string> = {
   essencial: "https://pay.kiwify.com.br/GXoQADC",
   avancado: "https://pay.kiwify.com.br/kbCeZsX",
   video: "https://pay.kiwify.com.br/VX1sM6k",
   combo: "https://pay.kiwify.com.br/AsA5kxZ",
 };
+
+// Links de pagamento Asaas da VENDA DIRETA (criados em 15/12/2026 na
+// conta do Felipe, cobranca avulsa). Mesmo padrao da assinatura: o
+// link comum (UNDEFINED) mostra boleto/cartao; Pix precisa do link
+// proprio (billingType PIX). O webhook reconhece o produto pelo ID
+// do link (payment.paymentLink no payload).
+export interface SimuladoAsaasLink {
+  id: string;
+  url: string;
+}
+
+export const SIMULADO_ASAAS_LINKS: Record<
+  SimuladoProductKey,
+  { pix: SimuladoAsaasLink; boletoCartao: SimuladoAsaasLink }
+> = {
+  essencial: {
+    pix: { id: "6tg4pi68khn67x6s", url: "https://www.asaas.com/000/c/6tg4pi68khn67x6s" },
+    boletoCartao: { id: "d7d2sni8rqknwip9", url: "https://www.asaas.com/000/c/d7d2sni8rqknwip9" },
+  },
+  avancado: {
+    pix: { id: "6f9p6dx0h6j1d81v", url: "https://www.asaas.com/000/c/6f9p6dx0h6j1d81v" },
+    boletoCartao: { id: "184cjxzz11f71ekm", url: "https://www.asaas.com/000/c/184cjxzz11f71ekm" },
+  },
+  video: {
+    pix: { id: "7pg2cflg20wbf5y4", url: "https://www.asaas.com/000/c/7pg2cflg20wbf5y4" },
+    boletoCartao: { id: "wxjwzb375daml2wq", url: "https://www.asaas.com/000/c/wxjwzb375daml2wq" },
+  },
+  combo: {
+    pix: { id: "xchm6ejwz0trvyqk", url: "https://www.asaas.com/000/c/xchm6ejwz0trvyqk" },
+    boletoCartao: { id: "ycnmc67feofc2k9j", url: "https://www.asaas.com/000/c/ycnmc67feofc2k9j" },
+  },
+};
+
+/** Produto do simulado a partir do ID do link de pagamento Asaas.
+ *  null quando o link nao e de simulado (ex.: assinatura). */
+export function simuladoProductByAsaasLink(
+  paymentLinkId: string,
+): SimuladoProductKey | null {
+  for (const key of Object.keys(SIMULADO_ASAAS_LINKS) as SimuladoProductKey[]) {
+    const links = SIMULADO_ASAAS_LINKS[key];
+    if (links.pix.id === paymentLinkId || links.boletoCartao.id === paymentLinkId) {
+      return key;
+    }
+  }
+  return null;
+}
 
 function fold(raw: string): string {
   return raw

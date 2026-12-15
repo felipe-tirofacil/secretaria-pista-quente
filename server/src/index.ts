@@ -52,6 +52,14 @@ const CONTEUDO_PAGE_DIR = join(import.meta.dir, "../../conteudo-page");
 // "Tiro Fácil" do Gerenciador WhatsApp. Servida em qualquer host —
 // tirofacil.com.br/privacidade é a URL cadastrada no aplicativo.
 const PRIVACIDADE_PAGE_DIR = join(import.meta.dir, "../../privacidade-page");
+// Pagina de apresentacao do simulado (venda direta pelo Asaas,
+// 15/12/2026, ordem do Felipe): tirofacil.com.br/simulado. Arquivos em
+// simulado-page/. ATENCAO: ainda existe regra de redirecionamento no
+// Cloudflare para /simulado (aponta para o artefato antigo de
+// apresentacao, com checkout Kiwify) — enquanto ela existir, o pedido
+// nem chega aqui no dominio principal; em secretaria.tirofacil.com.br
+// a pagina ja abre. Desligar a regra e clique do Felipe no Cloudflare.
+const SIMULADO_PAGE_DIR = join(import.meta.dir, "../../simulado-page");
 // Joice Ferreira Fisioterapia (14/12/2026): cadastro da paciente e
 // painel dela em joiceferreirafisio.com.br, mesmo servidor. A cliente
 // nunca ve marca Tiro Facil. Arquivos em joice-page/.
@@ -166,6 +174,16 @@ const server = Bun.serve({
     // https://tirofacil.com.br/privacidade
     if (path === "/privacidade" || path === "/privacidade/") {
       const index = serveMainPageFile(join(PRIVACIDADE_PAGE_DIR, "index.html"), req);
+      if (index) return index;
+    }
+
+    // --- Apresentacao do simulado em /simulado (venda direta Asaas) ------
+    // Pagina publica (qualquer host): botoes de pagamento Asaas por
+    // produto + "ja comprei" para /acesso-simulado. No dominio
+    // principal, so aparece depois que a regra de redirecionamento do
+    // Cloudflare para /simulado for desligada (ver SIMULADO_PAGE_DIR).
+    if (path === "/simulado" || path === "/simulado/") {
+      const index = serveMainPageFile(join(SIMULADO_PAGE_DIR, "index.html"), req);
       if (index) return index;
     }
 

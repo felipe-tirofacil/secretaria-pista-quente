@@ -538,7 +538,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
               className={loginInputCls}
             />
             <p className="mt-1 text-xs text-[var(--dim)]">
-              Use o mesmo e-mail da compra na Kiwify.
+              Use o mesmo e-mail da compra.
             </p>
           </div>
           <div>
@@ -585,7 +585,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             setError("");
             setNotice("");
             if (!email.trim()) {
-              setError("Preencha o e-mail da compra na Kiwify.");
+              setError("Preencha o e-mail da compra.");
               return;
             }
             firstAccess.mutate();
@@ -765,7 +765,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
               return;
             }
             if (!email.trim()) {
-              setError("Preencha o e-mail da compra na Kiwify.");
+              setError("Preencha o e-mail da compra.");
               return;
             }
             manualActivation.mutate();
@@ -796,7 +796,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
           </div>
           <div>
             <label htmlFor="am-email" className="text-sm font-medium">
-              E-mail da compra na Kiwify
+              E-mail da compra
             </label>
             <input
               id="am-email"
@@ -2152,7 +2152,7 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
             )}
           </dl>
           <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-            O e-mail é o mesmo da compra na Kiwify e não dá para trocar por aqui — para trocar, fale com o suporte: suporte@tirofacil.com.br.
+            O e-mail é o mesmo da compra e não dá para trocar por aqui — para trocar, fale com o suporte: suporte@tirofacil.com.br.
           </p>
         </div>
 
@@ -10785,6 +10785,11 @@ function SimuladoView() {
         Ofereça o simulado ao aluno após o agendamento e receba{" "}
         <strong>20%</strong> de comissão por venda, paga pela Kiwify.
       </p>
+      <p className="mt-1 text-sm text-[var(--dim)]">
+        A venda direta no site (tirofacil.com.br/simulado) é pelo Asaas,
+        sem comissão — para a comissão ser sua, o aluno precisa comprar
+        pelo seu link de afiliado abaixo.
+      </p>
       {!page && pageQuery.isSuccess && (
         <p className="mt-3 rounded-xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
           Conclua primeiro o cadastro na guia Minha página para salvar os
@@ -18042,7 +18047,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Simulado",
     comoUsar:
-      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Mande o link da página de simulados para o aluno escolher o produto; quando ele compra pelo seu link, a comissão é sua. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.",
+      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Quando o aluno compra pelo seu link de afiliado, a venda é pela Kiwify e a comissão de 20% é sua. A venda direta no site (tirofacil.com.br/simulado) é pelo Asaas, no Pix, boleto ou cartão, sem comissão — por isso, para ganhar a comissão, mande sempre o seu link de afiliado. Nos dois caminhos o aluno recebe o código de acesso no e-mail e entra pela página de acesso do simulado, sem área de membros. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.",
   },
   {
     guia: "Marketing",
@@ -18416,8 +18421,8 @@ function SimuladoAccessView() {
         </h1>
         <p className="mt-3 text-center text-sm leading-relaxed text-[#b9cbdc]">
           Digite o e-mail da compra e o código que chegou no seu e-mail para
-          abrir o simulado que você comprou — sem precisar entrar na área de
-          membros da Kiwify.
+          abrir o simulado que você comprou — sem precisar de área de
+          membros.
         </p>
       </BrandHero>
 
@@ -18577,12 +18582,20 @@ function ExpiredSimuladoLinkView() {
           código de acesso chega no seu e-mail.
         </p>
         <a
-          href="https://pay.kiwify.com.br/GXoQADC"
+          href="https://www.asaas.com/000/c/6tg4pi68khn67x6s"
           target="_blank"
           rel="noreferrer"
           className="rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
         >
-          Comprar o Simulado Essencial — R$ 49,97
+          Comprar no Pix — R$ 49,97
+        </a>
+        <a
+          href="https://www.asaas.com/000/c/d7d2sni8rqknwip9"
+          target="_blank"
+          rel="noreferrer"
+          className="rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm"
+        >
+          Comprar no boleto ou cartão
         </a>
         <a
           href="/acesso-simulado"

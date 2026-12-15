@@ -79,18 +79,18 @@ export async function sendFirstAccessEmail(email: string, token: string): Promis
     <p>Olá!</p>
     <p>Sua assinatura da <strong>Tiro Fácil</strong> foi confirmada. Para criar a sua senha e entrar na <strong>Secretaria Pista Quente</strong>, toque no link abaixo:</p>
     <p><a href="${link}">${link}</a></p>
-    <p>Use o mesmo e-mail da compra na Kiwify. O link vale por 7 dias.</p>
+    <p>Use o mesmo e-mail da compra. O link vale por 7 dias.</p>
     <p>Se você não assinou, ignore este e-mail.</p>
     <p>Suporte: suporte@tirofacil.com.br</p>`;
   return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html);
 }
 
 // ---------------------------------------------------------------------------
-// Codigo de acesso ao simulado (compra na Kiwify, sem area de membros):
-// enviado quando o pagamento e aprovado. O aluno abre
-// tirofacil.com.br/acesso-simulado (ou secretaria.tirofacil.com.br/
-// acesso-simulado), digita o e-mail da compra + este codigo e ve so
-// os produtos que comprou.
+// Codigo de acesso ao simulado (compra direta no Asaas ou por
+// afiliado na Kiwify, sem area de membros): enviado quando o
+// pagamento e aprovado. O aluno abre tirofacil.com.br/acesso-simulado
+// (ou secretaria.tirofacil.com.br/acesso-simulado), digita o e-mail
+// da compra + este codigo e ve so os produtos que comprou.
 // ---------------------------------------------------------------------------
 export function simuladoAccessLink(): string {
   const base = (process.env.BASE_URL ?? "https://secretaria.tirofacil.com.br").replace(/\/$/, "");
@@ -109,7 +109,7 @@ export async function sendSimuladoAccessEmail(
     <p>Sua compra do <strong>${produtoNome}</strong> na <strong>Tiro Fácil</strong> foi confirmada. Para acessar, abra a página abaixo e digite o e-mail desta compra + o código:</p>
     <p><a href="${link}">${link}</a></p>
     <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">${codigo}</p>
-    <p>Use o mesmo e-mail da compra na Kiwify. Guarde este código — é ele que libera o seu acesso ao simulado, sem precisar entrar na área de membros da Kiwify.</p>
+    <p>Use o mesmo e-mail da compra. Guarde este código — é ele que libera o seu acesso ao simulado, sem precisar de área de membros.</p>
     <p>Se você não comprou, ignore este e-mail.</p>
     <p>Suporte: suporte@tirofacil.com.br</p>`;
   return sendEmail(email, "Seu código de acesso ao simulado — Tiro Fácil", html);

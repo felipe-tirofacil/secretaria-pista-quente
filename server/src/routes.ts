@@ -278,7 +278,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const sub = rows[0];
     if (!sub) {
       await fail();
-      return json(loginResult(false, "nao_encontrado", "Não encontramos uma assinatura com este e-mail. Use o mesmo e-mail da compra na Kiwify. Se você assinou e o acesso não chegou, peça a ativação manual aqui embaixo."));
+      return json(loginResult(false, "nao_encontrado", "Não encontramos uma assinatura com este e-mail. Use o mesmo e-mail da compra. Se você assinou e o acesso não chegou, peça a ativação manual aqui embaixo."));
     }
     if (sub.status === "aguardando_primeiro_acesso" || !sub.senhaHash) {
       return json(loginResult(false, "aguardando_primeiro_acesso", "Sua assinatura está ativa, mas você ainda não criou a sua senha. Use o link de primeiro acesso aqui embaixo para criar a senha e entrar."));
