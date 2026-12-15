@@ -11,7 +11,7 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"He
 .topo img{height:86px;width:auto;display:block}
 .topo b{font-size:20px;color:var(--verde);display:block;line-height:1.15;font-weight:800;letter-spacing:-.01em}
 .topo span{letter-spacing:.34em;font-size:11px;color:var(--dourado);font-weight:700}
-.wrap{max-width:680px;margin:0 auto;padding:22px 16px 64px}
+.wrap{max-width:680px;margin:0 auto;padding:22px 16px 96px}
 .hero{position:relative;overflow:hidden;border-radius:28px;padding:36px 30px 34px;margin-bottom:18px;background:linear-gradient(115deg,#e7f1e8 0%,#f4f8f2 55%,#fff 100%);border:1px solid #e7efe4}
 .hero h1{font-weight:800;font-size:38px;line-height:1.12;letter-spacing:-.02em;margin:14px 0 10px;color:var(--verde);max-width:440px;position:relative;z-index:1}
 .hero h1 em{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-weight:500;color:var(--teal);letter-spacing:0}
@@ -217,7 +217,7 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .barra-baixo{display:none}
 @media(max-width:760px){
  .abas{display:none}
- .wrap{padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+ .wrap{padding-bottom:calc(158px + env(safe-area-inset-bottom))}
  .barra-baixo{display:flex;position:fixed;left:0;right:0;bottom:0;z-index:50;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid #e2eadf;padding:6px 4px calc(6px + env(safe-area-inset-bottom));box-shadow:0 -4px 18px rgba(20,60,40,.08)}
  .barra-baixo button{flex:1;min-width:0;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:2px;padding:5px 1px;border-radius:14px;color:#7d9384;font-family:inherit;font-size:10.5px;font-weight:700;cursor:pointer}
  .barra-baixo svg{width:23px;height:23px}
@@ -233,6 +233,36 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
  .etapas{gap:14px}.etapas button{font-size:14px}
  .abas button{font-size:12.5px;padding:9px 1px}
 }
+
+/* Ajustes setorizados, visual profissional (pedido de Felipe, 14/12/2026) */
+.aj-intro{margin:2px 2px 14px}
+.aj-intro h2{color:var(--verde);margin:0;font-size:24px;letter-spacing:-.01em}
+.aj-intro p{color:var(--suave);line-height:1.55;margin:5px 0 0;font-size:14.5px}
+.aj-setor{margin-bottom:14px;padding:20px 20px 22px}
+.aj-cab{display:flex;align-items:center;gap:13px;padding-bottom:14px;border-bottom:1px solid var(--linha)}
+.aj-icone{width:44px;height:44px;flex:none;border-radius:14px;background:#e9f3e7;color:var(--verde2);display:flex;align-items:center;justify-content:center}
+.aj-icone svg{width:23px;height:23px}
+.aj-cab h3{margin:0;color:var(--verde);font-size:18px;letter-spacing:-.01em}
+.aj-cab p{margin:3px 0 0;color:var(--suave);font-size:13px;line-height:1.45}
+.aj-setor label{margin-top:16px}
+.aj-dica{color:var(--suave);line-height:1.55;margin:0 0 9px;font-size:13.5px}
+.aj-sub{margin-top:18px;padding-top:16px;border-top:1px solid var(--linha)}
+.aj-sub:first-of-type{margin-top:4px;padding-top:0;border-top:0}
+.aj-sub h4{margin:0 0 5px;color:var(--verde);font-size:15.5px;display:flex;align-items:center;gap:8px}
+.aj-sub h4 i{width:8px;height:8px;border-radius:50%;flex:none}
+.aj-previa-rotulo{color:var(--suave);font-size:12px;margin:12px 0 5px;font-weight:800;text-transform:uppercase;letter-spacing:.06em}
+.aj-previa{border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap;font-size:14.5px}
+.aj-previa.cobranca{background:#e7f6ec;border:1px solid #cfe8d4}
+.aj-previa.lembrete{background:#fff8e6;border:1px solid #f0d48a}
+.aj-acoes-linha{display:flex;justify-content:flex-end}
+.aj-rubrica-salva{display:flex;align-items:center;gap:12px;background:#f4f8f4;border:1px solid #dfeade;border-radius:14px;padding:10px 14px;margin-bottom:10px}
+.aj-rubrica-salva img{max-height:56px;max-width:130px;background:#fff;border:1px solid var(--linha);border-radius:10px}
+.aj-rubrica-salva span{color:#166534;font-weight:700;font-size:13.5px;line-height:1.45}
+.aj-salvar{margin:2px 0 14px}
+.aj-salvar .btn{margin-top:0}
+.aj-salvar p{text-align:center;color:var(--suave);font-size:12.5px;margin:8px 0 0}
+.aj-conta .btn{margin-top:16px}
+@media(max-width:520px){.aj-setor{padding:18px 16px 20px}}
 
 /* Botao de Ajuda, igual ao da Secretaria (14/12/2026) */
 .btn-ajuda{position:fixed;right:16px;bottom:18px;z-index:60;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:11px 18px;cursor:pointer;box-shadow:0 8px 22px rgba(20,60,40,.28);display:inline-flex;align-items:center;gap:7px}
@@ -404,9 +434,9 @@ const AJUDA=[
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
 ['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
-['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez e salve.</li><li>Preencha o seu <b>CREFITO</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
-['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b> e outro para a <b>mensagem de lembrete</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
-['Trocar a sua senha','<ol><li>Na guia <b>Pacientes</b>, no fim da lista, toque em <b>Trocar minha senha</b>.</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
+['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez.</li><li>Preencha o seu <b>CREFITO</b> e toque em <b>Salvar configurações</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
+['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b> e outro para a <b>mensagem de lembrete</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
+['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b> (também fica no fim da lista de Pacientes).</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
 function atualizarAjuda(mostrar=true){
  let b=document.getElementById('btn-ajuda');
@@ -1297,31 +1327,55 @@ async function apagarLancamento(id){if(!confirm('Apagar este lançamento?'))retu
 /* ---------- Configurações: rubrica dela + CREFITO ---------- */
 let configRubricaFeita=false;
 function htmlConfig(){
- return `<section class="card">
- <h2 style="color:var(--verde);margin-top:0">Configurações</h2>
- <p style="color:#4c6659;line-height:1.6;margin:0">Sua rubrica e seu registro saem em todos os contratos em PDF. O registro também aparece na mensagem do plano no WhatsApp.</p>
- <label>Número de registro de fisioterapeuta (CREFITO)</label>
- <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
- <label>Mensagem de cobrança no WhatsApp</label>
- <p style="color:#4c6659;line-height:1.55;margin:0 0 8px;font-size:14px">Escreva do seu jeito. Deixe vazio para usar a mensagem padrão do sistema. Estes marcadores são trocados sozinhos pelos dados de cada paciente: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
- <textarea id="config-msg-cobranca" maxlength="1000" placeholder="Ex.: Olá, {nome}! Passando para lembrar que seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada! 🌻" oninput="atualizarPreviaCobranca()">${esc(configJoice.mensagem_cobranca||'')}</textarea>
- <p style="color:#5a7264;font-size:13.5px;margin:10px 0 4px;font-weight:700">Prévia de como a paciente recebe:</p>
- <div id="previa-cobranca" style="background:#e7f6ec;border:1px solid #cfe8d4;border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap"></div>
- <button class="limpar" onclick="voltarMsgPadrao()">Voltar à mensagem padrão</button>
- <label>Mensagem de lembrete do vencimento no WhatsApp</label>
- <p style="color:#4c6659;line-height:1.55;margin:0 0 8px;font-size:14px">Este lembrete aparece 3 dias antes do vencimento de cada paciente, com botão para enviar. Escreva do seu jeito ou deixe vazio para usar a mensagem padrão do sistema. Marcadores trocados sozinhos: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
- <textarea id="config-msg-lembrete" maxlength="1000" placeholder="Ex.: Olá, {nome}! 🌻 Só um lembrete: seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada!" oninput="atualizarPreviaLembrete()">${esc(configJoice.mensagem_lembrete||'')}</textarea>
- <p style="color:#5a7264;font-size:13.5px;margin:10px 0 4px;font-weight:700">Prévia de como a paciente recebe:</p>
- <div id="previa-lembrete" style="background:#fff8e6;border:1px solid #f0d48a;border-radius:14px;padding:12px 14px;line-height:1.55;white-space:pre-wrap"></div>
- <button class="limpar" onclick="voltarLembretePadrao()">Voltar à mensagem padrão</button>
- <label>Sua rubrica — desenhe com o dedo</label>
- ${configJoice.rubrica?'<p style="color:#166534;font-weight:700;margin:0 0 8px">Rubrica salva ✓ Desenhe de novo só se quiser trocar.</p><img src="'+configJoice.rubrica+'" style="max-height:90px;background:#fff;border:1px solid var(--linha);border-radius:12px;margin-bottom:10px">':''}
- <canvas id="config-rubrica" width="640" height="300"></canvas>
- <button class="limpar" onclick="limparConfigRubrica()">Limpar desenho</button>
- <div class="erro" id="erro-config"></div>
- <button class="btn" onclick="salvarConfig()">Salvar configurações</button>
- <p id="config-ok" style="display:none;color:#166534;font-weight:700;text-align:center"></p>
- <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
+ return `<div class="aj-intro"><h2>Ajustes</h2>
+ <p>Cada assunto no seu setor. Depois de mexer, toque em <b>Salvar configurações</b>.</p></div>
+
+ <section class="card aj-setor">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3.5" y="5" width="17" height="14" rx="3"/><circle cx="9" cy="11" r="2.2"/><path d="M6 16.5c.7-1.6 1.7-2.3 3-2.3s2.3.7 3 2.3M15 9.5h3.5M15 13h3.5"/></svg></span><div><h3>Profissional</h3>
+  <p>Seu registro e sua rubrica, que saem nos contratos.</p></div></div>
+  <label>Número de registro de fisioterapeuta (CREFITO)</label>
+  <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
+  <p class="aj-dica" style="margin-top:8px">Aparece no contrato em PDF e na mensagem do plano no WhatsApp. Em branco, nada aparece.</p>
+  <label>Sua rubrica — desenhe com o dedo</label>
+  ${configJoice.rubrica?'<div class="aj-rubrica-salva"><img src="'+configJoice.rubrica+'" alt="Rubrica salva"><span>Rubrica salva ✓<br>Desenhe de novo só se quiser trocar.</span></div>':''}
+  <canvas id="config-rubrica" width="640" height="300"></canvas>
+  <div class="aj-acoes-linha"><button class="limpar" onclick="limparConfigRubrica()">Limpar desenho</button></div>
+  <p class="aj-dica" style="margin:0">A rubrica sai em todos os contratos em PDF, ao lado da rubrica da paciente.</p>
+ </section>
+
+ <section class="card aj-setor">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 0 1-11.6 7.1L4 20l1-4.2A8 8 0 1 1 20 12Z"/><path d="M8.5 10.5h7M8.5 13.5h4.5"/></svg></span><div><h3>Mensagens do WhatsApp</h3>
+  <p>Escreva do seu jeito ou deixe vazio para usar a mensagem padrão do sistema.</p></div></div>
+  <div class="aj-sub">
+   <h4><i style="background:#1faa55"></i>Mensagem de cobrança</h4>
+   <p class="aj-dica">Enviada pelo botão <b>Cobrar</b>. Os marcadores <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> são trocados sozinhos pelos dados de cada paciente.</p>
+   <textarea id="config-msg-cobranca" maxlength="1000" placeholder="Ex.: Olá, {nome}! Passando para lembrar que seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada! 🌻" oninput="atualizarPreviaCobranca()">${esc(configJoice.mensagem_cobranca||'')}</textarea>
+   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <div id="previa-cobranca" class="aj-previa cobranca"></div>
+   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarMsgPadrao()">Voltar à mensagem padrão</button></div>
+  </div>
+  <div class="aj-sub">
+   <h4><i style="background:#d9a441"></i>Mensagem de lembrete do vencimento</h4>
+   <p class="aj-dica">Aparece <b>3 dias antes</b> do vencimento de cada paciente, com botão para enviar. Marcadores trocados sozinhos: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
+   <textarea id="config-msg-lembrete" maxlength="1000" placeholder="Ex.: Olá, {nome}! 🌻 Só um lembrete: seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada!" oninput="atualizarPreviaLembrete()">${esc(configJoice.mensagem_lembrete||'')}</textarea>
+   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <div id="previa-lembrete" class="aj-previa lembrete"></div>
+   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarLembretePadrao()">Voltar à mensagem padrão</button></div>
+  </div>
+ </section>
+
+ <div class="aj-salvar">
+  <div class="erro" id="erro-config"></div>
+  <button class="btn" onclick="salvarConfig()">Salvar configurações</button>
+  <p id="config-ok" style="display:none;color:#166534;font-weight:700"></p>
+  <p>Vale para os setores Profissional e Mensagens do WhatsApp.</p>
+ </div>
+
+ <section class="card aj-setor aj-conta">
+  <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5 5 6v5c0 4.6 3 7.8 7 9.5 4-1.7 7-4.9 7-9.5V6Z"/><rect x="9.3" y="11" width="5.4" height="4.4" rx="1.2"/><path d="M10.4 11V9.6a1.6 1.6 0 0 1 3.2 0V11"/></svg></span><div><h3>Conta e segurança</h3>
+  <p>Sua senha de acesso ao painel.</p></div></div>
+  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
+  <p class="aj-dica" style="margin:10px 0 0">Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado.</p>
  </section>`;
 }
 function atualizarPreviaCobranca(){
