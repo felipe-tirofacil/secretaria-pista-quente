@@ -796,6 +796,35 @@ const QUESTOES: Questao[] = [
 ];
 
 
+
+const QUESTOES_ARMAS: Questao[] = [
+  { pergunta: "Homem dispara para o alto numa rua movimentada, sem atingir ninguém e sem intenção de cometer outro crime. A conduta é:",
+    opcoes: ["Contravenção de perturbação do sossego, apenas", "Crime de disparo de arma de fogo em via pública", "Atípica, porque ninguém foi atingido"],
+    certa: 1,
+    explicacao: "Disparar em lugar habitado, adjacências ou via pública, sem finalidade de outro crime, é crime próprio. Não precisa acertar ninguém: o risco à coletividade é o que a lei pune.",
+    fonte: "Lei 10.826/2003, art. 15 — questão própria" },
+  { pergunta: "Arma de uso permitido encontrada em casa com a numeração raspada. O enquadramento é:",
+    opcoes: ["Posse irregular simples, igual à de arma sem registro", "Mesmas penas do porte/posse de arma de uso restrito", "Mera infração administrativa"],
+    certa: 1,
+    explicacao: "Possuir arma com numeração, marca ou sinal de identificação raspado, suprimido ou adulterado incorre nas penas do art. 16, o da arma de uso restrito, ainda que o calibre seja permitido.",
+    fonte: "Lei 10.826/2003, art. 16, § 1º, IV — questão própria" },
+  { pergunta: "Recarregar munição em casa, sem autorização, para uso próprio:",
+    opcoes: ["É livre, porque é para uso próprio", "É crime, nas penas do art. 16 do Estatuto do Desarmamento", "Só é crime se vender a munição recarregada"],
+    certa: 1,
+    explicacao: "Produzir ou recarregar munição sem autorização legal incorre nas penas do art. 16. Uso próprio não autoriza: a recarga depende de autorização e de local adequado.",
+    fonte: "Lei 10.826/2003, art. 16, § 1º, VI — questão própria" },
+  { pergunta: "Jovem de 22 anos, sem vínculo com força de segurança, quer comprar arma de fogo para defesa pessoal. Pela lei:",
+    opcoes: ["Pode, desde que passe no exame psicológico", "Não pode: é vedado ao menor de 25 anos adquirir arma de fogo, salvo exceções legais", "Pode, com autorização dos pais"],
+    certa: 1,
+    explicacao: "A idade mínima para adquirir arma é 25 anos. As exceções são para integrantes das instituições listadas na lei, como Forças Armadas e polícias.",
+    fonte: "Lei 10.826/2003, art. 28 — questão própria" },
+  { pergunta: "Vender armas de forma clandestina, a partir da própria residência, sem autorização:",
+    opcoes: ["É posse irregular, porque acontece em casa", "É comércio ilegal de arma de fogo", "Só é crime se houver loja aberta ao público"],
+    certa: 1,
+    explicacao: "O comércio ilegal equipara à atividade comercial ou industrial a venda feita em residência ou depósito. Não precisa de loja: o que conta é vender sem autorização.",
+    fonte: "Lei 10.826/2003, art. 17 e parágrafo único — questão própria" },
+];
+
 const QUESTOES_ESTUDO: Questao[] = [
   { pergunta: "Condutor abordado sem o CRLV, mas com o documento digital no aplicativo Carteira Digital de Trânsito. Conduta correta?",
     opcoes: ["Autuar por não portar documento de porte obrigatório", "Aceitar o documento digital, que tem o mesmo valor do impresso", "Reter o veículo até apresentar o papel"],
@@ -881,6 +910,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "São programas de serviço extra remunerado, pagos como verba indenizatória por turno, fora da escala ordinária. Não são promoção nem curso.",
     fonte: "Programas RAS, PROEIS e Segurança Presente do Estado do RJ" },
+  { pergunta: "A missão constitucional da Polícia Militar é:",
+    opcoes: ["Polícia ostensiva e preservação da ordem pública", "Investigação de crimes e presidência do inquérito", "Policiamento de fronteiras e alfândega"],
+    certa: 0,
+    explicacao: "À PM cabe o policiamento ostensivo e a preservação da ordem pública. Investigação e inquérito são da Polícia Civil; fronteira é da Polícia Federal.",
+    fonte: "CF, art. 144, § 5º — questão própria" },
+  { pergunta: "As polícias militares são subordinadas:",
+    opcoes: ["Ao Ministério da Defesa, diretamente", "Aos governadores dos estados", "Ao comandante do Exército da região"],
+    certa: 1,
+    explicacao: "PM e Corpo de Bombeiros são forças auxiliares e reserva do Exército, mas subordinados aos governadores. É o governador quem comanda a segurança do estado.",
+    fonte: "CF, art. 144, § 6º — questão própria" },
+  { pergunta: "No Rio de Janeiro, o teto de turnos adicionais remunerados (RAS e programas equivalentes) é de:",
+    opcoes: ["60 horas por mês", "120 horas por mês", "Sem teto, depende só da vontade do policial"],
+    certa: 1,
+    explicacao: "O policial não pode ultrapassar 120 horas efetivas de turnos adicionais por mês; turno além do teto não é indenizado. O limite protege o descanso e a escala ordinária.",
+    fonte: "Regras do RAS/PROEIS no RJ, teto de 120 horas mensais — questão própria" },
 ];
 
 const QUESTOES_SP: Questao[] = [
@@ -914,6 +958,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 0,
     explicacao: "O padrão das provas internas da PMESP mistura língua portuguesa, matemática e a parte profissional: regulamento disciplinar, legislação e procedimentos da corporação.",
     fonte: "Editais e cadernos dos concursos internos da PMESP" },
+  { pergunta: "A DEJEM corresponde a jornada de 8 horas, limitada a:",
+    opcoes: ["5 diárias por mês", "10 diárias por mês", "20 diárias por mês"],
+    certa: 1,
+    explicacao: "A diária especial é de 8 horas contínuas fora da jornada normal, com teto de 10 diárias mensais para qualquer posto ou graduação.",
+    fonte: "Lei Complementar SP nº 1.227/2013, art. 1º, § 1º — questão própria" },
+  { pergunta: "A sanção disciplinar mais branda do RDPM paulista, aplicada verbalmente e só a falta leve, é:",
+    opcoes: ["Repreensão", "Advertência", "Permanência disciplinar"],
+    certa: 1,
+    explicacao: "A advertência é verbal, pode ser particular ou ostensiva e não consta dos assentamentos. A repreensão já é escrita e averbada.",
+    fonte: "Lei Complementar SP nº 893/2001, arts. 14 e 15 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, as transgressões disciplinares são classificadas, pela gravidade, em:",
+    opcoes: ["Leves, médias e graves", "Simples e qualificadas", "Administrativas e penais"],
+    certa: 0,
+    explicacao: "A classificação em leve, média e grave orienta a sanção cabível, da advertência verbal às sanções que encerram a carreira.",
+    fonte: "Lei Complementar SP nº 893/2001, art. 13 — questão própria" },
 ];
 
 
@@ -1043,6 +1102,11 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Integridade do conduzido é dever de quem conduz. Atendimento e registro da lesão protegem a pessoa e a guarnição.",
     fonte: "CF, art. 5º, XLIX; CPP, art. 306" },
+  { pergunta: "Confissão obtida mediante sofrimento físico ou mental imposto ao conduzido:",
+    opcoes: ["Vale, se ele assinar depois", "É prova ilícita e a conduta pode configurar tortura", "Vale apenas para crimes graves"],
+    certa: 1,
+    explicacao: "Ninguém pode ser submetido a tortura nem a tratamento desumano ou degradante, e prova obtida por meio ilícito é inadmissível. Confissão assim não sustenta a ocorrência e expõe quem a impôs.",
+    fonte: "CF, art. 5º, III e LVI; Lei 9.455/1997 — questão própria" },
 ];
 
 const QUESTOES_RELATORIO: Questao[] = [
@@ -1091,6 +1155,11 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "Documento oficial não se rasura. Corrige-se por aditamento datado e assinado, preservando o que foi escrito antes.",
     fonte: "Princípios do ato administrativo; CPP, art. 6º" },
+  { pergunta: "Vestígio coletado na ocorrência deve ser:",
+    opcoes: ["Guardado solto no bolso da farda até a delegacia", "Acondicionado em recipiente lacrado e identificado, registrando quem coletou e o destino", "Entregue à vítima para guardar"],
+    certa: 1,
+    explicacao: "A cadeia de custódia exige acondicionamento em recipiente selado com lacre e identificação. É isso que prova, depois, que o vestígio examinado é o mesmo coletado no local.",
+    fonte: "CPP, arts. 158-A a 158-D — questão própria" },
 ];
 
 
@@ -1123,6 +1192,10 @@ const QUESTOES_TRANSITO: Questao[] = [
     opcoes: ["Chegou primeiro, sempre", "Vem pela direita do outro condutor", "Está em veículo maior"],
     certa: 1, explicacao: "Sem sinalização, vale a regra da direita. Chegar primeiro não cria preferência onde a norma manda ceder a quem vem pela direita.",
     fonte: "CTB, art. 29, III" },
+  { pergunta: "De dia, em rodovia de pista simples fora do perímetro urbano, carro sem luz de rodagem diurna deve circular:",
+    opcoes: ["Com farol baixo aceso", "Com farol apagado, porque é dia", "Com pisca-alerta ligado"],
+    certa: 0, explicacao: "Sem luz de rodagem diurna, o farol baixo é obrigatório de dia na pista simples fora da cidade. Com essa luz, ela cumpre a regra nesse trecho; em túnel, chuva ou neblina, o farol baixo continua obrigatório.",
+    fonte: "CTB, art. 40, I, b, e § 2º — questão própria" },
 ];
 
 const QUESTOES_PENAL: Questao[] = [
@@ -1150,6 +1223,10 @@ const QUESTOES_PENAL: Questao[] = [
     opcoes: ["Liberado rápido para não travar a rua", "Preservado até a chegada da perícia, sem alterar vestígios", "Limpo pela guarnição antes da foto"],
     certa: 1, explicacao: "Vestígio alterado não se recompõe. Preservar o local é o que permite à perícia provar o fato depois.",
     fonte: "CPP, art. 6º, I" },
+  { pergunta: "Legítima defesa exige, ao mesmo tempo:",
+    opcoes: ["Agressão injusta atual ou iminente e uso moderado dos meios necessários para repeli-la", "Apenas medo genérico de ser agredido um dia", "Autorização prévia do comandante"],
+    certa: 0, explicacao: "Sem agressão injusta atual ou iminente não há legítima defesa, e o excesso nos meios responde pelo excesso. Medo de agressão futura não autoriza reagir antes.",
+    fonte: "Código Penal, arts. 23, II, e 25 — questão própria" },
 ];
 
 function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
@@ -2308,7 +2385,7 @@ function EstudoPromocao() {
   const total = trilha.reduce((soma, t) => soma + t.itens.length, 0);
   const questoesPorTema: Questao[][] = [
     [...(estado === "SP" ? QUESTOES_SP : QUESTOES_RJ), ...QUESTOES_POR_FAIXA[faixa]],
-    [...QUESTOES.slice(0, 6), QUESTOES_ESTUDO[7]],
+    [...QUESTOES.slice(0, 6), QUESTOES_ESTUDO[7], ...QUESTOES_ARMAS],
     [QUESTOES_ESTUDO[0], QUESTOES_ESTUDO[1], QUESTOES_ESTUDO[5], ...QUESTOES_TRANSITO],
     [QUESTOES_ESTUDO[2], QUESTOES_ESTUDO[3], QUESTOES_ESTUDO[8], QUESTOES_ESTUDO[9], ...QUESTOES_PENAL],
     [QUESTOES_ESTUDO[4], ...QUESTOES_DH],
