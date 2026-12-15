@@ -98,7 +98,6 @@ textarea{min-height:76px;resize:vertical}
 .ag-quem span i{width:8px;height:8px;border-radius:50%;flex:none}
 .ag-status{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--suave)}
 .ag-status i{width:7px;height:7px;border-radius:50%;background:#b9c9ba}
-.ag-status.presente{color:#166534}.ag-status.presente i{background:#22a35a}
 .ag-status.falta{color:#b91c1c}.ag-status.falta i{background:#dc2626}
 .ag-status.cancelado{color:#9aa79c}
 .ag-cartao.cancelado .ag-quem b,.ag-cartao.cancelado .ag-hora{color:#8aa393;text-decoration:line-through}
@@ -109,7 +108,6 @@ textarea{min-height:76px;resize:vertical}
 .ag-acao:active{background:#eef3ec}
 .ag-acao.wa{color:#128c4a}
 .ag-acao.perigo{color:#b91c1c}
-.ag-acao.ativo-ok{background:#e2f4e4;color:#166534}
 .ag-acao.ativo-falta{background:#fdecec;color:#b91c1c}
 .ag-extras{display:grid;gap:8px;padding:10px 12px;border-top:1px solid var(--linha)}
 .ag-extras button,.ag-extras a{border:1.5px solid #d7e6d3;background:#fff;border-radius:12px;padding:9px 4px;font-family:inherit;font-size:12px;font-weight:800;color:var(--verde2);cursor:pointer;text-decoration:none;text-align:center;white-space:nowrap}
@@ -394,7 +392,7 @@ const AJUDA=[
 ['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
 ['Selecionar o plano da paciente','<p>Dentro da paciente, na caixa <b>Selecionar o plano da paciente</b>, são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Aula individual, Dupla ou Trio.</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação para ela, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
 ['Dias da semana e horário das aulas','<ol><li>Na caixa do plano, toque nos <b>dias da semana</b> em que ela faz aula.</li><li>Em cada dia marcado abre uma caixinha para o <b>horário daquele dia</b> — pode ser horário diferente em cada dia.</li><li>Confira a <b>data de início</b> e salve.</li><li>O sistema marca as aulas de <b>todo o período do plano</b> de uma vez: 1 mês no Mensal, 3 no Trimestral e 6 no Semestral.</li></ol><p>Se algum horário já estiver cheio ou o dia estiver bloqueado, aquela aula é pulada e o sistema avisa quais foram.</p>'],
-['Agenda: Dia, Semana e Mês','<ul><li><b>Dia:</b> a grade hora a hora, das 05h às 21h, igual à agenda do celular. Toque num <b>horário livre</b> para agendar nele, e toque num <b>bloco</b> para editar aquele atendimento.</li><li><b>Semana:</b> os 7 dias da semana; toque num dia para ver os atendimentos dele.</li><li><b>Mês:</b> o calendário do mês inteiro; dia com atendimento tem uma marquinha embaixo.</li></ul><p>Use as setinhas para andar para frente e para trás. Abaixo da grade fica a lista do dia, onde você marca <b>presença ou falta</b> e confirma pelo WhatsApp.</p>'],
+['Agenda: Dia, Semana e Mês','<ul><li><b>Dia:</b> a grade hora a hora, das 05h às 21h, igual à agenda do celular. Toque num <b>horário livre</b> para agendar nele, e toque num <b>bloco</b> para editar aquele atendimento.</li><li><b>Semana:</b> os 7 dias da semana; toque num dia para ver os atendimentos dele.</li><li><b>Mês:</b> o calendário do mês inteiro; dia com atendimento tem uma marquinha embaixo.</li></ul><p>Use as setinhas para andar para frente e para trás. Abaixo da grade fica a lista do dia, onde você só marca <b>falta</b> quando a paciente não vier e confirma pelo WhatsApp. Se não marcar falta, o atendimento que já passou conta como presença sozinho.</p>'],
 ['Cores da agenda: individual, dupla e trio','<ul><li><b>Verde-azulado:</b> aula individual, só ela naquele horário.</li><li><b>Roxo:</b> dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> trio, até 3 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
 ['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2 e <b>trio</b> até 3; a seguinte é recusada.</li><li>Paciente individual também não entra em horário já ocupado por dupla ou trio.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
 ['Cobrar uma paciente','<ol><li>Na lista, paciente <b>pendente ou vencida</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome dela, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quando ela pagar, abra a paciente e marque como <b>paga</b>: o valor entra sozinho nas Finanças.</p>'],
@@ -402,7 +400,7 @@ const AJUDA=[
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
-['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Marque <b>presença ou falta</b> na lista do dia, na Agenda.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
+['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
 ['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
@@ -877,15 +875,15 @@ function gradeDia(doDia){
 }
 function cartaoAgenda(a){
  const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a Joice Ferreira, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
- const txt={agendado:'Agendado',presente:'Presente',falta:'Faltou',cancelado:'Cancelado'}[a.status];
+ const txt=a.status==='falta'?'Faltou':a.status==='cancelado'?'Cancelado':'Agendado';
+ const statusClasse=a.status==='falta'?'falta':a.status==='cancelado'?'cancelado':'agendado';
  const mod=modalidadeDe(a),cor=(CORES_MOD[mod]||[])[2]||'#b9c9ba';
  const ini=a.hora.split(':').map(Number),fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
  const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
  const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
  const acoes=[
   a.whatsapp?`<a class="ag-acao wa" target="_blank" href="${waLink(a.whatsapp,msg)}">${ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.8 8.2c.2-.5.6-.8 1-.8l.9 1.9-.7.8a7.6 7.6 0 0 0 3.4 3.4l.8-.7 1.9.9c0 .4-.3.8-.8 1-2.9.9-7.4-3.6-6.5-6.5z"/>')}<span>Confirmar</span></a>`:'',
-  `<button class="ag-acao ${a.status==='presente'?'ativo-ok':''}" onclick="statusAgenda(${a.id},'presente')">${ic('<circle cx="12" cy="12" r="9"/><path d="m8.5 12.2 2.4 2.4 4.6-5"/>')}<span>Presença</span></button>`,
-  `<button class="ag-acao ${a.status==='falta'?'ativo-falta':''}" onclick="statusAgenda(${a.id},'falta')">${ic('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')}<span>Falta</span></button>`,
+  `<button class="ag-acao ${a.status==='falta'?'ativo-falta':''}" onclick="statusAgenda(${a.id},'${a.status==='falta'?'agendado':'falta'}')">${ic('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')}<span>Falta</span></button>`,
   `<button class="ag-acao" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>${ic('<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/><path d="m14.5 6.5 3 3"/>')}<span>Editar</span></button>`,
   a.status==='cancelado'
    ?`<button class="ag-acao" onclick="statusAgenda(${a.id},'agendado')">${ic('<path d="M4 10a8 8 0 1 1 2 6"/><path d="M4 4v6h6"/>')}<span>Reativar</span></button>`
@@ -901,7 +899,7 @@ function cartaoAgenda(a){
    <div class="ag-hora">${a.hora}<small>até ${fimTxt}</small></div>
    <div class="ag-quem"><b>${esc(a.nome)}</b>
     <span><i style="background:${cor}"></i>${mod?esc(mod)+' · ':''}${esc(a.tipo)} · ${a.duracao} min</span></div>
-   <span class="ag-status ${a.status}"><i></i>${txt}</span>
+   <span class="ag-status ${statusClasse}"><i></i>${txt}</span>
   </div>
   <div class="ag-acoes" style="grid-template-columns:repeat(${acoes.length},1fr)">${acoes.join('')}</div>
   ${extras.length?`<div class="ag-extras" style="grid-template-columns:repeat(${extras.length},1fr)">${extras.join('')}</div>`:''}
@@ -924,7 +922,7 @@ function formAgenda(a={}){
  <p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Aula individual não aceita outra paciente no mesmo horário. Dupla aceita até 2 e Trio até 3.</p>
  <label>Tipo de sessão</label><input id="fa-tipo" value="${esc(a.tipo||'Sessão de fisioterapia')}">
  <div class="erro" id="erro-fa"></div>
- <button class="btn" onclick="salvarAgenda(${a.id||0},'${esc(a.status||'agendado')}')">Salvar</button>
+ <button class="btn" onclick="salvarAgenda(${a.id||0},'${esc(a.status==='presente'?'agendado':(a.status||'agendado'))}')">Salvar</button>
  <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
 }
 function preencherPaciente(id){const p=pacientes.find(x=>x.id==id);if(!p)return;
@@ -1109,9 +1107,11 @@ function sessoesDaPaciente(p){
  return agenda.filter(a=>(a.paciente_id&&a.paciente_id===p.id)||(!a.paciente_id&&a.nome.toLowerCase()===p.nome.toLowerCase()))
   .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
 }
+function atendimentoPassado(a){const fim=new Date(a.data+'T'+a.hora+':00');if(isNaN(fim))return false;fim.setMinutes(fim.getMinutes()+(a.duracao||60));return fim<=new Date()}
+function sessoesRealizadas(p){return sessoesDaPaciente(p).filter(a=>a.status!=='cancelado'&&atendimentoPassado(a))}
 function htmlFaltas(p){
- const s=sessoesDaPaciente(p),feitas=s.filter(a=>a.status==='presente'||a.status==='falta');
- const pres=feitas.filter(a=>a.status==='presente').length,faltas=feitas.filter(a=>a.status==='falta');
+ const feitas=sessoesRealizadas(p);
+ const pres=feitas.filter(a=>a.status!=='falta').length,faltas=feitas.filter(a=>a.status==='falta');
  if(!feitas.length)return '';
  const taxa=Math.round(pres/feitas.length*100);
  const msgFalta='Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. Senti sua falta na última sessão. Está tudo bem? Vamos remarcar? 🌻';
@@ -1124,7 +1124,7 @@ function htmlFaltas(p){
 function avisoFaltasSeguidas(){
  const nomes=[];
  for(const p of pacientes){
-  const feitas=sessoesDaPaciente(p).filter(a=>a.status==='presente'||a.status==='falta');
+  const feitas=sessoesRealizadas(p);
   const ultimas=feitas.slice(-2);
   if(ultimas.length===2&&ultimas.every(a=>a.status==='falta'))nomes.push(p.nome);
  }
