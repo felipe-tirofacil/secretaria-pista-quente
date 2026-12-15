@@ -16,6 +16,7 @@ import modeloPorteDefesaPessoalUrl from "./assets/modelo-porte-defesa-pessoal.jp
 import {
   AlertTriangle,
   Files,
+  FileText,
   BadgeCheck,
   Calculator,
   ChevronDown,
@@ -46,7 +47,7 @@ function brl(v: number): string {
 // claro com o menu de ferramentas em cartoes azul-marinho, circulo
 // laranja com o icone, titulo branco centralizado e seta; so uma
 // ferramenta abre por vez, abaixo do painel.
-type FerramentaPolicial = "bnmp" | "desaparecidos" | "processos" | "cpf" | "delegacia" | "telefones" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas";
+type FerramentaPolicial = "bnmp" | "desaparecidos" | "processos" | "cpf" | "delegacia" | "telefones" | "extra" | "cac" | "escala" | "relatorios" | "estudo" | "financas" | "direitos";
 
 // Tabela RAS PMERJ, nível D (soldado/cabo), valores públicos vigentes em
 // 2026. Outros níveis/estados: o policial edita o valor do turno.
@@ -1791,47 +1792,417 @@ function EscalaServico() {
   );
 }
 
-// Modelos de relatorio (Felipe, 14/12/2026): texto pronto para copiar,
-// com campos entre colchetes para preencher.
-const MODELOS_RELATORIO: { titulo: string; texto: string }[] = [
-  {
-    titulo: "Abordagem a CAC com documentos regulares",
-    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], na posse de [arma, calibre e nº de série], transportada desmuniciada e acondicionada em case, sem pronto uso. Apresentou documento de identidade, CR nº [número] válido até [data], CRAF da arma e guia de tráfego válida para o trajeto [origem] x [destino], finalidade [treinamento/competição]. Conferidos os documentos e a correspondência com a arma, nada de irregular foi constatado, sendo liberado no local. [Nome, posto/graduação e matrícula do policial].",
-  },
-  {
-    titulo: "Abordagem a IAT credenciado na PF",
-    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], Instrutor de Armamento e Tiro credenciado na Polícia Federal, portaria [número]. Transportava as armas do teste de capacidade técnica desmuniciadas e em case, acompanhadas dos respectivos CRAF e guias de trânsito para o estande [nome do clube], onde aplicaria o laudo de tiro. Apresentou identidade e credenciamento. Conferidos os documentos, nada de irregular foi constatado. [Nome, posto/graduação e matrícula do policial].",
-  },
-  {
-    titulo: "Arma de posse com guia de trânsito para curso",
-    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], na posse de [arma, calibre e nº de série], arma de posse registrada no SINARM, CRAF nº [número]. Transportava a arma desmuniciada e em case, com guia de trânsito da Polícia Federal válida para esta data, destino [estande de tiro], para curso com instrutor credenciado na PF. Conferidos identidade, CRAF e guia, nada de irregular foi constatado. [Nome, posto/graduação e matrícula do policial].",
-  },
-  {
-    titulo: "Irregularidade constatada em abordagem",
-    texto: "Em [data], às [hora], no [local], foi abordado [nome], CPF [número], na posse de [arma, calibre e nº de série]. Foi constatado [descrever: ausência de documento válido / arma municiada em pronto uso / fora do trajeto ou prazo da guia / numeração divergente]. Diante dos fatos, [providência adotada: condução à delegacia, apreensão da arma e documentos], para as medidas cabíveis. Testemunhas: [nomes]. [Nome, posto/graduação e matrícula do policial].",
-  },
-];
+// Cartao Relatorio e Depoimentos (dica da Alexia, aprovada por Felipe em
+// 15/12/2026): relatorio de servico preenchivel e depoimentos prestados,
+// tudo guardado so neste aparelho, como Financas e Contatos, por ser dado
+// sensivel de ocorrencia. Modelos nao substituem o sistema oficial.
+type RegistroSalvo = { id: number; titulo: string; data: string; texto: string };
+type DepoimentoPrestado = {
+  id: number; data: string; local: string; orgao: string; numero: string;
+  ouviu: string; resumo: string; proximo: string;
+};
 
-function ModelosRelatorio() {
+function lerLocal<T>(chave: string, padrao: T): T {
+  try {
+    const raw = localStorage.getItem(chave);
+    return raw ? { ...padrao, ...JSON.parse(raw) } : padrao;
+  } catch { return padrao; }
+}
+function lerLista<T>(chave: string): T[] {
+  try { return JSON.parse(localStorage.getItem(chave) || "[]"); }
+  catch { return []; }
+}
+function dataBr(iso: string): string {
+  if (!iso) return "[data]";
+  const [a, m, d] = iso.split("-");
+  return d && m && a ? `${d}/${m}/${a}` : iso;
+}
+function v(valor: string, rotulo: string): string {
+  return valor.trim() || `[${rotulo}]`;
+}
+
+const MODELOS_SERVICO = [
+  { id: "geral", titulo: "Ocorrência geral" },
+  { id: "cac", titulo: "Abordagem ao CAC" },
+  { id: "prisao", titulo: "Prisão, apreensão e condução" },
+  { id: "objeto", titulo: "Apreensão de objeto/arma" },
+] as const;
+type ModeloServico = (typeof MODELOS_SERVICO)[number]["id"];
+
+const RELATORIO_VAZIO = {
+  modelo: "geral" as ModeloServico, data: "", hora: "", unidade: "",
+  guarnicao: "", natureza: "", local: "", conhecimento: "acionamento via COPOM/190",
+  fato: "", envolvidos: "", objetos: "", providencias: "", destino: "",
+  policial: "",
+};
+const TERMO_VAZIO = {
+  data: "", local: "", nome: "", idade: "", estadoCivil: "", residencia: "",
+  profissao: "", trabalho: "", relacao: "", relato: "", ciencia: "",
+};
+const PRESTADO_VAZIO = {
+  data: "", local: "", orgao: "", numero: "", ouviu: "", resumo: "", proximo: "",
+};
+
+function textoRelatorio(f: typeof RELATORIO_VAZIO): string {
+  const abertura = `No dia ${dataBr(f.data)}, às ${v(f.hora, "hora")}, a guarnição ${v(f.unidade, "unidade/viatura")}, composta por ${v(f.guarnicao, "policiais da guarnição")}, em ${v(f.conhecimento, "como tomou conhecimento")}, no local ${v(f.local, "local")}`;
+  const fecho = f.policial.trim() ? `\n\n${f.policial.trim()}` : "\n\n[Nome, posto/graduação e matrícula do policial].";
+  if (f.modelo === "cac") {
+    return `Relatório de serviço — abordagem ao CAC.\n\n${abertura}, abordou ${v(f.envolvidos, "nome e documento do abordado")}. ${v(f.fato, "documentos apresentados e o que foi conferido: identidade, CR, CRAF de cada arma, guia de tráfego, trajeto, validade e transporte desmuniciado em case, sem pronto uso")}. Arma(s) conferida(s): ${v(f.objetos, "arma, calibre e nº de série")}. Providências adotadas: ${v(f.providencias, "liberação no local ou providência adotada")}. Destino: ${v(f.destino, "liberado no local/delegacia")}.${fecho}`;
+  }
+  if (f.modelo === "prisao") {
+    return `Relatório de serviço — prisão/apreensão e condução.\n\nTrata-se de ocorrência de ${v(f.natureza, "natureza da ocorrência")}. ${abertura}, constatou que ${v(f.fato, "fato constatado, com clareza e sem opinião pessoal")}. Envolvido(s): ${v(f.envolvidos, "nome, documento e qualificação dos envolvidos")}. Objetos apreendidos: ${v(f.objetos, "objetos apreendidos, ou nenhum")}. Diante dos fatos, foram adotadas as seguintes providências: ${v(f.providencias, "prisão/apreensão, busca, algemamento se houve e motivo, e demais providências")}. O(s) envolvido(s) e os objetos apreendidos foram conduzidos a ${v(f.destino, "delegacia/destino")}, para as medidas cabíveis.${fecho}`;
+  }
+  if (f.modelo === "objeto") {
+    return `Relatório de serviço — apreensão de objeto/arma.\n\nTrata-se de ocorrência de ${v(f.natureza, "natureza da ocorrência")}. ${abertura}, constatou que ${v(f.fato, "como o objeto/arma foi encontrado e em que condições estava")}. Envolvido(s): ${v(f.envolvidos, "nome, documento e qualificação dos envolvidos")}. Foi apreendido: ${v(f.objetos, "descrição completa do objeto/arma, calibre, nº de série, munições e lacre, se houver")}. Providências adotadas: ${v(f.providencias, "apreensão, preservação e demais providências")}. O material apreendido foi encaminhado a ${v(f.destino, "delegacia/destino")}, para as medidas cabíveis.${fecho}`;
+  }
+  return `Relatório de serviço.\n\nTrata-se de ocorrência de ${v(f.natureza, "natureza da ocorrência")}. ${abertura}, constatou que ${v(f.fato, "fato constatado, com clareza e sem opinião pessoal")}. Envolvido(s): ${v(f.envolvidos, "envolvidos")}. Objetos apreendidos: ${v(f.objetos, "objetos apreendidos, ou nenhum")}. Diante disso, foram adotadas as seguintes providências: ${v(f.providencias, "providências adotadas")}. Os envolvidos e os objetos apreendidos foram encaminhados a ${v(f.destino, "delegacia, hospital, liberação ou outro destino")}, para as medidas cabíveis.${fecho}`;
+}
+
+function textoTermo(f: typeof TERMO_VAZIO): string {
+  return `Termo de depoimento.\n\nAos ${dataBr(f.data)}, em ${v(f.local, "unidade/delegacia")}, compareceu ${v(f.nome, "nome completo")}, ${v(f.idade, "idade")}, ${v(f.estadoCivil, "estado civil")}, residente em ${v(f.residencia, "endereço")}, ${v(f.profissao, "profissão")}, local de trabalho ${v(f.trabalho, "local de trabalho")}, relação com as partes: ${v(f.relacao, "relação com as partes, ou nenhuma")}, o qual, sob palavra de honra, prometeu dizer a verdade do que soubesse e lhe fosse perguntado. Declarou que ${v(f.relato, "relato do que sabe")}, esclarecendo que tomou conhecimento dos fatos porque ${v(f.ciencia, "razões da ciência")}. Nada mais havendo, encerra-se o presente termo.`;
+}
+
+function RelatorioDepoimentos() {
+  const [subaba, setSubaba] = useState<"relatorio" | "depoimentos">("relatorio");
+  const [rel, setRel] = useState(() => lerLocal("spq-policial-relatorio-rascunho", RELATORIO_VAZIO));
+  const [termo, setTermo] = useState(() => lerLocal("spq-policial-termo-rascunho", TERMO_VAZIO));
+  const [prestado, setPrestado] = useState(PRESTADO_VAZIO);
+  const [salvos, setSalvos] = useState<RegistroSalvo[]>(() => lerLista("spq-policial-relatorios-salvos"));
+  const [historico, setHistorico] = useState<DepoimentoPrestado[]>(() => lerLista("spq-policial-depoimentos-prestados"));
   const [copiado, setCopiado] = useState("");
+  const [aviso, setAviso] = useState("");
+
+  function mudarRel(campo: keyof typeof RELATORIO_VAZIO, valor: string) {
+    const novo = { ...rel, [campo]: valor };
+    setRel(novo);
+    localStorage.setItem("spq-policial-relatorio-rascunho", JSON.stringify(novo));
+  }
+  function mudarTermo(campo: keyof typeof TERMO_VAZIO, valor: string) {
+    const novo = { ...termo, [campo]: valor };
+    setTermo(novo);
+    localStorage.setItem("spq-policial-termo-rascunho", JSON.stringify(novo));
+  }
+  async function copiar(chave: string, texto: string) {
+    try {
+      await navigator.clipboard.writeText(texto);
+      setCopiado(chave);
+      setAviso("Texto copiado. Cole onde precisar e confira antes de enviar.");
+    } catch {
+      setAviso("Não consegui copiar automaticamente neste aparelho. Selecione o texto da prévia e copie manualmente.");
+    }
+  }
+  function salvarRegistro(titulo: string, data: string, texto: string) {
+    const novo = [{ id: Date.now(), titulo, data, texto }, ...salvos];
+    setSalvos(novo);
+    localStorage.setItem("spq-policial-relatorios-salvos", JSON.stringify(novo));
+    setAviso("Salvo neste aparelho.");
+  }
+  function apagarRegistro(id: number) {
+    const novo = salvos.filter((r) => r.id !== id);
+    setSalvos(novo);
+    localStorage.setItem("spq-policial-relatorios-salvos", JSON.stringify(novo));
+  }
+  function registrarPrestado() {
+    const novo = [{ id: Date.now(), ...prestado }, ...historico];
+    setHistorico(novo);
+    localStorage.setItem("spq-policial-depoimentos-prestados", JSON.stringify(novo));
+    setPrestado(PRESTADO_VAZIO);
+    setAviso("Depoimento registrado no histórico deste aparelho.");
+  }
+  function apagarPrestado(id: number) {
+    const novo = historico.filter((r) => r.id !== id);
+    setHistorico(novo);
+    localStorage.setItem("spq-policial-depoimentos-prestados", JSON.stringify(novo));
+  }
+
+  const campoRel = (
+    campo: keyof typeof RELATORIO_VAZIO, rotulo: string,
+    opcoes?: { tipo?: string; placeholder?: string; linhas?: number },
+  ) => (
+    <div key={campo} className={opcoes?.linhas ? "sm:col-span-2" : ""}>
+      <label htmlFor={`rel-${campo}`} className={labelCls}>{rotulo}</label>
+      {opcoes?.linhas ? (
+        <textarea id={`rel-${campo}`} rows={opcoes.linhas} value={rel[campo] as string}
+          className={inputCls} placeholder={opcoes.placeholder}
+          onChange={(e) => mudarRel(campo, e.target.value)} />
+      ) : (
+        <input id={`rel-${campo}`} type={opcoes?.tipo || "text"} value={rel[campo] as string}
+          className={inputCls} placeholder={opcoes?.placeholder}
+          onChange={(e) => mudarRel(campo, e.target.value)} />
+      )}
+    </div>
+  );
+  const campoTermo = (
+    campo: keyof typeof TERMO_VAZIO, rotulo: string,
+    opcoes?: { tipo?: string; placeholder?: string; linhas?: number },
+  ) => (
+    <div key={campo} className={opcoes?.linhas ? "sm:col-span-2" : ""}>
+      <label htmlFor={`termo-${campo}`} className={labelCls}>{rotulo}</label>
+      {opcoes?.linhas ? (
+        <textarea id={`termo-${campo}`} rows={opcoes.linhas} value={termo[campo]}
+          className={inputCls} placeholder={opcoes.placeholder}
+          onChange={(e) => mudarTermo(campo, e.target.value)} />
+      ) : (
+        <input id={`termo-${campo}`} type={opcoes?.tipo || "text"} value={termo[campo]}
+          className={inputCls} placeholder={opcoes.placeholder}
+          onChange={(e) => mudarTermo(campo, e.target.value)} />
+      )}
+    </div>
+  );
+  const campoPrestado = (
+    campo: keyof typeof PRESTADO_VAZIO, rotulo: string,
+    opcoes?: { tipo?: string; placeholder?: string; linhas?: number },
+  ) => (
+    <div key={campo} className={opcoes?.linhas ? "sm:col-span-2" : ""}>
+      <label htmlFor={`prest-${campo}`} className={labelCls}>{rotulo}</label>
+      {opcoes?.linhas ? (
+        <textarea id={`prest-${campo}`} rows={opcoes.linhas} value={prestado[campo]}
+          className={inputCls} placeholder={opcoes.placeholder}
+          onChange={(e) => setPrestado({ ...prestado, [campo]: e.target.value })} />
+      ) : (
+        <input id={`prest-${campo}`} type={opcoes?.tipo || "text"} value={prestado[campo]}
+          className={inputCls} placeholder={opcoes.placeholder}
+          onChange={(e) => setPrestado({ ...prestado, [campo]: e.target.value })} />
+      )}
+    </div>
+  );
+
+  const relTexto = textoRelatorio(rel);
+  const termoTexto = textoTermo(termo);
+  const tituloModelo = MODELOS_SERVICO.find((m) => m.id === rel.modelo)?.titulo || "Relatório de serviço";
+
   return (
-    <div aria-label="Modelos de relatório">
-      <p className="text-sm text-[var(--dim)]">
-        Texto pronto para copiar e preencher os campos entre colchetes.
-        Ajuste sempre ao fato real e ao padrão da sua corporação.
+    <div aria-label="Relatório e Depoimentos">
+      <p className="font-[family-name:var(--font-display)] text-base font-extrabold">
+        Relatório e Depoimentos
       </p>
-      <div className="mt-3 space-y-3">
-        {MODELOS_RELATORIO.map((m) => (
-          <div key={m.titulo} className="rounded-xl border border-[var(--border)] p-3">
-            <p className="font-[family-name:var(--font-display)] text-sm font-extrabold">{m.titulo}</p>
-            <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">{m.texto}</p>
-            <button type="button" className={`${btnCls} mt-3`}
-              onClick={() => { navigator.clipboard?.writeText(m.texto).catch(() => {}); setCopiado(m.titulo); }}>
-              {copiado === m.titulo ? "Copiado" : "Copiar texto"}
-            </button>
-          </div>
+      <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+        Preencha os campos e copie o texto pronto. Rascunhos, relatórios
+        salvos e histórico ficam só neste aparelho, sem ir para a plataforma.
+      </p>
+      <div className="mt-3 grid grid-cols-2 gap-2" role="group" aria-label="Relatório ou depoimentos">
+        {([
+          ["relatorio", "Relatório de serviço"],
+          ["depoimentos", "Depoimentos prestados"],
+        ] as const).map(([id, titulo]) => (
+          <button key={id} type="button" aria-pressed={subaba === id}
+            onClick={() => setSubaba(id)}
+            className={`min-h-11 rounded-xl px-3 py-2.5 text-center font-[family-name:var(--font-display)] text-sm font-extrabold ${
+              subaba === id
+                ? "bg-[#0b2239] text-white ring-2 ring-[var(--brand-orange)]"
+                : "border border-[var(--border)] bg-[var(--surface)]"
+            }`}>
+            {titulo}
+          </button>
         ))}
       </div>
+      {aviso && (
+        <p className="mt-3 rounded-xl bg-[#0b2239] p-3 text-sm font-bold text-white">{aviso}</p>
+      )}
+
+      {subaba === "relatorio" && (
+        <div className="mt-4">
+          <p className={labelCls}>Modelo</p>
+          <div className="mt-1 grid grid-cols-2 gap-2" role="group" aria-label="Modelo de relatório">
+            {MODELOS_SERVICO.map((m) => (
+              <button key={m.id} type="button" aria-pressed={rel.modelo === m.id}
+                onClick={() => mudarRel("modelo", m.id)}
+                className={`min-h-11 rounded-xl px-3 py-2.5 text-center text-sm font-bold ${
+                  rel.modelo === m.id
+                    ? "bg-[var(--brand-orange)] text-[#0b2239]"
+                    : "border border-[var(--border)] bg-[var(--surface)]"
+                }`}>
+                {m.titulo}
+              </button>
+            ))}
+          </div>
+          <div className="mt-3 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+            {campoRel("data", "Data", { tipo: "date" })}
+            {campoRel("hora", "Hora", { tipo: "time" })}
+            {campoRel("unidade", "Unidade / viatura", { placeholder: "Ex.: viatura 54-1234, 1ª Cia" })}
+            {campoRel("guarnicao", "Guarnição", { placeholder: "Nomes/postos da guarnição" })}
+            {campoRel("natureza", "Natureza da ocorrência", { placeholder: "Ex.: furto, abordagem, apreensão" })}
+            {campoRel("local", "Local", { placeholder: "Endereço ou referência do local" })}
+            <div>
+              <label htmlFor="rel-conhecimento" className={labelCls}>Como tomou conhecimento</label>
+              <select id="rel-conhecimento" value={rel.conhecimento} className={inputCls}
+                onChange={(e) => mudarRel("conhecimento", e.target.value)}>
+                <option value="acionamento via COPOM/190">Acionamento via COPOM/190</option>
+                <option value="patrulhamento de rotina">Patrulhamento de rotina</option>
+                <option value="abordagem de rotina">Abordagem de rotina</option>
+                <option value="denúncia recebida">Denúncia recebida</option>
+                <option value="solicitação direta no local">Solicitação direta no local</option>
+                <option value="cumprimento de mandado/ordem de serviço">Mandado / ordem de serviço</option>
+              </select>
+            </div>
+            {campoRel("destino", "Destino", { placeholder: "Delegacia, hospital, liberação..." })}
+            {campoRel("fato", "Fato constatado", { linhas: 4, placeholder: "Descreva claro e objetivo, sem opinião pessoal misturada ao fato" })}
+            {campoRel("envolvidos", "Envolvidos", { linhas: 2, placeholder: "Nome, documento e qualificação" })}
+            {campoRel("objetos", "Objetos apreendidos / arma conferida", { linhas: 2, placeholder: "Descrição completa, ou nenhum" })}
+            {campoRel("providencias", "Providências adotadas", { linhas: 3, placeholder: "O que a guarnição fez diante dos fatos" })}
+            {campoRel("policial", "Assinatura", { placeholder: "Nome, posto/graduação e matrícula" })}
+          </div>
+          <p className="mt-4 font-[family-name:var(--font-display)] text-sm font-extrabold">
+            Texto pronto — {tituloModelo}
+          </p>
+          <p className="mt-2 whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm leading-relaxed">
+            {relTexto}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} onClick={() => copiar("relatorio", relTexto)}>
+              {copiado === "relatorio" ? "Copiado" : "Copiar texto"}
+            </button>
+            <button type="button"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
+              onClick={() => salvarRegistro(tituloModelo, rel.data, relTexto)}>
+              Salvar neste aparelho
+            </button>
+            <button type="button"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
+              onClick={() => {
+                setRel({ ...RELATORIO_VAZIO, modelo: rel.modelo });
+                localStorage.removeItem("spq-policial-relatorio-rascunho");
+                setCopiado("");
+              }}>
+              Limpar campos
+            </button>
+          </div>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Estrutura no padrão dos manuais oficiais: começar pela natureza,
+            descrever claro e objetivo, responder por quê, como e qual foi a
+            solução. Fontes: Cartilha Operacional de Lavratura de TCO da
+            PMDF, 1ª edição/2019, capítulo de relatório de ocorrência;
+            Manual de Lavratura do TCO da PMMT, atualizado em 2024; Lei nº
+            9.099/1995, art. 69, para infração de menor potencial ofensivo.
+          </p>
+        </div>
+      )}
+
+      {subaba === "depoimentos" && (
+        <div className="mt-4">
+          <p className="rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+            Atenção: depoimento é oral e não pode ser levado por escrito
+            pronto. Esta aba serve para organizar apontamentos, com breve
+            consulta permitida, e registrar depois o que foi prestado.
+          </p>
+          <p className="mt-4 font-[family-name:var(--font-display)] text-sm font-extrabold">
+            Preparar o termo — qualificação e relato
+          </p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+            {campoTermo("data", "Data", { tipo: "date" })}
+            {campoTermo("local", "Unidade / delegacia", { placeholder: "Onde o termo é lavrado" })}
+            {campoTermo("nome", "Nome completo")}
+            {campoTermo("idade", "Idade", { placeholder: "Ex.: 34 anos" })}
+            {campoTermo("estadoCivil", "Estado civil")}
+            {campoTermo("profissao", "Profissão")}
+            {campoTermo("residencia", "Residência", { placeholder: "Endereço de residência" })}
+            {campoTermo("trabalho", "Local de trabalho")}
+            {campoTermo("relacao", "Relação com as partes", { placeholder: "Parentesco, amizade, ou nenhuma" })}
+            {campoTermo("relato", "Relato do que sabe", { linhas: 4 })}
+            {campoTermo("ciencia", "Razões da ciência", { linhas: 2, placeholder: "Como tomou conhecimento dos fatos" })}
+          </div>
+          <p className="mt-3 whitespace-pre-wrap rounded-xl border border-[var(--border)] bg-[var(--bg)] p-3 text-sm leading-relaxed">
+            {termoTexto}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <button type="button" className={btnCls} onClick={() => copiar("termo", termoTexto)}>
+              {copiado === "termo" ? "Copiado" : "Copiar texto"}
+            </button>
+            <button type="button"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
+              onClick={() => salvarRegistro("Termo de depoimento", termo.data, termoTexto)}>
+              Salvar apontamento
+            </button>
+            <button type="button"
+              className="rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold"
+              onClick={() => {
+                setTermo(TERMO_VAZIO);
+                localStorage.removeItem("spq-policial-termo-rascunho");
+                setCopiado("");
+              }}>
+              Limpar campos
+            </button>
+          </div>
+
+          <p className="mt-6 font-[family-name:var(--font-display)] text-sm font-extrabold">
+            Registrar depoimento já prestado
+          </p>
+          <div className="mt-2 grid gap-2 sm:grid-cols-2 [&>*]:min-w-0">
+            {campoPrestado("data", "Data", { tipo: "date" })}
+            {campoPrestado("local", "Local", { placeholder: "Cidade/local do depoimento" })}
+            {campoPrestado("orgao", "Delegacia / fórum")}
+            {campoPrestado("numero", "Nº do BO / processo")}
+            {campoPrestado("ouviu", "Quem ouviu", { placeholder: "Delegado, juiz, escrivão..." })}
+            {campoPrestado("proximo", "Próximo passo", { placeholder: "Ex.: aguardar intimação" })}
+            {campoPrestado("resumo", "Resumo do que foi dito", { linhas: 3 })}
+          </div>
+          <button type="button" className={`${btnCls} mt-3`}
+            disabled={!prestado.data && !prestado.resumo && !prestado.numero}
+            onClick={registrarPrestado}>
+            Registrar no histórico
+          </button>
+          {historico.length > 0 && (
+            <div className="mt-4 space-y-2">
+              <p className="font-[family-name:var(--font-display)] text-sm font-extrabold">
+                Histórico de depoimentos prestados
+              </p>
+              {historico.map((h) => (
+                <div key={h.id} className="rounded-xl border border-[var(--border)] p-3 text-sm leading-relaxed">
+                  <p className="font-bold">
+                    {dataBr(h.data)}{h.orgao ? ` — ${h.orgao}` : ""}{h.numero ? ` — ${h.numero}` : ""}
+                  </p>
+                  {h.local && <p className="text-[var(--dim)]">Local: {h.local}</p>}
+                  {h.ouviu && <p className="text-[var(--dim)]">Ouviu: {h.ouviu}</p>}
+                  {h.resumo && <p className="mt-1">{h.resumo}</p>}
+                  {h.proximo && <p className="mt-1 text-[var(--dim)]">Próximo passo: {h.proximo}</p>}
+                  <button type="button" aria-label="Apagar depoimento do histórico"
+                    onClick={() => apagarPrestado(h.id)}
+                    className="mt-2 text-sm font-bold text-[var(--dim)]">
+                    Apagar
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Fontes: Código de Processo Penal, arts. 203, 204, 215 e 216,
+            depoimento da testemunha; art. 201, declarações do ofendido.
+          </p>
+        </div>
+      )}
+
+      {salvos.length > 0 && (
+        <div className="mt-6 space-y-2">
+          <p className="font-[family-name:var(--font-display)] text-sm font-extrabold">
+            Salvos neste aparelho
+          </p>
+          {salvos.map((r) => (
+            <div key={r.id} className="rounded-xl border border-[var(--border)] p-3">
+              <p className="text-sm font-bold">
+                {r.titulo}{r.data ? ` — ${dataBr(r.data)}` : ""}
+              </p>
+              <p className="mt-1 line-clamp-3 whitespace-pre-wrap text-sm leading-relaxed text-[var(--dim)]">
+                {r.texto}
+              </p>
+              <div className="mt-2 flex flex-wrap gap-3">
+                <button type="button" className="text-sm font-bold"
+                  onClick={() => copiar(`salvo-${r.id}`, r.texto)}>
+                  {copiado === `salvo-${r.id}` ? "Copiado" : "Copiar"}
+                </button>
+                <button type="button" className="text-sm font-bold text-[var(--dim)]"
+                  onClick={() => apagarRegistro(r.id)}>
+                  Apagar
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+      )}
+      <p className="mt-4 rounded-xl border-2 border-amber-400 bg-amber-50 p-3 text-sm font-bold leading-relaxed text-amber-900 dark:bg-amber-950 dark:text-amber-100">
+        Modelo de apoio: ajuste sempre ao fato real e ao padrão da sua
+        corporação. Não substitui o sistema oficial da corporação nem da
+        delegacia.
+      </p>
     </div>
   );
 }
@@ -2514,14 +2885,13 @@ export function PrimeirosSocorros() {
 export function PolicialView() {
   const [ativa, setAtiva] = useState<FerramentaPolicial | null>(null);
   const itens: { id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon }[] = [
-    { id: "escala", titulo: "Escala de Serviço - Agenda Fácil" },
-    { id: "extra", titulo: "Calculadora RAS e Equivalentes" },
-    { id: "cac", titulo: "Abordagem CAC - Documentos Corretos" },
-    { id: "estudo", titulo: "Minha Promoção - Estudando Simulados" },
-    { id: "direitos", titulo: "Direitos na folga e no serviço" },
-  ].map((item, i) => ({ ...item, Icon: [ClipboardCheck, Calculator, ShieldCheck, GraduationCap, ShieldCheck][i] })) as {
-    id: FerramentaPolicial; titulo: string; descricao?: string; Icon: LucideIcon;
-  }[];
+    { id: "escala", titulo: "Escala de Serviço - Agenda Fácil", Icon: ClipboardCheck },
+    { id: "extra", titulo: "Calculadora RAS e Equivalentes", Icon: Calculator },
+    { id: "cac", titulo: "Abordagem CAC - Documentos Corretos", Icon: ShieldCheck },
+    { id: "relatorios", titulo: "Relatório e Depoimentos", Icon: FileText },
+    { id: "estudo", titulo: "Minha Promoção - Estudando Simulados", Icon: GraduationCap },
+    { id: "direitos", titulo: "Direitos na folga e no serviço", Icon: ShieldCheck },
+  ];
   return (
     <div className="px-4 pb-6 pt-5 sm:px-5">
       <span aria-hidden="true" className="mb-3 block h-1.5 w-12 rounded-full bg-gradient-to-r from-[var(--brand-orange)] to-[var(--gold)]" />
@@ -2752,8 +3122,8 @@ export function PolicialView() {
         </section>
       )}
       {ativa === "relatorios" && (
-        <section className={`${cardCls} mt-6`} aria-label="Modelos de relatório">
-          <ModelosRelatorio />
+        <section className={`${cardCls} mt-6`} aria-label="Relatório e Depoimentos">
+          <RelatorioDepoimentos />
         </section>
       )}
       {ativa === "estudo" && (
