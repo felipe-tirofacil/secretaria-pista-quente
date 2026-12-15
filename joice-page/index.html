@@ -403,6 +403,11 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
  .btn:hover{transform:translateY(-1px)}
  .ajuda-caixa{border-radius:30px}
 }
+.av-secao-titulo{font-weight:800;color:var(--verde);font-size:15px;letter-spacing:.02em;margin:26px 0 2px;padding-top:16px;border-top:1.5px solid var(--borda-dourada-suave,#e7efe4)}
+.detalhe .av-secao-titulo{margin:14px 0 4px;padding-top:10px;font-size:13.5px;text-transform:uppercase;letter-spacing:.06em}
+.av-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+@media(max-width:560px){.av-grid{grid-template-columns:1fr}}
+@media(max-width:760px){.barra-baixo button{font-size:9.5px}.barra-baixo svg{width:21px;height:21px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 
 </style></head><body>
@@ -580,6 +585,7 @@ fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{
 }).catch(()=>{});
 const ICONES_BARRA={
  pacientes:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>',
+ avaliacao:'<rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M9.5 3.5h5v3h-5zM9 12.5l2 2 4-4.5"/>',
  agenda:'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
  financas:'<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M7 15.5h4"/>',
  formulario:'<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9.5 4.5h5M9.5 10h5M9.5 13.5h5M9.5 17h3"/>',
@@ -590,7 +596,7 @@ function atualizarBarraBaixo(mostrar=true){
  if(!mostrar){if(nav)nav.remove();return}
  if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
   nav.setAttribute('aria-label','Guias do painel');document.body.appendChild(nav)}
- nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
+ nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
   .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
 }
 
@@ -609,6 +615,7 @@ const AJUDA=[
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
+['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar.</li><li>Preencha a ficha clínica: <b>dor de 0 a 10</b> e local, <b>anamnese</b> (queixa, história, antecedentes, medicamentos, exames e diagnóstico), <b>exame físico</b> (inspeção/postura, palpação, amplitude de movimento, força muscular e testes especiais), <b>limitações funcionais e objetivos</b> e o <b>plano de tratamento</b> com condutas, orientações para casa, prognóstico e a <b>data prevista da reavaliação</b>.</li><li>Só a <b>queixa principal</b> é obrigatória — ela já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b>: fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
@@ -665,7 +672,7 @@ async function telaPainel(){app.style.maxWidth='880px';
  desenharPainel();
 }
 function abasHtml(){atualizarBarraBaixo(true);
- return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
+ return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
 function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
@@ -679,6 +686,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  app.innerHTML=`
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
  <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
+ <button class="${aba==='avaliacao'?'on':''}" onclick="aba='avaliacao';desenharPainel()">Avaliação</button>
  <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button>
  <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button>
  <button class="${aba==='config'?'on':''}" onclick="aba='config';desenharPainel()">Ajustes</button></div>
@@ -698,7 +706,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
- :aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
+ :aba==='avaliacao'?htmlAvaliacao():aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
  if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
 }
 async function abrirPaciente(id){
@@ -814,6 +822,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
    ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`
     :p.whatsapp?`<button class="verde" onclick="enviarContratoWhats(${p.id})">Enviar contrato para assinar</button>`:''}
    <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
+   <button class="claro" onclick="abrirAvaliacao(${p.id})">Avaliação</button>
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
    <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
    <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
@@ -1285,6 +1294,177 @@ async function salvarEvolucao(){
 }
 async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'))return;
  await api('/api/joice/evolucao/'+id,{method:'DELETE'});telaEvolucao(evoPaciente.id)}
+
+
+/* ---------- Avaliação fisioterapêutica da paciente ---------- */
+let avResumo=null,avPaciente=null,avLista=[],avTela='lista',avEditando=null,avBusca='';
+const AV_SECOES=[
+ ['Anamnese',[['queixa','Queixa principal *','O que a paciente relata, nas palavras dela...'],
+  ['historia','História da queixa / doença atual','Quando começou, como evoluiu, o que melhora e o que piora...'],
+  ['antecedentes','Antecedentes e comorbidades','Doenças, cirurgias, fraturas, alergias, gravidez...'],
+  ['medicamentos','Medicamentos em uso','Nome e dose, se souber...'],
+  ['exames','Exames e laudos','Raio-X, ressonância, ultrassom e o que mostraram...'],
+  ['diagnostico','Diagnóstico / hipótese fisioterapêutica','Sua conclusão clínica a partir da avaliação...']]],
+ ['Exame físico',[['inspecao','Inspeção e postura','Postura, marcha, edema, cicatrizes, assimetrias...'],
+  ['palpacao','Palpação','Pontos de dor, tensão muscular, temperatura, edema...'],
+  ['adm','Amplitude de movimento (ADM)','Movimentos avaliados e graus, lado direito e esquerdo...'],
+  ['forca','Força muscular','Grupos musculares e grau de força (0 a 5)...'],
+  ['testes','Testes especiais','Testes feitos e resultado de cada um...']]],
+ ['Funcionalidade e objetivos',[['funcionalidade','Limitações funcionais','O que ela não consegue fazer ou faz com dificuldade no dia a dia...'],
+  ['objetivos','Objetivos da paciente','O que ela espera alcançar com o tratamento...']]],
+ ['Plano de tratamento',[['plano','Plano e frequência','Frequência semanal, duração prevista, etapas do tratamento...'],
+  ['condutas','Condutas propostas','Técnicas e exercícios planejados...'],
+  ['orientacoes','Orientações para casa','Exercícios e cuidados em casa...'],
+  ['prognostico','Prognóstico e metas','Resultado esperado e metas mensuráveis...'],
+  ['observacoes','Observações','Qualquer outra anotação importante...']]],
+];
+function idadeDe(p){if(!p.nascimento)return'';
+ const n=new Date(p.nascimento+'T12:00:00'),h=new Date();
+ let i=h.getFullYear()-n.getFullYear();
+ if(h.getMonth()<n.getMonth()||(h.getMonth()===n.getMonth()&&h.getDate()<n.getDate()))i--;
+ return i>=0&&i<130?i+' anos':''}
+async function carregarResumoAvaliacao(){
+ try{avResumo=(await api('/api/joice/avaliacoes/resumo')).resumo||{}}
+ catch(e){avResumo={}}
+ if(aba==='avaliacao'&&avTela==='lista')desenharPainel();
+}
+function htmlAvaliacao(){
+ if(avTela==='paciente')return htmlAvaliacaoPaciente();
+ if(avTela==='form')return htmlFormAvaliacao();
+ if(avResumo===null){carregarResumoAvaliacao();
+  return '<section class="card"><h2>Avaliação</h2><p style="color:#5a7264">Carregando avaliações...</p></section>'}
+ return `<section class="card"><h2>Avaliação</h2>
+ <p style="color:#4c6659;margin:0 0 4px">Ficha clínica de cada paciente: anamnese, exame físico, plano de tratamento e o histórico de reavaliações, tudo salvo no sistema.</p>
+ <label>Buscar paciente</label>
+ <input id="av-busca" placeholder="Buscar por nome..." value="${esc(avBusca)}" oninput="avBusca=this.value;filtrarAvaliacao()">
+ <div id="av-lista">${listaAvaliacaoHtml()}</div></section>`;
+}
+function listaAvaliacaoHtml(){
+ const q=avBusca.trim().toLowerCase();
+ const lista=pacientes.filter(p=>!q||p.nome.toLowerCase().includes(q));
+ if(!pacientes.length)return '<p style="color:#5a7264">Nenhuma paciente cadastrada ainda. Cadastre a primeira na guia Pacientes ou envie o link do Formulário.</p>';
+ if(!lista.length)return '<p style="color:#5a7264">Nenhuma paciente encontrada com esse nome.</p>';
+ return lista.map(p=>{const r=(avResumo||{})[p.id];
+  return `<div class="pac" style="box-shadow:none">
+  <b>${esc(p.nome)}</b>${idadeDe(p)?` <span style="color:#5a7264">· ${idadeDe(p)}</span>`:''}
+  ${r?`<span class="selo pago">${r.total} ${r.total>1?'avaliações':'avaliação'}</span>`:'<span class="selo hoje">Sem avaliação</span>'}
+  ${p.queixa?`<div class="detalhe"><b>Queixa do cadastro:</b> ${esc(p.queixa)}</div>`:''}
+  ${r?`<div style="color:#5a7264;font-size:13.5px;margin-top:6px">Última: ${esc(r.ultimo_tipo)} em ${fmtData(r.ultima_data)}</div>`:''}
+  <div class="acoes"><button class="verde" onclick="abrirAvaliacao(${p.id})">${r?'Abrir avaliações':'Fazer avaliação'}</button></div>
+  </div>`}).join('');
+}
+function filtrarAvaliacao(){const el=document.getElementById('av-lista');if(el)el.innerHTML=listaAvaliacaoHtml()}
+async function abrirAvaliacao(id){
+ aba='avaliacao';avPaciente=pacientes.find(x=>x.id===id)||null;avTela='paciente';avLista=[];
+ desenharPainel();window.scrollTo(0,0);
+ try{avLista=(await api('/api/joice/pacientes/'+id+'/avaliacoes')).avaliacoes||[]}
+ catch(e){alert(e.message)}
+ if(aba==='avaliacao'&&avTela==='paciente')desenharPainel();
+}
+function rotuloCampoAv(campo){
+ for(const[,campos]of AV_SECOES)for(const[c,r]of campos)if(c===campo)return r.replace(' *','');
+ return campo}
+function htmlAvaliacaoPaciente(){
+ const p=avPaciente;if(!p){avTela='lista';return htmlAvaliacao()}
+ const hist=[...avLista].reverse();
+ return `<button class="voltar" onclick="avTela='lista';avResumo=null;desenharPainel()">‹ Todas as pacientes</button>
+ <section class="card"><h2 style="color:#14532d;margin:4px 0">Avaliação — ${esc(p.nome)}</h2>
+ <div style="color:#5a7264;font-size:14px">${idadeDe(p)?idadeDe(p)+' · ':''}${p.nascimento?'Nascimento: '+fmtData(p.nascimento):''}</div>
+ ${p.queixa?`<div class="detalhe"><b>Queixa do cadastro:</b> ${esc(p.queixa)}</div>`:''}
+ ${p.observacoes?`<div class="detalhe"><b>Observações de saúde do cadastro:</b> ${esc(p.observacoes)}</div>`:''}
+ <button class="btn" onclick="novaAvaliacao()">+ Nova avaliação</button>
+ ${hist.length?hist.map(a=>`<div class="pac" style="box-shadow:none">
+  <b>${fmtData(a.data)}</b> <span class="selo pago">${esc(a.tipo)}</span>
+  ${a.dor!==null&&a.dor!==undefined?`<span class="selo ${a.dor>=7?'vencido':a.dor>=4?'hoje':'pago'}">Dor ${a.dor}/10</span>`:''}
+  <div class="detalhe">
+  ${a.dor_local?`<b>Local da dor:</b> ${esc(a.dor_local)}<br>`:''}
+  ${AV_SECOES.map(([titulo,campos])=>{
+    const cheios=campos.filter(([c])=>a[c]);
+    if(!cheios.length)return'';
+    return `<div class="av-secao-titulo">${titulo}</div>`+cheios.map(([c,r])=>
+     `<b>${r.replace(' *','')}:</b> ${esc(a[c]).replace(/\n/g,'<br>')}<br>`).join('');
+   }).join('')}
+  ${a.reavaliacao?`<b>Reavaliação prevista:</b> ${fmtData(a.reavaliacao)}<br>`:''}
+  </div>
+  <div class="acoes">
+   <button class="claro" onclick="editarAvaliacao(${a.id})">Editar</button>
+   <button class="claro" onclick="copiarAvaliacao(${a.id},this)">Copiar resumo</button>
+   <button class="vermelho" onclick="apagarAvaliacao(${a.id})">Apagar</button>
+  </div></div>`).join('')
+ :'<p style="color:#5a7264">Nenhuma avaliação registrada ainda para esta paciente. Toque em <b>+ Nova avaliação</b> para fazer a primeira.</p>'}
+ </section>`;
+}
+function novaAvaliacao(){
+ avEditando={data:hojeStr(),tipo:avLista.length?'Reavaliação':'Avaliação inicial',
+  dor:5,queixa:avPaciente.queixa||'',antecedentes:avPaciente.observacoes||''};
+ avTela='form';desenharPainel();window.scrollTo(0,0);
+}
+function editarAvaliacao(id){
+ avEditando=avLista.find(a=>a.id===id)||null;
+ if(!avEditando)return;
+ avTela='form';desenharPainel();window.scrollTo(0,0);
+}
+function htmlFormAvaliacao(){
+ const a=avEditando||{},p=avPaciente;
+ const campo=([c,r,ph])=>`<label>${r}</label><textarea id="av-${c}" placeholder="${ph}">${esc(a[c]||'')}</textarea>`;
+ return `<button class="voltar" onclick="avTela='paciente';desenharPainel()">‹ Voltar às avaliações</button>
+ <section class="card"><h2>${a.id?'Editar avaliação':'Nova avaliação'} — ${esc(p.nome)}</h2>
+ <p style="color:#4c6659;margin:0">Preencha só o que avaliar. Só a <b>queixa principal</b> é obrigatória; o resto pode completar depois editando.</p>
+ <div class="av-grid">
+  <div><label>Data da avaliação</label><input id="av-data" type="date" value="${esc(a.data||hojeStr())}"></div>
+  <div><label>Tipo</label><select id="av-tipo">
+   ${['Avaliação inicial','Reavaliação','Avaliação complementar'].map(t=>
+    `<option ${a.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+ </div>
+ <label>Dor de 0 a 10: <b id="av-dor-txt">${a.dor===null||a.dor===undefined?5:a.dor}</b></label>
+ <input id="av-dor" type="range" min="0" max="10" step="1" value="${a.dor===null||a.dor===undefined?5:a.dor}"
+  oninput="document.getElementById('av-dor-txt').textContent=this.value">
+ <label>Local da dor</label>
+ <input id="av-dor_local" placeholder="Ex.: lombar, ombro direito, joelho esquerdo..." value="${esc(a.dor_local||'')}">
+ ${AV_SECOES.map(([titulo,campos])=>`<div class="av-secao-titulo">${titulo}</div>${campos.map(campo).join('')}`).join('')}
+ <label>Data prevista da reavaliação</label>
+ <input id="av-reavaliacao" type="date" value="${esc(a.reavaliacao||'')}">
+ <div class="erro" id="erro-av"></div>
+ <button class="btn" id="btn-av" onclick="salvarAvaliacao()">${a.id?'Salvar alterações':'Salvar avaliação'}</button>
+ <button class="btn btn2" onclick="avTela='paciente';desenharPainel()">Cancelar</button></section>`;
+}
+async function salvarAvaliacao(){
+ const btn=$('#btn-av');btn.disabled=true;btn.textContent='Salvando...';
+ const b={data:$('#av-data').value,tipo:$('#av-tipo').value,
+  dor:+$('#av-dor').value,dor_local:$('#av-dor_local').value.trim(),
+  reavaliacao:$('#av-reavaliacao').value};
+ for(const[,campos]of AV_SECOES)for(const[c]of campos)b[c]=$('#av-'+c).value.trim();
+ try{
+  if(avEditando&&avEditando.id)
+   await api('/api/joice/avaliacoes/'+avEditando.id,{method:'PUT',body:JSON.stringify(b)});
+  else
+   await api('/api/joice/pacientes/'+avPaciente.id+'/avaliacoes',{method:'POST',body:JSON.stringify(b)});
+  avResumo=null;avEditando=null;
+  await abrirAvaliacao(avPaciente.id);
+ }catch(e){erro('#erro-av',e.message);btn.disabled=false;btn.textContent='Salvar avaliação'}
+}
+async function apagarAvaliacao(id){
+ if(!confirm('Apagar esta avaliação? O histórico dela some do sistema.'))return;
+ try{await api('/api/joice/avaliacoes/'+id,{method:'DELETE'});
+  avResumo=null;await abrirAvaliacao(avPaciente.id);
+ }catch(e){alert(e.message)}
+}
+async function copiarAvaliacao(id,btn){
+ const a=avLista.find(x=>x.id===id);if(!a)return;
+ const linhas=[`Avaliação fisioterapêutica — ${avPaciente.nome}`,
+  `${a.tipo} em ${fmtData(a.data)}${a.dor!==null&&a.dor!==undefined?' · Dor '+a.dor+'/10':''}${a.dor_local?' ('+a.dor_local+')':''}`];
+ for(const[titulo,campos]of AV_SECOES){
+  const cheios=campos.filter(([c])=>a[c]);
+  if(!cheios.length)continue;
+  linhas.push('',titulo.toUpperCase());
+  for(const[c,r]of cheios)linhas.push(r.replace(' *','')+': '+a[c]);
+ }
+ if(a.reavaliacao)linhas.push('','Reavaliação prevista: '+fmtData(a.reavaliacao));
+ try{await navigator.clipboard.writeText(linhas.join('\n'));
+  if(btn){const antes=btn.textContent;btn.textContent='Copiado ✓';
+   setTimeout(()=>btn.textContent=antes,2000)}
+ }catch(e){alert('Não foi possível copiar neste aparelho.')}
+}
 
 
 /* ---------- Compartilhar evolução ---------- */

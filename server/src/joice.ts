@@ -132,6 +132,16 @@ function garantirFinanceiro() {
     token_hash TEXT NOT NULL, expira_em INTEGER NOT NULL,
     revogado INTEGER NOT NULL DEFAULT 0, usado_em INTEGER,
     criado_em INTEGER NOT NULL)`);
+  // Avaliacao fisioterapeutica por paciente (15/12/2026): ficha
+  // clinica completa (anamnese, exame fisico, plano) com historico
+  // de avaliacao inicial e reavaliacoes, salva no servidor.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_avaliacoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    data TEXT NOT NULL, tipo TEXT NOT NULL DEFAULT 'Avaliação inicial',
+    dados TEXT NOT NULL DEFAULT '{}', criado_em INTEGER NOT NULL,
+    atualizado_em INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_avaliacoes_paciente
+    ON joice_avaliacoes (paciente_id, data, id)`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -258,6 +268,37 @@ function validarPlano(b: any, atual: any = {}): { erro?: string; plano: string; 
 // vale 1 (comportamento antigo: horario ocupado).
 function capacidadeModalidade(modalidade: string): number {
   return modalidade === "Trio" ? 3 : modalidade === "Dupla" ? 2 : 1;
+}
+// Campos da ficha de avaliacao: texto livre da profissional, cada um
+// com teto proprio. So estes campos sao aceitos e guardados.
+const AVALIACAO_CAMPOS = [
+  "queixa", "historia", "diagnostico", "dor_local", "antecedentes",
+  "medicamentos", "exames", "inspecao", "palpacao", "adm", "forca",
+  "testes", "funcionalidade", "objetivos", "plano", "condutas",
+  "orientacoes", "prognostico", "reavaliacao", "observacoes",
+] as const;
+const AVALIACAO_TIPOS = ["Avaliação inicial", "Reavaliação", "Avaliação complementar"];
+function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string; dados?: any } {
+  const data = s(b.data, 20) || hojeBR();
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data + "T12:00:00")))
+    return { erro: "Informe uma data válida para a avaliação." };
+  const tipo = s(b.tipo, 40) || "Avaliação inicial";
+  if (!AVALIACAO_TIPOS.includes(tipo)) return { erro: "Tipo de avaliação inválido." };
+  const dados: Record<string, unknown> = {};
+  for (const campo of AVALIACAO_CAMPOS) dados[campo] = s(b[campo], 4000);
+  if (!dados.queixa) return { erro: "Informe a queixa principal da paciente." };
+  if (dados.reavaliacao && !/^\d{4}-\d{2}-\d{2}$/.test(String(dados.reavaliacao)))
+    return { erro: "Data prevista de reavaliação inválida." };
+  dados.dor = b.dor === null || b.dor === undefined || b.dor === ""
+    ? null : Math.max(0, Math.min(10, Number(b.dor)));
+  if (dados.dor !== null && Number.isNaN(dados.dor as number)) dados.dor = null;
+  return { data, tipo, dados };
+}
+function avaliacaoJson(r: any): any {
+  let dados: any = {};
+  try { dados = JSON.parse(r.dados || "{}"); } catch { dados = {}; }
+  return { id: r.id, paciente_id: r.paciente_id, data: r.data, tipo: r.tipo,
+    criado_em: r.criado_em, atualizado_em: r.atualizado_em, ...dados };
 }
 function modalidadeValida(v: unknown): string {
   const m = s(v, 30);
@@ -554,6 +595,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const pid = Number(mPac[1]);
       db.query("DELETE FROM joice_agenda WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_avaliacoes WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_contrato_links WHERE paciente_id=?").run(pid);
@@ -674,6 +716,55 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);
     if (mEvoId && req.method === "DELETE") {
       db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      return json({ ok: true });
+    }
+    // Avaliacao: resumo para a guia (quantas e a ultima de cada
+    // paciente), historico por paciente, salvar, editar e apagar.
+    if (path === "/api/joice/avaliacoes/resumo" && req.method === "GET") {
+      const rows = db.query(`SELECT paciente_id, COUNT(*) AS total,
+        MAX(data) AS ultima_data FROM joice_avaliacoes GROUP BY paciente_id`).all() as any[];
+      const resumo: Record<string, any> = {};
+      for (const r of rows) {
+        const ultima = db.query(
+          "SELECT * FROM joice_avaliacoes WHERE paciente_id=? ORDER BY data DESC, id DESC LIMIT 1")
+          .get(r.paciente_id) as any;
+        resumo[r.paciente_id] = { total: r.total, ultima_data: r.ultima_data,
+          ultimo_tipo: ultima?.tipo || "" };
+      }
+      return json({ ok: true, resumo });
+    }
+    const mAv = /^\/api\/joice\/pacientes\/(\d+)\/avaliacoes$/.exec(path);
+    if (mAv && req.method === "GET") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mAv[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const rows = db.query(
+        "SELECT * FROM joice_avaliacoes WHERE paciente_id=? ORDER BY data, id").all(Number(mAv[1])) as any[];
+      return json({ ok: true, avaliacoes: rows.map(avaliacaoJson) });
+    }
+    if (mAv && req.method === "POST") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mAv[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const v = validarAvaliacao(b);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      const r = db.query(`INSERT INTO joice_avaliacoes
+        (paciente_id,data,tipo,dados,criado_em,atualizado_em) VALUES (?,?,?,?,?,?)`)
+        .run(Number(mAv[1]), v.data, v.tipo, JSON.stringify(v.dados), now(), now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mAvId = /^\/api\/joice\/avaliacoes\/(\d+)$/.exec(path);
+    if (mAvId && req.method === "PUT") {
+      const atual = db.query("SELECT * FROM joice_avaliacoes WHERE id=?").get(Number(mAvId[1])) as any;
+      if (!atual) return json({ ok: false, message: "Avaliação não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const v = validarAvaliacao(b);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      db.query("UPDATE joice_avaliacoes SET data=?, tipo=?, dados=?, atualizado_em=? WHERE id=?")
+        .run(v.data, v.tipo, JSON.stringify(v.dados), now(), Number(mAvId[1]));
+      return json({ ok: true });
+    }
+    if (mAvId && req.method === "DELETE") {
+      db.query("DELETE FROM joice_avaliacoes WHERE id=?").run(Number(mAvId[1]));
       return json({ ok: true });
     }
     const mShare = /^\/api\/joice\/pacientes\/(\d+)\/compartilhar$/.exec(path);
