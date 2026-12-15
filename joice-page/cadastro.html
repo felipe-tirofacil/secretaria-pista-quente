@@ -977,6 +977,28 @@
         dados = {};
         irPara(1);
       });
+
+      /* Aparencia: cores escolhidas pela Joice nos Ajustes do painel */
+      (function () {
+        function rgbDe(hex) { var n = parseInt(String(hex).slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; }
+        function hexDe(rgb) { return "#" + rgb.map(function (v) { return Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, "0"); }).join(""); }
+        function mistura(hex, alvo, peso) { var a = rgbDe(hex), b = rgbDe(alvo); return hexDe(a.map(function (v, i) { return v + (b[i] - v) * peso; })); }
+        function luminancia(hex) { var c = rgbDe(hex).map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
+        function corLegivel(hex) { var cor = hex; for (var i = 0; i < 40 && 1.05 / (luminancia(cor) + .05) < 4.5; i++) cor = mistura(cor, "#000000", .08); return cor; }
+        fetch("/api/joice/aparencia").then(function (r) { return r.json(); }).then(function (j) {
+          if (!j || !j.ok || (!j.cor_principal && !j.cor_destaque)) return;
+          var p = corLegivel(j.cor_principal || "#14594e"), d = corLegivel(j.cor_destaque || "#a97c45");
+          var r = document.documentElement.style;
+          r.setProperty("--deep", mistura(p, "#000000", .18));
+          r.setProperty("--teal", p); r.setProperty("--button", p);
+          r.setProperty("--gold", d);
+          r.setProperty("--bg", mistura(p, "#ffffff", .94));
+          r.setProperty("--mint", mistura(p, "#ffffff", .90));
+          r.setProperty("--line", mistura(p, "#ffffff", .86));
+          r.setProperty("--gold-soft", mistura(d, "#ffffff", .90));
+          r.setProperty("--ok-bg", mistura(p, "#ffffff", .90));
+        }).catch(function () {});
+      })();
     </script>
   </body>
 </html>
