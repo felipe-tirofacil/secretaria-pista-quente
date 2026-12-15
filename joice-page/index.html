@@ -420,7 +420,10 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .avf-marca b{display:block;font-family:Georgia,serif;font-weight:600;letter-spacing:.14em;font-size:17px;color:#2e3324}
 .avf-marca span{display:block;letter-spacing:.32em;font-size:9.5px;color:#7a7d63;margin-top:4px}
 .avf-passos{display:flex;align-items:flex-start;flex:1;max-width:460px;margin:0 auto}
-.avf-passo{display:flex;flex-direction:column;align-items:center;gap:5px;font-family:Georgia,serif;font-size:14px;color:#8a8d74;flex:none}
+.avf-passo{display:flex;flex-direction:column;align-items:center;gap:5px;font-family:Georgia,serif;font-size:14px;color:#4c5138;flex:none;background:none;border:0;padding:0;cursor:pointer}
+.avf-passo:hover i,.avf-passo:focus-visible i{border-color:#5c6644;background:#eef0e2;box-shadow:0 4px 14px rgba(92,102,68,.25)}
+.avf-passo:active{transform:translateY(1px)}
+.avf-planejamento.destacado{outline:3px solid #b98a3e;outline-offset:2px}
 .avf-passo i{width:44px;height:44px;border-radius:50%;border:1.5px solid #cfc7ab;background:#fbf9f2;display:flex;align-items:center;justify-content:center}
 .avf-passo i svg{width:21px;height:21px}
 .avf-passo.on{color:#2e3324;font-weight:700}
@@ -687,7 +690,7 @@ const AJUDA=[
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
-['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior, com observações em cada uma; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última.</p>'],
+['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior, com observações em cada uma; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
@@ -1597,9 +1600,9 @@ function htmlFormAvaliacao(){
   <div class="avf-marca"><span class="avf-jf">JF</span>
    <div><b>JOICE FERREIRA</b><span>FISIOTERAPIA &amp; PILATES</span></div></div>
   <div class="avf-passos">
-   <div class="avf-passo on"><i>${avIcone('prancheta')}</i>Avaliação</div><div class="avf-linha"></div>
-   <div class="avf-passo"><i>${avIcone('alvo')}</i>Planejamento</div><div class="avf-linha"></div>
-   <div class="avf-passo"><i>${avIcone('grafico')}</i>Evolução</div>
+   <button type="button" class="avf-passo on" onclick="window.scrollTo({top:0,behavior:'smooth'})"><i>${avIcone('prancheta')}</i>Avaliação</button><div class="avf-linha"></div>
+   <button type="button" class="avf-passo" onclick="irPlanejamento()"><i>${avIcone('alvo')}</i>Planejamento</button><div class="avf-linha"></div>
+   <button type="button" class="avf-passo" onclick="telaEvolucao(${p.id})"><i>${avIcone('grafico')}</i>Evolução</button>
   </div>
  </div>
  <h2 class="avf-titulo">Avaliação Fisioterapêutica</h2>
@@ -1677,7 +1680,7 @@ function htmlFormAvaliacao(){
     <textarea id="av-planejamento_inicial">${esc(planejamento)}</textarea></div>
   </div>
   <div class="avf-reav"><label for="av-reavaliacao">Reavaliação prevista (opcional)</label>
-   <input id="av-reavaliacao" type="date" value="${esc(a.reavaliacao||'')}"></div>`,'full')}
+   <input id="av-reavaliacao" type="date" value="${esc(a.reavaliacao||'')}"></div>`,'full avf-planejamento')}
  ${antigos.length?`<details class="avf-antigos"><summary>Campos da ficha anterior (preservados)</summary>
   <p>Estes campos vieram da ficha antiga desta avaliação e continuam salvos. Edite aqui se precisar; o que já foi aproveitado na ficha nova aparece preenchido nos cartões acima.</p>
   ${antigos.map(([c,r])=>`<label for="av-ant-${c}">${r}</label><textarea id="av-ant-${c}">${esc(a[c])}</textarea>`).join('')}
@@ -1688,6 +1691,13 @@ function htmlFormAvaliacao(){
   <button type="button" class="avf-salvar" id="btn-av" onclick="salvarAvaliacao()">${a.id?'Salvar alterações':'Salvar avaliação'}</button>
  </div>
  </div>`;
+}
+function irPlanejamento(){
+ const card=document.querySelector('.avf-planejamento');if(!card)return;
+ card.scrollIntoView({behavior:'smooth',block:'center'});
+ card.classList.add('destacado');setTimeout(()=>card.classList.remove('destacado'),2200);
+ const campo=document.getElementById('av-objetivos_terapeuticos');
+ if(campo)setTimeout(()=>campo.focus({preventScroll:true}),650);
 }
 function escolherDor(btn){
  const ja=btn.classList.contains('sel');
