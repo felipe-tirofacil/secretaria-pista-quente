@@ -158,6 +158,16 @@ function garantirFinanceiro() {
   const colsEvo = db.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (colsEvo.length && !colsEvo.some((c) => c.name === "dados"))
     db.exec("ALTER TABLE joice_evolucao ADD COLUMN dados TEXT NOT NULL DEFAULT '{}'");
+  // Relatorio fisioterapeutico (15/12/2026): preenchido no painel,
+  // historico no servidor, PDF no modelo timbrado para imprimir e
+  // assinar manualmente.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_relatorios (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    finalidade TEXT NOT NULL DEFAULT '', texto TEXT NOT NULL DEFAULT '',
+    cidade TEXT NOT NULL DEFAULT '', data TEXT NOT NULL,
+    criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_relatorios_paciente
+    ON joice_relatorios (paciente_id, data, id)`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -682,6 +692,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_avaliacoes WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_fotos_posturais WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_relatorios WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_contrato_links WHERE paciente_id=?").run(pid);
@@ -908,6 +919,61 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const pdf = await avaliacaoPdf(pac, { data: v.data, tipo: v.tipo, ...v.dados });
       return new Response(pdf, { headers: { "Content-Type": "application/pdf",
         "Content-Disposition": 'attachment; filename="avaliacao.pdf"', ...JOICE_SECURITY_HEADERS } });
+    }
+
+    // Relatorio fisioterapeutico: historico, salvar, editar, apagar
+    // e PDF no modelo timbrado (salvo ou ainda aberto na tela).
+    if (path === "/api/joice/relatorios" && req.method === "GET") {
+      const rows = db.query(`SELECT r.*, p.nome AS paciente_nome FROM joice_relatorios r
+        LEFT JOIN joice_pacientes p ON p.id=r.paciente_id
+        ORDER BY r.data DESC, r.id DESC`).all() as any[];
+      return json({ ok: true, relatorios: rows });
+    }
+    if (path === "/api/joice/relatorios" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const v = validarRelatorio(b);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(v.paciente_id) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const r = db.query(`INSERT INTO joice_relatorios
+        (paciente_id,finalidade,texto,cidade,data,criado_em,atualizado_em)
+        VALUES (?,?,?,?,?,?,?)`).run(v.paciente_id, v.finalidade, v.texto, v.cidade, v.data, now(), now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    if (path === "/api/joice/relatorios/pdf" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const v = validarRelatorio(b, true);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(v.paciente_id) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const pdf = await relatorioPdf(pac, v);
+      return new Response(pdf, { headers: { "Content-Type": "application/pdf",
+        "Content-Disposition": 'attachment; filename="relatorio.pdf"', ...JOICE_SECURITY_HEADERS } });
+    }
+    const mRel = /^\/api\/joice\/relatorios\/(\d+)$/.exec(path);
+    if (mRel && req.method === "PUT") {
+      const atual = db.query("SELECT * FROM joice_relatorios WHERE id=?").get(Number(mRel[1])) as any;
+      if (!atual) return json({ ok: false, message: "Relatório não encontrado." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const v = validarRelatorio(b);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      db.query(`UPDATE joice_relatorios SET paciente_id=?, finalidade=?, texto=?,
+        cidade=?, data=?, atualizado_em=? WHERE id=?`)
+        .run(v.paciente_id, v.finalidade, v.texto, v.cidade, v.data, now(), Number(mRel[1]));
+      return json({ ok: true });
+    }
+    if (mRel && req.method === "DELETE") {
+      db.query("DELETE FROM joice_relatorios WHERE id=?").run(Number(mRel[1]));
+      return json({ ok: true });
+    }
+    const mRelPdf = /^\/api\/joice\/relatorios\/(\d+)\/pdf$/.exec(path);
+    if (mRelPdf && req.method === "GET") {
+      const row = db.query("SELECT * FROM joice_relatorios WHERE id=?").get(Number(mRelPdf[1])) as any;
+      if (!row) return json({ ok: false, message: "Relatório não encontrado." }, 404);
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(row.paciente_id) as any;
+      const pdf = await relatorioPdf(pac || {}, row);
+      return new Response(pdf, { headers: { "Content-Type": "application/pdf",
+        "Content-Disposition": 'attachment; filename="relatorio.pdf"', ...JOICE_SECURITY_HEADERS } });
     }
     const mShare = /^\/api\/joice\/pacientes\/(\d+)\/compartilhar$/.exec(path);
     if (mShare && req.method === "GET") {
@@ -1233,5 +1299,85 @@ export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
   y -= 16;
   paragrafo("Assinatura da fisioterapeuta", fonte, 10.5, cinza, 2);
   paragrafo("Joice Ferreira Silva — Fisioterapeuta" + (perfil.crefito ? " — CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
+  return doc.save();
+}
+
+
+// --- Relatorio fisioterapeutico (15/12/2026, pedido do Felipe) -----
+// PDF exatamente no modelo timbrado enviado por ele: a foto do
+// modelo vira o fundo da pagina e os dados sao escritos sobre as
+// linhas. Assinatura fica em branco para assinar manualmente
+// depois de imprimir. Cidade e editavel (o modelo traz
+// Divinopolis - MG, mas nao fica fixo no sistema).
+function validarRelatorio(b: any, soPdf = false): any {
+  const paciente_id = Number(b?.paciente_id) || 0;
+  if (!paciente_id) return { erro: "Escolha a paciente do relatório." };
+  const finalidade = s(b?.finalidade, 300);
+  const texto = String(b?.texto ?? "").trim().slice(0, 12000);
+  if (!soPdf && !texto) return { erro: "Escreva o texto do relatório." };
+  const cidade = s(b?.cidade, 120) || "Divinópolis – MG";
+  const data = /^\d{4}-\d{2}-\d{2}$/.test(s(b?.data, 20))
+    ? s(b.data, 20) : new Date().toISOString().slice(0, 10);
+  return { paciente_id, finalidade, texto, cidade, data };
+}
+export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const { readFileSync } = await import("node:fs");
+  const { join } = await import("node:path");
+  const doc = await PDFDocument.create();
+  doc.setTitle(`Relatório Fisioterapêutico - ${p.nome || "paciente"}`);
+  doc.setAuthor("Joice Ferreira - Fisioterapia");
+  const modelo = await doc.embedJpg(readFileSync(join(import.meta.dir, "../../joice-page/relatorio-modelo.jpg")));
+  const fonte = await doc.embedFont(StandardFonts.TimesRoman);
+  const fonteItalica = await doc.embedFont(StandardFonts.TimesRomanItalic);
+  const tinta = rgb(0.16, 0.13, 0.11);
+  const fundo = rgb(0.988, 0.961, 0.951);
+  const LARG = 595.28, ALT = 841.89;
+  // Posicoes medidas na foto do modelo (1055 x 1491 px).
+  const X = (px: number) => px * LARG / 1055;
+  const Y = (py: number) => ALT - py * ALT / 1491;
+  const perfil = perfilJoice();
+  const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho",
+    "agosto","setembro","outubro","novembro","dezembro"];
+  const mData = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.data || "");
+  const dataExtenso = mData
+    ? `${Number(mData[3])} de ${meses[Number(mData[2]) - 1]} de ${mData[1]}` : "";
+  // Quebra o texto nas linhas pautadas do modelo (17 por pagina).
+  const larguraUtil = X(970) - X(85);
+  const linhasTexto: string[] = [];
+  for (const trecho of String(r.texto || "").split("\n")) {
+    let atual = "";
+    for (const palavra of trecho.split(/\s+/).filter(Boolean)) {
+      const teste = atual ? atual + " " + palavra : palavra;
+      if (fonte.widthOfTextAtSize(teste, 12.5) > larguraUtil && atual) {
+        linhasTexto.push(atual); atual = palavra;
+      } else atual = teste;
+    }
+    linhasTexto.push(atual);
+  }
+  const paginas = Math.max(1, Math.ceil(linhasTexto.length / 17));
+  for (let pg = 0; pg < paginas; pg++) {
+    const pagina = doc.addPage([LARG, ALT]);
+    pagina.drawImage(modelo, { x: 0, y: 0, width: LARG, height: ALT });
+    const escrever = (texto: string, px: number, pyLinha: number, tam = 12.5, f: any = fonte) => {
+      if (texto) pagina.drawText(texto, { x: X(px), y: Y(pyLinha) + 3, size: tam, font: f, color: tinta });
+    };
+    escrever(String(p.nome || ""), 205, 433);
+    escrever(String(r.finalidade || ""), 350, 496);
+    linhasTexto.slice(pg * 17, pg * 17 + 17).forEach((linha, i) => {
+      escrever(linha, 85, 561 + i * 37.4);
+    });
+    if (pg === paginas - 1) {
+      // Cidade/data editaveis: cobre a linha impressa do modelo e
+      // escreve a cidade escolhida com a data por extenso.
+      pagina.drawRectangle({ x: X(255), y: Y(1254), width: X(805) - X(255),
+        height: 26, color: fundo });
+      const localData = `${r.cidade || "Divinópolis – MG"}, ${dataExtenso}.`;
+      const w = fonteItalica.widthOfTextAtSize(localData, 12.5);
+      pagina.drawText(localData, { x: (LARG - w) / 2, y: Y(1240) + 3,
+        size: 12.5, font: fonteItalica, color: tinta });
+      if (perfil.crefito) escrever(perfil.crefito, 518, 1404, 12);
+    }
+  }
   return doc.save();
 }

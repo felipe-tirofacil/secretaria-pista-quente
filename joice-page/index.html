@@ -505,6 +505,15 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 @media(max-width:760px){.avf-grid2,.avf-queixa,.avf-conduta{grid-template-columns:1fr}.avf-dor-grid{grid-template-columns:1fr 1fr}.avf-topo{flex-direction:column;align-items:flex-start;gap:14px}.avf-passos{margin:0;width:100%;max-width:none}.avf-folhas{width:120px;opacity:.35}}
 @media(max-width:520px){.avficha{padding:18px 14px 14px;border-radius:22px}.avf-titulo{font-size:27px}.avf-dupla,.avf-dor-grid{grid-template-columns:1fr}.avf-vista{grid-template-columns:88px 1fr}.avf-corpo svg{height:168px}.avf-salvar{padding:14px 24px}.avf-voltar{padding:12px 18px}}
 
+
+.rel-folha{background:#f9f3ee;border:1.5px solid var(--borda-dourada-suave);border-radius:22px;padding:22px 18px;box-shadow:var(--anel-dourado)}
+.rel-folha h2{font-family:Georgia,'Times New Roman',serif;letter-spacing:.14em;text-align:center;color:#3d2c1c;font-size:19px;margin:4px 0 2px}
+.rel-folha .rel-sub{text-align:center;color:#8a6d3b;letter-spacing:.3em;font-size:11px;margin-bottom:16px}
+.rel-folha label{font-family:Georgia,serif;font-style:italic;color:#3d2c1c}
+.rel-linha{border:0;border-bottom:1px solid #b9a88f;border-radius:0;background:transparent}
+.rel-texto{width:100%;min-height:340px;border:1px solid #e3d5c0;border-radius:12px;background:repeating-linear-gradient(#fffdf9,#fffdf9 35px,#d8c9ae 36px);line-height:36px;font-family:Georgia,serif;font-size:15px;padding:0 12px;box-sizing:border-box}
+.rel-acoes{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}
+.rel-hist{margin-top:16px}
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -680,6 +689,7 @@ fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{
 }).catch(()=>{});
 const ICONES_BARRA={
  pacientes:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>',
+ relatorio:'<path d="M6 3.5h8L19 8v12.5H6z"/><path d="M14 3.5V8h5M9 12h6M9 15.5h6M9 19h4"/>',
  avaliacao:'<rect x="6" y="3.5" width="12" height="17" rx="2.5"/><path d="M9.5 3.5h5v3h-5zM9 12.5l2 2 4-4.5"/>',
  agenda:'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
  financas:'<rect x="3.5" y="6" width="17" height="13" rx="3"/><path d="M3.5 10h17M7 15.5h4"/>',
@@ -691,7 +701,7 @@ function atualizarBarraBaixo(mostrar=true){
  if(!mostrar){if(nav)nav.remove();return}
  if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
   nav.setAttribute('aria-label','Guias do painel');document.body.appendChild(nav)}
- nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
+ nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
   .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
 }
 
@@ -711,6 +721,7 @@ const AJUDA=[
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>+ Registrar sessão</b>: abre a ficha <b>Evolução do Paciente – Pilates Clássico</b>. Preencha data e número da sessão, <b>chegada do paciente</b>, <b>local da dor/desconforto</b> (marque as regiões), <b>intensidade da dor de 0 a 10</b> nos botõezinhos e observações da chegada; <b>foco da sessão</b>; <b>objetivo da sessão</b>; <b>equipamentos e acessórios</b> utilizados; técnicas de <b>fisioterapia</b>; <b>observação dos exercícios</b>; <b>orientações para casa</b>; <b>resposta do paciente pós-sessão</b> e <b>evolução e observações</b>. Fotos da sessão são opcionais. No fim, <b>assine com o dedo</b> (seu nome e CREFITO saem ao lado) e toque em <b>Salvar evolução</b>. A intensidade da dor alimenta o gráfico.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li><li>Em <b>Fotos posturais — evolução</b>, a foto da <b>avaliação inicial</b> fica fixa no topo como <b>início do tratamento</b>. Toque em <b>+ Adicionar novas fotos posturais</b> para tirar ou escolher as fotos de hoje (anterior, lateral e posterior, ou uma vista só), com data e observação: cada foto nova aparece <b>lado a lado com a do início</b>, para avaliar a evolução da postura. Fotos novas podem ser apagadas; a do início não muda.</li></ol>'],
 ['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li><li>No fim da ficha, <b>assine com o dedo</b> no quadro de assinatura (seu nome e CREFITO saem ao lado): a assinatura fica salva na ficha e sai no PDF; <b>Limpar assinatura</b> apaga para assinar de novo. Assinar é opcional — dá para <b>salvar o PDF sem assinar</b> e assinar no papel depois de imprimir.</li><li><b>Salvar ficha em PDF</b> baixa o PDF da ficha do jeito que ela está na tela, mesmo sem salvar a avaliação, pronto para imprimir. <b>Enviar PDF no WhatsApp</b> compartilha o arquivo: no celular, escolha o WhatsApp e a conversa; se o aparelho não compartilhar arquivo, o PDF baixa e o WhatsApp da paciente abre para você anexar pelo clipe. No histórico, cada avaliação também tem <b>Salvar PDF</b> e <b>Enviar PDF no WhatsApp</b>.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
+['Relatório fisioterapêutico','<ol><li>Abra a guia <b>Relatório</b>.</li><li>Escolha a <b>paciente</b>, escreva a <b>finalidade do relatório</b> e o <b>texto</b> completo.</li><li>Confira a <b>cidade</b> (já vem Divinópolis – MG, como no modelo, mas você pode trocar) e a <b>data</b>.</li><li>Toque em <b>Salvar relatório</b> para guardar no histórico, ou em <b>Salvar em PDF para imprimir</b>: o PDF sai exatamente no seu papel timbrado, com paciente, finalidade, texto, cidade, data e CREFITO preenchidos — e a linha de assinatura em branco, para você <b>assinar manualmente</b> depois de imprimir. Dá para baixar o PDF mesmo sem salvar o relatório.</li><li>No <b>histórico</b>, cada relatório salvo pode ser <b>editado</b>, baixado em <b>PDF</b> de novo ou <b>apagado</b>.</li></ol>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
@@ -767,7 +778,7 @@ async function telaPainel(){app.style.maxWidth='880px';
  desenharPainel();
 }
 function abasHtml(){atualizarBarraBaixo(true);
- return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
+ return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
 function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
@@ -782,6 +793,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <div class="abas"><button class="${aba==='pacientes'?'on':''}" onclick="aba='pacientes';desenharPainel()">Pacientes</button>
  <button class="${aba==='agenda'?'on':''}" onclick="aba='agenda';desenharPainel()">Agenda</button>
  <button class="${aba==='avaliacao'?'on':''}" onclick="aba='avaliacao';desenharPainel()">Avaliação</button>
+ <button class="${aba==='relatorio'?'on':''}" onclick="aba='relatorio';desenharPainel()">Relatório</button>
  <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button>
  <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button>
  <button class="${aba==='config'?'on':''}" onclick="aba='config';desenharPainel()">Ajustes</button></div>
@@ -801,7 +813,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
- :aba==='avaliacao'?htmlAvaliacao():aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
+ :aba==='avaliacao'?htmlAvaliacao():aba==='relatorio'?htmlRelatorio():aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
  if(aba==='avaliacao'&&avTela==='form')prepararAssinaturaAvaliacao();
  if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
 }
@@ -2567,4 +2579,89 @@ async function copiarLinkFormulario(){
 if(location.pathname.startsWith('/evolucao/'))telaEvolucaoPublica(location.pathname.split('/')[2]);
 else if(location.pathname.startsWith('/painel')){localStorage.joiceToken?telaPainel():telaLogin()}
 else telaCadastro();
+
+/* ---------- Relatorio fisioterapeutico (15/12/2026) ---------- */
+let relLista=null,relEditando=null;
+function htmlRelatorio(){
+ if(relLista===null){relLista=[];api('/api/joice/relatorios').then(r=>{relLista=r.relatorios||[];if(aba==='relatorio')desenharPainel()}).catch(()=>{})}
+ const r=relEditando||{};
+ return `<section class="rel-folha">
+ <div class="rel-sub">JOICE FERREIRA · FISIOTERAPIA</div>
+ <h2>RELATÓRIO FISIOTERAPÊUTICO</h2>
+ <label>Paciente:</label>
+ <select id="rel-paciente" class="rel-linha"><option value="">Selecione a paciente</option>
+ ${pacientes.map(p=>`<option value="${p.id}" ${Number(r.paciente_id)===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>
+ <label>Finalidade do Relatório:</label>
+ <input id="rel-finalidade" class="rel-linha" value="${esc(r.finalidade||'')}" placeholder="Ex.: acompanhamento do tratamento, plano de saúde...">
+ <label>Texto do relatório:</label>
+ <textarea id="rel-texto" class="rel-texto" placeholder="Escreva o relatório aqui...">${esc(r.texto||'')}</textarea>
+ <div class="linha"><div style="flex:1"><label>Cidade:</label>
+ <input id="rel-cidade" class="rel-linha" value="${esc(r.cidade||'Divinópolis – MG')}"></div>
+ <div><label>Data:</label><input id="rel-data" type="date" value="${esc(r.data||hojeStr())}"></div></div>
+ <p style="color:#5c6644;font-size:13.5px;line-height:1.5">O PDF sai no seu papel timbrado, igual ao modelo, com a assinatura em branco para assinar manualmente depois de imprimir.</p>
+ <div class="rel-acoes">
+ <button class="btn" style="flex:1" onclick="salvarRelatorio(this)">${relEditando?'Salvar alterações':'Salvar relatório'}</button>
+ <button class="avf-pdf-btn verde" onclick="baixarPdfRelatorio(this)">Salvar em PDF para imprimir</button>
+ ${relEditando?`<button class="avf-pdf-btn" onclick="relEditando=null;desenharPainel()">Novo relatório</button>`:''}
+ </div><div class="erro" id="erro-rel"></div></section>
+ <section class="card rel-hist"><h3 style="margin-top:0;color:var(--verde)">Histórico de relatórios</h3>
+ ${relLista.length?relLista.map(x=>`<div class="pac" style="margin-bottom:10px">
+  <b>${esc(x.paciente_nome||'Paciente')}</b> · ${fmtData(x.data)}${x.finalidade?' · '+esc(x.finalidade):''}
+  <p style="color:#5a7264;margin:6px 0;white-space:pre-wrap">${esc((x.texto||'').slice(0,220))}${(x.texto||'').length>220?'…':''}</p>
+  <div class="rel-acoes" style="margin-top:6px">
+  <button class="claro" onclick="editarRelatorio(${x.id})">Editar</button>
+  <button class="claro" onclick="baixarPdfRelatorioSalvo(${x.id},this)">Salvar PDF</button>
+  <button class="claro" onclick="apagarRelatorio(${x.id})">Apagar</button></div></div>`).join('')
+ :'<p style="color:#5a7264">Nenhum relatório salvo ainda.</p>'}</section>`;
+}
+function dadosRelatorio(){return{paciente_id:Number($('#rel-paciente').value)||0,
+ finalidade:$('#rel-finalidade').value.trim(),texto:$('#rel-texto').value.trim(),
+ cidade:$('#rel-cidade').value.trim(),data:$('#rel-data').value}}
+async function salvarRelatorio(btn){
+ const b=dadosRelatorio();
+ if(!b.paciente_id)return erro('#erro-rel','Escolha a paciente do relatório.');
+ if(!b.texto)return erro('#erro-rel','Escreva o texto do relatório.');
+ btn.disabled=true;
+ try{
+  if(relEditando)await api('/api/joice/relatorios/'+relEditando.id,{method:'PUT',body:JSON.stringify(b)});
+  else await api('/api/joice/relatorios',{method:'POST',body:JSON.stringify(b)});
+  relEditando=null;relLista=null;desenharPainel();
+ }catch(e){btn.disabled=false;erro('#erro-rel',e.message)}
+}
+function editarRelatorio(id){relEditando=(relLista||[]).find(x=>x.id===id)||null;desenharPainel();window.scrollTo(0,0)}
+async function apagarRelatorio(id){
+ if(!confirm('Apagar este relatório do histórico?'))return;
+ try{await api('/api/joice/relatorios/'+id,{method:'DELETE'});
+  if(relEditando&&relEditando.id===id)relEditando=null;relLista=null;desenharPainel();
+ }catch(e){alert(e.message)}
+}
+async function baixarPdfRelatorio(btn){
+ const b=dadosRelatorio();
+ if(!b.paciente_id)return erro('#erro-rel','Escolha a paciente do relatório.');
+ const antes=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF...';
+ try{
+  const r=await fetch('/api/joice/relatorios/pdf',{method:'POST',
+   headers:{'Content-Type':'application/json',Authorization:'Bearer '+localStorage.joiceToken},
+   body:JSON.stringify(b)});
+  if(!r.ok){const e=await r.json().catch(()=>({}));throw new Error(e.message||'Não foi possível gerar o PDF.')}
+  const blob=await r.blob();const a=document.createElement('a');
+  const pac=pacientes.find(p=>p.id===b.paciente_id);
+  a.href=URL.createObjectURL(blob);a.download='Relatório - '+(pac?pac.nome:'paciente')+'.pdf';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }catch(e){erro('#erro-rel',e.message)}
+ btn.disabled=false;btn.textContent=antes;
+}
+async function baixarPdfRelatorioSalvo(id,btn){
+ const antes=btn.textContent;btn.disabled=true;btn.textContent='Gerando PDF...';
+ try{
+  const r=await fetch('/api/joice/relatorios/'+id+'/pdf',
+   {headers:{Authorization:'Bearer '+localStorage.joiceToken}});
+  if(!r.ok)throw new Error('Não foi possível gerar o PDF.');
+  const blob=await r.blob();const a=document.createElement('a');
+  const rel=(relLista||[]).find(x=>x.id===id);
+  a.href=URL.createObjectURL(blob);a.download='Relatório - '+((rel&&rel.paciente_nome)||'paciente')+'.pdf';a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),4000);
+ }catch(e){alert(e.message)}
+ btn.disabled=false;btn.textContent=antes;
+}
 </script></body></html>
