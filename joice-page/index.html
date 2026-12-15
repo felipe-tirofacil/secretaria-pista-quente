@@ -318,6 +318,40 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .ajuda-fechar{width:100%;margin-top:16px}
 @media(max-width:760px){.btn-ajuda{bottom:calc(86px + env(safe-area-inset-bottom));right:14px;padding:10px 15px}}
 @media(min-width:761px){.ajuda-fundo{align-items:center}.ajuda-caixa{border-radius:24px}}
+
+/* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
+:root{--borda-dourada:color-mix(in srgb,var(--dourado) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--dourado) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--dourado) 22%,#fff)}
+.topo{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--dourado) 18%,#fff)}
+.hero,.card{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),0 12px 34px rgba(120,88,32,.10)}
+.totais,.pac,.fin-resumo div,.fin-mov,.grade-dia,.ajuda-caixa{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado),0 6px 22px rgba(120,88,32,.07)}
+.totais div+div{border-left:1px solid var(--borda-dourada-suave)}
+.avatar,.aj-icone{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+input,textarea,select{border:1.5px solid var(--borda-dourada-suave)}
+input:focus,textarea:focus,select:focus{border-color:var(--dourado);box-shadow:0 0 0 3px color-mix(in srgb,var(--dourado) 24%,transparent)}
+.btn{border:1.5px solid color-mix(in srgb,var(--dourado) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(20,60,40,.18)}
+.btn2{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
+.btn-ajuda{border:1.5px solid color-mix(in srgb,var(--dourado) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 22px rgba(20,60,40,.28)}
+.acoes button,.acoes a{border:1.5px solid var(--borda-dourada-suave)}
+.acoes .verde,.ag-extras .verde{border-color:color-mix(in srgb,var(--dourado) 72%,#fff)}
+.voltar,.opcoes button,.ag-extras button,.ag-extras a,.paleta,.cor-linha input[type=color]{border:1.5px solid var(--borda-dourada)}
+.opcoes button.sel{border-color:color-mix(in srgb,var(--dourado) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.etapas button i{border:1.5px solid var(--borda-dourada)}
+.etapas button.on i{border-color:color-mix(in srgb,var(--dourado) 72%,#fff)}
+.progresso i{background:linear-gradient(90deg,var(--teal),var(--dourado))}
+.termo,.resumo,.plano-box,.link-form,.grafico-dor,.dor-resumo div,.horarios-dia .hd,.aj-rubrica-salva,.cor-previa,.cor-previa .mini,.ajuda-item{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+#rubrica,#config-rubrica{border:2px dashed var(--borda-dourada)}
+.abas,.fin-modos{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+.abas button.on,.fin-modos button.on{border:1px solid var(--borda-dourada-suave)}
+.cal button{border:1px solid var(--borda-dourada-suave)}
+.cal button.sel{border-color:color-mix(in srgb,var(--dourado) 72%,#fff)}
+.navmes button{border:1.5px solid var(--borda-dourada-suave)}
+.aj-cab{border-bottom:1px solid var(--borda-dourada-suave)}
+.aj-sub{border-top:1px solid var(--borda-dourada-suave)}
+.detalhe{border-top:1px solid var(--borda-dourada-suave)}
+.detalhe img,.aj-rubrica-salva img{border:1.5px solid var(--borda-dourada-suave)}
+.mini-barra{border:1.5px solid var(--borda-dourada-suave)}
+.cor-previa .mini-btn{border:1.5px solid color-mix(in srgb,var(--dourado) 72%,#fff)}
+@media(max-width:760px){.barra-baixo{border-top:1.5px solid var(--borda-dourada-suave);box-shadow:0 -1px 0 color-mix(in srgb,var(--dourado) 18%,#fff),0 -4px 18px rgba(20,60,40,.08)}.barra-baixo button.on{box-shadow:inset 0 0 0 1.5px var(--borda-dourada-suave)}}
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -1137,7 +1171,7 @@ function desenharEvolucao(){
  <button class="btn" onclick="formEvolucao()">+ Registrar sessão</button>
  <button class="btn btn2" onclick="telaCompartilhar()">Compartilhar evolução com a paciente</button>
  ${[...evoLista].reverse().map(e=>{let fotos=[];try{fotos=JSON.parse(e.fotos||'[]')}catch(_){}
-  return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+  return `<div class="pac" style="box-shadow:none">
   <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
   <div class="detalhe">
   ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
@@ -1208,7 +1242,7 @@ async function telaCompartilhar(){
  <button class="btn" onclick="gerarLink()">Gerar link pessoal</button>
  <div id="comp-novo"></div>
  <h3 style="color:#14532d">Links gerados</h3>
- ${links.map(l=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+ ${links.map(l=>`<div class="pac" style="box-shadow:none">
   <small style="word-break:break-all">${base}${l.token}</small><br>
   <span class="selo ${l.revogado?'vencido':'pago'}">${l.revogado?'Revogado':'Ativo'}</span>
   <small>${l.expira_em?'válido até '+new Date(l.expira_em).toLocaleDateString('pt-BR'):'sem validade'}</small>
@@ -1238,7 +1272,7 @@ async function telaEvolucaoPublica(token){
   app.innerHTML=`<button class="voltar" onclick="voltarEvolucao()">‹ Voltar</button><section class="hero"><div class="girassol"><img src="/logo.png" alt=""></div><div class="filete"></div>
   <h1>Sua evolução, ${esc(r.nome.split(' ')[0])}.</h1><p>Página de acompanhamento com a Joice Ferreira Fisioterapia. Role para ver suas sessões e toque em Voltar quando quiser sair.</p></section>
   <section class="card">${graficoDor()}
-  ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+  ${[...evoLista].reverse().map(e=>`<div class="pac" style="box-shadow:none">
    <b>${fmtData(e.data)}</b>${e.dor!==null&&e.dor!==undefined?` <span class="selo ${e.dor>=7?'vencido':e.dor>=4?'hoje':'pago'}">Dor ${e.dor}/10</span>`:''}
    <div class="detalhe">
    ${e.observacoes?`<b>Observações:</b> ${esc(e.observacoes)}<br>`:''}
@@ -1333,7 +1367,7 @@ function telaAfetadas(afetadas){
  app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card">
  <h2 style="color:#14532d;margin-top:0">Pacientes afetadas pelo bloqueio</h2>
  ${afetadas.length?afetadas.map(a=>{const sug=sugestoesRemarcar(a);
-  return `<div class="pac" style="box-shadow:none;border:1px solid #e6ebe4">
+  return `<div class="pac" style="box-shadow:none">
   <b>${esc(a.nome)}</b> — era ${fmtData(a.data)} às ${a.hora}
   <p style="color:#4c6659;margin:8px 0 4px">Remarcar com um toque:</p>
   <div class="acoes">${sug.map(s=>`<button class="claro" onclick="remarcar(${a.id},'${s.data}','${s.hora}')">${fmtData(s.data)} às ${s.hora}</button>`).join('')||'Sem horário livre próximo.'}</div>

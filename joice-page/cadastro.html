@@ -413,6 +413,30 @@
           transition-duration: 0.01ms !important;
         }
       }
+
+      /* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
+      :root{--borda-dourada:color-mix(in srgb,var(--gold) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--gold) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--gold) 22%,#fff)}
+      .topbar{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--gold) 18%,#fff)}
+      .topbar .area{border:1.5px solid var(--borda-dourada)}
+      .apresentacao{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),var(--shadow)}
+      .card{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),var(--shadow)}
+      .steps .num{border:1.5px solid var(--borda-dourada)}
+      .steps li.ativo .num,.steps li.feito .num{border-color:color-mix(in srgb,var(--gold) 72%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 24%,transparent)}
+      .progresso span{background:linear-gradient(90deg,var(--ink),var(--gold))}
+      input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea{border:1.5px solid var(--borda-dourada-suave)}
+      input:hover,textarea:hover{border-color:var(--borda-dourada)}
+      input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 24%,transparent)}
+      .btn{border:1.5px solid color-mix(in srgb,var(--gold) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+      .btn-voltar,.btn-limpar{border:1.5px solid var(--borda-dourada)}
+      .btn-voltar:hover,.btn-limpar:hover{border-color:var(--gold)}
+      .resumo,.termo,.aceite{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
+      .aceite:hover{border-color:var(--borda-dourada)}
+      .rubrica-area canvas{border:2px dashed var(--borda-dourada)}
+      .rubrica-area canvas:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 24%,transparent)}
+      .rubrica-final{border:1.5px solid var(--borda-dourada-suave)}
+      .sucesso .check{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
+      .aviso-contato{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
+      .aviso-contato .icone{border:1.5px solid color-mix(in srgb,var(--gold) 72%,#fff)}
     </style>
   </head>
   <body>
