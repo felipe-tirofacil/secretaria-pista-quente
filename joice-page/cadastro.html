@@ -415,36 +415,37 @@
       }
 
       /* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
-      :root{--borda-dourada:color-mix(in srgb,var(--gold) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--gold) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--gold) 22%,#fff)}
-      .topbar{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--gold) 18%,#fff)}
+      :root{--cor-borda:var(--cor-borda);--borda-dourada:color-mix(in srgb,var(--cor-borda) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--cor-borda) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--cor-borda) 22%,#fff)}
+      .topbar{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--cor-borda) 18%,#fff)}
       .topbar .area{border:1.5px solid var(--borda-dourada)}
       .apresentacao{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),var(--shadow)}
       .card{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),var(--shadow)}
       .steps .num{border:1.5px solid var(--borda-dourada)}
-      .steps li.ativo .num,.steps li.feito .num{border-color:color-mix(in srgb,var(--gold) 72%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--gold) 24%,transparent)}
+      .steps li.ativo .num,.steps li.feito .num{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
       .progresso span{background:linear-gradient(90deg,var(--ink),var(--gold))}
       input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea{border:1.5px solid var(--borda-dourada-suave)}
       input:hover,textarea:hover{border-color:var(--borda-dourada)}
-      input:focus,textarea:focus{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 24%,transparent)}
-      .btn{border:1.5px solid color-mix(in srgb,var(--gold) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+      input:focus,textarea:focus{border-color:var(--cor-borda);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
+      .btn{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
       .btn-voltar,.btn-limpar{border:1.5px solid var(--borda-dourada)}
-      .btn-voltar:hover,.btn-limpar:hover{border-color:var(--gold)}
+      .btn-voltar:hover,.btn-limpar:hover{border-color:var(--cor-borda)}
       .resumo,.termo,.aceite{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
       .aceite:hover{border-color:var(--borda-dourada)}
       .rubrica-area canvas{border:2px dashed var(--borda-dourada)}
-      .rubrica-area canvas:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px color-mix(in srgb,var(--gold) 24%,transparent)}
+      .rubrica-area canvas:focus-visible{border-color:var(--cor-borda);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
       .rubrica-final{border:1.5px solid var(--borda-dourada-suave)}
       .sucesso .check{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
       .aviso-contato{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
-      .aviso-contato .icone{border:1.5px solid color-mix(in srgb,var(--gold) 72%,#fff)}
+      .aviso-contato .icone{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff)}
           @media (min-width: 761px) {
         .card,.apresentacao{transition:border-color .15s,box-shadow .15s}
-        .card:hover,.apresentacao:hover{border-color:var(--gold)}
-        .topbar .area:hover{border-color:var(--gold)}
-        .btn:hover{border-color:var(--gold)}
+        .card:hover,.apresentacao:hover{border-color:var(--cor-borda)}
+        .topbar .area:hover{border-color:var(--cor-borda)}
+        .btn:hover{border-color:var(--cor-borda)}
         .termo,.resumo,.aceite{border-color:var(--borda-dourada)}
       }
-    </style>
+    
+</style>
   </head>
   <body>
     <header class="topbar">
@@ -1017,7 +1018,7 @@
         function luminancia(hex) { var c = rgbDe(hex).map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
         function corLegivel(hex) { var cor = hex; for (var i = 0; i < 40 && 1.05 / (luminancia(cor) + .05) < 4.5; i++) cor = mistura(cor, "#000000", .08); return cor; }
         fetch("/api/joice/aparencia").then(function (r) { return r.json(); }).then(function (j) {
-          if (!j || !j.ok || (!j.cor_principal && !j.cor_destaque && !j.cor_fundo)) return;
+          if (!j || !j.ok) return;
           var p = corLegivel(j.cor_principal || "#14594e"), d = corLegivel(j.cor_destaque || "#a97c45");
           var r = document.documentElement.style;
           r.setProperty("--deep", mistura(p, "#000000", .18));
@@ -1030,6 +1031,11 @@
           r.setProperty("--line", mistura(p, "#ffffff", .86));
           r.setProperty("--gold-soft", mistura(d, "#ffffff", .90));
           r.setProperty("--ok-bg", mistura(p, "#ffffff", .90));
+          var corBorda = j.bordas_ativas === false ? mistura(p, "#ffffff", .86) : (/^#[0-9a-f]{6}$/i.test(j.cor_borda || "") ? j.cor_borda : d);
+          r.setProperty("--cor-borda", corBorda);
+          r.setProperty("--borda-dourada", mistura(corBorda, "#ffffff", .38));
+          r.setProperty("--borda-dourada-suave", mistura(corBorda, "#ffffff", .62));
+          r.setProperty("--anel-dourado", j.bordas_ativas === false ? "inset 0 0 0 1px transparent" : "inset 0 0 0 1px " + mistura(corBorda, "#ffffff", .78));
         }).catch(function () {});
       })();
     </script>

@@ -320,39 +320,40 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 @media(min-width:761px){.ajuda-fundo{align-items:center}.ajuda-caixa{border-radius:24px}}
 
 /* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
-:root{--borda-dourada:color-mix(in srgb,var(--dourado) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--dourado) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--dourado) 22%,#fff)}
-.topo{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--dourado) 18%,#fff)}
+:root{--cor-borda:var(--cor-borda);--borda-dourada:color-mix(in srgb,var(--cor-borda) 62%,#fff);--borda-dourada-suave:color-mix(in srgb,var(--cor-borda) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--cor-borda) 22%,#fff)}
+.topo{border-bottom:1.5px solid var(--borda-dourada-suave);box-shadow:0 1px 0 color-mix(in srgb,var(--cor-borda) 18%,#fff)}
 .hero,.card{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),0 12px 34px rgba(120,88,32,.10)}
 .totais,.pac,.fin-resumo div,.fin-mov,.grade-dia,.ajuda-caixa{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado),0 6px 22px rgba(120,88,32,.07)}
 .totais div+div{border-left:1px solid var(--borda-dourada-suave)}
 .avatar,.aj-icone{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
 input,textarea,select{border:1.5px solid var(--borda-dourada-suave)}
-input:focus,textarea:focus,select:focus{border-color:var(--dourado);box-shadow:0 0 0 3px color-mix(in srgb,var(--dourado) 24%,transparent)}
-.btn{border:1.5px solid color-mix(in srgb,var(--dourado) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(20,60,40,.18)}
+input:focus,textarea:focus,select:focus{border-color:var(--cor-borda);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
+.btn{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 20px rgba(20,60,40,.18)}
 .btn2{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado)}
-.btn-ajuda{border:1.5px solid color-mix(in srgb,var(--dourado) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 22px rgba(20,60,40,.28)}
+.btn-ajuda{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28),0 8px 22px rgba(20,60,40,.28)}
 .acoes button,.acoes a{border:1.5px solid var(--borda-dourada-suave)}
-.acoes .verde,.ag-extras .verde{border-color:color-mix(in srgb,var(--dourado) 72%,#fff)}
+.acoes .verde,.ag-extras .verde{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff)}
 .voltar,.opcoes button,.ag-extras button,.ag-extras a,.paleta,.cor-linha input[type=color]{border:1.5px solid var(--borda-dourada)}
-.opcoes button.sel{border-color:color-mix(in srgb,var(--dourado) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
+.opcoes button.sel{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
 .etapas button i{border:1.5px solid var(--borda-dourada)}
-.etapas button.on i{border-color:color-mix(in srgb,var(--dourado) 72%,#fff)}
+.etapas button.on i{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff)}
 .progresso i{background:linear-gradient(90deg,var(--teal),var(--dourado))}
 .termo,.resumo,.plano-box,.link-form,.grafico-dor,.dor-resumo div,.horarios-dia .hd,.aj-rubrica-salva,.cor-previa,.cor-previa .mini,.ajuda-item{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
 #rubrica,#config-rubrica{border:2px dashed var(--borda-dourada)}
 .abas,.fin-modos{border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado)}
 .abas button.on,.fin-modos button.on{border:1px solid var(--borda-dourada-suave)}
 .cal button{border:1px solid var(--borda-dourada-suave)}
-.cal button.sel{border-color:color-mix(in srgb,var(--dourado) 72%,#fff)}
+.cal button.sel{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff)}
 .navmes button{border:1.5px solid var(--borda-dourada-suave)}
 .aj-cab{border-bottom:1px solid var(--borda-dourada-suave)}
 .aj-sub{border-top:1px solid var(--borda-dourada-suave)}
 .detalhe{border-top:1px solid var(--borda-dourada-suave)}
 .detalhe img,.aj-rubrica-salva img{border:1.5px solid var(--borda-dourada-suave)}
 .mini-barra{border:1.5px solid var(--borda-dourada-suave)}
-.cor-previa .mini-btn{border:1.5px solid color-mix(in srgb,var(--dourado) 72%,#fff)}
-@media(max-width:760px){.barra-baixo{border-top:1.5px solid var(--borda-dourada-suave);box-shadow:0 -1px 0 color-mix(in srgb,var(--dourado) 18%,#fff),0 -4px 18px rgba(20,60,40,.08)}.barra-baixo button.on{box-shadow:inset 0 0 0 1.5px var(--borda-dourada-suave)}}
-@media(min-width:761px){.abas{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),0 6px 22px rgba(120,88,32,.08)}.abas button:hover{box-shadow:inset 0 0 0 1.5px var(--borda-dourada)}.card,.hero,.totais,.pac,.fin-resumo div,.fin-mov{transition:border-color .15s,box-shadow .15s}.card:hover,.pac:hover,.fin-mov:hover{border-color:var(--borda-dourada)}input:hover,textarea:hover,select:hover{border-color:var(--borda-dourada)}.btn:hover,.btn-ajuda:hover{border-color:var(--dourado)}.ajuda-caixa{border:1.5px solid var(--borda-dourada)}.grade-dia,.grafico-dor,.termo{border-color:var(--borda-dourada)}}
+.cor-previa .mini-btn{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff)}
+@media(max-width:760px){.barra-baixo{border-top:1.5px solid var(--borda-dourada-suave);box-shadow:0 -1px 0 color-mix(in srgb,var(--cor-borda) 18%,#fff),0 -4px 18px rgba(20,60,40,.08)}.barra-baixo button.on{box-shadow:inset 0 0 0 1.5px var(--borda-dourada-suave)}}
+@media(min-width:761px){.abas{border:1.5px solid var(--borda-dourada);box-shadow:var(--anel-dourado),0 6px 22px rgba(120,88,32,.08)}.abas button:hover{box-shadow:inset 0 0 0 1.5px var(--borda-dourada)}.card,.hero,.totais,.pac,.fin-resumo div,.fin-mov{transition:border-color .15s,box-shadow .15s}.card:hover,.pac:hover,.fin-mov:hover{border-color:var(--borda-dourada)}input:hover,textarea:hover,select:hover{border-color:var(--borda-dourada)}.btn:hover,.btn-ajuda:hover{border-color:var(--cor-borda)}.ajuda-caixa{border:1.5px solid var(--borda-dourada)}.grade-dia,.grafico-dor,.termo{border-color:var(--borda-dourada)}}
+.interruptor{position:relative;width:58px;height:34px;flex:none;cursor:pointer}.interruptor input{position:absolute;opacity:0;inset:0;cursor:pointer}.interruptor i{position:absolute;inset:0;border-radius:999px;background:#cfd8d0;transition:.2s}.interruptor i:after{content:"";position:absolute;top:3px;left:3px;width:28px;height:28px;border-radius:50%;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.25);transition:.2s}.interruptor input:checked+i{background:var(--verde2)}.interruptor input:checked+i:after{transform:translateX(24px)}
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -472,9 +473,10 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 /* Aparencia: cores escolhidas pela Joice, com contraste legivel garantido */
-const COR_PADRAO={principal:'#14532d',destaque:'#b98a3e',barra:'#ffffff',fundo:'#f3f6f1'};
+const COR_PADRAO={principal:'#14532d',destaque:'#b98a3e',barra:'#ffffff',fundo:'#f3f6f1',borda:'#b98a3e'};
+const CORES_BORDA=[['Dourado da logo','#b98a3e'],['Rosé','#b45a6e'],['Prata','#8a9299'],['Azul','#3d6ea5'],['Verde','#2e7d5b'],['Roxo','#7a4fa3'],['Preto','#333333']];
 const CORES_FUNDO=[['Padrão','#f3f6f1'],['Azul da Secretaria','#e9eef4'],['Branco','#ffffff'],['Bege','#f6efe3'],['Rosa claro','#fbeef3'],['Lilás','#f0eaf8'],['Cinza','#eceff1'],['Verde claro','#e6f2e4']];
 const CORES_BARRA=[['Branco','#ffffff'],['Bege','#f3ead9'],['Rosa claro','#fbe7ef'],['Cinza','#e8eaed'],
 ['Verde escuro','#14532d'],['Azul-marinho','#123a5f'],['Vinho','#6d1f35'],['Preto','#1c1c1c']];
@@ -498,7 +500,7 @@ function textoSuaveSobre(fundo){const base=textoSobre(fundo);let cor=mistura(bas
 function corLegivel(hex){let cor=hex;for(let i=0;i<40&&contrasteBranco(cor)<4.5;i++)cor=mistura(cor,'#000000',.08);return cor}
 /* Fundo da pagina: clareia sozinho se ficar escuro demais para o texto */
 function fundoLegivel(hex){let cor=hex;for(let i=0;i<40&&contrasteEntre(cor,'#17352b')<4.5;i++)cor=mistura(cor,'#ffffff',.08);return cor}
-function aplicarCores(principal,destaque,barra,fundo){
+function aplicarCores(principal,destaque,barra,fundo,borda,bordasAtivas){
  const p=corLegivel(principal||COR_PADRAO.principal),d=corLegivel(destaque||COR_PADRAO.destaque);
  const fundoBarra=/^#[0-9a-f]{6}$/i.test(barra||'')?barra:COR_PADRAO.barra;
  const r=document.documentElement.style;
@@ -506,6 +508,12 @@ function aplicarCores(principal,destaque,barra,fundo){
  r.setProperty('--dourado',d);r.setProperty('--fundo',/^#[0-9a-f]{6}$/i.test(fundo||'')?fundoLegivel(fundo):mistura(p,'#ffffff',.94));
  r.setProperty('--linha',mistura(p,'#ffffff',.86));r.setProperty('--texto',mistura(p,'#000000',.45));
  r.setProperty('--suave',mistura(p,'#6b7a70',.55));
+ /* Bordas dos cartoes: cor propria (padrao dourado da logo) e liga/desliga */
+ const corBorda=bordasAtivas===false?mistura(p,'#ffffff',.86):(/^#[0-9a-f]{6}$/i.test(borda||'')?borda:d);
+ r.setProperty('--cor-borda',corBorda);
+ r.setProperty('--borda-dourada',mistura(corBorda,'#ffffff',.38));
+ r.setProperty('--borda-dourada-suave',mistura(corBorda,'#ffffff',.62));
+ r.setProperty('--anel-dourado',bordasAtivas===false?'inset 0 0 0 1px transparent':'inset 0 0 0 1px '+mistura(corBorda,'#ffffff',.78));
  /* Barra de tarefas do fundo: icones e nomes sempre legiveis */
  const ativaFundo=mistura(p,fundoBarra,.16);
  let ativa=contrasteEntre(p,ativaFundo)>=4.5?p:textoSobre(ativaFundo);
@@ -515,9 +523,9 @@ function aplicarCores(principal,destaque,barra,fundo){
  r.setProperty('--barra-ativa',ativa);r.setProperty('--barra-ativa-fundo',ativaFundo);
  return[p,d,fundoBarra];
 }
-function aplicarCoresSalvas(){aplicarCores(configJoice.cor_principal,configJoice.cor_destaque,configJoice.cor_barra,configJoice.cor_fundo)}
+function aplicarCoresSalvas(){aplicarCores(configJoice.cor_principal,configJoice.cor_destaque,configJoice.cor_barra,configJoice.cor_fundo,configJoice.cor_borda,configJoice.bordas_ativas)}
 fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{
- if(j&&j.ok){configJoice.cor_principal=j.cor_principal||'';configJoice.cor_destaque=j.cor_destaque||'';configJoice.cor_barra=j.cor_barra||'';configJoice.cor_fundo=j.cor_fundo||'';aplicarCoresSalvas()}
+ if(j&&j.ok){configJoice.cor_principal=j.cor_principal||'';configJoice.cor_destaque=j.cor_destaque||'';configJoice.cor_barra=j.cor_barra||'';configJoice.cor_fundo=j.cor_fundo||'';configJoice.cor_borda=j.cor_borda||'';configJoice.bordas_ativas=j.bordas_ativas!==false;aplicarCoresSalvas()}
 }).catch(()=>{});
 const ICONES_BARRA={
  pacientes:'<circle cx="12" cy="8" r="3.6"/><path d="M5 20c1.2-3.4 3.8-5 7-5s5.8 1.6 7 5"/>',
@@ -557,7 +565,7 @@ const AJUDA=[
 ['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
 ['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez.</li><li>Preencha o seu <b>CREFITO</b> e toque em <b>Salvar configurações</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
 ['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
-['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
+['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
 ['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b> (também fica no fim da lista de Pacientes).</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
 function atualizarAjuda(mostrar=true){
@@ -1502,6 +1510,11 @@ function htmlConfig(){
   <div class="cor-linha"><div><b>Fundo da página</b><small>A cor por trás dos cartões do painel e do formulário</small></div>
    <input type="color" id="config-cor-fundo" value="${esc(configJoice.cor_fundo||COR_PADRAO.fundo)}" oninput="previaCores()" aria-label="Escolher cor de fundo da página"></div>
   <div class="barra-amostras">${CORES_FUNDO.map(([nome,c])=>`<button type="button" style="background:${c}" onclick="escolherCorFundo('${c}')" aria-label="Fundo ${nome}" title="${nome}"></button>`).join('')}</div>
+  <div class="cor-linha"><div><b>Bordas dos cartões</b><small>Design dourado da logo nos cartões, campos e botões</small></div>
+   <label class="interruptor"><input type="checkbox" id="config-bordas-ativas" ${configJoice.bordas_ativas===false?'':'checked'} onchange="previaCores()" aria-label="Ligar ou desligar as bordas"><i></i></label></div>
+  <div class="cor-linha"><div><b>Cor das bordas</b><small>Troque o dourado por outra cor, se quiser</small></div>
+   <input type="color" id="config-cor-borda" value="${esc(configJoice.cor_borda||COR_PADRAO.borda)}" oninput="previaCores()" aria-label="Escolher cor das bordas"></div>
+  <div class="barra-amostras">${CORES_BORDA.map(([nome,c])=>`<button type="button" style="background:${c}" onclick="escolherCorBorda('${c}')" aria-label="Borda ${nome}" title="${nome}"></button>`).join('')}</div>
   <p class="aj-previa-rotulo">Prévia</p>
   <div class="cor-previa"><div class="mini"><h5>Joice Ferreira — Fisioterapia</h5><div class="filete"></div>
    <p>Assim ficam os títulos, os botões e os detalhes da sua página.</p>
@@ -1619,27 +1632,28 @@ function prepararConfigRubrica(){
 }
 function limparConfigRubrica(){const c=$('#config-rubrica');if(c&&c._limpar)c._limpar()}
 function previaCores(){
- const p=$('#config-cor-principal'),d=$('#config-cor-destaque'),b=$('#config-cor-barra'),f=$('#config-cor-fundo');if(!p||!d)return;
- aplicarCores(p.value,d.value,b?b.value:'',f?f.value:'');
+ const p=$('#config-cor-principal'),d=$('#config-cor-destaque'),b=$('#config-cor-barra'),f=$('#config-cor-fundo'),bd=$('#config-cor-borda'),ba=$('#config-bordas-ativas');if(!p||!d)return;
+ aplicarCores(p.value,d.value,b?b.value:'',f?f.value:'',bd?bd.value:'',ba?ba.checked:true);
 }
 function escolherCorFundo(c){const f=$('#config-cor-fundo');if(!f)return;f.value=c;previaCores()}
 function escolherCorBarra(c){const b=$('#config-cor-barra');if(!b)return;b.value=c;previaCores()}
+function escolherCorBorda(c){const b=$('#config-cor-borda'),a=$('#config-bordas-ativas');if(!b)return;b.value=c;if(a)a.checked=true;previaCores()}
 function escolherPaleta(p,d){
  const cp=$('#config-cor-principal'),cd=$('#config-cor-destaque');if(!cp||!cd)return;
  cp.value=p;cd.value=d;previaCores();
 }
 async function voltarCoresPadrao(){
- try{const r=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify({cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:''})});
-  configJoice.cor_principal='';configJoice.cor_destaque='';configJoice.cor_barra='';configJoice.cor_fundo='';
-  const cp=$('#config-cor-principal'),cd=$('#config-cor-destaque'),cb=$('#config-cor-barra'),cf=$('#config-cor-fundo');
-  if(cp)cp.value=COR_PADRAO.principal;if(cd)cd.value=COR_PADRAO.destaque;if(cb)cb.value=COR_PADRAO.barra;if(cf)cf.value=COR_PADRAO.fundo;
+ try{const r=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify({cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true})});
+  configJoice.cor_principal='';configJoice.cor_destaque='';configJoice.cor_barra='';configJoice.cor_fundo='';configJoice.cor_borda='';configJoice.bordas_ativas=true;
+  const cp=$('#config-cor-principal'),cd=$('#config-cor-destaque'),cb=$('#config-cor-barra'),cf=$('#config-cor-fundo'),cbd=$('#config-cor-borda'),cba=$('#config-bordas-ativas');
+  if(cp)cp.value=COR_PADRAO.principal;if(cd)cd.value=COR_PADRAO.destaque;if(cb)cb.value=COR_PADRAO.barra;if(cf)cf.value=COR_PADRAO.fundo;if(cbd)cbd.value=COR_PADRAO.borda;if(cba)cba.checked=true;
   aplicarCoresSalvas();
   const ok=$('#config-ok');if(ok){ok.textContent='Cores padrão restauradas ✓';ok.style.display='block'}
  }catch(e){erro('#erro-config',e.message)}
 }
 async function salvarConfig(){
  const b={crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim(),mensagem_aniversario:$('#config-msg-aniversario').value.trim(),
-  cor_principal:$('#config-cor-principal').value,cor_destaque:$('#config-cor-destaque').value,cor_barra:$('#config-cor-barra').value,cor_fundo:$('#config-cor-fundo').value};
+  cor_principal:$('#config-cor-principal').value,cor_destaque:$('#config-cor-destaque').value,cor_barra:$('#config-cor-barra').value,cor_fundo:$('#config-cor-fundo').value,cor_borda:$('#config-cor-borda').value,bordas_ativas:$('#config-bordas-ativas').checked};
  if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
  try{configJoice=await api('/api/joice/configuracoes',{method:'PUT',body:JSON.stringify(b)});aplicarCoresSalvas();
   const ok=$('#config-ok');ok.textContent='Configurações salvas ✓';ok.style.display='block';
