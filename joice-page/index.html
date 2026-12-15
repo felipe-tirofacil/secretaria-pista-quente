@@ -191,6 +191,22 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
  .etapas{gap:14px}.etapas button{font-size:14px}
  .abas button{font-size:12.5px;padding:9px 1px}
 }
+
+/* Botao de Ajuda, igual ao da Secretaria (14/12/2026) */
+.btn-ajuda{position:fixed;right:16px;bottom:18px;z-index:60;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:11px 18px;cursor:pointer;box-shadow:0 8px 22px rgba(20,60,40,.28);display:inline-flex;align-items:center;gap:7px}
+.btn-ajuda svg{width:18px;height:18px}
+.ajuda-fundo{position:fixed;inset:0;z-index:80;background:rgba(11,40,28,.55);display:flex;align-items:flex-end;justify-content:center}
+.ajuda-caixa{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
+.ajuda-caixa h2{margin:0;color:var(--verde);font-size:22px}
+.ajuda-caixa .sub{color:var(--suave);line-height:1.55;margin:6px 0 14px}
+.ajuda-item{border:1px solid #e6ebe4;border-radius:16px;margin-top:9px;overflow:hidden}
+.ajuda-item button{width:100%;border:0;background:#f7faf5;text-align:left;font-family:inherit;font-weight:800;color:var(--verde);font-size:15px;padding:14px 16px;cursor:pointer;display:flex;justify-content:space-between;gap:10px;align-items:center}
+.ajuda-item .resp{display:none;padding:4px 16px 15px;line-height:1.65;color:#33513f;font-size:14.5px}
+.ajuda-item.aberto .resp{display:block}
+.ajuda-item .resp ol,.ajuda-item .resp ul{margin:8px 0;padding-left:20px}
+.ajuda-fechar{width:100%;margin-top:16px}
+@media(max-width:760px){.btn-ajuda{bottom:calc(86px + env(safe-area-inset-bottom));right:14px;padding:10px 15px}}
+@media(min-width:761px){.ajuda-fundo{align-items:center}.ajuda-caixa{border-radius:24px}}
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -318,6 +334,7 @@ const ICONES_BARRA={
  formulario:'<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9.5 4.5h5M9.5 10h5M9.5 13.5h5M9.5 17h3"/>',
  config:'<path d="M5 8h9M18 8h1M5 16h3M12 16h7"/><circle cx="16" cy="8" r="2.2"/><circle cx="10" cy="16" r="2.2"/>'};
 function atualizarBarraBaixo(mostrar=true){
+ atualizarAjuda(mostrar);
  let nav=document.getElementById('barra-baixo');
  if(!mostrar){if(nav)nav.remove();return}
  if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
@@ -325,7 +342,52 @@ function atualizarBarraBaixo(mostrar=true){
  nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
   .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
 }
-function telaLogin(){atualizarBarraBaixo(false);
+
+/* ---------- Ajuda: passo a passo de cada item ---------- */
+const AJUDA=[
+['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Formulário</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo, aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
+['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, WhatsApp, e-mail, endereço, queixa e observações.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
+['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
+['Selecionar o plano da paciente','<p>Dentro da paciente, na caixa <b>Selecionar o plano da paciente</b>, são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Aula individual, Dupla ou Trio.</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação para ela, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
+['Dias da semana e horário das aulas','<ol><li>Na caixa do plano, toque nos <b>dias da semana</b> em que ela faz aula.</li><li>Em cada dia marcado abre uma caixinha para o <b>horário daquele dia</b> — pode ser horário diferente em cada dia.</li><li>Confira a <b>data de início</b> e salve.</li><li>O sistema marca as aulas de <b>todo o período do plano</b> de uma vez: 1 mês no Mensal, 3 no Trimestral e 6 no Semestral.</li></ol><p>Se algum horário já estiver cheio ou o dia estiver bloqueado, aquela aula é pulada e o sistema avisa quais foram.</p>'],
+['Agenda: Dia, Semana e Mês','<ul><li><b>Dia:</b> a grade hora a hora, das 05h às 21h, igual à agenda do celular. Toque num <b>horário livre</b> para agendar nele, e toque num <b>bloco</b> para editar aquele atendimento.</li><li><b>Semana:</b> os 7 dias da semana; toque num dia para ver os atendimentos dele.</li><li><b>Mês:</b> o calendário do mês inteiro; dia com atendimento tem uma marquinha embaixo.</li></ul><p>Use as setinhas para andar para frente e para trás. Abaixo da grade fica a lista do dia, onde você marca <b>presença ou falta</b> e confirma pelo WhatsApp.</p>'],
+['Cores da agenda: individual, dupla e trio','<ul><li><b>Verde-azulado:</b> aula individual, só ela naquele horário.</li><li><b>Roxo:</b> dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> trio, até 3 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
+['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2 e <b>trio</b> até 3; a seguinte é recusada.</li><li>Paciente individual também não entra em horário já ocupado por dupla ou trio.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
+['Cobrar uma paciente','<ol><li>Na lista, paciente <b>pendente ou vencida</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome dela, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quando ela pagar, abra a paciente e marque como <b>paga</b>: o valor entra sozinho nas Finanças.</p>'],
+['Lembrete 3 dias antes do vencimento','<p>Quando faltam <b>3 dias ou menos</b> para vencer, aparece o selo amarelo <b>🔔 Vence em 3 dias</b> (ou amanhã, ou hoje) e um aviso no topo da lista.</p><ol><li>Toque no ícone <b>Lembrar</b> ao lado do Cobrar, ou abra a paciente e toque em <b>Enviar lembrete do vencimento</b>.</li><li>Abre o WhatsApp com um lembrete educado, sem tom de cobrança, dizendo que se já pagou é para desconsiderar.</li></ol><p>Vale também para quem está paga, porque é o próximo vencimento dela.</p>'],
+['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
+['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
+['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
+['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Marque <b>presença ou falta</b> na lista do dia, na Agenda.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
+['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
+['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
+['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
+['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez e salve.</li><li>Preencha o seu <b>CREFITO</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
+['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b> e outro para a <b>mensagem de lembrete</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
+['Trocar a sua senha','<ol><li>Na guia <b>Pacientes</b>, no fim da lista, toque em <b>Trocar minha senha</b>.</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
+];
+function atualizarAjuda(mostrar=true){
+ let b=document.getElementById('btn-ajuda');
+ if(!mostrar){if(b)b.remove();fecharAjuda();return}
+ if(b)return;
+ b=document.createElement('button');b.id='btn-ajuda';b.className='btn-ajuda';b.type='button';
+ b.setAttribute('aria-label','Abrir ajuda');
+ b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.3c-.8.35-1.1.8-1.1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Ajuda';
+ b.onclick=abrirAjuda;document.body.appendChild(b);
+}
+function abrirAjuda(){
+ fecharAjuda();
+ const f=document.createElement('div');f.className='ajuda-fundo';f.id='ajuda-fundo';
+ f.innerHTML=`<div class="ajuda-caixa" role="dialog" aria-modal="true" aria-label="Ajuda">
+ <h2>Ajuda</h2><p class="sub">Toque numa pergunta para ver o passo a passo. Toque de novo para fechar.</p>
+ ${AJUDA.map(([q,r],i)=>`<div class="ajuda-item" id="ajuda-item-${i}"><button type="button" onclick="document.getElementById('ajuda-item-${i}').classList.toggle('aberto')"><span>${q}</span><span aria-hidden="true">▾</span></button><div class="resp">${r}</div></div>`).join('')}
+ <button class="btn ajuda-fechar" type="button" onclick="fecharAjuda()">Fechar</button></div>`;
+ f.addEventListener('click',e=>{if(e.target===f)fecharAjuda()});
+ document.body.appendChild(f);
+}
+function fecharAjuda(){const f=document.getElementById('ajuda-fundo');if(f)f.remove()}
+
+function telaLogin(){atualizarBarraBaixo(false);atualizarAjuda(false);
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="/logo.png" style="height:104px"><h2>Painel da Joice</h2>
  <p>Entre com a sua senha.</p></div>
