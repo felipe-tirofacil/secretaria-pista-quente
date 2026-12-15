@@ -124,6 +124,14 @@ function garantirFinanceiro() {
   // tabela propria para a virada automatica nao apagar as Financas.
   if (cols.length && !cols.some((c) => c.name === "dia_vencimento"))
     db.exec("ALTER TABLE joice_pacientes ADD COLUMN dia_vencimento INTEGER NOT NULL DEFAULT 0");
+  // Link pessoal para paciente cadastrada manualmente assinar o
+  // contrato depois (14/12/2026): token guardado so como hash,
+  // validade de 30 dias, gerar outro revoga o anterior.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_contrato_links (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL, expira_em INTEGER NOT NULL,
+    revogado INTEGER NOT NULL DEFAULT 0, usado_em INTEGER,
+    criado_em INTEGER NOT NULL)`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -324,6 +332,55 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         }));
       return json({ ok: true, nome: pac.nome, evolucao: regs });
     }
+    // Contrato para assinar: paciente cadastrada manualmente recebe
+    // link pessoal, confere os dados ja preenchidos, aceita o termo,
+    // assina e rubrica. Cai na MESMA paciente, sem duplicar e sem
+    // mexer em agenda, plano, valor ou vencimento.
+    const mContrato = /^\/api\/joice\/contrato\/([a-f0-9]{32,})$/.exec(path);
+    if (mContrato && (req.method === "GET" || req.method === "POST")) {
+      const link = db.query(
+        "SELECT * FROM joice_contrato_links WHERE token_hash=? AND revogado=0 AND usado_em IS NULL")
+        .get(tokenHash(mContrato[1])) as any;
+      if (!link || link.expira_em < now())
+        return json({ ok: false, message: "Este link não está mais válido. Peça um novo para a Joice." }, 404);
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(link.paciente_id) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      if (pac.contrato)
+        return json({ ok: false, message: "Este contrato já foi assinado. Obrigada!" }, 409);
+      if (req.method === "GET") {
+        return json({ ok: true, expira_em: link.expira_em, paciente: {
+          nome: pac.nome, cpf: pac.cpf, whatsapp: pac.whatsapp, email: pac.email,
+          endereco: pac.endereco, nascimento: pac.nascimento,
+          queixa: pac.queixa, observacoes: pac.observacoes } });
+      }
+      const b: any = await req.json().catch(() => ({}));
+      if (s(b.site, 100)) return json({ ok: true });
+      const nome = s(b.nome, 160) || pac.nome;
+      const cpf = s(b.cpf, 20) || pac.cpf;
+      const whatsapp = s(b.whatsapp, 30) || pac.whatsapp;
+      if (nome.split(/\s+/).length < 2) return json({ ok: false, message: "Informe o nome completo." }, 400);
+      if (!cpfValido(cpf)) return json({ ok: false, message: "CPF inválido. Confira os números." }, 400);
+      if (whatsapp.replace(/\D/g, "").length < 10) return json({ ok: false, message: "Informe o WhatsApp com DDD." }, 400);
+      if (!b.aceite) return json({ ok: false, message: "É preciso aceitar o termo de contrato." }, 400);
+      const assinatura = s(b.assinatura, 160);
+      if (assinatura.toLowerCase() !== nome.toLowerCase())
+        return json({ ok: false, message: "A assinatura deve ser o seu nome completo, igual ao cadastro." }, 400);
+      const rubrica = s(b.rubrica, 400000);
+      if (!rubrica.startsWith("data:image/")) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
+      // So dados pessoais conferidos/corrigidos + assinatura. Agenda,
+      // plano, modalidade, valor, vencimento e pago ficam intactos.
+      db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
+        nascimento=?,queixa=?,observacoes=?,contrato=1,assinatura=?,rubrica=?,assinado_em=?
+        WHERE id=? AND contrato=0`).run(
+        nome, cpf, whatsapp, s(b.email, 160) || pac.email, s(b.endereco, 400) || pac.endereco,
+        s(b.nascimento, 20) || pac.nascimento, s(b.queixa, 600) || pac.queixa,
+        b.observacoes === undefined ? pac.observacoes : s(b.observacoes, 1000),
+        assinatura, rubrica, now(), pac.id);
+      db.query("UPDATE joice_contrato_links SET usado_em=? WHERE id=?").run(now(), link.id);
+      db.query("UPDATE joice_contrato_links SET revogado=1 WHERE paciente_id=? AND id!=?")
+        .run(pac.id, link.id);
+      return json({ ok: true, id: pac.id });
+    }
     if (!autenticada(req)) return json({ ok: false, message: "Entre com a senha do painel." }, 401);
 
     if (path === "/api/joice/senha" && req.method === "POST") {
@@ -385,6 +442,23 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
             .run(Number(r.lastInsertRowid), valorCentavos(b.valor), hojeBR(), now());
       }
       return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mContratoLink = /^\/api\/joice\/pacientes\/(\d+)\/contrato-link$/.exec(path);
+    if (mContratoLink && req.method === "POST") {
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?")
+        .get(Number(mContratoLink[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      if (pac.contrato)
+        return json({ ok: false, message: "Esta paciente já assinou o contrato." }, 409);
+      // Gerar outro link revoga o anterior ainda nao usado.
+      db.query("UPDATE joice_contrato_links SET revogado=1 WHERE paciente_id=? AND usado_em IS NULL")
+        .run(pac.id);
+      const token = randomBytes(24).toString("hex");
+      const expira = now() + 30 * 864e5;
+      db.query(`INSERT INTO joice_contrato_links
+        (paciente_id, token_hash, expira_em, criado_em) VALUES (?,?,?,?)`)
+        .run(pac.id, tokenHash(token), expira, now());
+      return json({ ok: true, token, expira_em: expira });
     }
     const mPdf = /^\/api\/joice\/pacientes\/(\d+)\/contrato\.pdf$/.exec(path);
     if (mPdf && req.method === "GET") {
@@ -455,6 +529,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_contrato_links WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pacientes WHERE id=?").run(pid);
       return json({ ok: true });
     }

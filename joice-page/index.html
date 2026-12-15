@@ -424,7 +424,8 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   <div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
    ${p.whatsapp&&p.vencimento?`<a class="claro" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">Enviar lembrete do vencimento</a>`:''}
-   ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`:''}
+   ${p.contrato?`<button class="claro" onclick="baixarContrato(${p.id})">Baixar contrato em PDF</button>`
+    :p.whatsapp?`<button class="verde" onclick="enviarContratoWhats(${p.id})">Enviar contrato para assinar</button>`:''}
    <button class="claro" onclick="telaEvolucao(${p.id})">Evolução</button>
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
    <button class="claro" onclick='formPaciente(${JSON.stringify(p).replace(/'/g,"&#39;")})'>Editar</button>
@@ -554,6 +555,20 @@ async function enviarPlanoWhats(id){
   telaPainel();
  }catch(e){if(janela)janela.close();alert(e.message)}
 }
+/* Paciente cadastrada manualmente: link pessoal para assinar o
+   contrato depois, sem duplicar cadastro nem mexer na agenda. */
+async function enviarContratoWhats(id){const p=pacientes.find(x=>x.id===id);
+ const janela=window.open('','_blank');
+ try{const r=await api('/api/joice/pacientes/'+id+'/contrato-link',{method:'POST',body:'{}'});
+  const link=location.origin+'/?contrato='+r.token;
+  const msg='Olá, '+p.nome.split(' ')[0]+'! Aqui é a Joice Ferreira, da fisioterapia. 🌻 '
+   +'Para deixar tudo certinho, falta só você assinar o termo de contrato. '
+   +'É rápido, direto pelo celular, e seus dados já estão preenchidos — é só conferir: '+link
+   +'\n\nO link vale por 30 dias. Qualquer dúvida, estou à disposição.'
+   +(configJoice.crefito?'\n\nJoice Ferreira Silva — Fisioterapeuta\nCREFITO '+configJoice.crefito:'');
+  const wa=waLink(p.whatsapp,msg);
+  if(janela)janela.location=wa;else location.href=wa;
+ }catch(e){if(janela)janela.close();alert(e.message)}}
 async function baixarContrato(id){const p=pacientes.find(x=>x.id===id);
  try{const r=await fetch('/api/joice/pacientes/'+id+'/contrato.pdf',
   {headers:localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{}});

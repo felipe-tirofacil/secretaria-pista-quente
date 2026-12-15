@@ -597,6 +597,9 @@
 
     <script>
       var dados = {};
+      /* Link pessoal de contrato: paciente ja cadastrada pela Joice
+         confere os dados preenchidos e so assina, sem novo cadastro. */
+      var contratoToken = new URLSearchParams(location.search).get("contrato") || "";
 
       function $(id) { return document.getElementById(id); }
       function soDigitos(s) { return (s || "").replace(/\D/g, ""); }
@@ -903,7 +906,7 @@
         btnConcluir.textContent = "Enviando...";
         $("envioErro").style.display = "none";
         try {
-          var resp = await fetch("/api/joice/cadastro", {
+          var resp = await fetch(contratoToken ? "/api/joice/contrato/" + contratoToken : "/api/joice/cadastro", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
@@ -933,8 +936,37 @@
       /* ---------- tela final, direto após assinar ---------- */
       function prepararFinal() {
         var primeiroNome = dados.nome.split(/\s+/)[0];
-        $("tituloFinal").textContent = "Cadastro recebido, " + primeiroNome + "!";
+        $("tituloFinal").textContent = contratoToken
+          ? "Contrato assinado, " + primeiroNome + "!"
+          : "Cadastro recebido, " + primeiroNome + "!";
         montarResumo($("resumoFinal"), true);
+      }
+
+      if (contratoToken) {
+        $("btnNovo").style.display = "none";
+        fetch("/api/joice/contrato/" + contratoToken)
+          .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+          .then(function (res) {
+            if (!res.ok || !res.j.paciente) throw new Error(res.j.message || "Este link não está mais válido. Peça um novo para a Joice.");
+            var pac = res.j.paciente;
+            $("nome").value = pac.nome || "";
+            $("cpf").value = pac.cpf || "";
+            $("cpf").dispatchEvent(new Event("input"));
+            $("nascimento").value = pac.nascimento || "";
+            $("nascimento").dispatchEvent(new Event("change"));
+            $("telefone").value = pac.whatsapp || "";
+            $("telefone").dispatchEvent(new Event("input"));
+            $("email").value = pac.email || "";
+            $("endereco").value = pac.endereco || "";
+            $("queixa").value = pac.queixa || "";
+            $("obs").value = pac.observacoes || "";
+            var intro = document.querySelector("#passo1 .intro, #passo1 p");
+            if (intro) intro.textContent = "Seus dados já estão preenchidos. Confira, corrija se precisar e continue para assinar o termo.";
+          })
+          .catch(function (err) {
+            $("cartao").innerHTML = '<section class="passo sucesso"><h2>Link não válido</h2><p class="intro">' +
+              escapar(err.message) + "</p></section>";
+          });
       }
 
       $("btnNovo").addEventListener("click", function () {
