@@ -405,6 +405,60 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 }
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 
+
+/* ===== Redesign forte v2 (Felipe achou v1 parecida com antiga, 15/12/2026) ===== */
+body{background:linear-gradient(180deg,var(--verde) 0,var(--verde) 210px,color-mix(in srgb,var(--fundo) 55%,#fff) 211px,var(--fundo) 520px);background-attachment:scroll}
+.topo{background:transparent;border:0;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;padding:14px 20px 2px}
+.topo img{height:92px;filter:drop-shadow(0 6px 18px rgba(0,0,0,.35))}
+.wrap{padding-top:8px}
+.abas,.fin-modos{background:rgba(255,255,255,.14);border:1.5px solid color-mix(in srgb,var(--cor-borda) 55%,transparent);backdrop-filter:blur(14px);padding:5px;border-radius:22px}
+.abas button,.fin-modos button{color:rgba(255,255,255,.82);border-radius:17px;padding:12px 2px}
+.abas button.on,.fin-modos button.on{background:linear-gradient(120deg,color-mix(in srgb,var(--cor-borda) 88%,#fff),var(--cor-borda));color:#1d1503;box-shadow:0 10px 24px rgba(0,0,0,.28)}
+.fin-modos{background:color-mix(in srgb,var(--verde2) 10%,#fff)}
+.fin-modos button{color:var(--suave)}
+.fin-modos button.on{color:#1d1503}
+.sauda{color:#fff;padding:6px 4px 16px}
+.sauda small{display:block;color:color-mix(in srgb,var(--cor-borda) 65%,#fff);font-weight:800;letter-spacing:.22em;text-transform:uppercase;font-size:11px}
+.sauda h1{margin:4px 0 0;font-family:Georgia,"Times New Roman",serif;font-weight:600;font-size:34px;line-height:1.08;letter-spacing:-.01em}
+.sauda h1 em{color:color-mix(in srgb,var(--cor-borda) 70%,#fff)}
+.totais{grid-template-columns:repeat(4,1fr);gap:9px;margin-bottom:16px}
+.totais div{border-radius:24px;padding:18px 2px 14px;text-align:center;border:0;box-shadow:0 16px 34px rgba(10,45,32,.20)}
+.totais div:nth-child(1){background:linear-gradient(145deg,#fff,color-mix(in srgb,var(--teal) 16%,#fff))}
+.totais div:nth-child(2){background:linear-gradient(145deg,color-mix(in srgb,var(--cor-borda) 30%,#fff),color-mix(in srgb,var(--cor-borda) 52%,#fff))}
+.totais div:nth-child(3){background:linear-gradient(145deg,var(--teal),var(--verde2));color:#fff}
+.totais div:nth-child(4){background:linear-gradient(145deg,#fff,#fde8e4)}
+.totais b{font-size:32px}
+.totais div:nth-child(3) b,.totais div:nth-child(3) span{color:#fff}
+.totais span{font-size:10px;letter-spacing:.09em}
+.linha input,.linha select{border-radius:999px;padding:16px 20px;border:0;box-shadow:0 12px 28px rgba(10,45,32,.12);font-weight:600}
+.btn{border-radius:999px;padding:18px;font-size:17px;background:linear-gradient(120deg,var(--verde),var(--teal));box-shadow:0 16px 34px rgba(10,60,40,.30)}
+.btn2{background:#fff;color:var(--verde2);box-shadow:0 10px 24px rgba(10,45,32,.10)}
+.pac{border-radius:26px;border:0;border-left:7px solid var(--cor-borda);padding:17px 17px;box-shadow:0 16px 36px rgba(10,45,32,.11)}
+.avatar{width:52px;height:52px;font-size:16px;background:linear-gradient(145deg,var(--verde),var(--teal));color:#fff;border:2px solid color-mix(in srgb,var(--cor-borda) 65%,#fff)}
+.pac .cab b{font-size:17px}
+.card{border-radius:30px;border:0;box-shadow:0 20px 48px rgba(10,45,32,.14)}
+.card h2,.aj-intro h2{font-family:Georgia,serif;font-weight:600;font-size:27px}
+.hero{background:linear-gradient(130deg,var(--verde),var(--teal) 70%);border:0;color:#fff}
+.hero h1{color:#fff}.hero h1 em{color:color-mix(in srgb,var(--cor-borda) 70%,#fff)}.hero p{color:rgba(255,255,255,.86)}
+input,textarea,select{background:#f6f3ec;border:1.5px solid transparent;border-radius:16px}
+input:focus,textarea:focus,select:focus{background:#fff;border-color:var(--cor-borda)}
+.fin-resumo div{border:0;border-radius:24px;box-shadow:0 14px 32px rgba(10,45,32,.10)}
+.fin-resumo div:nth-child(1){background:linear-gradient(145deg,var(--teal),var(--verde2))}
+.fin-resumo div:nth-child(1) b,.fin-resumo div:nth-child(1) span{color:#fff}
+.fin-mov{border:0;border-radius:20px;box-shadow:0 10px 26px rgba(10,45,32,.08)}
+.aj-icone{background:linear-gradient(145deg,var(--verde),var(--teal));color:#fff;border-radius:16px}
+.btn-ajuda{background:linear-gradient(120deg,color-mix(in srgb,var(--cor-borda) 88%,#fff),var(--cor-borda));color:#1d1503}
+@media(max-width:760px){
+ body{background:linear-gradient(180deg,var(--verde) 0,var(--verde) 300px,color-mix(in srgb,var(--fundo) 55%,#fff) 301px,var(--fundo) 560px)}
+ .topo img{height:84px}
+ .totais{grid-template-columns:repeat(2,1fr)}
+ .totais div{padding:16px 2px 13px}
+ .barra-baixo{background:linear-gradient(120deg,var(--verde),color-mix(in srgb,var(--verde) 70%,var(--teal)));border:1.5px solid color-mix(in srgb,var(--cor-borda) 60%,transparent);border-radius:28px}
+ .barra-baixo button{color:rgba(255,255,255,.75)}
+ .barra-baixo button.on{background:linear-gradient(120deg,color-mix(in srgb,var(--cor-borda) 88%,#fff),var(--cor-borda));color:#1d1503;box-shadow:0 8px 20px rgba(0,0,0,.30)}
+}
+@media(min-width:761px){.totais b{font-size:36px}.sauda h1{font-size:40px}}
+
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -683,6 +737,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button>
  <button class="${aba==='config'?'on':''}" onclick="aba='config';desenharPainel()">Ajustes</button></div>
  ${aba==='pacientes'?`
+ <div class="sauda"><small>Painel da Joice</small><h1>Olá, Joice. <em>Suas pacientes</em> em um só lugar.</h1></div>
  <div class="totais">
   <div><b>${pacientes.length}</b><span>Pacientes</span></div>
   <div><b>${pacientes.filter(p=>p.contrato).length}</b><span>Contratos</span></div>
