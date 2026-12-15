@@ -1809,8 +1809,10 @@ function lerLocal<T>(chave: string, padrao: T): T {
   } catch { return padrao; }
 }
 function lerLista<T>(chave: string): T[] {
-  try { return JSON.parse(localStorage.getItem(chave) || "[]"); }
-  catch { return []; }
+  try {
+    const dados = JSON.parse(localStorage.getItem(chave) || "[]");
+    return Array.isArray(dados) ? dados : [];
+  } catch { return []; }
 }
 function dataBr(iso: string): string {
   if (!iso) return "[data]";
@@ -1944,7 +1946,7 @@ function RelatorioDepoimentos() {
           onChange={(e) => mudarTermo(campo, e.target.value)} />
       ) : (
         <input id={`termo-${campo}`} type={opcoes?.tipo || "text"} value={termo[campo]}
-          className={inputCls} placeholder={opcoes.placeholder}
+          className={inputCls} placeholder={opcoes?.placeholder}
           onChange={(e) => mudarTermo(campo, e.target.value)} />
       )}
     </div>
@@ -1961,7 +1963,7 @@ function RelatorioDepoimentos() {
           onChange={(e) => setPrestado({ ...prestado, [campo]: e.target.value })} />
       ) : (
         <input id={`prest-${campo}`} type={opcoes?.tipo || "text"} value={prestado[campo]}
-          className={inputCls} placeholder={opcoes.placeholder}
+          className={inputCls} placeholder={opcoes?.placeholder}
           onChange={(e) => setPrestado({ ...prestado, [campo]: e.target.value })} />
       )}
     </div>
