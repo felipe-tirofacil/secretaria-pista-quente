@@ -192,7 +192,7 @@ function corValida(v: unknown): string | null {
   if (!cor) return "";
   return /^#[0-9a-f]{6}$/.test(cor) ? cor : null;
 }
-function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; mensagem_aniversario: string; cor_principal: string; cor_destaque: string; cor_barra: string } {
+function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; mensagem_aniversario: string; cor_principal: string; cor_destaque: string; cor_barra: string; cor_fundo: string } {
   return {
     rubrica: String(configGet("perfil_rubrica") ?? ""),
     crefito: String(configGet("perfil_crefito") ?? ""),
@@ -202,6 +202,7 @@ function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: s
     cor_principal: corValida(configGet("perfil_cor_principal")) ?? "",
     cor_destaque: corValida(configGet("perfil_cor_destaque")) ?? "",
     cor_barra: corValida(configGet("perfil_cor_barra")) ?? "",
+    cor_fundo: corValida(configGet("perfil_cor_fundo")) ?? "",
   };
 }
 function hojeBR(): string {
@@ -292,7 +293,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     // da paciente abrir nas cores dela. Nenhum dado pessoal.
     if (path === "/api/joice/aparencia" && req.method === "GET") {
       const perfil = perfilJoice();
-      return json({ ok: true, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra });
+      return json({ ok: true, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra, cor_fundo: perfil.cor_fundo });
     }
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
@@ -422,7 +423,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (b.mensagem_cobranca !== undefined) configSet("perfil_msg_cobranca", s(b.mensagem_cobranca, 1000).trim());
       if (b.mensagem_lembrete !== undefined) configSet("perfil_msg_lembrete", s(b.mensagem_lembrete, 1000).trim());
       if (b.mensagem_aniversario !== undefined) configSet("perfil_msg_aniversario", s(b.mensagem_aniversario, 1000).trim());
-      for (const [campo, chave] of [["cor_principal", "perfil_cor_principal"], ["cor_destaque", "perfil_cor_destaque"], ["cor_barra", "perfil_cor_barra"]] as const) {
+      for (const [campo, chave] of [["cor_principal", "perfil_cor_principal"], ["cor_destaque", "perfil_cor_destaque"], ["cor_barra", "perfil_cor_barra"], ["cor_fundo", "perfil_cor_fundo"]] as const) {
         if (b[campo] !== undefined) {
           const cor = corValida(b[campo]);
           if (cor === null) return json({ ok: false, message: "Cor inválida. Escolha de novo na paleta." }, 400);

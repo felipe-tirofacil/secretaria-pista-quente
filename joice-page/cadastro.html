@@ -986,13 +986,15 @@
         function luminancia(hex) { var c = rgbDe(hex).map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
         function corLegivel(hex) { var cor = hex; for (var i = 0; i < 40 && 1.05 / (luminancia(cor) + .05) < 4.5; i++) cor = mistura(cor, "#000000", .08); return cor; }
         fetch("/api/joice/aparencia").then(function (r) { return r.json(); }).then(function (j) {
-          if (!j || !j.ok || (!j.cor_principal && !j.cor_destaque)) return;
+          if (!j || !j.ok || (!j.cor_principal && !j.cor_destaque && !j.cor_fundo)) return;
           var p = corLegivel(j.cor_principal || "#14594e"), d = corLegivel(j.cor_destaque || "#a97c45");
           var r = document.documentElement.style;
           r.setProperty("--deep", mistura(p, "#000000", .18));
           r.setProperty("--teal", p); r.setProperty("--button", p);
           r.setProperty("--gold", d);
-          r.setProperty("--bg", mistura(p, "#ffffff", .94));
+          var fundo = /^#[0-9a-f]{6}$/i.test(j.cor_fundo || "") ? j.cor_fundo : null;
+          if (fundo) { for (var i = 0; i < 40 && (Math.max(luminancia(fundo), luminancia("#17352b")) + .05) / (Math.min(luminancia(fundo), luminancia("#17352b")) + .05) < 4.5; i++) fundo = mistura(fundo, "#ffffff", .08); }
+          r.setProperty("--bg", fundo || mistura(p, "#ffffff", .94));
           r.setProperty("--mint", mistura(p, "#ffffff", .90));
           r.setProperty("--line", mistura(p, "#ffffff", .86));
           r.setProperty("--gold-soft", mistura(d, "#ffffff", .90));
