@@ -5,8 +5,22 @@
 // cartões com foto no topo — sem foto, bloco azul-marinho com o ícone.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Check, ExternalLink, Newspaper, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
+import { Check, ExternalLink, Instagram, Newspaper, Play, RefreshCw, Search, SlidersHorizontal, X } from "lucide-react";
 import { api } from "./api";
+import reporterOficial from "./assets/reporter-oficial.jpg";
+
+// Repórter oficial do Tiro Fácil News (decisão do Felipe, 15/12/2026):
+// as publicações dela no Instagram também ficam aqui na Secretaria, e o
+// campo do Instagram oficial mora nesta guia.
+const INSTAGRAM_OFICIAL = "https://www.instagram.com/tirofacil.oficial/";
+const VIDEOS_REPORTER = [
+  {
+    titulo: "Saiu o edital do CFO da PMERJ — 100 vagas para oficial",
+    data: "15/12/2026",
+    fonte: "Edital de Abertura nº 001/2026, Diário Oficial do RJ de 15/12/2026",
+    url: "https://www.instagram.com/tirofacil.oficial/reel/Dg-P2sAJYHq/",
+  },
+];
 
 type Filtro = "todas" | "cac" | "reacao" | "livre";
 
@@ -289,6 +303,40 @@ export function CacNewsView() {
           <RefreshCw aria-hidden="true" className={`h-5 w-5 ${refresh.isPending ? "animate-spin" : ""}`} />
         </button>
       </div>
+
+      <section aria-label="Repórter do Tiro Fácil News e Instagram oficial" className="mt-5 overflow-hidden rounded-[24px] bg-gradient-to-br from-[#071a2e] via-[#0b2239] to-[#1e5a86] text-white shadow-[0_20px_40px_-20px_rgba(11,34,57,0.55)]">
+        <div className="flex items-center gap-4 p-5 sm:p-6">
+          <img src={reporterOficial} alt="Repórter oficial do Tiro Fácil News" className="h-20 w-20 shrink-0 rounded-full border-2 border-[var(--gold)] object-cover sm:h-24 sm:w-24" />
+          <div className="min-w-0">
+            <p className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight sm:text-xl">
+              Nossa repórter do <span className="text-[var(--brand-orange)]">Tiro Fácil News</span>
+            </p>
+            <p className="mt-1 text-sm leading-relaxed text-[#b9cbdc]">
+              As notícias narradas por ela saem no Instagram oficial e ficam
+              guardadas aqui também.
+            </p>
+            <a href={INSTAGRAM_OFICIAL} target="_blank" rel="noreferrer" className="mt-3 inline-flex min-h-11 items-center gap-2 rounded-full bg-white px-4 py-2 font-[family-name:var(--font-display)] text-sm font-extrabold text-[#0b2239]">
+              <Instagram aria-hidden="true" className="h-4 w-4" />
+              @tirofacil.oficial
+            </a>
+          </div>
+        </div>
+        <ul className="space-y-3 px-5 pb-5 sm:px-6 sm:pb-6">
+          {VIDEOS_REPORTER.map((v) => (
+            <li key={v.url}>
+              <a href={v.url} target="_blank" rel="noreferrer" className="flex items-center gap-3 rounded-[16px] bg-white/10 p-4 transition-colors hover:bg-white/15">
+                <span className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full bg-[var(--brand-orange)] text-white">
+                  <Play aria-hidden="true" className="h-5 w-5" />
+                </span>
+                <span className="min-w-0">
+                  <span className="block font-bold leading-snug">{v.titulo}</span>
+                  <span className="mt-0.5 block text-xs text-[#b9cbdc]">{v.data} · Fonte: {v.fonte}</span>
+                </span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
 
       <div className="mt-4 flex flex-wrap items-center gap-2">
         {atualizadoHoje && (
