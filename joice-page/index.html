@@ -410,6 +410,78 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 @media(max-width:760px){.barra-baixo button{font-size:9.5px}.barra-baixo svg{width:21px;height:21px}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 
+
+/* ===== Ficha de Avaliação (foto de referência, 15/12/2026): bege/serifado ===== */
+.avficha{position:relative;overflow:hidden;background:linear-gradient(180deg,#faf7ef,#f5f0e3);border:1.5px solid #e2d9c3;border-radius:26px;padding:22px 22px 18px;color:#333826;box-shadow:0 18px 44px rgba(90,80,40,.12)}
+.avf-folhas{position:absolute;right:-18px;top:-14px;width:190px;opacity:.55;pointer-events:none}
+.avf-topo{display:flex;align-items:center;gap:26px;position:relative;z-index:1}
+.avf-marca{display:flex;align-items:center;gap:12px;flex:none}
+.avf-jf{font-family:Georgia,"Times New Roman",serif;font-style:italic;font-size:52px;line-height:.9;color:#4c5138}
+.avf-marca b{display:block;font-family:Georgia,serif;font-weight:600;letter-spacing:.14em;font-size:17px;color:#2e3324}
+.avf-marca span{display:block;letter-spacing:.32em;font-size:9.5px;color:#7a7d63;margin-top:4px}
+.avf-passos{display:flex;align-items:flex-start;flex:1;max-width:460px;margin:0 auto}
+.avf-passo{display:flex;flex-direction:column;align-items:center;gap:5px;font-family:Georgia,serif;font-size:14px;color:#8a8d74;flex:none}
+.avf-passo i{width:44px;height:44px;border-radius:50%;border:1.5px solid #cfc7ab;background:#fbf9f2;display:flex;align-items:center;justify-content:center}
+.avf-passo i svg{width:21px;height:21px}
+.avf-passo.on{color:#2e3324;font-weight:700}
+.avf-passo.on i{background:#5c6644;border-color:#5c6644;color:#fff}
+.avf-linha{flex:1;height:1.5px;background:#d8d0b6;margin-top:22px;min-width:18px}
+.avf-titulo{font-family:Georgia,serif;font-weight:600;font-size:33px;margin:18px 0 2px;color:#2b3020;position:relative;z-index:1}
+.avf-sub{margin:0;color:#6d7057;font-size:14.5px;position:relative;z-index:1}
+.avf-meta{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;margin:14px 0 4px;font-size:13px;color:#6d7057;position:relative;z-index:1}
+.avf-meta b{color:#3c4230}
+.avf-meta label{display:inline-flex;align-items:center;gap:6px;margin:0;font-size:12.5px;font-weight:600;color:#6d7057}
+.avf-meta input,.avf-meta select{width:auto;padding:7px 10px;font-size:13px;border-radius:10px}
+.avf-grid2{display:grid;grid-template-columns:1.02fr .98fr;gap:14px;margin-top:14px}
+.avf-grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px;margin-top:14px}
+.avf-card{background:rgba(255,255,255,.62);border:1.5px solid #e3dcc7;border-radius:18px;padding:16px 18px;position:relative;z-index:1}
+.avf-card.full{margin-top:14px}
+.avf-card h3{font-family:Georgia,serif;font-weight:600;font-size:19px;color:#2e3324;margin:0 0 6px;display:flex;align-items:center;gap:9px}
+.avf-card h3 svg{width:22px;height:22px;color:#8a7a3e;flex:none}
+.avficha label{font-size:12.5px;font-weight:600;color:#4a4d3a;margin:13px 0 6px}
+.avficha input,.avficha textarea,.avficha select{padding:10px 12px;border:1.5px solid #ddd4bd;border-radius:11px;font-size:14.5px;background:#fffdf7;color:#333826;box-shadow:none}
+.avficha textarea{min-height:58px}
+.avficha input:focus,.avficha textarea:focus,.avficha select:focus{border-color:#5c6644;box-shadow:0 0 0 3px rgba(92,102,68,.16);transform:none}
+.avf-dupla{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.avf-radios{display:flex;gap:18px;align-items:center;padding:7px 0 2px}
+.avf-check{display:flex!important;align-items:center;gap:8px;margin:8px 0!important;font-size:13.5px!important;font-weight:500!important;cursor:pointer}
+.avf-check input{width:16px;height:16px;flex:none;accent-color:#5c6644;padding:0}
+.avf-queixa{display:grid;grid-template-columns:1.05fr 2fr;gap:18px}
+.avf-queixa textarea{min-height:104px}
+.avf-dor-grid{display:grid;grid-template-columns:1fr 1.5fr .95fr;gap:12px}
+.avf-dor-btns{display:flex;flex-wrap:wrap;gap:4px;padding-top:2px}
+.avf-dor-btns button{width:31px;height:31px;border:1.5px solid #ddd4bd;border-radius:8px;background:#fffdf7;color:#4a4d3a;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer;padding:0}
+.avf-dor-btns button.sel{background:#5c6644;border-color:#5c6644;color:#fff}
+.avf-postural{display:grid;grid-template-columns:1fr 1fr 1fr;gap:18px;margin-top:8px}
+.avf-vista-titulo{font-family:Georgia,serif;font-size:14.5px;color:#3c4230;text-align:center;margin-bottom:7px}
+.avf-vista{display:grid;grid-template-columns:94px 1fr;gap:11px;align-items:stretch}
+.avf-corpo{background:#f1ebdb;border-radius:14px;display:flex;align-items:flex-end;justify-content:center;padding:10px 4px 4px}
+.avf-corpo svg{height:196px;width:auto}
+.avf-vista textarea{min-height:150px;height:calc(100% - 31px)}
+.avf-testes{width:100%;border-collapse:collapse;margin-top:8px}
+.avf-testes th{background:#eae3cf;color:#4a4d3a;font-size:12px;text-align:left;padding:8px 9px}
+.avf-testes th:first-child{border-radius:9px 0 0 0}.avf-testes th:last-child{border-radius:0 9px 0 0}
+.avf-testes td{padding:4px 3px;border-bottom:1px solid #e7dfca;vertical-align:middle}
+.avf-testes input{padding:8px 9px;font-size:13.5px;border-radius:8px}
+.avf-testes .remover{border:0;background:none;color:#b0552f;font-size:17px;cursor:pointer;padding:2px 5px;line-height:1}
+.avf-add{display:block;margin:14px auto 2px;border:0;border-radius:999px;background:#5c6644;color:#fff;font-family:inherit;font-weight:700;font-size:13.5px;padding:10px 22px;cursor:pointer}
+.avf-conduta{display:grid;grid-template-columns:1.15fr .85fr 1.15fr;gap:16px}
+.avf-conduta textarea{min-height:76px}
+.avf-reav{display:flex;align-items:center;gap:10px;margin-top:12px;font-size:12.5px;color:#6d7057}
+.avf-reav label{margin:0!important}
+.avf-reav input{width:auto;padding:7px 10px;font-size:13px}
+.avf-antigos{margin-top:14px;background:rgba(255,255,255,.5);border:1.5px dashed #cfc7ab;border-radius:18px;padding:13px 18px;position:relative;z-index:1}
+.avf-antigos summary{font-family:Georgia,serif;font-size:16px;color:#5c6644;cursor:pointer}
+.avf-antigos p{color:#6d7057;font-size:13px;line-height:1.5}
+.avf-rodape{display:flex;justify-content:space-between;align-items:center;gap:14px;margin-top:18px;position:relative;z-index:1}
+.avf-voltar{border:1.5px solid #cfc7ab;background:transparent;color:#5c6644;border-radius:999px;padding:12px 26px;font-family:inherit;font-weight:700;font-size:14.5px;cursor:pointer}
+.avf-salvar{border:0;background:#5c6644;color:#fff;border-radius:999px;padding:14px 40px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer;box-shadow:0 10px 24px rgba(92,102,68,.3)}
+.avf-salvar:disabled{opacity:.55}
+.avficha .erro{background:#f9e8e2;color:#8c3a1d}
+@media(max-width:900px){.avf-grid3{grid-template-columns:1fr}.avf-postural{grid-template-columns:1fr}.avf-vista{grid-template-columns:110px 1fr}}
+@media(max-width:760px){.avf-grid2,.avf-queixa,.avf-conduta{grid-template-columns:1fr}.avf-dor-grid{grid-template-columns:1fr 1fr}.avf-topo{flex-direction:column;align-items:flex-start;gap:14px}.avf-passos{margin:0;width:100%;max-width:none}.avf-folhas{width:120px;opacity:.35}}
+@media(max-width:520px){.avficha{padding:18px 14px 14px;border-radius:22px}.avf-titulo{font-size:27px}.avf-dupla,.avf-dor-grid{grid-template-columns:1fr}.avf-vista{grid-template-columns:88px 1fr}.avf-corpo svg{height:168px}.avf-salvar{padding:14px 24px}.avf-voltar{padding:12px 18px}}
+
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -615,7 +687,7 @@ const AJUDA=[
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>Registrar sessão</b>: data, <b>dor de 0 a 10</b>, observações, conduta/exercícios, próximos passos e <b>fotos</b> do celular, se quiser.</li><li>No topo fica o <b>gráfico da dor</b>: uma barra por sessão, com a linha mostrando se está melhorando, e o resumo da primeira, da última e da melhora.</li><li>Toque numa foto para ver em tela cheia.</li></ol>'],
-['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar.</li><li>Preencha a ficha clínica: <b>dor de 0 a 10</b> e local, <b>anamnese</b> (queixa, história, antecedentes, medicamentos, exames e diagnóstico), <b>exame físico</b> (inspeção/postura, palpação, amplitude de movimento, força muscular e testes especiais), <b>limitações funcionais e objetivos</b> e o <b>plano de tratamento</b> com condutas, orientações para casa, prognóstico e a <b>data prevista da reavaliação</b>.</li><li>Só a <b>queixa principal</b> é obrigatória — ela já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b>: fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última.</p>'],
+['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior, com observações em cada uma; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
@@ -1296,28 +1368,82 @@ async function apagarEvolucao(id){if(!confirm('Apagar este registro de sessão?'
  await api('/api/joice/evolucao/'+id,{method:'DELETE'});telaEvolucao(evoPaciente.id)}
 
 
-/* ---------- Avaliação fisioterapêutica da paciente ---------- */
+/* ---------- Avaliação fisioterapêutica da paciente ----------
+   Ficha nova (15/12/2026, foto de referência da Joice): layout
+   bege/serifado com cartões. Os campos da ficha anterior continuam
+   guardados e editáveis (seção recolhida no fim da ficha) para
+   nenhuma avaliação antiga perder informação. */
 let avResumo=null,avPaciente=null,avLista=[],avTela='lista',avEditando=null,avBusca='';
+const AV_INDICACAO_DE=['Médico','Outro profissional da saúde','Amigo(a) / familiar','Internet / rede social','Outros'];
+const AV_CONDICOES=['Hipertensão arterial','Diabetes','Alterações na coluna','Osteoporose / Osteopenia','Problemas cardíacos','Alterações hormonais','Outras'];
+const AV_FISICA=['Mobilidade articular','Flexibilidade muscular','Força muscular','Equilíbrio e coordenação','Estabilidade do core','Padrão respiratório','Controle motor','Amplitude de movimento'];
+/* Seções da ficha nova para histórico e cópia: [título, [[campo, rótulo, tipo]]] */
 const AV_SECOES=[
- ['Anamnese',[['queixa','Queixa principal *','O que a paciente relata, nas palavras dela...'],
-  ['historia','História da queixa / doença atual','Quando começou, como evoluiu, o que melhora e o que piora...'],
-  ['antecedentes','Antecedentes e comorbidades','Doenças, cirurgias, fraturas, alergias, gravidez...'],
-  ['medicamentos','Medicamentos em uso','Nome e dose, se souber...'],
-  ['exames','Exames e laudos','Raio-X, ressonância, ultrassom e o que mostraram...'],
-  ['diagnostico','Diagnóstico / hipótese fisioterapêutica','Sua conclusão clínica a partir da avaliação...']]],
- ['Exame físico',[['inspecao','Inspeção e postura','Postura, marcha, edema, cicatrizes, assimetrias...'],
-  ['palpacao','Palpação','Pontos de dor, tensão muscular, temperatura, edema...'],
-  ['adm','Amplitude de movimento (ADM)','Movimentos avaliados e graus, lado direito e esquerdo...'],
-  ['forca','Força muscular','Grupos musculares e grau de força (0 a 5)...'],
-  ['testes','Testes especiais','Testes feitos e resultado de cada um...']]],
- ['Funcionalidade e objetivos',[['funcionalidade','Limitações funcionais','O que ela não consegue fazer ou faz com dificuldade no dia a dia...'],
-  ['objetivos','Objetivos da paciente','O que ela espera alcançar com o tratamento...']]],
- ['Plano de tratamento',[['plano','Plano e frequência','Frequência semanal, duração prevista, etapas do tratamento...'],
-  ['condutas','Condutas propostas','Técnicas e exercícios planejados...'],
-  ['orientacoes','Orientações para casa','Exercícios e cuidados em casa...'],
-  ['prognostico','Prognóstico e metas','Resultado esperado e metas mensuráveis...'],
-  ['observacoes','Observações','Qualquer outra anotação importante...']]],
+ ['Objetivo principal',[['objetivo_principal','Qual é o seu principal objetivo com o tratamento?'],
+  ['objetivos_especificos','Objetivos específicos']]],
+ ['Acompanhamento médico',[['diagnostico_medico','Possui algum diagnóstico médico?'],
+  ['diagnostico_qual','Diagnóstico'],['medico_responsavel','Médico responsável'],
+  ['especialidade','Especialidade'],['medicamentos_uso','Faz uso de medicamentos?'],
+  ['medicamentos_quais','Medicamentos — quais?']]],
+ ['Indicação',[['indicacao_como_chegou','Como chegou até o Pilates / Fisioterapia?'],
+  ['indicacao_de','Indicação de','lista']]],
+ ['Histórico cirúrgico',[['historico_cirurgico','Já realizou alguma cirurgia?'],
+  ['cirurgias_quais','Qual(is)?'],['cirurgias_quando','Quando?','data']]],
+ ['Condições de saúde',[['condicoes_saude','Condições','lista'],
+  ['condicoes_outras','Outras condições / detalhes']]],
+ ['Queixa principal e dor',[['queixa','Queixa principal'],['dor_local','Local da dor'],
+  ['dor_tipo','A dor é'],['dor_inicio','Quando iniciou?','data'],
+  ['dor_piora','O que piora?'],['dor_alivia','O que alivia?'],
+  ['limitacao_diaria','Há limitação nas atividades diárias?']]],
+ ['Avaliação postural',[['postural_anterior_obs','Vista anterior — observações'],
+  ['postural_lateral_obs','Vista lateral — observações'],
+  ['postural_posterior_obs','Vista posterior — observações']]],
+ ['Avaliação física e funcional',[['avaliacao_fisica','Itens avaliados','lista']]],
+ ['Testes',[['testes_lista','Testes','testes']]],
+ ['Observações do fisioterapeuta',[['observacoes','Observações']]],
+ ['Conduta e planejamento terapêutico',[['objetivos_terapeuticos','Objetivos terapêuticos'],
+  ['frequencia_semanal','Frequência semanal recomendada'],
+  ['planejamento_inicial','Planejamento inicial / conduta'],
+  ['reavaliacao','Reavaliação prevista','data']]],
 ];
+/* Campos da ficha anterior: preservados na edição e no histórico. */
+const AV_ANTIGOS=[
+ ['historia','História da queixa / doença atual'],['diagnostico','Diagnóstico / hipótese fisioterapêutica'],
+ ['antecedentes','Antecedentes e comorbidades'],['medicamentos','Medicamentos em uso'],
+ ['exames','Exames e laudos'],['inspecao','Inspeção e postura'],['palpacao','Palpação'],
+ ['adm','Amplitude de movimento (ADM)'],['forca','Força muscular'],['testes','Testes especiais'],
+ ['funcionalidade','Limitações funcionais'],['objetivos','Objetivos da paciente'],
+ ['plano','Plano e frequência'],['condutas','Condutas propostas'],
+ ['orientacoes','Orientações para casa'],['prognostico','Prognóstico e metas']];
+function avParseLista(v){
+ if(Array.isArray(v))return v.map(String);
+ try{const j=JSON.parse(v||'[]');if(Array.isArray(j))return j.map(String)}catch(e){}
+ return String(v||'').split(/[;|]/).map(x=>x.trim()).filter(Boolean);
+}
+function avParseTestes(v){
+ try{const j=JSON.parse(v||'[]');
+  if(Array.isArray(j))return j.filter(t=>t&&(t.teste||t.resultado))
+   .map(t=>({teste:String(t.teste||''),resultado:String(t.resultado||'')}))}catch(e){}
+ return[];
+}
+function avValor(a,campo,tipo){
+ if(tipo==='data')return a[campo]?fmtData(a[campo]):'';
+ if(tipo==='lista')return avParseLista(a[campo]).join(', ');
+ if(tipo==='testes')return avParseTestes(a[campo])
+  .map(t=>(t.teste?t.teste+': ':'')+t.resultado).join('\n');
+ return String(a[campo]||'');
+}
+/* Campo antigo já migrado para a ficha nova (mesmo texto) não repete
+   no histórico; se o texto for diferente, ele continua aparecendo. */
+function avAntigoRepetido(a,campo){
+ const v=String(a[campo]||'').trim();if(!v)return true;
+ const pares={diagnostico:['diagnostico_qual'],medicamentos:['medicamentos_quais'],inspecao:['postural_anterior_obs'],
+  objetivos:['objetivo_principal','objetivos_terapeuticos'],
+  plano:['planejamento_inicial'],condutas:['planejamento_inicial']};
+ if(campo==='testes')return avParseTestes(a.testes_lista)
+  .some(t=>t.resultado.trim()===v||t.teste.trim()===v);
+ return (pares[campo]||[]).some(c=>String(a[c]||'').includes(v));
+}
 function idadeDe(p){if(!p.nascimento)return'';
  const n=new Date(p.nascimento+'T12:00:00'),h=new Date();
  let i=h.getFullYear()-n.getFullYear();
@@ -1334,7 +1460,7 @@ function htmlAvaliacao(){
  if(avResumo===null){carregarResumoAvaliacao();
   return '<section class="card"><h2>Avaliação</h2><p style="color:#5a7264">Carregando avaliações...</p></section>'}
  return `<section class="card"><h2>Avaliação</h2>
- <p style="color:#4c6659;margin:0 0 4px">Ficha clínica de cada paciente: anamnese, exame físico, plano de tratamento e o histórico de reavaliações, tudo salvo no sistema.</p>
+ <p style="color:#4c6659;margin:0 0 4px">Ficha de avaliação fisioterapêutica de cada paciente: objetivo, acompanhamento médico, queixa e dor, avaliação postural, testes e conduta — com o histórico de reavaliações salvo no sistema.</p>
  <label>Buscar paciente</label>
  <input id="av-busca" placeholder="Buscar por nome..." value="${esc(avBusca)}" oninput="avBusca=this.value;filtrarAvaliacao()">
  <div id="av-lista">${listaAvaliacaoHtml()}</div></section>`;
@@ -1361,9 +1487,6 @@ async function abrirAvaliacao(id){
  catch(e){alert(e.message)}
  if(aba==='avaliacao'&&avTela==='paciente')desenharPainel();
 }
-function rotuloCampoAv(campo){
- for(const[,campos]of AV_SECOES)for(const[c,r]of campos)if(c===campo)return r.replace(' *','');
- return campo}
 function htmlAvaliacaoPaciente(){
  const p=avPaciente;if(!p){avTela='lista';return htmlAvaliacao()}
  const hist=[...avLista].reverse();
@@ -1377,14 +1500,16 @@ function htmlAvaliacaoPaciente(){
   <b>${fmtData(a.data)}</b> <span class="selo pago">${esc(a.tipo)}</span>
   ${a.dor!==null&&a.dor!==undefined?`<span class="selo ${a.dor>=7?'vencido':a.dor>=4?'hoje':'pago'}">Dor ${a.dor}/10</span>`:''}
   <div class="detalhe">
-  ${a.dor_local?`<b>Local da dor:</b> ${esc(a.dor_local)}<br>`:''}
   ${AV_SECOES.map(([titulo,campos])=>{
-    const cheios=campos.filter(([c])=>a[c]);
+    const cheios=campos.map(([c,r,t])=>[r,avValor(a,c,t)]).filter(([,v])=>v);
     if(!cheios.length)return'';
-    return `<div class="av-secao-titulo">${titulo}</div>`+cheios.map(([c,r])=>
-     `<b>${r.replace(' *','')}:</b> ${esc(a[c]).replace(/\n/g,'<br>')}<br>`).join('');
+    return `<div class="av-secao-titulo">${titulo}</div>`+cheios.map(([r,v])=>
+     `<b>${r}:</b> ${esc(v).replace(/\n/g,'<br>')}<br>`).join('');
    }).join('')}
-  ${a.reavaliacao?`<b>Reavaliação prevista:</b> ${fmtData(a.reavaliacao)}<br>`:''}
+  ${(()=>{const antigos=AV_ANTIGOS.filter(([c])=>a[c]&&!avAntigoRepetido(a,c));
+    if(!antigos.length)return'';
+    return '<div class="av-secao-titulo">Ficha anterior</div>'+antigos.map(([c,r])=>
+     `<b>${r}:</b> ${esc(a[c]).replace(/\n/g,'<br>')}<br>`).join('')})()}
   </div>
   <div class="acoes">
    <button class="claro" onclick="editarAvaliacao(${a.id})">Editar</button>
@@ -1396,7 +1521,7 @@ function htmlAvaliacaoPaciente(){
 }
 function novaAvaliacao(){
  avEditando={data:hojeStr(),tipo:avLista.length?'Reavaliação':'Avaliação inicial',
-  dor:5,queixa:avPaciente.queixa||'',antecedentes:avPaciente.observacoes||''};
+  queixa:avPaciente.queixa||'',condicoes_outras:avPaciente.observacoes||''};
  avTela='form';desenharPainel();window.scrollTo(0,0);
 }
 function editarAvaliacao(id){
@@ -1404,36 +1529,214 @@ function editarAvaliacao(id){
  if(!avEditando)return;
  avTela='form';desenharPainel();window.scrollTo(0,0);
 }
+/* Ícones finos dos cartões, no espírito da foto de referência. */
+const AV_ICONES={
+ alvo:'<circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1" fill="currentColor"/>',
+ estetoscopio:'<path d="M6 3.5v5a4 4 0 0 0 8 0v-5"/><circle cx="6" cy="3.5" r="1.4"/><circle cx="14" cy="3.5" r="1.4"/><path d="M10 12.5v3a4.5 4.5 0 0 0 9 0v-1.2"/><circle cx="19" cy="11" r="2.2"/>',
+ mais:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+ lapis:'<path d="M4 20l1-4L16.5 4.5a2.1 2.1 0 0 1 3 3L8 19l-4 1z"/><path d="M14.5 6.5l3 3"/>',
+ coracao:'<rect x="5" y="4" width="14" height="17" rx="2.5"/><path d="M12 16.5s-3.4-2-3.4-4.3A1.9 1.9 0 0 1 12 10.6a1.9 1.9 0 0 1 3.4 1.6c0 2.3-3.4 4.3-3.4 4.3z"/>',
+ raio:'<path d="M13 2.5L5 13.5h5L9.5 21.5 19 10h-5.5L13 2.5z"/>',
+ pessoa:'<circle cx="12" cy="5" r="2.6"/><path d="M12 8v6M7.5 10.5h9M12 14l-3 7M12 14l3 7"/>',
+ halteres:'<path d="M7 8v8M4 10v4M17 8v8M20 10v4M7 12h10"/>',
+ prancheta:'<rect x="6" y="4" width="12" height="17" rx="2.5"/><path d="M9.5 4.5h5v3h-5zM9 12h6M9 15.5h6"/>',
+ grafico:'<path d="M4 20h16M7 16v-5M12 16V7M17 16v-8"/>'};
+function avIcone(nome){
+ return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${AV_ICONES[nome]||''}</svg>`;
+}
+/* Figuras de corpo da avaliação postural (SVG próprio, traço fino). */
+function avCorpo(vista){
+ const traco='fill="none" stroke="#8a7a5c" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"';
+ if(vista==='lateral')return `<svg viewBox="0 0 120 240" aria-hidden="true"><g ${traco}>
+  <circle cx="62" cy="20" r="13"/>
+  <path d="M56 32c-3 10-4 20-2 30 1.6 8 1 16-2 24-2.4 6.4-3 13-1 20l4 16c1 4 1.4 8 1 12l-3 30-4 44"/>
+  <path d="M70 34c4 8 6 16 5 25-.8 7-3 13-3 20 0 8 3 14 6 21l5 14c1.6 5 1.6 10 0 15l-8 32-6 47"/>
+  <path d="M60 48c6 4 9 10 9 18l-2 34c-.4 7 1 12 4 17"/>
+  <path d="M45 228h12M63 228h12"/></g></svg>`;
+ const costas=vista==='posterior';
+ return `<svg viewBox="0 0 120 240" aria-hidden="true"><g ${traco}>
+  <circle cx="60" cy="19" r="13"/>
+  <path d="M53 30h14M44 40c5-3 11-4.5 16-4.5S71 37 76 40l7 34c1.4 7 .6 13-2 18"/>
+  <path d="M44 40l-8 34c-1.4 7-.6 13 2 18"/>
+  <path d="M47 62c1 14 2 26 5 38l3 14M73 62c-1 14-2 26-5 38l-3 14"/>
+  <path d="M52 100h16M55 114l-4 52-3 62M65 114l4 52 3 62"/>
+  <path d="M42 228h12M66 228h12"/>
+  ${costas?'<path d="M60 42v58M47 52c4 5 8 7 13 7s9-2 13-7M50 104c3 3 6.5 4.5 10 4.5S67 107 70 104"/>'
+          :'<path d="M48 58c3.5 3 7.5 4.5 12 4.5S68.5 61 72 58M54 96h12"/>'}
+  </g></svg>`;
+}
 function htmlFormAvaliacao(){
  const a=avEditando||{},p=avPaciente;
- const campo=([c,r,ph])=>`<label>${r}</label><textarea id="av-${c}" placeholder="${ph}">${esc(a[c]||'')}</textarea>`;
- return `<button class="voltar" onclick="avTela='paciente';desenharPainel()">‹ Voltar às avaliações</button>
- <section class="card"><h2>${a.id?'Editar avaliação':'Nova avaliação'} — ${esc(p.nome)}</h2>
- <p style="color:#4c6659;margin:0">Preencha só o que avaliar. Só a <b>queixa principal</b> é obrigatória; o resto pode completar depois editando.</p>
- <div class="av-grid">
-  <div><label>Data da avaliação</label><input id="av-data" type="date" value="${esc(a.data||hojeStr())}"></div>
-  <div><label>Tipo</label><select id="av-tipo">
-   ${['Avaliação inicial','Reavaliação','Avaliação complementar'].map(t=>
-    `<option ${a.tipo===t?'selected':''}>${t}</option>`).join('')}</select></div>
+ /* Avaliação antiga: o campo novo já vem preenchido do equivalente
+    da ficha anterior, sem apagar o original (fica na seção recolhida). */
+ const v=(c,antigo)=>esc(a[c]||(antigo?a[antigo]||'':''));
+ const planejamento=a.planejamento_inicial||[a.plano,a.condutas].filter(Boolean).join('\n');
+ const area=(c,rotulo,ph,antigo)=>`<label for="av-${c}">${rotulo}</label><textarea id="av-${c}" placeholder="${ph}">${v(c,antigo)}</textarea>`;
+ const texto=(c,rotulo,ph,antigo)=>`<label for="av-${c}">${rotulo}</label><input id="av-${c}" placeholder="${ph||''}" value="${v(c,antigo)}">`;
+ const data=(c,rotulo)=>`<label for="av-${c}">${rotulo}</label><input id="av-${c}" type="date" value="${esc(a[c]||'')}">`;
+ const selecao=(c,rotulo,opcoes)=>`<label for="av-${c}">${rotulo}</label><select id="av-${c}">
+  <option value="">Selecione</option>
+  ${opcoes.map(o=>`<option ${a[c]===o?'selected':''}>${o}</option>`).join('')}</select>`;
+ const radios=(c,opcoes,atual)=>`<div class="avf-radios">${opcoes.map(o=>
+  `<label class="avf-check"><input type="radio" name="av-${c}" value="${o}" ${(atual||a[c])===o?'checked':''}> ${o}</label>`).join('')}</div>`;
+ const checks=(c,opcoes)=>{const sel=avParseLista(a[c]);return opcoes.map(o=>
+  `<label class="avf-check"><input type="checkbox" name="av-${c}" value="${esc(o)}" ${sel.includes(o)?'checked':''}> ${o}</label>`).join('')};
+ const cartao=(icone,titulo,corpo,classe)=>`<section class="avf-card ${classe||''}"><h3>${avIcone(icone)}${titulo}</h3>${corpo}</section>`;
+ const testes=avParseTestes(a.testes_lista);
+ const linhasTeste=testes.length?testes:(a.testes?[{teste:'',resultado:a.testes}]:[{teste:'',resultado:''},{teste:'',resultado:''},{teste:'',resultado:''}]);
+ const linhaTeste=t=>`<tr><td><input class="av-teste-nome" value="${esc(t.teste)}" aria-label="Teste"></td>
+  <td><input class="av-teste-resultado" value="${esc(t.resultado)}" aria-label="Resultado / observações"></td>
+  <td><button type="button" class="remover" title="Remover teste" onclick="this.closest('tr').remove()">×</button></td></tr>`;
+ const antigos=AV_ANTIGOS.filter(([c])=>a[c]);
+ return `<div class="avficha">
+ <svg class="avf-folhas" viewBox="0 0 200 150" aria-hidden="true"><g fill="#7d8f5e">
+  <path d="M198 4C160 8 132 30 122 62c34-4 62-26 76-58z" opacity=".75"/>
+  <path d="M200 44c-34 0-62 16-78 42 32 2 60-14 78-42z" opacity=".55"/>
+  <path d="M172 0c-24 14-38 38-40 66 26-12 40-36 40-66z" opacity=".45"/></g></svg>
+ <div class="avf-topo">
+  <div class="avf-marca"><span class="avf-jf">JF</span>
+   <div><b>JOICE FERREIRA</b><span>FISIOTERAPIA &amp; PILATES</span></div></div>
+  <div class="avf-passos">
+   <div class="avf-passo on"><i>${avIcone('prancheta')}</i>Avaliação</div><div class="avf-linha"></div>
+   <div class="avf-passo"><i>${avIcone('alvo')}</i>Planejamento</div><div class="avf-linha"></div>
+   <div class="avf-passo"><i>${avIcone('grafico')}</i>Evolução</div>
+  </div>
  </div>
- <label>Dor de 0 a 10: <b id="av-dor-txt">${a.dor===null||a.dor===undefined?5:a.dor}</b></label>
- <input id="av-dor" type="range" min="0" max="10" step="1" value="${a.dor===null||a.dor===undefined?5:a.dor}"
-  oninput="document.getElementById('av-dor-txt').textContent=this.value">
- <label>Local da dor</label>
- <input id="av-dor_local" placeholder="Ex.: lombar, ombro direito, joelho esquerdo..." value="${esc(a.dor_local||'')}">
- ${AV_SECOES.map(([titulo,campos])=>`<div class="av-secao-titulo">${titulo}</div>${campos.map(campo).join('')}`).join('')}
- <label>Data prevista da reavaliação</label>
- <input id="av-reavaliacao" type="date" value="${esc(a.reavaliacao||'')}">
+ <h2 class="avf-titulo">Avaliação Fisioterapêutica</h2>
+ <p class="avf-sub">Ficha de avaliação ${a.tipo==='Reavaliação'?'de reavaliação':'inicial'} da paciente</p>
+ <div class="avf-meta"><span>Paciente: <b>${esc(p.nome)}</b>${idadeDe(p)?' · '+idadeDe(p):''}</span>
+  <label>Data <input id="av-data" type="date" value="${esc(a.data||hojeStr())}"></label>
+  <label>Tipo <select id="av-tipo">${['Avaliação inicial','Reavaliação','Avaliação complementar']
+   .map(t=>`<option ${a.tipo===t?'selected':''}>${t}</option>`).join('')}</select></label>
+ </div>
+ <div class="avf-grid2">
+  ${cartao('alvo','Objetivo principal',
+   area('objetivo_principal','Qual é o seu principal objetivo com o tratamento? *','Ex.: aliviar dores, melhorar a postura, ganhar força, melhorar o condicionamento, qualidade de vida...','objetivos')
+   +area('objetivos_especificos','Objetivos específicos','Ex.: fortalecer o core, melhorar a mobilidade, prevenir lesões...'))}
+  ${cartao('estetoscopio','Acompanhamento médico',
+   selecao('diagnostico_medico','Possui algum diagnóstico médico?',['Sim','Não','Em investigação'])
+   +texto('diagnostico_qual','Qual diagnóstico?','Ex.: hérnia de disco L4/L5, tendinite...','diagnostico')
+   +`<div class="avf-dupla"><div>${texto('medico_responsavel','Médico responsável','')}</div>
+      <div>${texto('especialidade','Especialidade','')}</div></div>
+     <div class="avf-dupla"><div><label>Faz uso de medicamentos?</label>
+      ${radios('medicamentos_uso',['Sim','Não'],a.medicamentos_uso||(a.medicamentos?'Sim':''))}</div>
+      <div>${texto('medicamentos_quais','Quais?','','medicamentos')}</div></div>`)}
+ </div>
+ <div class="avf-grid3">
+  ${cartao('mais','Indicação',
+   selecao('indicacao_como_chegou','Como chegou até o Pilates / Fisioterapia?',
+    ['Indicação','Instagram / rede social','Google / internet','Passou pelo local','Já era paciente','Outros'])
+   +'<label>Indicação de:</label>'+checks('indicacao_de',AV_INDICACAO_DE))}
+  ${cartao('lapis','Histórico cirúrgico',
+   '<label>Já realizou alguma cirurgia?</label>'+radios('historico_cirurgico',['Sim','Não'])
+   +area('cirurgias_quais','Qual(is)?','')
+   +data('cirurgias_quando','Quando?'))}
+  ${cartao('coracao','Condições de saúde',
+   checks('condicoes_saude',AV_CONDICOES)
+   +texto('condicoes_outras','','Detalhe aqui as outras condições...'))}
+ </div>
+ ${cartao('raio','Queixa principal e dor',`<div class="avf-queixa">
+   <div>${area('queixa','Qual é a sua principal queixa? *','Descreva a queixa nas palavras da paciente...')}</div>
+   <div>
+    <div class="avf-dor-grid">
+     <div>${texto('dor_local','Local da dor','Ex.: lombar, ombro direito...')}</div>
+     <div><label>Intensidade da dor (0 a 10)</label><div class="avf-dor-btns" id="av-dor-btns">
+      ${Array.from({length:11},(_,n)=>`<button type="button" data-dor="${n}" class="${a.dor===n?'sel':''}" onclick="escolherDor(this)">${n}</button>`).join('')}
+     </div></div>
+     <div><label>A dor é:</label>${radios('dor_tipo',['Constante','Intermitente'])}</div>
+    </div>
+    <div class="avf-dor-grid">
+     <div>${data('dor_inicio','Quando iniciou?')}</div>
+     <div>${texto('dor_piora','O que piora?','')}</div>
+     <div>${texto('dor_alivia','O que alivia?','')}</div>
+    </div>
+    <label>Há limitação nas atividades diárias?</label>${radios('limitacao_diaria',['Sim','Não'])}
+   </div></div>`,'full')}
+ ${cartao('pessoa','Avaliação postural',`<div class="avf-postural">
+   ${[['anterior','Vista anterior'],['lateral','Vista lateral'],['posterior','Vista posterior']]
+    .map(([vista,rotulo])=>`<div><div class="avf-vista-titulo">${rotulo}</div>
+     <div class="avf-vista"><div class="avf-corpo">${avCorpo(vista)}</div>
+     <div><label for="av-postural_${vista}_obs">Observações</label>
+     <textarea id="av-postural_${vista}_obs">${vista==='anterior'?v('postural_anterior_obs','inspecao'):esc(a['postural_'+vista+'_obs']||'')}</textarea></div>
+     </div></div>`).join('')}
+  </div>`,'full')}
+ <div class="avf-grid3">
+  ${cartao('halteres','Avaliação física e funcional',checks('avaliacao_fisica',AV_FISICA))}
+  ${cartao('prancheta','Testes',`<table class="avf-testes"><thead><tr>
+    <th>Teste</th><th>Resultado / Observações</th><th></th></tr></thead>
+    <tbody id="av-testes-corpo">${linhasTeste.map(linhaTeste).join('')}</tbody></table>
+    <button type="button" class="avf-add" onclick="adicionarTeste()">+ Adicionar teste</button>`)}
+  ${cartao('lapis','Observações do fisioterapeuta',
+   area('observacoes','','Registre aqui outras informações relevantes, achados clínicos e particularidades da paciente.'))}
+ </div>
+ ${cartao('alvo','Conduta e planejamento terapêutico',`<div class="avf-conduta">
+   <div>${area('objetivos_terapeuticos','Objetivos terapêuticos','','objetivos')}</div>
+   <div>${selecao('frequencia_semanal','Frequência semanal recomendada',
+     ['1x por semana','2x por semana','3x por semana','4x por semana','5x por semana','Quinzenal','Mensal','A definir'])}</div>
+   <div><label for="av-planejamento_inicial">Planejamento inicial / conduta</label>
+    <textarea id="av-planejamento_inicial">${esc(planejamento)}</textarea></div>
+  </div>
+  <div class="avf-reav"><label for="av-reavaliacao">Reavaliação prevista (opcional)</label>
+   <input id="av-reavaliacao" type="date" value="${esc(a.reavaliacao||'')}"></div>`,'full')}
+ ${antigos.length?`<details class="avf-antigos"><summary>Campos da ficha anterior (preservados)</summary>
+  <p>Estes campos vieram da ficha antiga desta avaliação e continuam salvos. Edite aqui se precisar; o que já foi aproveitado na ficha nova aparece preenchido nos cartões acima.</p>
+  ${antigos.map(([c,r])=>`<label for="av-ant-${c}">${r}</label><textarea id="av-ant-${c}">${esc(a[c])}</textarea>`).join('')}
+ </details>`:''}
  <div class="erro" id="erro-av"></div>
- <button class="btn" id="btn-av" onclick="salvarAvaliacao()">${a.id?'Salvar alterações':'Salvar avaliação'}</button>
- <button class="btn btn2" onclick="avTela='paciente';desenharPainel()">Cancelar</button></section>`;
+ <div class="avf-rodape">
+  <button type="button" class="avf-voltar" onclick="avTela='paciente';desenharPainel();window.scrollTo(0,0)">‹ Voltar</button>
+  <button type="button" class="avf-salvar" id="btn-av" onclick="salvarAvaliacao()">${a.id?'Salvar alterações':'Salvar avaliação'}</button>
+ </div>
+ </div>`;
+}
+function escolherDor(btn){
+ const ja=btn.classList.contains('sel');
+ document.querySelectorAll('#av-dor-btns button').forEach(b=>b.classList.remove('sel'));
+ if(!ja)btn.classList.add('sel');
+}
+function adicionarTeste(){
+ const corpo=document.getElementById('av-testes-corpo');if(!corpo)return;
+ const tr=document.createElement('tr');
+ tr.innerHTML=`<td><input class="av-teste-nome" aria-label="Teste"></td>
+  <td><input class="av-teste-resultado" aria-label="Resultado / observações"></td>
+  <td><button type="button" class="remover" title="Remover teste" onclick="this.closest('tr').remove()">×</button></td>`;
+ corpo.appendChild(tr);
+ const campo=tr.querySelector('.av-teste-nome');if(campo)campo.focus();
 }
 async function salvarAvaliacao(){
+ const objetivo=$('#av-objetivo_principal').value.trim();
+ const queixa=$('#av-queixa').value.trim();
+ if(!objetivo||!queixa){
+  erro('#erro-av',!objetivo?'Informe o objetivo principal do tratamento.':'Informe a queixa principal da paciente.');
+  const campo=$(!objetivo?'#av-objetivo_principal':'#av-queixa');
+  campo.scrollIntoView({behavior:'smooth',block:'center'});campo.focus();
+  return;
+ }
  const btn=$('#btn-av');btn.disabled=true;btn.textContent='Salvando...';
+ const valor=id=>{const el=document.getElementById('av-'+id);return el?el.value.trim():''};
+ const radio=c=>{const el=document.querySelector(`input[name="av-${c}"]:checked`);return el?el.value:''};
+ const marcados=c=>JSON.stringify([...document.querySelectorAll(`input[name="av-${c}"]:checked`)].map(el=>el.value));
+ const dorBtn=document.querySelector('#av-dor-btns button.sel');
  const b={data:$('#av-data').value,tipo:$('#av-tipo').value,
-  dor:+$('#av-dor').value,dor_local:$('#av-dor_local').value.trim(),
-  reavaliacao:$('#av-reavaliacao').value};
- for(const[,campos]of AV_SECOES)for(const[c]of campos)b[c]=$('#av-'+c).value.trim();
+  dor:dorBtn?+dorBtn.dataset.dor:null};
+ for(const c of['objetivo_principal','objetivos_especificos','diagnostico_medico','diagnostico_qual',
+  'medico_responsavel','especialidade','medicamentos_quais','indicacao_como_chegou',
+  'cirurgias_quais','cirurgias_quando','condicoes_outras','queixa','dor_local','dor_inicio',
+  'dor_piora','dor_alivia','postural_anterior_obs','postural_lateral_obs','postural_posterior_obs',
+  'observacoes','objetivos_terapeuticos','frequencia_semanal','planejamento_inicial','reavaliacao'])
+  b[c]=valor(c);
+ for(const c of['medicamentos_uso','historico_cirurgico','dor_tipo','limitacao_diaria'])b[c]=radio(c);
+ for(const c of['indicacao_de','condicoes_saude','avaliacao_fisica'])b[c]=marcados(c);
+ b.testes_lista=JSON.stringify([...document.querySelectorAll('#av-testes-corpo tr')]
+  .map(tr=>({teste:tr.querySelector('.av-teste-nome').value.trim(),
+             resultado:tr.querySelector('.av-teste-resultado').value.trim()}))
+  .filter(t=>t.teste||t.resultado));
+ /* Campos antigos: o que estiver na seção recolhida vale; o resto
+    continua exatamente como estava na avaliação. */
+ for(const[c]of AV_ANTIGOS){
+  const el=document.getElementById('av-ant-'+c);
+  b[c]=el?el.value.trim():(avEditando&&avEditando[c])||'';
+ }
  try{
   if(avEditando&&avEditando.id)
    await api('/api/joice/avaliacoes/'+avEditando.id,{method:'PUT',body:JSON.stringify(b)});
@@ -1441,7 +1744,8 @@ async function salvarAvaliacao(){
    await api('/api/joice/pacientes/'+avPaciente.id+'/avaliacoes',{method:'POST',body:JSON.stringify(b)});
   avResumo=null;avEditando=null;
   await abrirAvaliacao(avPaciente.id);
- }catch(e){erro('#erro-av',e.message);btn.disabled=false;btn.textContent='Salvar avaliação'}
+ }catch(e){erro('#erro-av',e.message);btn.disabled=false;
+  btn.textContent=avEditando&&avEditando.id?'Salvar alterações':'Salvar avaliação'}
 }
 async function apagarAvaliacao(id){
  if(!confirm('Apagar esta avaliação? O histórico dela some do sistema.'))return;
@@ -1454,12 +1758,16 @@ async function copiarAvaliacao(id,btn){
  const linhas=[`Avaliação fisioterapêutica — ${avPaciente.nome}`,
   `${a.tipo} em ${fmtData(a.data)}${a.dor!==null&&a.dor!==undefined?' · Dor '+a.dor+'/10':''}${a.dor_local?' ('+a.dor_local+')':''}`];
  for(const[titulo,campos]of AV_SECOES){
-  const cheios=campos.filter(([c])=>a[c]);
+  const cheios=campos.map(([c,r,t])=>[r,avValor(a,c,t)]).filter(([,v])=>v);
   if(!cheios.length)continue;
   linhas.push('',titulo.toUpperCase());
-  for(const[c,r]of cheios)linhas.push(r.replace(' *','')+': '+a[c]);
+  for(const[r,v]of cheios)linhas.push(r+': '+v);
  }
- if(a.reavaliacao)linhas.push('','Reavaliação prevista: '+fmtData(a.reavaliacao));
+ const antigos=AV_ANTIGOS.filter(([c])=>a[c]&&!avAntigoRepetido(a,c));
+ if(antigos.length){
+  linhas.push('','FICHA ANTERIOR');
+  for(const[c,r]of antigos)linhas.push(r+': '+a[c]);
+ }
  try{await navigator.clipboard.writeText(linhas.join('\n'));
   if(btn){const antes=btn.textContent;btn.textContent='Copiado ✓';
    setTimeout(()=>btn.textContent=antes,2000)}

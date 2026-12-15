@@ -270,13 +270,54 @@ function capacidadeModalidade(modalidade: string): number {
   return modalidade === "Trio" ? 3 : modalidade === "Dupla" ? 2 : 1;
 }
 // Campos da ficha de avaliacao: texto livre da profissional, cada um
-// com teto proprio. So estes campos sao aceitos e guardados.
+// com teto proprio. So estes campos sao aceitos e guardados. A ficha
+// nova (15/12/2026, foto de referencia) soma os campos dos cartoes;
+// os campos da ficha anterior continuam aceitos para nenhuma
+// avaliacao antiga perder informacao ao ser editada.
 const AVALIACAO_CAMPOS = [
-  "queixa", "historia", "diagnostico", "dor_local", "antecedentes",
-  "medicamentos", "exames", "inspecao", "palpacao", "adm", "forca",
-  "testes", "funcionalidade", "objetivos", "plano", "condutas",
-  "orientacoes", "prognostico", "reavaliacao", "observacoes",
+  // Ficha nova: objetivo, acompanhamento medico, indicacao, historico
+  // cirurgico, condicoes de saude, queixa e dor, postural, fisica e
+  // funcional, testes, observacoes e conduta/planejamento.
+  "objetivo_principal", "objetivos_especificos",
+  "diagnostico_medico", "diagnostico_qual", "medico_responsavel",
+  "especialidade", "medicamentos_uso", "medicamentos_quais",
+  "indicacao_como_chegou", "indicacao_de",
+  "historico_cirurgico", "cirurgias_quais", "cirurgias_quando",
+  "condicoes_saude", "condicoes_outras",
+  "queixa", "dor_local", "dor_tipo", "dor_inicio", "dor_piora",
+  "dor_alivia", "limitacao_diaria",
+  "postural_anterior_obs", "postural_lateral_obs", "postural_posterior_obs",
+  "avaliacao_fisica", "testes_lista", "observacoes",
+  "objetivos_terapeuticos", "frequencia_semanal", "planejamento_inicial",
+  "reavaliacao",
+  // Ficha anterior (preservados).
+  "historia", "diagnostico", "antecedentes", "medicamentos", "exames",
+  "inspecao", "palpacao", "adm", "forca", "testes", "funcionalidade",
+  "objetivos", "plano", "condutas", "orientacoes", "prognostico",
 ] as const;
+// Opcoes fechadas da ficha nova: select, sim/nao e caixinhas marcadas
+// so guardam valor conhecido; o resto vira vazio.
+const AVALIACAO_OPCOES: Record<string, string[]> = {
+  diagnostico_medico: ["Sim", "Não", "Em investigação"],
+  medicamentos_uso: ["Sim", "Não"],
+  historico_cirurgico: ["Sim", "Não"],
+  limitacao_diaria: ["Sim", "Não"],
+  dor_tipo: ["Constante", "Intermitente"],
+  indicacao_como_chegou: ["Indicação", "Instagram / rede social",
+    "Google / internet", "Passou pelo local", "Já era paciente", "Outros"],
+  frequencia_semanal: ["1x por semana", "2x por semana", "3x por semana",
+    "4x por semana", "5x por semana", "Quinzenal", "Mensal", "A definir"],
+};
+const AVALIACAO_LISTAS: Record<string, string[]> = {
+  indicacao_de: ["Médico", "Outro profissional da saúde",
+    "Amigo(a) / familiar", "Internet / rede social", "Outros"],
+  condicoes_saude: ["Hipertensão arterial", "Diabetes",
+    "Alterações na coluna", "Osteoporose / Osteopenia",
+    "Problemas cardíacos", "Alterações hormonais", "Outras"],
+  avaliacao_fisica: ["Mobilidade articular", "Flexibilidade muscular",
+    "Força muscular", "Equilíbrio e coordenação", "Estabilidade do core",
+    "Padrão respiratório", "Controle motor", "Amplitude de movimento"],
+};
 const AVALIACAO_TIPOS = ["Avaliação inicial", "Reavaliação", "Avaliação complementar"];
 function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string; dados?: any } {
   const data = s(b.data, 20) || hojeBR();
@@ -285,10 +326,32 @@ function validarAvaliacao(b: any): { erro?: string; data?: string; tipo?: string
   const tipo = s(b.tipo, 40) || "Avaliação inicial";
   if (!AVALIACAO_TIPOS.includes(tipo)) return { erro: "Tipo de avaliação inválido." };
   const dados: Record<string, unknown> = {};
-  for (const campo of AVALIACAO_CAMPOS) dados[campo] = s(b[campo], 4000);
+  for (const campo of AVALIACAO_CAMPOS)
+    dados[campo] = s(b[campo], campo === "testes_lista" ? 12000 : 4000);
+  if (!dados.objetivo_principal)
+    return { erro: "Informe o objetivo principal do tratamento." };
   if (!dados.queixa) return { erro: "Informe a queixa principal da paciente." };
-  if (dados.reavaliacao && !/^\d{4}-\d{2}-\d{2}$/.test(String(dados.reavaliacao)))
-    return { erro: "Data prevista de reavaliação inválida." };
+  for (const [campo, opcoes] of Object.entries(AVALIACAO_OPCOES))
+    if (dados[campo] && !opcoes.includes(String(dados[campo]))) dados[campo] = "";
+  // Caixinhas marcadas: lista JSON so com opcoes conhecidas.
+  for (const [campo, opcoes] of Object.entries(AVALIACAO_LISTAS)) {
+    let lista: unknown = [];
+    try { lista = JSON.parse(String(dados[campo] || "[]")); } catch { lista = []; }
+    dados[campo] = JSON.stringify(Array.isArray(lista)
+      ? [...new Set(lista.map(String).filter((x) => opcoes.includes(x)))] : []);
+  }
+  // Tabela de testes: lista JSON de {teste, resultado}, sem linha vazia.
+  {
+    let lista: unknown = [];
+    try { lista = JSON.parse(String(dados.testes_lista || "[]")); } catch { lista = []; }
+    dados.testes_lista = JSON.stringify((Array.isArray(lista) ? lista : [])
+      .slice(0, 60)
+      .map((x: any) => ({ teste: s(x?.teste, 300), resultado: s(x?.resultado, 1000) }))
+      .filter((x) => x.teste || x.resultado));
+  }
+  for (const campo of ["reavaliacao", "cirurgias_quando", "dor_inicio"])
+    if (dados[campo] && !/^\d{4}-\d{2}-\d{2}$/.test(String(dados[campo])))
+      return { erro: "Data inválida na ficha de avaliação." };
   dados.dor = b.dor === null || b.dor === undefined || b.dor === ""
     ? null : Math.max(0, Math.min(10, Number(b.dor)));
   if (dados.dor !== null && Number.isNaN(dados.dor as number)) dados.dor = null;
