@@ -220,6 +220,59 @@ input:focus,textarea:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(
 @media(max-width:760px){.wrap{padding:16px 13px 122px}.topo-painel img{height:72px}.card{padding:22px 18px}.hero{padding:0}.hero-foto{height:96px}}
 @media(min-width:761px){.wrap{max-width:760px;padding-top:28px}.modal{border-radius:30px}.btn:hover{transform:translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+
+/* Refinamento delicado (pedido de Felipe, 16/12/2026): fontes menores, pesos leves e respiro fino */
+body{font-size:14.5px;line-height:1.5;font-weight:450}
+.topo-painel{padding:3px 18px 2px}.topo-painel img{height:64px}
+.wrap{padding:15px 14px 108px}
+h1,h2,h3,.serif,.topo .quem,.tile .num,.data-caixa .dia,.dor-grande .de,.dor-grande .para{font-weight:700;letter-spacing:-.012em}
+h3{font-size:16.5px!important;line-height:1.3}
+.card{border-width:1px;border-radius:22px;padding:18px 16px;margin:11px 0;box-shadow:0 10px 28px rgba(18,63,46,.07),0 2px 8px rgba(18,63,46,.04)}
+.login-card h1{font-size:23px}.apoio{font-size:13.5px;line-height:1.55}
+label{font-size:13px;font-weight:600;margin:12px 0 5px}
+input,textarea{height:46px;border-width:1px;border-radius:15px;padding:11px 13px}
+.btn{min-height:42px;padding:11px 16px;font-size:13.5px;font-weight:650;box-shadow:0 8px 20px rgba(18,83,45,.18)}
+.btn.grande{padding:14px;font-size:14.5px}.link-btn{font-size:13.5px;font-weight:650;padding:10px}
+.aviso{border-width:1px;border-radius:15px;padding:12px;font-size:13px}.erro{font-size:13.5px;font-weight:600}
+.topo{gap:11px;margin:0 0 13px}.avatar{width:46px;height:46px;font-size:15px;font-weight:650}
+.avatar .cam{width:18px;height:18px}.avatar .cam svg{width:10px;height:10px}
+.topo .ola{font-size:12px;font-weight:500}.topo .quem{font-size:17px;line-height:1.2}
+.topo .acoes{gap:7px}.redondo{width:40px;height:40px;border-width:1px}.redondo svg{width:18px;height:18px}
+.hero{border-width:1px;border-radius:22px;margin:11px 0;box-shadow:0 12px 30px rgba(18,63,46,.09)}
+.hero-foto{height:84px;padding:10px 13px}
+.hero-foto .etiqueta{font-size:9px;font-weight:700;letter-spacing:.14em;padding:4px 9px}
+.hero-foto .hora{font-size:12px;font-weight:650;padding:4px 10px}
+.hero-corpo{padding:13px 16px 15px}.hero h2{font-size:18px;margin:0 0 1px}.hero .quando{font-size:12.5px;font-weight:500}
+.hero .linhas{margin:9px 0 11px}.hero .linhas li{font-size:12.5px;padding:6px 0;gap:12px}
+.hero .linhas .rot{font-weight:500}.hero .linhas .val{font-weight:650}
+.hero .linhas .ponto{width:7px;height:7px;margin-right:6px}
+.hero .botoes{gap:8px}.hero .botoes .btn{padding:11px 7px;font-size:12.5px}
+.tiles{gap:10px;margin:11px 0}.tile{border-width:1px;border-radius:17px;padding:13px 13px 11px;box-shadow:0 8px 20px rgba(18,63,46,.06)}
+.tile .num{font-size:21px}.tile .rot{font-size:10px;font-weight:700;letter-spacing:.12em;margin:5px 0 2px}
+.tile .apoio2{font-size:12px;font-weight:500;line-height:1.4}
+.secao{margin:21px 0 3px}.secao h2{font-size:18px}.secao p{font-size:13px;line-height:1.5}
+.item{gap:11px;padding:11px 0}.data-caixa{width:50px;border-width:1px;border-radius:13px;padding:7px 2px}
+.data-caixa .dia{font-size:17px}.data-caixa .mes{font-size:9.5px;font-weight:700}
+.item .tit{font-size:13.5px;font-weight:650}.item .desc{font-size:12.5px}
+.chip{font-size:11px;font-weight:650;padding:4px 9px}
+.icone-caixa{width:40px;height:40px}.icone-caixa svg{width:20px;height:20px}
+.kv{font-size:13px;padding:9px 0;gap:12px}.kv span{font-weight:500}.kv b{font-weight:650}
+.rodape{font-size:12px;margin:22px 0 4px}
+.barra{padding:6px 5px;border-radius:23px;border-width:1px;box-shadow:0 14px 32px rgba(18,63,46,.15)}
+.barra button{font-size:10.5px;font-weight:600;gap:1px;padding:5px 1px 9px}
+.barra button svg{width:19px;height:19px}.barra button.ativa::after{width:22px;height:2.5px}
+.toast{font-size:13px;font-weight:650;padding:11px 18px}
+.modal{padding:20px 18px calc(18px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+.modal h2{font-size:19px}.balao{font-size:13.5px;font-weight:500;padding:12px 14px}
+.progresso{height:7px;margin:10px 0 5px}
+.exercicio{gap:11px;padding:13px 0}.exercicio .n{width:32px;height:32px;font-size:13px;font-weight:700}
+.exercicio .dose{font-size:11.5px;font-weight:650;padding:3px 9px}
+.exercicio .btn{min-height:37px;padding:7px 13px;font-size:12.5px}
+.exercicio .obs{font-size:13px;line-height:1.5}
+.comparador{border-width:1px;border-radius:18px}.comparador .rotulo-foto{font-size:11px;font-weight:650;padding:4px 10px}
+.dor-grande{gap:11px}.dor-grande .de{font-size:24px}.dor-grande .para{font-size:29px}.dor-grande .seta{font-size:20px;font-weight:700}
+@media(max-width:760px){.wrap{padding:13px 12px 106px}.topo-painel img{height:60px}.card{padding:17px 15px}.hero-foto{height:80px}}
+@media(min-width:761px){.wrap{padding-top:22px}.modal{border-radius:24px}}
 </style></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
