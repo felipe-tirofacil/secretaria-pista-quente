@@ -34,8 +34,10 @@ font-family:inherit;font-weight:900;font-size:15px;cursor:pointer;background:var
 .erro{background:#f7e3df;color:#a4443a;border-radius:14px;padding:12px;margin:12px 0;display:none;line-height:1.5;font-weight:700;text-align:left}
 .oculto{display:none!important}
 .topo{display:flex;align-items:center;gap:13px;margin:6px 0 18px}
-.avatar{width:50px;height:50px;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--verde);
+.avatar{position:relative;width:54px;height:54px;padding:0;cursor:pointer;font-family:inherit;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--verde);
 background:linear-gradient(135deg,var(--salvia),#f0e3c4);border:1.5px solid var(--borda);font-size:18px}
+.avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
+.avatar .cam{position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border-radius:50%;background:var(--verde);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid #fffdf7}
 .topo .ola{color:var(--muted);font-size:13.5px;font-weight:700}
 .topo .quem{font-family:"Cormorant Garamond",serif;font-size:25px;font-weight:700;color:var(--verde);line-height:1.1}
 .topo .acoes{margin-left:auto;display:flex;gap:9px}
@@ -171,6 +173,29 @@ async function baixarContrato(){const r=await fetch('/api/joice/paciente/contrat
  toast('Contrato baixado.')}
 function fecharModal(){$('modal').innerHTML=''}
 function abrirModal(html){$('modal').innerHTML=`<div class="modal-fundo" onclick="if(event.target===this)fecharModal()"><div class="modal">${html}</div></div>`}
+function modalFoto(){const p=dados.paciente;
+ abrirModal(`<h2>Foto de perfil</h2>
+ <p class="apoio">Sua foto aparece aqui na sua área e no painel da ${esc(primeiroNome(prof.nome))}, para ela te reconhecer na lista de pacientes.</p>
+ <div style="text-align:center;margin:16px 0">${p.foto_perfil
+  ?`<img src="${p.foto_perfil}" alt="Sua foto de perfil" style="width:132px;height:132px;border-radius:50%;object-fit:cover;border:2px solid var(--borda)">`
+  :`<div class="avatar" style="width:132px;height:132px;font-size:42px;margin:0 auto;cursor:default">${esc(iniciais(p.nome))}</div>`}</div>
+ <input type="file" id="foto-arquivo" accept="image/*" class="oculto" onchange="enviarFoto(this)">
+ <div class="acoes"><button class="btn ghost" onclick="fecharModal()">Fechar</button>
+ <button class="btn" onclick="document.getElementById('foto-arquivo').click()">${p.foto_perfil?'Trocar foto':'Adicionar foto'}</button></div>
+ ${p.foto_perfil?'<button class="link-btn" style="width:100%;color:#a4443a" onclick="removerFoto()">Remover foto</button>':''}`)}
+async function comprimirFoto(arquivo){const url=URL.createObjectURL(arquivo);
+ try{const img=await new Promise((ok,err)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=err;i.src=url});
+  const lado=Math.min(img.naturalWidth,img.naturalHeight),c=document.createElement('canvas');
+  c.width=c.height=320;const x=c.getContext('2d');
+  x.drawImage(img,(img.naturalWidth-lado)/2,(img.naturalHeight-lado)/2,lado,lado,0,0,320,320);
+  return c.toDataURL('image/jpeg',.82)}finally{URL.revokeObjectURL(url)}}
+async function enviarFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
+ try{const foto=await comprimirFoto(arq);
+  await api('/api/joice/paciente/foto',{method:'POST',body:JSON.stringify({foto})});
+  fecharModal();await carregar();toast('Foto de perfil atualizada. 📷')}
+ catch(e){toast(e.message||'Não consegui usar essa foto. Tente outra.')}}
+async function removerFoto(){try{await api('/api/joice/paciente/foto',{method:'POST',body:JSON.stringify({foto:''})});
+ fecharModal();await carregar();toast('Foto removida.')}catch(e){toast(e.message)}}
 function modalWhats(msg){const nome=primeiroNome(prof.nome)||'profissional';
  const texto=msg||`Oi, ${nome}! Sou a ${primeiroNome(dados?.paciente?.nome)||'sua paciente'}, sua paciente.`;
  abrirModal(`<h2>Falar com a ${esc(nome)}</h2><p class="apoio">O botão abaixo abre o WhatsApp já com a mensagem pronta:</p>
@@ -419,7 +444,7 @@ function desenhar(){const p=dados.paciente;
  $('barra').innerHTML=ABAS.map(([id,ic,nome])=>
   `<button class="${aba===id?'ativa':''}" onclick="irAba('${id}')"><span class="ic">${ic}</span>${nome}</button>`).join('');
  const corpo=aba==='agenda'?abaAgenda():aba==='evolucao'?abaEvolucao():aba==='casa'?abaCasa():aba==='plano'?abaPlano():abaInicio();
- $('app').innerHTML=`<div class="topo"><div class="avatar">${esc(iniciais(p.nome))}</div>
+ $('app').innerHTML=`<div class="topo"><button class="avatar" title="Foto de perfil" aria-label="Foto de perfil" onclick="modalFoto()">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(iniciais(p.nome))}<span class="cam">📷</span></button>
  <div><div class="ola">Olá, seja bem-vinda</div><div class="quem">${esc(p.nome)}</div></div>
  <div class="acoes"><button class="redondo wa" title="WhatsApp" onclick="modalWhats()">✆</button>
  <button class="redondo" title="Sair" onclick="sair()">⎋</button></div></div>${corpo}`}

@@ -125,6 +125,10 @@ function garantirFinanceiro() {
   const cols = db.query("PRAGMA table_info(joice_pacientes)").all() as { name: string }[];
   if (cols.length && !cols.some((c) => c.name === "pago_em"))
     db.exec("ALTER TABLE joice_pacientes ADD COLUMN pago_em TEXT NOT NULL DEFAULT ''");
+  // Foto de perfil da paciente (15/12/2026): ela troca na Area da
+  // Paciente e a foto aparece na lista e na ficha do painel.
+  if (cols.length && !cols.some((c) => c.name === "foto_perfil"))
+    db.exec("ALTER TABLE joice_pacientes ADD COLUMN foto_perfil TEXT NOT NULL DEFAULT ''");
   // Plano da paciente (14/12/2026): periodo + modalidade + forma de
   // pagamento escolhidos pela Joice no painel apos o cadastro.
   for (const col of ["plano", "modalidade", "forma_pagamento"])
@@ -268,6 +272,12 @@ function corValida(v: unknown): string | null {
 // Identidade da profissional (15/12/2026): nome, logo, cidade e
 // timbrado ficam nos Ajustes para o mesmo sistema servir a qualquer
 // fisioterapeuta. Sem nada salvo, vale o padrao atual da Joice.
+function fotoPerfilValida(v: unknown): string | null {
+  const img = s(v, 500000);
+  if (!img) return "";
+  if (img.length > 450000) return null;
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) ? img : null;
+}
 function imagemPerfilValida(v: unknown): string | null {
   const img = s(v, 3000000);
   if (!img) return "";
@@ -633,8 +643,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
           paciente: { nome: pac.nome, plano: pac.plano || "", modalidade: pac.modalidade || "",
             valor: pac.valor || "", vencimento: pac.vencimento || "", dia_vencimento: pac.dia_vencimento || 0,
             pago: !!pac.pago, forma_pagamento: pac.forma_pagamento || "", contrato: !!pac.contrato,
+            foto_perfil: pac.foto_perfil || "",
             assinado_em: pac.assinado_em || null },
           agenda, evolucao, avaliacoes, fotos_posturais: fotosPosturais, pagamentos, ocorrencias });
+      }
+      if (path === "/api/joice/paciente/foto" && req.method === "POST") {
+        const b: any = await req.json().catch(() => ({}));
+        const foto = fotoPerfilValida(b.foto);
+        if (foto === null) return json({ ok: false, message: "Foto inválida. Escolha uma imagem JPG, PNG ou WebP." }, 400);
+        db.query("UPDATE joice_pacientes SET foto_perfil=? WHERE id=?").run(foto, pac.id);
+        return json({ ok: true, foto_perfil: foto });
       }
       const mAgPac = /^\/api\/joice\/paciente\/agenda\/(\d+)$/.exec(path);
       if (mAgPac && req.method === "POST") {
@@ -740,6 +758,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
             .run(Number(r.lastInsertRowid), valorCentavos(b.valor), hojeBR(), now());
       }
       return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    const mFotoPac = /^\/api\/joice\/pacientes\/(\d+)\/foto$/.exec(path);
+    if (mFotoPac && req.method === "POST") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mFotoPac[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const foto = fotoPerfilValida(b.foto);
+      if (foto === null) return json({ ok: false, message: "Foto inválida. Escolha uma imagem JPG, PNG ou WebP." }, 400);
+      db.query("UPDATE joice_pacientes SET foto_perfil=? WHERE id=?").run(foto, pac.id);
+      return json({ ok: true, foto_perfil: foto });
     }
     const mContratoLink = /^\/api\/joice\/pacientes\/(\d+)\/contrato-link$/.exec(path);
     if (mContratoLink && req.method === "POST") {
