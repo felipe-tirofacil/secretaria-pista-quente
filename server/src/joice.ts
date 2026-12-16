@@ -89,13 +89,35 @@ async function senhaHash(): Promise<string> {
   return hash;
 }
 function tokenHash(t: string) { return createHash("sha256").update(t).digest("hex"); }
-function autenticada(req: Request): boolean {
+function sessaoAtual(req: Request): any | null {
   const auth = req.headers.get("authorization") ?? "";
   const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
-  if (!token) return false;
-  const row = getSqlite().query(
-    "SELECT id FROM joice_sessoes WHERE token_hash=? AND expira_em>?").get(tokenHash(token), now()) as any;
-  return !!row;
+  if (!token) return null;
+  return getSqlite().query(
+    "SELECT * FROM joice_sessoes WHERE token_hash=? AND expira_em>?").get(tokenHash(token), now()) as any;
+}
+function autenticada(req: Request): boolean {
+  const row = sessaoAtual(req);
+  if (!row) return false;
+  // Ultimo acesso do aparelho, atualizado no maximo a cada 5 minutos.
+  try {
+    if (!row.ultimo_acesso || now() - row.ultimo_acesso > 5 * 60 * 1000)
+      getSqlite().query("UPDATE joice_sessoes SET ultimo_acesso=? WHERE id=?").run(now(), row.id);
+  } catch { /* coluna nova ainda nao criada nesta requisicao */ }
+  return true;
+}
+// Nome amigavel do aparelho a partir do navegador (16/12/2026):
+// aparelhos conectados nos Ajustes, igual a Secretaria, para a
+// profissional ver quem esta logado e renomear cada aparelho.
+function descricaoAparelho(req: Request): string {
+  const ua = req.headers.get("user-agent") ?? "";
+  const aparelho = /iPhone/i.test(ua) ? "iPhone" : /iPad/i.test(ua) ? "iPad"
+    : /Android/i.test(ua) ? "Celular Android" : /Windows/i.test(ua) ? "Computador Windows"
+    : /Macintosh|Mac OS/i.test(ua) ? "Mac" : /Linux/i.test(ua) ? "Computador Linux" : "Aparelho";
+  const navegador = /Edg\//i.test(ua) ? "Edge" : /OPR\//i.test(ua) ? "Opera"
+    : /CriOS|Chrome\//i.test(ua) ? "Chrome" : /FxiOS|Firefox\//i.test(ua) ? "Firefox"
+    : /Safari\//i.test(ua) ? "Safari" : "navegador";
+  return `${aparelho} · ${navegador}`;
 }
 
 
@@ -118,6 +140,12 @@ function pacienteAutenticada(req: Request): any | null {
 // de valor/pago/pago_em do painel, para nunca contar duas vezes.
 function garantirFinanceiro() {
   const db = getSqlite();
+  // Aparelhos conectados (16/12/2026): cada login vira um aparelho
+  // com nome editavel, descricao do navegador e ultimo acesso.
+  const colsSessao = db.query("PRAGMA table_info(joice_sessoes)").all() as { name: string }[];
+  for (const [col, tipo] of [["nome", "TEXT NOT NULL DEFAULT ''"], ["descricao", "TEXT NOT NULL DEFAULT ''"], ["ultimo_acesso", "INTEGER NOT NULL DEFAULT 0"]] as const)
+    if (colsSessao.length && !colsSessao.some((c) => c.name === col))
+      db.exec(`ALTER TABLE joice_sessoes ADD COLUMN ${col} ${tipo}`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_financeiro (
     id INTEGER PRIMARY KEY AUTOINCREMENT, tipo TEXT NOT NULL,
     categoria TEXT NOT NULL DEFAULT '', descricao TEXT NOT NULL DEFAULT '',
@@ -527,8 +555,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_config WHERE chave=?").run("login_tentativas:" + ip);
       db.query("DELETE FROM joice_sessoes WHERE expira_em<=?").run(now());
       const token = randomBytes(32).toString("hex");
-      db.query("INSERT INTO joice_sessoes (token_hash, expira_em, criado_em) VALUES (?,?,?)")
-        .run(tokenHash(token), now() + 7 * 864e5, now());
+      const desc = descricaoAparelho(req);
+      db.query("INSERT INTO joice_sessoes (token_hash, expira_em, criado_em, nome, descricao, ultimo_acesso) VALUES (?,?,?,?,?,?)")
+        .run(tokenHash(token), now() + 7 * 864e5, now(), desc, desc, now());
       return json({ ok: true, token });
     }
     const mComp = /^\/api\/joice\/compartilhado\/([a-f0-9]{32,})$/.exec(path);
@@ -684,6 +713,31 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("INSERT OR REPLACE INTO joice_config (chave, valor) VALUES ('senha_hash', ?)").run(hash);
       const atual = (req.headers.get("authorization") ?? "").replace("Bearer ", "");
       db.query("DELETE FROM joice_sessoes WHERE token_hash!=?").run(tokenHash(atual));
+      return json({ ok: true });
+    }
+    // Aparelhos conectados: lista, renomear e desconectar.
+    if (path === "/api/joice/aparelhos" && req.method === "GET") {
+      db.query("DELETE FROM joice_sessoes WHERE expira_em<=?").run(now());
+      const atual = sessaoAtual(req);
+      const rows = db.query(
+        "SELECT id, nome, descricao, criado_em, ultimo_acesso, expira_em FROM joice_sessoes ORDER BY ultimo_acesso DESC, criado_em DESC").all() as any[];
+      return json({ ok: true, aparelhos: rows.map((r) => ({ ...r, atual: !!atual && r.id === atual.id })) });
+    }
+    const mAparelho = /^\/api\/joice\/aparelhos\/(\d+)$/.exec(path);
+    if (mAparelho && req.method === "PUT") {
+      const b: any = await req.json().catch(() => ({}));
+      const nome = s(b.nome, 60).trim();
+      if (!nome) return json({ ok: false, message: "Escreva um nome para o aparelho." }, 400);
+      const r = db.query("UPDATE joice_sessoes SET nome=? WHERE id=?").run(nome, Number(mAparelho[1]));
+      if (!r.changes) return json({ ok: false, message: "Aparelho não encontrado." }, 404);
+      return json({ ok: true });
+    }
+    if (mAparelho && req.method === "DELETE") {
+      const atual = sessaoAtual(req);
+      if (atual && Number(mAparelho[1]) === atual.id)
+        return json({ ok: false, message: "Este é o aparelho que você está usando agora. Para sair dele, toque em Sair." }, 400);
+      const r = db.query("DELETE FROM joice_sessoes WHERE id=?").run(Number(mAparelho[1]));
+      if (!r.changes) return json({ ok: false, message: "Aparelho não encontrado." }, 404);
       return json({ ok: true });
     }
     if (path === "/api/joice/configuracoes" && req.method === "GET") {
