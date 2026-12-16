@@ -808,7 +808,7 @@ const AJUDA=[
 ['Ajustes: seu nome, logo, cidade e timbrado','<p>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, ficam o seu <b>nome completo</b>, a sua <b>cidade</b>, a sua <b>logo</b> e o <b>papel timbrado do relatório</b>.</p><ol><li>Escreva o nome exatamente como deve sair no <b>contrato</b>, nas <b>assinaturas</b> e nas <b>mensagens do WhatsApp</b>.</li><li>Escolha a <b>logo</b> para ela aparecer no topo do painel e do formulário da paciente.</li><li>Escolha a imagem do <b>timbrado</b> para o PDF do relatório sair no seu papel. Sem timbrado novo, o sistema usa o modelo padrão e troca o nome impresso pelo seu.</li><li>Toque em <b>Salvar configurações</b>.</li></ol>'],
 ['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
 ['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e a guia em que você está fica marcada com uma <b>linha sublinhada</b> embaixo do nome, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
-['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b> (também fica no fim da lista de Pacientes).</li><li>Digite a senha atual e a nova.</li></ol><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
+['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b>.</li><li>Digite a senha atual e a nova.</li></ol><p>Para sair da conta neste aparelho, toque em <b>Sair</b>, no mesmo setor <b>Conta e segurança</b> dos Ajustes.</p><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
 function atualizarAjuda(mostrar=true){
  let b=document.getElementById('btn-ajuda');
@@ -889,8 +889,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
  <button class="btn" onclick="formPaciente()">+ Adicionar paciente</button>
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
- <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
- <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
+`
  :aba==='aulas'?htmlControleAulas():aba==='avaliacao'?htmlAvaliacao():aba==='relatorio'?htmlRelatorio():aba==='financas'?htmlFinancas():aba==='config'||aba==='formulario'?htmlConfig():htmlAgenda()}`;
  if(aba==='avaliacao'&&avTela==='form')prepararAssinaturaAvaliacao();
  if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
@@ -2572,6 +2571,7 @@ function htmlConfig(){
   <p>Sua senha de acesso ao painel.</p></div></div>
   <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
   <p class="aj-dica" style="margin:10px 0 0">Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado.</p>
+  <button class="btn btn2" style="margin-top:12px" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>
  </section>`;
 }
 function atualizarPreviaCobranca(){
