@@ -39,12 +39,12 @@ font-family:inherit;font-weight:900;font-size:15px;cursor:pointer;background:var
 .avatar{position:relative;width:54px;height:54px;padding:0;cursor:pointer;font-family:inherit;border-radius:50%;flex:none;display:flex;align-items:center;justify-content:center;font-weight:900;color:var(--verde);
 background:linear-gradient(135deg,var(--salvia),#f0e3c4);border:1.5px solid var(--borda);font-size:18px}
 .avatar img{width:100%;height:100%;object-fit:cover;border-radius:50%;display:block}
-.avatar .cam{position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border-radius:50%;background:var(--verde);color:#fff;font-size:11px;display:flex;align-items:center;justify-content:center;border:2px solid #fffdf7}
+.avatar .cam{position:absolute;right:-3px;bottom:-3px;width:21px;height:21px;border-radius:50%;background:var(--verde);color:#fff;display:flex;align-items:center;justify-content:center;border:2px solid #fffdf7}.avatar .cam svg{width:12px;height:12px}
 .topo .ola{color:var(--muted);font-size:13.5px;font-weight:700}
 .topo .quem{font-family:"Cormorant Garamond",serif;font-size:25px;font-weight:700;color:var(--verde);line-height:1.1}
 .topo .acoes{margin-left:auto;display:flex;gap:9px}
 .redondo{width:46px;height:46px;border-radius:50%;border:1.5px solid var(--borda);background:#fff;color:var(--verde);cursor:pointer;
-display:flex;align-items:center;justify-content:center;font-size:19px}
+display:flex;align-items:center;justify-content:center}.redondo svg{width:21px;height:21px}
 .redondo.wa{background:#1faa55;color:#fff;border-color:#1faa55}
 .hero{position:relative;overflow:hidden;border-radius:24px;padding:24px 22px;color:#fff;margin:14px 0;
 background:linear-gradient(130deg,#123f27,#174d31 55%,#256b44);box-shadow:0 16px 36px rgba(18,63,39,.35)}
@@ -77,7 +77,7 @@ padding:11px 13px;display:flex;flex-direction:column;justify-content:center;gap:
 .item .tit{font-weight:900}.item .desc{color:var(--muted);font-size:13.5px;line-height:1.45;margin-top:2px}
 .chip{margin-left:auto;flex:none;border-radius:999px;padding:5px 12px;font-size:12px;font-weight:900;background:var(--salvia);color:var(--verde)}
 .chip.warn{background:#f6ead0;color:#9a6b1f}.chip.bad{background:#f7e3df;color:#a4443a}.chip.gold{background:#f3e7cb;color:#8a6a2f}
-.icone-caixa{width:46px;height:46px;border-radius:14px;background:#f3e7cb;color:#8a6a2f;display:flex;align-items:center;justify-content:center;font-size:21px;flex:none}
+.icone-caixa{width:46px;height:46px;border-radius:14px;background:#f3e7cb;color:#8a6a2f;display:flex;align-items:center;justify-content:center;flex:none}.icone-caixa svg{width:23px;height:23px}
 .icone-caixa.verde{background:var(--salvia);color:var(--verde)}
 .kv{display:flex;justify-content:space-between;gap:14px;padding:11px 0;border-bottom:1px solid #eee2c8}
 .kv:last-of-type{border-bottom:0}.kv span{color:var(--muted);font-weight:700}.kv b{text-align:right}
@@ -122,7 +122,7 @@ border-radius:999px;padding:13px 22px;font-weight:900;font-size:14.5px;opacity:0
 .dor-grande .de{font-family:"Cormorant Garamond",serif;font-size:38px;color:#9aa39a;font-weight:700}
 .dor-grande .seta{color:var(--dourado);font-size:26px;font-weight:900}
 .dor-grande .para{font-family:"Cormorant Garamond",serif;font-size:46px;color:var(--verde);font-weight:700}
-.cadeado{width:76px;height:76px;border-radius:50%;background:#f7e3df;color:#a4443a;font-size:34px;display:flex;align-items:center;justify-content:center;margin:6px auto 14px}
+.cadeado{width:76px;height:76px;border-radius:50%;background:#f7e3df;color:#a4443a;display:flex;align-items:center;justify-content:center;margin:6px auto 14px}.cadeado svg{width:34px;height:34px}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}.grid2{grid-template-columns:1fr 1fr;gap:14px}
 .modal-fundo{align-items:center}.modal{border-radius:24px}}
 </style></head><body><div class="wrap" id="app"></div>
@@ -140,6 +140,18 @@ const hojeISO=()=>{const h=new Date();return h.getFullYear()+'-'+String(h.getMon
 const primeiroNome=n=>(n||'').trim().split(/\s+/)[0]||'';
 const iniciais=n=>(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'P';
 const dinheiro=v=>{const n=Number(String(v||'').replace(/[^\d,.-]/g,'').replace('.','').replace(',','.'));return isFinite(n)&&n>0?'R$ '+n.toFixed(2).replace('.',','):''};
+/* Ícones em linha, mesmo traço do painel da profissional (pedido de Felipe, 16/12/2026) */
+const ICONES={
+ reposicao:'<path d="M3 12a9 9 0 1 0 2.6-6.4L3 8"/><path d="M3 3v5h5"/>',
+ contrato:'<path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/>',
+ calendario:'<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10h16M8.5 3.5v4M15.5 3.5v4"/>',
+ coracao:'<path d="M12 20.5S4 15.8 4 9.9A4.4 4.4 0 0 1 12 7a4.4 4.4 0 0 1 8 2.9c0 5.9-8 10.6-8 10.6z"/>',
+ check:'<path d="M4.5 12.5 9.5 17.5 19.5 6.5"/>',
+ camera:'<path d="M4 8h2.5l1.7-2.5h7.6L17.5 8H20a1 1 0 0 1 1 1v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V9a1 1 0 0 1 1-1z"/><circle cx="12" cy="13.5" r="3.5"/>',
+ mensagem:'<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L4 20.5l1.6-4.4A8.5 8.5 0 1 1 21 11.5z"/>',
+ sair:'<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H8"/>',
+ cadeado:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 15v2"/>'};
+function icone(nome){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nome]||''}</svg>`}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('mostra');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('mostra'),3400)}
 async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||'Algo deu errado.');e.desativado=j.desativado;e.motivo=j.motivo;throw e}return j}
@@ -164,7 +176,7 @@ function telaDesativado(motivo){$('barra').classList.add('oculto');const nome=pr
   ?`O seu contrato foi encerrado e o acesso à Área da Paciente foi desativado. Se quiser voltar a treinar com a ${nome}, é só chamar no WhatsApp — será um prazer te receber de novo.`
   :`O seu acesso foi desativado por pendência de pagamento. Regularizando a mensalidade com a ${nome}, o acesso volta na hora, com todo o seu histórico preservado.`;
  $('app').innerHTML=`${marcaHtml()}
- <div class="card login-card"><div class="cadeado">🔒</div><h1 style="font-size:32px">Acesso desativado</h1>
+ <div class="card login-card"><div class="cadeado">${icone('cadeado')}</div><h1 style="font-size:32px">Acesso desativado</h1>
  <p class="apoio">${esc(texto)}</p><div style="height:14px"></div>
  <button class="btn wa total grande" onclick="modalWhats()">Falar com a ${esc(nome)} no WhatsApp</button>
  <button class="link-btn" onclick="telaLogin()">Voltar ao login</button></div>`}
@@ -206,7 +218,7 @@ async function comprimirFoto(arquivo){const url=URL.createObjectURL(arquivo);
 async function enviarFoto(input){const arq=input.files&&input.files[0];if(!arq)return;
  try{const foto=await comprimirFoto(arq);
   await api('/api/joice/paciente/foto',{method:'POST',body:JSON.stringify({foto})});
-  fecharModal();await carregar();toast('Foto de perfil atualizada. 📷')}
+  fecharModal();await carregar();toast('Foto de perfil atualizada.')}
  catch(e){toast(e.message||'Não consegui usar essa foto. Tente outra.')}}
 async function removerFoto(){try{await api('/api/joice/paciente/foto',{method:'POST',body:JSON.stringify({foto:''})});
  fecharModal();await carregar();toast('Foto removida.')}catch(e){toast(e.message)}}
@@ -262,7 +274,7 @@ function feitosHoje(){try{return JSON.parse(localStorage.getItem('paciente_casa_
 function marcarCasa(i){let f=feitosHoje();f=f.includes(i)?f.filter(x=>x!==i):[...f,i];
  localStorage.setItem('paciente_casa_'+hojeISO(),JSON.stringify(f));desenhar();
  const total=orientacoesLista().length;
- if(total&&f.length>=total)toast('Parabéns! Você fez todas as orientações de hoje. 🎉')}
+ if(total&&f.length>=total)toast('Parabéns! Você fez todas as orientações de hoje.')}
 function chipAula(a){const hoje=hojeISO();
  if(a.status==='falta')return'<span class="chip warn">Falta avisada</span>';
  if(a.status==='confirmado')return'<span class="chip">Confirmada ✓</span>';
@@ -311,11 +323,11 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
  <div class="secao"><h2>Sua semana</h2><p>Suas aulas mais perto de hoje.</p></div>
  <div class="card">${semana.length?semana.map(a=>itemAula(a)).join(''):'<p class="apoio">Sem aulas nesta semana.</p>'}</div>
  <div class="grid2">
-  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa">↩</div>
+  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa">${icone('reposicao')}</div>
    <h3 style="font-size:23px;margin:0">Faltas e reposições</h3></div>
    <p class="apoio">${esc(MESES[Number(c.mes.slice(5,7))-1][0].toUpperCase()+MESES[Number(c.mes.slice(5,7))-1].slice(1))}: ${c.faltas} ${c.faltas===1?'falta':'faltas'} · ${c.reposFeitas} ${c.reposFeitas===1?'reposição feita':'reposições feitas'} · <b style="color:var(--verde)">${c.reposDisp} disponível</b></p>
    <button class="btn ghost total" onclick="irAba('agenda')">Ver meu controle de aulas</button></div>
-  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">📄</div>
+  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">${icone('contrato')}</div>
    <h3 style="font-size:23px;margin:0">Seu contrato</h3></div>
    <p class="apoio">${p.contrato?'Assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+(p.plano?' · plano '+esc(p.plano.toLowerCase()):'')+'.':'Contrato ainda não assinado.'}</p>
    <button class="btn ghost total" onclick="modalContrato()">Ler meu contrato</button></div>
@@ -418,7 +430,7 @@ function abaCasa(){const orient=orientacoesLista(),feitos=feitosHoje().filter(i=
  :'<p class="apoio">Nenhuma orientação registrada ainda. Quando a '+esc(primeiroNome(prof.nome))+' passar exercícios para casa, eles aparecem aqui.</p>'}
  </div>
  ${recado?`<div class="card"><div style="display:flex;gap:13px;align-items:center">
- <div class="icone-caixa">♥</div><h3 style="font-size:23px;margin:0">Recado da ${esc(primeiroNome(prof.nome))}</h3></div>
+ <div class="icone-caixa">${icone('coracao')}</div><h3 style="font-size:23px;margin:0">Recado da ${esc(primeiroNome(prof.nome))}</h3></div>
  <p class="apoio" style="font-style:italic">“${esc(recado.proximos||recado.conduta)}”</p></div>`:''}
  ${rodape()}`}
 function abaPlano(){const p=dados.paciente,c=contagensMes();
@@ -437,16 +449,16 @@ function abaPlano(){const p=dados.paciente,c=contagensMes();
  <p class="apoio" style="text-align:center">O pagamento pode ser feito adiantado; a baixa aparece aqui.</p></div>
  <div class="card"><h3 style="font-size:24px;margin:0 0 6px">Histórico de pagamentos</h3>
  ${dados.pagamentos.length?dados.pagamentos.slice(0,8).map(x=>`<div class="item">
-  <div class="icone-caixa verde">✓</div>
+  <div class="icone-caixa verde">${icone('check')}</div>
   <div><div class="tit">${esc(MESES[Number(x.data.slice(5,7))-1][0].toUpperCase()+MESES[Number(x.data.slice(5,7))-1].slice(1))} de ${x.data.slice(0,4)} · R$ ${(x.valor_centavos/100).toFixed(2).replace('.',',')}</div>
   <div class="desc">Pago em ${fmtData(x.data)}.</div></div><span class="chip">Pago</span></div>`).join('')
  :'<p class="apoio">Seus pagamentos aparecem aqui depois da primeira baixa.</p>'}</div>
  <div class="grid2">
-  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa">📄</div>
+  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa">${icone('contrato')}</div>
    <h3 style="font-size:23px;margin:0">Meu contrato</h3></div>
    <p class="apoio">${p.contrato?'Assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+'.':'Contrato ainda não assinado.'}</p>
    <button class="btn ghost total" onclick="modalContrato()">Ler o contrato</button></div>
-  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">🗓</div>
+  <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">${icone('calendario')}</div>
    <h3 style="font-size:23px;margin:0">Faltas e reposições</h3></div>
    <p class="apoio">${c.faltas} ${c.faltas===1?'falta':'faltas'} · ${c.reposFeitas} ${c.reposFeitas===1?'reposição feita':'reposições feitas'} · ${c.reposDisp} disponível</p>
    <button class="btn ghost total" onclick="irAba('agenda')">Ver controle de aulas</button></div>
@@ -466,10 +478,10 @@ function desenhar(){const p=dados.paciente;
  $('barra').innerHTML=ABAS.map(([id,nome])=>
   `<button class="${aba===id?'ativa':''}" aria-current="${aba===id?'page':'false'}" onclick="irAba('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[id]}</svg><span>${nome}</span></button>`).join('');
  const corpo=aba==='agenda'?abaAgenda():aba==='evolucao'?abaEvolucao():aba==='casa'?abaCasa():aba==='plano'?abaPlano():abaInicio();
- $('app').innerHTML=`<div class="topo"><button class="avatar" title="Foto de perfil" aria-label="Foto de perfil" onclick="modalFoto()">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(iniciais(p.nome))}<span class="cam">📷</span></button>
+ $('app').innerHTML=`<div class="topo"><button class="avatar" title="Foto de perfil" aria-label="Foto de perfil" onclick="modalFoto()">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(iniciais(p.nome))}<span class="cam">${icone('camera')}</span></button>
  <div><div class="ola">Olá, seja bem-vinda</div><div class="quem">${esc(p.nome)}</div></div>
- <div class="acoes"><button class="redondo wa" title="WhatsApp" onclick="modalWhats()">✆</button>
- <button class="redondo" title="Sair" onclick="sair()">⎋</button></div></div>${corpo}`}
+ <div class="acoes"><button class="redondo wa" title="WhatsApp" onclick="modalWhats()" aria-label="WhatsApp">${icone('mensagem')}</button>
+ <button class="redondo" title="Sair" onclick="sair()" aria-label="Sair">${icone('sair')}</button></div></div>${corpo}`}
 function rgbDe(hex){const n=parseInt(String(hex).slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 function hexDe(rgb){return '#'+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
 function mistura(hex,alvo,peso){const a=rgbDe(hex),b=rgbDe(alvo);return hexDe(a.map((v,i)=>v+(b[i]-v)*peso))}
