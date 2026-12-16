@@ -420,6 +420,28 @@ function contagensMes(){const hoje=hojeISO(),mes=hoje.slice(0,7);
   faltas:doMes.filter(a=>a.status==='falta').length,
   reposFeitas:dados.ocorrencias.filter(o=>/reposição|reposicao/i.test(o.ocorrencia)&&/realizada/i.test(o.status)).length,
   reposDisp:dados.ocorrencias.filter(o=>/pendente/i.test(o.status)||(/reposição|reposicao/i.test(o.ocorrencia)&&/dispon/i.test(o.status))).length}}
+/* Aulas por mes (duvida da Joice, 16/12/2026): mes com 5 ocorrencias
+   dos dias de aula tem mais aulas que mes com 4. Mostra o mes atual e
+   o proximo, contando as aulas ja marcadas na agenda (sem canceladas),
+   com a quebra por dia da semana para a paciente entender a diferenca. */
+function resumoMesAulas(desloc){
+ const base=dataObj(hojeISO()),d=new Date(base.getFullYear(),base.getMonth()+desloc,1);
+ const mes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
+ const aulas=dados.agenda.filter(a=>a.data.slice(0,7)===mes&&a.status!=='cancelado')
+  .slice().sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+ const porDia={};aulas.forEach(a=>{const wd=dataObj(a.data).getDay();porDia[wd]=(porDia[wd]||0)+1});
+ const detalhe=Object.keys(porDia).map(Number).sort((a,b)=>a-b)
+  .map(wd=>porDia[wd]+' '+(porDia[wd]===1?DIAS[wd].replace('-feira',''):DIAS[wd].replace('-feira','s')+(wd===0||wd===6?'s':'')))
+  .join(' · ');
+ return{mes,nome:MESES[d.getMonth()],ano:d.getFullYear(),aulas,total:aulas.length,detalhe}}
+function cartaoAulasPorMes(){
+ const atual=resumoMesAulas(0),prox=resumoMesAulas(1);
+ const linha=(r,rotulo)=>`<div class="kv"><span>${rotulo}<br><small>${esc(r.nome[0].toUpperCase()+r.nome.slice(1))} de ${r.ano}${r.detalhe?' · '+esc(r.detalhe):''}</small></span><b>${r.total} ${r.total===1?'aula':'aulas'}</b></div>`;
+ return`<div class="card"><h3 style="font-size:20px;margin:0 0 4px">Aulas por mês</h3>
+ <p class="apoio">A quantidade muda conforme o calendário: no mês em que os seus dias de aula caem 5 vezes, são mais aulas; quando caem 4, são menos. Contando as aulas já marcadas na sua agenda.</p>
+ ${linha(atual,'Este mês')}${linha(prox,'Mês que vem')}
+ ${prox.total?'':'<p class="apoio">As aulas do mês que vem ainda não foram marcadas — elas aparecem aqui quando forem agendadas.</p>'}
+ </div>`}
 function pontosDor(){return[...dados.avaliacoes.filter(a=>a.dor!==null&&a.dor!==undefined&&a.dor!=='').map(a=>({data:a.data,dor:+a.dor,rotulo:'Aval.'})),
  ...dados.evolucao.filter(e=>e.dor!==null&&e.dor!==undefined&&e.dor!=='').map(e=>({data:e.data,dor:+e.dor,rotulo:fmtData(e.data).slice(0,5)}))]
  .filter(p=>isFinite(p.dor)).sort((a,b)=>a.data<b.data?-1:1)}
@@ -509,6 +531,7 @@ function abaAgenda(){const c=contagensMes(),nomeMes=MESES[Number(c.mes.slice(5,7
   <div class="tile"><div class="num">${c.faltas}</div><div class="rot">FALTAS</div><div class="apoio2">neste mês</div></div>
   <div class="tile"><div class="num">${c.reposDisp}</div><div class="rot">REPOSIÇÃO</div><div class="apoio2">disponível</div></div>
  </div>
+ ${cartaoAulasPorMes()}
  <div class="card"><div style="display:flex;align-items:center;gap:10px">
   <h3 style="font-size:24px;margin:0">${esc(nomeMes[0].toUpperCase()+nomeMes.slice(1))} de ${c.mes.slice(0,4)}</h3>
   <span class="chip gold">Saldo: ${c.reposDisp} ${c.reposDisp===1?'reposição':'reposições'}</span></div>
@@ -520,6 +543,10 @@ function abaAgenda(){const c=contagensMes(),nomeMes=MESES[Number(c.mes.slice(5,7
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
  <button class="btn" style="flex:1" onclick="modalFalta()">Avisar que vou faltar</button>
  <button class="btn ghost" style="flex:1" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! ${souPaciente()}${esc(primeiroNome(dados.paciente.nome))}. Tenho ${c.reposDisp} ${c.reposDisp===1?'reposição disponível':'reposições disponíveis'} e queria combinar um horário. Pode ser?')">Pedir reposição</button></div></div></div>
+ ${(()=>{const prox=resumoMesAulas(1);return prox.total?`<div class="card"><div style="display:flex;align-items:center;gap:10px">
+  <h3 style="font-size:20px;margin:0">${esc(prox.nome[0].toUpperCase()+prox.nome.slice(1))} de ${prox.ano}</h3>
+  <span class="chip gold">${prox.total} ${prox.total===1?'aula':'aulas'}</span></div>
+  ${prox.aulas.map(a=>itemAula(a)).join('')}</div>`:''})()}
  ${rodape()}`}
 function graficoDor(pontos){if(!pontos.length)return'<p class="apoio">Seu gráfico aparece quando a dor for registrada na avaliação ou nas sessões.</p>';
  const W=640,H=250,padL=38,padB=36,padT=34;
