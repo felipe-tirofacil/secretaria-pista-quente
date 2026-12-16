@@ -172,6 +172,23 @@ input:focus,textarea:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(
 .hero .celula .rot{color:#a07c2c}
 .hero .celula .val{color:var(--verde)}
 .hero .botoes .btn.branco{background:linear-gradient(120deg,var(--verde),var(--verde2) 55%,var(--teal));color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(18,83,45,.26)}
+/* Cartão da próxima aula compacto e moderno: foto no topo, linhas, botões lado a lado (16/12/2026) */
+.hero{padding:0;background:#fff;border-radius:26px}
+.hero-foto{height:104px;background:linear-gradient(180deg,rgba(11,61,46,.04),rgba(11,61,46,.30)),url('/foto-padrao-proxima-aula.jpg') center 38%/cover no-repeat;display:flex;align-items:flex-end;justify-content:space-between;padding:12px 16px}
+.hero-foto .etiqueta{background:rgba(255,255,255,.92);color:var(--verde);border:1px solid var(--borda-dourada-suave);border-radius:999px;padding:5px 11px;font-size:10px;letter-spacing:.16em;box-shadow:0 6px 16px rgba(18,63,46,.16)}
+.hero-foto .hora{background:var(--verde);color:#fff;border-radius:999px;padding:5px 12px;font-size:13px;font-weight:800;box-shadow:0 6px 16px rgba(18,63,46,.28)}
+.hero-corpo{padding:15px 18px 17px}
+.hero h2{font-size:21px;margin:0 0 2px}
+.hero .quando{font-size:13.5px}
+.hero .linhas{list-style:none;margin:11px 0 13px;padding:0;border-top:1px solid #eef2ea}
+.hero .linhas li{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:7px 0;border-bottom:1px solid #eef2ea;font-size:13.5px}
+.hero .linhas .rot{color:var(--suave);font-weight:600}
+.hero .linhas .val{color:var(--verde);font-weight:800;text-align:right}
+.hero .linhas .ponto{display:inline-block;width:8px;height:8px;border-radius:50%;background:#d9a441;margin-right:7px;vertical-align:1px}
+.hero .linhas .ponto.ok{background:#1faa55}.hero .linhas .ponto.falta{background:#c0392b}
+.hero .botoes{display:flex;gap:9px}
+.hero .botoes .btn{flex:1;width:auto;padding:13px 8px;font-size:13.5px;border-radius:999px}
+.hero .botoes .btn.vazado{background:#fff;color:var(--verde2);border:1.5px solid var(--borda-dourada-suave)}
 .tile{background:rgba(255,255,255,.92);border:1.5px solid var(--borda-dourada-suave);border-radius:20px;box-shadow:var(--anel-dourado),0 10px 26px rgba(18,63,46,.08);padding:16px 14px 13px}
 .tile .num{font-size:25px}
 .tile .rot{color:var(--dourado)}
@@ -200,7 +217,7 @@ input:focus,textarea:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(
 .dor-grande .de{font-size:30px;color:#9aa39a}.dor-grande .para{font-size:36px}.dor-grande .seta{color:var(--dourado)}
 .barra{width:min(696px,calc(100% - 24px))}
 .toast{background:var(--verde);font-weight:800}
-@media(max-width:760px){.wrap{padding:16px 13px 122px}.topo-painel img{height:72px}.card{padding:22px 18px}.hero{padding:24px 20px}}
+@media(max-width:760px){.wrap{padding:16px 13px 122px}.topo-painel img{height:72px}.card{padding:22px 18px}.hero{padding:0}.hero-foto{height:96px}}
 @media(min-width:761px){.wrap{max-width:760px;padding-top:28px}.modal{border-radius:30px}.btn:hover{transform:translateY(-1px)}}
 @media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
 </style></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
@@ -381,14 +398,15 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
  const orient=orientacoesLista(),feitos=contarFeitos(orient);
  const semana=dados.agenda.filter(a=>a.status!=='cancelado').filter(a=>{
    const diff=(dataObj(a.data)-dataObj(hojeISO()))/864e5;return diff>=-3&&diff<=7}).slice(0,4);
- const hero=prox?`<div class="hero"><div class="etiqueta">SUA PRÓXIMA AULA</div>
+ const hero=prox?`<div class="hero"><div class="hero-foto"><span class="etiqueta">SUA PRÓXIMA AULA</span><span class="hora">${esc(prox.hora)}</span></div>
+  <div class="hero-corpo">
   <h2>${esc(prox.tipo||'Aula de fisioterapia')}</h2>
-  <div class="quando">${esc(DIAS[dataObj(prox.data).getDay()][0].toUpperCase()+DIAS[dataObj(prox.data).getDay()].slice(1))}, ${Number(prox.data.slice(8,10))} de ${MESES[dataObj(prox.data).getMonth()]} · ${esc(prox.hora)}</div>
-  <div class="grade">
-  <div class="celula"><span class="rot">PROFISSIONAL</span><span class="val">Com a ${esc(primeiroNome(prof.nome))}</span></div>
-  ${prox.duracao?`<div class="celula"><span class="rot">DURAÇÃO</span><span class="val">${Number(prox.duracao)===60?'50 minutos + 10 de tolerância':esc(prox.duracao)+' minutos'}</span></div>`:''}
-  ${prox.modalidade?`<div class="celula"><span class="rot">MODALIDADE</span><span class="val">${esc(modalidadeTexto(prox.modalidade))}</span></div>`:''}
-  <div class="celula"><span class="rot">SITUAÇÃO</span><span class="val">${prox.status==='confirmado'?'Presença confirmada ✓':prox.status==='falta'?'Falta avisada — reposição a combinar':'Aguardando confirmação'}</span></div></div>
+  <div class="quando">${esc(DIAS[dataObj(prox.data).getDay()][0].toUpperCase()+DIAS[dataObj(prox.data).getDay()].slice(1))}, ${Number(prox.data.slice(8,10))} de ${MESES[dataObj(prox.data).getMonth()]}</div>
+  <ul class="linhas">
+  <li><span class="rot">Profissional</span><span class="val">Com a ${esc(primeiroNome(prof.nome))}</span></li>
+  ${prox.duracao?`<li><span class="rot">Duração</span><span class="val">${Number(prox.duracao)===60?'50 min + 10 de tolerância':esc(prox.duracao)+' minutos'}</span></li>`:''}
+  ${prox.modalidade?`<li><span class="rot">Modalidade</span><span class="val">${esc(modalidadeTexto(prox.modalidade))}</span></li>`:''}
+  <li><span class="rot">Situação</span><span class="val"><span class="ponto ${prox.status==='confirmado'?'ok':prox.status==='falta'?'falta':''}"></span>${prox.status==='confirmado'?'Presença confirmada':prox.status==='falta'?'Falta avisada':'Aguardando confirmação'}</span></li></ul>
   <div class="botoes">
   ${prox.status==='confirmado'
     ?`<button class="btn gold" onclick="toast('Presença já confirmada. Até lá!')">✓ Presença confirmada</button>`
@@ -396,9 +414,9 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
     ?`<button class="btn branco" onclick="modalFalta()">Falta avisada</button>`
     :`<button class="btn branco" onclick="acaoAula(${prox.id},'confirmar')">Confirmar presença</button>
       <button class="btn vazado" onclick="modalFalta()">Não vou poder ir</button>`}
-  </div></div>`
- :`<div class="hero"><div class="etiqueta">SUA PRÓXIMA AULA</div><h2>Nenhuma aula marcada</h2>
-   <div class="quando">Quando a ${esc(primeiroNome(prof.nome))} marcar suas aulas, elas aparecem aqui.</div></div>`;
+  </div></div></div>`
+ :`<div class="hero"><div class="hero-foto"><span class="etiqueta">SUA PRÓXIMA AULA</span></div><div class="hero-corpo"><h2>Nenhuma aula marcada</h2>
+   <div class="quando">Quando a ${esc(primeiroNome(prof.nome))} marcar suas aulas, elas aparecem aqui.</div></div></div>`;
  return`${hero}
  <div class="tiles">
   <button class="tile" onclick="irAba('plano')"><div class="num">${p.vencimento?fmtData(p.vencimento).slice(0,5):'—'}</div>
