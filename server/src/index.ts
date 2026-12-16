@@ -161,7 +161,7 @@ const server = Bun.serve({
         for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) index.headers.set(k, v);
         index.headers.set("Content-Security-Policy",
           "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-          "img-src 'self' data: blob:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+          "img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
         if (path.startsWith("/painel") || path.startsWith("/paciente") || path.startsWith("/evolucao"))
           index.headers.set("X-Robots-Tag", "noindex, nofollow");
         // Anti-cache total do HTML da Joice (16/12/2026): o Safari do

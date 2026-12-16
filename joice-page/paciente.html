@@ -115,6 +115,9 @@ border-radius:999px;padding:13px 22px;font-weight:900;font-size:14.5px;opacity:0
 .exercicio.feito .n{background:var(--verde);color:#fff}
 .exercicio .dose{display:inline-block;background:var(--salvia);color:var(--verde);border-radius:999px;padding:3px 11px;font-size:12.5px;font-weight:900;margin-top:7px}
 .exercicio .btn{margin-left:auto;flex:none;min-height:40px;padding:8px 15px;font-size:13.5px}
+.exercicio .corpo{flex:1;min-width:0}
+.exercicio video{width:100%;max-height:360px;border-radius:14px;margin-top:10px;background:#10241a;display:block}
+.exercicio .obs{color:var(--muted);font-size:14px;line-height:1.55;margin-top:5px;white-space:pre-line}
 .comparador{position:relative;border-radius:18px;overflow:hidden;background:#efe6d0;aspect-ratio:4/3;border:1.5px solid var(--borda)}
 .comparador img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .comparador .depois{clip-path:inset(0 0 0 50%)}
@@ -275,13 +278,23 @@ function contagensMes(){const hoje=hojeISO(),mes=hoje.slice(0,7);
 function pontosDor(){return[...dados.avaliacoes.filter(a=>a.dor!==null&&a.dor!==undefined&&a.dor!=='').map(a=>({data:a.data,dor:+a.dor,rotulo:'Aval.'})),
  ...dados.evolucao.filter(e=>e.dor!==null&&e.dor!==undefined&&e.dor!=='').map(e=>({data:e.data,dor:+e.dor,rotulo:fmtData(e.data).slice(0,5)}))]
  .filter(p=>isFinite(p.dor)).sort((a,b)=>a.data<b.data?-1:1)}
-function orientacoesLista(){const e=[...dados.evolucao].reverse().find(x=>x.orientacoes);
- if(!e)return[];return String(e.orientacoes).split(/\n|;/).map(s=>s.trim()).filter(Boolean)}
+/* Exercícios para casa: os com vídeo e observação vêm do painel;
+   orientações antigas em texto continuam aparecendo junto. */
+function orientacoesLista(){
+ const comVideo=(dados.exercicios_casa||[]).map(ex=>({chave:'ex'+ex.id,titulo:ex.titulo||'Exercício para casa',
+  observacao:ex.observacao||'',video_url:ex.video_url||''}));
+ const e=[...dados.evolucao].reverse().find(x=>x.orientacoes);
+ const texto=e?String(e.orientacoes).split(/\n|;/).map(s=>s.trim()).filter(Boolean)
+  .filter(linha=>!comVideo.some(ex=>ex.titulo.toLowerCase()===linha.toLowerCase()))
+  .map(linha=>({chave:'txt:'+linha,titulo:linha,observacao:'',video_url:''})):[];
+ return[...comVideo,...texto]}
 function feitosHoje(){try{return JSON.parse(localStorage.getItem('paciente_casa_'+hojeISO())||'[]')}catch(_){return[]}}
-function marcarCasa(i){let f=feitosHoje();f=f.includes(i)?f.filter(x=>x!==i):[...f,i];
+function estaFeito(o,i){const f=feitosHoje();return f.includes(o.chave)||f.includes(i)}
+function contarFeitos(orient){return orient.filter((o,i)=>estaFeito(o,i)).length}
+function marcarCasa(chave){let f=feitosHoje();f=f.includes(chave)?f.filter(x=>x!==chave):[...f,chave];
  localStorage.setItem('paciente_casa_'+hojeISO(),JSON.stringify(f));desenhar();
- const total=orientacoesLista().length;
- if(total&&f.length>=total)toast('Parabéns! Você fez todas as orientações de hoje.')}
+ const orient=orientacoesLista();
+ if(orient.length&&contarFeitos(orient)>=orient.length)toast('Parabéns! Você fez todos os exercícios de hoje.')}
 function chipAula(a){const hoje=hojeISO();
  if(a.status==='falta')return'<span class="chip warn">Falta avisada</span>';
  if(a.status==='confirmado')return'<span class="chip">Confirmada ✓</span>';
@@ -295,7 +308,7 @@ function itemAula(a,desc){const d=dataObj(a.data);
  ${desc?`<div class="desc">${esc(desc)}</div>`:''}</div>${chipAula(a)}</div>`}
 function rodape(){return`<div class="rodape">${esc(prof.nome)} · Fisioterapia &amp; Pilates<br>Área da Paciente</div>`}
 function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),pontos=pontosDor();
- const orient=orientacoesLista(),feitos=feitosHoje().filter(i=>i<orient.length).length;
+ const orient=orientacoesLista(),feitos=contarFeitos(orient);
  const semana=dados.agenda.filter(a=>a.status!=='cancelado').filter(a=>{
    const diff=(dataObj(a.data)-dataObj(hojeISO()))/864e5;return diff>=-3&&diff<=7}).slice(0,4);
  const hero=prox?`<div class="hero"><div class="etiqueta">SUA PRÓXIMA AULA</div>
@@ -419,27 +432,28 @@ function abaEvolucao(){const pontos=pontosDor();
   ${e.observacoes||e.conduta?`<div class="desc">${esc(e.observacoes||e.conduta)}</div>`:''}</div></div>`}).join('')
  :'<p class="apoio">Suas sessões registradas aparecem aqui.</p>'}</div>
  ${rodape()}`}
-function abaCasa(){const orient=orientacoesLista(),feitos=feitosHoje().filter(i=>i<orient.length);
- const recado=[...dados.evolucao].reverse().find(e=>e.proximos||e.conduta);
+function abaCasa(){const orient=orientacoesLista(),feitos=contarFeitos(orient);
+ const recado=[...dados.evolucao].reverse().find(e=>e.proximos);
  return`<div class="secao"><h2>Orientações para casa</h2>
- <p>Exercícios que a ${esc(primeiroNome(prof.nome))} passou para você fazer entre as aulas. Marque conforme for fazendo.</p></div>
+ <p>Exercícios que a ${esc(primeiroNome(prof.nome))} passou para você fazer entre as aulas. Assista ao vídeo, leia como fazer e marque conforme for fazendo.</p></div>
  <div class="card"><div style="display:flex;align-items:center;gap:10px">
  <h3 style="font-size:24px;margin:0">Hoje</h3>
- <span class="chip">${feitos.length} de ${orient.length} feitos</span></div>
- <div class="progresso"><i style="width:${orient.length?Math.round(feitos.length/orient.length*100):0}%"></i></div>
- ${orient.length?orient.map((o,i)=>{const partes=o.split(/[:–-]\s+/);const tit=partes[0];const resto=partes.slice(1).join(' — ');
-  const dose=(o.match(/(\d+\s*(séries|serie|repetições|x|segundos|minutos)[^.,;]*)/i)||[])[0]||'';
-  return`<div class="exercicio ${feitos.includes(i)?'feito':''}">
-  <div class="n">${feitos.includes(i)?'✓':i+1}</div>
-  <div><div class="tit" style="font-weight:900">${esc(tit)}</div>
-  ${resto?`<div class="desc" style="color:var(--muted);font-size:13.5px;line-height:1.45">${esc(resto)}</div>`:''}
-  ${dose?`<span class="dose">${esc(dose)}</span>`:''}</div>
-  <button class="btn ${feitos.includes(i)?'ghost':''}" onclick="marcarCasa(${i})">${feitos.includes(i)?'Desfazer':'Fiz ✓'}</button></div>`}).join('')
- :'<p class="apoio">Nenhuma orientação registrada ainda. Quando a '+esc(primeiroNome(prof.nome))+' passar exercícios para casa, eles aparecem aqui.</p>'}
+ <span class="chip">${feitos} de ${orient.length} feitos</span></div>
+ <div class="progresso"><i style="width:${orient.length?Math.round(feitos/orient.length*100):0}%"></i></div>
+ ${orient.length?orient.map((o,i)=>{const feito=estaFeito(o,i);
+  const dose=(o.titulo.match(/(\d+\s*(séries|serie|repetições|x|segundos|minutos)[^.,;]*)/i)||[])[0]||'';
+  return`<div class="exercicio ${feito?'feito':''}">
+  <div class="n">${feito?'✓':i+1}</div>
+  <div class="corpo"><div class="tit" style="font-weight:900">${esc(o.titulo)}</div>
+  ${o.observacao?`<div class="obs">${esc(o.observacao)}</div>`:''}
+  ${dose&&!o.observacao?`<span class="dose">${esc(dose)}</span>`:''}
+  ${o.video_url?`<video controls playsinline preload="metadata" src="${esc(o.video_url)}" aria-label="Vídeo de como fazer: ${esc(o.titulo)}"></video>`:''}</div>
+  <button class="btn ${feito?'ghost':''}" onclick="marcarCasa('${esc(o.chave).replace(/'/g,"\\'")}')">${feito?'Desfazer':'Fiz ✓'}</button></div>`}).join('')
+ :'<p class="apoio">Nenhum exercício registrado ainda. Quando a '+esc(primeiroNome(prof.nome))+' passar exercícios para casa, eles aparecem aqui, com vídeo e observação de como fazer.</p>'}
  </div>
  ${recado?`<div class="card"><div style="display:flex;gap:13px;align-items:center">
  <div class="icone-caixa">${icone('coracao')}</div><h3 style="font-size:23px;margin:0">Recado da ${esc(primeiroNome(prof.nome))}</h3></div>
- <p class="apoio" style="font-style:italic">“${esc(recado.proximos||recado.conduta)}”</p></div>`:''}
+ <p class="apoio" style="font-style:italic">“${esc(recado.proximos)}”</p></div>`:''}
  ${rodape()}`}
 function abaPlano(){const p=dados.paciente,c=contagensMes();
  return`<div class="secao"><h2>Meu plano e pagamentos</h2>

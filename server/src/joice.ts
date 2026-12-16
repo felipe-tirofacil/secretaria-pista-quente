@@ -2,7 +2,7 @@
 // + painel dela, servidos no domínio joiceferreirafisio.com.br pelo
 // mesmo servidor da Secretaria. A paciente nunca vê marca Tiro Fácil.
 // Cadastro concluído cai direto no painel (sem WhatsApp, sem pagamento).
-import { createHash, randomBytes } from "node:crypto";
+import { createHash, createHmac, randomBytes, timingSafeEqual } from "node:crypto";
 import { getSqlite } from "./db";
 
 // Mesmas protecoes da Secretaria (14/12/2026, pedido do Felipe):
@@ -196,6 +196,19 @@ function garantirFinanceiro() {
     observacao TEXT NOT NULL DEFAULT '', criado_em INTEGER NOT NULL)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_fotos_posturais_paciente
     ON joice_fotos_posturais (paciente_id, data, id)`);
+  // Exercicios para casa (16/12/2026): cada exercicio tem titulo,
+  // observacao de como fazer e video opcional anexado pela
+  // profissional. O video fica em tabela propria (BLOB) e e servido
+  // por link assinado com Range, sem pesar a pagina da paciente.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_exercicios_casa (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    evolucao_id INTEGER, titulo TEXT NOT NULL DEFAULT '',
+    observacao TEXT NOT NULL DEFAULT '',
+    video_nome TEXT NOT NULL DEFAULT '', video_tipo TEXT NOT NULL DEFAULT '',
+    video_tamanho INTEGER NOT NULL DEFAULT 0, video_dados BLOB,
+    criado_em INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_exercicios_casa_paciente
+    ON joice_exercicios_casa (paciente_id, id)`);
   // Evolucao no modelo Pilates Classico (15/12/2026): campos da
   // ficha nova guardados em JSON na coluna dados, sem perder os
   // campos antigos (dor/observacoes/conduta/proximos/fotos).
@@ -520,6 +533,47 @@ function travaCapacidade(db: any, data: string, ini: number, fim: number,
   return `Horário das ${hora} já está cheio (capacidade de ${capacidade} pacientes). Já estão: ${quem}.`;
 }
 
+
+// --- Exercicios para casa com video (16/12/2026) ----------------------
+// Link do video assinado e com validade: a tag <video> nao manda o
+// token de login, entao o endereco carrega uma assinatura curta que
+// so vale para aquele exercicio, aquela paciente e por 7 dias.
+const VIDEO_MAX_BYTES = 50 * 1024 * 1024;
+const VIDEO_TIPOS: Record<string, string> = {
+  "video/mp4": "video/mp4", "video/quicktime": "video/quicktime",
+  "video/webm": "video/webm", "video/x-m4v": "video/mp4",
+};
+function segredoVideo(): string {
+  let seg = configGet("video_secret");
+  if (!seg || typeof seg !== "string") {
+    seg = randomBytes(32).toString("hex");
+    configSet("video_secret", seg);
+  }
+  return seg;
+}
+function assinarVideo(exercicioId: number, pacienteId: number): string {
+  const exp = now() + 7 * 864e5;
+  const base = `${exercicioId}.${pacienteId}.${exp}`;
+  const sig = createHmac("sha256", segredoVideo()).update(base).digest("hex").slice(0, 40);
+  return `${exp}.${sig}`;
+}
+function videoUrl(ex: any): string {
+  if (!ex.video_tamanho) return "";
+  return `/api/joice/exercicio-video/${ex.id}?t=${assinarVideo(ex.id, ex.paciente_id)}`;
+}
+function exercicioCasaJson(ex: any): any {
+  return { id: ex.id, paciente_id: ex.paciente_id, evolucao_id: ex.evolucao_id,
+    titulo: ex.titulo, observacao: ex.observacao, video_nome: ex.video_nome,
+    video_tipo: ex.video_tipo, video_tamanho: ex.video_tamanho,
+    video_url: videoUrl(ex), criado_em: ex.criado_em };
+}
+function listarExerciciosCasa(pacienteId: number): any[] {
+  return (getSqlite().query(
+    `SELECT id,paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,criado_em
+     FROM joice_exercicios_casa WHERE paciente_id=? ORDER BY id`).all(pacienteId) as any[])
+    .map(exercicioCasaJson);
+}
+
 export async function handleJoiceApi(req: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
   if (!path.startsWith("/api/joice/")) return null;
@@ -679,6 +733,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const fotosPosturais = db.query("SELECT data,anterior,lateral,posterior,observacao FROM joice_fotos_posturais WHERE paciente_id=? ORDER BY data,id").all(pac.id);
         const pagamentos = db.query("SELECT valor_centavos,data FROM joice_pagamentos WHERE paciente_id=? ORDER BY data DESC,id DESC").all(pac.id);
         const ocorrencias = db.query("SELECT data,aula,ocorrencia,justificativa,direito,status FROM joice_controle_aulas WHERE paciente_id=? ORDER BY data,id").all(pac.id);
+        const exercicios_casa = listarExerciciosCasa(pac.id);
         return json({ ok: true,
           profissional: { nome: perfil.nome_profissional, crefito: perfil.crefito, logo: perfil.logo,
             cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_fundo: perfil.cor_fundo },
@@ -687,7 +742,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
             pago: !!pac.pago, forma_pagamento: pac.forma_pagamento || "", contrato: !!pac.contrato,
             foto_perfil: pac.foto_perfil || "",
             assinado_em: pac.assinado_em || null },
-          agenda, evolucao, avaliacoes, fotos_posturais: fotosPosturais, pagamentos, ocorrencias });
+          agenda, evolucao, avaliacoes, fotos_posturais: fotosPosturais, pagamentos, ocorrencias, exercicios_casa });
       }
       if (path === "/api/joice/paciente/foto" && req.method === "POST") {
         const b: any = await req.json().catch(() => ({}));
@@ -716,6 +771,41 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
           "Content-Disposition": `attachment; filename="Contrato.pdf"`, ...JOICE_SECURITY_HEADERS } });
       }
       return json({ ok: false, message: "Não encontrado." }, 404);
+    }
+    // Video do exercicio para casa: link assinado (painel e Area da
+    // Paciente), com Range para tocar progressivamente no celular.
+    const mVideoCasa = /^\/api\/joice\/exercicio-video\/(\d+)$/.exec(path);
+    if (mVideoCasa && req.method === "GET") {
+      const ex = db.query("SELECT * FROM joice_exercicios_casa WHERE id=?")
+        .get(Number(mVideoCasa[1])) as any;
+      const [expStr, sig] = (url.searchParams.get("t") || "").split(".");
+      const exp = Number(expStr);
+      const esperado = createHmac("sha256", segredoVideo())
+        .update(`${mVideoCasa[1]}.${ex?.paciente_id}.${exp}`).digest("hex").slice(0, 40);
+      const sigOk = !!sig && sig.length === esperado.length &&
+        timingSafeEqual(Buffer.from(sig), Buffer.from(esperado));
+      if (!ex || !ex.video_dados || !exp || exp < now() || !sigOk)
+        return json({ ok: false, message: "Vídeo não encontrado ou link vencido. Atualize a página." }, 404);
+      const dados = Buffer.from(ex.video_dados as Uint8Array);
+      const headers: Record<string, string> = {
+        "Content-Type": ex.video_tipo || "video/mp4",
+        "Accept-Ranges": "bytes",
+        "Content-Disposition": `inline; filename="exercicio-${ex.id}"`,
+        ...JOICE_SECURITY_HEADERS, "Cache-Control": "private, max-age=3600",
+      };
+      const range = req.headers.get("range");
+      const m = range ? /^bytes=(\d*)-(\d*)$/.exec(range.trim()) : null;
+      if (m) {
+        const inicio = m[1] ? Number(m[1]) : 0;
+        const fim = m[2] ? Math.min(Number(m[2]), dados.length - 1) : dados.length - 1;
+        if (inicio < dados.length && inicio <= fim) {
+          headers["Content-Range"] = `bytes ${inicio}-${fim}/${dados.length}`;
+          headers["Content-Length"] = String(fim - inicio + 1);
+          return new Response(dados.subarray(inicio, fim + 1), { status: 206, headers });
+        }
+      }
+      headers["Content-Length"] = String(dados.length);
+      return new Response(dados, { headers });
     }
     if (!autenticada(req)) return json({ ok: false, message: "Entre com a senha do painel." }, 401);
 
@@ -964,6 +1054,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_evolucao WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_avaliacoes WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_fotos_posturais WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_exercicios_casa WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_relatorios WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_controle_aulas WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_controle_obs WHERE paciente_id=?").run(pid);
@@ -1091,6 +1182,51 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);
     if (mEvoId && req.method === "DELETE") {
       db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      return json({ ok: true });
+    }
+    // Exercicios para casa: listar, adicionar (com video anexado) e
+    // apagar. Upload em multipart para o video nao virar texto gigante.
+    const mExCasa = /^\/api\/joice\/pacientes\/(\d+)\/exercicios-casa$/.exec(path);
+    if (mExCasa && req.method === "GET") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mExCasa[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      return json({ ok: true, exercicios_casa: listarExerciciosCasa(Number(mExCasa[1])) });
+    }
+    if (mExCasa && req.method === "POST") {
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mExCasa[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const form = await req.formData().catch(() => null);
+      if (!form) return json({ ok: false, message: "Envio inválido. Tente de novo." }, 400);
+      const titulo = s(form.get("titulo"), 160);
+      const observacao = s(form.get("observacao"), 2000);
+      const evolucaoId = Number(form.get("evolucao_id")) || null;
+      const arquivo = form.get("video");
+      let videoNome = "", videoTipo = "", videoDados: Uint8Array | null = null;
+      if (arquivo && typeof arquivo !== "string" && arquivo.size > 0) {
+        if (arquivo.size > VIDEO_MAX_BYTES)
+          return json({ ok: false, message: "Vídeo muito grande (máximo 50 MB). Grave um vídeo mais curto ou envie em qualidade menor." }, 400);
+        const ext = (arquivo.name || "").toLowerCase().split(".").pop() || "";
+        videoTipo = VIDEO_TIPOS[arquivo.type] ||
+          (ext === "mp4" || ext === "m4v" ? "video/mp4" : ext === "mov" ? "video/quicktime" : ext === "webm" ? "video/webm" : "");
+        if (!videoTipo)
+          return json({ ok: false, message: "Formato de vídeo não aceito. Envie MP4, MOV ou WebM." }, 400);
+        videoNome = s(arquivo.name, 160);
+        videoDados = new Uint8Array(await arquivo.arrayBuffer());
+      }
+      if (!titulo && !observacao && !videoDados)
+        return json({ ok: false, message: "Escreva o nome do exercício ou anexe um vídeo." }, 400);
+      const r = db.query(`INSERT INTO joice_exercicios_casa
+        (paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,video_dados,criado_em)
+        VALUES (?,?,?,?,?,?,?,?,?)`).run(Number(mExCasa[1]), evolucaoId,
+          titulo || "Exercício para casa", observacao, videoNome, videoTipo,
+          videoDados ? videoDados.length : 0, videoDados, now());
+      const novo = db.query(`SELECT id,paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,criado_em
+        FROM joice_exercicios_casa WHERE id=?`).get(Number(r.lastInsertRowid)) as any;
+      return json({ ok: true, exercicio: exercicioCasaJson(novo) });
+    }
+    const mExCasaId = /^\/api\/joice\/exercicios-casa\/(\d+)$/.exec(path);
+    if (mExCasaId && req.method === "DELETE") {
+      db.query("DELETE FROM joice_exercicios_casa WHERE id=?").run(Number(mExCasaId[1]));
       return json({ ok: true });
     }
     // Fotos posturais novas da evolucao: listar, adicionar e apagar.
