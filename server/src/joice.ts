@@ -243,8 +243,20 @@ function corValida(v: unknown): string | null {
   if (!cor) return "";
   return /^#[0-9a-f]{6}$/.test(cor) ? cor : null;
 }
-function perfilJoice(): { rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; mensagem_aniversario: string; cor_principal: string; cor_destaque: string; cor_barra: string; cor_fundo: string; cor_borda: string; bordas_ativas: boolean } {
+// Identidade da profissional (15/12/2026): nome, logo, cidade e
+// timbrado ficam nos Ajustes para o mesmo sistema servir a qualquer
+// fisioterapeuta. Sem nada salvo, vale o padrao atual da Joice.
+function imagemPerfilValida(v: unknown): string | null {
+  const img = s(v, 3000000);
+  if (!img) return "";
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) ? img : null;
+}
+function perfilJoice(): { nome_profissional: string; cidade: string; logo: string; timbrado_relatorio: string; rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; mensagem_aniversario: string; cor_principal: string; cor_destaque: string; cor_barra: string; cor_fundo: string; cor_borda: string; bordas_ativas: boolean } {
   return {
+    nome_profissional: String(configGet("perfil_nome") ?? "").trim() || "Joice Ferreira Silva",
+    cidade: String(configGet("perfil_cidade") ?? "").trim() || "Divinópolis – MG",
+    logo: imagemPerfilValida(configGet("perfil_logo")) ?? "",
+    timbrado_relatorio: imagemPerfilValida(configGet("perfil_timbrado_relatorio")) ?? "",
     rubrica: String(configGet("perfil_rubrica") ?? ""),
     crefito: String(configGet("perfil_crefito") ?? ""),
     mensagem_cobranca: String(configGet("perfil_msg_cobranca") ?? ""),
@@ -446,7 +458,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     // da paciente abrir nas cores dela. Nenhum dado pessoal.
     if (path === "/api/joice/aparencia" && req.method === "GET") {
       const perfil = perfilJoice();
-      return json({ ok: true, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra, cor_fundo: perfil.cor_fundo, cor_borda: perfil.cor_borda, bordas_ativas: perfil.bordas_ativas });
+      return json({ ok: true, nome_profissional: perfil.nome_profissional, cidade: perfil.cidade, logo: perfil.logo, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra, cor_fundo: perfil.cor_fundo, cor_borda: perfil.cor_borda, bordas_ativas: perfil.bordas_ativas });
     }
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
@@ -491,7 +503,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (mComp && req.method === "GET") {
       const comp = db.query("SELECT * FROM joice_compartilhamentos WHERE token=? AND revogado=0").get(mComp[1]) as any;
       if (!comp || (comp.expira_em && comp.expira_em < now()))
-        return json({ ok: false, message: "Este link não está mais válido. Peça um novo para a Joice." }, 404);
+        return json({ ok: false, message: `Este link não está mais válido. Peça um novo para ${perfilJoice().nome_profissional.split(" ").slice(0, 2).join(" ")}.` }, 404);
       const pac = db.query("SELECT nome FROM joice_pacientes WHERE id=?").get(comp.paciente_id) as any;
       if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
       const regs = (db.query("SELECT * FROM joice_evolucao WHERE paciente_id=? AND visivel=1 ORDER BY data, id")
@@ -511,7 +523,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         "SELECT * FROM joice_contrato_links WHERE token_hash=? AND revogado=0 AND usado_em IS NULL")
         .get(tokenHash(mContrato[1])) as any;
       if (!link || link.expira_em < now())
-        return json({ ok: false, message: "Este link não está mais válido. Peça um novo para a Joice." }, 404);
+        return json({ ok: false, message: `Este link não está mais válido. Peça um novo para ${perfilJoice().nome_profissional.split(" ").slice(0, 2).join(" ")}.` }, 404);
       const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(link.paciente_id) as any;
       if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
       if (pac.contrato)
@@ -573,6 +585,19 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         configSet("perfil_rubrica", rub);
       }
       if (b.crefito !== undefined) configSet("perfil_crefito", s(b.crefito, 60));
+      if (b.nome_profissional !== undefined) {
+        const nome = s(b.nome_profissional, 160).trim();
+        if (nome.split(/\s+/).length < 2) return json({ ok: false, message: "Informe o nome completo da profissional." }, 400);
+        configSet("perfil_nome", nome);
+      }
+      if (b.cidade !== undefined) configSet("perfil_cidade", s(b.cidade, 120).trim());
+      for (const [campo, chave] of [["logo", "perfil_logo"], ["timbrado_relatorio", "perfil_timbrado_relatorio"]] as const) {
+        if (b[campo] !== undefined) {
+          const img = imagemPerfilValida(b[campo]);
+          if (img === null) return json({ ok: false, message: "Imagem inválida. Escolha um arquivo JPG, PNG ou WebP." }, 400);
+          configSet(chave, img);
+        }
+      }
       if (b.mensagem_cobranca !== undefined) configSet("perfil_msg_cobranca", s(b.mensagem_cobranca, 1000).trim());
       if (b.mensagem_lembrete !== undefined) configSet("perfil_msg_lembrete", s(b.mensagem_lembrete, 1000).trim());
       if (b.mensagem_aniversario !== undefined) configSet("perfil_msg_aniversario", s(b.mensagem_aniversario, 1000).trim());
@@ -1150,8 +1175,9 @@ function minutos(hora: string): number {
 // Texto EXATO do contrato autorizado na pagina de cadastro. Se o texto
 // da pagina mudar, mudar aqui junto, palavra por palavra.
 const CONTRATO_TITULO = "Contrato de Prestação de Serviços de Fisioterapia";
-const CONTRATO_INTRO =
-  "Pelo presente termo, de um lado Joice Ferreira Silva, fisioterapeuta, doravante denominada PROFISSIONAL, e de outro lado o(a) cliente identificado(a) no cadastro acima, doravante denominado(a) CLIENTE, celebram o presente contrato de prestação de serviços de fisioterapia, nas condições a seguir.";
+function contratoIntro(nomeProfissional: string): string {
+  return `Pelo presente termo, de um lado ${nomeProfissional}, fisioterapeuta, doravante denominada PROFISSIONAL, e de outro lado o(a) cliente identificado(a) no cadastro acima, doravante denominado(a) CLIENTE, celebram o presente contrato de prestação de serviços de fisioterapia, nas condições a seguir.`;
+}
 const CONTRATO_CLAUSULAS: [string, string][] = [
   ["1. Do objeto.", "A PROFISSIONAL prestará ao(à) CLIENTE serviços de fisioterapia, que podem incluir avaliação, planejamento terapêutico e sessões de tratamento, de acordo com a necessidade clínica identificada e com a conduta profissional adequada a cada caso."],
   ["2. Das sessões e do agendamento.", "As sessões serão realizadas em datas e horários combinados previamente entre as partes. O(A) CLIENTE compromete-se a comparecer pontualmente e, caso precise faltar ou remarcar, a avisar a PROFISSIONAL com a maior antecedência possível, para que o horário possa ser reorganizado."],
@@ -1170,8 +1196,9 @@ function fmtDataBR(v: string): string {
 export async function contratoPdf(p: any): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
+  const perfil = perfilJoice();
   doc.setTitle(`Contrato - ${p.nome}`);
-  doc.setAuthor("Joice Ferreira Silva - Fisioterapia");
+  doc.setAuthor(`${perfil.nome_profissional} - Fisioterapia`);
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
   const fonteBold = await doc.embedFont(StandardFonts.HelveticaBold);
   const fonteItalica = await doc.embedFont(StandardFonts.HelveticaOblique);
@@ -1201,8 +1228,7 @@ export async function contratoPdf(p: any): Promise<Uint8Array> {
     y -= espacoDepois;
   };
   // Cabecalho
-  const perfil = perfilJoice();
-  paragrafo("Joice Ferreira Silva", fonteBold, 15, verde, 0);
+  paragrafo(perfil.nome_profissional, fonteBold, 15, verde, 0);
   paragrafo("FISIOTERAPIA", fonteBold, 9, dourado, perfil.crefito ? 2 : 4);
   if (perfil.crefito) paragrafo("CREFITO " + perfil.crefito, fonte, 9.5, cinza, 4);
   pagina.drawLine({ start: { x: MARG, y }, end: { x: LARG - MARG, y }, thickness: 1.2, color: dourado });
@@ -1217,7 +1243,7 @@ export async function contratoPdf(p: any): Promise<Uint8Array> {
   ];
   for (const [rotulo, valor] of dados) if (valor) paragrafo(`${rotulo}: ${valor}`, fonte, 10.5, cinza, 2);
   y -= 8;
-  paragrafo(CONTRATO_INTRO);
+  paragrafo(contratoIntro(perfil.nome_profissional));
   for (const [titulo, texto] of CONTRATO_CLAUSULAS) {
     paragrafo(titulo, fonteBold, 11, verde, 2);
     paragrafo(texto);
@@ -1249,7 +1275,7 @@ export async function contratoPdf(p: any): Promise<Uint8Array> {
   await desenharRubrica(String(p.rubrica || ""), "Rubrica da paciente, feita na tela:");
   await desenharRubrica(perfil.rubrica, "Rubrica da profissional:");
   paragrafo(`Cliente: ${p.nome}${p.cpf ? " - CPF " + p.cpf : ""}`, fonte, 10.5, cinza, 2);
-  paragrafo("Profissional: Joice Ferreira Silva - Fisioterapia" +
+  paragrafo(`Profissional: ${perfil.nome_profissional} - Fisioterapia` +
     (perfil.crefito ? " - CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
   return doc.save();
 }
@@ -1289,8 +1315,9 @@ const AV_PDF_SECOES: [string, [string, string, string?][]][] = [
 export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
+  const perfil = perfilJoice();
   doc.setTitle(`Avaliação Fisioterapêutica - ${p.nome || "paciente"}`);
-  doc.setAuthor("Joice Ferreira Silva - Fisioterapia");
+  doc.setAuthor(`${perfil.nome_profissional} - Fisioterapia`);
   const fonte = await doc.embedFont(StandardFonts.Helvetica);
   const fonteBold = await doc.embedFont(StandardFonts.HelveticaBold);
   const verde = rgb(0.05, 0.23, 0.16), cinza = rgb(0.25, 0.32, 0.28), dourado = rgb(0.72, 0.55, 0.25);
@@ -1319,8 +1346,7 @@ export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
     }
     y -= espacoDepois;
   };
-  const perfil = perfilJoice();
-  paragrafo("Joice Ferreira Silva", fonteBold, 15, verde, 0);
+  paragrafo(perfil.nome_profissional, fonteBold, 15, verde, 0);
   paragrafo("FISIOTERAPIA" + (perfil.crefito ? "  ·  CREFITO " + perfil.crefito : ""), fonteBold, 9, dourado, 4);
   pagina.drawLine({ start: { x: MARG, y }, end: { x: LARG - MARG, y }, thickness: 1.2, color: dourado });
   y -= 26;
@@ -1373,7 +1399,7 @@ export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
   pagina.drawLine({ start: { x: MARG, y }, end: { x: MARG + 280, y }, thickness: 1, color: cinza });
   y -= 16;
   paragrafo("Assinatura da fisioterapeuta", fonte, 10.5, cinza, 2);
-  paragrafo("Joice Ferreira Silva — Fisioterapeuta" + (perfil.crefito ? " — CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
+  paragrafo(`${perfil.nome_profissional} — Fisioterapeuta` + (perfil.crefito ? " — CREFITO " + perfil.crefito : ""), fonte, 10.5, cinza, 0);
   return doc.save();
 }
 
@@ -1390,7 +1416,7 @@ function validarRelatorio(b: any, soPdf = false): any {
   const finalidade = s(b?.finalidade, 300);
   const texto = String(b?.texto ?? "").trim().slice(0, 12000);
   if (!soPdf && !texto) return { erro: "Escreva o texto do relatório." };
-  const cidade = s(b?.cidade, 120) || "Divinópolis – MG";
+  const cidade = s(b?.cidade, 120) || perfilJoice().cidade;
   const data = /^\d{4}-\d{2}-\d{2}$/.test(s(b?.data, 20))
     ? s(b.data, 20) : new Date().toISOString().slice(0, 10);
   return { paciente_id, finalidade, texto, cidade, data };
@@ -1401,8 +1427,13 @@ export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
   const { join } = await import("node:path");
   const doc = await PDFDocument.create();
   doc.setTitle(`Relatório Fisioterapêutico - ${p.nome || "paciente"}`);
-  doc.setAuthor("Joice Ferreira - Fisioterapia");
-  const modelo = await doc.embedJpg(readFileSync(join(import.meta.dir, "../../joice-page/relatorio-modelo.jpg")));
+  const perfil = perfilJoice();
+  doc.setAuthor(`${perfil.nome_profissional} - Fisioterapia`);
+  const modelo = perfil.timbrado_relatorio
+    ? (perfil.timbrado_relatorio.startsWith("data:image/png")
+      ? await doc.embedPng(Uint8Array.from(Buffer.from(perfil.timbrado_relatorio.split(",")[1] || "", "base64")))
+      : await doc.embedJpg(Uint8Array.from(Buffer.from(perfil.timbrado_relatorio.split(",")[1] || "", "base64"))))
+    : await doc.embedJpg(readFileSync(join(import.meta.dir, "../../joice-page/relatorio-modelo.jpg")));
   const fonte = await doc.embedFont(StandardFonts.TimesRoman);
   const fonteItalica = await doc.embedFont(StandardFonts.TimesRomanItalic);
   const tinta = rgb(0.16, 0.13, 0.11);
@@ -1411,7 +1442,6 @@ export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
   // Posicoes medidas na foto do modelo (1055 x 1491 px).
   const X = (px: number) => px * LARG / 1055;
   const Y = (py: number) => ALT - py * ALT / 1491;
-  const perfil = perfilJoice();
   const meses = ["janeiro","fevereiro","março","abril","maio","junho","julho",
     "agosto","setembro","outubro","novembro","dezembro"];
   const mData = /^(\d{4})-(\d{2})-(\d{2})/.exec(r.data || "");
@@ -1434,6 +1464,19 @@ export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
   for (let pg = 0; pg < paginas; pg++) {
     const pagina = doc.addPage([LARG, ALT]);
     pagina.drawImage(modelo, { x: 0, y: 0, width: LARG, height: ALT });
+    if (!perfil.timbrado_relatorio && perfil.nome_profissional !== "Joice Ferreira Silva") {
+      // Modelo padrao traz a marca da Joice impressa: cobre e escreve
+      // a profissional configurada, para nao vazar nome de outra.
+      pagina.drawRectangle({ x: X(220), y: Y(278), width: X(835) - X(220), height: Y(30) - Y(278), color: fundo });
+      const nomeTopo = perfil.nome_profissional.toUpperCase();
+      pagina.drawText(nomeTopo, { x: (LARG - fonte.widthOfTextAtSize(nomeTopo, 17)) / 2, y: Y(225), size: 17, font: fonte, color: tinta });
+      pagina.drawText("F I S I O T E R A P I A", { x: (LARG - fonte.widthOfTextAtSize("F I S I O T E R A P I A", 10)) / 2, y: Y(258), size: 10, font: fonte, color: tinta });
+      pagina.drawRectangle({ x: X(330), y: Y(1435), width: X(725) - X(330), height: Y(1315) - Y(1435), color: fundo });
+      const nomeAss = perfil.nome_profissional;
+      pagina.drawText(nomeAss, { x: (LARG - fonteItalica.widthOfTextAtSize(nomeAss, 14)) / 2, y: Y(1350), size: 14, font: fonteItalica, color: tinta });
+      pagina.drawText("F I S I O T E R A P E U T A", { x: (LARG - fonte.widthOfTextAtSize("F I S I O T E R A P E U T A", 9)) / 2, y: Y(1378), size: 9, font: fonte, color: tinta });
+      pagina.drawText("CREFITO:", { x: X(430), y: Y(1404) + 3, size: 11, font: fonte, color: tinta });
+    }
     const escrever = (texto: string, px: number, pyLinha: number, tam = 12.5, f: any = fonte) => {
       if (texto) pagina.drawText(texto, { x: X(px), y: Y(pyLinha) + 3, size: tam, font: f, color: tinta });
     };
@@ -1447,7 +1490,7 @@ export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
       // escreve a cidade escolhida com a data por extenso.
       pagina.drawRectangle({ x: X(255), y: Y(1254), width: X(805) - X(255),
         height: 26, color: fundo });
-      const localData = `${r.cidade || "Divinópolis – MG"}, ${dataExtenso}.`;
+      const localData = `${r.cidade || perfil.cidade}, ${dataExtenso}.`;
       const w = fonteItalica.widthOfTextAtSize(localData, 12.5);
       pagina.drawText(localData, { x: (LARG - w) / 2, y: Y(1240) + 3,
         size: 12.5, font: fonteItalica, color: tinta });
