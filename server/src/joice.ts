@@ -168,6 +168,21 @@ function garantirFinanceiro() {
     criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_relatorios_paciente
     ON joice_relatorios (paciente_id, data, id)`);
+  // Controle de Aulas (15/12/2026): ocorrencias manuais (falta
+  // justificada, aviso de viagem, reposicao) e observacoes por
+  // paciente/periodo; as aulas da agenda entram sozinhas na tela.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_controle_aulas (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    data TEXT NOT NULL, aula TEXT NOT NULL DEFAULT 'Pilates',
+    ocorrencia TEXT NOT NULL, justificativa TEXT NOT NULL DEFAULT '',
+    direito TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT '',
+    criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL)`);
+  db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_controle_aulas_paciente
+    ON joice_controle_aulas (paciente_id, data, id)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_controle_obs (
+    paciente_id INTEGER NOT NULL, periodo TEXT NOT NULL,
+    texto TEXT NOT NULL DEFAULT '', atualizado_em INTEGER NOT NULL,
+    PRIMARY KEY (paciente_id, periodo))`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -693,6 +708,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_avaliacoes WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_fotos_posturais WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_relatorios WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_controle_aulas WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_controle_obs WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_contrato_links WHERE paciente_id=?").run(pid);
@@ -974,6 +991,64 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const pdf = await relatorioPdf(pac || {}, row);
       return new Response(pdf, { headers: { "Content-Type": "application/pdf",
         "Content-Disposition": 'attachment; filename="relatorio.pdf"', ...JOICE_SECURITY_HEADERS } });
+    }
+
+    // Controle de Aulas: ocorrencias manuais + observacoes por periodo.
+    if (path === "/api/joice/controle-aulas" && req.method === "GET") {
+      const ocorrencias = db.query(`SELECT c.*, p.nome AS paciente_nome
+        FROM joice_controle_aulas c LEFT JOIN joice_pacientes p ON p.id=c.paciente_id
+        ORDER BY c.data, c.id`).all();
+      const observacoes = db.query("SELECT * FROM joice_controle_obs").all();
+      return json({ ok: true, ocorrencias, observacoes });
+    }
+    const OCORRENCIAS = ["presenca","falta_justificada","falta_sem_justificativa","aviso_viagem","reposicao","cancelada"];
+    const validarOcorrencia = (b: any) => {
+      const paciente_id = Number(b.paciente_id) || 0;
+      const data = s(b.data, 20), ocorrencia = s(b.ocorrencia, 40);
+      if (!paciente_id) return { erro: "Selecione a paciente." };
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Informe a data da ocorrência." };
+      if (!OCORRENCIAS.includes(ocorrencia)) return { erro: "Selecione a ocorrência." };
+      return { paciente_id, data, ocorrencia, aula: s(b.aula, 80) || "Pilates",
+        justificativa: s(b.justificativa, 400), direito: s(b.direito, 40), status: s(b.status, 60) };
+    };
+    if (path === "/api/joice/controle-aulas" && req.method === "POST") {
+      const b: any = await req.json().catch(() => ({}));
+      const v: any = validarOcorrencia(b);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(v.paciente_id) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const r = db.query(`INSERT INTO joice_controle_aulas
+        (paciente_id,data,aula,ocorrencia,justificativa,direito,status,criado_em,atualizado_em)
+        VALUES (?,?,?,?,?,?,?,?,?)`)
+        .run(v.paciente_id, v.data, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), now());
+      return json({ ok: true, id: Number(r.lastInsertRowid) });
+    }
+    if (path === "/api/joice/controle-aulas/observacoes" && req.method === "PUT") {
+      const b: any = await req.json().catch(() => ({}));
+      const paciente_id = Number(b.paciente_id) || 0, periodo = s(b.periodo, 10);
+      if (!paciente_id || !/^\d{4}-\d{2}$/.test(periodo))
+        return json({ ok: false, message: "Paciente ou período inválido." }, 400);
+      db.query(`INSERT INTO joice_controle_obs (paciente_id,periodo,texto,atualizado_em)
+        VALUES (?,?,?,?) ON CONFLICT(paciente_id,periodo)
+        DO UPDATE SET texto=excluded.texto, atualizado_em=excluded.atualizado_em`)
+        .run(paciente_id, periodo, s(b.texto, 2000), now());
+      return json({ ok: true });
+    }
+    const mCa = /^\/api\/joice\/controle-aulas\/(\d+)$/.exec(path);
+    if (mCa && req.method === "PUT") {
+      const atual = db.query("SELECT * FROM joice_controle_aulas WHERE id=?").get(Number(mCa[1])) as any;
+      if (!atual) return json({ ok: false, message: "Ocorrência não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const v: any = validarOcorrencia(b);
+      if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      db.query(`UPDATE joice_controle_aulas SET paciente_id=?,data=?,aula=?,ocorrencia=?,
+        justificativa=?,direito=?,status=?,atualizado_em=? WHERE id=?`)
+        .run(v.paciente_id, v.data, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), Number(mCa[1]));
+      return json({ ok: true });
+    }
+    if (mCa && req.method === "DELETE") {
+      db.query("DELETE FROM joice_controle_aulas WHERE id=?").run(Number(mCa[1]));
+      return json({ ok: true });
     }
     const mShare = /^\/api\/joice\/pacientes\/(\d+)\/compartilhar$/.exec(path);
     if (mShare && req.method === "GET") {
