@@ -1,19 +1,11 @@
 // ---------------------------------------------------------------------------
-// Acesso ao simulado com codigo por compra (sem area de membros)
-//  - VENDA DIRETA (tirofacil.com.br/simulado): o aluno paga pelo Asaas
-//    (Pix, boleto ou cartao) e o webhook registra a compra aprovada
-//    aqui, com e-mail, produto e pedido. Ligado em 15/12/2026, por
-//    ordem do Felipe. Links em SIMULADO_ASAAS_LINKS abaixo; o webhook
-//    (server/src/asaas.ts) reconhece o produto pelo ID do link.
-//  - VENDA POR AFILIADO: continua na Kiwify (comissao de 20% do
-//    instrutor); o webhook da Kiwify registra do mesmo jeito. Os
-//    links de afiliado dos instrutores NAO mudam.
-//  - Nos dois caminhos o aluno recebe um e-mail com o codigo de
-//    acesso e abre a pagina /acesso-simulado (ou
-//    tirofacil.com.br/acesso-simulado): digita o e-mail da compra + o
-//    codigo e ve so os produtos que comprou, abrindo o simulado
-//    direto. No Asaas, apos pagar ele cai nessa pagina (callback do
-//    link, quando o dominio estiver autorizado na conta Asaas).
+// Acesso ao simulado com codigo por compra (sem area de membros da Kiwify)
+//  - O aluno paga na Kiwify (Essencial, Avancado, video ou Combo) e o
+//    webhook registra a compra aprovada aqui, com e-mail, produto e
+//    pedido. O aluno recebe um e-mail com o codigo de acesso e abre a
+//    pagina /acesso-simulado (ou tirofacil.com.br/acesso-simulado):
+//    digita o e-mail da compra + o codigo e ve so os produtos que
+//    comprou, abrindo o simulado direto.
 //  - O codigo e o order_ref da Kiwify (curto, aparece no comprovante)
 //    quando existir; sem ele, os 8 primeiros caracteres do SHA-256 do
 //    order_id. No banco fica so o SHA-256 do codigo (codeHash) — o
@@ -30,7 +22,7 @@
 //    POST /api/admin/simulado/compra (token de admin) e o aluno
 //    recebe o e-mail com o codigo.
 // ---------------------------------------------------------------------------
-import { createHash, createHmac, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
 import * as schema from "./schema";
@@ -44,9 +36,7 @@ export interface SimuladoProduct {
   nome: string;
   preco: string;
   // Link direto do simulado (artefato muse.ai). O video nao tem link
-  // publico: o acesso gera um link temporario assinado (ver
-  // videoAccessUrl), porque quem compra pelo Asaas nao tem area de
-  // membros da Kiwify.
+  // direto verificado: continua pela area de membros da Kiwify.
   url: string | null;
   grants: SimuladoProductKey[];
 }
@@ -82,60 +72,12 @@ export const SIMULADO_PRODUCTS: Record<SimuladoProductKey, SimuladoProduct> = {
   },
 };
 
-// Checkouts da Kiwify: venda POR AFILIADO (comissao de 20% do
-// instrutor). A venda direta no site e pelo Asaas (abaixo).
 export const SIMULADO_CHECKOUTS: Record<SimuladoProductKey, string> = {
   essencial: "https://pay.kiwify.com.br/GXoQADC",
   avancado: "https://pay.kiwify.com.br/kbCeZsX",
   video: "https://pay.kiwify.com.br/VX1sM6k",
   combo: "https://pay.kiwify.com.br/AsA5kxZ",
 };
-
-// Links de pagamento Asaas da VENDA DIRETA (criados em 15/12/2026 na
-// conta do Felipe, cobranca avulsa). Mesmo padrao da assinatura: o
-// link comum (UNDEFINED) mostra boleto/cartao; Pix precisa do link
-// proprio (billingType PIX). O webhook reconhece o produto pelo ID
-// do link (payment.paymentLink no payload).
-export interface SimuladoAsaasLink {
-  id: string;
-  url: string;
-}
-
-export const SIMULADO_ASAAS_LINKS: Record<
-  SimuladoProductKey,
-  { pix: SimuladoAsaasLink; boletoCartao: SimuladoAsaasLink }
-> = {
-  essencial: {
-    pix: { id: "6tg4pi68khn67x6s", url: "https://www.asaas.com/000/c/6tg4pi68khn67x6s" },
-    boletoCartao: { id: "d7d2sni8rqknwip9", url: "https://www.asaas.com/000/c/d7d2sni8rqknwip9" },
-  },
-  avancado: {
-    pix: { id: "6f9p6dx0h6j1d81v", url: "https://www.asaas.com/000/c/6f9p6dx0h6j1d81v" },
-    boletoCartao: { id: "184cjxzz11f71ekm", url: "https://www.asaas.com/000/c/184cjxzz11f71ekm" },
-  },
-  video: {
-    pix: { id: "7pg2cflg20wbf5y4", url: "https://www.asaas.com/000/c/7pg2cflg20wbf5y4" },
-    boletoCartao: { id: "wxjwzb375daml2wq", url: "https://www.asaas.com/000/c/wxjwzb375daml2wq" },
-  },
-  combo: {
-    pix: { id: "xchm6ejwz0trvyqk", url: "https://www.asaas.com/000/c/xchm6ejwz0trvyqk" },
-    boletoCartao: { id: "ycnmc67feofc2k9j", url: "https://www.asaas.com/000/c/ycnmc67feofc2k9j" },
-  },
-};
-
-/** Produto do simulado a partir do ID do link de pagamento Asaas.
- *  null quando o link nao e de simulado (ex.: assinatura). */
-export function simuladoProductByAsaasLink(
-  paymentLinkId: string,
-): SimuladoProductKey | null {
-  for (const key of Object.keys(SIMULADO_ASAAS_LINKS) as SimuladoProductKey[]) {
-    const links = SIMULADO_ASAAS_LINKS[key];
-    if (links.pix.id === paymentLinkId || links.boletoCartao.id === paymentLinkId) {
-      return key;
-    }
-  }
-  return null;
-}
 
 function fold(raw: string): string {
   return raw
@@ -211,6 +153,20 @@ export async function recordSimuladoPurchase(
         .set({ status: "aprovada", updatedAt: new Date() })
         .where(eq(schema.simuladoPurchases.id, existing[0].id));
     }
+    // Compra ja registrada mas sem registro de envio do codigo
+    // (ex.: venda direta antiga): envia agora e registra.
+    if (!existing[0].codeSentAt) {
+      const product = SIMULADO_PRODUCTS[input.productKey];
+      const sent = await sendSimuladoAccessEmail(email, input.nome || existing[0].nome, product.nome, code);
+      if (sent.ok) {
+        await db.update(schema.simuladoPurchases)
+          .set({ codeSentAt: new Date(), updatedAt: new Date() })
+          .where(eq(schema.simuladoPurchases.id, existing[0].id));
+      } else {
+        console.error(`[simulado] e-mail de acesso FALHOU para ${email}: ${sent.detail}`);
+      }
+      return { created: false, code, emailSent: sent.ok };
+    }
     return { created: false, code, emailSent: false };
   }
   await db.insert(schema.simuladoPurchases).values({
@@ -225,6 +181,11 @@ export async function recordSimuladoPurchase(
   });
   const product = SIMULADO_PRODUCTS[input.productKey];
   const sent = await sendSimuladoAccessEmail(email, input.nome, product.nome, code);
+  if (sent.ok) {
+    await db.update(schema.simuladoPurchases)
+      .set({ codeSentAt: new Date(), updatedAt: new Date() })
+      .where(eq(schema.simuladoPurchases.orderId, input.orderId));
+  }
   if (!sent.ok) {
     console.error(`[simulado] e-mail de acesso FALHOU para ${email}: ${sent.detail}`);
   }
@@ -248,61 +209,6 @@ export async function revokeSimuladoPurchase(
     .set({ status, updatedAt: new Date() })
     .where(eq(schema.simuladoPurchases.id, rows[0].id));
   return true;
-}
-
-// --- Video "No Dia da Prova" ----------------------------------------------
-// O arquivo fica no servidor (simulado-page/no-dia-da-prova.mp4) e so e
-// entregue pela rota GET /api/simulado/video com token temporario
-// assinado (HMAC-SHA256 com SESSION_SECRET, mesmo padrao do drive.ts),
-// gerado depois que e-mail + codigo validam uma compra com o video.
-// A rota confere de novo se a compra continua aprovada, entao reembolso
-// ou chargeback corta o video mesmo com token ainda valido.
-const VIDEO_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
-
-export function videoAccessUrl(email: string, now = Date.now()): string | null {
-  const secret = process.env.SESSION_SECRET ?? "";
-  if (!secret) return null;
-  const payload = Buffer.from(
-    JSON.stringify({ email: normalizeEmail(email), exp: now + VIDEO_TOKEN_TTL_MS }),
-    "utf8",
-  ).toString("base64url");
-  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
-  return `/api/simulado/video?t=${payload}.${sig}`;
-}
-
-/** E-mail do token valido, ou null (assinatura errada/expirado). */
-export function emailFromVideoToken(token: string, now = Date.now()): string | null {
-  const secret = process.env.SESSION_SECRET ?? "";
-  const [payload, sig] = String(token ?? "").split(".");
-  if (!secret || !payload || !sig) return null;
-  const expected = createHmac("sha256", secret).update(payload).digest("base64url");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(expected);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
-  try {
-    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (!data?.email || typeof data.exp !== "number" || data.exp < now) return null;
-    return normalizeEmail(String(data.email));
-  } catch {
-    return null;
-  }
-}
-
-/** O e-mail tem compra aprovada que libera o video (avulso ou combo)? */
-export async function hasApprovedVideoPurchase(emailRaw: string): Promise<boolean> {
-  const email = normalizeEmail(emailRaw ?? "");
-  if (!email) return false;
-  const db = getDb();
-  const rows = await db
-    .select()
-    .from(schema.simuladoPurchases)
-    .where(eq(schema.simuladoPurchases.email, email));
-  return rows.some(
-    (r) =>
-      r.status === "aprovada" &&
-      (SIMULADO_PRODUCTS[r.productKey as SimuladoProductKey]?.grants.includes("video") ??
-        false),
-  );
 }
 
 export interface GrantedProduct {
@@ -351,15 +257,20 @@ export async function checkSimuladoAccess(
     if (!product) continue;
     for (const key of product.grants) {
       const p = SIMULADO_PRODUCTS[key];
-      granted.set(key, {
-        key,
-        nome: p.nome,
-        preco: p.preco,
-        url: key === "video" ? videoAccessUrl(email) : p.url,
-      });
+      granted.set(key, { key, nome: p.nome, preco: p.preco, url: p.url });
     }
   }
   if (granted.size === 0) return notFound;
+  // Registra o acesso de verdade: primeiro, ultimo e contagem.
+  const now = new Date();
+  for (const row of mine) {
+    await db.update(schema.simuladoPurchases).set({
+      firstAccessAt: row.firstAccessAt ?? now,
+      lastAccessAt: now,
+      accessCount: (row.accessCount ?? 0) + 1,
+      updatedAt: now,
+    }).where(eq(schema.simuladoPurchases.id, row.id));
+  }
   return {
     ok: true,
     nome: mine[0]?.nome ?? "",
@@ -399,6 +310,13 @@ export async function resendSimuladoCode(
     .filter(Boolean)
     .join(", ");
   const sent = await sendSimuladoAccessEmail(email, first.nome, names, code);
+  if (sent.ok) {
+    for (const row of approved) {
+      await db.update(schema.simuladoPurchases)
+        .set({ codeSentAt: new Date(), updatedAt: new Date() })
+        .where(eq(schema.simuladoPurchases.id, row.id));
+    }
+  }
   if (!sent.ok) {
     console.error(`[simulado] reenvio de codigo FALHOU para ${email}: ${sent.detail}`);
   }
@@ -406,4 +324,24 @@ export async function resendSimuladoCode(
     ok: true,
     message: "Se houver uma compra aprovada com este e-mail, o código de acesso foi enviado.",
   };
+}
+
+/** Consulta admin: compras de simulado com registro de envio do
+ *  codigo e de acesso (primeiro/ultimo/quantidade). Filtro opcional
+ *  por e-mail. Nunca devolve o codigo nem o hash. */
+export async function listSimuladoPurchases(emailRaw = "") {
+  const db = getDb();
+  const email = normalizeEmail(emailRaw ?? "");
+  const rows = email
+    ? await db.select().from(schema.simuladoPurchases).where(eq(schema.simuladoPurchases.email, email))
+    : await db.select().from(schema.simuladoPurchases);
+  return rows.map((r) => ({
+    id: r.id, email: r.email, nome: r.nome, produto: r.productKey,
+    pedido: r.orderId, status: r.status,
+    compraEm: r.createdAt?.toISOString() ?? null,
+    codigoEnviadoEm: r.codeSentAt?.toISOString() ?? null,
+    primeiroAcessoEm: r.firstAccessAt?.toISOString() ?? null,
+    ultimoAcessoEm: r.lastAccessAt?.toISOString() ?? null,
+    acessos: r.accessCount ?? 0,
+  }));
 }

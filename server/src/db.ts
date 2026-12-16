@@ -147,6 +147,8 @@ CREATE TABLE IF NOT EXISTS simulado_purchases (
   product_name TEXT NOT NULL DEFAULT '', order_id TEXT NOT NULL,
   order_ref TEXT NOT NULL DEFAULT '', code_hash TEXT NOT NULL,
   status TEXT NOT NULL DEFAULT 'aprovada',
+  code_sent_at INTEGER, first_access_at INTEGER, last_access_at INTEGER,
+  access_count INTEGER NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS simulado_purchases_order_unique ON simulado_purchases (order_id);
 CREATE TABLE IF NOT EXISTS webhook_events (
@@ -353,6 +355,21 @@ CREATE TABLE IF NOT EXISTS joice_sessoes (
 
 function migrate(sqliteDb: Database) {
   sqliteDb.exec(MIGRATION_SQL);
+  // Registro de acesso ao simulado em bancos antigos (16/12/2026):
+  const simCols = sqliteDb
+    .query("PRAGMA table_info(simulado_purchases)")
+    .all() as { name: string }[];
+  const simNames = new Set(simCols.map((c) => c.name));
+  if (simNames.size > 0) {
+    if (!simNames.has("code_sent_at"))
+      sqliteDb.exec("ALTER TABLE simulado_purchases ADD COLUMN code_sent_at INTEGER;");
+    if (!simNames.has("first_access_at"))
+      sqliteDb.exec("ALTER TABLE simulado_purchases ADD COLUMN first_access_at INTEGER;");
+    if (!simNames.has("last_access_at"))
+      sqliteDb.exec("ALTER TABLE simulado_purchases ADD COLUMN last_access_at INTEGER;");
+    if (!simNames.has("access_count"))
+      sqliteDb.exec("ALTER TABLE simulado_purchases ADD COLUMN access_count INTEGER NOT NULL DEFAULT 0;");
+  }
   // Colunas novas em bancos antigos (se o app.db do artefato for copiado):
   const cols = sqliteDb
     .query("PRAGMA table_info(subscribers)")

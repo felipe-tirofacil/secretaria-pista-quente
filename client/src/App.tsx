@@ -538,7 +538,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
               className={loginInputCls}
             />
             <p className="mt-1 text-xs text-[var(--dim)]">
-              Use o mesmo e-mail da compra.
+              Use o mesmo e-mail da compra na Kiwify.
             </p>
           </div>
           <div>
@@ -585,7 +585,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             setError("");
             setNotice("");
             if (!email.trim()) {
-              setError("Preencha o e-mail da compra.");
+              setError("Preencha o e-mail da compra na Kiwify.");
               return;
             }
             firstAccess.mutate();
@@ -765,7 +765,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
               return;
             }
             if (!email.trim()) {
-              setError("Preencha o e-mail da compra.");
+              setError("Preencha o e-mail da compra na Kiwify.");
               return;
             }
             manualActivation.mutate();
@@ -796,7 +796,7 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
           </div>
           <div>
             <label htmlFor="am-email" className="text-sm font-medium">
-              E-mail da compra
+              E-mail da compra na Kiwify
             </label>
             <input
               id="am-email"
@@ -2152,7 +2152,7 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
             )}
           </dl>
           <p className="mt-2 text-xs leading-relaxed text-[var(--dim)]">
-            O e-mail é o mesmo da compra e não dá para trocar por aqui — para trocar, fale com o suporte: suporte@tirofacil.com.br.
+            O e-mail é o mesmo da compra na Kiwify e não dá para trocar por aqui — para trocar, fale com o suporte: suporte@tirofacil.com.br.
           </p>
         </div>
 
@@ -10785,11 +10785,6 @@ function SimuladoView() {
         Ofereça o simulado ao aluno após o agendamento e receba{" "}
         <strong>20%</strong> de comissão por venda, paga pela Kiwify.
       </p>
-      <p className="mt-1 text-sm text-[var(--dim)]">
-        A venda direta no site (tirofacil.com.br/simulado) é pelo Asaas,
-        sem comissão — para a comissão ser sua, o aluno precisa comprar
-        pelo seu link de afiliado abaixo.
-      </p>
       {!page && pageQuery.isSuccess && (
         <p className="mt-3 rounded-xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
           Conclua primeiro o cadastro na guia Minha página para salvar os
@@ -18007,7 +18002,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Policial",
     comoUsar:
-      "Ferramentas para o policial militar, civil, penal e federal. Na calculadora de serviço extra, escolha estado e corporação, lance os turnos do mês (RAS, PROEIS ou equivalente) e veja quanto vai entrar, quantas horas já fez e quanto falta para o teto de 120 horas. No Rio, a tabela do nível D já vem preenchida, e em São Paulo a DEJEM de praças; outro nível ou outro estado, digite o valor do seu turno. No botão Escala de serviço você informa o padrão de plantão (12x36, 24x72 e outros) e um dia de plantão seu: o calendário do mês pinta plantão e folga, você lança serviço extra, troca, local e valor por dia, vê o resumo do mês por tipo de serviço, com cor, lançamentos e total, o que já foi feito em verde e o previsto em laranja, o cartão Quando cai o dinheiro com o dia de pagamento de cada serviço e a próxima data, escolhe o lembrete do plantão, informa a data de praça para estimar o tempo de serviço envia a escala do mês pelo WhatsApp e coloca os plantões dos próximos 3 meses, com lembrete, direto na agenda do celular pelo botão Colocar na agenda do celular. No botão Estudo para promoção há uma trilha curta em 6 temas: prova do estado (Rio de Janeiro ou São Paulo, conforme o posto), legislação de armas, trânsito, penal e processo, direitos humanos e redação de relatório, com progresso marcado pelo próprio policial e o tempo de serviço vindo da data de praça da escala. Em cada tema da trilha, o botão Fazer questões deste tema abre o simulado só daquele tema em blocos, uma pergunta por vez, no estilo das provas oficiais publicadas, comentado e com fonte, rumo à meta de 50 questões por tema. Hoje o banco tem 13 questões no tema do estado, tanto no Rio quanto em São Paulo, contando as 3 da faixa de posto, 13 de legislação de armas, 14 de trânsito, 14 de penal e processo, 14 de direitos humanos e 14 de redação de relatório. No fim da trilha, o Simulado completo sorteia até 10 questões de cada tema, 60 no total, e o botão Sortear outro simulado monta uma nova combinação do banco. Hoje o banco tem 12 questões no tema do estado, 12 em legislação de armas, 11 em trânsito, 11 em penal e processo, 11 em direitos humanos e 11 em redação de relatório, e o simulado completo sorteia até 10 de cada tema, 60 questões no total. O controle financeiro fica na guia Finanças, na barra de baixo do grupo Policial, com o cifrão: entradas e saídas por mês, saldo e o previsto dos serviços extras vindo da escala. No cartão Relatório e Depoimentos, dentro do Meu Painel, há duas partes que você troca no topo dele. Em Relatório de serviço, escolha um dos quatro modelos, ocorrência geral, abordagem ao CAC, prisão, apreensão e condução, ou apreensão de objeto/arma, preencha data, hora, unidade/viatura, guarnição, natureza, local, como tomou conhecimento, fato constatado, envolvidos, objetos apreendidos, providências, destino e assinatura, confira a prévia do texto pronto e toque em Enviar no WhatsApp para mandar o relatório a quem você escolher, já com a assinatura da Tiro Fácil no fim, ou em Copiar texto para colar onde precisar; dá para salvar o relatório neste aparelho e limpar os campos para o próximo. Em Depoimentos prestados, prepare o termo com a qualificação completa, nome, idade, estado civil, residência, profissão, local de trabalho e relação com as partes, o relato e as razões da ciência, envie o texto pronto pelo WhatsApp, copie ou salve como apontamento, lembrando que depoimento é oral e não pode ser levado por escrito pronto, a aba é para organizar apontamentos e registrar depois o que foi prestado; no registro de depoimento já prestado, anote data, local, delegacia ou fórum, número do BO ou processo, quem ouviu, resumo do que foi dito e próximo passo, e ele fica no histórico. Rascunhos, relatórios salvos e histórico ficam guardados só neste aparelho, sem ir para a plataforma, e o modelo não substitui o sistema oficial da corporação nem da delegacia.\n\nO botão Abordagem junta tudo num lugar só, em três partes que você troca no topo dele: Guia CAC e IAT, Modelos dos documentos e Simulado. O guia mostra, para conferir na rua, os documentos do deslocamento do CAC (CR, CRAF de cada arma e guia de tráfego), como é o transporte regular desmuniciado, o que a guia não autoriza e os sinais de irregularidade de verdade; no mesmo guia, com fundo laranja, quem é o IAT credenciado pela Polícia Federal, os documentos dele e a questão do porte. O primeiro botão do Painel do Policial é o atalho do Portal BNMP, do CNJ, para conferir mandado de prisão em aberto pelo nome ou CPF. As consultas ficam em botões lado a lado no topo do Painel e abrem logo abaixo deles: Mandados BNMP, Desaparecidos, painel público do Cadastro Nacional do Ministério da Justiça, Processos, pelo Jus.br do CNJ, CPF na Receita, Delegacia Virtual, com campo para enviar os endereços ao WhatsApp do cidadão, e Telefones úteis, tocáveis para ligar. Há ainda Primeiros socorros e torniquete e Direitos na folga e no serviço. Os contatos da unidade ficam na guia Contatos, na barra de baixo. Dentro do guia fica a orientação de conferência do IAT. A parte de modelos dos documentos mostra fotos reais, com dados apagados, de CR e CRAF digitais, guia de tráfego, CRAF SINARM de posse, guia de trânsito da arma de posse, modelos antigos e porte categoria defesa pessoal, e o que conferir em cada um. Documento do Exército tinha QR Code; documento atual da PF não tem.\n\nA parte do simulado traz situações reais de abordagem com gabarito explicado e fonte, para estudar e não errar a conduta.",
+      "Ferramentas para o policial militar, civil, penal e federal. Na calculadora de serviço extra, escolha estado e corporação, lance os turnos do mês (RAS, PROEIS ou equivalente) e veja quanto vai entrar, quantas horas já fez e quanto falta para o teto de 120 horas. No Rio, a tabela do nível D já vem preenchida, e em São Paulo a DEJEM de praças; outro nível ou outro estado, digite o valor do seu turno. No botão Escala de serviço você informa o padrão de plantão (12x36, 24x72 e outros) e um dia de plantão seu: o calendário do mês pinta plantão e folga, você lança serviço extra, troca, local e valor por dia, vê o resumo do mês por tipo de serviço, com cor, lançamentos e total, o que já foi feito em verde e o previsto em laranja, o cartão Quando cai o dinheiro com o dia de pagamento de cada serviço e a próxima data, escolhe o lembrete do plantão, informa a data de praça para estimar o tempo de serviço envia a escala do mês pelo WhatsApp e coloca os plantões dos próximos 3 meses, com lembrete, direto na agenda do celular pelo botão Colocar na agenda do celular. No botão Estudo para promoção há uma trilha curta em 5 temas, legislação de armas, trânsito, penal e processo, direitos humanos e redação de relatório, com progresso marcado pelo próprio policial, o tempo de serviço vindo da data de praça da escala e, em cada tema da trilha, o botão Fazer questões deste tema, que abre o simulado só daquele tema em blocos, uma pergunta por vez, no estilo das provas oficiais publicadas, comentado e com fonte, rumo à meta de 50 questões por tema. O controle financeiro fica na guia Finanças, na barra de baixo do grupo Policial, com o cifrão: entradas e saídas por mês, saldo e o previsto dos serviços extras vindo da escala. No cartão Relatório e Depoimentos, dentro do Meu Painel, há duas partes que você troca no topo dele. Em Relatório de serviço, escolha um dos quatro modelos, ocorrência geral, abordagem ao CAC, prisão, apreensão e condução, ou apreensão de objeto/arma, preencha data, hora, unidade/viatura, guarnição, natureza, local, como tomou conhecimento, fato constatado, envolvidos, objetos apreendidos, providências, destino e assinatura, confira a prévia do texto pronto e toque em Enviar no WhatsApp para mandar o relatório a quem você escolher, já com a assinatura da Tiro Fácil no fim, ou em Copiar texto para colar onde precisar; dá para salvar o relatório neste aparelho e limpar os campos para o próximo. Em Depoimentos prestados, prepare o termo com a qualificação completa, nome, idade, estado civil, residência, profissão, local de trabalho e relação com as partes, o relato e as razões da ciência, envie o texto pronto pelo WhatsApp, copie ou salve como apontamento, lembrando que depoimento é oral e não pode ser levado por escrito pronto, a aba é para organizar apontamentos e registrar depois o que foi prestado; no registro de depoimento já prestado, anote data, local, delegacia ou fórum, número do BO ou processo, quem ouviu, resumo do que foi dito e próximo passo, e ele fica no histórico. Rascunhos, relatórios salvos e histórico ficam guardados só neste aparelho, sem ir para a plataforma, e o modelo não substitui o sistema oficial da corporação nem da delegacia.\n\nO botão Abordagem junta tudo num lugar só, em três partes que você troca no topo dele: Guia CAC e IAT, Modelos dos documentos e Simulado. O guia mostra, para conferir na rua, os documentos do deslocamento do CAC (CR, CRAF de cada arma e guia de tráfego), como é o transporte regular desmuniciado, o que a guia não autoriza e os sinais de irregularidade de verdade; no mesmo guia, com fundo laranja, quem é o IAT credenciado pela Polícia Federal, os documentos dele e a questão do porte. O primeiro botão do Painel do Policial é o atalho do Portal BNMP, do CNJ, para conferir mandado de prisão em aberto pelo nome ou CPF. As consultas ficam em botões lado a lado no topo do Painel e abrem logo abaixo deles: Mandados BNMP, Desaparecidos, painel público do Cadastro Nacional do Ministério da Justiça, Processos, pelo Jus.br do CNJ, CPF na Receita, Delegacia Virtual, com campo para enviar os endereços ao WhatsApp do cidadão, e Telefones úteis, tocáveis para ligar. Há ainda Primeiros socorros e torniquete e Direitos na folga e no serviço. Os contatos da unidade ficam na guia Contatos, na barra de baixo. Dentro do guia fica a orientação de conferência do IAT. A parte de modelos dos documentos mostra fotos reais, com dados apagados, de CR e CRAF digitais, guia de tráfego, CRAF SINARM de posse, guia de trânsito da arma de posse, modelos antigos e porte categoria defesa pessoal, e o que conferir em cada um. Documento do Exército tinha QR Code; documento atual da PF não tem.\n\nA parte do simulado traz situações reais de abordagem com gabarito explicado e fonte, para estudar e não errar a conduta.",
   },
   {
     guia: "Finanças (controle financeiro do policial)",
@@ -18047,7 +18042,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Simulado",
     comoUsar:
-      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Quando o aluno compra pelo seu link de afiliado, a venda é pela Kiwify e a comissão de 20% é sua. A venda direta no site (tirofacil.com.br/simulado) é pelo Asaas, no Pix, boleto ou cartão, sem comissão — por isso, para ganhar a comissão, mande sempre o seu link de afiliado. Nos dois caminhos o aluno recebe o código de acesso no e-mail e entra pela página de acesso do simulado, sem área de membros: lá ele abre o simulado que comprou e, se comprou o vídeo ou o combo, assiste ao vídeo “No Dia da Prova” pelo botão “Assistir ao vídeo”, na mesma página. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.",
+      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Mande o link da página de simulados para o aluno escolher o produto; quando ele compra pelo seu link, a comissão é sua. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.\n\nO acesso do aluno é por código: quando o pagamento confirma, o sistema registra a compra e envia o código para o e-mail dele, guardando a data e a hora do envio. Quando ele entra com o e-mail e o código na página de acesso, o sistema registra o primeiro acesso, o último acesso e quantas vezes ele entrou. Assim dá para saber se o código chegou e se o aluno já conseguiu acessar; se ele não recebeu, ele pode pedir o reenvio na própria página de acesso, e o novo envio também fica registrado.",
   },
   {
     guia: "Marketing",
@@ -18421,8 +18416,8 @@ function SimuladoAccessView() {
         </h1>
         <p className="mt-3 text-center text-sm leading-relaxed text-[#b9cbdc]">
           Digite o e-mail da compra e o código que chegou no seu e-mail para
-          abrir o simulado que você comprou — sem precisar de área de
-          membros.
+          abrir o simulado que você comprou — sem precisar entrar na área de
+          membros da Kiwify.
         </p>
       </BrandHero>
 
@@ -18531,12 +18526,12 @@ function SimuladoAccessView() {
                   rel="noreferrer"
                   className="mt-3 block rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
                 >
-                  {p.key === "video" ? "Assistir ao vídeo" : "Abrir o simulado"}
+                  Abrir o simulado
                 </a>
               ) : (
                 <p className="mt-3 rounded-xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                  Não foi possível liberar este item agora. Saia e entre de
-                  novo com seu e-mail e código, ou fale com o suporte.
+                  Vídeo “No Dia da Prova”: assista na área de membros da
+                  Kiwify, com o mesmo e-mail e senha da compra.
                 </p>
               )}
             </div>
@@ -18582,20 +18577,12 @@ function ExpiredSimuladoLinkView() {
           código de acesso chega no seu e-mail.
         </p>
         <a
-          href="https://www.asaas.com/000/c/6tg4pi68khn67x6s"
+          href="https://pay.kiwify.com.br/GXoQADC"
           target="_blank"
           rel="noreferrer"
           className="rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
         >
-          Comprar no Pix — R$ 49,97
-        </a>
-        <a
-          href="https://www.asaas.com/000/c/d7d2sni8rqknwip9"
-          target="_blank"
-          rel="noreferrer"
-          className="rounded-xl border border-[var(--border)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold bg-[var(--surface)] shadow-sm"
-        >
-          Comprar no boleto ou cartão
+          Comprar o Simulado Essencial — R$ 49,97
         </a>
         <a
           href="/acesso-simulado"

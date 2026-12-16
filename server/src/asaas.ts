@@ -1,40 +1,31 @@
 // ---------------------------------------------------------------------------
-// Asaas — venda direta da Tiro Facil (conta do Felipe, producao).
+// Asaas — pagamento do upgrade de dispositivo (R$ 10,77/mes por aparelho
+// extra) e, no futuro, da assinatura que migra da Kiwify para o Asaas.
 //
-// O que ja esta ligado:
-//  - ASSINATURA (pagina + Secretaria, desde 14/12/2026): 4 links de
-//    pagamento recorrentes (mensal/anual x Pix/boleto-cartao). O
-//    webhook confirma o pagamento e libera o acesso + e-mail de
-//    primeiro acesso, pelo mesmo fluxo da Kiwify (handleKiwifyEvent).
-//  - SIMULADO (venda direta, desde 15/12/2026, ordem do Felipe): 8
-//    links avulsos (4 produtos x Pix/boleto-cartao, em
-//    SIMULADO_ASAAS_LINKS no simulado.ts). Pagamento confirmado
-//    registra a compra e manda o codigo de acesso por e-mail, igual
-//    ao fluxo de afiliado da Kiwify — que continua existindo para os
-//    instrutores (comissao de 20%). Reembolso/chargeback revoga.
-//  - Webhook unico POST /webhooks/asaas (montado no index.ts),
-//    autenticado pelo header asaas-access-token == ADMIN_TOKEN. O
-//    payload traz so o id do cliente; o e-mail vem da API com
-//    ASAAS_API_KEY (variavel da Railway, nunca registrar o valor).
-//
-// O que NAO esta ligado ainda:
-//  - Upgrade de dispositivo (R$ 10,77/mes por aparelho extra):
-//    createDeviceUpgradeCheckout continua sem criar cobranca. Ligar
-//    e trabalho separado; o webhook ja ignora link desconhecido.
+// PONTO DE INTEGRACAO — MARCADO, NAO LIGADO AINDA (11/12/2026):
+//  - A conta Asaas do Felipe foi APROVADA em 10/12/2026, mas a chave de
+//    API de producao ainda NAO foi gerada: o SMS de autorizacao nao
+//    chegou e a sessao caiu. Por isso ASAAS_API_KEY nao existe ainda.
+//  - NAO inventar chave nem pedir credencial no chat. Quando a chave
+//    existir, basta colocar ASAAS_API_KEY (e ASAAS_ENV=production) nas
+//    variaveis da Railway: este modulo passa a criar o pagamento de
+//    verdade (POST /payments na API v3) e o webhook do Asaas confirma
+//    a aprovacao e libera a vaga extra (ver TODO em
+//    createDeviceUpgradeCheckout e handleAsaasWebhook).
+//  - Enquanto nao houver chave, createDeviceUpgradeCheckout devolve
+//    { ok:false, configured:false } e o botao "Compre aqui" da tela de
+//    limite mostra isso ao assinante — ninguem e cobrado sem pagar.
+//  - Documentacao oficial: https://docs.asaas.com (API v3). O pagamento
+//    do upgrade e uma cobranca avulsa/recorrente de R$ 10,77 por
+//    dispositivo extra, por mes; a liberação da vaga extra so acontece
+//    quando o webhook confirma o pagamento aprovado — nunca no clique
+//    do botao.
 // ---------------------------------------------------------------------------
-import { handleKiwifyEvent } from "./kiwify";
-import { normalizeEmail } from "./auth";
-import {
-  SIMULADO_PRODUCTS,
-  simuladoProductByAsaasLink,
-  type SimuladoProductKey,
-} from "./simulado";
 
 export const ASAAS_DEVICE_UPGRADE_PRICE = 10.77;
 export const ASAAS_DEVICE_UPGRADE_PRICE_CENTAVOS = 1077;
 
-/** Base da API v3: sandbox por padrao; producao so com ASAAS_ENV=production
- *  ou chave de producao (prefixo $aact_prod_). */
+/** Base da API v3: sandbox por padrao; producao so com ASAAS_ENV=production. */
 export function asaasBaseUrl(): string {
   const key = process.env.ASAAS_API_KEY ?? "";
   return process.env.ASAAS_ENV === "production" || key.startsWith("$aact_prod_")
@@ -48,7 +39,7 @@ export function asaasConfigured(): boolean {
 
 export interface DeviceUpgradeCheckoutResult {
   ok: boolean;
-  /** false = chave ainda nao configurada. */
+  /** false = chave ainda nao configurada (caso atual, 11/12/2026). */
   configured: boolean;
   checkoutUrl: string | null;
   /** ID do pagamento no Asaas (so quando configurado). */
@@ -57,11 +48,13 @@ export interface DeviceUpgradeCheckoutResult {
 }
 
 /** Cria a cobranca do upgrade (1 dispositivo extra do tipo dado).
- *  AINDA NAO LIGADO: devolve configured conforme a chave e NAO chama
- *  a API. Quando ligar: POST /customers (por e-mail) se nao existir,
- *  POST /payments (value 10.77) e gravar device_upgrades "pendente"
- *  com o asaasPaymentId; a vaga extra so vira "aprovada" no webhook
- *  de pagamento aprovado — nunca no clique do botao. */
+ *  PONTO DE INTEGRACAO ASAAS: sem ASAAS_API_KEY, devolve configured:false
+ *  e NAO chama a API. Com a chave, o TODO abaixo vira:
+ *    POST {base}/payments { customer, billingType, value: 10.77,
+ *      dueDate, description: "Upgrade — 1 dispositivo extra (computador/
+ *      celular) — Secretaria Pista Quente", externalReference }
+ *  e grava a linha em device_upgrades com status "pendente" + o
+ *  asaasPaymentId; a vaga extra so vira "aprovada" no webhook. */
 export async function createDeviceUpgradeCheckout(args: {
   subscriberId: number;
   email: string;
@@ -78,6 +71,12 @@ export async function createDeviceUpgradeCheckout(args: {
         "O pagamento do upgrade ainda não está ligado: a chave da API do Asaas ainda não foi gerada (a conta foi aprovada, mas o SMS de autorização não chegou). Assim que a chave existir, o botão \"Compre aqui\" abre o checkout do Asaas de R$ 10,77 por mês por dispositivo. Por enquanto, libere uma vaga desconectando um aparelho na lista abaixo.",
     };
   }
+  // TODO (ligar quando ASAAS_API_KEY existir): criar o cliente no Asaas
+  // (POST /customers, por e-mail) se ainda nao existir, criar o pagamento
+  // (POST /payments, value 10.77, billingType conforme a escolha do
+  // assinante) e devolver o checkoutUrl (invoiceUrl) + asaasPaymentId.
+  // A vaga extra NAO e liberada aqui: so no webhook de pagamento
+  // aprovado (handleAsaasWebhook, abaixo).
   void args;
   return {
     ok: false,
@@ -89,59 +88,50 @@ export async function createDeviceUpgradeCheckout(args: {
   };
 }
 
-// --- Webhook (assinatura direta + simulado venda direta) ------------------
-// Links recorrentes da assinatura (mensal/anual x Pix/boleto-cartao).
-const LINKS_ASSINATURA = new Set([
-  "4m3j9j262uq5s7b3",
-  "jvainkycnutstcdc",
-  "ddrq1sa12p7tqz0q",
-  "4c1ef4y4l67qp7pw",
-]);
-
-export type AsaasLinkTarget =
-  | { tipo: "assinatura" }
-  | { tipo: "simulado"; productKey: SimuladoProductKey };
-
-/** Para onde vai um pagamento, pelo ID do link que o gerou.
- *  null = link desconhecido (ignorado, sem efeito). */
-export function asaasLinkTarget(paymentLinkId: string): AsaasLinkTarget | null {
-  if (LINKS_ASSINATURA.has(paymentLinkId)) return { tipo: "assinatura" };
-  const productKey = simuladoProductByAsaasLink(paymentLinkId);
-  if (productKey) return { tipo: "simulado", productKey };
-  return null;
+// TODO (ligar quando ASAAS_API_KEY existir): rota POST /webhooks/asaas
+// (montar em server/src/index.ts, como o webhook da Kiwify), validando
+// a assinatura do Asaas e, em pagamento aprovado (PAYMENT_RECEIVED /
+// PAYMENT_CONFIRMED), marcando a linha correspondente em
+// device_upgrades como "aprovada" — e so entao a vaga extra passa a
+// contar em devices.effectiveLimits. Pagamento reembolsado/estornado
+// volta o status para "reembolsada" e a vaga extra deixa de contar.
+export function handleAsaasWebhook(_payload: unknown): { ok: boolean; message: string } {
+  return {
+    ok: false,
+    message:
+      "Webhook do Asaas ainda não ligado: falta a chave de API de produção (ASAAS_API_KEY).",
+  };
 }
 
-/** Evento do Asaas -> evento interno (mesmos nomes do fluxo Kiwify).
- *  PAYMENT_OVERDUE so faz sentido na assinatura (boleto vencido de
- *  simulado nao e compra nem atraso de assinante: ignora). */
-export function asaasEventToKiwifyEvent(
-  event: string,
-  target: AsaasLinkTarget,
-): string | null {
-  switch (event) {
-    case "PAYMENT_CONFIRMED":
-    case "PAYMENT_RECEIVED":
-      return "order_approved";
-    case "PAYMENT_REFUNDED":
-      return "order_refunded";
-    case "PAYMENT_CHARGEBACK_REQUESTED":
-      return "chargeback";
-    case "PAYMENT_OVERDUE":
-      return target.tipo === "assinatura" ? "subscription_late" : null;
-    default:
-      return null;
-  }
-}
+// --- Webhook da assinatura direta (links mensal/anual) -------------------
+// O payload traz so o id do cliente; o e-mail vem da API com ASAAS_API_KEY.
+import { handleKiwifyEvent } from "./kiwify";
+import { identifyKiwifyProduct, recordSimuladoPurchase, revokeSimuladoPurchase } from "./simulado";
+import { normalizeEmail } from "./auth";
+
+const LINKS_ASSINATURA = new Set(["4m3j9j262uq5s7b3", "jvainkycnutstcdc", "ddrq1sa12p7tqz0q", "4c1ef4y4l67qp7pw"]);
 
 export async function handleAsaasWebhook(body: any) {
   const event = String(body?.event ?? "");
   const payment = body?.payment ?? {};
   const paymentLink = String(payment.paymentLink ?? "");
-  const target = asaasLinkTarget(paymentLink);
-  if (!target) {
+  // Venda direta de simulado: externalReference "simulado:<produto>".
+  const extRef = String(payment.externalReference ?? "");
+  const simKey = extRef.startsWith("simulado:")
+    ? identifyKiwifyProduct(extRef.slice("simulado:".length) === "combo" ? "Combo" : extRef.slice("simulado:".length))
+    : null;
+  const isSimulado = !!simKey && simKey !== "assinatura";
+  if (paymentLink && !LINKS_ASSINATURA.has(paymentLink) && !isSimulado) {
     return { ok: true, message: "Pagamento de outro link, ignorado." };
   }
-  const eventType = asaasEventToKiwifyEvent(event, target);
+  const map: Record<string, string> = {
+    PAYMENT_CONFIRMED: "order_approved",
+    PAYMENT_RECEIVED: "order_approved",
+    PAYMENT_OVERDUE: "subscription_late",
+    PAYMENT_REFUNDED: "order_refunded",
+    PAYMENT_CHARGEBACK_REQUESTED: "chargeback",
+  };
+  const eventType = map[event];
   if (!eventType) return { ok: true, message: `Evento ${event} ignorado.` };
   const key = process.env.ASAAS_API_KEY ?? "";
   if (!key) return { ok: false, message: "ASAAS_API_KEY nao configurada." };
@@ -152,24 +142,18 @@ export async function handleAsaasWebhook(body: any) {
   const customer: any = await res.json();
   const email = normalizeEmail(String(customer.email ?? ""));
   if (!email) return { ok: false, message: "Cliente sem e-mail no Asaas." };
-  if (target.tipo === "simulado") {
-    // Venda direta do simulado: mesmo caminho da compra de afiliado
-    // na Kiwify (registra a compra, manda o codigo por e-mail;
-    // reembolso/chargeback revoga). O nome do produto identifica o
-    // produto em identifyKiwifyProduct.
-    return handleKiwifyEvent({
-      eventType,
-      email,
-      nome: String(customer.name ?? ""),
-      plano: "simulado",
-      orderId: `asaas_${payment.id ?? body.id ?? ""}`,
-      subscriptionId: "",
-      accessUntil: null,
-      productName: SIMULADO_PRODUCTS[target.productKey].nome,
-      productId: paymentLink,
-      orderRef: "",
-      raw: body,
+  if (isSimulado) {
+    const orderId = `asaas_${payment.id ?? body.id ?? ""}`;
+    if (eventType === "order_refunded" || eventType === "chargeback") {
+      const done = await revokeSimuladoPurchase(orderId, eventType === "chargeback" ? "chargeback" : "reembolsada");
+      return { ok: true, message: done ? "Acesso ao simulado revogado." : "Compra de simulado nao registrada." };
+    }
+    if (eventType !== "order_approved") return { ok: true, message: `Evento ${event} ignorado para simulado.` };
+    const rec = await recordSimuladoPurchase({
+      email, nome: String(customer.name ?? ""), productKey: simKey as any,
+      productName: String(payment.description ?? extRef), orderId, orderRef: "",
     });
+    return { ok: true, message: rec.created ? "Compra de simulado registrada e codigo enviado." : "Compra de simulado ja registrada.", emailSent: rec.emailSent };
   }
   return handleKiwifyEvent({
     eventType, email, nome: String(customer.name ?? ""), plano: "assinatura",

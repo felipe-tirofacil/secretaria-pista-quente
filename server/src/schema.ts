@@ -403,6 +403,13 @@ export const simuladoPurchases = sqliteTable(
     status: text("status", { enum: ["aprovada", "reembolsada", "chargeback"] })
       .notNull()
       .default("aprovada"),
+    // Registro de acesso (16/12/2026): quando o codigo foi enviado
+    // por e-mail e quando o aluno entrou de verdade (primeiro e
+    // ultimo acesso + quantas vezes). Nulo = ainda nao aconteceu.
+    codeSentAt: integer("code_sent_at", { mode: "timestamp_ms" }),
+    firstAccessAt: integer("first_access_at", { mode: "timestamp_ms" }),
+    lastAccessAt: integer("last_access_at", { mode: "timestamp_ms" }),
+    accessCount: integer("access_count").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
