@@ -128,7 +128,8 @@ border-radius:999px;padding:13px 22px;font-weight:900;font-size:14.5px;opacity:0
 </style></head><body><div class="wrap" id="app"></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
-const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const modalidadeTexto=m=>m==='Aula individual'?'Individual':(m||'');
 let token=localStorage.getItem('paciente_token')||'',dados=null,aba='inicio',vistaFoto='anterior',prof={nome:'',logo:''};
 const MESES=['janeiro','fevereiro','março','abril','maio','junho','julho','agosto','setembro','outubro','novembro','dezembro'];
 const MESES3=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV','DEZ'];
@@ -240,7 +241,7 @@ function modalFalta(){const prox=proximaAula();if(!prox){toast('Nenhuma aula mar
  <button class="btn" onclick="fecharModal();acaoAula(${prox.id},'avisar_falta')">Confirmar aviso</button></div>`)}
 function modalPagar(){const p=dados.paciente,nome=primeiroNome(prof.nome);
  abrirModal(`<h2>Pagar mensalidade</h2>
- <p class="apoio">${esc(p.plano||'Seu plano')}${p.modalidade?' · '+esc(p.modalidade):''}${dinheiro(p.valor)?' · <b>'+dinheiro(p.valor)+'</b>':''}${p.vencimento?' · vencimento em '+fmtData(p.vencimento):''}.</p>
+ <p class="apoio">${esc(p.plano||'Seu plano')}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}${dinheiro(p.valor)?' · <b>'+dinheiro(p.valor)+'</b>':''}${p.vencimento?' · vencimento em '+fmtData(p.vencimento):''}.</p>
  <div class="aviso">O pagamento é feito direto com a ${esc(nome)}${p.forma_pagamento?' via <b>'+esc(p.forma_pagamento)+'</b>':''}. Chame no WhatsApp para receber a chave Pix ou enviar o comprovante — a baixa aparece aqui no seu histórico.</div>
  <div class="acoes"><button class="btn ghost" onclick="fecharModal()">Fechar</button>
  <button class="btn wa" onclick="fecharModal();modalWhats('Oi, ${esc(nome)}! Sou a ${esc(primeiroNome(dados.paciente.nome))}. Quero pagar a mensalidade${dinheiro(p.valor)?' de '+dinheiro(p.valor):''}${p.vencimento?' com vencimento em '+fmtData(p.vencimento):''}. Pode me passar a chave Pix?')">Pedir Pix no WhatsApp</button></div>`)}
@@ -248,7 +249,7 @@ function modalContrato(){const p=dados.paciente;
  abrirModal(`<h2>Meu contrato</h2>
  <p class="apoio">${p.contrato?'Contrato assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+'. Você pode baixar a cópia completa em PDF.':'Seu contrato ainda não foi assinado. Fale com a '+esc(primeiroNome(prof.nome))+' para assinar.'}</p>
  <div class="kv"><span>Paciente</span><b>${esc(p.nome)}</b></div>
- <div class="kv"><span>Plano</span><b>${esc(p.plano||'—')}${p.modalidade?' · '+esc(p.modalidade):''}</b></div>
+ <div class="kv"><span>Plano</span><b>${esc(p.plano||'—')}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}</b></div>
  <div class="kv"><span>Mensalidade</span><b>${dinheiro(p.valor)||'—'}${p.dia_vencimento?' · vence dia '+p.dia_vencimento:''}</b></div>
  <h3 style="font-size:21px;margin:18px 0 4px">Faltas e reposições</h3>
  <p class="apoio">Avise a falta com antecedência para combinar a reposição conforme o contrato e o saldo disponível.</p>
@@ -297,7 +298,7 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
   <div class="grade">
   <div class="celula"><span class="rot">PROFISSIONAL</span><span class="val">Com a ${esc(primeiroNome(prof.nome))}</span></div>
   ${prox.duracao?`<div class="celula"><span class="rot">DURAÇÃO</span><span class="val">${Number(prox.duracao)===60?'50 minutos + 10 de tolerância':esc(prox.duracao)+' minutos'}</span></div>`:''}
-  ${prox.modalidade?`<div class="celula"><span class="rot">MODALIDADE</span><span class="val">${esc(prox.modalidade)}</span></div>`:''}
+  ${prox.modalidade?`<div class="celula"><span class="rot">MODALIDADE</span><span class="val">${esc(modalidadeTexto(prox.modalidade))}</span></div>`:''}
   <div class="celula"><span class="rot">SITUAÇÃO</span><span class="val">${prox.status==='confirmado'?'Presença confirmada ✓':prox.status==='falta'?'Falta avisada — reposição a combinar':'Aguardando confirmação'}</span></div></div>
   <div class="botoes">
   ${prox.status==='confirmado'
@@ -439,7 +440,7 @@ function abaPlano(){const p=dados.paciente,c=contagensMes();
  <p>Plano, vencimento, histórico de pagamentos e o seu contrato.</p></div>
  <div class="card"><div style="display:flex;align-items:flex-start;gap:10px"><div>
  <div style="letter-spacing:.26em;font-size:11px;font-weight:900;color:var(--dourado)">PLANO ATUAL</div>
- <h3 style="font-size:30px;margin:5px 0 2px">${esc(p.plano||'Seu plano')}${p.modalidade?' · '+esc(p.modalidade):''}</h3>
+ <h3 style="font-size:30px;margin:5px 0 2px">${esc(p.plano||'Seu plano')}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}</h3>
  <p class="apoio">Com a ${esc(primeiroNome(prof.nome))}</p></div>
  <span class="chip ${p.pago?'':'warn'}">${p.pago?'Em dia':'Pendente'}</span></div>
  <div class="kv"><span>Mensalidade</span><b>${dinheiro(p.valor)||'—'}</b></div>

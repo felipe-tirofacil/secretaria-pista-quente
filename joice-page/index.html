@@ -76,9 +76,13 @@ textarea{min-height:76px;resize:vertical}
 .selo.mod-individual{background:#dff0ea;color:#0f5a4d}
 .selo.mod-dupla{background:#efe7fd;color:#5b21b6}
 .selo.mod-trio{background:#fde7f1;color:#9d174d}
+.selo.mod-quatro{background:#fef3c7;color:#92400e}
+.selo.mod-cinco{background:#dbeafe;color:#1e40af}
 .pac.ag-individual{border-left:6px solid #14665f;background:#f2f8f5}
 .pac.ag-dupla{border-left:6px solid #7c3aed;background:#faf7ff}
 .pac.ag-trio{border-left:6px solid #db2777;background:#fff7fa}
+.pac.ag-quatro{border-left:6px solid #d97706;background:#fffbeb}
+.pac.ag-cinco{border-left:6px solid #2563eb;background:#eff6ff}
 .legenda-mod{display:flex;flex-wrap:wrap;gap:6px 14px;margin:10px 0 2px;font-size:12.5px;font-weight:700;color:var(--suave)}
 .legenda-mod span{display:inline-flex;align-items:center;gap:6px}
 .legenda-mod i{width:13px;height:13px;border-radius:4px;display:inline-block}
@@ -217,6 +221,8 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .grade-bloco.ag-individual{background:#dff0ea;color:#0f5a4d;border-left-color:#14665f}
 .grade-bloco.ag-dupla{background:#efe7fd;color:#5b21b6;border-left-color:#7c3aed}
 .grade-bloco.ag-trio{background:#fde7f1;color:#9d174d;border-left-color:#db2777}
+.grade-bloco.ag-quatro{background:#fef3c7;color:#92400e;border-left-color:#d97706}
+.grade-bloco.ag-cinco{background:#dbeafe;color:#1e40af;border-left-color:#2563eb}
 .grade-bloco.cancelado{opacity:.45;text-decoration:line-through}
 /* Barra de tarefas embaixo no celular, igual a Secretaria */
 .barra-baixo{display:none}
@@ -634,6 +640,7 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const modalidadeTexto=m=>m==='Aula individual'?'Individual':(m||'');
 const soDig=s=>String(s||'').replace(/\D/g,'');
 const waLink=(tel,msg)=>'https://wa.me/55'+soDig(tel)+'?text='+encodeURIComponent(msg);
 const fmtData=d=>{if(!d)return'';const[a,m,dd]=d.split('-');return dd+'/'+m+'/'+a};
@@ -850,11 +857,11 @@ const AJUDA=[
 ['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Ajustes</b>: o link fica no primeiro setor, <b>Formulário de cadastro</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo (que inclui as <b>normas de funcionamento das aulas</b>: reposição com aviso de 2 horas, até 2 por mês, avaliação de R$ 120,00, multa e juros por atraso e recesso de fim de ano), aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
 ['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, WhatsApp, e-mail, endereço, queixa e observações.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
 ['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
-['Selecionar o plano da paciente','<p>Dentro da paciente, na caixa <b>Selecionar o plano da paciente</b>, são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Aula individual, Dupla ou Trio.</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação para ela, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
+['Selecionar o plano da paciente','<p>Dentro da paciente, na caixa <b>Selecionar o plano da paciente</b>, são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Individual, Dupla, Trio, Quatro ou Cinco.</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação para ela, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
 ['Dias da semana e horário das aulas','<ol><li>Na caixa do plano, toque nos <b>dias da semana</b> em que ela faz aula.</li><li>Em cada dia marcado abre uma caixinha para o <b>horário daquele dia</b> — pode ser horário diferente em cada dia.</li><li>Confira a <b>data de início</b> e salve.</li><li>O sistema marca as aulas de <b>todo o período do plano</b> de uma vez: 1 mês no Mensal, 3 no Trimestral e 6 no Semestral.</li></ol><p>Se algum horário já estiver cheio ou o dia estiver bloqueado, aquela aula é pulada e o sistema avisa quais foram.</p>'],
 ['Agenda: Dia, Semana e Mês','<ul><li><b>Dia:</b> a grade hora a hora, das 05h às 21h, igual à agenda do celular. Toque num <b>horário livre</b> para agendar nele, e toque num <b>bloco</b> para editar aquele atendimento.</li><li><b>Semana:</b> os 7 dias da semana; toque num dia para ver os atendimentos dele.</li><li><b>Mês:</b> o calendário do mês inteiro; dia com atendimento tem uma marquinha embaixo.</li></ul><p>Use as setinhas para andar para frente e para trás. Abaixo da grade fica a lista do dia, onde você só marca <b>falta</b> quando a paciente não vier e confirma pelo WhatsApp. Se não marcar falta, o atendimento que já passou conta como presença sozinho.</p>'],
-['Cores da agenda: individual, dupla e trio','<ul><li><b>Verde-azulado:</b> aula individual, só ela naquele horário.</li><li><b>Roxo:</b> dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> trio, até 3 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
-['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2 e <b>trio</b> até 3; a seguinte é recusada.</li><li>Paciente individual também não entra em horário já ocupado por dupla ou trio.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
+['Cores da agenda por modalidade','<ul><li><b>Verde-azulado:</b> Individual, só ela naquele horário.</li><li><b>Roxo:</b> Dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> Trio, até 3 pacientes no horário.</li><li><b>Âmbar:</b> Quatro, até 4 pacientes no horário.</li><li><b>Azul:</b> Cinco, até 5 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
+['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2, <b>Trio</b> até 3, <b>Quatro</b> até 4 e <b>Cinco</b> até 5; a seguinte é recusada.</li><li>Paciente Individual também não entra em horário já ocupado por outra modalidade.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
 ['Cobrar uma paciente','<ol><li>Na lista, paciente <b>pendente ou vencida</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome dela, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quando ela pagar, abra a paciente e marque como <b>paga</b>: o valor entra sozinho nas Finanças.</p>'],
 ['Lembrete 3 dias antes do vencimento','<p>Quando faltam <b>3 dias ou menos</b> para vencer, aparece o selo amarelo <b>🔔 Vence em 3 dias</b> (ou amanhã, ou hoje) e um aviso no topo da lista.</p><ol><li>Toque no ícone <b>Lembrar</b> ao lado do Cobrar, ou abra a paciente e toque em <b>Enviar lembrete do vencimento</b>.</li><li>Abre o WhatsApp com um lembrete educado, sem tom de cobrança, dizendo que se já pagou é para desconsiderar.</li></ol><p>Vale também para quem está paga, porque é o próximo vencimento dela.</p>'],
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
@@ -1095,7 +1102,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
  const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);const aniversario=naJanelaAniversario(p);
  return `<div class="pac"><div class="cab" onclick="abrirPaciente(${p.id})">
   <div class="avatar">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
-  <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(p.modalidade):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
+  <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
   <button type="button" class="evo-mini" title="Evolução" aria-label="Evolução de ${esc(p.nome)}" onclick="event.stopPropagation();telaEvolucao(${p.id})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e7f1e8"/><path d="M5 16.5 9 11l3.2 3L17.5 7" fill="none" stroke="#14665f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="11" r="1.7" fill="#b98a3e"/><circle cx="17.5" cy="7" r="1.7" fill="#b98a3e"/></svg><span>Evolução</span></button></div>
   <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}${aniversario?`<span class="selo aniversario">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}</span>`:''}</span>
   ${aniversario&&p.whatsapp?`<a class="aniversario-mini" target="_blank" title="Enviar parabéns no WhatsApp" aria-label="Enviar parabéns para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgAniversario(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#db2777"/><path fill="#fff" d="M16 6.2c.9 1 1.4 1.7 1.4 2.5 0 .9-.6 1.5-1.4 1.5s-1.4-.6-1.4-1.5c0-.8.5-1.5 1.4-2.5zm-1 5h2v3h-2zm-7.5 3.2c1.2 0 1.6.8 2.8.8s1.6-.8 2.8-.8 1.6.8 2.9.8 1.6-.8 2.8-.8 1.6.8 2.7.8v6.1a2.2 2.2 0 0 1-2.2 2.2H9.7a2.2 2.2 0 0 1-2.2-2.2z"/></svg><span>Parabéns</span></a>`:''}
@@ -1107,7 +1114,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
     :`<div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>`}
    <div style="min-width:0">
     <p class="ficha-nome">${esc(p.nome)}</p>
-    <div class="ficha-chips"><span class="selo ${cls}">${txt}</span>${p.plano?`<span class="selo">${esc(p.plano)}</span>`:''}${p.modalidade?`<span class="selo">${esc(p.modalidade)}</span>`:''}</div>
+    <div class="ficha-chips"><span class="selo ${cls}">${txt}</span>${p.plano?`<span class="selo">${esc(p.plano)}</span>`:''}${p.modalidade?`<span class="selo">${esc(modalidadeTexto(p.modalidade))}</span>`:''}</div>
     <small class="ficha-nota">${p.foto_perfil?'Foto de perfil da Área da Paciente.':'Sem foto de perfil ainda. Ela pode adicionar na Área da Paciente, ou você adiciona aqui.'}</small>
     <div class="ficha-foto-acoes">
      <label class="claro">${p.foto_perfil?'Trocar foto':'Adicionar foto'}<input type="file" accept="image/*" class="oculto" onchange="trocarFotoPaciente(${p.id},this)"></label>
@@ -1129,7 +1136,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   <div class="ficha-grade">
    <div class="ficha-cel"><span>Contrato</span><b>${p.contrato?'Assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'Não assinado'}</b></div>
    ${p.plano?`<div class="ficha-cel"><span>Plano</span><b>${esc(p.plano)}</b></div>`:''}
-   ${p.modalidade?`<div class="ficha-cel"><span>Modalidade</span><b>${esc(p.modalidade)}</b></div>`:''}
+   ${p.modalidade?`<div class="ficha-cel"><span>Modalidade</span><b>${esc(modalidadeTexto(p.modalidade))}</b></div>`:''}
    ${p.valor?`<div class="ficha-cel"><span>Valor</span><b>R$ ${esc(p.valor)}</b></div>`:''}
    ${p.forma_pagamento?`<div class="ficha-cel"><span>Pagamento</span><b>${esc(p.forma_pagamento)}</b></div>`:''}
    ${p.dia_vencimento||p.vencimento?`<div class="ficha-cel"><span>Vencimento</span><b>${p.dia_vencimento?'Todo dia '+p.dia_vencimento:''}${p.dia_vencimento&&p.vencimento?' · ':''}${p.vencimento?'Próximo: '+fmtData(p.vencimento):''}</b></div>`:''}
@@ -1154,7 +1161,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   </div></div></div>`}
 /* ---------- Plano da paciente: periodo + modalidade + preco ---------- */
 const PLANOS=['Mensal','Trimestral','Semestral'];
-const MODALIDADES=['Aula individual','Dupla','Trio'];
+const MODALIDADES=['Individual','Dupla','Trio','Quatro','Cinco'];
 const FORMAS=['Pix','Dinheiro'];
 function botoesOpcao(campo,id,opcoes,atual){
  return `<div class="opcoes" id="op-${campo}-${id}">${opcoes.map(o=>
@@ -1174,7 +1181,7 @@ function htmlPlano(p){
  <div class="passo">Plano</div>
  ${botoesOpcao('plano',p.id,PLANOS,p.plano||'')}
  <div class="passo">Modalidade</div>
- ${botoesOpcao('modalidade',p.id,MODALIDADES,p.modalidade||'')}
+ ${botoesOpcao('modalidade',p.id,MODALIDADES,modalidadeTexto(p.modalidade))}
  <div class="linha">
   <div><label>Valor (R$)</label>
   <input id="plano-valor-${p.id}" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}"></div>
@@ -1219,7 +1226,7 @@ function dadosPlano(id){
  const valor=document.getElementById('plano-valor-'+id).value.trim();
  const dia_vencimento=+document.getElementById('plano-dia-'+id).value||0;
  if(!plano)throw new Error('Selecione o plano: Mensal, Trimestral ou Semestral.');
- if(!modalidade)throw new Error('Selecione a modalidade: Aula individual, Dupla ou Trio.');
+ if(!modalidade)throw new Error('Selecione a modalidade: Individual, Dupla, Trio, Quatro ou Cinco.');
  const numero=Number(valor.replace(/\./g,'').replace(',','.'));
  if(!valor||!(numero>0))throw new Error('Informe o valor a pagar.');
  if(!(dia_vencimento>=1&&dia_vencimento<=31))throw new Error('Informe o dia do vencimento, de 1 a 31. Ex.: todo dia 10.');
@@ -1315,7 +1322,7 @@ function formPaciente(p={}){
  <label>Plano</label><select id="fp-plano"><option value="">— selecionar depois —</option>
  ${['Mensal','Trimestral','Semestral'].map(o=>`<option ${p.plano===o?'selected':''}>${o}</option>`).join('')}</select>
  <label>Modalidade</label><select id="fp-modalidade"><option value="">— selecionar depois —</option>
- ${['Aula individual','Dupla','Trio'].map(o=>`<option ${p.modalidade===o?'selected':''}>${o}</option>`).join('')}</select>
+ ${MODALIDADES.map(o=>`<option ${modalidadeTexto(p.modalidade)===o?'selected':''}>${o}</option>`).join('')}</select>
  <label>Valor (R$)</label><input id="fp-valor" inputmode="decimal" placeholder="Ex.: 350,00" value="${esc(p.valor||'')}">
  <label>Dia do vencimento (1 a 31)</label><input id="fp-dia_vencimento" type="number" min="1" max="31" inputmode="numeric" placeholder="Ex.: 10" value="${p.dia_vencimento||''}">
  <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Cobra sempre nesse dia${p.vencimento?'. Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>':''}. Ao chegar o dia, volta para pendente sozinha.</p>
@@ -1325,7 +1332,7 @@ function formPaciente(p={}){
  <div class="opcoes dias" id="op-dias-0">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" data-nome="${n}" onclick="alternarDiaAula(0,this)">${n}</button>`).join('')}</div>
  <div class="horarios-dia" id="horarios-dia-0"></div>
  <label>Começa em</label><input id="fp-inicio" type="date">
- <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Ao salvar, as aulas do plano são marcadas na agenda nesses dias e horários, respeitando a capacidade (individual só ela, dupla até 2, trio até 3).</p>
+ <p style="color:#5a7264;font-size:13px;margin:6px 0 0">Ao salvar, as aulas do plano são marcadas na agenda nesses dias e horários, respeitando a capacidade (Individual só ela, Dupla até 2, Trio até 3, Quatro até 4 e Cinco até 5).</p>
  <label class="check"><input type="checkbox" id="fp-pago" ${p.pago?'checked':''}><span>Já pagou</span></label>
  <div class="erro" id="erro-fp"></div>
  <button class="btn" onclick="salvarPaciente(${p.id||0})">Salvar</button>
@@ -1360,14 +1367,16 @@ async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 
  catch(e){alert(e.message)}}
 
 /* ---------- Agenda ---------- */
-/* Cor por modalidade: individual verde-azulado, dupla roxo, trio rosa,
-   para a Joice nao colocar outra paciente no horario de quem e individual. */
-const CORES_MOD={'Aula individual':['mod-individual','ag-individual','#14665f'],
- 'Dupla':['mod-dupla','ag-dupla','#7c3aed'],'Trio':['mod-trio','ag-trio','#db2777']};
+/* Cor por modalidade: Individual verde-azulado, Dupla roxo, Trio rosa,
+   Quatro ambar e Cinco azul, para nao passar da capacidade do horario. */
+const CORES_MOD={'Individual':['mod-individual','ag-individual','#14665f'],
+ 'Dupla':['mod-dupla','ag-dupla','#7c3aed'],'Trio':['mod-trio','ag-trio','#db2777'],
+ 'Quatro':['mod-quatro','ag-quatro','#d97706'],'Cinco':['mod-cinco','ag-cinco','#2563eb']};
+const CAPACIDADE_MOD={'Individual':1,'Dupla':2,'Trio':3,'Quatro':4,'Cinco':5};
 function modalidadeDe(a){
- if(a.modalidade)return a.modalidade;
+ if(a.modalidade)return modalidadeTexto(a.modalidade);
  const p=pacientes.find(x=>x.id===a.paciente_id);
- return p?p.modalidade||'':'';
+ return p?modalidadeTexto(p.modalidade):'';
 }
 function seloModalidade(a){
  const m=modalidadeDe(a);
@@ -1375,7 +1384,7 @@ function seloModalidade(a){
 }
 function legendaModalidades(){
  return `<div class="legenda-mod">${Object.entries(CORES_MOD).map(([m,c])=>
-  `<span><i style="background:${c[2]}"></i>${esc(m)}${m==='Aula individual'?' (só ela)':m==='Dupla'?' (até 2)':' (até 3)'}</span>`).join('')}</div>`;
+  `<span><i style="background:${c[2]}"></i>${esc(m)}${m==='Individual'?' (só ela)':' (até '+CAPACIDADE_MOD[m]+')'}</span>`).join('')}</div>`;
 }
 function htmlAgenda(){
  const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
@@ -1498,8 +1507,8 @@ function formAgenda(a={}){
  <div class="linha"><div><label>Hora *</label><input id="fa-hora" type="time" value="${esc(a.hora||'09:00')}"></div>
  <div><label>Duração</label><select id="fa-duracao">${[30,45,60,90,120].map(d=>`<option value="${d}" ${(a.duracao||60)===d?'selected':''}>${d} min</option>`).join('')}</select></div></div>
  <label>Modalidade</label><select id="fa-modalidade"><option value="">— sem modalidade (horário só dela) —</option>
- ${MODALIDADES.map(o=>`<option ${(a.modalidade||'')===o?'selected':''}>${o}</option>`).join('')}</select>
- <p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Aula individual não aceita outra paciente no mesmo horário. Dupla aceita até 2 e Trio até 3.</p>
+ ${MODALIDADES.map(o=>`<option ${modalidadeTexto(a.modalidade)===o?'selected':''}>${o}</option>`).join('')}</select>
+ <p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Individual não aceita outra paciente no mesmo horário. Dupla aceita até 2, Trio até 3, Quatro até 4 e Cinco até 5.</p>
  <label>Tipo de sessão</label><input id="fa-tipo" value="${esc(a.tipo||'Sessão de fisioterapia')}">
  <div class="erro" id="erro-fa"></div>
  <button class="btn" onclick="salvarAgenda(${a.id||0},'${esc(a.status==='presente'?'agendado':(a.status||'agendado'))}')">Salvar</button>
@@ -1507,7 +1516,7 @@ function formAgenda(a={}){
 }
 function preencherPaciente(id){const p=pacientes.find(x=>x.id==id);if(!p)return;
  $('#fa-nome').value=p.nome;$('#fa-whatsapp').value=p.whatsapp||'';
- if(p.modalidade)$('#fa-modalidade').value=p.modalidade}
+ if(p.modalidade)$('#fa-modalidade').value=modalidadeTexto(p.modalidade)}
 async function salvarAgenda(id,status){
  const b={nome:$('#fa-nome').value.trim(),whatsapp:$('#fa-whatsapp').value.trim(),
   data:$('#fa-data').value,hora:$('#fa-hora').value,duracao:+$('#fa-duracao').value,
@@ -2480,7 +2489,7 @@ function sugestoesRemarcar(a){
     const ini=+hora.slice(0,2)*60+ +hora.slice(3),fim=ini+a.duracao;
     const noHorario=agenda.filter(x=>x.data===s&&x.status!=='cancelado'&&x.id!==a.id&&
      ini<(+x.hora.slice(0,2)*60+ +x.hora.slice(3))+x.duracao&&(+x.hora.slice(0,2)*60+ +x.hora.slice(3))<fim);
-    const cap=m=>m==='Trio'?3:m==='Dupla'?2:1;
+    const cap=m=>CAPACIDADE_MOD[m]||1;
     const capacidade=Math.min(cap(modalidadeDe(a)),...noHorario.map(x=>cap(modalidadeDe(x))));
     const choque=noHorario.length+1>capacidade;
     if(!choque&&!sug.some(x=>x.data===s&&x.hora===hora)){sug.push({data:s,hora});break}

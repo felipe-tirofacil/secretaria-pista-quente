@@ -255,6 +255,12 @@ function garantirFinanceiro() {
       (SELECT modalidade FROM joice_pacientes WHERE joice_pacientes.id=joice_agenda.paciente_id), '')
       WHERE modalidade=''`);
   }
+  // Modalidades (16/12/2026): "Aula individual" virou so "Individual"
+  // e entraram Quatro e Cinco. Registros antigos sao normalizados.
+  if (cols.some((c) => c.name === "modalidade"))
+    db.exec("UPDATE joice_pacientes SET modalidade='Individual' WHERE modalidade='Aula individual'");
+  if (colsAgenda.length)
+    db.exec("UPDATE joice_agenda SET modalidade='Individual' WHERE modalidade='Aula individual'");
   const pagas = db.query("SELECT id, valor, pago_em FROM joice_pacientes WHERE pago=1").all() as any[];
   for (const pac of pagas) {
     const existe = db.query("SELECT id FROM joice_pagamentos WHERE paciente_id=?").get(pac.id) as any;
@@ -365,22 +371,29 @@ function diaVencimentoDe(b: any, atual: any): number {
   return dia >= 1 && dia <= 31 ? dia : 0;
 }
 const PLANOS = ["Mensal", "Trimestral", "Semestral"];
-const MODALIDADES = ["Aula individual", "Dupla", "Trio"];
+const MODALIDADES = ["Individual", "Dupla", "Trio", "Quatro", "Cinco"];
+function normalizarModalidade(v: unknown): string {
+  const m = s(v, 30);
+  return m === "Aula individual" ? "Individual" : m;
+}
 const FORMAS_PAGAMENTO = ["Pix", "Dinheiro"];
 function validarPlano(b: any, atual: any = {}): { erro?: string; plano: string; modalidade: string; forma: string } {
   const plano = b.plano === undefined ? (atual.plano ?? "") : s(b.plano, 30);
-  const modalidade = b.modalidade === undefined ? (atual.modalidade ?? "") : s(b.modalidade, 30);
+  const modalidade = normalizarModalidade(b.modalidade === undefined ? (atual.modalidade ?? "") : b.modalidade);
   const forma = b.forma_pagamento === undefined ? (atual.forma_pagamento ?? "") : s(b.forma_pagamento, 20);
   if (plano && !PLANOS.includes(plano)) return { erro: "Plano inválido. Escolha Mensal, Trimestral ou Semestral.", plano, modalidade, forma };
-  if (modalidade && !MODALIDADES.includes(modalidade)) return { erro: "Modalidade inválida. Escolha Aula individual, Dupla ou Trio.", plano, modalidade, forma };
+  if (modalidade && !MODALIDADES.includes(modalidade)) return { erro: "Modalidade inválida. Escolha Individual, Dupla, Trio, Quatro ou Cinco.", plano, modalidade, forma };
   if (forma && !FORMAS_PAGAMENTO.includes(forma)) return { erro: "Forma de pagamento inválida. Escolha Pix ou Dinheiro.", plano, modalidade, forma };
   return { plano, modalidade, forma };
 }
-// Capacidade do horario pela modalidade: individual nao aceita outra
-// paciente, dupla aceita ate 2 e trio ate 3. Sem modalidade conhecida,
-// vale 1 (comportamento antigo: horario ocupado).
+// Capacidade do horario pela modalidade: Individual nao aceita outra
+// paciente, Dupla ate 2, Trio ate 3, Quatro ate 4 e Cinco ate 5. Sem
+// modalidade conhecida, vale 1 (comportamento antigo: horario ocupado).
 function capacidadeModalidade(modalidade: string): number {
-  return modalidade === "Trio" ? 3 : modalidade === "Dupla" ? 2 : 1;
+  const capacidades: Record<string, number> = {
+    Individual: 1, Dupla: 2, Trio: 3, Quatro: 4, Cinco: 5,
+  };
+  return capacidades[normalizarModalidade(modalidade)] ?? 1;
 }
 // Campos da ficha de avaliacao: texto livre da profissional, cada um
 // com teto proprio. So estes campos sao aceitos e guardados. A ficha
@@ -483,7 +496,7 @@ function avaliacaoJson(r: any): any {
     criado_em: r.criado_em, atualizado_em: r.atualizado_em, ...dados };
 }
 function modalidadeValida(v: unknown): string {
-  const m = s(v, 30);
+  const m = normalizarModalidade(v);
   return MODALIDADES.includes(m) ? m : "";
 }
 // Devolve a mensagem de trava se o novo atendimento estourar a
@@ -495,7 +508,7 @@ function travaCapacidade(db: any, data: string, ini: number, fim: number,
     .all(data, excluirId) as any[];
   const choque = doDia.filter((a) => ini < minutos(a.hora) + a.duracao && minutos(a.hora) < fim);
   if (!choque.length) return null;
-  const quem = choque.map((a) => `${a.nome} (${a.modalidade || "Aula individual"})`).join(", ");
+  const quem = choque.map((a) => `${a.nome} (${normalizarModalidade(a.modalidade) || "Individual"})`).join(", ");
   if (pacienteId && choque.some((a) => a.paciente_id === pacienteId))
     return `Essa paciente já está agendada nesse horário: ${quem}.`;
   const capacidade = Math.min(capacidadeModalidade(modalidadeNova),
@@ -503,7 +516,7 @@ function travaCapacidade(db: any, data: string, ini: number, fim: number,
   if (choque.length + 1 <= capacidade) return null;
   const hora = choque[0].hora;
   if (capacidade === 1)
-    return `Horário das ${hora} é de aula individual e não aceita outra paciente. Já está: ${quem}.`;
+    return `Horário das ${hora} é Individual e não aceita outra paciente. Já está: ${quem}.`;
   return `Horário das ${hora} já está cheio (capacidade de ${capacidade} pacientes). Já estão: ${quem}.`;
 }
 
