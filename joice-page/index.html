@@ -516,8 +516,6 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .rel-hist{margin-top:16px}
 
 .ca-folha{position:relative;overflow:hidden;background:linear-gradient(180deg,#fbf7f0,#f6efe4);border:1.5px solid #e6dcc8;border-radius:26px;padding:22px;color:#3a3226;box-shadow:0 18px 44px rgba(90,80,40,.12)}
-.ca-marca{text-align:center;font-family:Georgia,serif}.ca-marca .jf{font-style:italic;font-size:44px;line-height:1;color:#8a6d3b}
-.ca-marca b{display:block;letter-spacing:.18em;font-weight:600;font-size:15px}.ca-marca span{letter-spacing:.34em;font-size:9px;color:#8a7a5c}
 .ca-topo{display:flex;align-items:flex-start;justify-content:space-between;gap:12px;margin-top:12px}
 .ca-voltar{border:0;background:none;font-family:Georgia,serif;font-size:14px;color:#5c5138;cursor:pointer;padding:8px 0;flex:none}
 .ca-titulo{text-align:center;flex:1}.ca-titulo h2{font-family:Georgia,serif;font-weight:600;font-size:32px;margin:0;color:#2e2a20}
@@ -546,7 +544,38 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .ca-saldo-linha{display:flex;justify-content:space-between;padding:7px 0;border-top:1px solid #eee2cd;font-size:13.5px}
 .ca-saldo-linha.total{background:#f3e5c8;border-radius:9px;padding:9px 10px;font-weight:800;border-top:0;margin-top:4px}
 .ca-caixa textarea{min-height:92px;background:#fffdf8;border-color:#e0d3b8}
-@media(max-width:700px){.ca-cards{grid-template-columns:repeat(2,1fr)}.ca-baixo,.ca-form .grade{grid-template-columns:1fr}.ca-topo{flex-wrap:wrap}.ca-titulo{order:-1;flex-basis:100%}.ca-titulo h2{font-size:27px}.ca-folha{padding:18px 14px}}
+@media(max-width:700px){
+.ca-folha{padding:20px 14px;border-radius:22px}
+.ca-topo{flex-wrap:wrap;align-items:center;margin-top:0}
+.ca-titulo{order:-1;flex-basis:100%}
+.ca-titulo h2{font-size:28px;line-height:1.15}
+.ca-titulo p{font-size:13.5px}
+.ca-voltar{padding:10px 2px}
+.ca-topo .ca-select{flex:1;min-width:0;max-width:none}
+.ca-paciente{flex-wrap:wrap;padding:14px}
+.ca-paciente b{font-size:19px;line-height:1.25;flex:1 1 160px;min-width:0;overflow-wrap:anywhere}
+.ca-paciente .ca-select{flex:1 1 150px;min-width:0;max-width:none}
+.ca-cards{grid-template-columns:repeat(2,1fr);gap:9px}
+.ca-card{min-height:86px;display:flex;flex-direction:column;justify-content:space-between}
+.ca-card:last-child{grid-column:span 2}
+.ca-card span{min-height:0}
+.ca-registrar{width:100%;max-width:360px;padding:13px 18px}
+.ca-baixo,.ca-form .grade{grid-template-columns:1fr}
+.ca-caixa{padding:15px 14px}
+.ca-caixa .rel-acoes button{flex:1}
+.ca-tabela-wrap{overflow:visible}
+.ca-tabela{min-width:0;font-size:13px}
+.ca-tabela thead{display:none}
+.ca-tabela,.ca-tabela tbody,.ca-tabela tr,.ca-tabela td{display:block;width:100%}
+.ca-tabela tr{display:grid;grid-template-columns:1fr 1fr;gap:10px 14px;padding:14px;border-top:1px solid #eee2cd}
+.ca-tabela tr:first-child{border-top:0}
+.ca-tabela td{border-top:0;padding:0;min-width:0;overflow-wrap:anywhere}
+.ca-tabela td::before{content:attr(data-label);display:block;font-family:Georgia,serif;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#8a7a5c;margin-bottom:4px}
+.ca-tabela td[colspan]{grid-column:1/-1;text-align:center!important}
+.ca-tabela td[colspan]::before{display:none}
+.ca-selo{white-space:normal;text-align:center;line-height:1.25}
+.ca-acoes-linha button{padding:7px 11px}
+}
 </style></head><body>
 <header class="topo"><img src="/logo-nova.png" alt="Joice Ferreira — Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -2666,7 +2695,6 @@ function htmlControleAulas(){
  const selo=(txt,cor)=>`<span class="ca-selo ${cor}">${esc(txt)}</span>`;
  const corStatus=st=>st==='Realizada'?'verde':st==='Sem reposição'||st==='Cancelada'?'rosa':st==='Prevista'?'cinza':'bege';
  return `<section class="ca-folha">
- <div class="ca-marca"><div class="jf">JF</div><b>JOICE FERREIRA</b><span>FISIOTERAPIA</span></div>
  <div class="ca-topo"><button class="ca-voltar" onclick="aba='agenda';desenharPainel()">← Voltar</button>
   <div class="ca-titulo"><h2>Controle de Aulas</h2><p>Frequência, faltas e reposições por paciente.</p></div>
   <select class="ca-select" onchange="caPaciente=Number(this.value);caForm=false;caEditando=null;desenharPainel()">
@@ -2698,10 +2726,10 @@ function htmlControleAulas(){
  <div class="ca-tabela-wrap"><table class="ca-tabela"><thead><tr>
   <th>Data</th><th>Aula</th><th>Ocorrência</th><th>Justificativa / Observação</th><th>Direito à Reposição</th><th>Status</th><th></th>
  </tr></thead><tbody>
- ${linhas.length?linhas.map(l=>`<tr><td>${fmtData(l.data)}${l.hora?'<br><small>'+esc(l.hora)+'</small>':''}</td>
-  <td>${esc(l.aula)}</td><td>${selo(CA_OCOR[l.ocor][0],CA_OCOR[l.ocor][1])}</td>
-  <td>${esc(l.just)}</td><td>${esc(l.direito)}</td><td>${selo(l.status,corStatus(l.status))}</td>
-  <td><div class="ca-acoes-linha">${l.fonte==='manual'
+ ${linhas.length?linhas.map(l=>`<tr><td data-label="Data">${fmtData(l.data)}${l.hora?'<br><small>'+esc(l.hora)+'</small>':''}</td>
+  <td data-label="Aula">${esc(l.aula)}</td><td data-label="Ocorrência">${selo(CA_OCOR[l.ocor][0],CA_OCOR[l.ocor][1])}</td>
+  <td data-label="Justificativa / Observação">${esc(l.just)}</td><td data-label="Direito à Reposição">${esc(l.direito)}</td><td data-label="Status">${selo(l.status,corStatus(l.status))}</td>
+  <td data-label="Ações"><div class="ca-acoes-linha">${l.fonte==='manual'
    ?`<button onclick="editarOcorrenciaAula(${l.id})">Editar</button><button onclick="apagarOcorrenciaAula(${l.id})">Apagar</button>`
    :l.a.status==='cancelado'?''
    :`<button onclick="caToggleAgenda(${l.id},'status','${l.a.status==='falta'?'agendado':'falta'}')">${l.a.status==='falta'?'Presença':'Falta'}</button>
