@@ -735,13 +735,13 @@ function atualizarBarraBaixo(mostrar=true){
  if(!mostrar){if(nav)nav.remove();return}
  if(!nav){nav=document.createElement('nav');nav.id='barra-baixo';nav.className='barra-baixo';
   nav.setAttribute('aria-label','Guias do painel');document.body.appendChild(nav)}
- nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['aulas','Aulas'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']]
+ nav.innerHTML=[['pacientes','Pacientes'],['agenda','Agenda'],['aulas','Aulas'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['config','Ajustes']]
   .map(([k,l])=>`<button class="${aba===k?'on':''}" aria-current="${aba===k?'page':'false'}" onclick="aba='${k}';desenharPainel();window.scrollTo(0,0)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[k]}</svg><span>${l}</span></button>`).join('');
 }
 
 /* ---------- Ajuda: passo a passo de cada item ---------- */
 const AJUDA=[
-['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Formulário</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo, aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
+['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Ajustes</b>: o link fica no primeiro setor, <b>Formulário de cadastro</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo, aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
 ['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, WhatsApp, e-mail, endereço, queixa e observações.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
 ['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
 ['Selecionar o plano da paciente','<p>Dentro da paciente, na caixa <b>Selecionar o plano da paciente</b>, são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Aula individual, Dupla ou Trio.</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação para ela, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
@@ -761,7 +761,7 @@ const AJUDA=[
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
-['Guia Formulário: o link do cadastro','<p>É onde o link do cadastro fica guardado, para você não esquecer:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
+['Formulário de cadastro: o link nos Ajustes','<p>O link do cadastro fica guardado na guia <b>Ajustes</b>, no primeiro setor, para você não esquecer e para a barra de guias ficar com espaço:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
 ['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez.</li><li>Preencha o seu <b>CREFITO</b> e toque em <b>Salvar configurações</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
 ['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
 ['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
@@ -813,7 +813,7 @@ async function telaPainel(){app.style.maxWidth='880px';
  desenharPainel();
 }
 function abasHtml(){atualizarBarraBaixo(true);
- return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['aulas','Aulas'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
+ return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['aulas','Aulas'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
 function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
 function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
@@ -831,7 +831,6 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <button class="${aba==='avaliacao'?'on':''}" onclick="aba='avaliacao';desenharPainel()">Avaliação</button>
  <button class="${aba==='relatorio'?'on':''}" onclick="aba='relatorio';desenharPainel()">Relatório</button>
  <button class="${aba==='financas'?'on':''}" onclick="aba='financas';desenharPainel()">Finanças</button>
- <button class="${aba==='formulario'?'on':''}" onclick="aba='formulario';desenharPainel()">Formulário</button>
  <button class="${aba==='config'?'on':''}" onclick="aba='config';desenharPainel()">Ajustes</button></div>
  ${aba==='pacientes'?`
  <div class="totais">
@@ -849,7 +848,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
  <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
  <button class="btn btn2" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>`
- :aba==='aulas'?htmlControleAulas():aba==='avaliacao'?htmlAvaliacao():aba==='relatorio'?htmlRelatorio():aba==='financas'?htmlFinancas():aba==='formulario'?htmlFormulario():aba==='config'?htmlConfig():htmlAgenda()}`;
+ :aba==='aulas'?htmlControleAulas():aba==='avaliacao'?htmlAvaliacao():aba==='relatorio'?htmlRelatorio():aba==='financas'?htmlFinancas():aba==='config'||aba==='formulario'?htmlConfig():htmlAgenda()}`;
  if(aba==='avaliacao'&&avTela==='form')prepararAssinaturaAvaliacao();
  if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
 }
@@ -1749,7 +1748,7 @@ function htmlAvaliacao(){
 function listaAvaliacaoHtml(){
  const q=avBusca.trim().toLowerCase();
  const lista=pacientes.filter(p=>!q||p.nome.toLowerCase().includes(q));
- if(!pacientes.length)return '<p style="color:#5a7264">Nenhuma paciente cadastrada ainda. Cadastre a primeira na guia Pacientes ou envie o link do Formulário.</p>';
+ if(!pacientes.length)return '<p style="color:#5a7264">Nenhuma paciente cadastrada ainda. Cadastre a primeira na guia Pacientes ou envie o link do formulário que fica nos Ajustes.</p>';
  if(!lista.length)return '<p style="color:#5a7264">Nenhuma paciente encontrada com esse nome.</p>';
  return lista.map(p=>{const r=(avResumo||{})[p.id];
   return `<div class="pac" style="box-shadow:none">
@@ -2431,6 +2430,7 @@ let configRubricaFeita=false;
 function htmlConfig(){
  return `<div class="aj-intro"><h2>Ajustes</h2>
  <p>Cada assunto no seu setor. Depois de mexer, toque em <b>Salvar configurações</b>.</p></div>
+ ${htmlFormulario()}
 
  <section class="card aj-setor">
   <div class="aj-cab"><span class="aj-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3.5a8.5 8.5 0 1 0 0 17c1.4 0 2-.9 2-1.9 0-.8-.6-1.2-.6-2 0-.9.8-1.6 1.9-1.6H17a4.5 4.5 0 0 0 4.5-4.5C21.5 6 17.2 3.5 12 3.5Z"/><circle cx="7.5" cy="10" r="1.1"/><circle cx="12" cy="7.5" r="1.1"/><circle cx="16.5" cy="10" r="1.1"/></svg></span><div><h3>Aparência</h3>
@@ -2456,7 +2456,7 @@ function htmlConfig(){
   <div class="cor-previa"><div class="mini"><h5>Joice Ferreira — Fisioterapia</h5><div class="filete"></div>
    <p>Assim ficam os títulos, os botões e os detalhes da sua página.</p>
    <span class="mini-btn">Agendar atendimento</span><span class="mini-selo">● Destaque</span>
-   <div class="mini-barra" aria-hidden="true">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['formulario','Formulário'],['config','Ajustes']].map(([k,l])=>`<span class="${k==='config'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONES_BARRA[k]}</svg>${l}</span>`).join('')}</div>
+   <div class="mini-barra" aria-hidden="true">${[['pacientes','Pacientes'],['agenda','Agenda'],['financas','Finanças'],['config','Ajustes']].map(([k,l])=>`<span class="${k==='config'?'on':''}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${ICONES_BARRA[k]}</svg>${l}</span>`).join('')}</div>
    </div></div>
   <div class="aj-acoes-linha"><button class="limpar" onclick="voltarCoresPadrao()">Voltar às cores padrão da plataforma</button></div>
  </section>
@@ -2605,7 +2605,7 @@ function htmlFormulario(){
  const msg='Olá! Aqui é a Joice Ferreira, da fisioterapia. Para começarmos seu atendimento, preencha seu cadastro e assine o termo por este link: '+link+' Leva poucos minutos, direto pelo celular. Qualquer dúvida, estou à disposição. 🌻';
  return `<section class="card">
  <h2 style="color:var(--verde);margin-top:0">Formulário de cadastro</h2>
- <p style="color:#4c6659;line-height:1.6;margin:0">Este é o link que você envia para a paciente se cadastrar e assinar o termo. Ao concluir, o cadastro cai direto aqui no seu painel. O link fica salvo nesta aba, para você não esquecer.</p>
+ <p style="color:#4c6659;line-height:1.6;margin:0">Este é o link que você envia para a paciente se cadastrar e assinar o termo. Ao concluir, o cadastro cai direto aqui no seu painel. O link fica salvo aqui nos Ajustes, para você não esquecer.</p>
  <div class="link-form">${esc(link)}</div>
  <button class="btn" id="btn-copiar-link" onclick="copiarLinkFormulario()">Copiar link</button>
  <a class="btn btn-wa" target="_blank" href="https://wa.me/?text=${encodeURIComponent(msg)}">Enviar pelo WhatsApp</a>
