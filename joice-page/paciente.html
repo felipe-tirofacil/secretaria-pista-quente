@@ -269,7 +269,7 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
   <h2>${esc(prox.tipo||'Aula de fisioterapia')}</h2>
   <div class="quando">${esc(DIAS[dataObj(prox.data).getDay()][0].toUpperCase()+DIAS[dataObj(prox.data).getDay()].slice(1))}, ${Number(prox.data.slice(8,10))} de ${MESES[dataObj(prox.data).getMonth()]} · ${esc(prox.hora)}</div>
   <div class="pilulas"><span class="pilula">Com a ${esc(primeiroNome(prof.nome))}</span>
-  ${prox.duracao?`<span class="pilula">${esc(prox.duracao)} minutos</span>`:''}
+  ${prox.duracao?`<span class="pilula">${Number(prox.duracao)===60?'50 minutos + 10 de tolerância':esc(prox.duracao)+' minutos'}</span>`:''}
   ${prox.modalidade?`<span class="pilula">${esc(prox.modalidade)}</span>`:''}
   <span class="pilula">${prox.status==='confirmado'?'Presença confirmada ✓':prox.status==='falta'?'Falta avisada — reposição a combinar':'Aguardando confirmação'}</span></div>
   <div class="botoes">
