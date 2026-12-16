@@ -347,12 +347,13 @@ function abaAgenda(){const c=contagensMes(),nomeMes=MESES[Number(c.mes.slice(5,7
   <h3 style="font-size:24px;margin:0">${esc(nomeMes[0].toUpperCase()+nomeMes.slice(1))} de ${c.mes.slice(0,4)}</h3>
   <span class="chip gold">Saldo: ${c.reposDisp} ${c.reposDisp===1?'reposição':'reposições'}</span></div>
   ${c.doMes.length?c.doMes.map(a=>itemAula(a,a.status==='falta'?'Falta avisada — reposição a combinar.':'')).join('')
-   :'<p class="apoio">Nenhuma aula marcada neste mês.</p>'}</div>
- <div class="card"><h3 style="font-size:24px;margin:0 0 6px">Precisa faltar ou repor uma aula?</h3>
+   :'<p class="apoio">Nenhuma aula marcada neste mês.</p>'}
+  <div style="border-top:1px solid #eadfc8;margin-top:16px;padding-top:16px">
+  <h3 style="font-size:24px;margin:0 0 6px">Precisa faltar ou repor uma aula?</h3>
  <p class="apoio">Avisando com antecedência, a reposição fica a combinar conforme o seu contrato e o saldo disponível.</p>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
  <button class="btn" style="flex:1" onclick="modalFalta()">Avisar que vou faltar</button>
- <button class="btn ghost" style="flex:1" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! Sou a ${esc(primeiroNome(dados.paciente.nome))}. Tenho ${c.reposDisp} ${c.reposDisp===1?'reposição disponível':'reposições disponíveis'} e queria combinar um horário. Pode ser?')">Pedir reposição</button></div></div>
+ <button class="btn ghost" style="flex:1" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! Sou a ${esc(primeiroNome(dados.paciente.nome))}. Tenho ${c.reposDisp} ${c.reposDisp===1?'reposição disponível':'reposições disponíveis'} e queria combinar um horário. Pode ser?')">Pedir reposição</button></div></div></div>
  ${rodape()}`}
 function graficoDor(pontos){if(!pontos.length)return'<p class="apoio">Seu gráfico aparece quando a dor for registrada na avaliação ou nas sessões.</p>';
  const W=640,H=250,padL=38,padB=36,padT=34;
