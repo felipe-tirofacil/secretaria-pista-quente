@@ -164,6 +164,12 @@ const server = Bun.serve({
           "img-src 'self' data: blob:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
         if (path.startsWith("/painel") || path.startsWith("/paciente") || path.startsWith("/evolucao"))
           index.headers.set("X-Robots-Tag", "noindex, nofollow");
+        // Anti-cache total do HTML da Joice (16/12/2026): o Safari do
+        // iPhone segurava a versao antiga/quebrada da Area da Paciente
+        // em tela bege em branco mesmo apos a correcao publicada.
+        index.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        index.headers.set("Pragma", "no-cache");
+        index.headers.set("Expires", "0");
         return index;
       }
     }
