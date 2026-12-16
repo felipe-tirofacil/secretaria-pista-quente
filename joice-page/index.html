@@ -535,6 +535,14 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .ca-card{background:rgba(255,255,255,.65);border:1.5px solid #e6dcc8;border-radius:14px;padding:11px 12px}
 .ca-card span{display:block;font-size:11px;color:#7a6c52;line-height:1.25;min-height:28px}
 .ca-card b{font-family:Georgia,serif;font-size:25px;font-weight:600}
+.ca-grafico{background:rgba(255,255,255,.62);border:1.5px solid #e6dcc8;border-radius:16px;padding:15px 17px;margin-top:12px}
+.ca-grafico h3{font-family:Georgia,serif;font-weight:600;font-size:18px;margin:0}
+.ca-grafico p{margin:3px 0 12px;color:#6d6250;font-size:13px}
+.ca-graf-linha{display:grid;grid-template-columns:150px 1fr 34px;align-items:center;gap:10px;margin:8px 0;font-size:13px}
+.ca-graf-linha span{color:#5c5138}
+.ca-graf-trilho{height:14px;background:#f1e7d7;border-radius:999px;overflow:hidden}
+.ca-graf-barra{height:100%;border-radius:999px;min-width:0;transition:width .3s}
+.ca-graf-linha b{font-family:Georgia,serif;font-size:16px;text-align:right}
 .ca-registrar{display:block;margin:16px auto 4px;border:0;border-radius:999px;background:#5c6644;color:#fff;font-family:inherit;font-weight:700;font-size:14.5px;padding:12px 30px;cursor:pointer;box-shadow:0 10px 24px rgba(92,102,68,.28)}
 .ca-form{background:rgba(255,255,255,.7);border:1.5px solid #e0d3b8;border-radius:18px;padding:16px;margin-top:14px}
 .ca-form .grade{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
@@ -567,6 +575,8 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .ca-card{min-height:86px;display:flex;flex-direction:column;justify-content:space-between}
 .ca-card:last-child{grid-column:span 2}
 .ca-card span{min-height:0}
+.ca-grafico{padding:14px}
+.ca-graf-linha{grid-template-columns:118px 1fr 28px;gap:8px;font-size:12px}
 .ca-registrar{width:100%;max-width:360px;padding:13px 18px}
 .ca-baixo,.ca-form .grade{grid-template-columns:1fr}
 .ca-caixa{padding:15px 14px}
@@ -800,7 +810,7 @@ const AJUDA=[
 ['Relatório fisioterapêutico','<ol><li>Abra a guia <b>Relatório</b>.</li><li>Escolha a <b>paciente</b>, escreva a <b>finalidade do relatório</b> e o <b>texto</b> completo.</li><li>Confira a <b>cidade</b> (já vem a cidade dos seus Ajustes, mas você pode trocar) e a <b>data</b>.</li><li>Toque em <b>Salvar relatório</b> para guardar no histórico, ou em <b>Salvar em PDF para imprimir</b>: o PDF sai exatamente no seu papel timbrado, com paciente, finalidade, texto, cidade, data e CREFITO preenchidos — e a linha de assinatura em branco, para você <b>assinar manualmente</b> depois de imprimir. Dá para baixar o PDF mesmo sem salvar o relatório.</li><li>No <b>histórico</b>, cada relatório salvo pode ser <b>editado</b>, baixado em <b>PDF</b> de novo ou <b>apagado</b>.</li></ol>'],
 ['Área da Paciente: login próprio dela','<p>Cada paciente pode ter o <b>login próprio</b> dela em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro ela vê só os dados dela: próxima aula (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda, faltas e reposições, plano, valor e vencimento, pagamentos, gráfico da dor, fotos posturais, orientações para casa e o contrato em PDF.</p><ol><li>Toque no nome da paciente na lista para abrir.</li><li>Na caixa <b>Área da Paciente</b>, toque em <b>Criar login da paciente</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp dela com o endereço, o CPF e a senha prontos para enviar.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Ela cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: ela entra com a mesma senha, sem perder nada.</li><li>Se ela esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário dela. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha dela depois de criada, só gerar outra.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
-['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b> e escolha a <b>paciente</b> e o <b>período</b> (mês).</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda: <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b>, escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
+['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b>: ela já abre em <b>Todas as pacientes</b>, com os totais e o <b>gráfico geral do mês</b> (previstas, realizadas, faltas e reposições de todo mundo, com a frequência geral). Para ver uma só, escolha a <b>paciente</b> no seletor; o <b>período</b> (mês) vale para as duas visões.</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda (na visão <b>Todas</b>, escolha também de qual paciente é a ocorrência): <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b> (na visão de uma paciente), escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
@@ -2738,7 +2748,7 @@ else telaCadastro();
 
 
 /* ---------- Controle de Aulas (foto de referencia, 15/12/2026) ---------- */
-let caPaciente=0,caPeriodo=hojeStr().slice(0,7),caOcorrencias=null,caObs={},caForm=false,caEditando=null;
+let caPaciente=-1,caPeriodo=hojeStr().slice(0,7),caOcorrencias=null,caObs={},caForm=false,caEditando=null;
 const CA_OCOR={presenca:['✓ Presença','verde'],falta_justificada:['✕ Falta justificada','bege'],
  falta_sem_justificativa:['✕ Falta sem justificativa','rosa'],aviso_viagem:['✈ Aviso de viagem','bege'],
  reposicao:['↻ Reposição','verde'],cancelada:['Cancelada','cinza'],agendada:['Agendada','cinza']};
@@ -2753,17 +2763,20 @@ function caPeriodos(){const out=[],base=new Date();base.setDate(1);
  return out.reverse()}
 function htmlControleAulas(){
  caCarregar();
- if(!caPaciente&&pacientes.length)caPaciente=pacientes[0].id;
- const p=pacientes.find(x=>x.id===caPaciente);
- const ag=p?sessoesDaPaciente(p).filter(a=>a.data.startsWith(caPeriodo)):[];
- const man=(caOcorrencias||[]).filter(o=>o.paciente_id===caPaciente&&o.data.startsWith(caPeriodo));
+ let todas=caPaciente===-1;
+ const p=todas?null:pacientes.find(x=>x.id===caPaciente);
+ if(!todas&&!p){caPaciente=-1;todas=true}
+ const nomePaciente=id=>{const x=pacientes.find(y=>y.id===id);return x?x.nome:''};
+ const ag=(todas?agenda.slice().sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)):p?sessoesDaPaciente(p):[])
+  .filter(a=>a.data.startsWith(caPeriodo));
+ const man=(caOcorrencias||[]).filter(o=>(todas||o.paciente_id===caPaciente)&&o.data.startsWith(caPeriodo));
  const linhas=[
   ...ag.map(a=>{const passada=atendimentoPassado(a);
    const ocor=a.status==='cancelado'?'cancelada':a.status==='falta'?(a.justificada?'falta_justificada':'falta_sem_justificativa'):passada?'presenca':'agendada';
-   return{fonte:'agenda',id:a.id,data:a.data,hora:a.hora,aula:(!a.tipo||a.tipo==='Aula de fisioterapia'||a.tipo==='Sessão')?'Pilates':a.tipo,ocor,
+   return{fonte:'agenda',id:a.id,paciente:nomePaciente(a.paciente_id)||a.nome||'',data:a.data,hora:a.hora,aula:(!a.tipo||a.tipo==='Aula de fisioterapia'||a.tipo==='Sessão')?'Pilates':a.tipo,ocor,
     just:'—',direito:a.status==='falta'?(a.reposicao?'Sim':'Não'):'—',
     status:a.status==='cancelado'?'Cancelada':a.status==='falta'?(a.reposicao?'Reposição pendente':'Sem reposição'):passada?'Realizada':'Prevista',a}}),
-  ...man.map(o=>({fonte:'manual',id:o.id,data:o.data,hora:'',aula:o.aula||'Pilates',ocor:o.ocorrencia,
+  ...man.map(o=>({fonte:'manual',id:o.id,paciente:nomePaciente(o.paciente_id),data:o.data,hora:'',aula:o.aula||'Pilates',ocor:o.ocorrencia,
     just:o.justificativa||'—',direito:o.direito||'—',
     status:o.status||(o.ocorrencia==='presenca'||o.ocorrencia==='reposicao'?'Realizada':o.ocorrencia==='aviso_viagem'?'Período ativo':o.direito==='Sim'?'Reposição pendente':'Sem reposição'),o}))
  ].sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora));
@@ -2772,18 +2785,32 @@ function htmlControleAulas(){
  const faltas=ag.filter(a=>a.status==='falta').length+man.filter(o=>o.ocorrencia.startsWith('falta')).length;
  const direitoGerado=ag.filter(a=>a.status==='falta'&&a.reposicao).length+man.filter(o=>o.direito==='Sim').length;
  const repRealizadas=man.filter(o=>o.ocorrencia==='reposicao').length;
- const saldo=Math.max(direitoGerado-repRealizadas,0);
+ let saldo=Math.max(direitoGerado-repRealizadas,0);
+ if(todas){const dir={},rep={};
+  ag.forEach(a=>{if(a.status==='falta'&&a.reposicao){const k=a.paciente_id||('nome:'+String(a.nome||'').toLowerCase());dir[k]=(dir[k]||0)+1}});
+  man.forEach(o=>{if(o.direito==='Sim')dir[o.paciente_id]=(dir[o.paciente_id]||0)+1;
+   if(o.ocorrencia==='reposicao')rep[o.paciente_id]=(rep[o.paciente_id]||0)+1});
+  saldo=[...new Set([...Object.keys(dir),...Object.keys(rep)])]
+   .reduce((soma,k)=>soma+Math.max((dir[k]||0)-(rep[k]||0),0),0)}
  const e=caEditando||{};
+ const grafDados=[['Aulas previstas',previstas,'#c9a86a'],['Aulas realizadas',realizadas,'#5c6644'],
+  ['Faltas',faltas,'#c46a6a'],['Reposições pendentes',saldo,'#d9a441'],['Reposições realizadas',repRealizadas,'#8fae7a']];
+ const grafMax=Math.max(1,...grafDados.map(d=>d[1]));
+ const frequencia=(realizadas+faltas)?Math.round(realizadas/(realizadas+faltas)*100):null;
+ const htmlGrafico=todas?`<div class="ca-grafico"><h3>📊 Gráfico geral do mês</h3>
+  <p>Todas as pacientes${frequencia!==null?' · Frequência geral: <b>'+frequencia+'%</b> das aulas já ocorridas':''}</p>
+  ${grafDados.map(d=>`<div class="ca-graf-linha"><span>${d[0]}</span>
+   <div class="ca-graf-trilho"><div class="ca-graf-barra" style="width:${Math.round(d[1]/grafMax*100)}%;background:${d[2]}"></div></div>
+   <b>${d[1]}</b></div>`).join('')}</div>`:'';
  const selo=(txt,cor)=>`<span class="ca-selo ${cor}">${esc(txt)}</span>`;
  const corStatus=st=>st==='Realizada'?'verde':st==='Sem reposição'||st==='Cancelada'?'rosa':st==='Prevista'?'cinza':'bege';
  return `<section class="ca-folha">
  <div class="ca-topo"><button class="ca-voltar" onclick="aba='agenda';desenharPainel()">← Voltar</button>
-  <div class="ca-titulo"><h2>Controle de Aulas</h2><p>Frequência, faltas e reposições por paciente.</p></div>
+  <div class="ca-titulo"><h2>Controle de Aulas</h2><p>Frequência, faltas e reposições.</p></div>
   <select class="ca-select" onchange="caPaciente=Number(this.value);caForm=false;caEditando=null;desenharPainel()">
-   <option value="0">Selecionar paciente</option>
+   <option value="-1" ${todas?'selected':''}>Todas as pacientes</option>
    ${pacientes.map(x=>`<option value="${x.id}" ${x.id===caPaciente?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>
- ${!p?'<p style="text-align:center;color:#6d6250;margin-top:22px">Selecione uma paciente para ver o controle de aulas dela.</p>':`
- <div class="ca-paciente"><b>👤 ${esc(p.nome)}</b>
+ <div class="ca-paciente"><b>${todas?'👥 Todas as pacientes':'👤 '+esc(p.nome)}</b>
   <select class="ca-select" onchange="caPeriodo=this.value;desenharPainel()">
    ${caPeriodos().map(([v,l])=>`<option value="${v}" ${v===caPeriodo?'selected':''}>Período: ${esc(l)}</option>`).join('')}</select></div>
  <div class="ca-cards">
@@ -2792,8 +2819,11 @@ function htmlControleAulas(){
   <div class="ca-card"><span>✕ Faltas</span><b>${faltas}</b></div>
   <div class="ca-card"><span>↻ Reposições Pendentes</span><b>${saldo}</b></div>
   <div class="ca-card"><span>✓ Reposições Realizadas</span><b>${repRealizadas}</b></div></div>
+ ${htmlGrafico}
  <button class="ca-registrar" onclick="caForm=!caForm;caEditando=null;desenharPainel()">+ Registrar Ocorrência</button>
  ${caForm?`<div class="ca-form"><div class="grade">
+  ${todas?`<div><label>Paciente</label><select id="ca-form-paciente">
+   ${pacientes.map(x=>`<option value="${x.id}" ${Number(e.paciente_id)===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>`:''}
   <div><label>Data</label><input id="ca-data" type="date" value="${esc(e.data||hojeStr())}"></div>
   <div><label>Aula</label><input id="ca-aula" value="${esc(e.aula||'Pilates')}"></div>
   <div><label>Ocorrência</label><select id="ca-ocor">
@@ -2806,9 +2836,10 @@ function htmlControleAulas(){
   <button class="avf-pdf-btn" onclick="caForm=false;caEditando=null;desenharPainel()">Cancelar</button></div>
   <div class="erro" id="erro-ca"></div></div>`:''}
  <div class="ca-tabela-wrap"><table class="ca-tabela"><thead><tr>
-  <th>Data</th><th>Aula</th><th>Ocorrência</th><th>Justificativa / Observação</th><th>Direito à Reposição</th><th>Status</th><th></th>
+  <th>Data</th>${todas?'<th>Paciente</th>':''}<th>Aula</th><th>Ocorrência</th><th>Justificativa / Observação</th><th>Direito à Reposição</th><th>Status</th><th></th>
  </tr></thead><tbody>
  ${linhas.length?linhas.map(l=>`<tr><td data-label="Data">${fmtData(l.data)}${l.hora?'<br><small>'+esc(l.hora)+'</small>':''}</td>
+  ${todas?`<td data-label="Paciente">${esc(l.paciente||'—')}</td>`:''}
   <td data-label="Aula">${esc(l.aula)}</td><td data-label="Ocorrência">${selo(CA_OCOR[l.ocor][0],CA_OCOR[l.ocor][1])}</td>
   <td data-label="Justificativa / Observação">${esc(l.just)}</td><td data-label="Direito à Reposição">${esc(l.direito)}</td><td data-label="Status">${selo(l.status,corStatus(l.status))}</td>
   <td data-label="Ações"><div class="ca-acoes-linha">${l.fonte==='manual'
@@ -2818,22 +2849,23 @@ function htmlControleAulas(){
      ${l.a.status==='falta'?`<button onclick="caToggleAgenda(${l.id},'justificada',${l.a.justificada?0:1})">Justificada ${l.a.justificada?'✓':''}</button>
      <button onclick="caToggleAgenda(${l.id},'reposicao',${l.a.reposicao?0:1})">Reposição ${l.a.reposicao?'✓':''}</button>`:''}`}
   </div></td></tr>`).join('')
- :'<tr><td colspan="7" style="text-align:center;color:#6d6250">Nenhuma aula ou ocorrência neste período.</td></tr>'}
+ :`<tr><td colspan="${todas?8:7}" style="text-align:center;color:#6d6250">Nenhuma aula ou ocorrência neste período.</td></tr>`}
  </tbody></table></div>
  <div class="ca-baixo">
-  <div class="ca-caixa"><h3>▦ Saldo de Reposições</h3>
+  <div class="ca-caixa" ${todas?'style="grid-column:1/-1"':''}><h3>▦ Saldo de Reposições</h3>
    <div class="ca-saldo-linha"><span>Reposições disponíveis</span><b>${direitoGerado}</b></div>
    <div class="ca-saldo-linha"><span>Reposições realizadas</span><b>${repRealizadas}</b></div>
    <div class="ca-saldo-linha total"><span>Saldo atual</span><span>${saldo}</span></div></div>
-  <div class="ca-caixa"><h3>▤ Observações</h3>
+  ${todas?'':`<div class="ca-caixa"><h3>▤ Observações</h3>
    <textarea id="ca-obs" placeholder="Registrar observações sobre a frequência, faltas, viagem ou reposições...">${esc(caObs[caPaciente+'|'+caPeriodo]||'')}</textarea>
-   <div class="rel-acoes"><button class="avf-pdf-btn" onclick="salvarObsAulas(this)">Salvar observações</button></div></div>
- </div>`}
+   <div class="rel-acoes"><button class="avf-pdf-btn" onclick="salvarObsAulas(this)">Salvar observações</button></div></div>`}
+ </div>
  </section>`;
 }
 async function salvarOcorrenciaAula(btn){
- const b={paciente_id:caPaciente,data:$('#ca-data').value,aula:$('#ca-aula').value.trim(),
+ const b={paciente_id:$('#ca-form-paciente')?Number($('#ca-form-paciente').value):caPaciente,data:$('#ca-data').value,aula:$('#ca-aula').value.trim(),
   ocorrencia:$('#ca-ocor').value,justificativa:$('#ca-just').value.trim(),direito:$('#ca-direito').value,status:''};
+ if(!b.paciente_id||b.paciente_id<0)return erro('#erro-ca','Escolha a paciente da ocorrência.');
  btn.disabled=true;
  try{
   if(caEditando)await api('/api/joice/controle-aulas/'+caEditando.id,{method:'PUT',body:JSON.stringify(b)});
