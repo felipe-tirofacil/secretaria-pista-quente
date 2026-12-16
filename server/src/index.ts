@@ -141,7 +141,7 @@ const server = Bun.serve({
     if (isJoiceHost(req)) {
       if (path === "/robots.txt") {
         return new Response(
-          "User-agent: *\nAllow: /$\nDisallow: /painel\nDisallow: /evolucao/\nDisallow: /api/\n",
+          "User-agent: *\nAllow: /$\nDisallow: /painel\nDisallow: /paciente\nDisallow: /evolucao/\nDisallow: /api/\n",
           { headers: { "Content-Type": "text/plain; charset=utf-8", ...JOICE_SECURITY_HEADERS } },
         );
       }
@@ -155,14 +155,14 @@ const server = Bun.serve({
       }
       // Cadastro publico = joice-page/cadastro.html, com o cartao de
       // apresentacao da Joice no topo; painel/evolucao seguem no index.html.
-      const paginaJoice = (path === "/" || path === "/cadastro") ? "cadastro.html" : "index.html";
+      const paginaJoice = (path === "/" || path === "/cadastro") ? "cadastro.html" : (path === "/paciente" || path === "/paciente/") ? "paciente.html" : "index.html";
       const index = serveFile(join(JOICE_PAGE_DIR, paginaJoice));
       if (index) {
         for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) index.headers.set(k, v);
         index.headers.set("Content-Security-Policy",
           "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
           "img-src 'self' data: blob:; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
-        if (path.startsWith("/painel") || path.startsWith("/evolucao"))
+        if (path.startsWith("/painel") || path.startsWith("/paciente") || path.startsWith("/evolucao"))
           index.headers.set("X-Robots-Tag", "noindex, nofollow");
         return index;
       }

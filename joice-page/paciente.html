@@ -1,0 +1,104 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow"><title>Área da Paciente</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#f3efe6;color:#173b2a}
+.wrap{max-width:720px;margin:0 auto;padding:18px 14px 90px}
+.logo{display:block;max-height:92px;margin:6px auto 4px}
+h1{font-family:Georgia,serif;text-align:center;margin:8px 0 2px;font-size:30px}.sub{text-align:center;color:#68766b;margin:0 0 18px}
+.card{background:#fffdf8;border:1.5px solid #d8c49a;border-radius:22px;padding:18px;margin:14px 0;box-shadow:0 8px 24px rgba(90,70,30,.08)}
+.card h2{font-family:Georgia,serif;margin:0 0 10px;font-size:21px}
+label{font-weight:700;font-size:14px}input{width:100%;padding:14px;border:1.5px solid #d8c49a;border-radius:14px;font-size:16px;margin:6px 0 12px;background:#fff}
+.btn{display:block;width:100%;border:0;border-radius:999px;padding:15px;font-weight:800;font-size:16px;cursor:pointer;background:linear-gradient(120deg,#14532d,#1d6b45);color:#fff;text-align:center;text-decoration:none}
+.btn.claro{background:#fff;color:#14532d;border:1.5px solid #14532d;margin-top:9px}
+.btn.mini{width:auto;display:inline-block;padding:9px 14px;font-size:14px;margin:6px 6px 0 0}
+.erro{background:#fdecec;color:#8a1f1f;border-radius:14px;padding:12px;margin:10px 0;display:none;line-height:1.5}
+.linha{display:flex;justify-content:space-between;gap:12px;padding:9px 0;border-bottom:1px solid #eee5d2}
+.selo{display:inline-block;padding:3px 10px;border-radius:999px;background:#e7f1e8;font-size:12.5px;font-weight:800}
+.selo.ruim{background:#fdecec;color:#8a1f1f}.selo.aviso{background:#fdf3d8;color:#7a5a12}
+.fotos{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.fotos figure{margin:0}.fotos img{width:100%;aspect-ratio:3/4;object-fit:cover;border-radius:12px;border:1px solid #d8c49a}
+.fotos figcaption{font-size:12px;text-align:center;color:#68766b}
+canvas{width:100%;height:150px}
+.oculto{display:none}.muted{color:#68766b;line-height:1.55}
+</style></head><body><div class="wrap">
+<img class="logo" id="logo" src="/logo-nova.png" alt="">
+<h1 id="titulo">Área da Paciente</h1><p class="sub" id="subtitulo">Suas aulas, evolução e plano em um só lugar.</p>
+<div class="card" id="login-card">
+ <h2>Entrar</h2><div class="erro" id="erro"></div>
+ <label>CPF</label><input id="cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00">
+ <label>Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+ <button class="btn" onclick="entrar()">Entrar</button>
+ <p class="muted">Ainda não tem senha? Peça para a profissional ativar o seu acesso e te passar a senha inicial.</p>
+</div>
+<div id="area" class="oculto"></div>
+</div>
+<script>
+const $=id=>document.getElementById(id),esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let token=localStorage.getItem('paciente_token')||'',dados=null;
+const fmtData=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}});
+ const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.message||'Algo deu errado.');return j}
+async function entrar(){const e=$('erro');e.style.display='none';
+ try{const j=await api('/api/joice/paciente/login',{method:'POST',body:JSON.stringify({cpf:$('cpf').value,senha:$('senha').value})});
+  token=j.token;localStorage.setItem('paciente_token',token);await carregar();
+ }catch(err){e.textContent=err.message;e.style.display='block'}}
+function sair(){token='';localStorage.removeItem('paciente_token');location.reload()}
+async function carregar(){dados=await api('/api/joice/paciente/me');desenhar()}
+async function acaoAula(id,acao){try{await api('/api/joice/paciente/agenda/'+id,{method:'POST',body:JSON.stringify({acao})});await carregar()}catch(e){alert(e.message)}}
+async function baixarContrato(){const r=await fetch('/api/joice/paciente/contrato.pdf',{headers:{Authorization:'Bearer '+token}});
+ if(!r.ok){alert('Contrato ainda não assinado.');return}
+ const a=document.createElement('a');a.href=URL.createObjectURL(await r.blob());a.download='Contrato.pdf';a.click()}
+function desenhar(){const d=dados,p=d.paciente,hoje=new Date().toISOString().slice(0,10);
+ $('login-card').classList.add('oculto');$('area').classList.remove('oculto');
+ if(d.profissional.logo)$('logo').src=d.profissional.logo;
+ $('titulo').textContent='Olá, '+p.nome.split(' ')[0];
+ $('subtitulo').textContent='Área da paciente · '+d.profissional.nome+(d.profissional.crefito?' · CREFITO '+d.profissional.crefito:'');
+ const futuras=d.agenda.filter(a=>a.data>=hoje&&a.status!=='cancelado');
+ const passadas=d.agenda.filter(a=>a.data<hoje).slice(-8).reverse();
+ const prox=futuras[0];
+ const faltas=d.agenda.filter(a=>a.status==='falta').length;
+ const repos=d.ocorrencias.filter(o=>/reposição|reposicao/i.test(o.ocorrencia)&&/realizada/i.test(o.status)).length;
+ const orient=[...d.evolucao].reverse().find(e=>e.orientacoes);
+ const pontos=[...d.avaliacoes.filter(a=>a.dor!==null).map(a=>({data:a.data,dor:+a.dor,rotulo:a.tipo})),
+   ...d.evolucao.filter(e=>e.dor!==null).map(e=>({data:e.data,dor:+e.dor,rotulo:'Sessão'}))].sort((a,b)=>a.data<b.data?-1:1);
+ const inicial=d.avaliacoes.find(a=>a.fotos.anterior||a.fotos.lateral||a.fotos.posterior);
+ const ultimaFoto=d.fotos_posturais[d.fotos_posturais.length-1];
+ const fotosHtml=(f,titulo)=>f?`<p><b>${titulo}</b></p><div class="fotos">${[['anterior','Anterior'],['lateral','Lateral'],['posterior','Posterior']].filter(([k])=>f[k]).map(([k,n])=>`<figure><img src="${f[k]}" alt="Foto ${n}"><figcaption>${n}</figcaption></figure>`).join('')}</div>`:'';
+ $('area').innerHTML=`
+ <div class="card"><h2>Próxima aula</h2>${prox?`<div class="linha"><span>${fmtData(prox.data)} às ${esc(prox.hora)}</span><span class="selo">${esc(prox.tipo||'Aula')}</span></div>
+  <button class="btn mini" onclick="acaoAula(${prox.id},'confirmar')">Confirmar presença</button>
+  <button class="btn claro mini" onclick="acaoAula(${prox.id},'avisar_falta')">Avisar falta</button>`
+  :'<p class="muted">Nenhuma aula marcada por enquanto.</p>'}</div>
+ <div class="card"><h2>Minha agenda</h2>
+  ${futuras.slice(0,10).map(a=>`<div class="linha"><span>${fmtData(a.data)} · ${esc(a.hora)}</span><span class="selo ${a.status==='falta'?'ruim':''}">${a.status==='confirmado'?'Confirmada':a.status==='falta'?'Falta avisada':'Marcada'}</span></div>`).join('')||'<p class="muted">Sem aulas futuras.</p>'}
+  ${passadas.length?'<p><b>Últimas aulas</b></p>'+passadas.map(a=>`<div class="linha"><span>${fmtData(a.data)} · ${esc(a.hora)}</span><span class="selo ${a.status==='falta'?'ruim':''}">${a.status==='falta'?'Falta':'Realizada'}</span></div>`).join(''):''}
+  <div class="linha"><span>Faltas registradas</span><b>${faltas}</b></div>
+  <div class="linha"><span>Reposições realizadas</span><b>${repos}</b></div></div>
+ <div class="card"><h2>Meu plano</h2>
+  <div class="linha"><span>Plano</span><b>${esc(p.plano||'—')}${p.modalidade?' · '+esc(p.modalidade):''}</b></div>
+  <div class="linha"><span>Valor</span><b>${p.valor?'R$ '+esc(p.valor):'—'}</b></div>
+  <div class="linha"><span>Vencimento</span><b>${fmtData(p.vencimento)||'—'}</b></div>
+  <div class="linha"><span>Situação</span><span class="selo ${p.pago?'':'aviso'}">${p.pago?'Pago':'Pendente'}</span></div>
+  ${d.pagamentos.length?'<p><b>Pagamentos</b></p>'+d.pagamentos.slice(0,6).map(x=>`<div class="linha"><span>${fmtData(x.data)}</span><b>R$ ${(x.valor_centavos/100).toFixed(2).replace('.',',')}</b></div>`).join(''):''}
+  ${p.contrato?'<button class="btn claro" onclick="baixarContrato()">Baixar meu contrato em PDF</button>':'<p class="muted">Contrato ainda não assinado.</p>'}</div>
+ <div class="card"><h2>Minha evolução</h2>
+  ${pontos.length?'<canvas id="grafico" width="640" height="300"></canvas><p class="muted">Dor de 0 a 10: avaliação e sessões. Quanto menor, melhor.</p>':'<p class="muted">Seu gráfico aparece quando a dor for registrada na avaliação ou nas sessões.</p>'}
+  ${inicial?fotosHtml(inicial.fotos,'Início do tratamento · '+fmtData(inicial.data)):''}
+  ${ultimaFoto?fotosHtml(ultimaFoto,'Foto mais recente · '+fmtData(ultimaFoto.data)):''}
+  ${[...d.evolucao].reverse().slice(0,5).map(e=>`<div class="linha"><span>${fmtData(e.data)}${e.dor!==null?' · dor '+e.dor+'/10':''}</span></div>${e.observacoes?'<p class="muted">'+esc(e.observacoes)+'</p>':''}`).join('')}
+ </div>
+ <div class="card"><h2>Orientações para casa</h2><p class="muted">${orient?esc(orient.orientacoes):'Nenhuma orientação registrada ainda.'}</p></div>
+ <a class="btn" target="_blank" href="https://wa.me/?text=${encodeURIComponent('Olá, '+d.profissional.nome.split(' ')[0]+'! Sou '+p.nome+', paciente. ')}">Falar no WhatsApp</a>
+ <button class="btn claro" onclick="sair()">Sair</button>`;
+ if(pontos.length){const c=$('grafico'),x=c.getContext('2d'),W=c.width,H=c.height,pad=44;
+  x.strokeStyle='#d8c49a';x.beginPath();x.moveTo(pad,16);x.lineTo(pad,H-pad);x.lineTo(W-16,H-pad);x.stroke();
+  x.fillStyle='#68766b';x.font='22px system-ui';x.fillText('10',8,28);x.fillText('0',16,H-pad+6);
+  const px=i=>pad+(pontos.length===1?(W-pad-32)/2:i*(W-pad-40)/(pontos.length-1)),py=v=>16+(10-v)*(H-pad-32)/10;
+  x.strokeStyle='#b98a3e';x.lineWidth=4;x.beginPath();pontos.forEach((pt,i)=>i?x.lineTo(px(i),py(pt.dor)):x.moveTo(px(i),py(pt.dor)));x.stroke();
+  pontos.forEach((pt,i)=>{x.fillStyle='#14532d';x.beginPath();x.arc(px(i),py(pt.dor),8,0,7);x.fill();
+   x.fillStyle='#173b2a';x.font='bold 22px system-ui';x.fillText(String(pt.dor),px(i)-7,py(pt.dor)-16);
+   x.font='19px system-ui';x.fillText(fmtData(pt.data).slice(0,5),px(i)-24,H-12)});}}
+fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{if(j.logo)$('logo').src=j.logo;
+ if(j.nome_profissional)$('subtitulo').textContent='Área da paciente · '+j.nome_profissional}).catch(()=>{});
+if(token)carregar().catch(()=>{token='';localStorage.removeItem('paciente_token')});
+</script></body></html>

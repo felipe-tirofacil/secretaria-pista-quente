@@ -99,6 +99,18 @@ function autenticada(req: Request): boolean {
 }
 
 
+function pacienteAutenticada(req: Request): any | null {
+  const auth = req.headers.get("authorization") ?? "";
+  const token = auth.startsWith("Bearer ") ? auth.slice(7) : "";
+  if (!token) return null;
+  const row = getSqlite().query(
+    `SELECT p.*, a.ativo AS acesso_ativo, a.motivo AS acesso_motivo
+     FROM joice_paciente_sessoes s JOIN joice_pacientes p ON p.id=s.paciente_id
+     JOIN joice_paciente_acesso a ON a.paciente_id=p.id
+     WHERE s.token_hash=? AND s.expira_em>?`).get(tokenHash(token), now()) as any;
+  if (!row || !row.acesso_ativo) return null;
+  return row;
+}
 // --- Controle financeiro (14/12/2026, parecido com o do Policial) ------
 // Lancamentos manuais (entrada avulsa/pacote e saidas) ficam em tabela
 // propria criada aqui, sem mexer no schema geral da Secretaria.
@@ -183,6 +195,16 @@ function garantirFinanceiro() {
     paciente_id INTEGER NOT NULL, periodo TEXT NOT NULL,
     texto TEXT NOT NULL DEFAULT '', atualizado_em INTEGER NOT NULL,
     PRIMARY KEY (paciente_id, periodo))`);
+  // Area da Paciente (15/12/2026): login proprio por CPF+senha,
+  // ativado/desativado pela profissional (falta de pagamento ou
+  // contrato encerrado). Senha so como hash bcrypt, sessao so hash.
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_paciente_acesso (
+    paciente_id INTEGER PRIMARY KEY, senha_hash TEXT NOT NULL DEFAULT '',
+    ativo INTEGER NOT NULL DEFAULT 1, motivo TEXT NOT NULL DEFAULT '',
+    atualizado_em INTEGER NOT NULL)`);
+  db.exec(`CREATE TABLE IF NOT EXISTS joice_paciente_sessoes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
+    token_hash TEXT NOT NULL, expira_em INTEGER NOT NULL, criado_em INTEGER NOT NULL)`);
   db.exec(`CREATE TABLE IF NOT EXISTS joice_pagamentos (
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     valor_centavos INTEGER NOT NULL, data TEXT NOT NULL, criado_em INTEGER NOT NULL)`);
@@ -562,6 +584,79 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         .run(pac.id, link.id);
       return json({ ok: true, id: pac.id });
     }
+
+    // --- Area da Paciente: login proprio (CPF + senha) --------------
+    if (path === "/api/joice/paciente/login" && req.method === "POST") {
+      const ip = clientIp(req);
+      const bloqueado = loginBloqueadoMin("pac:" + ip);
+      if (bloqueado) return json({ ok: false, message: `Muitas tentativas. Aguarde ${bloqueado} minuto(s).` }, 429);
+      const b: any = await req.json().catch(() => ({}));
+      const cpf = s(b.cpf, 20).replace(/\D/g, "");
+      const pac = (db.query("SELECT * FROM joice_pacientes").all() as any[])
+        .find((x) => String(x.cpf || "").replace(/\D/g, "") === cpf && cpf.length === 11);
+      const acesso = pac ? db.query("SELECT * FROM joice_paciente_acesso WHERE paciente_id=?").get(pac.id) as any : null;
+      const ok = !!(acesso?.senha_hash && await Bun.password.verify(s(b.senha, 200), acesso.senha_hash).catch(() => false));
+      if (!ok) { registrarFalhaLogin("pac:" + ip); return json({ ok: false, message: "CPF ou senha incorretos. Se ainda não tem acesso, peça para a profissional ativar o seu login." }, 401); }
+      if (!acesso.ativo)
+        return json({ ok: false, desativado: true, motivo: acesso.motivo || "",
+          message: acesso.motivo === "contrato_encerrado"
+            ? "Seu acesso foi desativado porque o contrato foi encerrado. Fale com a profissional se precisar."
+            : "Seu acesso está desativado por falta de pagamento. Regularize com a profissional para voltar a entrar." }, 403);
+      db.query("DELETE FROM joice_config WHERE chave=?").run("login_tentativas:pac:" + ip);
+      db.query("DELETE FROM joice_paciente_sessoes WHERE expira_em<=?").run(now());
+      const token = randomBytes(32).toString("hex");
+      db.query("INSERT INTO joice_paciente_sessoes (paciente_id, token_hash, expira_em, criado_em) VALUES (?,?,?,?)")
+        .run(pac.id, tokenHash(token), now() + 30 * 864e5, now());
+      return json({ ok: true, token, nome: pac.nome });
+    }
+    if (path.startsWith("/api/joice/paciente/")) {
+      const pac = pacienteAutenticada(req);
+      if (!pac) return json({ ok: false, message: "Entre com seu CPF e senha. Se o acesso foi desativado, fale com a profissional." }, 401);
+      if (path === "/api/joice/paciente/me" && req.method === "GET") {
+        const perfil = perfilJoice();
+        const agenda = db.query("SELECT id,data,hora,duracao,tipo,status,justificada,reposicao,modalidade FROM joice_agenda WHERE paciente_id=? ORDER BY data,hora").all(pac.id);
+        const evolucao = (db.query("SELECT * FROM joice_evolucao WHERE paciente_id=? AND visivel=1 ORDER BY data,id").all(pac.id) as any[])
+          .map((e) => { let d: any = {}; try { d = JSON.parse(e.dados || "{}"); } catch {}
+            return { data: e.data, dor: e.dor, observacoes: e.observacoes, conduta: e.conduta,
+              proximos: e.proximos, orientacoes: d.orientacoes_casa || e.proximos || "",
+              fotos: e.fotos_visiveis ? JSON.parse(e.fotos || "[]") : [] }; });
+        const avaliacoes = (db.query("SELECT data,tipo,dados FROM joice_avaliacoes WHERE paciente_id=? ORDER BY data,id").all(pac.id) as any[])
+          .map((a) => { let d: any = {}; try { d = JSON.parse(a.dados || "{}"); } catch {}
+            return { data: a.data, tipo: a.tipo, dor: d.dor_intensidade ?? d.dor ?? null,
+              fotos: { anterior: d.postural_anterior_foto || "", lateral: d.postural_lateral_foto || "", posterior: d.postural_posterior_foto || "" } }; });
+        const fotosPosturais = db.query("SELECT data,anterior,lateral,posterior,observacao FROM joice_fotos_posturais WHERE paciente_id=? ORDER BY data,id").all(pac.id);
+        const pagamentos = db.query("SELECT valor_centavos,data FROM joice_pagamentos WHERE paciente_id=? ORDER BY data DESC,id DESC").all(pac.id);
+        const ocorrencias = db.query("SELECT data,aula,ocorrencia,justificativa,direito,status FROM joice_controle_aulas WHERE paciente_id=? ORDER BY data,id").all(pac.id);
+        return json({ ok: true,
+          profissional: { nome: perfil.nome_profissional, crefito: perfil.crefito, logo: perfil.logo,
+            cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_fundo: perfil.cor_fundo },
+          paciente: { nome: pac.nome, plano: pac.plano || "", modalidade: pac.modalidade || "",
+            valor: pac.valor || "", vencimento: pac.vencimento || "", dia_vencimento: pac.dia_vencimento || 0,
+            pago: !!pac.pago, forma_pagamento: pac.forma_pagamento || "", contrato: !!pac.contrato,
+            assinado_em: pac.assinado_em || null },
+          agenda, evolucao, avaliacoes, fotos_posturais: fotosPosturais, pagamentos, ocorrencias });
+      }
+      const mAgPac = /^\/api\/joice\/paciente\/agenda\/(\d+)$/.exec(path);
+      if (mAgPac && req.method === "POST") {
+        const b: any = await req.json().catch(() => ({}));
+        const ag = db.query("SELECT * FROM joice_agenda WHERE id=? AND paciente_id=?").get(Number(mAgPac[1]), pac.id) as any;
+        if (!ag) return json({ ok: false, message: "Aula não encontrada." }, 404);
+        if (ag.data < hojeBR()) return json({ ok: false, message: "Esta aula já passou." }, 400);
+        if (b.acao === "confirmar")
+          db.query("UPDATE joice_agenda SET status='confirmado' WHERE id=?").run(ag.id);
+        else if (b.acao === "avisar_falta")
+          db.query("UPDATE joice_agenda SET status='falta' WHERE id=?").run(ag.id);
+        else return json({ ok: false, message: "Ação inválida." }, 400);
+        return json({ ok: true });
+      }
+      if (path === "/api/joice/paciente/contrato.pdf" && req.method === "GET") {
+        if (!pac.contrato) return json({ ok: false, message: "Contrato ainda não assinado." }, 400);
+        const pdf = await contratoPdf(pac);
+        return new Response(pdf, { headers: { "Content-Type": "application/pdf",
+          "Content-Disposition": `attachment; filename="Contrato.pdf"`, ...JOICE_SECURITY_HEADERS } });
+      }
+      return json({ ok: false, message: "Não encontrado." }, 404);
+    }
     if (!autenticada(req)) return json({ ok: false, message: "Entre com a senha do painel." }, 401);
 
     if (path === "/api/joice/senha" && req.method === "POST") {
@@ -663,6 +758,48 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         .run(pac.id, tokenHash(token), expira, now());
       return json({ ok: true, token, expira_em: expira });
     }
+
+    const mAcesso = /^\/api\/joice\/pacientes\/(\d+)\/acesso$/.exec(path);
+    if (mAcesso && req.method === "GET") {
+      const a = db.query("SELECT ativo,motivo,senha_hash,atualizado_em FROM joice_paciente_acesso WHERE paciente_id=?")
+        .get(Number(mAcesso[1])) as any;
+      return json({ ok: true, acesso: a ? { tem_login: !!a.senha_hash, ativo: !!a.ativo, motivo: a.motivo || "" }
+        : { tem_login: false, ativo: false, motivo: "" } });
+    }
+    if (mAcesso && req.method === "POST") {
+      const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(Number(mAcesso[1])) as any;
+      if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const b: any = await req.json().catch(() => ({}));
+      const atual = db.query("SELECT * FROM joice_paciente_acesso WHERE paciente_id=?").get(pac.id) as any;
+      if (b.acao === "criar" || b.acao === "redefinir_senha") {
+        if (!cpfValido(String(pac.cpf || "")))
+          return json({ ok: false, message: "Cadastre um CPF válido da paciente antes de criar o login (o CPF é o usuário dela)." }, 400);
+        let senha = s(b.senha, 200);
+        if (!senha) senha = String(Math.floor(100000 + Math.random() * 900000));
+        if (senha.length < 6) return json({ ok: false, message: "A senha precisa de pelo menos 6 caracteres." }, 400);
+        const hash = await Bun.password.hash(senha, { algorithm: "bcrypt", cost: 10 });
+        db.query(`INSERT INTO joice_paciente_acesso (paciente_id,senha_hash,ativo,motivo,atualizado_em)
+          VALUES (?,?,1,'',?) ON CONFLICT(paciente_id) DO UPDATE SET senha_hash=excluded.senha_hash,ativo=1,motivo='',atualizado_em=excluded.atualizado_em`)
+          .run(pac.id, hash, now());
+        db.query("DELETE FROM joice_paciente_sessoes WHERE paciente_id=?").run(pac.id);
+        return json({ ok: true, senha_temporaria: senha, login: String(pac.cpf).replace(/\D/g, "") });
+      }
+      if (b.acao === "desativar") {
+        if (!atual?.senha_hash) return json({ ok: false, message: "Esta paciente ainda não tem login criado." }, 400);
+        const motivo = b.motivo === "contrato_encerrado" ? "contrato_encerrado" : "falta_pagamento";
+        db.query("UPDATE joice_paciente_acesso SET ativo=0,motivo=?,atualizado_em=? WHERE paciente_id=?")
+          .run(motivo, now(), pac.id);
+        db.query("DELETE FROM joice_paciente_sessoes WHERE paciente_id=?").run(pac.id);
+        return json({ ok: true, ativo: false, motivo });
+      }
+      if (b.acao === "ativar") {
+        if (!atual?.senha_hash) return json({ ok: false, message: "Crie o login primeiro." }, 400);
+        db.query("UPDATE joice_paciente_acesso SET ativo=1,motivo='',atualizado_em=? WHERE paciente_id=?")
+          .run(now(), pac.id);
+        return json({ ok: true, ativo: true });
+      }
+      return json({ ok: false, message: "Ação inválida." }, 400);
+    }
     const mPdf = /^\/api\/joice\/pacientes\/(\d+)\/contrato\.pdf$/.exec(path);
     if (mPdf && req.method === "GET") {
       const p = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(Number(mPdf[1])) as any;
@@ -738,6 +875,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query("DELETE FROM joice_compartilhamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pagamentos WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_contrato_links WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_paciente_sessoes WHERE paciente_id=?").run(pid);
+      db.query("DELETE FROM joice_paciente_acesso WHERE paciente_id=?").run(pid);
       db.query("DELETE FROM joice_pacientes WHERE id=?").run(pid);
       return json({ ok: true });
     }
