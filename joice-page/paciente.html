@@ -5,8 +5,6 @@
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
 <!-- Area da Paciente v20261216-0922 anti-cache Safari --><title>Área da Paciente</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,600&family=Nunito+Sans:wght@400;700;800;900&display=swap" rel="stylesheet">
 <style>
 :root{--verde:#174d31;--verde2:#1e6a42;--dourado:#b08a4f;--dourado2:#c9a96a;--borda:#ddcdaa;--salvia:#e2eadf;--texto:#243129;--muted:#6b766d;--card:#fffdf7;
 --cor-borda:#b98a3e;--borda-dourada-suave:color-mix(in srgb,var(--cor-borda) 38%,#fff);--anel-dourado:inset 0 0 0 1px color-mix(in srgb,var(--cor-borda) 22%,#fff);
@@ -132,7 +130,78 @@ border-radius:999px;padding:13px 22px;font-weight:900;font-size:14.5px;opacity:0
 .cadeado{width:76px;height:76px;border-radius:50%;background:#f7e3df;color:#a4443a;display:flex;align-items:center;justify-content:center;margin:6px auto 14px}.cadeado svg{width:34px;height:34px}
 @media(min-width:700px){.tiles{grid-template-columns:repeat(4,1fr)}.grid2{grid-template-columns:1fr 1fr;gap:14px}
 .modal-fundo{align-items:center}.modal{border-radius:24px}}
-</style></head><body><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
+
+/* ===== Mesmo layout do painel da profissional (pedido de Felipe, 16/12/2026): fontes, cores, logo no topo, cartoes, botoes e barra ===== */
+:root{--verde:#0b3d2e;--verde2:#14532d;--teal:#14665f;--dourado:#b98a3e;--dourado2:#b98a3e;--fundo:#f3f6f1;--linha:#e3eae0;--borda:#e3eae0;--texto:#17352b;--suave:#5f7568;--muted:#5f7568;--card:#fff;--salvia:#e7efe4;--sombra-moderna:0 18px 44px rgba(18,63,46,.12),0 3px 12px rgba(18,63,46,.06)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;color:var(--texto);-webkit-font-smoothing:antialiased;background:radial-gradient(900px 520px at 85% -10%,color-mix(in srgb,var(--dourado) 16%,transparent),transparent 60%),radial-gradient(800px 560px at -15% 0%,color-mix(in srgb,var(--teal) 15%,transparent),transparent 55%),linear-gradient(180deg,color-mix(in srgb,var(--fundo) 72%,#fff),var(--fundo));background-attachment:fixed}
+::selection{background:color-mix(in srgb,var(--dourado) 35%,#fff)}
+.topo-painel{display:flex;align-items:center;justify-content:center;padding:5px 20px 3px;background:rgba(255,255,255,.82);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25);border-bottom:1px solid var(--linha);position:sticky;top:0;z-index:30}
+.topo-painel img{height:78px;width:auto;display:block}
+.wrap{max-width:720px;padding:20px 16px 118px}
+h1,h2,h3,.serif,.topo .quem,.tile .num,.data-caixa .dia,.dor-grande .de,.dor-grande .para,.marca .jf{font-family:inherit;font-weight:800;letter-spacing:-.02em;color:var(--verde)}
+.login-card h1{font-size:27px;line-height:1.2}
+.secao h2{font-size:22px}.secao p{color:#4c6659;font-size:15px}
+.card{border-radius:30px;background:rgba(255,255,255,.94);backdrop-filter:blur(10px);border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado),var(--sombra-moderna);padding:24px 22px}
+.apoio{color:#4c6659}
+label{font-weight:700;color:#2c4a3b;font-size:15px}
+input,textarea{border:1.5px solid #d7e0d3;border-radius:18px;background:rgba(255,255,255,.94);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(18,63,46,.04);outline:none;transition:border-color .15s,box-shadow .15s}
+input:focus,textarea:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(20,83,45,.12)}
+.btn{border-radius:20px;background:linear-gradient(120deg,var(--verde),var(--verde2) 55%,var(--teal));color:#fff;font-weight:800;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(18,83,45,.26);transition:transform .15s,box-shadow .15s,filter .15s}
+.btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.985)}
+.btn.ghost,.btn.branco,.btn.vazado{background:rgba(255,255,255,.85);color:var(--verde2);border:1.5px solid var(--borda-dourada-suave);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(18,63,46,.08)}
+.btn.gold{background:linear-gradient(120deg,var(--verde),var(--verde2) 55%,var(--teal));color:#fff}
+.btn.wa{background:linear-gradient(120deg,#128a43,#1faa55);color:#fff}
+.btn.danger{background:#fff;color:#b91c1c;border:1.5px solid #f0c9c9;box-shadow:none}
+.link-btn{color:var(--verde2);font-weight:800}
+.aviso{border:1.5px solid var(--borda-dourada-suave);background:#fbf8f1;color:#5c5138;border-radius:18px}
+.topo{margin:2px 0 16px}
+.topo .ola{color:var(--suave);font-size:13px;font-weight:600}
+.topo .quem{font-size:20px;line-height:1.15}
+.avatar{background:linear-gradient(135deg,color-mix(in srgb,var(--teal) 18%,#fff),color-mix(in srgb,var(--dourado) 20%,#fff));border:2px solid #fff;box-shadow:0 0 0 2px var(--borda-dourada-suave),0 6px 16px rgba(20,60,40,.14);color:var(--verde);font-weight:800}
+.avatar .cam{background:var(--verde2);border-color:#fff}
+.redondo{border:1.5px solid var(--borda-dourada-suave);background:rgba(255,255,255,.9);color:var(--verde2);box-shadow:0 6px 18px rgba(18,63,46,.10)}
+.redondo.wa{background:linear-gradient(120deg,#128a43,#1faa55);border-color:transparent;color:#fff}
+.hero{border-radius:32px;color:var(--texto);background:linear-gradient(120deg,color-mix(in srgb,var(--verde2) 10%,#fff),#fff 55%,color-mix(in srgb,var(--dourado) 14%,#fff));border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado),var(--sombra-moderna);padding:26px 24px}
+.hero:before,.hero:after{display:none}
+.hero .etiqueta{color:var(--dourado);font-size:11px;letter-spacing:.14em}
+.hero h2{color:var(--verde);font-size:28px;line-height:1.15;margin:8px 0 6px}
+.hero .quando{color:#4c6659;font-size:15.5px;font-weight:600}
+.hero .celula{background:rgba(255,255,255,.92);border:1.5px solid var(--borda-dourada-suave);border-radius:20px;box-shadow:var(--anel-dourado),0 10px 26px rgba(18,63,46,.08)}
+.hero .celula .rot{color:#a07c2c}
+.hero .celula .val{color:var(--verde)}
+.hero .botoes .btn.branco{background:linear-gradient(120deg,var(--verde),var(--verde2) 55%,var(--teal));color:#fff;border:0;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(18,83,45,.26)}
+.tile{background:rgba(255,255,255,.92);border:1.5px solid var(--borda-dourada-suave);border-radius:20px;box-shadow:var(--anel-dourado),0 10px 26px rgba(18,63,46,.08);padding:16px 14px 13px}
+.tile .num{font-size:25px}
+.tile .rot{color:var(--dourado)}
+.tile .apoio2{color:var(--suave);font-weight:600}
+.item{border-bottom:1px solid #eef2ea}
+.data-caixa{background:#fbf8f1;border:1.5px solid var(--borda-dourada-suave);border-radius:16px}
+.data-caixa .dia{font-size:20px}
+.data-caixa .mes{color:#a07c2c}
+.item .tit{font-weight:700;color:#23402f}
+.chip{background:var(--salvia);color:var(--verde2);font-weight:700}
+.icone-caixa{background:#f4efe2;color:#a07c2c;border-radius:50%}
+.icone-caixa.verde{background:#eef3ec;color:var(--verde2)}
+.kv{border-bottom:1px solid #f0f3ec}.kv span{color:var(--suave);font-weight:600}.kv b{color:#23402f}
+.modal{background:#fff;border-radius:30px 30px 0 0}
+.modal h2{font-size:22px}
+.balao{background:#e3f4e7;color:#1d3a28}
+.progresso{background:#e7efe4}
+.progresso i{background:linear-gradient(90deg,var(--verde2),var(--dourado))}
+.exercicio{border-bottom:1px solid #eef2ea}
+.exercicio .n{background:#f4efe2;color:#a07c2c;font-weight:800}
+.exercicio.feito .n{background:var(--verde2);color:#fff}
+.exercicio .dose{background:var(--salvia);color:var(--verde2);font-weight:700}
+.comparador{background:#eef3ec;border:1.5px solid var(--borda-dourada-suave);border-radius:22px}
+.comparador .divisor{background:var(--dourado)}
+.comparador .rotulo-foto{background:rgba(11,61,46,.88);font-weight:700}
+.dor-grande .de{font-size:30px;color:#9aa39a}.dor-grande .para{font-size:36px}.dor-grande .seta{color:var(--dourado)}
+.barra{width:min(696px,calc(100% - 24px))}
+.toast{background:var(--verde);font-weight:800}
+@media(max-width:760px){.wrap{padding:16px 13px 122px}.topo-painel img{height:72px}.card{padding:22px 18px}.hero{padding:24px 20px}}
+@media(min-width:761px){.wrap{max-width:760px;padding-top:28px}.modal{border-radius:30px}.btn:hover{transform:translateY(-1px)}}
+@media(prefers-reduced-motion:reduce){*{transition-duration:.01ms!important}}
+</style></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -165,8 +234,7 @@ function icone(nome){return `<svg viewBox="0 0 24 24" fill="none" stroke="curren
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('mostra');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('mostra'),3400)}
 async function api(path,opt={}){const r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}});
  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.message||'Algo deu errado.');e.desativado=j.desativado;e.motivo=j.motivo;throw e}return j}
-function marcaHtml(sub){return `<div class="marca">${prof.logo?`<img src="${prof.logo}" alt="">`:`<div class="jf">JF</div>
- <div class="nome">${esc((prof.nome||'JOICE FERREIRA').toUpperCase())}</div><div class="sub">${esc(sub||'FISIOTERAPIA & PILATES')}</div>`}<div class="filete"></div></div>`}
+function marcaHtml(sub){return ''}
 function telaLogin(){dados=null;$('barra').classList.add('oculto');
  $('app').innerHTML=`${marcaHtml()}
  <div class="card login-card"><h1>Área da Paciente</h1>
@@ -200,7 +268,7 @@ async function entrar(){const e=$('erro');e.style.display='none';
   e.textContent=err.message;e.style.display='block'}}
 function sair(){token='';localStorage.removeItem('paciente_token');dados=null;telaLogin()}
 async function carregar(){dados=await api('/api/joice/paciente/me');
- prof={nome:dados.profissional.nome||prof.nome,logo:dados.profissional.logo||prof.logo};desenhar()}
+ prof={nome:dados.profissional.nome||prof.nome,logo:dados.profissional.logo||prof.logo};if(prof.logo)$('logo-topo').src=prof.logo;desenhar()}
 async function acaoAula(id,acao){try{await api('/api/joice/paciente/agenda/'+id,{method:'POST',body:JSON.stringify({acao})});
  await carregar();toast(acao==='confirmar'?'Presença confirmada. Até lá!':'Falta avisada. A reposição fica a combinar.')}catch(e){toast(e.message)}}
 async function baixarContrato(){const r=await fetch('/api/joice/paciente/contrato.pdf',{headers:{Authorization:'Bearer '+token}});
@@ -515,19 +583,29 @@ function textoSuaveSobre(fundo){const base=textoSobre(fundo);let cor=mistura(bas
  for(let i=0;i<30&&contrasteEntre(cor,fundo)<4.5;i++)cor=mistura(cor,base,.12);return cor}
 function corLegivel(hex){let cor=hex;for(let i=0;i<40&&1.05/(luminancia(cor)+.05)<4.5;i++)cor=mistura(cor,'#000000',.08);return cor}
 /* Barra de tarefas segue as cores salvas nos Ajustes, igual ao painel */
+function fundoLegivel(hex){let cor=hex;for(let i=0;i<40&&contrasteEntre(cor,'#17352b')<4.5;i++)cor=mistura(cor,'#ffffff',.08);return cor}
+/* Mesmo padrao do painel: cores salvas nos Ajustes valem aqui tambem (fontes, cores, cartoes, botoes e barra) */
 function aplicarCoresBarra(j){const hexOk=v=>/^#[0-9a-f]{6}$/i.test(v||'');
  const principal=corLegivel(hexOk(j.cor_principal)?j.cor_principal:'#14532d');
+ const destaque=corLegivel(hexOk(j.cor_destaque)?j.cor_destaque:'#b98a3e');
  const fundoBarra=hexOk(j.cor_barra)?j.cor_barra:'#ffffff';
- const corBorda=j.bordas_ativas===false?mistura(principal,'#ffffff',.86):(hexOk(j.cor_borda)?j.cor_borda:(hexOk(j.cor_destaque)?corLegivel(j.cor_destaque):'#b98a3e'));
+ const corBorda=j.bordas_ativas===false?mistura(principal,'#ffffff',.86):(hexOk(j.cor_borda)?j.cor_borda:destaque);
  const r=document.documentElement.style;
+ r.setProperty('--verde',mistura(principal,'#000000',.18));r.setProperty('--verde2',principal);r.setProperty('--teal',principal);
+ r.setProperty('--dourado',destaque);r.setProperty('--dourado2',destaque);
+ r.setProperty('--fundo',hexOk(j.cor_fundo)?fundoLegivel(j.cor_fundo):mistura(principal,'#ffffff',.94));
+ r.setProperty('--linha',mistura(principal,'#ffffff',.86));r.setProperty('--borda',mistura(principal,'#ffffff',.86));
+ r.setProperty('--texto',mistura(principal,'#000000',.45));
+ r.setProperty('--suave',mistura(principal,'#6b7a70',.55));r.setProperty('--muted',mistura(principal,'#6b7a70',.55));
+ r.setProperty('--salvia',mistura(principal,'#ffffff',.88));
  r.setProperty('--cor-borda',corBorda);
+ r.setProperty('--borda-dourada',mistura(corBorda,'#ffffff',.38));
  r.setProperty('--borda-dourada-suave',mistura(corBorda,'#ffffff',.62));
  r.setProperty('--anel-dourado',j.bordas_ativas===false?'inset 0 0 0 1px transparent':'inset 0 0 0 1px '+mistura(corBorda,'#ffffff',.78));
  r.setProperty('--barra-fundo',fundoBarra);
  r.setProperty('--barra-texto',textoSuaveSobre(fundoBarra));
- r.setProperty('--barra-ativa',contrasteEntre(principal,fundoBarra)>=4.5?principal:textoSobre(fundoBarra))}
-fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{
- prof={nome:j.nome_profissional||'',logo:j.logo||''};aplicarCoresBarra(j);
+ r.setProperty('--barra-ativa',contrasteEntre(principal,fundoBarra)>=4.5?principal:textoSobre(fundoBarra))}fetch('/api/joice/aparencia').then(r=>r.json()).then(j=>{
+ prof={nome:j.nome_profissional||'',logo:j.logo||''};if(prof.logo)$('logo-topo').src=prof.logo;aplicarCoresBarra(j);
  if(!dados)telaLogin()}).catch(()=>{if(!dados)telaLogin()});
 telaLogin();
 if(token)carregar().catch(()=>{token='';localStorage.removeItem('paciente_token');telaLogin()});
