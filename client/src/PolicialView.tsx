@@ -823,6 +823,11 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "O comércio ilegal equipara à atividade comercial ou industrial a venda feita em residência ou depósito. Não precisa de loja: o que conta é vender sem autorização.",
     fonte: "Lei 10.826/2003, art. 17 e parágrafo único — questão própria" },
+  { pergunta: "Dono de arma registrada deixa a pistola carregada na gaveta acessível ao filho de 15 anos, que a pega sem ele ver. A conduta do dono é:",
+    opcoes: ["Atípica, porque a arma é registrada", "Crime de omissão de cautela", "Só infração administrativa, sem crime"],
+    certa: 1,
+    explicacao: "Deixar de observar as cautelas para impedir que menor de 18 anos se apodere de arma sob sua posse ou propriedade é crime próprio, ainda que a arma seja registrada e ninguém se machuque.",
+    fonte: "Lei 10.826/2003, art. 13 — questão própria" },
 ];
 
 const QUESTOES_ESTUDO: Questao[] = [
@@ -925,6 +930,11 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "O policial não pode ultrapassar 120 horas efetivas de turnos adicionais por mês; turno além do teto não é indenizado. O limite protege o descanso e a escala ordinária.",
     fonte: "Regras do RAS/PROEIS no RJ, teto de 120 horas mensais — questão própria" },
+  { pergunta: "No Regulamento Disciplinar da PMERJ, as transgressões são classificadas, conforme a gravidade, em:",
+    opcoes: ["Leves, médias e graves", "Simples e qualificadas", "Administrativas e penais"],
+    certa: 0,
+    explicacao: "O RDPM fluminense classifica a transgressão em leve, média ou grave, e é essa classificação que orienta a punição cabível.",
+    fonte: "Decreto Estadual RJ nº 6.579/1983, art. 20 — questão própria" },
 ];
 
 const QUESTOES_SP: Questao[] = [
@@ -973,6 +983,11 @@ const QUESTOES_SP: Questao[] = [
     certa: 0,
     explicacao: "A classificação em leve, média e grave orienta a sanção cabível, da advertência verbal às sanções que encerram a carreira.",
     fonte: "Lei Complementar SP nº 893/2001, art. 13 — questão própria" },
+  { pergunta: "Qual destas é sanção disciplinar prevista no RDPM de São Paulo?",
+    opcoes: ["Multa descontada em folha", "Proibição do uso do uniforme", "Trabalho comunitário"],
+    certa: 1,
+    explicacao: "A lista de sanções do RDPM paulista vai da advertência à expulsão e inclui a proibição do uso do uniforme. Multa em folha e trabalho comunitário não estão nessa lista.",
+    fonte: "Lei Complementar SP nº 893/2001, art. 14 — questão própria" },
 ];
 
 
@@ -1107,6 +1122,21 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Ninguém pode ser submetido a tortura nem a tratamento desumano ou degradante, e prova obtida por meio ilícito é inadmissível. Confissão assim não sustenta a ocorrência e expõe quem a impôs.",
     fonte: "CF, art. 5º, III e LVI; Lei 9.455/1997 — questão própria" },
+  { pergunta: "Pessoa com deficiência chega para registrar ocorrência no batalhão. O atendimento deve ser:",
+    opcoes: ["Na ordem comum da fila, sem exceção", "Prioritário, com recursos que garantam atendimento em igualdade de condições", "Somente com acompanhante maior de idade"],
+    certa: 1,
+    explicacao: "A pessoa com deficiência tem direito a atendimento prioritário em instituições e serviços de atendimento ao público, com recursos humanos e tecnológicos para igualdade de condições.",
+    fonte: "Lei 13.146/2015, art. 9º — questão própria" },
+  { pergunta: "Pela Constituição, a prática do racismo é crime:",
+    opcoes: ["Afiançável e prescritível, como os demais", "Inafiançável e imprescritível, sujeito a reclusão", "Punido só com multa"],
+    certa: 1,
+    explicacao: "A Constituição trata o racismo com o máximo rigor: crime inafiançável e imprescritível, sujeito à pena de reclusão nos termos da lei.",
+    fonte: "CF, art. 5º, XLII — questão própria" },
+  { pergunta: "Agressor com medida protetiva de afastamento volta à casa da vítima e descumpre a decisão judicial. Isso é:",
+    opcoes: ["Só descumprimento civil, sem crime", "Crime de descumprimento de medida protetiva de urgência", "Crime apenas se agredir de novo"],
+    certa: 1,
+    explicacao: "Descumprir a decisão que defere medida protetiva é crime próprio, mesmo sem nova agressão. Em flagrante, só o juiz concede fiança.",
+    fonte: "Lei 11.340/2006, art. 24-A — questão própria" },
 ];
 
 const QUESTOES_RELATORIO: Questao[] = [
@@ -1160,6 +1190,21 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "A cadeia de custódia exige acondicionamento em recipiente selado com lacre e identificação. É isso que prova, depois, que o vestígio examinado é o mesmo coletado no local.",
     fonte: "CPP, arts. 158-A a 158-D — questão própria" },
+  { pergunta: "Foto e vídeo feitos pela guarnição na ocorrência devem ser:",
+    opcoes: ["Editados para destacar o principal antes de juntar", "Preservados no original, registrando quem fez, quando e o destino do arquivo", "Apagados do aparelho depois de mostrar ao comandante"],
+    certa: 1,
+    explicacao: "Arquivo editado perde valor de prova. O original preservado, com autor, hora e destino registrados, mantém a cadeia de custódia do vestígio digital.",
+    fonte: "CPP, arts. 158-A a 158-F — questão própria" },
+  { pergunta: "Substância apreendida com aparência de droga: no relatório, o correto é:",
+    opcoes: ["Afirmar a natureza e o peso exato pelo olhar", "Descrever invólucros, quantidade aparente e onde estava, sem afirmar natureza nem peso antes da perícia", "Omitir a apreensão até sair o laudo"],
+    certa: 1,
+    explicacao: "Quem afirma natureza e peso é a perícia. O relatório descreve o que foi visto e apreendido; concluir além disso cria contradição com o laudo depois.",
+    fonte: "CPP, arts. 6º, II, e 158-A a 158-F — questão própria" },
+  { pergunta: "Adolescente apreendido por ato infracional: na divulgação da ocorrência, é vedado:",
+    opcoes: ["Registrar o fato no relatório interno", "Identificar o adolescente por nome, foto, apelido ou iniciais", "Comunicar a família"],
+    certa: 1,
+    explicacao: "É vedada a divulgação de ato policial que diga respeito a adolescente a quem se atribua ato infracional, e nenhuma notícia pode identificá-lo, nem pelas iniciais.",
+    fonte: "Lei 8.069/1990, art. 143 — questão própria" },
 ];
 
 
@@ -1196,11 +1241,23 @@ const QUESTOES_TRANSITO: Questao[] = [
     opcoes: ["Com farol baixo aceso", "Com farol apagado, porque é dia", "Com pisca-alerta ligado"],
     certa: 0, explicacao: "Sem luz de rodagem diurna, o farol baixo é obrigatório de dia na pista simples fora da cidade. Com essa luz, ela cumpre a regra nesse trecho; em túnel, chuva ou neblina, o farol baixo continua obrigatório.",
     fonte: "CTB, art. 40, I, b, e § 2º — questão própria" },
+  { pergunta: "Transitar a mais de 50% acima da velocidade máxima da via é infração:",
+    opcoes: ["Grave, só multa", "Gravíssima, com multa multiplicada por três e suspensão do direito de dirigir", "Média, com advertência"],
+    certa: 1, explicacao: "Acima de 50% do limite, a infração é gravíssima com multa três vezes e suspensão. Até 20% é média; entre 20% e 50%, grave.",
+    fonte: "CTB, art. 218, III — questão própria" },
+  { pergunta: "Avançar o sinal vermelho do semáforo, sem sinalização permitindo a conversão, é infração:",
+    opcoes: ["Média", "Grave", "Gravíssima"],
+    certa: 2, explicacao: "Avançar o vermelho é gravíssima. A exceção é só onde há sinalização permitindo a livre conversão à direita.",
+    fonte: "CTB, arts. 208 e 44-A — questão própria" },
+  { pergunta: "Estacionar em vaga reservada a pessoa com deficiência ou idoso, sem a credencial, é infração:",
+    opcoes: ["Leve, sem remoção", "Gravíssima, com remoção do veículo", "Média, só multa"],
+    certa: 1, explicacao: "A vaga reservada exige credencial que comprove a condição. Sem ela, a infração é gravíssima e o veículo é removido.",
+    fonte: "CTB, art. 181, XX — questão própria" },
 ];
 
 const QUESTOES_PENAL: Questao[] = [
   { pergunta: "Furto simples, sem violência, de bem de pequeno valor, é crime de:",
-    opcoes: ["Roubo", "Furto, com pena de reclusão de 1 a 4 anos e multa", "Apropriação indébita sempre"],
+    opcoes: ["Roubo", "Furto, com pena de reclusão de 1 a 6 anos e multa", "Apropriação indébita sempre"],
     certa: 1, explicacao: "Subtrair coisa alheia sem violência é furto. Com violência ou grave ameaça, vira roubo, crime bem mais grave.",
     fonte: "Código Penal, arts. 155 e 157" },
   { pergunta: "Desacato a funcionário público no exercício da função é:",
@@ -1227,6 +1284,18 @@ const QUESTOES_PENAL: Questao[] = [
     opcoes: ["Agressão injusta atual ou iminente e uso moderado dos meios necessários para repeli-la", "Apenas medo genérico de ser agredido um dia", "Autorização prévia do comandante"],
     certa: 0, explicacao: "Sem agressão injusta atual ou iminente não há legítima defesa, e o excesso nos meios responde pelo excesso. Medo de agressão futura não autoriza reagir antes.",
     fonte: "Código Penal, arts. 23, II, e 25 — questão própria" },
+  { pergunta: "Comprar celular sabendo que ele é produto de furto, para uso próprio, configura:",
+    opcoes: ["Nada, porque foi para uso próprio", "Receptação", "Furto, igual ao de quem subtraiu"],
+    certa: 1, explicacao: "Adquirir coisa que sabe ser produto de crime é receptação, ainda que para uso próprio e ainda que o autor do furto seja desconhecido.",
+    fonte: "Código Penal, art. 180 e § 4º — questão própria" },
+  { pergunta: "Ameaçar alguém de mal injusto e grave, em regra, só se processa:",
+    opcoes: ["De ofício, sempre", "Mediante representação da vítima, salvo ameaça contra mulher por razões da condição do sexo feminino", "Mediante queixa-crime, sempre"],
+    certa: 1, explicacao: "A ameaça depende de representação da vítima. A exceção é a cometida contra mulher por razões da condição do sexo feminino, em que a pena é em dobro e não se exige representação.",
+    fonte: "Código Penal, art. 147, §§ 1º e 2º — questão própria" },
+  { pergunta: "Desobedecer a ordem legal de funcionário público, sem violência, configura:",
+    opcoes: ["Resistência", "Desobediência", "Desacato"],
+    certa: 1, explicacao: "Sem violência, descumprir ordem legal é desobediência. Com violência contra quem executa o ato legal, vira resistência; desacato é ofender o funcionário na função.",
+    fonte: "Código Penal, art. 330 — questão própria" },
 ];
 
 function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
