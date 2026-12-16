@@ -268,14 +268,6 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .aj-salvar .btn{margin-top:0}
 .aj-salvar p{text-align:center;color:var(--suave);font-size:12.5px;margin:8px 0 0}
 .aj-conta .btn{margin-top:16px}
-.aparelho{border:1.5px solid var(--linha);border-radius:16px;padding:14px;margin-top:10px;background:#fff}
-.aparelho .ap-topo{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
-.aparelho .ap-nome{color:var(--verde);font-size:15.5px;overflow-wrap:anywhere}
-.aparelho .ap-atual{background:#e7f6ec;border:1px solid #bfe3cc;color:#166534;font-size:11px;font-weight:800;border-radius:999px;padding:3px 9px}
-.aparelho .ap-info{color:var(--suave);font-size:13px;line-height:1.55;margin:6px 0 0}
-.aparelho .ap-acoes{display:flex;gap:9px;margin-top:11px}
-.aparelho .ap-acoes .btn{flex:1;margin-top:0;padding:11px 8px;font-size:13.5px}
-.aparelho .ap-desconectar{background:#fdf0f0;border:1.5px solid #f2c6c6;color:#b3261e}
 @media(max-width:520px){.aj-setor{padding:18px 16px 20px}}
 
 /* Aparencia: cores da Joice (pedido de Felipe, 14/12/2026) */
@@ -611,6 +603,23 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .pac .acoes,.plano-box .acoes{flex-wrap:wrap;max-width:100%}
 .pac .acoes button,.pac .acoes a,.plano-box .acoes button,.plano-box .acoes a{flex:1 1 100%;min-width:0;max-width:100%;box-sizing:border-box;white-space:normal;text-align:center;line-height:1.3}
 .plano-box>button{width:100%;max-width:100%;box-sizing:border-box;white-space:normal}
+
+/* Ficha da paciente: foto e dados em grade profissional (16/12/2026) */
+.ficha-topo{display:grid;grid-template-columns:96px 1fr;gap:14px;align-items:center;background:linear-gradient(135deg,color-mix(in srgb,var(--verde2) 8%,#fff),color-mix(in srgb,var(--dourado) 10%,#fff));border:1.5px solid var(--borda-dourada-suave);box-shadow:var(--anel-dourado);border-radius:22px;padding:14px;margin-bottom:12px}
+.ficha-topo .foto-ficha{width:96px;height:96px;border-radius:24px}
+.ficha-topo .avatar{width:96px;height:96px;border-radius:24px;font-size:30px}
+.ficha-nome{font-family:Georgia,serif;font-size:22px;line-height:1.15;color:var(--verde);margin:0 0 6px;overflow-wrap:anywhere}
+.ficha-chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:7px}
+.ficha-nota{color:var(--suave);font-size:12.5px;line-height:1.45;display:block}
+.ficha-foto-acoes{display:flex;gap:8px;margin-top:10px}
+.pac .ficha-foto-acoes label,.pac .ficha-foto-acoes button{flex:1 1 0;min-width:0;text-align:center;border-radius:14px;padding:10px 8px;font-weight:800;font-size:13px;cursor:pointer;border:1.5px solid var(--borda-dourada-suave);box-sizing:border-box;line-height:1.25}
+.ficha-secao{font-family:Georgia,serif;font-size:16px;color:var(--verde);margin:14px 0 8px}
+.ficha-grade{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.ficha-cel{background:color-mix(in srgb,var(--verde2) 5%,#fff);border:1.5px solid var(--borda-dourada-suave);border-radius:16px;padding:10px 12px;min-width:0}
+.ficha-cel.larga{grid-column:1/-1}
+.ficha-cel span{display:block;font-size:10.5px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#a07c2c;margin-bottom:3px}
+.ficha-cel b{display:block;font-size:14px;line-height:1.4;color:#23402f;overflow-wrap:anywhere}
+@media(max-width:380px){.ficha-topo{grid-template-columns:80px 1fr}.ficha-topo .foto-ficha,.ficha-topo .avatar{width:80px;height:80px}}
 </style></head><body>
 <header class="topo"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header>
 <main class="wrap" id="app"></main>
@@ -845,7 +854,7 @@ const AJUDA=[
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>+ Registrar sessão</b>: abre a ficha <b>Evolução do Paciente – Pilates Clássico</b>. Preencha data e número da sessão, <b>chegada do paciente</b>, <b>local da dor/desconforto</b> (marque as regiões), <b>intensidade da dor de 0 a 10</b> nos botõezinhos e observações da chegada; <b>foco da sessão</b>; <b>objetivo da sessão</b>; <b>equipamentos e acessórios</b> utilizados; técnicas de <b>fisioterapia</b>; <b>observação dos exercícios</b>; <b>orientações para casa</b>; <b>resposta do paciente pós-sessão</b> e <b>evolução e observações</b>. Fotos da sessão são opcionais. No fim, <b>assine com o dedo</b> (seu nome e CREFITO saem ao lado) e toque em <b>Salvar evolução</b>. A intensidade da dor alimenta o gráfico.</li><li>No topo fica o <b>gráfico de evolução da dor</b>, juntando <b>avaliações</b> (losango dourado ◆: avaliação inicial e reavaliações) e <b>sessões</b> (círculo ●) em ordem de data, com a linha mostrando se está melhorando e o resumo do início, do atual e da melhora. Enquanto não houver dor registrada, o gráfico fica escondido; é só registrar a intensidade da dor de 0 a 10 na avaliação ou numa sessão que ele aparece, e os pontos seguintes entram sozinhos.</li><li>Toque numa foto para ver em tela cheia.</li><li>Em <b>Fotos posturais — evolução</b>, a foto da <b>avaliação inicial</b> fica fixa no topo como <b>início do tratamento</b>. Toque em <b>+ Adicionar novas fotos posturais</b> para tirar ou escolher as fotos de hoje (anterior, lateral e posterior, ou uma vista só), com data e observação: cada foto nova aparece <b>lado a lado com a do início</b>, para avaliar a evolução da postura. Fotos novas podem ser apagadas; a do início não muda.</li></ol>'],
 ['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li><li>No fim da ficha, <b>assine com o dedo</b> no quadro de assinatura (seu nome e CREFITO saem ao lado): a assinatura fica salva na ficha e sai no PDF; <b>Limpar assinatura</b> apaga para assinar de novo. Assinar é opcional — dá para <b>salvar o PDF sem assinar</b> e assinar no papel depois de imprimir.</li><li><b>Salvar ficha em PDF</b> baixa o PDF da ficha do jeito que ela está na tela, mesmo sem salvar a avaliação, pronto para imprimir. <b>Enviar PDF no WhatsApp</b> compartilha o arquivo: no celular, escolha o WhatsApp e a conversa; se o aparelho não compartilhar arquivo, o PDF baixa e o WhatsApp da paciente abre para você anexar pelo clipe. No histórico, cada avaliação também tem <b>Salvar PDF</b> e <b>Enviar PDF no WhatsApp</b>.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Relatório fisioterapêutico','<ol><li>Abra a guia <b>Relatório</b>.</li><li>Escolha a <b>paciente</b>, escreva a <b>finalidade do relatório</b> e o <b>texto</b> completo.</li><li>Confira a <b>cidade</b> (já vem a cidade dos seus Ajustes, mas você pode trocar) e a <b>data</b>.</li><li>Toque em <b>Salvar relatório</b> para guardar no histórico, ou em <b>Salvar em PDF para imprimir</b>: o PDF sai exatamente no seu papel timbrado, com paciente, finalidade, texto, cidade, data e CREFITO preenchidos — e a linha de assinatura em branco, para você <b>assinar manualmente</b> depois de imprimir. Dá para baixar o PDF mesmo sem salvar o relatório.</li><li>No <b>histórico</b>, cada relatório salvo pode ser <b>editado</b>, baixado em <b>PDF</b> de novo ou <b>apagado</b>.</li></ol>'],
-['Área da Paciente: login próprio dela','<p>Cada paciente pode ter o <b>login próprio</b> dela em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro ela vê só os dados dela, em 5 abas na <b>barra de tarefas flutuante</b> de baixo, igual à do seu painel, com todos os ícones em linha, no mesmo padrão do seu painel, e a guia em que ela está marcada com uma <b>linha sublinhada</b> (<b>Início, Agenda, Evolução, Em casa e Plano</b>): próxima aula em destaque num <b>cartão organizado em grade</b> (profissional, duração, modalidade e situação, com os botões em largura total), com a duração de <b>50 minutos + 10 de tolerância</b> de atraso, como está no contrato (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda do mês com faltas e reposições e, <b>dentro da própria lista de aulas</b>, o aviso <b>Precisa faltar ou repor uma aula?</b>, com os botões <b>Avisar que vou faltar</b> e <b>Pedir reposição</b>, gráfico da dor, fotos posturais para comparar arrastando, orientações para casa para marcar como feitas, plano, valor e vencimento, histórico de pagamentos e o contrato em PDF. Tocando na <b>foto de perfil</b> no topo da área dela, ela adiciona ou troca a foto — a mesma foto aparece aqui na <b>lista de pacientes</b> e na <b>ficha</b> dela, onde você também pode trocar ou remover.</p><ol><li>Toque no nome da paciente na lista para abrir.</li><li>Na caixa <b>Área da Paciente</b>, toque em <b>Criar login da paciente</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp dela com a mensagem pronta para enviar, com o link da área dela em linha própria, o CPF e a senha.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Ela cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: ela entra com a mesma senha, sem perder nada.</li><li>Se ela esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário dela. Os botões da ficha da paciente ficam em largura total, um embaixo do outro, sem sair da tela. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha dela depois de criada, só gerar outra.</p>'],
+['Área da Paciente: login próprio dela','<p>Cada paciente pode ter o <b>login próprio</b> dela em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro ela vê só os dados dela, em 5 abas na <b>barra de tarefas flutuante</b> de baixo, igual à do seu painel, com todos os ícones em linha, no mesmo padrão do seu painel, e a guia em que ela está marcada com uma <b>linha sublinhada</b> (<b>Início, Agenda, Evolução, Em casa e Plano</b>): próxima aula em destaque num <b>cartão organizado em grade</b> (profissional, duração, modalidade e situação, com os botões em largura total), com a duração de <b>50 minutos + 10 de tolerância</b> de atraso, como está no contrato (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda do mês com faltas e reposições e, <b>dentro da própria lista de aulas</b>, o aviso <b>Precisa faltar ou repor uma aula?</b>, com os botões <b>Avisar que vou faltar</b> e <b>Pedir reposição</b>, gráfico da dor, fotos posturais para comparar arrastando, orientações para casa para marcar como feitas, plano, valor e vencimento, histórico de pagamentos e o contrato em PDF. Tocando na <b>foto de perfil</b> no topo da área dela, ela adiciona ou troca a foto — a mesma foto aparece aqui na <b>lista de pacientes</b> e na <b>ficha</b> dela, onde você também pode trocar ou remover.</p><ol><li>Toque no nome da paciente na lista para abrir.</li><li>Na caixa <b>Área da Paciente</b>, toque em <b>Criar login da paciente</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp dela com a mensagem pronta para enviar, com o link da área dela em linha própria, o CPF e a senha.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Ela cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: ela entra com a mesma senha, sem perder nada.</li><li>Se ela esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário dela. A ficha da paciente abre com a foto e o nome no topo e os dados organizados em grade, em duas colunas: dados pessoais de um lado e contrato e plano do outro. Os botões da ficha ficam em largura total, um embaixo do outro, sem sair da tela. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha dela depois de criada, só gerar outra.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b>: ela já abre em <b>Todas as pacientes</b>, com os totais e o <b>gráfico geral do mês</b> (previstas, realizadas, faltas e reposições de todo mundo, com a frequência geral). Para ver uma só, escolha a <b>paciente</b> no seletor; o <b>período</b> (mês) vale para as duas visões.</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda (na visão <b>Todas</b>, escolha também de qual paciente é a ocorrência): <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b> (na visão de uma paciente), escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
@@ -856,7 +865,6 @@ const AJUDA=[
 ['Ajustes: seu nome, logo, cidade e timbrado','<p>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, ficam o seu <b>nome completo</b>, a sua <b>cidade</b>, a sua <b>logo</b> e o <b>papel timbrado do relatório</b>.</p><ol><li>Escreva o nome exatamente como deve sair no <b>contrato</b>, nas <b>assinaturas</b> e nas <b>mensagens do WhatsApp</b>.</li><li>Escolha a <b>logo</b> para ela aparecer no topo do painel e do formulário da paciente.</li><li>Escolha a imagem do <b>timbrado</b> para o PDF do relatório sair no seu papel. Sem timbrado novo, o sistema usa o modelo padrão e troca o nome impresso pelo seu.</li><li>Toque em <b>Salvar configurações</b>.</li></ol>'],
 ['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
 ['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e a guia em que você está fica marcada com uma <b>linha sublinhada</b> embaixo do nome, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
-['Aparelhos conectados: quem está logado na sua conta','<p>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, a lista <b>Aparelhos conectados</b> mostra <b>todos os aparelhos logados no seu painel</b>, com o dia em que entraram e o último acesso. É a sua garantia de transparência: <b>ninguém entra na sua conta sem aparecer aqui</b>.</p><ul><li><b>Cada navegador conta como um aparelho extra</b>: Safari e Chrome no mesmo celular são dois aparelhos, e o computador é outro. Isso é normal.</li><li>Toque em <b>Renomear</b> para dar um nome fácil de reconhecer, como “Meu iPhone” ou “Computador da clínica”.</li><li>Aparelho que você <b>não reconhece</b>? Toque em <b>Desconectar</b> — ele cai na hora e só volta com a sua senha — e depois <b>troque a sua senha</b> no mesmo setor.</li><li>O aparelho marcado <b>Este aparelho</b> é o que você está usando agora; para sair dele, toque em <b>Sair</b>.</li></ul>'],
 ['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b>.</li><li>Digite a senha atual e a nova.</li></ol><p>Para sair da conta neste aparelho, toque em <b>Sair</b>, no mesmo setor <b>Conta e segurança</b> dos Ajustes.</p><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
 function atualizarAjuda(mostrar=true){
@@ -941,7 +949,7 @@ function desenharPainel(){atualizarBarraBaixo(true);
 `
  :aba==='aulas'?htmlControleAulas():aba==='avaliacao'?htmlAvaliacao():aba==='relatorio'?htmlRelatorio():aba==='financas'?htmlFinancas():aba==='config'||aba==='formulario'?htmlConfig():htmlAgenda()}`;
  if(aba==='avaliacao'&&avTela==='form')prepararAssinaturaAvaliacao();
- if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario();carregarAparelhos()}
+ if(aba==='config'){prepararConfigRubrica();atualizarPreviaCobranca();atualizarPreviaLembrete();atualizarPreviaAniversario()}
 }
 
 /* Area da Paciente (15/12/2026): login proprio dela em /paciente,
@@ -1085,24 +1093,38 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
   ${lembrar&&p.whatsapp?`<a class="lembrete-mini" target="_blank" title="Enviar lembrete do vencimento" aria-label="Enviar lembrete do vencimento para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgLembrete(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5b921"/><path fill="#fff" d="M16 7a6.5 6.5 0 0 0-6.5 6.5c0 4.5-1.8 6-1.8 6h16.6s-1.8-1.5-1.8-6A6.5 6.5 0 0 0 16 7zm0 16.8a2.6 2.6 0 0 0 2.6-2.6H13.4A2.6 2.6 0 0 0 16 23.8z"/></svg><span>Lembrar</span></a>`:''}
   ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
  <div class="detalhe oculto" id="det-${p.id}">
-  <div style="display:flex;gap:14px;align-items:center;margin-bottom:12px">
+  <div class="ficha-topo">
    ${p.foto_perfil?`<img class="foto-ficha" src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`
-    :`<div class="avatar" style="width:84px;height:84px;font-size:28px">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>`}
-   <div><b style="font-size:17px">${esc(p.nome)}</b><br>
-   <small style="color:#5a7264">${p.foto_perfil?'Foto de perfil dela, da Área da Paciente.':'Sem foto de perfil ainda. Ela pode adicionar na Área da Paciente, ou você adiciona aqui.'}</small>
-   <div class="acoes" style="margin-top:8px">
-    <label class="claro" style="cursor:pointer;display:inline-flex;align-items:center">${p.foto_perfil?'Trocar foto':'Adicionar foto'}<input type="file" accept="image/*" class="oculto" onchange="trocarFotoPaciente(${p.id},this)"></label>
-    ${p.foto_perfil?`<button type="button" class="vermelho" onclick="removerFotoPaciente(${p.id})">Remover foto</button>`:''}
-   </div></div></div>
-  ${p.cpf?`<b>CPF:</b> ${esc(p.cpf)}<br>`:''}${p.email?`<b>E-mail:</b> ${esc(p.email)}<br>`:''}
-  ${p.endereco?`<b>Endereço:</b> ${esc(p.endereco)}<br>`:''}
-  ${p.nascimento?`<b>Nascimento:</b> ${fmtData(p.nascimento)}<br>`:''}
-  ${p.queixa?`<b>Queixa:</b> ${esc(p.queixa)}<br>`:''}
-  ${p.observacoes?`<b>Observações:</b> ${esc(p.observacoes)}<br>`:''}
-  <b>Contrato:</b> ${p.contrato?'assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'não assinado'}<br>
-  ${p.plano?`<b>Plano:</b> ${esc(p.plano)}${p.modalidade?' · '+esc(p.modalidade):''}<br>`:''}
-  ${p.valor?`<b>Valor:</b> R$ ${esc(p.valor)}<br>`:''}${p.dia_vencimento?`<b>Vencimento:</b> todo dia ${p.dia_vencimento}${p.vencimento?' · próximo: '+fmtData(p.vencimento):''}<br>`:p.vencimento?`<b>Vencimento:</b> ${fmtData(p.vencimento)}<br>`:''}
-  ${p.forma_pagamento?`<b>Pagamento:</b> ${esc(p.forma_pagamento)}<br>`:''}
+    :`<div class="avatar">${esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>`}
+   <div style="min-width:0">
+    <p class="ficha-nome">${esc(p.nome)}</p>
+    <div class="ficha-chips"><span class="selo ${cls}">${txt}</span>${p.plano?`<span class="selo">${esc(p.plano)}</span>`:''}${p.modalidade?`<span class="selo">${esc(p.modalidade)}</span>`:''}</div>
+    <small class="ficha-nota">${p.foto_perfil?'Foto de perfil da Área da Paciente.':'Sem foto de perfil ainda. Ela pode adicionar na Área da Paciente, ou você adiciona aqui.'}</small>
+    <div class="ficha-foto-acoes">
+     <label class="claro">${p.foto_perfil?'Trocar foto':'Adicionar foto'}<input type="file" accept="image/*" class="oculto" onchange="trocarFotoPaciente(${p.id},this)"></label>
+     ${p.foto_perfil?`<button type="button" class="vermelho" onclick="removerFotoPaciente(${p.id})">Remover foto</button>`:''}
+    </div>
+   </div>
+  </div>
+  <p class="ficha-secao">Dados pessoais</p>
+  <div class="ficha-grade">
+   ${p.cpf?`<div class="ficha-cel"><span>CPF</span><b>${esc(p.cpf)}</b></div>`:''}
+   ${p.whatsapp?`<div class="ficha-cel"><span>WhatsApp</span><b>${esc(p.whatsapp)}</b></div>`:''}
+   ${p.email?`<div class="ficha-cel larga"><span>E-mail</span><b>${esc(p.email)}</b></div>`:''}
+   ${p.nascimento?`<div class="ficha-cel"><span>Nascimento</span><b>${fmtData(p.nascimento)}</b></div>`:''}
+   ${p.endereco?`<div class="ficha-cel larga"><span>Endereço</span><b>${esc(p.endereco)}</b></div>`:''}
+   ${p.queixa?`<div class="ficha-cel larga"><span>Queixa principal</span><b>${esc(p.queixa)}</b></div>`:''}
+   ${p.observacoes?`<div class="ficha-cel larga"><span>Observações de saúde</span><b>${esc(p.observacoes)}</b></div>`:''}
+  </div>
+  <p class="ficha-secao">Contrato e plano</p>
+  <div class="ficha-grade">
+   <div class="ficha-cel larga"><span>Contrato</span><b>${p.contrato?'Assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'Não assinado'}</b></div>
+   ${p.plano?`<div class="ficha-cel"><span>Plano</span><b>${esc(p.plano)}</b></div>`:''}
+   ${p.modalidade?`<div class="ficha-cel"><span>Modalidade</span><b>${esc(p.modalidade)}</b></div>`:''}
+   ${p.valor?`<div class="ficha-cel"><span>Valor</span><b>R$ ${esc(p.valor)}</b></div>`:''}
+   ${p.forma_pagamento?`<div class="ficha-cel"><span>Pagamento</span><b>${esc(p.forma_pagamento)}</b></div>`:''}
+   ${p.dia_vencimento||p.vencimento?`<div class="ficha-cel larga"><span>Vencimento</span><b>${p.dia_vencimento?'Todo dia '+p.dia_vencimento:''}${p.dia_vencimento&&p.vencimento?' · ':''}${p.vencimento?'Próximo: '+fmtData(p.vencimento):''}</b></div>`:''}
+  </div>
   ${aniversario?`<div class="aviso" style="margin:10px 0 0">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}. Envie os parabéns pelo botão abaixo.</div>`:''}
   ${lembrar?`<div class="aviso" style="margin:10px 0 0">🔔 ${textoDiasVencer(p)}${p.vencimento?' · '+fmtData(p.vencimento):''}${p.valor?' · R$ '+esc(p.valor):''}. Envie o lembrete pelo botão abaixo.</div>`:''}
   ${htmlPlano(p)}
@@ -2680,44 +2702,8 @@ function htmlConfig(){
   <p>Sua senha de acesso ao painel.</p></div></div>
   <button class="btn btn2" onclick="trocarSenha()">Trocar minha senha</button>
   <p class="aj-dica" style="margin:10px 0 0">Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado.</p>
-  <div class="aj-sub">
-   <h4>Aparelhos conectados</h4>
-   <p class="aj-dica">Aqui você vê <b>todos os aparelhos logados na sua conta</b> — é a sua prova de que <b>ninguém entra no seu painel sem você saber</b>: se aparecer um aparelho que você não reconhece, desconecte na hora e troque a sua senha.</p>
-   <p class="aj-dica"><b>Cada navegador que você usa aparece como um aparelho extra.</b> Por exemplo: o Safari e o Chrome no mesmo celular contam como dois aparelhos, e o computador da clínica é outro. Dê um nome para cada um (ex.: “Meu iPhone”, “Computador da clínica”) para reconhecer fácil.</p>
-   <div id="aparelhos-lista"><p class="aj-dica">Carregando aparelhos...</p></div>
-  </div>
   <button class="btn btn2" style="margin-top:12px" onclick="localStorage.removeItem('joiceToken');telaLogin()">Sair</button>
  </section>`;
-}
-
-/* Aparelhos conectados (16/12/2026): transparencia igual a
-   Secretaria - ela ve quem esta logado, renomeia cada aparelho e
-   desconecta o que nao reconhecer. Cada navegador = 1 aparelho. */
-function fmtDataHora(ms){if(!ms)return'—';const d=new Date(ms);
- return d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})}
-async function carregarAparelhos(){
- const caixa=$('#aparelhos-lista');if(!caixa)return;
- try{
-  const r=await api('/api/joice/aparelhos');
-  if(!r.aparelhos.length){caixa.innerHTML='<p class="aj-dica">Nenhum aparelho conectado.</p>';return}
-  caixa.innerHTML=r.aparelhos.map(a=>`<div class="aparelho">
-   <div class="ap-topo"><b class="ap-nome">${esc(a.nome||a.descricao||'Aparelho sem nome')}</b>${a.atual?'<span class="ap-atual">Este aparelho</span>':''}</div>
-   <p class="ap-info">${esc(a.descricao||'Aparelho')}<br>Entrou em ${fmtDataHora(a.criado_em)} · Último acesso: ${a.atual?'agora':fmtDataHora(a.ultimo_acesso||a.criado_em)}</p>
-   <div class="ap-acoes"><button class="btn btn2" onclick="renomearAparelho(${a.id},'${esc((a.nome||'').replace(/'/g,"\\'"))}')">Renomear</button>${a.atual?'':`<button class="btn ap-desconectar" onclick="desconectarAparelho(${a.id})">Desconectar</button>`}</div>
-  </div>`).join('');
- }catch(e){caixa.innerHTML='<p class="aj-dica">Não consegui carregar os aparelhos agora. Atualize a página para tentar de novo.</p>'}
-}
-async function renomearAparelho(id,atual){
- const nome=prompt('Nome deste aparelho (ex.: Meu iPhone, Computador da clínica):',atual||'');
- if(nome===null)return;
- if(!nome.trim()){alert('Escreva um nome para o aparelho.');return}
- try{await api('/api/joice/aparelhos/'+id,{method:'PUT',body:JSON.stringify({nome:nome.trim()})});carregarAparelhos()}
- catch(e){alert(e.message)}
-}
-async function desconectarAparelho(id){
- if(!confirm('Desconectar este aparelho? Ele vai precisar entrar com a senha de novo.'))return;
- try{await api('/api/joice/aparelhos/'+id,{method:'DELETE'});carregarAparelhos()}
- catch(e){alert(e.message)}
 }
 function atualizarPreviaCobranca(){
  const campo=$('#config-msg-cobranca'),previa=$('#previa-cobranca');
