@@ -161,7 +161,12 @@ const server = Bun.serve({
         for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) index.headers.set(k, v);
         index.headers.set("Content-Security-Policy",
           "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; " +
-          "img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+          "img-src 'self' data: blob:; media-src 'self'; connect-src 'self'; font-src 'self' https://fonts.gstatic.com; " +
+          "frame-src https://www.youtube-nocookie.com https://www.youtube.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'");
+        // O player embutido do YouTube (exercicios para casa) precisa
+        // receber a origem da pagina; sem isso ele mostra erro. So a
+        // origem vai, nunca o endereco completo nem dados da paciente.
+        index.headers.set("Referrer-Policy", "strict-origin-when-cross-origin");
         if (path.startsWith("/painel") || path.startsWith("/paciente") || path.startsWith("/evolucao"))
           index.headers.set("X-Robots-Tag", "noindex, nofollow");
         // Anti-cache total do HTML da Joice (16/12/2026): o Safari do

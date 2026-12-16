@@ -206,9 +206,16 @@ function garantirFinanceiro() {
     observacao TEXT NOT NULL DEFAULT '',
     video_nome TEXT NOT NULL DEFAULT '', video_tipo TEXT NOT NULL DEFAULT '',
     video_tamanho INTEGER NOT NULL DEFAULT 0, video_dados BLOB,
+    youtube_id TEXT NOT NULL DEFAULT '',
     criado_em INTEGER NOT NULL)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_exercicios_casa_paciente
     ON joice_exercicios_casa (paciente_id, id)`);
+  // Link do YouTube (16/12/2026): guarda so o codigo do video,
+  // nunca o endereco colado, para o player embutido ser sempre do
+  // YouTube e nenhum outro site entrar no painel/Area da Paciente.
+  const colsExCasa = db.query("PRAGMA table_info(joice_exercicios_casa)").all() as { name: string }[];
+  if (colsExCasa.length && !colsExCasa.some((c) => c.name === "youtube_id"))
+    db.exec("ALTER TABLE joice_exercicios_casa ADD COLUMN youtube_id TEXT NOT NULL DEFAULT ''");
   // Evolucao no modelo Pilates Classico (15/12/2026): campos da
   // ficha nova guardados em JSON na coluna dados, sem perder os
   // campos antigos (dor/observacoes/conduta/proximos/fotos).
@@ -557,6 +564,25 @@ function assinarVideo(exercicioId: number, pacienteId: number): string {
   const sig = createHmac("sha256", segredoVideo()).update(base).digest("hex").slice(0, 40);
   return `${exp}.${sig}`;
 }
+function youtubeIdDoLink(link: string): string {
+  const texto = String(link ?? "").trim();
+  if (!texto) return "";
+  if (/^[A-Za-z0-9_-]{11}$/.test(texto)) return texto;
+  let u: URL;
+  try { u = new URL(texto); } catch { return ""; }
+  if (u.protocol !== "https:" && u.protocol !== "http:") return "";
+  const host = u.hostname.toLowerCase().replace(/^(www\.|m\.|music\.)/, "");
+  let id = "";
+  if (host === "youtu.be") id = u.pathname.split("/").filter(Boolean)[0] ?? "";
+  else if (host === "youtube.com" || host === "youtube-nocookie.com") {
+    if (u.pathname === "/watch") id = u.searchParams.get("v") ?? "";
+    else {
+      const partes = u.pathname.split("/").filter(Boolean);
+      if (["shorts", "embed", "live", "v"].includes(partes[0] ?? "")) id = partes[1] ?? "";
+    }
+  }
+  return /^[A-Za-z0-9_-]{11}$/.test(id) ? id : "";
+}
 function videoUrl(ex: any): string {
   if (!ex.video_tamanho) return "";
   return `/api/joice/exercicio-video/${ex.id}?t=${assinarVideo(ex.id, ex.paciente_id)}`;
@@ -565,11 +591,14 @@ function exercicioCasaJson(ex: any): any {
   return { id: ex.id, paciente_id: ex.paciente_id, evolucao_id: ex.evolucao_id,
     titulo: ex.titulo, observacao: ex.observacao, video_nome: ex.video_nome,
     video_tipo: ex.video_tipo, video_tamanho: ex.video_tamanho,
-    video_url: videoUrl(ex), criado_em: ex.criado_em };
+    video_url: videoUrl(ex), youtube_id: ex.youtube_id || "",
+    youtube_embed_url: ex.youtube_id
+      ? `https://www.youtube-nocookie.com/embed/${ex.youtube_id}?rel=0` : "",
+    criado_em: ex.criado_em };
 }
 function listarExerciciosCasa(pacienteId: number): any[] {
   return (getSqlite().query(
-    `SELECT id,paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,criado_em
+    `SELECT id,paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,youtube_id,criado_em
      FROM joice_exercicios_casa WHERE paciente_id=? ORDER BY id`).all(pacienteId) as any[])
     .map(exercicioCasaJson);
 }
@@ -1200,6 +1229,10 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const titulo = s(form.get("titulo"), 160);
       const observacao = s(form.get("observacao"), 2000);
       const evolucaoId = Number(form.get("evolucao_id")) || null;
+      const youtubeLink = s(form.get("youtube_url"), 500);
+      const youtubeId = youtubeIdDoLink(youtubeLink);
+      if (youtubeLink && !youtubeId)
+        return json({ ok: false, message: "Link do YouTube inválido. Cole o link do vídeo (youtube.com ou youtu.be) e tente de novo." }, 400);
       const arquivo = form.get("video");
       let videoNome = "", videoTipo = "", videoDados: Uint8Array | null = null;
       if (arquivo && typeof arquivo !== "string" && arquivo.size > 0) {
@@ -1213,14 +1246,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         videoNome = s(arquivo.name, 160);
         videoDados = new Uint8Array(await arquivo.arrayBuffer());
       }
-      if (!titulo && !observacao && !videoDados)
-        return json({ ok: false, message: "Escreva o nome do exercício ou anexe um vídeo." }, 400);
+      if (youtubeId && videoDados)
+        return json({ ok: false, message: "Escolha um vídeo só: o arquivo anexado ou o link do YouTube." }, 400);
+      if (!titulo && !observacao && !videoDados && !youtubeId)
+        return json({ ok: false, message: "Escreva o nome do exercício, anexe um vídeo ou cole o link do YouTube." }, 400);
       const r = db.query(`INSERT INTO joice_exercicios_casa
-        (paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,video_dados,criado_em)
-        VALUES (?,?,?,?,?,?,?,?,?)`).run(Number(mExCasa[1]), evolucaoId,
+        (paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,video_dados,youtube_id,criado_em)
+        VALUES (?,?,?,?,?,?,?,?,?,?)`).run(Number(mExCasa[1]), evolucaoId,
           titulo || "Exercício para casa", observacao, videoNome, videoTipo,
-          videoDados ? videoDados.length : 0, videoDados, now());
-      const novo = db.query(`SELECT id,paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,criado_em
+          videoDados ? videoDados.length : 0, videoDados, youtubeId, now());
+      const novo = db.query(`SELECT id,paciente_id,evolucao_id,titulo,observacao,video_nome,video_tipo,video_tamanho,youtube_id,criado_em
         FROM joice_exercicios_casa WHERE id=?`).get(Number(r.lastInsertRowid)) as any;
       return json({ ok: true, exercicio: exercicioCasaJson(novo) });
     }
