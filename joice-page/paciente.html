@@ -53,9 +53,15 @@ background:linear-gradient(130deg,#123f27,#174d31 55%,#256b44);box-shadow:0 16px
 .hero .etiqueta{letter-spacing:.3em;font-size:11.5px;font-weight:900;color:#e3c98f;position:relative;z-index:1}
 .hero h2{color:#fff;font-size:34px;margin:8px 0 4px;position:relative;z-index:1}
 .hero .quando{color:#cfe5d4;font-size:16px;font-weight:700;position:relative;z-index:1}
-.hero .pilulas{display:flex;flex-wrap:wrap;gap:8px;margin:15px 0;position:relative;z-index:1}
-.pilula{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);color:#fff;border-radius:999px;padding:6px 13px;font-size:13px;font-weight:800}
-.hero .botoes{display:flex;flex-wrap:wrap;gap:10px;position:relative;z-index:1}
+/* Cartão da próxima aula organizado em grade (pedido de Felipe, 16/12/2026) */
+.hero .grade{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:16px 0;position:relative;z-index:1}
+.hero .celula{background:rgba(255,255,255,.13);border:1px solid rgba(255,255,255,.26);border-radius:16px;
+padding:11px 13px;display:flex;flex-direction:column;justify-content:center;gap:3px;min-height:58px}
+.hero .celula:last-child:nth-child(odd){grid-column:1/-1}
+.hero .celula .rot{font-size:10.5px;letter-spacing:.16em;font-weight:900;color:#e3c98f}
+.hero .celula .val{color:#fff;font-size:14.5px;font-weight:800;line-height:1.35}
+.hero .botoes{display:grid;grid-template-columns:1fr;gap:10px;position:relative;z-index:1}
+.hero .botoes .btn{width:100%}
 .tiles{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin:14px 0}
 .tile{background:#fff;border:1.5px solid var(--borda);border-radius:18px;padding:16px;text-align:left;cursor:pointer;font-family:inherit;box-shadow:0 8px 22px rgba(96,74,32,.08)}
 .tile .num{font-family:"Cormorant Garamond",serif;font-size:31px;font-weight:700;color:var(--verde);line-height:1}
@@ -276,10 +282,11 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
  const hero=prox?`<div class="hero"><div class="etiqueta">SUA PRÓXIMA AULA</div>
   <h2>${esc(prox.tipo||'Aula de fisioterapia')}</h2>
   <div class="quando">${esc(DIAS[dataObj(prox.data).getDay()][0].toUpperCase()+DIAS[dataObj(prox.data).getDay()].slice(1))}, ${Number(prox.data.slice(8,10))} de ${MESES[dataObj(prox.data).getMonth()]} · ${esc(prox.hora)}</div>
-  <div class="pilulas"><span class="pilula">Com a ${esc(primeiroNome(prof.nome))}</span>
-  ${prox.duracao?`<span class="pilula">${Number(prox.duracao)===60?'50 minutos + 10 de tolerância':esc(prox.duracao)+' minutos'}</span>`:''}
-  ${prox.modalidade?`<span class="pilula">${esc(prox.modalidade)}</span>`:''}
-  <span class="pilula">${prox.status==='confirmado'?'Presença confirmada ✓':prox.status==='falta'?'Falta avisada — reposição a combinar':'Aguardando confirmação'}</span></div>
+  <div class="grade">
+  <div class="celula"><span class="rot">PROFISSIONAL</span><span class="val">Com a ${esc(primeiroNome(prof.nome))}</span></div>
+  ${prox.duracao?`<div class="celula"><span class="rot">DURAÇÃO</span><span class="val">${Number(prox.duracao)===60?'50 minutos + 10 de tolerância':esc(prox.duracao)+' minutos'}</span></div>`:''}
+  ${prox.modalidade?`<div class="celula"><span class="rot">MODALIDADE</span><span class="val">${esc(prox.modalidade)}</span></div>`:''}
+  <div class="celula"><span class="rot">SITUAÇÃO</span><span class="val">${prox.status==='confirmado'?'Presença confirmada ✓':prox.status==='falta'?'Falta avisada — reposição a combinar':'Aguardando confirmação'}</span></div></div>
   <div class="botoes">
   ${prox.status==='confirmado'
     ?`<button class="btn gold" onclick="toast('Presença já confirmada. Até lá!')">✓ Presença confirmada</button>`
