@@ -897,6 +897,18 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({ ok: true, compras: await listSimuladoPurchases(email) });
   }
 
+  // E-mail de parabens pela compra do simulado (admin).
+  if (path === "/api/admin/simulado/parabens" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const nome = String(b.nome ?? "").trim() || "aluno";
+    if (!email) return json({ ok: false, message: "Informe o e-mail." }, 400);
+    const html = `<p>Olá, ${nome}!</p><p>Parabéns pela compra do <strong>Combo Completo</strong> da <strong>Tiro Fácil</strong> — Simulado Essencial, Simulado Avançado e o vídeo “No Dia da Prova”.</p><p>Seu código de acesso chega em outro e-mail nosso. Para entrar, abra <a href="https://tirofacil.com.br/acesso-simulado">tirofacil.com.br/acesso-simulado</a> e digite o e-mail da compra + o código.</p><p>Boa sorte na prova! Estude com calma, refaça os blocos em que errar e revise as explicações.</p><p>Qualquer dúvida, fale com o nosso SAC: <a href="mailto:suporte@tirofacil.com.br">suporte@tirofacil.com.br</a>.</p><p>Equipe Tiro Fácil</p>`;
+    const sent = await sendEmail(email, "Parabéns pela compra do Combo — Tiro Fácil", html);
+    return json({ ok: sent.ok, provider: sent.provider, detail: sent.detail }, sent.ok ? 200 : 502);
+  }
+
   // --- Verificacao em duas etapas (2FA por codigo no e-mail, opt-in) -------
   // Ativar: confirma a senha, recebe o codigo no e-mail, confirma o codigo.
   if (path === "/api/2fa/enable" && req.method === "POST") {
