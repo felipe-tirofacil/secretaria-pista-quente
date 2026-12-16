@@ -14,13 +14,22 @@ export function emailProvider(): EmailProvider {
   return "log";
 }
 
+// Copia oculta dos envios do suporte para o dono acompanhar o que saiu
+// (pedido do Felipe, 16/12/2026). E-mails com codigo/link de acesso usam
+// bccOwner: false para nao expor credencial de cliente.
+export const OWNER_BCC = "iatfelipecruz@gmail.com";
+
+export interface SendOptions {
+  bccOwner?: boolean;
+}
+
 export interface SendResult {
   ok: boolean;
   provider: EmailProvider;
   detail: string;
 }
 
-async function sendViaResend(to: string, subject: string, html: string): Promise<SendResult> {
+async function sendViaResend(to: string, subject: string, html: string, options: SendOptions = {}): Promise<SendResult> {
   const key = process.env.RESEND_API_KEY ?? "";
   if (!key) return { ok: false, provider: "resend", detail: "RESEND_API_KEY nao configurada" };
   const res = await fetch("https://api.resend.com/emails", {
@@ -32,6 +41,9 @@ async function sendViaResend(to: string, subject: string, html: string): Promise
     body: JSON.stringify({
       from: process.env.EMAIL_FROM ?? "Tiro Facil <suporte@tirofacil.com.br>",
       to: [to],
+      ...(options.bccOwner !== false && to.toLowerCase() !== OWNER_BCC
+        ? { bcc: [OWNER_BCC] }
+        : {}),
       subject,
       html,
     }),
@@ -40,14 +52,19 @@ async function sendViaResend(to: string, subject: string, html: string): Promise
   return { ok: res.ok, provider: "resend", detail: res.ok ? body : `HTTP ${res.status}: ${body}` };
 }
 
-async function sendViaSendGrid(to: string, subject: string, html: string): Promise<SendResult> {
+async function sendViaSendGrid(to: string, subject: string, html: string, options: SendOptions = {}): Promise<SendResult> {
   const key = process.env.SENDGRID_API_KEY ?? "";
   if (!key) return { ok: false, provider: "sendgrid", detail: "SENDGRID_API_KEY nao configurada" };
   const res = await fetch("https://api.sendgrid.com/v3/mail/send", {
     method: "POST",
     headers: { Authorization: `Bearer ${key}`, "Content-Type": "application/json" },
     body: JSON.stringify({
-      personalizations: [{ to: [{ email: to }] }],
+      personalizations: [{
+        to: [{ email: to }],
+        ...(options.bccOwner !== false && to.toLowerCase() !== OWNER_BCC
+          ? { bcc: [{ email: OWNER_BCC }] }
+          : {}),
+      }],
       from: { email: (process.env.EMAIL_FROM ?? "").replace(/.*<(.+)>.*/, "$1") || "suporte@tirofacil.com.br" },
       subject,
       content: [{ type: "text/html", value: html }],
@@ -57,15 +74,15 @@ async function sendViaSendGrid(to: string, subject: string, html: string): Promi
   return { ok: res.ok, provider: "sendgrid", detail: res.ok ? "enviado" : `HTTP ${res.status}: ${body}` };
 }
 
-export async function sendEmail(to: string, subject: string, html: string): Promise<SendResult> {
+export async function sendEmail(to: string, subject: string, html: string, options: SendOptions = {}): Promise<SendResult> {
   const provider = emailProvider();
   if (provider === "log") {
     console.log(`[email:log] para=${to} assunto=${subject}\n${html}`);
     return { ok: true, provider, detail: "registrado no log (EMAIL_PROVIDER=log — nenhum e-mail real enviado)" };
   }
   return provider === "resend"
-    ? sendViaResend(to, subject, html)
-    : sendViaSendGrid(to, subject, html);
+    ? sendViaResend(to, subject, html, options)
+    : sendViaSendGrid(to, subject, html, options);
 }
 
 export function firstAccessLink(email: string, token: string): string {
@@ -79,18 +96,18 @@ export async function sendFirstAccessEmail(email: string, token: string): Promis
     <p>Olá!</p>
     <p>Sua assinatura da <strong>Tiro Fácil</strong> foi confirmada. Para criar a sua senha e entrar na <strong>Secretaria Pista Quente</strong>, toque no link abaixo:</p>
     <p><a href="${link}">${link}</a></p>
-    <p>Use o mesmo e-mail da compra. O link vale por 7 dias.</p>
+    <p>Use o mesmo e-mail da compra na Kiwify. O link vale por 7 dias.</p>
     <p>Se você não assinou, ignore este e-mail.</p>
     <p>Suporte: suporte@tirofacil.com.br</p>`;
-  return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html);
+  return sendEmail(email, "Crie a sua senha — Secretaria Pista Quente", html, { bccOwner: false });
 }
 
 // ---------------------------------------------------------------------------
-// Codigo de acesso ao simulado (compra direta no Asaas ou por
-// afiliado na Kiwify, sem area de membros): enviado quando o
-// pagamento e aprovado. O aluno abre tirofacil.com.br/acesso-simulado
-// (ou secretaria.tirofacil.com.br/acesso-simulado), digita o e-mail
-// da compra + este codigo e ve so os produtos que comprou.
+// Codigo de acesso ao simulado (compra na Kiwify, sem area de membros):
+// enviado quando o pagamento e aprovado. O aluno abre
+// tirofacil.com.br/acesso-simulado (ou secretaria.tirofacil.com.br/
+// acesso-simulado), digita o e-mail da compra + este codigo e ve so
+// os produtos que comprou.
 // ---------------------------------------------------------------------------
 export function simuladoAccessLink(): string {
   const base = (process.env.BASE_URL ?? "https://secretaria.tirofacil.com.br").replace(/\/$/, "");
@@ -109,10 +126,10 @@ export async function sendSimuladoAccessEmail(
     <p>Sua compra do <strong>${produtoNome}</strong> na <strong>Tiro Fácil</strong> foi confirmada. Para acessar, abra a página abaixo e digite o e-mail desta compra + o código:</p>
     <p><a href="${link}">${link}</a></p>
     <p style="font-size: 28px; font-weight: bold; letter-spacing: 6px;">${codigo}</p>
-    <p>Use o mesmo e-mail da compra. Guarde este código — é ele que libera o seu acesso ao simulado, sem precisar de área de membros.</p>
+    <p>Use o mesmo e-mail da compra na Kiwify. Guarde este código — é ele que libera o seu acesso ao simulado, sem precisar entrar na área de membros da Kiwify.</p>
     <p>Se você não comprou, ignore este e-mail.</p>
     <p>Suporte: suporte@tirofacil.com.br</p>`;
-  return sendEmail(email, "Seu código de acesso ao simulado — Tiro Fácil", html);
+  return sendEmail(email, "Seu código de acesso ao simulado — Tiro Fácil", html, { bccOwner: false });
 }
 
 export async function sendTwoFactorCodeEmail(
@@ -131,7 +148,7 @@ export async function sendTwoFactorCodeEmail(
     <p>O código vale por 10 minutos e só pode ser usado uma vez. Não compartilhe esse código com ninguém — nem a equipe da Tiro Fácil pede esse código.</p>
     <p>Se você não pediu esse código, ignore este e-mail e confira se a sua senha continua segura.</p>
     <p>Suporte: suporte@tirofacil.com.br</p>`;
-  return sendEmail(email, "Seu código de verificação — Secretaria Pista Quente", html);
+  return sendEmail(email, "Seu código de verificação — Secretaria Pista Quente", html, { bccOwner: false });
 }
 
 // ---------------------------------------------------------------------------
