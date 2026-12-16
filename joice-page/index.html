@@ -640,6 +640,9 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .ficha-toggle{display:flex;align-items:center;justify-content:space-between;width:100%;background:none;border:0;border-bottom:1px solid #edf2ea;padding:12px 2px 8px;margin:10px 0 0;cursor:pointer;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a07c2c;text-align:left}
 .ficha-toggle svg{width:16px;height:16px;stroke:var(--suave);fill:none;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round;transition:transform .2s;flex:none}
 .ficha-toggle.aberto svg{transform:rotate(180deg)}
+.ficha-bloco{min-width:0;max-width:100%}
+.ficha-bloco .plano-box{margin-top:8px}
+.ficha-rubrica{padding:10px 2px 4px}.ficha-rubrica img{max-width:180px;max-height:90px;object-fit:contain}
 .ficha-secao{font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#a07c2c;margin:16px 0 2px}
 .ficha-grade{display:block}
 .ficha-cel{display:flex;justify-content:space-between;align-items:baseline;gap:18px;padding:8px 2px;border-bottom:1px solid #f0f3ec;min-width:0}
@@ -881,7 +884,7 @@ const AJUDA=[
 ['Evolução da paciente e gráfico da dor','<ol><li>Toque no ícone <b>Evolução</b> logo abaixo do nome dela, ou abra a paciente e toque em Evolução.</li><li>Toque em <b>+ Registrar sessão</b>: abre a ficha <b>Evolução do Paciente – Pilates Clássico</b>. Preencha data e número da sessão, <b>chegada do paciente</b>, <b>local da dor/desconforto</b> (marque as regiões), <b>intensidade da dor de 0 a 10</b> nos botõezinhos e observações da chegada; <b>foco da sessão</b>; <b>objetivo da sessão</b>; <b>equipamentos e acessórios</b> utilizados; técnicas de <b>fisioterapia</b>; <b>observação dos exercícios</b>; <b>orientações para casa</b>; <b>resposta do paciente pós-sessão</b> e <b>evolução e observações</b>. Fotos da sessão são opcionais. No fim, <b>assine com o dedo</b> (seu nome e CREFITO saem ao lado) e toque em <b>Salvar evolução</b>. A intensidade da dor alimenta o gráfico.</li><li>No topo fica o <b>gráfico de evolução da dor</b>, juntando <b>avaliações</b> (losango dourado ◆: avaliação inicial e reavaliações) e <b>sessões</b> (círculo ●) em ordem de data, com a linha mostrando se está melhorando e o resumo do início, do atual e da melhora. Enquanto não houver dor registrada, o gráfico fica escondido; é só registrar a intensidade da dor de 0 a 10 na avaliação ou numa sessão que ele aparece, e os pontos seguintes entram sozinhos.</li><li>Toque numa foto para ver em tela cheia.</li><li>Em <b>Fotos posturais — evolução</b>, a foto da <b>avaliação inicial</b> fica fixa no topo como <b>início do tratamento</b>. Toque em <b>+ Adicionar novas fotos posturais</b> para tirar ou escolher as fotos de hoje (anterior, lateral e posterior, ou uma vista só), com data e observação: cada foto nova aparece <b>lado a lado com a do início</b>, para avaliar a evolução da postura. Fotos novas podem ser apagadas; a do início não muda.</li></ol>'],
 ['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo, salva junto com a avaliação, aparece no histórico e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li><li>No fim da ficha, <b>assine com o dedo</b> no quadro de assinatura (seu nome e CREFITO saem ao lado): a assinatura fica salva na ficha e sai no PDF; <b>Limpar assinatura</b> apaga para assinar de novo. Assinar é opcional — dá para <b>salvar o PDF sem assinar</b> e assinar no papel depois de imprimir.</li><li><b>Salvar ficha em PDF</b> baixa o PDF da ficha do jeito que ela está na tela, mesmo sem salvar a avaliação, pronto para imprimir. <b>Enviar PDF no WhatsApp</b> compartilha o arquivo: no celular, escolha o WhatsApp e a conversa; se o aparelho não compartilhar arquivo, o PDF baixa e o WhatsApp da paciente abre para você anexar pelo clipe. No histórico, cada avaliação também tem <b>Salvar PDF</b> e <b>Enviar PDF no WhatsApp</b>.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Relatório fisioterapêutico','<ol><li>Abra a guia <b>Relatório</b>.</li><li>Escolha a <b>paciente</b>, escreva a <b>finalidade do relatório</b> e o <b>texto</b> completo.</li><li>Confira a <b>cidade</b> (já vem a cidade dos seus Ajustes, mas você pode trocar) e a <b>data</b>.</li><li>Toque em <b>Salvar relatório</b> para guardar no histórico, ou em <b>Salvar em PDF para imprimir</b>: o PDF sai exatamente no seu papel timbrado, com paciente, finalidade, texto, cidade, data e CREFITO preenchidos — e a linha de assinatura em branco, para você <b>assinar manualmente</b> depois de imprimir. Dá para baixar o PDF mesmo sem salvar o relatório.</li><li>No <b>histórico</b>, cada relatório salvo pode ser <b>editado</b>, baixado em <b>PDF</b> de novo ou <b>apagado</b>.</li></ol>'],
-['Área da Paciente: login próprio dela','<p>Cada paciente pode ter o <b>login próprio</b> dela em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro ela vê só os dados dela, em 5 abas na <b>barra de tarefas flutuante</b> de baixo, igual à do seu painel, com todos os ícones em linha, no mesmo padrão do seu painel, e a guia em que ela está marcada com uma <b>linha sublinhada</b> (<b>Início, Agenda, Evolução, Em casa e Plano</b>): próxima aula em destaque num <b>cartão organizado em grade</b> (profissional, duração, modalidade e situação, com os botões em largura total), com a duração de <b>50 minutos + 10 de tolerância</b> de atraso, como está no contrato (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda do mês com faltas e reposições e, <b>dentro da própria lista de aulas</b>, o aviso <b>Precisa faltar ou repor uma aula?</b>, com os botões <b>Avisar que vou faltar</b> e <b>Pedir reposição</b>, gráfico da dor, fotos posturais para comparar arrastando, orientações para casa para marcar como feitas, plano, valor e vencimento, histórico de pagamentos e o contrato em PDF. Tocando na <b>foto de perfil</b> no topo da área dela, ela adiciona ou troca a foto — a mesma foto aparece aqui na <b>lista de pacientes</b> e na <b>ficha</b> dela, onde você também pode trocar ou remover.</p><ol><li>Toque no nome da paciente na lista para abrir.</li><li>Na caixa <b>Área da Paciente</b>, toque em <b>Criar login da paciente</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp dela com a mensagem pronta para enviar, com o link da área dela em linha própria, o CPF e a senha.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Ela cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: ela entra com a mesma senha, sem perder nada.</li><li>Se ela esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário dela. A ficha da paciente abre como um perfil limpo: foto redonda com uma camerazinha para trocar, nome e situação ao lado, e os dados em linhas simples, sem caixas. <b>Dados pessoais</b> abre e fecha tocando no título, para a ficha ficar curta; logo abaixo ficam contrato e plano. Para tirar a foto, toque no <b>Remover</b> discreto abaixo do nome. Os botões da ficha ficam em largura total, um embaixo do outro, sem sair da tela. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha dela depois de criada, só gerar outra.</p>'],
+['Área da Paciente: login próprio dela','<p>Cada paciente pode ter o <b>login próprio</b> dela em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro ela vê só os dados dela, em 5 abas na <b>barra de tarefas flutuante</b> de baixo, igual à do seu painel, com todos os ícones em linha, no mesmo padrão do seu painel, e a guia em que ela está marcada com uma <b>linha sublinhada</b> (<b>Início, Agenda, Evolução, Em casa e Plano</b>): próxima aula em destaque num <b>cartão organizado em grade</b> (profissional, duração, modalidade e situação, com os botões em largura total), com a duração de <b>50 minutos + 10 de tolerância</b> de atraso, como está no contrato (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda do mês com faltas e reposições e, <b>dentro da própria lista de aulas</b>, o aviso <b>Precisa faltar ou repor uma aula?</b>, com os botões <b>Avisar que vou faltar</b> e <b>Pedir reposição</b>, gráfico da dor, fotos posturais para comparar arrastando, orientações para casa para marcar como feitas, plano, valor e vencimento, histórico de pagamentos e o contrato em PDF. Tocando na <b>foto de perfil</b> no topo da área dela, ela adiciona ou troca a foto — a mesma foto aparece aqui na <b>lista de pacientes</b> e na <b>ficha</b> dela, onde você também pode trocar ou remover.</p><ol><li>Toque no nome da paciente na lista para abrir.</li><li>Abra o bloco <b>Área da Paciente</b> tocando no título e toque em <b>Criar login da paciente</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp dela com a mensagem pronta para enviar, com o link da área dela em linha própria, o CPF e a senha.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Ela cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: ela entra com a mesma senha, sem perder nada.</li><li>Se ela esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário dela. A ficha da paciente abre como um perfil limpo: foto redonda com uma camerazinha para trocar, nome e situação ao lado, e os dados em linhas simples, sem caixas. Todos os blocos da ficha abrem e fecham tocando no título, para ela ficar curta: <b>Dados pessoais</b>, <b>Contrato e plano</b>, <b>Plano da paciente</b>, <b>Rubrica</b> e <b>Sessões e faltas</b> (quando houver), <b>Área da Paciente</b> e <b>Ações</b>. Toque no título para abrir, toque de novo para esconder. Para tirar a foto, toque no <b>Remover</b> discreto abaixo do nome. Os botões da ficha ficam em largura total, um embaixo do outro, sem sair da tela. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha dela depois de criada, só gerar outra.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b>: ela já abre em <b>Todas as pacientes</b>, com os totais e o <b>gráfico geral do mês</b> (previstas, realizadas, faltas e reposições de todo mundo, com a frequência geral). Para ver uma só, escolha a <b>paciente</b> no seletor; o <b>período</b> (mês) vale para as duas visões.</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda (na visão <b>Todas</b>, escolha também de qual paciente é a ocorrência): <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b> (na visão de uma paciente), escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
@@ -986,7 +989,7 @@ async function carregarAcessoPaciente(id){
  const alvo=document.getElementById('acesso-paciente-'+id);if(!alvo)return;
  try{const r=await api('/api/joice/pacientes/'+id+'/acesso');const a=r.acesso||{};
   const p=pacientes.find(x=>x.id===id)||{};
-  alvo.innerHTML=`<div class="plano-box"><h4>Área da Paciente</h4>
+  alvo.innerHTML=`<div class="plano-box">
   <p style="color:#5a7264;font-size:13px;line-height:1.55;margin:4px 0 10px">Login próprio dela em <b>${esc(location.origin)}/paciente</b>, com o CPF e uma senha. Ela vê só as aulas, o plano, a evolução e o contrato dela.</p>
   ${!a.tem_login?`<button type="button" class="verde" onclick="acaoAcessoPaciente(${id},'criar')">Criar login da paciente</button>`
    :a.ativo?`<p><b>Acesso ativo.</b> Ela entra com o CPF ${esc(p.cpf||'')}.</p>
@@ -997,7 +1000,7 @@ async function carregarAcessoPaciente(id){
      <div class="acoes"><button type="button" class="verde" onclick="acaoAcessoPaciente(${id},'ativar')">Reativar acesso</button>
      <button type="button" class="claro" onclick="acaoAcessoPaciente(${id},'redefinir_senha')">Gerar nova senha e reativar</button></div>`}
   </div>`;
- }catch(e){alvo.innerHTML='<div class="plano-box"><h4>Área da Paciente</h4><p>'+esc(e.message)+'</p></div>'}
+ }catch(e){alvo.innerHTML='<div class="plano-box"><p>'+esc(e.message)+'</p></div>'}
 }
 async function acaoAcessoPaciente(id,acao,motivo){
  if(acao==='desativar'&&!confirm(motivo==='contrato_encerrado'
@@ -1109,16 +1112,19 @@ function msgAniversario(p){
  if(personalizada)return aplicarMarcadores(personalizada,p);
  return msgPadraoAniversario(p);
 }
-function alternarDadosPessoais(id,btn){
- const el=document.getElementById('dados-pessoais-'+id);if(!el)return;
+function alternarBlocoFicha(alvoId,btn){
+ const el=document.getElementById(alvoId);if(!el)return;
  const abrir=el.classList.contains('oculto');
  el.classList.toggle('oculto',!abrir);
  btn.classList.toggle('aberto',abrir);
  btn.setAttribute('aria-expanded',abrir?'true':'false');
 }
+function botaoBlocoFicha(alvoId,titulo){
+ return `<button type="button" class="ficha-toggle" aria-expanded="false" aria-controls="${alvoId}" onclick="alternarBlocoFicha('${alvoId}',this)"><span>${titulo}</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>`;
+}
 function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
  const dias=p.vencimento&&!p.pago?Math.round((new Date(hojeStr())-new Date(p.vencimento))/864e5):0;
- const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);const aniversario=naJanelaAniversario(p);
+ const msg=msgCobranca(p);const lembrar=naJanelaLembrete(p);const aniversario=naJanelaAniversario(p);const faltasHtml=htmlFaltas(p);
  return `<div class="pac"><div class="cab" onclick="abrirPaciente(${p.id})">
   <div class="avatar">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
   <div style="flex:1"><b>${esc(p.nome)}</b><small>${esc(p.whatsapp||'sem WhatsApp')}${p.plano?' · '+esc(p.plano):''}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}${!p.plano&&p.queixa?' · '+esc(p.queixa.slice(0,40)):''}</small>
@@ -1143,8 +1149,8 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
     </div>
    </div>
   </div>
-  <button type="button" class="ficha-toggle" aria-expanded="false" onclick="alternarDadosPessoais(${p.id},this)"><span>Dados pessoais</span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
-  <div class="ficha-grade oculto" id="dados-pessoais-${p.id}">
+  ${botaoBlocoFicha('dados-pessoais-'+p.id,'Dados pessoais')}
+  <div class="ficha-grade ficha-bloco oculto" id="dados-pessoais-${p.id}">
    ${p.cpf?`<div class="ficha-cel"><span>CPF</span><b>${esc(p.cpf)}</b></div>`:''}
    ${p.whatsapp?`<div class="ficha-cel"><span>WhatsApp</span><b>${esc(p.whatsapp)}</b></div>`:''}
    ${p.email?`<div class="ficha-cel"><span>E-mail</span><b>${esc(p.email)}</b></div>`:''}
@@ -1153,8 +1159,8 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
    ${p.queixa?`<div class="ficha-cel larga"><span>Queixa principal</span><b>${esc(p.queixa)}</b></div>`:''}
    ${p.observacoes?`<div class="ficha-cel larga"><span>Observações de saúde</span><b>${esc(p.observacoes)}</b></div>`:''}
   </div>
-  <p class="ficha-secao">Contrato e plano</p>
-  <div class="ficha-grade">
+  ${botaoBlocoFicha('contrato-plano-'+p.id,'Contrato e plano')}
+  <div class="ficha-grade ficha-bloco oculto" id="contrato-plano-${p.id}">
    <div class="ficha-cel"><span>Contrato</span><b>${p.contrato?'Assinado em '+new Date(p.assinado_em).toLocaleString('pt-BR'):'Não assinado'}</b></div>
    ${p.plano?`<div class="ficha-cel"><span>Plano</span><b>${esc(p.plano)}</b></div>`:''}
    ${p.modalidade?`<div class="ficha-cel"><span>Modalidade</span><b>${esc(modalidadeTexto(p.modalidade))}</b></div>`:''}
@@ -1162,13 +1168,16 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
    ${p.forma_pagamento?`<div class="ficha-cel"><span>Pagamento</span><b>${esc(p.forma_pagamento)}</b></div>`:''}
    ${p.dia_vencimento||p.vencimento?`<div class="ficha-cel"><span>Vencimento</span><b>${p.dia_vencimento?'Todo dia '+p.dia_vencimento:''}${p.dia_vencimento&&p.vencimento?' · ':''}${p.vencimento?'Próximo: '+fmtData(p.vencimento):''}</b></div>`:''}
   </div>
-  ${aniversario?`<div class="aviso" style="margin:10px 0 0">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}. Envie os parabéns pelo botão abaixo.</div>`:''}
-  ${lembrar?`<div class="aviso" style="margin:10px 0 0">🔔 ${textoDiasVencer(p)}${p.vencimento?' · '+fmtData(p.vencimento):''}${p.valor?' · R$ '+esc(p.valor):''}. Envie o lembrete pelo botão abaixo.</div>`:''}
-  ${htmlPlano(p)}
-  ${p.tem_rubrica||p.rubrica?`<b>Rubrica:</b><br><span id="rubrica-${p.id}">${p.rubrica?'<img src="'+p.rubrica+'">':'carregando...'}</span><br>`:''}
-  ${htmlFaltas(p)}
-  <div id="acesso-paciente-${p.id}"></div>
-  <div class="acoes">
+  ${aniversario?`<div class="aviso" style="margin:10px 0 0">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}. Envie os parabéns abrindo Ações abaixo.</div>`:''}
+  ${lembrar?`<div class="aviso" style="margin:10px 0 0">🔔 ${textoDiasVencer(p)}${p.vencimento?' · '+fmtData(p.vencimento):''}${p.valor?' · R$ '+esc(p.valor):''}. Envie o lembrete abrindo Ações abaixo.</div>`:''}
+  ${botaoBlocoFicha('plano-paciente-'+p.id,p.plano?'Plano da paciente':'Selecionar o plano da paciente')}
+  <div class="ficha-bloco oculto" id="plano-paciente-${p.id}">${htmlPlano(p)}</div>
+  ${p.tem_rubrica||p.rubrica?botaoBlocoFicha('rubrica-bloco-'+p.id,'Rubrica')+'<div class="ficha-bloco ficha-rubrica oculto" id="rubrica-bloco-'+p.id+'"><span id="rubrica-'+p.id+'">'+(p.rubrica?'<img src="'+p.rubrica+'">':'carregando...')+'</span></div>':''}
+  ${faltasHtml?botaoBlocoFicha('sessoes-faltas-'+p.id,'Sessões e faltas')+'<div class="ficha-bloco oculto" id="sessoes-faltas-'+p.id+'">'+faltasHtml+'</div>':''}
+  ${botaoBlocoFicha('area-paciente-bloco-'+p.id,'Área da Paciente')}
+  <div class="ficha-bloco oculto" id="area-paciente-bloco-${p.id}"><div id="acesso-paciente-${p.id}"></div></div>
+  ${botaoBlocoFicha('acoes-paciente-'+p.id,'Ações')}
+  <div class="ficha-bloco oculto" id="acoes-paciente-${p.id}"><div class="acoes">
    ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msg)}">${p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp'}</a>`:''}
    ${p.whatsapp&&p.vencimento?`<a class="claro" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">Enviar lembrete do vencimento</a>`:''}
    ${aniversario&&p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,msgAniversario(p))}">Enviar parabéns no WhatsApp</a>`:''}
@@ -1179,7 +1188,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);
    <button class="claro" onclick="marcarPago(${p.id},${p.pago?0:1})">${p.pago?'Voltar p/ pendente':'Marcar pago'}</button>
    <button class="claro" onclick='formPaciente(${JSON.stringify({...p,foto_perfil:""}).replace(/'/g,"&#39;")})'>Editar</button>
    <button class="vermelho" onclick="apagarPaciente(${p.id})">Apagar</button>
-  </div></div></div>`}
+  </div></div></div></div>`}
 /* ---------- Plano da paciente: periodo + modalidade + preco ---------- */
 const PLANOS=['Mensal','Trimestral','Semestral'];
 const MODALIDADES=['Individual','Dupla','Trio','Quatro','Cinco'];
@@ -1198,7 +1207,6 @@ function opcaoEscolhida(campo,id){
 }
 function htmlPlano(p){
  return `<div class="plano-box">
- <h4>${p.plano?'Plano da paciente':'Selecionar o plano da paciente'}</h4>
  <div class="passo">Plano</div>
  ${botoesOpcao('plano',p.id,PLANOS,p.plano||'')}
  <div class="passo">Modalidade</div>
