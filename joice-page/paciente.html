@@ -282,9 +282,14 @@ async function entrar(){const e=$('erro');e.style.display='none';
  if(cpf.length!==11){e.textContent='Digite o CPF inteiro, com os 11 números.';e.style.display='block';return}
  try{const j=await api('/api/joice/paciente/login',{method:'POST',body:JSON.stringify({cpf,senha:$('senha').value})});
   token=j.token;localStorage.setItem('paciente_token',token);await carregar();
-  toast('Bem-vinda, '+primeiroNome(dados.paciente.nome)+'!');
+  toast((bemVindo()?(ehMasc()?'Bem-vindo':'Bem-vinda'):'Olá')+', '+primeiroNome(dados.paciente.nome)+'!');
  }catch(err){if(err.desativado){telaDesativado(err.motivo);return}
   e.textContent=err.message;e.style.display='block'}}
+/* Sexo do cadastro manda na concordancia: bem-vinda/bem-vindo.
+   Sem sexo informado (cadastro antigo), saudacao neutra. */
+function ehMasc(){return dados&&dados.paciente&&dados.paciente.sexo==='Masculino'}
+function bemVindo(){const s=dados&&dados.paciente?dados.paciente.sexo:'';return s==='Masculino'?'bem-vindo':s==='Feminino'?'bem-vinda':''}
+function souPaciente(){return ehMasc()?'Sou o ':'Sou a '}
 function sair(){token='';localStorage.removeItem('paciente_token');dados=null;telaLogin()}
 async function carregar(){dados=await api('/api/joice/paciente/me');
  prof={nome:dados.profissional.nome||prof.nome,logo:dados.profissional.logo||prof.logo};if(prof.logo)$('logo-topo').src=prof.logo;desenhar()}
@@ -320,7 +325,7 @@ async function enviarFoto(input){const arq=input.files&&input.files[0];if(!arq)r
 async function removerFoto(){try{await api('/api/joice/paciente/foto',{method:'POST',body:JSON.stringify({foto:''})});
  fecharModal();await carregar();toast('Foto removida.')}catch(e){toast(e.message)}}
 function modalWhats(msg){const nome=primeiroNome(prof.nome)||'profissional';
- const texto=msg||`Oi, ${nome}! Sou a ${primeiroNome(dados?.paciente?.nome)||'sua paciente'}, sua paciente.`;
+ const texto=msg||`Oi, ${nome}! ${souPaciente()}${primeiroNome(dados?.paciente?.nome)||''}, ${ehMasc()?'seu paciente':'sua paciente'}.`;
  abrirModal(`<h2>Falar com a ${esc(nome)}</h2><p class="apoio">O botão abaixo abre o WhatsApp já com a mensagem pronta:</p>
  <div class="balao">${esc(texto)}</div>
  <div class="acoes"><button class="btn ghost" onclick="fecharModal()">Fechar</button>
@@ -329,7 +334,7 @@ function modalFalta(){const prox=proximaAula();if(!prox){toast('Nenhuma aula mar
  if(prox.status==='falta'){abrirModal(`<h2>Falta já avisada</h2>
   <p class="apoio">Você já avisou que não vem na aula de ${fmtData(prox.data)} às ${esc(prox.hora)}. A reposição fica a combinar com a ${esc(primeiroNome(prof.nome))}.</p>
   <div class="acoes"><button class="btn ghost" onclick="fecharModal()">Fechar</button>
-  <button class="btn wa" onclick="fecharModal();modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! Sou a ${esc(primeiroNome(dados.paciente.nome))}. Avisei falta na aula de ${fmtData(prox.data)} e queria combinar a reposição. Pode ser?')">Combinar reposição</button></div>`);return}
+  <button class="btn wa" onclick="fecharModal();modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! ${souPaciente()}${esc(primeiroNome(dados.paciente.nome))}. Avisei falta na aula de ${fmtData(prox.data)} e queria combinar a reposição. Pode ser?')">Combinar reposição</button></div>`);return}
  abrirModal(`<h2>Avisar que vou faltar</h2>
  <p class="apoio">Aula de <b>${esc(DIAS[dataObj(prox.data).getDay()])}, ${fmtData(prox.data)} às ${esc(prox.hora)}</b>. Avisando com antecedência, a reposição fica a combinar conforme o seu contrato.</p>
  <label for="motivo">Motivo (opcional)</label><textarea id="motivo" placeholder="Ex.: compromisso de trabalho"></textarea>
@@ -340,7 +345,7 @@ function modalPagar(){const p=dados.paciente,nome=primeiroNome(prof.nome);
  <p class="apoio">${esc(p.plano||'Seu plano')}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}${dinheiro(p.valor)?' · <b>'+dinheiro(p.valor)+'</b>':''}${p.vencimento?' · vencimento em '+fmtData(p.vencimento):''}.</p>
  <div class="aviso">O pagamento é feito direto com a ${esc(nome)}${p.forma_pagamento?' via <b>'+esc(p.forma_pagamento)+'</b>':''}. Chame no WhatsApp para receber a chave Pix ou enviar o comprovante — a baixa aparece aqui no seu histórico.</div>
  <div class="acoes"><button class="btn ghost" onclick="fecharModal()">Fechar</button>
- <button class="btn wa" onclick="fecharModal();modalWhats('Oi, ${esc(nome)}! Sou a ${esc(primeiroNome(dados.paciente.nome))}. Quero pagar a mensalidade${dinheiro(p.valor)?' de '+dinheiro(p.valor):''}${p.vencimento?' com vencimento em '+fmtData(p.vencimento):''}. Pode me passar a chave Pix?')">Pedir Pix no WhatsApp</button></div>`)}
+ <button class="btn wa" onclick="fecharModal();modalWhats('Oi, ${esc(nome)}! ${souPaciente()}${esc(primeiroNome(dados.paciente.nome))}. Quero pagar a mensalidade${dinheiro(p.valor)?' de '+dinheiro(p.valor):''}${p.vencimento?' com vencimento em '+fmtData(p.vencimento):''}. Pode me passar a chave Pix?')">Pedir Pix no WhatsApp</button></div>`)}
 function modalContrato(){const p=dados.paciente;
  abrirModal(`<h2>Meu contrato</h2>
  <p class="apoio">${p.contrato?'Contrato assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+'. Você pode baixar a cópia completa em PDF.':'Seu contrato ainda não foi assinado. Fale com a '+esc(primeiroNome(prof.nome))+' para assinar.'}</p>
@@ -461,7 +466,7 @@ function abaAgenda(){const c=contagensMes(),nomeMes=MESES[Number(c.mes.slice(5,7
  <p class="apoio">Avisando com antecedência, a reposição fica a combinar conforme o seu contrato e o saldo disponível.</p>
  <div style="display:flex;gap:10px;flex-wrap:wrap;margin-top:12px">
  <button class="btn" style="flex:1" onclick="modalFalta()">Avisar que vou faltar</button>
- <button class="btn ghost" style="flex:1" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! Sou a ${esc(primeiroNome(dados.paciente.nome))}. Tenho ${c.reposDisp} ${c.reposDisp===1?'reposição disponível':'reposições disponíveis'} e queria combinar um horário. Pode ser?')">Pedir reposição</button></div></div></div>
+ <button class="btn ghost" style="flex:1" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome))}! ${souPaciente()}${esc(primeiroNome(dados.paciente.nome))}. Tenho ${c.reposDisp} ${c.reposDisp===1?'reposição disponível':'reposições disponíveis'} e queria combinar um horário. Pode ser?')">Pedir reposição</button></div></div></div>
  ${rodape()}`}
 function graficoDor(pontos){if(!pontos.length)return'<p class="apoio">Seu gráfico aparece quando a dor for registrada na avaliação ou nas sessões.</p>';
  const W=640,H=250,padL=38,padB=36,padT=34;
@@ -590,7 +595,7 @@ function desenhar(){const p=dados.paciente;
   `<button class="${aba===id?'ativa':''}" aria-current="${aba===id?'page':'false'}" onclick="irAba('${id}')"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES_BARRA[id]}</svg><span>${nome}</span></button>`).join('');
  const corpo=aba==='agenda'?abaAgenda():aba==='evolucao'?abaEvolucao():aba==='casa'?abaCasa():aba==='plano'?abaPlano():abaInicio();
  $('app').innerHTML=`<div class="topo"><button class="avatar" title="Foto de perfil" aria-label="Foto de perfil" onclick="modalFoto()">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(iniciais(p.nome))}<span class="cam">${icone('camera')}</span></button>
- <div><div class="ola">Olá, seja bem-vinda</div><div class="quem">${esc(p.nome)}</div></div>
+ <div><div class="ola">Olá${bemVindo()?', seja '+bemVindo():''}</div><div class="quem">${esc(p.nome)}</div></div>
  <div class="acoes"><button class="redondo wa" title="WhatsApp" onclick="modalWhats()" aria-label="WhatsApp">${icone('mensagem')}</button>
  <button class="redondo" title="Sair" onclick="sair()" aria-label="Sair">${icone('sair')}</button></div></div>${corpo}`}
 function rgbDe(hex){const n=parseInt(String(hex).slice(1),16);return[n>>16&255,n>>8&255,n&255]}

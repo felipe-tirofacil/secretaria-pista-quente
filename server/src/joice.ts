@@ -157,6 +157,11 @@ function garantirFinanceiro() {
   // Paciente e a foto aparece na lista e na ficha do painel.
   if (cols.length && !cols.some((c) => c.name === "foto_perfil"))
     db.exec("ALTER TABLE joice_pacientes ADD COLUMN foto_perfil TEXT NOT NULL DEFAULT ''");
+  // Sexo do paciente (16/12/2026): Feminino/Masculino, para os textos
+  // concordarem (bem-vinda/bem-vindo, obrigada/obrigado). Vazio nos
+  // cadastros antigos: a Joice completa ao editar a ficha.
+  if (cols.length && !cols.some((c) => c.name === "sexo"))
+    db.exec("ALTER TABLE joice_pacientes ADD COLUMN sexo TEXT NOT NULL DEFAULT ''");
   // Plano da paciente (14/12/2026): periodo + modalidade + forma de
   // pagamento escolhidos pela Joice no painel apos o cadastro.
   for (const col of ["plano", "modalidade", "forma_pagamento"])
@@ -603,6 +608,14 @@ function listarExerciciosCasa(pacienteId: number): any[] {
     .map(exercicioCasaJson);
 }
 
+// Sexo aceito: so Feminino ou Masculino; qualquer outra coisa vira ''.
+function sexoValido(v: unknown): string {
+  const t = String(v ?? "").trim().toLowerCase();
+  if (t.startsWith("f")) return "Feminino";
+  if (t.startsWith("m")) return "Masculino";
+  return "";
+}
+
 export async function handleJoiceApi(req: Request, url: URL): Promise<Response | null> {
   const path = url.pathname;
   if (!path.startsWith("/api/joice/")) return null;
@@ -627,15 +640,17 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!cpfValido(cpf)) return json({ ok: false, message: "CPF inválido. Confira os números." }, 400);
       if (whatsapp.replace(/\D/g, "").length < 10) return json({ ok: false, message: "Informe o WhatsApp com DDD." }, 400);
       if (!b.aceite) return json({ ok: false, message: "É preciso aceitar o termo de contrato." }, 400);
+      const sexo = sexoValido(b.sexo);
+      if (!sexo) return json({ ok: false, message: "Informe o sexo (Feminino ou Masculino)." }, 400);
       const assinatura = s(b.assinatura, 160);
       if (assinatura.toLowerCase() !== nome.toLowerCase())
         return json({ ok: false, message: "A assinatura deve ser o seu nome completo, igual ao cadastro." }, 400);
       const rubrica = s(b.rubrica, 400000);
       if (!rubrica.startsWith("data:image/")) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
       const r = db.query(`INSERT INTO joice_pacientes
-        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em)
-        VALUES (?,?,?,?,?,?,?,?,1,?,?,?,?,?,0,?)`).run(
-        nome, cpf, whatsapp, s(b.email, 160), s(b.endereco, 400), s(b.nascimento, 20),
+        (nome,cpf,whatsapp,email,endereco,nascimento,sexo,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em)
+        VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,0,?)`).run(
+        nome, cpf, whatsapp, s(b.email, 160), s(b.endereco, 400), s(b.nascimento, 20), sexo,
         s(b.queixa, 600), s(b.observacoes, 1000), assinatura, rubrica, now(), "", "", now());
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
@@ -688,7 +703,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (req.method === "GET") {
         return json({ ok: true, expira_em: link.expira_em, paciente: {
           nome: pac.nome, cpf: pac.cpf, whatsapp: pac.whatsapp, email: pac.email,
-          endereco: pac.endereco, nascimento: pac.nascimento,
+          endereco: pac.endereco, nascimento: pac.nascimento, sexo: pac.sexo || "",
           queixa: pac.queixa, observacoes: pac.observacoes } });
       }
       const b: any = await req.json().catch(() => ({}));
@@ -708,10 +723,10 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       // So dados pessoais conferidos/corrigidos + assinatura. Agenda,
       // plano, modalidade, valor, vencimento e pago ficam intactos.
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
-        nascimento=?,queixa=?,observacoes=?,contrato=1,assinatura=?,rubrica=?,assinado_em=?
+        nascimento=?,sexo=?,queixa=?,observacoes=?,contrato=1,assinatura=?,rubrica=?,assinado_em=?
         WHERE id=? AND contrato=0`).run(
         nome, cpf, whatsapp, s(b.email, 160) || pac.email, s(b.endereco, 400) || pac.endereco,
-        s(b.nascimento, 20) || pac.nascimento, s(b.queixa, 600) || pac.queixa,
+        s(b.nascimento, 20) || pac.nascimento, sexoValido(b.sexo) || pac.sexo || "", s(b.queixa, 600) || pac.queixa,
         b.observacoes === undefined ? pac.observacoes : s(b.observacoes, 1000),
         assinatura, rubrica, now(), pac.id);
       db.query("UPDATE joice_contrato_links SET usado_em=? WHERE id=?").run(now(), link.id);
@@ -766,7 +781,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         return json({ ok: true,
           profissional: { nome: perfil.nome_profissional, crefito: perfil.crefito, logo: perfil.logo,
             cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_fundo: perfil.cor_fundo },
-          paciente: { nome: pac.nome, plano: pac.plano || "", modalidade: pac.modalidade || "",
+          paciente: { nome: pac.nome, sexo: pac.sexo || "", plano: pac.plano || "", modalidade: pac.modalidade || "",
             valor: pac.valor || "", vencimento: pac.vencimento || "", dia_vencimento: pac.dia_vencimento || 0,
             pago: !!pac.pago, forma_pagamento: pac.forma_pagamento || "", contrato: !!pac.contrato,
             foto_perfil: pac.foto_perfil || "",
@@ -931,10 +946,10 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       let venc = diaV ? proximaDataDia(diaV, hojeBR()) : s(b.vencimento, 20);
       if (b.pago && venc) { venc = somarMeses(venc, cicloMeses(vp.plano), diaV || Number(venc.slice(8, 10))); }
       const r = db.query(`INSERT INTO joice_pacientes
-        (nome,cpf,whatsapp,email,endereco,nascimento,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em,plano,modalidade,forma_pagamento,dia_vencimento)
-        VALUES (?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?,?,?,?,?)`).run(
+        (nome,cpf,whatsapp,email,endereco,nascimento,sexo,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em,plano,modalidade,forma_pagamento,dia_vencimento)
+        VALUES (?,?,?,?,?,?,?,?,?,0,'','',NULL,?,?,?,?,?,?,?,?)`).run(
         s(b.nome, 160), s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
-        s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
+        s(b.nascimento, 20), sexoValido(b.sexo), s(b.queixa, 600), s(b.observacoes, 1000),
         s(b.valor, 30), venc, b.pago ? 1 : 0, now(), vp.plano, vp.modalidade, vp.forma, diaV);
       if (b.pago) {
         db.query("UPDATE joice_pacientes SET pago_em=? WHERE id=?")
@@ -1067,10 +1082,10 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         if (diaV) venc = proximaDataDia(diaV, hoje);
       }
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
-        nascimento=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=?,
+        nascimento=?,sexo=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=?,
         plano=?,modalidade=?,forma_pagamento=?,dia_vencimento=? WHERE id=?`).run(
         s(b.nome, 160) || atual.nome, s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
-        s(b.nascimento, 20), s(b.queixa, 600), s(b.observacoes, 1000),
+        s(b.nascimento, 20), b.sexo === undefined ? (atual.sexo || "") : sexoValido(b.sexo), s(b.queixa, 600), s(b.observacoes, 1000),
         valor, venc, b.pago ? 1 : 0, pagoEm,
         vp.plano, vp.modalidade, vp.forma, diaV, Number(mPac[1]));
       return json({ ok: true, vencimento: venc, dia_vencimento: diaV });

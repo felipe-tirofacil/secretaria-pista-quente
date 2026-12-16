@@ -518,6 +518,15 @@
                 <p class="msg-erro">Informe uma data de nascimento válida.</p>
               </div>
               <div class="campo" data-campo>
+                <label for="sexo">Sexo</label>
+                <select id="sexo" name="sexo" autocomplete="sex">
+                  <option value="">Selecione</option>
+                  <option value="Feminino">Feminino</option>
+                  <option value="Masculino">Masculino</option>
+                </select>
+                <p class="msg-erro">Selecione o sexo.</p>
+              </div>
+              <div class="campo" data-campo>
                 <label for="telefone">Telefone / WhatsApp</label>
                 <input type="tel" id="telefone" name="telefone" inputmode="tel" autocomplete="tel" placeholder="(00) 90000-0000" maxlength="15" />
                 <p class="dica">Número para lembretes e cobranças, conforme autorização no termo.</p>
@@ -843,6 +852,7 @@
         ok = marcarErro("nome", nome.split(/\s+/).length < 2) && ok;
         ok = marcarErro("cpf", !cpfValido($("cpf").value)) && ok;
         ok = marcarErro("nascimento", idade === null || idade < 0 || idade > 120) && ok;
+        ok = marcarErro("sexo", !$("sexo").value) && ok;
         var tel = soDigitos($("telefone").value);
         ok = marcarErro("telefone", tel.length < 10 || tel.length > 11) && ok;
         ok = marcarErro("email", !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("email").value.trim())) && ok;
@@ -850,7 +860,7 @@
         ok = marcarErro("queixa", $("queixa").value.trim().length < 5) && ok;
 
         if (!ok) {
-          var primeiro = document.querySelector("#passo1 .campo.erro input, #passo1 .campo.erro textarea");
+          var primeiro = document.querySelector("#passo1 .campo.erro input, #passo1 .campo.erro textarea, #passo1 .campo.erro select");
           if (primeiro) primeiro.focus();
           return;
         }
@@ -859,6 +869,7 @@
           nome: nome,
           cpf: $("cpf").value.trim(),
           nascimento: nascimento,
+          sexo: $("sexo").value,
           telefone: $("telefone").value.trim(),
           email: $("email").value.trim(),
           endereco: $("endereco").value.trim(),
@@ -871,7 +882,7 @@
       });
 
       /* limpar erro ao digitar */
-      document.querySelectorAll("input, textarea").forEach(function (el) {
+      document.querySelectorAll("input, textarea, select").forEach(function (el) {
         el.addEventListener("input", function () {
           var campo = el.closest("[data-campo]");
           if (campo) campo.classList.remove("erro");
@@ -983,7 +994,7 @@
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
-              nome: dados.nome, cpf: dados.cpf, nascimento: dados.nascimento,
+              nome: dados.nome, cpf: dados.cpf, nascimento: dados.nascimento, sexo: dados.sexo,
               whatsapp: dados.telefone, email: dados.email, endereco: dados.endereco,
               queixa: dados.queixa, observacoes: dados.obs,
               site: $("site").value, aceite: true,
@@ -1026,6 +1037,7 @@
             $("cpf").value = pac.cpf || "";
             $("cpf").dispatchEvent(new Event("input"));
             $("nascimento").value = pac.nascimento || "";
+            $("sexo").value = pac.sexo || "";
             $("nascimento").dispatchEvent(new Event("change"));
             $("telefone").value = pac.whatsapp || "";
             $("telefone").dispatchEvent(new Event("input"));
