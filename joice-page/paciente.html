@@ -273,6 +273,16 @@ input,textarea{height:46px;border-width:1px;border-radius:15px;padding:11px 13px
 .dor-grande{gap:11px}.dor-grande .de{font-size:24px}.dor-grande .para{font-size:29px}.dor-grande .seta{font-size:20px;font-weight:700}
 @media(max-width:760px){.wrap{padding:13px 12px 106px}.topo-painel img{height:60px}.card{padding:17px 15px}.hero-foto{height:80px}}
 @media(min-width:761px){.wrap{padding-top:22px}.modal{border-radius:24px}}
+
+/* Modelo 3 aprovado por Felipe (16/12/2026): foto suave no topo bem leve, pilulas claras */
+.hero-foto{height:64px;padding:9px 12px}
+.hero-corpo{padding:12px 16px 14px}
+.hero h2{font-size:17px}
+.hero .pilulas{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0 8px}
+.hero .pilula{background:#eef3ec;color:var(--verde2);border-radius:999px;padding:5px 11px;font-size:12px;font-weight:550;line-height:1.3}
+.hero .situacao{color:var(--suave);font-size:12.5px;font-weight:500;margin:0 0 11px}
+.hero .botoes .btn{padding:10px 7px}
+@media(max-width:760px){.hero-foto{height:60px}}
 </style></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
@@ -482,11 +492,8 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
   <div class="hero-corpo">
   <h2>${esc(prox.tipo||'Aula de fisioterapia')}</h2>
   <div class="quando">${esc(DIAS[dataObj(prox.data).getDay()][0].toUpperCase()+DIAS[dataObj(prox.data).getDay()].slice(1))}, ${Number(prox.data.slice(8,10))} de ${MESES[dataObj(prox.data).getMonth()]}</div>
-  <ul class="linhas">
-  <li><span class="rot">Profissional</span><span class="val">Com a ${esc(primeiroNome(prof.nome))}</span></li>
-  ${prox.duracao?`<li><span class="rot">Duração</span><span class="val">${Number(prox.duracao)===60?'50 min + 10 de tolerância':esc(prox.duracao)+' minutos'}</span></li>`:''}
-  ${prox.modalidade?`<li><span class="rot">Modalidade</span><span class="val">${esc(modalidadeTexto(prox.modalidade))}</span></li>`:''}
-  <li><span class="rot">Situação</span><span class="val"><span class="ponto ${prox.status==='confirmado'?'ok':prox.status==='falta'?'falta':''}"></span>${prox.status==='confirmado'?'Presença confirmada':prox.status==='falta'?'Falta avisada':'Aguardando confirmação'}</span></li></ul>
+  <div class="pilulas"><span class="pilula">Com a ${esc(primeiroNome(prof.nome))}</span>${prox.modalidade?`<span class="pilula">${esc(modalidadeTexto(prox.modalidade))}</span>`:''}${prox.duracao?`<span class="pilula">${Number(prox.duracao)===60?'50 min + 10':esc(prox.duracao)+' min'}</span>`:''}</div>
+  <div class="situacao">${prox.status==='confirmado'?'Presença confirmada':prox.status==='falta'?'Falta avisada':'Aguardando confirmação'}</div>
   <div class="botoes">
   ${prox.status==='confirmado'
     ?`<button class="btn gold" onclick="toast('Presença já confirmada. Até lá!')">✓ Presença confirmada</button>`
