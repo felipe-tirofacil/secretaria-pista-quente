@@ -828,6 +828,18 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "Deixar de observar as cautelas para impedir que menor de 18 anos se apodere de arma sob sua posse ou propriedade é crime próprio, ainda que a arma seja registrada e ninguém se machuque.",
     fonte: "Lei 10.826/2003, art. 13 — questão própria" },
+  { pergunta: "Homem mantém em casa, sem registro, pistola de uso permitido. O enquadramento é:",
+    opcoes: ["Posse irregular de arma de fogo de uso permitido", "Porte ilegal de arma de fogo de uso permitido", "Mera infração administrativa"],
+    certa: 0, explicacao: "Arma de uso permitido dentro da residência, em desacordo com a lei, é posse irregular. Porte é a conduta fora de casa, na rua, sem autorização.",
+    fonte: "Lei 10.826/2003, art. 12 — questão própria" },
+  { pergunta: "Homem é abordado na rua com pistola de uso permitido na cintura, sem porte nem autorização. O enquadramento é:",
+    opcoes: ["Posse irregular, porque a arma é de uso permitido", "Porte ilegal de arma de fogo de uso permitido", "Contravenção de via pública"],
+    certa: 1, explicacao: "Portar arma de uso permitido fora de casa, sem autorização e em desacordo com a lei, é porte ilegal, com reclusão de 2 a 4 anos e multa. Registro de posse não autoriza andar armado na rua.",
+    fonte: "Lei 10.826/2003, art. 14 — questão própria" },
+  { pergunta: "Possuir ou portar arma de fogo de uso restrito, sem autorização, é crime com pena de:",
+    opcoes: ["Detenção de 1 a 3 anos", "Reclusão de 3 a 6 anos e multa", "Somente multa"],
+    certa: 1, explicacao: "Posse ou porte ilegal de arma de uso restrito é o crime mais grave dos três básicos do Estatuto: reclusão de 3 a 6 anos e multa, tanto faz estar em casa ou na rua.",
+    fonte: "Lei 10.826/2003, art. 16 — questão própria" },
 ];
 
 const QUESTOES_ESTUDO: Questao[] = [
@@ -935,6 +947,18 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "O RDPM fluminense classifica a transgressão em leve, média ou grave, e é essa classificação que orienta a punição cabível.",
     fonte: "Decreto Estadual RJ nº 6.579/1983, art. 20 — questão própria" },
+  { pergunta: "No Estatuto da PMERJ, posto e graduação são, respectivamente:",
+    opcoes: ["Grau hierárquico da praça e grau hierárquico do oficial", "Grau hierárquico do oficial e grau hierárquico da praça", "A mesma coisa, só muda o nome"],
+    certa: 1, explicacao: "Posto é o grau do oficial, conferido por ato do governador e confirmado em carta patente. Graduação é o grau da praça, conferida pelo comandante-geral.",
+    fonte: "Lei Estadual RJ nº 443/1981, art. 14, §§ 1º e 2º — questão própria" },
+  { pergunta: "No Regulamento Disciplinar da PMERJ, punição que cerceia a liberdade pode durar, no máximo:",
+    opcoes: ["10 dias", "30 dias", "90 dias"],
+    certa: 1, explicacao: "Detenção e prisão disciplinares não podem ultrapassar 30 dias. Passou disso, a punição foge do regulamento.",
+    fonte: "Decreto Estadual RJ nº 6.579/1983, art. 23, parágrafo único — questão própria" },
+  { pergunta: "A repreensão, no Regulamento Disciplinar da PMERJ, é a punição que:",
+    opcoes: ["É só verbal e não consta em documento nenhum", "É publicada em boletim e não priva o punido da liberdade", "Confina o punido em local próprio"],
+    certa: 1, explicacao: "A advertência é verbal. A repreensão já sai publicada em boletim, mas sem prender: quem confina é a prisão disciplinar, e quem cerceia sem confinar é a detenção.",
+    fonte: "Decreto Estadual RJ nº 6.579/1983, art. 25 — questão própria" },
 ];
 
 const QUESTOES_SP: Questao[] = [
@@ -988,6 +1012,18 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "A lista de sanções do RDPM paulista vai da advertência à expulsão e inclui a proibição do uso do uniforme. Multa em folha e trabalho comunitário não estão nessa lista.",
     fonte: "Lei Complementar SP nº 893/2001, art. 14 — questão própria" },
+  { pergunta: "A permanência disciplinar, no RDPM de São Paulo, é a sanção em que o transgressor:",
+    opcoes: ["Fica confinado em compartimento fechado da unidade", "Fica na organização policial-militar, sem estar circunscrito a determinado compartimento", "É afastado da corporação sem vencimentos"],
+    certa: 1, explicacao: "Na permanência, o militar fica na OPM, mas sem ficar preso a um compartimento específico. É mais branda que a detenção e mais grave que a repreensão.",
+    fonte: "Lei Complementar SP nº 893/2001, art. 17 — questão própria" },
+  { pergunta: "Pelo RDPM de São Paulo, a hierarquia policial-militar culmina:",
+    opcoes: ["No comandante-geral da Polícia Militar", "No governador do estado, chefe supremo da Polícia Militar", "No secretário da Segurança Pública"],
+    certa: 1, explicacao: "A ordenação da autoridade por postos e graduações culmina no governador, chefe supremo da corporação. É a mesma subordinação que a Constituição prevê para as polícias militares.",
+    fonte: "Lei Complementar SP nº 893/2001, art. 3º — questão própria" },
+  { pergunta: "A inatividade dos componentes da Polícia Militar de São Paulo, como reserva e reforma, é regulada principalmente pelo:",
+    opcoes: ["Decreto-Lei nº 260/1970", "Lei Complementar nº 893/2001, sozinha", "Estatuto da PMERJ, Lei nº 443/1981"],
+    certa: 0, explicacao: "O Decreto-Lei nº 260/1970 trata da inatividade paulista: agregação, transferência para a reserva, reforma, exoneração, demissão e expulsão. A LC nº 893/2001 é o regulamento disciplinar.",
+    fonte: "Decreto-Lei SP nº 260/1970, art. 1º — questão própria" },
 ];
 
 
@@ -1137,6 +1173,14 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Descumprir a decisão que defere medida protetiva é crime próprio, mesmo sem nova agressão. Em flagrante, só o juiz concede fiança.",
     fonte: "Lei 11.340/2006, art. 24-A — questão própria" },
+  { pergunta: "Pela Constituição, não haverá penas:",
+    opcoes: ["De multa nem de prestação social alternativa", "De morte, salvo guerra declarada, de caráter perpétuo, de trabalhos forçados, de banimento nem cruéis", "De privação de liberdade"],
+    certa: 1, explicacao: "A Constituição veda pena de morte, salvo em guerra declarada, perpétua, de trabalhos forçados, de banimento e penas cruéis. Multa, prestação social e prisão continuam permitidas.",
+    fonte: "CF, art. 5º, XLVII — questão própria" },
+  { pergunta: "Recebido o pedido de medida protetiva de urgência da vítima de violência doméstica, o juiz deve decidir em:",
+    opcoes: ["48 horas", "7 dias", "30 dias"],
+    certa: 0, explicacao: "O prazo do juiz para conhecer do pedido e decidir sobre as medidas protetivas é de 48 horas. É por isso que o registro e o encaminhamento da guarnição não podem esperar o dia seguinte.",
+    fonte: "Lei 11.340/2006, art. 18 — questão própria" },
 ];
 
 const QUESTOES_RELATORIO: Questao[] = [
@@ -1205,6 +1249,14 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "É vedada a divulgação de ato policial que diga respeito a adolescente a quem se atribua ato infracional, e nenhuma notícia pode identificá-lo, nem pelas iniciais.",
     fonte: "Lei 8.069/1990, art. 143 — questão própria" },
+  { pergunta: "Infração que deixou vestígios e o conduzido confessou tudo. Sobre o exame de corpo de delito, o correto é:",
+    opcoes: ["A confissão dispensa o exame", "O exame é indispensável e a confissão não o supre", "O exame só é necessário se ele voltar atrás"],
+    certa: 1, explicacao: "Quando a infração deixa vestígios, o exame de corpo de delito, direto ou indireto, é indispensável. Confissão, sozinha, não substitui a perícia.",
+    fonte: "CPP, art. 158 — questão própria" },
+  { pergunta: "Na cadeia de custódia, a primeira etapa do rastreamento do vestígio é:",
+    opcoes: ["O descarte", "O reconhecimento, distinguir o elemento como de potencial interesse para a prova pericial", "O armazenamento na central de custódia"],
+    certa: 1, explicacao: "A cadeia começa no reconhecimento do vestígio e segue por isolamento, fixação, coleta, acondicionamento, transporte, recebimento, processamento e armazenamento, até o descarte. Registrar cada passo é o que mantém a prova de pé.",
+    fonte: "CPP, art. 158-B, I — questão própria" },
 ];
 
 
@@ -1253,6 +1305,14 @@ const QUESTOES_TRANSITO: Questao[] = [
     opcoes: ["Leve, sem remoção", "Gravíssima, com remoção do veículo", "Média, só multa"],
     certa: 1, explicacao: "A vaga reservada exige credencial que comprove a condição. Sem ela, a infração é gravíssima e o veículo é removido.",
     fonte: "CTB, art. 181, XX — questão própria" },
+  { pergunta: "Condutor ou passageiro sem cinto de segurança comete infração:",
+    opcoes: ["Leve, só advertência", "Grave, com multa e retenção do veículo até a colocação do cinto", "Gravíssima, com suspensão do direito de dirigir"],
+    certa: 1, explicacao: "Deixar de usar o cinto é infração grave. Além da multa, o veículo fica retido até o infrator colocar o cinto.",
+    fonte: "CTB, art. 167 — questão própria" },
+  { pergunta: "Dirigir veículo sem possuir Carteira Nacional de Habilitação é infração:",
+    opcoes: ["Média", "Grave", "Gravíssima"],
+    certa: 2, explicacao: "Dirigir sem CNH, permissão ou autorização para ciclomotor é infração gravíssima, com multa multiplicada. Não confunda com esquecer o documento em casa tendo habilitação válida.",
+    fonte: "CTB, art. 162, I — questão própria" },
 ];
 
 const QUESTOES_PENAL: Questao[] = [
@@ -1296,6 +1356,14 @@ const QUESTOES_PENAL: Questao[] = [
     opcoes: ["Resistência", "Desobediência", "Desacato"],
     certa: 1, explicacao: "Sem violência, descumprir ordem legal é desobediência. Com violência contra quem executa o ato legal, vira resistência; desacato é ofender o funcionário na função.",
     fonte: "Código Penal, art. 330 — questão própria" },
+  { pergunta: "Quem pode prender pessoa encontrada em flagrante delito?",
+    opcoes: ["Somente a polícia", "Qualquer do povo pode, e as autoridades policiais e seus agentes devem prender", "Somente o delegado de polícia"],
+    certa: 1, explicacao: "Para qualquer do povo, prender em flagrante é faculdade. Para a autoridade policial e seus agentes, é dever: encontrado o flagrante, a prisão tem que acontecer.",
+    fonte: "CPP, art. 301 — questão própria" },
+  { pergunta: "Não há crime quando o fato é praticado em estado de necessidade, legítima defesa, estrito cumprimento de dever legal ou exercício regular de direito. Mesmo assim, o agente responde:",
+    opcoes: ["Nunca, em nenhuma hipótese", "Pelo excesso doloso ou culposo, se passar dos limites da excludente", "Só administrativamente"],
+    certa: 1, explicacao: "As excludentes afastam o crime dentro dos limites delas. Quem excede, com dolo ou culpa, responde pelo excesso.",
+    fonte: "Código Penal, art. 23 e parágrafo único — questão própria" },
 ];
 
 function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
