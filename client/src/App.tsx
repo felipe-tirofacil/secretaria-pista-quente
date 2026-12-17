@@ -18042,7 +18042,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Simulado",
     comoUsar:
-      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Mande o link da página de simulados para o aluno escolher o produto; quando ele compra pelo seu link, a comissão é sua. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.\n\nO acesso do aluno é por código: quando o pagamento confirma, o sistema registra a compra e envia o código para o e-mail dele, guardando a data e a hora do envio. Quando ele entra com o e-mail e o código na página de acesso, o sistema registra o primeiro acesso, o último acesso e quantas vezes ele entrou. Assim dá para saber se o código chegou e se o aluno já conseguiu acessar; se ele não recebeu, ele pode pedir o reenvio na própria página de acesso, e o novo envio também fica registrado. Os e-mails comuns enviados pelo suporte (como o de parabéns pela compra) vão com cópia oculta para a equipe acompanhar o que foi enviado; e-mails com código de acesso ou código de verificação não levam cópia, para não expor a credencial do aluno.",
+      "Aqui ficam os produtos para o seu aluno estudar para a prova teórica: Simulado Essencial, Simulado Avançado e o vídeo \"No Dia da Prova\", além do combo com tudo junto.\n\nNa guia você encontra os links de afiliado de cada produto, no passo a passo. Mande o link da página de simulados para o aluno escolher o produto; quando ele compra pelo seu link, a comissão é sua. Você não precisa se envolver com a prova do aluno: ele compra, recebe o acesso e estuda sozinho.\n\nO acesso do aluno é por código: quando o pagamento confirma, o sistema registra a compra e envia o código para o e-mail dele, guardando a data e a hora do envio. Quando ele entra com o e-mail e o código na página de acesso, o sistema registra o primeiro acesso, o último acesso e quantas vezes ele entrou. Quem comprou o vídeo ou o combo assiste ao vídeo “No Dia da Prova” na mesma página de acesso, no botão “Assistir ao vídeo” — vale para compra pela Kiwify e para compra direta pelo Asaas, sem área de membros. Assim dá para saber se o código chegou e se o aluno já conseguiu acessar; se ele não recebeu, ele pode pedir o reenvio na própria página de acesso, e o novo envio também fica registrado. Os e-mails comuns enviados pelo suporte (como o de parabéns pela compra) vão com cópia oculta para a equipe acompanhar o que foi enviado; e-mails com código de acesso ou código de verificação não levam cópia, para não expor a credencial do aluno.",
   },
   {
     guia: "Marketing",
@@ -18519,7 +18519,25 @@ function SimuladoAccessView() {
                   {p.preco}
                 </span>
               </div>
-              {p.url ? (
+              {p.url && p.key === "video" ? (
+                <div className="mt-3">
+                  <video
+                    src={p.url}
+                    controls
+                    playsInline
+                    preload="metadata"
+                    className="w-full rounded-xl bg-black"
+                  />
+                  <a
+                    href={p.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="mt-3 block rounded-xl bg-[var(--accent)] px-4 py-3 text-center font-[family-name:var(--font-display)] text-base font-bold text-[var(--on-accent)]"
+                  >
+                    Assistir ao vídeo
+                  </a>
+                </div>
+              ) : p.url ? (
                 <a
                   href={p.url}
                   target="_blank"
@@ -18530,8 +18548,8 @@ function SimuladoAccessView() {
                 </a>
               ) : (
                 <p className="mt-3 rounded-xl bg-amber-100 px-4 py-3 text-sm font-medium text-amber-800 dark:bg-amber-900/40 dark:text-amber-200">
-                  Vídeo “No Dia da Prova”: assista na área de membros da
-                  Kiwify, com o mesmo e-mail e senha da compra.
+                  Não foi possível liberar este item agora. Saia e entre de
+                  novo com seu e-mail e código, ou fale com o suporte.
                 </p>
               )}
             </div>

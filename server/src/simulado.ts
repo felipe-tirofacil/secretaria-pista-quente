@@ -22,7 +22,7 @@
 //    POST /api/admin/simulado/compra (token de admin) e o aluno
 //    recebe o e-mail com o codigo.
 // ---------------------------------------------------------------------------
-import { createHash } from "node:crypto";
+import { createHash, createHmac, timingSafeEqual } from "node:crypto";
 import { eq } from "drizzle-orm";
 import { getDb } from "./db";
 import * as schema from "./schema";
@@ -36,7 +36,8 @@ export interface SimuladoProduct {
   nome: string;
   preco: string;
   // Link direto do simulado (artefato muse.ai). O video nao tem link
-  // direto verificado: continua pela area de membros da Kiwify.
+  // publico: o acesso gera um link temporario assinado (videoAccessUrl)
+  // para a rota /api/simulado/video, na mesma pagina de acesso.
   url: string | null;
   grants: SimuladoProductKey[];
 }
@@ -211,6 +212,63 @@ export async function revokeSimuladoPurchase(
   return true;
 }
 
+// --- Video "No Dia da Prova" ----------------------------------------------
+// O arquivo fica no servidor (simulado-page/no-dia-da-prova.mp4) e so e
+// entregue pela rota GET /api/simulado/video com token temporario
+// assinado (HMAC-SHA256 com SESSION_SECRET), gerado depois que e-mail +
+// codigo validam uma compra com o video (avulso ou combo, Kiwify ou
+// Asaas). A rota confere de novo se a compra continua aprovada, entao
+// reembolso ou chargeback corta o video mesmo com token ainda valido.
+// NUNCA mandar o aluno para a area de membros da Kiwify: quem compra
+// direto pelo Asaas nao tem conta la (caso Pedro Lucas, 16/12/2026).
+const VIDEO_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
+
+export function videoAccessUrl(email: string, now = Date.now()): string | null {
+  const secret = process.env.SESSION_SECRET ?? "";
+  if (!secret) return null;
+  const payload = Buffer.from(
+    JSON.stringify({ email: normalizeEmail(email), exp: now + VIDEO_TOKEN_TTL_MS }),
+    "utf8",
+  ).toString("base64url");
+  const sig = createHmac("sha256", secret).update(payload).digest("base64url");
+  return `/api/simulado/video?t=${payload}.${sig}`;
+}
+
+/** E-mail do token valido, ou null (assinatura errada/expirado). */
+export function emailFromVideoToken(token: string, now = Date.now()): string | null {
+  const secret = process.env.SESSION_SECRET ?? "";
+  const [payload, sig] = String(token ?? "").split(".");
+  if (!secret || !payload || !sig) return null;
+  const expected = createHmac("sha256", secret).update(payload).digest("base64url");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (!data?.email || typeof data.exp !== "number" || data.exp < now) return null;
+    return normalizeEmail(String(data.email));
+  } catch {
+    return null;
+  }
+}
+
+/** O e-mail tem compra aprovada que libera o video (avulso ou combo)? */
+export async function hasApprovedVideoPurchase(emailRaw: string): Promise<boolean> {
+  const email = normalizeEmail(emailRaw ?? "");
+  if (!email) return false;
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(schema.simuladoPurchases)
+    .where(eq(schema.simuladoPurchases.email, email));
+  return rows.some(
+    (r) =>
+      r.status === "aprovada" &&
+      (SIMULADO_PRODUCTS[r.productKey as SimuladoProductKey]?.grants.includes("video") ??
+        false),
+  );
+}
+
 export interface GrantedProduct {
   key: SimuladoProductKey;
   nome: string;
@@ -257,7 +315,12 @@ export async function checkSimuladoAccess(
     if (!product) continue;
     for (const key of product.grants) {
       const p = SIMULADO_PRODUCTS[key];
-      granted.set(key, { key, nome: p.nome, preco: p.preco, url: p.url });
+      granted.set(key, {
+        key,
+        nome: p.nome,
+        preco: p.preco,
+        url: key === "video" ? videoAccessUrl(email) : p.url,
+      });
     }
   }
   if (granted.size === 0) return notFound;

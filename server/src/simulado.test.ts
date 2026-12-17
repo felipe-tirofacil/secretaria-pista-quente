@@ -1,12 +1,9 @@
 import { describe, expect, test } from "bun:test";
-process.env.SESSION_SECRET = "segredo-de-teste-simulado";
 import {
   SIMULADO_PRODUCTS,
   accessCodeFor,
-  emailFromVideoToken,
   hashCode,
   identifyKiwifyProduct,
-  videoAccessUrl,
 } from "./simulado";
 
 describe("acesso ao simulado — identificacao do produto no webhook", () => {
@@ -37,20 +34,25 @@ describe("acesso ao simulado — codigo por compra", () => {
     expect(derived).toHaveLength(8);
     expect(accessCodeFor("a1b2c3d4-0000-4000-8000-1234567890ab", "")).toBe(derived);
   });
-  test("token do video valida o e-mail, expira e rejeita adulteracao", () => {
-    const now = Date.now();
-    const url = videoAccessUrl("Aluno@Exemplo.com", now);
-    expect(url).toStartWith("/api/simulado/video?t=");
-    const token = url!.split("t=")[1]!;
-    expect(emailFromVideoToken(token, now)).toBe("aluno@exemplo.com");
-    expect(emailFromVideoToken(token, now + 3 * 60 * 60 * 1000)).toBeNull();
-    expect(emailFromVideoToken(token + "x", now)).toBeNull();
-    expect(emailFromVideoToken("", now)).toBeNull();
-  });
   test("hash do codigo e estavel e nao e o codigo em si", () => {
     const h = hashCode("UOCHGBY");
     expect(h).toBe(hashCode("UOCHGBY"));
     expect(h).not.toContain("UOCHGBY");
     expect(h).toHaveLength(64);
+  });
+});
+
+import { emailFromVideoToken, videoAccessUrl } from "./simulado";
+
+describe("video No Dia da Prova — link temporario assinado", () => {
+  test("token valido devolve o e-mail; adulterado ou expirado nao", () => {
+    process.env.SESSION_SECRET = "segredo-de-teste";
+    const url = videoAccessUrl("Aluno@Exemplo.com", 1_000_000);
+    expect(url).toStartWith("/api/simulado/video?t=");
+    const token = url!.split("t=")[1]!;
+    expect(emailFromVideoToken(token, 1_000_000)).toBe("aluno@exemplo.com");
+    expect(emailFromVideoToken(token + "x", 1_000_000)).toBeNull();
+    expect(emailFromVideoToken(token, 1_000_000 + 3 * 60 * 60 * 1000)).toBeNull();
+    expect(emailFromVideoToken("", 1_000_000)).toBeNull();
   });
 });
