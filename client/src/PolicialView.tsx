@@ -839,7 +839,17 @@ const QUESTOES_ARMAS: Questao[] = [
   { pergunta: "Possuir ou portar arma de fogo de uso restrito, sem autorização, é crime com pena de:",
     opcoes: ["Detenção de 1 a 3 anos", "Reclusão de 3 a 6 anos e multa", "Somente multa"],
     certa: 1, explicacao: "Posse ou porte ilegal de arma de uso restrito é o crime mais grave dos três básicos do Estatuto: reclusão de 3 a 6 anos e multa, tanto faz estar em casa ou na rua.",
-    fonte: "Lei 10.826/2003, art. 16 — questão própria" },
+    fonte: "Lei 10.826/2003, art. 16 — questão própria" },  { pergunta: "Importar arma de fogo sem autorização da autoridade competente, favorecendo sua entrada no país, é crime de tráfico internacional com pena de:",
+    opcoes: ["Reclusão de 2 a 4 anos", "Reclusão de 8 a 16 anos, e multa", "Detenção de 1 a 3 anos"],
+    certa: 1,
+    explicacao: "O tráfico internacional de arma de fogo, acessório ou munição tem pena de reclusão de 8 a 16 anos e multa. Se o material for de uso proibido ou restrito, a pena ainda aumenta da metade.",
+    fonte: "Lei 10.826/2003, arts. 18 e 19 — questão própria" },
+  { pergunta: "Loja vende réplica de pistola que se confunde com arma de fogo de verdade. Pela lei:",
+    opcoes: ["É permitido, porque réplica não atira", "São vedadas a fabricação, a venda, a comercialização e a importação de réplicas e simulacros que se possam confundir com arma de fogo", "Só é vedado vender para menor de 18 anos"],
+    certa: 1,
+    explicacao: "A vedação alcança brinquedos, réplicas e simulacros que se possam confundir com arma de fogo. A exceção é para instrução, adestramento ou coleção de usuário autorizado, nas condições do Comando do Exército.",
+    fonte: "Lei 10.826/2003, art. 26 — questão própria" },
+
 ];
 
 const QUESTOES_ESTUDO: Questao[] = [
@@ -958,7 +968,17 @@ const QUESTOES_RJ: Questao[] = [
   { pergunta: "A repreensão, no Regulamento Disciplinar da PMERJ, é a punição que:",
     opcoes: ["É só verbal e não consta em documento nenhum", "É publicada em boletim e não priva o punido da liberdade", "Confina o punido em local próprio"],
     certa: 1, explicacao: "A advertência é verbal. A repreensão já sai publicada em boletim, mas sem prender: quem confina é a prisão disciplinar, e quem cerceia sem confinar é a detenção.",
-    fonte: "Decreto Estadual RJ nº 6.579/1983, art. 25 — questão própria" },
+    fonte: "Decreto Estadual RJ nº 6.579/1983, art. 25 — questão própria" },  { pergunta: "Pelo Estatuto da PMERJ, as promoções são efetuadas pelos critérios de:",
+    opcoes: ["Apenas antiguidade", "Antiguidade, merecimento, tempo de serviço, bravura e post-mortem", "Apenas prova escrita e tempo de serviço"],
+    certa: 1,
+    explicacao: "O Estatuto lista cinco critérios de promoção: antiguidade, merecimento, tempo de serviço, bravura e post-mortem. A prova interna é o caminho de acesso em certos casos, mas não é o critério legal da promoção em si.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 58 — questão própria" },
+  { pergunta: "No Estatuto da PMERJ, os círculos hierárquicos são:",
+    opcoes: ["Âmbitos de convivência entre policiais-militares da mesma categoria, para desenvolver o espírito de camaradagem", "Unidades operacionais de patrulhamento por área", "Conselhos que julgam transgressões disciplinares"],
+    certa: 0,
+    explicacao: "Círculo hierárquico é âmbito de convivência da mesma categoria, com estima e confiança, sem prejuízo do respeito mútuo. Não é unidade operacional nem órgão julgador.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 13 — questão própria" },
+
 ];
 
 const QUESTOES_SP: Questao[] = [
@@ -1023,7 +1043,17 @@ const QUESTOES_SP: Questao[] = [
   { pergunta: "A inatividade dos componentes da Polícia Militar de São Paulo, como reserva e reforma, é regulada principalmente pelo:",
     opcoes: ["Decreto-Lei nº 260/1970", "Lei Complementar nº 893/2001, sozinha", "Estatuto da PMERJ, Lei nº 443/1981"],
     certa: 0, explicacao: "O Decreto-Lei nº 260/1970 trata da inatividade paulista: agregação, transferência para a reserva, reforma, exoneração, demissão e expulsão. A LC nº 893/2001 é o regulamento disciplinar.",
-    fonte: "Decreto-Lei SP nº 260/1970, art. 1º — questão própria" },
+    fonte: "Decreto-Lei SP nº 260/1970, art. 1º — questão própria" },  { pergunta: "A repreensão, no RDPM de São Paulo, é a sanção que:",
+    opcoes: ["É aplicada verbalmente e não consta dos assentamentos", "É feita por escrito, publicada de forma reservada ou ostensiva e averbada nos assentamentos individuais", "Retém o militar na unidade sem participar de serviço"],
+    certa: 1,
+    explicacao: "Advertência é a verbal e sem registro. A repreensão é escrita, com publicação reservada ou ostensiva, e sempre averbada nos assentamentos individuais.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 16 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, falta grave é punível, em regra, com:",
+    opcoes: ["Advertência ou repreensão, apenas", "Permanência de até 10 dias ou detenção de até 8 dias, desde que não caiba demissão ou expulsão", "Expulsão automática em qualquer caso"],
+    certa: 1,
+    explicacao: "A sanção é proporcional à gravidade: falta grave admite permanência de até 10 dias ou detenção de até 8 dias, e na reincidência específica os limites sobem, sem prejuízo de demissão ou expulsão quando cabíveis.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 42, III — questão própria" },
+
 ];
 
 
@@ -1180,7 +1210,22 @@ const QUESTOES_DH: Questao[] = [
   { pergunta: "Recebido o pedido de medida protetiva de urgência da vítima de violência doméstica, o juiz deve decidir em:",
     opcoes: ["48 horas", "7 dias", "30 dias"],
     certa: 0, explicacao: "O prazo do juiz para conhecer do pedido e decidir sobre as medidas protetivas é de 48 horas. É por isso que o registro e o encaminhamento da guarnição não podem esperar o dia seguinte.",
-    fonte: "Lei 11.340/2006, art. 18 — questão própria" },
+    fonte: "Lei 11.340/2006, art. 18 — questão própria" },  { pergunta: "Agressor ameaça e agride o filho da ex-companheira para atingi-la e fazê-la sofrer. Essa conduta, incluída na Lei Maria da Penha em 2026, é a violência:",
+    opcoes: ["Patrimonial", "Vicária", "Moral"],
+    certa: 1,
+    explicacao: "A violência vicária é a praticada contra descendentes, familiares ou pessoas da rede de apoio da mulher com a finalidade de atingi-la. Foi incluída entre as formas de violência doméstica e familiar pela Lei 15.384/2026.",
+    fonte: "Lei 11.340/2006, art. 7º, com a Lei 15.384/2026 — questão própria" },
+  { pergunta: "Pela Constituição, ninguém será submetido a:",
+    opcoes: ["Abordagem policial em via pública", "Tortura nem a tratamento desumano ou degradante", "Identificação civil quando a lei a exigir"],
+    certa: 1,
+    explicacao: "É garantia fundamental expressa: ninguém será submetido a tortura nem a tratamento desumano ou degradante. Abordagem e identificação previstas em lei não violam essa garantia.",
+    fonte: "Constituição Federal, art. 5º, III — questão própria" },
+  { pergunta: "Os direitos da criança, do adolescente e do jovem devem ser assegurados pela família, pela sociedade e pelo Estado:",
+    opcoes: ["Quando houver recursos disponíveis", "Com absoluta prioridade", "Apenas após os 16 anos de idade"],
+    certa: 1,
+    explicacao: "A Constituição manda assegurar esses direitos com absoluta prioridade, colocando criança, adolescente e jovem a salvo de negligência, discriminação, exploração, violência, crueldade e opressão.",
+    fonte: "Constituição Federal, art. 227 — questão própria" },
+
 ];
 
 const QUESTOES_RELATORIO: Questao[] = [
@@ -1256,7 +1301,22 @@ const QUESTOES_RELATORIO: Questao[] = [
   { pergunta: "Na cadeia de custódia, a primeira etapa do rastreamento do vestígio é:",
     opcoes: ["O descarte", "O reconhecimento, distinguir o elemento como de potencial interesse para a prova pericial", "O armazenamento na central de custódia"],
     certa: 1, explicacao: "A cadeia começa no reconhecimento do vestígio e segue por isolamento, fixação, coleta, acondicionamento, transporte, recebimento, processamento e armazenamento, até o descarte. Registrar cada passo é o que mantém a prova de pé.",
-    fonte: "CPP, art. 158-B, I — questão própria" },
+    fonte: "CPP, art. 158-B, I — questão própria" },  { pergunta: "Na cadeia de custódia, o acondicionamento do vestígio coletado deve ser:",
+    opcoes: ["Junto com os demais vestígios, num mesmo saco", "Individualizado, conforme as características do material, com anotação de data, hora e nome de quem coletou e acondicionou", "Feito só quando o vestígio chegar ao laboratório"],
+    certa: 1,
+    explicacao: "Cada vestígio é embalado de forma individualizada, de acordo com suas características físicas, químicas e biológicas, anotando data, hora e nome de quem fez a coleta e o acondicionamento. O recipiente é selado com lacre numerado.",
+    fonte: "CPP, arts. 158-B, V, e 158-D — questão própria" },
+  { pergunta: "Apresentado o preso em flagrante à autoridade competente, a ordem legal das oitivas no auto é:",
+    opcoes: ["Conduzido, testemunhas e condutor", "Condutor, testemunhas que o acompanharem e interrogatório do acusado", "Testemunhas, acusado e, por último, o condutor"],
+    certa: 1,
+    explicacao: "A autoridade ouve primeiro o condutor, colhe sua assinatura e lhe entrega cópia do termo e recibo de entrega do preso. Depois ouve as testemunhas e interroga o acusado, lavrando ao final o auto.",
+    fonte: "CPP, art. 304 — questão própria" },
+  { pergunta: "A nota de culpa, entregue ao preso mediante recibo em até 24 horas da prisão, deve conter:",
+    opcoes: ["A sentença prevista para o crime", "O motivo da prisão, o nome do condutor e os das testemunhas", "Apenas o número do inquérito"],
+    certa: 1,
+    explicacao: "A nota de culpa é assinada pela autoridade e informa o motivo da prisão, o nome do condutor e os das testemunhas. No mesmo prazo de 24 horas, o auto vai ao juiz competente.",
+    fonte: "CPP, art. 306, §§ 1º e 2º — questão própria" },
+
 ];
 
 
@@ -1312,7 +1372,22 @@ const QUESTOES_TRANSITO: Questao[] = [
   { pergunta: "Dirigir veículo sem possuir Carteira Nacional de Habilitação é infração:",
     opcoes: ["Média", "Grave", "Gravíssima"],
     certa: 2, explicacao: "Dirigir sem CNH, permissão ou autorização para ciclomotor é infração gravíssima, com multa multiplicada. Não confunda com esquecer o documento em casa tendo habilitação válida.",
-    fonte: "CTB, art. 162, I — questão própria" },
+    fonte: "CTB, art. 162, I — questão própria" },  { pergunta: "Dirigir sob a influência de álcool é infração:",
+    opcoes: ["Grave, com multa simples", "Gravíssima, com multa dez vezes e suspensão do direito de dirigir por 12 meses", "Média, com retenção do veículo apenas"],
+    certa: 1,
+    explicacao: "É a infração da Lei Seca: gravíssima, multa multiplicada por dez e suspensão por 12 meses, além do recolhimento da habilitação e da retenção do veículo. Na reincidência em 12 meses, a multa dobra.",
+    fonte: "CTB (Lei 9.503/1997), art. 165 — questão própria" },
+  { pergunta: "Transitar a velocidade mais de 20% até 50% acima da máxima permitida é infração:",
+    opcoes: ["Média", "Grave", "Gravíssima, com suspensão"],
+    certa: 1,
+    explicacao: "As faixas do excesso de velocidade são: até 20% acima, média; mais de 20% até 50%, grave; acima de 50%, gravíssima com multa três vezes e suspensão.",
+    fonte: "CTB (Lei 9.503/1997), art. 218, II — questão própria" },
+  { pergunta: "Dirigir com a CNH vencida há mais de 30 dias é infração:",
+    opcoes: ["Leve, só com advertência", "Gravíssima, com multa e retenção do veículo até apresentação de condutor habilitado", "Não é infração enquanto não renovar"],
+    certa: 1,
+    explicacao: "Até 30 dias do vencimento ainda se dirige; passado esse prazo, a infração é gravíssima, com multa e retenção do veículo até apresentar condutor habilitado.",
+    fonte: "CTB (Lei 9.503/1997), art. 162, V — questão própria" },
+
 ];
 
 const QUESTOES_PENAL: Questao[] = [
@@ -1363,7 +1438,22 @@ const QUESTOES_PENAL: Questao[] = [
   { pergunta: "Não há crime quando o fato é praticado em estado de necessidade, legítima defesa, estrito cumprimento de dever legal ou exercício regular de direito. Mesmo assim, o agente responde:",
     opcoes: ["Nunca, em nenhuma hipótese", "Pelo excesso doloso ou culposo, se passar dos limites da excludente", "Só administrativamente"],
     certa: 1, explicacao: "As excludentes afastam o crime dentro dos limites delas. Quem excede, com dolo ou culpa, responde pelo excesso.",
-    fonte: "Código Penal, art. 23 e parágrafo único — questão própria" },
+    fonte: "Código Penal, art. 23 e parágrafo único — questão própria" },  { pergunta: "Recebido o auto de prisão em flagrante, a audiência de custódia deve ser promovida pelo juiz em até:",
+    opcoes: ["24 horas após a realização da prisão", "72 horas após a prisão", "5 dias, no primeiro dia útil"],
+    certa: 0,
+    explicacao: "O prazo máximo é de 24 horas após a prisão, com presença do acusado, da defesa e do Ministério Público. Na audiência o juiz relaxa a prisão ilegal, converte em preventiva ou concede liberdade provisória.",
+    fonte: "CPP, art. 310 — questão própria" },
+  { pergunta: "Agente tenta matar a vítima disparando arma que, sem ele saber, estava totalmente inapta a atirar, de forma absoluta. O caso é de:",
+    opcoes: ["Tentativa punível de homicídio", "Crime impossível: não se pune a tentativa por ineficácia absoluta do meio", "Crime consumado, pela intenção do agente"],
+    certa: 1,
+    explicacao: "Quando o meio é absolutamente ineficaz, ou o objeto absolutamente impróprio, a consumação é impossível e a tentativa não é punida. Se a ineficácia fosse só relativa, haveria tentativa punível.",
+    fonte: "Código Penal, art. 17 — questão própria" },
+  { pergunta: "Na tentativa, iniciada a execução e não consumado o crime por circunstâncias alheias à vontade do agente, a pena é:",
+    opcoes: ["A mesma do crime consumado, sempre", "A do crime consumado, diminuída de um a dois terços, salvo disposição em contrário", "Metade da pena, em qualquer caso"],
+    certa: 1,
+    explicacao: "Salvo disposição em contrário, a tentativa é punida com a pena do crime consumado diminuída de um a dois terços. Quanto mais perto da consumação, menor a redução.",
+    fonte: "Código Penal, art. 14, II e parágrafo único — questão própria" },
+
 ];
 
 function SimuladoBlocos({ questoes, intro }: { questoes: Questao[]; intro: string }) {
