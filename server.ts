@@ -88,6 +88,14 @@ const ALUNAS: Record<
     mesAtual: "Treino atual",
     idade: "29 anos",
   },
+  thamyresmotta: {
+    nome: "Thamyres S Motta",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 6,
+    objetivo: "Emagrecimento",
+    mesAtual: "Mês 1 de 6",
+    idade: "34 anos",
+  },
 };
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
@@ -783,6 +791,102 @@ function cadastrarAnaCecilia(): { concluidaEm: string; diasImportados: number } 
   return resultado;
 }
 const CADASTRO_ANA_CECILIA = cadastrarAnaCecilia();
+
+// Frequência da Thamyres S Motta no MFIT em 2026, transcrita dos prints
+// enviados por Felipe em 18/12/2026 e conferida pelos totais de cada
+// mês: janeiro 15, fevereiro 18, março 18, abril 18, maio 20, junho 15,
+// julho 17, agosto 17, setembro 7, outubro 17, novembro 12 e dezembro
+// 11 até o dia 18. Total: 185 dias.
+const FREQUENCIA_THAMYRES_MOTTA_2026: Record<string, number[]> = {
+  "2026-01": [2, 3, 5, 6, 7, 8, 12, 14, 15, 17, 20, 22, 23, 27, 28],
+  "2026-02": [3, 4, 5, 6, 7, 9, 10, 11, 12, 16, 17, 19, 20, 23, 24, 25, 26, 27],
+  "2026-03": [2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 16, 17, 19, 24, 27, 28, 30, 31],
+  "2026-04": [1, 2, 4, 6, 8, 9, 13, 14, 15, 16, 17, 20, 21, 22, 25, 27, 28, 30],
+  "2026-05": [2, 4, 5, 6, 7, 8, 11, 12, 14, 15, 18, 19, 21, 22, 23, 26, 27, 28, 29, 31],
+  "2026-06": [4, 5, 8, 9, 10, 11, 16, 17, 18, 19, 22, 23, 24, 26, 29],
+  "2026-07": [1, 2, 3, 6, 8, 9, 10, 13, 15, 16, 20, 21, 23, 24, 27, 28, 29],
+  "2026-08": [1, 2, 5, 6, 7, 8, 10, 11, 12, 13, 14, 17, 18, 19, 21, 25, 26],
+  "2026-09": [19, 21, 22, 23, 24, 28, 29],
+  "2026-10": [1, 2, 7, 8, 9, 12, 14, 15, 16, 22, 23, 24, 26, 27, 28, 29, 31],
+  "2026-11": [3, 4, 5, 6, 9, 18, 23, 24, 25, 26, 27, 30],
+  "2026-12": [1, 2, 3, 4, 9, 10, 11, 12, 14, 15, 17],
+};
+const CADASTRO_THAMYRES_MOTTA_FILE = join(DATA_DIR, "mago-cadastro-thamyres-motta-20261218.json");
+function cadastrarThamyresMotta(): { concluidaEm: string; diasImportados: number } {
+  try {
+    if (existsSync(CADASTRO_THAMYRES_MOTTA_FILE))
+      return JSON.parse(readFileSync(CADASTRO_THAMYRES_MOTTA_FILE, "utf8")) as {
+        concluidaEm: string;
+        diasImportados: number;
+      };
+  } catch {}
+  const usuario = "thamyresmotta";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) perfis[usuario] = {};
+  if (!perfis[usuario].nascimento) {
+    perfis[usuario] = {
+      ...perfis[usuario],
+      whatsapp: perfis[usuario].whatsapp ?? "5522988290256",
+      nascimento: "1991-01-09",
+      email: "thamyresmottaa@gmail.com",
+      idade: "34 anos",
+      altura: perfis[usuario].altura ?? "",
+      peso: perfis[usuario].peso ?? "",
+      observacoes:
+        "Objetivo: emagrecimento. Nível intermediário. Cadastro no MFIT em 23/11/2024. Plano de 6 meses montado em 18/12/2026, mês 1 liberado e meses 2 a 6 bloqueados. Nenhum dia passa de 1 hora. Plano e vencimento a definir com Felipe. Frequência do MFIT de janeiro a dezembro de 2026 importada (185 dias). Capa de 3 fotos instalada em 18/12/2026.",
+      atualizadoEm: new Date().toISOString(),
+    };
+  }
+  savePerfis(perfis);
+  // Senha padrão do aluno MAGO já definida na conta, guardada só como
+  // hash, para Felipe enviar a mensagem pronta. Se ela trocar a senha,
+  // este cadastro não sobrescreve, porque ele roda uma única vez.
+  const users = loadUsers();
+  if (!users[usuario]?.senhaHash) {
+    users[usuario] = {
+      ...users[usuario],
+      senhaHash: "38db6eac225b8901f1e11c41b3a93c4e:aebb5696f8be23d64ecea2c199665174727b18a6b420fd606746d71028ae775f8fa8c1d696e11f2f3d3da57860dff391a70566b86af8869b6acdca44baa85593",
+      atualizadoEm: new Date().toISOString(),
+    };
+    saveUsers(users);
+  }
+  // Frequência importada: um registro finalizado por dia treinado, ao
+  // meio-dia de Brasília, sem duração nem séries inventadas e sem
+  // duplicar dia que já tenha registro.
+  const todos = loadTreinos();
+  const existentes = todos[usuario] ?? [];
+  const diaKey = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const diasExistentes = new Set(existentes.map((r) => diaKey(r.inicio)));
+  const importados: RegistroTreino[] = [];
+  for (const [mes, dias] of Object.entries(FREQUENCIA_THAMYRES_MOTTA_2026)) {
+    for (const dia of dias) {
+      const data = `${mes}-${String(dia).padStart(2, "0")}`;
+      if (diasExistentes.has(data)) continue;
+      const inicio = `${data}T15:00:00.000Z`;
+      importados.push({
+        id: `mfit-thamyresmotta-${data}`,
+        treino: "MFIT",
+        inicio,
+        fim: inicio,
+        duracaoSegundos: 0,
+        seriesMarcadas: [],
+        observacao: "Dia treinado importado da frequência do MFIT.",
+        status: "finalizado",
+      });
+      diasExistentes.add(data);
+    }
+  }
+  todos[usuario] = [...importados, ...existentes].sort((a, b) =>
+    a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0,
+  );
+  saveTreinos(todos);
+  const resultado = { concluidaEm: new Date().toISOString(), diasImportados: importados.length };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_THAMYRES_MOTTA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_THAMYRES_MOTTA = cadastrarThamyresMotta();
 function sessionSecret(): string {
   if (process.env.MAGO_SESSION_SECRET) return process.env.MAGO_SESSION_SECRET;
   try {
@@ -820,6 +924,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   ...(process.env.MAGO_ANACECILIA_VALID_UNTIL
     ? { anacecilia: Date.parse(process.env.MAGO_ANACECILIA_VALID_UNTIL) }
     : {}),
+  // Thamyres S Motta: plano e vencimento ainda não informados por
+  // Felipe; sem data, não bloqueia. Financeiro a definir no painel.
+  ...(process.env.MAGO_THAMYRESMOTTA_VALID_UNTIL
+    ? { thamyresmotta: Date.parse(process.env.MAGO_THAMYRESMOTTA_VALID_UNTIL) }
+    : {}),
 };
 // Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
 // A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
@@ -842,6 +951,9 @@ const SETUP_CODE_HASH: Record<string, string | undefined> = {
   anacecilia:
     process.env.MAGO_ANACECILIA_SETUP_CODE_HASH ??
     "cf772b90381a15bd599bc54686af79b0:c019bc45cbe42e9f6646cce98b50d52afb6473e9340961fcc48386e12940350bea2c8a7b3d209de90de8a9c630660f89860e3c3f196a55ced37befee308c3211",
+  thamyresmotta:
+    process.env.MAGO_THAMYRESMOTTA_SETUP_CODE_HASH ??
+    "38db6eac225b8901f1e11c41b3a93c4e:aebb5696f8be23d64ecea2c199665174727b18a6b420fd606746d71028ae775f8fa8c1d696e11f2f3d3da57860dff391a70566b86af8869b6acdca44baa85593",
   // Painel do Felipe: código de primeiro acesso entregue só a ele;
   // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
   felipecruz:
@@ -942,7 +1054,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "instalar-celular-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "thamyres-motta-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1582,6 +1694,23 @@ const server = Bun.serve({
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const pasta = resto.startsWith("/assets/proposto-") ? "comparativo-ana-cecilia" : "anacecilia";
         const file = serveArquivo(join(ROOT, pasta, resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    // Comparativo dos GIFs da Thamyres S Motta para conferência do
+    // Felipe: endereço não listado, sem link a partir do site. Os GIFs
+    // são os mesmos arquivos da página dela.
+    if (path === "/comparativo-thamyresmotta-7f3k9x" || path.startsWith("/comparativo-thamyresmotta-7f3k9x/")) {
+      const resto = path.slice("/comparativo-thamyresmotta-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-thamyresmotta-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-thamyresmotta", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "thamyresmotta", resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
