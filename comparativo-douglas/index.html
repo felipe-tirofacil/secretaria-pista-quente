@@ -25,39 +25,42 @@ figure img{width:100%;aspect-ratio:1;object-fit:contain;background:#fff;border:1
 .arq{font-size:11px;color:#5b6b7c;word-break:break-word;margin-top:5px}
 .obs{font-size:13px;background:#f4f7fa;border-radius:10px;padding:10px;margin:12px 0 0;text-align:center}
 .oculto{display:none}
+.par{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.par figcaption.atual{color:#b3261e}
+.par figcaption.novo{color:#137333}
 footer{text-align:center;color:#5b6b7c;font-size:13px;padding:0 16px 30px}
 </style></head><body>
 <header><h1>GIFs do Douglas</h1>
-<p>Cada exercício do mês atual com o GIF que está hoje na página dele, para você verificar e aprovar.</p>
-<p>25 exercícios com GIF · 4 aproximados · 2 dias sem GIF</p>
-<p>Nada foi trocado. Se algum GIF não estiver certo, me diga qual que eu troco.</p></header>
+<p>Auditoria de fidelidade: conferi GIF por GIF, principalmente as pegadas neutras. Onde o GIF atual não está fiel, mostro o atual e o proposto lado a lado para você aprovar.</p>
+<p>25 exercícios com GIF · 11 exercícios para trocar (12 ocorrências) · 13 fiéis · 2 dias sem GIF</p>
+<p>Nada foi trocado na página do Douglas. A troca só acontece depois da sua aprovação.</p></header>
 <div class="filtros"><input id="busca" type="search" placeholder="Buscar exercício">
 <div class="botoes">
 <button data-f="todos" class="ativo">Todos</button>
 <button data-f="fiel">Fiéis</button>
-<button data-f="aproximado">Aproximados</button>
+<button data-f="trocar">Para trocar</button>
 <button data-f="sem">Sem GIF</button>
 </div></div>
 <main>
 <h2 class="dia">Treino A · Peito, ombro e tríceps</h2>
-<article class="card" data-status="fiel" data-busca="supino maquina (pegada neutra)">
+<article class="card" data-status="trocar" data-busca="supino maquina (pegada neutra)">
 <h2><span class="num">1</span> Supino máquina (pegada neutra)</h2>
 <div class="onde">Douglas · treino A · 3 séries válidas · 12 repetições</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/supinoMaquina.webp" alt="GIF de Supino máquina (pegada neutra)"><div class="arq">supinoMaquina.webp</div></figure>
-</article>
-<article class="card" data-status="fiel" data-busca="supino maquina inclinado (pegada neutra)">
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/supinoMaquina.webp" alt="GIF atual"><div class="arq">supinoMaquina.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-supinoMaquina.webp" alt="GIF proposto"><div class="arq">proposto-supinoMaquina.webp</div></figure></div>
+<p class="obs">Prescrito pegada neutra, o GIF atual está com pegada pronada. Proposto: supino vertical pegada neutra maquina (1).gif, do pacote.</p></article>
+<article class="card" data-status="trocar" data-busca="supino maquina inclinado (pegada neutra)">
 <h2><span class="num">2</span> Supino máquina inclinado (pegada neutra)</h2>
 <div class="onde">Douglas · treino A · 2 séries válidas · 12 repetições</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/supinoInclinadoMaquina.webp" alt="GIF de Supino máquina inclinado (pegada neutra)"><div class="arq">supinoInclinadoMaquina.webp</div></figure>
-</article>
-<article class="card" data-status="fiel" data-busca="supino com halteres (pegada neutra)">
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/supinoInclinadoMaquina.webp" alt="GIF atual"><div class="arq">supinoInclinadoMaquina.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-supinoInclinadoMaquina.webp" alt="GIF proposto"><div class="arq">proposto-supinoInclinadoMaquina.webp</div></figure></div>
+<p class="obs">Prescrito máquina com pegada neutra, o GIF atual é supino inclinado com barra e pegada pronada. Proposto: supino inclinado aparelho articulado (1).gif, do pacote.</p></article>
+<article class="card" data-status="trocar" data-busca="supino com halteres (pegada neutra)">
 <h2><span class="num">3</span> Supino com halteres (pegada neutra)</h2>
 <div class="onde">Douglas · treino A · 2 séries válidas · 12 repetições</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/supinoHalteresNeutra.webp" alt="GIF de Supino com halteres (pegada neutra)"><div class="arq">supinoHalteresNeutra.webp</div></figure>
-</article>
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/supinoHalteresNeutra.webp" alt="GIF atual"><div class="arq">supinoHalteresNeutra.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-supinoHalteresNeutra.webp" alt="GIF proposto"><div class="arq">proposto-supinoHalteresNeutra.webp</div></figure></div>
+<p class="obs">Prescrito pegada neutra, o GIF atual está com pegada pronada. Proposto: Supino fechado com halteres (1).gif, do pacote, palmas uma para a outra.</p></article>
 <article class="card" data-status="fiel" data-busca="triceps unilateral na polia alta (pegada neutra)">
 <h2><span class="num">4</span> Tríceps unilateral na polia alta (pegada neutra)</h2>
 <div class="onde">Douglas · treino A · 2 séries válidas · 12 repetições de cada lado</div>
@@ -70,18 +73,18 @@ footer{text-align:center;color:#5b6b7c;font-size:13px;padding:0 16px 30px}
 <span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
 <figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/tricepsCorda.webp" alt="GIF de Tríceps com corda na polia alta"><div class="arq">tricepsCorda.webp</div></figure>
 </article>
-<article class="card" data-status="aproximado" data-busca="face pull com corda na polia">
+<article class="card" data-status="trocar" data-busca="face pull com corda na polia">
 <h2><span class="num">6</span> Face pull com corda na polia</h2>
 <div class="onde">Douglas · treino A · 2 séries válidas · 12 repetições</div>
-<span class="badge" style="color:#8a5a00;background:#fdf0d5">Aproximado</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/facePull.webp" alt="GIF de Face pull com corda na polia"><div class="arq">facePull.webp</div></figure>
-<p class="obs">O GIF é de crucifixo inverso no cross em pé, o mais próximo do movimento do face pull.</p></article>
-<article class="card" data-status="aproximado" data-busca="elevacao lateral unilateral na polia baixa">
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/facePull.webp" alt="GIF atual"><div class="arq">facePull.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-facePull.webp" alt="GIF proposto"><div class="arq">proposto-facePull.webp</div></figure></div>
+<p class="obs">O GIF atual é crucifixo inverso no cross, não face pull com corda. Proposto: cable-face-pull (1).gif, do pacote.</p></article>
+<article class="card" data-status="trocar" data-busca="elevacao lateral unilateral na polia baixa">
 <h2><span class="num">7</span> Elevação lateral unilateral na polia baixa</h2>
 <div class="onde">Douglas · treino A · 2 séries válidas · 12 repetições de cada lado</div>
-<span class="badge" style="color:#8a5a00;background:#fdf0d5">Aproximado</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/lateralPolia.webp" alt="GIF de Elevação lateral unilateral na polia baixa"><div class="arq">lateralPolia.webp</div></figure>
-<p class="obs">O GIF é de elevação lateral com pegada neutra, não na polia.</p></article>
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/lateralPolia.webp" alt="GIF atual"><div class="arq">lateralPolia.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-lateralPolia.webp" alt="GIF proposto"><div class="arq">proposto-lateralPolia.webp</div></figure></div>
+<p class="obs">Prescrito unilateral na polia baixa, o GIF atual é elevação lateral bilateral com halteres. Proposto: Elevação lateral uni no cabo (1).gif, do pacote.</p></article>
 <h2 class="dia">Treino B · Cardio em jejum + HYROX</h2>
 <article class="card" data-status="sem" data-busca="cardio em jejum + hyrox">
 <h2><span class="num">8</span> Cardio em jejum + HYROX</h2>
@@ -107,12 +110,12 @@ footer{text-align:center;color:#5b6b7c;font-size:13px;padding:0 16px 30px}
 <span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
 <figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/mesaFlexora.webp" alt="GIF de Mesa flexora"><div class="arq">mesaFlexora.webp</div></figure>
 </article>
-<article class="card" data-status="fiel" data-busca="elevacao de quadril na maquina">
+<article class="card" data-status="trocar" data-busca="elevacao de quadril na maquina">
 <h2><span class="num">12</span> Elevação de quadril na máquina</h2>
 <div class="onde">Douglas · treino C · 3 séries válidas · 15 a 20 repetições</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/quadrilMaquina.webp" alt="GIF de Elevação de quadril na máquina"><div class="arq">quadrilMaquina.webp</div></figure>
-</article>
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/quadrilMaquina.webp" alt="GIF atual"><div class="arq">quadrilMaquina.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-quadrilMaquina.webp" alt="GIF proposto"><div class="arq">proposto-quadrilMaquina.webp</div></figure></div>
+<p class="obs">Prescrito na máquina, o GIF atual é elevação de quadril com barra no banco. Proposto: internet, RepCount, máquina de elevação de quadril.</p></article>
 <article class="card" data-status="fiel" data-busca="abducao de quadril na maquina">
 <h2><span class="num">13</span> Abdução de quadril na máquina</h2>
 <div class="onde">Douglas · treino C · 3 séries válidas · 15 a 20 repetições</div>
@@ -138,24 +141,24 @@ footer{text-align:center;color:#5b6b7c;font-size:13px;padding:0 16px 30px}
 <span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
 <figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/puxadaTriangulo.webp" alt="GIF de Puxada neutra com triângulo"><div class="arq">puxadaTriangulo.webp</div></figure>
 </article>
-<article class="card" data-status="fiel" data-busca="remada unilateral na polia media (pegada neutra)">
+<article class="card" data-status="trocar" data-busca="remada unilateral na polia media (pegada neutra)">
 <h2><span class="num">17</span> Remada unilateral na polia média (pegada neutra)</h2>
 <div class="onde">Douglas · treino D · 2 séries válidas · 12 a 15 repetições de cada lado</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/remadaUniNeutra.webp" alt="GIF de Remada unilateral na polia média (pegada neutra)"><div class="arq">remadaUniNeutra.webp</div></figure>
-</article>
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/remadaUniNeutra.webp" alt="GIF atual"><div class="arq">remadaUniNeutra.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-remadaUniNeutra.webp" alt="GIF proposto"><div class="arq">proposto-remadaUniNeutra.webp</div></figure></div>
+<p class="obs">Prescrito unilateral na polia com pegada neutra, o GIF atual é remada bilateral na máquina. Proposto: remada baixa unilateral no cross (1).gif, do pacote.</p></article>
 <article class="card" data-status="fiel" data-busca="crucifixo inverso na maquina">
 <h2><span class="num">18</span> Crucifixo inverso na máquina</h2>
 <div class="onde">Douglas · treino D · 2 séries válidas · 15 a 20 repetições</div>
 <span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
 <figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/crucifixoInverso.webp" alt="GIF de Crucifixo inverso na máquina"><div class="arq">crucifixoInverso.webp</div></figure>
 </article>
-<article class="card" data-status="aproximado" data-busca="rosca direta na polia (barra w)">
+<article class="card" data-status="fiel" data-busca="rosca direta na polia (barra w)">
 <h2><span class="num">19</span> Rosca direta na polia (barra W)</h2>
 <div class="onde">Douglas · treino D · 4 séries válidas · 12 repetições</div>
-<span class="badge" style="color:#8a5a00;background:#fdf0d5">Aproximado</span>
+<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
 <figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/roscaPoliaW.webp" alt="GIF de Rosca direta na polia (barra W)"><div class="arq">roscaPoliaW.webp</div></figure>
-<p class="obs">O GIF é de rosca direta no cross com barra W.</p></article>
+<p class="obs">Conferido na auditoria: é rosca direta no cross com barra W, como prescrito.</p></article>
 <article class="card" data-status="fiel" data-busca="rosca inversa na polia baixa">
 <h2><span class="num">20</span> Rosca inversa na polia baixa</h2>
 <div class="onde">Douglas · treino D · 2 séries válidas · 15 repetições</div>
@@ -169,42 +172,42 @@ footer{text-align:center;color:#5b6b7c;font-size:13px;padding:0 16px 30px}
 <span class="badge" style="color:#5b6b7c;background:#e9eef4">Sem GIF</span>
 <p class="obs">Este dia não tem treino montado na página: é só para o Douglas marcar que fez. Por isso não tem GIF de exercício.</p></article>
 <h2 class="dia">Treino F · Superior ou descanso</h2>
-<article class="card" data-status="aproximado" data-busca="supino declinado na maquina (pegada neutra)">
+<article class="card" data-status="trocar" data-busca="supino declinado na maquina (pegada neutra)">
 <h2><span class="num">22</span> Supino declinado na máquina (pegada neutra)</h2>
 <div class="onde">Douglas · treino F · 4 séries válidas · 8 a 10 repetições</div>
-<span class="badge" style="color:#8a5a00;background:#fdf0d5">Aproximado</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/supinoDeclinadoMaquina.webp" alt="GIF de Supino declinado na máquina (pegada neutra)"><div class="arq">supinoDeclinadoMaquina.webp</div></figure>
-<p class="obs">O GIF é de supino declinado com pegada fechada, não na máquina.</p></article>
-<article class="card" data-status="fiel" data-busca="desenvolvimento na maquina (pegada neutra)">
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/supinoDeclinadoMaquina.webp" alt="GIF atual"><div class="arq">supinoDeclinadoMaquina.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-supinoDeclinadoMaquina.webp" alt="GIF proposto"><div class="arq">proposto-supinoDeclinadoMaquina.webp</div></figure></div>
+<p class="obs">Prescrito máquina com pegada neutra, o GIF atual é supino declinado no Smith com pegada pronada. Proposto: internet, Fit Journal, máquina declinada com pegada neutra.</p></article>
+<article class="card" data-status="trocar" data-busca="desenvolvimento na maquina (pegada neutra)">
 <h2><span class="num">23</span> Desenvolvimento na máquina (pegada neutra)</h2>
 <div class="onde">Douglas · treino F · 2 séries válidas · 12 repetições</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/desenvolvimentoMaquina.webp" alt="GIF de Desenvolvimento na máquina (pegada neutra)"><div class="arq">desenvolvimentoMaquina.webp</div></figure>
-</article>
-<article class="card" data-status="aproximado" data-busca="elevacao lateral unilateral na polia baixa">
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/desenvolvimentoMaquina.webp" alt="GIF atual"><div class="arq">desenvolvimentoMaquina.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-desenvolvimentoMaquina.webp" alt="GIF proposto"><div class="arq">proposto-desenvolvimentoMaquina.webp</div></figure></div>
+<p class="obs">Prescrito pegada neutra, o GIF atual está com pegada pronada. Proposto: Desenvolmento Máquina (1).gif, do pacote, pegadas uma para a outra.</p></article>
+<article class="card" data-status="trocar" data-busca="elevacao lateral unilateral na polia baixa">
 <h2><span class="num">24</span> Elevação lateral unilateral na polia baixa</h2>
 <div class="onde">Douglas · treino F · 2 séries válidas · 12 repetições de cada lado</div>
-<span class="badge" style="color:#8a5a00;background:#fdf0d5">Aproximado</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/lateralPolia.webp" alt="GIF de Elevação lateral unilateral na polia baixa"><div class="arq">lateralPolia.webp</div></figure>
-<p class="obs">O GIF é de elevação lateral com pegada neutra, não na polia.</p></article>
-<article class="card" data-status="fiel" data-busca="rosca alternada sentado (pegada neutra)">
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/lateralPolia.webp" alt="GIF atual"><div class="arq">lateralPolia.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-lateralPolia.webp" alt="GIF proposto"><div class="arq">proposto-lateralPolia.webp</div></figure></div>
+<p class="obs">Prescrito unilateral na polia baixa, o GIF atual é elevação lateral bilateral com halteres. Proposto: Elevação lateral uni no cabo (1).gif, do pacote.</p></article>
+<article class="card" data-status="trocar" data-busca="rosca alternada sentado (pegada neutra)">
 <h2><span class="num">25</span> Rosca alternada sentado (pegada neutra)</h2>
 <div class="onde">Douglas · treino F · 3 séries válidas · 12 repetições de cada lado</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/roscaAlternadaSentado.webp" alt="GIF de Rosca alternada sentado (pegada neutra)"><div class="arq">roscaAlternadaSentado.webp</div></figure>
-</article>
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/roscaAlternadaSentado.webp" alt="GIF atual"><div class="arq">roscaAlternadaSentado.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-roscaAlternadaSentado.webp" alt="GIF proposto"><div class="arq">proposto-roscaAlternadaSentado.webp</div></figure></div>
+<p class="obs">Prescrito pegada neutra, o GIF atual está com pegada supinada. Proposto: rosca alternada pegada neutra sentado no banco (1).gif, do pacote.</p></article>
 <article class="card" data-status="fiel" data-busca="triceps unilateral na polia alta (pegada neutra)">
 <h2><span class="num">26</span> Tríceps unilateral na polia alta (pegada neutra)</h2>
 <div class="onde">Douglas · treino F · 3 séries válidas · 12 repetições de cada lado</div>
 <span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
 <figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/tricepsUniPolia.webp" alt="GIF de Tríceps unilateral na polia alta (pegada neutra)"><div class="arq">tricepsUniPolia.webp</div></figure>
 </article>
-<article class="card" data-status="fiel" data-busca="bicicleta ergometrica">
+<article class="card" data-status="trocar" data-busca="bicicleta ergometrica">
 <h2><span class="num">27</span> Bicicleta ergométrica</h2>
 <div class="onde">Douglas · treino F · 1 vez · 11 minutos no total</div>
-<span class="badge" style="color:#137333;background:#e6f4ea">Correspondente fiel</span>
-<figure><figcaption>GIF na página</figcaption><img loading="lazy" src="assets/bike.webp" alt="GIF de Bicicleta ergométrica"><div class="arq">bike.webp</div></figure>
-</article>
+<span class="badge" style="color:#b3261e;background:#fce8e6">Para trocar</span>
+<div class="par"><figure><figcaption class="atual">GIF atual</figcaption><img loading="lazy" src="assets/bike.webp" alt="GIF atual"><div class="arq">bike.webp</div></figure><figure><figcaption class="novo">GIF proposto</figcaption><img loading="lazy" src="assets/proposto-bike.webp" alt="GIF proposto"><div class="arq">proposto-bike.webp</div></figure></div>
+<p class="obs">O GIF atual é abdominal bicicleta no chão, não bicicleta ergométrica. Proposto: internet, RepCount, bicicleta ergométrica.</p></article>
 </main>
 <footer>Treinos A a F do mês atual do Douglas Freitas.</footer>
 <script>
