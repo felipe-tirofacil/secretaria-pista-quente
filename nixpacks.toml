@@ -7,3 +7,6 @@ nixPkgs = ["bun"]
 
 [start]
 cmd = "bun server.ts"
+
+[phases.install]
+cmds = ["bun install"]
