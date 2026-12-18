@@ -941,7 +941,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "comparativo-douglas-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "comparativo-douglas-auditoria-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1547,7 +1547,10 @@ const server = Bun.serve({
         if (index) return index;
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
-        const file = serveArquivo(join(ROOT, "douglasfreitas", resto), "public, max-age=86400");
+        // GIFs propostos da auditoria ficam na pasta do comparativo;
+        // os atuais são os mesmos arquivos da página do Douglas.
+        const pasta = resto.startsWith("/assets/proposto-") ? "comparativo-douglas" : "douglasfreitas";
+        const file = serveArquivo(join(ROOT, pasta, resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
