@@ -145,7 +145,7 @@ const server = Bun.serve({
           { headers: { "Content-Type": "text/plain; charset=utf-8", ...JOICE_SECURITY_HEADERS } },
         );
       }
-      if (path === "/logo.png" || path === "/logo-nova.png" || path === "/cartao-apresentacao.jpg" || path === "/foto-padrao-proxima-aula.jpg") {
+      if (path === "/logo.png" || path === "/logo-nova.png" || path === "/cartao-apresentacao.jpg" || path === "/foto-padrao-proxima-aula.jpg" || path === "/apple-touch-icon.png" || path === "/icon-192.png" || path === "/icon-512.png" || path === "/manifest.webmanifest" || path === "/manifest-painel.webmanifest" || path === "/manifest-paciente.webmanifest") {
         const logo = serveFile(join(JOICE_PAGE_DIR, path.slice(1)));
         if (logo) {
           for (const [k, v] of Object.entries(JOICE_SECURITY_HEADERS)) logo.headers.set(k, v);
