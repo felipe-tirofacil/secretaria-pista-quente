@@ -1,0 +1,9 @@
+# MAGO — plano de build Nixpacks (Railway)
+# O servidor roda com Bun (Bun.serve em server.ts); sem este arquivo o
+# build pelo GitHub nao instala o Bun e o container cai com
+# "bun: command not found".
+[phases.setup]
+nixPkgs = ["bun"]
+
+[start]
+cmd = "bun server.ts"
