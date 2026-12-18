@@ -1076,12 +1076,12 @@ document.addEventListener('click',function(ev){
 /* guias: um setor de cada vez */
 var guiasMais=document.getElementById('guiasMais'),guiaMaisBtn=document.getElementById('guiaMaisBtn');
 function fecharMais(){if(guiasMais)guiasMais.hidden=true;if(guiaMaisBtn)guiaMaisBtn.setAttribute('aria-expanded','false');}
-var guiasValidas=['inicio','treino','story','meses','cuidados','alimentacao','suplementos','financeiro','ajustes'];
+var guiasValidas=['inicio','treino','story','meses','cuidados','alimentacao','suplementos','financeiro','ajustes','instalar'];
 var guiaChave='magoGuiaAtual:'+location.pathname;
 function abrirGuia(nome,ancora,manterRolagem){
   if(guiasValidas.indexOf(nome)<0)nome='inicio';
   document.querySelectorAll('.guia-btn[data-guia]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.guia===nome?'true':'false');});
-  if(guiaMaisBtn)guiaMaisBtn.setAttribute('aria-selected',['meses','cuidados','alimentacao','suplementos','financeiro','ajustes'].indexOf(nome)>=0?'true':'false');
+  if(guiaMaisBtn)guiaMaisBtn.setAttribute('aria-selected',['meses','cuidados','alimentacao','suplementos','financeiro','ajustes','instalar'].indexOf(nome)>=0?'true':'false');
   document.querySelectorAll('.guia-panel').forEach(function(pn){pn.classList.toggle('hidden',pn.dataset.panel!==nome);});
   fecharMais();
   try{localStorage.setItem(guiaChave,nome);}catch(e){}
