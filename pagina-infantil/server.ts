@@ -1,0 +1,776 @@
+// Página infantil privada — servidor Bun sem dependências externas.
+// Autenticação por cookie HttpOnly assinado; estado e fotos em DATA_DIR.
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, readdirSync } from "node:fs";
+import { join, extname } from "node:path";
+
+const PORT = Number(process.env.PORT || 3000);
+const DATA_DIR = process.env.DATA_DIR || "/data";
+const PHOTO_DIR = join(DATA_DIR, "photos");
+const STATE_FILE = join(DATA_DIR, "state.json");
+const AUTH_FILE = join(DATA_DIR, "auth.json");
+const SESSION_SECRET = process.env.SESSION_SECRET || "";
+const INDEX_FILE = join(import.meta.dir, "public", "index.html");
+const ASSETS_DIR = join(import.meta.dir, "public", "assets");
+
+mkdirSync(PHOTO_DIR, { recursive: true });
+
+// ---------- Conteúdo canônico (validação no servidor) ----------
+type DayDef = {
+  words: string[]; icons: string[]; sentence: string; historyCorrect: number;
+  word: string; home: string[]; gameOfDay: string; spellWord: string;
+};
+const DAYS: Record<number, DayDef> = {
+  1: { words: ["red", "blue", "yellow", "green"], icons: ["🔴", "🔵", "🟡", "🟢"], sentence: "I like blue", historyCorrect: 0, word: "esplêndido", home: ["cama", "brinquedos", "roupa-suja"], gameOfDay: "memory", spellWord: "blue" },
+  2: { words: ["dog", "cat", "bird", "fish"], icons: ["🐶", "🐱", "🐦", "🐠"], sentence: "I have two cats", historyCorrect: 1, word: "sereno", home: ["mesa", "sapatos", "planta"], gameOfDay: "quiz", spellWord: "bird" },
+  3: { words: ["one", "two", "three", "four"], icons: ["1️⃣", "2️⃣", "3️⃣", "4️⃣"], sentence: "I have three books", historyCorrect: 2, word: "perseverança", home: ["mochila", "mesa-estudos", "livros"], gameOfDay: "spell", spellWord: "three" },
+  4: { words: ["apple", "banana", "bread", "milk"], icons: ["🍎", "🍌", "🍞", "🥛"], sentence: "I like bananas", historyCorrect: 0, word: "generoso", home: ["compras", "limpar-mesa", "doar"], gameOfDay: "memory", spellWord: "apple" },
+  5: { words: ["head", "hand", "eye", "foot"], icons: ["🙂", "✋", "👁️", "🦶"], sentence: "Touch your head", historyCorrect: 1, word: "admirável", home: ["dobrar-roupas", "quarto", "varrer"], gameOfDay: "quiz", spellWord: "hand" },
+  6: { words: ["sun", "moon", "tree", "flower"], icons: ["☀️", "🌙", "🌳", "🌸"], sentence: "The sun is yellow", historyCorrect: 2, word: "valentia", home: ["organizar-brinquedos", "sala", "ler"], gameOfDay: "spell", spellWord: "flower" },
+  7: { words: ["hello", "please", "thank you", "goodbye"], icons: ["👋", "🙏", "💛", "🌈"], sentence: "Thank you very much", historyCorrect: 0, word: "gratidão", home: ["cama", "cozinha", "bilhete"], gameOfDay: "quiz", spellWord: "hello" },
+};
+
+// Afazeres de casa padrão de cada dia (o pai pode editar no painel).
+const HOME_DEFAULTS: Record<number, { id: string; icon: string; title: string; desc: string; stars: number }[]> = {
+  1: [
+    { id: "cama", icon: "🛏️", title: "Arrumar a cama", desc: "Estique o lençol e deixe o travesseiro no lugar.", stars: 2 },
+    { id: "brinquedos", icon: "🧸", title: "Guardar os brinquedos", desc: "Guarde os brinquedos na caixa ou na prateleira.", stars: 2 },
+    { id: "roupa-suja", icon: "👕", title: "Roupa suja no cesto", desc: "Leve a roupa suja para o cesto de roupas.", stars: 2 },
+  ],
+  2: [
+    { id: "mesa", icon: "🍽️", title: "Pôr a mesa", desc: "Coloque os pratos e talheres na mesa com cuidado.", stars: 2 },
+    { id: "sapatos", icon: "👟", title: "Guardar os sapatos", desc: "Guarde os sapatos no lugar certo, um do lado do outro.", stars: 2 },
+    { id: "planta", icon: "🪴", title: "Regar uma planta", desc: "Regue uma plantinha com um copo de água, sem exagerar.", stars: 2 },
+  ],
+  3: [
+    { id: "mochila", icon: "🎒", title: "Arrumar a mochila", desc: "Confira a mochila e deixe tudo pronto para amanhã.", stars: 2 },
+    { id: "mesa-estudos", icon: "✏️", title: "Arrumar a mesa de estudos", desc: "Deixe a mesa limpa, com lápis e caderno no lugar.", stars: 2 },
+    { id: "livros", icon: "📚", title: "Organizar os livros", desc: "Arrume os livros em fila, do maior para o menor.", stars: 2 },
+  ],
+  4: [
+    { id: "compras", icon: "🛍️", title: "Guardar as compras", desc: "Ajude a guardar as compras no armário ou na geladeira.", stars: 2 },
+    { id: "limpar-mesa", icon: "🧽", title: "Limpar a mesa", desc: "Passe um paninho na mesa depois da refeição.", stars: 2 },
+    { id: "doar", icon: "🎁", title: "Separar um brinquedo para doar", desc: "Escolha um brinquedo em bom estado para doar a outra criança.", stars: 2 },
+  ],
+  5: [
+    { id: "dobrar-roupas", icon: "👗", title: "Dobrar roupas", desc: "Dobre três peças de roupa e guarde na gaveta.", stars: 2 },
+    { id: "quarto", icon: "🛋️", title: "Arrumar o quarto", desc: "Deixe o chão do quarto livre e tudo no seu lugar.", stars: 2 },
+    { id: "varrer", icon: "🧹", title: "Varrer um cantinho", desc: "Varra um cantinho da casa com a vassoura, com cuidado.", stars: 2 },
+  ],
+  6: [
+    { id: "organizar-brinquedos", icon: "🧩", title: "Organizar os brinquedos por tipo", desc: "Separe os brinquedos: bonecas com bonecas, blocos com blocos.", stars: 2 },
+    { id: "sala", icon: "🛋️", title: "Ajudar a arrumar a sala", desc: "Guarde o que estiver fora do lugar na sala.", stars: 2 },
+    { id: "ler", icon: "📖", title: "Ler por 10 minutos", desc: "Escolha um livro e leia por 10 minutos, no seu cantinho.", stars: 2 },
+  ],
+  7: [
+    { id: "cama", icon: "🛏️", title: "Arrumar a cama caprichado", desc: "Arruma a cama com capricho, como num hotel!", stars: 2 },
+    { id: "cozinha", icon: "🍳", title: "Ajudar na cozinha", desc: "Ajude a guardar a louça seca ou a pôr a mesa.", stars: 2 },
+    { id: "bilhete", icon: "💌", title: "Bilhete de gratidão", desc: "Escreva ou desenhe um bilhete agradecendo alguém da família.", stars: 2 },
+  ],
+};
+function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
+  if (!Array.isArray(list) || list.length < 1 || list.length > 8) return null;
+  const seen = new Set<string>();
+  const out: any[] = [];
+  for (const m of list) {
+    const title = String(m?.title || "").trim().slice(0, 80);
+    if (!title) return null;
+    let id = String(m?.id || "").trim().slice(0, 48).replace(/[^A-Za-z0-9_-]/g, "");
+    if (!id || seen.has(id)) id = "afazer-" + randomBytes(4).toString("hex");
+    seen.add(id);
+    out.push({
+      id,
+      icon: String(m?.icon || "🧹").trim().slice(0, 4) || "🧹",
+      title,
+      desc: String(m?.desc || "").trim().slice(0, 200),
+      stars: Math.min(20, Math.max(1, Math.floor(Number(m?.stars) || 2))),
+    });
+  }
+  return out;
+}
+const SHOP: Record<string, number> = { laco: 20, oculos: 30, chapeu: 40, fones: 50, coroa: 80, varinha: 100 };
+const PET_TYPES = ["gato", "cachorro", "coelho", "passarinho", "tartaruga", "hamster"];
+// Acessórios do bichinho: alguns custam moedas, outros estrelas.
+const PET_SHOP: Record<string, { coins?: number; stars?: number }> = {
+  laco: { coins: 15 }, oculos: { coins: 25 }, chapeu: { coins: 35 },
+  bandana: { stars: 15 }, coroa: { coins: 50 }, plaquinha: { stars: 30 },
+};
+const GAME_TYPES = ["memory", "quiz", "spell"];
+
+// ---------- Estado ----------
+function emptyDay() {
+  return {
+    english: { listen: false, match: false, sentence: false, awarded: false },
+    history: { done: false, attempts: 0 },
+    word: { done: false, sentence: "" },
+    home: {} as Record<string, { status: string; photoId: string | null; awarded: boolean; at: string | null }>,
+    art: { status: "pending", photoId: null as string | null, awarded: false, at: null as string | null },
+    gameOfDayAwarded: false,
+  };
+}
+function defaultState(): any {
+  const days: any = {}, games: any = {};
+  for (let d = 1; d <= 7; d++) {
+    days[d] = emptyDay();
+    for (const m of DAYS[d].home) days[d].home[m] = { status: "pending", photoId: null, awarded: false, at: null };
+    games[d] = { memory: false, quiz: false, spell: false };
+  }
+  return {
+    version: 1, childName: "", unlockedDay: 1,
+    homeMissions: JSON.parse(JSON.stringify(HOME_DEFAULTS)),
+    stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
+    avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
+    pet: { type: "gato", name: "", accessory: "", owned: [] as string[] },
+    avatar3d: { skin: 1, outfit: "vestido", outfitColor: "rosa", hair: "solto", hairColor: "castanho", accessory: "laco", shoes: "rosa", pet: "gato", owned: [] as string[] },
+    days, games,
+    rewards: [
+      { id: "filme", icon: "🎬", title: "Filme em família", cost: 40 },
+      { id: "praca", icon: "🛝", title: "Passeio na praça", cost: 60 },
+      { id: "sorvete", icon: "🍦", title: "Sorvete especial", cost: 80 },
+      { id: "jogos", icon: "🎲", title: "Noite de jogos", cost: 100 },
+      { id: "livro", icon: "📚", title: "Um livro novo", cost: 150 },
+    ],
+    rewardRequests: [] as any[],
+    photos: [] as any[],
+    stats: {
+      seconds: 0, todayDate: "", todaySeconds: 0,
+      areas: {
+        english: { correct: 0, attempts: 0 }, history: { correct: 0, attempts: 0 },
+        word: { correct: 0, attempts: 0 }, game: { correct: 0, attempts: 0 },
+      },
+      difficulties: [] as any[],
+    },
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+}
+let state: any = defaultState();
+try {
+  if (existsSync(STATE_FILE)) {
+    const loaded = JSON.parse(readFileSync(STATE_FILE, "utf8"));
+    state = { ...defaultState(), ...loaded };
+    // Garante estrutura completa mesmo se o arquivo for de versão anterior.
+    const base = defaultState();
+    for (let d = 1; d <= 7; d++) {
+      state.days[d] = { ...base.days[d], ...(loaded.days?.[d] || {}) };
+      state.days[d].english = { ...base.days[d].english, ...(loaded.days?.[d]?.english || {}) };
+      state.days[d].home = { ...base.days[d].home, ...(loaded.days?.[d]?.home || {}) };
+      state.games[d] = { ...base.games[d], ...(loaded.games?.[d] || {}) };
+    }
+    state.avatar = { ...base.avatar, ...(loaded.avatar || {}) };
+    state.pet = { ...base.pet, ...(loaded.pet || {}) };
+    if (!PET_TYPES.includes(state.pet.type)) state.pet.type = "gato";
+    if (!Array.isArray(state.pet.owned)) state.pet.owned = [];
+    state.avatar3d = { ...base.avatar3d, ...(loaded.avatar3d || {}) };
+    if (!Array.isArray(state.avatar3d.owned)) state.avatar3d.owned = [];
+    state.homeMissions = {};
+    for (let d = 1; d <= 7; d++) {
+      const clean = cleanHomeMissions(loaded.homeMissions?.[d]);
+      state.homeMissions[d] = clean || JSON.parse(JSON.stringify(HOME_DEFAULTS[d]));
+      for (const m of state.homeMissions[d]) {
+        if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
+      }
+    }
+    state.stats = { ...base.stats, ...(loaded.stats || {}) };
+    state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };
+  }
+} catch (e) { console.error("Falha ao ler state.json, começando do zero:", e); }
+
+function save() {
+  state.updatedAt = new Date().toISOString();
+  const tmp = STATE_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(state, null, 2));
+  renameSync(tmp, STATE_FILE);
+}
+if (!existsSync(STATE_FILE)) save();
+
+// Hashes trocados pelo painel do pai ficam em auth.json (nunca vão para o cliente).
+let authOverrides: any = {};
+try { if (existsSync(AUTH_FILE)) authOverrides = JSON.parse(readFileSync(AUTH_FILE, "utf8")); } catch {}
+function saveAuth() { writeFileSync(AUTH_FILE, JSON.stringify(authOverrides)); }
+
+// ---------- Autenticação ----------
+function hashCode(code: string): string {
+  const salt = randomBytes(16);
+  return salt.toString("hex") + ":" + scryptSync(code, salt, 64).toString("hex");
+}
+function verifyCode(code: string, stored: string | undefined): boolean {
+  if (!stored || !code) return false;
+  const [saltHex, hashHex] = stored.split(":");
+  if (!saltHex || !hashHex) return false;
+  try {
+    const expected = Buffer.from(hashHex, "hex");
+    const actual = scryptSync(code, Buffer.from(saltHex, "hex"), expected.length);
+    return expected.length === actual.length && timingSafeEqual(expected, actual);
+  } catch { return false; }
+}
+function storedHash(role: string): string | undefined {
+  if (role === "child") return authOverrides.child || process.env.CHILD_CODE_HASH;
+  return authOverrides.parent || process.env.PARENT_PIN_HASH;
+}
+function sign(payload: string): string {
+  return createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
+}
+function makeSession(role: string): string {
+  const payload = Buffer.from(JSON.stringify({ role, exp: Date.now() + 7 * 24 * 3600 * 1000 })).toString("base64url");
+  return payload + "." + sign(payload);
+}
+function readSession(req: Request): string | null {
+  if (!SESSION_SECRET) return null;
+  const cookie = req.headers.get("cookie") || "";
+  const m = cookie.match(/(?:^|;\s*)sessao=([^;]+)/);
+  if (!m) return null;
+  const [payload, sig] = decodeURIComponent(m[1]).split(".");
+  if (!payload || !sig) return null;
+  const expected = sign(payload);
+  if (sig.length !== expected.length || !timingSafeEqual(Buffer.from(sig), Buffer.from(expected))) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, "base64url").toString());
+    if (data.exp < Date.now()) return null;
+    if (data.role !== "child" && data.role !== "parent") return null;
+    return data.role;
+  } catch { return null; }
+}
+
+// Limite de tentativas de login por IP: 8 falhas em 15 minutos.
+const loginFails = new Map<string, number[]>();
+function loginBlocked(ip: string): boolean {
+  const now = Date.now();
+  const list = (loginFails.get(ip) || []).filter((t) => now - t < 15 * 60 * 1000);
+  loginFails.set(ip, list);
+  return list.length >= 8;
+}
+function recordLoginFail(ip: string) {
+  const list = loginFails.get(ip) || [];
+  list.push(Date.now());
+  loginFails.set(ip, list);
+}
+
+// ---------- Respostas ----------
+const SECURITY_HEADERS: Record<string, string> = {
+  "X-Robots-Tag": "noindex, nofollow, noarchive",
+  "X-Content-Type-Options": "nosniff",
+  "X-Frame-Options": "DENY",
+  "Referrer-Policy": "no-referrer",
+  "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'self'",
+};
+function json(data: any, status = 200, extra: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS, ...extra },
+  });
+}
+const err = (msg: string, status = 400) => json({ error: msg }, status);
+
+function awardStars(n: number) { state.stars += n; state.totalStarsEarned += n; }
+function awardCoins(n: number) { state.coins += n; state.totalCoinsEarned += n; }
+function noteAttempt(area: string, correct: boolean, day: number, detail: string) {
+  const a = state.stats.areas[area];
+  if (a) { a.attempts++; if (correct) a.correct++; }
+  if (!correct && detail) {
+    state.stats.difficulties.unshift({ area, day, detail: String(detail).slice(0, 160), at: new Date().toISOString() });
+    state.stats.difficulties = state.stats.difficulties.slice(0, 60);
+  }
+}
+function maybeUnlockNext(day: number) {
+  const d = state.days[day];
+  if (d.english.awarded && d.history.done && d.word.done && day < 7 && state.unlockedDay < day + 1) {
+    state.unlockedDay = day + 1;
+  }
+}
+const norm = (s: any) => String(s || "").trim().toLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
+
+// ---------- Fotos ----------
+const MIME_EXT: Record<string, string> = { "image/jpeg": "jpg", "image/png": "png", "image/webp": "webp" };
+function checkMagic(buf: Buffer, mime: string): boolean {
+  if (mime === "image/jpeg") return buf[0] === 0xff && buf[1] === 0xd8;
+  if (mime === "image/png") return buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47;
+  if (mime === "image/webp") return buf.toString("ascii", 0, 4) === "RIFF" && buf.toString("ascii", 8, 12) === "WEBP";
+  return false;
+}
+function savePhoto(dataUrl: string, day: number, kind: string, missionId: string | null): any | null {
+  const m = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(dataUrl || "");
+  if (!m) return null;
+  const buf = Buffer.from(m[2], "base64");
+  if (buf.length < 40 || buf.length > 2_500_000) return null;
+  if (!checkMagic(buf, m[1])) return null;
+  const id = Date.now().toString(36) + randomBytes(6).toString("hex");
+  const file = id + "." + MIME_EXT[m[1]];
+  writeFileSync(join(PHOTO_DIR, file), buf);
+  const photo = { id, day, kind, missionId, status: "waiting", file, mime: m[1], at: new Date().toISOString() };
+  state.photos.unshift(photo);
+  return photo;
+}
+function deletePhotoFile(photo: any) {
+  try { unlinkSync(join(PHOTO_DIR, photo.file)); } catch {}
+}
+
+// ---------- Servidor ----------
+const server = Bun.serve({
+  port: PORT,
+  async fetch(req, srv) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+    const method = req.method;
+    const role = readSession(req);
+    const secure = req.headers.get("x-forwarded-proto") === "https" || url.protocol === "https:";
+    const cookieAttrs = `HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 24 * 3600}${secure ? "; Secure" : ""}`;
+
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")) });
+    if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
+    if (path === "/" || path === "/index.html") {
+      return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
+    }
+    const PUBLIC_FILES: Record<string, string> = {
+      "/favicon.ico": "image/png",
+      "/favicon.png": "image/png",
+      "/apple-touch-icon.png": "image/png",
+      "/icon-192.png": "image/png",
+      "/icon-512.png": "image/png",
+      "/manifest.webmanifest": "application/manifest+json",
+      "/coruja-exploradora.webp": "image/webp",
+      "/avatar3d.js": "text/javascript; charset=utf-8",
+      "/vendor/three.module.js": "text/javascript; charset=utf-8",
+      "/vendor/three.core.js": "text/javascript; charset=utf-8",
+    };
+    if (path in PUBLIC_FILES) {
+      const fileName = path === "/favicon.ico" ? "favicon.png" : path.slice(1);
+      const file = join(import.meta.dir, "public", fileName);
+      if (!existsSync(file)) return err("Não encontrado.", 404);
+      return new Response(Bun.file(file), {
+        headers: { "Content-Type": PUBLIC_FILES[path], "Cache-Control": "public, max-age=86400", ...SECURITY_HEADERS },
+      });
+    }
+    // Recortes do avatar/bichinho: só para quem fez login, como o resto da página.
+    if (path.startsWith("/assets/")) {
+      if (!role) return err("Faça login para continuar.", 401);
+      const name = path.slice("/assets/".length);
+      if (!/^avatar-[a-z]+\.webp$/.test(name)) return err("Não encontrado.", 404);
+      const file = join(ASSETS_DIR, name);
+      if (!existsSync(file)) return err("Não encontrado.", 404);
+      return new Response(Bun.file(file), {
+        headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600", ...SECURITY_HEADERS },
+      });
+    }
+    // Áudios curtos de inglês e da palavra culta: só para quem fez login.
+    if (path.startsWith("/audio/")) {
+      if (!role) return err("Faça login para continuar.", 401);
+      const name = path.slice("/audio/".length);
+      if (!/^(en|pt)\/(day[1-7]|extra)-[a-z-]+\.mp3$/.test(name)) return err("Não encontrado.", 404);
+      const file = join(import.meta.dir, "public", "audio", name);
+      if (!existsSync(file)) return err("Não encontrado.", 404);
+      return new Response(Bun.file(file), {
+        headers: { "Content-Type": "audio/mpeg", "Cache-Control": "private, max-age=86400", ...SECURITY_HEADERS },
+      });
+    }
+    if (!path.startsWith("/api/")) return err("Não encontrado.", 404);
+
+    let body: any = {};
+    if (method === "POST" || method === "DELETE") {
+      const text = await req.text();
+      if (text.length > 4_000_000) return err("Pedido muito grande.", 413);
+      if (text) { try { body = JSON.parse(text); } catch { return err("JSON inválido."); } }
+    }
+
+    // --- Login / logout / sessão ---
+    if (path === "/api/login" && method === "POST") {
+      if (!SESSION_SECRET || !storedHash("child") || !storedHash("parent"))
+        return err("A página ainda não foi configurada. Avise o pai.", 503);
+      const ip = srv.requestIP(req)?.address || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
+      if (loginBlocked(ip)) return err("Muitas tentativas. Espere 15 minutos e tente de novo.", 429);
+      const wanted = body.role === "parent" ? "parent" : "child";
+      const code = String(body.code || "");
+      if (!verifyCode(code, storedHash(wanted))) {
+        recordLoginFail(ip);
+        await Bun.sleep(600);
+        return err(wanted === "parent" ? "Senha incorreta." : "Código incorreto. Confira e tente de novo.", 401);
+      }
+      loginFails.delete(ip);
+      return json({ ok: true, role: wanted }, 200, { "Set-Cookie": `sessao=${encodeURIComponent(makeSession(wanted))}; ${cookieAttrs}` });
+    }
+    if (path === "/api/logout" && method === "POST") {
+      return json({ ok: true }, 200, { "Set-Cookie": `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}` });
+    }
+    if (!role) return err("Faça login para continuar.", 401);
+    if (path === "/api/me" && method === "GET") return json({ role });
+    if (path === "/api/state" && method === "GET") return json({ role, state });
+
+    // Foto: só autenticado, nunca pública.
+    const photoMatch = path.match(/^\/api\/photos\/([A-Za-z0-9]+)$/);
+    if (photoMatch && method === "GET") {
+      const photo = state.photos.find((p: any) => p.id === photoMatch[1]);
+      if (!photo || !existsSync(join(PHOTO_DIR, photo.file))) return err("Foto não encontrada.", 404);
+      return new Response(Bun.file(join(PHOTO_DIR, photo.file)), {
+        headers: { "Content-Type": photo.mime, "Cache-Control": "private, no-store", ...SECURITY_HEADERS },
+      });
+    }
+    if (photoMatch && method === "DELETE") {
+      const idx = state.photos.findIndex((p: any) => p.id === photoMatch[1]);
+      if (idx < 0) return err("Foto não encontrada.", 404);
+      const photo = state.photos[idx];
+      if (role !== "parent" && photo.status !== "waiting") return err("Esta foto já foi avaliada.", 403);
+      // Se a missão apontava para esta foto, volta para pendente.
+      const d = state.days[photo.day];
+      if (photo.kind === "art" && d?.art.photoId === photo.id) { d.art = { status: "pending", photoId: null, awarded: d.art.awarded, at: null }; }
+      if (photo.kind === "home" && photo.missionId && d?.home[photo.missionId]?.photoId === photo.id) {
+        const awarded = d.home[photo.missionId].awarded;
+        d.home[photo.missionId] = { status: "pending", photoId: null, awarded, at: null };
+      }
+      deletePhotoFile(photo);
+      state.photos.splice(idx, 1);
+      save();
+      return json({ ok: true, state });
+    }
+
+    const day = Number(body.day);
+    const dayOk = Number.isInteger(day) && day >= 1 && day <= 7;
+    const dayUnlocked = dayOk && day <= state.unlockedDay;
+
+    // --- Tempo de uso (batimento do cliente, com teto) ---
+    if (path === "/api/time" && method === "POST") {
+      const secs = Math.min(120, Math.max(0, Number(body.seconds) || 0));
+      if (role === "child") {
+        state.stats.seconds += secs;
+        const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+        if (state.stats.todayDate !== today) { state.stats.todayDate = today; state.stats.todaySeconds = 0; }
+        state.stats.todaySeconds = (state.stats.todaySeconds || 0) + secs;
+        save();
+      }
+      return json({ ok: true, seconds: state.stats.seconds });
+    }
+
+    // --- Tentativas (acertos e dificuldades) ---
+    if (path === "/api/attempt" && method === "POST") {
+      if (!dayUnlocked) return err("Este mundo ainda está fechado.", 403);
+      const area = ["english", "history", "word", "game"].includes(body.area) ? body.area : null;
+      if (!area) return err("Área inválida.");
+      noteAttempt(area, Boolean(body.correct), day, String(body.detail || ""));
+      save();
+      return json({ ok: true });
+    }
+
+    // --- Conclusão de partes (estrelas concedidas uma única vez) ---
+    if (path === "/api/complete" && method === "POST") {
+      if (!dayUnlocked) return err("Este mundo ainda está fechado.", 403);
+      const def = DAYS[day], d = state.days[day], part = String(body.part || "");
+      let stars = 0, coins = 0, correct = true;
+
+      if (part === "english-listen") {
+        const heard: string[] = Array.isArray(body.heard) ? body.heard.map(norm) : [];
+        if (!def.words.every((w) => heard.includes(norm(w)))) return err("Ouça as 4 palavras primeiro.");
+        d.english.listen = true;
+      } else if (part === "english-match") {
+        const matches = body.matches || {};
+        const ok = def.words.every((w, i) => matches[w] === def.icons[i]);
+        noteAttempt("english", ok, day, ok ? "" : "Ligar palavra e figura");
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        d.english.match = true;
+      } else if (part === "english-sentence") {
+        const ok = norm(body.sentence) === norm(def.sentence);
+        noteAttempt("english", ok, day, ok ? "" : `Montar a frase: ${String(body.sentence || "").slice(0, 60)}`);
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        d.english.sentence = true;
+      } else if (part === "history") {
+        const ok = Number(body.answerIndex) === def.historyCorrect;
+        d.history.attempts++;
+        noteAttempt("history", ok, day, ok ? "" : "Pergunta de história");
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        if (!d.history.done) { d.history.done = true; stars = 5; awardStars(5); }
+      } else if (part === "word") {
+        const sentence = String(body.sentence || "").trim().slice(0, 300);
+        if (sentence.split(/\s+/).filter(Boolean).length < 3) return err("Escreva uma frase com pelo menos 3 palavras.");
+        noteAttempt("word", true, day, "");
+        if (!d.word.done) { d.word.done = true; d.word.sentence = sentence; stars = 3; awardStars(3); }
+        else d.word.sentence = sentence;
+      } else if (part === "game") {
+        const type = String(body.gameType || "");
+        if (!GAME_TYPES.includes(type)) return err("Jogo inválido.");
+        let ok = false;
+        if (type === "memory") ok = Number(body.pairs) >= 4;
+        if (type === "quiz") ok = Number(body.score) >= 3 && Number(body.total) >= 4;
+        if (type === "spell") ok = norm(body.word) === norm(def.spellWord);
+        noteAttempt("game", ok, day, ok ? "" : `Jogo ${type}`);
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        if (!state.games[day][type]) { state.games[day][type] = true; coins = 10; awardCoins(10); }
+        if (type === def.gameOfDay && !d.gameOfDayAwarded) { d.gameOfDayAwarded = true; stars = 5; awardStars(5); }
+      } else return err("Parte inválida.");
+
+      // Inglês completo (3 etapas) vale 5 estrelas, uma vez.
+      if (part.startsWith("english") && d.english.listen && d.english.match && d.english.sentence && !d.english.awarded) {
+        d.english.awarded = true; stars += 5; awardStars(5);
+      }
+      maybeUnlockNext(day);
+      save();
+      return json({ ok: true, correct, stars, coins, state });
+    }
+
+    // --- Missões de casa e artes (foto opcional; aguardando aprovação) ---
+    if (path === "/api/missions/submit" && method === "POST") {
+      if (!dayUnlocked) return err("Este mundo ainda está fechado.", 403);
+      const kind = body.kind === "art" ? "art" : body.kind === "home" ? "home" : null;
+      if (!kind) return err("Tipo inválido.");
+      const d = state.days[day];
+      let slot: any, missionId: string | null = null;
+      if (kind === "art") slot = d.art;
+      else {
+        missionId = String(body.missionId || "");
+        const mission = (state.homeMissions[day] || []).find((m: any) => m.id === missionId);
+        if (!mission) return err("Missão inválida.");
+        if (!d.home[missionId]) d.home[missionId] = { status: "pending", photoId: null, awarded: false, at: null };
+        slot = d.home[missionId];
+        slot.stars = mission.stars;
+      }
+      if (slot.status === "approved") return err("Esta missão já foi aprovada.", 409);
+      if (slot.status === "waiting") return err("Esta missão já está esperando aprovação.", 409);
+      let photo: any = null;
+      if (body.photoDataUrl) {
+        photo = savePhoto(String(body.photoDataUrl), day, kind, missionId);
+        if (!photo) return err("A foto não pôde ser enviada. Tente outra foto.");
+      }
+      slot.status = "waiting";
+      slot.photoId = photo ? photo.id : null;
+      slot.at = new Date().toISOString();
+      save();
+      return json({ ok: true, state });
+    }
+
+    // --- Avatar e lojinha ---
+    if (path === "/api/avatar" && method === "POST") {
+      const a = body.avatar || {};
+      const clamp = (v: any, max: number) => Math.min(max, Math.max(0, Math.floor(Number(v) || 0)));
+      const accessory = String(a.accessory || "");
+      if (accessory && !(accessory in SHOP)) return err("Acessório inválido.");
+      if (accessory && !state.avatar.owned.includes(accessory)) return err("Você ainda não tem este acessório.", 403);
+      state.avatar = {
+        skin: clamp(a.skin, 4), hair: clamp(a.hair, 4), hairColor: clamp(a.hairColor, 5),
+        outfit: clamp(a.outfit, 4), accessory, owned: state.avatar.owned,
+      };
+      save();
+      return json({ ok: true, state });
+    }
+    if (path === "/api/shop/buy" && method === "POST") {
+      const item = String(body.itemId || "");
+      if (!(item in SHOP)) return err("Item inválido.");
+      if (state.avatar.owned.includes(item)) return err("Você já tem este item.", 409);
+      if (state.coins < SHOP[item]) return err("Moedas insuficientes. Jogue mais um pouquinho!", 402);
+      state.coins -= SHOP[item];
+      state.avatar.owned.push(item);
+      state.avatar.accessory = item;
+      save();
+      return json({ ok: true, state });
+    }
+
+    // --- Bichinho companheiro ---
+    if (path === "/api/pet" && method === "POST") {
+      const p = body.pet || {};
+      const type = String(p.type || state.pet.type);
+      if (!PET_TYPES.includes(type)) return err("Bichinho inválido.");
+      const accessory = String(p.accessory ?? state.pet.accessory ?? "");
+      if (accessory && !(accessory in PET_SHOP)) return err("Acessório inválido.");
+      if (accessory && !state.pet.owned.includes(accessory)) return err("Você ainda não tem este acessório do bichinho.", 403);
+      state.pet = {
+        type,
+        name: typeof p.name === "string" ? p.name.trim().slice(0, 24) : state.pet.name,
+        accessory, owned: state.pet.owned,
+      };
+      state.avatar3d.pet = type;
+      save();
+      return json({ ok: true, state });
+    }
+    if (path === "/api/pet/buy" && method === "POST") {
+      const item = String(body.itemId || "");
+      const price = PET_SHOP[item];
+      if (!price) return err("Item inválido.");
+      if (state.pet.owned.includes(item)) return err("Seu bichinho já tem este item.", 409);
+      if (price.coins && state.coins < price.coins) return err("Moedas insuficientes. Jogue mais um pouquinho!", 402);
+      if (price.stars && state.stars < price.stars) return err("Estrelas insuficientes para este acessório.", 402);
+      if (price.coins) state.coins -= price.coins;
+      if (price.stars) state.stars -= price.stars;
+      state.pet.owned.push(item);
+      state.pet.accessory = item;
+      save();
+      return json({ ok: true, state });
+    }
+
+    // --- Pedido de recompensa (debita estrelas) ---
+    // Avatar 3D personalizável: escolha salva e itens desbloqueáveis.
+    const AVATAR3D_OPTIONS: Record<string, string[]> = {
+      outfit: ["vestido", "macacao", "saia", "festa"],
+      outfitColor: ["rosa", "roxo", "azul", "menta", "coral", "dourado", "arcoiris"],
+      hair: ["solto", "coque", "trancinhas", "cacheado"],
+      hairColor: ["castanho", "preto", "loiro", "ruivo", "rosa", "azul"],
+      accessory: ["", "laco", "tiara", "chapeu", "coroa", "oculos", "fones", "varinha"],
+      shoes: ["rosa", "branco", "roxo", "vermelho", "dourado", "azul"],
+      pet: PET_TYPES,
+    };
+    const AVATAR3D_LOCKS: Record<string, { coins?: number; stars?: number }> = {
+      "outfit:macacao": { coins: 30 }, "outfit:saia": { coins: 50 }, "outfit:festa": { stars: 20 },
+      "outfitColor:dourado": { coins: 40 }, "outfitColor:arcoiris": { stars: 15 },
+      "hair:cacheado": { coins: 30 },
+      "hairColor:rosa": { coins: 40 }, "hairColor:azul": { coins: 40 },
+      "accessory:tiara": { coins: 35 },
+      "shoes:dourado": { coins: 30 },
+    };
+    const avatar3dUnlocked = (key: string) => {
+      if (!(key in AVATAR3D_LOCKS)) {
+        const acc = key.startsWith("accessory:") ? key.slice("accessory:".length) : "";
+        if (acc && acc !== "laco" && acc in SHOP) return state.avatar.owned.includes(acc);
+        return true;
+      }
+      return state.avatar3d.owned.includes(key);
+    };
+    if (path === "/api/avatar3d" && method === "POST") {
+      const a = body.avatar3d || {};
+      const next: any = { ...state.avatar3d };
+      next.skin = Math.max(0, Math.min(4, Number(a.skin) || 0));
+      for (const field of Object.keys(AVATAR3D_OPTIONS)) {
+        const value = String(a[field] ?? next[field] ?? "");
+        if (!AVATAR3D_OPTIONS[field].includes(value)) return err("Opção inválida do avatar.");
+        if (value && !avatar3dUnlocked(field + ":" + value)) return err("Este item ainda está bloqueado.", 403);
+        next[field] = value;
+      }
+      next.owned = state.avatar3d.owned;
+      state.avatar3d = next;
+      state.pet.type = next.pet;
+      save();
+      return json({ ok: true, state });
+    }
+    if (path === "/api/avatar3d/unlock" && method === "POST") {
+      const key = String(body.key || "");
+      const lock = AVATAR3D_LOCKS[key];
+      if (!lock) return err("Item inválido.");
+      if (state.avatar3d.owned.includes(key)) return err("Você já tem este item.", 409);
+      if (lock.coins && state.coins < lock.coins) return err("Moedas insuficientes. Jogue mais um pouquinho!", 402);
+      if (lock.stars && state.stars < lock.stars) return err("Estrelas insuficientes. Complete mais missões!", 402);
+      if (lock.coins) state.coins -= lock.coins;
+      if (lock.stars) state.stars -= lock.stars;
+      state.avatar3d.owned.push(key);
+      save();
+      return json({ ok: true, state });
+    }
+    if (path === "/api/rewards/request" && method === "POST") {
+      const reward = state.rewards.find((r: any) => r.id === String(body.rewardId || ""));
+      if (!reward) return err("Recompensa inválida.");
+      if (state.stars < reward.cost) return err("Estrelas insuficientes para esta recompensa.", 402);
+      state.stars -= reward.cost;
+      state.rewardRequests.unshift({
+        id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+        rewardId: reward.id, title: reward.title, icon: reward.icon, cost: reward.cost,
+        status: "requested", at: new Date().toISOString(),
+      });
+      save();
+      return json({ ok: true, state });
+    }
+
+    // --- Somente pai ---
+    if (path.startsWith("/api/parent/")) {
+      if (role !== "parent") return err("Esta área é só do pai.", 403);
+
+      if (path === "/api/parent/approve") {
+        if (!dayOk) return err("Dia inválido.");
+        const kind = body.kind === "art" ? "art" : "home";
+        const decision = body.decision === "redo" ? "redo" : "approved";
+        const d = state.days[day];
+        let slot: any, missionId: string | null = null;
+        if (kind === "art") slot = d.art;
+        else {
+          missionId = String(body.missionId || "");
+          if (!d.home[missionId]) return err("Missão inválida.");
+          slot = d.home[missionId];
+        }
+        if (slot.status !== "waiting") return err("Esta missão não está esperando aprovação.", 409);
+        slot.status = decision;
+        if (slot.photoId) {
+          const photo = state.photos.find((p: any) => p.id === slot.photoId);
+          if (photo) photo.status = decision;
+        }
+        let stars = 0;
+        if (decision === "approved" && !slot.awarded) {
+          slot.awarded = true;
+          const mission = (state.homeMissions[day] || []).find((m: any) => m.id === missionId);
+          stars = kind === "art" ? 6 : Math.min(20, Math.max(1, Math.floor(Number(slot.stars || mission?.stars) || 2)));
+          awardStars(stars);
+        }
+        save();
+        return json({ ok: true, stars, state });
+      }
+
+      if (path === "/api/parent/settings") {
+        if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
+        if (Array.isArray(body.rewards)) {
+          const clean = body.rewards.slice(0, 12).map((r: any, i: number) => ({
+            id: String(r.id || "recompensa-" + i).slice(0, 40),
+            icon: String(r.icon || "🎁").slice(0, 4),
+            title: String(r.title || "").trim().slice(0, 60),
+            cost: Math.min(10000, Math.max(1, Math.floor(Number(r.cost) || 1))),
+          })).filter((r: any) => r.title);
+          state.rewards = clean;
+        }
+        save();
+        return json({ ok: true, state });
+      }
+
+
+      if (path === "/api/parent/home-missions") {
+        const missions = cleanHomeMissions(body.missions);
+        if (!missions) return err("Confira os afazeres: cada um precisa de nome, e são de 1 a 8 por dia.");
+        const daysToApply = body.applyAll ? [1, 2, 3, 4, 5, 6, 7] : [day];
+        if (!body.applyAll && !dayOk) return err("Dia inválido.");
+        for (const d of daysToApply) {
+          state.homeMissions[d] = JSON.parse(JSON.stringify(missions));
+          for (const m of missions) {
+            if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
+          }
+        }
+        save();
+        return json({ ok: true, state });
+      }
+
+      if (path === "/api/parent/unlock") {
+        const n = Math.min(7, Math.max(1, Math.floor(Number(body.unlockedDay) || 1)));
+        state.unlockedDay = n;
+        save();
+        return json({ ok: true, state });
+      }
+
+      if (path === "/api/parent/reward-decision") {
+        const reqItem = state.rewardRequests.find((r: any) => r.id === String(body.requestId || ""));
+        if (!reqItem) return err("Pedido não encontrado.", 404);
+        if (reqItem.status !== "requested") return err("Este pedido já foi resolvido.", 409);
+        if (body.decision === "returned") { reqItem.status = "returned"; state.stars += reqItem.cost; }
+        else reqItem.status = "delivered";
+        reqItem.decidedAt = new Date().toISOString();
+        save();
+        return json({ ok: true, state });
+      }
+
+      if (path === "/api/parent/change-secret") {
+        const which = body.which === "child" ? "child" : "parent";
+        const code = String(body.newCode || "");
+        if (code.length < 4 || code.length > 64) return err("Use de 4 a 64 caracteres.");
+        authOverrides[which] = hashCode(code);
+        saveAuth();
+        return json({ ok: true });
+      }
+
+      if (path === "/api/parent/reset") {
+        if (body.confirm !== "ZERAR") return err('Digite ZERAR para confirmar.');
+        for (const photo of state.photos) deletePhotoFile(photo);
+        try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
+        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions;
+        const keepPet = { type: state.pet?.type || "gato", name: state.pet?.name || "" };
+        state = defaultState();
+        state.childName = keepName;
+        state.rewards = keepRewards;
+        state.homeMissions = keepHome;
+        for (let d = 1; d <= 7; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
+        state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
+        state.pet.name = keepPet.name;
+        save();
+        return json({ ok: true, state });
+      }
+      return err("Não encontrado.", 404);
+    }
+
+    return err("Não encontrado.", 404);
+  },
+});
+console.log(`Página infantil no ar na porta ${server.port} (dados em ${DATA_DIR})`);

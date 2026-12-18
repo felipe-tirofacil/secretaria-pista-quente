@@ -1,0 +1,102 @@
+# Página Infantil Privada
+
+Página privada para uma criança de 8 anos: 7 mundos (um por dia) com inglês
+(ouvir com voz do aparelho, ligar palavra à figura e montar frase), história
+do Brasil com linha do tempo e pergunta, palavra culta do dia, missões de
+casa, artes fora da tela (cortar, colar e criar), 3 jogos curtos, avatar e bichinho companheiro em seis duplas ilustradas (gatinho em fundo
+rosa, cachorrinho em fundo azul, coelhinho em fundo lilás, passarinho em
+fundo verde, tartaruguinha em fundo pêssego e hamster em fundo amarelo;
+recortes em `public/assets/`, servidos só para quem fez login), com nome do
+bichinho e acessórios desbloqueáveis com moedas ou estrelas, avatar 3D de blocos
+interativo (cabeça, tronco, braços e pernas em blocos arredondados, cabelo e
+roupas em camadas e bichinho também em blocos; girar com o dedo, trocar roupa, cor da roupa, cabelo, cor do
+cabelo, laço/acessório, sapato, tom de pele e bichinho companheiro, com
+itens desbloqueáveis por moedas/estrelas e escolha salva no servidor;
+modelo em `public/avatar3d.js` com Three.js em `public/vendor/`, carregado
+só ao abrir o avatar), estrelas/moedas/medalhas/recompensas e painel do pai.
+
+Os sons do inglês (palavras e frases dos 7 dias) e da palavra culta são
+arquivos MP3 próprios em `public/audio/`, servidos só para quem fez login;
+a voz do navegador fica apenas como reserva se um arquivo falhar. Todas as
+janelas (avatar, bichinho, painel do pai, área do pai e foto ampliada) abrem
+em tela cheia no celular, com rolagem natural e fechar sempre visível.
+
+O painel do pai reúne as opções do protótipo aprovado (resumo com tempo de
+hoje e dias de missão, acertos por área com barras e ponto de atenção,
+frases, aprovações com foto, galeria, recompensas editáveis com adicionar e
+remover, nome dela, liberar mundos inclusive todos de uma vez, trocar
+código/senha, zerar e a explicação do controle do celular) e a edição dos
+afazeres de casa: texto, explicação, ícone, estrelas, ordem, adicionar e
+remover, por dia ou para todos os dias, refletindo na guia Casa com foto e
+aprovação. As janelas abrem em fluxo normal da página (não fixas sobre ela),
+para o teclado do iPhone abrir e rolar até os campos editáveis.
+
+Sem anúncios, sem chat, sem links externos. A página tem `noindex` e só abre
+com código da criança ou senha do pai. Estado e fotos ficam no servidor, em
+`DATA_DIR`, e as fotos só são servidas para quem fez login.
+
+## Como rodar
+
+Requer [Bun](https://bun.sh) (sem dependências para instalar).
+
+```bash
+bun server.ts
+```
+
+## Variáveis de ambiente
+
+| Variável | Para que serve |
+|---|---|
+| `PORT` | Porta do servidor (a Railway define sozinha). Padrão: `3000`. |
+| `DATA_DIR` | Pasta persistente do estado e das fotos. Na Railway, monte um volume e use `/data`. Padrão: `/data`. |
+| `SESSION_SECRET` | Segredo que assina o cookie de login. Use um texto longo e aleatório. |
+| `CHILD_CODE_HASH` | Hash scrypt do código da criança, no formato `saltHex:hashHex`. |
+| `PARENT_PIN_HASH` | Hash scrypt da senha do pai, no mesmo formato. |
+
+Os códigos em si **nunca** vão para o código nem para as variáveis: só os
+hashes. Para gerar um hash (troque `SEU-CODIGO` pelo código escolhido, num
+terminal seu, sem compartilhar):
+
+```bash
+bun -e 'const {randomBytes,scryptSync}=require("node:crypto");const s=randomBytes(16);console.log(s.toString("hex")+":"+scryptSync("SEU-CODIGO",s,64).toString("hex"))'
+```
+
+Gere um para o código da criança (`CHILD_CODE_HASH`) e outro para a senha do
+pai (`PARENT_PIN_HASH`). Depois de entrar como pai, dá para trocar o código e
+a senha pelo painel (engrenagem): a troca fica guardada em `DATA_DIR/auth.json`
+e passa a valer no lugar das variáveis.
+
+## Railway (quando for publicar)
+
+1. Crie o serviço a partir desta pasta. O `railway.json` já define
+   `bun server.ts` e o healthcheck em `/health`.
+2. Adicione um **volume** montado em `/data` e defina `DATA_DIR=/data`,
+   senão o progresso e as fotos somem a cada novo deploy.
+3. Defina `SESSION_SECRET`, `CHILD_CODE_HASH` e `PARENT_PIN_HASH` nas
+   variáveis do serviço.
+4. Só então conecte o domínio. A página é privada: compartilhe o endereço só
+   com a família.
+
+## Regras do jogo (resumo)
+
+- Cada dia vale 30 estrelas: Inglês 5, História 5, Palavra culta 3,
+  Casa 6 (2 por missão, após aprovação do pai), Artes 6 (após aprovação) e
+  Jogo do dia 5.
+- Os 3 jogos (memória em inglês, quiz e monte a palavra) dão 10 moedas na
+  primeira conclusão de cada tipo em cada dia. Moedas compram acessórios do
+  avatar; estrelas trocam por recompensas (o pai entrega ou devolve).
+- O próximo mundo abre ao terminar inglês, história e palavra culta do dia
+  atual; o pai também pode liberar ou fechar mundos pelo painel.
+- Foto de missão/arte é opcional, é reduzida no aparelho antes de enviar,
+  tem prévia com trocar/apagar e fica `waiting` até o pai aprovar ou pedir
+  para refazer. Estrelas só chegam na aprovação, uma única vez.
+
+## Segurança
+
+- Cookie de sessão `HttpOnly`, assinado com HMAC-SHA256 (`SESSION_SECRET`),
+  `SameSite=Lax` e `Secure` quando a conexão é HTTPS.
+- Login com limite de 8 tentativas erradas por IP a cada 15 minutos.
+- O servidor valida as respostas (inglês, história, palavra, jogos) e concede
+  estrelas/moedas uma única vez por parte; aprovações, configurações e o
+  "zerar" exigem login do pai.
+- Cabeçalhos `noindex`, CSP sem origens externas, `X-Frame-Options: DENY`.
