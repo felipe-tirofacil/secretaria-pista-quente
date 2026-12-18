@@ -80,6 +80,14 @@ const ALUNAS: Record<
     mesAtual: "Mês 3 de 6",
     idade: "31 anos",
   },
+  anacecilia: {
+    nome: "Ana Cecília Santana Beltrão Lima",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 6,
+    objetivo: "Redução de gordura e hipertrofia",
+    mesAtual: "Treino atual",
+    idade: "29 anos",
+  },
 };
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
@@ -678,6 +686,103 @@ function cadastrarDouglas(): { concluidaEm: string } {
   return resultado;
 }
 const CADASTRO_DOUGLAS = cadastrarDouglas();
+// Cadastro da Ana Cecília Santana Beltrão Lima no painel (dados da tela
+// do MFIT enviada por Felipe em 18/12/2026) e importação da frequência
+// dela no MFIT de fevereiro a dezembro de 2026, para ela não perder os
+// dados do ano. Plano e vencimento não informados: Financeiro a definir,
+// sem bloqueio. Entra uma única vez; o marcador impede duplicar. Os dias
+// importados entram como treinos finalizados identificados como MFIT e
+// nunca duplicam um dia que já tenha registro.
+const FREQUENCIA_ANA_2026: Record<string, number[]> = {
+  "2026-02": [11, 12, 19, 20, 21, 22, 23, 24, 25, 26, 27],
+  "2026-03": [2, 3, 5, 6, 7, 9, 10, 11, 12, 13, 16, 17, 18, 19, 20, 23, 24, 25, 26, 27, 28, 30, 31],
+  "2026-04": [1, 2, 3, 4, 7, 8, 9, 10, 12, 13, 14, 15, 16, 17, 20, 22, 23, 24, 26, 27, 28],
+  "2026-05": [2, 4, 5, 6, 8, 9, 11, 12, 13, 15, 16, 18, 19, 20, 21, 22, 23, 25, 26, 27, 28, 29, 30],
+  "2026-06": [1, 2, 3, 5, 6, 8, 9, 10, 11, 12, 15, 16, 17, 18, 19, 22, 23, 24, 25, 26, 29],
+  "2026-07": [1, 2, 6, 7, 8, 9, 10, 13, 14, 15, 16, 18, 20, 22, 23, 24, 27, 28, 29, 30, 31],
+  "2026-08": [3, 4, 5, 6, 7, 10, 11, 12, 13, 14, 17, 18, 20, 21, 22, 24, 25, 26, 28, 31],
+  "2026-09": [1, 2, 4, 8, 9, 11, 14, 18, 21, 22, 24, 25, 28, 30],
+  "2026-10": [1, 2, 5, 6, 7, 8, 9, 11, 13, 14, 15, 16, 19, 26, 27, 28, 29, 30, 31],
+  "2026-11": [3, 4, 5, 6, 9, 10, 11, 16, 17, 20, 23, 24, 25, 26, 27, 28, 30],
+  "2026-12": [1, 2, 3, 4, 5, 7, 8, 9, 11, 14, 15, 16, 17, 18],
+};
+const CADASTRO_ANA_CECILIA_FILE = join(DATA_DIR, "mago-cadastro-ana-cecilia-20261218.json");
+function cadastrarAnaCecilia(): { concluidaEm: string; diasImportados: number } {
+  try {
+    if (existsSync(CADASTRO_ANA_CECILIA_FILE))
+      return JSON.parse(readFileSync(CADASTRO_ANA_CECILIA_FILE, "utf8")) as {
+        concluidaEm: string;
+        diasImportados: number;
+      };
+  } catch {}
+  const usuario = "anacecilia";
+  // WhatsApp de todo aluno que veio no print do MFIT fica registrado no
+  // painel para Felipe só clicar (regra dele em 18/12/2026): confere e
+  // completa o da Ana Cecília, da Talita e do Douglas.
+  const whatsappDosPrints: Record<string, string> = {
+    anacecilia: "5522999898545",
+    talitaramos: "5522997919591",
+    douglasfreitas: "5522999469474",
+  };
+  const perfis = loadPerfis();
+  for (const [aluno, whatsapp] of Object.entries(whatsappDosPrints)) {
+    if (!perfis[aluno]) perfis[aluno] = {};
+    if (perfis[aluno].whatsapp !== whatsapp) {
+      perfis[aluno].whatsapp = whatsapp;
+      perfis[aluno].atualizadoEm = new Date().toISOString();
+    }
+  }
+  if (!perfis[usuario].nascimento) {
+    perfis[usuario] = {
+      ...perfis[usuario],
+      whatsapp: whatsappDosPrints[usuario],
+      nascimento: "1997-08-20",
+      email: "annacecilia09@hotmail.com",
+      idade: "29 anos",
+      altura: perfis[usuario].altura ?? "",
+      peso: perfis[usuario].peso ?? "",
+      observacoes:
+        "Objetivo: redução de gordura e hipertrofia. Nível avançado. Rotina PROJETO MAGO 2 liberada em 18/12/2026. Plano e vencimento a definir com Felipe. Frequência do MFIT de fevereiro a dezembro de 2026 importada (204 dias).",
+      atualizadoEm: new Date().toISOString(),
+    };
+  }
+  savePerfis(perfis);
+  // Frequência importada: um registro finalizado por dia treinado, ao
+  // meio-dia de Brasília, sem duplicar dia que já tenha registro.
+  const todos = loadTreinos();
+  const existentes = todos[usuario] ?? [];
+  const diaKey = (iso: string) =>
+    new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const diasExistentes = new Set(existentes.map((r) => diaKey(r.inicio)));
+  const importados: RegistroTreino[] = [];
+  for (const [mes, dias] of Object.entries(FREQUENCIA_ANA_2026)) {
+    for (const dia of dias) {
+      const data = `${mes}-${String(dia).padStart(2, "0")}`;
+      if (diasExistentes.has(data)) continue;
+      const inicio = `${data}T15:00:00.000Z`;
+      importados.push({
+        id: `mfit-ana-${data}`,
+        treino: "MFIT",
+        inicio,
+        fim: inicio,
+        duracaoSegundos: 0,
+        seriesMarcadas: [],
+        observacao: "Dia treinado importado da frequência do MFIT.",
+        status: "finalizado",
+      });
+      diasExistentes.add(data);
+    }
+  }
+  todos[usuario] = [...importados, ...existentes].sort((a, b) =>
+    a.inicio < b.inicio ? -1 : a.inicio > b.inicio ? 1 : 0,
+  );
+  saveTreinos(todos);
+  const resultado = { concluidaEm: new Date().toISOString(), diasImportados: importados.length };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_ANA_CECILIA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_ANA_CECILIA = cadastrarAnaCecilia();
 function sessionSecret(): string {
   if (process.env.MAGO_SESSION_SECRET) return process.env.MAGO_SESSION_SECRET;
   try {
@@ -710,6 +815,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   // Douglas: contrato semestral igual ao da Talita, acesso até o fim de
   // 13/04/2027 em Brasília (14/04/2027, 02:59:59 UTC).
   douglasfreitas: Date.parse(process.env.MAGO_DOUGLASFREITAS_VALID_UNTIL ?? "2027-04-14T02:59:59.999Z"),
+  // Ana Cecília: plano e vencimento ainda não informados por Felipe;
+  // sem data, não bloqueia. Financeiro a definir no painel.
+  ...(process.env.MAGO_ANACECILIA_VALID_UNTIL
+    ? { anacecilia: Date.parse(process.env.MAGO_ANACECILIA_VALID_UNTIL) }
+    : {}),
 };
 // Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
 // A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
@@ -729,6 +839,9 @@ const SETUP_CODE_HASH: Record<string, string | undefined> = {
   douglasfreitas:
     process.env.MAGO_DOUGLAS_SETUP_CODE_HASH ??
     "21dc29fe7f7c52d1cb6ee729507a5ff2:26239a897f64980dcd2c1e82e5de9736ad6bd8be5b96c355825e75f5a901d94f68544f00fa9d9f2ffcb8eb96799f13124cf584fd851633681c8d14a43abcf444",
+  anacecilia:
+    process.env.MAGO_ANACECILIA_SETUP_CODE_HASH ??
+    "cf772b90381a15bd599bc54686af79b0:c019bc45cbe42e9f6646cce98b50d52afb6473e9340961fcc48386e12940350bea2c8a7b3d209de90de8a9c630660f89860e3c3f196a55ced37befee308c3211",
   // Painel do Felipe: código de primeiro acesso entregue só a ele;
   // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
   felipecruz:
@@ -828,7 +941,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "douglas-mes3-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "ana-cecilia-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -849,7 +962,7 @@ const server = Bun.serve({
       const registros = todos[usuario] ?? [];
       if (req.method === "GET") {
         const ativo = registros.find((r) => r.status === "em_andamento") ?? null;
-        return json({ ok: true, ativo, registros: registros.slice(-30).reverse() });
+        return json({ ok: true, ativo, registros: registros.slice(-500).reverse() });
       }
       if (req.method === "POST") {
         const body = (await req.json().catch(() => ({}))) as {
