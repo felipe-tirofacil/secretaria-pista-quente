@@ -920,6 +920,7 @@ const MIME: Record<string, string> = {
   ".jpeg": "image/jpeg",
   ".webp": "image/webp",
   ".svg": "image/svg+xml",
+  ".webmanifest": "application/manifest+json; charset=utf-8",
 };
 const SEGURANCA = {
   "X-Robots-Tag": "noindex, nofollow",
@@ -941,7 +942,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "fundo-feminino-escuro-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "instalar-celular-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1499,6 +1500,17 @@ const server = Bun.serve({
     if (path === "/assets/logo-mago.png") {
       const logo = serveArquivo(join(ROOT, "vitoriagomes/assets/logo-mago.png"), "public, max-age=86400");
       if (logo) return logo;
+    }
+
+    // Instalação na tela inicial: manifesto e ícones públicos com a
+    // logo MAGO, para o ícone instalado sair com nome e logo certos.
+    if (path === "/manifest.webmanifest") {
+      const manifesto = serveArquivo(join(ROOT, "manifest.webmanifest"), "public, max-age=86400");
+      if (manifesto) return manifesto;
+    }
+    if (path === "/assets/apple-touch-icon.png" || path === "/assets/icon-192.png" || path === "/assets/icon-512.png") {
+      const icone = serveArquivo(join(ROOT, path.slice(1)), "public, max-age=86400");
+      if (icone) return icone;
     }
 
     // Raiz = login. Já logada, cai direto na página dela.

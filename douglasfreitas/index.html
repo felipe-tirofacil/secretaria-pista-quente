@@ -7,7 +7,14 @@
 <meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
 <meta name="mago-versao" content="douglas-20261218-1">
 <script>window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});</script>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="/assets/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MAGO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
 <title>Treino do Douglas — TEAM MAGO</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -489,6 +496,7 @@ html[data-tema] .guia-btn[aria-selected="true"]{background:var(--terra);color:#f
 input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!important}
 /* frase motivacional do cartao Treino concluido: acompanha a cor/tema escolhido nos Ajustes */
 .story-box p.story-frase{color:var(--terra);font-size:1.15rem;font-weight:800;line-height:1.35;margin-top:14px}
+.instalar-passos{text-align:left;margin:0 auto;padding-left:24px;max-width:520px}.instalar-passos li{margin:8px 0}.instalar-passos strong{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -518,6 +526,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
 <button class="guia-btn" role="tab" aria-selected="false" data-guia="suplementos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Meus Suplementos</button>
 <button class="guia-btn" role="tab" aria-selected="false" data-guia="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Financeiro</button>
 <button class="guia-btn" role="tab" aria-selected="false" data-guia="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>Ajustes</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="instalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>Instalar no celular</button>
 </div></nav>
 
 <main class="wrap">
@@ -752,6 +761,34 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
       <p>Restaura a capa original e a cor azul padrão de uma vez, apagando os ajustes salvos.</p>
       <button type="button" class="ajustes-voltar" id="ajustesVoltarPadrao">Voltar ao padrão</button>
       <p class="ajustes-aviso" id="ajustesPadraoAviso" aria-live="polite"></p>
+    </div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="instalar">
+  <section aria-labelledby="instalar-titulo">
+    <h2 class="titulo-guia" id="instalar-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg><span>Instalar no celular</span></h2>
+    <p class="sec-intro">Instale a sua página na tela inicial do celular e abra como aplicativo, sem precisar caçar o link toda vez que for treinar.</p>
+    <div class="ajustes-card">
+      <h3>No iPhone</h3>
+      <ol class="instalar-passos">
+        <li>Abra a sua página no <strong>Safari</strong>.</li>
+        <li>Toque no botão de compartilhar, o quadradinho com a seta para cima.</li>
+        <li>Role a tela e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>
+        <li>Toque em <strong>“Adicionar”</strong>. O ícone MAGO fica na tela do seu celular e abre como aplicativo.</li>
+      </ol>
+    </div>
+    <div class="ajustes-card">
+      <h3>No Android</h3>
+      <ol class="instalar-passos">
+        <li>Abra a sua página no <strong>Chrome</strong>.</li>
+        <li>Toque nos <strong>três pontinhos</strong> do navegador.</li>
+        <li>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong> e confirme.</li>
+      </ol>
+    </div>
+    <div class="ajustes-card">
+      <h3>Depois de instalado</h3>
+      <p>É só tocar no ícone MAGO na tela do celular e entrar com o seu login e a sua senha normalmente. O seu treino abre direto, do mesmo jeito que aqui.</p>
     </div>
   </section>
 </div>
