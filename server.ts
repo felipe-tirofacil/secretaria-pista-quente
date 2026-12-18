@@ -941,7 +941,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "gifs-douglas-aprovados-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "comparativo-ana-cecilia-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1550,6 +1550,25 @@ const server = Bun.serve({
         // GIFs propostos da auditoria ficam na pasta do comparativo;
         // os atuais são os mesmos arquivos da página do Douglas.
         const pasta = resto.startsWith("/assets/proposto-") ? "comparativo-douglas" : "douglasfreitas";
+        const file = serveArquivo(join(ROOT, pasta, resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    // Comparativo dos GIFs da Ana Cecília para aprovação do Felipe:
+    // endereço não listado, sem link a partir do site. Os GIFs atuais
+    // são os mesmos arquivos da página dela; os propostos da auditoria
+    // ficam na pasta do comparativo.
+    if (path === "/comparativo-ana-cecilia-7f3k9x" || path.startsWith("/comparativo-ana-cecilia-7f3k9x/")) {
+      const resto = path.slice("/comparativo-ana-cecilia-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-ana-cecilia-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-ana-cecilia", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const pasta = resto.startsWith("/assets/proposto-") ? "comparativo-ana-cecilia" : "anacecilia";
         const file = serveArquivo(join(ROOT, pasta, resto), "public, max-age=86400");
         if (file) return file;
       }
