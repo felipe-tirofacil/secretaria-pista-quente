@@ -1,0 +1,1451 @@
+// MAGO — Treinador Desportivo (mago.tirofacil.com.br)
+// Raiz = login da aluna. Depois de entrar, ela cai na página dela
+// (ex.: /vitoriagomes/), que é servida exatamente como foi aprovada,
+// sem redesenho. A proteção fica aqui no servidor, na frente da página.
+//
+// Acesso da Vitória: usuário "vitoriagomes". Nenhuma senha é criada por
+// nós: no primeiro acesso ela (ou o Felipe) usa o código de primeiro
+// acesso definido na variável MAGO_SETUP_CODE_HASH e escolhe a senha.
+// A senha fica guardada só como hash scrypt no volume de dados.
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+
+const PORT = Number(process.env.PORT ?? 3000);
+const ROOT = import.meta.dir;
+const DATA_DIR = process.env.DATA_DIR ?? "/data";
+const USERS_FILE = join(DATA_DIR, "mago-users.json");
+const SECRET_FILE = join(DATA_DIR, "mago-session-secret.txt");
+const OBS_FILE = join(DATA_DIR, "mago-observacoes.json");
+const TREINOS_FILE = join(DATA_DIR, "mago-treinos.json");
+const PESOS_FILE = join(DATA_DIR, "mago-pesos.json");
+const ALIM_FILE = join(DATA_DIR, "mago-alimentacao-suplementos.json");
+const PERFIS_FILE = join(DATA_DIR, "mago-perfis-alunos.json");
+const AJUSTES_FILE = join(DATA_DIR, "mago-ajustes-pagina.json");
+const CAPAS_DIR = join(DATA_DIR, "capas-alunos");
+const GESTAO_FILE = join(DATA_DIR, "mago-gestao-personal.json");
+const ADMIN_USUARIO = "felipecruz";
+// Treinos montados para o Felipe conferir no painel: mês atual de cada
+// aluno e meses futuros ainda bloqueados na página do aluno. Este arquivo
+// só sai na rota do painel, restrita ao administrador.
+type PlanoPainel = Record<string, unknown>;
+function loadPlanosPainel(): PlanoPainel {
+  try {
+    return JSON.parse(readFileSync(join(ROOT, "treinos-painel.json"), "utf8")) as PlanoPainel;
+  } catch {}
+  return {};
+}
+const ALUNAS: Record<
+  string,
+  { nome: string; treinos: string[]; frequenciaSemana: number; objetivo: string; mesAtual: string; idade?: string; altura?: string; peso?: string }
+> = {
+  vitoriagomes: {
+    nome: "Vitória Gomes Mota",
+    treinos: ["A", "B", "C"],
+    frequenciaSemana: 3,
+    objetivo: "Treino na gravidez",
+    mesAtual: "5º mês",
+    idade: "26 anos",
+    altura: "1,58 m",
+    peso: "66 kg",
+  },
+  thamyresbaumgratz: {
+    nome: "Thamyres Baumgratz",
+    treinos: ["A", "B", "C", "D", "E"],
+    frequenciaSemana: 5,
+    objetivo: "Hipertrofia e redução de gordura",
+    mesAtual: "Mês atual",
+    idade: "37 anos",
+  },
+  claudiobergami: {
+    nome: "Claudio Bergami",
+    treinos: ["A", "B", "C", "D"],
+    frequenciaSemana: 4,
+    objetivo: "Redução de gordura",
+    mesAtual: "Mês 1 de 6",
+  },
+  talitaramos: {
+    nome: "Talita Ramos",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 6,
+    objetivo: "Hipertrofia e redução de gordura",
+    mesAtual: "Mês 3 de 6",
+    idade: "30 anos",
+  },
+  douglasfreitas: {
+    nome: "Douglas Freitas",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 6,
+    objetivo: "Redução de gordura e hipertrofia",
+    mesAtual: "Mês 3 de 6",
+    idade: "31 anos",
+  },
+};
+
+type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
+type Users = Record<string, User>;
+
+function loadUsers(): Users {
+  try {
+    if (existsSync(USERS_FILE)) return JSON.parse(readFileSync(USERS_FILE, "utf8")) as Users;
+  } catch {}
+  return {};
+}
+function saveUsers(users: Users) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(USERS_FILE, JSON.stringify(users, null, 2));
+}
+type PerfilAluno = {
+  whatsapp?: string;
+  nascimento?: string;
+  email?: string;
+  idade?: string;
+  altura?: string;
+  peso?: string;
+  observacoes?: string;
+  atualizadoEm?: string;
+};
+type PerfisAlunos = Record<string, PerfilAluno>;
+function loadPerfis(): PerfisAlunos {
+  try {
+    if (existsSync(PERFIS_FILE)) return JSON.parse(readFileSync(PERFIS_FILE, "utf8")) as PerfisAlunos;
+  } catch {}
+  return {};
+}
+function savePerfis(perfis: PerfisAlunos) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(PERFIS_FILE, JSON.stringify(perfis, null, 2));
+}
+// Ajustes da página de cada aluno (guia Ajustes no botão +): foto de
+// capa (enviada, capa padrão MAGO ou capa original da página) e cor
+// principal da página. Quem não mudar nada continua no padrão atual.
+const TEMAS_PAGINA = [
+  "padrao", "preto-dourado", "azul", "verde", "rosa", "roxo",
+  "vermelho", "laranja", "azul-marinho", "turquesa", "vinho",
+] as const;
+type TemaPagina = (typeof TEMAS_PAGINA)[number];
+type AjustesPagina = {
+  tema: TemaPagina;
+  capa: "propria" | "padrao" | "foto";
+  atualizadoEm?: string;
+};
+type AjustesTodos = Record<string, AjustesPagina>;
+function loadAjustes(): AjustesTodos {
+  try {
+    if (existsSync(AJUSTES_FILE)) return JSON.parse(readFileSync(AJUSTES_FILE, "utf8")) as AjustesTodos;
+  } catch {}
+  return {};
+}
+function saveAjustes(ajustes: AjustesTodos) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(AJUSTES_FILE, JSON.stringify(ajustes, null, 2));
+}
+function ajustesDoAluno(usuario: string): AjustesPagina {
+  const salvo = loadAjustes()[usuario];
+  return {
+    tema: salvo?.tema === "azul" ? "padrao" : TEMAS_PAGINA.includes(salvo?.tema as TemaPagina) ? (salvo.tema as TemaPagina) : "padrao",
+    capa: salvo?.capa === "padrao" || salvo?.capa === "foto" ? salvo.capa : "propria",
+    atualizadoEm: salvo?.atualizadoEm,
+  };
+}
+function arquivoCapaFoto(usuario: string): string | null {
+  for (const ext of [".jpg", ".png", ".webp"]) {
+    const file = join(CAPAS_DIR, usuario + ext);
+    if (existsSync(file)) return file;
+  }
+  return null;
+}
+// Gestão do personal (adaptado do painel da Joice): agenda, avaliação,
+// evolução, financeiro/cobrança, bloqueios, lançamentos, mensagens,
+// ajustes e aparelhos conectados. Só o Felipe acessa, pelo painel.
+type ItemGestao = Record<string, string | number | boolean | null> & { id: string };
+type GestaoAluno = {
+  agenda: ItemGestao[];
+  avaliacoes: ItemGestao[];
+  evolucoes: ItemGestao[];
+  financeiro: ItemGestao[];
+  plano: Record<string, string>;
+};
+type Gestao = {
+  alunos: Record<string, GestaoAluno>;
+  bloqueios: ItemGestao[];
+  lancamentos: ItemGestao[];
+  ajustes: Record<string, string>;
+  aparelhos: ItemGestao[];
+};
+const AJUSTES_PADRAO: Record<string, string> = {
+  nomeProfissional: "Felipe Cruz",
+  whatsapp: "22 98838-8160",
+  pix: "",
+  mensalidadePadrao: "",
+  msgCobranca:
+    "Olá, {nome}! Passando para lembrar da sua mensalidade do TEAM MAGO no valor de {valor}, com vencimento em {vencimento}. {pix} Qualquer dúvida, me chama aqui.",
+  msgAniversario:
+    "Parabéns, {nome}! Feliz aniversário! Que seu novo ano venha com muita saúde, força e evolução. Conta comigo no TEAM MAGO!",
+  msgLembrete: "Olá, {nome}! Lembrete do seu treino: {data} às {hora}. Te espero!",
+};
+function gestaoVazia(): Gestao {
+  return { alunos: {}, bloqueios: [], lancamentos: [], ajustes: { ...AJUSTES_PADRAO }, aparelhos: [] };
+}
+function loadGestao(): Gestao {
+  try {
+    if (existsSync(GESTAO_FILE)) {
+      const bruto = JSON.parse(readFileSync(GESTAO_FILE, "utf8")) as Partial<Gestao>;
+      const g = gestaoVazia();
+      if (bruto.alunos && typeof bruto.alunos === "object") g.alunos = bruto.alunos;
+      if (Array.isArray(bruto.bloqueios)) g.bloqueios = bruto.bloqueios;
+      if (Array.isArray(bruto.lancamentos)) g.lancamentos = bruto.lancamentos;
+      if (Array.isArray(bruto.aparelhos)) g.aparelhos = bruto.aparelhos;
+      if (bruto.ajustes && typeof bruto.ajustes === "object")
+        g.ajustes = { ...AJUSTES_PADRAO, ...bruto.ajustes };
+      return g;
+    }
+  } catch {}
+  return gestaoVazia();
+}
+function saveGestao(g: Gestao) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(GESTAO_FILE, JSON.stringify(g, null, 2));
+}
+function gestaoDoAluno(g: Gestao, usuario: string): GestaoAluno {
+  if (!g.alunos[usuario])
+    g.alunos[usuario] = { agenda: [], avaliacoes: [], evolucoes: [], financeiro: [], plano: {} };
+  const a = g.alunos[usuario];
+  for (const chave of ["agenda", "avaliacoes", "evolucoes", "financeiro"] as const)
+    if (!Array.isArray(a[chave])) a[chave] = [];
+  if (!a.plano || typeof a.plano !== "object") a.plano = {};
+  return a;
+}
+function limparItemGestao(bruto: unknown): ItemGestao | null {
+  if (!bruto || typeof bruto !== "object") return null;
+  const item: ItemGestao = { id: "" };
+  for (const [chave, valor] of Object.entries(bruto as Record<string, unknown>)) {
+    if (!/^[a-zA-Z][a-zA-Z0-9_]{0,40}$/.test(chave)) continue;
+    if (typeof valor === "string") item[chave] = valor.trim().slice(0, 2000);
+    else if (typeof valor === "number" && Number.isFinite(valor)) item[chave] = valor;
+    else if (typeof valor === "boolean" || valor === null) item[chave] = valor;
+  }
+  item.id = String(item.id || randomBytes(8).toString("hex")).slice(0, 80);
+  return item;
+}
+function nomeAparelho(req: Request): string {
+  const ua = req.headers.get("user-agent") ?? "";
+  const aparelho = /iPhone/i.test(ua)
+    ? "iPhone"
+    : /iPad/i.test(ua)
+      ? "iPad"
+      : /Android/i.test(ua)
+        ? "Android"
+        : /Macintosh/i.test(ua)
+          ? "Mac"
+          : /Windows/i.test(ua)
+            ? "Computador Windows"
+            : "Computador";
+  const navegador = /Edg\//i.test(ua)
+    ? "Edge"
+    : /Chrome\//i.test(ua)
+      ? "Chrome"
+      : /Firefox\//i.test(ua)
+        ? "Firefox"
+        : /Safari\//i.test(ua)
+          ? "Safari"
+          : "Navegador";
+  return `${aparelho} · ${navegador}`;
+}
+function registrarAparelho(req: Request, usuario: string) {
+  try {
+    const g = loadGestao();
+    const nome = nomeAparelho(req);
+    const agora = new Date().toISOString();
+    const existente = g.aparelhos.find((a) => a.usuario === usuario && a.aparelho === nome);
+    if (existente) existente.ultimoAcesso = agora;
+    else
+      g.aparelhos.push({
+        id: randomBytes(8).toString("hex"),
+        usuario,
+        aparelho: nome,
+        primeiroAcesso: agora,
+        ultimoAcesso: agora,
+      });
+    saveGestao(g);
+  } catch {}
+}
+
+type Observacao = { texto: string; criadoEm: string };
+type Observacoes = Record<string, Observacao[]>;
+function loadObservacoes(): Observacoes {
+  try {
+    if (existsSync(OBS_FILE)) return JSON.parse(readFileSync(OBS_FILE, "utf8")) as Observacoes;
+  } catch {}
+  return {};
+}
+function saveObservacoes(obs: Observacoes) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(OBS_FILE, JSON.stringify(obs, null, 2));
+}
+type SerieMarcada = { exercicio: string; serie: string };
+type RegistroTreino = {
+  id: string;
+  treino: string;
+  inicio: string;
+  fim?: string;
+  duracaoSegundos?: number;
+  seriesMarcadas: SerieMarcada[];
+  observacao?: string;
+  status: "em_andamento" | "finalizado";
+};
+type RegistrosTreino = Record<string, RegistroTreino[]>;
+function loadTreinos(): RegistrosTreino {
+  try {
+    if (existsSync(TREINOS_FILE)) return JSON.parse(readFileSync(TREINOS_FILE, "utf8")) as RegistrosTreino;
+  } catch {}
+  return {};
+}
+function saveTreinos(registros: RegistrosTreino) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(TREINOS_FILE, JSON.stringify(registros, null, 2));
+}
+// Peso anotado por exercício: cada atualização vira um registro novo no
+// histórico (nunca apaga nem sobrescreve o anterior). O peso atual de um
+// exercício é o registro mais recente dele naquele treino.
+type RegistroPeso = {
+  id: string;
+  treino: string;
+  exercicio: string;
+  peso: string;
+  criadoEm: string;
+};
+type RegistrosPeso = Record<string, RegistroPeso[]>;
+function loadPesos(): RegistrosPeso {
+  try {
+    if (existsSync(PESOS_FILE)) return JSON.parse(readFileSync(PESOS_FILE, "utf8")) as RegistrosPeso;
+  } catch {}
+  return {};
+}
+function savePesos(registros: RegistrosPeso) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(PESOS_FILE, JSON.stringify(registros, null, 2));
+}
+// Minha Alimentação e Meus Suplementos: cartões por item, editáveis
+// pelo aluno e pelo Felipe no painel. Cada salvamento vira uma versão
+// nova no histórico (nunca apaga a anterior); vale a mais recente.
+// Versões antigas, salvas como texto livre, são convertidas em cartões
+// linha a linha na leitura, sem apagar o texto original do histórico.
+type TipoAlim = "alimentacao" | "suplementos";
+type ItemAlim = {
+  id: string;
+  horario?: string;
+  descricao?: string;
+  nome?: string;
+  dose?: string;
+  quando?: string;
+};
+type RegistroAlim = {
+  id: string;
+  tipo: TipoAlim;
+  texto: string;
+  itens?: ItemAlim[];
+  autor: "aluno" | "felipe";
+  criadoEm: string;
+};
+type RegistrosAlim = Record<string, RegistroAlim[]>;
+function loadAlim(): RegistrosAlim {
+  try {
+    if (existsSync(ALIM_FILE)) return JSON.parse(readFileSync(ALIM_FILE, "utf8")) as RegistrosAlim;
+  } catch {}
+  return {};
+}
+function saveAlim(registros: RegistrosAlim) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(ALIM_FILE, JSON.stringify(registros, null, 2));
+}
+function limparCampoAlim(valor: unknown, limite: number): string {
+  return String(valor ?? "").trim().replace(/\s+/g, " ").slice(0, limite);
+}
+function converterTextoAlim(tipo: TipoAlim, texto: string): ItemAlim[] {
+  return String(texto ?? "")
+    .split(/\r?\n/)
+    .map((linha) => linha.trim().replace(/^[-•*]\s*/, "").replace(/^\d+[.)]\s*/, ""))
+    .filter(Boolean)
+    .slice(0, 100)
+    .map((linha, indice) => {
+      const id = `convertido-${indice + 1}`;
+      if (tipo === "alimentacao") {
+        const hora = linha.match(/^(\d{1,2}(?::\d{2}|h\d{0,2})?)\s*(?:[-–—]\s*)?(.+)$/i);
+        if (hora && /\d/.test(hora[1]) && hora[2].trim())
+          return { id, horario: hora[1].trim(), descricao: hora[2].trim().slice(0, 1000) };
+        const rotulo = linha.match(/^([^:]{2,60}):\s*(.+)$/);
+        if (rotulo) return { id, horario: rotulo[1].trim(), descricao: rotulo[2].trim().slice(0, 1000) };
+        return { id, horario: "", descricao: linha.slice(0, 1000) };
+      }
+      const rotulo = linha.match(/^([^:]{2,80}):\s*(.+)$/);
+      if (rotulo) {
+        const partes = rotulo[2].split(/\s*[,;]\s*/).filter(Boolean);
+        const primeira = partes[0] ?? "";
+        const pareceDose = /\d/.test(primeira) || /dose|c[áa]psula|comprimido/i.test(primeira);
+        return {
+          id,
+          nome: rotulo[1].trim(),
+          dose: pareceDose ? primeira.slice(0, 120) : "",
+          quando: (pareceDose ? partes.slice(1) : partes).join(", ").slice(0, 240),
+        };
+      }
+      const doseMatch = linha.match(/(\d+(?:[.,]\d+)?\s*(?:ml|mg|mcg|g|ui|doses?|c[áa]psulas?|comprimidos?))\b/i);
+      const dose = doseMatch ? doseMatch[1].trim() : "";
+      const semDose = doseMatch ? (linha.slice(0, doseMatch.index) + " " + linha.slice((doseMatch.index ?? 0) + doseMatch[0].length)).replace(/\s+/g, " ").trim() : linha;
+      const dias = semDose.match(/^(.+?)\s+((?:seg|ter|qua|qui|sex|s[áa]b|dom|segunda|ter[çc]a|quarta|quinta|sexta|s[áa]bado|domingo|todo dia|diariamente|de manh[ãa]|[àa] noite|antes|depois)\b.*)$/i);
+      return {
+        id,
+        nome: (dias ? dias[1] : semDose).trim().slice(0, 160),
+        dose: dose.slice(0, 120),
+        quando: dias ? dias[2].trim().slice(0, 240) : "",
+      };
+    })
+    .filter((item) => tipo === "alimentacao" ? Boolean(item.descricao) : Boolean(item.nome));
+}
+function normalizarItensAlim(tipo: TipoAlim, entrada: unknown): ItemAlim[] | null {
+  if (!Array.isArray(entrada) || entrada.length > 100) return null;
+  const itens: ItemAlim[] = [];
+  for (const bruto of entrada) {
+    if (!bruto || typeof bruto !== "object") return null;
+    const item = bruto as Record<string, unknown>;
+    const id = limparCampoAlim(item.id, 80) || randomBytes(8).toString("hex");
+    if (tipo === "alimentacao") {
+      const descricao = String(item.descricao ?? "").trim().slice(0, 1000);
+      if (!descricao) return null;
+      itens.push({ id, horario: limparCampoAlim(item.horario, 80), descricao });
+    } else {
+      const nome = limparCampoAlim(item.nome, 160);
+      if (!nome) return null;
+      itens.push({ id, nome, dose: limparCampoAlim(item.dose, 120), quando: limparCampoAlim(item.quando, 240) });
+    }
+  }
+  return itens;
+}
+function textoDosItensAlim(tipo: TipoAlim, itens: ItemAlim[]): string {
+  return itens.map((item) => tipo === "alimentacao"
+    ? `${item.horario ? item.horario + ": " : ""}${item.descricao ?? ""}`
+    : `${item.nome ?? ""}${item.dose ? ": " + item.dose : ""}${item.quando ? (item.dose ? ", " : ": ") + item.quando : ""}`
+  ).join("\n").slice(0, 8000);
+}
+function registrosAlimPublicos(usuario: string): RegistroAlim[] {
+  return (loadAlim()[usuario] ?? []).slice().reverse().map((registro) => ({
+    ...registro,
+    itens: Array.isArray(registro.itens)
+      ? (normalizarItensAlim(registro.tipo, registro.itens) ?? [])
+      : converterTextoAlim(registro.tipo, registro.texto),
+  }));
+}
+function salvarAlim(usuario: string, tipo: TipoAlim, texto: string, autor: "aluno" | "felipe", itensEntrada?: ItemAlim[]): RegistroAlim {
+  const todos = loadAlim();
+  const itens = itensEntrada ?? converterTextoAlim(tipo, texto);
+  const novo: RegistroAlim = {
+    id: randomBytes(12).toString("hex"),
+    tipo,
+    texto: itensEntrada ? textoDosItensAlim(tipo, itens) : texto,
+    itens,
+    autor,
+    criadoEm: new Date().toISOString(),
+  };
+  todos[usuario] = [...(todos[usuario] ?? []), novo];
+  saveAlim(todos);
+  return novo;
+}
+// Limpeza única pedida por Felipe em 17/12/2026: apagar o histórico de
+// teste do Claudio (treinos, observações, pesos e alimentação/
+// suplementos), sem tocar na página, no treino montado, no login, no
+// perfil nem nos registros dos outros alunos. O marcador no volume
+// garante que a limpeza roda uma única vez: reinícios e publicações
+// futuras não apagam registros reais que ele fizer depois.
+const LIMPEZA_CLAUDIO_FILE = join(DATA_DIR, "mago-limpeza-claudio-teste-20261217.json");
+type LimpezaClaudio = {
+  concluidaEm: string;
+  treinos: number;
+  observacoes: number;
+  pesos: number;
+  alimentacaoSuplementos: number;
+};
+function limparHistoricoTesteClaudio(): LimpezaClaudio {
+  try {
+    if (existsSync(LIMPEZA_CLAUDIO_FILE))
+      return JSON.parse(readFileSync(LIMPEZA_CLAUDIO_FILE, "utf8")) as LimpezaClaudio;
+  } catch {}
+  const usuario = "claudiobergami";
+  const treinos = loadTreinos();
+  const observacoes = loadObservacoes();
+  const pesos = loadPesos();
+  const alim = loadAlim();
+  const resultado: LimpezaClaudio = {
+    concluidaEm: new Date().toISOString(),
+    treinos: treinos[usuario]?.length ?? 0,
+    observacoes: observacoes[usuario]?.length ?? 0,
+    pesos: pesos[usuario]?.length ?? 0,
+    alimentacaoSuplementos: alim[usuario]?.length ?? 0,
+  };
+  delete treinos[usuario];
+  delete observacoes[usuario];
+  delete pesos[usuario];
+  delete alim[usuario];
+  saveTreinos(treinos);
+  saveObservacoes(observacoes);
+  savePesos(pesos);
+  saveAlim(alim);
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(LIMPEZA_CLAUDIO_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const LIMPEZA_CLAUDIO = limparHistoricoTesteClaudio();
+// Dieta de 1.600 kcal enviada por Felipe para o Claudio em 17/12/2026.
+// Entra uma única vez, em cartões por refeição, na guia Minha
+// Alimentação dele e, pela mesma fonte de dados, no painel do Felipe.
+// O marcador impede que reinícios ou publicações futuras dupliquem a
+// dieta ou reponham cartões que ele ou o Felipe apagarem depois.
+const DIETA_CLAUDIO_FILE = join(DATA_DIR, "mago-dieta-claudio-1600-20261217.json");
+type DietaClaudio = { concluidaEm: string; cartoes: number };
+function cadastrarDietaClaudio(): DietaClaudio {
+  try {
+    if (existsSync(DIETA_CLAUDIO_FILE))
+      return JSON.parse(readFileSync(DIETA_CLAUDIO_FILE, "utf8")) as DietaClaudio;
+  } catch {}
+  const usuario = "claudiobergami";
+  const dieta: ItemAlim[] = [
+    {
+      id: "dieta-claudio-1600-objetivo",
+      horario: "🍽️ DIETA – 1.600 KCAL",
+      descricao: "Objetivo: redução de gordura, mantendo massa muscular e controlando retenção.",
+    },
+    {
+      id: "dieta-claudio-1600-cafe-da-manha",
+      horario: "🍳 CAFÉ DA MANHÃ",
+      descricao: "• 3 ovos inteiros\n• 1 pão francês\n• Café sem açúcar à vontade",
+    },
+    {
+      id: "dieta-claudio-1600-lanche-da-manha",
+      horario: "🍌 LANCHE DA MANHÃ",
+      descricao: "• 1 iogurte proteico/zero (160–170 g)\n• 1 banana",
+    },
+    {
+      id: "dieta-claudio-1600-almoco",
+      horario: "🍗 ALMOÇO",
+      descricao: "• 150 g de peito de frango grelhado\n• 100 g de arroz branco cozido\n• 80 g de feijão\n• Salada e legumes à vontade",
+    },
+    {
+      id: "dieta-claudio-1600-lanche-da-tarde",
+      horario: "🥤 LANCHE DA TARDE",
+      descricao: "• 30 g de whey protein\n• 1 banana ou 1 maçã",
+    },
+    {
+      id: "dieta-claudio-1600-jantar",
+      horario: "🥩 JANTAR",
+      descricao: "• 150 g de patinho moído OU peito de frango\n• 80 g de arroz branco cozido\n• Salada e legumes à vontade",
+    },
+    {
+      id: "dieta-claudio-1600-ceia",
+      horario: "🥛 CEIA",
+      descricao: "• 1 iogurte grego zero ou iogurte proteico",
+    },
+    {
+      id: "dieta-claudio-1600-hidratacao",
+      horario: "💧 HIDRATAÇÃO",
+      descricao: "• Manter boa ingestão de água durante o dia.\n• Evitar refrigerantes, bebidas alcoólicas e excesso de alimentos ultraprocessados.",
+    },
+    {
+      id: "dieta-claudio-1600-observacoes",
+      horario: "📌 OBSERVAÇÕES",
+      descricao: "• As carnes devem ser preparadas grelhadas, assadas ou na air fryer.\n• Evitar frituras e excesso de óleo no preparo.\n• Pode preparar as marmitas antecipadamente e levar para o trabalho.\n• Temperos naturais estão liberados.\n• Manter o consumo de sal relativamente constante, sem exageros.\n• Caso tenha muita fome, aumentar o volume de salada e legumes nas refeições.",
+    },
+  ];
+  const registros = registrosAlimPublicos(usuario);
+  const atual = registros.find((registro) => registro.tipo === "alimentacao");
+  const idsDieta = new Set(dieta.map((item) => item.id));
+  const outros = (atual?.itens ?? []).filter((item) => !idsDieta.has(item.id));
+  salvarAlim(usuario, "alimentacao", "", "felipe", [...dieta, ...outros]);
+  const resultado: DietaClaudio = { concluidaEm: new Date().toISOString(), cartoes: dieta.length };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(DIETA_CLAUDIO_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const DIETA_CLAUDIO = cadastrarDietaClaudio();
+// Cadastro da Talita Ramos no painel (dados da tela do MFIT enviada por
+// Felipe em 18/12/2026): perfil, plano semestral e financeiro pago até
+// 13/04/2027. Entra uma única vez; o marcador impede duplicar ou
+// sobrescrever ajustes que Felipe fizer depois no painel.
+const CADASTRO_TALITA_FILE = join(DATA_DIR, "mago-cadastro-talita-20261218.json");
+function cadastrarTalita(): { concluidaEm: string } {
+  try {
+    if (existsSync(CADASTRO_TALITA_FILE))
+      return JSON.parse(readFileSync(CADASTRO_TALITA_FILE, "utf8")) as { concluidaEm: string };
+  } catch {}
+  const usuario = "talitaramos";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) {
+    perfis[usuario] = {
+      whatsapp: "5522997919591",
+      nascimento: "1996-11-14",
+      email: "talittarh@outlook.com",
+      idade: "30 anos",
+      altura: "",
+      peso: "",
+      observacoes:
+        "Objetivo: hipertrofia e redução de gordura. Contrato semestral de 13/10/2026, acesso até 13/04/2027. Mês 3 liberado em 18/12/2026; meses 4 a 6 bloqueados, liberar um por mês.",
+      atualizadoEm: new Date().toISOString(),
+    };
+    savePerfis(perfis);
+  }
+  const g = loadGestao();
+  const aluno = gestaoDoAluno(g, usuario);
+  if (!aluno.plano.inicio) {
+    aluno.plano = {
+      valor: aluno.plano.valor ?? "",
+      vencimentoDia: "13",
+      forma: aluno.plano.forma ?? "",
+      inicio: "2026-10-13",
+      observacoes: "Contrato semestral: 13/10/2026 a 13/04/2027. Acesso válido até 13/04/2027.",
+    };
+  }
+  if (!aluno.financeiro.some((i) => i.id === "contrato-semestral-talita")) {
+    aluno.financeiro.push({
+      id: "contrato-semestral-talita",
+      competencia: "Contrato semestral (13/10/2026 a 13/04/2027)",
+      valor: "",
+      vencimento: "2027-04-13",
+      status: "pago",
+      forma: "",
+      pagoEm: "2026-10-13",
+      atualizadoEm: new Date().toISOString(),
+    });
+  }
+  saveGestao(g);
+  const resultado = { concluidaEm: new Date().toISOString() };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_TALITA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_TALITA = cadastrarTalita();
+// Cadastro do Douglas Freitas no painel (dados da tela do MFIT enviada
+// por Felipe em 18/12/2026): marido da Talita, plano semestral igual ao
+// dela, pago tudo junto, acesso até 13/04/2027. Entra uma única vez; o
+// marcador impede duplicar ou sobrescrever ajustes feitos no painel.
+const CADASTRO_DOUGLAS_FILE = join(DATA_DIR, "mago-cadastro-douglas-20261218.json");
+function cadastrarDouglas(): { concluidaEm: string } {
+  try {
+    if (existsSync(CADASTRO_DOUGLAS_FILE))
+      return JSON.parse(readFileSync(CADASTRO_DOUGLAS_FILE, "utf8")) as { concluidaEm: string };
+  } catch {}
+  const usuario = "douglasfreitas";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) {
+    perfis[usuario] = {
+      whatsapp: "5522999469474",
+      nascimento: "1995-06-07",
+      email: "douglas.r1_@hotmail.com",
+      idade: "31 anos",
+      altura: "",
+      peso: "",
+      observacoes:
+        "Objetivo: redução de gordura e hipertrofia. Marido da Talita Ramos. Contrato semestral de 13/10/2026, pago tudo junto com o dela, acesso até 13/04/2027. Mês 3 liberado em 18/12/2026; meses 4 a 6 bloqueados, liberar um por mês. Treino adaptado para ombro e joelho; cardio em jejum + HYROX só para marcar.",
+      atualizadoEm: new Date().toISOString(),
+    };
+    savePerfis(perfis);
+  }
+  const g = loadGestao();
+  const aluno = gestaoDoAluno(g, usuario);
+  if (!aluno.plano.inicio) {
+    aluno.plano = {
+      valor: aluno.plano.valor ?? "",
+      vencimentoDia: "13",
+      forma: aluno.plano.forma ?? "",
+      inicio: "2026-10-13",
+      observacoes: "Contrato semestral: 13/10/2026 a 13/04/2027, pago tudo junto com o da Talita. Acesso válido até 13/04/2027.",
+    };
+  }
+  if (!aluno.financeiro.some((i) => i.id === "contrato-semestral-douglas")) {
+    aluno.financeiro.push({
+      id: "contrato-semestral-douglas",
+      competencia: "Contrato semestral (13/10/2026 a 13/04/2027)",
+      valor: "",
+      vencimento: "2027-04-13",
+      status: "pago",
+      forma: "",
+      pagoEm: "2026-10-13",
+      atualizadoEm: new Date().toISOString(),
+    });
+  }
+  saveGestao(g);
+  const resultado = { concluidaEm: new Date().toISOString() };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_DOUGLAS_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_DOUGLAS = cadastrarDouglas();
+function sessionSecret(): string {
+  if (process.env.MAGO_SESSION_SECRET) return process.env.MAGO_SESSION_SECRET;
+  try {
+    if (existsSync(SECRET_FILE)) return readFileSync(SECRET_FILE, "utf8").trim();
+  } catch {}
+  const secret = randomBytes(32).toString("hex");
+  try {
+    mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(SECRET_FILE, secret, { mode: 0o600 });
+  } catch {}
+  return secret;
+}
+const SECRET = sessionSecret();
+// Pagamento da Vitória válido até o fim de 17/01/2027 em Brasília
+// (18/01/2027, 02:59:59 UTC). Para renovar sem apagar nada, Felipe pode
+// atualizar MAGO_VITORIAGOMES_VALID_UNTIL no serviço com a nova data final.
+const ACESSO_VALIDO_ATE: Record<string, number> = {
+  vitoriagomes: Date.parse(process.env.MAGO_VITORIAGOMES_VALID_UNTIL ?? "2027-01-18T02:59:59.999Z"),
+  // Thamyres: vencimento ainda não definido por Felipe; sem data, não bloqueia.
+  ...(process.env.MAGO_THAMYRESBAUMGRATZ_VALID_UNTIL
+    ? { thamyresbaumgratz: Date.parse(process.env.MAGO_THAMYRESBAUMGRATZ_VALID_UNTIL) }
+    : {}),
+  // Claudio: vencimento ainda não definido por Felipe; sem data, não bloqueia.
+  ...(process.env.MAGO_CLAUDIOBERGAMI_VALID_UNTIL
+    ? { claudiobergami: Date.parse(process.env.MAGO_CLAUDIOBERGAMI_VALID_UNTIL) }
+    : {}),
+  // Talita: contrato semestral de 13/10/2026, acesso até o fim de
+  // 13/04/2027 em Brasília (14/04/2027, 02:59:59 UTC).
+  talitaramos: Date.parse(process.env.MAGO_TALITARAMOS_VALID_UNTIL ?? "2027-04-14T02:59:59.999Z"),
+  // Douglas: contrato semestral igual ao da Talita, acesso até o fim de
+  // 13/04/2027 em Brasília (14/04/2027, 02:59:59 UTC).
+  douglasfreitas: Date.parse(process.env.MAGO_DOUGLASFREITAS_VALID_UNTIL ?? "2027-04-14T02:59:59.999Z"),
+};
+// Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
+// A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
+// dela aqui (o código em si só Felipe entrega). Variável de ambiente,
+// quando existir, tem prioridade.
+const SETUP_CODE_HASH: Record<string, string | undefined> = {
+  vitoriagomes: process.env.MAGO_SETUP_CODE_HASH,
+  thamyresbaumgratz:
+    process.env.MAGO_THAMYRES_SETUP_CODE_HASH ??
+    "1d5a368907f45cb2d1689431bc26e717:773e4817cadf240d5cbc4b555feb0281cde342b859bd9436c92cb98f223431d10cb4fa326cc1a11d458173d46f3275053145781764136bcb8e952be239cd88e4",
+  claudiobergami:
+    process.env.MAGO_CLAUDIO_SETUP_CODE_HASH ??
+    "e86ff8a33f38623e188e102c0831f2e8:4282070dfac35f4a7650e58d3c99516199a19004e273b41351958e2ddf0ffebc5369ecc22d94d915b107ed9b34d1a502a7bcc027283f7588aaddc372b7b72d37",
+  talitaramos:
+    process.env.MAGO_TALITA_SETUP_CODE_HASH ??
+    "674f191a94bd882e4b59a8fc3563cdb2:cf060905f427ae7b716089f5cd4b464a5afb4e61944c22e55ea6440ff5bc59905ad5a83f688e4e593e86ccd748d04feef879a573488dc93c2888172db5349af3",
+  douglasfreitas:
+    process.env.MAGO_DOUGLAS_SETUP_CODE_HASH ??
+    "21dc29fe7f7c52d1cb6ee729507a5ff2:26239a897f64980dcd2c1e82e5de9736ad6bd8be5b96c355825e75f5a901d94f68544f00fa9d9f2ffcb8eb96799f13124cf584fd851633681c8d14a43abcf444",
+  // Painel do Felipe: código de primeiro acesso entregue só a ele;
+  // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
+  felipecruz:
+    process.env.MAGO_FELIPE_SETUP_CODE_HASH ??
+    "87cfe0c15836c14936980b4e5f3e0253:d712ddf59c9cf29443c91cae072535506b2ff7fa7047046e08d237afb03421bf01419c48c02d0a82ff6347df79b61108d2f2fd9502d520e032ade79427f9ef08",
+};
+function destinoDoUsuario(usuario: string): string {
+  return usuario === ADMIN_USUARIO ? "/painel/" : `/${usuario}/`;
+}
+function acessoVencido(usuario: string): boolean {
+  // A conta do Felipe/painel nunca vence nem bloqueia por vencimento.
+  if (usuario === ADMIN_USUARIO) return false;
+  const validoAte = ACESSO_VALIDO_ATE[usuario];
+  // Aluno sem vencimento definido (ou data inválida) não bloqueia.
+  return Number.isFinite(validoAte) && Date.now() > validoAte;
+}
+function paginaAcessoVencido(): Response {
+  return new Response(
+    `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>MAGO</title><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070707;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:24px;box-sizing:border-box}.cartao{max-width:420px;text-align:center;background:#141414;border:1px solid #6b551f;border-radius:24px;padding:32px 24px}h1{color:#d4af37;margin:0 0 12px}p{line-height:1.55;margin:0 0 22px}a{display:inline-block;background:#d4af37;color:#111;text-decoration:none;font-weight:800;border-radius:999px;padding:12px 22px}</style></head><body><main class="cartao"><h1>Seu acesso venceu</h1><p>Fale com o treinador para renovar seu acesso ao treino.</p><a href="/sair">Sair</a></main></body></html>`,
+    { status: 403, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SEGURANCA } },
+  );
+}
+
+function hashSenha(senha: string): string {
+  const salt = randomBytes(16).toString("hex");
+  const hash = scryptSync(senha, salt, 64).toString("hex");
+  return `${salt}:${hash}`;
+}
+function confereHash(valor: string, guardado: string | undefined): boolean {
+  if (!guardado || !guardado.includes(":")) return false;
+  const [salt, hash] = guardado.split(":");
+  const calculado = scryptSync(valor, salt, 64);
+  const esperado = Buffer.from(hash, "hex");
+  return calculado.length === esperado.length && timingSafeEqual(calculado, esperado);
+}
+function assina(usuario: string): string {
+  const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
+  const versao = loadUsers()[usuario]?.sessaoVersao ?? 0;
+  const payload = `${usuario}.${exp}.${versao}`;
+  const sig = createHmac("sha256", SECRET).update(payload).digest("hex");
+  return `${payload}.${sig}`;
+}
+function usuarioDaSessao(req: Request): string | null {
+  const cookie = req.headers.get("cookie") ?? "";
+  const m = /(?:^|;\s*)mago_sessao=([^;]+)/.exec(cookie);
+  if (!m) return null;
+  const partes = decodeURIComponent(m[1]).split(".");
+  const [usuario, exp] = partes;
+  const temVersao = partes.length === 4;
+  const versao = temVersao ? partes[2] : "0";
+  const sig = temVersao ? partes[3] : partes[2];
+  if (!usuario || !exp || !sig || Number(exp) < Date.now()) return null;
+  // Quando Felipe redefine a senha de um aluno, a versão sobe e as
+  // sessões antigas daquele aluno deixam de valer.
+  if ((usuario in ALUNAS || usuario === ADMIN_USUARIO) && Number(versao) !== (loadUsers()[usuario]?.sessaoVersao ?? 0)) return null;
+  const payload = temVersao ? `${usuario}.${exp}.${versao}` : `${usuario}.${exp}`;
+  const esperado = createHmac("sha256", SECRET).update(payload).digest("hex");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(esperado);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  return usuario;
+}
+function json(data: unknown, status = 200, headers: Record<string, string> = {}): Response {
+  return new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers },
+  });
+}
+
+const MIME: Record<string, string> = {
+  ".html": "text/html; charset=utf-8",
+  ".js": "text/javascript; charset=utf-8",
+  ".css": "text/css; charset=utf-8",
+  ".png": "image/png",
+  ".jpg": "image/jpeg",
+  ".jpeg": "image/jpeg",
+  ".webp": "image/webp",
+  ".svg": "image/svg+xml",
+};
+const SEGURANCA = {
+  "X-Robots-Tag": "noindex, nofollow",
+  "X-Content-Type-Options": "nosniff",
+  "Referrer-Policy": "same-origin",
+};
+
+function serveArquivo(file: string, cache: string): Response | null {
+  if (!existsSync(file)) return null;
+  const ext = file.slice(file.lastIndexOf("."));
+  return new Response(readFileSync(file), {
+    headers: { "Content-Type": MIME[ext] ?? "application/octet-stream", "Cache-Control": cache, ...SEGURANCA },
+  });
+}
+
+const server = Bun.serve({
+  port: PORT,
+  async fetch(req) {
+    const url = new URL(req.url);
+    const path = url.pathname;
+
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "douglas-mes3-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS });
+    if (path === "/robots.txt")
+      return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+    if (path === "/sair") {
+      return new Response(null, {
+        status: 302,
+        headers: { Location: "/", "Set-Cookie": "mago_sessao=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax" },
+      });
+    }
+
+    if (path === "/api/treinos") {
+      const usuario = usuarioDaSessao(req);
+      if (!usuario || !(usuario in ALUNAS))
+        return json({ ok: false, message: "Entre de novo para marcar o seu treino." }, 401);
+      if (acessoVencido(usuario))
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      const todos = loadTreinos();
+      const registros = todos[usuario] ?? [];
+      if (req.method === "GET") {
+        const ativo = registros.find((r) => r.status === "em_andamento") ?? null;
+        return json({ ok: true, ativo, registros: registros.slice(-30).reverse() });
+      }
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as {
+          acao?: string;
+          treino?: string;
+          id?: string;
+          seriesMarcadas?: SerieMarcada[];
+          observacao?: string;
+        };
+        if (body.acao === "iniciar") {
+          const treino = String(body.treino ?? "").trim().toUpperCase();
+          if (!ALUNAS[usuario].treinos.includes(treino))
+            return json({ ok: false, message: "Escolha um treino válido antes de iniciar." }, 400);
+          const ativo = registros.find((r) => r.status === "em_andamento");
+          if (ativo) return json({ ok: true, ativo, jaEstavaEmAndamento: true });
+          const novo: RegistroTreino = {
+            id: randomBytes(12).toString("hex"),
+            treino,
+            inicio: new Date().toISOString(),
+            seriesMarcadas: [],
+            status: "em_andamento",
+          };
+          todos[usuario] = [...registros, novo];
+          saveTreinos(todos);
+          return json({ ok: true, ativo: novo });
+        }
+        if (body.acao === "finalizar") {
+          const indice = registros.findIndex((r) => r.id === body.id && r.status === "em_andamento");
+          if (indice < 0)
+            return json({ ok: false, message: "Não encontrei um treino em andamento para finalizar." }, 404);
+          const series = Array.isArray(body.seriesMarcadas)
+            ? body.seriesMarcadas
+                .slice(0, 200)
+                .map((s) => ({
+                  exercicio: String(s?.exercicio ?? "").trim().slice(0, 160),
+                  serie: String(s?.serie ?? "").trim().slice(0, 40),
+                }))
+                .filter((s) => s.exercicio && s.serie)
+            : [];
+          const observacao = String(body.observacao ?? "").trim().slice(0, 2000);
+          const fim = new Date();
+          const registro: RegistroTreino = {
+            ...registros[indice],
+            fim: fim.toISOString(),
+            duracaoSegundos: Math.max(
+              0,
+              Math.round((fim.getTime() - Date.parse(registros[indice].inicio)) / 1000),
+            ),
+            seriesMarcadas: series,
+            ...(observacao ? { observacao } : {}),
+            status: "finalizado",
+          };
+          registros[indice] = registro;
+          todos[usuario] = registros;
+          saveTreinos(todos);
+          if (observacao) {
+            const todasObs = loadObservacoes();
+            todasObs[usuario] = [
+              ...(todasObs[usuario] ?? []),
+              { texto: observacao, criadoEm: fim.toISOString() },
+            ];
+            saveObservacoes(todasObs);
+          }
+          return json({ ok: true, registro });
+        }
+        return json({ ok: false, message: "Ação não reconhecida." }, 400);
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
+    }
+
+    if (path === "/api/pesos") {
+      const usuario = usuarioDaSessao(req);
+      if (!usuario || !(usuario in ALUNAS))
+        return json({ ok: false, message: "Entre de novo para anotar o peso." }, 401);
+      if (acessoVencido(usuario))
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      const todos = loadPesos();
+      const registros = todos[usuario] ?? [];
+      if (req.method === "GET") {
+        return json({ ok: true, registros: registros.slice().reverse() });
+      }
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as {
+          treino?: string;
+          exercicio?: string;
+          peso?: string;
+        };
+        const treino = String(body.treino ?? "").trim().toUpperCase();
+        const exercicio = String(body.exercicio ?? "").trim().slice(0, 160);
+        const peso = String(body.peso ?? "").trim().replace(/\s+/g, " ").slice(0, 30);
+        if (!ALUNAS[usuario].treinos.includes(treino))
+          return json({ ok: false, message: "Treino não reconhecido para anotar o peso." }, 400);
+        if (!exercicio)
+          return json({ ok: false, message: "Exercício não reconhecido para anotar o peso." }, 400);
+        if (!peso || !/\d/.test(peso))
+          return json({ ok: false, message: "Escreva o peso usado, por exemplo 20 kg." }, 400);
+        const anterior = [...registros]
+          .reverse()
+          .find((r) => r.treino === treino && r.exercicio === exercicio);
+        if (anterior && anterior.peso.toLowerCase() === peso.toLowerCase())
+          return json({ ok: true, registro: anterior, semMudanca: true });
+        const novo: RegistroPeso = {
+          id: randomBytes(12).toString("hex"),
+          treino,
+          exercicio,
+          peso,
+          criadoEm: new Date().toISOString(),
+        };
+        todos[usuario] = [...registros, novo];
+        savePesos(todos);
+        return json({ ok: true, registro: novo });
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
+    }
+
+    if (path === "/api/alimentacao-suplementos") {
+      const usuario = usuarioDaSessao(req);
+      if (!usuario || !(usuario in ALUNAS))
+        return json({ ok: false, message: "Entre de novo para ver sua alimentação e seus suplementos." }, 401);
+      if (acessoVencido(usuario))
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      if (req.method === "GET") {
+        return json({ ok: true, registros: registrosAlimPublicos(usuario) });
+      }
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as { tipo?: string; texto?: string; itens?: unknown };
+        const tipo = String(body.tipo ?? "");
+        if (tipo !== "alimentacao" && tipo !== "suplementos")
+          return json({ ok: false, message: "Aba não reconhecida." }, 400);
+        const texto = String(body.texto ?? "").trim().slice(0, 8000);
+        const itens = body.itens === undefined ? undefined : normalizarItensAlim(tipo, body.itens);
+        if (body.itens !== undefined && !itens)
+          return json({ ok: false, message: "Confira os cartões e tente salvar de novo." }, 400);
+        const registro = salvarAlim(usuario, tipo, texto, "aluno", itens ?? undefined);
+        return json({ ok: true, registro, registros: registrosAlimPublicos(usuario) });
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
+    }
+
+    if (path === "/api/painel/alimentacao-suplementos" && req.method === "POST") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      const body = (await req.json().catch(() => ({}))) as { usuario?: string; tipo?: string; texto?: string; itens?: unknown };
+      const usuario = String(body.usuario ?? "").trim().toLowerCase();
+      const tipo = String(body.tipo ?? "");
+      if (!(usuario in ALUNAS))
+        return json({ ok: false, message: "Aluno não encontrado." }, 404);
+      if (tipo !== "alimentacao" && tipo !== "suplementos")
+        return json({ ok: false, message: "Aba não reconhecida." }, 400);
+      const texto = String(body.texto ?? "").trim().slice(0, 8000);
+      const itens = body.itens === undefined ? undefined : normalizarItensAlim(tipo, body.itens);
+      if (body.itens !== undefined && !itens)
+        return json({ ok: false, message: "Confira os cartões e tente salvar de novo." }, 400);
+      const registro = salvarAlim(usuario, tipo, texto, "felipe", itens ?? undefined);
+      return json({ ok: true, registro, registros: registrosAlimPublicos(usuario) });
+    }
+
+    if (path === "/api/painel/aluno-info" && req.method === "POST") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      const body = (await req.json().catch(() => ({}))) as {
+        usuario?: string; whatsapp?: string; nascimento?: string; email?: string; idade?: string; altura?: string; peso?: string; observacoes?: string;
+      };
+      const usuario = String(body.usuario ?? "").trim().toLowerCase();
+      if (!(usuario in ALUNAS)) return json({ ok: false, message: "Aluno não encontrado." }, 404);
+      const whatsapp = String(body.whatsapp ?? "").replace(/\D/g, "").slice(0, 15);
+      if (whatsapp && (whatsapp.length < 10 || whatsapp.length > 15))
+        return json({ ok: false, message: "Confira o WhatsApp com DDD, por exemplo 22 99999-9999." }, 400);
+      const limpar = (valor: unknown, limite: number) => String(valor ?? "").trim().replace(/\s+/g, " ").slice(0, limite);
+      const perfis = loadPerfis();
+      const perfil: PerfilAluno = {
+        whatsapp,
+        nascimento: /^\d{4}-\d{2}-\d{2}$/.test(String(body.nascimento ?? "")) ? String(body.nascimento) : "",
+        email: limpar(body.email, 160),
+        idade: limpar(body.idade, 40),
+        altura: limpar(body.altura, 40),
+        peso: limpar(body.peso, 40),
+        observacoes: String(body.observacoes ?? "").trim().slice(0, 2000),
+        atualizadoEm: new Date().toISOString(),
+      };
+      perfis[usuario] = perfil;
+      savePerfis(perfis);
+      return json({ ok: true, perfil });
+    }
+
+    if (path === "/api/painel/definir-senha-aluno" && req.method === "POST") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      const body = (await req.json().catch(() => ({}))) as { usuario?: string; senha?: string };
+      const usuario = String(body.usuario ?? "").trim().toLowerCase();
+      const senha = String(body.senha ?? "");
+      if (!(usuario in ALUNAS)) return json({ ok: false, message: "Aluno não encontrado." }, 404);
+      if (senha.length < 6 || senha.length > 128)
+        return json({ ok: false, message: "Escolha uma senha com pelo menos 6 caracteres." }, 400);
+      const users = loadUsers();
+      const atual = users[usuario] ?? {};
+      const atualizadoEm = new Date().toISOString();
+      // A senha em si nunca é gravada nem devolvida: só o hash scrypt.
+      users[usuario] = {
+        senhaHash: hashSenha(senha),
+        setupUsado: true,
+        atualizadoEm,
+        sessaoVersao: (atual.sessaoVersao ?? 0) + 1,
+      };
+      saveUsers(users);
+      return json({ ok: true, usuario, senhaDefinida: true, atualizadoEm });
+    }
+
+    if (path === "/api/painel/gestao") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      if (req.method === "GET") {
+        const g = loadGestao();
+        for (const usuario of Object.keys(ALUNAS)) gestaoDoAluno(g, usuario);
+        return json({ ok: true, gestao: g });
+      }
+      if (req.method !== "POST")
+        return json({ ok: false, message: "Método não permitido." }, 405);
+      const body = (await req.json().catch(() => ({}))) as {
+        acao?: string;
+        usuario?: string;
+        colecao?: string;
+        item?: unknown;
+        itens?: unknown;
+        id?: string;
+        plano?: Record<string, unknown>;
+        ajustes?: Record<string, unknown>;
+      };
+      const g = loadGestao();
+      const acao = String(body.acao ?? "");
+      const usuario = String(body.usuario ?? "").trim().toLowerCase();
+      const colecoesAluno = ["agenda", "avaliacoes", "evolucoes", "financeiro"];
+      const colecoesGerais = ["bloqueios", "lancamentos"];
+      if (acao === "salvar-item" || acao === "excluir-item") {
+        const colecao = String(body.colecao ?? "");
+        let lista: ItemGestao[] | null = null;
+        if (colecoesAluno.includes(colecao)) {
+          if (!(usuario in ALUNAS)) return json({ ok: false, message: "Aluno não encontrado." }, 404);
+          lista = gestaoDoAluno(g, usuario)[colecao as "agenda" | "avaliacoes" | "evolucoes" | "financeiro"];
+        } else if (colecoesGerais.includes(colecao)) {
+          lista = g[colecao as "bloqueios" | "lancamentos"];
+        }
+        if (!lista) return json({ ok: false, message: "Coleção não reconhecida." }, 400);
+        if (acao === "excluir-item") {
+          const id = String(body.id ?? "");
+          const indice = lista.findIndex((i) => i.id === id);
+          if (indice < 0) return json({ ok: false, message: "Item não encontrado." }, 404);
+          lista.splice(indice, 1);
+        } else {
+          const brutos = Array.isArray(body.itens) ? body.itens : [body.item];
+          if (!brutos.length || brutos.length > 60)
+            return json({ ok: false, message: "Nada para salvar." }, 400);
+          for (const bruto of brutos) {
+            const item = limparItemGestao(bruto);
+            if (!item) return json({ ok: false, message: "Item inválido." }, 400);
+            item.atualizadoEm = new Date().toISOString();
+            const indice = lista.findIndex((i) => i.id === item.id);
+            if (indice >= 0) lista[indice] = { ...lista[indice], ...item };
+            else lista.push(item);
+          }
+        }
+        saveGestao(g);
+        return json({ ok: true, gestao: g });
+      }
+      if (acao === "salvar-plano") {
+        if (!(usuario in ALUNAS)) return json({ ok: false, message: "Aluno não encontrado." }, 404);
+        const plano: Record<string, string> = {};
+        for (const chave of ["valor", "vencimentoDia", "forma", "inicio", "observacoes"])
+          plano[chave] = String(body.plano?.[chave] ?? "").trim().slice(0, 500);
+        gestaoDoAluno(g, usuario).plano = plano;
+        saveGestao(g);
+        return json({ ok: true, gestao: g });
+      }
+      if (acao === "salvar-ajustes") {
+        for (const chave of Object.keys(AJUSTES_PADRAO))
+          if (body.ajustes && chave in body.ajustes)
+            g.ajustes[chave] = String(body.ajustes[chave] ?? "").trim().slice(0, 2000);
+        saveGestao(g);
+        return json({ ok: true, gestao: g });
+      }
+      if (acao === "desconectar") {
+        if (!(usuario in ALUNAS) && usuario !== ADMIN_USUARIO)
+          return json({ ok: false, message: "Usuário não encontrado." }, 404);
+        const users = loadUsers();
+        const atual = users[usuario] ?? {};
+        users[usuario] = { ...atual, sessaoVersao: (atual.sessaoVersao ?? 0) + 1 };
+        saveUsers(users);
+        g.aparelhos = g.aparelhos.filter((a) => a.usuario !== usuario);
+        saveGestao(g);
+        return json({ ok: true, gestao: g });
+      }
+      return json({ ok: false, message: "Ação não reconhecida." }, 400);
+    }
+
+    if (path === "/api/painel/relatorio") {
+      const usuario = usuarioDaSessao(req);
+      if (usuario !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      const diasParam = Number(url.searchParams.get("dias") ?? 30);
+      const dias = [7, 30, 90, 365].includes(diasParam) ? diasParam : 30;
+      const desde = Date.now() - dias * 24 * 60 * 60 * 1000;
+      const todos = loadTreinos();
+      const todasObs = loadObservacoes();
+      const todosPesos = loadPesos();
+      const todosAlim = loadAlim();
+      const planos = loadPlanosPainel();
+      const perfis = loadPerfis();
+      const usuarios = loadUsers();
+      const agora = Date.now();
+      const inicioMes = new Date();
+      inicioMes.setDate(1);
+      inicioMes.setHours(0, 0, 0, 0);
+      const diaKey = (iso: string) =>
+        new Date(iso).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+      const alunas = Object.entries(ALUNAS).map(([usuarioAluna, dados]) => {
+        const todosAluno = todos[usuarioAluna] ?? [];
+        const registros = todosAluno
+          .filter((r) => Date.parse(r.inicio) >= desde)
+          .slice()
+          .reverse();
+        const finalizados = registros.filter((r) => r.status === "finalizado");
+        const executados = [...new Set(finalizados.map((r) => r.treino))];
+        const finalizadosTodos = todosAluno.filter((r) => r.status === "finalizado");
+        const ultimo = finalizadosTodos.length
+          ? finalizadosTodos.reduce((a, b) => (Date.parse(a.inicio) > Date.parse(b.inicio) ? a : b))
+          : null;
+        const diasUnicosDesde = (limite: number) =>
+          new Set(
+            finalizadosTodos
+              .filter((r) => Date.parse(r.inicio) >= limite)
+              .map((r) => diaKey(r.inicio)),
+          ).size;
+        const observacoesTodas = todasObs[usuarioAluna] ?? [];
+        const obsRecentes = observacoesTodas.filter(
+          (o) => Date.parse(o.criadoEm) >= agora - 7 * 24 * 60 * 60 * 1000,
+        );
+        const validoAte = ACESSO_VALIDO_ATE[usuarioAluna];
+        return {
+          usuario: usuarioAluna,
+          nome: dados.nome,
+          objetivo: dados.objetivo,
+          mesAtual: dados.mesAtual,
+          perfil: {
+            whatsapp: perfis[usuarioAluna]?.whatsapp ?? "",
+            nascimento: perfis[usuarioAluna]?.nascimento ?? "",
+            email: perfis[usuarioAluna]?.email ?? "",
+            idade: perfis[usuarioAluna]?.idade ?? dados.idade ?? "",
+            altura: perfis[usuarioAluna]?.altura ?? dados.altura ?? "",
+            peso: perfis[usuarioAluna]?.peso ?? dados.peso ?? "",
+            observacoes: perfis[usuarioAluna]?.observacoes ?? "",
+            atualizadoEm: perfis[usuarioAluna]?.atualizadoEm ?? null,
+          },
+          login: {
+            usuario: usuarioAluna,
+            pagina: `https://mago.tirofacil.com.br/${usuarioAluna}`,
+            senhaDefinida: Boolean(usuarios[usuarioAluna]?.senhaHash),
+            atualizadoEm: usuarios[usuarioAluna]?.atualizadoEm ?? null,
+          },
+          plano: planos[usuarioAluna] ?? null,
+          treinosEsperados: dados.treinos,
+          frequenciaSemana: dados.frequenciaSemana,
+          vencimento: Number.isFinite(validoAte) ? new Date(validoAte).toISOString() : null,
+          ultimoTreino: ultimo ? { inicio: ultimo.inicio, treino: ultimo.treino } : null,
+          diasSemTreinar: ultimo
+            ? Math.floor((agora - Date.parse(ultimo.inicio)) / (24 * 60 * 60 * 1000))
+            : null,
+          diasNaSemana: diasUnicosDesde(agora - 7 * 24 * 60 * 60 * 1000),
+          diasNoMes: diasUnicosDesde(inicioMes.getTime()),
+          observacoesNovas: obsRecentes.length,
+          ultimaObservacao: obsRecentes.length
+            ? obsRecentes[obsRecentes.length - 1]
+            : null,
+          registros,
+          observacoes: observacoesTodas
+            .filter((o) => Date.parse(o.criadoEm) >= desde)
+            .slice()
+            .reverse(),
+          semRegistro: dados.treinos.filter((t) => !executados.includes(t)),
+          pesos: (todosPesos[usuarioAluna] ?? []).slice().reverse(),
+          alimentacaoSuplementos: registrosAlimPublicos(usuarioAluna),
+        };
+      });
+      return json({ ok: true, dias, desde: new Date(desde).toISOString(), alunas });
+    }
+
+    if (path === "/api/ajustes" || path === "/api/ajustes/capa-foto") {
+      const usuario = usuarioDaSessao(req);
+      if (!usuario || !(usuario in ALUNAS))
+        return json({ ok: false, message: "Entre de novo para ajustar sua página." }, 401);
+      if (acessoVencido(usuario))
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      if (path === "/api/ajustes/capa-foto") {
+        if (req.method === "GET") {
+          const file = arquivoCapaFoto(usuario);
+          if (!file) return json({ ok: false, message: "Nenhuma foto de capa enviada." }, 404);
+          const foto = serveArquivo(file, "private, no-store");
+          if (foto) return foto;
+          return json({ ok: false, message: "Nenhuma foto de capa enviada." }, 404);
+        }
+        if (req.method === "POST") {
+          const body = (await req.json().catch(() => ({}))) as { imagem?: string };
+          const m = /^data:image\/(jpeg|png|webp);base64,([A-Za-z0-9+/=\s]+)$/.exec(String(body.imagem ?? ""));
+          if (!m)
+            return json({ ok: false, message: "Envie uma foto em JPG, PNG ou WebP." }, 400);
+          const bytes = Buffer.from(m[2], "base64");
+          if (bytes.length < 1024 || bytes.length > 3 * 1024 * 1024)
+            return json({ ok: false, message: "A foto ficou grande demais. Envie uma foto menor." }, 400);
+          const tipo = m[1];
+          const assinaturaOk =
+            (tipo === "jpeg" && bytes[0] === 0xff && bytes[1] === 0xd8) ||
+            (tipo === "png" && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47) ||
+            (tipo === "webp" && bytes.toString("ascii", 0, 4) === "RIFF" && bytes.toString("ascii", 8, 12) === "WEBP");
+          if (!assinaturaOk)
+            return json({ ok: false, message: "O arquivo enviado não é uma foto válida." }, 400);
+          mkdirSync(CAPAS_DIR, { recursive: true });
+          for (const ext of [".jpg", ".png", ".webp"]) {
+            const antigo = join(CAPAS_DIR, usuario + ext);
+            if (existsSync(antigo)) rmSync(antigo);
+          }
+          const ext = tipo === "jpeg" ? ".jpg" : "." + tipo;
+          writeFileSync(join(CAPAS_DIR, usuario + ext), bytes);
+          const todos = loadAjustes();
+          todos[usuario] = { ...ajustesDoAluno(usuario), capa: "foto", atualizadoEm: new Date().toISOString() };
+          saveAjustes(todos);
+          return json({ ok: true, ajustes: todos[usuario] });
+        }
+        return json({ ok: false, message: "Método não permitido." }, 405);
+      }
+      if (req.method === "GET") return json({ ok: true, ajustes: ajustesDoAluno(usuario) });
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as { tema?: string; capa?: string; acao?: string };
+        if (body.acao === "voltar-padrao") {
+          const todos = loadAjustes();
+          delete todos[usuario];
+          saveAjustes(todos);
+          for (const ext of [".jpg", ".png", ".webp"]) {
+            const foto = join(CAPAS_DIR, usuario + ext);
+            if (existsSync(foto)) rmSync(foto);
+          }
+          return json({ ok: true, ajustes: { tema: "padrao", capa: "propria" } });
+        }
+        const atual = ajustesDoAluno(usuario);
+        if (body.tema !== undefined) {
+          if (!TEMAS_PAGINA.includes(body.tema as TemaPagina))
+            return json({ ok: false, message: "Cor não reconhecida." }, 400);
+          atual.tema = body.tema as TemaPagina;
+        }
+        if (body.capa !== undefined) {
+          if (body.capa !== "propria" && body.capa !== "padrao")
+            return json({ ok: false, message: "Capa não reconhecida." }, 400);
+          atual.capa = body.capa;
+        }
+        atual.atualizadoEm = new Date().toISOString();
+        const todos = loadAjustes();
+        todos[usuario] = atual;
+        saveAjustes(todos);
+        return json({ ok: true, ajustes: atual });
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
+    }
+
+    if (path === "/api/observacoes") {
+      const usuario = usuarioDaSessao(req);
+      if (!usuario || !(usuario in ALUNAS))
+        return json({ ok: false, message: "Entre de novo para ver suas observações." }, 401);
+      if (acessoVencido(usuario))
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      if (req.method === "GET") {
+        return json({ ok: true, observacoes: loadObservacoes()[usuario] ?? [] });
+      }
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as { texto?: string };
+        const texto = String(body.texto ?? "").trim().slice(0, 2000);
+        if (!texto) return json({ ok: false, message: "Escreva uma observação antes de salvar." }, 400);
+        const todas = loadObservacoes();
+        const nova: Observacao = { texto, criadoEm: new Date().toISOString() };
+        todas[usuario] = [...(todas[usuario] ?? []), nova];
+        saveObservacoes(todas);
+        return json({ ok: true, observacao: nova, observacoes: todas[usuario] });
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
+    }
+
+    if (path === "/api/login" && req.method === "POST") {
+      const body = (await req.json().catch(() => ({}))) as { usuario?: string; senha?: string };
+      const usuario = String(body.usuario ?? "").trim().toLowerCase();
+      const senha = String(body.senha ?? "");
+      const user = loadUsers()[usuario];
+      if (!user?.senhaHash)
+        return json({ ok: false, message: "Este acesso ainda não foi ativado. Use o primeiro acesso com o código que o treinador te passou." }, 401);
+      if (!confereHash(senha, user.senhaHash))
+        return json({ ok: false, message: "Usuário ou senha não conferem. Confira e tente de novo." }, 401);
+      if (acessoVencido(usuario)) {
+        registrarAparelho(req, usuario);
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      }
+      registrarAparelho(req, usuario);
+      return json(
+        { ok: true, destino: destinoDoUsuario(usuario) },
+        200,
+        { "Set-Cookie": `mago_sessao=${encodeURIComponent(assina(usuario))}; Path=/; Max-Age=${30 * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Lax` },
+      );
+    }
+
+    if (path === "/api/definir-senha" && req.method === "POST") {
+      const body = (await req.json().catch(() => ({}))) as { usuario?: string; codigo?: string; senha?: string };
+      const usuario = String(body.usuario ?? "").trim().toLowerCase();
+      const codigo = String(body.codigo ?? "").trim();
+      const senha = String(body.senha ?? "");
+      if (!(usuario in SETUP_CODE_HASH))
+        return json({ ok: false, message: "Usuário não encontrado. Confira o nome de acesso que o treinador te passou." }, 404);
+      if (acessoVencido(usuario))
+        return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
+      if (senha.length < 6)
+        return json({ ok: false, message: "Escolha uma senha com pelo menos 6 caracteres." }, 400);
+      const users = loadUsers();
+      const user = users[usuario] ?? {};
+      const forcar = process.env.MAGO_SETUP_FORCE === "1";
+      if (user.senhaHash && user.setupUsado && !forcar)
+        return json({ ok: false, message: "Este acesso já foi ativado. Entre com a sua senha ou fale com o treinador." }, 409);
+      if (!confereHash(codigo, SETUP_CODE_HASH[usuario]))
+        return json({ ok: false, message: "Código de primeiro acesso não confere. Confira o código que o treinador te passou." }, 401);
+      users[usuario] = { senhaHash: hashSenha(senha), setupUsado: true, atualizadoEm: new Date().toISOString() };
+      saveUsers(users);
+      registrarAparelho(req, usuario);
+      return json(
+        { ok: true, destino: destinoDoUsuario(usuario) },
+        200,
+        { "Set-Cookie": `mago_sessao=${encodeURIComponent(assina(usuario))}; Path=/; Max-Age=${30 * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Lax` },
+      );
+    }
+
+    // Logo pública da raiz (a mesma da página da aluna).
+    if (path === "/assets/logo-mago.png") {
+      const logo = serveArquivo(join(ROOT, "vitoriagomes/assets/logo-mago.png"), "public, max-age=86400");
+      if (logo) return logo;
+    }
+
+    // Raiz = login. Já logada, cai direto na página dela.
+    if (path === "/" || path === "/index.html") {
+      const usuario = usuarioDaSessao(req);
+      if (usuario && acessoVencido(usuario)) return paginaAcessoVencido();
+      if (usuario) return new Response(null, { status: 302, headers: { Location: destinoDoUsuario(usuario) } });
+      const login = serveArquivo(join(ROOT, "login.html"), "no-store");
+      if (login) return login;
+    }
+
+    // Painel do Felipe: relatório de treinos das alunas.
+    if (path === "/painel" || path === "/painel/") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return new Response(null, { status: 302, headers: { Location: "/" } });
+      if (path === "/painel")
+        return new Response(null, { status: 302, headers: { Location: "/painel/" } });
+      const painel = serveArquivo(join(ROOT, "painel.html"), "no-store");
+      if (painel) return painel;
+    }
+
+    // Comparativo de GIFs para aprovação do Felipe: endereço não listado,
+    // sem link a partir do site. Não altera treinos nem GIFs dos alunos.
+    if (path === "/comparativo-gifs-7f3k9x" || path.startsWith("/comparativo-gifs-7f3k9x/")) {
+      const resto = path.slice("/comparativo-gifs-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-gifs-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-gifs", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "comparativo-gifs", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    // Página da aluna: /vitoriagomes -> /vitoriagomes/ (caminhos
+    // relativos assets/... da página aprovada resolvem dentro da pasta).
+    const m = /^\/([a-z0-9]+)(\/.*)?$/.exec(path);
+    if (m) {
+      const usuario = m[1];
+      const resto = m[2] ?? "";
+      const logada = usuarioDaSessao(req);
+      if (logada !== usuario) return new Response(null, { status: 302, headers: { Location: "/" } });
+      if (acessoVencido(usuario)) return paginaAcessoVencido();
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: `/${usuario}/` } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, usuario, "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, usuario, resto), "private, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+  },
+});
+
+console.log(`MAGO no ar em http://localhost:${server.port} | DATA_DIR=${DATA_DIR}`);

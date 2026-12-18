@@ -1,0 +1,820 @@
+{
+ "vitoriagomes": {
+  "atual": {
+   "titulo": "5º mês",
+   "divisoes": [
+    {
+     "letra": "A",
+     "nome": "",
+     "exercicios": [
+      {
+       "nome": "Agachamento Goblet na caixa",
+       "dose": "3 séries · 8 a 10 vezes cada · Descanse 1 minuto e meio a 2 minutos · Caixa mais alta que no mês passado"
+      },
+      {
+       "nome": "Remada baixa sentada no cabo",
+       "dose": "3 séries · 10 a 12 vezes cada · Descanse 1 minuto e meio"
+      },
+      {
+       "nome": "Elevação de quadril (ponte de glúteos)",
+       "dose": "3 séries · 10 a 12 vezes cada · Descanse 1 minuto"
+      },
+      {
+       "nome": "Desenvolvimento com halteres sentado",
+       "dose": "2 séries · 8 a 10 vezes cada · Descanse 1 minuto e meio"
+      },
+      {
+       "nome": "Pallof Press no cabo (anti-rotação)",
+       "dose": "2 séries · 8 vezes de cada lado · Descanse 1 minuto · Peso leve"
+      }
+     ]
+    },
+    {
+     "letra": "B",
+     "nome": "",
+     "exercicios": [
+      {
+       "nome": "Leg Press",
+       "dose": "3 séries · 10 vezes cada · Descanse 1 minuto e meio a 2 minutos"
+      },
+      {
+       "nome": "Puxada frontal na polia alta",
+       "dose": "3 séries · 10 a 12 vezes cada · Descanse 1 minuto e meio"
+      },
+      {
+       "nome": "Stiff com halteres",
+       "dose": "3 séries · 8 a 10 vezes cada · Descanse 1 minuto e meio · Peso leve"
+      },
+      {
+       "nome": "Supino inclinado com halteres",
+       "dose": "2 séries · 10 vezes cada · Descanse 1 minuto e meio"
+      },
+      {
+       "nome": "Caminhada lateral com mini band",
+       "dose": "2 séries · 10 passos para cada lado · Descanse 1 minuto · Segurando num apoio"
+      }
+     ]
+    },
+    {
+     "letra": "C",
+     "nome": "",
+     "exercicios": [
+      {
+       "nome": "Afundo reverso com apoio",
+       "dose": "2 séries · 6 a 8 vezes de cada lado · Descanse 1 minuto e meio a 2 minutos"
+      },
+      {
+       "nome": "Remada baixa sentada no cabo",
+       "dose": "3 séries · 10 a 12 vezes cada · Descanse 1 minuto e meio"
+      },
+      {
+       "nome": "Elevação de quadril (ponte de glúteos)",
+       "dose": "3 séries · 10 a 12 vezes cada · Descanse 1 minuto"
+      },
+      {
+       "nome": "Desenvolvimento com halteres sentado",
+       "dose": "2 séries · 8 a 10 vezes cada · Descanse 1 minuto e meio"
+      },
+      {
+       "nome": "Pallof Press no cabo (anti-rotação)",
+       "dose": "2 séries · 8 vezes de cada lado · Descanse 1 minuto · Peso leve"
+      }
+     ]
+    }
+   ],
+   "nota": "Aquecimento geral no começo e respiração diafragmática e assoalho pélvico no fim de cada treino."
+  },
+  "futuros": [
+   {
+    "titulo": "6º mês",
+    "detalhe": "Ainda não montado. Entra na página dela só quando você mandar liberar."
+   },
+   {
+    "titulo": "7º mês",
+    "detalhe": "Ainda não montado. Entra na página dela só quando você mandar liberar."
+   },
+   {
+    "titulo": "8º mês",
+    "detalhe": "Ainda não montado. Entra na página dela só quando você mandar liberar."
+   },
+   {
+    "titulo": "9º mês",
+    "detalhe": "Ainda não montado. Entra na página dela só quando você mandar liberar."
+   }
+  ]
+ },
+ "thamyresbaumgratz": {
+  "atual": {
+   "titulo": "Mês atual",
+   "divisoes": [
+    {
+     "letra": "A",
+     "nome": "Glúteo, posterior e tríceps",
+     "exercicios": [
+      {
+       "nome": "Elevação de quadril com barra",
+       "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 15 kg de cada lado"
+      },
+      {
+       "nome": "Agachamento sumô no step com halteres",
+       "dose": "4 séries válidas · 6 repetições · Carga pesada · Referência sua: halter de 32 kg"
+      },
+      {
+       "nome": "Extensão de quadril na polia",
+       "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 15 a 20 kg"
+      },
+      {
+       "nome": "Abdução de quadril na máquina",
+       "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8 · Referência sua: 41 kg"
+      },
+      {
+       "nome": "Mesa flexora",
+       "dose": "3 séries válidas · 15 repetições · Referência sua: 23 kg"
+      },
+      {
+       "nome": "Tríceps na polia com barra W",
+       "dose": "1 série leve de aquecimento · 3 séries válidas · 8 a 10 repetições · Referência sua: 10 kg"
+      }
+     ]
+    },
+    {
+     "letra": "B",
+     "nome": "Quadríceps, costas e bíceps",
+     "exercicios": [
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições · Referência sua: 10 kg de cada lado"
+      },
+      {
+       "nome": "Cadeira extensora",
+       "dose": "4 séries válidas · 10 repetições · Referência sua: 18 a 32 kg"
+      },
+      {
+       "nome": "Cadeira adutora",
+       "dose": "2 séries válidas · 12 repetições · Referência sua: 27 a 41 kg"
+      },
+      {
+       "nome": "Remada baixa triângulo",
+       "dose": "1 série leve de aquecimento · 2 séries válidas · 15 repetições · Referência sua: 20 kg"
+      },
+      {
+       "nome": "Puxada frontal na polia alta",
+       "dose": "3 séries válidas · 8 a 10 repetições · Carga pesada, execução limpa"
+      },
+      {
+       "nome": "Rosca Scott na máquina",
+       "dose": "3 séries válidas · 10 a 12 repetições · Referência sua: barra de 10 kg"
+      }
+     ]
+    },
+    {
+     "letra": "C",
+     "nome": "Glúteo isolado",
+     "exercicios": [
+      {
+       "nome": "Agachamento sumô no Smith",
+       "dose": "3 séries válidas · 10 repetições · Referência sua: 10 kg de cada lado"
+      },
+      {
+       "nome": "Elevação de quadril com barra pesada",
+       "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 6 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 30 kg de cada lado"
+      },
+      {
+       "nome": "Abdução de quadril na polia",
+       "dose": "5 séries válidas · 8 repetições de cada lado · Referência sua: 10 kg"
+      },
+      {
+       "nome": "Extensão de quadril na polia",
+       "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 15 a 20 kg"
+      },
+      {
+       "nome": "Agachamento búlgaro",
+       "dose": "3 séries válidas · 12 repetições de cada lado · Comece sem carga até ter equilíbrio"
+      },
+      {
+       "nome": "Levantamento terra sumô",
+       "dose": "4 séries válidas · 8 repetições · Referência sua: 17,5 kg de cada lado"
+      }
+     ]
+    },
+    {
+     "letra": "D",
+     "nome": "Quadríceps, tríceps e ombro",
+     "exercicios": [
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições · Referência sua: 10 kg de cada lado"
+      },
+      {
+       "nome": "Agachamento hack",
+       "dose": "3 séries válidas · 12 repetições · Referência sua: só a carga do aparelho ou 5 kg de cada lado"
+      },
+      {
+       "nome": "Cadeira extensora pesada",
+       "dose": "6 séries válidas · 6 repetições · Carga pesada · Referência sua: 32 kg"
+      },
+      {
+       "nome": "Elevação lateral unilateral na polia baixa",
+       "dose": "3 séries válidas · 10 a 12 repetições de cada lado · Pegada neutra"
+      },
+      {
+       "nome": "Tríceps francês na polia com corda",
+       "dose": "3 séries válidas · 10 a 12 repetições · Carga moderada, execução perfeita"
+      },
+      {
+       "nome": "Tríceps na polia com barra W",
+       "dose": "1 série leve de aquecimento · 3 séries válidas · 8 a 10 repetições · Referência sua: 10 kg"
+      }
+     ]
+    },
+    {
+     "letra": "E",
+     "nome": "Quadríceps isolado",
+     "exercicios": [
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições · Referência sua: 10 kg de cada lado"
+      },
+      {
+       "nome": "Agachamento hack com pés juntos",
+       "dose": "4 séries válidas · 6 repetições · Carga pesada, execução limpa"
+      },
+      {
+       "nome": "Cadeira extensora pesada",
+       "dose": "6 séries válidas · 6 repetições · Carga pesada · Referência sua: 32 kg"
+      },
+      {
+       "nome": "Cadeira adutora",
+       "dose": "2 séries válidas · 12 repetições · Referência sua: 27 a 41 kg"
+      },
+      {
+       "nome": "Leg press",
+       "dose": "3 séries válidas · 10 a 12 repetições · Carga pesada, descida profunda"
+      },
+      {
+       "nome": "Elevação de panturrilha em pé",
+       "dose": "4 séries válidas · 12 a 15 repetições · Pico de contração de 1,5 segundo em cima"
+      }
+     ]
+    }
+   ]
+  },
+  "futuros": [
+   {
+    "titulo": "Próximo mês",
+    "detalhe": "Ainda não montado. Entra na página dela só quando você mandar liberar."
+   }
+  ]
+ },
+ "claudiobergami": {
+  "atual": {
+   "titulo": "Mês 1 de 6",
+   "divisoes": [
+    {
+     "letra": "A",
+     "nome": "Peito e costas",
+     "exercicios": [
+      {
+       "nome": "Supino inclinado com halteres",
+       "dose": "6 séries válidas · 6 repetições · Carga média"
+      },
+      {
+       "nome": "Crucifixo na polia baixa",
+       "dose": "4 séries válidas · 12 repetições · Carga média"
+      },
+      {
+       "nome": "Puxada frontal com pegada aberta",
+       "dose": "4 séries válidas · 10 repetições · Carga média"
+      },
+      {
+       "nome": "Remada baixa com triângulo",
+       "dose": "3 séries válidas · 15 repetições · Carga leve a média"
+      },
+      {
+       "nome": "Abdominal infra no banco",
+       "dose": "2 séries · Máximo de repetições · Sem carga"
+      }
+     ]
+    },
+    {
+     "letra": "B",
+     "nome": "Bíceps e tríceps",
+     "exercicios": [
+      {
+       "nome": "Rosca alternada com halteres",
+       "dose": "4 séries válidas · 6 a 8 repetições · Carga média a pesada"
+      },
+      {
+       "nome": "Rosca martelo na corda",
+       "dose": "3 séries válidas · 10 repetições · Carga média a pesada"
+      },
+      {
+       "nome": "Rosca concentrada",
+       "dose": "3 séries válidas · 20 repetições · Peso para morrer em 19 ou 20"
+      },
+      {
+       "nome": "Tríceps na polia com barra reta",
+       "dose": "4 séries válidas · 10 repetições · Carga média a pesada"
+      },
+      {
+       "nome": "Tríceps coice na polia",
+       "dose": "3 séries válidas · 12 repetições · Carga média"
+      },
+      {
+       "nome": "Mergulho na máquina assistida",
+       "dose": "3 séries válidas · 15 repetições · Ajuda para fechar 15 limpas"
+      }
+     ]
+    },
+    {
+     "letra": "C",
+     "nome": "Peito, costas e bíceps",
+     "exercicios": [
+      {
+       "nome": "Supino reto com halteres",
+       "dose": "5 séries válidas · 8 repetições · Carga média a pesada"
+      },
+      {
+       "nome": "Crossover na polia",
+       "dose": "4 séries válidas · 12 repetições · Carga média"
+      },
+      {
+       "nome": "Puxada supinada",
+       "dose": "4 séries válidas · 10 repetições · Carga média"
+      },
+      {
+       "nome": "Remada unilateral com halter",
+       "dose": "3 séries válidas · 12 repetições cada lado · Carga média"
+      },
+      {
+       "nome": "Abdominal infra no banco",
+       "dose": "2 séries · Máximo de repetições · Sem carga"
+      },
+      {
+       "nome": "Rosca direta com barra W",
+       "dose": "3 séries válidas · 20 repetições · Peso para morrer em 19 ou 20"
+      }
+     ]
+    },
+    {
+     "letra": "D",
+     "nome": "Pernas",
+     "exercicios": [
+      {
+       "nome": "Leg press 45",
+       "dose": "4 séries válidas · 12 repetições · Carga média a pesada"
+      },
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "4 séries válidas · 10 repetições · Carga média"
+      },
+      {
+       "nome": "Cadeira flexora sentada",
+       "dose": "3 séries válidas · 12 repetições · Carga média a pesada"
+      },
+      {
+       "nome": "Stiff com halteres",
+       "dose": "3 séries válidas · 10 repetições · Carga média"
+      },
+      {
+       "nome": "Panturrilha em pé na máquina",
+       "dose": "4 séries válidas · 15 repetições · Carga que feche 15 limpas"
+      },
+      {
+       "nome": "Abdominal na máquina",
+       "dose": "3 séries · Máximo de repetições · Carga média"
+      }
+     ]
+    }
+   ]
+  },
+  "futuros": [
+   {
+    "titulo": "Mês 2 — mais volume e descanso menor",
+    "linhas": [
+     "A: supino inclinado halteres 7x6; crucifixo polia baixa 5x12; puxada frontal aberta 4x10; remada baixa triângulo 4x15; abdominal infra 3x máximo.",
+     "B: rosca alternada 5x6 a 8; martelo corda 4x10; concentrada 3x20; tríceps polia barra reta 5x10; coice polia 3x12; mergulho máquina 4x15.",
+     "C: supino reto halteres 6x8; crossover 5x12; puxada supinada 4x10; remada unilateral 4x12; abdominal infra 3x máximo; rosca barra W 3x20.",
+     "D: leg press 45 5x12; Smith 4x10; flexora sentada 4x12; stiff halteres 4x10; panturrilha 4x15; abdominal máquina 4x máximo."
+    ]
+   },
+   {
+    "titulo": "Mês 3 — entra ombro e técnicas de intensidade",
+    "linhas": [
+     "A · Peito e costas: igual ao mês 2.",
+     "B · Bíceps e tríceps: igual ao mês 2, drop-set na última série da rosca concentrada.",
+     "C · Peito, costas e bíceps: igual ao mês 2, drop-set na última série da rosca barra W.",
+     "D · Pernas: igual ao mês 2.",
+     "E · Ombro e trapézio: desenvolvimento máquina 4x8; elevação lateral polia 4x12; elevação frontal polia 3x12; crucifixo inverso máquina 3x15; encolhimento com halteres 4x12; abdominal infra 3x máximo."
+    ]
+   },
+   {
+    "titulo": "Mês 4 — bi-set e mais densidade",
+    "linhas": [
+     "A: bi-set supino inclinado 5x6 + crucifixo polia baixa 5x10; bi-set puxada frontal 4x10 + remada baixa triângulo 4x12; abdominal infra 3x máximo.",
+     "B: bi-set rosca alternada 4x8 + tríceps polia barra reta 4x10; bi-set martelo corda 3x10 + coice polia 3x12; concentrada 3x20; mergulho máquina 3x15.",
+     "C: bi-set supino reto halteres 5x8 + crossover 5x10; bi-set puxada supinada 4x10 + remada unilateral 4x12; abdominal infra 3x máximo; rosca barra W 3x20.",
+     "D: leg press 45 5x10; Smith 5x8; flexora sentada 4x10; stiff halteres 4x10; panturrilha 5x15; abdominal máquina 3x máximo.",
+     "E: ombro igual ao mês 3, bi-set elevação lateral + frontal."
+    ]
+   },
+   {
+    "titulo": "Mês 5 — força e finalizador duplo",
+    "linhas": [
+     "A: supino inclinado halteres 5x5 pesado; crucifixo polia baixa 5x10; puxada frontal 5x8; remada baixa triângulo 4x12; abdominal infra 4x máximo.",
+     "B: rosca alternada 5x6; martelo corda 4x8; concentrada 3x20 com drop-set; tríceps polia barra reta 5x8; coice polia 4x10; mergulho máquina 4x12.",
+     "C: supino reto halteres 5x5 pesado; crossover 5x10; puxada supinada 5x8; remada unilateral 4x10; abdominal infra 4x máximo; rosca barra W 3x20 com drop-set.",
+     "D: leg press 45 5x8 pesado; Smith 5x6; flexora sentada 4x10; stiff halteres 4x8; panturrilha 5x12; abdominal máquina 4x máximo.",
+     "E: ombro do mês 4 com cargas maiores e drop-set na elevação lateral."
+    ]
+   },
+   {
+    "titulo": "Mês 6 — pico: tudo junto, maior densidade",
+    "linhas": [
+     "A: bi-set supino inclinado 6x6 + crucifixo polia baixa 6x10; bi-set puxada frontal 4x10 + remada baixa triângulo 4x12; abdominal infra 4x máximo.",
+     "B: bi-set rosca alternada 4x8 + tríceps polia barra reta 4x10; bi-set martelo corda 3x10 + coice polia 3x12; concentrada 3x20 com drop-set; mergulho máquina 4x15.",
+     "C: bi-set supino reto halteres 6x6 + crossover 6x10; bi-set puxada supinada 4x10 + remada unilateral 4x12; abdominal infra 4x máximo; rosca barra W 3x20 com drop-set.",
+     "D: leg press 45 6x10; Smith 5x8; flexora sentada 5x10; stiff halteres 5x8; panturrilha 5x15; abdominal máquina 4x máximo.",
+     "E: ombro completo com bi-sets e drop-set final."
+    ]
+   }
+  ]
+ },
+ "talitaramos": {
+  "atual": {
+   "titulo": "Mês 3 de 6 (13/12/2026 a 12/01/2027) — liberado",
+   "divisoes": [
+    {
+     "letra": "A",
+     "nome": "Glúteo e posterior",
+     "exercicios": [
+      {
+       "nome": "Elevação de quadril com barra",
+       "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 200 kg"
+      },
+      {
+       "nome": "Agachamento sumô no step com halteres",
+       "dose": "4 séries válidas · 6 repetições · Referência sua: 50 kg"
+      },
+      {
+       "nome": "Extensão de quadril na polia",
+       "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 25 kg · Coloque um step no pé que está no chão"
+      },
+      {
+       "nome": "Abdução de quadril na máquina",
+       "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8 · Referência sua: 70 kg"
+      },
+      {
+       "nome": "Stiff belt squat",
+       "dose": "4 séries válidas · 6 a 8 repetições · Referência sua: 60 kg · Descanso de 140 segundos"
+      },
+      {
+       "nome": "Mesa flexora",
+       "dose": "3 séries válidas · 15 repetições · Referência sua: 6 kg"
+      }
+     ]
+    },
+    {
+     "letra": "B",
+     "nome": "Quadríceps, costas e bíceps",
+     "exercicios": [
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições · Referência sua: 70 kg na última série · Ou substitua por agachamento hack 3x12, referência 60 kg na última"
+      },
+      {
+       "nome": "Cadeira extensora",
+       "dose": "4 séries válidas · 10 repetições · Referência sua: zerou a máquina"
+      },
+      {
+       "nome": "Cadeira adutora",
+       "dose": "2 séries válidas · 12 repetições · Referência sua: 7 kg"
+      },
+      {
+       "nome": "Remada baixa triângulo",
+       "dose": "1 série válida · 15 repetições · Referência sua: 5 kg · Foco no latíssimo, cotovelo colado na cintura, cabeça em pé"
+      },
+      {
+       "nome": "Rosca Scott na máquina",
+       "dose": "1 série válida · 15 repetições · Referência sua: 3 kg"
+      }
+     ]
+    },
+    {
+     "letra": "C",
+     "nome": "Superiores + estímulo stiff",
+     "exercicios": [
+      {
+       "nome": "Puxada aberta com barra reta",
+       "dose": "4 séries válidas · 6 a 8 repetições · Referência sua: 40 kg · Descanso de 140 segundos"
+      },
+      {
+       "nome": "Face pull",
+       "dose": "3 séries válidas · 12 repetições · Referência sua: 30 kg · Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
+      },
+      {
+       "nome": "Rosca martelo alternado no banco inclinado",
+       "dose": "3 séries válidas · 12 repetições alternando os lados · Referência sua: halter de 7 kg de cada lado · Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
+      },
+      {
+       "nome": "Rosca Scott na máquina",
+       "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos"
+      },
+      {
+       "nome": "Elevação lateral no banco 45",
+       "dose": "3 séries até o máximo · Falhar em torno de 16 repetições · Referência sua: halter de 5 kg · Máximo no banco inclinado, 10 segundos de descanso, ereta e máximo de novo · Falha entre 16 e 18 repetições"
+      },
+      {
+       "nome": "Tríceps testa com barra na polia baixa",
+       "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos"
+      },
+      {
+       "nome": "Stiff belt squat",
+       "dose": "4 séries válidas · 10 repetições · Referência sua: 75 kg na última série · Descanso de 140 segundos"
+      }
+     ]
+    },
+    {
+     "letra": "D",
+     "nome": "Quadríceps, tríceps e ombro",
+     "exercicios": [
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições · Referência sua: 70 kg na última série · Ou substitua por agachamento hack 3x12, referência 70 kg"
+      },
+      {
+       "nome": "Cadeira extensora",
+       "dose": "6 séries válidas · 6 repetições · Referência sua: 60 kg"
+      },
+      {
+       "nome": "Elevação lateral unilateral na polia baixa",
+       "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra"
+      },
+      {
+       "nome": "Tríceps francês na polia com corda",
+       "dose": "2 séries válidas · 10 repetições"
+      }
+     ]
+    },
+    {
+     "letra": "E",
+     "nome": "Glúteo e posterior",
+     "exercicios": [
+      {
+       "nome": "Elevação de quadril com barra",
+       "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 210 kg"
+      },
+      {
+       "nome": "Agachamento sumô no step com halteres",
+       "dose": "6 séries válidas · 6 repetições · Carga pesada"
+      },
+      {
+       "nome": "Extensão de quadril na polia",
+       "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 5 kg · Coloque um step no pé que está no chão"
+      },
+      {
+       "nome": "Abdução de quadril na máquina",
+       "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8 · Referência sua: 100 kg"
+      },
+      {
+       "nome": "Stiff belt squat",
+       "dose": "4 séries válidas · 6 a 8 repetições · Referência sua: 60 kg · Descanso de 140 segundos"
+      },
+      {
+       "nome": "Mesa flexora",
+       "dose": "3 séries válidas · 20 repetições"
+      }
+     ]
+    },
+    {
+     "letra": "F",
+     "nome": "Quadríceps",
+     "exercicios": [
+      {
+       "nome": "Agachamento no Smith",
+       "dose": "6 séries válidas · 6 a 8 repetições · Referência sua: 70 kg · Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo"
+      },
+      {
+       "nome": "Agachamento hack com pés juntos",
+       "dose": "4 séries válidas · 6 repetições · Referência sua: 105 kg"
+      },
+      {
+       "nome": "Cadeira extensora",
+       "dose": "6 séries válidas · 6 repetições · Referência sua: 80 kg na última série"
+      },
+      {
+       "nome": "Cadeira adutora",
+       "dose": "2 séries válidas · 12 repetições"
+      }
+     ]
+    }
+   ]
+  },
+  "futuros": [
+   {
+    "titulo": "Meses 1 e 2 — concluídos (13/10 a 12/12/2026)",
+    "linhas": [
+     "Já passaram antes da página entrar no ar. Sem treino montado nesta página."
+    ]
+   },
+   {
+    "titulo": "Mês 4 — 13/01 a 12/02/2027 · mais volume e técnica de intensidade (bloqueado)",
+    "linhas": [
+     "A · Glúteo e posterior: elevação de quadril 2 médias + 4 pesadas x10 pico 1,5s; sumô step 5x6 pesado; extensão polia 4x10; abdução máquina 1 + 4x8 drop-set na última; stiff belt squat 4x8 (140s); mesa flexora 4x15.",
+     "B · Quadríceps, costas e bíceps: Smith aquecimento + 6x6 (ou hack 4x10); extensora 4x10 pico 2s; adutora 3x12; remada baixa triângulo 3x12; Scott máquina 3x12.",
+     "C · Superiores + stiff: puxada aberta 4x6 (140s); face pull 4x12 (60s); martelo inclinado 3x10 (60s); Scott pirâmide 12/10/8 (90s); elevação lateral banco 45 3x máximo falhando 14–16 + 10s + máximo; tríceps testa 5x6 (140s); stiff belt squat 4x8 (140s).",
+     "D · Quadríceps, tríceps e ombro: Smith aquecimento + 6x6 (ou hack 4x10); extensora 6x6; elevação lateral polia neutra 3x10; tríceps francês corda 3x10.",
+     "E · Glúteo e posterior pesado: elevação de quadril 2 médias + 4 pesadas x10; sumô step 6x5 pesado; extensão polia 4x10; abdução 1 + 4x8 drop-set na última; stiff belt squat 4x8; mesa flexora 3x20.",
+     "F · Quadríceps: Smith aquecimento + 6x6; hack pés juntos 5x6; extensora 6x6; adutora 3x12."
+    ]
+   },
+   {
+    "titulo": "Mês 5 — 13/02 a 12/03/2027 · bi-sets e descanso menor (bloqueado)",
+    "linhas": [
+     "A: bi-set elevação de quadril 5x8 + abdução máquina 5x10; sumô step 5x6; extensão polia 4x10; stiff belt squat 4x8 (120s); mesa flexora 4x12 drop-set na última.",
+     "B: Smith aquecimento + 5x5 pesado (ou hack 4x8); bi-set extensora 4x10 + adutora 4x12; remada baixa 3x10; Scott 3x10 drop-set na última.",
+     "C: puxada aberta 5x6 (120s); bi-set face pull 3x12 + elevação lateral banco 45 3x máximo; martelo inclinado 4x10; Scott pirâmide 10/8/6 (90s); tríceps testa 5x6; stiff belt squat 4x8 (120s).",
+     "D: Smith aquecimento + 5x5 (ou hack 4x8); extensora 5x6; bi-set elevação lateral polia 3x10 + tríceps francês 3x10.",
+     "E: bi-set elevação de quadril pesada 5x8 + abdução máquina 5x10; sumô step 6x5; extensão polia 4x10; stiff belt squat 4x8 (120s); mesa flexora 3x15 drop-set na última.",
+     "F: Smith aquecimento + 5x5; hack pés juntos 5x5; bi-set extensora 5x6 + adutora 3x12."
+    ]
+   },
+   {
+    "titulo": "Mês 6 — 13/03 a 13/04/2027 · pico do contrato (bloqueado)",
+    "linhas": [
+     "A: elevação de quadril 2 médias + 5 pesadas x8 pico 1,5s; sumô step 6x5; extensão polia 5x10; abdução 1 + 4x8 drop-set duplo na última; stiff belt squat 5x6 (120s); mesa flexora 4x12.",
+     "B: Smith aquecimento + 6x5 (ou hack 5x8); extensora 5x8 pico 2s; adutora 3x10; remada baixa 4x10; Scott 4x10 drop-set na última.",
+     "C: puxada aberta 5x5 (120s); face pull 4x10 (45s); martelo inclinado 4x8; Scott pirâmide 8/6/5 (90s); elevação lateral banco 45 4x máximo falhando 12–14 + 10s + máximo; tríceps testa 6x6; stiff belt squat 5x6 (120s).",
+     "D: Smith aquecimento + 6x5 (ou hack 5x8); extensora 6x5; elevação lateral polia 4x10; tríceps francês 4x10.",
+     "E: elevação de quadril 2 médias + 5 pesadas x8; sumô step 6x4 pesado; extensão polia 5x10; abdução 1 + 4x8 drop-set duplo; stiff belt squat 5x6; mesa flexora 4x15.",
+     "F: Smith aquecimento + 6x5; hack pés juntos 6x5; extensora 6x5; adutora 3x10."
+    ]
+   }
+  ]
+ },
+ "douglasfreitas": {
+  "atual": {
+   "titulo": "Mês 3 de 6 (13/12/2026 a 12/01/2027) — liberado",
+   "divisoes": [
+    {
+     "letra": "A",
+     "nome": "Peito, ombro e tríceps",
+     "exercicios": [
+      {
+       "nome": "Supino máquina (pegada neutra)",
+       "dose": "3 séries válidas · 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Supino máquina inclinado (pegada neutra)",
+       "dose": "2 séries válidas · 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Supino com halteres (pegada neutra)",
+       "dose": "2 séries válidas · 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Tríceps unilateral na polia alta (pegada neutra)",
+       "dose": "2 séries válidas · 12 repetições de cada lado · Segure pouco mais de 1 segundo embaixo · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Tríceps com corda na polia alta",
+       "dose": "2 séries válidas · 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Face pull com corda na polia",
+       "dose": "2 séries válidas · 12 repetições · Comece com 1 plaquinha, sem desconforto · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Elevação lateral unilateral na polia baixa",
+       "dose": "2 séries válidas · 12 repetições de cada lado · Carga que não faça doer a articulação · Descanso de 2 minutos"
+      }
+     ]
+    },
+    {
+     "letra": "B",
+     "nome": "Cardio em jejum + HYROX",
+     "exercicios": [
+      {
+       "nome": "Cardio em jejum + HYROX",
+       "dose": "Marque quando fizer"
+      }
+     ]
+    },
+    {
+     "letra": "C",
+     "nome": "Pernas",
+     "exercicios": [
+      {
+       "nome": "Leg press 45",
+       "dose": "3 séries válidas · 8 a 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Cadeira extensora",
+       "dose": "3 séries válidas · 12 a 15 repetições · Mesma carga e repetições em todas as séries · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Mesa flexora",
+       "dose": "3 séries válidas · 12 a 15 repetições · Mesma carga e repetições em todas as séries · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Elevação de quadril na máquina",
+       "dose": "3 séries válidas · 15 a 20 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Abdução de quadril na máquina",
+       "dose": "3 séries válidas · 15 a 20 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Panturrilha sentado na máquina",
+       "dose": "3 séries válidas · 18 a 20 repetições · Mesma carga e repetições em todas as séries · Descanso de 2 minutos"
+      }
+     ]
+    },
+    {
+     "letra": "D",
+     "nome": "Costas e bíceps",
+     "exercicios": [
+      {
+       "nome": "Remada com peito apoiado",
+       "dose": "3 séries válidas · 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Puxada neutra com triângulo",
+       "dose": "3 séries válidas · 8 a 12 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Remada unilateral na polia média (pegada neutra)",
+       "dose": "2 séries válidas · 12 a 15 repetições de cada lado · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Crucifixo inverso na máquina",
+       "dose": "2 séries válidas · 15 a 20 repetições · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Rosca direta na polia (barra W)",
+       "dose": "4 séries válidas · 12 repetições · Mesma carga e repetições em todas as séries · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Rosca inversa na polia baixa",
+       "dose": "2 séries válidas · 15 repetições · Descanso de 2 minutos"
+      }
+     ]
+    },
+    {
+     "letra": "E",
+     "nome": "Cardio em jejum + HYROX",
+     "exercicios": [
+      {
+       "nome": "Cardio em jejum + HYROX",
+       "dose": "Marque quando fizer"
+      }
+     ]
+    },
+    {
+     "letra": "F",
+     "nome": "Superior ou descanso",
+     "exercicios": [
+      {
+       "nome": "Supino declinado na máquina (pegada neutra)",
+       "dose": "4 séries válidas · 8 a 10 repetições · Mesma carga e repetições em todas as séries · Descanso de 2 minutos e meio"
+      },
+      {
+       "nome": "Desenvolvimento na máquina (pegada neutra)",
+       "dose": "2 séries válidas · 12 repetições · Descanso de 1 minuto"
+      },
+      {
+       "nome": "Elevação lateral unilateral na polia baixa",
+       "dose": "2 séries válidas · 12 repetições de cada lado · Carga que não faça doer a articulação · Descanso de 2 minutos"
+      },
+      {
+       "nome": "Rosca alternada sentado (pegada neutra)",
+       "dose": "3 séries válidas · 12 repetições de cada lado · Mesma carga e repetições em todas as séries · Descanso de 1 minuto"
+      },
+      {
+       "nome": "Tríceps unilateral na polia alta (pegada neutra)",
+       "dose": "3 séries válidas · 12 repetições de cada lado · Mesma carga e repetições em todas as séries · Descanso de 1 minuto"
+      },
+      {
+       "nome": "Bicicleta ergométrica",
+       "dose": "1 vez · 11 minutos no total · 3 minutos leve + 8 minutos em ritmo firme"
+      }
+     ]
+    }
+   ]
+  },
+  "futuros": [
+   {
+    "titulo": "Mês 4 de 6 (13/01 a 12/02/2027) — bloqueado",
+    "resumo": "Mesma divisão A–F, mais volume: +1 série nos principais, drop-set na última série dos isolados, descanso de 90s nos acessórios. Cardio em jejum + HYROX segue só para marcar."
+   },
+   {
+    "titulo": "Mês 5 de 6 (13/02 a 12/03/2027) — bloqueado",
+    "resumo": "Bi-sets nos acessórios, descanso de 60–90s, principais mais pesados mantendo pegadas neutras e amplitude controlada."
+   },
+   {
+    "titulo": "Mês 6 de 6 (13/03 a 13/04/2027) — bloqueado",
+    "resumo": "Pico do contrato: maior carga do ciclo nos principais em máquinas, drop-set duplo nos isolados, descanso curto nos acessórios."
+   }
+  ]
+ }
+}

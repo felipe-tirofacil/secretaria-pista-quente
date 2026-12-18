@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="robots" content="noindex, nofollow">
+<link rel="icon" href="data:,">
+<title>MAGO — sem fofismo</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050505;--card:#101010;--card2:#171717;--ink:#f7f1df;--muted:#c9bfa5;--gold:#d4af37;--gold2:#f1d27a;--line:#3a3220;--danger:#ffb3a7;--danger-bg:#3a1714;--shadow:0 18px 50px rgba(0,0,0,.55)}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(circle at 50% 0%,#211a08 0,#050505 46%);color:var(--ink);font-family:Manrope,system-ui,-apple-system,sans-serif;font-size:16px;line-height:1.5;min-height:100dvh;display:flex;flex-direction:column}
+.topo{color:#fff;padding:30px 16px 8px;text-align:center}
+.logo-box{position:relative;width:112px;height:112px;border-radius:50%;margin:0 auto;background:#000;border:2px solid var(--gold);box-shadow:0 0 0 6px rgba(212,175,55,.12),0 18px 40px rgba(0,0,0,.6);display:grid;place-items:center;overflow:hidden}
+.logo-fallback{font-family:Georgia,'Times New Roman',serif;font-size:4.2rem;font-weight:700;color:#fff;line-height:1}
+.logo{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.topo h1{font-size:1.55rem;font-weight:800;letter-spacing:.22em;margin:16px 0 0;line-height:1.2;color:var(--gold2)}
+.slogan{color:#fff;margin:4px 0 0;font-weight:800;letter-spacing:.08em}
+.descricao{color:var(--muted);max-width:560px;margin:14px auto 0;font-weight:600}
+.wrap{width:100%;max-width:460px;margin:auto;padding:22px 16px 40px}
+.card{background:linear-gradient(180deg,var(--card2),var(--card));border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px 20px 22px}
+.card h2{margin:0;text-align:center;color:var(--gold2);font-size:1.3rem;font-weight:800}
+.intro{color:var(--muted);text-align:center;margin:8px auto 18px;max-width:340px}
+label{display:block;font-weight:700;color:var(--gold2);margin:14px 0 6px}
+input{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:14px 16px;font:inherit;background:#050505;color:var(--ink)}
+input:focus{outline:2px solid var(--gold);outline-offset:1px}
+.btn{display:block;width:100%;border:0;border-radius:14px;padding:14px 16px;font:inherit;font-weight:800;font-size:1rem;text-align:center;min-height:52px;margin-top:18px;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#050505;cursor:pointer}
+.btn[disabled]{opacity:.6;cursor:wait}
+.erro{display:none;background:var(--danger-bg);color:var(--danger);border-radius:14px;padding:12px 14px;margin-top:16px;text-align:center;font-weight:700}
+.troca{display:block;width:100%;background:none;border:0;color:var(--gold2);font:inherit;font-weight:800;margin-top:16px;cursor:pointer;padding:8px}
+.hidden{display:none!important}
+.slide{width:min(320px,calc(100% - 32px));margin:0 auto 36px;aspect-ratio:4/5;border:1.5px dashed rgba(212,175,55,.65);border-radius:22px;background:rgba(16,16,16,.82);box-shadow:var(--shadow);display:grid;place-items:center;text-align:center;padding:22px}
+.slide strong{display:block;color:var(--gold2);font-size:1.05rem;letter-spacing:.08em;text-transform:uppercase}
+.slide span{display:block;color:var(--muted);font-weight:600;margin-top:8px}
+@media(min-width:1100px){
+  .slide{position:fixed;right:28px;bottom:28px;width:230px;margin:0;z-index:5}
+}
+</style>
+</head>
+<body>
+<header class="topo">
+  <div class="logo-box">
+    <span class="logo-fallback" aria-hidden="true">M</span>
+    <img class="logo" src="/assets/logo-mago.png" alt="Logo MAGO" onerror="this.remove()">
+  </div>
+  <h1>MAGO</h1>
+  <p class="slogan">sem fofismo</p>
+  <p class="descricao">Se você chegou nessa página, você faz parte do TEAM MAGO. Seja bem vindo(a) a sua casa!</p>
+</header>
+<main class="wrap">
+  <section class="card" id="entrar">
+    <h2>Entrar no seu treino</h2>
+    <p class="intro">Digite o seu usuário e a sua senha para abrir a sua página de treino.</p>
+    <form id="form-entrar">
+      <label for="usuario">Usuário</label>
+      <input id="usuario" name="usuario" autocomplete="username" autocapitalize="none" required>
+      <label for="senha">Senha</label>
+      <input id="senha" name="senha" type="password" autocomplete="current-password" required>
+      <div class="erro" id="erro-entrar" role="alert"></div>
+      <button class="btn" type="submit">Entrar</button>
+    </form>
+    <button class="troca" type="button" id="abrir-primeiro">Primeiro acesso? Criar minha senha</button>
+  </section>
+
+  <section class="card hidden" id="primeiro">
+    <h2>Primeiro acesso</h2>
+    <p class="intro">Digite o seu usuário, o código de primeiro acesso que o treinador te passou e escolha a sua senha.</p>
+    <form id="form-primeiro">
+      <label for="p-usuario">Usuário</label>
+      <input id="p-usuario" name="usuario" autocomplete="username" autocapitalize="none" required>
+      <label for="p-codigo">Código de primeiro acesso</label>
+      <input id="p-codigo" name="codigo" autocomplete="one-time-code" autocapitalize="none" required>
+      <label for="p-senha">Escolha a sua senha</label>
+      <input id="p-senha" name="senha" type="password" autocomplete="new-password" minlength="6" required>
+      <div class="erro" id="erro-primeiro" role="alert"></div>
+      <button class="btn" type="submit">Criar senha e entrar</button>
+    </form>
+    <button class="troca" type="button" id="abrir-entrar">Já tenho senha. Entrar</button>
+  </section>
+</main>
+<aside class="slide" aria-label="Espaço reservado para fotos de antes e depois">
+  <div>
+    <strong>Antes e depois</strong>
+    <span>Espaço reservado para as fotos do TEAM MAGO.</span>
+  </div>
+</aside>
+<script>
+function mostrar(id){document.getElementById('entrar').classList.toggle('hidden',id!=='entrar');document.getElementById('primeiro').classList.toggle('hidden',id!=='primeiro');}
+document.getElementById('abrir-primeiro').addEventListener('click',function(){mostrar('primeiro');});
+document.getElementById('abrir-entrar').addEventListener('click',function(){mostrar('entrar');});
+async function enviar(formId,erroId,rota){
+  var form=document.getElementById(formId),erro=document.getElementById(erroId),btn=form.querySelector('button[type=submit]');
+  erro.style.display='none';btn.disabled=true;
+  var dados={};new FormData(form).forEach(function(v,k){dados[k]=v;});
+  try{
+    var r=await fetch(rota,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(dados)});
+    var d=await r.json().catch(function(){return{};});
+    if(r.ok&&d.ok){window.location.href=d.destino;return;}
+    erro.textContent=d.message||'Não foi possível entrar agora. Confira os dados e tente de novo.';
+  }catch(e){erro.textContent='Sem conexão agora. Confira a internet e tente de novo.';}
+  erro.style.display='block';btn.disabled=false;
+}
+document.getElementById('form-entrar').addEventListener('submit',function(ev){ev.preventDefault();enviar('form-entrar','erro-entrar','/api/login');});
+document.getElementById('form-primeiro').addEventListener('submit',function(ev){ev.preventDefault();enviar('form-primeiro','erro-primeiro','/api/definir-senha');});
+</script>
+</body>
+</html>
