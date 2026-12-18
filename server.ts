@@ -94,7 +94,7 @@ const ALUNAS: Record<
     frequenciaSemana: 6,
     objetivo: "Emagrecimento",
     mesAtual: "Mês 1 de 6",
-    idade: "34 anos",
+    idade: "35 anos",
   },
 };
 
@@ -829,7 +829,7 @@ function cadastrarThamyresMotta(): { concluidaEm: string; diasImportados: number
       whatsapp: perfis[usuario].whatsapp ?? "5522988290256",
       nascimento: "1991-01-09",
       email: "thamyresmottaa@gmail.com",
-      idade: "34 anos",
+      idade: "35 anos",
       altura: perfis[usuario].altura ?? "",
       peso: perfis[usuario].peso ?? "",
       observacoes:
@@ -887,6 +887,34 @@ function cadastrarThamyresMotta(): { concluidaEm: string; diasImportados: number
   return resultado;
 }
 const CADASTRO_THAMYRES_MOTTA = cadastrarThamyresMotta();
+// Correção pedida por Felipe em 18/12/2026: Thamyres S Motta nasceu em
+// 09/01/1991, então a idade gravada no cadastro e no painel passa de
+// 34 para 35 anos. Roda uma única vez, só se ainda estiver 34 anos, sem
+// mexer em nascimento, treino, frequência, financeiro, login ou senha.
+const CORRECAO_IDADE_THAMYRES_MOTTA_FILE = join(DATA_DIR, "mago-correcao-idade-thamyres-motta-20261218.json");
+function corrigirIdadeThamyresMotta(): { concluidaEm: string; idade: string } {
+  try {
+    if (existsSync(CORRECAO_IDADE_THAMYRES_MOTTA_FILE))
+      return JSON.parse(readFileSync(CORRECAO_IDADE_THAMYRES_MOTTA_FILE, "utf8")) as {
+        concluidaEm: string;
+        idade: string;
+      };
+  } catch {}
+  const perfis = loadPerfis();
+  if (perfis["thamyresmotta"]?.idade === "34 anos") {
+    perfis["thamyresmotta"] = {
+      ...perfis["thamyresmotta"],
+      idade: "35 anos",
+      atualizadoEm: new Date().toISOString(),
+    };
+    savePerfis(perfis);
+  }
+  const resultado = { concluidaEm: new Date().toISOString(), idade: "35 anos" };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CORRECAO_IDADE_THAMYRES_MOTTA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CORRECAO_IDADE_THAMYRES_MOTTA = corrigirIdadeThamyresMotta();
 function sessionSecret(): string {
   if (process.env.MAGO_SESSION_SECRET) return process.env.MAGO_SESSION_SECRET;
   try {
@@ -1054,7 +1082,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "instalar-guia-corrigida-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "idade-thamyres-motta-35-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
