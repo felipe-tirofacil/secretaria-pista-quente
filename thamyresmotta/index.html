@@ -270,6 +270,9 @@ ol.steps li::before{content:counter(passo);display:grid;place-items:center;width
 .gif-next{position:absolute;top:10px;right:10px;z-index:3;border:0;border-radius:999px;padding:10px 16px;background:var(--terra);color:#fff;font-weight:800;font-size:.92rem;box-shadow:0 4px 14px rgba(0,0,0,.25);min-height:44px}
 .gif-next:disabled{opacity:.55;cursor:default}
 .sets-topo{margin-top:0;padding:14px 16px 2px}
+.ex-feito-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;border:1.5px solid var(--terra);background:var(--card2);color:var(--terra);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px;cursor:pointer;box-sizing:border-box}
+.ex-feito-btn.done{background:linear-gradient(135deg,var(--terra),#1573c4);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(31,143,232,.35)}
+html[data-tema] .ex-feito-btn.done{background:var(--terra)}
 .detalhes-btn{width:100%;margin-top:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px}
 .detalhes[hidden]{display:none}
 .carrossel-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:14px}
@@ -566,6 +569,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
     <h2 id="regras-titulo">Regras do método</h2>
     <p class="sec-intro">É assim que eu monto o seu esforço. Leia antes do primeiro treino.</p>
     <div class="rules">
+      <article class="rule"><strong>Marcar o exercício inteiro</strong><p>Fez o exercício todo e não quer marcar série por série? Toque em <strong>Marcar exercício como feito</strong>, logo abaixo das séries, que eu marco todas de uma vez. Tocou sem querer? Toque de novo para desmarcar.</p></article>
       <article class="rule"><strong>Aquecimento leve primeiro</strong><p>Onde está escrito, comece com 1 ou 2 séries bem leves, só para preparar o músculo e a articulação. Aquecimento não conta como série válida.</p></article>
       <article class="rule"><strong>Série válida é pesada</strong><p>Use peso que não te permita passar das repetições escritas. Se sobrou força para fazer bem mais, a carga está leve: suba na próxima série.</p></article>
       <article class="rule"><strong>Progressão de carga</strong><p>Quando fechar todas as repetições de todas as séries válidas com execução perfeita, suba um pouco a carga no próximo treino e anote na observação.</p></article>
@@ -865,7 +869,7 @@ function card(key,i,total){
   return '<article class="card"><div class="ex-head"><span class="num">'+(i+1)+'</span><h3>'+e.name+'</h3>'+(e.alias?'<p class="alias">'+e.alias+'</p>':'')+'</div><div class="gifbox"><span class="gif-tag">GIF animado</span>'+
     '<button type="button" class="gif-next" data-next="1"'+(ultimo?' disabled':'')+'>'+(ultimo?'Último exercício':'Próximo →')+'</button>'+
     '<img src="assets/'+e.img+'" alt="GIF animado demonstrando: '+e.name+'" loading="lazy"></div>'+
-    (setBtns?'<div class="sets sets-topo">'+setBtns+'</div>':'')+
+    (setBtns?'<div class="sets sets-topo">'+setBtns+'</div>'+ '<button type="button" class="ex-feito-btn" aria-pressed="false">Marcar exercício como feito</button>' :'')+
     '<div class="card-body">'+
     '<button type="button" class="detalhes-btn" aria-expanded="false">Ver detalhes do exercício</button>'+
     '<div class="detalhes" hidden>'+
@@ -931,7 +935,18 @@ document.querySelector('.tabs').addEventListener('click',function(ev){
   var btn=ev.target.closest('.tab');
   if(btn)abrirTreino(btn.dataset.tab);
 });
+function atualizarExFeito(card){
+  if(!card)return;
+  var btn=card.querySelector('.ex-feito-btn');
+  if(!btn)return;
+  var series=card.querySelectorAll('.set-btn');
+  var feito=series.length>0&&Array.prototype.every.call(series,function(b){return b.classList.contains('done');});
+  btn.classList.toggle('done',feito);
+  btn.setAttribute('aria-pressed',feito?'true':'false');
+  btn.textContent=feito?'✓ Exercício feito':'Marcar exercício como feito';
+}
 document.addEventListener('click',function(ev){
+
   if(ev.target.classList.contains('gif-next')){carIr(carIndice+1);return;}
   if(ev.target.classList.contains('detalhes-btn')){
     var det=ev.target.nextElementSibling;
@@ -941,11 +956,21 @@ document.addEventListener('click',function(ev){
     ev.target.textContent=abrir?'Fechar detalhes':'Ver detalhes do exercício';
     return;
   }
+  var exBtn=ev.target.closest?ev.target.closest('.ex-feito-btn'):null;
+  if(exBtn){
+    var cardEx=exBtn.closest('.card');
+    var seriesEx=cardEx?cardEx.querySelectorAll('.set-btn'):[];
+    var marcar=!exBtn.classList.contains('done');
+    seriesEx.forEach(function(b){b.classList.toggle('done',marcar);b.setAttribute('aria-pressed',marcar?'true':'false');});
+    atualizarExFeito(cardEx);
+    return;
+  }
   var setBtn=ev.target.closest?ev.target.closest('.set-btn'):null;
   if(setBtn){
     var on=setBtn.classList.toggle('done');
     setBtn.setAttribute('aria-pressed',on?'true':'false');
     /* o ✓ de feito entra pelo CSS, sem apagar número e repetições do botão */
+    atualizarExFeito(setBtn.closest('.card'));
   }
 });
 
@@ -1572,7 +1597,7 @@ var fotoAtual=null,logoAtual=null;
         '<button type="button" class="peso-salvar">Salvar</button></div>'+
         '<p class="peso-info"></p>';
       var sets=card.querySelector('.sets');
-      if(sets&&sets.parentNode===card)sets.after(box);
+      if(sets&&sets.parentNode===card)(card.querySelector('.ex-feito-btn')||sets).after(box);
       else (card.querySelector('.card-body')||card).appendChild(box);
       box.querySelector('.peso-salvar').addEventListener('click',function(){salvar(box);});
       box.querySelector('.peso-input').addEventListener('keydown',function(ev){

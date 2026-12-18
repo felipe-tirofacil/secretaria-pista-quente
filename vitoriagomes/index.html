@@ -378,6 +378,9 @@ footer{color:var(--muted);font-size:.88rem;margin-top:36px;text-align:center;max
 footer .credito-sistema{display:inline-block;margin-top:10px;font-size:.78rem;letter-spacing:.02em;opacity:.85}
 @media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}
   .fab.done,.timer-panel{animation:none}.fab-bar,.ring-progress{transition:none}}
+.ex-feito-btn{display:block;width:100%;margin-top:10px;border:1.5px solid var(--terra);background:var(--card2);color:var(--terra);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px;cursor:pointer;box-sizing:border-box}
+.ex-feito-btn.done{background:linear-gradient(135deg,var(--terra),#1573c4);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(31,143,232,.35)}
+html[data-tema] .ex-feito-btn.done{background:var(--terra)}
 .peso-box{margin:10px 16px 2px;padding:9px 11px;border:1px solid var(--line);border-radius:16px;background:var(--card2)}
 .sets-topo + .peso-box{margin-top:10px}
 .peso-box label{display:block;font-weight:800;color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 6px 2px;text-align:left}
@@ -561,6 +564,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
     <h2 id="regras">Regras do treino</h2>
     <p class="sec-intro">Valem para todos os exercícios. Se lembrar só disso, já está ótimo.</p>
     <div class="rules">
+      <div class="rule"><div class="rule-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div><strong>Marcar o exercício inteiro</strong><p>Fez o exercício todo e não quer marcar série por série? Toque em <strong>Marcar exercício como feito</strong>, logo abaixo das séries, que eu marco todas de uma vez. Tocou sem querer? Toque de novo para desmarcar.</p></div>
       <div class="rule"><div class="rule-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a8 8 0 0 1-8 8H4l2-3a8 8 0 1 1 15-5z"/></svg></div><strong>Consiga conversar</strong><p>Durante o exercício, você precisa conseguir falar uma frase inteira sem ficar sem ar. Se não conseguir, o peso está pesado demais: diminua.</p></div>
       <div class="rule"><div class="rule-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 8h9a3 3 0 1 0-3-3"/><path d="M2 12h13a3 3 0 1 1-3 3"/><path d="M3 16h6"/></svg></div><strong>Solte o ar na parte difícil</strong><p>Nunca prenda a respiração fazendo força. Na parte mais pesada do movimento, solte o ar pela boca, devagar.</p></div>
       <div class="rule"><div class="rule-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 14a8 8 0 1 1 16 0"/><path d="M12 14l4-4"/><path d="M2 18h20"/></svg></div><strong>Pare antes de cansar de verdade</strong><p>Terminando cada série, você ainda conseguiria fazer mais 3 ou 4 repetições. Se chegou no limite, passou do ponto.</p></div>
@@ -1060,7 +1064,7 @@ function card(key,i){
     '<ol class="steps">'+e.steps.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>'+
     '<div class="mini"><div><strong>Respire assim</strong>'+e.breath+'</div><div><strong>Cuidado principal</strong>'+e.care+'</div></div>'+
     '<p class="adapt"><strong>Se estiver difícil:</strong> '+e.adapt+'</p>'+
-    (setBtns?'<div class="sets">'+setBtns+'</div>':'')+'</div></article>';
+    (setBtns?'<div class="sets">'+setBtns+'</div>'+ '<button type="button" class="ex-feito-btn" aria-pressed="false">Marcar exercício como feito</button>' :'')+'</div></article>';
 }
 /* exercícios em cartões deslizáveis: aquecimento, exercícios e respiração final */
 var carrossel=document.getElementById('carrossel');
@@ -1136,12 +1140,33 @@ document.querySelector('.tabs').addEventListener('click',function(ev){
   var btn=ev.target.closest('.tab');
   if(btn)abrirTreino(btn.dataset.tab);
 });
+function atualizarExFeito(card){
+  if(!card)return;
+  var btn=card.querySelector('.ex-feito-btn');
+  if(!btn)return;
+  var series=card.querySelectorAll('.set-btn');
+  var feito=series.length>0&&Array.prototype.every.call(series,function(b){return b.classList.contains('done');});
+  btn.classList.toggle('done',feito);
+  btn.setAttribute('aria-pressed',feito?'true':'false');
+  btn.textContent=feito?'✓ Exercício feito':'Marcar exercício como feito';
+}
 document.addEventListener('click',function(ev){
+
+  var exBtn=ev.target.closest?ev.target.closest('.ex-feito-btn'):null;
+  if(exBtn){
+    var cardEx=exBtn.closest('.card');
+    var seriesEx=cardEx?cardEx.querySelectorAll('.set-btn'):[];
+    var marcar=!exBtn.classList.contains('done');
+    seriesEx.forEach(function(b){b.classList.toggle('done',marcar);b.setAttribute('aria-pressed',marcar?'true':'false');});
+    atualizarExFeito(cardEx);
+    return;
+  }
   var setBtn=ev.target.closest?ev.target.closest('.set-btn'):null;
   if(setBtn){
     var on=setBtn.classList.toggle('done');
     setBtn.setAttribute('aria-pressed',on?'true':'false');
     /* o ✓ de feito entra pelo CSS, sem apagar número e repetições do botão */
+    atualizarExFeito(setBtn.closest('.card'));
   }
 });
 /* cronômetro flutuante de descanso */
