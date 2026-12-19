@@ -96,6 +96,14 @@ const ALUNAS: Record<
     mesAtual: "Mês 1 de 6",
     idade: "35 anos",
   },
+  eduardoalves: {
+    nome: "Eduardo dos Santos Alves",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 6,
+    objetivo: "Redução de gordura e hipertrofia",
+    mesAtual: "Treino atual",
+    idade: "46 anos",
+  },
 };
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
@@ -915,6 +923,49 @@ function corrigirIdadeThamyresMotta(): { concluidaEm: string; idade: string } {
   return resultado;
 }
 const CORRECAO_IDADE_THAMYRES_MOTTA = corrigirIdadeThamyresMotta();
+// Cadastro do Eduardo dos Santos Alves, montado em 18/12/2026 a partir
+// do PDF do treino atual e do print do MFIT: mesmo volume e repetições,
+// alguns exercícios trocados para mudar o estímulo. Roda uma única vez.
+const CADASTRO_EDUARDO_ALVES_FILE = join(DATA_DIR, "mago-cadastro-eduardo-alves-20261218.json");
+function cadastrarEduardoAlves(): { concluidaEm: string } {
+  try {
+    if (existsSync(CADASTRO_EDUARDO_ALVES_FILE))
+      return JSON.parse(readFileSync(CADASTRO_EDUARDO_ALVES_FILE, "utf8")) as { concluidaEm: string };
+  } catch {}
+  const usuario = "eduardoalves";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) perfis[usuario] = {};
+  if (!perfis[usuario].nascimento) {
+    perfis[usuario] = {
+      ...perfis[usuario],
+      whatsapp: perfis[usuario].whatsapp ?? "5521964241295",
+      nascimento: "1980-07-20",
+      email: "edusevla@hotmail.com",
+      idade: "46 anos",
+      altura: perfis[usuario].altura ?? "",
+      peso: perfis[usuario].peso ?? "",
+      observacoes:
+        "Objetivo: redução de gordura e hipertrofia. Nível intermediário. Rotina Push Pull Legs Upper, 6 dias. Cadastro no MFIT em 29/03/2026. Treino montado em 18/12/2026 mantendo volume e repetições do PDF, com alguns exercícios trocados para mudar o estímulo. Plano e vencimento a definir com Felipe. Capa de 3 fotos instalada em 18/12/2026.",
+      atualizadoEm: new Date().toISOString(),
+    };
+  }
+  savePerfis(perfis);
+  const users = loadUsers();
+  if (!users[usuario]?.senhaHash) {
+    users[usuario] = {
+      ...users[usuario],
+      senhaHash: "e93d8135d96994b24bcb822938765811:dda397ccd557ff73f190898ad1e341808943f9221352b04b1b99eeaa4191d9318e34fe923c1df1e1e28c4c4495aab6cb39dbf64b6013e7718167791858f3f1af",
+      atualizadoEm: new Date().toISOString(),
+    };
+    saveUsers(users);
+  }
+  const resultado = { concluidaEm: new Date().toISOString() };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_EDUARDO_ALVES_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_EDUARDO_ALVES = cadastrarEduardoAlves();
+
 function sessionSecret(): string {
   if (process.env.MAGO_SESSION_SECRET) return process.env.MAGO_SESSION_SECRET;
   try {
@@ -957,6 +1008,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   ...(process.env.MAGO_THAMYRESMOTTA_VALID_UNTIL
     ? { thamyresmotta: Date.parse(process.env.MAGO_THAMYRESMOTTA_VALID_UNTIL) }
     : {}),
+  // Eduardo dos Santos Alves: plano e vencimento ainda não informados
+  // por Felipe; sem data, não bloqueia. Financeiro a definir no painel.
+  ...(process.env.MAGO_EDUARDOALVES_VALID_UNTIL
+    ? { eduardoalves: Date.parse(process.env.MAGO_EDUARDOALVES_VALID_UNTIL) }
+    : {}),
 };
 // Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
 // A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
@@ -982,6 +1038,9 @@ const SETUP_CODE_HASH: Record<string, string | undefined> = {
   thamyresmotta:
     process.env.MAGO_THAMYRESMOTTA_SETUP_CODE_HASH ??
     "38db6eac225b8901f1e11c41b3a93c4e:aebb5696f8be23d64ecea2c199665174727b18a6b420fd606746d71028ae775f8fa8c1d696e11f2f3d3da57860dff391a70566b86af8869b6acdca44baa85593",
+  eduardoalves:
+    process.env.MAGO_EDUARDOALVES_SETUP_CODE_HASH ??
+    "e93d8135d96994b24bcb822938765811:dda397ccd557ff73f190898ad1e341808943f9221352b04b1b99eeaa4191d9318e34fe923c1df1e1e28c4c4495aab6cb39dbf64b6013e7718167791858f3f1af",
   // Painel do Felipe: código de primeiro acesso entregue só a ele;
   // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
   felipecruz:
@@ -1082,7 +1141,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "botao-exercicio-feito-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "eduardo-alves-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1739,6 +1798,23 @@ const server = Bun.serve({
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, "thamyresmotta", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    // Comparativo do treino e dos GIFs do Eduardo dos Santos Alves para
+    // avaliação do Felipe: endereço não listado, sem link a partir do
+    // site. Os GIFs são os mesmos arquivos da página dele.
+    if (path === "/comparativo-eduardoalves-7f3k9x" || path.startsWith("/comparativo-eduardoalves-7f3k9x/")) {
+      const resto = path.slice("/comparativo-eduardoalves-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-eduardoalves-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-eduardoalves", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "eduardoalves", resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
