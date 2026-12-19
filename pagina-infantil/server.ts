@@ -84,8 +84,24 @@ for (let d = 1; d <= 7; d++) {
     if (!HOME_DEFAULTS[d].some((m) => m.id === t.id)) HOME_DEFAULTS[d].push({ ...t });
   }
 }
+// Tarefinhas de rotina pedidas por Felipe em 19/12/2026, para todos os
+// dias, com os nomes exatamente como ele escreveu (MANHÃ e NOITE em
+// destaque para diferenciar a comida dos gatinhos). Valor inicial de
+// estrelas só como ponto de partida: ele ajusta no painel do pai.
+const TAREFINHAS_ROTINA: { id: string; icon: string; title: string; desc: string; stars: number }[] = [
+  { id: "gatinhos-manha", icon: "🐱", title: "Colocar comida pros gatinhos MANHÃ", desc: "De manhã, coloque comidinha fresca e água limpa para os gatinhos.", stars: 1 },
+  { id: "gatinhos-noite", icon: "🐱", title: "Colocar comida pros gatinhos NOITE", desc: "À noite, coloque comidinha fresca e água limpa para os gatinhos dormirem de barriguinha cheia.", stars: 1 },
+  { id: "acordar-10h", icon: "⏰", title: "Acordar no máximo 10h", desc: "Acorde até as 10h da manhã, levante e arrume a caminha.", stars: 2 },
+  { id: "almocar-sem-celular", icon: "🍽️", title: "Almoçar sem celular", desc: "Na hora do almoço, deixe o celular guardado e coma prestando atenção na comida e na conversa.", stars: 2 },
+  { id: "jantar-sem-celular", icon: "🍽️", title: "Jantar sem celular", desc: "Na hora do jantar, deixe o celular guardado e coma prestando atenção na comida e na conversa.", stars: 2 },
+];
+for (let d = 1; d <= 7; d++) {
+  for (const t of TAREFINHAS_ROTINA) {
+    if (!HOME_DEFAULTS[d].some((m) => m.id === t.id)) HOME_DEFAULTS[d].push({ ...t });
+  }
+}
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
-  if (!Array.isArray(list) || list.length < 1 || list.length > 8) return null;
+  if (!Array.isArray(list) || list.length < 1 || list.length > 14) return null;
   const seen = new Set<string>();
   const out: any[] = [];
   for (const m of list) {
@@ -196,13 +212,27 @@ try {
     if (!loaded.tarefinhasIniciais) {
       for (let d = 1; d <= 7; d++) {
         for (const t of TAREFINHAS_POR_DIA[d]) {
-          if (!state.homeMissions[d].some((m: any) => m.id === t.id) && state.homeMissions[d].length < 8) {
+          if (!state.homeMissions[d].some((m: any) => m.id === t.id) && state.homeMissions[d].length < 14) {
             state.homeMissions[d].push({ ...t });
           }
           if (!state.days[d].home[t.id]) state.days[d].home[t.id] = { status: "pending", photoId: null, awarded: false, at: null };
         }
       }
       state.tarefinhasIniciais = true;
+    }
+    // Tarefinhas de rotina (gatinhos, acordar e refeições sem celular):
+    // entram uma única vez no estado já salvo, sem apagar nem duplicar
+    // afazeres editados pelo pai; depois ele ajusta as estrelas.
+    if (!loaded.tarefinhasRotina) {
+      for (let d = 1; d <= 7; d++) {
+        for (const t of TAREFINHAS_ROTINA) {
+          if (!state.homeMissions[d].some((m: any) => m.id === t.id) && state.homeMissions[d].length < 14) {
+            state.homeMissions[d].push({ ...t });
+          }
+          if (!state.days[d].home[t.id]) state.days[d].home[t.id] = { status: "pending", photoId: null, awarded: false, at: null };
+        }
+      }
+      state.tarefinhasRotina = true;
     }
     state.stats = { ...base.stats, ...(loaded.stats || {}) };
     state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };

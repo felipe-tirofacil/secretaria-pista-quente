@@ -2286,7 +2286,7 @@ function setHomeEditDay(n) {
   window.scrollTo({ top: scroll });
 }
 function addHome() {
-  if (ppDraft.home.length >= 8) return ppSetNotice("error", "São no máximo 8 afazeres por dia.");
+  if (ppDraft.home.length >= 14) return ppSetNotice("error", "São no máximo 14 afazeres por dia.");
   ppDraft.home.push({ id: "afazer-" + Date.now().toString(36), icon: "🧹", title: "", desc: "", stars: 2 });
   const scroll = window.scrollY;
   openParent(true);
