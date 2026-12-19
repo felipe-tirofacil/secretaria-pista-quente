@@ -255,7 +255,7 @@ function defaultState(profile: string): any {
     for (const m of missions[d])
       if (!days[d].home[m.id]) days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
   return {
-    version: 1, childName: PROFILES[profile].name, unlockedDay: 1,
+    version: 1, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true,
     homeMissions: missions, profileId: profile, profileAge: PROFILES[profile].age,
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -529,7 +529,7 @@ const server = Bun.serve({
     for (const p of PROFILE_IDS) { setProfile(p); rolloverRoutineWeek(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-perfis-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-atualizar-som-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -946,6 +946,7 @@ const server = Bun.serve({
 
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
+        if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
         if (Array.isArray(body.rewards)) {
           const clean = body.rewards.slice(0, 12).map((r: any, i: number) => ({
             id: String(r.id || "recompensa-" + i).slice(0, 40),
@@ -1005,13 +1006,14 @@ const server = Bun.serve({
       if (path === "/api/parent/reset") {
         if (body.confirm !== "ZERAR") return err('Digite ZERAR para confirmar.');
         for (const photo of state.photos) deletePhotoFile(photo);
-        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions;
+        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
         const keepPet = { type: state.pet?.type || "gato", name: state.pet?.name || "" };
         state = defaultState(currentProfile);
         states[currentProfile] = state;
         state.childName = keepName;
         state.rewards = keepRewards;
         state.homeMissions = keepHome;
+        state.soundOn = keepSound;
         for (let d = 1; d <= 7; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
         state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
         state.pet.name = keepPet.name;

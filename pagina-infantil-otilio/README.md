@@ -20,3 +20,19 @@ entre as duas no painel.
   `felipe-tirofacil/secretaria-pista-quente`, pasta `pagina-infantil-otilio/`,
   serviço e volume próprios na Railway. Não confundir com a página da Yana
   (branch `pagina-infantil`, pasta `pagina-infantil/`).
+
+## Botão de atualizar e som (19/12/2026)
+
+- Botões discretos no canto superior esquerdo: atualizar (recarrega
+  furando o cache, mantendo o login e o perfil; avisa se houver texto
+  ou foto ainda não enviados) e som (pausa e retoma a trilha).
+- Trilha infantil instrumental suave gerada no aparelho (WebAudio, sem
+  arquivo externo), em loop, só depois do primeiro toque e do login;
+  abaixa durante os áudios de palavra e frase. Barulhinhos curtos nos
+  botões, com sons próprios para acerto, erro gentil, estrela, moeda,
+  aprovação e abrir/fechar janela.
+- No painel do Papai Otílio, em Configurações, o interruptor "Som do
+  aplicativo" liga e desliga trilha e barulhinhos **por filha** (Yuna e
+  Alícia separadas); a escolha fica salva no servidor (`soundOn` de cada
+  perfil) e a criança não consegue religar pelo botão de som o que o
+  pai desligou.

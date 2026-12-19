@@ -299,9 +299,23 @@
   .offline-box{background:#f6f0ff;border-radius:16px;padding:16px;font-weight:700;text-align:left;margin:16px 0}
   .back-link{display:block;width:100%;background:none;border:none;color:#6f6390;font-weight:900;font-size:17px;padding:14px}
   @media(min-width:640px){.hero{height:256px}}
+  /* Botões discretos do canto: atualizar e som */
+  .corner-btns{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:65;display:flex;gap:8px}
+  .corner-btn{width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #e3dbf7;background:rgba(255,255,255,.92);color:#5a32c4;box-shadow:0 4px 14px rgba(51,36,77,.16);display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+  .corner-btn svg{width:19px;height:19px}
+  .corner-btn:active{transform:scale(.94)}
+  .corner-btn.off{color:#a99cc9}
+  .corner-btn.girando svg{animation:atualizar-girar .8s linear infinite}
+  @keyframes atualizar-girar{to{transform:rotate(360deg)}}
+  .parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:96px}
+
 </style>
 </head>
 <body>
+<div class="corner-btns">
+  <button type="button" class="corner-btn" id="btnAtualizar" aria-label="Atualizar o aplicativo" title="Atualizar o aplicativo" onclick="atualizarApp(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
+  <button type="button" class="corner-btn" id="btnSom" aria-label="Pausar a música" title="Pausar a música" onclick="alternarMusica()"></button>
+</div>
 <div id="loginView" class="login hidden"></div>
 <div id="appView" class="hidden">
   <header class="top"><div class="top-in" id="topBar"></div></header>
@@ -590,9 +604,199 @@ async function api(path, opts = {}) {
 }
 const post = (path, body) => api(path, { method:"POST", body: JSON.stringify(role === "parent" && !(body && body.perfil) ? { ...(body || {}), perfil: parentProfile } : (body || {})) });
 function toast(msg, ms = 3200) {
+  soundForToast(msg);
   const t = $("#toast"); t.textContent = msg; t.style.display = "block";
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms);
 }
+
+// ---------- Som: trilha infantil suave + barulhinhos dos botões ----------
+// Tudo gerado no próprio aparelho (WebAudio), sem arquivo externo e sem
+// música comercial. A trilha só começa depois do primeiro toque e só
+// depois do login, porque o ajuste de som é de cada perfil e fica salvo
+// no servidor (S.soundOn, ligado por padrão). Desligado no painel do
+// pai/mãe, nenhum som toca e a criança não consegue religar pelo botão
+// de som; o botão dela só pausa e retoma a trilha.
+let audioCtx = null, musicGain = null, sfxGain = null;
+let musicTimer = null, musicStep = 0, musicNextTime = 0, musicDucked = false;
+const soundAllowed = () => Boolean(S) && S.soundOn !== false;
+const musicPauseKey = () => "aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil");
+const musicPausedByChild = () => { try { return localStorage.getItem(musicPauseKey()) === "1"; } catch { return false; } };
+function ensureAudio() {
+  try {
+    if (!audioCtx) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      audioCtx = new AC();
+      musicGain = audioCtx.createGain(); musicGain.gain.value = 0.16; musicGain.connect(audioCtx.destination);
+      sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(audioCtx.destination);
+    }
+    if (audioCtx.state === "suspended") audioCtx.resume();
+    return audioCtx;
+  } catch { return null; }
+}
+function tone(freq, at, dur, vol, type, dest) {
+  const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+  o.type = type || "sine"; o.frequency.value = freq;
+  g.gain.setValueAtTime(0, at);
+  g.gain.linearRampToValueAtTime(vol, at + 0.012);
+  g.gain.exponentialRampToValueAtTime(0.0001, at + dur);
+  o.connect(g); g.connect(dest || sfxGain);
+  o.start(at); o.stop(at + dur + 0.05);
+}
+const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// Trilha: caixinha de música em Dó maior (C - Am - F - G), andamento calmo,
+// loop contínuo agendado nota a nota, sem corte seco entre voltas.
+const MUSIC_BARS = [
+  { bass: 48, pad: [60, 64, 67], mel: [76, 79, 84, 79] },
+  { bass: 45, pad: [57, 60, 64], mel: [76, 81, 84, 81] },
+  { bass: 41, pad: [53, 57, 60], mel: [77, 81, 84, 81] },
+  { bass: 43, pad: [55, 59, 62], mel: [74, 79, 83, 79] },
+];
+const MUSIC_STEP = 60 / 76 / 2; // colcheia a 76 bpm
+function scheduleMusic() {
+  if (!audioCtx) return;
+  while (musicNextTime < audioCtx.currentTime + 0.35) {
+    const bar = MUSIC_BARS[Math.floor(musicStep / 8) % 4];
+    const pos = musicStep % 8, at = musicNextTime;
+    if (pos === 0) {
+      tone(midi(bar.bass), at, 1.6, 0.10, "sine", musicGain);
+      bar.pad.forEach((n) => tone(midi(n), at, 3.1, 0.028, "triangle", musicGain));
+    }
+    if (pos === 4) tone(midi(bar.bass + 7), at, 1.2, 0.06, "sine", musicGain);
+    if (pos % 2 === 0) {
+      const n = bar.mel[pos / 2];
+      tone(midi(n), at, 0.9, 0.11, "sine", musicGain);
+      tone(midi(n) * 3, at, 0.35, 0.018, "sine", musicGain);
+    }
+    musicStep++;
+    musicNextTime += MUSIC_STEP;
+  }
+}
+function startMusic() {
+  if (!soundAllowed() || musicPausedByChild() || document.hidden) return;
+  if (!ensureAudio() || musicTimer) return;
+  musicStep = 0;
+  musicNextTime = audioCtx.currentTime + 0.08;
+  scheduleMusic();
+  musicTimer = setInterval(scheduleMusic, 120);
+}
+function stopMusic() {
+  if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+}
+function duckMusic(on) {
+  musicDucked = on;
+  if (!audioCtx || !musicGain) return;
+  const t = audioCtx.currentTime;
+  musicGain.gain.cancelScheduledValues(t);
+  musicGain.gain.setTargetAtTime(on ? 0.03 : 0.16, t, 0.08);
+}
+function sfx(kind) {
+  if (!soundAllowed() || !ensureAudio()) return;
+  const t = audioCtx.currentTime + 0.01;
+  const seq = (notes, step, vol, type) => notes.forEach((n, i) => tone(midi(n), t + i * step, 0.5, vol, type || "sine"));
+  if (kind === "pop") tone(midi(88), t, 0.12, 0.10);
+  else if (kind === "nav") seq([84, 88], 0.07, 0.09);
+  else if (kind === "open") seq([79, 84], 0.08, 0.09, "triangle");
+  else if (kind === "close") seq([84, 79], 0.08, 0.08, "triangle");
+  else if (kind === "correct") seq([76, 79, 84], 0.09, 0.12);
+  else if (kind === "wrong") seq([72, 69], 0.14, 0.07, "triangle");
+  else if (kind === "star") seq([84, 88, 91, 96], 0.08, 0.12);
+  else if (kind === "coin") seq([91, 96], 0.07, 0.11);
+  else if (kind === "approve") seq([79, 84, 88], 0.1, 0.12);
+}
+function soundForToast(msg) {
+  const m = String(msg || "");
+  if (/Aprovado!/.test(m)) sfx("approve");
+  else if (/Acertou|Isso aí|Eso es|Muito bem/.test(m)) sfx("correct");
+  else if (/Quase|Ops|Não foi dessa vez/.test(m)) sfx("wrong");
+}
+const ICON_SOM_LIGADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>';
+const ICON_SOM_PAUSADO = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/><path d="M3 3l18 18"/></svg>';
+function updateSoundButton() {
+  const b = $("#btnSom");
+  if (!b) return;
+  const off = !soundAllowed() || musicPausedByChild();
+  b.innerHTML = off ? ICON_SOM_PAUSADO : ICON_SOM_LIGADO;
+  b.classList.toggle("off", off);
+  const label = !S ? "Música do aplicativo"
+    : S.soundOn === false ? "Som desligado no painel do pai/mãe"
+    : musicPausedByChild() ? "Tocar a música" : "Pausar a música";
+  b.setAttribute("aria-label", label);
+  b.title = label;
+}
+function applySoundSetting() {
+  updateSoundButton();
+  if (!soundAllowed() || musicPausedByChild()) stopMusic();
+  else if (audioCtx) startMusic();
+}
+function alternarMusica() {
+  if (!S) { toast("Entre primeiro para ouvir a música. 🎵"); return; }
+  if (S.soundOn === false) { toast("O som está desligado no painel do pai/mãe. 🔇"); updateSoundButton(); return; }
+  ensureAudio();
+  const paused = !musicPausedByChild();
+  try { localStorage.setItem(musicPauseKey(), paused ? "1" : "0"); } catch {}
+  if (paused) stopMusic(); else startMusic();
+  updateSoundButton();
+}
+document.addEventListener("pointerdown", () => { ensureAudio(); startMusic(); }, { passive: true });
+document.addEventListener("click", (e) => {
+  const b = e.target.closest && e.target.closest("button, label.btn, .mission, .hub-card, .day-btn");
+  if (!b || b.disabled || b.id === "btnAtualizar" || b.id === "btnSom") return;
+  sfx(b.closest("nav.bottom") ? "nav" : "pop");
+});
+document.addEventListener("visibilitychange", () => {
+  if (document.hidden) stopMusic();
+  else if (audioCtx) startMusic();
+});
+async function saveSound(checkbox) {
+  const wanted = checkbox.checked;
+  const ok = await parentAction(checkbox, "/api/parent/settings", { soundOn: wanted },
+    wanted ? "Som do aplicativo ligado! 🎵" : "Som do aplicativo desligado. 🔇", true);
+  if (!ok) checkbox.checked = !wanted;
+  applySoundSetting();
+}
+
+// ---------- Botão discreto de atualizar ----------
+// Recarrega buscando a versão nova no servidor e furando o cache da
+// página e dos arquivos dela. O login fica no cookie, então a criança
+// continua no perfil dela e o pai/mãe continua no painel.
+function temTextoNaoSalvo() {
+  if (Object.keys(photoDrafts || {}).length) return true;
+  for (const el of document.querySelectorAll("input, textarea, select")) {
+    if (el.type === "file" || el.type === "password") continue;
+    if (el.type === "checkbox" || el.type === "radio") { if (el.checked !== el.defaultChecked) return true; }
+    else if (el.tagName === "SELECT") {
+      const def = [...el.options].findIndex((o) => o.defaultSelected);
+      if (def >= 0 && el.selectedIndex !== def) return true;
+    } else if (el.value !== el.defaultValue) return true;
+  }
+  if (ppDraft && S) {
+    if (String(ppDraft.name || "") !== String(S.childName || "")) return true;
+    if (JSON.stringify(ppDraft.rewards) !== JSON.stringify(S.rewards)) return true;
+    if (ppDraft.home && JSON.stringify(ppDraft.home) !== JSON.stringify(homeMissions(ppDraft.homeDay))) return true;
+  }
+  return false;
+}
+async function atualizarApp(btn) {
+  if (temTextoNaoSalvo() && !confirm("Você escreveu ou escolheu uma foto que ainda não foi enviada. Atualizar agora vai apagar isso. Quer atualizar mesmo assim?")) return;
+  if (btn) { btn.classList.add("girando"); btn.disabled = true; }
+  stopMusic();
+  try {
+    if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
+  } catch {}
+  try {
+    const files = ["/", "/avatar3d.js", "/coruja-exploradora.webp", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+    await Promise.race([
+      Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {}))),
+      new Promise((r) => setTimeout(r, 1500)),
+    ]);
+  } catch {}
+  location.replace(location.pathname + "?atualizar=" + Date.now());
+}
+if (location.search.includes("atualizar=")) {
+  try { history.replaceState(null, "", location.pathname); } catch {}
+}
+
 function speak(text, lang = "en-US") {
   // Reserva: voz do navegador, só se o arquivo de áudio falhar.
   try {
@@ -602,6 +806,9 @@ function speak(text, lang = "en-US") {
     u.lang = lang; u.rate = 0.82;
     const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0,2)));
     if (v) u.voice = v;
+    duckMusic(true);
+    u.onend = () => duckMusic(false);
+    u.onerror = () => duckMusic(false);
     speechSynthesis.speak(u);
   } catch {}
 }
@@ -631,7 +838,8 @@ function playClip(src, text, lang, el) {
     clip = new Audio(src);
     clip.preload = "auto";
     markPlaying(el);
-    clip.onended = () => clearPlaying();
+    duckMusic(true);
+    clip.onended = () => { clearPlaying(); duckMusic(false); };
     clip.onerror = () => { clearPlaying(); speak(text, lang); };
     const p = clip.play();
     if (p && p.catch) p.catch(() => { clearPlaying(); speak(text, lang); });
@@ -725,7 +933,7 @@ function resetDayEphemeral() {
 }
 async function refresh() {
   const data = await api(role === "parent" ? `/api/state?perfil=${parentProfile}` : "/api/state");
-  role = data.role; S = data.state; profile = data.profile;
+  role = data.role; S = data.state; applySoundSetting(); profile = data.profile;
   if (role === "parent") parentProfile = data.profile;
   if (day > S.unlockedDay) day = S.unlockedDay;
 }
@@ -860,12 +1068,14 @@ async function doLogin() {
   } catch (e) { toast(e.message); }
 }
 async function doLogout() {
+  stopMusic();
   try { await post("/api/logout"); } catch {}
   role = null; S = null; profile = null; loginRole = "yuna"; renderLogin();
 }
 
 // ---------- Estrutura do app ----------
 function renderApp() {
+  updateSoundButton();
   $("#loginView").classList.add("hidden");
   if (!$("#sheetPanel")) $("#appView").classList.remove("hidden");
   const name = S.childName ? esc(S.childName) : "Exploradora";
@@ -1319,8 +1529,8 @@ async function completeWord() {
   catch (e) { toast(e.message); }
 }
 function celebrate(r) {
-  if (r.stars) toast(`🌟 Você ganhou ${r.stars} estrela${r.stars > 1 ? "s" : ""}!`);
-  else if (r.coins) toast(`🪙 Você ganhou ${r.coins} moedas!`);
+  if (r.stars) { sfx("star"); toast(`🌟 Você ganhou ${r.stars} estrela${r.stars > 1 ? "s" : ""}!`); }
+  else if (r.coins) { sfx("coin"); toast(`🪙 Você ganhou ${r.coins} moedas!`); }
   else toast("Muito bem! 🎉");
 }
 
@@ -1926,6 +2136,7 @@ function openModal(title, html) {
   // no iPhone, janela fixa sobre a página impede o teclado de abrir e
   // rolar até o campo, e os campos parecem não editáveis.
   const wasOpen = Boolean($("#sheetPanel"));
+  if (!wasOpen) sfx("open");
   const keepScroll = wasOpen && sheetTitle === title ? window.scrollY : 0;
   if (!wasOpen) appScrollY = window.scrollY;
   sheetTitle = title;
@@ -1941,6 +2152,7 @@ function openModal(title, html) {
   window.scrollTo({ top: keepScroll });
 }
 function closeModal() {
+  if ($("#sheetPanel")) sfx("close");
   $("#modalRoot").innerHTML = "";
   sheetTitle = "";
   if (S) { $("#appView").classList.remove("hidden"); window.scrollTo({ top: appScrollY }); }
@@ -2201,6 +2413,11 @@ function openParent(keepDraft = false) {
 
   <div class="pp-section">
   <h3>✏️ Configurações</h3>
+  <span class="pp-label">Som do aplicativo</span>
+  <label class="pp-check">
+    <input type="checkbox" id="cfgSound" ${S.soundOn !== false ? "checked" : ""} onchange="saveSound(this)">
+    <span><b>Som do aplicativo</b> <span class="muted">(trilha musical infantil e barulhinhos dos botões, neste perfil; desligado, nenhum som toca para ela até ligar de novo aqui)</span></span>
+  </label>
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
