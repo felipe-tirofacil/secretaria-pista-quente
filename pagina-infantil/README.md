@@ -92,6 +92,17 @@ e passa a valer no lugar das variáveis.
 - Foto de missão/arte é opcional, é reduzida no aparelho antes de enviar,
   tem prévia com trocar/apagar e fica `waiting` até o pai aprovar ou pedir
   para refazer. Estrelas só chegam na aprovação, uma única vez.
+- As tarefinhas de rotina (comida dos gatinhos manhã/noite, acordar até
+  10h, almoçar e jantar sem celular, escovar os dentes e desenhar para o
+  papai / ler uma historinha) repetem toda semana: na semana seguinte
+  (segunda a domingo, America/Sao_Paulo) voltam a ficar disponíveis nos 7
+  dias, sem apagar estrelas, fotos nem histórico, e sem ganhar duas vezes
+  pela mesma tarefinha na mesma semana. Tarefinha esperando aprovação na
+  virada continua na lista do pai; ao aprovar, as estrelas daquela semana
+  entram e a da semana nova já fica livre. A recompensa "Lanche do sábado"
+  vale 250 estrelas e pode se repetir com as estrelas das semanas
+  seguintes. Editar nome/estrelas da tarefinha no painel mantém a
+  repetição (ela é pelo id).
 
 ## Segurança
 

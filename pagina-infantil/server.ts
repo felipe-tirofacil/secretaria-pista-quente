@@ -100,6 +100,31 @@ for (let d = 1; d <= 7; d++) {
     if (!HOME_DEFAULTS[d].some((m) => m.id === t.id)) HOME_DEFAULTS[d].push({ ...t });
   }
 }
+// Tarefinhas de rotina que repetem toda semana (decisão de Felipe em
+// 19/12/2026, para a recompensa "Lanche do sábado" de 250 estrelas poder
+// se repetir): as de rotina de todos os dias mais escovar os dentes e
+// desenhar para o papai / ler uma historinha. Editar nome ou estrelas no
+// painel do pai mantém a repetição, porque ela é pelo id da tarefinha.
+const ROUTINE_IDS = new Set<string>([
+  ...TAREFINHAS_ROTINA.map((t) => t.id),
+  "escovar-dentes", "desenhar-papai", "ler-historinha",
+]);
+// Chave da semana (segunda a domingo, semana ISO) no fuso da família.
+function weekKeySP(now = new Date()): string {
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit",
+  }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  const d = new Date(Date.UTC(get("year"), get("month") - 1, get("day")));
+  const dayNum = (d.getUTCDay() + 6) % 7; // segunda = 0
+  d.setUTCDate(d.getUTCDate() - dayNum + 3); // quinta-feira da semana ISO
+  const isoYear = d.getUTCFullYear();
+  const firstThu = new Date(Date.UTC(isoYear, 0, 4));
+  const firstDayNum = (firstThu.getUTCDay() + 6) % 7;
+  firstThu.setUTCDate(firstThu.getUTCDate() - firstDayNum + 3);
+  const week = 1 + Math.round((d.getTime() - firstThu.getTime()) / (7 * 86400000));
+  return `${isoYear}-W${String(week).padStart(2, "0")}`;
+}
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
   if (!Array.isArray(list) || list.length < 1 || list.length > 14) return null;
   const seen = new Set<string>();
@@ -166,6 +191,8 @@ function defaultState(): any {
     ],
     rewardRequests: [] as any[],
     photos: [] as any[],
+    routineWeek: weekKeySP(),
+    routineWeekHistory: [] as any[],
     stats: {
       seconds: 0, todayDate: "", todaySeconds: 0,
       areas: {
@@ -257,6 +284,53 @@ function save() {
   renameSync(tmp, STATE_FILE);
 }
 if (!existsSync(STATE_FILE)) save();
+
+// Virada de semana das tarefinhas de rotina: na semana seguinte elas
+// voltam a ficar disponíveis para fazer de novo, sem apagar estrelas já
+// ganhas, fotos nem histórico. Tarefinha ainda esperando aprovação do pai
+// NÃO é apagada: continua na lista dele e, ao aprovar (ou pedir refazer),
+// libera a tarefinha da semana nova. Migração segura: estado antigo sem
+// routineWeek entra na semana atual sem zerar nada do que já foi feito.
+function freshRoutineSlot(slot: any): any {
+  return {
+    status: "pending", photoId: null, awarded: false, at: null, week: null,
+    everAwarded: Boolean(slot?.everAwarded || slot?.awarded),
+    stars: slot?.stars,
+  };
+}
+function rolloverRoutineWeek(): boolean {
+  const wk = weekKeySP();
+  if (!/^\d{4}-W\d{2}$/.test(String(state.routineWeek || ""))) {
+    state.routineWeek = wk;
+    if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
+    save();
+    return true;
+  }
+  if (state.routineWeek === wk) return false;
+  const from = state.routineWeek;
+  let reset = 0, waiting = 0;
+  for (let d = 1; d <= 7; d++) {
+    for (const id of ROUTINE_IDS) {
+      const slot = state.days[d]?.home?.[id];
+      if (!slot) continue;
+      if (slot.status === "waiting") {
+        waiting++;
+        if (!slot.week) slot.week = from; // enviada antes da repetição existir
+        continue;
+      }
+      if (slot.status === "approved" || slot.status === "redo" || slot.awarded) {
+        state.days[d].home[id] = freshRoutineSlot(slot);
+        reset++;
+      }
+    }
+  }
+  state.routineWeek = wk;
+  if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
+  state.routineWeekHistory.push({ from, to: wk, at: new Date().toISOString(), reset, waiting });
+  state.routineWeekHistory = state.routineWeekHistory.slice(-52);
+  save();
+  return true;
+}
 
 // Hashes trocados pelo painel do pai ficam em auth.json (nunca vão para o cliente).
 let authOverrides: any = {};
@@ -389,7 +463,10 @@ const server = Bun.serve({
     const secure = req.headers.get("x-forwarded-proto") === "https" || url.protocol === "https:";
     const cookieAttrs = `HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 24 * 3600}${secure ? "; Secure" : ""}`;
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")) });
+    // Na primeira visita da semana nova, as tarefinhas de rotina voltam.
+    rolloverRoutineWeek();
+
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "rotina-semanal-20261219", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -486,8 +563,11 @@ const server = Bun.serve({
       const d = state.days[photo.day];
       if (photo.kind === "art" && d?.art.photoId === photo.id) { d.art = { status: "pending", photoId: null, awarded: d.art.awarded, at: null }; }
       if (photo.kind === "home" && photo.missionId && d?.home[photo.missionId]?.photoId === photo.id) {
-        const awarded = d.home[photo.missionId].awarded;
-        d.home[photo.missionId] = { status: "pending", photoId: null, awarded, at: null };
+        const old = d.home[photo.missionId];
+        d.home[photo.missionId] = {
+          status: "pending", photoId: null, awarded: old.awarded, at: null,
+          week: old.week || null, everAwarded: Boolean(old.everAwarded || old.awarded), stars: old.stars,
+        };
       }
       deletePhotoFile(photo);
       state.photos.splice(idx, 1);
@@ -623,6 +703,7 @@ const server = Bun.serve({
       slot.status = "waiting";
       slot.photoId = photo ? photo.id : null;
       slot.at = new Date().toISOString();
+      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) slot.week = weekKeySP();
       save();
       return json({ ok: true, state });
     }
@@ -780,9 +861,17 @@ const server = Bun.serve({
         let stars = 0;
         if (decision === "approved" && !slot.awarded) {
           slot.awarded = true;
+          slot.everAwarded = true;
           const mission = (state.homeMissions[day] || []).find((m: any) => m.id === missionId);
           stars = kind === "art" ? 6 : Math.min(20, Math.max(1, Math.floor(Number(slot.stars || mission?.stars) || 2)));
           awardStars(stars);
+        }
+        // Tarefinha de rotina enviada na semana passada e decidida agora:
+        // as estrelas daquela semana entram (acima) e a tarefinha já fica
+        // livre para ela fazer a desta semana, sem ganhar duas vezes na
+        // mesma semana.
+        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slot.week && slot.week !== weekKeySP()) {
+          d.home[missionId] = freshRoutineSlot(slot);
         }
         save();
         return json({ ok: true, stars, state });

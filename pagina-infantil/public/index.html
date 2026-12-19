@@ -706,12 +706,17 @@ function homeMissions(n) {
 function homeSlot(n, id) {
   return dayState(n).home[id] || { status: "pending", photoId: null, awarded: false };
 }
+// Tarefinhas de rotina que voltam toda semana (o servidor libera de novo
+// na semana seguinte, sem apagar estrelas nem fotos já ganhas).
+const ROUTINE_IDS = new Set(["gatinhos-manha", "gatinhos-noite", "acordar-10h",
+  "almocar-sem-celular", "jantar-sem-celular", "escovar-dentes",
+  "desenhar-papai", "ler-historinha"]);
 function dayStars(n) {
   const d = dayState(n);
   let s = (d.english.awarded ? 5 : 0) + ((d.spanish && d.spanish.awarded) ? 5 : 0) + (d.history.done ? 5 : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
   s += homeMissions(n).reduce((sum, m) => {
     const slot = homeSlot(n, m.id);
-    return sum + (slot.awarded ? (slot.stars || m.stars || 2) : 0);
+    return sum + ((slot.awarded || slot.everAwarded) ? (slot.stars || m.stars || 2) : 0);
   }, 0);
   s += d.art.awarded ? 6 : 0;
   return s;
@@ -1376,6 +1381,7 @@ function viewHome2() {
         <b style="color:#f5a623">★ ${m.stars || 2}</b>
       </div>
       ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
+      ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>` : ""}
       ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
       ${photoBlock(key, slot, "#f5a623")}
       ${slot.status === "pending" || slot.status === "redo" ? `<p></p>
@@ -1999,7 +2005,7 @@ function pendingApprovals() {
     const st = dayState(d.n);
     homeMissions(d.n).forEach(m => {
       const slot = homeSlot(d.n, m.id);
-      if (slot.status === "waiting") list.push({ day: d.n, kind: "home", missionId: m.id, title: `🧹 Dia ${d.n} · ${m.title}`, stars: slot.stars || m.stars || 2, photoId: slot.photoId });
+      if (slot.status === "waiting") list.push({ day: d.n, kind: "home", missionId: m.id, title: `🧹 Dia ${d.n} · ${m.title}`, stars: slot.stars || m.stars || 2, photoId: slot.photoId, week: slot.week || null });
     });
     if (st.art.status === "waiting") list.push({ day: d.n, kind: "art", missionId: null, title: `🎨 Dia ${d.n} · ${d.art.title}`, stars: 6, photoId: st.art.photoId });
   });
@@ -2046,7 +2052,7 @@ function openParent(keepDraft = false) {
   <h3>📷 Esperando sua aprovação (${pend.length})</h3>
   ${pend.length ? pend.map(p => `<div class="card" style="margin:10px 0">
       <b style="font-size:17px">${esc(p.title)}</b>
-      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar</p>
+      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar${p.week && S.routineWeek && p.week !== S.routineWeek ? " · tarefinha da semana passada: ao decidir, a desta semana já fica livre para ela fazer" : ""}</p>
       ${p.photoId ? `<p style="margin:12px 0 6px"><img class="thumb" style="cursor:zoom-in" src="/api/photos/${p.photoId}" alt="Foto da missão" onclick="enlargePhoto('${p.photoId}','${esc(p.title).replace(/'/g, "\\'")}')"></p>
         <p class="muted" style="font-size:14px;margin:0 0 12px">Toque na foto para ampliar.</p>` : `<p class="muted">Ela marcou como feita sem enviar foto desta vez.</p>`}
       <div class="row">
