@@ -308,6 +308,22 @@
   .corner-btn.girando svg{animation:atualizar-girar .8s linear infinite}
   @keyframes atualizar-girar{to{transform:rotate(360deg)}}
   .parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:96px}
+  /* Revisar meu dia */
+  .review-words{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .review-word{background:#fbfaff;border:3px solid #e6defc;border-radius:22px;padding:16px 8px;text-align:center;color:#33244d;width:100%;min-height:118px}
+  .review-word .fig{font-size:44px;display:block;line-height:1.2}
+  .review-word b{font-size:20px;display:block}
+  .review-word small{font-weight:700;color:#6f6390;display:block}
+  .review-word .listen{color:#5a32c4;font-weight:900;font-size:15px}
+  .review-figs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .review-fig{background:#fff;border:3px solid #e6defc;border-radius:22px;padding:18px 6px;text-align:center;color:#33244d;min-height:112px}
+  .review-fig .fig{font-size:48px;display:block;line-height:1.2}
+  .review-fig b{font-size:16px;display:block}
+  .review-fig.ok{border-color:#22b573;background:#dcf7e8}
+  .review-fig.tente{border-color:#ffc531;background:#fff8e1}
+  .review-done{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+  .review-done span{background:#f0e6ff;color:#5a32c4;border-radius:999px;padding:8px 14px;font-weight:900;font-size:15px}
+
 
 </style>
 </head>
@@ -1195,6 +1211,8 @@ function viewHome() {
         </button>`).join("")}
     </div>
     <button class="continue" style="background:${doneCount === rows.length ? "#2ec4a6" : strong}" onclick="goTab('${next ? next[4] : "comemoracao"}')">${doneCount === rows.length ? "Ver minha comemoração" : "Continuar a aventura"}</button>
+    <p></p>
+    <button class="btn big soft" onclick="goTab('aprender:revisao')">🌟 Revisar meu dia</button>
     <p class="week-foot">A missão do dia leva uns 15 minutinhos. Depois, é hora de brincar fora da tela!</p>
   </div>
   <button class="avatar-card" onclick="openAvatar()">
@@ -1236,12 +1254,187 @@ function pageHead(color, title, sub) {
     ${sub ? `<p>${sub}</p>` : ""}
   </div>`;
 }
-function openLearn(view) { learnView = view; englishStage = 1; esStage = 1; renderApp(); window.scrollTo({ top: 0 }); }
+function openLearn(view) { learnView = view; englishStage = 1; esStage = 1; if (view === "revisao") reviewGame = null; renderApp(); window.scrollTo({ top: 0 }); }
+
+// ---------- Revisar meu dia ----------
+// Revisão curta e gostosa do que ela já fez no dia escolhido, só com o
+// conteúdo daquele dia e daquele perfil. Não dá estrela nem moeda de
+// novo, não chama o servidor e pode ser feita quantas vezes quiser.
+const REVIEW_HISTORY_CORRECT = [0, 1, 2, 0, 1, 2, 0];
+let reviewGame = null;
+function reviewAge() { return (S && S.profileAge) || 8; }
+function reviewHear(fn) {
+  if (S && S.soundOn === false) {
+    toast("O som está desligado. Peça ao pai ou à mãe para ligar no painel. 🔇");
+    return;
+  }
+  fn();
+}
+function reviewProgress() {
+  const st = dayState(day);
+  const study = homeMissions(day).filter(m => STUDY_IDS.has(m.id));
+  const home = homeMissions(day).filter(m => !STUDY_IDS.has(m.id));
+  const doneStudy = study.filter(m => ["waiting", "approved"].includes(homeSlot(day, m.id).status));
+  const doneHome = home.filter(m => ["waiting", "approved"].includes(homeSlot(day, m.id).status));
+  const items = [];
+  if (st.english.awarded) items.push("🇬🇧 Inglês");
+  if (st.spanish && st.spanish.awarded) items.push("🌎 Espanhol");
+  if (st.history.done) items.push("🏛️ Historinha");
+  if (st.word.done) items.push("✨ Palavra do dia");
+  doneStudy.forEach(m => items.push(`${m.icon} ${m.title}`));
+  doneHome.forEach(m => items.push(`${m.icon} ${m.title}`));
+  if (["waiting", "approved"].includes(st.art.status)) items.push("🎨 Arte do dia");
+  if (st.gameOfDayAwarded) items.push("🎮 Joguinho do dia");
+  const started = items.length > 0 || st.english.listen || (st.spanish && st.spanish.listen);
+  return { st, doneStudy, doneHome, items, started };
+}
+function reviewWordsCard(title, color, words, hearFnName) {
+  return `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0;color:${color}">${title}</h3>
+    <div class="review-words">${words.map(([w, pt, fig]) => `
+      <button class="review-word" onclick="reviewHear(() => ${hearFnName}('${esc(w)}', this))">
+        <span class="fig">${fig}</span><b>${esc(w)}</b><small>${esc(pt)}</small>
+        <span class="listen">🔊 Ouvir de novo</span>
+      </button>`).join("")}</div>
+  </div>`;
+}
+function reviewGamePool() {
+  const { st } = reviewProgress();
+  const pool = [];
+  if (st.english.awarded || st.english.listen)
+    dayData(day).words.forEach(([w, pt, fig]) => pool.push({ w, pt, fig, lang: "en" }));
+  if (st.spanish && (st.spanish.awarded || st.spanish.listen))
+    ES_DAYS[day - 1].words.forEach(([w, pt, fig]) => pool.push({ w, pt, fig, lang: "es" }));
+  return pool;
+}
+function startReviewGame() {
+  const pool = reviewGamePool();
+  if (pool.length < 3) { reviewGame = null; return; }
+  const rounds = shuffle(pool).slice(0, Math.min(4, pool.length)).map(target => {
+    const others = shuffle(pool.filter(x => x !== target)).slice(0, 2);
+    return { target, options: shuffle([target, ...others]), picked: null, done: false };
+  });
+  reviewGame = { rounds, idx: 0, finished: false };
+  renderApp();
+}
+function reviewGameHear() {
+  const r = reviewGame && reviewGame.rounds[reviewGame.idx];
+  if (!r) return;
+  reviewHear(() => {
+    if (r.target.lang === "es") playEsWord(r.target.w, null);
+    else playKnownWord(r.target.w);
+  });
+}
+function answerReviewGame(i) {
+  const r = reviewGame && reviewGame.rounds[reviewGame.idx];
+  if (!r || r.done) return;
+  const opt = r.options[i];
+  r.picked = i;
+  if (opt === r.target) {
+    r.done = true;
+    sfx("correct");
+    renderApp();
+    setTimeout(() => {
+      if (!reviewGame) return;
+      if (reviewGame.idx < reviewGame.rounds.length - 1) { reviewGame.idx++; }
+      else reviewGame.finished = true;
+      renderApp();
+      if (reviewGame.finished) sfx("star");
+    }, 900);
+  } else {
+    sfx("wrong");
+    renderApp();
+  }
+}
+function reviewGameHTML() {
+  const pool = reviewGamePool();
+  if (pool.length < 3) return "";
+  if (!reviewGame) {
+    return `<div class="card center" style="padding:20px">
+      <h3 style="margin-top:0">🎧 Mini joguinho de revisão</h3>
+      <p class="muted" style="font-weight:700">Ouça a palavrinha e toque na figura certa. Só vale o que você já aprendeu hoje, e pode jogar quantas vezes quiser!</p>
+      <button class="btn big" onclick="startReviewGame()">Jogar 🎮</button>
+    </div>`;
+  }
+  if (reviewGame.finished) {
+    return `<div class="card center" style="padding:20px">
+      <p style="font-size:54px;margin:0">🌟</p>
+      <h3>Você revisou tudinho!</h3>
+      <p class="muted" style="font-weight:700">Que memória boa! Revisar ajuda a guardar o que aprendeu.</p>
+      <button class="btn big soft" onclick="startReviewGame()">Jogar de novo 🔁</button>
+    </div>`;
+  }
+  const r = reviewGame.rounds[reviewGame.idx];
+  const age = reviewAge();
+  return `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0">🎧 Mini joguinho de revisão</h3>
+    <p class="muted" style="font-weight:700">Rodada ${reviewGame.idx + 1} de ${reviewGame.rounds.length}. ${age <= 5 ? "Toque no botão de ouvir e escolha a figura certa!" : `Qual figura é <b>${esc(r.target.w)}</b>? Ouça e toque na figura certa!`}</p>
+    <button class="btn big soft" onclick="reviewGameHear()">🔊 Ouvir a palavrinha</button>
+    <p></p>
+    <div class="review-figs">${r.options.map((o, i) => `
+      <button class="review-fig ${r.done && o === r.target ? "ok" : (r.picked === i && o !== r.target ? "tente" : "")}"
+        onclick="answerReviewGame(${i})" aria-label="${esc(o.pt)}">
+        <span class="fig">${o.fig}</span>${age <= 5 ? "" : `<b>${esc(o.pt)}</b>`}
+      </button>`).join("")}</div>
+    ${r.done ? `<p class="center"><b>🎉 Isso aí! ${esc(r.target.w)} é ${esc(r.target.pt)}.</b></p>`
+      : (r.picked !== null ? `<p class="center"><b>Quase! Ouça de novo e tente outra figura. 💪</b></p>` : "")}
+  </div>`;
+}
+function viewReview() {
+  const d = dayData(day);
+  const { st, doneStudy, items, started } = reviewProgress();
+  const name = S.childName ? esc(S.childName) : "aventureira";
+  const head = pageHead("#7c4dff", "Revisar meu dia", `Dia ${day} · ${esc(d.name)} — relembre o que você aprendeu, sem pressa.`);
+  if (!started) {
+    return `${head}
+    <div class="card center" style="padding:24px">
+      <p style="font-size:54px;margin:0">🌱</p>
+      <h3>Sua aventura de hoje ainda vai começar!</h3>
+      <p class="muted" style="font-weight:700">Faça a primeira missão do dia e depois volte aqui para revisar o que aprendeu, ${name}.</p>
+      <button class="btn big" onclick="openLearn(null)">Começar a primeira missão 🚀</button>
+    </div>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  const stars = dayStars(day);
+  const coins = st.gameOfDayAwarded ? 10 : 0;
+  return `${head}
+  <div class="card center" style="padding:20px">
+    <p style="font-size:44px;margin:0">🎉</p>
+    <h3 style="margin:6px 0">Olha só o que você já fez hoje, ${name}!</h3>
+    <p style="font-weight:900;color:#f5a623;margin:4px 0">⭐ ${stars} estrela${stars === 1 ? "" : "s"} neste dia${coins ? ` · 🪙 ${coins} moedas do joguinho` : ""}</p>
+    <div class="review-done" style="justify-content:center">${items.map(i => `<span>✓ ${esc(i)}</span>`).join("")}</div>
+    <p class="muted" style="font-weight:700;margin-bottom:0">Revisar não tira nem dá estrela de novo: é só para relembrar e comemorar.</p>
+  </div>
+  ${(st.english.awarded || st.english.listen) ? reviewWordsCard("🇬🇧 Palavrinhas de inglês", "#3aa0ff", d.words, "hearWord") : ""}
+  ${(st.spanish && (st.spanish.awarded || st.spanish.listen)) ? reviewWordsCard("🌎 Palavrinhas de espanhol", "#ff7a59", ES_DAYS[day - 1].words, "playEsWord") : ""}
+  ${st.history.done ? `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0;color:#2ec4a6">🏛️ Historinha do dia</h3>
+    <p style="font-weight:700;margin:6px 0"><b>${esc(d.history.title)}</b> — ${esc(d.history.event[0])}: ${esc(d.history.event[1])}.</p>
+    <p style="margin:6px 0">🤔 ${esc(d.history.question)}</p>
+    <div class="safety" style="background:#f0e6ff">💡 <b>Resposta certa:</b> ${esc(d.history.options[REVIEW_HISTORY_CORRECT[day - 1]])}</div>
+  </div>` : ""}
+  ${st.word.done ? `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0;color:#9b5de5">✨ Palavra do dia: ${esc(d.word.w)}</h3>
+    <p style="font-weight:700;margin:6px 0">${esc(d.word.meaning)}</p>
+    ${st.word.sentence ? `<p style="margin:6px 0">Sua frase: <i>“${esc(st.word.sentence)}”</i> 💛</p>` : ""}
+    <button class="btn soft" onclick="reviewHear(() => playPtWord(this))">🔊 Ouvir a palavra</button>
+  </div>` : ""}
+  ${doneStudy.length ? `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0;color:#7c4dff">🔎 Missões de estudo feitas</h3>
+    ${doneStudy.map(m => `<p style="font-weight:700;margin:10px 0 4px">${esc(m.icon)} ${esc(m.title)}</p>
+      ${m.reveal ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta para relembrar:</b> ${esc(m.reveal)}</div>` : ""}`).join("")}
+  </div>` : ""}
+  ${reviewGameHTML()}
+  <button class="btn big soft" onclick="goTab('inicio')">Voltar para o início 🏠</button>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+
 function viewLearn() {
   if (learnView === "english") return viewEnglish();
   if (learnView === "spanish") return viewSpanish();
   if (learnView === "history") return viewHistory();
   if (learnView === "word") return viewWordDay();
+  if (learnView === "revisao") return viewReview();
   const d = dayData(day), st = dayState(day);
   const cards = [
     ["english", "#3aa0ff", "🎓", `Inglês: ${EN_THEMES[day - 1]}`, "Ouça, ligue as figuras e monte a frase.", 5, st.english.awarded],
@@ -1250,6 +1443,11 @@ function viewLearn() {
     ["word", "#9b5de5", "✨", `Palavra do dia: ${d.word.w}`, "Aprenda uma palavra nova e crie uma frase.", 3, st.word.done],
   ];
   return `${pageHead(WORLD_COLORS[day - 1][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
+  <button class="hub-card" onclick="openLearn('revisao')">
+    <span class="sq" style="background:#7c4dff">🌟</span>
+    <span><b>Revisar meu dia</b><small>Relembre as palavrinhas, a historinha e jogue o mini joguinho de revisão.</small></span>
+    <span class="chev">›</span>
+  </button>
   ${cards.map(([view, color, icon, title, desc, pts, done]) => `
     <button class="hub-card" onclick="openLearn('${view}')">
       <span class="sq" style="background:${done ? "#2ec4a6" : color}">${done ? "✓" : icon}</span>
