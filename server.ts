@@ -119,6 +119,16 @@ const ALUNAS: Record<
     objetivo: "Redução de gordura e construção de massa magra",
     mesAtual: "Treino atual",
   },
+  leandrobarriga: {
+    nome: "Leandro Barriga",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 5,
+    objetivo: "Emagrecer de forma saudável",
+    mesAtual: "Treino atual",
+    idade: "45 anos",
+    altura: "1,72 m",
+    peso: "120 kg",
+  },
 };
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
@@ -1113,6 +1123,50 @@ function registrarWhatsappLeonardoTeixeira(): {
   return resultado;
 }
 const WHATSAPP_LEONARDO_TEIXEIRA = registrarWhatsappLeonardoTeixeira();
+// Cadastro do Leandro Barriga, montado em 19/12/2026 a pedido de
+// Felipe: 45 anos, 120 kg, 1,72 m, já perdeu cerca de 60 kg, objetivo
+// emagrecer de forma saudável. Corpo inteiro mesclado nos 5 dias, 6º
+// dia opcional leve, alguns drop-sets, carga e progressão e cardio
+// sempre pós-treino. E-mail, WhatsApp e nascimento não foram
+// informados: ficam em branco, sem inventar dado. Roda uma única vez.
+const CADASTRO_LEANDRO_BARRIGA_FILE = join(DATA_DIR, "mago-cadastro-leandro-barriga-20261219.json");
+function cadastrarLeandroBarriga(): { concluidaEm: string } {
+  try {
+    if (existsSync(CADASTRO_LEANDRO_BARRIGA_FILE))
+      return JSON.parse(readFileSync(CADASTRO_LEANDRO_BARRIGA_FILE, "utf8")) as { concluidaEm: string };
+  } catch {}
+  const usuario = "leandrobarriga";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) {
+    perfis[usuario] = {
+      whatsapp: "",
+      nascimento: "",
+      email: "",
+      idade: "45 anos",
+      altura: "1,72 m",
+      peso: "120 kg",
+      observacoes:
+        "Objetivo: emagrecer de forma saudável. Já perdeu cerca de 60 kg aproximadamente. Treino montado em 19/12/2026: corpo inteiro mesclado nos 5 dias, com ênfase diferente em cada dia, 6º dia opcional leve, alguns drop-sets em máquina e polia, carga e progressão e cardio sempre pós-treino. Faltam e-mail, WhatsApp e data de nascimento. Plano e vencimento a definir com Felipe. Capa padrão MAGO enquanto Felipe não mandar fotos.",
+      atualizadoEm: new Date().toISOString(),
+    };
+    savePerfis(perfis);
+  }
+  const users = loadUsers();
+  if (!users[usuario]?.senhaHash) {
+    users[usuario] = {
+      ...users[usuario],
+      senhaHash: "482a70eb98a5ef973c5975dab12b1455:640ad3a73cdd73c8e64e4941b6d02fb007ad52303de7b06858105076bfc66b8ea807f2f7ea8890f5bf6f8b0514e851bf8ae258166c6e39f0b666d55ab047bea0",
+      atualizadoEm: new Date().toISOString(),
+    };
+    saveUsers(users);
+  }
+  const resultado = { concluidaEm: new Date().toISOString() };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_LEANDRO_BARRIGA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_LEANDRO_BARRIGA = cadastrarLeandroBarriga();
+
 
 // Limpeza única pedida por Felipe em 18/12/2026, às 23:32: zerar os
 // dados de teste gerados na conta da Vitória naquela noite, quando ele
@@ -1256,6 +1310,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   ...(process.env.MAGO_LEONARDOTEIXEIRA_VALID_UNTIL
     ? { leonardoteixeira: Date.parse(process.env.MAGO_LEONARDOTEIXEIRA_VALID_UNTIL) }
     : {}),
+  // Leandro Barriga: plano e vencimento ainda não informados por
+  // Felipe; sem data, não bloqueia. Financeiro a definir no painel.
+  ...(process.env.MAGO_LEANDROBARRIGA_VALID_UNTIL
+    ? { leandrobarriga: Date.parse(process.env.MAGO_LEANDROBARRIGA_VALID_UNTIL) }
+    : {}),
 };
 // Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
 // A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
@@ -1290,6 +1349,9 @@ const SETUP_CODE_HASH: Record<string, string | undefined> = {
   leonardoteixeira:
     process.env.MAGO_LEONARDOTEIXEIRA_SETUP_CODE_HASH ??
     "2c6a0cc4ab73861aa1ad2b432055fa14:af43d1d6eb63dd2b1fe3da29a17d870c04a592094e3100d05c1a62c8fcdc9854f5281a71e5df3651cd0388034da7de4d6797161a34df11696e01d74ada832f60",
+  leandrobarriga:
+    process.env.MAGO_LEANDROBARRIGA_SETUP_CODE_HASH ??
+    "482a70eb98a5ef973c5975dab12b1455:640ad3a73cdd73c8e64e4941b6d02fb007ad52303de7b06858105076bfc66b8ea807f2f7ea8890f5bf6f8b0514e851bf8ae258166c6e39f0b666d55ab047bea0",
   // Painel do Felipe: código de primeiro acesso entregue só a ele;
   // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
   felipecruz:
@@ -1390,7 +1452,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leonardo-whatsapp-20261219", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leandro-barriga-20261219", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2099,6 +2161,24 @@ const server = Bun.serve({
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, "leonardoteixeira", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+
+    // Comparativo dos GIFs do Leandro Barriga para conferência do
+    // Felipe: endereço não listado, sem link a partir do site. Os GIFs
+    // são os mesmos arquivos da página dele.
+    if (path === "/comparativo-leandrobarriga-7f3k9x" || path.startsWith("/comparativo-leandrobarriga-7f3k9x/")) {
+      const resto = path.slice("/comparativo-leandrobarriga-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-leandrobarriga-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-leandrobarriga", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "leandrobarriga", resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });

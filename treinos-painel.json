@@ -3424,5 +3424,236 @@
         }
       ]
     }
+  },
+  "leandrobarriga": {
+    "atual": {
+      "titulo": "Treino atual — Corpo inteiro mesclado, 5 dias + 6º opcional (liberado)",
+      "divisoes": [
+        {
+          "letra": "A",
+          "nome": "Corpo inteiro · ênfase em pernas e peito",
+          "exercicios": [
+            {
+              "nome": "Leg press 45",
+              "dose": "1 série de aquecimento leve · 4 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Supino na máquina pegada neutra",
+              "dose": "4 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Remada baixa com triângulo (pegada neutra)",
+              "dose": "3 séries válidas · 10 a 12 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cadeira extensora",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca direta na polia com barra W",
+              "dose": "3 séries válidas · 10 a 12 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Tríceps na polia com corda",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Panturrilha em pé na máquina",
+              "dose": "3 séries válidas · Máximo de repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cardio pós-treino — bicicleta ergométrica",
+              "dose": "Cardio pós-treino: 20 minutos · Semana 1 e 2: 20 minutos · Semana 3 e 4: 25 minutos · Ritmo firme e contínuo, sem impacto"
+            }
+          ]
+        },
+        {
+          "letra": "B",
+          "nome": "Corpo inteiro · ênfase em costas e posterior",
+          "exercicios": [
+            {
+              "nome": "Puxada neutra com triângulo",
+              "dose": "1 série de aquecimento leve · 4 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Stiff com halteres, pés próximos",
+              "dose": "3 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Supino inclinado com halteres",
+              "dose": "3 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Mesa flexora",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Desenvolvimento na máquina",
+              "dose": "3 séries válidas · 8 a 10 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca martelo no banco inclinado",
+              "dose": "3 séries válidas · 10 a 12 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Face pull com corda",
+              "dose": "3 séries válidas · 12 a 15 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cardio pós-treino — bicicleta ergométrica",
+              "dose": "Cardio pós-treino: 20 minutos · Semana 1 e 2: 20 minutos · Semana 3 e 4: 25 minutos · Intervalado leve: 2 minutos firmes e 1 minuto leve"
+            }
+          ]
+        },
+        {
+          "letra": "C",
+          "nome": "Corpo inteiro · ênfase em peito e quadríceps",
+          "exercicios": [
+            {
+              "nome": "Agachamento hack",
+              "dose": "1 série de aquecimento leve · 4 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Supino inclinado na máquina",
+              "dose": "4 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Remada cavalinho",
+              "dose": "3 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Cadeira flexora",
+              "dose": "3 séries válidas · 10 a 12 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Elevação lateral unilateral na polia baixa",
+              "dose": "3 séries válidas · 12 repetições de cada lado · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca alternada sentado com halteres",
+              "dose": "3 séries válidas · 10 repetições de cada lado · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Tríceps francês na polia com corda",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cardio pós-treino — bicicleta ergométrica",
+              "dose": "Cardio pós-treino: 20 minutos · Semana 1 e 2: 20 minutos · Semana 3 e 4: 25 minutos · Ritmo firme e contínuo, sem impacto"
+            }
+          ]
+        },
+        {
+          "letra": "D",
+          "nome": "Corpo inteiro · ênfase em costas e glúteo",
+          "exercicios": [
+            {
+              "nome": "Elevação de quadril na máquina",
+              "dose": "1 série de aquecimento leve · 4 séries válidas · 10 a 12 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Puxada neutra com triângulo",
+              "dose": "4 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Supino com halteres pegada neutra",
+              "dose": "3 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Abdução de quadril na máquina",
+              "dose": "3 séries válidas · 12 a 15 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Crucifixo inverso na máquina",
+              "dose": "3 séries válidas · 12 a 15 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca Scott na máquina",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Panturrilha sentado na máquina",
+              "dose": "3 séries válidas · Máximo de repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cardio pós-treino — bicicleta ergométrica",
+              "dose": "Cardio pós-treino: 20 minutos · Semana 1 e 2: 20 minutos · Semana 3 e 4: 25 minutos · Intervalado leve: 2 minutos firmes e 1 minuto leve"
+            }
+          ]
+        },
+        {
+          "letra": "E",
+          "nome": "Corpo inteiro · ênfase em ombro, braços e pernas",
+          "exercicios": [
+            {
+              "nome": "Agachamento no Smith",
+              "dose": "1 série de aquecimento leve · 3 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Desenvolvimento sentado com halteres",
+              "dose": "3 séries válidas · 8 a 10 repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Remada baixa com triângulo (pegada neutra)",
+              "dose": "3 séries válidas · 10 a 12 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Mesa flexora",
+              "dose": "3 séries válidas · 10 a 12 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Crucifixo na polia",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca inversa na polia baixa",
+              "dose": "3 séries válidas · Máximo de repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Tríceps na polia com barra W",
+              "dose": "3 séries válidas · 10 a 12 repetições · Última série com drop-set · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cardio pós-treino — bicicleta ergométrica",
+              "dose": "Cardio pós-treino: 25 minutos · Semana 1 e 2: 20 minutos · Semana 3 e 4: 25 minutos · Ritmo firme para fechar a semana, sem impacto"
+            }
+          ]
+        },
+        {
+          "letra": "F",
+          "nome": "Opcional · corpo inteiro leve, core e cardio",
+          "exercicios": [
+            {
+              "nome": "Elevação de quadril apoiado no banco",
+              "dose": "3 séries leves · 12 a 15 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Abdominal na máquina",
+              "dose": "3 séries leves · 12 a 15 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Pallof press na polia",
+              "dose": "3 séries leves · 10 repetições de cada lado · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Abdução de quadril na máquina",
+              "dose": "2 séries leves · 12 a 15 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Face pull com corda",
+              "dose": "2 séries leves · 12 a 15 repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Panturrilha sentado na máquina",
+              "dose": "2 séries leves · Máximo de repetições · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Cardio pós-treino — bicicleta ergométrica",
+              "dose": "Cardio pós-treino: 25 minutos · Ritmo leve e contínuo, sem impacto · Só faça o dia opcional se estiver bem e com vontade"
+            }
+          ]
+        }
+      ]
+    }
   }
 }
