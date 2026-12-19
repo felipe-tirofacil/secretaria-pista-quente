@@ -1,0 +1,2408 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow, noarchive">
+<meta name="theme-color" content="#7c4dff">
+<title>Minha Página de Aventuras</title>
+<link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Aventuras">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+  *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+  html,body{margin:0;padding:0}
+  body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;background:#eef4ff;color:#33244d;font-size:18px;line-height:1.45}
+  button{font-family:inherit;cursor:pointer}
+  input,textarea,select{font-family:inherit;font-size:17px;color:#33244d;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;touch-action:manipulation}
+  input[type=checkbox]{-webkit-appearance:auto;appearance:auto}
+  .wrap{max-width:672px;margin:0 auto;padding:12px 16px 128px}
+  .card{background:#fff;border-radius:26px;padding:16px;margin:16px 0;box-shadow:0 2px 10px rgba(51,36,77,.07);border:1px solid #e3dbf7}
+  .card h2{margin:0 0 8px;font-size:26px}
+  .card h3{margin:14px 0 6px;font-size:21px}
+  .muted{color:#6f6390}
+  .center{text-align:center}
+  .btn{display:inline-block;border:none;border-radius:999px;padding:14px 22px;font-size:19px;font-weight:900;background:#7c4dff;color:#fff;box-shadow:0 5px 0 rgba(51,36,77,.28);min-height:56px;transition:transform .08s,box-shadow .08s}
+  .btn:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(51,36,77,.28)}
+  .btn:disabled{opacity:.45;box-shadow:0 5px 0 #b9a8e8}
+  .btn.big{display:block;width:100%;font-size:21px;padding:17px}
+  .btn.green{background:#22b573;box-shadow:0 5px 0 #14804f}
+  .btn.green:active{box-shadow:0 2px 0 #14804f}
+  .btn.pink{background:#ff5d8f;box-shadow:0 5px 0 #c93a68}
+  .btn.pink:active{box-shadow:0 2px 0 #c93a68}
+  .btn.soft{background:#efe9ff;color:#5a32c4;box-shadow:0 5px 0 #d5c8fb}
+  .btn.soft:active{box-shadow:0 2px 0 #d5c8fb}
+  .btn.small{padding:10px 16px;min-height:48px;font-size:17px;border-radius:14px}
+  .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+  .row>*{flex:1}
+  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+  @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+  header.top{display:none}
+  .top-in{max-width:720px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
+  .top .who{flex:1;min-width:0}
+  .top .who b{display:block;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .top .who span{font-size:14px;color:#6f6390}
+  .pill{display:inline-flex;align-items:center;gap:5px;background:#fff;border:2px solid #e6defc;border-radius:999px;padding:6px 12px;font-weight:800;font-size:17px}
+  .icon-btn{border:2px solid #e6defc;background:#fff;border-radius:14px;min-width:48px;min-height:48px;font-size:20px}
+  nav.bottom{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;max-width:672px;margin:0 auto;background:#fff;border:1px solid #e3dbf7;border-radius:26px;box-shadow:0 12px 32px rgba(51,36,77,.18)}
+  nav.bottom .in{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px}
+  nav.bottom button{border:none;background:none;padding:8px 4px;font-size:11px;font-weight:900;color:#6f6390;min-height:56px;border-radius:20px}
+  nav.bottom button .ic{display:block;font-size:22px;line-height:1.15}nav.bottom button .ic svg{width:22px;height:22px;display:block;margin:0 auto}
+  nav.bottom button.on{color:#fff;background:#7c4dff;border-radius:20px}
+  .worlds{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px;scrollbar-width:none}
+  .worlds::-webkit-scrollbar{display:none}
+  .world{flex:0 0 104px;border:3px solid #e6defc;background:#fff;border-radius:20px;padding:12px 6px;text-align:center;font-weight:800;font-size:14px;color:#33244d;min-height:104px}
+  .world .em{font-size:34px;display:block}
+  .world.on{border-color:#7c4dff;background:#f3efff}
+  .world.locked{opacity:.5}
+  .bar{height:16px;background:#f6f0ff;border-radius:999px;overflow:hidden}
+  .bar>i{display:block;height:100%;background:linear-gradient(90deg,#ffc531,#ff7a59);border-radius:999px;transition:width .4s}
+  .check{display:flex;gap:10px;flex-wrap:wrap;align-items:center;padding:12px 4px;border-bottom:2px dashed #eee6fd;font-size:18px}
+  .check:last-child{border-bottom:none}
+  .check .st{font-size:26px;width:36px;text-align:center}
+  .check .pts{margin-left:auto;font-weight:800;color:#e07b00;white-space:nowrap}
+  .word-card{border:3px solid #e6defc;background:#fbfaff;border-radius:20px;padding:16px 8px;text-align:center;font-weight:800;font-size:21px;min-height:118px;width:100%}
+  .word-card .fig{font-size:46px;display:block;line-height:1.25}
+  .word-card small{display:block;color:#6f6390;font-weight:700;font-size:15px}
+  .word-card.heard{border-color:#22b573;background:#eafff3}
+  .word-card.sel{border-color:#7c4dff;background:#f3efff}
+  .word-card.done{border-color:#22b573;background:#eafff3;opacity:.85}
+  .word-card{transition:transform .15s,border-color .15s,background .15s}
+  .word-card.playing{border-color:#ff5d8f;background:#fff0f5;transform:scale(1.04);box-shadow:0 8px 20px rgba(255,93,143,.30)}
+  .word-card.playing .fig{animation:floaty .7s ease-in-out infinite}
+  .btn.playing,.opt.playing{outline:4px solid #ffb3cd;outline-offset:2px;filter:brightness(1.07)}
+  .tile{border:none;border-radius:14px;background:#7c4dff;color:#fff;font-weight:800;font-size:20px;padding:12px 16px;box-shadow:0 4px 0 #5a32c4;min-height:54px}
+  .tile.used{opacity:.3}
+  .tile.soft{background:#efe9ff;color:#5a32c4;box-shadow:0 4px 0 #d5c8fb}
+  .sentence-box{min-height:66px;border:3px dashed #c9b8f7;border-radius:18px;padding:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;background:#fbfaff}
+  .opt{display:block;width:100%;text-align:left;border:3px solid #e6defc;background:#fbfaff;border-radius:18px;padding:15px 16px;font-size:19px;font-weight:700;margin:10px 0;min-height:58px;color:#33244d}
+  .opt.right{border-color:#22b573;background:#eafff3}
+  .opt.wrong{border-color:#ff5d5d;background:#ffecec}
+  .timeline{border-left:4px solid #c9b8f7;margin:10px 0 10px 10px;padding-left:20px}
+  .timeline div{position:relative;padding:7px 0}
+  .timeline div::before{content:"";position:absolute;left:-29px;top:14px;width:14px;height:14px;border-radius:50%;background:#7c4dff;border:3px solid #fff}
+  .timeline b{color:#5a32c4}
+  .badge{display:inline-block;border-radius:999px;padding:4px 12px;font-weight:800;font-size:15px}
+  .badge.wait{background:#fff3d6;color:#9a6200}
+  .badge.ok{background:#dcf7e8;color:#0d7a4a}
+  .badge.redo{background:#ffe3e3;color:#b02a2a}
+  .badge.todo{background:#efe9ff;color:#5a32c4}
+  .photo-prev{width:100%;max-height:320px;object-fit:cover;border-radius:18px;border:3px solid #e6defc}
+  .thumb{width:100%;height:130px;object-fit:cover;border-radius:16px;border:2px solid #e6defc}
+  .mem{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .mem button{aspect-ratio:.82;border:none;border-radius:18px;background:#7c4dff;color:#fff;font-size:15px;font-weight:800;box-shadow:0 5px 0 #5a32c4;padding:4px;word-break:break-word}
+  .mem button.open{background:#fff;color:#33244d;border:3px solid #c9b8f7;box-shadow:0 5px 0 #d5c8fb;font-size:19px}
+  .mem button.open .fig{font-size:38px;display:block}
+  .mem button.matched{background:#dcf7e8;border-color:#22b573;box-shadow:0 5px 0 #a8e6c6}
+  .medal{text-align:center;padding:14px 6px;border:3px solid #e6defc;border-radius:20px;background:#fbfaff}
+  .medal .em{font-size:42px;display:block}
+  .medal.locked{opacity:.45;filter:grayscale(.8)}
+  .medal b{display:block;font-size:15px}
+  .medal small{color:#6f6390;font-size:13px}
+  .shop-item{text-align:center;padding:14px 8px;border:3px solid #e6defc;border-radius:20px;background:#fbfaff}
+  .shop-item .em{font-size:40px;display:block}
+  .swatches{display:flex;gap:9px;flex-wrap:wrap;margin:8px 0 14px}
+  .swatch{width:48px;height:48px;flex:0 0 auto;border-radius:50%;border:4px solid #e3dbf7;font-size:16px;color:#33244d;display:grid;place-items:center;padding:0}
+  .swatch.sel{border-color:#7c4dff;box-shadow:0 0 0 3px #ece5ff}
+  .sw{width:52px;height:52px;border-radius:50%;border:4px solid #e6defc;padding:0;font-size:24px;background:#fff}
+  .sw.on{border-color:#7c4dff;transform:scale(1.08)}
+  .field{width:100%;border:3px solid #e0d6fb;border-radius:16px;padding:14px;background:#fff;margin:8px 0;min-height:54px}
+  .field:focus{outline:3px solid #c9b8f7;border-color:#7c4dff;background:#fff}
+  .field.err{border-color:#ff5d5d;background:#ffecec}
+  label.lbl{font-weight:800;display:block;margin-top:12px}
+  #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:#33244d;color:#fff;border-radius:18px;padding:14px 20px;font-weight:800;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;text-align:center;display:none}
+  /* Todas as janelas em tela cheia no celular */
+  .parent-panel,.sheet{position:relative;z-index:50;background:#eef4ff;min-height:100dvh}
+  .parent-panel .pp-head,.sheet .pp-head{position:sticky;top:0;z-index:2;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid #e3dbf7;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
+  .parent-panel .pp-head-in,.sheet .pp-head-in{max-width:672px;margin:0 auto;display:flex;align-items:center;gap:12px}
+  .parent-panel .pp-head h2,.sheet .pp-head h2{margin:0;font-size:23px;font-weight:900;flex:1}
+  .parent-panel .pp-close,.sheet .pp-close{border:none;background:#efe9ff;color:#5a32c4;border-radius:999px;min-height:48px;padding:10px 18px;font-size:17px;font-weight:900}
+  .parent-panel .pp-body,.sheet .pp-body{max-width:672px;margin:0 auto;padding:6px 16px calc(28px + env(safe-area-inset-bottom));font-size:16px}
+  .parent-panel .card,.sheet .card{padding:16px;margin:14px 0}
+  .sheet .pp-body{font-size:17px}
+  .sheet h3{font-size:20px;margin:20px 0 8px}
+  .sheet .field{font-size:17px;min-width:0}
+  .sheet .row>*{min-width:0}
+  .parent-panel h3,.sheet h3{font-size:20px;margin:22px 0 8px}
+  .parent-panel .pill,.sheet .pill{font-size:15px;padding:6px 12px}
+  .parent-panel .btn,.sheet .btn{font-size:17px;min-height:54px;padding:13px 18px}
+  .parent-panel .field,.sheet .field{font-size:17px;padding:13px;margin:6px 0;min-width:0}
+  .parent-panel .row>*,.sheet .row>*{min-width:0}
+  .parent-panel .thumb,.sheet .thumb{height:auto;max-height:280px}
+  .parent-panel .gallery,.sheet .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .parent-panel .gallery .thumb,.sheet .gallery .thumb{height:104px;max-height:none}
+  .parent-panel .gallery small,.sheet .gallery small{display:block;margin-top:4px;font-weight:700;color:#6f6390}
+  .pp-summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
+  .pp-days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  @media(max-width:420px){.pp-days{grid-template-columns:1fr}}
+  .pp-day{background:#fff;border:1px solid #e3dbf7;border-radius:20px;padding:13px 14px;box-shadow:0 2px 10px rgba(51,36,77,.06)}
+  .pp-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+  .pp-day-head b{font-size:17px}
+  .pp-day-head .stars{font-weight:900;color:#e07b00;white-space:nowrap}
+  .pp-items{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .pp-item{background:#f6f0ff;border-radius:13px;padding:8px 4px;text-align:center;font-size:12.5px;font-weight:800;color:#6f6390;line-height:1.25}
+  .pp-item .st{display:block;font-size:19px;line-height:1.3}
+  .pp-area{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e3dbf7;border-radius:18px;padding:13px 16px;margin:8px 0}
+  .pp-area b{font-size:16px}.pp-area span{text-align:right;color:#6f6390;font-weight:700}
+  .pp-reward-row{display:grid;grid-template-columns:58px 1fr 80px;gap:8px;margin:6px 0}
+  .pp-reward-row .field{margin:0;text-align:center}
+  .pp-reward-row .field:nth-child(2){text-align:left}
+  .pp-inline{display:grid;grid-template-columns:1fr auto;gap:8px;align-items:center}
+  .pp-inline .field{margin:0}
+  .pp-notice{position:sticky;top:76px;z-index:3;border-radius:16px;padding:13px 16px;font-weight:900;text-align:center;margin:12px 0;box-shadow:0 6px 18px rgba(51,36,77,.16)}
+  .pp-notice.ok{background:#ddf7f0;color:#0d7a4a}
+  .pp-notice.error{background:#ffe3e3;color:#b02a2a}
+  .pp-notice.busy{background:#fff1d9;color:#7a4d03}
+  .pp-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+  .pp-stat{background:#fff;border:1px solid #e3dbf7;border-radius:20px;padding:14px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.06)}
+  .pp-stat .ic{font-size:22px;display:block}
+  .pp-stat b{font-size:21px;display:block;line-height:1.2}
+  .pp-stat small{font-weight:800;color:#6f6390}
+  .pp-bar{height:12px;background:#f6f0ff;border-radius:999px;overflow:hidden;margin:5px 0 12px}
+  .pp-bar>i{display:block;height:100%;border-radius:999px}
+  .pp-attention{background:#fff1d9;color:#7a4d03;border-radius:16px;padding:13px 16px;font-weight:800;margin:6px 0}
+  .pp-section{background:#fff;border:1px solid #e3dbf7;border-radius:24px;padding:16px;margin:16px 0;box-shadow:0 2px 10px rgba(51,36,77,.06)}
+  .pp-section>h3{margin-top:0}
+  .pp-home-row{background:#f6f0ff;border-radius:18px;padding:12px;margin:10px 0}
+  .pp-home-top{display:grid;grid-template-columns:58px 1fr 76px;gap:8px}
+  .pp-home-top .field,.pp-home-row .field{margin:0}
+  .pp-home-actions{display:flex;gap:8px;margin-top:8px}
+  .pp-home-actions button{flex:1;border:none;background:#fff;color:#5a32c4;border-radius:999px;min-height:46px;font-weight:900;font-size:15px;box-shadow:0 3px 0 #d5c8fb}
+  .pp-home-actions button:active{transform:translateY(3px);box-shadow:none}
+  .pp-home-actions button.del{color:#c2185b}
+  .pp-home-actions button:disabled{opacity:.4}
+  .pp-reward-tools{display:flex;gap:8px;margin-top:6px}
+  .pp-reward-tools button{flex:1;border:none;background:#efe9ff;color:#5a32c4;border-radius:999px;min-height:46px;font-weight:900;font-size:15px}
+  .pp-reward-tools button.del{color:#c2185b;background:#ffe4ee}
+  .pp-check{display:flex;align-items:center;gap:12px;background:#f6f0ff;border-radius:16px;padding:14px;font-weight:800;margin:12px 0;cursor:pointer}
+  .pp-check input{width:26px;height:26px;flex:0 0 auto;accent-color:#7c4dff}
+  .pp-about{background:#f6f0ff;border-radius:24px;padding:16px;margin:16px 0}
+  .pp-label{font-weight:900;display:block;margin:12px 0 2px;font-size:15px;color:#6f6390}
+  .photo-overlay{position:fixed;inset:0;z-index:70;background:rgba(30,20,50,.94);display:flex;flex-direction:column;padding:calc(14px + env(safe-area-inset-top)) 14px calc(14px + env(safe-area-inset-bottom))}
+  .photo-overlay img{flex:1;min-height:0;width:100%;object-fit:contain;border-radius:18px}
+  .photo-overlay .btn{margin-top:14px}
+  .photo-overlay .pp-close{border:none;background:#efe9ff;color:#5a32c4;border-radius:999px;min-height:48px;padding:10px 18px;font-size:17px;font-weight:900}
+  .login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:18px}
+  .login .box{max-width:440px;width:100%}
+  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .seg button{border:3px solid #e6defc;background:#fff;border-radius:18px;padding:14px;font-size:19px;font-weight:800;color:#6f6390;min-height:60px}
+  .seg button.on{border-color:#7c4dff;background:#f3efff;color:#5a32c4}
+  table{width:100%;border-collapse:collapse;font-size:16px}
+  th,td{padding:8px 6px;border-bottom:2px solid #f0eafd;text-align:left;vertical-align:top}
+  .hidden{display:none!important}
+  .stars-pop{font-size:34px;letter-spacing:4px}
+  @keyframes floaty{0%,100%{transform:translateY(0)}50%{transform:translateY(-8px)}}
+  .floaty{animation:floaty 3s ease-in-out infinite}
+  /* Avatar + bichinho: recortes reais da folha aprovada */
+  .top-avatar{width:46px;height:46px;border-radius:50%;object-fit:cover;object-position:50% 6%;border:2px solid #e6defc;display:block;background:#fff}
+  .choice-stage{position:relative;container-type:inline-size;width:min(205px,54vw);margin:0 auto;line-height:0}
+  .choice-stage.small{width:min(185px,50vw)}
+  .choice-stage>img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 18px rgba(124,77,255,.18))}
+  .acc-emoji{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:38px;font-size:11.5cqw;line-height:1;filter:drop-shadow(0 2px 3px rgba(51,36,77,.35));pointer-events:none}
+  .acc-tag{position:absolute;z-index:2;transform:translate(-50%,-50%);background:linear-gradient(180deg,#ffe29a,#ffd166);border:2px solid #e0a800;color:#7a5200;border-radius:999px;padding:.35em .8em;font-size:15px;font-size:4.6cqw;font-weight:800;line-height:1.15;box-shadow:0 3px 8px rgba(51,36,77,.22);pointer-events:none;white-space:nowrap;max-width:72%}
+  .choice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start}
+  .choice-card{border:3px solid #e6defc;background:#fff;border-radius:20px;padding:6px 6px 10px;font-weight:800;color:#33244d;font-size:16px;line-height:1.25}
+  .choice-card img{width:100%;height:auto;display:block;border-radius:14px}
+  .choice-card small{display:block;color:#6f6390;font-weight:700;font-size:13px;margin-top:2px}
+  .choice-card.sel{border-color:#7c4dff;background:#f3efff;box-shadow:0 5px 0 #d5c8fb}
+  .choice-card .picked{display:inline-block;margin-top:5px;background:#dcf7e8;color:#0d7a4a;border-radius:999px;padding:2px 10px;font-size:13px}
+
+  /* Layout igual ao protótipo aprovado */
+  .hero{position:relative;height:208px;border-radius:30px;overflow:hidden;box-shadow:0 10px 24px rgba(51,36,77,.16);background:linear-gradient(180deg,#bfe6ff 0%,#dff3ff 55%,#ffe9f4 100%)}
+  .hero .owl{position:absolute;right:42px;top:8px;filter:drop-shadow(0 8px 10px rgba(51,36,77,.18))}
+  .hero .rainbow{position:absolute;left:-46px;bottom:-72px;width:230px;height:230px;border-radius:50%;background:radial-gradient(circle,transparent 52%,#8fd0ff 53% 62%,#c9a7ff 63% 72%,#ffb3cd 73% 82%,transparent 83%);opacity:.85}
+  .hero .shade{position:absolute;inset:auto 0 0 0;padding:56px 16px 16px;background:linear-gradient(180deg,rgba(51,36,77,0),rgba(51,36,77,.35) 45%,rgba(51,36,77,.85));color:#fff}
+  .hero h2{margin:0;font-size:24px;font-weight:900;text-shadow:0 2px 8px rgba(51,36,77,.35)}
+  .hero p{margin:2px 0 0;font-weight:700;color:rgba(255,255,255,.92)}
+  .hero .lock{position:absolute;top:12px;right:12px;width:44px;height:44px;border:none;border-radius:50%;background:rgba(255,255,255,.92);box-shadow:0 4px 14px rgba(51,36,77,.18);font-size:20px;color:#33244d}
+  .chips{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:16px}
+  .chip{display:inline-flex;align-items:center;gap:7px;background:#fff;border-radius:999px;box-shadow:0 2px 8px rgba(51,36,77,.08);padding:6px 14px 6px 8px}
+  .chip .dot{width:32px;height:32px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:17px}
+  .chip b{font-size:16px;font-weight:900}.chip small{font-size:12px;font-weight:700;color:#6f6390}
+  .chip-avatar{margin-left:auto;border:none;background:#7c4dff;color:#fff;font-weight:900;border-radius:999px;padding:10px 16px 10px 12px;box-shadow:0 5px 0 rgba(51,36,77,.28);font-size:16px}
+  .chip-avatar:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(51,36,77,.28)}
+  .week-head{display:flex;justify-content:space-between;align-items:center}.week-head h2{margin:0;font-size:18px;font-weight:900}.week-head b{color:#7c4dff;font-weight:900}
+  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
+  .day-btn{border:none;border-radius:16px;padding:10px 2px;color:#33244d;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:76px}
+  .day-btn .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900}
+  .day-btn small{font-size:10px;font-weight:900}
+  .day-btn.sel{box-shadow:0 0 0 3px #7c4dff}
+  .day-btn.locked{opacity:.45}
+  .week-foot{text-align:center;margin:12px 0 0;font-size:14px;font-weight:700;color:#6f6390}
+  .missions{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+  .mission{width:100%;border:none;background:#f6f0ff;border-radius:16px;padding:12px 14px;display:flex;align-items:center;gap:12px;text-align:left;color:#33244d;min-height:64px}
+  .mission .dot{width:40px;height:40px;flex:0 0 40px;border-radius:50%;display:grid;place-items:center;color:#fff;font-size:19px;font-weight:900}
+  .mission b{font-weight:900}.mission small{display:block;font-size:14px;font-weight:700;color:#6f6390}
+  .mission .chev{margin-left:auto;color:#6f6390;font-size:24px;font-weight:900}
+  .continue{width:100%;border:none;border-radius:999px;padding:16px;color:#fff;font-size:20px;font-weight:900;box-shadow:0 5px 0 rgba(51,36,77,.28);margin-top:16px}
+  .continue:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(51,36,77,.28)}
+  .avatar-card{width:100%;border:1px solid #e3dbf7;background:#fff;border-radius:26px;padding:16px;margin:16px 0;box-shadow:0 2px 10px rgba(51,36,77,.07);display:flex;align-items:center;gap:16px;text-align:left;color:#33244d}
+  .avatar-card img{width:74px;height:74px;object-fit:cover;object-position:50% 8%;border-radius:20px}
+  .avatar-card h2{margin:0;font-size:18px;font-weight:900}.avatar-card p{margin:2px 0 0;font-weight:700;color:#6f6390}
+  .avatar-card .chev{margin-left:auto;color:#6f6390;font-size:26px;font-weight:900}
+  .hero img.hero-img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:72% 30%}
+  .page-head{text-align:center;padding:20px 8px 16px}
+  .page-head .eyebrow{font-size:14px;font-weight:900;letter-spacing:.08em;text-transform:uppercase}
+  .page-head h1{margin:4px 0 0;font-size:30px;font-weight:900;line-height:1.15}
+  .page-head p{margin:4px auto 0;max-width:448px;font-weight:700;color:#6f6390}
+  .hub-card{width:100%;display:flex;align-items:center;gap:14px;text-align:left;background:#fff;border:1px solid #e3dbf7;border-radius:26px;padding:20px;margin:0 0 12px;box-shadow:0 2px 10px rgba(51,36,77,.07);color:#33244d;position:relative}
+  .hub-card .sq{width:64px;height:64px;flex:0 0 64px;border-radius:20px;display:grid;place-items:center;color:#fff;font-size:30px}
+  .hub-card b{font-size:18px;font-weight:900;display:block}
+  .hub-card small{display:block;font-weight:700;color:#6f6390;font-size:15px;margin-top:2px}
+  .hub-card .pts{margin-left:auto;font-weight:900;color:#f5a623;white-space:nowrap;font-size:17px}
+  .hub-card .chev{color:#6f6390;font-size:24px;font-weight:900}
+  .hub-card.ring{box-shadow:0 0 0 3px #ffc531}
+  .tag-day{background:#ffc531;color:#7a4d03;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:900;vertical-align:middle;margin-left:6px}
+  .word-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .word-card2{background:#fff;border:3px solid transparent;border-radius:26px;padding:20px 10px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.07);color:#33244d;width:100%}
+  .word-card2 .fig{font-size:60px;display:block;line-height:1.2}
+  .word-card2 b{font-size:24px;font-weight:900;display:block}
+  .word-card2 small{display:block;font-weight:700;color:#6f6390;font-size:15px}
+  .word-card2 .listen{display:inline-block;margin-top:10px;background:#e1f0ff;color:#1c6fc4;border-radius:999px;padding:6px 14px;font-size:14px;font-weight:900}
+  .word-card2.heard{border-color:#2ec4a6}
+  .word-card2.playing{border-color:#ff5d8f;background:#fff0f5;transform:scale(1.04)}
+  .word-card2.playing .fig{animation:floaty .7s ease-in-out infinite}
+  .challenge-figs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .challenge-figs button{background:#f6f0ff;border:3px solid transparent;border-radius:22px;padding:20px 0;font-size:60px;line-height:1.2}
+  .challenge-figs button.wrong{border-color:#e0447c;background:#ffe4ee}
+  .word-hero{background:linear-gradient(135deg,#9b5de5,#7c4dff);border-radius:26px;padding:24px;text-align:center;color:#fff;box-shadow:0 10px 24px rgba(124,77,255,.28)}
+  .word-hero .big-word{font-size:48px;font-weight:900;line-height:1.1;margin:0}
+  .word-hero .listen{background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:999px;padding:10px 18px;font-weight:900;font-size:16px;margin:14px 0}
+  .photo-box{border:3px dashed #c9b8f7;border-radius:20px;padding:14px;margin-top:12px}
+  .photo-box .photo-title{text-align:center;font-weight:900;margin:0 0 12px}
+  .photo-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .photo-btns .btn{width:100%;text-align:center}
+  .steps{list-style:none;padding:0;margin:10px 0}
+  .steps li{display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-weight:600}
+  .steps .num{width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#ff5d8f;color:#fff;display:grid;place-items:center;font-weight:900}
+  .steps li{align-items:center}
+  .step-fig{flex:0 0 128px;width:128px;height:auto;border-radius:16px;box-shadow:0 2px 10px rgba(51,36,77,.10)}
+  .hunt{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:340px;margin:14px auto}
+  .hunt button{aspect-ratio:1;border:3px solid #e3dbf7;background:#f6f0ff;border-radius:14px;font-size:22px;font-weight:900;color:#33244d}
+  .hunt button.sel{background:#ffc531;border-color:#f5a623}
+  .hunt button.found{background:#2ec4a6;border-color:#2ec4a6;color:#fff}
+  @media(max-width:420px){.step-fig{flex-basis:104px;width:104px}}
+  .safety{background:#fff1d9;border-radius:16px;padding:14px;color:#7a4d03;font-weight:700}
+  .materials{list-style:none;padding:0;margin:8px 0}
+  .materials li{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:700;color:#6f6390}
+  .materials li::before{content:"";width:10px;height:10px;border-radius:50%;background:#ff5d8f;flex:0 0 10px}
+  .avatar-preview{background:linear-gradient(180deg,#cfe8ff,#ece5ff);border-radius:26px;padding:20px;text-align:center;margin-bottom:16px}
+  .celebrate{position:relative;overflow:hidden;background:#fff;border:1px solid #e3dbf7;border-radius:30px;padding:24px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.07)}
+  .celebrate img{width:100%;height:176px;object-fit:cover;object-position:72% 28%;border-radius:24px}
+  .confetti{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+  .confetti i{position:absolute;top:-14px;width:9px;height:14px;border-radius:3px;animation:fall 3.4s linear infinite}
+  @keyframes fall{to{transform:translateY(560px) rotate(560deg)}}
+  .offline-box{background:#f6f0ff;border-radius:16px;padding:16px;font-weight:700;text-align:left;margin:16px 0}
+  .back-link{display:block;width:100%;background:none;border:none;color:#6f6390;font-weight:900;font-size:17px;padding:14px}
+  @media(min-width:640px){.hero{height:256px}}
+</style>
+</head>
+<body>
+<div id="loginView" class="login hidden"></div>
+<div id="appView" class="hidden">
+  <header class="top"><div class="top-in" id="topBar"></div></header>
+  <main class="wrap" id="view"></main>
+  <nav class="bottom"><div class="in" id="bottomNav"></div></nav>
+</div>
+<div id="modalRoot"></div>
+<div id="photoRoot"></div>
+<div id="toast" role="status"></div>
+<script>
+"use strict";
+const $ = (s, el) => (el || document).querySelector(s);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+const DAYS = [
+{ n:1, name:"Ilha das Cores", emoji:"🏝️",
+  words:[["red","vermelho","🔴"],["blue","azul","🔵"],["yellow","amarelo","🟡"],["green","verde","🟢"]],
+  sentence:"I like blue", sentencePt:"Eu gosto de azul",
+  history:{ title:"A nossa bandeira", text:"A bandeira do Brasil tem quatro cores: verde, amarelo, azul e branco. O verde lembra as matas e o amarelo lembra as riquezas da nossa terra.",
+    event:["Brasil","A nossa bandeira"], question:"Quais são as cores principais da bandeira do Brasil?",
+    options:["verde e amarela", "roxa e rosa", "preta e cinza"] },
+  word:{ w:"alegria", meaning:"Sentimento gostoso de estar feliz e com vontade de sorrir.", example:"Brincar com a família me dá alegria." },
+  home:[["cama","🛏️","Arrumar a cama","Estique o lençol e deixe o travesseiro no lugar."],
+        ["brinquedos","🧸","Guardar os brinquedos","Guarde os brinquedos na caixa ou na prateleira."],
+        ["roupa-suja","👕","Roupa suja no cesto","Leve a roupa suja para o cesto de roupas."]],
+  art:{ title:"Arco-íris de papel", materials:"Folha de papel, lápis de cor ou giz, tesoura sem ponta e cola.",
+    steps:["Desenhe um arco-íris bem grande na folha.","Pinte cada faixa com uma cor diferente.","Recorte pedacinhos de papel colorido e cole nas nuvens.","Mostre sua arte para alguém da família!"] },
+  gameOfDay:"memory" },
+{ n:2, name:"Floresta dos Animais", emoji:"🌳",
+  words:[["dog","cachorro","🐶"],["cat","gato","🐱"],["bird","pássaro","🐦"],["fish","peixe","🐠"]],
+  sentence:"I have two cats", sentencePt:"Eu tenho dois gatos",
+  history:{ title:"Os navios de 1500", text:"No ano de 1500, navios de Portugal chegaram ao Brasil. Os povos indígenas já moravam aqui. Eles encontraram uma árvore de madeira vermelha chamada pau-brasil, e foi dela que veio o nome do nosso país.",
+    event:["1500","Navios portugueses chegam; o pau-brasil dá nome ao país"], question:"Quando os navios portugueses chegaram, quem já vivia aqui?",
+    options:["Ninguém morava aqui","Os povos indígenas, que já viviam aqui","Somente os portugueses"] },
+  word:{ w:"calma", meaning:"Ficar tranquila, sem pressa e sem barulho.", example:"Respire fundo e fique com calma." },
+  home:[["mesa","🍽️","Pôr a mesa","Coloque os pratos e talheres na mesa com cuidado."],
+        ["sapatos","👟","Guardar os sapatos","Guarde os sapatos no lugar certo, um do lado do outro."],
+        ["planta","🪴","Regar uma planta","Regue uma plantinha com um copo de água, sem exagerar."]],
+  art:{ title:"Dobradura de cachorrinho", materials:"Uma folha quadrada de papel e canetinhas.",
+    steps:["Dobre a folha ao meio, formando um triângulo.","Dobre as duas pontinhas de cima para baixo: são as orelhas.","Dobre a pontinha de baixo para cima: é o focinho.","Desenhe os olhos, o nariz e a boquinha do cachorrinho."] },
+  gameOfDay:"quiz" },
+{ n:3, name:"Rio dos Números", emoji:"🏞️",
+  words:[["one","um","1️⃣"],["two","dois","2️⃣"],["three","três","3️⃣"],["four","quatro","4️⃣"]],
+  sentence:"I have three books", sentencePt:"Eu tenho três livros",
+  history:{ title:"Quilombos e a luta pela liberdade", text:"Há muitos anos, pessoas africanas foram trazidas à força para o Brasil. Elas lutaram pela liberdade e formaram aldeias chamadas quilombos. O maior foi o Quilombo dos Palmares, liderado por Zumbi, símbolo de coragem.",
+    event:["Século XVII","Quilombo dos Palmares e Zumbi lutam pela liberdade"], question:"Zumbi foi o líder de qual lugar?",
+    options:["De uma fazenda","De um navio","Do Quilombo dos Palmares"] },
+  word:{ w:"coragem", meaning:"Força no coração para tentar, mesmo com um pouquinho de medo.", example:"Ela teve coragem e apresentou o trabalho." },
+  home:[["mochila","🎒","Arrumar a mochila","Confira a mochila e deixe tudo pronto para amanhã."],
+        ["mesa-estudos","✏️","Arrumar a mesa de estudos","Deixe a mesa limpa, com lápis e caderno no lugar."],
+        ["livros","📚","Organizar os livros","Arrume os livros em fila, do maior para o menor."]],
+  art:{ title:"Mosaico de papel picado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta e cola.",
+    steps:["Desenhe uma forma grande: um peixe, uma flor ou um coração.","Pique papéis coloridos em pedacinhos pequenos.","Cole os pedacinhos dentro do desenho, um pertinho do outro.","Espere secar e admire seu mosaico!"] },
+  gameOfDay:"spell" },
+{ n:4, name:"Vila dos Sabores", emoji:"🧁",
+  words:[["apple","maçã","🍎"],["banana","banana","🍌"],["bread","pão","🍞"],["milk","leite","🥛"]],
+  sentence:"I like bananas", sentencePt:"Eu gosto de bananas",
+  history:{ title:"A Independência do Brasil", text:"Antes, quem mandava no Brasil era o rei de Portugal. Em 7 de setembro de 1822, D. Pedro declarou a Independência, e o Brasil virou um país livre. É por isso que comemoramos esse dia!",
+    event:["1822","Independência do Brasil, em 7 de setembro"], question:"Em que ano foi a Independência do Brasil?",
+    options:["1822","1500","1960"] },
+  word:{ w:"dividir", meaning:"Repartir com os outros, sem guardar tudo só para você.", example:"Vamos dividir o lanche com a amiga." },
+  home:[["compras","🛍️","Guardar as compras","Ajude a guardar as compras no armário ou na geladeira."],
+        ["limpar-mesa","🧽","Limpar a mesa","Passe um paninho na mesa depois da refeição."],
+        ["doar","🎁","Separar um brinquedo para doar","Escolha um brinquedo em bom estado para doar a outra criança."]],
+  art:{ title:"Bandeira do Brasil em colagem", materials:"Folha de papel, papéis verde, amarelo, azul e branco, tesoura sem ponta e cola.",
+    steps:["Cole um retângulo verde como fundo da bandeira.","Recorte e cole um losango amarelo.","Cole um círculo azul do losango.","Faça estrelinhas brancas com pedacinhos de papel."] },
+  gameOfDay:"memory" },
+{ n:5, name:"Vale do Movimento", emoji:"🤸",
+  words:[["head","cabeça","🙂"],["hand","mão","✋"],["eye","olho","👁️"],["foot","pé","🦶"]],
+  sentence:"Touch your head", sentencePt:"Toque a sua cabeça",
+  history:{ title:"Liberdade e República", text:"Em 13 de maio de 1888, a Lei Áurea acabou com a escravidão no Brasil, depois de muita luta por liberdade. No ano seguinte, em 1889, o Brasil virou República e passou a ter presidente.",
+    event:["1888 e 1889","Lei Áurea acaba com a escravidão; nasce a República"], question:"O que a Lei Áurea fez em 1888?",
+    options:["Criou a cidade de Brasília","Acabou com a escravidão no Brasil","Trouxe os primeiros navios"] },
+  word:{ w:"bondade", meaning:"Fazer o bem e cuidar das pessoas com carinho.", example:"Ajudar os colegas é um gesto de bondade." },
+  home:[["dobrar-roupas","👗","Dobrar roupas","Dobre três peças de roupa e guarde na gaveta."],
+        ["quarto","🛋️","Arrumar o quarto","Deixe o chão do quarto livre e tudo no seu lugar."],
+        ["varrer","🧹","Varrer um cantinho","Varra um cantinho da casa com a vassoura, com cuidado."]],
+  art:{ title:"Personagem articulado", materials:"Papelão ou papel grosso, tesoura sem ponta, cola e canetinhas.",
+    steps:["Desenhe e recorte a cabeça, o corpo, os braços e as pernas.","Pinte a roupa do personagem do seu jeito.","Cole as partes deixando os braços e as pernas soltinhos para mexer.","Faça o personagem dançar e invente uma historinha!"] },
+  gameOfDay:"quiz" },
+{ n:6, name:"Jardim do Sol", emoji:"🌻",
+  words:[["sun","sol","☀️"],["moon","lua","🌙"],["tree","árvore","🌳"],["flower","flor","🌸"]],
+  sentence:"The sun is yellow", sentencePt:"O sol é amarelo",
+  history:{ title:"Brasília, a nova capital", text:"Antes, a capital do Brasil era o Rio de Janeiro. Depois, construíram uma cidade nova bem no meio do país: Brasília, com formato de avião vista de cima. Ela foi inaugurada em 1960 e é a capital até hoje.",
+    event:["1960","Brasília é inaugurada e vira a capital do Brasil"], question:"Em que ano Brasília foi inaugurada?",
+    options:["1822","1888","1960"] },
+  word:{ w:"amizade", meaning:"Gostar de alguém, brincar junto e cuidar um do outro.", example:"A amizade deixa o dia mais feliz." },
+  home:[["organizar-brinquedos","🧩","Organizar os brinquedos por tipo","Separe os brinquedos: bonecas com bonecas, blocos com blocos."],
+        ["sala","🛋️","Ajudar a arrumar a sala","Guarde o que estiver fora do lugar na sala."],
+        ["ler","📖","Ler por 10 minutos","Escolha um livro e leia por 10 minutos, no seu cantinho."]],
+  art:{ title:"Cidade de papelão", materials:"Caixas de papelão, tesoura sem ponta, cola, tinta ou canetinhas.",
+    steps:["Use caixinhas para fazer as casinhas e os prédios.","Desenhe portas e janelas coloridos.","Cole as casas numa base de papelão, como uma rua.","Invente um nome para a sua cidade!"] },
+  gameOfDay:"spell" },
+{ n:7, name:"Castelo das Palavras", emoji:"🏰",
+  words:[["hello","olá","👋"],["please","por favor","🙏"],["thank you","obrigada","💛"],["goodbye","tchau","🌈"]],
+  sentence:"Thank you very much", sentencePt:"Muito obrigada",
+  history:{ title:"O Brasil de hoje", text:"Hoje o Brasil é um país enorme, com cinco regiões: Norte, Nordeste, Centro-Oeste, Sudeste e Sul. Cada região tem suas comidas, músicas e festas. Somos um povo de muitas origens!",
+    event:["Hoje","Brasil com cinco regiões e muita diversidade"], question:"Quantas regiões tem o Brasil?",
+    options:["Cinco regiões","Duas regiões","Dez regiões"] },
+  word:{ w:"obrigada", meaning:"Palavra mágica para agradecer quando alguém ajuda você.", example:"Obrigada pela ajuda, Mamãe Lana!" },
+  home:[["cama","🛏️","Arrumar a cama caprichado","Arruma a cama com capricho, como num hotel!"],
+        ["cozinha","🍳","Ajudar na cozinha","Ajude a guardar a louça seca ou a pôr a mesa."],
+        ["bilhete","💌","Bilhete de gratidão","Escreva ou desenhe um bilhete agradecendo alguém da família."]],
+  art:{ title:"Meu mundo de papel", materials:"Folha grande, papéis coloridos, tesoura sem ponta, cola e canetinhas.",
+    steps:["Desenhe o seu mundo: sua casa, quem você ama e o que gosta.","Cole pedacinhos de papel para enfeitar o desenho.","Escreva ou desenhe o que você aprendeu nesta aventura.","Guarde sua arte num lugar especial!"] },
+  gameOfDay:"quiz" },
+];
+const SPELL = {1:"blue",2:"bird",3:"three",4:"apple",5:"hand",6:"flower",7:"hello"};
+// ---------- Espanhol (mesmo padrão do inglês) ----------
+const ES_DAYS = [
+{ theme:"Colores", words:[["rojo","vermelho","🔴"],["azul","azul","🔵"],["amarillo","amarelo","🟡"],["verde","verde","🟢"]],
+  sentence:"Me gusta el azul", sentencePt:"Eu gosto de azul" },
+{ theme:"Animales", words:[["perro","cachorro","🐶"],["gato","gato","🐱"],["pájaro","pássaro","🐦"],["pez","peixe","🐠"]],
+  sentence:"Tengo dos gatos", sentencePt:"Eu tenho dois gatos" },
+{ theme:"Números", words:[["uno","um","1️⃣"],["dos","dois","2️⃣"],["tres","três","3️⃣"],["cuatro","quatro","4️⃣"]],
+  sentence:"Tengo tres libros", sentencePt:"Eu tenho três livros" },
+{ theme:"Comidas", words:[["manzana","maçã","🍎"],["banana","banana","🍌"],["pan","pão","🍞"],["leche","leite","🥛"]],
+  sentence:"Me gustan las bananas", sentencePt:"Eu gosto de bananas" },
+{ theme:"Cuerpo", words:[["cabeza","cabeça","🙂"],["mano","mão","✋"],["ojo","olho","👁️"],["pie","pé","🦶"]],
+  sentence:"Toca tu cabeza", sentencePt:"Toque a sua cabeça" },
+{ theme:"Naturaleza", words:[["sol","sol","☀️"],["luna","lua","🌙"],["árbol","árvore","🌳"],["flor","flor","🌸"]],
+  sentence:"El sol es amarillo", sentencePt:"O sol é amarelo" },
+{ theme:"Saludos y familia", words:[["hola","olá","👋"],["gracias","obrigada","💛"],["mamá","mamãe","👩"],["papá","papai","👨"]],
+  sentence:"Hola mamá", sentencePt:"Olá, mamãe" },
+];
+
+// ---------- Figuras demonstrativas das artes (passo a passo) ----------
+// Cada figura é um desenho simples em SVG mostrando exatamente o que fazer
+// naquele passo: folha, linhas de dobra tracejadas, setas e o resultado.
+const ART_FIGS = {
+1: [ // Arco-íris de papel
+ `<rect x="25" y="12" width="90" height="76" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><path d="M40 78 A30 30 0 0 1 100 78" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><path d="M50 78 A20 20 0 0 1 90 78" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><path d="M60 78 A10 10 0 0 1 80 78" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><text x="70" y="30" font-size="16" text-anchor="middle">✏️</text>`,
+ `<rect x="25" y="12" width="90" height="76" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><path d="M35 80 A35 35 0 0 1 105 80 L95 80 A25 25 0 0 0 45 80 Z" fill="#ff5d5d"/><path d="M45 80 A25 25 0 0 1 95 80 L87 80 A17 17 0 0 0 53 80 Z" fill="#ffc531"/><path d="M53 80 A17 17 0 0 1 87 80 L80 80 A10 10 0 0 0 60 80 Z" fill="#3aa0ff"/><text x="112" y="34" font-size="18">🖍️</text>`,
+ `<path d="M35 80 A35 35 0 0 1 105 80 L95 80 A25 25 0 0 0 45 80 Z" fill="#ff5d5d"/><path d="M45 80 A25 25 0 0 1 95 80 L87 80 A17 17 0 0 0 53 80 Z" fill="#ffc531"/><path d="M53 80 A17 17 0 0 1 87 80 L80 80 A10 10 0 0 0 60 80 Z" fill="#3aa0ff"/><g fill="#fff" stroke="#c9b8f7" stroke-width="2"><circle cx="32" cy="80" r="11"/><circle cx="46" cy="84" r="9"/><circle cx="108" cy="80" r="11"/><circle cx="94" cy="84" r="9"/></g><text x="70" y="24" font-size="15" text-anchor="middle">✂️ 🟦 🟪</text>`,
+ `<rect x="30" y="10" width="80" height="68" rx="6" fill="#fff" stroke="#f5a623" stroke-width="4"/><path d="M42 66 A28 28 0 0 1 98 66 L90 66 A20 20 0 0 0 50 66 Z" fill="#ff5d5d"/><path d="M50 66 A20 20 0 0 1 90 66 L83 66 A13 13 0 0 0 57 66 Z" fill="#ffc531"/><path d="M57 66 A13 13 0 0 1 83 66 L77 66 A7 7 0 0 0 63 66 Z" fill="#3aa0ff"/><text x="70" y="94" font-size="16" text-anchor="middle">💛 👏</text>`],
+2: [ // Dobradura de cachorrinho (dobras de papel)
+ `<rect x="35" y="10" width="70" height="70" rx="4" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3"/><line x1="35" y1="10" x2="105" y2="80" stroke="#e0447c" stroke-width="3" stroke-dasharray="7 5"/><path d="M48 66 Q60 40 84 30" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><text x="70" y="95" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">dobre no tracejado</text>`,
+ `<polygon points="70,14 118,74 22,74" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3" stroke-linejoin="round"/><polygon points="34,60 52,40 58,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="106,60 88,40 82,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><path d="M40 34 Q48 48 48 56" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><path d="M100 34 Q92 48 92 56" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><text x="70" y="94" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">orelhas para baixo</text>`,
+ `<polygon points="70,14 118,74 22,74" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3" stroke-linejoin="round"/><polygon points="34,60 52,40 58,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="106,60 88,40 82,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="70,74 56,58 84,58" fill="#fff" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><path d="M70 88 Q70 78 70 72" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">pontinha para cima</text>`,
+ `<polygon points="70,12 118,74 22,74" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3" stroke-linejoin="round"/><polygon points="34,60 52,40 58,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="106,60 88,40 82,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="70,74 56,58 84,58" fill="#fff" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="58" cy="46" r="4" fill="#33244d"/><circle cx="82" cy="46" r="4" fill="#33244d"/><ellipse cx="70" cy="63" rx="6" ry="4.5" fill="#33244d"/><path d="M62 70 Q70 76 78 70" fill="none" stroke="#33244d" stroke-width="3" stroke-linecap="round"/><text x="70" y="95" font-size="15" text-anchor="middle">🐶 pronto!</text>`],
+3: [ // Mosaico de papel picado
+ `<rect x="25" y="12" width="90" height="76" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><path d="M70 78 C40 60 38 34 56 26 C64 22 70 30 70 38 C70 30 76 22 84 26 C102 34 100 60 70 78 Z" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><text x="112" y="30" font-size="16">✏️</text>`,
+ `<text x="70" y="26" font-size="17" text-anchor="middle">✂️</text><g stroke="#fff" stroke-width="2"><rect x="30" y="38" width="18" height="14" fill="#ff5d5d" transform="rotate(-12 39 45)"/><rect x="56" y="34" width="18" height="14" fill="#ffc531" transform="rotate(9 65 41)"/><rect x="82" y="38" width="18" height="14" fill="#3aa0ff" transform="rotate(-7 91 45)"/><rect x="42" y="60" width="18" height="14" fill="#2ec4a6" transform="rotate(14 51 67)"/><rect x="70" y="62" width="18" height="14" fill="#9b5de5" transform="rotate(-10 79 69)"/></g><text x="70" y="94" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">pique pedacinhos</text>`,
+ `<path d="M70 84 C36 64 34 34 54 24 C63 20 70 29 70 38 C70 29 77 20 86 24 C106 34 104 64 70 84 Z" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3"/><g stroke="#fff" stroke-width="2"><rect x="48" y="34" width="15" height="12" fill="#ff5d5d"/><rect x="66" y="30" width="15" height="12" fill="#ffc531"/><rect x="80" y="38" width="15" height="12" fill="#3aa0ff"/><rect x="52" y="52" width="15" height="12" fill="#2ec4a6"/><rect x="70" y="54" width="15" height="12" fill="#9b5de5"/><rect x="62" y="68" width="14" height="11" fill="#ff7a59"/></g>`,
+ `<path d="M70 84 C36 64 34 34 54 24 C63 20 70 29 70 38 C70 29 77 20 86 24 C106 34 104 64 70 84 Z" fill="#ffe4ee" stroke="#f5a623" stroke-width="4"/><g stroke="#fff" stroke-width="2"><rect x="48" y="34" width="15" height="12" fill="#ff5d5d"/><rect x="66" y="30" width="15" height="12" fill="#ffc531"/><rect x="80" y="38" width="15" height="12" fill="#3aa0ff"/><rect x="52" y="52" width="15" height="12" fill="#2ec4a6"/><rect x="70" y="54" width="15" height="12" fill="#9b5de5"/><rect x="62" y="68" width="14" height="11" fill="#ff7a59"/></g><text x="70" y="97" font-size="15" text-anchor="middle">✨ admire!</text>`],
+4: [ // Bandeira do Brasil em colagem
+ `<rect x="18" y="18" width="104" height="64" rx="5" fill="#009739"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#00702a">fundo verde</text>`,
+ `<rect x="18" y="18" width="104" height="64" rx="5" fill="#009739"/><polygon points="70,26 112,50 70,74 28,50" fill="#fedD00"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#b8860b">losango amarelo</text>`,
+ `<rect x="18" y="18" width="104" height="64" rx="5" fill="#009739"/><polygon points="70,26 112,50 70,74 28,50" fill="#fedD00"/><circle cx="70" cy="50" r="16" fill="#012169"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#012169">círculo azul</text>`,
+ `<rect x="18" y="16" width="104" height="64" rx="5" fill="#009739"/><polygon points="70,24 112,48 70,72 28,48" fill="#fedD00"/><circle cx="70" cy="48" r="16" fill="#012169"/><g fill="#fff" font-size="11"><text x="62" y="44">★</text><text x="74" y="42">★</text><text x="66" y="56">★</text><text x="76" y="55">★</text><text x="58" y="52">★</text></g><text x="70" y="95" font-size="14" text-anchor="middle">estrelinhas brancas</text>`],
+5: [ // Personagem articulado
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#e1f0ff" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="34" y="44" width="18" height="9" rx="4" fill="#ffe4ee" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="88" y="44" width="18" height="9" rx="4" fill="#ffe4ee" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="58" y="76" width="10" height="18" rx="4" fill="#f0e6ff" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="73" y="76" width="10" height="18" rx="4" fill="#f0e6ff" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><text x="118" y="26" font-size="16">✂️</text>`,
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5"/><circle cx="65" cy="22" r="2.4" fill="#33244d"/><circle cx="75" cy="22" r="2.4" fill="#33244d"/><path d="M64 29 Q70 34 76 29" fill="none" stroke="#33244d" stroke-width="2.5" stroke-linecap="round"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#ff5d8f"/><circle cx="70" cy="54" r="6" fill="#ffc531"/><rect x="34" y="44" width="18" height="9" rx="4" fill="#ffe0bd"/><rect x="88" y="44" width="18" height="9" rx="4" fill="#ffe0bd"/><rect x="58" y="76" width="10" height="18" rx="4" fill="#3aa0ff"/><rect x="73" y="76" width="10" height="18" rx="4" fill="#3aa0ff"/><text x="116" y="30" font-size="16">🖍️</text>`,
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#ff5d8f"/><rect x="30" y="34" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(-32 50 43)"/><rect x="90" y="34" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(32 90 43)"/><rect x="54" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(14 64 76)"/><rect x="76" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(-14 76 76)"/><g fill="#f5a623"><circle cx="56" cy="46" r="3.5"/><circle cx="84" cy="46" r="3.5"/><circle cx="61" cy="73" r="3.5"/><circle cx="79" cy="73" r="3.5"/></g><text x="70" y="98" font-size="12" font-weight="bold" text-anchor="middle" fill="#7c4dff">cole só nas bolinhas</text>`,
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5"/><circle cx="65" cy="22" r="2.4" fill="#33244d"/><circle cx="75" cy="22" r="2.4" fill="#33244d"/><path d="M64 29 Q70 34 76 29" fill="none" stroke="#33244d" stroke-width="2.5" stroke-linecap="round"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#ff5d8f"/><rect x="28" y="30" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(-45 48 42)"/><rect x="92" y="30" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(45 92 42)"/><rect x="52" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(20 62 76)"/><rect x="78" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(-20 78 76)"/><text x="70" y="98" font-size="15" text-anchor="middle">🎵 dançando!</text>`],
+6: [ // Cidade de papelão
+ `<rect x="22" y="42" width="34" height="42" fill="#e8c39e" stroke="#a9743f" stroke-width="3"/><rect x="62" y="26" width="30" height="58" fill="#dcb285" stroke="#a9743f" stroke-width="3"/><rect x="98" y="50" width="28" height="34" fill="#e8c39e" stroke="#a9743f" stroke-width="3"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#a9743f">caixinhas = casas</text>`,
+ `<rect x="22" y="42" width="34" height="42" fill="#ffe4ee" stroke="#a9743f" stroke-width="3"/><polygon points="18,42 39,26 60,42" fill="#ff5d5d"/><rect x="33" y="62" width="12" height="22" fill="#7c4dff"/><rect x="62" y="26" width="30" height="58" fill="#e1f0ff" stroke="#a9743f" stroke-width="3"/><g fill="#ffc531"><rect x="68" y="34" width="8" height="8"/><rect x="80" y="34" width="8" height="8"/><rect x="68" y="48" width="8" height="8"/><rect x="80" y="48" width="8" height="8"/></g><rect x="98" y="50" width="28" height="34" fill="#ddf7f0" stroke="#a9743f" stroke-width="3"/><polygon points="95,50 112,37 129,50" fill="#2ec4a6"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">portas e janelas</text>`,
+ `<rect x="12" y="82" width="116" height="10" fill="#a9743f"/><rect x="22" y="42" width="34" height="42" fill="#ffe4ee" stroke="#a9743f" stroke-width="3"/><polygon points="18,42 39,26 60,42" fill="#ff5d5d"/><rect x="33" y="62" width="12" height="22" fill="#7c4dff"/><rect x="62" y="26" width="30" height="58" fill="#e1f0ff" stroke="#a9743f" stroke-width="3"/><g fill="#ffc531"><rect x="68" y="34" width="8" height="8"/><rect x="80" y="34" width="8" height="8"/><rect x="68" y="48" width="8" height="8"/><rect x="80" y="48" width="8" height="8"/></g><rect x="98" y="50" width="28" height="34" fill="#ddf7f0" stroke="#a9743f" stroke-width="3"/><polygon points="95,50 112,37 129,50" fill="#2ec4a6"/><line x1="12" y1="87" x2="128" y2="87" stroke="#fff" stroke-width="3" stroke-dasharray="10 8"/>`,
+ `<rect x="12" y="82" width="116" height="10" fill="#a9743f"/><rect x="22" y="42" width="34" height="42" fill="#ffe4ee" stroke="#a9743f" stroke-width="3"/><polygon points="18,42 39,26 60,42" fill="#ff5d5d"/><rect x="62" y="26" width="30" height="58" fill="#e1f0ff" stroke="#a9743f" stroke-width="3"/><rect x="98" y="50" width="28" height="34" fill="#ddf7f0" stroke="#a9743f" stroke-width="3"/><polygon points="95,50 112,37 129,50" fill="#2ec4a6"/><rect x="44" y="4" width="52" height="18" rx="9" fill="#ffc531"/><text x="70" y="17" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a4d03">Nossa cidade</text>`],
+7: [ // Meu mundo de papel
+ `<rect x="20" y="12" width="100" height="72" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><polygon points="42,52 62,34 82,52" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><rect x="48" y="52" width="28" height="24" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><circle cx="102" cy="28" r="9" fill="none" stroke="#f5a623" stroke-width="3" stroke-dasharray="5 4"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">desenhe seu mundo</text>`,
+ `<rect x="20" y="12" width="100" height="72" rx="6" fill="#eaf7ff" stroke="#c9b8f7" stroke-width="3"/><polygon points="42,52 62,34 82,52" fill="#ff5d5d"/><rect x="48" y="52" width="28" height="24" fill="#fff1d9"/><rect x="57" y="62" width="10" height="14" fill="#7c4dff"/><circle cx="102" cy="28" r="9" fill="#ffc531"/><g stroke="#fff" stroke-width="2"><rect x="28" y="66" width="13" height="10" fill="#2ec4a6"/><rect x="88" y="68" width="13" height="10" fill="#ff5d8f"/><rect x="98" y="52" width="12" height="10" fill="#9b5de5"/></g><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">cole para enfeitar</text>`,
+ `<rect x="20" y="12" width="100" height="72" rx="6" fill="#eaf7ff" stroke="#c9b8f7" stroke-width="3"/><polygon points="42,52 62,34 82,52" fill="#ff5d5d"/><rect x="48" y="52" width="28" height="24" fill="#fff1d9"/><circle cx="102" cy="28" r="9" fill="#ffc531"/><rect x="30" y="66" width="52" height="13" rx="6" fill="#fff" stroke="#9b5de5" stroke-width="2.5"/><text x="56" y="76" font-size="10" font-weight="bold" text-anchor="middle" fill="#7c4dff">eu aprendi…</text><text x="104" y="76" font-size="16">✏️</text>`,
+ `<rect x="24" y="10" width="92" height="70" rx="6" fill="#eaf7ff" stroke="#f5a623" stroke-width="4"/><polygon points="44,50 64,32 84,50" fill="#ff5d5d"/><rect x="50" y="50" width="28" height="24" fill="#fff1d9"/><circle cx="100" cy="26" r="8" fill="#ffc531"/><text x="70" y="95" font-size="15" text-anchor="middle">guarde com carinho</text>`],
+};
+function artFig(dayN, i) {
+  const inner = (ART_FIGS[dayN] || [])[i];
+  if (!inner) return "";
+  return `<svg class="step-fig" viewBox="0 0 140 100" role="img" aria-label="Figura do passo ${i + 1}">
+    <defs><marker id="seta" markerWidth="4.5" markerHeight="4.5" refX="3.4" refY="1.7" orient="auto"><path d="M0 0 L4 1.7 L0 3.4 Z" fill="#7c4dff"/></marker></defs>
+    <rect x="1" y="1" width="138" height="98" rx="16" fill="#fff7fb"/>${inner}</svg>`;
+}
+
+// ---------- Bancos de perguntas dos joguinhos novos ----------
+// q = pergunta, fig = figura, options, correct = resposta certa, why = explicação curtinha
+const BANKS = {
+portugues: [
+ [{q:"Qual letra faz o som de \"aaa\", de abelha?",fig:"🐝",options:["A","B","M"],correct:"A",why:"A de abelha!"},
+  {q:"BOLA começa com qual letra?",fig:"⚽",options:["B","P","T"],correct:"B",why:"B de bola!"},
+  {q:"Qual palavra rima com GATO?",fig:"🐱",options:["pato","bola","mesa"],correct:"pato",why:"Gato e pato rimam!"}],
+ [{q:"MAMÃE começa com qual letra?",fig:"💛",options:["M","N","L"],correct:"M",why:"M de mamãe!"},
+  {q:"Quantas sílabas tem a palavra BOLA? BO-LA",fig:"⚽",options:["2","1","4"],correct:"2",why:"BO-LA: duas sílabas!"},
+  {q:"Qual é a palavra que nomeia o desenho?",fig:"🍎",options:["maçã","mesa","mala"],correct:"maçã",why:"É uma maçã vermelhinha!"}],
+ [{q:"PEIXE começa com qual letra?",fig:"🐟",options:["P","F","V"],correct:"P",why:"P de peixe!"},
+  {q:"Qual palavra rima com FLOR?",fig:"🌸",options:["amor","casa","lua"],correct:"amor",why:"Flor e amor rimam!"},
+  {q:"A palavra SOL tem quantas letras?",fig:"☀️",options:["3","2","5"],correct:"3",why:"S-O-L: três letrinhas!"}],
+ [{q:"CASA começa com qual letra?",fig:"🏡",options:["C","G","S"],correct:"C",why:"C de casa!"},
+  {q:"Qual é o contrário de GRANDE?",fig:"🐘",options:["pequeno","alto","rápido"],correct:"pequeno",why:"O contrário de grande é pequeno."},
+  {q:"Quantas sílabas tem SAPATO? SA-PA-TO",fig:"👟",options:["3","2","1"],correct:"3",why:"SA-PA-TO: três sílabas!"}],
+ [{q:"LUA começa com qual letra?",fig:"🌙",options:["L","U","A"],correct:"L",why:"L de lua!"},
+  {q:"Qual palavra rima com CÃO?",fig:"🐶",options:["pão","gato","peixe"],correct:"pão",why:"Cão e pão rimam!"},
+  {q:"Como se escreve o desenho?",fig:"🥚",options:["ovo","uva","asa"],correct:"ovo",why:"O-V-O: ovo!"}],
+ [{q:"FLOR começa com qual letra?",fig:"🌸",options:["F","V","B"],correct:"F",why:"F de flor!"},
+  {q:"Qual é o contrário de DIA?",fig:"🌙",options:["noite","tarde","sol"],correct:"noite",why:"O contrário de dia é noite."},
+  {q:"A palavra IRMÃ tem quantas letras?",fig:"👧",options:["4","3","6"],correct:"4",why:"I-R-M-Ã: quatro letrinhas!"}],
+ [{q:"ESTRELA começa com qual letra?",fig:"⭐",options:["E","A","I"],correct:"E",why:"E de estrela!"},
+  {q:"Qual palavra rima com MAR?",fig:"🌊",options:["luar","sol","céu"],correct:"luar",why:"Mar e luar rimam!"},
+  {q:"Como se escreve o desenho?",fig:"🍇",options:["uva","ovo","asa"],correct:"uva",why:"U-V-A: uva!"}],
+],
+ciencias: [
+ [{q:"O que a plantinha precisa para crescer?",fig:"🌱",options:["água e sol","só escuro","só areia"],correct:"água e sol",why:"Água, sol e carinho!"},
+  {q:"Quem bota ovos?",fig:"🐔",options:["a galinha","o cachorro","o gato"],correct:"a galinha",why:"A galinha bota ovos."},
+  {q:"De onde vem a chuva?",fig:"🌧️",options:["das nuvens","do mar direto","das árvores"],correct:"das nuvens",why:"A chuva cai das nuvens."}],
+ [{q:"O gelo é água...",fig:"🧊",options:["bem gelada e durinha","quente","colorida"],correct:"bem gelada e durinha",why:"Gelo é água congelada."},
+  {q:"Qual animal voa?",fig:"🦋",options:["borboleta","peixe","tartaruga"],correct:"borboleta",why:"A borboleta voa com as asinhas."},
+  {q:"O sol aparece...",fig:"☀️",options:["de dia","de noite","só no domingo"],correct:"de dia",why:"O sol brilha de dia."}],
+ [{q:"O peixe respira...",fig:"🐟",options:["na água","no ar da praia","na areia"],correct:"na água",why:"O peixe respira na água."},
+  {q:"O que acontece com o gelo no sol?",fig:"🧊",options:["derrete e vira água","fica maior","vira pedra"],correct:"derrete e vira água",why:"O gelo esquenta e derrete."},
+  {q:"A lua aparece no céu...",fig:"🌙",options:["de noite","só de manhã","nunca"],correct:"de noite",why:"A lua brilha de noite."}],
+ [{q:"Qual destes é um animal da lagoa?",fig:"🦐",options:["camarão","elefante","pinguim"],correct:"camarão",why:"O camarão mora na lagoa."},
+  {q:"A semente vira...",fig:"🌱",options:["plantinha","pedra","borboleta"],correct:"plantinha",why:"A semente cresce e vira planta."},
+  {q:"Para cuidar dos dentinhos, a gente...",fig:"🪥",options:["escova os dentes","come muito doce","não escova"],correct:"escova os dentes",why:"Escovar deixa o sorriso forte!"}],
+ [{q:"O arco-íris aparece depois...",fig:"🌈",options:["da chuva com sol","da neve","do vento"],correct:"da chuva com sol",why:"Sol e chuvinha fazem arco-íris."},
+  {q:"Qual animal tem casinha nas costas?",fig:"🐢",options:["tartaruga","cachorro","pato"],correct:"tartaruga",why:"A tartaruga carrega a casinha."},
+  {q:"A água da lagoa é...",fig:"💧",options:["salgadinha","docinha","de chocolate"],correct:"salgadinha",why:"A Lagoa de Araruama é bem salgada."}],
+ [{q:"Quem faz mel?",fig:"🐝",options:["a abelha","a formiga","a aranha"],correct:"a abelha",why:"A abelhinha faz o mel."},
+  {q:"De noite, no céu a gente vê...",fig:"✨",options:["estrelas","arco-íris","o sol"],correct:"estrelas",why:"As estrelinhas brilham de noite."},
+  {q:"A borboleta antes era...",fig:"🐛",options:["lagarta","peixe","passarinho"],correct:"lagarta",why:"A lagarta vira borboleta!"}],
+ [{q:"Para a plantinha ficar feliz, precisa de...",fig:"🌻",options:["água, sol e carinho","só escuro","muito sal"],correct:"água, sol e carinho",why:"Água, sol e carinho."},
+  {q:"Qual animal vive na água e na terra?",fig:"🐸",options:["sapo","peixe","pássaro"],correct:"sapo",why:"O sapo pula na terra e nada na água."},
+  {q:"O coração faz...",fig:"💛",options:["tum-tum no peito","barulho de sino","luz"],correct:"tum-tum no peito",why:"Tum-tum, tum-tum!"}],
+],
+cabofrio: [
+ [{q:"Em que cidade você mora?",fig:"🏡",options:["São Pedro da Aldeia","São Paulo","Brasília"],correct:"São Pedro da Aldeia",why:"Você mora em São Pedro da Aldeia, no Rio de Janeiro!"},
+  {q:"São Pedro da Aldeia fica em qual estado?",fig:"🗺️",options:["Rio de Janeiro","Bahia","Minas Gerais"],correct:"Rio de Janeiro",why:"Fica no estado do Rio de Janeiro, na Região dos Lagos."},
+  {q:"Qual lagoa bem grande fica na sua cidade?",fig:"💧",options:["Lagoa de Araruama","Lagoa do Parque","Lago Titicaca"],correct:"Lagoa de Araruama",why:"A Lagoa de Araruama é enorme e bem salgadinha!"}],
+ [{q:"Quem já morava aqui há muito, muito tempo?",fig:"🏹",options:["os povos indígenas","os astronautas","ninguém"],correct:"os povos indígenas",why:"Os povos indígenas já viviam aqui muito antes da cidade."},
+  {q:"A aldeia de São Pedro nasceu em que ano?",fig:"🎂",options:["1617","2020","1800"],correct:"1617",why:"A aldeia nasceu em 1617, há mais de 400 anos!"},
+  {q:"Quem fundou a aldeia de São Pedro?",fig:"⛪",options:["os padres jesuítas","os piratas","os reis de hoje"],correct:"os padres jesuítas",why:"Os padres jesuítas fundaram a aldeia em 1617."}],
+ [{q:"Como é a água da Lagoa de Araruama?",fig:"🧂",options:["bem salgadinha","docinha","de chocolate"],correct:"bem salgadinha",why:"Ela é mais salgada até que o mar!"},
+  {q:"Nas salinas, o sol ajuda a fazer o quê?",fig:"☀️",options:["sal branquinho","açúcar","gelo"],correct:"sal branquinho",why:"O sol seca a água e o sal aparece."},
+  {q:"Quem pesca na lagoa bem cedinho?",fig:"🎣",options:["os pescadores","os pilotos","os fazendeiros"],correct:"os pescadores",why:"Os pescadores conhecem a lagoa como ninguém."}],
+ [{q:"A casa toda enfeitada de cacos coloridos se chama Casa da...",fig:"🌸",options:["Flor","Praia","Lua"],correct:"Flor",why:"É a Casa da Flor, feita de cacos coloridos!"},
+  {q:"Quem fez a Casa da Flor?",fig:"🎨",options:["Gabriel Joaquim dos Santos","D. Pedro II","um robô"],correct:"Gabriel Joaquim dos Santos",why:"Gabriel juntava cacos e fez a casa virar flor."},
+  {q:"A igreja antiga do centro é a Igreja Matriz de...",fig:"⛪",options:["São Pedro","São Paulo","Santo Antônio"],correct:"São Pedro",why:"Igreja Matriz de São Pedro, dos tempos da aldeia."}],
+ [{q:"São Pedro da Aldeia virou cidade em que ano?",fig:"🏙️",options:["1929","1617","2000"],correct:"1929",why:"Virou cidade em 1929."},
+  {q:"Antes de virar cidade, ela era uma...",fig:"🏘️",options:["aldeia","fazenda de café","ilha"],correct:"aldeia",why:"Era a Aldeia de São Pedro. Daí o nome da cidade!"},
+  {q:"A Região dos Lagos tem muitas...",fig:"🌊",options:["lagoas e praias","montanhas de neve","florestas de pinheiros"],correct:"lagoas e praias",why:"Lagoas e praias bonitas por todo lado!"}],
+ [{q:"Quem mora na lagoa?",fig:"🐟",options:["peixes e camarões","elefantes","pinguins"],correct:"peixes e camarões",why:"Peixes e camarões moram na Lagoa de Araruama."},
+  {q:"Cuidar da lagoa é...",fig:"💚",options:["não jogar lixo na água","jogar garrafa na lagoa","assustar os peixes"],correct:"não jogar lixo na água",why:"Lagoa limpinha é casa feliz para os peixes!"},
+  {q:"O sal que a gente usa na comida pode vir...",fig:"🧂",options:["das salinas da lagoa","de uma árvore","do céu"],correct:"das salinas da lagoa",why:"O sal nasce nas salinas da Lagoa de Araruama."}],
+ [{q:"São Pedro da Aldeia é uma cidade...",fig:"🎂",options:["bem antiga, de 1617","novinha, de 2020","que ainda não existe"],correct:"bem antiga, de 1617",why:"Nasceu como aldeia em 1617, há mais de 400 anos!"},
+  {q:"Qual destes lugares fica na sua cidade?",fig:"🌸",options:["Casa da Flor","Cristo Redentor","Pão de Açúcar"],correct:"Casa da Flor",why:"A Casa da Flor é um tesouro de São Pedro da Aldeia."},
+  {q:"Você mora pertinho de uma lagoa chamada...",fig:"💧",options:["Araruama","Rodrigo de Freitas","Titicaca"],correct:"Araruama",why:"Lagoa de Araruama, a maior lagoa salgada do mundo!"}],
+]
+};
+const PT_HUNT = ["CASA", "GATO", "BOLA", "FLOR", "LUA", "SOL", "UVA"];
+
+const SHOP = [
+  {id:"laco",icon:"🎀",title:"Laço bonito",cost:20},{id:"oculos",icon:"🕶️",title:"Óculos estilosos",cost:30},
+  {id:"chapeu",icon:"👒",title:"Chapéu de sol",cost:40},{id:"fones",icon:"🎧",title:"Fones de música",cost:50},
+  {id:"coroa",icon:"👑",title:"Coroa de princesa",cost:80},{id:"varinha",icon:"🪄",title:"Varinha mágica",cost:100}];
+const GAME_INFO = { memory:{icon:"🃏",title:"Memória em inglês"}, quiz:{icon:"❓",title:"Quiz relâmpago"}, spell:{icon:"🔤",title:"Monte a palavra"},
+  portugues:{icon:"📝",title:"Português divertido"}, ciencias:{icon:"🔬",title:"Ciências curiosas"}, cabofrio:{icon:"🏡",title:"Minha cidade: São Pedro da Aldeia"} };
+const WORLD_COLORS = [["#ff7a59","#ffe9e2"],["#2ec4a6","#ddf7f0"],["#3aa0ff","#e1f0ff"],["#f5a623","#fff1d9"],["#9b5de5","#f0e6ff"],["#ff5d8f","#ffe4ee"],["#7c4dff","#ece5ff"]];
+const NAV_ICONS = {
+  inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg>',
+  aprender:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M2 4h6a4 4 0 0 1 4 4v12a3 3 0 0 0-3-3H2z"/><path d="M22 4h-6a4 4 0 0 0-4 4v12a3 3 0 0 1 3-3h7z"/></svg>',
+  casa:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="18" rx="2"/><path d="M9 4a3 3 0 0 1 6 0"/><path d="m9 14 2 2 4-4"/></svg>',
+  artes:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 2-1.5 3-3.5 3H16a2.5 2.5 0 0 0-2 4c.4.6.5 3-2 3z"/><circle cx="7.5" cy="10.5" r="1" fill="currentColor"/><circle cx="12" cy="7.5" r="1" fill="currentColor"/><circle cx="16.5" cy="10.5" r="1" fill="currentColor"/></svg>',
+  jogos:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 12h4M8 10v4"/><circle cx="15" cy="13" r="1" fill="currentColor"/><circle cx="18" cy="10" r="1" fill="currentColor"/><path d="M17.3 5H6.7a4.7 4.7 0 0 0-4.6 5.6l.9 4.5A3 3 0 0 0 7.6 17l1.7-2h5.4l1.7 2a3 3 0 0 0 4.6-1.9l.9-4.5A4.7 4.7 0 0 0 17.3 5z"/></svg>',
+  premios:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v6a5 5 0 0 1-10 0z"/><path d="M7 6H4a2 2 0 0 0 0 4h3M17 6h3a2 2 0 0 1 0 4h-3"/></svg>'
+};
+const TABS = [["inicio","🏠","Início"],["aprender","📖","Aprender"],["casa","🧹","Casa"],["artes","🎨","Artes"],["jogos","🎮","Jogos"],["premios","🏆","Prêmios"]];
+
+// ---------- Estado da tela ----------
+let role = null, S = null, tab = "inicio", day = 1;
+let profile = null, parentProfile = "mirella";
+const PROFILE_NAMES = { mirella: "Mirella" };
+let heard = new Set(), matchSel = null, matchDone = new Set(), sentencePicked = [], sentenceTiles = [];
+let histFeedback = "", wordDraft = "";
+let photoDrafts = {}; // chave -> dataUrl reduzida
+let mem = null, quiz = null, spell = null, subject = null;
+let esStage = 1, esHeard = new Set(), esQueue = [], esFigs = [], esWrong = null, esPicked = [], esTiles = [];
+let learnView = null, englishStage = 1, challengeQueue = [], challengeFigs = [], challengeWrong = null;
+let loginRole = "mirella";
+
+async function api(path, opts = {}) {
+  const r = await fetch(path, { headers: {"Content-Type":"application/json"}, ...opts });
+  let data = {};
+  try { data = await r.json(); } catch {}
+  if (!r.ok) throw new Error(data.error || "Algo deu errado. Tente de novo.");
+  return data;
+}
+const post = (path, body) => api(path, { method:"POST", body: JSON.stringify(role === "parent" && !(body && body.perfil) ? { ...(body || {}), perfil: parentProfile } : (body || {})) });
+function toast(msg, ms = 3200) {
+  const t = $("#toast"); t.textContent = msg; t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", ms);
+}
+function speak(text, lang = "en-US") {
+  // Reserva: voz do navegador, só se o arquivo de áudio falhar.
+  try {
+    speechSynthesis.cancel();
+    if (speechSynthesis.resume) speechSynthesis.resume();
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = lang; u.rate = 0.82;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith(lang.slice(0,2)));
+    if (v) u.voice = v;
+    speechSynthesis.speak(u);
+  } catch {}
+}
+// Áudios curtos próprios (public/audio), para o som sair no iPhone sem
+// depender da voz do navegador. Tocam no toque, com retorno visual.
+let clip = null;
+function clearPlaying() {
+  document.querySelectorAll(".playing").forEach(e => {
+    e.classList.remove("playing");
+    const s = e.querySelector("small[data-lbl]");
+    if (s) { s.textContent = s.dataset.lbl; delete s.dataset.lbl; }
+  });
+}
+function markPlaying(el) {
+  clearPlaying();
+  if (!el) return;
+  el.classList.add("playing");
+  const s = el.querySelector("small");
+  if (s && s.textContent.includes("tocar para ouvir")) {
+    s.dataset.lbl = s.textContent;
+    s.textContent = s.textContent.replace("tocar para ouvir", "ouvindo… 🔊");
+  }
+}
+function playClip(src, text, lang, el) {
+  try {
+    if (clip) { clip.pause(); clip.onended = null; clip.onerror = null; }
+    clip = new Audio(src);
+    clip.preload = "auto";
+    markPlaying(el);
+    clip.onended = () => clearPlaying();
+    clip.onerror = () => { clearPlaying(); speak(text, lang); };
+    const p = clip.play();
+    if (p && p.catch) p.catch(() => { clearPlaying(); speak(text, lang); });
+  } catch { clearPlaying(); speak(text, lang); }
+}
+const slugEn = (w) => w.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const wordAudioSrc = (en) => `/audio/en/day${day}-${slugEn(en)}.mp3`;
+function playSentence(btn) {
+  const d = dayData(day);
+  playClip(`/audio/en/day${day}-sentence.mp3`, d.sentence, "en-US", btn);
+}
+function playPtWord(btn) {
+  const d = dayData(day);
+  speak(d.word.w, "pt-BR");
+}
+function playKnownWord(en) {
+  if (dayData(day).words.some(([w]) => w === en)) playClip(wordAudioSrc(en), en, "en-US", null);
+  else speak(en);
+}
+const EXTRA_WORDS = ["i","like","have","books","bananas","touch","your","the","is","very","much"];
+function playTileWord(w) {
+  const lw = w.toLowerCase();
+  if (dayData(day).words.some(([x]) => x === lw)) return playClip(wordAudioSrc(lw), w, "en-US", null);
+  if (EXTRA_WORDS.includes(lw)) return playClip(`/audio/en/extra-${lw}.mp3`, w, "en-US", null);
+  speak(w);
+}
+const slugEs = (w) => w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const esWordAudioSrc = (w) => `/audio/es/day${day}-${slugEs(w)}.mp3`;
+function playEsWord(w, btn) { playClip(esWordAudioSrc(w), w, "es-ES", btn); }
+function playEsSentence(btn) {
+  const d = ES_DAYS[day - 1];
+  playClip(`/audio/es/day${day}-sentence.mp3`, d.sentence, "es-ES", btn);
+}
+const ES_EXTRA = ["me","gusta","gustan","el","las","tengo","dos","tres","libros","toca","tu","es","amarillo","hola","mama","gatos","bananas","cabeza","azul"];
+function playEsTile(w) {
+  const lw = slugEs(w);
+  const d = ES_DAYS[day - 1];
+  if (d.words.some(([x]) => slugEs(x) === lw)) return playClip(esWordAudioSrc(w), w, "es-ES", null);
+  if (ES_EXTRA.includes(lw)) return playClip(`/audio/es/extra-${lw}.mp3`, w, "es-ES", null);
+  speak(w, "es-ES");
+}
+function playPtExample(btn) {
+  const d = dayData(day);
+  speak(d.word.example, "pt-BR");
+}
+function dayData(n) { return DAYS[n - 1]; }
+function dayState(n) { return S.days[n]; }
+function homeMissions(n) {
+  const list = S && S.homeMissions && S.homeMissions[n];
+  if (Array.isArray(list) && list.length) return list;
+  return dayData(n).home.map(([id, icon, title, desc]) => ({ id, icon, title, desc, stars: 2 }));
+}
+function homeSlot(n, id) {
+  return dayState(n).home[id] || { status: "pending", photoId: null, awarded: false };
+}
+// Tarefinhas de rotina que voltam toda semana (o servidor libera de novo
+// na semana seguinte, sem apagar estrelas nem fotos já ganhas).
+const ROUTINE_IDS = new Set(["guardar-brinquedos-todo-dia", "mochila-todo-dia", "acordar-10h",
+  "almocar-sem-celular", "jantar-sem-celular", "escovar-dentes",
+  "desenhar-mamae-lana", "ler-historinha",
+  "pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
+// Missões de estudo aprovadas pela mãe: aparecem na guia Aprender, com foto
+// para aprovação e repetição semanal, como as tarefinhas de rotina.
+const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
+let revealedStudy = new Set();
+function toggleReveal(id) {
+  if (revealedStudy.has(id)) revealedStudy.delete(id); else revealedStudy.add(id);
+  renderApp();
+}
+function dayStars(n) {
+  const d = dayState(n);
+  let s = (d.english.awarded ? 5 : 0) + ((d.spanish && d.spanish.awarded) ? 5 : 0) + (d.history.done ? 5 : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
+  s += homeMissions(n).reduce((sum, m) => {
+    const slot = homeSlot(n, m.id);
+    return sum + ((slot.awarded || slot.everAwarded) ? (slot.stars || m.stars || 2) : 0);
+  }, 0);
+  s += d.art.awarded ? 6 : 0;
+  return s;
+}
+function dayMaxStars(n) {
+  return 5 + 5 + 5 + 3 + 6 + 5 + homeMissions(n).reduce((sum, m) => sum + (m.stars || 2), 0);
+}
+function resetDayEphemeral() {
+  heard = new Set(); matchSel = null; matchDone = new Set();
+  sentencePicked = []; sentenceTiles = shuffle(dayData(day).sentence.split(" ").map((w,i)=>({w,i})));
+  histFeedback = ""; wordDraft = dayState(day).word.sentence || "";
+  mem = null; quiz = null; spell = null; subject = null;
+  learnView = null; englishStage = 1; challengeQueue = []; challengeFigs = []; challengeWrong = null;
+  esStage = 1; esHeard = new Set(); esQueue = []; esFigs = []; esWrong = null; esPicked = [];
+  esTiles = shuffle(ES_DAYS[day - 1].sentence.split(" ").map((w,i)=>({w,i})));
+}
+async function refresh() {
+  const data = await api(role === "parent" ? `/api/state?perfil=${parentProfile}` : "/api/state");
+  role = data.role; S = data.state; profile = data.profile;
+  if (role === "parent") parentProfile = data.profile;
+  if (day > S.unlockedDay) day = S.unlockedDay;
+}
+function photoSrc(id) { return role === "parent" ? `/api/photos/${id}?perfil=${parentProfile}` : `/api/photos/${id}`; }
+
+// ---------- Avatar e bichinho (recortes reais da folha aprovada) ----------
+// As seis duplas menina + bichinho são recortes da folha aprovada por Felipe,
+// salvos em public/assets. A escolha continua guardada em S.pet.type, então o
+// estado já salvo (nome, acessórios, progresso) é preservado sem migração.
+const PETS = [
+  { id:"gato", label:"Gatinho", emoji:"🐱", bg:"rosa", img:"/assets/avatar-gato.webp", anchor:[77,79], side:1,
+    alt:"Menina de saia rosa com um gatinho laranja, em fundo rosa" },
+  { id:"cachorro", label:"Cachorrinho", emoji:"🐶", bg:"azul", img:"/assets/avatar-cachorro.webp", anchor:[71,76], side:1,
+    alt:"Menina de macacão jeans com um cachorrinho, em fundo azul" },
+  { id:"coelho", label:"Coelhinho", emoji:"🐰", bg:"lilás", img:"/assets/avatar-coelho.webp", anchor:[30,44], side:-1,
+    alt:"Menina de cardigã lilás segurando um coelhinho branco, em fundo lilás" },
+  { id:"passarinho", label:"Passarinho", emoji:"🐦", bg:"verde", img:"/assets/avatar-passarinho.webp", anchor:[13,30], side:1,
+    alt:"Menina de cardigã verde com um passarinho azul na mão, em fundo verde" },
+  { id:"tartaruga", label:"Tartaruguinha", emoji:"🐢", bg:"pêssego", img:"/assets/avatar-tartaruga.webp", anchor:[27,82], side:-1,
+    alt:"Menina de saia jeans com uma tartaruguinha verde, em fundo pêssego" },
+  { id:"hamster", label:"Hamster", emoji:"🐹", bg:"amarelo", img:"/assets/avatar-hamster.webp", anchor:[30,51], side:-1,
+    alt:"Menina de cardigã amarelo segurando um hamster, em fundo amarelo" },
+];
+const PET_SHOP = [
+  { id:"laco", icon:"🎀", title:"Laço", coins:15 }, { id:"oculos", icon:"🕶️", title:"Óculos", coins:25 },
+  { id:"chapeu", icon:"👒", title:"Chapéu", coins:35 }, { id:"bandana", icon:"🧣", title:"Bandana", stars:15 },
+  { id:"coroa", icon:"👑", title:"Coroa", coins:50 }, { id:"plaquinha", icon:"🏷️", title:"Plaquinha com nome", stars:30 },
+];
+function choice() {
+  return PETS.find(x => x.id === (S ? S.pet.type : "gato")) || PETS[0];
+}
+function petName() {
+  const p = S ? S.pet : null;
+  if (p && p.name) return p.name;
+  return choice().label;
+}
+function owlSVG(size = 130) {
+  return `<svg class="floaty" width="${size}" height="${size}" viewBox="0 0 140 140" role="img" aria-label="Coruja exploradora">
+    <ellipse cx="70" cy="82" rx="42" ry="46" fill="#8a5a33"/>
+    <ellipse cx="70" cy="94" rx="27" ry="32" fill="#f3dfC0"/>
+    <path d="M34 46 L26 22 L50 34Z" fill="#8a5a33"/><path d="M106 46 L114 22 L90 34Z" fill="#8a5a33"/>
+    <circle cx="53" cy="60" r="17" fill="#fff"/><circle cx="87" cy="60" r="17" fill="#fff"/>
+    <circle cx="53" cy="61" r="8" fill="#33244d"/><circle cx="87" cy="61" r="8" fill="#33244d"/>
+    <circle cx="56" cy="58" r="2.6" fill="#fff"/><circle cx="90" cy="58" r="2.6" fill="#fff"/>
+    <path d="M63 74 L77 74 L70 84Z" fill="#ffb020"/>
+    <path d="M30 84 Q14 96 26 112 Q38 104 38 90Z" fill="#74482a"/>
+    <path d="M110 84 Q126 96 114 112 Q102 104 102 90Z" fill="#74482a"/>
+    <path d="M40 40 Q70 26 100 40 L96 30 Q70 18 44 30Z" fill="#22b573"/>
+    <rect x="58" y="14" width="24" height="16" rx="4" fill="#22b573"/>
+    <path d="M52 128 h12 M76 128 h12" stroke="#ffb020" stroke-width="5" stroke-linecap="round"/>
+    <circle cx="70" cy="102" r="9" fill="#ffd166" stroke="#e0a800" stroke-width="2"/>
+    <path d="M70 96 l2 4 4 .5 -3 3 .8 4.5 -3.8-2.2 -3.8 2.2 .8-4.5 -3-3 4-.5Z" fill="#fff"/>
+  </svg>`;
+}
+
+// Mostra a dupla escolhida. Os acessórios entram como enfeites pequenos e
+// delicados (o do avatar num cantinho do fundo; o do bichinho pertinho dele),
+// sem cobrir a arte.
+function choiceBlock(cls = "") {
+  const c = choice();
+  const p = S ? S.pet : { name:"", accessory:"" };
+  const a = S ? S.avatar : { accessory:"" };
+  const avatarItem = SHOP.find(i => i.id === a.accessory);
+  const petItem = PET_SHOP.find(i => i.id === p.accessory);
+  const clampPct = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+  let overlays = "";
+  if (avatarItem) {
+    overlays += `<span class="acc-emoji" style="left:11%;top:8%" aria-hidden="true">${avatarItem.icon}</span>`;
+  }
+  if (petItem && petItem.id === "plaquinha") {
+    const x = clampPct(c.anchor[0], 22, 78), y = clampPct(c.anchor[1] + 9, 8, 94);
+    overlays += `<span class="acc-tag" style="left:${x}%;top:${y}%">🏷️ ${esc(petName())}</span>`;
+  } else if (petItem) {
+    const off = { laco:[9 * (c.side || 1),-6], oculos:[0,-1], chapeu:[0,-8], bandana:[0,8], coroa:[0,-8] }[petItem.id] || [0,0];
+    const x = clampPct(c.anchor[0] + off[0], 8, 92), y = clampPct(c.anchor[1] + off[1], 6, 94);
+    overlays += `<span class="acc-emoji" style="left:${x}%;top:${y}%" aria-hidden="true">${petItem.icon}</span>`;
+  }
+  const accNames = [
+    avatarItem ? `${avatarItem.icon} ${avatarItem.title} do avatar` : "",
+    petItem ? `${petItem.icon} ${petItem.title} do bichinho` : "",
+  ].filter(Boolean);
+  return `<div class="choice-stage ${cls}"><img src="${c.img}" alt="${esc(c.alt)}">${overlays}</div>
+    <p style="margin:8px 2px 2px">${c.emoji} ${c.label}${p.name ? `: <b>${esc(p.name)}</b>` : " companheiro"}
+      <span class="muted">· fundo ${c.bg}</span></p>
+    ${accNames.length ? `<p class="muted" style="margin:2px;font-size:15px">Acessórios: ${accNames.join(" · ")}</p>` : ""}`;
+}
+// Grade com as seis duplas para trocar de avatar + bichinho.
+function choiceGrid(from) {
+  const current = choice().id;
+  return `<div class="choice-grid">${PETS.map(x => `
+    <button class="choice-card ${x.id === current ? "sel" : ""}" aria-pressed="${x.id === current}"
+      onclick="setChoice('${x.id}','${from}')">
+      <img src="${x.img}" alt="${esc(x.alt)}" loading="lazy" decoding="async">
+      ${x.emoji} ${x.label}<small>fundo ${x.bg}</small>
+      ${x.id === current ? '<span class="picked">✅ escolhida</span>' : ""}
+    </button>`).join("")}</div>`;
+}
+
+// ---------- Login ----------
+function renderLogin() {
+  $("#appView").classList.add("hidden");
+  const v = $("#loginView"); v.classList.remove("hidden");
+  v.innerHTML = `<div class="box">
+    <div class="card center">
+      <img src="/coruja-exploradora.webp" alt="Corujinha exploradora" style="width:100%;height:176px;object-fit:cover;object-position:72% 28%;border-radius:24px">
+      <h2>Minhas Aventuras</h2>
+      <p class="muted">Mirella, toque no seu nome para aprender, brincar e ganhar estrelas!</p>
+      <div class="seg" style="grid-template-columns:1fr 1fr 1fr">
+        <button class="${loginRole==="mirella"?"on":""}" onclick="setLoginRole('mirella')">⭐ Mirella</button>
+        <button class="${loginRole==="parent"?"on":""}" onclick="setLoginRole('parent')">🔑 Mamãe Lana</button>
+      </div>
+      <label class="lbl" style="text-align:left">${loginRole==="parent" ? "Digite a senha da Mamãe Lana" : "Digite o seu código secreto, " + PROFILE_NAMES[loginRole]}</label>
+      <input id="loginCode" class="field" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••" style="text-align:center;font-size:26px;letter-spacing:6px">
+      <button class="btn big" onclick="doLogin()">Entrar 🚀</button>
+      <p class="muted" style="font-size:15px">Página privada da família. Sem anúncios e sem conversas com estranhos.</p>
+    </div></div>`;
+  $("#loginCode").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
+  setTimeout(() => $("#loginCode")?.focus(), 60);
+}
+function setLoginRole(r) { loginRole = r; renderLogin(); }
+async function doLogin() {
+  const code = $("#loginCode").value.trim();
+  if (!code) return toast("Digite o código primeiro.");
+  try {
+    const data = await post("/api/login", loginRole === "parent" ? { role: "parent", code } : { role: "child", profile: loginRole, code });
+    role = data.role;
+    await refresh();
+    day = S.unlockedDay; tab = "inicio"; resetDayEphemeral();
+    renderApp();
+    toast(role === "parent" ? "Olá, Mamãe Lana! Painel liberado no botão de engrenagem." : "Que bom te ver, " + PROFILE_NAMES[profile] + "! Vamos explorar? 🌟");
+  } catch (e) { toast(e.message); }
+}
+async function doLogout() {
+  try { await post("/api/logout"); } catch {}
+  role = null; S = null; profile = null; loginRole = "mirella"; renderLogin();
+}
+
+// ---------- Estrutura do app ----------
+function renderApp() {
+  $("#loginView").classList.add("hidden");
+  if (!$("#sheetPanel")) $("#appView").classList.remove("hidden");
+  const name = S.childName ? esc(S.childName) : "Exploradora";
+  $("#topBar").innerHTML = `
+    <img class="top-avatar" src="${choice().img}" alt="${esc(choice().alt)}">
+    <div class="who"><b>${name}</b><span>${role === "parent" ? "Mamãe Lana vendo a " + PROFILE_NAMES[parentProfile] : "Minhas Aventuras da " + PROFILE_NAMES[profile]}</span></div>
+    <span class="pill" title="Estrelas">⭐ ${S.stars}</span>
+    <span class="pill" title="Moedas">🪙 ${S.coins}</span>
+    ${role === "parent"
+      ? `<button class="icon-btn" title="Painel da Mamãe Lana" onclick="openParent()">⚙️</button>`
+      : `<button class="icon-btn" title="Área da Mamãe Lana" onclick="openParentLogin()">🔑</button>`}
+    <button class="icon-btn" title="Sair" onclick="doLogout()">🚪</button>`;
+  $("#bottomNav").innerHTML = TABS.map(([id, ic, label]) =>
+    `<button class="${tab===id?"on":""}" onclick="goTab('${id}')"><span class="ic">${NAV_ICONS[id] || ic}</span>${label}</button>`).join("");
+  const views = { inicio: viewHome, aprender: viewLearn, casa: viewHome2, artes: viewArt, jogos: viewGames, premios: viewPrizes, comemoracao: viewCelebrate };
+  const sy = window.scrollY;
+  $("#view").innerHTML = views[tab]();
+  window.scrollTo({ top: sy });
+}
+function goTab(t) {
+  if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; }
+  else { tab = t; if (t === "aprender") learnView = null; }
+  renderApp(); window.scrollTo({ top: 0 });
+}
+function pickDay(n) {
+  if (n > S.unlockedDay) return toast("🔒 Este mundo ainda está fechado. Termine o mundo anterior para abrir!");
+  day = n; resetDayEphemeral(); renderApp(); window.scrollTo({ top: 0 });
+}
+function worldsHTML() {
+  return `<div class="days">${DAYS.map(d => {
+    const locked = d.n > S.unlockedDay;
+    const complete = dayStars(d.n) >= 30;
+    const [strong, soft] = WORLD_COLORS[d.n - 1];
+    return `<button class="day-btn ${d.n===day?"sel":""} ${locked?"locked":""}" style="background:${soft}" onclick="pickDay(${d.n})" aria-label="Dia ${d.n} ${esc(d.name)}">
+      <span class="num" style="background:${complete ? "#2ec4a6" : strong}">${locked ? "🔒" : complete ? "✓" : d.n}</span><small>Dia ${d.n}</small></button>`;
+  }).join("")}</div>`;
+}
+function statusBadge(st) {
+  return { pending:'<span class="badge todo">Para fazer</span>', waiting:'<span class="badge wait">⏳ Esperando a Mamãe Lana ver</span>',
+    approved:'<span class="badge ok">✅ Aprovado!</span>', redo:'<span class="badge redo">🔁 Faça de novo com capricho</span>' }[st] || "";
+}
+
+// ---------- Início ----------
+function viewHome() {
+  const d = dayData(day), st = dayState(day);
+  const [strong, soft] = WORLD_COLORS[day - 1];
+  const missions = homeMissions(day).filter(m => !STUDY_IDS.has(m.id));
+  const studyMissions = homeMissions(day).filter(m => STUDY_IDS.has(m.id));
+  const homeWaiting = missions.filter(m => homeSlot(day, m.id).status === "waiting").length;
+  const homeDone = missions.filter(m => ["waiting", "approved"].includes(homeSlot(day, m.id).status)).length;
+  const homeStars = missions.reduce((sum, m) => sum + (m.stars || 2), 0);
+  const studyWaiting = studyMissions.filter(m => homeSlot(day, m.id).status === "waiting").length;
+  const studyDone = studyMissions.filter(m => ["waiting", "approved"].includes(homeSlot(day, m.id).status)).length;
+  const studyStars = studyMissions.reduce((sum, m) => sum + (m.stars || 2), 0);
+  const artDone = st.art.status === "waiting" || st.art.status === "approved";
+  const rows = [
+    [st.english.awarded, false, "Inglês", 5, "aprender:english"],
+    [st.spanish && st.spanish.awarded, false, "Espanhol", 5, "aprender:spanish"],
+    [st.history.done, false, "História do Brasil", 5, "aprender:history"],
+    [st.word.done, false, "Palavra do dia", 3, "aprender:word"],
+    [studyMissions.length > 0 && studyDone === studyMissions.length, studyWaiting > 0, "Missões de estudo", studyStars, "aprender"],
+    [homeDone === missions.length, homeWaiting > 0, "Missões de casa", homeStars, "casa"],
+    [artDone, st.art.status === "waiting", "Artes e criação", 6, "artes"],
+    [st.gameOfDayAwarded, false, "Jogo do dia", 5, "jogos"],
+  ];
+  const doneCount = rows.filter(r => r[0]).length;
+  const weekPct = Math.round((S.totalStarsEarned || 0) / 245 * 100);
+  let streak = 0;
+  for (const x of DAYS) { if (dayStars(x.n) > 0) streak++; else break; }
+  const next = rows.find(r => !r[0]);
+  const name = S.childName ? esc(S.childName) : "aventureira";
+  return `
+  <section class="hero">
+    <img class="hero-img" src="/coruja-exploradora.webp" alt="Corujinha exploradora com estrela dourada sobre ilhas flutuantes">
+    <button class="lock" title="Painel da Mamãe Lana" aria-label="Painel da Mamãe Lana" onclick="${role === "parent" ? "openParent()" : "openParentLogin()"}">🔒</button>
+    <div class="shade">
+      <h2>Olá, ${name}!</h2>
+      <p>${doneCount === rows.length ? "Você completou as missões deste mundo!" : `Sua missão de hoje é no mundo ${esc(d.name)}.`}</p>
+    </div>
+  </section>
+  <div class="chips">
+    <span class="chip"><span class="dot" style="background:#f5a623">★</span><span><b>${S.stars}</b> <small>estrelas</small></span></span>
+    <span class="chip"><span class="dot" style="background:#2ec4a6">●</span><span><b>${S.coins}</b> <small>moedas</small></span></span>
+    <span class="chip"><span class="dot" style="background:#ff7a59">🔥</span><span><b>${streak}</b> <small>dias seguidos</small></span></span>
+    <button class="chip-avatar" onclick="openAvatar()">✨ Meu avatar</button>
+  </div>
+  <div class="card">
+    <div class="week-head"><h2>Aventura da semana</h2><b>${weekPct}%</b></div>
+    <div class="bar" style="margin-top:8px"><i style="width:${weekPct}%"></i></div>
+    ${worldsHTML()}
+    <p class="week-foot">${day === S.unlockedDay ? "Mundo de hoje:" : "Mundo escolhido:"} <b style="color:${strong}">${esc(d.name)}</b> — ${doneCount === rows.length ? "completo, parabéns!" : `${doneCount} de ${rows.length} missões feitas`}</p>
+  </div>
+  <div class="card">
+    <h2 style="margin:0;font-size:18px;font-weight:900">Missões do Dia ${day}</h2>
+    <div class="missions">
+      ${rows.map(([done, waiting, label, pts, tabId]) => `
+        <button class="mission" onclick="goTab('${tabId}')">
+          <span class="dot" style="background:${done ? "#2ec4a6" : strong}">${done ? "✓" : "★"}</span>
+          <span><b>${label}</b><small>${waiting ? "Feito! Esperando o Mamãe Lana aprovar" : done ? "Missão cumprida" : `Vale ${pts} estrelas`}</small></span>
+          <span class="chev">›</span>
+        </button>`).join("")}
+    </div>
+    <button class="continue" style="background:${doneCount === rows.length ? "#2ec4a6" : strong}" onclick="goTab('${next ? next[4] : "comemoracao"}')">${doneCount === rows.length ? "Ver minha comemoração" : "Continuar a aventura"}</button>
+    <p class="week-foot">A missão do dia leva uns 15 minutinhos. Depois, é hora de brincar fora da tela!</p>
+  </div>
+  <button class="avatar-card" onclick="openAvatar()">
+    <img class="floaty" src="${choice().img}" alt="${esc(choice().alt)}">
+    <span><h2>Sua aventureira 3D</h2><p>Gire com o dedo, troque a roupa, o cabelo e o bichinho${S.pet.name ? ` (${esc(S.pet.name)})` : ""} e compre itens com suas moedas.</p></span>
+    <span class="chev">›</span>
+  </button>`;
+}
+
+
+function viewCelebrate() {
+  const d = dayData(day);
+  const colors = ["#ff7a59","#ffc531","#2ec4a6","#3aa0ff","#ff5d8f","#9b5de5"];
+  const confetti = Array.from({ length: 36 }, (_, i) =>
+    `<i style="left:${(i * 37) % 100}%;background:${colors[i % colors.length]};animation-delay:${(i % 12) * 0.28}s"></i>`).join("");
+  const offline = ["Desenhe a sua parte favorita do dia de hoje.", "Conte para alguém da família uma palavra nova que você aprendeu.", "Faça uma arte de cortar e colar sem olhar para a tela.", "Brinque lá fora por 15 minutinhos e observe a natureza.", "Leia um livrinho no seu cantinho favorito.", "Ensine alguém a falar uma palavra em inglês.", "Escreva um bilhete de gratidão para alguém da família."][day - 1];
+  return `<div class="celebrate">
+    <div class="confetti">${confetti}</div>
+    <img src="/coruja-exploradora.webp" alt="Corujinha exploradora comemorando">
+    <h1 style="font-size:30px;font-weight:900;margin:16px 0 4px">Parabéns! 🎉</h1>
+    <p class="muted" style="font-weight:700">Você completou as missões do mundo ${esc(d.name)}. Que orgulho de você!</p>
+    <div class="chips" style="justify-content:center">
+      <span class="chip"><span class="dot" style="background:#f5a623">★</span><span><b>${S.stars}</b> <small>estrelas</small></span></span>
+      <span class="chip"><span class="dot" style="background:#2ec4a6">●</span><span><b>${S.coins}</b> <small>moedas</small></span></span>
+    </div>
+    <div class="offline-box">💡 <b>Missão fora da tela:</b> ${offline}</div>
+    <button class="btn big" onclick="goTab('inicio')">Voltar ao início</button>
+    <button class="back-link" onclick="goTab('premios')">Ver minhas conquistas e prêmios</button>
+  </div>`;
+}
+
+// ---------- Aprender ----------
+const EN_THEMES = ["Cores", "Animais", "Números", "Comidas", "Corpo", "Natureza", "Cumprimentos"];
+function pageHead(color, title, sub) {
+  const d = dayData(day);
+  return `<div class="page-head">
+    <div class="eyebrow" style="color:${color}">Dia ${day} · ${esc(d.name)}</div>
+    <h1>${title}</h1>
+    ${sub ? `<p>${sub}</p>` : ""}
+  </div>`;
+}
+function openLearn(view) { learnView = view; englishStage = 1; esStage = 1; renderApp(); window.scrollTo({ top: 0 }); }
+function viewLearn() {
+  if (learnView === "english") return viewEnglish();
+  if (learnView === "spanish") return viewSpanish();
+  if (learnView === "history") return viewHistory();
+  if (learnView === "word") return viewWordDay();
+  const d = dayData(day), st = dayState(day);
+  const cards = [
+    ["english", "#3aa0ff", "🎓", `Inglês: ${EN_THEMES[day - 1]}`, S.profileAge <= 5 ? "Ouça as palavras e ligue as figuras." : "Ouça, ligue as figuras e monte a frase.", 5, st.english.awarded],
+    ["spanish", "#ff7a59", "🌎", `Espanhol: ${ES_DAYS[day - 1].theme}`, S.profileAge <= 5 ? "¡Hola! Ouça as palavras e ligue as figuras." : "¡Hola! Ouça, ligue as figuras e monte a frase.", 5, st.spanish && st.spanish.awarded],
+    ["history", "#2ec4a6", "🏛️", `História: ${d.history.title}`, "Uma historinha curta com pergunta no fim.", 5, st.history.done],
+    ["word", "#9b5de5", "✨", `Palavra do dia: ${d.word.w}`, "Aprenda uma palavra nova e crie uma frase.", 3, st.word.done],
+  ];
+  return `${pageHead(WORLD_COLORS[day - 1][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
+  ${cards.map(([view, color, icon, title, desc, pts, done]) => `
+    <button class="hub-card" onclick="openLearn('${view}')">
+      <span class="sq" style="background:${done ? "#2ec4a6" : color}">${done ? "✓" : icon}</span>
+      <span><b>${esc(title)}</b><small>${done ? "Feito! Pode rever quando quiser." : desc}</small></span>
+      <span class="pts">★ ${pts}</span>
+    </button>`).join("")}
+  <div class="page-head" style="margin-top:22px">
+    <div class="eyebrow" style="color:#7c4dff">Desafios de exploradora</div>
+    <h1 style="font-size:24px">Missões de estudo do dia</h1>
+    <p>Chute, desenhe, resolva no papel e mande a foto para a Mamãe Lana aprovar. Elas voltam toda semana!</p>
+  </div>
+  ${homeMissions(day).filter(m => STUDY_IDS.has(m.id)).map(m => missionCard(m, "#7c4dff", "background:#7c4dff;box-shadow:0 5px 0 #5a32c4")).join("")}`;
+}
+function viewEnglish() {
+  const d = dayData(day), st = dayState(day);
+  const head = pageHead("#3aa0ff", `Inglês: ${EN_THEMES[day - 1]}`, "Toque em cada cartão para ouvir a palavra em inglês e repita em voz alta!");
+  if (st.english.awarded || englishStage === 4) {
+    return `${head}<div class="card center" style="padding:24px">
+      <p style="font-size:60px;margin:0">🎉</p>
+      <h2 style="font-size:24px">Very good!</h2>
+      <p class="muted" style="font-weight:700">Você ouviu as palavras, venceu o desafio e montou a frase “${esc(d.sentence)}”.</p>
+      <button class="btn big" onclick="openLearn(null)">Voltar para Aprender</button>
+    </div>`;
+  }
+  if (englishStage === 1) {
+    const heardAll = d.words.every(([en]) => heard.has(en)) || st.english.listen;
+    return `${head}
+    <div class="word-grid">${d.words.map(([en, pt, icon]) => `
+      <button class="word-card2 ${heard.has(en) || st.english.listen ? "heard" : ""}" data-en="${en}" onclick="hearWord('${en}',this)">
+        <span class="fig">${icon}</span><b>${en}</b><small>${pt}</small>
+        <span class="listen">🔊 Ouvir</span>
+      </button>`).join("")}
+    </div>
+    <p></p>
+    <button class="btn big" style="background:#3aa0ff;box-shadow:0 5px 0 #1c6fc4" ${heardAll ? "" : "disabled"} onclick="completeListen()">
+      ${heardAll ? "Agora o desafio! 🎯" : `Ouça as 4 palavras (${heard.size}/4)`}</button>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  if (englishStage === 2) {
+    if (!challengeQueue.length) {
+      challengeQueue = shuffle(d.words.map(([en]) => en)).filter(en => !matchDone.has(en));
+      challengeFigs = shuffle(d.words.map(([en,,icon]) => ({ en, icon })));
+    }
+    const current = challengeQueue[0];
+    const doneCount = matchDone.size;
+    return `${head}
+    <div class="card center" style="padding:20px">
+      <p class="muted" style="font-weight:800;margin:0">Desafio ${Math.min(doneCount + 1, 4)} de 4</p>
+      <h3 style="margin:10px 0 4px">Qual figura é...</h3>
+      <p><button class="btn" style="background:#3aa0ff;box-shadow:0 5px 0 #1c6fc4;font-size:30px;padding:12px 30px" onclick="playClip(wordAudioSrc('${current}'),'${current}','en-US',this)">🔊 ${current}</button></p>
+      <div class="challenge-figs">${challengeFigs.map(f =>
+        `<button class="${challengeWrong === f.en ? "wrong" : ""}" onclick="pickChallengeFig('${f.en}')" aria-label="Figura">${f.icon}</button>`).join("")}
+      </div>
+      ${challengeWrong ? '<p style="color:#e0447c;font-weight:900">Ops! Tente outra figura. 💪</p>' : ""}
+    </div>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  return `${head}
+  <div class="card center" style="padding:20px">
+    <h3 style="margin-top:0">Monte a frase em inglês:</h3>
+    <p style="font-size:20px;font-weight:900;color:#1c6fc4">“${esc(d.sentencePt)}”</p>
+    <p><button class="btn small soft" onclick="playSentence(this)">🔊 Ouvir a frase</button></p>
+    <div class="sentence-box" style="justify-content:center">${sentencePicked.length ? sentencePicked.map((t, i) => `<button class="tile" onclick="unpickTile(${i})">${esc(t.w)}</button>`).join("") : '<span class="muted">Toque nas palavras abaixo, na ordem certa…</span>'}</div>
+    <p></p>
+    <div class="row" style="justify-content:center">${sentenceTiles.map((t) => {
+      const used = sentencePicked.some(p => p.i === t.i);
+      return `<button class="tile soft ${used ? "used" : ""}" style="flex:0 0 auto" ${used ? "disabled" : ""} onclick="pickTile(${t.i})">${esc(t.w)}</button>`;
+    }).join("")}</div>
+    <p></p>
+    <button class="btn big green" ${sentencePicked.length === sentenceTiles.length ? "" : "disabled"} onclick="completeSentence()">Conferir a frase ✔️</button>
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+// ---------- Espanhol ----------
+function viewSpanish() {
+  const d = ES_DAYS[day - 1], st = dayState(day).spanish || {};
+  const head = pageHead("#ff7a59", `Espanhol: ${d.theme}`, "Toque em cada cartão para ouvir a palavra em espanhol e repita em voz alta!");
+  if (st.awarded || esStage === 4) {
+    return `${head}<div class="card center" style="padding:24px">
+      <p style="font-size:60px;margin:0">🎉</p>
+      <h2 style="font-size:24px">¡Muy bien!</h2>
+      <p class="muted" style="font-weight:700">Você ouviu as palavras, venceu o desafio e montou a frase “${esc(d.sentence)}”.</p>
+      <button class="btn big" onclick="openLearn(null)">Voltar para Aprender</button>
+    </div>`;
+  }
+  if (esStage === 1) {
+    const heardAll = d.words.every(([w]) => esHeard.has(w)) || st.listen;
+    return `${head}
+    <div class="word-grid">${d.words.map(([w, pt, icon]) => `
+      <button class="word-card2 ${esHeard.has(w) || st.listen ? "heard" : ""}" data-es="${esc(w)}" onclick="hearEsWord('${esc(w)}',this)">
+        <span class="fig">${icon}</span><b>${esc(w)}</b><small>${esc(pt)}</small>
+        <span class="listen">🔊 Ouvir</span>
+      </button>`).join("")}
+    </div>
+    <p></p>
+    <button class="btn big" style="background:#ff7a59;box-shadow:0 5px 0 #d6532f" ${heardAll ? "" : "disabled"} onclick="completeEsListen()">
+      ${heardAll ? "Agora o desafio! 🎯" : `Ouça as 4 palavras (${esHeard.size}/4)`}</button>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  if (esStage === 2) {
+    if (!esQueue.length) {
+      esQueue = shuffle(d.words.map(([w]) => w));
+      esFigs = shuffle(d.words.map(([w,,icon]) => ({ w, icon })));
+    }
+    const current = esQueue[0];
+    const doneCount = 4 - esQueue.length;
+    return `${head}
+    <div class="card center" style="padding:20px">
+      <p class="muted" style="font-weight:800;margin:0">Desafio ${Math.min(doneCount + 1, 4)} de 4</p>
+      <h3 style="margin:10px 0 4px">Qual figura é...</h3>
+      <p><button class="btn" style="background:#ff7a59;box-shadow:0 5px 0 #d6532f;font-size:30px;padding:12px 30px" onclick="playEsWord('${esc(current)}',this)">🔊 ${esc(current)}</button></p>
+      <div class="challenge-figs">${esFigs.map(f =>
+        `<button class="${esWrong === f.w ? "wrong" : ""}" onclick="pickEsFig('${esc(f.w)}')" aria-label="Figura">${f.icon}</button>`).join("")}
+      </div>
+      ${esWrong ? '<p style="color:#e0447c;font-weight:900">Ops! Tente outra figura. 💪</p>' : ""}
+    </div>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  return `${head}
+  <div class="card center" style="padding:20px">
+    <h3 style="margin-top:0">Monte a frase em espanhol:</h3>
+    <p style="font-size:20px;font-weight:900;color:#d6532f">“${esc(d.sentencePt)}”</p>
+    <p><button class="btn small soft" onclick="playEsSentence(this)">🔊 Ouvir a frase</button></p>
+    <div class="sentence-box" style="justify-content:center">${esPicked.length ? esPicked.map((t, i) => `<button class="tile" onclick="unpickEsTile(${i})">${esc(t.w)}</button>`).join("") : '<span class="muted">Toque nas palavras abaixo, na ordem certa…</span>'}</div>
+    <p></p>
+    <div class="row" style="justify-content:center">${esTiles.map((t) => {
+      const used = esPicked.some(p => p.i === t.i);
+      return `<button class="tile soft ${used ? "used" : ""}" style="flex:0 0 auto" ${used ? "disabled" : ""} onclick="pickEsTile(${t.i})">${esc(t.w)}</button>`;
+    }).join("")}</div>
+    <p></p>
+    <button class="btn big green" ${esPicked.length === esTiles.length ? "" : "disabled"} onclick="completeEsSentence()">Conferir a frase ✔️</button>
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+function hearEsWord(w, btn) {
+  esHeard.add(w);
+  playEsWord(w, btn);
+  renderApp();
+}
+async function completeEsListen() {
+  esStage = 2; esQueue = []; esWrong = null;
+  if (dayState(day).spanish && dayState(day).spanish.listen) return renderApp();
+  try { const r = await post("/api/complete", { day, part: "spanish-listen", heard: [...esHeard] }); S = r.state; celebrate(r); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function pickEsFig(w) {
+  const current = esQueue[0];
+  if (!current) return;
+  if (w === current) {
+    esWrong = null;
+    esQueue.shift();
+    playEsWord(w, null);
+    if (!esQueue.length) {
+      esStage = S.profileAge <= 5 ? 4 : 3;
+      if (!(dayState(day).spanish && dayState(day).spanish.match)) {
+        const matches = {}; ES_DAYS[day - 1].words.forEach(([x,,icon]) => matches[x] = icon);
+        try { const r = await post("/api/complete", { day, part: "spanish-match", matches }); S = r.state; celebrate(r); }
+        catch (e) { toast(e.message); }
+      }
+      if (S.profileAge <= 5) {
+        try { const r = await post("/api/complete", { day, part: "spanish-sentence", sentence: ES_DAYS[day - 1].sentence }); S = r.state; celebrate(r); } catch (e) { toast(e.message); }
+      }
+      renderApp();
+      return;
+    }
+    toast("¡Eso es! 🎉");
+    esFigs = shuffle(ES_DAYS[day - 1].words.map(([x,,icon]) => ({ w: x, icon })));
+    renderApp();
+  } else {
+    esWrong = w;
+    post("/api/attempt", { day, area: "spanish", correct: false, detail: `Desafio ${current}` }).catch(() => {});
+    renderApp();
+  }
+}
+function pickEsTile(i) { const t = esTiles.find(t => t.i === i); esPicked.push(t); playEsTile(t.w); renderApp(); }
+function unpickEsTile(i) { esPicked.splice(i, 1); renderApp(); }
+async function completeEsSentence() {
+  try {
+    const r = await post("/api/complete", { day, part: "spanish-sentence", sentence: esPicked.map(t => t.w).join(" ") });
+    S = r.state;
+    if (!r.correct) { toast("Quase! Ouça a frase e tente outra ordem. 🎧"); esPicked = []; }
+    else { celebrate(r); esStage = 4; }
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
+function viewHistory() {
+  const d = dayData(day), st = dayState(day);
+  const timeline = DAYS.slice(0, day).map(x => x.history.event);
+  return `${pageHead("#2ec4a6", esc(d.history.title), "")}
+  <div class="card" style="padding:20px"><p style="font-size:18px;font-weight:600;line-height:1.6;margin:0">${esc(d.history.text)}</p></div>
+  <div class="card" style="padding:20px">
+    <h3 style="margin-top:0">🕰️ Linha do tempo</h3>
+    <div class="timeline">${timeline.map(([when, label], i) => `<div><b>${esc(when)}</b> — ${esc(label)}</div>`).join("")}</div>
+  </div>
+  <div class="card" style="padding:20px">
+    <h3 style="margin-top:0">🤔 Pergunta da aventura</h3>
+    <p><b>${esc(d.history.question)}</b> ${st.history.done ? '<span class="badge ok">✅ Você já acertou! +5 ⭐</span>' : ""}</p>
+    ${d.history.options.map((o, i) => `<button class="opt" onclick="answerHistory(${i})">${esc(o)}</button>`).join("")}
+    ${histFeedback ? `<p class="center"><b>${esc(histFeedback)}</b></p>` : ""}
+    ${st.history.done ? `<button class="btn big" onclick="openLearn(null)">Voltar para Aprender</button>` : ""}
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+function viewWordDay() {
+  const d = dayData(day), st = dayState(day);
+  return `${pageHead("#9b5de5", "Palavra do dia", "")}
+  <div class="word-hero">
+    <p class="big-word">${esc(d.word.w)}</p>
+    <button class="listen" onclick="playPtWord(this)">🔊 Ouvir a palavra</button>
+    <p style="font-size:18px;font-weight:700;margin:0">${esc(d.word.meaning)}</p>
+    <p style="color:rgba(255,255,255,.85);font-weight:700">Exemplo: <i>“${esc(d.word.example)}”</i>
+      <button class="btn small soft" onclick="playPtExample(this)">🔊</button></p>
+  </div>
+  <div class="card" style="padding:20px">
+    <h3 style="margin-top:0">Seu desafio ${st.word.done ? '<span class="badge ok">✅ Feito! +3 ⭐</span>' : ""}</h3>
+    <p class="muted" style="font-weight:700">${S.profileAge <= 5 ? "Fale a palavra em voz alta e escreva ou dite uma frase curtinha com ela. A Mamãe Lana pode ajudar!" : "Escreva uma frase sua usando a palavra “" + esc(d.word.w) + "”."}</p>
+    <label class="lbl">Minha frase</label>
+    <textarea id="wordSentence" class="field" rows="3" maxlength="300" placeholder="Escreva aqui a sua frase…">${esc(wordDraft)}</textarea>
+    <button class="btn big" style="background:#9b5de5;box-shadow:0 5px 0 #7c4dff" onclick="completeWord()">${st.word.done ? "Salvar minha frase 💛" : "Salvar minha frase e ganhar 3 ⭐"}</button>
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+
+function hearWord(en, btn) {
+  heard.add(en);
+  playClip(wordAudioSrc(en), en, "en-US", btn);
+  renderApp();
+  const card = document.querySelector(`.word-card2[data-en="${en}"]`);
+  if (card && clip && !clip.paused) markPlaying(card);
+}
+async function completeListen() {
+  englishStage = 2; challengeQueue = []; challengeWrong = null;
+  if (dayState(day).english.listen) return renderApp();
+  try { const r = await post("/api/complete", { day, part: "english-listen", heard: [...heard] }); S = r.state; celebrate(r); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function pickChallengeFig(en) {
+  const current = challengeQueue[0];
+  if (!current) return;
+  if (en === current) {
+    challengeWrong = null;
+    matchDone.add(en);
+    challengeQueue.shift();
+    playClip(wordAudioSrc(en), en, "en-US", null);
+    if (matchDone.size === 4) {
+      if (!dayState(day).english.match) await completeMatch();
+      if (S.profileAge <= 5) {
+        // 5 anos: ouvir e ligar figuras já completa a missão.
+        try { const r = await post("/api/complete", { day, part: "english-sentence", sentence: dayData(day).sentence }); S = r.state; celebrate(r); } catch (e) { toast(e.message); }
+        englishStage = 4;
+      } else englishStage = 3;
+      renderApp();
+      return;
+    }
+    toast("Isso aí! 🎉");
+    challengeFigs = shuffle(dayData(day).words.map(([w,,icon]) => ({ en: w, icon })));
+    renderApp();
+  } else {
+    challengeWrong = en;
+    post("/api/attempt", { day, area: "english", correct: false, detail: `Desafio ${current}` }).catch(() => {});
+    renderApp();
+  }
+}
+async function completeMatch() {
+  const matches = {}; dayData(day).words.forEach(([en,,icon]) => matches[en] = icon);
+  try { const r = await post("/api/complete", { day, part: "english-match", matches }); S = r.state; celebrate(r); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+function pickTile(i) { const t = sentenceTiles.find(t => t.i === i); sentencePicked.push(t); playTileWord(t.w); renderApp(); }
+function unpickTile(i) { sentencePicked.splice(i, 1); renderApp(); }
+async function completeSentence() {
+  try {
+    const r = await post("/api/complete", { day, part: "english-sentence", sentence: sentencePicked.map(t => t.w).join(" ") });
+    S = r.state;
+    if (!r.correct) { toast("Quase! Ouça a frase e tente outra ordem. 🎧"); sentencePicked = []; }
+    else { celebrate(r); englishStage = 4; }
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
+async function answerHistory(i) {
+  try {
+    const r = await post("/api/complete", { day, part: "history", answerIndex: i });
+    S = r.state;
+    histFeedback = r.correct ? "🎉 Você acertou! Muito bem!" : "Não foi dessa vez. Leia a historinha de novo e tente outra resposta!";
+    if (r.correct) celebrate(r);
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
+async function completeWord() {
+  const sentence = $("#wordSentence").value.trim();
+  wordDraft = sentence;
+  try { const r = await post("/api/complete", { day, part: "word", sentence }); S = r.state; celebrate(r); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+function celebrate(r) {
+  if (r.stars) toast(`🌟 Você ganhou ${r.stars} estrela${r.stars > 1 ? "s" : ""}!`);
+  else if (r.coins) toast(`🪙 Você ganhou ${r.coins} moedas!`);
+  else toast("Muito bem! 🎉");
+}
+
+// ---------- Foto (reduz no aparelho antes de enviar) ----------
+function photoBlock(key, slot, color = "#f5a623") {
+  const draft = photoDrafts[key];
+  if (slot.status === "approved" || slot.status === "waiting") {
+    return `<div class="photo-box">
+      ${slot.photoId ? `<img class="photo-prev" src="${photoSrc(slot.photoId)}" alt="Foto enviada">` : `<p class="muted center">Enviado sem foto. 📭</p>`}
+      ${slot.status === "waiting" && slot.photoId ? `<p></p><button class="btn soft small" onclick="deletePhoto('${slot.photoId}')">🗑️ Apagar foto e enviar outra</button>` : ""}
+    </div>`;
+  }
+  return `<div class="photo-box">
+    ${draft ? `<img class="photo-prev" src="${draft}" alt="Prévia da foto">
+      <p class="photo-title">Confira a foto antes de enviar 📷</p>
+      <div class="photo-btns">
+        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar outra<input type="file" accept="image/*" capture="environment" hidden onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" hidden onchange="pickPhoto(this,'${key}')"></label>
+      </div>
+      <p class="center" style="margin:10px 0 0"><button class="back-link" style="color:#e0447c;padding:6px" onclick="clearDraft('${key}')">Apagar esta foto</button></p>`
+    : `<p class="photo-title">📷 Tire uma foto para a Mamãe Lana ver, mesmo de longe</p>
+      <div class="photo-btns">
+        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" hidden onchange="pickPhoto(this,'${key}')"></label>
+      </div>`}
+  </div>`;
+}
+function pickPhoto(input, key) {
+  const file = input.files && input.files[0];
+  if (!file) return;
+  const img = new Image();
+  const url = URL.createObjectURL(file);
+  img.onload = () => {
+    const max = 1200, scale = Math.min(1, max / Math.max(img.width, img.height));
+    const canvas = document.createElement("canvas");
+    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
+    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
+    photoDrafts[key] = canvas.toDataURL("image/jpeg", 0.82);
+    URL.revokeObjectURL(url);
+    renderApp();
+  };
+  img.onerror = () => toast("Não consegui abrir essa foto. Tente outra.");
+  img.src = url;
+}
+function clearDraft(key) { delete photoDrafts[key]; renderApp(); }
+async function deletePhoto(id) {
+  try { const r = await api("/api/photos/" + id, { method: "DELETE" }); S = r.state; toast("Foto apagada. Você pode enviar outra!"); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function submitMission(kind, missionId) {
+  const key = kind + ":" + day + ":" + (missionId || "arte");
+  try {
+    const r = await post("/api/missions/submit", { day, kind, missionId, photoDataUrl: photoDrafts[key] || null });
+    S = r.state; delete photoDrafts[key];
+    toast("Enviado! ⏳ Agora é só a Mamãe Lana ver e aprovar para as estrelas chegarem.");
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
+
+// Cartão de missão com foto e aprovação da Mamãe Lana (casa e estudo).
+function missionCard(m, color, btnStyle) {
+  const slot = homeSlot(day, m.id), key = `home:${day}:${m.id}`;
+  const showReveal = m.reveal && (revealedStudy.has(m.id) || slot.status === "waiting" || slot.status === "approved");
+  return `<div class="card" style="padding:20px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h3 style="margin:0;flex:1">${esc(m.icon)} ${esc(m.title)}</h3>
+      <b style="color:#f5a623">★ ${m.stars || 2}</b>
+    </div>
+    ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
+    ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>` : ""}
+    ${m.reveal ? (showReveal
+      ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
+      : `<p><button class="btn soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
+    ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
+    ${photoBlock(key, slot, color)}
+    ${slot.status === "pending" || slot.status === "redo" ? `<p></p>
+      <button class="btn big" style="${btnStyle}" onclick="submitMission('home','${m.id}')">${photoDrafts[key] ? "Enviar foto para o Mamãe Lana 📷" : "Já fiz sem foto ✔️"}</button>` : ""}
+  </div>`;
+}
+
+// ---------- Casa ----------
+function viewHome2() {
+  const missions = homeMissions(day).filter(m => !STUDY_IDS.has(m.id));
+  return `${pageHead("#f5a623", "Missões de casa", "Faça cada missão, tire uma foto e envie para a Mamãe Lana aprovar. As estrelas chegam na aprovação.")}
+  ${missions.map((m) => missionCard(m, "#f5a623", "background:#f5a623;box-shadow:0 5px 0 #c47f0a")).join("")}
+  <p class="center muted" style="font-weight:700">Ajudar em casa também é missão de aventureira de verdade.</p>`;
+}
+
+// ---------- Artes ----------
+function viewArt() {
+  const d = dayData(day), st = dayState(day), key = `art:${day}:arte`;
+  const materials = d.art.materials.replace(/\.$/, "").split(/, | e /).filter(Boolean);
+  return `${pageHead("#ff5d8f", "Artes e criação", "Arte de verdade, fora da tela: cortar, colar e criar com as mãos!")}
+  <div class="card" style="padding:20px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h2 style="margin:0;flex:1;font-size:24px">✂️ ${esc(d.art.title)}</h2>
+      <b style="color:#f5a623">★ 6</b>
+    </div>
+    ${st.art.status !== "pending" ? `<p>${statusBadge(st.art.status)}</p>` : ""}
+    <p style="font-size:18px;font-weight:600">O desafio de hoje é criar com as próprias mãos. Capriche e depois mostre para a Mamãe Lana com uma foto!</p>
+    <p style="font-weight:900;margin-bottom:0">Você vai precisar de:</p>
+    <ul class="materials">${materials.map(m => `<li>${esc(m.charAt(0).toUpperCase() + m.slice(1))}</li>`).join("")}</ul>
+    <p style="font-weight:900;margin-bottom:0">Passo a passo:</p>
+    <ol class="steps">${d.art.steps.map((step, i) => `<li><span class="num">${i + 1}</span>${artFig(day, i)}<span>${esc(step)}</span></li>`).join("")}</ol>
+    <div class="safety">🛡️ Use tesoura sem ponta e peça ajuda de um adulto quando precisar.</div>
+    ${photoBlock(key, st.art, "#ff5d8f")}
+    ${st.art.status === "pending" || st.art.status === "redo" ? `<p></p>
+      <button class="btn big pink" onclick="submitMission('art',null)">${photoDrafts[key] ? "Enviar foto da minha arte 📷" : "Terminei sem foto ✔️"}</button>` : ""}
+  </div>
+  <div class="card" style="padding:20px">
+    <h3 style="margin-top:0">Minhas artes da semana</h3>
+    ${DAYS.map(x => {
+      const a = dayState(x.n).art;
+      const label = a.status === "approved" ? "aprovada" : a.status === "waiting" ? "esperando" : a.status === "redo" ? "refazer" : "a fazer";
+      const bg = a.status === "approved" ? "#2ec4a6" : a.status === "waiting" ? "#f5a623" : "#f6f0ff";
+      return `<div class="check"><span class="st" style="width:36px;height:36px;border-radius:50%;background:${bg};display:grid;place-items:center;font-size:17px">${a.status === "approved" ? "✓" : "🎨"}</span>
+        <span><b>Dia ${x.n}:</b> ${esc(x.art.title)}</span>
+        <span class="pts" style="color:#6f6390;font-size:14px">${label}</span></div>`;
+    }).join("")}
+  </div>`;
+}
+
+// ---------- Jogos ----------
+function viewGames() {
+  const d = dayData(day);
+  const colors = { memory: "#ff7a59", quiz: "#3aa0ff", spell: "#9b5de5", portugues: "#9b5de5", ciencias: "#2ec4a6", cabofrio: "#3aa0ff" };
+  const descs = { memory: "Encontre os pares: palavra e figura.", quiz: "Perguntas rapidinhas de inglês e história.", spell: "Monte a palavra em inglês com as letras.",
+    portugues: "Ortografia, sílabas, palavras novas e caça-palavras.", ciencias: "Animais, plantas, corpo, água, sol e natureza.",
+    cabofrio: "Descubra os segredos da sua cidade, São Pedro da Aldeia!" };
+  return `${pageHead("#ff7a59", "Hora de jogar", "Jogos curtinhos para aprender brincando e ganhar moedas.")}
+  <div id="gameArea"></div>
+  ${Object.keys(GAME_INFO).map(type => {
+    const done = S.games[day][type], isDay = d.gameOfDay === type;
+    return `<button class="hub-card ${isDay ? "ring" : ""}" onclick="startGame('${type}')">
+      <span class="sq" style="background:${colors[type]}">${GAME_INFO[type].icon}</span>
+      <span><b>${GAME_INFO[type].title}${isDay ? '<span class="tag-day">JOGO DO DIA</span>' : ""}</b>
+      <small>${done ? "Feito hoje! Pode jogar de novo." : descs[type]}</small></span>
+      <span class="pts" style="color:#2ec4a6">🪙 10</span>
+    </button>`;
+  }).join("")}
+  <p class="center muted" style="font-weight:700">Use as moedas para comprar itens para o seu avatar!</p>`;
+}
+function gameArea(html) { const el = $("#gameArea"); if (el) { el.innerHTML = html; el.scrollIntoView({ behavior: "smooth" }); } }
+function startGame(type) {
+  if (type === "memory") startMemory();
+  if (type === "quiz") startQuiz();
+  if (type === "spell") startSpell();
+  if (["portugues", "ciencias", "cabofrio"].includes(type)) startSubjectGame(type);
+}
+async function finishGame(type, payload) {
+  try {
+    const r = await post("/api/complete", { day, part: "game", gameType: type, ...payload });
+    S = r.state;
+    if (r.correct) celebrate(r);
+    return r;
+  } catch (e) { toast(e.message); return null; }
+}
+// Memória: pares palavra + figura
+function startMemory() {
+  const cards = shuffle(dayData(day).words.flatMap(([en,,icon]) => [
+    { id: en, kind: "word", label: en }, { id: en, kind: "fig", label: icon }]));
+  mem = { cards, open: [], matched: new Set(), busy: false };
+  drawMemory("Encontre os pares: a palavra em inglês e a figura dela!");
+}
+function drawMemory(msg) {
+  gameArea(`<div class="card"><h2>🃏 Memória em inglês</h2><p>${esc(msg)}</p>
+    <div class="mem">${mem.cards.map((c, i) => {
+      const isOpen = mem.open.includes(i) || mem.matched.has(c.id);
+      return `<button class="${isOpen ? "open" : ""} ${mem.matched.has(c.id) ? "matched" : ""}" onclick="flipCard(${i})">
+        ${isOpen ? (c.kind === "fig" ? `<span class="fig">${c.label}</span>` : esc(c.label)) : "⭐"}</button>`;
+    }).join("")}</div>
+    <p class="center">Pares encontrados: <b>${mem.matched.size}/4</b></p></div>`);
+}
+async function flipCard(i) {
+  if (!mem || mem.busy || mem.open.includes(i) || mem.matched.has(mem.cards[i].id)) return;
+  mem.open.push(i);
+  const c = mem.cards[i];
+  if (c.kind === "word") playKnownWord(c.label);
+  if (mem.open.length < 2) return drawMemory("Agora encontre o par dessa carta…");
+  const [a, b] = mem.open.map(x => mem.cards[x]);
+  if (a.id === b.id && a.kind !== b.kind) {
+    mem.matched.add(a.id); mem.open = []; playKnownWord(a.id);
+    if (mem.matched.size === 4) {
+      drawMemory("🎉 Você encontrou todos os pares!");
+      const r = await finishGame("memory", { pairs: 4 });
+      if (r) setTimeout(renderApp, 1400);
+      return;
+    }
+    drawMemory("Par encontrado! 🎉 Continue…");
+  } else {
+    mem.busy = true; drawMemory("Não é esse par. Olhe bem e tente de novo!");
+    setTimeout(() => { mem.open = []; mem.busy = false; drawMemory("Encontre os pares: a palavra em inglês e a figura dela!"); }, 950);
+  }
+}
+// Quiz relâmpago: 4 perguntas
+function startQuiz() {
+  const d = dayData(day);
+  const qs = shuffle(d.words).slice(0, 3).map(([en, pt]) => ({
+    q: `Como se diz “${pt}” em inglês?`, correct: en,
+    options: shuffle([en, ...shuffle(d.words.filter(w => w[0] !== en)).slice(0, 2).map(w => w[0])]),
+  }));
+  qs.push({ q: d.history.question, correct: d.history.options[[0,1,2,0,1,2,0][day-1]], options: shuffle(d.history.options) });
+  quiz = { qs: shuffle(qs), idx: 0, score: 0 };
+  drawQuiz();
+}
+function drawQuiz(feedback = "") {
+  if (quiz.idx >= quiz.qs.length) return;
+  const q = quiz.qs[quiz.idx];
+  gameArea(`<div class="card"><h2>❓ Quiz relâmpago</h2>
+    <p class="muted">Pergunta ${quiz.idx + 1} de ${quiz.qs.length} · Acertos: ${quiz.score}</p>
+    <div class="bar"><i style="width:${quiz.idx / quiz.qs.length * 100}%"></i></div>
+    <h3>${esc(q.q)}</h3>
+    ${q.options.map(o => `<button class="opt" onclick="answerQuiz('${esc(o).replace(/'/g, "\\'")}')">${esc(o)}</button>`).join("")}
+    ${feedback ? `<p class="center"><b>${esc(feedback)}</b></p>` : ""}</div>`);
+}
+async function answerQuiz(choice) {
+  const q = quiz.qs[quiz.idx];
+  const ok = choice === q.correct;
+  if (ok) { quiz.score++; if (/^[a-z ]+$/.test(q.correct)) playKnownWord(q.correct); }
+  quiz.idx++;
+  if (quiz.idx < quiz.qs.length) return drawQuiz(ok ? "🎉 Acertou!" : `A resposta certa era “${q.correct}”.`);
+  const passed = quiz.score >= 3;
+  gameArea(`<div class="card center"><h2>${passed ? "🏆 Muito bem!" : "💪 Quase lá!"}</h2>
+    <p>Você acertou <b>${quiz.score} de ${quiz.qs.length}</b>.</p>
+    ${passed ? "" : `<button class="btn big" onclick="startQuiz()">Tentar de novo 🔁</button>`}</div>`);
+  if (passed) { const r = await finishGame("quiz", { score: quiz.score, total: quiz.qs.length }); if (r) setTimeout(renderApp, 1400); }
+  else post("/api/attempt", { day, area: "game", correct: false, detail: `Quiz: ${quiz.score}/${quiz.qs.length}` }).catch(() => {});
+}
+// Monte a palavra
+function startSpell() {
+  const word = SPELL[day];
+  const hint = dayData(day).words.find(w => w[0] === word);
+  spell = { word, letters: shuffle(word.split("").map((ch, i) => ({ ch, i }))), picked: [] };
+  drawSpell(`A palavra significa “${hint ? hint[1] : ""}” ${hint ? hint[2] : ""}. Toque nas letras na ordem certa!`);
+}
+function drawSpell(msg) {
+  gameArea(`<div class="card"><h2>🔤 Monte a palavra</h2><p>${esc(msg)}</p>
+    <div class="sentence-box center" style="justify-content:center;font-size:34px;font-weight:800;letter-spacing:6px">
+      ${spell.picked.map(p => esc(p.ch.toUpperCase())).join("") || '<span class="muted" style="font-size:18px;letter-spacing:0">Sua palavra aparece aqui…</span>'}</div>
+    <p></p><div class="row" style="justify-content:center">${spell.letters.map(l => {
+      const used = spell.picked.some(p => p.i === l.i);
+      return `<button class="tile ${used ? "used" : ""}" style="flex:0 0 auto;font-size:26px;min-width:58px" ${used ? "disabled" : ""} onclick="pickLetter(${l.i})">${esc(l.ch.toUpperCase())}</button>`;
+    }).join("")}</div>
+    <p></p><div class="row">
+      <button class="btn soft" onclick="startSpell()">🔁 Recomeçar</button>
+      <button class="btn" ${spell.picked.length === spell.word.length ? "" : "disabled"} onclick="checkSpell()">Conferir ✔️</button>
+    </div></div>`);
+}
+function pickLetter(i) { spell.picked.push(spell.letters.find(l => l.i === i)); drawSpell("Continue montando…"); }
+async function checkSpell() {
+  const built = spell.picked.map(p => p.ch).join("");
+  if (built === spell.word) {
+    playKnownWord(spell.word);
+    drawSpell(`🎉 Isso mesmo: ${spell.word.toUpperCase()}!`);
+    const r = await finishGame("spell", { word: built });
+    if (r) setTimeout(renderApp, 1400);
+  } else {
+    toast("Quase! Olhe as letras e tente outra ordem. 💪");
+    post("/api/attempt", { day, area: "game", correct: false, detail: `Monte a palavra: ${built}` }).catch(() => {});
+    spell.picked = []; drawSpell("Tente de novo, você consegue!");
+  }
+}
+
+// ---------- Joguinhos de português, ciências e da cidade ----------
+const SUBJECT_INFO = {
+  portugues: { title: "📝 Português divertido", color: "#9b5de5", intro: "Ortografia, sílabas, palavras novas e caça-palavras!" },
+  ciencias: { title: "🔬 Ciências curiosas", color: "#2ec4a6", intro: "Animais, plantas, corpo, água, sol e natureza!" },
+  cabofrio: { title: "🏡 Minha cidade: São Pedro da Aldeia", color: "#3aa0ff", intro: "Descubra os segredos da sua cidade!" },
+};
+function startSubjectGame(type) {
+  const qs = BANKS[type][day - 1].map(q => ({ ...q, options: shuffle(q.options) }));
+  subject = { type, qs: type === "portugues" ? qs.slice(0, 3) : qs, idx: 0, score: 0, hunt: null };
+  drawSubject();
+}
+function drawSubject(feedback = "") {
+  const info = SUBJECT_INFO[subject.type];
+  if (subject.idx < subject.qs.length) {
+    const q = subject.qs[subject.idx];
+    const total = subject.type === "portugues" ? 4 : subject.qs.length;
+    gameArea(`<div class="card"><h2>${info.title}</h2>
+      <p class="muted">Pergunta ${subject.idx + 1} de ${total} · Acertos: ${subject.score}</p>
+      <div class="bar"><i style="width:${subject.idx / total * 100}%;background:${info.color}"></i></div>
+      <p class="center" style="font-size:64px;margin:10px 0 0">${q.fig}</p>
+      <h3 class="center">${esc(q.q)}</h3>
+      ${q.options.map(o => `<button class="opt" onclick="answerSubject('${esc(o).replace(/'/g, "\\'")}')">${esc(o)}</button>`).join("")}
+      ${feedback ? `<p class="center"><b>${esc(feedback)}</b></p>` : ""}</div>`);
+    return;
+  }
+  if (subject.type === "portugues" && !subject.hunt) return startHunt();
+  finishSubject();
+}
+function answerSubject(choice) {
+  const q = subject.qs[subject.idx];
+  const ok = choice === q.correct;
+  if (ok) subject.score++;
+  else post("/api/attempt", { day, area: subject.type, correct: false, detail: q.q }).catch(() => {});
+  subject.idx++;
+  drawSubject(ok ? `🎉 Acertou! ${q.why}` : `A resposta certa era “${q.correct}”. ${q.why}`);
+}
+// Caça-palavras simples: toque nas letras na ordem, da esquerda para a direita
+function startHunt() {
+  const word = PT_HUNT[day - 1];
+  const cols = 6, rows = 5;
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const grid = Array.from({ length: rows * cols }, () => letters[Math.floor(Math.random() * letters.length)]);
+  const row = Math.floor(Math.random() * rows);
+  const col = Math.floor(Math.random() * (cols - word.length + 1));
+  const cells = [];
+  for (let i = 0; i < word.length; i++) { const idx = row * cols + col + i; grid[idx] = word[i]; cells.push(idx); }
+  subject.hunt = { word, grid, cells, picked: [], done: false };
+  drawHunt(`Encontre a palavra ${word} 🔎 Toque nas letras na ordem, da esquerda para a direita.`);
+}
+function drawHunt(msg) {
+  const h = subject.hunt;
+  gameArea(`<div class="card"><h2>📝 Português divertido</h2>
+    <p class="muted">Último desafio · Acertos: ${subject.score}</p>
+    <p class="center"><b>${esc(msg)}</b></p>
+    <div class="hunt">${h.grid.map((ch, i) => {
+      const sel = h.picked.includes(i);
+      const found = h.done && h.cells.includes(i);
+      return `<button class="${found ? "found" : sel ? "sel" : ""}" onclick="pickHunt(${i})">${ch}</button>`;
+    }).join("")}</div>
+    <p class="center" style="font-size:24px;font-weight:900;letter-spacing:4px">${h.picked.map(i => h.grid[i]).join("") || "…"}</p>
+  </div>`);
+}
+function pickHunt(i) {
+  const h = subject.hunt;
+  if (h.done || h.picked.includes(i)) return;
+  const expected = h.cells[h.picked.length];
+  if (i === expected) {
+    h.picked.push(i);
+    if (h.picked.length === h.word.length) {
+      h.done = true;
+      subject.score++;
+      drawHunt(`🎉 Você achou ${h.word}!`);
+      setTimeout(finishSubject, 1300);
+      return;
+    }
+    drawHunt(`Isso! Continue procurando ${h.word} 🔎`);
+  } else {
+    h.picked = i === h.cells[0] ? [i] : [];
+    drawHunt(`Ops! Comece pela primeira letra de ${h.word} e siga para a direita. 💪`);
+  }
+}
+async function finishSubject() {
+  const total = 4, passed = subject.score >= 3;
+  const info = SUBJECT_INFO[subject.type];
+  gameArea(`<div class="card center"><h2>${passed ? "🏆 Muito bem!" : "💪 Quase lá!"}</h2>
+    <p>${info.title}: você acertou <b>${subject.score} de ${total}</b>.</p>
+    ${passed ? "" : `<button class="btn big" onclick="startSubjectGame('${subject.type}')">Tentar de novo 🔁</button>`}</div>`);
+  if (passed) { const r = await finishGame(subject.type, { score: subject.score, total }); if (r) setTimeout(renderApp, 1500); }
+}
+
+// ---------- Prêmios, medalhas e lojinha ----------
+function medals() {
+  const days = Object.values(S.days);
+  const hist = days.filter(d => d.history.done).length;
+  const artOk = days.filter(d => d.art.awarded).length;
+  const homeOk = days.reduce((n, d) => n + Object.values(d.home).filter(m => m.awarded).length, 0);
+  const gamesDone = Object.values(S.games).reduce((n, g) => n + Object.values(g).filter(Boolean).length, 0);
+  const coreDays = days.filter(d => d.english.awarded && d.history.done && d.word.done).length;
+  return [
+    ["🌟","Primeira estrela","Ganhe sua primeira estrela", S.totalStarsEarned >= 1],
+    ["🧭","Exploradora","Abra o segundo mundo", S.unlockedDay >= 2],
+    ["📜","Contadora de histórias","Acerte 3 histórias do Brasil", hist >= 3],
+    ["🎨","Artista","Tenha 1 arte aprovada", artOk >= 1],
+    ["🏠","Ajudante de casa","Tenha 3 missões de casa aprovadas", homeOk >= 3],
+    ["🎮","Jogadora esperta","Termine 5 jogos", gamesDone >= 5],
+    ["💫","Colecionadora","Junte 50 estrelas no total", S.totalStarsEarned >= 50],
+    ["👑","Campeã dos 7 mundos","Complete inglês, história e palavra nos 7 dias", coreDays >= 7],
+    ["🌎","Exploradora de línguas","Complete o espanhol de 3 dias", days.filter(d => d.spanish && d.spanish.awarded).length >= 3],
+    ["🏡","Guia da minha cidade","Vença o jogo de São Pedro da Aldeia em 3 dias", Object.values(S.games).filter(g => g.cabofrio).length >= 3],
+  ];
+}
+function viewPrizes() {
+  return `${pageHead("#f5a623", "Conquistas e prêmios", "Suas medalhas e as recompensas para trocar por estrelas com a Mamãe Lana.")}
+  <div class="card" style="padding:20px"><h2 style="margin-top:0">🏅 Minhas medalhas</h2>
+    <div class="grid2">${medals().map(([em, title, desc, got]) => `
+      <div class="medal ${got ? "" : "locked"}" style="${got ? "background:#fff1d9;border-color:#ffe1a8" : ""}"><span class="em">${got ? em : "🔒"}</span><b>${title}</b><small>${desc}</small>
+      <br>${got ? '<span class="badge ok">Conquistada!</span>' : '<span class="badge todo">Ainda não</span>'}</div>`).join("")}
+    </div></div>
+  <div class="card" style="padding:20px">
+    <div style="display:flex;align-items:center"><h2 style="margin:0;flex:1">🎁 Trocar estrelas por prêmios</h2><b style="color:#f5a623">★ ${S.stars}</b></div>
+    <p class="muted" style="font-weight:700">Ao pedir, as estrelas são descontadas. A Mamãe Lana entrega a recompensa ou devolve as estrelas.</p>
+    ${S.rewards.map(r => {
+      const req = S.rewardRequests.find(x => x.rewardId === r.id && x.status === "requested");
+      return `<div class="check" style="background:#f6f0ff;border-radius:20px;padding:14px;border-bottom:none;margin:8px 0">
+        <span style="flex:1"><b>${esc(r.icon)} ${esc(r.title)}</b><br><small style="color:#f5a623;font-weight:900">★ ${r.cost} estrelas</small></span>
+        ${req ? '<span class="badge wait">⏳ Pedido feito</span>'
+          : `<button class="btn small" style="flex:0 0 auto;background:#f5a623;box-shadow:0 4px 0 #c47f0a" ${S.stars >= r.cost ? "" : "disabled"} onclick="requestReward('${esc(r.id)}')">${S.stars >= r.cost ? "Pedir" : "Faltam estrelas"}</button>`}
+      </div>`;
+    }).join("")}
+    ${S.rewardRequests.filter(r => r.status !== "requested").length ? `<h3>Meus pedidos</h3>${S.rewardRequests.filter(r => r.status !== "requested").map(r => `
+      <div class="check"><span class="st">${esc(r.icon)}</span><span>${esc(r.title)} (${r.cost} ⭐)</span>
+      <span class="pts">${r.status === "delivered" ? '<span class="badge ok">✅ Recebido!</span>' : '<span class="badge redo">↩️ Estrelas devolvidas</span>'}</span></div>`).join("")}` : ""}
+  </div>
+  <div class="card center" style="padding:20px">
+    ${choiceBlock("small")}
+    <p><button class="btn soft" onclick="openAvatar()">✨ Personalizar meu avatar</button>
+    <button class="btn pink" onclick="openPet()">🐾 Meu bichinho</button></p>
+  </div>`;
+}
+async function requestReward(id) {
+  try { const r = await post("/api/rewards/request", { rewardId: id }); S = r.state; toast("Pedido enviado para a Mamãe Lana! 🎁"); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function buyItem(id) {
+  try { const r = await post("/api/shop/buy", { itemId: id }); S = r.state; toast("Comprado! Seu avatar já está usando. ✨"); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function buyItemSheet(id) {
+  try { const r = await post("/api/shop/buy", { itemId: id }); S = r.state; toast("Comprado! Seu avatar já está usando. ✨"); openAvatar(); renderAppKeepModal(); }
+  catch (e) { toast(e.message); }
+}
+async function useAccessory(id) {
+  try { const r = await post("/api/avatar", { avatar: { ...S.avatar, accessory: id } }); S = r.state; renderApp(); }
+  catch (e) { toast(e.message); }
+}
+
+// ---------- Personalizar avatar ----------
+// ---------- Avatar 3D personalizável ----------
+const AV3D_LOCKS = {
+  "outfit:macacao": { coins: 30 }, "outfit:saia": { coins: 50 }, "outfit:festa": { stars: 20 },
+  "outfitColor:dourado": { coins: 40 }, "outfitColor:arcoiris": { stars: 15 },
+  "hair:cacheado": { coins: 30 },
+  "hairColor:rosa": { coins: 40 }, "hairColor:azul": { coins: 40 },
+  "accessory:tiara": { coins: 35 },
+  "shoes:dourado": { coins: 30 },
+};
+const AV3D_SECTIONS = [
+  ["outfit", "👗 Roupa", [["vestido", "Vestido"], ["macacao", "Macacão"], ["saia", "Blusa e saia"], ["festa", "Vestido de festa"]]],
+  ["outfitColor", "🎨 Cor da roupa", [["rosa", "Rosa", "#ff5d8f"], ["roxo", "Roxo", "#7c4dff"], ["azul", "Azul", "#3aa0ff"], ["menta", "Menta", "#2ec4a6"], ["coral", "Coral", "#ff7a59"], ["dourado", "Dourado", "#f5a623"], ["arcoiris", "Arco-íris", "linear-gradient(90deg,#ff5d8f,#ffc531,#2ec4a6,#3aa0ff,#9b5de5)"]]],
+  ["hair", "💇‍♀️ Cabelo", [["solto", "Solto"], ["coque", "Coque"], ["trancinhas", "Trancinhas"], ["cacheado", "Cacheado"]]],
+  ["hairColor", "🎨 Cor do cabelo", [["castanho", "Castanho", "#6b3f22"], ["preto", "Preto", "#2b2118"], ["loiro", "Loiro", "#f2c14e"], ["ruivo", "Ruivo", "#c65a2e"], ["rosa", "Rosa", "#ff7eb6"], ["azul", "Azul", "#4da3ff"]]],
+  ["accessory", "🎀 Laço e acessórios", [["", "Nenhum"], ["laco", "🎀 Laço"], ["tiara", "⭐ Tiara"], ["chapeu", "👒 Chapéu"], ["coroa", "👑 Coroa"], ["oculos", "🕶️ Óculos"], ["fones", "🎧 Fones"], ["varinha", "🪄 Varinha"]]],
+  ["shoes", "👟 Sapato", [["rosa", "Rosa", "#ff5d8f"], ["branco", "Branco", "#ffffff"], ["roxo", "Roxo", "#7c4dff"], ["vermelho", "Vermelho", "#e0447c"], ["azul", "Azul", "#3aa0ff"], ["dourado", "Dourado", "#f5a623"]]],
+  ["pet", "🐾 Bichinho companheiro", [["gato", "🐱 Gatinho"], ["cachorro", "🐶 Cachorrinho"], ["coelho", "🐰 Coelhinho"], ["passarinho", "🐦 Passarinho"], ["tartaruga", "🐢 Tartaruguinha"], ["hamster", "🐹 Hamster"]]],
+];
+function av3d() {
+  return S.avatar3d || { skin: 1, outfit: "vestido", outfitColor: "rosa", hair: "solto", hairColor: "castanho", accessory: "laco", shoes: "rosa", pet: S.pet.type || "gato", owned: [] };
+}
+function av3dLocked(field, value) {
+  const key = field + ":" + value;
+  if (key in AV3D_LOCKS) return !av3d().owned.includes(key);
+  if (field === "accessory" && value && value !== "laco") return !S.avatar.owned.includes(value);
+  return false;
+}
+function av3dCostLabel(field, value) {
+  const lock = AV3D_LOCKS[field + ":" + value];
+  if (lock) return lock.coins ? `🔒 🪙${lock.coins}` : `🔒 ⭐${lock.stars}`;
+  const item = SHOP.find(i => i.id === value);
+  return item ? `🔒 🪙${item.cost}` : "🔒";
+}
+function avatarControlsHTML() {
+  const a = av3d();
+  const skins = ["#ffe0bd", "#f7cfa5", "#e8b088", "#c68642", "#8d5524"];
+  return `
+  <label class="lbl">Tom de pele</label>
+  <div class="swatches">${skins.map((c, i) =>
+    `<button class="swatch ${a.skin === i ? "sel" : ""}" style="background:${c}" aria-label="Tom de pele ${i + 1}" onclick="setAv3d('skin',${i})"></button>`).join("")}
+  </div>
+  ${AV3D_SECTIONS.map(([field, label, options]) => `
+    <label class="lbl">${label}</label>
+    <div class="swatches">${options.map(([value, title, color]) => {
+      const locked = av3dLocked(field, value);
+      const sel = a[field] === value;
+      if (color) return `<button class="swatch ${sel ? "sel" : ""}" style="background:${color}" title="${title}" aria-label="${title}" onclick="setAv3d('${field}','${value}')">${locked ? "🔒" : ""}</button>`;
+      return `<button class="btn small ${sel ? "" : "soft"}" style="flex:0 0 auto" onclick="setAv3d('${field}','${value}')">${title}${locked ? " " + av3dCostLabel(field, value) : ""}</button>`;
+    }).join("")}
+    </div>
+    ${options.some(([, , color]) => color) ? `<p class="muted" style="font-size:14px;margin:2px 0 0">${options.filter(([v]) => av3dLocked(field, v)).map(([, t]) => `${t} ${av3dCostLabel(field, options.find(o => o[1] === t)[0])}`).join(" · ")}</p>` : ""}
+  `).join("")}`;
+}
+async function setAv3d(field, value) {
+  const a = { ...av3d(), [field]: value };
+  try {
+    if (av3dLocked(field, value)) {
+      const key = field + ":" + value;
+      if (key in AV3D_LOCKS) {
+        const r = await post("/api/avatar3d/unlock", { key });
+        S = r.state;
+        toast("Item desbloqueado! 🎉");
+      } else {
+        const r = await post("/api/shop/buy", { itemId: value });
+        S = r.state;
+        toast("Item comprado! 🎉");
+      }
+    }
+    const r = await post("/api/avatar3d", { avatar3d: a });
+    S = r.state;
+    if (window.Avatar3D) Avatar3D.update(av3d());
+    const controls = $("#avatarControls");
+    if (controls) controls.innerHTML = avatarControlsHTML();
+    const bal = $("#avatarBalances");
+    if (bal) bal.textContent = `🪙 ${S.coins} moedas · ⭐ ${S.stars} estrelas`;
+  } catch (e) { toast(e.message); }
+}
+let avatar3dScriptLoaded = false;
+async function mountAvatar3D() {
+  const stage = $("#avatar3dStage");
+  if (!stage) return;
+  try {
+    if (!avatar3dScriptLoaded) {
+      await new Promise((resolve, reject) => {
+        const sc = document.createElement("script");
+        sc.type = "module";
+        sc.src = "/avatar3d.js";
+        sc.onload = resolve;
+        sc.onerror = reject;
+        document.head.appendChild(sc);
+      });
+      avatar3dScriptLoaded = true;
+    }
+    await Avatar3D.mount(stage, av3d());
+  } catch (e) {
+    stage.innerHTML = `<div class="center" style="padding:30px 10px">${choiceBlock()}<p class="muted" style="font-weight:700">O avatar 3D não carregou agora. Confira a internet e abra de novo.</p></div>`;
+  }
+}
+function openAvatar() {
+  openModal("✨ Meu avatar 3D", `
+    <div class="avatar-preview" style="padding:12px">
+      <div id="avatar3dStage" style="height:350px;border-radius:20px;overflow:hidden">
+        <p class="center muted" style="font-weight:900;padding-top:150px">Preparando sua aventureira 3D… ✨</p>
+      </div>
+      <p style="font-weight:900;margin:10px 0 0">👆 Arraste para girar · toque nela para ela acenar</p>
+      <p id="avatarBalances" style="font-weight:900;color:#1a9e83;margin:4px 0 0">🪙 ${S.coins} moedas · ⭐ ${S.stars} estrelas</p>
+    </div>
+    <div id="avatarControls">${avatarControlsHTML()}</div>
+    <label class="lbl">As seis duplas aprovadas</label>
+    <p class="muted" style="font-size:15px;margin-top:2px">A referência visual da sua aventureira com cada bichinho. Toque numa dupla para usar aquele bichinho no 3D também.</p>
+    ${choiceGrid("avatar")}
+    <p class="center"><button class="btn pink" onclick="openPet()">🐾 Nome e acessórios do bichinho</button></p>
+    <button class="btn big green" onclick="closeModal();renderApp()">Pronto! 💛</button>`);
+  mountAvatar3D();
+}
+async function setAvatarPart(part, value) {
+  try {
+    const r = await post("/api/avatar", { avatar: { ...S.avatar, [part]: value } });
+    S = r.state; openAvatar(); renderAppKeepModal();
+  } catch (e) { toast(e.message); }
+}
+function renderAppKeepModal() {
+  const modal = $("#modalRoot").innerHTML;
+  const scroll = window.scrollY;
+  renderApp();
+  $("#modalRoot").innerHTML = modal;
+  if (modal) { $("#appView").classList.add("hidden"); window.scrollTo({ top: scroll }); }
+  const prev = $("#avatarPreview"); if (prev) prev.innerHTML = choiceBlock();
+  const petPrev = $("#petPreview"); if (petPrev) petPrev.innerHTML = choiceBlock();
+}
+
+// ---------- Tela do bichinho ----------
+function openPet() {
+  const p = S.pet;
+  openModal("🐾 Meu bichinho companheiro", `
+    <div class="avatar-preview" id="petPreview">${choiceBlock()}<p style="font-weight:900;color:#1a9e83;margin:10px 0 0">🪙 ${S.coins} moedas · ⭐ ${S.stars} estrelas</p></div>
+    <p class="center"><span class="pill">⭐ ${S.stars}</span> <span class="pill">🪙 ${S.coins}</span></p>
+    <label class="lbl">Escolha a sua dupla</label>
+    <p class="muted" style="font-size:15px;margin-top:2px">Ao trocar, o avatar e o bichinho mudam juntinhos. O nome e os acessórios ficam guardados.</p>
+    ${choiceGrid("pet")}
+    <label class="lbl">Nome do bichinho</label>
+    <div class="row">
+      <input id="petNameInput" class="field" maxlength="24" placeholder="Ex.: Pipoca, Bolinha, Mel…" value="${esc(p.name)}">
+      <button class="btn" style="flex:0 0 auto" onclick="savePetName()">Salvar nome</button>
+    </div>
+    <label class="lbl">Acessórios do bichinho</label>
+    <p class="muted" style="font-size:15px">Alguns custam moedas dos jogos e outros custam estrelas. Toque para comprar e já deixar no bichinho, como um enfeite pequenininho pertinho dele!</p>
+    <div class="grid2">${PET_SHOP.map(item => {
+      const owned = p.owned.includes(item.id), using = p.accessory === item.id;
+      const price = item.coins ? `🪙 ${item.coins}` : `⭐ ${item.stars}`;
+      const afford = item.coins ? S.coins >= item.coins : S.stars >= item.stars;
+      return `<div class="shop-item"><span class="em">${item.icon}</span><b>${item.title}</b><br>
+        ${owned ? `<button class="btn small ${using ? "green" : "soft"}" onclick="usePetAccessory('${using ? "" : item.id}')">${using ? "✅ Usando (toque para tirar)" : "Usar"}</button>`
+                : `<button class="btn small" ${afford ? "" : "disabled"} onclick="buyPetItem('${item.id}')">Comprar · ${price}</button>`}
+      </div>`;
+    }).join("")}</div>
+    <p class="center"><button class="btn soft" onclick="openAvatar()">✨ Acessório do avatar</button></p>
+    <p></p><button class="btn big green" onclick="closeModal();renderApp()">Pronto! 💛</button>`);
+}
+async function petAction(path, body, msg, reopen = openPet) {
+  try {
+    const r = await post(path, body);
+    S = r.state;
+    if (msg) toast(msg);
+    renderAppKeepModal();
+    reopen();
+  } catch (e) { toast(e.message); }
+}
+const setChoice = (type, from) => petAction("/api/pet", { pet: { ...S.pet, type } },
+  "Que fofura! Dupla trocada. 🐾", from === "avatar" ? openAvatar : openPet);
+function savePetName() {
+  const name = $("#petNameInput").value.trim();
+  petAction("/api/pet", { pet: { ...S.pet, name } }, name ? `Agora o nome é ${name}! 💛` : "Nome apagado.");
+}
+const buyPetItem = (id) => petAction("/api/pet/buy", { itemId: id }, "Comprado! Seu bichinho já está usando. ✨");
+const usePetAccessory = (id) => petAction("/api/pet", { pet: { ...S.pet, accessory: id } });
+
+// ---------- Modal ----------
+let sheetTitle = "";
+let appScrollY = 0;
+function openModal(title, html) {
+  // A janela ocupa a página inteira em fluxo normal (esconde o app atrás):
+  // no iPhone, janela fixa sobre a página impede o teclado de abrir e
+  // rolar até o campo, e os campos parecem não editáveis.
+  const wasOpen = Boolean($("#sheetPanel"));
+  const keepScroll = wasOpen && sheetTitle === title ? window.scrollY : 0;
+  if (!wasOpen) appScrollY = window.scrollY;
+  sheetTitle = title;
+  $("#appView").classList.add("hidden");
+  $("#loginView").classList.add("hidden");
+  $("#modalRoot").innerHTML = `<div class="sheet" id="sheetPanel" role="dialog" aria-modal="true" aria-label="${esc(title)}">
+    <div class="pp-head"><div class="pp-head-in">
+      <h2>${esc(title)}</h2>
+      <button class="pp-close" onclick="closeModal()">✕ Fechar</button>
+    </div></div>
+    <div class="pp-body">${html}</div>
+  </div>`;
+  window.scrollTo({ top: keepScroll });
+}
+function closeModal() {
+  $("#modalRoot").innerHTML = "";
+  sheetTitle = "";
+  if (S) { $("#appView").classList.remove("hidden"); window.scrollTo({ top: appScrollY }); }
+  else renderLogin();
+}
+function openParentPanel(html) { openModal("⚙️ Painel da Mamãe Lana", html); }
+async function switchParentProfile(p) {
+  parentProfile = p; ppDraft = null; ppNotice = null;
+  await refresh(); day = S.unlockedDay; resetDayEphemeral(); renderAppKeepModal(); openParent();
+}
+function enlargePhoto(id, label = "") {
+  $("#photoRoot").innerHTML = `<div class="photo-overlay" onclick="if(event.target===this)closePhoto()">
+    <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
+      <b style="color:#fff;flex:1">${esc(label)}</b>
+      <button class="pp-close" onclick="closePhoto()">✕ Fechar</button>
+    </div>
+    <img src="${photoSrc(id)}" alt="Foto ampliada">
+    <button class="btn big" onclick="closePhoto()">Voltar</button>
+  </div>`;
+}
+function closePhoto() { $("#photoRoot").innerHTML = ""; }
+
+// ---------- Painel da Mamãe Lana ----------
+// Opções conferidas contra o protótipo aprovado (pagina-infantil):
+// resumo (tempo hoje/total, estrelas, dias de missão), acertos por área com
+// barras e ponto de atenção, frases, aprovações com foto, galeria com nome
+// da tarefa, recompensas (editar, adicionar, remover, entregar/devolver),
+// nome dela, liberar mundos (inclusive todos de uma vez), afazeres de casa
+// editáveis por dia ou para todos, trocar código/senha, zerar e a explicação
+// do controle do celular.
+let ppDraft = null;   // rascunho dos campos editáveis (não perde ao redesenhar)
+let ppNotice = null;  // { type: "ok"|"error"|"busy", msg }
+function ppInitDraft() {
+  const prevHomeDay = ppDraft && ppDraft.homeDay;
+  ppDraft = {
+    name: S.childName || "",
+    rewards: S.rewards.map(r => ({ ...r })),
+    newRewardIcon: "🎁", newRewardTitle: "", newRewardStars: 50,
+    homeDay: prevHomeDay || Math.min(7, Math.max(1, S.unlockedDay || 1)),
+    home: null, // preenchido ao abrir o editor
+    homeApplyAll: false,
+  };
+  ppDraft.home = homeMissions(ppDraft.homeDay).map(m => ({ ...m }));
+}
+function ppSetNotice(type, msg) {
+  ppNotice = msg ? { type, msg } : null;
+  const el = $("#ppNotice");
+  if (el) {
+    el.className = "pp-notice " + (type || "ok");
+    el.textContent = msg || "";
+    el.style.display = msg ? "block" : "none";
+  }
+}
+function openParentLogin() {
+  openModal("🔑 Área da Mamãe Lana", `
+    <p class="muted center">Digite a senha da Mamãe Lana para ver o progresso, aprovar fotos e ajustar a página.</p>
+    <div id="ppNotice" class="pp-notice ok" style="display:none"></div>
+    <input id="parentCode" class="field" type="password" inputmode="numeric" autocomplete="off" placeholder="Senha da Mamãe Lana" style="text-align:center">
+    <button class="btn big" onclick="loginAsParent(this)">Entrar no painel</button>
+    <p></p><button class="btn soft big" onclick="closeModal()">Voltar</button>`);
+  $("#parentCode").addEventListener("keydown", (e) => { if (e.key === "Enter") loginAsParent(); });
+  setTimeout(() => $("#parentCode")?.focus(), 60);
+}
+async function loginAsParent(btn) {
+  const code = $("#parentCode").value.trim();
+  if (!code) return ppSetNotice("error", "Digite a senha da Mamãe Lana.");
+  if (btn) { btn.disabled = true; btn.textContent = "Entrando…"; }
+  try {
+    await post("/api/login", { role: "parent", code });
+    await refresh(); ppDraft = null; ppNotice = null;
+    closeModal(); renderApp(); openParent();
+  } catch (e) {
+    ppSetNotice("error", e.message);
+    if (btn) { btn.disabled = false; btn.textContent = "Entrar no painel"; }
+  }
+}
+function fmtTime(secs) {
+  const h = Math.floor(secs / 3600), m = Math.floor(secs % 3600 / 60);
+  return h ? `${h}h ${m}min` : `${m} min`;
+}
+function pendingApprovals() {
+  const list = [];
+  DAYS.forEach(d => {
+    const st = dayState(d.n);
+    homeMissions(d.n).forEach(m => {
+      const slot = homeSlot(d.n, m.id);
+      if (slot.status === "waiting") list.push({ day: d.n, kind: "home", missionId: m.id, title: `${STUDY_IDS.has(m.id) ? "🔎" : "🧹"} Dia ${d.n} · ${m.title}`, stars: slot.stars || m.stars || 2, photoId: slot.photoId, week: slot.week || null, reveal: m.reveal || null });
+    });
+    if (st.art.status === "waiting") list.push({ day: d.n, kind: "art", missionId: null, title: `🎨 Dia ${d.n} · ${d.art.title}`, stars: 6, photoId: st.art.photoId });
+  });
+  return list;
+}
+function photoLabel(p) {
+  if (p.kind === "art") return `Dia ${p.day}: ${dayData(p.day).art.title} (arte)`;
+  const m = homeMissions(p.day).find(x => x.id === p.missionId);
+  return `Dia ${p.day}: ${m ? m.title : "Missão de casa"}`;
+}
+const REWARD_ICONS = ["🎁", "🎬", "🛝", "🍦", "🎲", "📚", "🍕", "🍔", "🎨", "⚽", "🧸", "🍿", "🎮", "🚲", "🏖️", "💛"];
+function openParent(keepDraft = false) {
+  if (role !== "parent") return openParentLogin();
+  if (!keepDraft || !ppDraft) ppInitDraft();
+  const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", history: "🇧🇷 História", word: "✨ Palavra do dia", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏡 São Pedro da Aldeia", game: "🎮 Jogos" };
+  const pend = pendingApprovals();
+  const reqs = S.rewardRequests.filter(r => r.status === "requested");
+  const statusIcon = (s) => s === "approved" || s === true ? "✅" : s === "waiting" ? "⏳" : "—";
+  const todayStr = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const todaySecs = S.stats.todayDate === todayStr ? (S.stats.todaySeconds || 0) : 0;
+  const daysDone = DAYS.filter(d => dayStars(d.n) >= dayMaxStars(d.n)).length;
+  const areaRows = Object.entries(areas).map(([k, label]) => {
+    const a = S.stats.areas[k] || { correct: 0, attempts: 0 };
+    const wrong = Math.max(0, a.attempts - a.correct);
+    const pct = a.attempts ? Math.round(a.correct / a.attempts * 100) : null;
+    return { k, label, correct: a.correct, wrong, total: a.attempts, pct };
+  });
+  const weakest = areaRows.filter(r => r.total >= 3).sort((a, b) => (a.pct ?? 100) - (b.pct ?? 100))[0];
+  const iconOptions = (cur) => [...new Set([cur, ...REWARD_ICONS])]
+    .map(ic => `<option value="${esc(ic)}" ${ic === cur ? "selected" : ""}>${esc(ic)}</option>`).join("");
+  openParentPanel(`
+  <div class="seg" style="margin-top:12px">
+    <button class="on">⭐ Mirella (7 anos)</button>
+  </div>
+  <p class="muted" style="margin:12px 0 0">Você está vendo a <b>${PROFILE_NAMES[parentProfile]}</b>. Acompanhe o que ela fez, aprove tarefas e artes e combine as recompensas dela. As estrelas, as fotos e o progresso são só dela.</p>
+  <div id="ppNotice" class="pp-notice ${ppNotice ? ppNotice.type : "ok"}" style="display:${ppNotice ? "block" : "none"}">${ppNotice ? esc(ppNotice.msg) : ""}</div>
+
+  <div class="pp-cards">
+    <div class="pp-stat"><span class="ic">⏱️</span><b>${fmtTime(todaySecs)}</b><small>Tempo hoje</small></div>
+    <div class="pp-stat"><span class="ic">🕐</span><b>${fmtTime(S.stats.seconds)}</b><small>Tempo total</small></div>
+    <div class="pp-stat"><span class="ic">⭐</span><b>${S.stars}</b><small>Estrelas (🪙 ${S.coins} moedas)</small></div>
+    <div class="pp-stat"><span class="ic">🔥</span><b>${daysDone} de 7</b><small>Dias de missão completos</small></div>
+  </div>
+  <p class="muted" style="margin:6px 0 0">Total já ganho: ${S.totalStarsEarned} ⭐ e ${S.totalCoinsEarned} 🪙 · Mundos liberados até o Dia ${S.unlockedDay}.</p>
+
+  <div class="pp-section">
+  <h3>📷 Esperando sua aprovação (${pend.length})</h3>
+  ${pend.length ? pend.map(p => `<div class="card" style="margin:10px 0">
+      <b style="font-size:17px">${esc(p.title)}</b>
+      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar${p.week && S.routineWeek && p.week !== S.routineWeek ? " · missão da semana passada: ao decidir, a desta semana já fica livre para ela fazer" : ""}</p>
+      ${p.reveal ? `<p class="muted" style="margin:6px 0 0;font-size:14px">💡 Resposta certa: ${esc(p.reveal)}</p>` : ""}
+      ${p.photoId ? `<p style="margin:12px 0 6px"><img class="thumb" style="cursor:zoom-in" src="${photoSrc(p.photoId)}" alt="Foto da missão" onclick="enlargePhoto('${p.photoId}','${esc(p.title).replace(/'/g, "\\'")}')"></p>
+        <p class="muted" style="font-size:14px;margin:0 0 12px">Toque na foto para ampliar.</p>` : `<p class="muted">Ela marcou como feita sem enviar foto desta vez.</p>`}
+      <div class="row">
+        <button class="btn green" onclick="approveMission(this,${p.day},'${p.kind}',${p.missionId ? `'${p.missionId}'` : "null"},'approved')">✅ Aprovar</button>
+        <button class="btn pink" onclick="approveMission(this,${p.day},'${p.kind}',${p.missionId ? `'${p.missionId}'` : "null"},'redo')">🔁 Refazer</button>
+      </div></div>`).join("") : '<p class="muted">Nada pendente. 🎉 Quando ela marcar uma tarefa de casa ou uma arte como feita, aparece aqui.</p>'}
+  </div>
+
+  <div class="pp-section">
+  <h3>🎯 Acertos e dificuldades</h3>
+  ${areaRows.map(r => `
+    <div style="display:flex;justify-content:space-between;gap:10px;font-weight:800">
+      <span>${r.label}</span>
+      <span class="muted">${r.total === 0 ? "ainda não jogou" : `${r.correct} acertos · ${r.wrong} erros · ${r.pct}%`}</span>
+    </div>
+    <div class="pp-bar"><i style="width:${r.pct ?? 0}%;background:${(r.pct ?? 100) >= 70 ? "#2ec4a6" : "#f5a623"}"></i></div>`).join("")}
+  ${weakest && (weakest.pct ?? 100) < 80 ? `<p class="pp-attention">Ponto de atenção: ${weakest.label} está com ${weakest.pct}% de acertos. Vale rever esse tema junto com ela, sem bronca — errar faz parte do jogo.</p>` : ""}
+  ${S.stats.difficulties.length ? `<h3>🧩 Dificuldades recentes</h3>
+    <ul>${S.stats.difficulties.slice(0, 12).map(x => `<li>Dia ${x.day} · ${areas[x.area] || x.area}: ${esc(x.detail)}</li>`).join("")}</ul>` : ""}
+  <h3>✍️ Frases que ela criou</h3>
+  ${DAYS.map(d => dayState(d.n).word.sentence ? `<p>Dia ${d.n} (${esc(d.word.w)}): <i>“${esc(dayState(d.n).word.sentence)}”</i></p>` : "").join("") || '<p class="muted">Nenhuma frase ainda.</p>'}
+  </div>
+
+  <div class="pp-section">
+  <h3>📈 Conclusões por dia</h3>
+  <div class="pp-days">
+  ${DAYS.map(d => { const st = dayState(d.n);
+    const missions = homeMissions(d.n).filter(m => !STUDY_IDS.has(m.id));
+    const study = homeMissions(d.n).filter(m => STUDY_IDS.has(m.id));
+    const home = missions.filter(m => homeSlot(d.n, m.id).status === "approved").length;
+    const studyDone = study.filter(m => homeSlot(d.n, m.id).status === "approved").length;
+    const items = [
+      ["Inglês", statusIcon(st.english.awarded)],
+      ["Espanhol", statusIcon(st.spanish && st.spanish.awarded)],
+      ["História", statusIcon(st.history.done)],
+      ["Palavra", statusIcon(st.word.done)],
+      ["Casa", `${home}/${missions.length}`],
+      ["Estudo", `${studyDone}/${study.length}`],
+      ["Arte", statusIcon(st.art.status)],
+      ["Jogo", statusIcon(st.gameOfDayAwarded)],
+    ];
+    return `<div class="pp-day">
+      <div class="pp-day-head"><b>Dia ${d.n} · ${esc(d.name)}</b><span class="stars">⭐ ${dayStars(d.n)}/${dayMaxStars(d.n)}</span></div>
+      <div class="pp-items">${items.map(([label, stIcon]) =>
+        `<div class="pp-item"><span class="st">${stIcon}</span>${label}</div>`).join("")}</div>
+    </div>`; }).join("")}
+  </div>
+  </div>
+
+  <div class="pp-section">
+  <h3>🖼️ Fotos das tarefas e artes (${S.photos.length})</h3>
+  <p class="muted" style="margin-top:0">As fotos ficam só dentro desta página, sem compartilhamento para fora. Toque numa foto para ampliar.</p>
+  ${S.photos.length ? `<div class="gallery">${S.photos.map(p => `
+      <div><img class="thumb" style="cursor:zoom-in" src="/api/photos/${p.id}" alt="Foto" onclick="enlargePhoto('${p.id}','${esc(photoLabel(p)).replace(/'/g, "\\'")}')">
+      <small>${esc(photoLabel(p))}<br>${p.status === "approved" ? "✅ aprovada" : p.status === "waiting" ? "⏳ esperando aprovação" : "🔁 refazer pedido"}</small></div>`).join("")}</div>`
+    : '<p class="muted">Nenhuma foto ainda. Quando ela fotografar uma tarefa de casa ou uma arte, a foto aparece aqui para você ver de onde estiver.</p>'}
+  </div>
+
+  <div class="pp-section">
+  <h3>🎁 Pedidos de recompensa (${reqs.length})</h3>
+  ${reqs.length ? reqs.map(r => `<div class="card" style="margin:10px 0"><b>${esc(r.icon)} ${esc(r.title)}</b> (${r.cost} ⭐ já descontadas)
+      <p></p><div class="row">
+        <button class="btn green" onclick="rewardDecision(this,'${r.id}','delivered')">✅ Entreguei</button>
+        <button class="btn soft" onclick="rewardDecision(this,'${r.id}','returned')">↩️ Devolver estrelas</button>
+      </div></div>`).join("") : '<p class="muted">Nenhum pedido esperando.</p>'}
+  ${S.rewardRequests.filter(r => r.status !== "requested").length ? `<p class="muted">Histórico: ${S.rewardRequests.filter(r => r.status !== "requested").map(r => `${esc(r.title)} (${r.status === "delivered" ? "entregue" : "estrelas devolvidas"})`).join(" · ")}</p>` : ""}
+
+  <h3>🎁 Recompensas combinadas</h3>
+  <p class="muted" style="margin-top:0">Toque num campo para editar o ícone, o nome ou o custo, e depois toque em salvar.</p>
+  <div id="cfgRewards">${ppDraft.rewards.map((r, i) => `
+    <div class="pp-reward-row">
+      <select class="field" id="rwIcon${i}" aria-label="Ícone da recompensa" onchange="ppDraft.rewards[${i}].icon=this.value">${iconOptions(r.icon)}</select>
+      <input class="field" id="rwTitle${i}" type="text" value="${esc(r.title)}" maxlength="60" autocomplete="off" enterkeyhint="done" aria-label="Nome da recompensa" oninput="ppDraft.rewards[${i}].title=this.value">
+      <input class="field" id="rwCost${i}" type="number" inputmode="numeric" min="1" max="10000" value="${r.cost}" aria-label="Custo em estrelas" oninput="ppDraft.rewards[${i}].cost=Number(this.value)">
+    </div>
+    <div class="pp-reward-tools">
+      <button type="button" class="del" onclick="removeReward(this,${i})">🗑️ Remover esta recompensa</button>
+    </div>`).join("") || '<p class="muted">Nenhuma recompensa. Adicione a primeira abaixo.</p>'}</div>
+  <p></p><button class="btn big" onclick="saveSettings(this)">Salvar recompensas</button>
+
+  <span class="pp-label">Nova recompensa</span>
+  <div class="pp-reward-row">
+    <select class="field" id="newRwIcon" aria-label="Ícone da nova recompensa" onchange="ppDraft.newRewardIcon=this.value">${iconOptions(ppDraft.newRewardIcon)}</select>
+    <input class="field" id="newRwTitle" type="text" value="${esc(ppDraft.newRewardTitle)}" maxlength="60" autocomplete="off" placeholder="Ex.: escolher o passeio de domingo" aria-label="Nome da nova recompensa" oninput="ppDraft.newRewardTitle=this.value">
+    <input class="field" id="newRwCost" type="number" inputmode="numeric" min="1" max="10000" value="${ppDraft.newRewardStars}" aria-label="Estrelas da nova recompensa" oninput="ppDraft.newRewardStars=Number(this.value)">
+  </div>
+  <p></p><button class="btn big soft" onclick="addReward(this)">➕ Adicionar recompensa</button>
+  </div>
+
+  <div class="pp-section">
+  <h3>🧹 Afazeres de casa</h3>
+  <p class="muted" style="margin-top:0">Edite o texto de cada tarefinha, adicione novas, remova, mude a ordem e <b>ajuste quanto vale cada tarefinha em estrelas no campo ⭐ ao lado do nome</b>. As tarefinhas novas já vêm com um valor inicial só como ponto de partida. Depois toque em <b>Salvar afazeres</b>. Vale para a guia Casa dela, com foto e aprovação do mesmo jeito.</p>
+  <span class="pp-label">Dia para editar</span>
+  <select id="homeDaySel" class="field" onchange="setHomeEditDay(Number(this.value))">
+    ${DAYS.map(d => `<option value="${d.n}" ${ppDraft.homeDay === d.n ? "selected" : ""}>Dia ${d.n} — ${esc(d.name)}</option>`).join("")}
+  </select>
+  <div id="homeEditor">${ppDraft.home.map((m, i) => `
+    <div class="pp-home-row">
+      <div class="pp-home-top">
+        <input class="field" type="text" value="${esc(m.icon)}" maxlength="4" autocomplete="off" aria-label="Ícone do afazer" oninput="ppDraft.home[${i}].icon=this.value">
+        <input class="field" type="text" value="${esc(m.title)}" maxlength="80" autocomplete="off" placeholder="Nome do afazer" aria-label="Nome do afazer" oninput="ppDraft.home[${i}].title=this.value">
+        <label style="display:flex;align-items:center;gap:4px;font-weight:900;color:#f5a623">⭐<input class="field" type="number" inputmode="numeric" min="1" max="20" value="${m.stars}" aria-label="Quantas estrelas vale esta tarefinha" title="Quantas estrelas vale esta tarefinha" oninput="ppDraft.home[${i}].stars=Number(this.value)"></label>
+      </div>
+      <span class="pp-label">Explicação para ela (opcional)</span>
+      <input class="field" type="text" value="${esc(m.desc || "")}" maxlength="200" autocomplete="off" placeholder="Ex.: guarde tudo na caixa azul" aria-label="Explicação do afazer" oninput="ppDraft.home[${i}].desc=this.value">
+      <div class="pp-home-actions">
+        <button type="button" ${i === 0 ? "disabled" : ""} onclick="moveHome(${i},-1)" aria-label="Subir afazer">⬆️ Subir</button>
+        <button type="button" ${i === ppDraft.home.length - 1 ? "disabled" : ""} onclick="moveHome(${i},1)" aria-label="Descer afazer">⬇️ Descer</button>
+        <button type="button" class="del" onclick="removeHome(${i})">🗑️ Remover</button>
+      </div>
+    </div>`).join("")}</div>
+  <button class="btn big soft" onclick="addHome()">➕ Adicionar afazer</button>
+  <label class="pp-check">
+    <input type="checkbox" id="homeApplyAll" ${ppDraft.homeApplyAll ? "checked" : ""} onchange="ppDraft.homeApplyAll=this.checked">
+    <span>Aplicar estes afazeres a <b>todos os dias</b> <span class="muted">(sem marcar, vale só para o Dia ${ppDraft.homeDay})</span></span>
+  </label>
+  <button class="btn big" onclick="saveHomeMissions(this)">Salvar afazeres</button>
+  </div>
+
+  <div class="pp-section">
+  <h3>✏️ Configurações</h3>
+  <span class="pp-label">Nome dela (para a saudação)</span>
+  <div class="pp-inline">
+    <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
+    <button class="btn" onclick="saveName(this)">Salvar</button>
+  </div>
+
+  <h3>🗺️ Liberar mundos</h3>
+  <p class="muted">Normalmente o próximo mundo abre sozinho ao terminar inglês, história e palavra do dia. Aqui você pode liberar ou fechar manualmente.</p>
+  <div class="pp-inline"><select id="cfgUnlock" class="field" aria-label="Mundos liberados">
+    ${DAYS.map(d => `<option value="${d.n}" ${S.unlockedDay === d.n ? "selected" : ""}>Até o Dia ${d.n} — ${esc(d.name)}</option>`).join("")}
+  </select><button class="btn" onclick="saveUnlock(this)">Aplicar</button></div>
+  <label class="pp-check">
+    <input type="checkbox" ${S.unlockedDay >= 7 ? "checked" : ""} onchange="toggleUnlockAll(this)">
+    <span>Liberar <b>todos os mundos</b> <span class="muted">(para você conhecer a página inteira; no uso normal, um mundo abre por dia)</span></span>
+  </label>
+
+  <h3>🔑 Trocar código e senha</h3>
+  <label class="lbl">Novo código da criança</label>
+  <div class="pp-inline"><input id="newChildCode" class="field" type="password" autocomplete="new-password" placeholder="Mínimo 4 caracteres">
+    <button class="btn soft" onclick="changeSecret(this,'child')">Trocar</button></div>
+  <label class="lbl">Nova senha da Mamãe Lana</label>
+  <div class="pp-inline"><input id="newParentCode" class="field" type="password" autocomplete="new-password" placeholder="Mínimo 4 caracteres">
+    <button class="btn soft" onclick="changeSecret(this,'parent')">Trocar</button></div>
+  <p class="muted" style="font-size:14px">A troca vale na hora e fica guardada no servidor. Anote o novo código num lugar seguro.</p>
+
+  <h3>⚠️ Zerar tudo</h3>
+  <p class="muted">Apaga progresso, estrelas, moedas, fotos e pedidos. O nome, as recompensas e os afazeres ficam. Não tem volta!</p>
+  <div class="pp-inline"><input id="resetConfirm" class="field" type="text" autocomplete="off" autocapitalize="characters" placeholder="Digite ZERAR para confirmar">
+    <button class="btn pink" onclick="resetAll(this)">Zerar</button></div>
+  </div>
+
+  <div class="pp-about">
+    <h3 style="margin-top:0">🛡️ Sobre o controle do celular</h3>
+    <p class="muted" style="font-weight:600">Esta página controla o que acontece dentro dela: missões curtas, sem anúncios, sem chat e sem links para fora. Para limitar o aparelho inteiro (outros aplicativos e horários), combine com o controle dos pais do celular: Family Link, no Android, ou Tempo de Uso, no iPhone.</p>
+  </div>
+
+  <p></p><button class="btn big soft" onclick="closeModal()">Fechar painel</button>
+  <p></p><button class="btn big pink" onclick="closeModal();doLogout()">Sair da página</button>`);
+}
+async function parentAction(btn, path, body, msg, keepDraft = false) {
+  const scroll = window.scrollY;
+  const oldText = btn ? btn.textContent : "";
+  if (btn) { btn.disabled = true; btn.textContent = "Salvando…"; }
+  ppSetNotice("busy", "Salvando…");
+  try {
+    const r = await post(path, body);
+    if (r.state) S = r.state;
+    if (!keepDraft) ppDraft = null;
+    ppNotice = { type: "ok", msg };
+    toast(msg);
+    renderAppKeepModal();
+    openParent(keepDraft);
+    window.scrollTo({ top: scroll });
+    return true;
+  } catch (e) {
+    ppSetNotice("error", "Não consegui salvar: " + e.message);
+    toast("Não consegui salvar: " + e.message);
+    if (btn) { btn.disabled = false; btn.textContent = oldText; }
+    return false;
+  }
+}
+const approveMission = (btn, d, kind, missionId, decision) =>
+  parentAction(btn, "/api/parent/approve", { day: d, kind, missionId, decision }, decision === "approved" ? "Aprovado! ⭐ Estrelas entregues." : "Marcado para refazer. 🔁 Ela vê o aviso na tarefa e pode mandar uma foto nova.");
+const rewardDecision = (btn, requestId, decision) =>
+  parentAction(btn, "/api/parent/reward-decision", { requestId, decision }, decision === "delivered" ? "Recompensa entregue! 🎁 Aproveitem!" : "Pedido cancelado e estrelas devolvidas. ↩️");
+function readRewardDraft() {
+  return ppDraft.rewards.map(r => ({
+    id: r.id, icon: String(r.icon || "🎁"), title: String(r.title || "").trim(),
+    cost: Math.min(10000, Math.max(1, Math.floor(Number(r.cost) || 0))),
+  }));
+}
+async function saveSettings(btn) {
+  const rewards = readRewardDraft();
+  const bad = rewards.findIndex(r => !r.title || !r.cost);
+  if (bad >= 0) {
+    ppSetNotice("error", "Confira a recompensa " + (bad + 1) + ": ela precisa de nome e custo em estrelas.");
+    const el = $("#rwTitle" + bad); if (el) { el.classList.add("err"); el.scrollIntoView({ block: "center" }); el.focus(); }
+    return;
+  }
+  await parentAction(btn, "/api/parent/settings", { rewards }, "Recompensas salvas! ✅");
+}
+async function addReward(btn) {
+  const title = String(ppDraft.newRewardTitle || "").trim();
+  const cost = Math.min(10000, Math.max(1, Math.floor(Number(ppDraft.newRewardStars) || 0)));
+  if (!title) {
+    ppSetNotice("error", "Escreva o nome da nova recompensa.");
+    const el = $("#newRwTitle"); if (el) { el.classList.add("err"); el.scrollIntoView({ block: "center" }); el.focus(); }
+    return;
+  }
+  const rewards = [...readRewardDraft(), { id: "r-" + Date.now().toString(36), icon: ppDraft.newRewardIcon || "🎁", title, cost }];
+  await parentAction(btn, "/api/parent/settings", { rewards }, "Recompensa adicionada! 🎁");
+}
+async function removeReward(btn, i) {
+  const rewards = readRewardDraft().filter((_, x) => x !== i);
+  await parentAction(btn, "/api/parent/settings", { rewards }, "Recompensa removida.");
+}
+const saveName = (btn) =>
+  parentAction(btn, "/api/parent/settings", { childName: String(ppDraft.name || "").trim() }, "Nome salvo! ✅");
+const saveUnlock = (btn) =>
+  parentAction(btn, "/api/parent/unlock", { unlockedDay: Number($("#cfgUnlock").value) }, "Mundos atualizados! 🗺️");
+function toggleUnlockAll(checkbox) {
+  let target = 7;
+  if (!checkbox.checked) {
+    target = 1;
+    for (const d of DAYS) {
+      const st = dayState(d.n);
+      if (st.english.awarded && st.history.done && st.word.done && d.n < 7) target = d.n + 1;
+    }
+  }
+  parentAction(null, "/api/parent/unlock", { unlockedDay: target },
+    checkbox.checked ? "Todos os mundos liberados! 🗺️" : "Mundos voltaram a desbloquear um por dia.");
+}
+// ----- Editor de afazeres de casa -----
+function setHomeEditDay(n) {
+  ppDraft.homeDay = n;
+  ppDraft.home = homeMissions(n).map(m => ({ ...m }));
+  const scroll = window.scrollY;
+  openParent(true);
+  window.scrollTo({ top: scroll });
+}
+function addHome() {
+  if (ppDraft.home.length >= 14) return ppSetNotice("error", "São no máximo 14 afazeres por dia.");
+  ppDraft.home.push({ id: "afazer-" + Date.now().toString(36), icon: "🧹", title: "", desc: "", stars: 2 });
+  const scroll = window.scrollY;
+  openParent(true);
+  window.scrollTo({ top: scroll });
+  const inputs = document.querySelectorAll("#homeEditor .pp-home-row:last-child input[type=text]");
+  if (inputs[1]) { inputs[1].scrollIntoView({ block: "center" }); inputs[1].focus(); }
+}
+function removeHome(i) {
+  if (ppDraft.home.length <= 1) return ppSetNotice("error", "Deixe pelo menos um afazer por dia.");
+  ppDraft.home.splice(i, 1);
+  const scroll = window.scrollY;
+  openParent(true);
+  window.scrollTo({ top: scroll });
+}
+function moveHome(i, dir) {
+  const j = i + dir;
+  if (j < 0 || j >= ppDraft.home.length) return;
+  [ppDraft.home[i], ppDraft.home[j]] = [ppDraft.home[j], ppDraft.home[i]];
+  const scroll = window.scrollY;
+  openParent(true);
+  window.scrollTo({ top: scroll });
+}
+async function saveHomeMissions(btn) {
+  const missions = ppDraft.home.map(m => ({
+    id: m.id, icon: String(m.icon || "🧹").trim() || "🧹",
+    title: String(m.title || "").trim(), desc: String(m.desc || "").trim(),
+    stars: Math.min(20, Math.max(1, Math.floor(Number(m.stars) || 0))),
+  }));
+  const bad = missions.findIndex(m => !m.title || !m.stars);
+  if (bad >= 0) {
+    ppSetNotice("error", "Confira o afazer " + (bad + 1) + ": ele precisa de nome e estrelas.");
+    const rows = document.querySelectorAll("#homeEditor .pp-home-row");
+    const el = rows[bad]?.querySelectorAll("input[type=text]")[1];
+    if (el) { el.classList.add("err"); el.scrollIntoView({ block: "center" }); el.focus(); }
+    return;
+  }
+  await parentAction(btn, "/api/parent/home-missions",
+    { day: ppDraft.homeDay, missions, applyAll: Boolean(ppDraft.homeApplyAll) },
+    ppDraft.homeApplyAll ? "Afazeres salvos para todos os dias! 🧹" : `Afazeres do Dia ${ppDraft.homeDay} salvos! 🧹`);
+}
+async function changeSecret(btn, which) {
+  const input = which === "child" ? $("#newChildCode") : $("#newParentCode");
+  const code = input.value;
+  if (code.length < 4) {
+    ppSetNotice("error", "Use pelo menos 4 caracteres no novo código.");
+    input.classList.add("err"); input.focus();
+    return;
+  }
+  const oldText = btn.textContent;
+  btn.disabled = true; btn.textContent = "Trocando…";
+  ppSetNotice("busy", "Trocando…");
+  try {
+    await post("/api/parent/change-secret", { which, newCode: code });
+    input.value = "";
+    ppSetNotice("ok", which === "child" ? "Código da criança trocado com sucesso! 🔑" : "Senha da Mamãe Lana trocada com sucesso! 🔑");
+    toast("Trocado com sucesso! 🔑");
+  } catch (e) {
+    ppSetNotice("error", "Não consegui trocar: " + e.message);
+  } finally {
+    btn.disabled = false; btn.textContent = oldText;
+  }
+}
+async function resetAll(btn) {
+  const confirm = $("#resetConfirm").value.trim();
+  if (confirm !== "ZERAR") {
+    ppSetNotice("error", "Para zerar, digite ZERAR no campo de confirmação.");
+    const el = $("#resetConfirm"); el.classList.add("err"); el.focus();
+    return;
+  }
+  await parentAction(btn, "/api/parent/reset", { confirm }, "Tudo zerado. Começando do Dia 1! 🌱");
+}
+
+// ---------- Início da página e tempo de uso ----------
+setInterval(() => {
+  if (role === "child" && !document.hidden) post("/api/time", { seconds: 30 }).catch(() => {});
+}, 30000);
+(async function init() {
+  try {
+    await refresh();
+    day = S.unlockedDay; resetDayEphemeral(); renderApp();
+  } catch { renderLogin(); }
+})();
+</script>
+</body>
+</html>

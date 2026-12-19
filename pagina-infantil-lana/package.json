@@ -1,0 +1,1 @@
+{"engines":{"bun":">=1.0.0"},"name":"pagina-infantil-privada","private":true,"scripts":{"dev":"bun --watch server.ts","start":"bun server.ts"},"type":"module","version":"1.0.0"}
