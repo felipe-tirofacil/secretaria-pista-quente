@@ -52,6 +52,14 @@ svg{display:block}
 .logo-mago{position:absolute;left:14px;bottom:14px;width:52px;height:52px;border-radius:50%;display:block;border:2px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.35)}
 .btn-sair{position:absolute;top:12px;right:12px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:.85rem;font-weight:700;line-height:1;text-decoration:none;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35)}
 .btn-sair svg{width:16px;height:16px}
+/* botão discreto de atualizar a página (modo aplicativo instalado) */
+.capa-acoes{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px}
+.capa-acoes .btn-sair{position:static}
+.btn-atualizar{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);cursor:pointer}
+.btn-atualizar svg{width:16px;height:16px}
+.btn-atualizar:active{transform:scale(.94)}
+.btn-atualizar.girando svg{animation:atualizar-girar .8s linear infinite}
+@keyframes atualizar-girar{to{transform:rotate(360deg)}}
 
 /* ---------- saudação abaixo da capa ---------- */
 .topo{background:var(--bg);color:var(--ink);padding:16px 16px 4px;text-align:center}
@@ -506,7 +514,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
 <div class="capa-wrap">
   <img class="capa-aluna" src="assets/capa-3-fotos.jpg" alt="Thamyres Baumgratz" width="1920" height="900">
   <img class="logo-mago" src="assets/logo-mago.png" alt="Logo Mago" width="52" height="52">
-  <a class="btn-sair" href="/sair" aria-label="Sair da página de treino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair</a>
+  <div class="capa-acoes"><button type="button" class="btn-atualizar" id="btnAtualizarPagina" aria-label="Atualizar a página" title="Atualizar a página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button><a class="btn-sair" href="/sair" aria-label="Sair da página de treino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair</a></div>
 </div>
 <header class="topo">
   <p class="topo-ola">Olá, Thamyres</p>
@@ -2047,6 +2055,121 @@ var fotoAtual=null,logoAtual=null;
     .then(function(r){return r.json();})
     .then(function(d){if(d&&d.ok)aplicar(d.ajustes);})
     .catch(function(){});
+})();
+</script>
+
+<script>
+/* botão discreto de atualizar: recarrega buscando a versão nova no
+   servidor, para quem usa a página como aplicativo instalado. Se houver
+   treino em andamento, as séries marcadas e a observação digitada ficam
+   guardadas neste aparelho e voltam depois de atualizar; o marcador em
+   si já volta do servidor ao abrir a página. */
+(function(){
+  var slug=(location.pathname.split('/').filter(Boolean)[0]||'aluno');
+  var chave='magoAtualizarEstado:'+slug;
+  function treinoSelecionado(){
+    var t=document.querySelector('.tab[aria-selected="true"]');
+    return t?t.dataset.tab:'A';
+  }
+  function guardarEstado(){
+    try{
+      var series=[];
+      document.querySelectorAll('#carrossel .slide').forEach(function(slide,i){
+        slide.querySelectorAll('.set-btn').forEach(function(b,j){
+          if(b.classList.contains('done'))series.push([i,j]);
+        });
+      });
+      var campoObs=document.getElementById('obsTexto');
+      var obs=campoObs?campoObs.value:'';
+      if(!series.length&&!obs.trim()&&!window.magoTreinoAtivo){
+        localStorage.removeItem(chave);return;
+      }
+      localStorage.setItem(chave,JSON.stringify({
+        treino:(window.magoTreinoAtivo&&window.magoTreinoAtivo.treino)||treinoSelecionado(),
+        series:series,obs:obs,quando:Date.now()
+      }));
+    }catch(e){}
+  }
+  function aplicarEstado(estado){
+    var slides=document.querySelectorAll('#carrossel .slide');
+    (estado.series||[]).forEach(function(par){
+      var slide=slides[par[0]];if(!slide)return;
+      var botoes=slide.querySelectorAll('.set-btn');
+      var b=botoes[par[1]];if(!b)return;
+      b.classList.add('done');b.setAttribute('aria-pressed','true');
+    });
+    document.querySelectorAll('#carrossel .card').forEach(function(card){
+      if(typeof atualizarExFeito==='function')atualizarExFeito(card);
+    });
+    if(estado.obs){
+      var campoObs=document.getElementById('obsTexto');
+      if(campoObs&&!campoObs.value){
+        campoObs.value=estado.obs;
+        campoObs.dispatchEvent(new Event('input'));
+      }
+    }
+  }
+  function restaurarEstado(){
+    var estado=null;
+    try{estado=JSON.parse(localStorage.getItem(chave)||'null');}catch(e){}
+    if(!estado)return;
+    if(!estado.quando||Date.now()-estado.quando>6*60*60*1000){
+      try{localStorage.removeItem(chave);}catch(e){}
+      return;
+    }
+    var tentativas=0;
+    var relogio=setInterval(function(){
+      tentativas++;
+      /* espera o marcador voltar do servidor e abrir o treino certo */
+      if(treinoSelecionado()===estado.treino||tentativas>20){
+        clearInterval(relogio);
+        if(treinoSelecionado()!==estado.treino&&typeof abrirTreino==='function'){
+          abrirTreino(estado.treino);
+        }
+        aplicarEstado(estado);
+        try{localStorage.removeItem(chave);}catch(e){}
+      }
+    },300);
+  }
+  /* chegou pelo botão de atualizar: busca capa e GIFs novos também,
+     sem o cache de um dia dos arquivos, e limpa o endereço */
+  try{
+    var params=new URLSearchParams(location.search);
+    if(params.has('atualizar')){
+      var marca=params.get('atualizar');
+      var furarCache=function(){
+        document.querySelectorAll('img[src*="assets/"]').forEach(function(img){
+          var src=img.getAttribute('src');
+          if(src&&src.indexOf('atualizar=')<0){
+            img.setAttribute('src',src+(src.indexOf('?')<0?'?':'&')+'atualizar='+marca);
+          }
+        });
+      };
+      /* repete por alguns segundos: os Ajustes reaplicam a capa e o
+         marcador remonta o carrossel depois que a página abre */
+      furarCache();
+      [400,1200,2500,4000].forEach(function(ms){setTimeout(furarCache,ms);});
+      history.replaceState(null,'',location.pathname);
+    }
+  }catch(e){}
+  var btn=document.getElementById('btnAtualizarPagina');
+  if(btn)btn.addEventListener('click',function(){
+    guardarEstado();
+    btn.classList.add('girando');
+    btn.disabled=true;
+    location.replace(location.pathname+'?atualizar='+Date.now());
+  });
+  /* fechar e abrir no meio do treino também não perde as séries */
+  window.addEventListener('beforeunload',function(){
+    if(window.magoTreinoAtivo)guardarEstado();
+  });
+  /* treino finalizado: limpa o estado guardado para não voltar depois */
+  document.addEventListener('mago-treino-mudou',function(){
+    if(!window.magoTreinoAtivo){
+      try{localStorage.removeItem(chave);}catch(e){}
+    }
+  });
+  restaurarEstado();
 })();
 </script>
 </body>
