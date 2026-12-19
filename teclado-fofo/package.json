@@ -1,1 +1,1 @@
-{"engines":{"bun":">=1.0.0"},"name":"teclado-da-yana","private":true,"scripts":{"dev":"bun --watch server.ts","start":"bun server.ts"},"type":"module","version":"1.0.0"}
+{"engines":{"node":">=18"},"name":"teclado-da-yana","private":true,"scripts":{"start":"node server.js"},"version":"1.0.0"}
