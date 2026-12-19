@@ -145,3 +145,13 @@ e passa a valer no lugar das variáveis.
   só com o conteúdo já aprendido. Revisar não dá estrela nem moeda de
   novo, não chama o servidor e respeita o som desligado no painel
   (ouvir só com o som ligado).
+
+## 4 semanas (19/12/2026)
+Semana 1 é a original; Semanas 2 a 4 têm missões novas por tema e idade.
+O próximo dia só libera às 6h da manhã (America/Sao_Paulo) depois de
+concluir inglês, história e palavra do dia, inclusive na virada de
+semana. Ao concluir o Dia 7 da Semana 4, o perfil bloqueia na hora com o
+botão flutuante "Peça pro Papai e Mamãe pagar o APP para liberar novas
+aventuras", sem apagar nada, até Felipe mandar liberar novas semanas
+(state.releasedWeeks / state.blocked). Painel do pai/mãe continua
+acessível, sem liberação antecipada nem desbloqueio próprio.

@@ -325,6 +325,18 @@
   .review-done span{background:#f0e6ff;color:#5a32c4;border-radius:999px;padding:8px 14px;font-weight:900;font-size:15px}
 
 
+
+  /* 4 semanas + botão flutuante de assinatura */
+  .week-tabs{display:flex;gap:8px;margin:10px 0 2px;flex-wrap:wrap}
+  .week-tab{flex:1;min-width:64px;border:3px solid #eadcff;background:#fff;border-radius:16px;padding:8px 4px;font-weight:900;color:#6f6390;cursor:pointer;font-size:14px}
+  .week-tab.sel{background:#7c4dff;border-color:#7c4dff;color:#fff}
+  .week-tab.locked{opacity:.55}
+  .unlock-note{background:#fff7e0;border:2px dashed #f5a623;border-radius:16px;padding:12px 14px;font-weight:800;color:#7a4d03;text-align:center;margin-top:10px}
+  #btnAssinatura{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom));z-index:60;max-width:min(92vw,430px);background:linear-gradient(135deg,#ff7a59,#ff5d8f);color:#fff;border:0;border-radius:999px;padding:16px 22px;font-size:17px;font-weight:900;line-height:1.25;box-shadow:0 12px 30px rgba(255,93,143,.45);cursor:pointer;animation:assinaturaPulso 1.8s ease-in-out infinite}
+  @keyframes assinaturaPulso{0%,100%{transform:translateX(-50%) scale(1)}50%{transform:translateX(-50%) scale(1.04)}}
+  .lock-screen{text-align:center;padding:34px 18px 150px}
+  .lock-screen .lock-owl{font-size:76px;line-height:1}
+  .lock-screen h1{font-size:28px;font-weight:900;margin:14px 0 6px}
 </style>
 </head>
 <body>
@@ -338,6 +350,7 @@
   <main class="wrap" id="view"></main>
   <nav class="bottom"><div class="in" id="bottomNav"></div></nav>
 </div>
+<button type="button" id="btnAssinatura" style="display:none" onclick="openAssinatura()">Peça pro Papai e Mamãe pagar o APP para liberar novas aventuras</button>
 <div id="modalRoot"></div>
 <div id="photoRoot"></div>
 <div id="toast" role="status"></div>
@@ -607,6 +620,90 @@ const SHOP = [
   {id:"laco",icon:"🎀",title:"Laço bonito",cost:20},{id:"oculos",icon:"🕶️",title:"Óculos estilosos",cost:30},
   {id:"chapeu",icon:"👒",title:"Chapéu de sol",cost:40},{id:"fones",icon:"🎧",title:"Fones de música",cost:50},
   {id:"coroa",icon:"👑",title:"Coroa de princesa",cost:80},{id:"varinha",icon:"🪄",title:"Varinha mágica",cost:100}];
+
+// ---------- Semanas 2 a 4 ----------
+DAYS.push(
+{ n:8, name:"Fazenda Alegre", emoji:"🚜", theme:"Fazenda", words:[["cow", "vaca", "🐄"], ["pig", "porco", "🐷"], ["horse", "cavalo", "🐴"], ["duck", "pato", "🦆"]], sentence:"The cow is big", sentencePt:"", history:{ title:"A fazenda e o campo", text:"Muita comida que chega à nossa mesa vem da fazenda: leite, ovos, frutas e verduras. Quem trabalha no campo acorda cedo e cuida dos animais e das plantações. Perto de Cabo Frio também há sítios e fazendas que abastecem a cidade.", event:["Semana 2", "A fazenda e o campo"], question:"De onde vem muita comida da nossa mesa?", options:["Da fazenda", "Do shopping", "Do mar"], correctIndex:0 }, word:{"w": "cultivar", "meaning": "plantar e cuidar até crescer", "example": "Cultivar uma horta pede paciência."}, home:[["s2-ajudar-regar", "🪴", "Regar com cuidado", "Regue uma plantinha com pouca água."], ["s2-guardar-calcados", "👟", "Sapatos em fila", "Deixe os sapatos um do lado do outro."], ["s2-separar-roupa", "👕", "Roupa do dia seguinte", "Separe a roupa de amanhã com ajuda de um adulto."]], art:{ title:"Animais de papelão da fazenda", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"memory" },
+{ n:9, name:"Mar Azul", emoji:"🌊", theme:"Mar", words:[["wave", "onda", "🌊"], ["boat", "barco", "⛵"], ["shell", "concha", "🐚"], ["sand", "areia", "🏖️"]], sentence:"I see a boat", sentencePt:"", history:{ title:"Os pescadores do mar", text:"Há muito tempo, pescadores saem de barco bem cedinho para pescar. Em Cabo Frio, o mar e a lagoa sempre fizeram parte da vida das famílias. O peixe fresquinho alimenta a cidade e o trabalho do pescador pede coragem e cuidado com o tempo.", event:["Semana 2", "Os pescadores do mar"], question:"Quem sai de barco cedinho para pescar?", options:["O pescador", "O professor", "O padeiro"], correctIndex:0 }, word:{"w": "horizonte", "meaning": "a linha onde o céu encontra o mar", "example": "O barco sumiu no horizonte."}, home:[["s2-toalha", "🏖️", "Guardar a toalha", "Dobre a toalha e guarde no lugar."], ["s2-copos", "🥤", "Levar os copos", "Leve os copos para a pia com cuidado."], ["s2-desenho-mar", "🌊", "Desenho do mar", "Desenhe o mar e mostre para a família."]], art:{ title:"Barquinho de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:10, name:"Jardim Florido", emoji:"🌷", theme:"Jardim", words:[["bee", "abelha", "🐝"], ["butterfly", "borboleta", "🦋"], ["leaf", "folha", "🍃"], ["seed", "semente", "🌱"]], sentence:"The bee is small", sentencePt:"", history:{ title:"Jardins que enfeitam", text:"Jardins deixam a cidade mais bonita e fresquinha. As flores chamam abelhas e borboletas, que ajudam as plantas a fazer sementes. Cuidar de um jardim é cuidar da natureza pertinho de casa, em Cabo Frio e em qualquer lugar.", event:["Semana 2", "Jardins que enfeitam"], question:"Quem ajuda as flores a fazer sementes?", options:["As pedras", "As abelhas e borboletas", "Os carros"], correctIndex:1 }, word:{"w": "polinização", "meaning": "o trabalho das abelhas nas flores", "example": "A polinização ajuda as plantas a dar frutos."}, home:[["s2-plantinha", "🌱", "Cuidar da plantinha", "Veja se a plantinha precisa de água."], ["s2-folhas", "🍃", "Juntar folhas secas", "Junte as folhas secas do cantinho."], ["s2-cartao-flor", "🌷", "Cartão com flor", "Desenhe uma flor num cartão para alguém."]], art:{ title:"Borboleta de papel dobrado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"spell" },
+{ n:11, name:"Dia de Chuva", emoji:"🌧️", theme:"Clima", words:[["rain", "chuva", "🌧️"], ["cloud", "nuvem", "☁️"], ["wind", "vento", "💨"], ["rainbow", "arco-íris", "🌈"]], sentence:"I like the rain", sentencePt:"", history:{ title:"A chuva e os rios", text:"A chuva enche os rios e as lagoas e molha a terra para as plantas crescerem. Antigamente, as pessoas guardavam água da chuva em potes e cisternas. Hoje a gente também precisa economizar água, porque ela é um tesouro.", event:["Semana 2", "A chuva e os rios"], question:"Para que a chuva é importante?", options:["Para encher rios e molhar a terra", "Para apagar o sol", "Para fazer barulho"], correctIndex:0 }, word:{"w": "tempestade", "meaning": "chuva forte com vento e trovão", "example": "A tempestade passou rapidinho."}, home:[["s2-guarda-chuva", "☂️", "Guardar o guarda-chuva", "Deixe o guarda-chuva secando no lugar certo."], ["s2-janela", "🪟", "Fechar a janela", "Feche a janela se a chuva apertar, com um adulto."], ["s2-livro-chuva", "📖", "Historinha de chuva", "Leia ou ouça uma historinha curtinha."]], art:{ title:"Nuvem de algodão com chuva de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"memory" },
+{ n:12, name:"Floresta Verde", emoji:"🌲", theme:"Floresta", words:[["monkey", "macaco", "🐵"], ["frog", "sapo", "🐸"], ["snake", "cobra", "🐍"], ["owl", "coruja", "🦉"]], sentence:"The frog can jump", sentencePt:"", history:{ title:"A mata atlântica", text:"Perto do litoral brasileiro existe uma floresta muito rica chamada Mata Atlântica. Nela vivem micos, tucanos, preguiças e muitas árvores. Proteger a mata é proteger a casa desses animais e o ar limpinho que a gente respira.", event:["Semana 2", "A mata atlântica"], question:"Qual animal vive na Mata Atlântica?", options:["O pinguim", "O camelo", "O mico"], correctIndex:2 }, word:{"w": "preservar", "meaning": "cuidar para não acabar", "example": "Preservar a mata é nosso dever."}, home:[["s2-brinquedos-tipo", "🧩", "Separar brinquedos", "Separe os brinquedos por tipo."], ["s2-mesa-limpa", "🧽", "Limpar a mesinha", "Passe um paninho na sua mesinha."], ["s2-som-animais", "🐸", "Imitar sons", "Imite o som de três animais para a família adivinhar."]], art:{ title:"Coruja de rolo de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:13, name:"Céu da Noite", emoji:"🌙", theme:"Noite", words:[["star", "estrela", "⭐"], ["sky", "céu", "🌌"], ["night", "noite", "🌙"], ["dream", "sonho", "💤"]], sentence:"I see a star", sentencePt:"", history:{ title:"As estrelas guiam", text:"Antigamente, sem celular nem mapa no bolso, os navegadores olhavam as estrelas para saber o caminho no mar. Os povos indígenas também conheciam o céu e contavam histórias sobre as constelações. O céu da noite é um livro de histórias bem antigo.", event:["Semana 2", "As estrelas guiam"], question:"Quem usava as estrelas para se guiar no mar?", options:["Os padeiros", "Os navegadores", "Os motoristas"], correctIndex:1 }, word:{"w": "universo", "meaning": "tudo o que existe: estrelas, planetas e céu", "example": "O universo é imenso e misterioso."}, home:[["s2-pijama", "🌙", "Pijama prontinho", "Deixe o pijama separado para a noite."], ["s2-dentes-noite", "🪥", "Dentes antes de dormir", "Escove os dentes antes de deitar."], ["s2-boa-noite", "💛", "Boa noite carinhoso", "Dê boa noite para todo mundo da casa."]], art:{ title:"Céu estrelado de papel escuro", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"spell" },
+{ n:14, name:"Animais Bebês", emoji:"🐣", theme:"Bebês animais", words:[["chick", "pintinho", "🐣"], ["puppy", "filhote de cachorro", "🐶"], ["kitten", "gatinho", "🐱"], ["egg", "ovo", "🥚"]], sentence:"The chick is yellow", sentencePt:"", history:{ title:"Filhotes e cuidado", text:"Todo filhote precisa de cuidado: comida, água, carinho e um lugar seguro para dormir. Na natureza, as mães animais protegem os bebês até eles crescerem fortes. Em casa, a gente também cuida de quem é pequeno.", event:["Semana 2", "Filhotes e cuidado"], question:"Do que todo filhote precisa?", options:["De cuidado e carinho", "De ficar sozinho", "De barulho alto"], correctIndex:0 }, word:{"w": "instinto", "meaning": "saber natural dos animais", "example": "O instinto guia a tartaruga até o mar."}, home:[["s2-cuidar-bichinho", "🐣", "Cuidar com carinho", "Ajude a cuidar de um bichinho ou de uma plantinha."], ["s2-caixa-brinquedos", "🧸", "Caixa de brinquedos", "Guarde tudo na caixa de brinquedos."], ["s2-desenho-bebe", "🎨", "Desenho de filhote", "Desenhe um filhotinho bem fofo."]], art:{ title:"Pintinho saindo do ovo de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:15, name:"Escola Feliz", emoji:"🎒", theme:"Escola", words:[["book", "livro", "📚"], ["pencil", "lápis", "✏️"], ["school", "escola", "🏫"], ["teacher", "professora", "👩‍🏫"]], sentence:"I have a book", sentencePt:"", history:{ title:"A primeira escola", text:"As primeiras escolas do Brasil foram criadas há muito tempo pelos padres jesuítas, que ensinavam as crianças a ler e escrever. Hoje, toda criança tem direito de ir à escola, aprender e brincar com os colegas.", event:["Semana 3", "A primeira escola"], question:"Quem criou as primeiras escolas do Brasil?", options:["Os pescadores", "Os bombeiros", "Os padres jesuítas"], correctIndex:2 }, word:{"w": "conhecimento", "meaning": "o que a gente aprende e guarda", "example": "Conhecimento é um tesouro que ninguém rouba."}, home:[["s3-mochila-escola", "🎒", "Mochila da escola", "Confira a mochila para amanhã."], ["s3-lapis-lugar", "✏️", "Lápis no estojo", "Guarde os lápis no estojo."], ["s3-recado-professora", "💌", "Recado gentil", "Desenhe um recado gentil para a professora."]], art:{ title:"Mochila de papel colorida", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"memory" },
+{ n:16, name:"Minha Casa", emoji:"🏠", theme:"Casa", words:[["house", "casa", "🏠"], ["door", "porta", "🚪"], ["window", "janela", "🪟"], ["bed", "cama", "🛏️"]], sentence:"This is my house", sentencePt:"", history:{ title:"Casas de antigamente", text:"As casas de antigamente eram feitas de barro, madeira e palha. Em Cabo Frio, ainda existem construções bem antigas que contam a história da cidade. O Forte São Mateus guarda a entrada da lagoa há mais de 400 anos, e a cidade foi fundada em 1615.", event:["Semana 3", "Casas de antigamente"], question:"Do que eram feitas muitas casas antigas?", options:["De plástico", "De barro, madeira e palha", "De vidro espelhado"], correctIndex:1 }, word:{"w": "arquitetura", "meaning": "a arte de desenhar construções", "example": "A arquitetura antiga encanta os visitantes."}, home:[["s3-cama-arrumada", "🛏️", "Cama arrumadinha", "Estique o lençol da sua cama."], ["s3-porta-fechada", "🚪", "Porta com cuidado", "Feche a porta devagarinho, sem bater."], ["s3-ajudar-cozinha", "🍳", "Ajudar na cozinha", "Ajude a guardar a louça seca."]], art:{ title:"Casinha de caixa de papelão", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:17, name:"Roupas Coloridas", emoji:"👗", theme:"Roupas", words:[["shirt", "camiseta", "👕"], ["dress", "vestido", "👗"], ["shoes", "sapatos", "👟"], ["hat", "chapéu", "🎩"]], sentence:"I like my dress", sentencePt:"", history:{ title:"Roupas de cada época", text:"As roupas mudam com o tempo: antigamente as pessoas usavam vestidos longos e chapéus grandes. Hoje a gente usa camiseta, tênis e roupa confortável para brincar. A roupa também protege do sol, do frio e da chuva.", event:["Semana 3", "Roupas de cada época"], question:"Para que a roupa também serve?", options:["Para proteger do sol e do frio", "Para fazer barulho", "Para voar"], correctIndex:0 }, word:{"w": "elegância", "meaning": "beleza com simplicidade", "example": "Ela se vestiu com elegância."}, home:[["s3-roupa-gaveta", "👗", "Roupa na gaveta", "Guarde uma roupa dobrada na gaveta."], ["s3-sapatos-par", "👟", "Par de sapatos", "Junte os pares de sapatos."], ["s3-escolher-look", "🎩", "Escolher a roupa", "Escolha a roupa de amanhã e deixe separada."]], art:{ title:"Roupinhas de papel para boneca", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"spell" },
+{ n:18, name:"Caixa de Brinquedos", emoji:"🧸", theme:"Brinquedos", words:[["ball", "bola", "⚽"], ["doll", "boneca", "🪆"], ["kite", "pipa", "🪁"], ["toy", "brinquedo", "🧸"]], sentence:"I have a ball", sentencePt:"", history:{ title:"Brinquedos de antigamente", text:"Antes de existirem videogames, as crianças brincavam de pipa, pião, bola de meia e amarelinha desenhada no chão. Muitos brinquedos eram feitos em casa, com madeira, pano e papel. Brincar fora da tela continua sendo uma delícia.", event:["Semana 3", "Brinquedos de antigamente"], question:"Qual brinquedo antigo voa no céu?", options:["O pião", "A amarelinha", "A pipa"], correctIndex:2 }, word:{"w": "criatividade", "meaning": "inventar coisas novas e diferentes", "example": "A criatividade transforma papel em arte."}, home:[["s3-bola-lugar", "⚽", "Bola no lugar", "Guarde a bola depois de brincar."], ["s3-boneca-cama", "🪆", "Boneca descansando", "Deixe a boneca ou o bichinho de pelúcia arrumado."], ["s3-brinquedo-doar", "🎁", "Brinquedo para doar", "Separe um brinquedo bom para doar."]], art:{ title:"Pipa de papel colorida", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"memory" },
+{ n:19, name:"Passeio de Transporte", emoji:"🚌", theme:"Transporte", words:[["car", "carro", "🚗"], ["bus", "ônibus", "🚌"], ["bike", "bicicleta", "🚲"], ["train", "trem", "🚂"]], sentence:"The bus is yellow", sentencePt:"", history:{ title:"Caminhos e transportes", text:"Antigamente, as pessoas viajavam a pé, a cavalo e de barco. Depois vieram os trens, os ônibus e os carros. Em Cabo Frio, muita gente se locomove de bicicleta e a pé para ir à praia e à lagoa.", event:["Semana 3", "Caminhos e transportes"], question:"Como as pessoas viajavam antigamente?", options:["De metrô", "A pé, a cavalo e de barco", "De avião"], correctIndex:1 }, word:{"w": "itinerário", "meaning": "o caminho planejado de uma viagem", "example": "O itinerário passa pela lagoa."}, home:[["s3-capacete", "🚲", "Capacete guardado", "Guarde o capacete ou o boné no lugar."], ["s3-olhar-rua", "🛣️", "Olhar antes de atravessar", "Treine olhar para os dois lados com um adulto."], ["s3-desenho-onibus", "🚌", "Desenho do ônibus", "Desenhe um ônibus bem colorido."]], art:{ title:"Ônibus de caixa de papelão", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:20, name:"Quem Ajuda a Cidade", emoji:"🧑‍🚒", theme:"Profissões", words:[["doctor", "médica", "👩‍⚕️"], ["firefighter", "bombeiro", "🧑‍🚒"], ["baker", "padeiro", "👨‍🍳"], ["farmer", "fazendeiro", "🧑‍🌾"]], sentence:"The doctor helps me", sentencePt:"", history:{ title:"Quem cuida da cidade", text:"Muitas pessoas trabalham para a cidade funcionar: o lixeiro, a professora, o médico, o bombeiro e o padeiro. Cada trabalho é importante e merece respeito e um obrigada bem sincero.", event:["Semana 3", "Quem cuida da cidade"], question:"Quem apaga incêndios?", options:["O bombeiro", "O padeiro", "O fazendeiro"], correctIndex:0 }, word:{"w": "dedicação", "meaning": "fazer com capricho e esforço", "example": "A dedicação dela merece aplausos."}, home:[["s3-agradecer", "🙏", "Agradecer quem ajuda", "Agradeça alguém que ajuda a sua família."], ["s3-cartao-ajuda", "💌", "Cartão de obrigada", "Faça um cartão de obrigada para alguém."], ["s3-ajudar-vizinho", "🏠", "Ajudar em casa", "Faça uma ajudinha sem ninguém pedir."]], art:{ title:"Cartão de agradecimento dobrado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"spell" },
+{ n:21, name:"Ruas da Minha Cidade", emoji:"🏙️", theme:"Cidade", words:[["street", "rua", "🛣️"], ["park", "praça", "🌳"], ["shop", "loja", "🏪"], ["bridge", "ponte", "🌉"]], sentence:"I play in the park", sentencePt:"", history:{ title:"A minha cidade", text:"Cabo Frio é a cidade onde você mora, no estado do Rio de Janeiro, na Região dos Lagos. O Forte São Mateus guarda a entrada da lagoa há mais de 400 anos, e a cidade foi fundada em 1615. Conhecer a história da nossa cidade ajuda a cuidar dela com carinho.", event:["Semana 3", "A minha cidade"], question:"Em qual estado fica a sua cidade?", options:["Bahia", "Paraná", "Rio de Janeiro"], correctIndex:2 }, word:{"w": "patrimônio", "meaning": "tesouro histórico de um lugar", "example": "O forte é patrimônio da cidade."}, home:[["s3-lixo-lixeira", "🗑️", "Lixo na lixeira", "Jogue o lixo no lugar certo."], ["s3-praca-cuidado", "🌳", "Cuidar da praça", "Se for à praça, deixe tudo limpinho."], ["s3-mapa-rua", "🗺️", "Mapa da rua", "Desenhe a sua rua e a sua casa."]], art:{ title:"Mapa da minha rua desenhado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:22, name:"Família e Sentimentos", emoji:"💛", theme:"Sentimentos", words:[["happy", "feliz", "😊"], ["sad", "triste", "😢"], ["love", "amor", "❤️"], ["friend", "amiga", "👧"]], sentence:"I am happy", sentencePt:"", history:{ title:"Famílias de muitos jeitos", text:"As famílias podem ser grandes ou pequenas, com mãe, pai, avós, tios e irmãos. O que faz uma família é o amor e o cuidado de uns com os outros. No Brasil, as famílias têm origens de muitos lugares do mundo.", event:["Semana 4", "Famílias de muitos jeitos"], question:"O que faz uma família?", options:["O carro da família", "O amor e o cuidado", "O tamanho da casa"], correctIndex:1 }, word:{"w": "convivência", "meaning": "viver bem junto com os outros", "example": "A boa convivência começa com respeito."}, home:[["s4-abraco-familia", "💛", "Abraço em família", "Dê um abraço apertado em alguém da família."], ["s4-falar-sentimento", "😊", "Falar do sentimento", "Conte como você está se sentindo hoje."], ["s4-bilhete-amor", "❤️", "Bilhete de amor", "Desenhe um coração para alguém especial."]], art:{ title:"Coração de papel com foto desenhada", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"memory" },
+{ n:23, name:"Corpo Saudável", emoji:"🍎", theme:"Saúde", words:[["water", "água", "💧"], ["fruit", "fruta", "🍓"], ["soap", "sabonete", "🧼"], ["sleep", "dormir", "😴"]], sentence:"I drink water", sentencePt:"", history:{ title:"Saúde é tesouro", text:"Comer frutas e verduras, beber água, dormir bem e brincar ao ar livre deixam o corpo forte. Lavar as mãos e escovar os dentes espantam os micróbios. Cuidar da saúde é cuidar de você todos os dias.", event:["Semana 4", "Saúde é tesouro"], question:"O que deixa o corpo forte?", options:["Frutas, água e sono bom", "Só doces", "Ficar sem dormir"], correctIndex:0 }, word:{"w": "nutrição", "meaning": "alimentação que faz o corpo bem", "example": "Boa nutrição dá força para estudar."}, home:[["s4-agua-dia", "💧", "Beber água", "Beba água ao longo do dia."], ["s4-fruta-lanche", "🍓", "Fruta no lanche", "Coma uma frutinha no lanche."], ["s4-maos-lavadas", "🧼", "Mãos lavadas", "Lave as mãos antes de comer."]], art:{ title:"Prato saudável de papel picado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:24, name:"Hora do Esporte", emoji:"⚽", theme:"Esporte", words:[["run", "correr", "🏃"], ["jump", "pular", "🤸"], ["swim", "nadar", "🏊"], ["dance", "dançar", "💃"]], sentence:"I can jump", sentencePt:"", history:{ title:"Esporte e amizade", text:"O Brasil ama esporte: futebol na praia, vôlei, natação e corrida. O esporte ensina a trabalhar em equipe, respeitar as regras e comemorar junto. Ganhar é bom, mas brincar junto é ainda melhor.", event:["Semana 4", "Esporte e amizade"], question:"O que o esporte ensina?", options:["Brigar com os amigos", "Ficar sozinho", "Trabalhar em equipe"], correctIndex:2 }, word:{"w": "superação", "meaning": "vencer uma dificuldade com esforço", "example": "A superação dela emocionou todo mundo."}, home:[["s4-pular-corda", "🤸", "Pular e mexer o corpo", "Pule ou dance por cinco minutinhos."], ["s4-alongar", "🧘", "Alongar o corpinho", "Estique os braços bem alto e respire fundo."], ["s4-guardar-bola", "⚽", "Guardar o material", "Guarde a bola ou o material do exercício."]], art:{ title:"Medalha de papel dourado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"spell" },
+{ n:25, name:"Música e Arte", emoji:"🎨", theme:"Arte", words:[["music", "música", "🎵"], ["paint", "tinta", "🎨"], ["song", "canção", "🎤"], ["drum", "tambor", "🥁"]], sentence:"I like music", sentencePt:"", history:{ title:"Música brasileira", text:"O Brasil tem ritmos alegres como samba, forró e marchinha de carnaval. A música conta histórias e junta as pessoas para dançar e cantar. Cada região do país tem seus instrumentos e suas festas.", event:["Semana 4", "Música brasileira"], question:"Qual ritmo é bem brasileiro?", options:["O barulho do carro", "O samba", "O silêncio"], correctIndex:1 }, word:{"w": "harmonia", "meaning": "sons e cores combinando bem", "example": "A harmonia da música acalma."}, home:[["s4-cantar-familia", "🎤", "Cantar para a família", "Cante uma musiquinha para a família."], ["s4-arte-parede", "🎨", "Arte na parede", "Mostre uma arte sua num lugar especial."], ["s4-ritmo-palmas", "🥁", "Ritmo com palmas", "Bata palmas no ritmo de uma música."]], art:{ title:"Tambor de lata enfeitado", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"memory" },
+{ n:26, name:"Praia e Lagoa", emoji:"🏖️", theme:"Praia", words:[["beach", "praia", "🏖️"], ["fish", "peixe", "🐠"], ["crab", "caranguejo", "🦀"], ["sun", "sol", "☀️"]], sentence:"I play on the beach", sentencePt:"", history:{ title:"Praias e lagoas", text:"A Região dos Lagos tem praias de areia branquinha e uma lagoa enorme e salgadinha, a Lagoa de Araruama. Quem visita precisa cuidar: lixo na lixeira e respeito aos animais do mar.", event:["Semana 4", "Praias e lagoas"], question:"Como se chama a lagoa enorme da Região dos Lagos?", options:["Lagoa de Araruama", "Lagoa do Parque", "Lago Azul"], correctIndex:0 }, word:{"w": "ecossistema", "meaning": "a natureza trabalhando junta", "example": "O ecossistema da lagoa é delicado."}, home:[["s4-conchas", "🐚", "Conchinhas guardadas", "Guarde conchinhas ou pedrinhas numa caixinha."], ["s4-protetor", "☀️", "Cuidado com o sol", "Lembre do protetor e do chapéu ao sair."], ["s4-desenho-praia", "🏖️", "Desenho da praia", "Desenhe a praia ou a lagoa da sua cidade."]], art:{ title:"Caranguejo de prato de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" },
+{ n:27, name:"Planeta Limpo", emoji:"🌍", theme:"Planeta", words:[["earth", "Terra", "🌍"], ["recycle", "reciclar", "♻️"], ["clean", "limpo", "✨"], ["plant", "plantar", "🌱"]], sentence:"I love the Earth", sentencePt:"", history:{ title:"Cuidar do planeta", text:"Separar o lixo, economizar água e plantar árvores ajuda o planeta. O plástico jogado no mar machuca peixes e tartarugas. Cada criança que cuida da natureza vira guardiã do planeta.", event:["Semana 4", "Cuidar do planeta"], question:"O que ajuda o planeta?", options:["Jogar plástico no mar", "Cortar todas as árvores", "Separar o lixo e economizar água"], correctIndex:2 }, word:{"w": "sustentável", "meaning": "que cuida do futuro do planeta", "example": "Separar o lixo é uma atitude sustentável."}, home:[["s4-separar-lixo", "♻️", "Separar o lixo", "Separe papel e plástico com um adulto."], ["s4-fechar-torneira", "💧", "Fechar a torneira", "Feche a torneira ao escovar os dentes."], ["s4-plantar-semente", "🌱", "Plantar uma semente", "Plante uma sementinha num copinho."]], art:{ title:"Planeta Terra de prato de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"spell" },
+{ n:28, name:"Festa das Aventuras", emoji:"🎉", theme:"Festa", words:[["party", "festa", "🎉"], ["cake", "bolo", "🎂"], ["gift", "presente", "🎁"], ["smile", "sorriso", "😄"]], sentence:"Happy party", sentencePt:"", history:{ title:"Um mês de aventuras", text:"Você aprendeu palavrinhas, historinhas, artes e missões durante quatro semanas. Aprender um pouquinho todo dia faz a cabeça crescer forte, igual a uma plantinha bem cuidada. Parabéns por chegar até aqui!", event:["Semana 4", "Um mês de aventuras"], question:"O que acontece aprendendo todo dia?", options:["Nada muda", "A gente fica cada vez mais sabida", "A gente esquece tudo"], correctIndex:1 }, word:{"w": "conquista", "meaning": "algo bom alcançado com esforço", "example": "Terminar as quatro semanas é uma conquista!"}, home:[["s4-ajudar-festa", "🎉", "Ajudar na festinha", "Ajude a enfeitar um cantinho da casa."], ["s4-agradecer-mes", "💛", "Obrigada pelo mês", "Desenhe o que você mais gostou de aprender."], ["s4-foto-familia", "📷", "Foto em família", "Tire uma foto sorrindo com a família."]], art:{ title:"Bandeirinhas de festa de papel", materials:"Folha de papel, papéis coloridos, tesoura sem ponta, cola e canetinhas.", steps:["Separe os materiais com ajuda de um adulto.", "Desenhe ou monte a base da sua arte com capricho.", "Recorte, cole e pinte os detalhes coloridos.", "Mostre sua arte pronta para a família e tire foto!"] }, gameOfDay:"quiz" }
+);
+ES_DAYS.push(
+{ theme:"Fazenda", words:[["vaca", "vaca", "🐄"], ["cerdo", "porco", "🐷"], ["caballo", "cavalo", "🐴"], ["pato", "pato", "🦆"]], sentence:"La vaca es grande", sentencePt:"" },
+{ theme:"Mar", words:[["ola", "onda", "🌊"], ["barco", "barco", "⛵"], ["concha", "concha", "🐚"], ["arena", "areia", "🏖️"]], sentence:"Veo un barco", sentencePt:"" },
+{ theme:"Jardim", words:[["abeja", "abelha", "🐝"], ["mariposa", "borboleta", "🦋"], ["hoja", "folha", "🍃"], ["semilla", "semente", "🌱"]], sentence:"La abeja es pequeña", sentencePt:"" },
+{ theme:"Clima", words:[["lluvia", "chuva", "🌧️"], ["nube", "nuvem", "☁️"], ["viento", "vento", "💨"], ["arcoíris", "arco-íris", "🌈"]], sentence:"Me gusta la lluvia", sentencePt:"" },
+{ theme:"Floresta", words:[["mono", "macaco", "🐵"], ["rana", "sapo", "🐸"], ["serpiente", "cobra", "🐍"], ["búho", "coruja", "🦉"]], sentence:"La rana puede saltar", sentencePt:"" },
+{ theme:"Noite", words:[["estrella", "estrela", "⭐"], ["cielo", "céu", "🌌"], ["noche", "noite", "🌙"], ["sueño", "sonho", "💤"]], sentence:"Veo una estrella", sentencePt:"" },
+{ theme:"Bebês animais", words:[["pollito", "pintinho", "🐣"], ["cachorro", "filhote de cachorro", "🐶"], ["gatito", "gatinho", "🐱"], ["huevo", "ovo", "🥚"]], sentence:"El pollito es amarillo", sentencePt:"" },
+{ theme:"Escola", words:[["libro", "livro", "📚"], ["lápiz", "lápis", "✏️"], ["escuela", "escola", "🏫"], ["maestra", "professora", "👩‍🏫"]], sentence:"Tengo un libro", sentencePt:"" },
+{ theme:"Casa", words:[["casa", "casa", "🏠"], ["puerta", "porta", "🚪"], ["ventana", "janela", "🪟"], ["cama", "cama", "🛏️"]], sentence:"Esta es mi casa", sentencePt:"" },
+{ theme:"Roupas", words:[["camiseta", "camiseta", "👕"], ["vestido", "vestido", "👗"], ["zapatos", "sapatos", "👟"], ["sombrero", "chapéu", "🎩"]], sentence:"Me gusta mi vestido", sentencePt:"" },
+{ theme:"Brinquedos", words:[["pelota", "bola", "⚽"], ["muñeca", "boneca", "🪆"], ["cometa", "pipa", "🪁"], ["juguete", "brinquedo", "🧸"]], sentence:"Tengo una pelota", sentencePt:"" },
+{ theme:"Transporte", words:[["coche", "carro", "🚗"], ["autobús", "ônibus", "🚌"], ["bicicleta", "bicicleta", "🚲"], ["tren", "trem", "🚂"]], sentence:"El autobús es amarillo", sentencePt:"" },
+{ theme:"Profissões", words:[["médica", "médica", "👩‍⚕️"], ["bombero", "bombeiro", "🧑‍🚒"], ["panadero", "padeiro", "👨‍🍳"], ["granjero", "fazendeiro", "🧑‍🌾"]], sentence:"La médica me ayuda", sentencePt:"" },
+{ theme:"Cidade", words:[["calle", "rua", "🛣️"], ["parque", "praça", "🌳"], ["tienda", "loja", "🏪"], ["puente", "ponte", "🌉"]], sentence:"Juego en el parque", sentencePt:"" },
+{ theme:"Sentimentos", words:[["feliz", "feliz", "😊"], ["triste", "triste", "😢"], ["amor", "amor", "❤️"], ["amiga", "amiga", "👧"]], sentence:"Estoy feliz", sentencePt:"" },
+{ theme:"Saúde", words:[["agua", "água", "💧"], ["fruta", "fruta", "🍓"], ["jabón", "sabonete", "🧼"], ["dormir", "dormir", "😴"]], sentence:"Bebo agua", sentencePt:"" },
+{ theme:"Esporte", words:[["correr", "correr", "🏃"], ["saltar", "pular", "🤸"], ["nadar", "nadar", "🏊"], ["bailar", "dançar", "💃"]], sentence:"Puedo saltar", sentencePt:"" },
+{ theme:"Arte", words:[["música", "música", "🎵"], ["pintura", "tinta", "🎨"], ["canción", "canção", "🎤"], ["tambor", "tambor", "🥁"]], sentence:"Me gusta la música", sentencePt:"" },
+{ theme:"Praia", words:[["playa", "praia", "🏖️"], ["pez", "peixe", "🐠"], ["cangrejo", "caranguejo", "🦀"], ["sol", "sol", "☀️"]], sentence:"Juego en la playa", sentencePt:"" },
+{ theme:"Planeta", words:[["tierra", "Terra", "🌍"], ["reciclar", "reciclar", "♻️"], ["limpio", "limpo", "✨"], ["plantar", "plantar", "🌱"]], sentence:"Amo la Tierra", sentencePt:"" },
+{ theme:"Festa", words:[["fiesta", "festa", "🎉"], ["pastel", "bolo", "🎂"], ["regalo", "presente", "🎁"], ["sonrisa", "sorriso", "😄"]], sentence:"Feliz fiesta", sentencePt:"" }
+);
+Object.assign(SPELL, {8:"cow",9:"boat",10:"bee",11:"rain",12:"frog",13:"star",14:"egg",15:"book",16:"house",17:"hat",18:"ball",19:"bus",20:"doctor",21:"park",22:"happy",23:"water",24:"jump",25:"music",26:"crab",27:"earth",28:"cake"});
+EN_THEMES.push(...DAYS.slice(7).map(d => d.theme));
+// Figuras demonstrativas genéricas das artes das Semanas 2 a 4
+for (let n = 8; n <= 28; n++) {
+  const em = DAYS[n-1].emoji;
+  ART_FIGS[n] = [
+    `<text x="70" y="52" font-size="44" text-anchor="middle">${em}</text><text x="70" y="88" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">separe os materiais</text>`,
+    `<rect x="30" y="14" width="80" height="62" rx="8" fill="#fff" stroke="#c9b8f7" stroke-width="3" stroke-dasharray="7 5"/><text x="70" y="58" font-size="34" text-anchor="middle">${em}</text><text x="70" y="94" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">desenhe a base</text>`,
+    `<text x="46" y="52" font-size="34" text-anchor="middle">✂️</text><text x="94" y="52" font-size="34" text-anchor="middle">🎨</text><text x="70" y="88" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">recorte, cole e pinte</text>`,
+    `<text x="70" y="56" font-size="46" text-anchor="middle">${em}</text><text x="70" y="92" font-size="14" text-anchor="middle">pronto! mostre para a família</text>`,
+  ];
+}
+// Bancos dos joguinhos das Semanas 2 a 4, gerados do conteúdo do dia
+for (let n = 8; n <= 28; n++) {
+  const d = DAYS[n-1];
+  const [w0, w1, w2] = d.words;
+  BANKS.portugues.push([
+    {q:"Qual é a escrita certa?",fig:w0[2],options:[w0[1],w0[1].replace(/a/g,"e"),w0[1]+"h"],correct:w0[1],why:"É assim que se escreve: "+w0[1]+"."},
+    {q:"Qual palavra combina com a figura?",fig:w1[2],options:[w1[1],w0[1],w2[1]],correct:w1[1],why:"A figura é "+w1[1]+"."},
+    {q:"A palavra do dia é "+d.word.w+". Ela quer dizer…",fig:"✨",options:[d.word.meaning,"ficar sem fazer nada","correr bem rápido"],correct:d.word.meaning,why:d.word.w+": "+d.word.meaning},
+    {q:"Qual palavra começa com a mesma letra de "+w2[1].toUpperCase()+"?",fig:w2[2],options:[w2[1],w0[1].startsWith(w2[1][0])?w1[1]:w0[1],"zebra"],correct:w2[1],why:w2[1]+" começa com "+w2[1][0].toUpperCase()+"."},
+  ]);
+  BANKS.ciencias.push([
+    {q:"O tema de hoje é "+d.theme.toLowerCase()+". Qual figura combina?",fig:d.emoji,options:[d.theme,"foguete espacial","geladeira"],correct:d.theme,why:"Hoje aprendemos sobre "+d.theme.toLowerCase()+"."},
+    {q:"Qual destas palavras você aprendeu hoje em inglês?",fig:w0[2],options:[w0[0],"elephant","computer"],correct:w0[0],why:w0[0]+" quer dizer "+w0[1]+"."},
+    {q:"Cuidar da natureza é…",fig:"💚",options:["proteger plantas e animais","jogar lixo no chão","quebrar as plantas"],correct:"proteger plantas e animais",why:"Quem cuida da natureza cuida da gente."},
+    {q:"Para ficar forte e saudável, a gente precisa de…",fig:"🍎",options:["comida variada, água e sono","só doces","ficar sem dormir"],correct:"comida variada, água e sono",why:"Comer bem e dormir bem faz crescer forte."},
+  ]);
+  BANKS.cabofrio.push([
+    {q:d.history.question,fig:d.emoji,options:d.history.options,correct:d.history.options[d.history.correctIndex || 0],why:d.history.title+" — você aprendeu na historinha de hoje!"},
+    {q:"Em qual estado fica a sua cidade?",fig:"🗺️",options:["Rio de Janeiro","Bahia","Paraná"],correct:"Rio de Janeiro",why:"Sua cidade fica no Rio de Janeiro, na Região dos Lagos."},
+    {q:"Qual lagoa enorme e salgadinha fica na Região dos Lagos?",fig:"💧",options:["Lagoa de Araruama","Lagoa do Parque","Lago Azul"],correct:"Lagoa de Araruama",why:"A Lagoa de Araruama é a maior lagoa salgada do mundo."},
+    {q:"Como a gente cuida da praia e da lagoa?",fig:"🏖️",options:["lixo na lixeira","lixo na areia","lixo na água"],correct:"lixo na lixeira",why:"Lixo é na lixeira, sempre."},
+  ]);
+}
+
 const GAME_INFO = { memory:{icon:"🃏",title:"Memória em inglês"}, quiz:{icon:"❓",title:"Quiz relâmpago"}, spell:{icon:"🔤",title:"Monte a palavra"},
   portugues:{icon:"📝",title:"Português divertido"}, ciencias:{icon:"🔬",title:"Ciências curiosas"}, cabofrio:{icon:"🏖️",title:"História de Cabo Frio"} };
 const WORLD_COLORS = [["#ff7a59","#ffe9e2"],["#2ec4a6","#ddf7f0"],["#3aa0ff","#e1f0ff"],["#f5a623","#fff1d9"],["#9b5de5","#f0e6ff"],["#ff5d8f","#ffe4ee"],["#7c4dff","#ece5ff"]];
@@ -656,18 +753,40 @@ let musicTimer = null, musicStep = 0, musicNextTime = 0, musicDucked = false;
 const soundAllowed = () => Boolean(S) && S.soundOn !== false;
 const musicPauseKey = () => "aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil");
 const musicPausedByChild = () => { try { return localStorage.getItem(musicPauseKey()) === "1"; } catch { return false; } };
+const MUSIC_GAIN = 0.9, MUSIC_DUCK_GAIN = 0.18, SFX_GAIN = 0.9;
+let audioUnlocked = false;
 function ensureAudio() {
   try {
     if (!audioCtx) {
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return null;
       audioCtx = new AC();
-      musicGain = audioCtx.createGain(); musicGain.gain.value = 0.16; musicGain.connect(audioCtx.destination);
-      sfxGain = audioCtx.createGain(); sfxGain.gain.value = 0.5; sfxGain.connect(audioCtx.destination);
+      const comp = audioCtx.createDynamicsCompressor();
+      comp.threshold.value = -18; comp.ratio.value = 6; comp.connect(audioCtx.destination);
+      musicGain = audioCtx.createGain(); musicGain.gain.value = MUSIC_GAIN; musicGain.connect(comp);
+      sfxGain = audioCtx.createGain(); sfxGain.gain.value = SFX_GAIN; sfxGain.connect(comp);
     }
-    if (audioCtx.state === "suspended") audioCtx.resume();
     return audioCtx;
   } catch { return null; }
+}
+// Destrava o áudio do iOS dentro do gesto: retoma o contexto, toca um
+// buffer silencioso curtinho e só agenda som quando estiver "running".
+function unlockAudio() {
+  const ctx = ensureAudio();
+  if (!ctx) return Promise.resolve(false);
+  const done = () => {
+    if (!audioUnlocked) {
+      try {
+        const buf = ctx.createBuffer(1, 1, 22050);
+        const src = ctx.createBufferSource(); src.buffer = buf;
+        src.connect(ctx.destination); src.start(0);
+      } catch {}
+      audioUnlocked = true;
+    }
+    return ctx.state === "running";
+  };
+  if (ctx.state === "running") return Promise.resolve(done());
+  return ctx.resume().then(done).catch(() => false);
 }
 function tone(freq, at, dur, vol, type, dest) {
   const o = audioCtx.createOscillator(), g = audioCtx.createGain();
@@ -694,14 +813,14 @@ function scheduleMusic() {
     const bar = MUSIC_BARS[Math.floor(musicStep / 8) % 4];
     const pos = musicStep % 8, at = musicNextTime;
     if (pos === 0) {
-      tone(midi(bar.bass), at, 1.6, 0.10, "sine", musicGain);
-      bar.pad.forEach((n) => tone(midi(n), at, 3.1, 0.028, "triangle", musicGain));
+      tone(midi(bar.bass), at, 1.6, 0.13, "sine", musicGain);
+      bar.pad.forEach((n) => tone(midi(n), at, 3.1, 0.045, "triangle", musicGain));
     }
-    if (pos === 4) tone(midi(bar.bass + 7), at, 1.2, 0.06, "sine", musicGain);
+    if (pos === 4) tone(midi(bar.bass + 7), at, 1.2, 0.09, "sine", musicGain);
     if (pos % 2 === 0) {
       const n = bar.mel[pos / 2];
-      tone(midi(n), at, 0.9, 0.11, "sine", musicGain);
-      tone(midi(n) * 3, at, 0.35, 0.018, "sine", musicGain);
+      tone(midi(n), at, 0.9, 0.17, "sine", musicGain);
+      tone(midi(n) * 3, at, 0.35, 0.03, "sine", musicGain);
     }
     musicStep++;
     musicNextTime += MUSIC_STEP;
@@ -710,6 +829,7 @@ function scheduleMusic() {
 function startMusic() {
   if (!soundAllowed() || musicPausedByChild() || document.hidden) return;
   if (!ensureAudio() || musicTimer) return;
+  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok) startMusic(); }); return; }
   musicStep = 0;
   musicNextTime = audioCtx.currentTime + 0.08;
   scheduleMusic();
@@ -723,21 +843,22 @@ function duckMusic(on) {
   if (!audioCtx || !musicGain) return;
   const t = audioCtx.currentTime;
   musicGain.gain.cancelScheduledValues(t);
-  musicGain.gain.setTargetAtTime(on ? 0.03 : 0.16, t, 0.08);
+  musicGain.gain.setTargetAtTime(on ? MUSIC_DUCK_GAIN : MUSIC_GAIN, t, 0.08);
 }
 function sfx(kind) {
   if (!soundAllowed() || !ensureAudio()) return;
+  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok) sfx(kind); }); return; }
   const t = audioCtx.currentTime + 0.01;
   const seq = (notes, step, vol, type) => notes.forEach((n, i) => tone(midi(n), t + i * step, 0.5, vol, type || "sine"));
-  if (kind === "pop") tone(midi(88), t, 0.12, 0.10);
-  else if (kind === "nav") seq([84, 88], 0.07, 0.09);
-  else if (kind === "open") seq([79, 84], 0.08, 0.09, "triangle");
-  else if (kind === "close") seq([84, 79], 0.08, 0.08, "triangle");
-  else if (kind === "correct") seq([76, 79, 84], 0.09, 0.12);
-  else if (kind === "wrong") seq([72, 69], 0.14, 0.07, "triangle");
-  else if (kind === "star") seq([84, 88, 91, 96], 0.08, 0.12);
-  else if (kind === "coin") seq([91, 96], 0.07, 0.11);
-  else if (kind === "approve") seq([79, 84, 88], 0.1, 0.12);
+  if (kind === "pop") tone(midi(88), t, 0.12, 0.22);
+  else if (kind === "nav") seq([84, 88], 0.07, 0.20);
+  else if (kind === "open") seq([79, 84], 0.08, 0.20, "triangle");
+  else if (kind === "close") seq([84, 79], 0.08, 0.18, "triangle");
+  else if (kind === "correct") seq([76, 79, 84], 0.09, 0.24);
+  else if (kind === "wrong") seq([72, 69], 0.14, 0.16, "triangle");
+  else if (kind === "star") seq([84, 88, 91, 96], 0.08, 0.24);
+  else if (kind === "coin") seq([91, 96], 0.07, 0.22);
+  else if (kind === "approve") seq([79, 84, 88], 0.1, 0.24);
 }
 function soundForToast(msg) {
   const m = String(msg || "");
@@ -767,13 +888,15 @@ function applySoundSetting() {
 function alternarMusica() {
   if (!S) { toast("Entre primeiro para ouvir a música. 🎵"); return; }
   if (S.soundOn === false) { toast("O som está desligado no painel do pai/mãe. 🔇"); updateSoundButton(); return; }
-  ensureAudio();
   const paused = !musicPausedByChild();
   try { localStorage.setItem(musicPauseKey(), paused ? "1" : "0"); } catch {}
-  if (paused) stopMusic(); else startMusic();
+  if (paused) stopMusic(); else unlockAudio().then(() => { startMusic(); sfx("correct"); });
   updateSoundButton();
 }
-document.addEventListener("pointerdown", () => { ensureAudio(); startMusic(); }, { passive: true });
+const gestoAudio = () => { unlockAudio().then(() => startMusic()); };
+document.addEventListener("pointerdown", gestoAudio, { passive: true });
+document.addEventListener("touchend", gestoAudio, { passive: true });
+document.addEventListener("click", gestoAudio, { passive: true });
 document.addEventListener("click", (e) => {
   const b = e.target.closest && e.target.closest("button, label.btn, .mission, .hub-card, .day-btn");
   if (!b || b.disabled || b.id === "btnAtualizar" || b.id === "btnSom") return;
@@ -921,6 +1044,51 @@ function playPtExample(btn) {
   playClip(`/audio/pt/day${day}-example.mp3`, d.word.example, "pt-BR", btn);
 }
 function dayData(n) { return DAYS[n - 1]; }
+
+// ---------- 4 semanas ----------
+const weekOf = (n) => Math.ceil(n / 7);
+const dayInWeek = (n) => ((n - 1) % 7) + 1;
+let viewWeek = null;
+function currentWeek() { return weekOf(Math.min(28, Math.max(1, (S && S.maxUnlockedDay) || (S && S.unlockedDay) || 1))); }
+function pickWeek(w) {
+  const first = (w - 1) * 7 + 1;
+  if (first > S.unlockedDay && !(S.pendingDay && weekOf(S.pendingDay) === w))
+    return toast("🔒 Esta semana ainda está fechada. Ela abre às 6h da manhã depois de terminar a semana anterior!");
+  viewWeek = w;
+  day = Math.min(S.unlockedDay, first + 6);
+  if (day < first) day = Math.max(1, S.unlockedDay);
+  resetDayEphemeral(); renderApp(); window.scrollTo({ top: 0 });
+}
+function nextUnlockText() {
+  if (!S || !S.nextUnlockAt || !S.pendingDay) return "";
+  const dt = new Date(S.nextUnlockAt);
+  const hoje = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  const diaLibera = dt.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  return diaLibera === hoje ? "O próximo dia abre hoje às 6h da manhã" : "O próximo dia abre amanhã às 6h da manhã";
+}
+function isBlocked() { return Boolean(S && S.blocked && role !== "parent"); }
+function updateFloatingButton() {
+  const btn = document.getElementById("btnAssinatura");
+  if (!btn) return;
+  btn.style.display = isBlocked() ? "block" : "none";
+}
+function openAssinatura() {
+  openModal("🌟 Novas aventuras", `
+    <p class="muted center" style="font-weight:700">Você completou as aventuras deste mês inteiro, parabéns! 🎉</p>
+    <p class="muted center">Agora é só pedir pro Papai e pra Mamãe liberarem as novas aventuras para você continuar aprendendo e brincando.</p>
+    <button class="btn big" onclick="closeModal()">Entendi!</button>
+    <p></p><button class="btn soft big" onclick="closeModal();doLogout()">Sair</button>`);
+}
+function lockScreenHTML() {
+  const name = S.childName ? esc(S.childName) : "aventureira";
+  return `<section class="lock-screen">
+    <div class="lock-owl">🦉</div>
+    <h1>Parabéns, ${name}! 🎉</h1>
+    <p class="muted" style="font-weight:700">Você terminou as 4 semanas de aventuras deste mês. Suas estrelas, fotos e seu avatar estão guardadinhos.</p>
+    <p class="muted" style="font-weight:700">Peça pro Papai e Mamãe liberarem as novas aventuras para continuar!</p>
+  </section>`;
+}
+
 function dayState(n) { return S.days[n]; }
 function homeMissions(n) {
   const list = S && S.homeMissions && S.homeMissions[n];
@@ -970,6 +1138,12 @@ async function refresh() {
   const data = await api("/api/state");
   role = data.role; S = data.state; applySoundSetting();
   if (day > S.unlockedDay) day = S.unlockedDay;
+  try {
+    if (S.lastUnlockedDay && localStorage.getItem("ultimoDiaLiberado") !== String(S.lastUnlockedDay)) {
+      localStorage.setItem("ultimoDiaLiberado", String(S.lastUnlockedDay));
+      if (role !== "parent") setTimeout(() => toast("🎉 Um dia novo abriu! Semana " + weekOf(S.lastUnlockedDay) + ", Dia " + dayInWeek(S.lastUnlockedDay) + " te espera!"), 600);
+    }
+  } catch {}
 }
 
 // ---------- Avatar e bichinho (recortes reais da folha aprovada) ----------
@@ -1124,7 +1298,8 @@ function renderApp() {
     `<button class="${tab===id?"on":""}" onclick="goTab('${id}')"><span class="ic">${NAV_ICONS[id] || ic}</span>${label}</button>`).join("");
   const views = { inicio: viewHome, aprender: viewLearn, casa: viewHome2, artes: viewArt, jogos: viewGames, premios: viewPrizes, comemoracao: viewCelebrate };
   const sy = window.scrollY;
-  $("#view").innerHTML = views[tab]();
+  $("#view").innerHTML = isBlocked() ? lockScreenHTML() : views[tab]();
+  updateFloatingButton();
   window.scrollTo({ top: sy });
 }
 function goTab(t) {
@@ -1133,17 +1308,24 @@ function goTab(t) {
   renderApp(); window.scrollTo({ top: 0 });
 }
 function pickDay(n) {
-  if (n > S.unlockedDay) return toast("🔒 Este mundo ainda está fechado. Termine o mundo anterior para abrir!");
+  if (n > S.unlockedDay) return toast(S.pendingDay ? "⏰ " + nextUnlockText() + "!" : "🔒 Este mundo ainda está fechado. Termine o mundo anterior para abrir!");
   day = n; resetDayEphemeral(); renderApp(); window.scrollTo({ top: 0 });
 }
 function worldsHTML() {
-  return `<div class="days">${DAYS.map(d => {
+  const w = viewWeek || weekOf(day);
+  const tabs = [1,2,3,4].map(x => {
+    const lockedW = (x - 1) * 7 + 1 > S.unlockedDay;
+    return `<button class="week-tab ${x===w?"sel":""} ${lockedW?"locked":""}" onclick="pickWeek(${x})">${lockedW ? "🔒 " : ""}Semana ${x}</button>`;
+  }).join("");
+  const days = DAYS.filter(d => weekOf(d.n) === w).map(d => {
     const locked = d.n > S.unlockedDay;
     const complete = dayStars(d.n) >= 30;
-    const [strong, soft] = WORLD_COLORS[d.n - 1];
-    return `<button class="day-btn ${d.n===day?"sel":""} ${locked?"locked":""}" style="background:${soft}" onclick="pickDay(${d.n})" aria-label="Dia ${d.n} ${esc(d.name)}">
-      <span class="num" style="background:${complete ? "#2ec4a6" : strong}">${locked ? "🔒" : complete ? "✓" : d.n}</span><small>Dia ${d.n}</small></button>`;
-  }).join("")}</div>`;
+    const [strong, soft] = WORLD_COLORS[(d.n - 1) % 7];
+    return `<button class="day-btn ${d.n===day?"sel":""} ${locked?"locked":""}" style="background:${soft}" onclick="pickDay(${d.n})" aria-label="Semana ${w} Dia ${dayInWeek(d.n)} ${esc(d.name)}">
+      <span class="num" style="background:${complete ? "#2ec4a6" : strong}">${locked ? "🔒" : complete ? "✓" : dayInWeek(d.n)}</span><small>Dia ${dayInWeek(d.n)}</small></button>`;
+  }).join("");
+  const note = S.pendingDay ? `<div class="unlock-note">⏰ ${nextUnlockText()}! Enquanto isso, revise o dia de hoje e faça suas tarefinhas.</div>` : "";
+  return `<div class="week-tabs">${tabs}</div><div class="days">${days}</div>${note}`;
 }
 function statusBadge(st) {
   return { pending:'<span class="badge todo">Para fazer</span>', waiting:'<span class="badge wait">⏳ Esperando o pai ver</span>',
@@ -1153,7 +1335,7 @@ function statusBadge(st) {
 // ---------- Início ----------
 function viewHome() {
   const d = dayData(day), st = dayState(day);
-  const [strong, soft] = WORLD_COLORS[day - 1];
+  const [strong, soft] = WORLD_COLORS[(day - 1) % 7];
   const missions = homeMissions(day).filter(m => !STUDY_IDS.has(m.id));
   const studyMissions = homeMissions(day).filter(m => STUDY_IDS.has(m.id));
   const homeWaiting = missions.filter(m => homeSlot(day, m.id).status === "waiting").length;
@@ -1174,7 +1356,7 @@ function viewHome() {
     [st.gameOfDayAwarded, false, "Jogo do dia", 5, "jogos"],
   ];
   const doneCount = rows.filter(r => r[0]).length;
-  const weekPct = Math.round((S.totalStarsEarned || 0) / 245 * 100);
+  const weekPct = Math.min(100, Math.round((S.totalStarsEarned || 0) / 980 * 100));
   let streak = 0;
   for (const x of DAYS) { if (dayStars(x.n) > 0) streak++; else break; }
   const next = rows.find(r => !r[0]);
@@ -1195,13 +1377,13 @@ function viewHome() {
     <button class="chip-avatar" onclick="openAvatar()">✨ Meu avatar</button>
   </div>
   <div class="card">
-    <div class="week-head"><h2>Aventura da semana</h2><b>${weekPct}%</b></div>
+    <div class="week-head"><h2>Semana ${weekOf(day)} de 4</h2><b>${weekPct}%</b></div>
     <div class="bar" style="margin-top:8px"><i style="width:${weekPct}%"></i></div>
     ${worldsHTML()}
     <p class="week-foot">${day === S.unlockedDay ? "Mundo de hoje:" : "Mundo escolhido:"} <b style="color:${strong}">${esc(d.name)}</b> — ${doneCount === rows.length ? "completo, parabéns!" : `${doneCount} de ${rows.length} missões feitas`}</p>
   </div>
   <div class="card">
-    <h2 style="margin:0;font-size:18px;font-weight:900">Missões do Dia ${day}</h2>
+    <h2 style="margin:0;font-size:18px;font-weight:900">Missões do Dia ${dayInWeek(day)} · Semana ${weekOf(day)} de 4</h2>
     <div class="missions">
       ${rows.map(([done, waiting, label, pts, tabId]) => `
         <button class="mission" onclick="goTab('${tabId}')">
@@ -1228,7 +1410,7 @@ function viewCelebrate() {
   const colors = ["#ff7a59","#ffc531","#2ec4a6","#3aa0ff","#ff5d8f","#9b5de5"];
   const confetti = Array.from({ length: 36 }, (_, i) =>
     `<i style="left:${(i * 37) % 100}%;background:${colors[i % colors.length]};animation-delay:${(i % 12) * 0.28}s"></i>`).join("");
-  const offline = ["Desenhe a sua parte favorita do dia de hoje.", "Conte para alguém da família uma palavra nova que você aprendeu.", "Faça uma arte de cortar e colar sem olhar para a tela.", "Brinque lá fora por 15 minutinhos e observe a natureza.", "Leia um livrinho no seu cantinho favorito.", "Ensine alguém a falar uma palavra em inglês.", "Escreva um bilhete de gratidão para alguém da família."][day - 1];
+  const offline = ["Desenhe a sua parte favorita do dia de hoje.", "Conte para alguém da família uma palavra nova que você aprendeu.", "Faça uma arte de cortar e colar sem olhar para a tela.", "Brinque lá fora por 15 minutinhos e observe a natureza.", "Leia um livrinho no seu cantinho favorito.", "Ensine alguém a falar uma palavra em inglês.", "Escreva um bilhete de gratidão para alguém da família."][(day - 1) % 7];
   return `<div class="celebrate">
     <div class="confetti">${confetti}</div>
     <img src="/coruja-exploradora.webp" alt="Corujinha exploradora comemorando">
@@ -1249,7 +1431,7 @@ const EN_THEMES = ["Cores", "Animais", "Números", "Comidas", "Corpo", "Natureza
 function pageHead(color, title, sub) {
   const d = dayData(day);
   return `<div class="page-head">
-    <div class="eyebrow" style="color:${color}">Dia ${day} · ${esc(d.name)}</div>
+    <div class="eyebrow" style="color:${color}">Semana ${weekOf(day)} de 4 · Dia ${dayInWeek(day)} · ${esc(d.name)}</div>
     <h1>${title}</h1>
     ${sub ? `<p>${sub}</p>` : ""}
   </div>`;
@@ -1442,7 +1624,7 @@ function viewLearn() {
     ["history", "#2ec4a6", "🏛️", `História: ${d.history.title}`, "Uma historinha curta com pergunta no fim.", 5, st.history.done],
     ["word", "#9b5de5", "✨", `Palavra do dia: ${d.word.w}`, "Aprenda uma palavra nova e crie uma frase.", 3, st.word.done],
   ];
-  return `${pageHead(WORLD_COLORS[day - 1][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
+  return `${pageHead(WORLD_COLORS[(day - 1) % 7][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
   <button class="hub-card" onclick="openLearn('revisao')">
     <span class="sq" style="background:#7c4dff">🌟</span>
     <span><b>Revisar meu dia</b><small>Relembre as palavrinhas, a historinha e jogue o mini joguinho de revisão.</small></span>
@@ -2393,7 +2575,7 @@ function ppInitDraft() {
     name: S.childName || "",
     rewards: S.rewards.map(r => ({ ...r })),
     newRewardIcon: "🎁", newRewardTitle: "", newRewardStars: 50,
-    homeDay: prevHomeDay || Math.min(7, Math.max(1, S.unlockedDay || 1)),
+    homeDay: prevHomeDay || Math.min(28, Math.max(1, S.unlockedDay || 1)),
     home: null, // preenchido ao abrir o editor
     homeApplyAll: false,
   };
@@ -2584,7 +2766,7 @@ function openParent(keepDraft = false) {
   <p class="muted" style="margin-top:0">Edite o texto de cada tarefinha, adicione novas, remova, mude a ordem e <b>ajuste quanto vale cada tarefinha em estrelas no campo ⭐ ao lado do nome</b>. As tarefinhas novas já vêm com um valor inicial só como ponto de partida. Depois toque em <b>Salvar afazeres</b>. Vale para a guia Casa dela, com foto e aprovação do mesmo jeito.</p>
   <span class="pp-label">Dia para editar</span>
   <select id="homeDaySel" class="field" onchange="setHomeEditDay(Number(this.value))">
-    ${DAYS.map(d => `<option value="${d.n}" ${ppDraft.homeDay === d.n ? "selected" : ""}>Dia ${d.n} — ${esc(d.name)}</option>`).join("")}
+    ${DAYS.map(d => `<option value="${d.n}" ${ppDraft.homeDay === d.n ? "selected" : ""}>Semana ${weekOf(d.n)} · Dia ${dayInWeek(d.n)} — ${esc(d.name)}</option>`).join("")}
   </select>
   <div id="homeEditor">${ppDraft.home.map((m, i) => `
     <div class="pp-home-row">
@@ -2622,13 +2804,15 @@ function openParent(keepDraft = false) {
     <button class="btn" onclick="saveName(this)">Salvar</button>
   </div>
 
-  <h3>🗺️ Liberar mundos</h3>
-  <p class="muted">Normalmente o próximo mundo abre sozinho ao terminar inglês, história e palavra culta. Aqui você pode liberar ou fechar manualmente.</p>
+  <h3>🗺️ Semanas e mundos</h3>
+  <p class="muted"><b>Semana atual: ${currentWeek()} de 4.</b> O próximo dia só libera às 6h da manhã depois de concluir as atividades, inclusive na virada de semana.${S.pendingDay ? " <b>" + nextUnlockText() + ".</b>" : ""}</p>
+  ${S.blocked ? '<p class="unlock-note">🌟 As 4 semanas terminaram e o aplicativo está aguardando a liberação de novas aventuras. O progresso dela está guardado e você continua vendo tudo por aqui.</p>' : ""}
+  <p class="muted">Aqui você pode voltar para um dia já liberado para revisar. Liberar dia novo antes das 6h não é possível: ele abre sozinho no horário.</p>
   <div class="pp-inline"><select id="cfgUnlock" class="field" aria-label="Mundos liberados">
-    ${DAYS.map(d => `<option value="${d.n}" ${S.unlockedDay === d.n ? "selected" : ""}>Até o Dia ${d.n} — ${esc(d.name)}</option>`).join("")}
+    ${DAYS.filter(d => d.n <= (S.maxUnlockedDay || S.unlockedDay)).map(d => `<option value="${d.n}" ${S.unlockedDay === d.n ? "selected" : ""}>Até a Semana ${weekOf(d.n)} · Dia ${dayInWeek(d.n)} — ${esc(d.name)}</option>`).join("")}
   </select><button class="btn" onclick="saveUnlock(this)">Aplicar</button></div>
   <label class="pp-check">
-    <input type="checkbox" ${S.unlockedDay >= 7 ? "checked" : ""} onchange="toggleUnlockAll(this)">
+    <input type="checkbox" ${S.unlockedDay >= 28 ? "checked" : ""} disabled onchange="toggleUnlockAll(this)">
     <span>Liberar <b>todos os mundos</b> <span class="muted">(para você conhecer a página inteira; no uso normal, um mundo abre por dia)</span></span>
   </label>
 
@@ -2717,12 +2901,12 @@ const saveName = (btn) =>
 const saveUnlock = (btn) =>
   parentAction(btn, "/api/parent/unlock", { unlockedDay: Number($("#cfgUnlock").value) }, "Mundos atualizados! 🗺️");
 function toggleUnlockAll(checkbox) {
-  let target = 7;
+  let target = S.maxUnlockedDay || S.unlockedDay;
   if (!checkbox.checked) {
     target = 1;
     for (const d of DAYS) {
       const st = dayState(d.n);
-      if (st.english.awarded && st.history.done && st.word.done && d.n < 7) target = d.n + 1;
+      if (st.english.awarded && st.history.done && st.word.done && d.n < (S.maxUnlockedDay || S.unlockedDay)) target = Math.min(S.maxUnlockedDay || S.unlockedDay, d.n + 1);
     }
   }
   parentAction(null, "/api/parent/unlock", { unlockedDay: target },
