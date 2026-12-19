@@ -100,6 +100,99 @@ for (let d = 1; d <= 7; d++) {
     if (!HOME_DEFAULTS[d].some((m) => m.id === t.id)) HOME_DEFAULTS[d].push({ ...t });
   }
 }
+
+// Missões de estudo aprovadas por Felipe em 19/12/2026 (só estas três):
+// Pergunta Misteriosa (10), Detetive da História (10) e Matemática da
+// Vida Real (8), uma de cada por dia, com conteúdo diferente nos 7 dias.
+// A resposta fica em `reveal`, escondida até ela chutar/resolver e tocar
+// para conferir; a foto vai para aprovação do pai como nas outras tarefas.
+// Repetem toda semana (ids em ROUTINE_IDS), sem duplicar estrela na mesma
+// semana e sem apagar progresso, fotos ou histórico.
+const STUDY_MISSIONS: Record<number, { id: string; icon: string; title: string; desc: string; stars: number; reveal: string }[]> = {
+  1: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Por que o céu é azul? Primeiro chute a resposta, desenhe o que você imagina e só depois toque para conferir. Tire foto do desenho!",
+      reveal: "A luz do sol parece branca, mas tem todas as cores. Ao atravessar o ar, a cor azul se espalha para todos os lados — por isso o céu fica azul!" },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: um forte bem antigo guarda a entrada da lagoa de Cabo Frio. Qual é o nome dele e para que ele servia? Desenhe o forte e conte ao papai!",
+      reveal: "É o Forte São Mateus! Ele protegia a entrada da lagoa e a cidade dos navios inimigos, há mais de 400 anos." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "Mercadinho: um suco custa 4 reais e um biscoito custa 6 reais. Quanto custa tudo junto? Se pagar com 20 reais, quanto volta de troco? Resolva no papel e fotografe!",
+      reveal: "4 + 6 = 10 reais. Pagando com 20, o troco é 20 − 10 = 10 reais." },
+  ],
+  2: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Por que a lua muda de formato no céu? Primeiro chute a resposta, desenhe as fases que você conhece e só depois toque para conferir. Tire foto do desenho!",
+      reveal: "A lua não muda de formato: o sol ilumina uma parte dela, e da Terra a gente vê essa parte iluminada de jeitos diferentes ao longo do mês." },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: o nome da sua cidade tem a ver com a água do mar. Por que Cabo Frio se chama Cabo FRIO? Desenhe o mar da sua cidade e conte ao papai!",
+      reveal: "Por causa das correntes de água fria que passam por aqui. Foi essa água geladinha que deu o nome de Cabo Frio à cidade." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "Você tem 3 pacotinhos com 5 balas em cada um. Quantas balas são ao todo? Desenhe os pacotinhos no papel, conte e fotografe!",
+      reveal: "5 + 5 + 5 = 15 balas. Também dá para pensar 3 × 5 = 15." },
+  ],
+  3: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Por que as plantas precisam da luz do sol? Primeiro chute a resposta, desenhe uma plantinha feliz e só depois toque para conferir. Tire foto do desenho!",
+      reveal: "Com a luz do sol, a água e o ar, a planta fabrica a própria comida e cresce. Sem sol, ela fica fraquinha." },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: muito antes dos navios, um povo indígena morava aqui e chamava a região de Gecay, nome ligado a um tempero. Quem era esse povo e qual é o tempero?",
+      reveal: "Eram os índios tamoios, e o tempero é o sal grosso da lagoa. Eles já viviam aqui muito antes de os navios chegarem." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "Uma receita pede 2 xícaras de farinha. Se a gente quiser fazer o dobro da receita, quantas xícaras vão ser? Desenhe as xícaras no papel e fotografe!",
+      reveal: "O dobro de 2 é 2 + 2 = 4 xícaras de farinha." },
+  ],
+  4: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Por que o gelo derrete quando sai do congelador? Primeiro chute a resposta, desenhe o gelo virando água e só depois toque para conferir. Tire foto do desenho!",
+      reveal: "O gelo é água bem gelada e durinha. Quando esquenta, ele derrete e volta a ser água líquida." },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: Cabo Frio faz aniversário em novembro e é uma das cidades mais antigas do Brasil. Em que ano ela foi fundada e qual era o primeiro nome dela?",
+      reveal: "Cabo Frio foi fundada em 13 de novembro de 1615, por Constantino Menelau, com o nome de Santa Helena do Cabo Frio." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "O Lanche do sábado custa 250 estrelas. Se você já tiver 180 estrelas, quantas faltam? Depois conte quantas você tem de verdade e quantas faltam para você!",
+      reveal: "250 − 180 = 70 estrelas. Faltariam 70 para o lanche!" },
+  ],
+  5: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Numa tempestade, por que a gente vê o relâmpago antes de ouvir o trovão? Chute a resposta, desenhe a tempestade e só depois toque para conferir!",
+      reveal: "A luz viaja muito mais rápido que o som. Por isso o clarão do relâmpago chega aos olhos antes de o barulho do trovão chegar aos ouvidos." },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: uma árvore de madeira avermelhada fazia tinta vermelha e deu nome ao nosso país. Que árvore é essa? Desenhe a árvore e conte ao papai!",
+      reveal: "É o pau-brasil! Os navios portugueses vinham buscar essa madeira, e foi assim que o país ganhou o nome de Brasil." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "Um brinquedo custa 17 reais e você pagou com uma nota de 20 reais. Quanto volta de troco? Desenhe as moedas do troco no papel e fotografe!",
+      reveal: "20 − 17 = 3 reais de troco." },
+  ],
+  6: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Por que a água do mar é salgada? Primeiro chute a resposta, desenhe o mar e só depois toque para conferir. Tire foto do desenho!",
+      reveal: "Os rios levam um pouquinho de sal das pedras até o mar, há muuuito tempo. Esse sal fica acumulado na água do mar." },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: nas salinas da Lagoa de Araruama, o sol ajuda a fazer um tempero branquinho. Como esse tempero aparece? Desenhe a salina e conte ao papai!",
+      reveal: "É o sal! O sol seca a água da lagoa nas salinas e o sal branquinho fica. Até D. Pedro II visitou as salinas de Cabo Frio, em 1847." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "Você tem uma fita de 30 centímetros e corta um pedaço de 12 centímetros para uma arte. Quantos centímetros sobram? Desenhe a fita no papel e fotografe!",
+      reveal: "30 − 12 = 18 centímetros de fita sobrando." },
+  ],
+  7: [
+    { id: "pergunta-misteriosa", icon: "🔎", title: "Pergunta Misteriosa", stars: 10,
+      desc: "Por que a sombra das coisas muda de lugar durante o dia? Chute a resposta, desenhe o sol e uma sombra de manhã e de tarde, e só depois confira!",
+      reveal: "A Terra gira sem parar. Com isso, o sol parece mudar de lugar no céu, e a sombra muda junto: de manhã fica de um lado, de tarde do outro." },
+    { id: "detetive-historia", icon: "🕵️", title: "Detetive da História", stars: 10,
+      desc: "Pista: o Brasil já teve capital no Rio de Janeiro, até construírem uma cidade nova com formato de avião vista de cima. Que cidade é essa e em que ano ela nasceu?",
+      reveal: "É Brasília, inaugurada em 21 de abril de 1960. Ela é a capital do Brasil até hoje." },
+    { id: "matematica-vida-real", icon: "🧮", title: "Matemática da Vida Real", stars: 8,
+      desc: "Você juntou 24 conchinhas na praia e quer dividir igualzinho entre 4 pessoas. Quantas conchinhas cada uma recebe? Desenhe a divisão no papel e fotografe!",
+      reveal: "24 dividido por 4 é igual a 6. Cada pessoa recebe 6 conchinhas." },
+  ],
+};
+for (let d = 1; d <= 7; d++) {
+  for (const t of STUDY_MISSIONS[d]) {
+    if (!HOME_DEFAULTS[d].some((m) => m.id === t.id)) HOME_DEFAULTS[d].push({ ...t });
+  }
+}
+const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
 // Tarefinhas de rotina que repetem toda semana (decisão de Felipe em
 // 19/12/2026, para a recompensa "Lanche do sábado" de 250 estrelas poder
 // se repetir): as de rotina de todos os dias mais escovar os dentes e
@@ -108,6 +201,7 @@ for (let d = 1; d <= 7; d++) {
 const ROUTINE_IDS = new Set<string>([
   ...TAREFINHAS_ROTINA.map((t) => t.id),
   "escovar-dentes", "desenhar-papai", "ler-historinha",
+  ...STUDY_IDS,
 ]);
 // Chave da semana (segunda a domingo, semana ISO) no fuso da família.
 function weekKeySP(now = new Date()): string {
@@ -126,7 +220,7 @@ function weekKeySP(now = new Date()): string {
   return `${isoYear}-W${String(week).padStart(2, "0")}`;
 }
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
-  if (!Array.isArray(list) || list.length < 1 || list.length > 14) return null;
+  if (!Array.isArray(list) || list.length < 1 || list.length > 17) return null;
   const seen = new Set<string>();
   const out: any[] = [];
   for (const m of list) {
@@ -141,6 +235,7 @@ function cleanHomeMissions(list: any): { id: string; icon: string; title: string
       title,
       desc: String(m?.desc || "").trim().slice(0, 200),
       stars: Math.min(20, Math.max(1, Math.floor(Number(m?.stars) || 2))),
+      ...(typeof m?.reveal === "string" && m.reveal.trim() ? { reveal: m.reveal.trim().slice(0, 240) } : {}),
     });
   }
   return out;
@@ -271,6 +366,20 @@ try {
         state.rewards.push({ id: "lanche-sabado", icon: "🍔", title: "Lanche do sábado", cost: 250 });
       }
       state.recompensaLancheSabado = true;
+    }
+    // Missões de estudo (Pergunta Misteriosa, Detetive da História e
+    // Matemática da Vida Real): entram uma única vez no estado já salvo,
+    // sem apagar nem duplicar afazeres editados pelo pai.
+    if (!loaded.missoesEstudo) {
+      for (let d = 1; d <= 7; d++) {
+        for (const t of STUDY_MISSIONS[d]) {
+          if (!state.homeMissions[d].some((m: any) => m.id === t.id) && state.homeMissions[d].length < 17) {
+            state.homeMissions[d].push({ ...t });
+          }
+          if (!state.days[d].home[t.id]) state.days[d].home[t.id] = { status: "pending", photoId: null, awarded: false, at: null };
+        }
+      }
+      state.missoesEstudo = true;
     }
     state.stats = { ...base.stats, ...(loaded.stats || {}) };
     state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };
@@ -466,7 +575,7 @@ const server = Bun.serve({
     // Na primeira visita da semana nova, as tarefinhas de rotina voltam.
     rolloverRoutineWeek();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "rotina-semanal-20261219", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "missoes-estudo-20261219", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });

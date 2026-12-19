@@ -710,7 +710,16 @@ function homeSlot(n, id) {
 // na semana seguinte, sem apagar estrelas nem fotos já ganhas).
 const ROUTINE_IDS = new Set(["gatinhos-manha", "gatinhos-noite", "acordar-10h",
   "almocar-sem-celular", "jantar-sem-celular", "escovar-dentes",
-  "desenhar-papai", "ler-historinha"]);
+  "desenhar-papai", "ler-historinha",
+  "pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
+// Missões de estudo aprovadas pelo pai: aparecem na guia Aprender, com foto
+// para aprovação e repetição semanal, como as tarefinhas de rotina.
+const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
+let revealedStudy = new Set();
+function toggleReveal(id) {
+  if (revealedStudy.has(id)) revealedStudy.delete(id); else revealedStudy.add(id);
+  renderApp();
+}
 function dayStars(n) {
   const d = dayState(n);
   let s = (d.english.awarded ? 5 : 0) + ((d.spanish && d.spanish.awarded) ? 5 : 0) + (d.history.done ? 5 : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
@@ -919,16 +928,21 @@ function statusBadge(st) {
 function viewHome() {
   const d = dayData(day), st = dayState(day);
   const [strong, soft] = WORLD_COLORS[day - 1];
-  const missions = homeMissions(day);
+  const missions = homeMissions(day).filter(m => !STUDY_IDS.has(m.id));
+  const studyMissions = homeMissions(day).filter(m => STUDY_IDS.has(m.id));
   const homeWaiting = missions.filter(m => homeSlot(day, m.id).status === "waiting").length;
   const homeDone = missions.filter(m => ["waiting", "approved"].includes(homeSlot(day, m.id).status)).length;
   const homeStars = missions.reduce((sum, m) => sum + (m.stars || 2), 0);
+  const studyWaiting = studyMissions.filter(m => homeSlot(day, m.id).status === "waiting").length;
+  const studyDone = studyMissions.filter(m => ["waiting", "approved"].includes(homeSlot(day, m.id).status)).length;
+  const studyStars = studyMissions.reduce((sum, m) => sum + (m.stars || 2), 0);
   const artDone = st.art.status === "waiting" || st.art.status === "approved";
   const rows = [
     [st.english.awarded, false, "Inglês", 5, "aprender:english"],
     [st.spanish && st.spanish.awarded, false, "Espanhol", 5, "aprender:spanish"],
     [st.history.done, false, "História do Brasil", 5, "aprender:history"],
     [st.word.done, false, "Palavra do dia", 3, "aprender:word"],
+    [studyMissions.length > 0 && studyDone === studyMissions.length, studyWaiting > 0, "Missões de estudo", studyStars, "aprender"],
     [homeDone === missions.length, homeWaiting > 0, "Missões de casa", homeStars, "casa"],
     [artDone, st.art.status === "waiting", "Artes e criação", 6, "artes"],
     [st.gameOfDayAwarded, false, "Jogo do dia", 5, "jogos"],
@@ -1031,7 +1045,13 @@ function viewLearn() {
       <span class="sq" style="background:${done ? "#2ec4a6" : color}">${done ? "✓" : icon}</span>
       <span><b>${esc(title)}</b><small>${done ? "Feito! Pode rever quando quiser." : desc}</small></span>
       <span class="pts">★ ${pts}</span>
-    </button>`).join("")}`;
+    </button>`).join("")}
+  <div class="page-head" style="margin-top:22px">
+    <div class="eyebrow" style="color:#7c4dff">Desafios de exploradora</div>
+    <h1 style="font-size:24px">Missões de estudo do dia</h1>
+    <p>Chute, desenhe, resolva no papel e mande a foto para o papai aprovar. Elas voltam toda semana com perguntas novas!</p>
+  </div>
+  ${homeMissions(day).filter(m => STUDY_IDS.has(m.id)).map(m => missionCard(m, "#7c4dff", "background:#7c4dff;box-shadow:0 5px 0 #5a32c4")).join("")}`;
 }
 function viewEnglish() {
   const d = dayData(day), st = dayState(day);
@@ -1368,26 +1388,32 @@ async function submitMission(kind, missionId) {
   } catch (e) { toast(e.message); }
 }
 
+// Cartão de missão com foto e aprovação do pai (casa e estudo).
+function missionCard(m, color, btnStyle) {
+  const slot = homeSlot(day, m.id), key = `home:${day}:${m.id}`;
+  const showReveal = m.reveal && (revealedStudy.has(m.id) || slot.status === "waiting" || slot.status === "approved");
+  return `<div class="card" style="padding:20px">
+    <div style="display:flex;align-items:center;gap:10px">
+      <h3 style="margin:0;flex:1">${esc(m.icon)} ${esc(m.title)}</h3>
+      <b style="color:#f5a623">★ ${m.stars || 2}</b>
+    </div>
+    ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
+    ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>` : ""}
+    ${m.reveal ? (showReveal
+      ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
+      : `<p><button class="btn soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
+    ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
+    ${photoBlock(key, slot, color)}
+    ${slot.status === "pending" || slot.status === "redo" ? `<p></p>
+      <button class="btn big" style="${btnStyle}" onclick="submitMission('home','${m.id}')">${photoDrafts[key] ? "Enviar foto para o papai 📷" : "Já fiz sem foto ✔️"}</button>` : ""}
+  </div>`;
+}
+
 // ---------- Casa ----------
 function viewHome2() {
-  const st = dayState(day);
-  const missions = homeMissions(day);
+  const missions = homeMissions(day).filter(m => !STUDY_IDS.has(m.id));
   return `${pageHead("#f5a623", "Missões de casa", "Faça cada missão, tire uma foto e envie para o pai aprovar. As estrelas chegam na aprovação.")}
-  ${missions.map((m) => {
-    const slot = homeSlot(day, m.id), key = `home:${day}:${m.id}`;
-    return `<div class="card" style="padding:20px">
-      <div style="display:flex;align-items:center;gap:10px">
-        <h3 style="margin:0;flex:1">${esc(m.icon)} ${esc(m.title)}</h3>
-        <b style="color:#f5a623">★ ${m.stars || 2}</b>
-      </div>
-      ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
-      ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>` : ""}
-      ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
-      ${photoBlock(key, slot, "#f5a623")}
-      ${slot.status === "pending" || slot.status === "redo" ? `<p></p>
-        <button class="btn big" style="background:#f5a623;box-shadow:0 5px 0 #c47f0a" onclick="submitMission('home','${m.id}')">${photoDrafts[key] ? "Enviar foto para o papai 📷" : "Já fiz sem foto ✔️"}</button>` : ""}
-    </div>`;
-  }).join("")}
+  ${missions.map((m) => missionCard(m, "#f5a623", "background:#f5a623;box-shadow:0 5px 0 #c47f0a")).join("")}
   <p class="center muted" style="font-weight:700">Ajudar em casa também é missão de aventureira de verdade.</p>`;
 }
 
@@ -2005,7 +2031,7 @@ function pendingApprovals() {
     const st = dayState(d.n);
     homeMissions(d.n).forEach(m => {
       const slot = homeSlot(d.n, m.id);
-      if (slot.status === "waiting") list.push({ day: d.n, kind: "home", missionId: m.id, title: `🧹 Dia ${d.n} · ${m.title}`, stars: slot.stars || m.stars || 2, photoId: slot.photoId, week: slot.week || null });
+      if (slot.status === "waiting") list.push({ day: d.n, kind: "home", missionId: m.id, title: `${STUDY_IDS.has(m.id) ? "🔎" : "🧹"} Dia ${d.n} · ${m.title}`, stars: slot.stars || m.stars || 2, photoId: slot.photoId, week: slot.week || null, reveal: m.reveal || null });
     });
     if (st.art.status === "waiting") list.push({ day: d.n, kind: "art", missionId: null, title: `🎨 Dia ${d.n} · ${d.art.title}`, stars: 6, photoId: st.art.photoId });
   });
@@ -2052,7 +2078,8 @@ function openParent(keepDraft = false) {
   <h3>📷 Esperando sua aprovação (${pend.length})</h3>
   ${pend.length ? pend.map(p => `<div class="card" style="margin:10px 0">
       <b style="font-size:17px">${esc(p.title)}</b>
-      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar${p.week && S.routineWeek && p.week !== S.routineWeek ? " · tarefinha da semana passada: ao decidir, a desta semana já fica livre para ela fazer" : ""}</p>
+      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar${p.week && S.routineWeek && p.week !== S.routineWeek ? " · missão da semana passada: ao decidir, a desta semana já fica livre para ela fazer" : ""}</p>
+      ${p.reveal ? `<p class="muted" style="margin:6px 0 0;font-size:14px">💡 Resposta certa: ${esc(p.reveal)}</p>` : ""}
       ${p.photoId ? `<p style="margin:12px 0 6px"><img class="thumb" style="cursor:zoom-in" src="/api/photos/${p.photoId}" alt="Foto da missão" onclick="enlargePhoto('${p.photoId}','${esc(p.title).replace(/'/g, "\\'")}')"></p>
         <p class="muted" style="font-size:14px;margin:0 0 12px">Toque na foto para ampliar.</p>` : `<p class="muted">Ela marcou como feita sem enviar foto desta vez.</p>`}
       <div class="row">
@@ -2080,14 +2107,17 @@ function openParent(keepDraft = false) {
   <h3>📈 Conclusões por dia</h3>
   <div class="pp-days">
   ${DAYS.map(d => { const st = dayState(d.n);
-    const missions = homeMissions(d.n);
+    const missions = homeMissions(d.n).filter(m => !STUDY_IDS.has(m.id));
+    const study = homeMissions(d.n).filter(m => STUDY_IDS.has(m.id));
     const home = missions.filter(m => homeSlot(d.n, m.id).status === "approved").length;
+    const studyDone = study.filter(m => homeSlot(d.n, m.id).status === "approved").length;
     const items = [
       ["Inglês", statusIcon(st.english.awarded)],
       ["Espanhol", statusIcon(st.spanish && st.spanish.awarded)],
       ["História", statusIcon(st.history.done)],
       ["Palavra", statusIcon(st.word.done)],
       ["Casa", `${home}/${missions.length}`],
+      ["Estudo", `${studyDone}/${study.length}`],
       ["Arte", statusIcon(st.art.status)],
       ["Jogo", statusIcon(st.gameOfDayAwarded)],
     ];

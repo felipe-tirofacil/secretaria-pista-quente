@@ -92,6 +92,15 @@ e passa a valer no lugar das variáveis.
 - Foto de missão/arte é opcional, é reduzida no aparelho antes de enviar,
   tem prévia com trocar/apagar e fica `waiting` até o pai aprovar ou pedir
   para refazer. Estrelas só chegam na aprovação, uma única vez.
+- Missões de estudo na guia Aprender, aprovadas por Felipe em 19/12/2026
+  (só estas três): Pergunta Misteriosa (10 estrelas, ciências/curiosidade:
+  ela chuta, desenha e só depois confere a resposta escondida), Detetive
+  da História (10, pista de Cabo Frio ou do Brasil) e Matemática da Vida
+  Real (8, mercadinho, troco, medidas e contagem de estrelas). Conteúdo
+  diferente em cada um dos 7 dias, foto para aprovação do pai (que vê a
+  resposta certa no painel) e repetição semanal igual às rotinas, sem
+  duplicar estrela na mesma semana. Valores editáveis no painel do pai,
+  em Afazeres de casa.
 - As tarefinhas de rotina (comida dos gatinhos manhã/noite, acordar até
   10h, almoçar e jantar sem celular, escovar os dentes e desenhar para o
   papai / ler uma historinha) repetem toda semana: na semana seguinte
