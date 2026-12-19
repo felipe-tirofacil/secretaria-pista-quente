@@ -1166,6 +1166,53 @@ function cadastrarLeandroBarriga(): { concluidaEm: string } {
   return resultado;
 }
 const CADASTRO_LEANDRO_BARRIGA = cadastrarLeandroBarriga();
+// WhatsApp do Leandro Barriga informado por Felipe em 19/12/2026:
+// registra o número no cadastro do painel, clicável como o dos outros
+// alunos, e tira o WhatsApp da lista do que falta completar. Continuam
+// faltando e-mail, data de nascimento, plano e vencimento, sem
+// inventar nenhum dado. Roda uma única vez, sem mexer em treino, GIFs,
+// financeiro, login ou senha.
+const WHATSAPP_LEANDRO_BARRIGA_FILE = join(DATA_DIR, "mago-whatsapp-leandro-barriga-20261219.json");
+function registrarWhatsappLeandroBarriga(): {
+  concluidaEm: string;
+  whatsappRegistrado: boolean;
+  faltam: string[];
+} {
+  try {
+    if (existsSync(WHATSAPP_LEANDRO_BARRIGA_FILE))
+      return JSON.parse(readFileSync(WHATSAPP_LEANDRO_BARRIGA_FILE, "utf8")) as {
+        concluidaEm: string;
+        whatsappRegistrado: boolean;
+        faltam: string[];
+      };
+  } catch {}
+  const usuario = "leandrobarriga";
+  const perfis = loadPerfis();
+  const perfilAtual = perfis[usuario] ?? {};
+  const observacoesAtuais = perfilAtual.observacoes ?? "";
+  const observacoes = observacoesAtuais
+    ? observacoesAtuais.replace(
+        "Faltam e-mail, WhatsApp e data de nascimento.",
+        "WhatsApp registrado em 19/12/2026. Faltam e-mail e data de nascimento.",
+      )
+    : "Objetivo: emagrecer de forma saudável. Já perdeu cerca de 60 kg aproximadamente. Treino montado em 19/12/2026: corpo inteiro mesclado nos 5 dias, com ênfase diferente em cada dia, 6º dia opcional leve, alguns drop-sets em máquina e polia, carga e progressão e cardio sempre pós-treino. WhatsApp registrado em 19/12/2026. Faltam e-mail e data de nascimento. Plano e vencimento a definir com Felipe. Capa padrão MAGO enquanto Felipe não mandar fotos.";
+  perfis[usuario] = {
+    ...perfilAtual,
+    whatsapp: "5522981823207",
+    observacoes,
+    atualizadoEm: new Date().toISOString(),
+  };
+  savePerfis(perfis);
+  const resultado = {
+    concluidaEm: new Date().toISOString(),
+    whatsappRegistrado: true,
+    faltam: ["e-mail", "data de nascimento", "plano", "vencimento"],
+  };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(WHATSAPP_LEANDRO_BARRIGA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const WHATSAPP_LEANDRO_BARRIGA = registrarWhatsappLeandroBarriga();
 
 
 // Limpeza única pedida por Felipe em 18/12/2026, às 23:32: zerar os
@@ -1452,7 +1499,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leandro-barriga-20261219", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leandro-whatsapp-20261219", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
