@@ -37,6 +37,30 @@ const DAYS: Record<number, DayDef> = {
   7: { words: ["hello", "please", "thank you", "goodbye"], icons: ["👋", "🙏", "💛", "🌈"], sentence: "Thank you very much", historyCorrect: 0, word: "obrigado", home: ["cama", "cozinha", "bilhete"], gameOfDay: "quiz", spellWord: "hello", esWords: ["hola", "gracias", "mamá", "papá"], esIcons: ["👋", "💛", "👩", "👨"], esSentence: "Hola mamá" },
 };
 
+
+// ---------- Semanas 2 a 4 (4 semanas no total = 1 mês de assinatura) ----------
+DAYS[8] = { words: ["cow", "pig", "horse", "duck"], icons: ["🐄", "🐷", "🐴", "🦆"], sentence: "The cow is big", historyCorrect: 0, word: "carinho", home: ["s2-ajudar-regar", "s2-guardar-calcados", "s2-separar-roupa"], gameOfDay: "memory", spellWord: "cow", esWords: ["vaca", "cerdo", "caballo", "pato"], esIcons: ["🐄", "🐷", "🐴", "🦆"], esSentence: "La vaca es grande" };
+DAYS[9] = { words: ["wave", "boat", "shell", "sand"], icons: ["🌊", "⛵", "🐚", "🏖️"], sentence: "I see a boat", historyCorrect: 0, word: "onda", home: ["s2-toalha", "s2-copos", "s2-desenho-mar"], gameOfDay: "quiz", spellWord: "boat", esWords: ["ola", "barco", "concha", "arena"], esIcons: ["🌊", "⛵", "🐚", "🏖️"], esSentence: "Veo un barco" };
+DAYS[10] = { words: ["bee", "butterfly", "leaf", "seed"], icons: ["🐝", "🦋", "🍃", "🌱"], sentence: "The bee is small", historyCorrect: 1, word: "flor", home: ["s2-plantinha", "s2-folhas", "s2-cartao-flor"], gameOfDay: "spell", spellWord: "bee", esWords: ["abeja", "mariposa", "hoja", "semilla"], esIcons: ["🐝", "🦋", "🍃", "🌱"], esSentence: "La abeja es pequeña" };
+DAYS[11] = { words: ["rain", "cloud", "wind", "rainbow"], icons: ["🌧️", "☁️", "💨", "🌈"], sentence: "I like the rain", historyCorrect: 0, word: "chuva", home: ["s2-guarda-chuva", "s2-janela", "s2-livro-chuva"], gameOfDay: "memory", spellWord: "rain", esWords: ["lluvia", "nube", "viento", "arcoíris"], esIcons: ["🌧️", "☁️", "💨", "🌈"], esSentence: "Me gusta la lluvia" };
+DAYS[12] = { words: ["monkey", "frog", "snake", "owl"], icons: ["🐵", "🐸", "🐍", "🦉"], sentence: "The frog can jump", historyCorrect: 2, word: "mata", home: ["s2-brinquedos-tipo", "s2-mesa-limpa", "s2-som-animais"], gameOfDay: "quiz", spellWord: "frog", esWords: ["mono", "rana", "serpiente", "búho"], esIcons: ["🐵", "🐸", "🐍", "🦉"], esSentence: "La rana puede saltar" };
+DAYS[13] = { words: ["star", "sky", "night", "dream"], icons: ["⭐", "🌌", "🌙", "💤"], sentence: "I see a star", historyCorrect: 1, word: "estrela", home: ["s2-pijama", "s2-dentes-noite", "s2-boa-noite"], gameOfDay: "spell", spellWord: "star", esWords: ["estrella", "cielo", "noche", "sueño"], esIcons: ["⭐", "🌌", "🌙", "💤"], esSentence: "Veo una estrella" };
+DAYS[14] = { words: ["chick", "puppy", "kitten", "egg"], icons: ["🐣", "🐶", "🐱", "🥚"], sentence: "The chick is yellow", historyCorrect: 0, word: "bebê", home: ["s2-cuidar-bichinho", "s2-caixa-brinquedos", "s2-desenho-bebe"], gameOfDay: "quiz", spellWord: "egg", esWords: ["pollito", "cachorro", "gatito", "huevo"], esIcons: ["🐣", "🐶", "🐱", "🥚"], esSentence: "El pollito es amarillo" };
+DAYS[15] = { words: ["book", "pencil", "school", "teacher"], icons: ["📚", "✏️", "🏫", "👩‍🏫"], sentence: "I have a book", historyCorrect: 2, word: "escola", home: ["s3-mochila-escola", "s3-lapis-lugar", "s3-recado-professora"], gameOfDay: "memory", spellWord: "book", esWords: ["libro", "lápiz", "escuela", "maestra"], esIcons: ["📚", "✏️", "🏫", "👩‍🏫"], esSentence: "Tengo un libro" };
+DAYS[16] = { words: ["house", "door", "window", "bed"], icons: ["🏠", "🚪", "🪟", "🛏️"], sentence: "This is my house", historyCorrect: 1, word: "casa", home: ["s3-cama-arrumada", "s3-porta-fechada", "s3-ajudar-cozinha"], gameOfDay: "quiz", spellWord: "house", esWords: ["casa", "puerta", "ventana", "cama"], esIcons: ["🏠", "🚪", "🪟", "🛏️"], esSentence: "Esta es mi casa" };
+DAYS[17] = { words: ["shirt", "dress", "shoes", "hat"], icons: ["👕", "👗", "👟", "🎩"], sentence: "I like my dress", historyCorrect: 0, word: "roupa", home: ["s3-roupa-gaveta", "s3-sapatos-par", "s3-escolher-look"], gameOfDay: "spell", spellWord: "hat", esWords: ["camiseta", "vestido", "zapatos", "sombrero"], esIcons: ["👕", "👗", "👟", "🎩"], esSentence: "Me gusta mi vestido" };
+DAYS[18] = { words: ["ball", "doll", "kite", "toy"], icons: ["⚽", "🪆", "🪁", "🧸"], sentence: "I have a ball", historyCorrect: 2, word: "brinquedo", home: ["s3-bola-lugar", "s3-boneca-cama", "s3-brinquedo-doar"], gameOfDay: "memory", spellWord: "ball", esWords: ["pelota", "muñeca", "cometa", "juguete"], esIcons: ["⚽", "🪆", "🪁", "🧸"], esSentence: "Tengo una pelota" };
+DAYS[19] = { words: ["car", "bus", "bike", "train"], icons: ["🚗", "🚌", "🚲", "🚂"], sentence: "The bus is yellow", historyCorrect: 1, word: "passeio", home: ["s3-capacete", "s3-olhar-rua", "s3-desenho-onibus"], gameOfDay: "quiz", spellWord: "bus", esWords: ["coche", "autobús", "bicicleta", "tren"], esIcons: ["🚗", "🚌", "🚲", "🚂"], esSentence: "El autobús es amarillo" };
+DAYS[20] = { words: ["doctor", "firefighter", "baker", "farmer"], icons: ["👩‍⚕️", "🧑‍🚒", "👨‍🍳", "🧑‍🌾"], sentence: "The doctor helps me", historyCorrect: 0, word: "ajuda", home: ["s3-agradecer", "s3-cartao-ajuda", "s3-ajudar-vizinho"], gameOfDay: "spell", spellWord: "doctor", esWords: ["médica", "bombero", "panadero", "granjero"], esIcons: ["👩‍⚕️", "🧑‍🚒", "👨‍🍳", "🧑‍🌾"], esSentence: "La médica me ayuda" };
+DAYS[21] = { words: ["street", "park", "shop", "bridge"], icons: ["🛣️", "🌳", "🏪", "🌉"], sentence: "I play in the park", historyCorrect: 2, word: "cidade", home: ["s3-lixo-lixeira", "s3-praca-cuidado", "s3-mapa-rua"], gameOfDay: "quiz", spellWord: "park", esWords: ["calle", "parque", "tienda", "puente"], esIcons: ["🛣️", "🌳", "🏪", "🌉"], esSentence: "Juego en el parque" };
+DAYS[22] = { words: ["happy", "sad", "love", "friend"], icons: ["😊", "😢", "❤️", "👧"], sentence: "I am happy", historyCorrect: 1, word: "família", home: ["s4-abraco-familia", "s4-falar-sentimento", "s4-bilhete-amor"], gameOfDay: "memory", spellWord: "happy", esWords: ["feliz", "triste", "amor", "amiga"], esIcons: ["😊", "😢", "❤️", "👧"], esSentence: "Estoy feliz" };
+DAYS[23] = { words: ["water", "fruit", "soap", "sleep"], icons: ["💧", "🍓", "🧼", "😴"], sentence: "I drink water", historyCorrect: 0, word: "saúde", home: ["s4-agua-dia", "s4-fruta-lanche", "s4-maos-lavadas"], gameOfDay: "quiz", spellWord: "water", esWords: ["agua", "fruta", "jabón", "dormir"], esIcons: ["💧", "🍓", "🧼", "😴"], esSentence: "Bebo agua" };
+DAYS[24] = { words: ["run", "jump", "swim", "dance"], icons: ["🏃", "🤸", "🏊", "💃"], sentence: "I can jump", historyCorrect: 2, word: "equipe", home: ["s4-pular-corda", "s4-alongar", "s4-guardar-bola"], gameOfDay: "spell", spellWord: "jump", esWords: ["correr", "saltar", "nadar", "bailar"], esIcons: ["🏃", "🤸", "🏊", "💃"], esSentence: "Puedo saltar" };
+DAYS[25] = { words: ["music", "paint", "song", "drum"], icons: ["🎵", "🎨", "🎤", "🥁"], sentence: "I like music", historyCorrect: 1, word: "música", home: ["s4-cantar-familia", "s4-arte-parede", "s4-ritmo-palmas"], gameOfDay: "memory", spellWord: "music", esWords: ["música", "pintura", "canción", "tambor"], esIcons: ["🎵", "🎨", "🎤", "🥁"], esSentence: "Me gusta la música" };
+DAYS[26] = { words: ["beach", "fish", "crab", "sun"], icons: ["🏖️", "🐠", "🦀", "☀️"], sentence: "I play on the beach", historyCorrect: 0, word: "praia", home: ["s4-conchas", "s4-protetor", "s4-desenho-praia"], gameOfDay: "quiz", spellWord: "crab", esWords: ["playa", "pez", "cangrejo", "sol"], esIcons: ["🏖️", "🐠", "🦀", "☀️"], esSentence: "Juego en la playa" };
+DAYS[27] = { words: ["earth", "recycle", "clean", "plant"], icons: ["🌍", "♻️", "✨", "🌱"], sentence: "I love the Earth", historyCorrect: 2, word: "planeta", home: ["s4-separar-lixo", "s4-fechar-torneira", "s4-plantar-semente"], gameOfDay: "spell", spellWord: "earth", esWords: ["tierra", "reciclar", "limpio", "plantar"], esIcons: ["🌍", "♻️", "✨", "🌱"], esSentence: "Amo la Tierra" };
+DAYS[28] = { words: ["party", "cake", "gift", "smile"], icons: ["🎉", "🎂", "🎁", "😄"], sentence: "Happy party", historyCorrect: 1, word: "festa", home: ["s4-ajudar-festa", "s4-agradecer-mes", "s4-foto-familia"], gameOfDay: "quiz", spellWord: "cake", esWords: ["fiesta", "pastel", "regalo", "sonrisa"], esIcons: ["🎉", "🎂", "🎁", "😄"], esSentence: "Feliz fiesta" };
+
 // Afazeres de casa padrão de cada dia (o pai pode editar no painel).
 const HOME_BASE: Record<number, { id: string; icon: string; title: string; desc: string; stars: number; reveal?: string }[]> = {
   1: [
@@ -75,11 +99,34 @@ const HOME_BASE: Record<number, { id: string; icon: string; title: string; desc:
     { id: "bilhete", icon: "💌", title: "Bilhete de gratidão", desc: "Escreva ou desenhe um bilhete agradecendo alguém da família.", stars: 2 },
   ],
 };
+// Afazeres de casa das Semanas 2 a 4.
+HOME_BASE[8] = [{"id": "s2-ajudar-regar", "icon": "🪴", "title": "Regar com cuidado", "desc": "Regue uma plantinha com pouca água.", "stars": 2}, {"id": "s2-guardar-calcados", "icon": "👟", "title": "Sapatos em fila", "desc": "Deixe os sapatos um do lado do outro.", "stars": 2}, {"id": "s2-separar-roupa", "icon": "👕", "title": "Roupa do dia seguinte", "desc": "Separe a roupa de amanhã com ajuda de um adulto.", "stars": 2}];
+HOME_BASE[9] = [{"id": "s2-toalha", "icon": "🏖️", "title": "Guardar a toalha", "desc": "Dobre a toalha e guarde no lugar.", "stars": 2}, {"id": "s2-copos", "icon": "🥤", "title": "Levar os copos", "desc": "Leve os copos para a pia com cuidado.", "stars": 2}, {"id": "s2-desenho-mar", "icon": "🌊", "title": "Desenho do mar", "desc": "Desenhe o mar e mostre para a família.", "stars": 2}];
+HOME_BASE[10] = [{"id": "s2-plantinha", "icon": "🌱", "title": "Cuidar da plantinha", "desc": "Veja se a plantinha precisa de água.", "stars": 2}, {"id": "s2-folhas", "icon": "🍃", "title": "Juntar folhas secas", "desc": "Junte as folhas secas do cantinho.", "stars": 2}, {"id": "s2-cartao-flor", "icon": "🌷", "title": "Cartão com flor", "desc": "Desenhe uma flor num cartão para alguém.", "stars": 2}];
+HOME_BASE[11] = [{"id": "s2-guarda-chuva", "icon": "☂️", "title": "Guardar o guarda-chuva", "desc": "Deixe o guarda-chuva secando no lugar certo.", "stars": 2}, {"id": "s2-janela", "icon": "🪟", "title": "Fechar a janela", "desc": "Feche a janela se a chuva apertar, com um adulto.", "stars": 2}, {"id": "s2-livro-chuva", "icon": "📖", "title": "Historinha de chuva", "desc": "Leia ou ouça uma historinha curtinha.", "stars": 2}];
+HOME_BASE[12] = [{"id": "s2-brinquedos-tipo", "icon": "🧩", "title": "Separar brinquedos", "desc": "Separe os brinquedos por tipo.", "stars": 2}, {"id": "s2-mesa-limpa", "icon": "🧽", "title": "Limpar a mesinha", "desc": "Passe um paninho na sua mesinha.", "stars": 2}, {"id": "s2-som-animais", "icon": "🐸", "title": "Imitar sons", "desc": "Imite o som de três animais para a família adivinhar.", "stars": 2}];
+HOME_BASE[13] = [{"id": "s2-pijama", "icon": "🌙", "title": "Pijama prontinho", "desc": "Deixe o pijama separado para a noite.", "stars": 2}, {"id": "s2-dentes-noite", "icon": "🪥", "title": "Dentes antes de dormir", "desc": "Escove os dentes antes de deitar.", "stars": 2}, {"id": "s2-boa-noite", "icon": "💛", "title": "Boa noite carinhoso", "desc": "Dê boa noite para todo mundo da casa.", "stars": 2}];
+HOME_BASE[14] = [{"id": "s2-cuidar-bichinho", "icon": "🐣", "title": "Cuidar com carinho", "desc": "Ajude a cuidar de um bichinho ou de uma plantinha.", "stars": 2}, {"id": "s2-caixa-brinquedos", "icon": "🧸", "title": "Caixa de brinquedos", "desc": "Guarde tudo na caixa de brinquedos.", "stars": 2}, {"id": "s2-desenho-bebe", "icon": "🎨", "title": "Desenho de filhote", "desc": "Desenhe um filhotinho bem fofo.", "stars": 2}];
+HOME_BASE[15] = [{"id": "s3-mochila-escola", "icon": "🎒", "title": "Mochila da escola", "desc": "Confira a mochila para amanhã.", "stars": 2}, {"id": "s3-lapis-lugar", "icon": "✏️", "title": "Lápis no estojo", "desc": "Guarde os lápis no estojo.", "stars": 2}, {"id": "s3-recado-professora", "icon": "💌", "title": "Recado gentil", "desc": "Desenhe um recado gentil para a professora.", "stars": 2}];
+HOME_BASE[16] = [{"id": "s3-cama-arrumada", "icon": "🛏️", "title": "Cama arrumadinha", "desc": "Estique o lençol da sua cama.", "stars": 2}, {"id": "s3-porta-fechada", "icon": "🚪", "title": "Porta com cuidado", "desc": "Feche a porta devagarinho, sem bater.", "stars": 2}, {"id": "s3-ajudar-cozinha", "icon": "🍳", "title": "Ajudar na cozinha", "desc": "Ajude a guardar a louça seca.", "stars": 2}];
+HOME_BASE[17] = [{"id": "s3-roupa-gaveta", "icon": "👗", "title": "Roupa na gaveta", "desc": "Guarde uma roupa dobrada na gaveta.", "stars": 2}, {"id": "s3-sapatos-par", "icon": "👟", "title": "Par de sapatos", "desc": "Junte os pares de sapatos.", "stars": 2}, {"id": "s3-escolher-look", "icon": "🎩", "title": "Escolher a roupa", "desc": "Escolha a roupa de amanhã e deixe separada.", "stars": 2}];
+HOME_BASE[18] = [{"id": "s3-bola-lugar", "icon": "⚽", "title": "Bola no lugar", "desc": "Guarde a bola depois de brincar.", "stars": 2}, {"id": "s3-boneca-cama", "icon": "🪆", "title": "Boneca descansando", "desc": "Deixe a boneca ou o bichinho de pelúcia arrumado.", "stars": 2}, {"id": "s3-brinquedo-doar", "icon": "🎁", "title": "Brinquedo para doar", "desc": "Separe um brinquedo bom para doar.", "stars": 2}];
+HOME_BASE[19] = [{"id": "s3-capacete", "icon": "🚲", "title": "Capacete guardado", "desc": "Guarde o capacete ou o boné no lugar.", "stars": 2}, {"id": "s3-olhar-rua", "icon": "🛣️", "title": "Olhar antes de atravessar", "desc": "Treine olhar para os dois lados com um adulto.", "stars": 2}, {"id": "s3-desenho-onibus", "icon": "🚌", "title": "Desenho do ônibus", "desc": "Desenhe um ônibus bem colorido.", "stars": 2}];
+HOME_BASE[20] = [{"id": "s3-agradecer", "icon": "🙏", "title": "Agradecer quem ajuda", "desc": "Agradeça alguém que ajuda a sua família.", "stars": 2}, {"id": "s3-cartao-ajuda", "icon": "💌", "title": "Cartão de obrigada", "desc": "Faça um cartão de obrigada para alguém.", "stars": 2}, {"id": "s3-ajudar-vizinho", "icon": "🏠", "title": "Ajudar em casa", "desc": "Faça uma ajudinha sem ninguém pedir.", "stars": 2}];
+HOME_BASE[21] = [{"id": "s3-lixo-lixeira", "icon": "🗑️", "title": "Lixo na lixeira", "desc": "Jogue o lixo no lugar certo.", "stars": 2}, {"id": "s3-praca-cuidado", "icon": "🌳", "title": "Cuidar da praça", "desc": "Se for à praça, deixe tudo limpinho.", "stars": 2}, {"id": "s3-mapa-rua", "icon": "🗺️", "title": "Mapa da rua", "desc": "Desenhe a sua rua e a sua casa.", "stars": 2}];
+HOME_BASE[22] = [{"id": "s4-abraco-familia", "icon": "💛", "title": "Abraço em família", "desc": "Dê um abraço apertado em alguém da família.", "stars": 2}, {"id": "s4-falar-sentimento", "icon": "😊", "title": "Falar do sentimento", "desc": "Conte como você está se sentindo hoje.", "stars": 2}, {"id": "s4-bilhete-amor", "icon": "❤️", "title": "Bilhete de amor", "desc": "Desenhe um coração para alguém especial.", "stars": 2}];
+HOME_BASE[23] = [{"id": "s4-agua-dia", "icon": "💧", "title": "Beber água", "desc": "Beba água ao longo do dia.", "stars": 2}, {"id": "s4-fruta-lanche", "icon": "🍓", "title": "Fruta no lanche", "desc": "Coma uma frutinha no lanche.", "stars": 2}, {"id": "s4-maos-lavadas", "icon": "🧼", "title": "Mãos lavadas", "desc": "Lave as mãos antes de comer.", "stars": 2}];
+HOME_BASE[24] = [{"id": "s4-pular-corda", "icon": "🤸", "title": "Pular e mexer o corpo", "desc": "Pule ou dance por cinco minutinhos.", "stars": 2}, {"id": "s4-alongar", "icon": "🧘", "title": "Alongar o corpinho", "desc": "Estique os braços bem alto e respire fundo.", "stars": 2}, {"id": "s4-guardar-bola", "icon": "⚽", "title": "Guardar o material", "desc": "Guarde a bola ou o material do exercício.", "stars": 2}];
+HOME_BASE[25] = [{"id": "s4-cantar-familia", "icon": "🎤", "title": "Cantar para a família", "desc": "Cante uma musiquinha para a família.", "stars": 2}, {"id": "s4-arte-parede", "icon": "🎨", "title": "Arte na parede", "desc": "Mostre uma arte sua num lugar especial.", "stars": 2}, {"id": "s4-ritmo-palmas", "icon": "🥁", "title": "Ritmo com palmas", "desc": "Bata palmas no ritmo de uma música.", "stars": 2}];
+HOME_BASE[26] = [{"id": "s4-conchas", "icon": "🐚", "title": "Conchinhas guardadas", "desc": "Guarde conchinhas ou pedrinhas numa caixinha.", "stars": 2}, {"id": "s4-protetor", "icon": "☀️", "title": "Cuidado com o sol", "desc": "Lembre do protetor e do chapéu ao sair.", "stars": 2}, {"id": "s4-desenho-praia", "icon": "🏖️", "title": "Desenho da praia", "desc": "Desenhe a praia ou a lagoa da sua cidade.", "stars": 2}];
+HOME_BASE[27] = [{"id": "s4-separar-lixo", "icon": "♻️", "title": "Separar o lixo", "desc": "Separe papel e plástico com um adulto.", "stars": 2}, {"id": "s4-fechar-torneira", "icon": "💧", "title": "Fechar a torneira", "desc": "Feche a torneira ao escovar os dentes.", "stars": 2}, {"id": "s4-plantar-semente", "icon": "🌱", "title": "Plantar uma semente", "desc": "Plante uma sementinha num copinho.", "stars": 2}];
+HOME_BASE[28] = [{"id": "s4-ajudar-festa", "icon": "🎉", "title": "Ajudar na festinha", "desc": "Ajude a enfeitar um cantinho da casa.", "stars": 2}, {"id": "s4-agradecer-mes", "icon": "💛", "title": "Obrigada pelo mês", "desc": "Desenhe o que você mais gostou de aprender.", "stars": 2}, {"id": "s4-foto-familia", "icon": "📷", "title": "Foto em família", "desc": "Tire uma foto sorrindo com a família.", "stars": 2}];
+
 // Tarefinhas iniciais pedidas por Felipe em 19/12/2026, com valor inicial
 // de estrelas só como ponto de partida: ele ajusta quanto vale cada uma
 // no painel do pai (Afazeres de casa, campo de estrelas ao lado do nome).
 const TAREFINHAS_POR_DIA: Record<number, { id: string; icon: string; title: string; desc: string; stars: number }[]> = {};
-for (let d = 1; d <= 7; d++) {
+for (let d = 1; d <= 28; d++) {
   TAREFINHAS_POR_DIA[d] = [
     { id: "escovar-dentes", icon: "🪥", title: "Escovar os dentes", desc: "Escove os dentes com capricho, em cima e embaixo, sem pressa.", stars: 1 },
     d % 2 === 1
@@ -100,7 +147,7 @@ const TAREFINHAS_ROTINA: { id: string; icon: string; title: string; desc: string
   { id: "almocar-sem-celular", icon: "🍽️", title: "Almoçar sem celular", desc: "Na hora do almoço, deixe o celular guardado e coma prestando atenção na comida e na conversa.", stars: 2 },
   { id: "jantar-sem-celular", icon: "🍽️", title: "Jantar sem celular", desc: "Na hora do jantar, deixe o celular guardado e coma prestando atenção na comida e na conversa.", stars: 2 },
 ];
-for (let d = 1; d <= 7; d++) {
+for (let d = 1; d <= 28; d++) {
   for (const t of TAREFINHAS_ROTINA) {
     if (!HOME_BASE[d].some((m) => m.id === t.id)) HOME_BASE[d].push({ ...t });
   }
@@ -166,6 +213,48 @@ const STUDY_MISSIONS: Record<string, Record<number, StudyMission[]>> = {
      ["Divida 12 morangos igualzinho entre você e a sua irmã. Quantos cada uma ganha? Desenhe e fotografe!","12 dividido por 2 é 6. Cada uma ganha 6 morangos."]],
   ),
 };
+STUDY_MISSIONS.yuna[8] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a vaca faz muuu e come capim o dia todo? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "A vaca é herbívora: come plantas e mastiga devagarinho para aproveitar bem o capim."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem acorda cedinho para tirar leite e cuidar dos animais da fazenda? Desenhe e conte ao Papai Otílio!", "reveal": "O fazendeiro e a fazendeira cuidam dos animais e das plantações."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 2 bolinhas e depois mais 1. Quantas são ao todo? Tire foto!", "reveal": "2 + 1 = 3 bolinhas!"}];
+STUDY_MISSIONS.yuna[9] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a onda vem e volta na praia? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "O vento empurra a água do mar e forma as ondas, que quebram na areia e voltam."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem sai de barco antes do sol nascer para trazer peixe fresquinho? Desenhe e conte ao Papai Otílio!", "reveal": "O pescador, que conhece o mar e o tempo como ninguém."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 6 estrelinhas e risque 2. Quantas sobraram? Tire foto!", "reveal": "6 − 2 = 4 estrelinhas."}];
+STUDY_MISSIONS.yuna[10] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Como a abelha ajuda a flor? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "A abelha leva o pólen de flor em flor, e assim nascem sementes e frutos."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual bichinho amarelo e preto faz mel e ajuda as flores? Desenhe e conte ao Papai Otílio!", "reveal": "A abelha! Ela faz mel e leva pólen de flor em flor."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 4 bolinhas e depois mais 3. Quantas são ao todo? Tire foto!", "reveal": "4 + 3 = 7 bolinhas!"}];
+STUDY_MISSIONS.yuna[11] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "De onde vem a água da chuva? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "A água evapora, forma nuvens e depois cai de volta como chuva."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que cai do céu, molha a terra e enche a lagoa? Desenhe e conte ao Papai Otílio!", "reveal": "A chuva, que vem das nuvens."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 8 estrelinhas e risque 1. Quantas sobraram? Tire foto!", "reveal": "8 − 1 = 7 estrelinhas."}];
+STUDY_MISSIONS.yuna[12] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o sapo pula tão longe? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "As pernas traseiras do sapo são fortes e funcionam como molas."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual floresta rica em animais fica perto do litoral brasileiro? Desenhe e conte ao Papai Otílio!", "reveal": "A Mata Atlântica, casa de micos, tucanos e preguiças."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 2 bolinhas e depois mais 2. Quantas são ao todo? Tire foto!", "reveal": "2 + 2 = 4 bolinhas!"}];
+STUDY_MISSIONS.yuna[13] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que as estrelas só aparecem de noite? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "De dia, a luz forte do sol esconde o brilho fraquinho das estrelas."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que os navegadores antigos olhavam para achar o caminho no mar? Desenhe e conte ao Papai Otílio!", "reveal": "As estrelas, que desenham caminhos no céu da noite."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 5 estrelinhas e risque 3. Quantas sobraram? Tire foto!", "reveal": "5 − 3 = 2 estrelinhas."}];
+STUDY_MISSIONS.yuna[14] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o pintinho nasce do ovo? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Dentro do ovo, o pintinho cresce protegido até estar pronto para sair."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: como se chama o bebê da galinha que sai do ovo? Desenhe e conte ao Papai Otílio!", "reveal": "Pintinho! Ele nasce amarelinho e piando."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 4 bolinhas e depois mais 1. Quantas são ao todo? Tire foto!", "reveal": "4 + 1 = 5 bolinhas!"}];
+STUDY_MISSIONS.yuna[15] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a gente precisa dormir? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Dormindo, o corpo descansa e a cabeça guarda o que aprendeu no dia."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem ensina as crianças a ler e escrever na escola? Desenhe e conte ao Papai Otílio!", "reveal": "A professora e o professor, com muita paciência."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 7 estrelinhas e risque 2. Quantas sobraram? Tire foto!", "reveal": "7 − 2 = 5 estrelinhas."}];
+STUDY_MISSIONS.yuna[16] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a casa tem telhado inclinado? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Para a água da chuva escorrer e não ficar parada em cima da casa."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: A aldeia nasceu em 1617 com os padres jesuítas, a Igreja Matriz de São Pedro é bem antiga e a Casa da Flor é um tesouro da cidade. Qual construção antiga da sua cidade você conhece? Desenhe e c", "reveal": "As construções antigas contam a história de São Pedro da Aldeia."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 2 bolinhas e depois mais 3. Quantas são ao todo? Tire foto!", "reveal": "2 + 3 = 5 bolinhas!"}];
+STUDY_MISSIONS.yuna[17] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "De onde vem o algodão da camiseta? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "De uma plantinha que dá bolinhas brancas e macias, o algodoeiro."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: de qual plantinha vem o tecido macio da camiseta? Desenhe e conte ao Papai Otílio!", "reveal": "Do algodoeiro, que dá bolinhas brancas de algodão."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 9 estrelinhas e risque 1. Quantas sobraram? Tire foto!", "reveal": "9 − 1 = 8 estrelinhas."}];
+STUDY_MISSIONS.yuna[18] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a pipa voa? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "O vento empurra a pipa para cima e a linha segura ela no céu."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual brinquedo antigo voa no céu segurado por uma linha? Desenhe e conte ao Papai Otílio!", "reveal": "A pipa, também chamada de papagaio em alguns lugares."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 4 bolinhas e depois mais 2. Quantas são ao todo? Tire foto!", "reveal": "4 + 2 = 6 bolinhas!"}];
+STUDY_MISSIONS.yuna[19] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a bicicleta não cai andando? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Andando, as rodas girando ajudam a manter o equilíbrio."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual transporte anda sobre trilhos fazendo piuí? Desenhe e conte ao Papai Otílio!", "reveal": "O trem, que carrega muita gente e carga."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 6 estrelinhas e risque 3. Quantas sobraram? Tire foto!", "reveal": "6 − 3 = 3 estrelinhas."}];
+STUDY_MISSIONS.yuna[20] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o bombeiro usa roupa especial? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Para se proteger do fogo e do calor enquanto ajuda as pessoas."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem apaga incêndios e salva pessoas e animais? Desenhe e conte ao Papai Otílio!", "reveal": "O bombeiro, sempre pronto para ajudar."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 2 bolinhas e depois mais 1. Quantas são ao todo? Tire foto!", "reveal": "2 + 1 = 3 bolinhas!"}];
+STUDY_MISSIONS.yuna[21] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a rua tem faixa de pedestre? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Para as pessoas atravessarem com segurança, no lugar certo."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual é o nome da cidade onde você mora e do estado dela? Desenhe e conte ao Papai Otílio!", "reveal": "São Pedro da Aldeia, no estado do Rio de Janeiro."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 8 estrelinhas e risque 2. Quantas sobraram? Tire foto!", "reveal": "8 − 2 = 6 estrelinhas."}];
+STUDY_MISSIONS.yuna[22] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o coração bate mais rápido correndo? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "O corpo precisa de mais oxigênio e o coração trabalha mais depressa."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem são as pessoas que cuidam da gente desde bebê? Desenhe e conte ao Papai Otílio!", "reveal": "A família: mãe, pai, avós e quem ama a gente."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 4 bolinhas e depois mais 3. Quantas são ao todo? Tire foto!", "reveal": "4 + 3 = 7 bolinhas!"}];
+STUDY_MISSIONS.yuna[23] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que escovar os dentes? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Para tirar a sujeirinha e evitar cáries e dor de dente."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que devemos lavar antes de comer para espantar micróbios? Desenhe e conte ao Papai Otílio!", "reveal": "As mãos, com água e sabonete."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 5 estrelinhas e risque 1. Quantas sobraram? Tire foto!", "reveal": "5 − 1 = 4 estrelinhas."}];
+STUDY_MISSIONS.yuna[24] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que suamos quando faz calor? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "O suor ajuda o corpo a esfriar, igual a um ar-condicionado natural."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual esporte é jogado com os pés e uma bola na praia? Desenhe e conte ao Papai Otílio!", "reveal": "O futevôlei e o futebol de areia são queridinhos da praia."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 2 bolinhas e depois mais 2. Quantas são ao todo? Tire foto!", "reveal": "2 + 2 = 4 bolinhas!"}];
+STUDY_MISSIONS.yuna[25] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Como o tambor faz som? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "A pele do tambor vibra quando a gente bate, e a vibração vira som."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual ritmo brasileiro faz todo mundo sambar no carnaval? Desenhe e conte ao Papai Otílio!", "reveal": "O samba, com tamborim, cuíca e muita alegria."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 7 estrelinhas e risque 3. Quantas sobraram? Tire foto!", "reveal": "7 − 3 = 4 estrelinhas."}];
+STUDY_MISSIONS.yuna[26] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o caranguejo anda de lado? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "As perninhas dele dobram de um jeito que empurra o corpo para o lado."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual lagoa enorme e salgadinha fica na Região dos Lagos? Desenhe e conte ao Papai Otílio!", "reveal": "A Lagoa de Araruama, a maior lagoa salgada do mundo."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 4 bolinhas e depois mais 1. Quantas são ao todo? Tire foto!", "reveal": "4 + 1 = 5 bolinhas!"}];
+STUDY_MISSIONS.yuna[27] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que separar o lixo? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "Para reciclar papel, plástico e vidro e não sujar a natureza."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que a gente faz com papel e plástico para não sujar o planeta? Desenhe e conte ao Papai Otílio!", "reveal": "Separa para reciclar e reaproveitar."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 9 estrelinhas e risque 2. Quantas sobraram? Tire foto!", "reveal": "9 − 2 = 7 estrelinhas."}];
+STUDY_MISSIONS.yuna[28] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o bolo cresce no forno? Chute, desenhe e só depois confira. Tire foto do desenho!", "reveal": "O fermento faz bolhinhas de ar que empurram a massa para cima."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quantas semanas de aventura você completou até aqui? Desenhe e conte ao Papai Otílio!", "reveal": "Quatro semanas inteirinhas de missões. Parabéns!"}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Desenhe 2 bolinhas e depois mais 3. Quantas são ao todo? Tire foto!", "reveal": "2 + 3 = 5 bolinhas!"}];
+STUDY_MISSIONS.alicia[8] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a vaca faz muuu e come capim o dia todo? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "A vaca é herbívora: come plantas e mastiga devagarinho para aproveitar bem o capim."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem acorda cedinho para tirar leite e cuidar dos animais da fazenda? Desenhe e conte ao Papai Otílio!", "reveal": "O fazendeiro e a fazendeira cuidam dos animais e das plantações."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 2 reais e outro 4 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "2 + 4 = 6 reais."}];
+STUDY_MISSIONS.alicia[9] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a onda vem e volta na praia? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "O vento empurra a água do mar e forma as ondas, que quebram na areia e voltam."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem sai de barco antes do sol nascer para trazer peixe fresquinho? Desenhe e conte ao Papai Otílio!", "reveal": "O pescador, que conhece o mar e o tempo como ninguém."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 12 adesivos e dá 3 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "12 − 3 = 9 adesivos."}];
+STUDY_MISSIONS.alicia[10] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Como a abelha ajuda a flor? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "A abelha leva o pólen de flor em flor, e assim nascem sementes e frutos."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual bichinho amarelo e preto faz mel e ajuda as flores? Desenhe e conte ao Papai Otílio!", "reveal": "A abelha! Ela faz mel e leva pólen de flor em flor."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 5 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "5 + 5 + 5 = 15 balas."}];
+STUDY_MISSIONS.alicia[11] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "De onde vem a água da chuva? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "A água evapora, forma nuvens e depois cai de volta como chuva."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que cai do céu, molha a terra e enche a lagoa? Desenhe e conte ao Papai Otílio!", "reveal": "A chuva, que vem das nuvens."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 5 reais e outro 4 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "5 + 4 = 9 reais."}];
+STUDY_MISSIONS.alicia[12] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o sapo pula tão longe? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "As pernas traseiras do sapo são fortes e funcionam como molas."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual floresta rica em animais fica perto do litoral brasileiro? Desenhe e conte ao Papai Otílio!", "reveal": "A Mata Atlântica, casa de micos, tucanos e preguiças."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 15 adesivos e dá 6 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "15 − 6 = 9 adesivos."}];
+STUDY_MISSIONS.alicia[13] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que as estrelas só aparecem de noite? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "De dia, a luz forte do sol esconde o brilho fraquinho das estrelas."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que os navegadores antigos olhavam para achar o caminho no mar? Desenhe e conte ao Papai Otílio!", "reveal": "As estrelas, que desenham caminhos no céu da noite."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 3 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "3 + 3 + 3 = 9 balas."}];
+STUDY_MISSIONS.alicia[14] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o pintinho nasce do ovo? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Dentro do ovo, o pintinho cresce protegido até estar pronto para sair."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: como se chama o bebê da galinha que sai do ovo? Desenhe e conte ao Papai Otílio!", "reveal": "Pintinho! Ele nasce amarelinho e piando."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 3 reais e outro 9 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "3 + 9 = 12 reais."}];
+STUDY_MISSIONS.alicia[15] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a gente precisa dormir? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Dormindo, o corpo descansa e a cabeça guarda o que aprendeu no dia."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem ensina as crianças a ler e escrever na escola? Desenhe e conte ao Papai Otílio!", "reveal": "A professora e o professor, com muita paciência."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 18 adesivos e dá 4 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "18 − 4 = 14 adesivos."}];
+STUDY_MISSIONS.alicia[16] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a casa tem telhado inclinado? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Para a água da chuva escorrer e não ficar parada em cima da casa."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: A aldeia nasceu em 1617 com os padres jesuítas, a Igreja Matriz de São Pedro é bem antiga e a Casa da Flor é um tesouro da cidade. Qual construção antiga da sua cidade você conhece? Desenhe e c", "reveal": "As construções antigas contam a história de São Pedro da Aldeia."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 6 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "6 + 6 + 6 = 18 balas."}];
+STUDY_MISSIONS.alicia[17] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "De onde vem o algodão da camiseta? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "De uma plantinha que dá bolinhas brancas e macias, o algodoeiro."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: de qual plantinha vem o tecido macio da camiseta? Desenhe e conte ao Papai Otílio!", "reveal": "Do algodoeiro, que dá bolinhas brancas de algodão."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 6 reais e outro 1 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "6 + 1 = 7 reais."}];
+STUDY_MISSIONS.alicia[18] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a pipa voa? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "O vento empurra a pipa para cima e a linha segura ela no céu."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual brinquedo antigo voa no céu segurado por uma linha? Desenhe e conte ao Papai Otílio!", "reveal": "A pipa, também chamada de papagaio em alguns lugares."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 13 adesivos e dá 2 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "13 − 2 = 11 adesivos."}];
+STUDY_MISSIONS.alicia[19] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a bicicleta não cai andando? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Andando, as rodas girando ajudam a manter o equilíbrio."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual transporte anda sobre trilhos fazendo piuí? Desenhe e conte ao Papai Otílio!", "reveal": "O trem, que carrega muita gente e carga."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 4 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "4 + 4 + 4 = 12 balas."}];
+STUDY_MISSIONS.alicia[20] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o bombeiro usa roupa especial? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Para se proteger do fogo e do calor enquanto ajuda as pessoas."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem apaga incêndios e salva pessoas e animais? Desenhe e conte ao Papai Otílio!", "reveal": "O bombeiro, sempre pronto para ajudar."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 4 reais e outro 6 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "4 + 6 = 10 reais."}];
+STUDY_MISSIONS.alicia[21] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que a rua tem faixa de pedestre? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Para as pessoas atravessarem com segurança, no lugar certo."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual é o nome da cidade onde você mora e do estado dela? Desenhe e conte ao Papai Otílio!", "reveal": "São Pedro da Aldeia, no estado do Rio de Janeiro."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 16 adesivos e dá 5 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "16 − 5 = 11 adesivos."}];
+STUDY_MISSIONS.alicia[22] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o coração bate mais rápido correndo? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "O corpo precisa de mais oxigênio e o coração trabalha mais depressa."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quem são as pessoas que cuidam da gente desde bebê? Desenhe e conte ao Papai Otílio!", "reveal": "A família: mãe, pai, avós e quem ama a gente."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 7 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "7 + 7 + 7 = 21 balas."}];
+STUDY_MISSIONS.alicia[23] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que escovar os dentes? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Para tirar a sujeirinha e evitar cáries e dor de dente."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que devemos lavar antes de comer para espantar micróbios? Desenhe e conte ao Papai Otílio!", "reveal": "As mãos, com água e sabonete."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 2 reais e outro 11 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "2 + 11 = 13 reais."}];
+STUDY_MISSIONS.alicia[24] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que suamos quando faz calor? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "O suor ajuda o corpo a esfriar, igual a um ar-condicionado natural."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual esporte é jogado com os pés e uma bola na praia? Desenhe e conte ao Papai Otílio!", "reveal": "O futevôlei e o futebol de areia são queridinhos da praia."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 11 adesivos e dá 3 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "11 − 3 = 8 adesivos."}];
+STUDY_MISSIONS.alicia[25] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Como o tambor faz som? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "A pele do tambor vibra quando a gente bate, e a vibração vira som."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual ritmo brasileiro faz todo mundo sambar no carnaval? Desenhe e conte ao Papai Otílio!", "reveal": "O samba, com tamborim, cuíca e muita alegria."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 5 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "5 + 5 + 5 = 15 balas."}];
+STUDY_MISSIONS.alicia[26] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o caranguejo anda de lado? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "As perninhas dele dobram de um jeito que empurra o corpo para o lado."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: qual lagoa enorme e salgadinha fica na Região dos Lagos? Desenhe e conte ao Papai Otílio!", "reveal": "A Lagoa de Araruama, a maior lagoa salgada do mundo."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Mercadinho: um item custa 5 reais e outro 3 reais. Quanto custa tudo? Resolva no papel e fotografe!", "reveal": "5 + 3 = 8 reais."}];
+STUDY_MISSIONS.alicia[27] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que separar o lixo? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Para reciclar papel, plástico e vidro e não sujar a natureza."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que a gente faz com papel e plástico para não sujar o planeta? Desenhe e conte ao Papai Otílio!", "reveal": "Separa para reciclar e reaproveitar."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 14 adesivos e dá 6 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "14 − 6 = 8 adesivos."}];
+STUDY_MISSIONS.alicia[28] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o bolo cresce no forno? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "O fermento faz bolhinhas de ar que empurram a massa para cima."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quantas semanas de aventura você completou até aqui? Desenhe e conte ao Papai Otílio!", "reveal": "Quatro semanas inteirinhas de missões. Parabéns!"}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 3 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "3 + 3 + 3 = 9 balas."}];
 const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
 // Tarefinhas de rotina que repetem toda semana (decisão de Felipe em
 // 19/12/2026, para a recompensa "Lanche do sábado" de 250 estrelas poder
@@ -175,7 +264,6 @@ const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matemati
 const ROUTINE_IDS = new Set<string>([
   ...TAREFINHAS_ROTINA.map((t) => t.id),
   "escovar-dentes", "desenhar-papai-otilio", "ler-historinha",
-  ...STUDY_IDS,
 ]);
 // Chave da semana (segunda a domingo, semana ISO) no fuso da família.
 function weekKeySP(now = new Date()): string {
@@ -195,7 +283,7 @@ function weekKeySP(now = new Date()): string {
 }
 function homeDefaults(profile: string): Record<number, any[]> {
   const out: Record<number, any[]> = {};
-  for (let d = 1; d <= 7; d++) {
+  for (let d = 1; d <= 28; d++) {
     out[d] = JSON.parse(JSON.stringify(HOME_BASE[d]));
     for (const t of STUDY_MISSIONS[profile][d]) if (!out[d].some((m: any) => m.id === t.id)) out[d].push({ ...t });
   }
@@ -245,13 +333,13 @@ function emptyDay() {
 }
 function defaultState(profile: string): any {
   const days: any = {}, games: any = {};
-  for (let d = 1; d <= 7; d++) {
+  for (let d = 1; d <= 28; d++) {
     days[d] = emptyDay();
     for (const m of DAYS[d].home) days[d].home[m] = { status: "pending", photoId: null, awarded: false, at: null };
     games[d] = { memory: false, quiz: false, spell: false, portugues: false, ciencias: false, cabofrio: false };
   }
   const missions = homeDefaults(profile);
-  for (let d = 1; d <= 7; d++)
+  for (let d = 1; d <= 28; d++)
     for (const m of missions[d])
       if (!days[d].home[m.id]) days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
   return {
@@ -295,7 +383,7 @@ function loadProfile(profile: string, loaded: any): any {
   if (!loaded || typeof loaded !== "object") return base;
   const st = { ...base, ...loaded, profileId: profile, profileAge: PROFILES[profile].age };
   st.days = {}; st.games = {}; st.homeMissions = {};
-  for (let d = 1; d <= 7; d++) {
+  for (let d = 1; d <= 28; d++) {
     st.days[d] = { ...base.days[d], ...(loaded.days?.[d] || {}) };
     st.days[d].english = { ...base.days[d].english, ...(loaded.days?.[d]?.english || {}) };
     st.days[d].spanish = { ...base.days[d].spanish, ...(loaded.days?.[d]?.spanish || {}) };
@@ -366,7 +454,7 @@ function rolloverRoutineWeek(): boolean {
   if (state.routineWeek === wk) return false;
   const from = state.routineWeek;
   let reset = 0, waiting = 0;
-  for (let d = 1; d <= 7; d++) {
+  for (let d = 1; d <= 28; d++) {
     for (const id of ROUTINE_IDS) {
       const slot = state.days[d]?.home?.[id];
       if (!slot) continue;
@@ -480,11 +568,68 @@ function noteAttempt(area: string, correct: boolean, day: number, detail: string
     state.stats.difficulties = state.stats.difficulties.slice(0, 60);
   }
 }
-function maybeUnlockNext(day: number) {
+
+// ---------- 4 semanas: próximo dia só às 6h e bloqueio no fim ----------
+// Regras de Felipe (19/12/2026): concluir as atividades agenda o próximo
+// dia para as 6h da manhã (America/Sao_Paulo); ao concluir o Dia 7 da
+// Semana 4 (dia 28), o perfil bloqueia na hora até Felipe mandar liberar
+// novas aventuras. Nada é apagado.
+function spParts(now = new Date()) {
+  const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo",
+    year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", second: "2-digit", hour12: false }).formatToParts(now);
+  const get = (t: string) => Number(parts.find((p) => p.type === t)?.value);
+  return { y: get("year"), m: get("month"), d: get("day"), h: get("hour") % 24, min: get("minute"), sec: get("second") };
+}
+function spOffsetMs(now = new Date()): number {
+  const p = spParts(now);
+  return Date.UTC(p.y, p.m - 1, p.d, p.h, p.min, p.sec) - Math.floor(now.getTime() / 1000) * 1000;
+}
+function nextSixAmSP(now = new Date()): string {
+  const p = spParts(now);
+  const addDays = p.h < 6 ? 0 : 1;
+  const targetUtc = Date.UTC(p.y, p.m - 1, p.d + addDays, 6, 0, 0) - spOffsetMs(now);
+  return new Date(targetUtc).toISOString();
+}
+function coreDone(day: number): boolean {
   const d = state.days[day];
-  if (d.english.awarded && d.history.done && d.word.done && day < 7 && state.unlockedDay < day + 1) {
-    state.unlockedDay = day + 1;
+  return Boolean(d && d.english.awarded && d.history.done && d.word.done);
+}
+function ensureWeekFields() {
+  if (typeof state.maxUnlockedDay !== "number" || state.maxUnlockedDay < state.unlockedDay)
+    state.maxUnlockedDay = state.unlockedDay;
+  if (typeof state.releasedWeeks !== "number") state.releasedWeeks = 4;
+  if (coreDone(28) && state.releasedWeeks <= 4) state.blocked = true;
+  if (typeof state.blocked !== "boolean") state.blocked = false;
+}
+function applyUnlockSchedule(): boolean {
+  ensureWeekFields();
+  if (state.blocked) return false;
+  if (state.pendingDay && state.nextUnlockAt && Date.now() >= Date.parse(state.nextUnlockAt)) {
+    state.unlockedDay = Math.max(state.unlockedDay, state.pendingDay);
+    state.maxUnlockedDay = Math.max(state.maxUnlockedDay, state.unlockedDay);
+    state.lastUnlockedDay = state.pendingDay;
+    state.lastUnlockedAt = new Date().toISOString();
+    state.pendingDay = null; state.nextUnlockAt = null;
+    save();
+    return true;
   }
+  return false;
+}
+
+function maybeUnlockNext(day: number) {
+  ensureWeekFields();
+  if (!coreDone(day)) return;
+  if (day >= 28) {
+    if (state.releasedWeeks <= 4 && !state.blocked) { state.blocked = true; state.blockedAt = new Date().toISOString(); }
+    return;
+  }
+  const next = day + 1;
+  if (state.maxUnlockedDay >= next) return;
+  if (!state.pendingDay) {
+    state.pendingDay = next;
+    state.nextUnlockAt = nextSixAmSP();
+  }
+  applyUnlockSchedule();
 }
 const norm = (s: any) => String(s || "").trim().toLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
 
@@ -526,10 +671,11 @@ const server = Bun.serve({
 
     // Na primeira visita da semana nova, as tarefinhas de rotina voltam
     // nos dois perfis, sem misturar o progresso das irmãs.
-    for (const p of PROFILE_IDS) { setProfile(p); rolloverRoutineWeek(); }
+    for (const p of PROFILE_IDS) { setProfile(p); rolloverRoutineWeek();
+    applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-atualizar-som-revisao-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-quatro-semanas-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -569,7 +715,7 @@ const server = Bun.serve({
     if (path.startsWith("/audio/")) {
       if (!role) return err("Faça login para continuar.", 401);
       const name = path.slice("/audio/".length);
-      if (!/^(en|pt|es)\/(day[1-7]|extra)-[a-z-]+\.mp3$/.test(name)) return err("Não encontrado.", 404);
+      if (!/^(en|pt|es)\/(day([1-9]|1[0-9]|2[0-8])|extra)-[a-z-]+\.mp3$/.test(name)) return err("Não encontrado.", 404);
       const file = join(import.meta.dir, "public", "audio", name);
       if (!existsSync(file)) return err("Não encontrado.", 404);
       return new Response(Bun.file(file), {
@@ -610,6 +756,9 @@ const server = Bun.serve({
     const profile = role === "parent" ? setProfile(String(requestedProfile)) : setProfile(role.slice(6));
     if (path === "/api/me" && method === "GET") return json({ role, profile, profiles: PROFILE_IDS.map((id) => ({ id, ...PROFILES[id] })) });
     if (path === "/api/state" && method === "GET") return json({ role, profile, profiles: PROFILE_IDS.map((id) => ({ id, ...PROFILES[id] })), state });
+    // Perfil bloqueado ao fim da Semana 4: criança só lê o estado e sai.
+    if (state.blocked && role !== "parent" && method !== "GET" && path !== "/api/logout")
+      return err("As aventuras deste mês acabaram. Peça pro Papai e Mamãe liberar novas aventuras!", 403);
 
     // Foto: só autenticado, nunca pública.
     const photoMatch = path.match(/^\/api\/photos\/([A-Za-z0-9]+)$/);
@@ -642,7 +791,7 @@ const server = Bun.serve({
     }
 
     const day = Number(body.day);
-    const dayOk = Number.isInteger(day) && day >= 1 && day <= 7;
+    const dayOk = Number.isInteger(day) && day >= 1 && day <= 28;
     const dayUnlocked = dayOk && day <= state.unlockedDay;
 
     // --- Tempo de uso (batimento do cliente, com teto) ---
@@ -761,6 +910,15 @@ const server = Bun.serve({
         slot.stars = mission.stars;
       }
       if (slot.status === "approved") return err("Esta missão já foi aprovada.", 409);
+      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) {
+        const wk = weekKeySP();
+        for (let dd = 1; dd <= 28; dd++) {
+          if (dd === day) continue;
+          const other = state.days[dd]?.home?.[missionId];
+          if (other && other.week === wk && (other.status === "waiting" || other.status === "approved"))
+            return err("Você já fez esta tarefinha nesta semana. Ela volta na semana que vem!", 409);
+        }
+      }
       if (slot.status === "waiting") return err("Esta missão já está esperando aprovação.", 409);
       let photo: any = null;
       if (body.photoDataUrl) {
@@ -926,7 +1084,7 @@ const server = Bun.serve({
           if (photo) photo.status = decision;
         }
         let stars = 0;
-        if (decision === "approved" && !slot.awarded) {
+        if (decision === "approved" && !slot.awarded && !state.blocked) {
           slot.awarded = true;
           slot.everAwarded = true;
           const mission = (state.homeMissions[day] || []).find((m: any) => m.id === missionId);
@@ -964,7 +1122,7 @@ const server = Bun.serve({
       if (path === "/api/parent/home-missions") {
         const missions = cleanHomeMissions(body.missions);
         if (!missions) return err("Confira os afazeres: cada um precisa de nome, e são de 1 a 8 por dia.");
-        const daysToApply = body.applyAll ? [1, 2, 3, 4, 5, 6, 7] : [day];
+        const daysToApply = body.applyAll ? Array.from({length:28},(_,i)=>i+1) : [day];
         if (!body.applyAll && !dayOk) return err("Dia inválido.");
         for (const d of daysToApply) {
           state.homeMissions[d] = JSON.parse(JSON.stringify(missions));
@@ -977,7 +1135,7 @@ const server = Bun.serve({
       }
 
       if (path === "/api/parent/unlock") {
-        const n = Math.min(7, Math.max(1, Math.floor(Number(body.unlockedDay) || 1)));
+        const n = Math.min(state.maxUnlockedDay || state.unlockedDay, Math.max(1, Math.floor(Number(body.unlockedDay) || 1)));
         state.unlockedDay = n;
         save();
         return json({ ok: true, state });
@@ -1014,7 +1172,7 @@ const server = Bun.serve({
         state.rewards = keepRewards;
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
-        for (let d = 1; d <= 7; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
+        for (let d = 1; d <= 28; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
         state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
         state.pet.name = keepPet.name;
         save();
