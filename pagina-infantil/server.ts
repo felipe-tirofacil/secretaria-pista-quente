@@ -162,6 +162,7 @@ function defaultState(): any {
       { id: "sorvete", icon: "🍦", title: "Sorvete especial", cost: 80 },
       { id: "jogos", icon: "🎲", title: "Noite de jogos", cost: 100 },
       { id: "livro", icon: "📚", title: "Um livro novo", cost: 150 },
+      { id: "lanche-sabado", icon: "🍔", title: "Lanche do sábado", cost: 250 },
     ],
     rewardRequests: [] as any[],
     photos: [] as any[],
@@ -233,6 +234,16 @@ try {
         }
       }
       state.tarefinhasRotina = true;
+    }
+    // Recompensa "Lanche do sábado" (250 estrelas), pedida por Felipe:
+    // entra uma única vez no estado já salvo, somada às recompensas que já
+    // existem, sem apagar nem duplicar recompensas editadas pelo pai.
+    if (!loaded.recompensaLancheSabado) {
+      if (!Array.isArray(state.rewards)) state.rewards = base.rewards;
+      if (!state.rewards.some((r: any) => r.id === "lanche-sabado") && state.rewards.length < 12) {
+        state.rewards.push({ id: "lanche-sabado", icon: "🍔", title: "Lanche do sábado", cost: 250 });
+      }
+      state.recompensaLancheSabado = true;
     }
     state.stats = { ...base.stats, ...(loaded.stats || {}) };
     state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };

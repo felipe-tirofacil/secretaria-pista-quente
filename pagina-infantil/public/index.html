@@ -2010,7 +2010,7 @@ function photoLabel(p) {
   const m = homeMissions(p.day).find(x => x.id === p.missionId);
   return `Dia ${p.day}: ${m ? m.title : "Missão de casa"}`;
 }
-const REWARD_ICONS = ["🎁", "🎬", "🛝", "🍦", "🎲", "📚", "🍕", "🎨", "⚽", "🧸", "🍿", "🎮", "🚲", "🏖️", "💛"];
+const REWARD_ICONS = ["🎁", "🎬", "🛝", "🍦", "🎲", "📚", "🍕", "🍔", "🎨", "⚽", "🧸", "🍿", "🎮", "🚲", "🏖️", "💛"];
 function openParent(keepDraft = false) {
   if (role !== "parent") return openParentLogin();
   if (!keepDraft || !ppDraft) ppInitDraft();
