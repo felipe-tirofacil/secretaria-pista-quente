@@ -849,6 +849,21 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "A vedação alcança brinquedos, réplicas e simulacros que se possam confundir com arma de fogo. A exceção é para instrução, adestramento ou coleção de usuário autorizado, nas condições do Comando do Exército.",
     fonte: "Lei 10.826/2003, art. 26 — questão própria" },
+  { pergunta: "Para adquirir arma de fogo de uso permitido, além de declarar a efetiva necessidade, o interessado deve comprovar:",
+    opcoes: ["Apenas residência fixa", "Idoneidade, ocupação lícita e residência certa, capacidade técnica e aptidão psicológica", "Somente renda mínima e curso superior"],
+    certa: 1,
+    explicacao: "São os três requisitos da lei: idoneidade com certidões de antecedentes, ocupação lícita e residência certa, e capacidade técnica e aptidão psicológica para o manuseio, atestadas na forma do regulamento.",
+    fonte: "Lei 10.826/2003, art. 4º — questão própria" },
+  { pergunta: "A autorização para o porte de arma de fogo de uso permitido, em todo o território nacional, é de competência:",
+    opcoes: ["Da Polícia Militar de cada estado", "Da Polícia Federal, e só é concedida após autorização do Sinarm", "Do clube de tiro onde o interessado é filiado"],
+    certa: 1,
+    explicacao: "O porte de uso permitido é autorizado pela Polícia Federal, depois da autorização do Sinarm, e pode ter eficácia temporária e territorial limitada, conforme o regulamento.",
+    fonte: "Lei 10.826/2003, art. 10 — questão própria" },
+  { pergunta: "Um cidadão quer vender sua arma registrada diretamente a outro cidadão. Pela lei, essa comercialização entre pessoas físicas:",
+    opcoes: ["É livre, bastando um recibo assinado", "Só se efetiva mediante autorização do Sinarm", "É proibida em qualquer caso, mesmo com autorização"],
+    certa: 1,
+    explicacao: "A venda entre pessoas físicas não é livre nem proibida de forma absoluta: ela somente se efetiva mediante autorização do Sinarm, com a transferência registrada.",
+    fonte: "Lei 10.826/2003, art. 4º, § 5º — questão própria" },
 
 ];
 
@@ -978,6 +993,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "Círculo hierárquico é âmbito de convivência da mesma categoria, com estima e confiança, sem prejuízo do respeito mútuo. Não é unidade operacional nem órgão julgador.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 13 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a base institucional da Polícia Militar é:",
+    opcoes: ["A hierarquia e a disciplina", "A antiguidade e o merecimento", "O comando e a fiscalização externa"],
+    certa: 0,
+    explicacao: "Hierarquia e disciplina são a base institucional da PMERJ, e a autoridade e a responsabilidade crescem com o grau hierárquico. Antiguidade e merecimento são critérios de promoção, não a base da instituição.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 12 — questão própria" },
+  { pergunta: "São manifestações essenciais do valor policial-militar, pelo Estatuto da PMERJ:",
+    opcoes: ["O patriotismo, o civismo, a fé na missão da Polícia Militar e o espírito de corpo", "A busca de promoção rápida e o prestígio pessoal", "A obediência apenas às ordens de que se concorda"],
+    certa: 0,
+    explicacao: "O Estatuto lista, entre outras, patriotismo, civismo e culto das tradições históricas, fé na elevada missão da Polícia Militar, espírito de corpo, amor à profissão e aprimoramento técnico-profissional.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 26 — questão própria" },
+  { pergunta: "Ao ingressar na PMERJ, por inclusão, matrícula ou nomeação, o cidadão presta:",
+    opcoes: ["Compromisso de honra de aceitação consciente das obrigações e dos deveres policiais-militares", "Apenas um termo de posse de cargo civil", "Juramento somente quando chega ao posto de oficial"],
+    certa: 0,
+    explicacao: "Todo cidadão, após ingressar na Polícia Militar, presta compromisso de honra, afirmando a aceitação consciente das obrigações e dos deveres policiais-militares e a firme disposição de bem cumpri-los.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 31 — questão própria" },
 
 ];
 
@@ -1053,6 +1083,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "A sanção é proporcional à gravidade: falta grave admite permanência de até 10 dias ou detenção de até 8 dias, e na reincidência específica os limites sobem, sem prejuízo de demissão ou expulsão quando cabíveis.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 42, III — questão própria" },
+  { pergunta: "Pelo RDPM de São Paulo, as bases da organização da Polícia Militar são:",
+    opcoes: ["A hierarquia e a disciplina", "A antiguidade e a avaliação de desempenho", "O comando único e a autonomia das unidades"],
+    certa: 0,
+    explicacao: "O primeiro artigo do RDPM paulista diz que a hierarquia e a disciplina são as bases da organização da Polícia Militar. É o fundamento de todo o regulamento disciplinar.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 1º — questão própria" },
+  { pergunta: "No RDPM de São Paulo, além de advertência, repreensão, permanência, detenção, reforma, demissão e expulsão, a lista de sanções inclui:",
+    opcoes: ["Multa descontada em folha", "Proibição do uso do uniforme", "Transferência compulsória para outra cidade"],
+    certa: 1,
+    explicacao: "A lista do RDPM vai de advertência e repreensão a permanência disciplinar, detenção, reforma administrativa disciplinar, demissão, expulsão e proibição do uso do uniforme. Multa e transferência compulsória não estão na lista.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 14 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a ação disciplinar da Administração prescreve, em regra, em:",
+    opcoes: ["2 anos, contados da ciência do fato", "5 anos, contados da data do cometimento da transgressão disciplinar", "10 anos, contados do fim do processo"],
+    certa: 1,
+    explicacao: "O prazo geral é de 5 anos da data da transgressão. Se a transgressão também for crime, a punibilidade segue os prazos da legislação penal, salvo se eles forem menores que 5 anos.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 85 — questão própria" },
 
 ];
 
@@ -1225,6 +1270,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "A Constituição manda assegurar esses direitos com absoluta prioridade, colocando criança, adolescente e jovem a salvo de negligência, discriminação, exploração, violência, crueldade e opressão.",
     fonte: "Constituição Federal, art. 227 — questão própria" },
+  { pergunta: "Adolescente só pode ser privado de liberdade:",
+    opcoes: ["Por ordem verbal do comandante da guarnição", "Em flagrante de ato infracional ou por ordem escrita e fundamentada da autoridade judiciária competente", "Sempre que for conduzido para averiguação"],
+    certa: 1,
+    explicacao: "Fora do flagrante de ato infracional, só ordem judicial escrita e fundamentada autoriza privar o adolescente de liberdade. Ele ainda tem direito à identificação dos responsáveis pela apreensão e de ser informado dos seus direitos.",
+    fonte: "ECA (Lei 8.069/1990), art. 106 — questão própria" },
+  { pergunta: "Se o crime de tortura é cometido por agente público, a pena:",
+    opcoes: ["Não muda, porque a função não importa", "Aumenta de um sexto até um terço, e a condenação acarreta perda do cargo, função ou emprego público", "É reduzida, por ser ato de serviço"],
+    certa: 1,
+    explicacao: "A tortura cometida por agente público tem aumento de um sexto até um terço. A condenação ainda acarreta a perda do cargo, função ou emprego público e a interdição para o exercício pelo dobro do prazo da pena aplicada.",
+    fonte: "Lei 9.455/1997, art. 1º, §§ 4º, I, e 5º — questão própria" },
 
 ];
 
@@ -1316,6 +1371,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "A nota de culpa é assinada pela autoridade e informa o motivo da prisão, o nome do condutor e os das testemunhas. No mesmo prazo de 24 horas, o auto vai ao juiz competente.",
     fonte: "CPP, art. 306, §§ 1º e 2º — questão própria" },
+  { pergunta: "Na cadeia de custódia, vestígio é:",
+    opcoes: ["Só a arma ou o objeto apreendido com o conduzido", "Todo objeto ou material bruto, visível ou latente, constatado ou recolhido, que se relaciona à infração penal", "Apenas o material que o perito decide examinar"],
+    certa: 1,
+    explicacao: "A definição é ampla: qualquer objeto ou material bruto, visível ou latente, constatado ou recolhido, ligado à infração penal. Quem reconhece um elemento de potencial interesse pericial fica responsável por preservá-lo.",
+    fonte: "CPP, art. 158-A, §§ 2º e 3º — questão própria" },
+  { pergunta: "Na falta de perito oficial, o exame de corpo de delito e as outras perícias são realizados por:",
+    opcoes: ["Um único policial da guarnição, sem exigência de formação", "Duas pessoas idôneas, com diploma de curso superior, preferencialmente na área específica do exame", "Qualquer testemunha presente no local"],
+    certa: 1,
+    explicacao: "A regra é perito oficial com diploma de curso superior. Na falta dele, são duas pessoas idôneas com curso superior, de preferência na área do exame e com habilitação técnica relacionada à natureza dele.",
+    fonte: "CPP, art. 159, caput e § 1º — questão própria" },
 
 ];
 
@@ -1387,6 +1452,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 1,
     explicacao: "Até 30 dias do vencimento ainda se dirige; passado esse prazo, a infração é gravíssima, com multa e retenção do veículo até apresentar condutor habilitado.",
     fonte: "CTB (Lei 9.503/1997), art. 162, V — questão própria" },
+  { pergunta: "Dirigir sem atenção ou sem os cuidados indispensáveis à segurança é infração:",
+    opcoes: ["Leve, com multa", "Grave, com suspensão", "Gravíssima, com multa dez vezes"],
+    certa: 0,
+    explicacao: "É a infração genérica de falta de atenção: leve, com multa. Condutas mais específicas, como celular ao volante ou manobra perigosa, têm enquadramento próprio e mais grave.",
+    fonte: "CTB (Lei 9.503/1997), art. 169 — questão própria" },
+  { pergunta: "Exibir manobra perigosa em via pública, com arrancada brusca e derrapagem, é infração:",
+    opcoes: ["Média, só com multa", "Gravíssima, com multa dez vezes, suspensão do direito de dirigir e apreensão do veículo", "Leve, porque não houve acidente"],
+    certa: 1,
+    explicacao: "Demonstrar ou exibir manobra perigosa, arrancada brusca, derrapagem ou frenagem com arrastamento de pneus é gravíssima, com multa multiplicada por dez, suspensão e apreensão do veículo, além do recolhimento da habilitação.",
+    fonte: "CTB (Lei 9.503/1997), art. 175 — questão própria" },
 
 ];
 
@@ -1453,6 +1528,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "Salvo disposição em contrário, a tentativa é punida com a pena do crime consumado diminuída de um a dois terços. Quanto mais perto da consumação, menor a redução.",
     fonte: "Código Penal, art. 14, II e parágrafo único — questão própria" },
+  { pergunta: "O crime é doloso quando o agente:",
+    opcoes: ["Causa o resultado por imprudência, negligência ou imperícia", "Quis o resultado ou assumiu o risco de produzi-lo", "Age sem saber que a conduta é proibida"],
+    certa: 1,
+    explicacao: "Dolo é querer o resultado ou assumir o risco de produzi-lo. Imprudência, negligência e imperícia são as formas da culpa, e crime culposo só é punido quando a lei prevê expressamente.",
+    fonte: "Código Penal, art. 18, I e II — questão própria" },
+  { pergunta: "Matar alguém, sem qualificadora nem causa de diminuição, é homicídio simples, com pena de:",
+    opcoes: ["Detenção de 1 a 3 anos", "Reclusão de 6 a 20 anos", "Reclusão de 12 a 30 anos"],
+    certa: 1,
+    explicacao: "O homicídio simples tem reclusão de 6 a 20 anos. De 12 a 30 anos é o homicídio qualificado, e detenção de 1 a 3 anos é o homicídio culposo.",
+    fonte: "Código Penal, art. 121, caput — questão própria" },
 
 ];
 
