@@ -19,15 +19,16 @@ mkdirSync(PHOTO_DIR, { recursive: true });
 type DayDef = {
   words: string[]; icons: string[]; sentence: string; historyCorrect: number;
   word: string; home: string[]; gameOfDay: string; spellWord: string;
+  esWords: string[]; esIcons: string[]; esSentence: string;
 };
 const DAYS: Record<number, DayDef> = {
-  1: { words: ["red", "blue", "yellow", "green"], icons: ["🔴", "🔵", "🟡", "🟢"], sentence: "I like blue", historyCorrect: 0, word: "esplêndido", home: ["cama", "brinquedos", "roupa-suja"], gameOfDay: "memory", spellWord: "blue" },
-  2: { words: ["dog", "cat", "bird", "fish"], icons: ["🐶", "🐱", "🐦", "🐠"], sentence: "I have two cats", historyCorrect: 1, word: "sereno", home: ["mesa", "sapatos", "planta"], gameOfDay: "quiz", spellWord: "bird" },
-  3: { words: ["one", "two", "three", "four"], icons: ["1️⃣", "2️⃣", "3️⃣", "4️⃣"], sentence: "I have three books", historyCorrect: 2, word: "perseverança", home: ["mochila", "mesa-estudos", "livros"], gameOfDay: "spell", spellWord: "three" },
-  4: { words: ["apple", "banana", "bread", "milk"], icons: ["🍎", "🍌", "🍞", "🥛"], sentence: "I like bananas", historyCorrect: 0, word: "generoso", home: ["compras", "limpar-mesa", "doar"], gameOfDay: "memory", spellWord: "apple" },
-  5: { words: ["head", "hand", "eye", "foot"], icons: ["🙂", "✋", "👁️", "🦶"], sentence: "Touch your head", historyCorrect: 1, word: "admirável", home: ["dobrar-roupas", "quarto", "varrer"], gameOfDay: "quiz", spellWord: "hand" },
-  6: { words: ["sun", "moon", "tree", "flower"], icons: ["☀️", "🌙", "🌳", "🌸"], sentence: "The sun is yellow", historyCorrect: 2, word: "valentia", home: ["organizar-brinquedos", "sala", "ler"], gameOfDay: "spell", spellWord: "flower" },
-  7: { words: ["hello", "please", "thank you", "goodbye"], icons: ["👋", "🙏", "💛", "🌈"], sentence: "Thank you very much", historyCorrect: 0, word: "gratidão", home: ["cama", "cozinha", "bilhete"], gameOfDay: "quiz", spellWord: "hello" },
+  1: { words: ["red", "blue", "yellow", "green"], icons: ["🔴", "🔵", "🟡", "🟢"], sentence: "I like blue", historyCorrect: 0, word: "esplêndido", home: ["cama", "brinquedos", "roupa-suja"], gameOfDay: "memory", spellWord: "blue", esWords: ["rojo", "azul", "amarillo", "verde"], esIcons: ["🔴", "🔵", "🟡", "🟢"], esSentence: "Me gusta el azul" },
+  2: { words: ["dog", "cat", "bird", "fish"], icons: ["🐶", "🐱", "🐦", "🐠"], sentence: "I have two cats", historyCorrect: 1, word: "sereno", home: ["mesa", "sapatos", "planta"], gameOfDay: "quiz", spellWord: "bird", esWords: ["perro", "gato", "pájaro", "pez"], esIcons: ["🐶", "🐱", "🐦", "🐠"], esSentence: "Tengo dos gatos" },
+  3: { words: ["one", "two", "three", "four"], icons: ["1️⃣", "2️⃣", "3️⃣", "4️⃣"], sentence: "I have three books", historyCorrect: 2, word: "perseverança", home: ["mochila", "mesa-estudos", "livros"], gameOfDay: "spell", spellWord: "three", esWords: ["uno", "dos", "tres", "cuatro"], esIcons: ["1️⃣", "2️⃣", "3️⃣", "4️⃣"], esSentence: "Tengo tres libros" },
+  4: { words: ["apple", "banana", "bread", "milk"], icons: ["🍎", "🍌", "🍞", "🥛"], sentence: "I like bananas", historyCorrect: 0, word: "generoso", home: ["compras", "limpar-mesa", "doar"], gameOfDay: "memory", spellWord: "apple", esWords: ["manzana", "banana", "pan", "leche"], esIcons: ["🍎", "🍌", "🍞", "🥛"], esSentence: "Me gustan las bananas" },
+  5: { words: ["head", "hand", "eye", "foot"], icons: ["🙂", "✋", "👁️", "🦶"], sentence: "Touch your head", historyCorrect: 1, word: "admirável", home: ["dobrar-roupas", "quarto", "varrer"], gameOfDay: "quiz", spellWord: "hand", esWords: ["cabeza", "mano", "ojo", "pie"], esIcons: ["🙂", "✋", "👁️", "🦶"], esSentence: "Toca tu cabeza" },
+  6: { words: ["sun", "moon", "tree", "flower"], icons: ["☀️", "🌙", "🌳", "🌸"], sentence: "The sun is yellow", historyCorrect: 2, word: "valentia", home: ["organizar-brinquedos", "sala", "ler"], gameOfDay: "spell", spellWord: "flower", esWords: ["sol", "luna", "árbol", "flor"], esIcons: ["☀️", "🌙", "🌳", "🌸"], esSentence: "El sol es amarillo" },
+  7: { words: ["hello", "please", "thank you", "goodbye"], icons: ["👋", "🙏", "💛", "🌈"], sentence: "Thank you very much", historyCorrect: 0, word: "gratidão", home: ["cama", "cozinha", "bilhete"], gameOfDay: "quiz", spellWord: "hello", esWords: ["hola", "gracias", "mamá", "papá"], esIcons: ["👋", "💛", "👩", "👨"], esSentence: "Hola mamá" },
 };
 
 // Afazeres de casa padrão de cada dia (o pai pode editar no painel).
@@ -68,6 +69,21 @@ const HOME_DEFAULTS: Record<number, { id: string; icon: string; title: string; d
     { id: "bilhete", icon: "💌", title: "Bilhete de gratidão", desc: "Escreva ou desenhe um bilhete agradecendo alguém da família.", stars: 2 },
   ],
 };
+// Tarefinhas iniciais pedidas por Felipe em 19/12/2026, com valor inicial
+// de estrelas só como ponto de partida: ele ajusta quanto vale cada uma
+// no painel do pai (Afazeres de casa, campo de estrelas ao lado do nome).
+const TAREFINHAS_POR_DIA: Record<number, { id: string; icon: string; title: string; desc: string; stars: number }[]> = {};
+for (let d = 1; d <= 7; d++) {
+  TAREFINHAS_POR_DIA[d] = [
+    { id: "escovar-dentes", icon: "🪥", title: "Escovar os dentes", desc: "Escove os dentes com capricho, em cima e embaixo, sem pressa.", stars: 1 },
+    d % 2 === 1
+      ? { id: "desenhar-papai", icon: "🎨", title: "Desenhar para o papai", desc: "Faça um desenho bem bonito para o papai e tire uma foto para ele ver.", stars: 2 }
+      : { id: "ler-historinha", icon: "📖", title: "Ler uma historinha", desc: "Escolha um livrinho e leia uma historinha inteira, no seu cantinho.", stars: 2 },
+  ];
+  for (const t of TAREFINHAS_POR_DIA[d]) {
+    if (!HOME_DEFAULTS[d].some((m) => m.id === t.id)) HOME_DEFAULTS[d].push({ ...t });
+  }
+}
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
   if (!Array.isArray(list) || list.length < 1 || list.length > 8) return null;
   const seen = new Set<string>();
@@ -95,12 +111,13 @@ const PET_SHOP: Record<string, { coins?: number; stars?: number }> = {
   laco: { coins: 15 }, oculos: { coins: 25 }, chapeu: { coins: 35 },
   bandana: { stars: 15 }, coroa: { coins: 50 }, plaquinha: { stars: 30 },
 };
-const GAME_TYPES = ["memory", "quiz", "spell"];
+const GAME_TYPES = ["memory", "quiz", "spell", "portugues", "ciencias", "cabofrio"];
 
 // ---------- Estado ----------
 function emptyDay() {
   return {
     english: { listen: false, match: false, sentence: false, awarded: false },
+    spanish: { listen: false, match: false, sentence: false, awarded: false },
     history: { done: false, attempts: 0 },
     word: { done: false, sentence: "" },
     home: {} as Record<string, { status: string; photoId: string | null; awarded: boolean; at: string | null }>,
@@ -113,7 +130,7 @@ function defaultState(): any {
   for (let d = 1; d <= 7; d++) {
     days[d] = emptyDay();
     for (const m of DAYS[d].home) days[d].home[m] = { status: "pending", photoId: null, awarded: false, at: null };
-    games[d] = { memory: false, quiz: false, spell: false };
+    games[d] = { memory: false, quiz: false, spell: false, portugues: false, ciencias: false, cabofrio: false };
   }
   return {
     version: 1, childName: "", unlockedDay: 1,
@@ -135,8 +152,11 @@ function defaultState(): any {
     stats: {
       seconds: 0, todayDate: "", todaySeconds: 0,
       areas: {
-        english: { correct: 0, attempts: 0 }, history: { correct: 0, attempts: 0 },
+        english: { correct: 0, attempts: 0 }, spanish: { correct: 0, attempts: 0 },
+        history: { correct: 0, attempts: 0 },
         word: { correct: 0, attempts: 0 }, game: { correct: 0, attempts: 0 },
+        portugues: { correct: 0, attempts: 0 }, ciencias: { correct: 0, attempts: 0 },
+        cabofrio: { correct: 0, attempts: 0 },
       },
       difficulties: [] as any[],
     },
@@ -153,6 +173,7 @@ try {
     for (let d = 1; d <= 7; d++) {
       state.days[d] = { ...base.days[d], ...(loaded.days?.[d] || {}) };
       state.days[d].english = { ...base.days[d].english, ...(loaded.days?.[d]?.english || {}) };
+      state.days[d].spanish = { ...base.days[d].spanish, ...(loaded.days?.[d]?.spanish || {}) };
       state.days[d].home = { ...base.days[d].home, ...(loaded.days?.[d]?.home || {}) };
       state.games[d] = { ...base.games[d], ...(loaded.games?.[d] || {}) };
     }
@@ -169,6 +190,19 @@ try {
       for (const m of state.homeMissions[d]) {
         if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
       }
+    }
+    // Tarefinhas iniciais: entram uma única vez no estado já salvo, sem
+    // apagar afazeres editados pelo pai; depois ele ajusta as estrelas.
+    if (!loaded.tarefinhasIniciais) {
+      for (let d = 1; d <= 7; d++) {
+        for (const t of TAREFINHAS_POR_DIA[d]) {
+          if (!state.homeMissions[d].some((m: any) => m.id === t.id) && state.homeMissions[d].length < 8) {
+            state.homeMissions[d].push({ ...t });
+          }
+          if (!state.days[d].home[t.id]) state.days[d].home[t.id] = { status: "pending", photoId: null, awarded: false, at: null };
+        }
+      }
+      state.tarefinhasIniciais = true;
     }
     state.stats = { ...base.stats, ...(loaded.stats || {}) };
     state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };
@@ -350,11 +384,11 @@ const server = Bun.serve({
         headers: { "Content-Type": "image/webp", "Cache-Control": "private, max-age=3600", ...SECURITY_HEADERS },
       });
     }
-    // Áudios curtos de inglês e da palavra culta: só para quem fez login.
+    // Áudios curtos de inglês, espanhol e da palavra culta: só para quem fez login.
     if (path.startsWith("/audio/")) {
       if (!role) return err("Faça login para continuar.", 401);
       const name = path.slice("/audio/".length);
-      if (!/^(en|pt)\/(day[1-7]|extra)-[a-z-]+\.mp3$/.test(name)) return err("Não encontrado.", 404);
+      if (!/^(en|pt|es)\/(day[1-7]|extra)-[a-z-]+\.mp3$/.test(name)) return err("Não encontrado.", 404);
       const file = join(import.meta.dir, "public", "audio", name);
       if (!existsSync(file)) return err("Não encontrado.", 404);
       return new Response(Bun.file(file), {
@@ -440,7 +474,7 @@ const server = Bun.serve({
     // --- Tentativas (acertos e dificuldades) ---
     if (path === "/api/attempt" && method === "POST") {
       if (!dayUnlocked) return err("Este mundo ainda está fechado.", 403);
-      const area = ["english", "history", "word", "game"].includes(body.area) ? body.area : null;
+      const area = ["english", "spanish", "history", "word", "game", "portugues", "ciencias", "cabofrio"].includes(body.area) ? body.area : null;
       if (!area) return err("Área inválida.");
       noteAttempt(area, Boolean(body.correct), day, String(body.detail || ""));
       save();
@@ -468,6 +502,21 @@ const server = Bun.serve({
         noteAttempt("english", ok, day, ok ? "" : `Montar a frase: ${String(body.sentence || "").slice(0, 60)}`);
         if (!ok) { save(); return json({ ok: true, correct: false, state }); }
         d.english.sentence = true;
+      } else if (part === "spanish-listen") {
+        const heard: string[] = Array.isArray(body.heard) ? body.heard.map(norm) : [];
+        if (!def.esWords.every((w) => heard.includes(norm(w)))) return err("Ouça as 4 palavras primeiro.");
+        d.spanish.listen = true;
+      } else if (part === "spanish-match") {
+        const matches = body.matches || {};
+        const ok = def.esWords.every((w, i) => matches[w] === def.esIcons[i]);
+        noteAttempt("spanish", ok, day, ok ? "" : "Ligar palavra e figura em espanhol");
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        d.spanish.match = true;
+      } else if (part === "spanish-sentence") {
+        const ok = norm(body.sentence) === norm(def.esSentence);
+        noteAttempt("spanish", ok, day, ok ? "" : `Montar a frase em espanhol: ${String(body.sentence || "").slice(0, 60)}`);
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        d.spanish.sentence = true;
       } else if (part === "history") {
         const ok = Number(body.answerIndex) === def.historyCorrect;
         d.history.attempts++;
@@ -487,7 +536,8 @@ const server = Bun.serve({
         if (type === "memory") ok = Number(body.pairs) >= 4;
         if (type === "quiz") ok = Number(body.score) >= 3 && Number(body.total) >= 4;
         if (type === "spell") ok = norm(body.word) === norm(def.spellWord);
-        noteAttempt("game", ok, day, ok ? "" : `Jogo ${type}`);
+        if (["portugues", "ciencias", "cabofrio"].includes(type)) ok = Number(body.score) >= 3 && Number(body.total) >= 4;
+        noteAttempt(["portugues", "ciencias", "cabofrio"].includes(type) ? type : "game", ok, day, ok ? "" : `Jogo ${type}: ${Number(body.score) || 0}/${Number(body.total) || 0}`);
         if (!ok) { save(); return json({ ok: true, correct: false, state }); }
         if (!state.games[day][type]) { state.games[day][type] = true; coins = 10; awardCoins(10); }
         if (type === def.gameOfDay && !d.gameOfDayAwarded) { d.gameOfDayAwarded = true; stars = 5; awardStars(5); }
@@ -496,6 +546,10 @@ const server = Bun.serve({
       // Inglês completo (3 etapas) vale 5 estrelas, uma vez.
       if (part.startsWith("english") && d.english.listen && d.english.match && d.english.sentence && !d.english.awarded) {
         d.english.awarded = true; stars += 5; awardStars(5);
+      }
+      // Espanhol completo (3 etapas) vale 5 estrelas, uma vez.
+      if (part.startsWith("spanish") && d.spanish.listen && d.spanish.match && d.spanish.sentence && !d.spanish.awarded) {
+        d.spanish.awarded = true; stars += 5; awardStars(5);
       }
       maybeUnlockNext(day);
       save();

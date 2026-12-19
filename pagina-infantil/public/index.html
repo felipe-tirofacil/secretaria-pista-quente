@@ -279,6 +279,13 @@
   .steps{list-style:none;padding:0;margin:10px 0}
   .steps li{display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-weight:600}
   .steps .num{width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#ff5d8f;color:#fff;display:grid;place-items:center;font-weight:900}
+  .steps li{align-items:center}
+  .step-fig{flex:0 0 128px;width:128px;height:auto;border-radius:16px;box-shadow:0 2px 10px rgba(51,36,77,.10)}
+  .hunt{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:340px;margin:14px auto}
+  .hunt button{aspect-ratio:1;border:3px solid #e3dbf7;background:#f6f0ff;border-radius:14px;font-size:22px;font-weight:900;color:#33244d}
+  .hunt button.sel{background:#ffc531;border-color:#f5a623}
+  .hunt button.found{background:#2ec4a6;border-color:#2ec4a6;color:#fff}
+  @media(max-width:420px){.step-fig{flex-basis:104px;width:104px}}
   .safety{background:#fff1d9;border-radius:16px;padding:14px;color:#7a4d03;font-weight:700}
   .materials{list-style:none;padding:0;margin:8px 0}
   .materials li{display:flex;gap:10px;align-items:center;margin:6px 0;font-weight:700;color:#6f6390}
@@ -361,7 +368,7 @@ const DAYS = [
         ["limpar-mesa","🧽","Limpar a mesa","Passe um paninho na mesa depois da refeição."],
         ["doar","🎁","Separar um brinquedo para doar","Escolha um brinquedo em bom estado para doar a outra criança."]],
   art:{ title:"Bandeira do Brasil em colagem", materials:"Folha de papel, papéis verde, amarelo, azul e branco, tesoura sem ponta e cola.",
-    steps:["Cole um retângulo verde como fundo da bandeira.","Recorte e cole um losango amarelo no meio.","Cole um círculo azul no centro do losango.","Faça estrelinhas brancas com pedacinhos de papel."] },
+    steps:["Cole um retângulo verde como fundo da bandeira.","Recorte e cole um losango amarelo.","Cole um círculo azul do losango.","Faça estrelinhas brancas com pedacinhos de papel."] },
   gameOfDay:"memory" },
 { n:5, name:"Vale do Movimento", emoji:"🤸",
   words:[["head","cabeça","🙂"],["hand","mão","✋"],["eye","olho","👁️"],["foot","pé","🦶"]],
@@ -387,7 +394,7 @@ const DAYS = [
         ["sala","🛋️","Ajudar a arrumar a sala","Guarde o que estiver fora do lugar na sala."],
         ["ler","📖","Ler por 10 minutos","Escolha um livro e leia por 10 minutos, no seu cantinho."]],
   art:{ title:"Cidade de papelão", materials:"Caixas de papelão, tesoura sem ponta, cola, tinta ou canetinhas.",
-    steps:["Use caixinhas para fazer as casinhas e os prédios.","Desenhe portas, janelas e telhados coloridos.","Cole as casas numa base de papelão, como uma rua.","Invente um nome para a sua cidade!"] },
+    steps:["Use caixinhas para fazer as casinhas e os prédios.","Desenhe portas e janelas coloridos.","Cole as casas numa base de papelão, como uma rua.","Invente um nome para a sua cidade!"] },
   gameOfDay:"spell" },
 { n:7, name:"Castelo das Palavras", emoji:"🏰",
   words:[["hello","olá","👋"],["please","por favor","🙏"],["thank you","obrigada","💛"],["goodbye","tchau","🌈"]],
@@ -404,11 +411,174 @@ const DAYS = [
   gameOfDay:"quiz" },
 ];
 const SPELL = {1:"blue",2:"bird",3:"three",4:"apple",5:"hand",6:"flower",7:"hello"};
+// ---------- Espanhol (mesmo padrão do inglês) ----------
+const ES_DAYS = [
+{ theme:"Colores", words:[["rojo","vermelho","🔴"],["azul","azul","🔵"],["amarillo","amarelo","🟡"],["verde","verde","🟢"]],
+  sentence:"Me gusta el azul", sentencePt:"Eu gosto de azul" },
+{ theme:"Animales", words:[["perro","cachorro","🐶"],["gato","gato","🐱"],["pájaro","pássaro","🐦"],["pez","peixe","🐠"]],
+  sentence:"Tengo dos gatos", sentencePt:"Eu tenho dois gatos" },
+{ theme:"Números", words:[["uno","um","1️⃣"],["dos","dois","2️⃣"],["tres","três","3️⃣"],["cuatro","quatro","4️⃣"]],
+  sentence:"Tengo tres libros", sentencePt:"Eu tenho três livros" },
+{ theme:"Comidas", words:[["manzana","maçã","🍎"],["banana","banana","🍌"],["pan","pão","🍞"],["leche","leite","🥛"]],
+  sentence:"Me gustan las bananas", sentencePt:"Eu gosto de bananas" },
+{ theme:"Cuerpo", words:[["cabeza","cabeça","🙂"],["mano","mão","✋"],["ojo","olho","👁️"],["pie","pé","🦶"]],
+  sentence:"Toca tu cabeza", sentencePt:"Toque a sua cabeça" },
+{ theme:"Naturaleza", words:[["sol","sol","☀️"],["luna","lua","🌙"],["árbol","árvore","🌳"],["flor","flor","🌸"]],
+  sentence:"El sol es amarillo", sentencePt:"O sol é amarelo" },
+{ theme:"Saludos y familia", words:[["hola","olá","👋"],["gracias","obrigada","💛"],["mamá","mamãe","👩"],["papá","papai","👨"]],
+  sentence:"Hola mamá", sentencePt:"Olá, mamãe" },
+];
+
+// ---------- Figuras demonstrativas das artes (passo a passo) ----------
+// Cada figura é um desenho simples em SVG mostrando exatamente o que fazer
+// naquele passo: folha, linhas de dobra tracejadas, setas e o resultado.
+const ART_FIGS = {
+1: [ // Arco-íris de papel
+ `<rect x="25" y="12" width="90" height="76" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><path d="M40 78 A30 30 0 0 1 100 78" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><path d="M50 78 A20 20 0 0 1 90 78" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><path d="M60 78 A10 10 0 0 1 80 78" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><text x="70" y="30" font-size="16" text-anchor="middle">✏️</text>`,
+ `<rect x="25" y="12" width="90" height="76" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><path d="M35 80 A35 35 0 0 1 105 80 L95 80 A25 25 0 0 0 45 80 Z" fill="#ff5d5d"/><path d="M45 80 A25 25 0 0 1 95 80 L87 80 A17 17 0 0 0 53 80 Z" fill="#ffc531"/><path d="M53 80 A17 17 0 0 1 87 80 L80 80 A10 10 0 0 0 60 80 Z" fill="#3aa0ff"/><text x="112" y="34" font-size="18">🖍️</text>`,
+ `<path d="M35 80 A35 35 0 0 1 105 80 L95 80 A25 25 0 0 0 45 80 Z" fill="#ff5d5d"/><path d="M45 80 A25 25 0 0 1 95 80 L87 80 A17 17 0 0 0 53 80 Z" fill="#ffc531"/><path d="M53 80 A17 17 0 0 1 87 80 L80 80 A10 10 0 0 0 60 80 Z" fill="#3aa0ff"/><g fill="#fff" stroke="#c9b8f7" stroke-width="2"><circle cx="32" cy="80" r="11"/><circle cx="46" cy="84" r="9"/><circle cx="108" cy="80" r="11"/><circle cx="94" cy="84" r="9"/></g><text x="70" y="24" font-size="15" text-anchor="middle">✂️ 🟦 🟪</text>`,
+ `<rect x="30" y="10" width="80" height="68" rx="6" fill="#fff" stroke="#f5a623" stroke-width="4"/><path d="M42 66 A28 28 0 0 1 98 66 L90 66 A20 20 0 0 0 50 66 Z" fill="#ff5d5d"/><path d="M50 66 A20 20 0 0 1 90 66 L83 66 A13 13 0 0 0 57 66 Z" fill="#ffc531"/><path d="M57 66 A13 13 0 0 1 83 66 L77 66 A7 7 0 0 0 63 66 Z" fill="#3aa0ff"/><text x="70" y="94" font-size="16" text-anchor="middle">💛 👏</text>`],
+2: [ // Dobradura de cachorrinho (dobras de papel)
+ `<rect x="35" y="10" width="70" height="70" rx="4" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3"/><line x1="35" y1="10" x2="105" y2="80" stroke="#e0447c" stroke-width="3" stroke-dasharray="7 5"/><path d="M48 66 Q60 40 84 30" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><text x="70" y="95" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">dobre no tracejado</text>`,
+ `<polygon points="70,14 118,74 22,74" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3" stroke-linejoin="round"/><polygon points="34,60 52,40 58,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="106,60 88,40 82,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><path d="M40 34 Q48 48 48 56" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><path d="M100 34 Q92 48 92 56" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><text x="70" y="94" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">orelhas para baixo</text>`,
+ `<polygon points="70,14 118,74 22,74" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3" stroke-linejoin="round"/><polygon points="34,60 52,40 58,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="106,60 88,40 82,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="70,74 56,58 84,58" fill="#fff" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><path d="M70 88 Q70 78 70 72" fill="none" stroke="#7c4dff" stroke-width="3.5" marker-end="url(#seta)"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">pontinha para cima</text>`,
+ `<polygon points="70,12 118,74 22,74" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3" stroke-linejoin="round"/><polygon points="34,60 52,40 58,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="106,60 88,40 82,66" fill="#ffb3cd" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><polygon points="70,74 56,58 84,58" fill="#fff" stroke="#e0447c" stroke-width="2.5" stroke-linejoin="round"/><circle cx="58" cy="46" r="4" fill="#33244d"/><circle cx="82" cy="46" r="4" fill="#33244d"/><ellipse cx="70" cy="63" rx="6" ry="4.5" fill="#33244d"/><path d="M62 70 Q70 76 78 70" fill="none" stroke="#33244d" stroke-width="3" stroke-linecap="round"/><text x="70" y="95" font-size="15" text-anchor="middle">🐶 pronto!</text>`],
+3: [ // Mosaico de papel picado
+ `<rect x="25" y="12" width="90" height="76" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><path d="M70 78 C40 60 38 34 56 26 C64 22 70 30 70 38 C70 30 76 22 84 26 C102 34 100 60 70 78 Z" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><text x="112" y="30" font-size="16">✏️</text>`,
+ `<text x="70" y="26" font-size="17" text-anchor="middle">✂️</text><g stroke="#fff" stroke-width="2"><rect x="30" y="38" width="18" height="14" fill="#ff5d5d" transform="rotate(-12 39 45)"/><rect x="56" y="34" width="18" height="14" fill="#ffc531" transform="rotate(9 65 41)"/><rect x="82" y="38" width="18" height="14" fill="#3aa0ff" transform="rotate(-7 91 45)"/><rect x="42" y="60" width="18" height="14" fill="#2ec4a6" transform="rotate(14 51 67)"/><rect x="70" y="62" width="18" height="14" fill="#9b5de5" transform="rotate(-10 79 69)"/></g><text x="70" y="94" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">pique pedacinhos</text>`,
+ `<path d="M70 84 C36 64 34 34 54 24 C63 20 70 29 70 38 C70 29 77 20 86 24 C106 34 104 64 70 84 Z" fill="#ffe4ee" stroke="#ff5d8f" stroke-width="3"/><g stroke="#fff" stroke-width="2"><rect x="48" y="34" width="15" height="12" fill="#ff5d5d"/><rect x="66" y="30" width="15" height="12" fill="#ffc531"/><rect x="80" y="38" width="15" height="12" fill="#3aa0ff"/><rect x="52" y="52" width="15" height="12" fill="#2ec4a6"/><rect x="70" y="54" width="15" height="12" fill="#9b5de5"/><rect x="62" y="68" width="14" height="11" fill="#ff7a59"/></g>`,
+ `<path d="M70 84 C36 64 34 34 54 24 C63 20 70 29 70 38 C70 29 77 20 86 24 C106 34 104 64 70 84 Z" fill="#ffe4ee" stroke="#f5a623" stroke-width="4"/><g stroke="#fff" stroke-width="2"><rect x="48" y="34" width="15" height="12" fill="#ff5d5d"/><rect x="66" y="30" width="15" height="12" fill="#ffc531"/><rect x="80" y="38" width="15" height="12" fill="#3aa0ff"/><rect x="52" y="52" width="15" height="12" fill="#2ec4a6"/><rect x="70" y="54" width="15" height="12" fill="#9b5de5"/><rect x="62" y="68" width="14" height="11" fill="#ff7a59"/></g><text x="70" y="97" font-size="15" text-anchor="middle">✨ admire!</text>`],
+4: [ // Bandeira do Brasil em colagem
+ `<rect x="18" y="18" width="104" height="64" rx="5" fill="#009739"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#00702a">fundo verde</text>`,
+ `<rect x="18" y="18" width="104" height="64" rx="5" fill="#009739"/><polygon points="70,26 112,50 70,74 28,50" fill="#fedD00"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#b8860b">losango amarelo</text>`,
+ `<rect x="18" y="18" width="104" height="64" rx="5" fill="#009739"/><polygon points="70,26 112,50 70,74 28,50" fill="#fedD00"/><circle cx="70" cy="50" r="16" fill="#012169"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#012169">círculo azul</text>`,
+ `<rect x="18" y="16" width="104" height="64" rx="5" fill="#009739"/><polygon points="70,24 112,48 70,72 28,48" fill="#fedD00"/><circle cx="70" cy="48" r="16" fill="#012169"/><g fill="#fff" font-size="11"><text x="62" y="44">★</text><text x="74" y="42">★</text><text x="66" y="56">★</text><text x="76" y="55">★</text><text x="58" y="52">★</text></g><text x="70" y="95" font-size="14" text-anchor="middle">estrelinhas brancas</text>`],
+5: [ // Personagem articulado
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#e1f0ff" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="34" y="44" width="18" height="9" rx="4" fill="#ffe4ee" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="88" y="44" width="18" height="9" rx="4" fill="#ffe4ee" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="58" y="76" width="10" height="18" rx="4" fill="#f0e6ff" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><rect x="73" y="76" width="10" height="18" rx="4" fill="#f0e6ff" stroke="#33244d" stroke-width="2.5" stroke-dasharray="5 4"/><text x="118" y="26" font-size="16">✂️</text>`,
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5"/><circle cx="65" cy="22" r="2.4" fill="#33244d"/><circle cx="75" cy="22" r="2.4" fill="#33244d"/><path d="M64 29 Q70 34 76 29" fill="none" stroke="#33244d" stroke-width="2.5" stroke-linecap="round"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#ff5d8f"/><circle cx="70" cy="54" r="6" fill="#ffc531"/><rect x="34" y="44" width="18" height="9" rx="4" fill="#ffe0bd"/><rect x="88" y="44" width="18" height="9" rx="4" fill="#ffe0bd"/><rect x="58" y="76" width="10" height="18" rx="4" fill="#3aa0ff"/><rect x="73" y="76" width="10" height="18" rx="4" fill="#3aa0ff"/><text x="116" y="30" font-size="16">🖍️</text>`,
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#ff5d8f"/><rect x="30" y="34" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(-32 50 43)"/><rect x="90" y="34" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(32 90 43)"/><rect x="54" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(14 64 76)"/><rect x="76" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(-14 76 76)"/><g fill="#f5a623"><circle cx="56" cy="46" r="3.5"/><circle cx="84" cy="46" r="3.5"/><circle cx="61" cy="73" r="3.5"/><circle cx="79" cy="73" r="3.5"/></g><text x="70" y="98" font-size="12" font-weight="bold" text-anchor="middle" fill="#7c4dff">cole só nas bolinhas</text>`,
+ `<circle cx="70" cy="24" r="14" fill="#ffe0bd" stroke="#33244d" stroke-width="2.5"/><circle cx="65" cy="22" r="2.4" fill="#33244d"/><circle cx="75" cy="22" r="2.4" fill="#33244d"/><path d="M64 29 Q70 34 76 29" fill="none" stroke="#33244d" stroke-width="2.5" stroke-linecap="round"/><rect x="56" y="42" width="28" height="30" rx="6" fill="#ff5d8f"/><rect x="28" y="30" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(-45 48 42)"/><rect x="92" y="30" width="20" height="9" rx="4" fill="#ffe0bd" transform="rotate(45 92 42)"/><rect x="52" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(20 62 76)"/><rect x="78" y="76" width="10" height="18" rx="4" fill="#3aa0ff" transform="rotate(-20 78 76)"/><text x="70" y="98" font-size="15" text-anchor="middle">🎵 dançando!</text>`],
+6: [ // Cidade de papelão
+ `<rect x="22" y="42" width="34" height="42" fill="#e8c39e" stroke="#a9743f" stroke-width="3"/><rect x="62" y="26" width="30" height="58" fill="#dcb285" stroke="#a9743f" stroke-width="3"/><rect x="98" y="50" width="28" height="34" fill="#e8c39e" stroke="#a9743f" stroke-width="3"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#a9743f">caixinhas = casas</text>`,
+ `<rect x="22" y="42" width="34" height="42" fill="#ffe4ee" stroke="#a9743f" stroke-width="3"/><polygon points="18,42 39,26 60,42" fill="#ff5d5d"/><rect x="33" y="62" width="12" height="22" fill="#7c4dff"/><rect x="62" y="26" width="30" height="58" fill="#e1f0ff" stroke="#a9743f" stroke-width="3"/><g fill="#ffc531"><rect x="68" y="34" width="8" height="8"/><rect x="80" y="34" width="8" height="8"/><rect x="68" y="48" width="8" height="8"/><rect x="80" y="48" width="8" height="8"/></g><rect x="98" y="50" width="28" height="34" fill="#ddf7f0" stroke="#a9743f" stroke-width="3"/><polygon points="95,50 112,37 129,50" fill="#2ec4a6"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">portas e janelas</text>`,
+ `<rect x="12" y="82" width="116" height="10" fill="#a9743f"/><rect x="22" y="42" width="34" height="42" fill="#ffe4ee" stroke="#a9743f" stroke-width="3"/><polygon points="18,42 39,26 60,42" fill="#ff5d5d"/><rect x="33" y="62" width="12" height="22" fill="#7c4dff"/><rect x="62" y="26" width="30" height="58" fill="#e1f0ff" stroke="#a9743f" stroke-width="3"/><g fill="#ffc531"><rect x="68" y="34" width="8" height="8"/><rect x="80" y="34" width="8" height="8"/><rect x="68" y="48" width="8" height="8"/><rect x="80" y="48" width="8" height="8"/></g><rect x="98" y="50" width="28" height="34" fill="#ddf7f0" stroke="#a9743f" stroke-width="3"/><polygon points="95,50 112,37 129,50" fill="#2ec4a6"/><line x1="12" y1="87" x2="128" y2="87" stroke="#fff" stroke-width="3" stroke-dasharray="10 8"/>`,
+ `<rect x="12" y="82" width="116" height="10" fill="#a9743f"/><rect x="22" y="42" width="34" height="42" fill="#ffe4ee" stroke="#a9743f" stroke-width="3"/><polygon points="18,42 39,26 60,42" fill="#ff5d5d"/><rect x="62" y="26" width="30" height="58" fill="#e1f0ff" stroke="#a9743f" stroke-width="3"/><rect x="98" y="50" width="28" height="34" fill="#ddf7f0" stroke="#a9743f" stroke-width="3"/><polygon points="95,50 112,37 129,50" fill="#2ec4a6"/><rect x="44" y="4" width="52" height="18" rx="9" fill="#ffc531"/><text x="70" y="17" font-size="12" font-weight="bold" text-anchor="middle" fill="#7a4d03">Cidade da Yana</text>`],
+7: [ // Meu mundo de papel
+ `<rect x="20" y="12" width="100" height="72" rx="6" fill="#fff" stroke="#c9b8f7" stroke-width="3"/><polygon points="42,52 62,34 82,52" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><rect x="48" y="52" width="28" height="24" fill="none" stroke="#33244d" stroke-width="3" stroke-dasharray="6 5"/><circle cx="102" cy="28" r="9" fill="none" stroke="#f5a623" stroke-width="3" stroke-dasharray="5 4"/><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">desenhe seu mundo</text>`,
+ `<rect x="20" y="12" width="100" height="72" rx="6" fill="#eaf7ff" stroke="#c9b8f7" stroke-width="3"/><polygon points="42,52 62,34 82,52" fill="#ff5d5d"/><rect x="48" y="52" width="28" height="24" fill="#fff1d9"/><rect x="57" y="62" width="10" height="14" fill="#7c4dff"/><circle cx="102" cy="28" r="9" fill="#ffc531"/><g stroke="#fff" stroke-width="2"><rect x="28" y="66" width="13" height="10" fill="#2ec4a6"/><rect x="88" y="68" width="13" height="10" fill="#ff5d8f"/><rect x="98" y="52" width="12" height="10" fill="#9b5de5"/></g><text x="70" y="97" font-size="13" font-weight="bold" text-anchor="middle" fill="#7c4dff">cole para enfeitar</text>`,
+ `<rect x="20" y="12" width="100" height="72" rx="6" fill="#eaf7ff" stroke="#c9b8f7" stroke-width="3"/><polygon points="42,52 62,34 82,52" fill="#ff5d5d"/><rect x="48" y="52" width="28" height="24" fill="#fff1d9"/><circle cx="102" cy="28" r="9" fill="#ffc531"/><rect x="30" y="66" width="52" height="13" rx="6" fill="#fff" stroke="#9b5de5" stroke-width="2.5"/><text x="56" y="76" font-size="10" font-weight="bold" text-anchor="middle" fill="#7c4dff">eu aprendi…</text><text x="104" y="76" font-size="16">✏️</text>`,
+ `<rect x="24" y="10" width="92" height="70" rx="6" fill="#eaf7ff" stroke="#f5a623" stroke-width="4"/><polygon points="44,50 64,32 84,50" fill="#ff5d5d"/><rect x="50" y="50" width="28" height="24" fill="#fff1d9"/><circle cx="100" cy="26" r="8" fill="#ffc531"/><text x="70" y="95" font-size="15" text-anchor="middle">guarde com carinho</text>`],
+};
+function artFig(dayN, i) {
+  const inner = (ART_FIGS[dayN] || [])[i];
+  if (!inner) return "";
+  return `<svg class="step-fig" viewBox="0 0 140 100" role="img" aria-label="Figura do passo ${i + 1}">
+    <defs><marker id="seta" markerWidth="4.5" markerHeight="4.5" refX="3.4" refY="1.7" orient="auto"><path d="M0 0 L4 1.7 L0 3.4 Z" fill="#7c4dff"/></marker></defs>
+    <rect x="1" y="1" width="138" height="98" rx="16" fill="#fff7fb"/>${inner}</svg>`;
+}
+
+// ---------- Bancos de perguntas dos joguinhos novos ----------
+// q = pergunta, fig = figura, options, correct = resposta certa, why = explicação curtinha
+const BANKS = {
+portugues: [
+ [{q:"Qual é a escrita certa?",fig:"🏠",options:["casa","caza","cassa"],correct:"casa",why:"Casa se escreve com S."},
+  {q:"Complete a palavra: BO__ECA",fig:"🪆",options:["N","M","L"],correct:"N",why:"BO-NE-CA: boneca!"},
+  {q:"Quantas sílabas tem BOR-BO-LE-TA?",fig:"🦋",options:["4","3","5"],correct:"4",why:"Bor-bo-le-ta tem 4 sílabas."},
+  {q:"Esplêndido quer dizer…",fig:"🌅",options:["muito bonito","muito longe","muito rápido"],correct:"muito bonito",why:"Esplêndido é muito bonito, maravilhoso."}],
+ [{q:"Qual é a escrita certa?",fig:"🐶",options:["cachorro","caxorro","cachoro"],correct:"cachorro",why:"Cachorro se escreve com CH e RR."},
+  {q:"Complete a palavra: GA__INHA",fig:"🐔",options:["L","U","R"],correct:"L",why:"GA-LI-NHA: galinha!"},
+  {q:"Qual palavra rima com GATO?",fig:"🐱",options:["pato","bola","casa"],correct:"pato",why:"Gato e pato rimam!"},
+  {q:"Sereno quer dizer…",fig:"🌊",options:["calmo e tranquilo","muito barulhento","muito alto"],correct:"calmo e tranquilo",why:"Sereno é calmo, sem pressa."}],
+ [{q:"Qual é a escrita certa?",fig:"📚",options:["livro","livru","libro"],correct:"livro",why:"Livro se escreve com V."},
+  {q:"Complete a palavra: ESCO__A",fig:"🏫",options:["L","R","N"],correct:"L",why:"ES-CO-LA: escola!"},
+  {q:"Quantas sílabas tem MA-ÇÃ?",fig:"🍎",options:["2","1","3"],correct:"2",why:"Ma-çã tem 2 sílabas."},
+  {q:"Perseverança é…",fig:"🚲",options:["continuar tentando sem desistir","dormir cedo","correr muito"],correct:"continuar tentando sem desistir",why:"Perseverança é não desistir!"}],
+ [{q:"Qual é a escrita certa?",fig:"🍌",options:["banana","bamana","bananna"],correct:"banana",why:"Banana se escreve com N."},
+  {q:"Complete a palavra: __EITE",fig:"🥛",options:["L","R","M"],correct:"L",why:"LEI-TE: leite!"},
+  {q:"Qual palavra rima com PÃO?",fig:"🍞",options:["mão","leite","bolo"],correct:"mão",why:"Pão e mão rimam!"},
+  {q:"Generoso é quem…",fig:"🎁",options:["gosta de dividir e ajudar","guarda tudo só para si","fala bem alto"],correct:"gosta de dividir e ajudar",why:"Generoso divide com os outros."}],
+ [{q:"Qual é a escrita certa?",fig:"✋",options:["mão","mau","mãoo"],correct:"mão",why:"Mão se escreve com ÃO."},
+  {q:"Complete a palavra: CA__EÇA",fig:"🙂",options:["B","P","V"],correct:"B",why:"CA-BE-ÇA: cabeça!"},
+  {q:"Quantas sílabas tem CA-BE-ÇA?",fig:"🧢",options:["3","2","4"],correct:"3",why:"Ca-be-ça tem 3 sílabas."},
+  {q:"Admirável quer dizer…",fig:"⭐",options:["muito bom, que merece admiração","muito pequeno","muito escuro"],correct:"muito bom, que merece admiração",why:"Admirável merece admiração!"}],
+ [{q:"Qual é a escrita certa?",fig:"🌸",options:["flor","flôr","fulor"],correct:"flor",why:"Flor se escreve sem acento."},
+  {q:"Complete a palavra: ÁRVO__E",fig:"🌳",options:["R","L","N"],correct:"R",why:"ÁR-VO-RE: árvore!"},
+  {q:"Qual palavra rima com LUA?",fig:"🌙",options:["rua","sol","flor"],correct:"rua",why:"Lua e rua rimam!"},
+  {q:"Valentia é…",fig:"🦁",options:["coragem","preguiça","sono"],correct:"coragem",why:"Valentia é ter coragem!"}],
+ [{q:"Qual é a escrita certa?",fig:"💛",options:["obrigada","obrigadda","obricada"],correct:"obrigada",why:"Obrigada se escreve com G."},
+  {q:"Complete a palavra: FAMÍ__IA",fig:"👨‍👩‍👧",options:["L","R","N"],correct:"L",why:"FA-MÍ-LIA: família!"},
+  {q:"Quantas sílabas tem GRA-TI-DÃO?",fig:"🙏",options:["3","2","4"],correct:"3",why:"Gra-ti-dão tem 3 sílabas."},
+  {q:"Gratidão é…",fig:"💌",options:["agradecer pelo que recebemos","ficar brava","esquecer tudo"],correct:"agradecer pelo que recebemos",why:"Gratidão é dizer obrigada com o coração."}],
+],
+ciencias: [
+ [{q:"O que as plantas precisam para crescer?",fig:"🌱",options:["água e luz do sol","doces","brinquedos"],correct:"água e luz do sol",why:"Planta precisa de água e sol."},
+  {q:"Qual animal voa?",fig:"🐦",options:["pássaro","peixe","cachorro"],correct:"pássaro",why:"O pássaro voa com as asas."},
+  {q:"De onde vem a chuva?",fig:"🌧️",options:["das nuvens","do mar direto","das árvores"],correct:"das nuvens",why:"A chuva cai das nuvens."},
+  {q:"Qual é a cor do céu em dia de sol?",fig:"☀️",options:["azul","verde","rosa"],correct:"azul",why:"O céu de dia é azul!"}],
+ [{q:"Quantos patas tem o cachorro?",fig:"🐶",options:["4","2","6"],correct:"4",why:"Cachorro tem 4 patas."},
+  {q:"Onde o peixe vive?",fig:"🐠",options:["na água","na árvore","na areia seca"],correct:"na água",why:"Peixe vive na água e respira nela."},
+  {q:"O que a borboleta era antes?",fig:"🦋",options:["uma lagarta","um passarinho","uma abelha"],correct:"uma lagarta",why:"A lagarta vira borboleta!"},
+  {q:"Qual animal faz mel?",fig:"🐝",options:["abelha","formiga","gato"],correct:"abelha",why:"A abelha faz o mel."}],
+ [{q:"O que usamos para enxergar?",fig:"👁️",options:["os olhos","as orelhas","o nariz"],correct:"os olhos",why:"Enxergamos com os olhos."},
+  {q:"Para que serve o coração?",fig:"❤️",options:["bombear o sangue pelo corpo","pensar","ouvir sons"],correct:"bombear o sangue pelo corpo",why:"O coração empurra o sangue para todo o corpo."},
+  {q:"Quantos dedos temos nas duas mãos?",fig:"🖐️",options:["10","8","12"],correct:"10",why:"São 5 em cada mão: 10 no total."},
+  {q:"O que devemos fazer antes de comer?",fig:"🧼",options:["lavar as mãos","correr muito","dormir"],correct:"lavar as mãos",why:"Mãos lavadas espantam os micróbios!"}],
+ [{q:"A água do gelo, quando esquenta, vira…",fig:"🧊",options:["água líquida","pedra","areia"],correct:"água líquida",why:"Gelo derrete e vira água."},
+  {q:"Qual fruta nasce em árvore?",fig:"🍎",options:["maçã","morango do chão","uva da videira"],correct:"maçã",why:"A maçã nasce na macieira."},
+  {q:"O que a vaca nos dá?",fig:"🐄",options:["leite","ovos","mel"],correct:"leite",why:"A vaca dá leite."},
+  {q:"Para crescer forte, o corpo precisa de…",fig:"🥦",options:["comida variada e água","só doces","só refrigerante"],correct:"comida variada e água",why:"Comer de tudo um pouco faz bem!"}],
+ [{q:"O sol aparece…",fig:"☀️",options:["de dia","de noite","só no inverno"],correct:"de dia",why:"O sol ilumina o dia."},
+  {q:"A lua aparece no céu…",fig:"🌙",options:["de noite","no almoço","de manhã cedo sempre"],correct:"de noite",why:"A lua brilha à noite."},
+  {q:"Na estação do verão faz…",fig:"🏖️",options:["calor","muito frio","neve no Brasil"],correct:"calor",why:"Verão é a estação do calor."},
+  {q:"O que acontece com muitas árvores no outono?",fig:"🍂",options:["as folhas caem","dão flores de gelo","viram pedra"],correct:"as folhas caem",why:"No outono, muitas folhas caem."}],
+ [{q:"O que a árvore nos dá para respirar?",fig:"🌳",options:["oxigênio, o ar limpinho","fumaça","poeira"],correct:"oxigênio, o ar limpinho",why:"As árvores limpam o ar!"},
+  {q:"Onde jogamos o lixo?",fig:"🗑️",options:["na lixeira","no chão da praia","no rio"],correct:"na lixeira",why:"Lixo é na lixeira, sempre."},
+  {q:"Qual bicho vive no mar e na areia da praia?",fig:"🦀",options:["caranguejo","elefante","girafa"],correct:"caranguejo",why:"O caranguejo mora na praia."},
+  {q:"Para economizar água, ao escovar os dentes devemos…",fig:"🪥",options:["fechar a torneira","deixar a torneira aberta","usar a mangueira"],correct:"fechar a torneira",why:"Fechar a torneira economiza água."}],
+ [{q:"A Terra é o planeta onde…",fig:"🌍",options:["nós vivemos","vivem os marcianos","não mora ninguém"],correct:"nós vivemos",why:"A Terra é a nossa casa!"},
+  {q:"O que gira em volta da Terra?",fig:"🌙",options:["a lua","o sol","as nuvens"],correct:"a lua",why:"A lua gira em volta da Terra."},
+  {q:"Qual animal é o maior do mar?",fig:"🐋",options:["baleia","tubarão pequeno","cavalo-marinho"],correct:"baleia",why:"A baleia é gigante!"},
+  {q:"Cuidar da natureza é…",fig:"💚",options:["proteger plantas, animais e água","cortar todas as árvores","jogar lixo no mar"],correct:"proteger plantas, animais e água",why:"Quem cuida da natureza cuida da gente."}],
+],
+cabofrio: [
+ [{q:"Em que cidade você mora?",fig:"🏖️",options:["Cabo Frio","São Paulo","Brasília"],correct:"Cabo Frio",why:"Você mora em Cabo Frio, no Rio de Janeiro!"},
+  {q:"Cabo Frio fica em qual estado?",fig:"🗺️",options:["Rio de Janeiro","Bahia","Minas Gerais"],correct:"Rio de Janeiro",why:"Cabo Frio fica no estado do Rio de Janeiro."},
+  {q:"Por que o nome é Cabo FRIO?",fig:"🌊",options:["por causa das águas frias do mar","porque neva na cidade","porque o vento é gelado o ano todo"],correct:"por causa das águas frias do mar",why:"As correntes de água fria deram o nome à cidade."},
+  {q:"Qual praia famosa fica pertinho do Forte São Mateus?",fig:"🏰",options:["Praia do Forte","Praia de Copacabana","Praia de Ipanema"],correct:"Praia do Forte",why:"A Praia do Forte tem esse nome por causa do forte!"}],
+ [{q:"Quem já morava na região de Cabo Frio há muito tempo?",fig:"🏹",options:["os índios tamoios","os portugueses","ninguém"],correct:"os índios tamoios",why:"Os tamoios já viviam aqui muito antes dos navios."},
+  {q:"Os índios chamavam a região de Gecay. O que isso lembra?",fig:"🧂",options:["o sal","o açúcar","o chocolate"],correct:"o sal",why:"Gecay era o sal grosso da lagoa, o tempero deles."},
+  {q:"Que árvore os navios vinham buscar aqui?",fig:"🌳",options:["pau-brasil","pinheiro","coqueiro"],correct:"pau-brasil",why:"O pau-brasil fazia tinta vermelha e era muito procurado."},
+  {q:"Navios de quais países disputavam essa região?",fig:"⛵",options:["Portugal, França e Holanda","Japão e China","Canadá e México"],correct:"Portugal, França e Holanda",why:"Todos queriam o pau-brasil daqui."}],
+ [{q:"Em que ano Cabo Frio foi fundada?",fig:"🎂",options:["1615","1822","1960"],correct:"1615",why:"Cabo Frio foi fundada em 13 de novembro de 1615."},
+  {q:"Qual era o primeiro nome da cidade?",fig:"⛪",options:["Santa Helena do Cabo Frio","Cidade do Sal","Vila da Praia"],correct:"Santa Helena do Cabo Frio",why:"O povoado nasceu com o nome de Santa Helena."},
+  {q:"Quem fundou a cidade?",fig:"🧭",options:["Constantino Menelau","D. Pedro II","Juscelino Kubitschek"],correct:"Constantino Menelau",why:"Constantino Menelau fundou Cabo Frio em 1615."},
+  {q:"O aniversário de Cabo Frio é em qual mês?",fig:"🎉",options:["novembro","janeiro","setembro"],correct:"novembro",why:"O aniversário é dia 13 de novembro!"}],
+ [{q:"Para que servia o Forte São Mateus?",fig:"🏰",options:["proteger a entrada da lagoa","guardar brinquedos","ser uma escola"],correct:"proteger a entrada da lagoa",why:"O forte protegia a cidade dos navios inimigos."},
+  {q:"O Forte São Mateus é bem antigo. Ele tem mais de…",fig:"🕰️",options:["400 anos","40 anos","4 anos"],correct:"400 anos",why:"O forte foi construído há mais de 400 anos!"},
+  {q:"Qual é o bairro mais antigo de Cabo Frio?",fig:"🏘️",options:["Passagem","Centro de São Paulo","Copacabana"],correct:"Passagem",why:"A Passagem é o bairro mais antigo da cidade."},
+  {q:"O forte fica na beira de qual praia?",fig:"🌊",options:["Praia do Forte","Praia do Peró fica longe do forte","Praia de Botafogo"],correct:"Praia do Forte",why:"O Forte São Mateus fica no cantinho da Praia do Forte."}],
+ [{q:"Qual lagoa famosa fica em Cabo Frio?",fig:"💧",options:["Lagoa de Araruama","Lagoa Rodrigo de Freitas","Lago Titicaca"],correct:"Lagoa de Araruama",why:"A Lagoa de Araruama é enorme e bem salgada!"},
+  {q:"O que se tira da Lagoa de Araruama nas salinas?",fig:"🧂",options:["sal","açúcar","areia colorida"],correct:"sal",why:"Nas salinas, a água da lagoa vira sal."},
+  {q:"Como o sal aparece na salina?",fig:"☀️",options:["o sol seca a água e o sal fica","o sal cai do céu","o sal nasce em árvore"],correct:"o sol seca a água e o sal fica",why:"O sol evapora a água e sobra o sal branquinho."},
+  {q:"Qual imperador visitou as salinas de Cabo Frio?",fig:"👑",options:["D. Pedro II","D. Pedro I","o rei de Portugal de hoje"],correct:"D. Pedro II",why:"D. Pedro II visitou as Salinas Perynas em 1847."}],
+ [{q:"Quem trabalha pescando no mar de Cabo Frio?",fig:"🎣",options:["os pescadores","os pilotos","os fazendeiros de café"],correct:"os pescadores",why:"Os pescadores conhecem o mar como ninguém."},
+  {q:"Qual peixe é famoso nas águas de Cabo Frio?",fig:"🐟",options:["tainha","salmão do rio gelado","peixe de aquário"],correct:"tainha",why:"A tainha aparece em cardumes por aqui."},
+  {q:"O canal que liga a lagoa ao mar se chama…",fig:"🚤",options:["Canal do Itajuru","Rio Amazonas","Canal da Mancha"],correct:"Canal do Itajuru",why:"É pelo Canal do Itajuru que a lagoa encontra o mar."},
+  {q:"Na Praia do Forte, a areia é…",fig:"🏖️",options:["branquinha e fininha","preta como carvão","de pedrinhas roxas"],correct:"branquinha e fininha",why:"A areia branquinha é a marca de Cabo Frio!"}],
+ [{q:"Cabo Frio é uma das cidades mais antigas do Brasil. Ela nasceu em…",fig:"🎂",options:["1615","2015","1815"],correct:"1615",why:"Cabo Frio nasceu em 1615, há mais de 400 anos."},
+  {q:"Qual destes lugares fica em Cabo Frio?",fig:"🏰",options:["Forte São Mateus","Cristo Redentor","Pão de Açúcar"],correct:"Forte São Mateus",why:"O Forte São Mateus é o cartão-postal da cidade."},
+  {q:"O sal de Cabo Frio vem de onde?",fig:"🧂",options:["das salinas da Lagoa de Araruama","de uma mina debaixo da terra","de outro país"],correct:"das salinas da Lagoa de Araruama",why:"O sal nasce nas salinas da lagoa."},
+  {q:"Cuidar das praias de Cabo Frio é…",fig:"💚",options:["não deixar lixo na areia","jogar garrafa no mar","quebrar as conchinhas"],correct:"não deixar lixo na areia",why:"Praia limpa é praia feliz!"}],
+],
+};
+const PT_HUNT = ["CASA", "GATO", "LIVRO", "FLOR", "ESCOLA", "PRAIA", "FAMILIA"];
+
 const SHOP = [
   {id:"laco",icon:"🎀",title:"Laço bonito",cost:20},{id:"oculos",icon:"🕶️",title:"Óculos estilosos",cost:30},
   {id:"chapeu",icon:"👒",title:"Chapéu de sol",cost:40},{id:"fones",icon:"🎧",title:"Fones de música",cost:50},
   {id:"coroa",icon:"👑",title:"Coroa de princesa",cost:80},{id:"varinha",icon:"🪄",title:"Varinha mágica",cost:100}];
-const GAME_INFO = { memory:{icon:"🃏",title:"Memória em inglês"}, quiz:{icon:"❓",title:"Quiz relâmpago"}, spell:{icon:"🔤",title:"Monte a palavra"} };
+const GAME_INFO = { memory:{icon:"🃏",title:"Memória em inglês"}, quiz:{icon:"❓",title:"Quiz relâmpago"}, spell:{icon:"🔤",title:"Monte a palavra"},
+  portugues:{icon:"📝",title:"Português divertido"}, ciencias:{icon:"🔬",title:"Ciências curiosas"}, cabofrio:{icon:"🏖️",title:"História de Cabo Frio"} };
 const WORLD_COLORS = [["#ff7a59","#ffe9e2"],["#2ec4a6","#ddf7f0"],["#3aa0ff","#e1f0ff"],["#f5a623","#fff1d9"],["#9b5de5","#f0e6ff"],["#ff5d8f","#ffe4ee"],["#7c4dff","#ece5ff"]];
 const NAV_ICONS = {
   inicio:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 22v-8h6v8"/></svg>',
@@ -425,7 +595,8 @@ let role = null, S = null, tab = "inicio", day = 1;
 let heard = new Set(), matchSel = null, matchDone = new Set(), sentencePicked = [], sentenceTiles = [];
 let histFeedback = "", wordDraft = "";
 let photoDrafts = {}; // chave -> dataUrl reduzida
-let mem = null, quiz = null, spell = null;
+let mem = null, quiz = null, spell = null, subject = null;
+let esStage = 1, esHeard = new Set(), esQueue = [], esFigs = [], esWrong = null, esPicked = [], esTiles = [];
 let learnView = null, englishStage = 1, challengeQueue = [], challengeFigs = [], challengeWrong = null;
 let loginRole = "child";
 
@@ -506,6 +677,21 @@ function playTileWord(w) {
   if (EXTRA_WORDS.includes(lw)) return playClip(`/audio/en/extra-${lw}.mp3`, w, "en-US", null);
   speak(w);
 }
+const slugEs = (w) => w.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+const esWordAudioSrc = (w) => `/audio/es/day${day}-${slugEs(w)}.mp3`;
+function playEsWord(w, btn) { playClip(esWordAudioSrc(w), w, "es-ES", btn); }
+function playEsSentence(btn) {
+  const d = ES_DAYS[day - 1];
+  playClip(`/audio/es/day${day}-sentence.mp3`, d.sentence, "es-ES", btn);
+}
+const ES_EXTRA = ["me","gusta","gustan","el","las","tengo","dos","tres","libros","toca","tu","es","amarillo","hola","mama","gatos","bananas","cabeza","azul"];
+function playEsTile(w) {
+  const lw = slugEs(w);
+  const d = ES_DAYS[day - 1];
+  if (d.words.some(([x]) => slugEs(x) === lw)) return playClip(esWordAudioSrc(w), w, "es-ES", null);
+  if (ES_EXTRA.includes(lw)) return playClip(`/audio/es/extra-${lw}.mp3`, w, "es-ES", null);
+  speak(w, "es-ES");
+}
 function playPtExample(btn) {
   const d = dayData(day);
   playClip(`/audio/pt/day${day}-example.mp3`, d.word.example, "pt-BR", btn);
@@ -522,7 +708,7 @@ function homeSlot(n, id) {
 }
 function dayStars(n) {
   const d = dayState(n);
-  let s = (d.english.awarded ? 5 : 0) + (d.history.done ? 5 : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
+  let s = (d.english.awarded ? 5 : 0) + ((d.spanish && d.spanish.awarded) ? 5 : 0) + (d.history.done ? 5 : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
   s += homeMissions(n).reduce((sum, m) => {
     const slot = homeSlot(n, m.id);
     return sum + (slot.awarded ? (slot.stars || m.stars || 2) : 0);
@@ -531,14 +717,16 @@ function dayStars(n) {
   return s;
 }
 function dayMaxStars(n) {
-  return 5 + 5 + 3 + 6 + 5 + homeMissions(n).reduce((sum, m) => sum + (m.stars || 2), 0);
+  return 5 + 5 + 5 + 3 + 6 + 5 + homeMissions(n).reduce((sum, m) => sum + (m.stars || 2), 0);
 }
 function resetDayEphemeral() {
   heard = new Set(); matchSel = null; matchDone = new Set();
   sentencePicked = []; sentenceTiles = shuffle(dayData(day).sentence.split(" ").map((w,i)=>({w,i})));
   histFeedback = ""; wordDraft = dayState(day).word.sentence || "";
-  mem = null; quiz = null; spell = null;
+  mem = null; quiz = null; spell = null; subject = null;
   learnView = null; englishStage = 1; challengeQueue = []; challengeFigs = []; challengeWrong = null;
+  esStage = 1; esHeard = new Set(); esQueue = []; esFigs = []; esWrong = null; esPicked = [];
+  esTiles = shuffle(ES_DAYS[day - 1].sentence.split(" ").map((w,i)=>({w,i})));
 }
 async function refresh() {
   const data = await api("/api/state");
@@ -700,7 +888,7 @@ function renderApp() {
   window.scrollTo({ top: sy });
 }
 function goTab(t) {
-  if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; }
+  if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; }
   else { tab = t; if (t === "aprender") learnView = null; }
   renderApp(); window.scrollTo({ top: 0 });
 }
@@ -733,6 +921,7 @@ function viewHome() {
   const artDone = st.art.status === "waiting" || st.art.status === "approved";
   const rows = [
     [st.english.awarded, false, "Inglês", 5, "aprender:english"],
+    [st.spanish && st.spanish.awarded, false, "Espanhol", 5, "aprender:spanish"],
     [st.history.done, false, "História do Brasil", 5, "aprender:history"],
     [st.word.done, false, "Palavra do dia", 3, "aprender:word"],
     [homeDone === missions.length, homeWaiting > 0, "Missões de casa", homeStars, "casa"],
@@ -740,7 +929,7 @@ function viewHome() {
     [st.gameOfDayAwarded, false, "Jogo do dia", 5, "jogos"],
   ];
   const doneCount = rows.filter(r => r[0]).length;
-  const weekPct = Math.round((S.totalStarsEarned || 0) / 210 * 100);
+  const weekPct = Math.round((S.totalStarsEarned || 0) / 245 * 100);
   let streak = 0;
   for (const x of DAYS) { if (dayStars(x.n) > 0) streak++; else break; }
   const next = rows.find(r => !r[0]);
@@ -751,7 +940,7 @@ function viewHome() {
     <button class="lock" title="Painel do pai" aria-label="Painel do pai" onclick="${role === "parent" ? "openParent()" : "openParentLogin()"}">🔒</button>
     <div class="shade">
       <h2>Olá, ${name}!</h2>
-      <p>${doneCount === 6 ? "Você completou as missões deste mundo!" : `Sua missão de hoje é no mundo ${esc(d.name)}.`}</p>
+      <p>${doneCount === rows.length ? "Você completou as missões deste mundo!" : `Sua missão de hoje é no mundo ${esc(d.name)}.`}</p>
     </div>
   </section>
   <div class="chips">
@@ -764,7 +953,7 @@ function viewHome() {
     <div class="week-head"><h2>Aventura da semana</h2><b>${weekPct}%</b></div>
     <div class="bar" style="margin-top:8px"><i style="width:${weekPct}%"></i></div>
     ${worldsHTML()}
-    <p class="week-foot">${day === S.unlockedDay ? "Mundo de hoje:" : "Mundo escolhido:"} <b style="color:${strong}">${esc(d.name)}</b> — ${doneCount === 6 ? "completo, parabéns!" : `${doneCount} de 6 missões feitas`}</p>
+    <p class="week-foot">${day === S.unlockedDay ? "Mundo de hoje:" : "Mundo escolhido:"} <b style="color:${strong}">${esc(d.name)}</b> — ${doneCount === rows.length ? "completo, parabéns!" : `${doneCount} de ${rows.length} missões feitas`}</p>
   </div>
   <div class="card">
     <h2 style="margin:0;font-size:18px;font-weight:900">Missões do Dia ${day}</h2>
@@ -776,7 +965,7 @@ function viewHome() {
           <span class="chev">›</span>
         </button>`).join("")}
     </div>
-    <button class="continue" style="background:${doneCount === 6 ? "#2ec4a6" : strong}" onclick="goTab('${next ? next[4] : "comemoracao"}')">${doneCount === 6 ? "Ver minha comemoração" : "Continuar a aventura"}</button>
+    <button class="continue" style="background:${doneCount === rows.length ? "#2ec4a6" : strong}" onclick="goTab('${next ? next[4] : "comemoracao"}')">${doneCount === rows.length ? "Ver minha comemoração" : "Continuar a aventura"}</button>
     <p class="week-foot">A missão do dia leva uns 15 minutinhos. Depois, é hora de brincar fora da tela!</p>
   </div>
   <button class="avatar-card" onclick="openAvatar()">
@@ -818,18 +1007,20 @@ function pageHead(color, title, sub) {
     ${sub ? `<p>${sub}</p>` : ""}
   </div>`;
 }
-function openLearn(view) { learnView = view; englishStage = 1; renderApp(); window.scrollTo({ top: 0 }); }
+function openLearn(view) { learnView = view; englishStage = 1; esStage = 1; renderApp(); window.scrollTo({ top: 0 }); }
 function viewLearn() {
   if (learnView === "english") return viewEnglish();
+  if (learnView === "spanish") return viewSpanish();
   if (learnView === "history") return viewHistory();
   if (learnView === "word") return viewWordDay();
   const d = dayData(day), st = dayState(day);
   const cards = [
     ["english", "#3aa0ff", "🎓", `Inglês: ${EN_THEMES[day - 1]}`, "Ouça, ligue as figuras e monte a frase.", 5, st.english.awarded],
+    ["spanish", "#ff7a59", "🌎", `Espanhol: ${ES_DAYS[day - 1].theme}`, "¡Hola! Ouça, ligue as figuras e monte a frase.", 5, st.spanish && st.spanish.awarded],
     ["history", "#2ec4a6", "🏛️", `História: ${d.history.title}`, "Uma historinha curta com pergunta no fim.", 5, st.history.done],
     ["word", "#9b5de5", "✨", `Palavra do dia: ${d.word.w}`, "Aprenda uma palavra nova e crie uma frase.", 3, st.word.done],
   ];
-  return `${pageHead(WORLD_COLORS[day - 1][0], "Hora de aprender", "Três missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
+  return `${pageHead(WORLD_COLORS[day - 1][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
   ${cards.map(([view, color, icon, title, desc, pts, done]) => `
     <button class="hub-card" onclick="openLearn('${view}')">
       <span class="sq" style="background:${done ? "#2ec4a6" : color}">${done ? "✓" : icon}</span>
@@ -896,6 +1087,115 @@ function viewEnglish() {
     <button class="btn big green" ${sentencePicked.length === sentenceTiles.length ? "" : "disabled"} onclick="completeSentence()">Conferir a frase ✔️</button>
   </div>
   <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+// ---------- Espanhol ----------
+function viewSpanish() {
+  const d = ES_DAYS[day - 1], st = dayState(day).spanish || {};
+  const head = pageHead("#ff7a59", `Espanhol: ${d.theme}`, "Toque em cada cartão para ouvir a palavra em espanhol e repita em voz alta!");
+  if (st.awarded || esStage === 4) {
+    return `${head}<div class="card center" style="padding:24px">
+      <p style="font-size:60px;margin:0">🎉</p>
+      <h2 style="font-size:24px">¡Muy bien!</h2>
+      <p class="muted" style="font-weight:700">Você ouviu as palavras, venceu o desafio e montou a frase “${esc(d.sentence)}”.</p>
+      <button class="btn big" onclick="openLearn(null)">Voltar para Aprender</button>
+    </div>`;
+  }
+  if (esStage === 1) {
+    const heardAll = d.words.every(([w]) => esHeard.has(w)) || st.listen;
+    return `${head}
+    <div class="word-grid">${d.words.map(([w, pt, icon]) => `
+      <button class="word-card2 ${esHeard.has(w) || st.listen ? "heard" : ""}" data-es="${esc(w)}" onclick="hearEsWord('${esc(w)}',this)">
+        <span class="fig">${icon}</span><b>${esc(w)}</b><small>${esc(pt)}</small>
+        <span class="listen">🔊 Ouvir</span>
+      </button>`).join("")}
+    </div>
+    <p></p>
+    <button class="btn big" style="background:#ff7a59;box-shadow:0 5px 0 #d6532f" ${heardAll ? "" : "disabled"} onclick="completeEsListen()">
+      ${heardAll ? "Agora o desafio! 🎯" : `Ouça as 4 palavras (${esHeard.size}/4)`}</button>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  if (esStage === 2) {
+    if (!esQueue.length) {
+      esQueue = shuffle(d.words.map(([w]) => w));
+      esFigs = shuffle(d.words.map(([w,,icon]) => ({ w, icon })));
+    }
+    const current = esQueue[0];
+    const doneCount = 4 - esQueue.length;
+    return `${head}
+    <div class="card center" style="padding:20px">
+      <p class="muted" style="font-weight:800;margin:0">Desafio ${Math.min(doneCount + 1, 4)} de 4</p>
+      <h3 style="margin:10px 0 4px">Qual figura é...</h3>
+      <p><button class="btn" style="background:#ff7a59;box-shadow:0 5px 0 #d6532f;font-size:30px;padding:12px 30px" onclick="playEsWord('${esc(current)}',this)">🔊 ${esc(current)}</button></p>
+      <div class="challenge-figs">${esFigs.map(f =>
+        `<button class="${esWrong === f.w ? "wrong" : ""}" onclick="pickEsFig('${esc(f.w)}')" aria-label="Figura">${f.icon}</button>`).join("")}
+      </div>
+      ${esWrong ? '<p style="color:#e0447c;font-weight:900">Ops! Tente outra figura. 💪</p>' : ""}
+    </div>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  return `${head}
+  <div class="card center" style="padding:20px">
+    <h3 style="margin-top:0">Monte a frase em espanhol:</h3>
+    <p style="font-size:20px;font-weight:900;color:#d6532f">“${esc(d.sentencePt)}”</p>
+    <p><button class="btn small soft" onclick="playEsSentence(this)">🔊 Ouvir a frase</button></p>
+    <div class="sentence-box" style="justify-content:center">${esPicked.length ? esPicked.map((t, i) => `<button class="tile" onclick="unpickEsTile(${i})">${esc(t.w)}</button>`).join("") : '<span class="muted">Toque nas palavras abaixo, na ordem certa…</span>'}</div>
+    <p></p>
+    <div class="row" style="justify-content:center">${esTiles.map((t) => {
+      const used = esPicked.some(p => p.i === t.i);
+      return `<button class="tile soft ${used ? "used" : ""}" style="flex:0 0 auto" ${used ? "disabled" : ""} onclick="pickEsTile(${t.i})">${esc(t.w)}</button>`;
+    }).join("")}</div>
+    <p></p>
+    <button class="btn big green" ${esPicked.length === esTiles.length ? "" : "disabled"} onclick="completeEsSentence()">Conferir a frase ✔️</button>
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+function hearEsWord(w, btn) {
+  esHeard.add(w);
+  playEsWord(w, btn);
+  renderApp();
+}
+async function completeEsListen() {
+  esStage = 2; esQueue = []; esWrong = null;
+  if (dayState(day).spanish && dayState(day).spanish.listen) return renderApp();
+  try { const r = await post("/api/complete", { day, part: "spanish-listen", heard: [...esHeard] }); S = r.state; celebrate(r); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function pickEsFig(w) {
+  const current = esQueue[0];
+  if (!current) return;
+  if (w === current) {
+    esWrong = null;
+    esQueue.shift();
+    playEsWord(w, null);
+    if (!esQueue.length) {
+      esStage = 3;
+      if (!(dayState(day).spanish && dayState(day).spanish.match)) {
+        const matches = {}; ES_DAYS[day - 1].words.forEach(([x,,icon]) => matches[x] = icon);
+        try { const r = await post("/api/complete", { day, part: "spanish-match", matches }); S = r.state; celebrate(r); }
+        catch (e) { toast(e.message); }
+      }
+      renderApp();
+      return;
+    }
+    toast("¡Eso es! 🎉");
+    esFigs = shuffle(ES_DAYS[day - 1].words.map(([x,,icon]) => ({ w: x, icon })));
+    renderApp();
+  } else {
+    esWrong = w;
+    post("/api/attempt", { day, area: "spanish", correct: false, detail: `Desafio ${current}` }).catch(() => {});
+    renderApp();
+  }
+}
+function pickEsTile(i) { const t = esTiles.find(t => t.i === i); esPicked.push(t); playEsTile(t.w); renderApp(); }
+function unpickEsTile(i) { esPicked.splice(i, 1); renderApp(); }
+async function completeEsSentence() {
+  try {
+    const r = await post("/api/complete", { day, part: "spanish-sentence", sentence: esPicked.map(t => t.w).join(" ") });
+    S = r.state;
+    if (!r.correct) { toast("Quase! Ouça a frase e tente outra ordem. 🎧"); esPicked = []; }
+    else { celebrate(r); esStage = 4; }
+    renderApp();
+  } catch (e) { toast(e.message); }
 }
 function viewHistory() {
   const d = dayData(day), st = dayState(day);
@@ -1100,7 +1400,7 @@ function viewArt() {
     <p style="font-weight:900;margin-bottom:0">Você vai precisar de:</p>
     <ul class="materials">${materials.map(m => `<li>${esc(m.charAt(0).toUpperCase() + m.slice(1))}</li>`).join("")}</ul>
     <p style="font-weight:900;margin-bottom:0">Passo a passo:</p>
-    <ol class="steps">${d.art.steps.map((step, i) => `<li><span class="num">${i + 1}</span><span>${esc(step)}</span></li>`).join("")}</ol>
+    <ol class="steps">${d.art.steps.map((step, i) => `<li><span class="num">${i + 1}</span>${artFig(day, i)}<span>${esc(step)}</span></li>`).join("")}</ol>
     <div class="safety">🛡️ Use tesoura sem ponta e peça ajuda de um adulto quando precisar.</div>
     ${photoBlock(key, st.art, "#ff5d8f")}
     ${st.art.status === "pending" || st.art.status === "redo" ? `<p></p>
@@ -1122,14 +1422,16 @@ function viewArt() {
 // ---------- Jogos ----------
 function viewGames() {
   const d = dayData(day);
-  const colors = { memory: "#ff7a59", quiz: "#3aa0ff", spell: "#9b5de5" };
-  const descs = { memory: "Encontre os pares: palavra e figura.", quiz: "Perguntas rapidinhas de inglês e história.", spell: "Monte a palavra em inglês com as letras." };
-  return `${pageHead("#ff7a59", "Hora de jogar", "Jogos curtinhos para treinar o inglês e ganhar moedas.")}
+  const colors = { memory: "#ff7a59", quiz: "#3aa0ff", spell: "#9b5de5", portugues: "#9b5de5", ciencias: "#2ec4a6", cabofrio: "#3aa0ff" };
+  const descs = { memory: "Encontre os pares: palavra e figura.", quiz: "Perguntas rapidinhas de inglês e história.", spell: "Monte a palavra em inglês com as letras.",
+    portugues: "Ortografia, sílabas, palavras novas e caça-palavras.", ciencias: "Animais, plantas, corpo, água, sol e natureza.",
+    cabofrio: "Descubra os segredos da sua cidade, Cabo Frio!" };
+  return `${pageHead("#ff7a59", "Hora de jogar", "Jogos curtinhos para aprender brincando e ganhar moedas.")}
   <div id="gameArea"></div>
   ${Object.keys(GAME_INFO).map(type => {
     const done = S.games[day][type], isDay = d.gameOfDay === type;
     return `<button class="hub-card ${isDay ? "ring" : ""}" onclick="startGame('${type}')">
-      <span class="sq" style="background:${colors[type]}">🎮</span>
+      <span class="sq" style="background:${colors[type]}">${GAME_INFO[type].icon}</span>
       <span><b>${GAME_INFO[type].title}${isDay ? '<span class="tag-day">JOGO DO DIA</span>' : ""}</b>
       <small>${done ? "Feito hoje! Pode jogar de novo." : descs[type]}</small></span>
       <span class="pts" style="color:#2ec4a6">🪙 10</span>
@@ -1142,6 +1444,7 @@ function startGame(type) {
   if (type === "memory") startMemory();
   if (type === "quiz") startQuiz();
   if (type === "spell") startSpell();
+  if (["portugues", "ciencias", "cabofrio"].includes(type)) startSubjectGame(type);
 }
 async function finishGame(type, payload) {
   try {
@@ -1257,6 +1560,96 @@ async function checkSpell() {
   }
 }
 
+// ---------- Joguinhos de português, ciências e Cabo Frio ----------
+const SUBJECT_INFO = {
+  portugues: { title: "📝 Português divertido", color: "#9b5de5", intro: "Ortografia, sílabas, palavras novas e caça-palavras!" },
+  ciencias: { title: "🔬 Ciências curiosas", color: "#2ec4a6", intro: "Animais, plantas, corpo, água, sol e natureza!" },
+  cabofrio: { title: "🏖️ História de Cabo Frio", color: "#3aa0ff", intro: "Descubra os segredos da sua cidade!" },
+};
+function startSubjectGame(type) {
+  const qs = BANKS[type][day - 1].map(q => ({ ...q, options: shuffle(q.options) }));
+  subject = { type, qs: type === "portugues" ? qs.slice(0, 3) : qs, idx: 0, score: 0, hunt: null };
+  drawSubject();
+}
+function drawSubject(feedback = "") {
+  const info = SUBJECT_INFO[subject.type];
+  if (subject.idx < subject.qs.length) {
+    const q = subject.qs[subject.idx];
+    const total = subject.type === "portugues" ? 4 : subject.qs.length;
+    gameArea(`<div class="card"><h2>${info.title}</h2>
+      <p class="muted">Pergunta ${subject.idx + 1} de ${total} · Acertos: ${subject.score}</p>
+      <div class="bar"><i style="width:${subject.idx / total * 100}%;background:${info.color}"></i></div>
+      <p class="center" style="font-size:64px;margin:10px 0 0">${q.fig}</p>
+      <h3 class="center">${esc(q.q)}</h3>
+      ${q.options.map(o => `<button class="opt" onclick="answerSubject('${esc(o).replace(/'/g, "\\'")}')">${esc(o)}</button>`).join("")}
+      ${feedback ? `<p class="center"><b>${esc(feedback)}</b></p>` : ""}</div>`);
+    return;
+  }
+  if (subject.type === "portugues" && !subject.hunt) return startHunt();
+  finishSubject();
+}
+function answerSubject(choice) {
+  const q = subject.qs[subject.idx];
+  const ok = choice === q.correct;
+  if (ok) subject.score++;
+  else post("/api/attempt", { day, area: subject.type, correct: false, detail: q.q }).catch(() => {});
+  subject.idx++;
+  drawSubject(ok ? `🎉 Acertou! ${q.why}` : `A resposta certa era “${q.correct}”. ${q.why}`);
+}
+// Caça-palavras simples: toque nas letras na ordem, da esquerda para a direita
+function startHunt() {
+  const word = PT_HUNT[day - 1];
+  const cols = 6, rows = 5;
+  const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+  const grid = Array.from({ length: rows * cols }, () => letters[Math.floor(Math.random() * letters.length)]);
+  const row = Math.floor(Math.random() * rows);
+  const col = Math.floor(Math.random() * (cols - word.length + 1));
+  const cells = [];
+  for (let i = 0; i < word.length; i++) { const idx = row * cols + col + i; grid[idx] = word[i]; cells.push(idx); }
+  subject.hunt = { word, grid, cells, picked: [], done: false };
+  drawHunt(`Encontre a palavra ${word} 🔎 Toque nas letras na ordem, da esquerda para a direita.`);
+}
+function drawHunt(msg) {
+  const h = subject.hunt;
+  gameArea(`<div class="card"><h2>📝 Português divertido</h2>
+    <p class="muted">Último desafio · Acertos: ${subject.score}</p>
+    <p class="center"><b>${esc(msg)}</b></p>
+    <div class="hunt">${h.grid.map((ch, i) => {
+      const sel = h.picked.includes(i);
+      const found = h.done && h.cells.includes(i);
+      return `<button class="${found ? "found" : sel ? "sel" : ""}" onclick="pickHunt(${i})">${ch}</button>`;
+    }).join("")}</div>
+    <p class="center" style="font-size:24px;font-weight:900;letter-spacing:4px">${h.picked.map(i => h.grid[i]).join("") || "…"}</p>
+  </div>`);
+}
+function pickHunt(i) {
+  const h = subject.hunt;
+  if (h.done || h.picked.includes(i)) return;
+  const expected = h.cells[h.picked.length];
+  if (i === expected) {
+    h.picked.push(i);
+    if (h.picked.length === h.word.length) {
+      h.done = true;
+      subject.score++;
+      drawHunt(`🎉 Você achou ${h.word}!`);
+      setTimeout(finishSubject, 1300);
+      return;
+    }
+    drawHunt(`Isso! Continue procurando ${h.word} 🔎`);
+  } else {
+    h.picked = i === h.cells[0] ? [i] : [];
+    drawHunt(`Ops! Comece pela primeira letra de ${h.word} e siga para a direita. 💪`);
+  }
+}
+async function finishSubject() {
+  const total = 4, passed = subject.score >= 3;
+  const info = SUBJECT_INFO[subject.type];
+  gameArea(`<div class="card center"><h2>${passed ? "🏆 Muito bem!" : "💪 Quase lá!"}</h2>
+    <p>${info.title}: você acertou <b>${subject.score} de ${total}</b>.</p>
+    ${passed ? "" : `<button class="btn big" onclick="startSubjectGame('${subject.type}')">Tentar de novo 🔁</button>`}</div>`);
+  if (passed) { const r = await finishGame(subject.type, { score: subject.score, total }); if (r) setTimeout(renderApp, 1500); }
+}
+
 // ---------- Prêmios, medalhas e lojinha ----------
 function medals() {
   const days = Object.values(S.days);
@@ -1274,6 +1667,8 @@ function medals() {
     ["🎮","Jogadora esperta","Termine 5 jogos", gamesDone >= 5],
     ["💫","Colecionadora","Junte 50 estrelas no total", S.totalStarsEarned >= 50],
     ["👑","Campeã dos 7 mundos","Complete inglês, história e palavra nos 7 dias", coreDays >= 7],
+    ["🌎","Exploradora de línguas","Complete o espanhol de 3 dias", days.filter(d => d.spanish && d.spanish.awarded).length >= 3],
+    ["🏖️","Guia de Cabo Frio","Vença o jogo de Cabo Frio em 3 dias", Object.values(S.games).filter(g => g.cabofrio).length >= 3],
   ];
 }
 function viewPrizes() {
@@ -1619,7 +2014,7 @@ const REWARD_ICONS = ["🎁", "🎬", "🛝", "🍦", "🎲", "📚", "🍕", "�
 function openParent(keepDraft = false) {
   if (role !== "parent") return openParentLogin();
   if (!keepDraft || !ppDraft) ppInitDraft();
-  const areas = { english: "🇬🇧 Inglês", history: "🇧🇷 História", word: "✨ Palavra culta", game: "🎮 Jogos" };
+  const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", history: "🇧🇷 História", word: "✨ Palavra culta", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏖️ Cabo Frio", game: "🎮 Jogos" };
   const pend = pendingApprovals();
   const reqs = S.rewardRequests.filter(r => r.status === "requested");
   const statusIcon = (s) => s === "approved" || s === true ? "✅" : s === "waiting" ? "⏳" : "—";
@@ -1683,6 +2078,7 @@ function openParent(keepDraft = false) {
     const home = missions.filter(m => homeSlot(d.n, m.id).status === "approved").length;
     const items = [
       ["Inglês", statusIcon(st.english.awarded)],
+      ["Espanhol", statusIcon(st.spanish && st.spanish.awarded)],
       ["História", statusIcon(st.history.done)],
       ["Palavra", statusIcon(st.word.done)],
       ["Casa", `${home}/${missions.length}`],
@@ -1739,7 +2135,7 @@ function openParent(keepDraft = false) {
 
   <div class="pp-section">
   <h3>🧹 Afazeres de casa</h3>
-  <p class="muted" style="margin-top:0">Edite o texto de cada afazer, adicione novos, remova, mude a ordem e defina quantas estrelas vale. Vale para a guia Casa dela, com foto e aprovação do mesmo jeito.</p>
+  <p class="muted" style="margin-top:0">Edite o texto de cada tarefinha, adicione novas, remova, mude a ordem e <b>ajuste quanto vale cada tarefinha em estrelas no campo ⭐ ao lado do nome</b>. As tarefinhas novas já vêm com um valor inicial só como ponto de partida. Depois toque em <b>Salvar afazeres</b>. Vale para a guia Casa dela, com foto e aprovação do mesmo jeito.</p>
   <span class="pp-label">Dia para editar</span>
   <select id="homeDaySel" class="field" onchange="setHomeEditDay(Number(this.value))">
     ${DAYS.map(d => `<option value="${d.n}" ${ppDraft.homeDay === d.n ? "selected" : ""}>Dia ${d.n} — ${esc(d.name)}</option>`).join("")}
@@ -1749,7 +2145,7 @@ function openParent(keepDraft = false) {
       <div class="pp-home-top">
         <input class="field" type="text" value="${esc(m.icon)}" maxlength="4" autocomplete="off" aria-label="Ícone do afazer" oninput="ppDraft.home[${i}].icon=this.value">
         <input class="field" type="text" value="${esc(m.title)}" maxlength="80" autocomplete="off" placeholder="Nome do afazer" aria-label="Nome do afazer" oninput="ppDraft.home[${i}].title=this.value">
-        <input class="field" type="number" inputmode="numeric" min="1" max="20" value="${m.stars}" aria-label="Estrelas do afazer" oninput="ppDraft.home[${i}].stars=Number(this.value)">
+        <label style="display:flex;align-items:center;gap:4px;font-weight:900;color:#f5a623">⭐<input class="field" type="number" inputmode="numeric" min="1" max="20" value="${m.stars}" aria-label="Quantas estrelas vale esta tarefinha" title="Quantas estrelas vale esta tarefinha" oninput="ppDraft.home[${i}].stars=Number(this.value)"></label>
       </div>
       <span class="pp-label">Explicação para ela (opcional)</span>
       <input class="field" type="text" value="${esc(m.desc || "")}" maxlength="200" autocomplete="off" placeholder="Ex.: guarde tudo na caixa azul" aria-label="Explicação do afazer" oninput="ppDraft.home[${i}].desc=this.value">

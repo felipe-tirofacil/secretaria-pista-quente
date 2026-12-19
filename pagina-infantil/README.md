@@ -1,9 +1,10 @@
 # Página Infantil Privada
 
-Página privada para uma criança de 8 anos: 7 mundos (um por dia) com inglês
-(ouvir com voz do aparelho, ligar palavra à figura e montar frase), história
+Página privada para uma criança de 8 anos: 7 mundos (um por dia) com inglês e
+espanhol (ouvir, ligar palavra à figura e montar frase), história
 do Brasil com linha do tempo e pergunta, palavra culta do dia, missões de
-casa, artes fora da tela (cortar, colar e criar), 3 jogos curtos, avatar e bichinho companheiro em seis duplas ilustradas (gatinho em fundo
+casa (com tarefinhas iniciais de valor ajustável pelo pai no painel),
+artes fora da tela com figuras demonstrativas de cada passo, jogos curtos, avatar e bichinho companheiro em seis duplas ilustradas (gatinho em fundo
 rosa, cachorrinho em fundo azul, coelhinho em fundo lilás, passarinho em
 fundo verde, tartaruguinha em fundo pêssego e hamster em fundo amarelo;
 recortes em `public/assets/`, servidos só para quem fez login), com nome do
@@ -15,7 +16,7 @@ itens desbloqueáveis por moedas/estrelas e escolha salva no servidor;
 modelo em `public/avatar3d.js` com Three.js em `public/vendor/`, carregado
 só ao abrir o avatar), estrelas/moedas/medalhas/recompensas e painel do pai.
 
-Os sons do inglês (palavras e frases dos 7 dias) e da palavra culta são
+Os sons do inglês, do espanhol (palavras e frases dos 7 dias) e da palavra culta são
 arquivos MP3 próprios em `public/audio/`, servidos só para quem fez login;
 a voz do navegador fica apenas como reserva se um arquivo falhar. Todas as
 janelas (avatar, bichinho, painel do pai, área do pai e foto ampliada) abrem
@@ -79,10 +80,11 @@ e passa a valer no lugar das variáveis.
 
 ## Regras do jogo (resumo)
 
-- Cada dia vale 30 estrelas: Inglês 5, História 5, Palavra culta 3,
+- Cada dia vale 35 estrelas: Inglês 5, Espanhol 5, História 5, Palavra culta 3,
   Casa 6 (2 por missão, após aprovação do pai), Artes 6 (após aprovação) e
   Jogo do dia 5.
-- Os 3 jogos (memória em inglês, quiz e monte a palavra) dão 10 moedas na
+- Os jogos (memória em inglês, quiz, monte a palavra, português com
+  caça-palavras, ciências e história de Cabo Frio) dão 10 moedas na
   primeira conclusão de cada tipo em cada dia. Moedas compram acessórios do
   avatar; estrelas trocam por recompensas (o pai entrega ou devolve).
 - O próximo mundo abre ao terminar inglês, história e palavra culta do dia
