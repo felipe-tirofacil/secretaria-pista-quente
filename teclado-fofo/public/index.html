@@ -55,9 +55,9 @@
   .actions button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
   #copyBtn { background: var(--accent); color: #fff; flex: 2.2; }
   #clearBtn { background: var(--panel); color: var(--ink); }
-  nav.tabs { display: flex; gap: 6px; }
+  nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
   nav.tabs button {
-    flex: 1; border: none; border-radius: 14px 14px 6px 6px; padding: 10px 2px; font: inherit;
+    flex: 1 1 30%; border: none; border-radius: 14px; padding: 11px 2px; font: inherit;
     font-size: 13.5px; font-weight: bold; cursor: pointer;
     background: rgba(255,255,255,.45); color: var(--ink);
   }
@@ -110,6 +110,17 @@
   }
   .fontList button small { display: block; font-size: 13px; opacity: .75; margin-top: 2px; }
   .fontList button.on { border-color: var(--accent); }
+  .fontStripWrap { background: var(--panel); border-radius: 18px; padding: 8px 8px 6px; box-shadow: 0 3px 0 var(--key-shadow); }
+  .fontStripWrap .stripLabel { font-size: 14px; font-weight: bold; margin: 0 4px 6px; }
+  #fontStrip { display: flex; gap: 7px; overflow-x: auto; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  #fontStrip::-webkit-scrollbar { display: none; }
+  #fontStrip button {
+    flex: 0 0 auto; border: 3px solid transparent; border-radius: 14px; padding: 8px 12px 6px; cursor: pointer;
+    background: var(--key); color: var(--key-ink); font-family: inherit; font-size: 19px; line-height: 1.15;
+    box-shadow: 0 3px 0 var(--key-shadow); text-align: center; white-space: nowrap;
+  }
+  #fontStrip button small { display: block; font-size: 11.5px; font-weight: bold; opacity: .75; margin-top: 2px; }
+  #fontStrip button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
   .help { font-size: 17px; line-height: 1.55; padding: 4px 6px; }
   .help .step { background: var(--key); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 3px 0 var(--key-shadow); }
   .help b.n {
@@ -136,6 +147,10 @@
     <button id="copyBtn" type="button">📋 Copiar mensagem</button>
     <button id="clearBtn" type="button">🗑️ Apagar tudo</button>
   </div>
+  <div class="fontStripWrap">
+    <p class="stripLabel">🔤 Fonte da mensagem <span style="font-weight:normal;opacity:.8">(deslize para ver mais 👉)</span></p>
+    <div id="fontStrip"></div>
+  </div>
   <nav class="tabs" id="tabs">
     <button type="button" data-tab="keys" class="on">⌨️ Teclado</button>
     <button type="button" data-tab="emoji">😊 Emojis</button>
@@ -150,7 +165,7 @@
   <section class="panel" id="panel-draw"><div id="drawBox"></div></section>
   <section class="panel" id="panel-themes"><div class="themeGrid" id="themeBox"></div></section>
   <section class="panel" id="panel-fonts">
-    <p style="margin:2px 2px 10px;font-size:15px;">Escolha uma fonte e depois escreva no teclado. As letras já saem enfeitadas! ✨</p>
+    <p style="margin:2px 2px 10px;font-size:15px;">Toque numa fonte e a mensagem inteira muda na hora, mesmo o que você já escreveu! ✨ Deslize a faixinha de fontes embaixo da mensagem para ver todas.</p>
     <div class="fontList" id="fontBox"></div>
   </section>
   <section class="panel" id="panel-help">
@@ -181,17 +196,29 @@ function toast(text) {
   toastTimer = setTimeout(() => toastEl.classList.remove("show"), 2200);
 }
 function buzz() { if (navigator.vibrate) navigator.vibrate(8); }
-function insert(text) {
-  msgEl.textContent += text;
+let parts = []; // { raw: bool, text: string } — texto comum muda de fonte, emoji/desenho fica como esta
+function renderMsg() {
+  msgEl.textContent = styledText();
   const wrap = document.getElementById("msgWrap");
   wrap.scrollTop = wrap.scrollHeight;
-  buzz();
+}
+function insertText(text) {
+  const last = parts[parts.length - 1];
+  if (last && !last.raw) last.text += text; else parts.push({ raw: false, text });
+  renderMsg(); buzz();
+}
+function insertRaw(text) {
+  parts.push({ raw: true, text });
+  renderMsg(); buzz();
 }
 function backspace() {
-  const parts = Array.from(msgEl.textContent);
-  parts.pop();
-  msgEl.textContent = parts.join("");
-  buzz();
+  const last = parts[parts.length - 1];
+  if (!last) return;
+  const chars = Array.from(last.text);
+  chars.pop();
+  last.text = chars.join("");
+  if (!last.text) parts.pop();
+  renderMsg(); buzz();
 }
 
 /* ---------- Fontes decoradas (Unicode) ---------- */
@@ -204,53 +231,157 @@ function rangeMap(lowerStart, upperStart, digitStart) {
   if (digitStart) for (let i = 0; i < 10; i++) map[String(i)] = String.fromCodePoint(digitStart + i);
   return map;
 }
-const scriptMap = rangeMap(0x1D4EA, 0x1D4D0, null);
-Object.assign(scriptMap, { h: "𝒽" });
+function upperOnlyMap(start) { // estilos que so tem maiuscula: minuscula vira a mesma letra enfeitada
+  const map = {};
+  for (let i = 0; i < 26; i++) {
+    const g = String.fromCodePoint(start + i);
+    map[String.fromCharCode(65 + i)] = g;
+    map[String.fromCharCode(97 + i)] = g;
+  }
+  return map;
+}
+function circledDigits(map) {
+  for (let i = 1; i <= 9; i++) map[String(i)] = String.fromCodePoint(0x2460 + i - 1);
+  map["0"] = "⓪";
+  return map;
+}
+const scriptBoldMap = rangeMap(0x1D4EA, 0x1D4D0, null);
+const scriptMap = rangeMap(0x1D4B6, 0x1D49C, null);
+Object.assign(scriptMap, { B: "ℬ", E: "ℰ", F: "ℱ", H: "ℋ", I: "ℐ", L: "ℒ", M: "ℳ", R: "ℛ", e: "ℯ", g: "ℊ", o: "ℴ" });
+const frakturMap = rangeMap(0x1D51E, 0x1D504, null);
+Object.assign(frakturMap, { C: "ℭ", H: "ℌ", I: "ℑ", R: "ℜ", Z: "ℨ" });
+const frakturBoldMap = rangeMap(0x1D586, 0x1D56C, null);
+const italicMap = rangeMap(0x1D44E, 0x1D434, null);
+italicMap.h = "ℎ";
+const boldItalicMap = rangeMap(0x1D482, 0x1D468, null);
+const boldMap = rangeMap(0x1D41A, 0x1D400, 0x1D7CE);
+const sansMap = rangeMap(0x1D5BA, 0x1D5A0, 0x1D7E2);
+const sansBoldMap = rangeMap(0x1D5EE, 0x1D5D4, 0x1D7EC);
+const sansItalicMap = rangeMap(0x1D622, 0x1D608, null);
+const sansBoldItalicMap = rangeMap(0x1D656, 0x1D63C, null);
 const doubleMap = rangeMap(0x1D552, 0x1D538, 0x1D7D8);
 Object.assign(doubleMap, { C: "ℂ", H: "ℍ", N: "ℕ", P: "ℙ", Q: "ℚ", R: "ℝ", Z: "ℤ" });
-const boldMap = rangeMap(0x1D41A, 0x1D400, 0x1D7CE);
+const monoMap = rangeMap(0x1D68A, 0x1D670, 0x1D7F6);
 const fullMap = rangeMap(0xFF41, 0xFF21, 0xFF10);
 fullMap[" "] = "　";
-const circledMap = {};
+const circledMap = circledDigits({});
 for (let i = 0; i < 26; i++) {
   circledMap[String.fromCharCode(65 + i)] = String.fromCodePoint(0x24B6 + i);
   circledMap[String.fromCharCode(97 + i)] = String.fromCodePoint(0x24D0 + i);
 }
-for (let i = 1; i <= 9; i++) circledMap[String(i)] = String.fromCodePoint(0x2460 + i - 1);
-circledMap["0"] = "⓪";
-const monoMap = rangeMap(0x1D68A, 0x1D670, 0x1D7F6);
+const negCircledMap = circledDigits(upperOnlyMap(0x1F150));
+const squaredMap = circledDigits(upperOnlyMap(0x1F130));
+const negSquaredMap = circledDigits(upperOnlyMap(0x1F170));
+const parenMap = {};
+for (let i = 0; i < 26; i++) {
+  parenMap[String.fromCharCode(97 + i)] = String.fromCodePoint(0x249C + i);
+  parenMap[String.fromCharCode(65 + i)] = String.fromCodePoint(0x1F110 + i);
+}
+const smallCapsMap = {};
+"ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ".split("").forEach((g, i) => {
+  smallCapsMap[String.fromCharCode(97 + i)] = g;
+  smallCapsMap[String.fromCharCode(65 + i)] = g;
+});
+
 const FONTS = [
-  { id: "normal", name: "Normal", sample: "Abc 123", map: null },
-  { id: "cursiva", name: "Cursiva de princesa", sample: "𝓐𝓫𝓬 𝓸𝓲!", map: scriptMap },
-  { id: "bolha", name: "Bolhinhas", sample: "Ⓐⓑⓒ ①②③", map: circledMap },
-  { id: "larga", name: "Letras largas", sample: "Ａｂｃ １２３", map: fullMap },
-  { id: "negrito", name: "Negrito forte", sample: "𝐀𝐛𝐜 𝟏𝟐𝟑", map: boldMap },
-  { id: "contorno", name: "Contorno mágico", sample: "𝔸𝕓𝕔 𝟙𝟚𝟛", map: doubleMap },
-  { id: "maquina", name: "Máquina de escrever", sample: "𝙰𝚋𝚌 𝟷𝟸𝟹", map: monoMap },
+  { id: "normal", name: "Normal", map: null },
+  { id: "cursiva", name: "Cursiva de princesa", map: scriptBoldMap },
+  { id: "caligrafia", name: "Caligrafia fina", map: scriptMap },
+  { id: "gotica", name: "Gótica antiga", map: frakturMap },
+  { id: "goticabold", name: "Gótica forte", map: frakturBoldMap },
+  { id: "bolha", name: "Bolhinhas", map: circledMap, enclosed: true },
+  { id: "bolhapreta", name: "Bolha preta", map: negCircledMap, enclosed: true },
+  { id: "quadrado", name: "Quadradinhos", map: squaredMap, enclosed: true },
+  { id: "quadradopreto", name: "Quadrado preto", map: negSquaredMap, enclosed: true },
+  { id: "parenteses", name: "Entre parênteses", map: parenMap, enclosed: true },
+  { id: "larga", name: "Letras largas", map: fullMap },
+  { id: "contorno", name: "Contorno mágico", map: doubleMap },
+  { id: "negrito", name: "Negrito forte", map: boldMap },
+  { id: "negritoitalico", name: "Negrito deitado", map: boldItalicMap },
+  { id: "italico", name: "Deitadinha", map: italicMap },
+  { id: "redondinha", name: "Redondinha", map: sansMap },
+  { id: "redondaforte", name: "Redonda forte", map: sansBoldMap },
+  { id: "redondadeitada", name: "Redonda deitada", map: sansItalicMap },
+  { id: "redondafortedeitada", name: "Redonda forte deitada", map: sansBoldItalicMap },
+  { id: "maquina", name: "Máquina de escrever", map: monoMap },
+  { id: "mini", name: "Letrinhas mini", map: smallCapsMap },
+  { id: "espacada", name: "Espaçadinha", map: null, spaced: true },
+  { id: "estrela", name: "Estrelinhas", map: scriptMap, wrap: ["★彡 ", " 彡★"] },
+  { id: "princesa", name: "Coroa de princesa", map: scriptBoldMap, wrap: ["꧁ ", " ꧂"] },
+  { id: "coracao", name: "Coraçõezinhos", map: italicMap, wrap: ["♡ ", " ♡"] },
+  { id: "flor", name: "Florzinha", map: scriptMap, wrap: ["✿ ", " ✿"] },
+  { id: "arcoiris", name: "Arco-íris", map: sansBoldMap, wrap: ["🌈 ", " 🌈"] },
+  { id: "borboleta", name: "Borboleta", map: scriptBoldMap, wrap: ["🦋 ", " 🦋"] },
+  { id: "brilho", name: "Brilhinhos", map: frakturMap, wrap: ["✧･ﾟ: * ", " *:･ﾟ✧"] },
 ];
 let currentFont = FONTS[0];
-function styled(ch) {
-  if (!currentFont.map) return ch;
-  return currentFont.map[ch] || ch;
+try {
+  const savedFont = localStorage.getItem("teclado-da-yana-fonte");
+  const foundFont = FONTS.find((f) => f.id === savedFont);
+  if (foundFont) currentFont = foundFont;
+} catch (e) {}
+
+const ACCENTS = { "á": ["a", "́"], "à": ["a", "̀"], "â": ["a", "̂"], "ã": ["a", "̃"],
+  "é": ["e", "́"], "ê": ["e", "̂"], "í": ["i", "́"], "ó": ["o", "́"], "ô": ["o", "̂"],
+  "õ": ["o", "̃"], "ú": ["u", "́"], "ç": ["c", "̧"],
+  "Á": ["A", "́"], "À": ["A", "̀"], "Â": ["A", "̂"], "Ã": ["A", "̃"],
+  "É": ["E", "́"], "Ê": ["E", "̂"], "Í": ["I", "́"], "Ó": ["O", "́"], "Ô": ["O", "̂"],
+  "Õ": ["O", "̃"], "Ú": ["U", "́"], "Ç": ["C", "̧"] };
+function applyFontTo(text, font) {
+  if (!font.map && !font.spaced) return text;
+  let out = "";
+  for (const ch of text) {
+    let g = ch;
+    if (font.map) {
+      if (font.map[ch]) g = font.map[ch];
+      else if (ACCENTS[ch]) {
+        const base = font.map[ACCENTS[ch][0]] || ACCENTS[ch][0];
+        g = font.enclosed ? base : base + ACCENTS[ch][1];
+      }
+    }
+    out += g;
+    if (font.spaced && ch !== " " && ch !== "\n") out += " ";
+  }
+  return font.spaced ? out.replace(/ +(?=\n|$)/g, "") : out;
+}
+function styledText() {
+  let body = parts.map((p) => (p.raw ? p.text : applyFontTo(p.text, currentFont))).join("");
+  if (currentFont.wrap && body.trim()) body = currentFont.wrap[0] + body + currentFont.wrap[1];
+  return body;
+}
+function fontPreview(font, word) {
+  let t = applyFontTo(word, font);
+  if (font.wrap) t = font.wrap[0] + t + font.wrap[1];
+  return t;
 }
 const fontBox = document.getElementById("fontBox");
+const fontStrip = document.getElementById("fontStrip");
+function setFont(f, announce) {
+  currentFont = f;
+  document.querySelectorAll("[data-font-id]").forEach((x) =>
+    x.classList.toggle("on", x.dataset.fontId === f.id));
+  try { localStorage.setItem("teclado-da-yana-fonte", f.id); } catch (e) {}
+  renderMsg();
+  if (announce) { toast("Fonte: " + f.name + " 🔤"); buzz(); }
+}
 FONTS.forEach((f) => {
+  const chip = document.createElement("button");
+  chip.type = "button"; chip.dataset.fontId = f.id;
+  const cs = document.createElement("span"); cs.textContent = fontPreview(f, "Yana");
+  const csmall = document.createElement("small"); csmall.textContent = f.name;
+  chip.append(cs, csmall);
+  chip.addEventListener("click", () => setFont(f, true));
+  fontStrip.appendChild(chip);
+
   const b = document.createElement("button");
-  b.type = "button";
-  b.innerHTML = "";
-  const s = document.createElement("span"); s.textContent = f.sample;
+  b.type = "button"; b.dataset.fontId = f.id;
+  const s = document.createElement("span"); s.textContent = fontPreview(f, "Yana, oi! 123");
   const small = document.createElement("small"); small.textContent = f.name;
   b.append(s, small);
-  if (f === currentFont) b.classList.add("on");
-  b.addEventListener("click", () => {
-    currentFont = f;
-    fontBox.querySelectorAll("button").forEach((x) => x.classList.remove("on"));
-    b.classList.add("on");
-    toast("Fonte: " + f.name + " 🔤");
-    buzz();
-  });
+  b.addEventListener("click", () => setFont(f, true));
   fontBox.appendChild(b);
 });
+setFont(currentFont, false);
 
 /* ---------- Teclado ---------- */
 let shift = false, symbols = false;
@@ -265,18 +396,15 @@ function renderKeyboard() {
   kb.innerHTML = "";
   const rows = symbols
     ? ["1234567890", "!@#$%&*()-", ".,;:?/+=_'\"", null]
-    : ["1234567890", "qwertyuiop", "asdfghjklç", null];
+    : ["áéíóúâêôãõà", "1234567890", "qwertyuiop", "asdfghjklç", null];
   rows.forEach((row, idx) => {
     const div = document.createElement("div"); div.className = "row";
     if (row) {
       for (const ch of row) {
         const shown = shift && !symbols ? ch.toUpperCase() : ch;
-        div.appendChild(keyBtn(shown, () => insert(styled(shown))));
+        div.appendChild(keyBtn(shown, () => insertText(shown)));
       }
-      if (idx === 2 && !symbols) {
-        div.appendChild(keyBtn("⌫", backspace, "special wide"));
-      }
-      if (idx === 2 && symbols) {
+      if (idx === (symbols ? 2 : 3)) {
         div.appendChild(keyBtn("⌫", backspace, "special wide"));
       }
     } else {
@@ -285,20 +413,20 @@ function renderKeyboard() {
         div.appendChild(sh);
         for (const ch of "zxcvbnm") {
           const shown = shift ? ch.toUpperCase() : ch;
-          div.appendChild(keyBtn(shown, () => insert(styled(shown))));
+          div.appendChild(keyBtn(shown, () => insertText(shown)));
         }
       } else {
-        for (const ch of "[]{}<>~^°") div.appendChild(keyBtn(ch, () => insert(ch)));
+        for (const ch of "[]{}<>~^°") div.appendChild(keyBtn(ch, () => insertText(ch)));
       }
     }
     kb.appendChild(div);
   });
   const bottom = document.createElement("div"); bottom.className = "row";
   bottom.appendChild(keyBtn(symbols ? "abc" : "123", () => { symbols = !symbols; renderKeyboard(); }, "special wide"));
-  bottom.appendChild(keyBtn(",", () => insert(","), ""));
-  bottom.appendChild(keyBtn("espaço", () => insert(currentFont.id === "larga" ? "　" : " "), "space"));
-  bottom.appendChild(keyBtn(".", () => insert("."), ""));
-  bottom.appendChild(keyBtn("⏎ enter", () => insert("\n"), "special wide"));
+  bottom.appendChild(keyBtn(",", () => insertText(","), ""));
+  bottom.appendChild(keyBtn("espaço", () => insertText(" "), "space"));
+  bottom.appendChild(keyBtn(".", () => insertText("."), ""));
+  bottom.appendChild(keyBtn("⏎ enter", () => insertText("\n"), "special wide"));
   kb.appendChild(bottom);
 }
 renderKeyboard();
@@ -320,7 +448,7 @@ for (const [cat, list] of Object.entries(EMOJIS)) {
   for (const e of Array.from(list)) {
     if (e === "️") continue;
     const b = document.createElement("button"); b.type = "button"; b.textContent = e;
-    b.addEventListener("click", () => insert(e));
+    b.addEventListener("click", () => insertRaw(e));
     grid.appendChild(b);
   }
   emojiBox.appendChild(grid);
@@ -340,7 +468,7 @@ for (const [cat, list] of Object.entries(DRAWS)) {
   const grid = document.createElement("div"); grid.className = "drawGrid";
   list.forEach((d) => {
     const b = document.createElement("button"); b.type = "button"; b.textContent = d;
-    b.addEventListener("click", () => insert(d + " "));
+    b.addEventListener("click", () => insertRaw(d + " "));
     grid.appendChild(b);
   });
   drawBox.appendChild(grid);
@@ -396,7 +524,7 @@ tabs.addEventListener("click", (ev) => {
 
 /* ---------- Copiar e apagar ---------- */
 document.getElementById("copyBtn").addEventListener("click", async () => {
-  const text = msgEl.textContent;
+  const text = styledText();
   if (!text.trim()) { toast("Escreva alguma coisinha primeiro 💌"); return; }
   let ok = false;
   try {
@@ -413,8 +541,8 @@ document.getElementById("copyBtn").addEventListener("click", async () => {
   buzz();
 });
 document.getElementById("clearBtn").addEventListener("click", () => {
-  if (!msgEl.textContent) { toast("Já está tudo apagadinho ✨"); return; }
-  msgEl.textContent = "";
+  if (!parts.length) { toast("Já está tudo apagadinho ✨"); return; }
+  parts = []; renderMsg();
   toast("Apagou tudo! Pode começar de novo 🌸");
   buzz();
 });
