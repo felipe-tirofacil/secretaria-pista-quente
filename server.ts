@@ -965,6 +965,90 @@ function cadastrarEduardoAlves(): { concluidaEm: string } {
   return resultado;
 }
 const CADASTRO_EDUARDO_ALVES = cadastrarEduardoAlves();
+// Limpeza única pedida por Felipe em 18/12/2026, às 23:32: zerar os
+// dados de teste gerados na conta da Vitória naquela noite, quando ele
+// entrou para conferir o layout, iniciou um treino e finalizou. Apaga
+// só registros da janela do teste (18/12/2026, das 22h à meia-noite de
+// Brasília): treino iniciado/finalizado, observação e pesos desse
+// teste. A frequência dela é derivada do histórico de treinos, então
+// apagar o registro tira o dia da frequência. Treinos reais de outros
+// horários, cadastro, plano, acesso, alimentação, suplementos e
+// ajustes ficam intactos. O marcador no volume garante uma única vez.
+const LIMPEZA_VITORIA_TESTE_FILE = join(DATA_DIR, "mago-limpeza-vitoria-teste-20261218.json");
+type LimpezaVitoriaTeste = {
+  concluidaEm: string;
+  janela: string;
+  treinosApagados: {
+    treino: string;
+    status: string;
+    inicio: string;
+    fim?: string;
+    duracaoSegundos?: number;
+    seriesMarcadas: number;
+    tinhaObservacao: boolean;
+  }[];
+  observacoesApagadas: number;
+  pesosApagados: { treino: string; exercicio: string; criadoEm: string }[];
+  treinosDeHojeForaDaJanela: number;
+  treinosRestantes: number;
+};
+function limparTesteVitoria(): LimpezaVitoriaTeste {
+  try {
+    if (existsSync(LIMPEZA_VITORIA_TESTE_FILE))
+      return JSON.parse(readFileSync(LIMPEZA_VITORIA_TESTE_FILE, "utf8")) as LimpezaVitoriaTeste;
+  } catch {}
+  const usuario = "vitoriagomes";
+  const janelaInicio = Date.parse("2026-12-19T01:00:00.000Z"); // 18/12 22:00 BRT
+  const janelaFim = Date.parse("2026-12-19T03:00:00.000Z"); // 19/12 00:00 BRT
+  const diaInicio = Date.parse("2026-12-18T03:00:00.000Z"); // 18/12 00:00 BRT
+  const naJanela = (iso?: string) => {
+    const t = iso ? Date.parse(iso) : NaN;
+    return Number.isFinite(t) && t >= janelaInicio && t < janelaFim;
+  };
+  const todosTreinos = loadTreinos();
+  const registros = todosTreinos[usuario] ?? [];
+  const apagados = registros.filter((r) => naJanela(r.inicio) || naJanela(r.fim));
+  const restantes = registros.filter((r) => !apagados.includes(r));
+  todosTreinos[usuario] = restantes;
+  saveTreinos(todosTreinos);
+  const todasObs = loadObservacoes();
+  const obsRestantes = (todasObs[usuario] ?? []).filter((o) => !naJanela(o.criadoEm));
+  const observacoesApagadas = (todasObs[usuario] ?? []).length - obsRestantes.length;
+  todasObs[usuario] = obsRestantes;
+  saveObservacoes(todasObs);
+  const todosPesos = loadPesos();
+  const pesosApagados = (todosPesos[usuario] ?? []).filter((p) => naJanela(p.criadoEm));
+  todosPesos[usuario] = (todosPesos[usuario] ?? []).filter((p) => !naJanela(p.criadoEm));
+  savePesos(todosPesos);
+  const resultado: LimpezaVitoriaTeste = {
+    concluidaEm: new Date().toISOString(),
+    janela: "2026-12-18 22:00-24:00 America/Sao_Paulo",
+    treinosApagados: apagados.map((r) => ({
+      treino: r.treino,
+      status: r.status,
+      inicio: r.inicio,
+      ...(r.fim ? { fim: r.fim } : {}),
+      ...(r.duracaoSegundos !== undefined ? { duracaoSegundos: r.duracaoSegundos } : {}),
+      seriesMarcadas: r.seriesMarcadas?.length ?? 0,
+      tinhaObservacao: Boolean(r.observacao),
+    })),
+    observacoesApagadas,
+    pesosApagados: pesosApagados.map((p) => ({
+      treino: p.treino,
+      exercicio: p.exercicio,
+      criadoEm: p.criadoEm,
+    })),
+    treinosDeHojeForaDaJanela: restantes.filter((r) => {
+      const t = Date.parse(r.inicio);
+      return t >= diaInicio && t < janelaFim;
+    }).length,
+    treinosRestantes: restantes.length,
+  };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(LIMPEZA_VITORIA_TESTE_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const LIMPEZA_VITORIA_TESTE = limparTesteVitoria();
 
 function sessionSecret(): string {
   if (process.env.MAGO_SESSION_SECRET) return process.env.MAGO_SESSION_SECRET;
@@ -1141,7 +1225,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "vitoria-padrao-20261218", limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "vitoria-teste-zerado-20261218", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
