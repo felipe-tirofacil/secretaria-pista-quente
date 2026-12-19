@@ -297,6 +297,8 @@ html[data-tema] .ex-feito-btn.done{background:var(--terra)}
 .story-lembrete{margin-top:16px;padding:13px 14px;border:1px solid #eadfae;border-radius:14px;background:#fffaf0;color:#6d5a16;font-size:.94rem;line-height:1.45}
 .story-lembrete strong{color:#8a6d12}
 .story-ajuda{font-size:.86rem;line-height:1.5}
+#storyDestino .story-box::before,#storyDestino .story-box h4,#storyDestino #storyResumo,#storyDestino .story-frase,#storyDestino #storyFotoDica{display:none}
+#storyDestino .story-preview{margin-top:0}
 .story-modelos{display:flex;gap:10px;margin-top:14px}
 .story-modelo{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--muted);border-radius:12px;padding:11px 8px;font:inherit;font-size:.92rem;cursor:pointer}
 .story-modelo.ativo{border-color:#c9a227;background:#fffaf0;color:#8a6d12;font-weight:800}
@@ -599,8 +601,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
         <input class="hidden" id="storyGaleriaInput" type="file" accept="image/*">
         <img class="story-preview hidden" id="storyPreview" alt="Prévia da moldura MAGO para o story">
         <button type="button" class="story-btn hidden" id="storyPostarBtn">Postar no Instagram</button>
-        <p class="story-lembrete"><strong>Não esqueça de me mencionar no story.</strong><br>Ao postar, toque em <strong>Mencionar</strong> e escolha <strong>@felipecruzoficial</strong>. Assim eu vejo o seu treino.</p>
-        <p class="story-ajuda">Ao tocar em <strong>Postar no Instagram</strong>, escolha <strong>Stories</strong> e confirme a publicação por lá.</p>
+        <p class="story-lembrete">Ao postar, me marque: <strong>@felipecruzoficial</strong></p>
       </div>
 
       </div></div>
@@ -631,7 +632,6 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
 <div class="guia-panel hidden" data-panel="story">
   <section aria-labelledby="story-titulo">
     <h2 id="story-titulo">Story do treino</h2>
-    <p class="sec-intro">Quer tirar a foto antes de terminar? Tire a foto e poste no seu story me marcando.</p>
     <div id="storyDestino"></div>
   </section>
 </div>
@@ -1593,6 +1593,7 @@ document.querySelectorAll('[data-goto]').forEach(function(a){
     if(origem&&box.parentNode!==origem)origem.appendChild(box);
     var tit=box.querySelector('h4');if(tit)tit.textContent='Treino concluído';
     box.classList.remove('hidden');
+    if(!arquivo)preview.classList.add('hidden');
     resumo.textContent='Treino '+dados.treino+' concluído em '+fmtTempo(dados.duracaoSegundos)+'.';
     dados.fraseIndice=avancarFrase();mostrarFrase(dados.fraseIndice);
     try{localStorage.setItem('magoStoryUltimo',JSON.stringify(dados));}catch(e){}
@@ -1601,6 +1602,7 @@ document.querySelectorAll('[data-goto]').forEach(function(a){
   function prepararStory(){
     if(destino)destino.appendChild(box);
     box.classList.remove('hidden');
+    if(!fotoAtual)gerarModelo();
     var tit=box.querySelector('h4');
     var ativo=window.magoTreinoAtivo;
     if(ultimo&&ultimo.estado==='concluido'&&ultimo.data&&new Date(ultimo.data).toDateString()===new Date().toDateString()&&!ativo){
@@ -1681,7 +1683,7 @@ var fotoAtual=null,logoAtual=null;
     var tituloStory=(ultimo&&ultimo.estado==='antes')?'TREINO DO DIA':((ultimo&&ultimo.estado==='andamento')?'TREINO EM ANDAMENTO':'TREINO CONCLUÍDO');
     /* Modelo 3 · Canto discreto: foto inteira sem borda, TEAM MAGO pequeno
        no canto superior e logo com textos alinhados à esquerda embaixo */
-    cobrir(ctx,img,0,0,1080,1920);
+    if(img)cobrir(ctx,img,0,0,1080,1920);else{var bg=ctx.createLinearGradient(0,0,0,1920);bg.addColorStop(0,'#33301f');bg.addColorStop(1,'#141310');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1920);}
     var grad=ctx.createLinearGradient(0,0,0,1920);
     grad.addColorStop(0,'rgba(0,0,0,.32)');grad.addColorStop(.22,'rgba(0,0,0,0)');
     grad.addColorStop(.68,'rgba(0,0,0,.10)');grad.addColorStop(1,'rgba(0,0,0,.58)');
@@ -1695,6 +1697,11 @@ var fotoAtual=null,logoAtual=null;
     textoEsquerda(ctx,dadosTexto(),150,1740,'300 32px Arial, sans-serif','#ffffff');
     textoEsquerda(ctx,'@felipecruzoficial',150,1790,'400 35px Arial, sans-serif','#e7c65a');
     return c;
+  }
+  function gerarModelo(){
+    var c=desenhar(null,logoAtual);
+    preview.src=c.toDataURL('image/png');preview.classList.remove('hidden');
+    if(!logoAtual){var logo=new Image();logo.onload=function(){logoAtual=logo;if(!fotoAtual)gerarModelo();};logo.src='assets/logo-mago.png';}
   }
   function gerarArquivo(){
     if(!fotoAtual)return;
