@@ -529,7 +529,7 @@ const server = Bun.serve({
     for (const p of PROFILE_IDS) { setProfile(p); rolloverRoutineWeek(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-atualizar-som-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-atualizar-som-revisao-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });

@@ -36,3 +36,11 @@ entre as duas no painel.
   Alícia separadas); a escolha fica salva no servidor (`soundOn` de cada
   perfil) e a criança não consegue religar pelo botão de som o que o
   pai desligou.
+- "Revisar meu dia" (19/12/2026): botão na tela inicial do dia e cartão
+  na guia Aprender, com palavrinhas de inglês e espanhol para ouvir de
+  novo, historinha com pergunta e resposta certa, palavra do dia com a
+  frase dela, missões de estudo feitas com a resposta para relembrar,
+  estrelas e moedas do dia e mini joguinho de ouvir e escolher a figura
+  só com o conteúdo já aprendido. Revisar não dá estrela nem moeda de
+  novo, não chama o servidor e respeita o som desligado no painel
+  (ouvir só com o som ligado).
