@@ -11,6 +11,7 @@ const types = {
   ".png": "image/png",
   ".svg": "image/svg+xml",
   ".ico": "image/x-icon",
+  ".woff2": "font/woff2",
 };
 const baseHeaders = {
   "X-Robots-Tag": "noindex, nofollow",
