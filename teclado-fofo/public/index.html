@@ -120,7 +120,11 @@
   }
   section.panel.on { display: block; }
   section#panel-keys.on { display: flex; overflow: hidden; }
-  #keyboard { flex: 1; display: flex; flex-direction: column; gap: 5px; min-height: 0; width: 100%; }
+  #keyboard { flex: 1; display: flex; flex-direction: column; gap: 6px; min-height: 0; width: 100%; position: relative; }
+  .row.inset { padding: 0 4.5%; }
+  #accentPop { position: absolute; z-index: 40; display: none; gap: 4px; background: var(--panel); border-radius: 14px; padding: 5px; box-shadow: 0 6px 20px rgba(0,0,0,.25); }
+  #accentPop.show { display: flex; }
+  #accentPop button { border: none; border-radius: 10px; min-width: 42px; padding: 10px 4px; font: inherit; font-size: 21px; background: var(--key); color: var(--key-ink); cursor: pointer; box-shadow: 0 2px 0 var(--key-shadow); }
   .row { display: flex; gap: 4px; flex: 1; min-height: 0; }
   .key {
     flex: 1; border: none; border-radius: 11px; padding: 0; font: inherit; font-size: 19px;
@@ -235,7 +239,7 @@
       <div class="step"><b class="n">3</b> Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</div>
       <div class="step"><b class="n">4</b> Toque em <b>“Adicionar”</b> no cantinho de cima. Pronto! O ícone do Teclado da Yana vai aparecer junto dos seus aplicativos. 🎉</div>
       <h2 class="cat">💌 Como usar</h2>
-      <div class="step">Escreva no <b>teclado</b>, coloque <b>emojis</b> 😊 e <b>desenhos</b> ✨, troque o <b>tema</b> 🎨 e a <b>fonte</b> 🔤.</div>
+      <div class="step">Escreva no <b>teclado</b> igual ao do celular: para colocar <b>acento</b>, segure o dedo na vogal e escolha á, à, â ou ã. Coloque <b>emojis</b> 😊 e <b>desenhos</b> ✨, troque o <b>tema</b> 🎨 e a <b>fonte</b> 🔤.</div>
       <div class="step">Quando terminar, toque em <b>“Copiar mensagem”</b> 📋, abra o WhatsApp, segure o dedo na caixinha de escrever e toque em <b>“Colar”</b>. 💖</div>
       <div class="step">🎨 A <b>fonte desenhada</b> enfeita a mensagem aqui dentro do aplicativo. Para ela sair enfeitada no WhatsApp, escolha as <b>letrinhas de copiar</b> 💬 na guia Fontes, porque são elas que viajam no texto copiado.</div>
     </div>
@@ -554,50 +558,107 @@ FONTS.forEach((f) => {
 });
 markSelectedFont(); renderMsg();
 
-/* ---------- Teclado ---------- */
-let shift = false, symbols = false;
+/* ---------- Teclado no padrao do celular ---------- */
+let shift = false, kbMode = "abc"; // abc | 123 | sym
 const kb = document.getElementById("keyboard");
+const ACCENT_POP = { a: "áàâãä", e: "éèêë", i: "íìîï", o: "óòôõö", u: "úùûü", c: "ç", n: "ñ", y: "ýÿ" };
+let accentPop = null, longPressFired = false;
+function hideAccentPop() { if (accentPop) accentPop.classList.remove("show"); }
+document.addEventListener("pointerdown", (ev) => {
+  if (accentPop && !accentPop.contains(ev.target)) hideAccentPop();
+});
+function showAccentPop(anchorBtn, variants) {
+  if (!accentPop) {
+    accentPop = document.createElement("div");
+    accentPop.id = "accentPop";
+    kb.appendChild(accentPop);
+  }
+  accentPop.innerHTML = "";
+  for (const v of variants) {
+    const b = document.createElement("button");
+    b.type = "button"; b.textContent = v;
+    b.addEventListener("click", () => { hideAccentPop(); insertText(v); });
+    accentPop.appendChild(b);
+  }
+  accentPop.classList.add("show");
+  const kbRect = kb.getBoundingClientRect(), r = anchorBtn.getBoundingClientRect();
+  const w = accentPop.offsetWidth;
+  let left = r.left - kbRect.left + r.width / 2 - w / 2;
+  left = Math.max(0, Math.min(left, kbRect.width - w));
+  accentPop.style.left = left + "px";
+  accentPop.style.top = Math.max(0, r.top - kbRect.top - accentPop.offsetHeight - 8) + "px";
+}
 function keyBtn(label, action, cls) {
   const b = document.createElement("button");
   b.type = "button"; b.className = "key" + (cls ? " " + cls : ""); b.textContent = label;
-  b.addEventListener("click", action);
+  b.addEventListener("click", () => { if (longPressFired) { longPressFired = false; return; } action(); });
   return b;
+}
+function letterBtn(ch) {
+  const shown = shift ? ch.toUpperCase() : ch;
+  const b = keyBtn(shown, () => insertText(shown));
+  const variants = ACCENT_POP[ch];
+  if (variants) {
+    let timer = null;
+    b.addEventListener("pointerdown", () => {
+      longPressFired = false;
+      timer = setTimeout(() => {
+        longPressFired = true;
+        const vs = shift ? variants.toUpperCase() : variants;
+        showAccentPop(b, vs);
+        buzz();
+      }, 380);
+    });
+    ["pointerup", "pointerleave", "pointercancel"].forEach((ev) =>
+      b.addEventListener(ev, () => clearTimeout(timer)));
+    b.addEventListener("contextmenu", (ev) => ev.preventDefault());
+  }
+  return b;
+}
+function goEmojiTab() {
+  document.querySelector('button[data-tab="emoji"]').click();
 }
 function renderKeyboard() {
   kb.innerHTML = "";
-  const rows = symbols
-    ? ["1234567890", "!@#$%&*()-", ".,;:?/+=_'\"", null]
-    : ["áéíóúâêôãõà", "1234567890", "qwertyuiop", "asdfghjklç", null];
-  rows.forEach((row, idx) => {
-    const div = document.createElement("div"); div.className = "row";
-    if (row) {
-      for (const ch of row) {
-        const shown = shift && !symbols ? ch.toUpperCase() : ch;
-        div.appendChild(keyBtn(shown, () => insertText(shown)));
-      }
-      if (idx === (symbols ? 2 : 3)) {
-        div.appendChild(keyBtn("⌫", backspace, "special wide"));
-      }
-    } else {
-      if (!symbols) {
-        const sh = keyBtn(shift ? "⬆️ ABC" : "⬆️ abc", () => { shift = !shift; renderKeyboard(); }, "special wide" + (shift ? " on" : ""));
-        div.appendChild(sh);
-        for (const ch of "zxcvbnm") {
-          const shown = shift ? ch.toUpperCase() : ch;
-          div.appendChild(keyBtn(shown, () => insertText(shown)));
-        }
-      } else {
-        for (const ch of "[]{}<>~^°") div.appendChild(keyBtn(ch, () => insertText(ch)));
-      }
-    }
+  accentPop = null;
+  const rows = [];
+  if (kbMode === "abc") {
+    rows.push({ keys: "qwertyuiop".split("").map(letterBtn) });
+    rows.push({ inset: true, keys: "asdfghjklç".split("").map(letterBtn) });
+    rows.push({ keys: [
+      keyBtn(shift ? "⬆" : "⇧", () => { shift = !shift; renderKeyboard(); }, "special wide" + (shift ? " on" : "")),
+      ..."zxcvbnm".split("").map(letterBtn),
+      keyBtn("⌫", backspace, "special wide"),
+    ]});
+  } else if (kbMode === "123") {
+    rows.push({ keys: "1234567890".split("").map((ch) => keyBtn(ch, () => insertText(ch))) });
+    rows.push({ inset: true, keys: "-/:;()$&@\"".split("").map((ch) => keyBtn(ch, () => insertText(ch))) });
+    rows.push({ keys: [
+      keyBtn("#+=", () => { kbMode = "sym"; renderKeyboard(); }, "special wide"),
+      ...". ,?!'".replace(" ", "").split("").map((ch) => keyBtn(ch, () => insertText(ch))),
+      keyBtn("⌫", backspace, "special wide"),
+    ]});
+  } else {
+    rows.push({ keys: "[]{}#%^*+=".split("").map((ch) => keyBtn(ch, () => insertText(ch))) });
+    rows.push({ inset: true, keys: "_\\|~<>€£¥•".split("").map((ch) => keyBtn(ch, () => insertText(ch))) });
+    rows.push({ keys: [
+      keyBtn("123", () => { kbMode = "123"; renderKeyboard(); }, "special wide"),
+      ...". ,?!'".replace(" ", "").split("").map((ch) => keyBtn(ch, () => insertText(ch))),
+      keyBtn("⌫", backspace, "special wide"),
+    ]});
+  }
+  rows.forEach((row) => {
+    const div = document.createElement("div");
+    div.className = "row" + (row.inset ? " inset" : "");
+    row.keys.forEach((k) => div.appendChild(k));
     kb.appendChild(div);
   });
   const bottom = document.createElement("div"); bottom.className = "row";
-  bottom.appendChild(keyBtn(symbols ? "abc" : "123", () => { symbols = !symbols; renderKeyboard(); }, "special wide"));
-  bottom.appendChild(keyBtn(",", () => insertText(","), ""));
+  bottom.appendChild(keyBtn(kbMode === "abc" ? "123" : "ABC",
+    () => { kbMode = kbMode === "abc" ? "123" : "abc"; renderKeyboard(); }, "special wide"));
+  bottom.appendChild(keyBtn("😊", goEmojiTab, "special"));
   bottom.appendChild(keyBtn("espaço", () => insertText(" "), "space"));
-  bottom.appendChild(keyBtn(".", () => insertText("."), ""));
-  bottom.appendChild(keyBtn("⏎ enter", () => insertText("\n"), "special wide"));
+  bottom.appendChild(keyBtn("retorno", () => insertText("\n"), "special wide"));
   kb.appendChild(bottom);
 }
 renderKeyboard();
