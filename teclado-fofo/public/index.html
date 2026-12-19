@@ -22,7 +22,7 @@
     background: var(--bg);
     color: var(--ink);
     display: flex; flex-direction: column;
-    min-height: 100dvh;
+    height: 100dvh; overflow: hidden;
     padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);
     transition: background .35s ease;
     user-select: none; -webkit-user-select: none;
@@ -36,46 +36,49 @@
     --panel: rgba(255,255,255,.82);
     --accent: #ff2e88;
   }
-  header { text-align: center; padding: 10px 12px 2px; }
-  header h1 { margin: 0; font-size: 26px; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(255,255,255,.55); }
-  header p { margin: 2px 0 0; font-size: 14px; opacity: .85; }
-  main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; padding: 8px 10px 10px; gap: 8px; min-height: 0; }
+  header { text-align: center; padding: 5px 10px 0; flex: none; }
+  header h1 { margin: 0; font-size: 20px; line-height: 1.15; letter-spacing: .5px; text-shadow: 0 2px 0 rgba(255,255,255,.55); white-space: nowrap; }
+  main { flex: 1; display: flex; flex-direction: column; width: 100%; max-width: 560px; margin: 0 auto; padding: 5px 8px 5px; gap: 6px; min-height: 0; }
   #msgWrap {
-    background: var(--panel); border: 3px solid rgba(255,255,255,.9); border-radius: 20px;
-    padding: 10px 12px; min-height: 86px; max-height: 30dvh; overflow-y: auto;
+    background: var(--panel); border: 3px solid rgba(255,255,255,.9); border-radius: 16px;
+    padding: 7px 11px; min-height: 46px; max-height: 17dvh; overflow-y: auto; flex: none;
     box-shadow: 0 4px 14px rgba(0,0,0,.12) inset;
   }
-  #msg { white-space: pre-wrap; word-break: break-word; font-size: 21px; line-height: 1.35; min-height: 56px; }
-  #msg:empty::before { content: "Escreva sua mensagem aqui... 💌"; opacity: .45; font-size: 17px; }
-  .actions { display: flex; gap: 8px; }
+  #msg { white-space: pre-wrap; word-break: break-word; font-size: 19px; line-height: 1.3; min-height: 25px; }
+  #msg:empty::before { content: "Escreva sua mensagem aqui... 💌"; opacity: .45; font-size: 16px; }
+  .actions { display: flex; gap: 7px; flex: none; }
   .actions button {
-    flex: 1; border: none; border-radius: 16px; padding: 14px 8px; font: inherit;
-    font-size: 18px; font-weight: bold; cursor: pointer; box-shadow: 0 4px 0 rgba(0,0,0,.18);
+    flex: 1; border: none; border-radius: 14px; padding: 9px 6px; font: inherit;
+    font-size: 16.5px; font-weight: bold; cursor: pointer; box-shadow: 0 3px 0 rgba(0,0,0,.18);
+    white-space: nowrap;
   }
-  .actions button:active { transform: translateY(3px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
+  .actions button:active { transform: translateY(2px); box-shadow: 0 1px 0 rgba(0,0,0,.18); }
   #copyBtn { background: var(--accent); color: #fff; flex: 2.2; }
   #clearBtn { background: var(--panel); color: var(--ink); }
-  nav.tabs { display: flex; gap: 6px; flex-wrap: wrap; }
+  nav.tabs { display: flex; gap: 5px; flex: none; }
   nav.tabs button {
-    flex: 1 1 30%; border: none; border-radius: 14px; padding: 11px 2px; font: inherit;
-    font-size: 13.5px; font-weight: bold; cursor: pointer;
+    flex: 1 1 0; min-width: 0; border: none; border-radius: 12px; padding: 6px 1px; font: inherit;
+    font-size: 11.5px; font-weight: bold; cursor: pointer; line-height: 1.25;
     background: rgba(255,255,255,.45); color: var(--ink);
   }
+  nav.tabs button .ic { display: block; font-size: 17px; line-height: 1.15; }
   nav.tabs button.on { background: var(--panel); box-shadow: 0 -2px 8px rgba(0,0,0,.08); }
   section.panel {
-    background: var(--panel); border-radius: 6px 6px 20px 20px; padding: 10px;
+    background: var(--panel); border-radius: 6px 6px 18px 18px; padding: 7px;
     flex: 1; min-height: 0; overflow-y: auto; display: none;
   }
   section.panel.on { display: block; }
-  .row { display: flex; gap: 5px; margin-bottom: 6px; }
-  .row:last-child { margin-bottom: 0; }
+  section#panel-keys.on { display: flex; overflow: hidden; }
+  #keyboard { flex: 1; display: flex; flex-direction: column; gap: 5px; min-height: 0; width: 100%; }
+  .row { display: flex; gap: 4px; flex: 1; min-height: 0; }
   .key {
-    flex: 1; border: none; border-radius: 12px; padding: 15px 0; font: inherit; font-size: 19px;
+    flex: 1; border: none; border-radius: 11px; padding: 0; font: inherit; font-size: 19px;
     background: var(--key); color: var(--key-ink); cursor: pointer;
-    box-shadow: 0 3px 0 var(--key-shadow); min-width: 0;
+    box-shadow: 0 3px 0 var(--key-shadow); min-width: 0; min-height: 0;
+    display: flex; align-items: center; justify-content: center;
   }
   .key:active { transform: translateY(2px); box-shadow: 0 1px 0 var(--key-shadow); }
-  .key.special { background: var(--special); color: var(--special-ink); font-size: 16px; font-weight: bold; }
+  .key.special { background: var(--special); color: var(--special-ink); font-size: 15px; font-weight: bold; }
   .key.wide { flex: 1.6; }
   .key.space { flex: 4.5; font-size: 15px; }
   .key.on { outline: 3px solid var(--accent); outline-offset: -3px; }
@@ -110,16 +113,16 @@
   }
   .fontList button small { display: block; font-size: 13px; opacity: .75; margin-top: 2px; }
   .fontList button.on { border-color: var(--accent); }
-  .fontStripWrap { background: var(--panel); border-radius: 18px; padding: 8px 8px 6px; box-shadow: 0 3px 0 var(--key-shadow); }
-  .fontStripWrap .stripLabel { font-size: 14px; font-weight: bold; margin: 0 4px 6px; }
-  #fontStrip { display: flex; gap: 7px; overflow-x: auto; padding: 2px 2px 8px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
+  .fontStripWrap { background: var(--panel); border-radius: 15px; padding: 5px 7px 3px; box-shadow: 0 3px 0 var(--key-shadow); flex: none; }
+  .fontStripWrap .stripLabel { font-size: 12.5px; font-weight: bold; margin: 0 3px 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #fontStrip { display: flex; gap: 6px; overflow-x: auto; padding: 1px 1px 6px; -webkit-overflow-scrolling: touch; scrollbar-width: none; }
   #fontStrip::-webkit-scrollbar { display: none; }
   #fontStrip button {
-    flex: 0 0 auto; border: 3px solid transparent; border-radius: 14px; padding: 8px 12px 6px; cursor: pointer;
-    background: var(--key); color: var(--key-ink); font-family: inherit; font-size: 19px; line-height: 1.15;
+    flex: 0 0 auto; border: 3px solid transparent; border-radius: 13px; padding: 5px 11px 4px; cursor: pointer;
+    background: var(--key); color: var(--key-ink); font-family: inherit; font-size: 17px; line-height: 1.15;
     box-shadow: 0 3px 0 var(--key-shadow); text-align: center; white-space: nowrap;
   }
-  #fontStrip button small { display: block; font-size: 11.5px; font-weight: bold; opacity: .75; margin-top: 2px; }
+  #fontStrip button small { display: block; font-size: 10.5px; font-weight: bold; opacity: .75; margin-top: 1px; }
   #fontStrip button.on { border-color: var(--accent); outline: 2px solid var(--accent); }
   .help { font-size: 17px; line-height: 1.55; padding: 4px 6px; }
   .help .step { background: var(--key); border-radius: 16px; padding: 12px 14px; margin-bottom: 10px; box-shadow: 0 3px 0 var(--key-shadow); }
@@ -133,13 +136,12 @@
     transition: transform .3s ease; z-index: 50; pointer-events: none; text-align: center; max-width: 92vw;
   }
   #toast.show { transform: translate(-50%, 0); }
-  footer { text-align: center; font-size: 12.5px; padding: 2px 10px 8px; opacity: .8; }
+  footer { text-align: center; font-size: 11.5px; padding: 0 10px 5px; opacity: .8; flex: none; }
 </style>
 </head>
 <body>
 <header>
   <h1>💖 Teclado da Yana 💖</h1>
-  <p>Escreva, enfeite e copie sua mensagem!</p>
 </header>
 <main>
   <div id="msgWrap"><div id="msg" aria-live="polite"></div></div>
@@ -152,12 +154,12 @@
     <div id="fontStrip"></div>
   </div>
   <nav class="tabs" id="tabs">
-    <button type="button" data-tab="keys" class="on">⌨️ Teclado</button>
-    <button type="button" data-tab="emoji">😊 Emojis</button>
-    <button type="button" data-tab="draw">✨ Desenhos</button>
-    <button type="button" data-tab="themes">🎨 Temas</button>
-    <button type="button" data-tab="fonts">🔤 Fontes</button>
-    <button type="button" data-tab="help">❓ Ajuda</button>
+    <button type="button" data-tab="keys" class="on"><span class="ic">⌨️</span>Teclado</button>
+    <button type="button" data-tab="emoji"><span class="ic">😊</span>Emojis</button>
+    <button type="button" data-tab="draw"><span class="ic">✨</span>Desenhos</button>
+    <button type="button" data-tab="themes"><span class="ic">🎨</span>Temas</button>
+    <button type="button" data-tab="fonts"><span class="ic">🔤</span>Fontes</button>
+    <button type="button" data-tab="help"><span class="ic">❓</span>Ajuda</button>
   </nav>
 
   <section class="panel on" id="panel-keys"><div id="keyboard"></div></section>
@@ -277,6 +279,12 @@ for (let i = 0; i < 26; i++) {
   parenMap[String.fromCharCode(97 + i)] = String.fromCodePoint(0x249C + i);
   parenMap[String.fromCharCode(65 + i)] = String.fromCodePoint(0x1F110 + i);
 }
+const upsideMap = {};
+"ɐqɔpǝɟƃɥᴉɾʞlɯuodbɹsʇnʌʍxʎz".split("").forEach((g, i) => {
+  upsideMap[String.fromCharCode(97 + i)] = g;
+  upsideMap[String.fromCharCode(65 + i)] = g;
+});
+Object.assign(upsideMap, { "0": "0", "1": "Ɩ", "2": "ᄅ", "3": "Ɛ", "4": "ㄣ", "5": "ϛ", "6": "9", "7": "ㄥ", "8": "8", "9": "6" });
 const smallCapsMap = {};
 "ᴀʙᴄᴅᴇꜰɢʜɪᴊᴋʟᴍɴᴏᴘǫʀꜱᴛᴜᴠᴡxʏᴢ".split("").forEach((g, i) => {
   smallCapsMap[String.fromCharCode(97 + i)] = g;
@@ -284,7 +292,6 @@ const smallCapsMap = {};
 });
 
 const FONTS = [
-  { id: "normal", name: "Normal", map: null },
   { id: "cursiva", name: "Cursiva de princesa", map: scriptBoldMap },
   { id: "caligrafia", name: "Caligrafia fina", map: scriptMap },
   { id: "gotica", name: "Gótica antiga", map: frakturMap },
@@ -294,8 +301,37 @@ const FONTS = [
   { id: "quadrado", name: "Quadradinhos", map: squaredMap, enclosed: true },
   { id: "quadradopreto", name: "Quadrado preto", map: negSquaredMap, enclosed: true },
   { id: "parenteses", name: "Entre parênteses", map: parenMap, enclosed: true },
-  { id: "larga", name: "Letras largas", map: fullMap },
+  { id: "circulinho", name: "Letra no circulinho", map: null, combining: "\u20DD" },
+  { id: "quadradinho2", name: "Letra no quadradinho", map: null, combining: "\u20DE" },
+  { id: "teclinha", name: "Letra na teclinha", map: null, combining: "\u20E3" },
+  { id: "pontinho", name: "Pontinho em cima", map: scriptMap, combining: "\u0307" },
+  { id: "ondinha", name: "Ondinha", map: italicMap, combining: "\u0334" },
+  { id: "risquinho", name: "Risquinho", map: null, combining: "\u0336" },
+  { id: "cabecaparabaixo", name: "De cabeça para baixo", map: upsideMap },
   { id: "contorno", name: "Contorno mágico", map: doubleMap },
+  { id: "larga", name: "Letras largas", map: fullMap },
+  { id: "mini", name: "Letrinhas mini", map: smallCapsMap },
+  { id: "estrela", name: "Estrelinhas", map: scriptMap, wrap: ["★彡 ", " 彡★"] },
+  { id: "princesa", name: "Coroa de princesa", map: scriptBoldMap, wrap: ["꧁ ", " ꧂"] },
+  { id: "coracao", name: "Coraçõezinhos", map: italicMap, wrap: ["♡ ", " ♡"] },
+  { id: "flor", name: "Florzinha", map: scriptMap, wrap: ["✿ ", " ✿"] },
+  { id: "arcoiris", name: "Arco-íris", map: sansBoldMap, wrap: ["🌈 ", " 🌈"] },
+  { id: "borboleta", name: "Borboleta", map: scriptBoldMap, wrap: ["🦋 ", " 🦋"] },
+  { id: "brilho", name: "Brilhinhos", map: frakturMap, wrap: ["✧･ﾟ: * ", " *:･ﾟ✧"] },
+  { id: "laco", name: "Laço rosa", map: scriptBoldMap, wrap: ["🎀 ", " 🎀"] },
+  { id: "coroa", name: "Coroa de rainha", map: frakturBoldMap, wrap: ["👑 ", " 👑"] },
+  { id: "estrelaouro", name: "Estrela de ouro", map: scriptMap, wrap: ["⭐ ", " ⭐"] },
+  { id: "nuvem", name: "Nuvem fofinha", map: italicMap, wrap: ["☁️ ", " ☁️"] },
+  { id: "brilho2", name: "Brilho de fada", map: scriptBoldMap, wrap: ["✨ ", " ✨"] },
+  { id: "florrosa", name: "Flor rosa", map: scriptMap, wrap: ["🌸 ", " 🌸"] },
+  { id: "unicornio", name: "Unicórnio", map: scriptBoldMap, wrap: ["🦄 ", " 🦄"] },
+  { id: "gatinho", name: "Gatinho", map: italicMap, wrap: ["🐱 ", " 🐱"] },
+  { id: "doce", name: "Pirulito", map: sansBoldMap, wrap: ["🍭 ", " 🍭"] },
+  { id: "lua", name: "Lua e estrelas", map: frakturMap, wrap: ["🌙 ", " ✨"] },
+  { id: "sol", name: "Solzinho", map: scriptMap, wrap: ["☀️ ", " ☀️"] },
+  { id: "molduraflor", name: "Moldura de flores", map: scriptBoldMap, wrap: ["🌸･ﾟ✧ ", " ✧ﾟ･🌸"] },
+  { id: "molduracoracao", name: "Moldura de corações", map: italicMap, wrap: ["💖♡ ", " ♡💖"] },
+  { id: "espacada", name: "Espaçadinha", map: null, spaced: true },
   { id: "negrito", name: "Negrito forte", map: boldMap },
   { id: "negritoitalico", name: "Negrito deitado", map: boldItalicMap },
   { id: "italico", name: "Deitadinha", map: italicMap },
@@ -304,15 +340,7 @@ const FONTS = [
   { id: "redondadeitada", name: "Redonda deitada", map: sansItalicMap },
   { id: "redondafortedeitada", name: "Redonda forte deitada", map: sansBoldItalicMap },
   { id: "maquina", name: "Máquina de escrever", map: monoMap },
-  { id: "mini", name: "Letrinhas mini", map: smallCapsMap },
-  { id: "espacada", name: "Espaçadinha", map: null, spaced: true },
-  { id: "estrela", name: "Estrelinhas", map: scriptMap, wrap: ["★彡 ", " 彡★"] },
-  { id: "princesa", name: "Coroa de princesa", map: scriptBoldMap, wrap: ["꧁ ", " ꧂"] },
-  { id: "coracao", name: "Coraçõezinhos", map: italicMap, wrap: ["♡ ", " ♡"] },
-  { id: "flor", name: "Florzinha", map: scriptMap, wrap: ["✿ ", " ✿"] },
-  { id: "arcoiris", name: "Arco-íris", map: sansBoldMap, wrap: ["🌈 ", " 🌈"] },
-  { id: "borboleta", name: "Borboleta", map: scriptBoldMap, wrap: ["🦋 ", " 🦋"] },
-  { id: "brilho", name: "Brilhinhos", map: frakturMap, wrap: ["✧･ﾟ: * ", " *:･ﾟ✧"] },
+  { id: "normal", name: "Normal", map: null },
 ];
 let currentFont = FONTS[0];
 try {
@@ -328,7 +356,7 @@ const ACCENTS = { "á": ["a", "́"], "à": ["a", "̀"], "â": ["a", "̂"], "ã":
   "É": ["E", "́"], "Ê": ["E", "̂"], "Í": ["I", "́"], "Ó": ["O", "́"], "Ô": ["O", "̂"],
   "Õ": ["O", "̃"], "Ú": ["U", "́"], "Ç": ["C", "̧"] };
 function applyFontTo(text, font) {
-  if (!font.map && !font.spaced) return text;
+  if (!font.map && !font.spaced && !font.combining) return text;
   let out = "";
   for (const ch of text) {
     let g = ch;
@@ -339,6 +367,7 @@ function applyFontTo(text, font) {
         g = font.enclosed ? base : base + ACCENTS[ch][1];
       }
     }
+    if (font.combining && /[a-zA-Z0-9]/.test(ch)) g += font.combining;
     out += g;
     if (font.spaced && ch !== " " && ch !== "\n") out += " ";
   }
