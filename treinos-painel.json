@@ -113,27 +113,27 @@
           "exercicios": [
             {
               "nome": "Elevação de quadril com barra",
-              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 15 kg de cada lado"
+              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima"
             },
             {
               "nome": "Agachamento sumô no step com halteres",
-              "dose": "4 séries válidas · 6 repetições · Carga pesada · Referência sua: halter de 32 kg"
+              "dose": "4 séries válidas · 6 repetições · Carga pesada"
             },
             {
               "nome": "Extensão de quadril na polia",
-              "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 15 a 20 kg"
+              "dose": "4 séries válidas · 8 repetições de cada lado"
             },
             {
               "nome": "Abdução de quadril na máquina",
-              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8 · Referência sua: 41 kg"
+              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8"
             },
             {
               "nome": "Mesa flexora",
-              "dose": "3 séries válidas · 15 repetições · Referência sua: 23 kg"
+              "dose": "3 séries válidas · 15 repetições"
             },
             {
               "nome": "Tríceps na polia com barra W",
-              "dose": "1 série leve de aquecimento · 3 séries válidas · 8 a 10 repetições · Referência sua: 10 kg"
+              "dose": "1 série leve de aquecimento · 3 séries válidas · 8 a 10 repetições"
             }
           ]
         },
@@ -143,19 +143,19 @@
           "exercicios": [
             {
               "nome": "Agachamento no Smith",
-              "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições · Referência sua: 10 kg de cada lado"
+              "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições"
             },
             {
               "nome": "Cadeira extensora",
-              "dose": "4 séries válidas · 10 repetições · Referência sua: 18 a 32 kg"
+              "dose": "4 séries válidas · 10 repetições"
             },
             {
               "nome": "Cadeira adutora",
-              "dose": "2 séries válidas · 12 repetições · Referência sua: 27 a 41 kg"
+              "dose": "2 séries válidas · 12 repetições"
             },
             {
               "nome": "Remada baixa triângulo",
-              "dose": "1 série leve de aquecimento · 2 séries válidas · 15 repetições · Referência sua: 20 kg"
+              "dose": "1 série leve de aquecimento · 2 séries válidas · 15 repetições"
             },
             {
               "nome": "Puxada frontal na polia alta",
@@ -163,7 +163,7 @@
             },
             {
               "nome": "Rosca Scott na máquina",
-              "dose": "3 séries válidas · 10 a 12 repetições · Referência sua: barra de 10 kg"
+              "dose": "3 séries válidas · 10 a 12 repetições"
             }
           ]
         },
@@ -173,19 +173,19 @@
           "exercicios": [
             {
               "nome": "Agachamento sumô no Smith",
-              "dose": "3 séries válidas · 10 repetições · Referência sua: 10 kg de cada lado"
+              "dose": "3 séries válidas · 10 repetições"
             },
             {
               "nome": "Elevação de quadril com barra pesada",
-              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 6 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 30 kg de cada lado"
+              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 6 repetições · Pico de contração de 1,5 segundo em cima"
             },
             {
               "nome": "Abdução de quadril na polia",
-              "dose": "5 séries válidas · 8 repetições de cada lado · Referência sua: 10 kg"
+              "dose": "5 séries válidas · 8 repetições de cada lado"
             },
             {
               "nome": "Extensão de quadril na polia",
-              "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 15 a 20 kg"
+              "dose": "4 séries válidas · 8 repetições de cada lado"
             },
             {
               "nome": "Agachamento búlgaro",
@@ -193,7 +193,7 @@
             },
             {
               "nome": "Levantamento terra sumô",
-              "dose": "4 séries válidas · 8 repetições · Referência sua: 17,5 kg de cada lado"
+              "dose": "4 séries válidas · 8 repetições"
             }
           ]
         },
@@ -203,15 +203,15 @@
           "exercicios": [
             {
               "nome": "Agachamento no Smith",
-              "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições · Referência sua: 10 kg de cada lado"
+              "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições"
             },
             {
               "nome": "Agachamento hack",
-              "dose": "3 séries válidas · 12 repetições · Referência sua: só a carga do aparelho ou 5 kg de cada lado"
+              "dose": "3 séries válidas · 12 repetições"
             },
             {
               "nome": "Cadeira extensora pesada",
-              "dose": "6 séries válidas · 6 repetições · Carga pesada · Referência sua: 32 kg"
+              "dose": "6 séries válidas · 6 repetições · Carga pesada"
             },
             {
               "nome": "Elevação lateral unilateral na polia baixa",
@@ -223,7 +223,7 @@
             },
             {
               "nome": "Tríceps na polia com barra W",
-              "dose": "1 série leve de aquecimento · 3 séries válidas · 8 a 10 repetições · Referência sua: 10 kg"
+              "dose": "1 série leve de aquecimento · 3 séries válidas · 8 a 10 repetições"
             }
           ]
         },
@@ -233,7 +233,7 @@
           "exercicios": [
             {
               "nome": "Agachamento no Smith",
-              "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições · Referência sua: 10 kg de cada lado"
+              "dose": "1 série de aquecimento muito leve, até embaixo · 6 séries válidas · 6 a 8 repetições"
             },
             {
               "nome": "Agachamento hack com pés juntos",
@@ -241,11 +241,11 @@
             },
             {
               "nome": "Cadeira extensora pesada",
-              "dose": "6 séries válidas · 6 repetições · Carga pesada · Referência sua: 32 kg"
+              "dose": "6 séries válidas · 6 repetições · Carga pesada"
             },
             {
               "nome": "Cadeira adutora",
-              "dose": "2 séries válidas · 12 repetições · Referência sua: 27 a 41 kg"
+              "dose": "2 séries válidas · 12 repetições"
             },
             {
               "nome": "Leg press",
@@ -450,27 +450,27 @@
           "exercicios": [
             {
               "nome": "Elevação de quadril com barra",
-              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 200 kg"
+              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima"
             },
             {
               "nome": "Agachamento sumô no step com halteres",
-              "dose": "4 séries válidas · 6 repetições · Referência sua: 50 kg"
+              "dose": "4 séries válidas · 6 repetições"
             },
             {
               "nome": "Extensão de quadril na polia",
-              "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 25 kg · Coloque um step no pé que está no chão"
+              "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão"
             },
             {
               "nome": "Abdução de quadril na máquina",
-              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8 · Referência sua: 70 kg"
+              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8"
             },
             {
               "nome": "Stiff belt squat",
-              "dose": "4 séries válidas · 6 a 8 repetições · Referência sua: 60 kg · Descanso de 140 segundos"
+              "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos"
             },
             {
               "nome": "Mesa flexora",
-              "dose": "3 séries válidas · 15 repetições · Referência sua: 6 kg"
+              "dose": "3 séries válidas · 15 repetições"
             }
           ]
         },
@@ -480,23 +480,23 @@
           "exercicios": [
             {
               "nome": "Agachamento no Smith",
-              "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições · Referência sua: 70 kg na última série · Ou substitua por agachamento hack 3x12, referência 60 kg na última"
+              "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, "
             },
             {
               "nome": "Cadeira extensora",
-              "dose": "4 séries válidas · 10 repetições · Referência sua: zerou a máquina"
+              "dose": "4 séries válidas · 10 repetições"
             },
             {
               "nome": "Cadeira adutora",
-              "dose": "2 séries válidas · 12 repetições · Referência sua: 7 kg"
+              "dose": "2 séries válidas · 12 repetições"
             },
             {
               "nome": "Remada baixa triângulo",
-              "dose": "1 série válida · 15 repetições · Referência sua: 5 kg · Foco no latíssimo, cotovelo colado na cintura, cabeça em pé"
+              "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé"
             },
             {
               "nome": "Rosca Scott na máquina",
-              "dose": "1 série válida · 15 repetições · Referência sua: 3 kg"
+              "dose": "1 série válida · 15 repetições"
             }
           ]
         },
@@ -506,15 +506,15 @@
           "exercicios": [
             {
               "nome": "Puxada aberta com barra reta",
-              "dose": "4 séries válidas · 6 a 8 repetições · Referência sua: 40 kg · Descanso de 140 segundos"
+              "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos"
             },
             {
               "nome": "Face pull",
-              "dose": "3 séries válidas · 12 repetições · Referência sua: 30 kg · Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
+              "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
             },
             {
               "nome": "Rosca martelo alternado no banco inclinado",
-              "dose": "3 séries válidas · 12 repetições alternando os lados · Referência sua: halter de 7 kg de cada lado · Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
+              "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
             },
             {
               "nome": "Rosca Scott na máquina",
@@ -522,7 +522,7 @@
             },
             {
               "nome": "Elevação lateral no banco 45",
-              "dose": "3 séries até o máximo · Falhar em torno de 16 repetições · Referência sua: halter de 5 kg · Máximo no banco inclinado, 10 segundos de descanso, ereta e máximo de novo · Falha entre 16 e 18 repetições"
+              "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Máximo no banco inclinado, 10 segundos de descanso, ereta e máximo de novo · Falha entre 16 e 18 repetições"
             },
             {
               "nome": "Tríceps testa com barra na polia baixa",
@@ -530,7 +530,7 @@
             },
             {
               "nome": "Stiff belt squat",
-              "dose": "4 séries válidas · 10 repetições · Referência sua: 75 kg na última série · Descanso de 140 segundos"
+              "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos"
             }
           ]
         },
@@ -540,11 +540,11 @@
           "exercicios": [
             {
               "nome": "Agachamento no Smith",
-              "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições · Referência sua: 70 kg na última série · Ou substitua por agachamento hack 3x12, referência 70 kg"
+              "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg"
             },
             {
               "nome": "Cadeira extensora",
-              "dose": "6 séries válidas · 6 repetições · Referência sua: 60 kg"
+              "dose": "6 séries válidas · 6 repetições"
             },
             {
               "nome": "Elevação lateral unilateral na polia baixa",
@@ -562,7 +562,7 @@
           "exercicios": [
             {
               "nome": "Elevação de quadril com barra",
-              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima · Referência sua: 210 kg"
+              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima"
             },
             {
               "nome": "Agachamento sumô no step com halteres",
@@ -570,15 +570,15 @@
             },
             {
               "nome": "Extensão de quadril na polia",
-              "dose": "4 séries válidas · 8 repetições de cada lado · Referência sua: 5 kg · Coloque um step no pé que está no chão"
+              "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão"
             },
             {
               "nome": "Abdução de quadril na máquina",
-              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8 · Referência sua: 100 kg"
+              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8"
             },
             {
               "nome": "Stiff belt squat",
-              "dose": "4 séries válidas · 6 a 8 repetições · Referência sua: 60 kg · Descanso de 140 segundos"
+              "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos"
             },
             {
               "nome": "Mesa flexora",
@@ -592,15 +592,15 @@
           "exercicios": [
             {
               "nome": "Agachamento no Smith",
-              "dose": "6 séries válidas · 6 a 8 repetições · Referência sua: 70 kg · Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo"
+              "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo"
             },
             {
               "nome": "Agachamento hack com pés juntos",
-              "dose": "4 séries válidas · 6 repetições · Referência sua: 105 kg"
+              "dose": "4 séries válidas · 6 repetições"
             },
             {
               "nome": "Cadeira extensora",
-              "dose": "6 séries válidas · 6 repetições · Referência sua: 80 kg na última série"
+              "dose": "6 séries válidas · 6 repetições"
             },
             {
               "nome": "Cadeira adutora",
@@ -2173,5 +2173,1071 @@
         }
       ]
     }
+  },
+  "anarangel": {
+    "atual": {
+      "titulo": "Mês 1 de 6 (liberado)",
+      "divisoes": [
+        {
+          "letra": "A",
+          "nome": "Glúteo e posterior",
+          "exercicios": [
+            {
+              "nome": "Elevação de quadril com barra",
+              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima"
+            },
+            {
+              "nome": "Agachamento sumô no step com halteres",
+              "dose": "4 séries válidas · 6 repetições"
+            },
+            {
+              "nome": "Extensão de quadril na polia",
+              "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão"
+            },
+            {
+              "nome": "Abdução de quadril na máquina",
+              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8"
+            },
+            {
+              "nome": "Stiff belt squat",
+              "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos"
+            },
+            {
+              "nome": "Mesa flexora",
+              "dose": "3 séries válidas · 15 repetições"
+            },
+            {
+              "nome": "Bicicleta ergométrica",
+              "dose": "8 minutos · Ritmo firme, sem parar · Se eu escrever intervalado, alterne 1 minuto forte e 1 minuto leve"
+            }
+          ]
+        },
+        {
+          "letra": "B",
+          "nome": "Quadríceps, costas e bíceps",
+          "exercicios": [
+            {
+              "nome": "Agachamento no Smith",
+              "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, "
+            },
+            {
+              "nome": "Cadeira extensora",
+              "dose": "4 séries válidas · 10 repetições"
+            },
+            {
+              "nome": "Cadeira adutora",
+              "dose": "2 séries válidas · 12 repetições"
+            },
+            {
+              "nome": "Remada baixa triângulo",
+              "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé"
+            },
+            {
+              "nome": "Rosca Scott na máquina",
+              "dose": "1 série válida · 15 repetições"
+            }
+          ]
+        },
+        {
+          "letra": "C",
+          "nome": "Superiores + estímulo stiff",
+          "exercicios": [
+            {
+              "nome": "Puxada aberta com barra reta",
+              "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos"
+            },
+            {
+              "nome": "Face pull",
+              "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca martelo alternado no banco inclinado",
+              "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos"
+            },
+            {
+              "nome": "Rosca Scott na máquina",
+              "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos"
+            },
+            {
+              "nome": "Elevação lateral no banco 45",
+              "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Faça o máximo no banco inclinado, descanse 10 segundos, fique ereta no banco e faça mais o seu máximo · Quero a falha entre 16 e 18 repetições, não mais que isso"
+            },
+            {
+              "nome": "Tríceps testa com barra na polia baixa",
+              "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos"
+            },
+            {
+              "nome": "Stiff belt squat",
+              "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos"
+            }
+          ]
+        },
+        {
+          "letra": "D",
+          "nome": "Quadríceps, tríceps e ombro",
+          "exercicios": [
+            {
+              "nome": "Agachamento no Smith",
+              "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg"
+            },
+            {
+              "nome": "Cadeira extensora",
+              "dose": "6 séries válidas · 6 repetições"
+            },
+            {
+              "nome": "Elevação lateral unilateral na polia baixa",
+              "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra"
+            },
+            {
+              "nome": "Tríceps francês na polia com corda",
+              "dose": "2 séries válidas · 10 repetições"
+            }
+          ]
+        },
+        {
+          "letra": "E",
+          "nome": "Glúteo e posterior",
+          "exercicios": [
+            {
+              "nome": "Elevação de quadril com barra",
+              "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima"
+            },
+            {
+              "nome": "Agachamento sumô no step com halteres",
+              "dose": "6 séries válidas · 6 repetições · Carga pesada"
+            },
+            {
+              "nome": "Extensão de quadril na polia",
+              "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão"
+            },
+            {
+              "nome": "Abdução de quadril na máquina",
+              "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8"
+            },
+            {
+              "nome": "Stiff belt squat",
+              "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos"
+            },
+            {
+              "nome": "Mesa flexora",
+              "dose": "3 séries válidas · 20 repetições"
+            }
+          ]
+        },
+        {
+          "letra": "F",
+          "nome": "Quadríceps e cardio",
+          "exercicios": [
+            {
+              "nome": "Agachamento no Smith",
+              "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo"
+            },
+            {
+              "nome": "Agachamento hack com pés juntos",
+              "dose": "4 séries válidas · 6 repetições"
+            },
+            {
+              "nome": "Cadeira extensora",
+              "dose": "6 séries válidas · 6 repetições"
+            },
+            {
+              "nome": "Cadeira adutora",
+              "dose": "2 séries válidas · 12 repetições"
+            },
+            {
+              "nome": "Bicicleta ergométrica",
+              "dose": "10 minutos · Intervalado: 1 minuto forte e 1 minuto leve, alternando"
+            }
+          ]
+        }
+      ]
+    },
+    "futuros": [
+      {
+        "titulo": "Mês 2 de 6 — Densidade e bi-sets (bloqueado)",
+        "divisoes": [
+          {
+            "letra": "A",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "4 séries válidas · 6 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 15 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos intervalado: 1 minuto forte e 1 minuto leve"
+              }
+            ]
+          },
+          {
+            "letra": "B",
+            "nome": "Quadríceps, costas e bíceps",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12,  · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "4 séries válidas · 10 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Remada baixa triângulo",
+                "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série válida · 15 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "C",
+            "nome": "Superiores + estímulo stiff",
+            "exercicios": [
+              {
+                "nome": "Puxada aberta com barra reta",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Face pull",
+                "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Rosca martelo alternado no banco inclinado",
+                "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Elevação lateral no banco 45",
+                "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Faça o máximo no banco inclinado, descanse 10 segundos, fique ereta no banco e faça mais o seu máximo · Quero a falha entre 16 e 18 repetições, não mais que isso · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Tríceps testa com barra na polia baixa",
+                "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "D",
+            "nome": "Quadríceps, tríceps e ombro",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Elevação lateral unilateral na polia baixa",
+                "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Tríceps francês na polia com corda",
+                "dose": "2 séries válidas · 10 repetições · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "E",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "6 séries válidas · 6 repetições · Carga pesada · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 20 repetições · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "F",
+            "nome": "Quadríceps e cardio",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Agachamento hack com pés juntos",
+                "dose": "4 séries válidas · 6 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições · bi-set com o próximo exercício quando indicado por Felipe, descanso de 45 a 60 segundos"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos intervalado: 1 minuto forte e 1 minuto leve"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "titulo": "Mês 3 de 6 — Força pesada e drop-set (bloqueado)",
+        "divisoes": [
+          {
+            "letra": "A",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "4 séries válidas · 6 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 15 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos em ritmo firme"
+              }
+            ]
+          },
+          {
+            "letra": "B",
+            "nome": "Quadríceps, costas e bíceps",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12,  · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "4 séries válidas · 10 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Remada baixa triângulo",
+                "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série válida · 15 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "C",
+            "nome": "Superiores + estímulo stiff",
+            "exercicios": [
+              {
+                "nome": "Puxada aberta com barra reta",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Face pull",
+                "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Rosca martelo alternado no banco inclinado",
+                "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Elevação lateral no banco 45",
+                "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Faça o máximo no banco inclinado, descanse 10 segundos, fique ereta no banco e faça mais o seu máximo · Quero a falha entre 16 e 18 repetições, não mais que isso · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Tríceps testa com barra na polia baixa",
+                "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "D",
+            "nome": "Quadríceps, tríceps e ombro",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Elevação lateral unilateral na polia baixa",
+                "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Tríceps francês na polia com corda",
+                "dose": "2 séries válidas · 10 repetições · carga mais pesada nos principais, drop-set na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "E",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "6 séries válidas · 6 repetições · Carga pesada · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 20 repetições · carga mais pesada nos principais, drop-set na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "F",
+            "nome": "Quadríceps e cardio",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Agachamento hack com pés juntos",
+                "dose": "4 séries válidas · 6 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições · carga mais pesada nos principais, drop-set na última série dos isolados"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos em ritmo firme"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "titulo": "Mês 4 de 6 — Metabólico, tri-sets e rest-pause (bloqueado)",
+        "divisoes": [
+          {
+            "letra": "A",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "4 séries válidas · 6 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 15 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos intervalado: 40 segundos forte e 20 segundos leve"
+              }
+            ]
+          },
+          {
+            "letra": "B",
+            "nome": "Quadríceps, costas e bíceps",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12,  · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "4 séries válidas · 10 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Remada baixa triângulo",
+                "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série válida · 15 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "C",
+            "nome": "Superiores + estímulo stiff",
+            "exercicios": [
+              {
+                "nome": "Puxada aberta com barra reta",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Face pull",
+                "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Rosca martelo alternado no banco inclinado",
+                "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Elevação lateral no banco 45",
+                "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Faça o máximo no banco inclinado, descanse 10 segundos, fique ereta no banco e faça mais o seu máximo · Quero a falha entre 16 e 18 repetições, não mais que isso · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Tríceps testa com barra na polia baixa",
+                "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "D",
+            "nome": "Quadríceps, tríceps e ombro",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Elevação lateral unilateral na polia baixa",
+                "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Tríceps francês na polia com corda",
+                "dose": "2 séries válidas · 10 repetições · rest-pause na última série, descanso de cerca de 45 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "E",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "6 séries válidas · 6 repetições · Carga pesada · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 20 repetições · rest-pause na última série, descanso de cerca de 45 segundos"
+              }
+            ]
+          },
+          {
+            "letra": "F",
+            "nome": "Quadríceps e cardio",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Agachamento hack com pés juntos",
+                "dose": "4 séries válidas · 6 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições · rest-pause na última série, descanso de cerca de 45 segundos"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos intervalado: 40 segundos forte e 20 segundos leve"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "titulo": "Mês 5 de 6 — Unilateral, amplitude e tempo lento (bloqueado)",
+        "divisoes": [
+          {
+            "letra": "A",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "4 séries válidas · 6 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 15 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos intervalado: 1 minuto forte e 1 minuto leve"
+              }
+            ]
+          },
+          {
+            "letra": "B",
+            "nome": "Quadríceps, costas e bíceps",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12,  · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "4 séries válidas · 10 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Remada baixa triângulo",
+                "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série válida · 15 repetições· descida em 3 segundos e pico de contração mantido"
+              }
+            ]
+          },
+          {
+            "letra": "C",
+            "nome": "Superiores + estímulo stiff",
+            "exercicios": [
+              {
+                "nome": "Puxada aberta com barra reta",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Face pull",
+                "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Rosca martelo alternado no banco inclinado",
+                "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Elevação lateral no banco 45",
+                "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Faça o máximo no banco inclinado, descanse 10 segundos, fique ereta no banco e faça mais o seu máximo · Quero a falha entre 16 e 18 repetições, não mais que isso · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Tríceps testa com barra na polia baixa",
+                "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos · descida em 3 segundos e pico de contração mantido"
+              }
+            ]
+          },
+          {
+            "letra": "D",
+            "nome": "Quadríceps, tríceps e ombro",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Elevação lateral unilateral na polia baixa",
+                "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Tríceps francês na polia com corda",
+                "dose": "2 séries válidas · 10 repetições · descida em 3 segundos e pico de contração mantido"
+              }
+            ]
+          },
+          {
+            "letra": "E",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "6 séries válidas · 6 repetições · Carga pesada · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 20 repetições · descida em 3 segundos e pico de contração mantido"
+              }
+            ]
+          },
+          {
+            "letra": "F",
+            "nome": "Quadríceps e cardio",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Agachamento hack com pés juntos",
+                "dose": "4 séries válidas · 6 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições · descida em 3 segundos e pico de contração mantido"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "10 minutos intervalado: 1 minuto forte e 1 minuto leve"
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "titulo": "Mês 6 de 6 — Pico (bloqueado)",
+        "divisoes": [
+          {
+            "letra": "A",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "4 séries válidas · 6 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 15 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "12 minutos intervalado: 40 segundos forte e 20 segundos leve"
+              }
+            ]
+          },
+          {
+            "letra": "B",
+            "nome": "Quadríceps, costas e bíceps",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12,  · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "4 séries válidas · 10 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Remada baixa triângulo",
+                "dose": "1 série válida · 15 repetições· Foco no latíssimo, cotovelo colado na cintura, cabeça em pé · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série válida · 15 repetições· força combinada, drop-set duplo na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "C",
+            "nome": "Superiores + estímulo stiff",
+            "exercicios": [
+              {
+                "nome": "Puxada aberta com barra reta",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Face pull",
+                "dose": "3 séries válidas · 12 repetições· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Rosca martelo alternado no banco inclinado",
+                "dose": "3 séries válidas · 12 repetições alternando os lados· Mesma carga e repetições em todas as séries · Descanso de 60 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Rosca Scott na máquina",
+                "dose": "1 série de 12 repetições · 1 série de 10 repetições · 1 série de 8 repetições · Aumente a carga e diminua as repetições · Descanso de 90 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Elevação lateral no banco 45",
+                "dose": "3 séries até o máximo · Falhar em torno de 16 repetições· Faça o máximo no banco inclinado, descanse 10 segundos, fique ereta no banco e faça mais o seu máximo · Quero a falha entre 16 e 18 repetições, não mais que isso · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Tríceps testa com barra na polia baixa",
+                "dose": "5 séries válidas · 6 a 8 repetições · Carga média · Descanso de 140 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 10 repetições· Descanso de 140 segundos · força combinada, drop-set duplo na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "D",
+            "nome": "Quadríceps, tríceps e ombro",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "1 série de aquecimento muito leve, até embaixo, alongando o máximo das fibras · 6 séries válidas · 6 a 8 repetições· Ou substitua por agachamento hack 3x12, referência 70 kg · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Elevação lateral unilateral na polia baixa",
+                "dose": "2 séries válidas · 10 repetições de cada lado · Pegada neutra · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Tríceps francês na polia com corda",
+                "dose": "2 séries válidas · 10 repetições · força combinada, drop-set duplo na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "E",
+            "nome": "Glúteo e posterior",
+            "exercicios": [
+              {
+                "nome": "Elevação de quadril com barra",
+                "dose": "2 séries médias, mesmo peso · 4 séries pesadas, subindo a carga · 12 repetições · Pico de contração de 1,5 segundo em cima· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Agachamento sumô no step com halteres",
+                "dose": "6 séries válidas · 6 repetições · Carga pesada · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Extensão de quadril na polia",
+                "dose": "4 séries válidas · 8 repetições de cada lado· Coloque um step no pé que está no chão · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Abdução de quadril na máquina",
+                "dose": "1 série de aquecimento bem leve · 4 séries válidas · 8 repetições · Peso que não te permita fazer mais que 8· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Stiff belt squat",
+                "dose": "4 séries válidas · 6 a 8 repetições· Descanso de 140 segundos · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Mesa flexora",
+                "dose": "3 séries válidas · 20 repetições · força combinada, drop-set duplo na última série dos isolados"
+              }
+            ]
+          },
+          {
+            "letra": "F",
+            "nome": "Quadríceps e cardio",
+            "exercicios": [
+              {
+                "nome": "Agachamento no Smith",
+                "dose": "6 séries válidas · 6 a 8 repetições· Mantenha o alinhamento de pés e joelhos exatamente igual ao vídeo · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Agachamento hack com pés juntos",
+                "dose": "4 séries válidas · 6 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira extensora",
+                "dose": "6 séries válidas · 6 repetições· força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Cadeira adutora",
+                "dose": "2 séries válidas · 12 repetições · força combinada, drop-set duplo na última série dos isolados"
+              },
+              {
+                "nome": "Bicicleta ergométrica",
+                "dose": "12 minutos intervalado: 40 segundos forte e 20 segundos leve"
+              }
+            ]
+          }
+        ]
+      }
+    ]
   }
 }

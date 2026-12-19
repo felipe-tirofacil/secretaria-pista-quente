@@ -104,6 +104,14 @@ const ALUNAS: Record<
     mesAtual: "Treino atual",
     idade: "46 anos",
   },
+  anarangel: {
+    nome: "Ana Carolina Rangel",
+    treinos: ["A", "B", "C", "D", "E", "F"],
+    frequenciaSemana: 6,
+    objetivo: "Emagrecimento",
+    mesAtual: "Mês 1 de 6",
+    idade: "25 anos",
+  },
 };
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
@@ -965,6 +973,50 @@ function cadastrarEduardoAlves(): { concluidaEm: string } {
   return resultado;
 }
 const CADASTRO_EDUARDO_ALVES = cadastrarEduardoAlves();
+// Cadastro da Ana Carolina Rangel, montado em 18/12/2026 a partir do
+// PDF do último treino e do print do MFIT: objetivo emagrecimento,
+// plano de 6 meses com dificuldade subindo mês a mês, mês 1 liberado
+// e meses 2 a 6 bloqueados. Roda uma única vez.
+const CADASTRO_ANA_RANGEL_FILE = join(DATA_DIR, "mago-cadastro-ana-rangel-20261218.json");
+function cadastrarAnaRangel(): { concluidaEm: string } {
+  try {
+    if (existsSync(CADASTRO_ANA_RANGEL_FILE))
+      return JSON.parse(readFileSync(CADASTRO_ANA_RANGEL_FILE, "utf8")) as { concluidaEm: string };
+  } catch {}
+  const usuario = "anarangel";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) perfis[usuario] = {};
+  if (!perfis[usuario].nascimento) {
+    perfis[usuario] = {
+      ...perfis[usuario],
+      whatsapp: perfis[usuario].whatsapp ?? "5522998687829",
+      nascimento: "2001-11-22",
+      email: "anacarolinarangelnetto@gmail.com",
+      idade: "25 anos",
+      altura: perfis[usuario].altura ?? "",
+      peso: perfis[usuario].peso ?? "",
+      observacoes:
+        "Objetivo: emagrecimento. Nível intermediário. Cadastro no MFIT em 15/11/2025. Plano de 6 meses montado em 18/12/2026 a partir do último treino, mês 1 liberado e meses 2 a 6 bloqueados com dificuldade subindo mês a mês. Plano e vencimento a definir com Felipe.",
+      atualizadoEm: new Date().toISOString(),
+    };
+  }
+  savePerfis(perfis);
+  const users = loadUsers();
+  if (!users[usuario]?.senhaHash) {
+    users[usuario] = {
+      ...users[usuario],
+      senhaHash: "2d771a0cbf9ce4d6599fe4336d757906:ec2750cab2467cd9678ce7b1bc5f6cd836599baaecc8debea72a8ac25e00119b378ca7b5477e04fe0e3bed8cf3307c26e03bd74468c17a2046575541ad1528c5",
+      atualizadoEm: new Date().toISOString(),
+    };
+    saveUsers(users);
+  }
+  const resultado = { concluidaEm: new Date().toISOString() };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_ANA_RANGEL_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_ANA_RANGEL = cadastrarAnaRangel();
+
 // Limpeza única pedida por Felipe em 18/12/2026, às 23:32: zerar os
 // dados de teste gerados na conta da Vitória naquela noite, quando ele
 // entrou para conferir o layout, iniciou um treino e finalizou. Apaga
@@ -1097,6 +1149,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   ...(process.env.MAGO_EDUARDOALVES_VALID_UNTIL
     ? { eduardoalves: Date.parse(process.env.MAGO_EDUARDOALVES_VALID_UNTIL) }
     : {}),
+  // Ana Carolina Rangel: plano e vencimento ainda não informados por
+  // Felipe; sem data, não bloqueia. Financeiro a definir no painel.
+  ...(process.env.MAGO_ANARANGEL_VALID_UNTIL
+    ? { anarangel: Date.parse(process.env.MAGO_ANARANGEL_VALID_UNTIL) }
+    : {}),
 };
 // Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
 // A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
@@ -1125,6 +1182,9 @@ const SETUP_CODE_HASH: Record<string, string | undefined> = {
   eduardoalves:
     process.env.MAGO_EDUARDOALVES_SETUP_CODE_HASH ??
     "e93d8135d96994b24bcb822938765811:dda397ccd557ff73f190898ad1e341808943f9221352b04b1b99eeaa4191d9318e34fe923c1df1e1e28c4c4495aab6cb39dbf64b6013e7718167791858f3f1af",
+  anarangel:
+    process.env.MAGO_ANARANGEL_SETUP_CODE_HASH ??
+    "2d771a0cbf9ce4d6599fe4336d757906:ec2750cab2467cd9678ce7b1bc5f6cd836599baaecc8debea72a8ac25e00119b378ca7b5477e04fe0e3bed8cf3307c26e03bd74468c17a2046575541ad1528c5",
   // Painel do Felipe: código de primeiro acesso entregue só a ele;
   // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
   felipecruz:
@@ -1225,7 +1285,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "vitoria-teste-zerado-20261218", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "ana-rangel-20261218", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1899,6 +1959,24 @@ const server = Bun.serve({
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, "eduardoalves", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+
+    // Comparativo dos GIFs da Ana Carolina Rangel para conferência do
+    // Felipe: endereço não listado, sem link a partir do site. Os GIFs
+    // são os mesmos arquivos da página dela.
+    if (path === "/comparativo-anarangel-7f3k9x" || path.startsWith("/comparativo-anarangel-7f3k9x/")) {
+      const resto = path.slice("/comparativo-anarangel-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-anarangel-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-anarangel", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "anarangel", resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
