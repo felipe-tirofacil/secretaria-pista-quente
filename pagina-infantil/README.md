@@ -122,3 +122,18 @@ e passa a valer no lugar das variáveis.
   estrelas/moedas uma única vez por parte; aprovações, configurações e o
   "zerar" exigem login do pai.
 - Cabeçalhos `noindex`, CSP sem origens externas, `X-Frame-Options: DENY`.
+
+## Botão de atualizar e som (19/12/2026)
+
+- Botões discretos no canto superior esquerdo: atualizar (recarrega
+  furando o cache, mantendo o login; avisa se houver texto ou foto ainda
+  não enviados) e som (pausa e retoma a trilha).
+- Trilha infantil instrumental suave gerada no aparelho (WebAudio, sem
+  arquivo externo), em loop, só depois do primeiro toque e do login;
+  abaixa durante os áudios de palavra e frase. Barulhinhos curtos nos
+  botões, com sons próprios para acerto, erro gentil, estrela, moeda,
+  aprovação e abrir/fechar janela.
+- No painel do pai, em Configurações, o interruptor "Som do aplicativo"
+  liga e desliga trilha e barulhinhos daquele perfil; a escolha fica
+  salva no servidor (`soundOn`) e a criança não consegue religar pelo
+  botão de som o que o pai desligou.
