@@ -112,6 +112,13 @@ const ALUNAS: Record<
     mesAtual: "Mês 1 de 6",
     idade: "25 anos",
   },
+  leonardoteixeira: {
+    nome: "Leonardo Teixeira",
+    treinos: ["A", "B", "C", "D", "E"],
+    frequenciaSemana: 5,
+    objetivo: "Redução de gordura e construção de massa magra",
+    mesAtual: "Treino atual",
+  },
 };
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
@@ -1016,6 +1023,49 @@ function cadastrarAnaRangel(): { concluidaEm: string } {
   return resultado;
 }
 const CADASTRO_ANA_RANGEL = cadastrarAnaRangel();
+// Cadastro do Leonardo Teixeira, montado em 19/12/2026 a pedido de
+// Felipe: objetivo redução de gordura e construção de massa magra,
+// voltou a treinar há 1 mês, corpo inteiro nos 5 dias, carga alta com
+// progressão. E-mail, WhatsApp, nascimento e idade ainda não foram
+// enviados por Felipe: ficam em branco para completar depois, sem
+// inventar dado. Roda uma única vez.
+const CADASTRO_LEONARDO_TEIXEIRA_FILE = join(DATA_DIR, "mago-cadastro-leonardo-teixeira-20261219.json");
+function cadastrarLeonardoTeixeira(): { concluidaEm: string } {
+  try {
+    if (existsSync(CADASTRO_LEONARDO_TEIXEIRA_FILE))
+      return JSON.parse(readFileSync(CADASTRO_LEONARDO_TEIXEIRA_FILE, "utf8")) as { concluidaEm: string };
+  } catch {}
+  const usuario = "leonardoteixeira";
+  const perfis = loadPerfis();
+  if (!perfis[usuario]) {
+    perfis[usuario] = {
+      whatsapp: "",
+      nascimento: "",
+      email: "",
+      idade: "",
+      altura: "",
+      peso: "",
+      observacoes:
+        "Objetivo: redução de gordura e construção de massa magra. Voltou a treinar há 1 mês. Treino montado em 19/12/2026: corpo inteiro nos 5 dias, com ênfase diferente em cada dia, carga alta sempre com progressão. Faltam e-mail, WhatsApp, data de nascimento e idade, que Felipe vai enviar depois. Plano e vencimento a definir com Felipe. Capa de 3 fotos instalada em 19/12/2026.",
+      atualizadoEm: new Date().toISOString(),
+    };
+    savePerfis(perfis);
+  }
+  const users = loadUsers();
+  if (!users[usuario]?.senhaHash) {
+    users[usuario] = {
+      ...users[usuario],
+      senhaHash: "2c6a0cc4ab73861aa1ad2b432055fa14:af43d1d6eb63dd2b1fe3da29a17d870c04a592094e3100d05c1a62c8fcdc9854f5281a71e5df3651cd0388034da7de4d6797161a34df11696e01d74ada832f60",
+      atualizadoEm: new Date().toISOString(),
+    };
+    saveUsers(users);
+  }
+  const resultado = { concluidaEm: new Date().toISOString() };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(CADASTRO_LEONARDO_TEIXEIRA_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const CADASTRO_LEONARDO_TEIXEIRA = cadastrarLeonardoTeixeira();
 
 // Limpeza única pedida por Felipe em 18/12/2026, às 23:32: zerar os
 // dados de teste gerados na conta da Vitória naquela noite, quando ele
@@ -1154,6 +1204,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   ...(process.env.MAGO_ANARANGEL_VALID_UNTIL
     ? { anarangel: Date.parse(process.env.MAGO_ANARANGEL_VALID_UNTIL) }
     : {}),
+  // Leonardo Teixeira: plano e vencimento ainda não informados por
+  // Felipe; sem data, não bloqueia. Financeiro a definir no painel.
+  ...(process.env.MAGO_LEONARDOTEIXEIRA_VALID_UNTIL
+    ? { leonardoteixeira: Date.parse(process.env.MAGO_LEONARDOTEIXEIRA_VALID_UNTIL) }
+    : {}),
 };
 // Códigos de primeiro acesso por aluna, guardados só como hash scrypt.
 // A Vitória usa a variável MAGO_SETUP_CODE_HASH; a Thamyres tem o hash
@@ -1185,6 +1240,9 @@ const SETUP_CODE_HASH: Record<string, string | undefined> = {
   anarangel:
     process.env.MAGO_ANARANGEL_SETUP_CODE_HASH ??
     "2d771a0cbf9ce4d6599fe4336d757906:ec2750cab2467cd9678ce7b1bc5f6cd836599baaecc8debea72a8ac25e00119b378ca7b5477e04fe0e3bed8cf3307c26e03bd74468c17a2046575541ad1528c5",
+  leonardoteixeira:
+    process.env.MAGO_LEONARDOTEIXEIRA_SETUP_CODE_HASH ??
+    "2c6a0cc4ab73861aa1ad2b432055fa14:af43d1d6eb63dd2b1fe3da29a17d870c04a592094e3100d05c1a62c8fcdc9854f5281a71e5df3651cd0388034da7de4d6797161a34df11696e01d74ada832f60",
   // Painel do Felipe: código de primeiro acesso entregue só a ele;
   // aqui fica apenas o hash. Ele cria a própria senha no primeiro acesso.
   felipecruz:
@@ -1285,7 +1343,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "ana-rangel-20261218", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leonardo-teixeira-20261219", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1977,6 +2035,23 @@ const server = Bun.serve({
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, "anarangel", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    // Comparativo dos GIFs do Leonardo Teixeira para conferência do
+    // Felipe: endereço não listado, sem link a partir do site. Os GIFs
+    // são os mesmos arquivos da página dele.
+    if (path === "/comparativo-leonardoteixeira-7f3k9x" || path.startsWith("/comparativo-leonardoteixeira-7f3k9x/")) {
+      const resto = path.slice("/comparativo-leonardoteixeira-7f3k9x".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/comparativo-leonardoteixeira-7f3k9x/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "comparativo-leonardoteixeira", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "leonardoteixeira", resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });

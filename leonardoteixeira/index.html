@@ -1,0 +1,1993 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="mago-versao" content="leonardo-20261219-1">
+<script>window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});</script>
+<link rel="icon" type="image/png" href="/assets/icon-192.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MAGO">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<title>Treino do Leonardo — TEAM MAGO</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#f2f5f8; --card:#ffffff; --card2:#f7fafc; --ink:#1d2f42; --muted:#63758a;
+  --plum:#21394f; --plum-soft:#e3edf6; --terra:#1f8fe8; --terra-soft:#e1f0fd;
+  --sage:#527a5b; --sage-soft:#e7f0e8; --line:#dde6ee;
+  --danger:#9c2f2f; --danger-bg:#fbeae8;
+  --shadow:0 6px 20px rgba(30,52,72,.08);
+  --radius:18px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--bg:#101c28;--card:#1a2a3a;--card2:#203447;--ink:#eef4fa;--muted:#a9bccd;
+  --plum:#cfe3f5;--plum-soft:#27425c;--terra:#5db4f5;--terra-soft:#1d3a52;
+  --sage:#a8c8ad;--sage-soft:#2c3d2f;--line:#2e465e;--danger:#ffb3a7;--danger-bg:#472a2a;
+  --shadow:0 6px 20px rgba(0,0,0,.3)}
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background-color:var(--bg);background-image:url("assets/fundo-masculino-claro-v2.webp");background-repeat:repeat;background-position:center top;background-size:520px auto;color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;font-size:16px;line-height:1.5;
+  padding-bottom:max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px))}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,a:focus-visible{outline:2px solid var(--terra);outline-offset:2px}
+svg{display:block}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 128px}
+.hidden{display:none!important}
+
+
+/* ---------- capa da aluna ---------- */
+.capa-wrap{position:relative;line-height:0}
+.capa-aluna{display:block;width:100%;height:auto;aspect-ratio:1920/900;object-fit:cover}
+.logo-mago{position:absolute;left:14px;bottom:14px;width:52px;height:52px;border-radius:50%;display:block;border:2px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+.btn-sair{position:absolute;top:12px;right:12px;z-index:5;display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;background:rgba(0,0,0,.55);color:#fff;font-size:.85rem;font-weight:700;line-height:1;text-decoration:none;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35)}
+.btn-sair svg{width:16px;height:16px}
+/* botão discreto de atualizar a página (modo aplicativo instalado) */
+.capa-acoes{position:absolute;top:12px;right:12px;z-index:5;display:flex;align-items:center;gap:8px}
+.capa-acoes .btn-sair{position:static}
+.btn-atualizar{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;backdrop-filter:blur(6px);border:1px solid rgba(255,255,255,.35);cursor:pointer}
+.btn-atualizar svg{width:16px;height:16px}
+.btn-atualizar:active{transform:scale(.94)}
+.btn-atualizar.girando svg{animation:atualizar-girar .8s linear infinite}
+@keyframes atualizar-girar{to{transform:rotate(360deg)}}
+
+/* ---------- saudação abaixo da capa ---------- */
+.topo{background:transparent;color:var(--ink);padding:16px 16px 4px;text-align:center}
+@media (prefers-color-scheme:dark){body{background-image:url("assets/fundo-masculino-claro-v2-escuro.webp")}}
+
+.topo-ola{font-size:1.35rem;font-weight:800;margin:0;line-height:1.2}
+.topo-validade{color:var(--muted);font-size:.78rem;margin:5px 0 0;font-weight:600;opacity:.82}
+/* ---------- frequência da semana (faixa estreita abaixo da capa) ---------- */
+.freq{max-width:980px;margin:10px auto 2px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);padding:8px 14px 7px;display:flex;align-items:center;gap:12px;text-align:left}
+.freq-rotulo{flex:0 0 auto;line-height:1.15}
+.freq-rotulo strong{display:block;font-size:.72rem;font-weight:800;letter-spacing:.04em;text-transform:uppercase;color:var(--plum)}
+.freq-rotulo span{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-top:1px;white-space:nowrap}
+.freq-dias{flex:1;display:flex;justify-content:space-between;max-width:340px;margin-left:auto}
+.freq-dia{display:flex;flex-direction:column;align-items:center;gap:2px}
+.freq-circulo{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--terra);
+  display:grid;place-items:center;color:transparent;background:transparent}
+.freq-circulo svg{width:13px;height:13px}
+.freq-dia.feito .freq-circulo{background:var(--terra);color:#fff}
+.freq-dia.andamento .freq-circulo{border-color:#c9a227;background:color-mix(in srgb,#c9a227 18%,transparent)}
+.freq-dia.hoje .freq-letra{color:var(--terra);font-weight:800}
+.freq-letra{font-size:.66rem;font-weight:700;color:var(--muted);line-height:1}
+@media(max-width:420px){.freq{gap:8px;padding:8px 10px 7px}.freq-circulo{width:22px;height:22px}}
+
+
+/* ---------- guias ---------- */
+.guias{position:sticky;top:0;z-index:40;background:color-mix(in srgb,var(--bg) 92%,transparent);
+  backdrop-filter:blur(10px);padding:10px 16px 4px}
+.guias-inner{max-width:980px;margin:0 auto;display:grid;grid-template-columns:repeat(4,1fr);gap:4px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:var(--shadow)}
+.guias-mais{max-width:980px;margin:8px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:4px;
+  background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:var(--shadow);
+  animation:panel-in .18s ease-out}
+.guias-mais[hidden]{display:none}
+.guia-mais-btn svg{width:22px;height:22px}
+.guia-btn{border:0;background:transparent;color:var(--muted);border-radius:12px;min-height:52px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-weight:700;font-size:.72rem;padding:6px 1px;min-width:0;white-space:nowrap}
+.guia-btn svg{width:20px;height:20px}
+.guia-btn[aria-selected="true"]{background:var(--terra);color:#fff}
+
+/* ---------- base ---------- */
+section{margin-top:26px}
+.guia-panel>section:first-child{margin-top:18px}
+.guia-panel[data-panel="treino"]>section:first-child{margin-top:4px}
+h1,h2,h3{margin:0;text-align:center;color:var(--plum);line-height:1.2;letter-spacing:-.01em}
+h1{font-size:1.75rem;font-weight:800}
+h2{font-size:1.45rem;font-weight:800}
+h2.titulo-guia{display:flex;align-items:center;justify-content:center;gap:9px}
+h2.titulo-guia svg{width:24px;height:24px;color:var(--terra);flex:none}
+h3{font-size:1.08rem;font-weight:800}
+.sec-intro{color:var(--muted);text-align:center;max-width:640px;margin:8px auto 16px}
+.btn{display:block;width:100%;border-radius:14px;padding:14px 16px;font-weight:800;font-size:1rem;
+  text-align:center;text-decoration:none;min-height:52px}
+.btn-primary{border:0;background:var(--terra);color:#fff}
+.btn-ghost{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn-stack{display:grid;gap:10px;margin-top:18px}
+
+/* ---------- início ---------- */
+.hero{max-width:980px;margin:18px auto 0;padding:0 16px}
+.hero-card{background:var(--card);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);padding:28px 20px 22px;text-align:center}
+.avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+  background:var(--plum-soft);color:var(--plum);font-weight:800;font-size:1.35rem;letter-spacing:.02em}
+.hero-sub{color:var(--terra);font-weight:800;margin:6px 0 0;font-size:.95rem}
+.lead{color:var(--muted);max-width:600px;margin:12px auto 0}
+.profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
+@media(min-width:700px){.profile-grid{grid-template-columns:repeat(4,1fr)}}
+.profile-item{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 8px}
+.profile-item strong{display:block;font-size:1.15rem;color:var(--plum);line-height:1.15}
+.profile-item span{display:block;color:var(--muted);font-size:.85rem;font-weight:700;margin-top:3px}
+.info-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:10px}
+@media(min-width:700px){.info-grid{grid-template-columns:repeat(3,1fr)}}
+.info-item{background:var(--sage-soft);border:1px solid var(--line);border-radius:14px;
+  padding:12px 10px;font-weight:700;font-size:.92rem;display:flex;align-items:center;justify-content:center;text-align:center}
+.info-item.hot{background:var(--terra-soft)}
+
+/* ---------- regras ---------- */
+.rules{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:700px){.rules{grid-template-columns:1fr 1fr}}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 16px;text-align:center;box-shadow:var(--shadow)}
+.rule-icon{width:44px;height:44px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;
+  background:var(--plum-soft);color:var(--plum)}
+.rule-icon svg{width:22px;height:22px}
+.rule strong{display:block;color:var(--plum);font-size:1rem;margin-bottom:5px}
+.rule p{margin:0;color:var(--muted);font-size:.95rem}
+.effort{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:18px 16px;margin-top:10px;text-align:center;box-shadow:var(--shadow)}
+.effort strong{color:var(--plum)}
+.scale{display:flex;gap:3px;margin:14px 0 6px}
+.scale span{flex:1;height:30px;border-radius:8px;background:var(--card2);border:1px solid var(--line);
+  display:grid;place-items:center;font-weight:800;font-size:.82rem;color:var(--muted)}
+.scale span.on{background:var(--terra);border-color:var(--terra);color:#fff}
+.scale-labels{display:flex;justify-content:space-between;gap:12px;color:var(--muted);font-size:.82rem;font-weight:700}
+.effort p{margin:10px 0 0;color:var(--muted)}
+.check-list{list-style:none;padding:0;margin:0;display:grid;gap:10px}
+.check-list li{background:var(--card);border:1px solid var(--line);border-radius:14px;
+  padding:14px 16px;text-align:center;color:var(--muted);box-shadow:var(--shadow)}
+.check-list li strong{color:var(--ink)}
+.check-list li::before{content:"✓";display:grid;place-items:center;width:24px;height:24px;margin:0 auto 8px;
+  border-radius:50%;background:var(--sage-soft);color:var(--sage);font-weight:800;font-size:.85rem}
+
+/* ---------- treino ---------- */
+.tabs{display:flex;justify-content:center;gap:5px;width:fit-content;max-width:100%;margin:0 auto;
+  position:sticky;top:76px;z-index:30;background:rgba(255,255,255,.94);border:1px solid var(--line);
+  border-radius:999px;padding:3px;box-shadow:0 8px 22px rgba(20,42,64,.10);backdrop-filter:blur(10px)}
+.tab{border:0;background:transparent;color:var(--muted);border-radius:999px;padding:7px 0;
+  width:54px;font-weight:800;font-size:.95rem;line-height:1;min-height:40px;cursor:pointer;
+  transition:background .18s ease,color .18s ease,transform .18s ease}
+.tab:active{transform:scale(.96)}
+.tab[aria-selected="true"]{background:var(--terra);color:#fff}
+/* ---------- cronômetro flutuante ---------- */
+.fab-wrap{position:fixed;right:16px;z-index:80;
+  bottom:calc(16px + max(env(safe-area-inset-bottom,0px),var(--bottom-padding,0px)));
+  display:flex;flex-direction:column;align-items:flex-end;gap:12px}
+.fab{position:relative;overflow:hidden;border:0;border-radius:999px;min-height:64px;
+  padding:8px 20px 8px 16px;background:color-mix(in srgb,var(--terra) 88%,#000);color:#fff;
+  display:flex;align-items:center;gap:11px;text-align:left;
+  box-shadow:0 12px 30px color-mix(in srgb,var(--terra) 45%,transparent),0 2px 8px rgba(0,0,0,.28)}
+.fab svg{width:27px;height:27px;color:#fff;flex:none}
+.fab-text{display:flex;flex-direction:column;line-height:1.1}
+.fab-text small{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:rgba(255,255,255,.85)}
+.fab-text strong{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em}
+.fab-bar{position:absolute;left:0;bottom:0;height:5px;background:#fff;width:var(--p,100%);
+  transition:width .25s linear}
+.fab.running{background:color-mix(in srgb,var(--terra) 72%,#000)}
+.fab.done{background:#2e7d4f;animation:fab-pulse 1s ease-in-out 6}
+.fab.done svg{color:#b9f0cd}
+.fab.done .fab-bar{background:#7ee2a3}
+@keyframes fab-pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.timer-panel{width:min(330px,calc(100vw - 32px));background:color-mix(in srgb,var(--terra) 88%,#000);color:#fff;
+  border:1px solid rgba(255,255,255,.14);border-radius:24px;padding:18px;
+  box-shadow:0 22px 50px color-mix(in srgb,var(--terra) 45%,transparent);animation:panel-in .22s ease-out}
+@keyframes panel-in{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
+.timer-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.timer-head strong{font-size:1.02rem;font-weight:800}
+.timer-close{border:0;background:rgba(255,255,255,.12);color:#fff;width:38px;height:38px;
+  border-radius:50%;display:grid;place-items:center;flex:none}
+.timer-close svg{width:18px;height:18px}
+.timer-ring{position:relative;width:196px;height:196px;margin:14px auto 4px}
+.timer-ring svg{width:196px;height:196px;transform:rotate(-90deg)}
+.ring-track{fill:none;stroke:rgba(255,255,255,.14);stroke-width:11}
+.ring-progress{fill:none;stroke:#fff;stroke-width:11;stroke-linecap:round;
+  transition:stroke-dashoffset .25s linear}
+.timer-panel.done .ring-progress{stroke:#7ee2a3}
+.timer-center{position:absolute;inset:0;display:flex;flex-direction:column;
+  align-items:center;justify-content:center;gap:2px}
+.timer-time{font-size:3.1rem;font-weight:800;line-height:1;font-variant-numeric:tabular-nums}
+.timer-status{color:rgba(255,255,255,.88);font-weight:700;font-size:.74rem;line-height:1.2;text-align:center;max-width:150px;padding:0 4px}
+.timer-panel.done .timer-status{color:#b9f0cd}
+.timer-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:14px}
+.preset{border:1.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.07);color:#fff;
+  border-radius:14px;padding:10px 4px;min-height:56px;font-weight:800;line-height:1.15}
+.preset small{display:block;color:rgba(255,255,255,.85);font-size:.72rem;font-weight:700}
+.preset[aria-pressed="true"]{background:#fff;border-color:#fff;color:var(--terra)}
+.preset[aria-pressed="true"] small{color:var(--terra)}
+.timer-controls{display:grid;grid-template-columns:1.5fr 1fr;gap:8px;margin-top:10px}
+.timer-main{border:0;background:#fff;color:var(--terra);border-radius:14px;padding:14px 10px;
+  font-weight:800;font-size:1.02rem;min-height:54px}
+.timer-reset{border:1.5px solid rgba(255,255,255,.28);background:transparent;color:#fff;
+  border-radius:14px;padding:14px 10px;font-weight:800;min-height:54px}
+.timer-hint{color:rgba(255,255,255,.78);text-align:center;font-size:.85rem;margin:12px 0 0}
+.workout-title{margin-top:22px;scroll-margin-top:150px}
+.workout-title span{color:var(--terra)}
+.grid{display:grid;grid-template-columns:1fr;gap:14px;margin-top:14px}
+@media(min-width:820px){.grid{grid-template-columns:1fr 1fr}.grid.single{grid-template-columns:1fr}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:20px;overflow:hidden;box-shadow:var(--shadow)}
+.gifbox{position:relative;aspect-ratio:1/1;background:#fff}
+.gifbox img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;display:block}
+.gif-tag{position:absolute;top:10px;left:10px;z-index:2;background:rgba(255,255,255,.94);color:#21394f;
+  border-radius:999px;padding:4px 11px;font-size:.76rem;font-weight:800;pointer-events:none}
+.ex-head{padding:16px 16px 12px;text-align:center}
+.ex-head .num{margin-bottom:8px}
+.card-body{padding:14px 16px 16px;text-align:center}
+.num{width:34px;height:34px;border-radius:50%;background:var(--terra);color:#fff;
+  display:grid;place-items:center;font-weight:800;margin:0 auto 10px;font-size:.95rem}
+.num svg{width:17px;height:17px}
+.alias{color:var(--terra);font-weight:800;font-size:.92rem;margin:5px 0 0}
+.for{color:var(--muted);margin:7px auto 0;max-width:520px;font-size:.96rem}
+.dose{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;margin:14px 0 4px}
+.dose span{background:var(--terra-soft);border-radius:999px;padding:5px 12px;font-weight:800;font-size:.86rem}
+ol.steps{list-style:none;counter-reset:passo;margin:12px 0 0;padding:0;display:grid;gap:8px}
+ol.steps li{counter-increment:passo;background:var(--card2);border:1px solid var(--line);
+  border-radius:14px;padding:12px 14px;color:var(--ink);font-size:.97rem}
+ol.steps li::before{content:counter(passo);display:grid;place-items:center;width:24px;height:24px;
+  margin:0 auto 7px;border-radius:50%;background:var(--plum-soft);color:var(--plum);
+  font-weight:800;font-size:.82rem}
+.mini{display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px}
+@media(min-width:520px){.mini{grid-template-columns:1fr 1fr}}
+.mini div{background:var(--card2);border:1px solid var(--line);border-radius:14px;
+  padding:12px 14px;color:var(--muted);font-size:.94rem}
+.mini strong{display:block;color:var(--plum);margin-bottom:4px}
+.adapt{color:var(--muted);margin:12px auto 0;max-width:520px;font-size:.95rem}
+.adapt strong{color:var(--ink)}
+.sets{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);gap:5px;margin-top:12px;width:100%;max-width:100%;box-sizing:border-box}
+.set-btn{position:relative;border:1px solid var(--line);background:linear-gradient(180deg,var(--card),var(--card2));
+  color:var(--muted);border-radius:14px;padding:7px 1px 6px;min-height:52px;min-width:0;width:100%;box-sizing:border-box;cursor:pointer;overflow:hidden;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;
+  box-shadow:0 2px 8px rgba(20,45,70,.07);transition:transform .12s ease,background .15s ease,color .15s ease,border-color .15s ease}
+.set-btn:active{transform:scale(.96)}
+.set-btn .set-num,.set-btn .set-reps{pointer-events:none}
+.set-btn .set-num{font-size:.58rem;font-weight:800;letter-spacing:.02em;text-transform:uppercase;opacity:.85;white-space:nowrap}
+.set-btn .set-reps{font-size:.86rem;font-weight:900;color:var(--ink);line-height:1.05;white-space:nowrap}
+.set-btn.done{background:linear-gradient(135deg,var(--terra),#1573c4);border-color:transparent;color:#fff;
+  box-shadow:0 6px 16px rgba(31,143,232,.35)}
+.set-btn.done .set-reps{color:#fff}
+.set-btn.done::after{content:"✓";position:absolute;top:3px;right:5px;font-size:.68rem;font-weight:900}
+@media(max-width:380px){.sets{gap:4px}.set-btn{min-height:50px;border-radius:12px}.set-btn .set-num{font-size:.54rem}.set-btn .set-reps{font-size:.8rem}}
+
+
+/* ---------- exercícios deslizáveis ---------- */
+.carrossel-wrap{margin-top:14px}
+.carrossel{display:block;overflow:hidden}
+.carrossel .slide{display:none;min-width:0}
+.carrossel .slide.ativo{display:block}
+.gif-next{position:absolute;top:10px;right:10px;z-index:3;border:0;border-radius:999px;padding:10px 16px;background:var(--terra);color:#fff;font-weight:800;font-size:.92rem;box-shadow:0 4px 14px rgba(0,0,0,.25);min-height:44px}
+.gif-next:disabled{opacity:.55;cursor:default}
+.sets-topo{margin-top:0;padding:14px 16px 2px}
+.ex-feito-btn{display:block;width:calc(100% - 32px);margin:10px 16px 0;border:1.5px solid var(--terra);background:var(--card2);color:var(--terra);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px;cursor:pointer;box-sizing:border-box}
+.ex-feito-btn.done{background:linear-gradient(135deg,var(--terra),#1573c4);border-color:transparent;color:#fff;box-shadow:0 6px 16px rgba(31,143,232,.35)}
+html[data-tema] .ex-feito-btn.done{background:var(--terra)}
+.detalhes-btn{width:100%;margin-top:14px;border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:14px;padding:13px 10px;font-weight:800;font-size:.98rem;min-height:52px}
+.detalhes[hidden]{display:none}
+.carrossel-nav{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin-top:14px}
+.carrossel-btn{border:0;border-radius:14px;padding:14px 10px;font-weight:800;font-size:1rem;min-height:54px;background:var(--terra);color:#fff}
+.carrossel-btn.anterior{background:var(--card);color:var(--ink);border:1.5px solid var(--line)}
+.carrossel-btn:disabled{opacity:.38;cursor:default}
+.carrossel-pos{font-weight:800;color:var(--plum);text-align:center;white-space:nowrap;font-size:.95rem}
+.carrossel-dots{display:flex;justify-content:center;gap:7px;margin-top:12px}
+.carrossel-dot{width:10px;height:10px;border-radius:50%;border:0;padding:0;background:var(--line)}
+.carrossel-dot.ativo{background:var(--terra);transform:scale(1.25)}
+.carrossel-dica{text-align:center;color:var(--muted);font-size:.9rem;font-weight:700;margin:10px 0 0}
+
+
+
+.story-box{margin-top:16px;padding:22px 18px 18px;border:1px solid #e6d9ae;border-radius:22px;background:var(--card);color:var(--ink);text-align:center;box-shadow:var(--shadow)}
+.story-box::before{content:"TEAM MAGO";display:block;margin-bottom:8px;color:#a8841c;font-size:.72rem;font-weight:800;letter-spacing:.28em}
+.story-box h4{margin:0;color:var(--plum);font-size:1.28rem;line-height:1.2}
+.story-box p{color:var(--muted);margin:10px auto 0;max-width:520px}
+.story-btn{display:block;width:100%;border:0;border-radius:14px;padding:15px;font:inherit;font-weight:800;font-size:1rem;min-height:54px;margin-top:16px;background:var(--terra);color:#fff;cursor:pointer;box-shadow:0 8px 20px rgba(31,143,232,.22)}
+.story-btn.secundario{margin-top:10px;background:var(--card);color:var(--plum);border:1.5px solid var(--line);box-shadow:none}
+.story-preview{display:block;width:min(100%,250px);aspect-ratio:9/16;object-fit:cover;margin:16px auto 0;border:1px solid #e6d9ae;border-radius:18px;box-shadow:var(--shadow)}
+.story-lembrete{margin-top:16px;padding:13px 14px;border:1px solid #eadfae;border-radius:14px;background:#fffaf0;color:#6d5a16;font-size:.94rem;line-height:1.45}
+.story-lembrete strong{color:#8a6d12}
+.story-ajuda{font-size:.86rem;line-height:1.5}
+#storyDestino .story-box::before,#storyDestino .story-box h4,#storyDestino #storyResumo,#storyDestino .story-frase,#storyDestino #storyFotoDica{display:none}
+#storyDestino .story-preview{margin-top:0}
+.story-modelos{display:flex;gap:10px;margin-top:14px}
+.story-modelo{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--muted);border-radius:12px;padding:11px 8px;font:inherit;font-size:.92rem;cursor:pointer}
+.story-modelo.ativo{border-color:#c9a227;background:#fffaf0;color:#8a6d12;font-weight:800}
+@media (prefers-color-scheme:dark){.story-box{border-color:#5c532f}.story-box::before{color:#e7c65a}.story-lembrete{border-color:#5c532f;background:#2b2a20;color:#f3ead2}.story-lembrete strong{color:#e7c65a}.story-modelo.ativo{background:#2b2a20;color:#e7c65a}}
+
+/* ---------- marcador de treino: flutuante sobre o exercício ---------- */
+.carrossel-wrap{position:relative}
+.marcador{position:absolute;inset:0;z-index:6;display:flex;align-items:flex-start;justify-content:center;padding:44px 14px 14px;background:rgba(15,23,32,.45);backdrop-filter:blur(3px);-webkit-backdrop-filter:blur(3px);border-radius:22px}
+.marcador-card{background:var(--card);border:2px solid var(--terra);border-radius:22px;box-shadow:var(--shadow);padding:22px 18px;text-align:center;width:100%;max-width:520px}
+.marcador.ativo{position:static;display:block;padding:0;background:none;backdrop-filter:none;-webkit-backdrop-filter:none;margin-bottom:14px}
+.marcador.ativo .marcador-card{max-width:none;padding:14px 16px}
+.marcador.ativo h3{display:none}
+.marcador.ativo .marcador-tempo{font-size:1.7rem;margin-top:2px}
+.marcador.ativo .marcador-btn{display:block}
+.marcador h3{margin:0;color:var(--plum);font-size:1.35rem}
+.marcador p{color:var(--muted);margin:8px auto 0;max-width:560px}
+.marcador-tempo{font-size:2.6rem;font-weight:800;color:var(--terra);font-variant-numeric:tabular-nums;line-height:1.15;margin-top:12px}
+.marcador-info{font-weight:800;color:var(--plum);margin-top:4px}
+.marcador-btn{display:block;width:100%;border:0;border-radius:14px;padding:16px;font:inherit;font-weight:800;font-size:1.05rem;min-height:56px;margin-top:16px;background:var(--sage);color:#fff;cursor:pointer}
+.marcador-btn.finalizar{background:var(--terra)}
+.marcador-btn:disabled{opacity:.55;cursor:wait}
+.marcador-aviso{min-height:1.4em;color:var(--sage);font-weight:800;margin-top:10px}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+
+/* ---------- meses ---------- */
+.month-grid{display:grid;grid-template-columns:1fr;gap:10px}
+@media(min-width:640px){.month-grid{grid-template-columns:1fr 1fr}}
+@media(min-width:960px){.month-grid{grid-template-columns:1fr 1fr 1fr}}
+.month-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);
+  padding:20px 16px;text-align:center;box-shadow:var(--shadow);
+  display:flex;flex-direction:column;align-items:center}
+.month-card.open{border:2px solid var(--sage)}
+.month-card.locked{background:var(--card2)}
+.month-badge{border-radius:999px;padding:5px 14px;font-weight:800;font-size:.82rem;
+  background:var(--sage);color:#fff;margin-top:10px}
+.month-badge.locked-badge{background:var(--card);color:var(--muted);border:1px solid var(--line)}
+.lock-icon{width:26px;height:26px;color:var(--muted);margin-bottom:8px}
+.month-card p{color:var(--muted);margin:10px 0 0;font-size:.95rem;flex:1}
+.month-card .btn{margin-top:16px}
+
+/* ---------- cuidados ---------- */
+.danger{background:var(--danger-bg);border:1px solid var(--danger);border-radius:20px;padding:22px 16px}
+.danger h2{color:var(--danger)}
+.danger-icon{width:46px;height:46px;border-radius:50%;margin:0 auto 10px;display:grid;place-items:center;
+  background:var(--card);color:var(--danger)}
+.danger-icon svg{width:24px;height:24px}
+.danger ul{list-style:none;margin:16px 0 0;padding:0;display:grid;gap:8px}
+@media(min-width:700px){.danger ul{grid-template-columns:1fr 1fr}}
+.danger li{background:var(--card);border-radius:12px;padding:11px 14px;text-align:center;font-weight:700}
+.danger p{color:var(--ink);text-align:center;max-width:640px;margin:16px auto 0}
+
+/* ---------- financeiro ---------- */
+.fin-card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);padding:26px 20px 22px;text-align:center}
+.fin-status{display:inline-flex;align-items:center;gap:8px;background:var(--sage-soft);color:var(--sage);border:1px solid var(--sage);border-radius:999px;padding:7px 18px;font-weight:800;font-size:1rem;margin-top:14px}
+.fin-status svg{width:18px;height:18px}
+.fin-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:18px}
+@media(min-width:700px){.fin-grid{grid-template-columns:repeat(3,1fr)}}
+.fin-item{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px 8px}
+.fin-item strong{display:block;font-size:1.12rem;color:var(--plum);line-height:1.2}
+.fin-item span{display:block;color:var(--muted);font-size:.85rem;font-weight:700;margin-top:3px}
+.fin-aviso{background:var(--terra-soft);border:1px solid var(--terra);border-radius:14px;padding:14px 16px;margin-top:16px;color:var(--ink)}
+.fin-aviso strong{color:var(--plum)}
+.btn-whats{display:block;width:100%;border-radius:14px;padding:15px 16px;font-weight:800;font-size:1.02rem;text-align:center;text-decoration:none;min-height:54px;background:#1faa55;color:#fff;margin-top:16px}
+.fin-contato{color:var(--muted);font-size:.92rem;margin:10px 0 0}
+.fin-historico{margin-top:22px;text-align:left}
+.fin-historico h3{text-align:center}
+.fin-linha{display:flex;justify-content:space-between;align-items:center;gap:12px;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px 16px;margin-top:10px;box-shadow:var(--shadow)}
+.fin-linha strong{color:var(--plum);display:block}
+.fin-linha span{color:var(--muted);font-size:.9rem}
+.fin-pago{flex:none;background:var(--sage-soft);color:var(--sage);border:1px solid var(--sage);border-radius:999px;padding:4px 14px;font-weight:800;font-size:.85rem}
+
+/* ---------- observação do treino ---------- */
+.obs-card{background:var(--card);border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow);padding:16px 14px 14px;text-align:center;margin-top:16px}
+.obs-card h3{margin:0;font-size:1.05rem;color:var(--plum)}
+.obs-card p{color:var(--muted);margin:5px auto 0;max-width:560px;font-size:.88rem;line-height:1.45}
+.obs-campo{width:100%;box-sizing:border-box;margin-top:10px;border:1.5px solid var(--line);border-radius:12px;padding:10px 11px;background:var(--card2);color:var(--ink);font:inherit;font-size:.92rem;line-height:1.4;resize:vertical;min-height:64px;text-align:left}
+.obs-campo:focus{outline:2px solid var(--terra);outline-offset:1px}
+.obs-acoes{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px}
+@media(min-width:640px){.obs-acoes{grid-template-columns:1fr 1fr}}
+.obs-salvar{border:0;border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:var(--terra);color:#fff;cursor:pointer}
+.obs-whats{border-radius:11px;padding:10px 8px;font-weight:800;font-size:.9rem;line-height:1.25;min-height:42px;background:#1faa55;color:#fff;text-decoration:none;display:grid;place-items:center}
+.obs-aviso{min-height:1.2em;color:var(--sage);font-weight:800;font-size:.86rem;margin-top:6px}
+.obs-lista{margin-top:10px;text-align:left;display:grid;gap:7px}
+.obs-lista h4{text-align:center;margin:0;color:var(--plum);font-size:.95rem}
+.obs-item{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 11px}
+.obs-item time{display:block;color:var(--muted);font-size:.78rem;font-weight:800;margin-bottom:3px}
+.obs-item p{color:var(--ink);margin:0;white-space:pre-wrap;overflow-wrap:anywhere}
+.obs-vazia{text-align:center;color:var(--muted);font-size:.88rem}
+footer{color:var(--muted);font-size:.88rem;margin-top:36px;text-align:center;max-width:680px;margin-left:auto;margin-right:auto}
+footer .credito-sistema{display:inline-block;margin-top:10px;font-size:.78rem;letter-spacing:.02em;opacity:.85}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}
+  .fab.done,.timer-panel{animation:none}.fab-bar,.ring-progress{transition:none}}
+.peso-box{margin:10px 16px 2px;padding:9px 11px;border:1px solid var(--line);border-radius:16px;background:var(--card2)}
+.sets-topo + .peso-box{margin-top:10px}
+.peso-box label{display:block;font-weight:800;color:var(--muted);font-size:.72rem;letter-spacing:.07em;text-transform:uppercase;margin:0 0 6px 2px;text-align:left}
+.peso-linha{display:flex;gap:7px}
+.peso-input{flex:1;min-width:0;border:1px solid var(--line);border-radius:999px;padding:9px 14px;font:inherit;font-size:.98rem;text-align:center;background:var(--card);color:var(--ink)}
+.peso-salvar{border:0;border-radius:999px;padding:9px 18px;font:inherit;font-weight:800;background:linear-gradient(135deg,var(--terra),#1573c4);color:#fff;cursor:pointer;box-shadow:0 4px 12px rgba(31,143,232,.3)}
+.peso-salvar:disabled{opacity:.6}
+.peso-info{margin:6px 2px 0;color:var(--muted);font-size:.82rem;text-align:left}
+.peso-info:empty{display:none}
+.peso-info b{color:var(--ink)}
+
+/* ---------- alimentação e suplementos ---------- */
+.guias-mais .guia-btn{white-space:normal;line-height:1.15;text-align:center}
+.alim-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;text-align:center}
+.alim-card p{color:var(--muted);margin:0 auto 14px;max-width:560px}
+.alim-campo{width:100%;min-height:220px;border:1.5px solid var(--line);border-radius:14px;background:var(--card2);color:var(--ink);font:inherit;padding:14px;resize:vertical;text-align:left}
+.alim-salvar{width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px 16px;background:var(--terra);color:#fff;font-weight:800;min-height:52px}
+.alim-salvar:disabled{opacity:.6}
+.alim-aviso{color:var(--muted);font-weight:700;margin-top:10px;min-height:1.4em}
+.alim-historico{margin-top:16px;text-align:left}
+.alim-historico summary{cursor:pointer;font-weight:800;color:var(--plum);text-align:center}
+.alim-versao{background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:12px;margin-top:10px;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--ink)}
+.alim-versao small{display:block;color:var(--muted);font-weight:700;margin-bottom:6px}
+
+.alim-lista{display:grid;gap:10px;text-align:left}
+.alim-item{width:100%;border:1px solid var(--line);border-radius:16px;background:var(--card2);color:var(--ink);font:inherit;padding:14px 16px;text-align:left;cursor:pointer;box-shadow:0 3px 12px rgba(20,40,70,.06)}
+.alim-item:active{transform:scale(.995)}
+.alim-item-topo{display:flex;justify-content:space-between;align-items:center;gap:12px}
+.alim-item strong{color:var(--plum);font-size:1.02rem;overflow-wrap:anywhere}
+.alim-item .alim-editar{flex:0 0 auto;color:var(--terra);font-size:.82rem;font-weight:900;text-transform:uppercase;letter-spacing:.05em}
+.alim-item p{margin:6px 0 0;color:var(--ink);white-space:pre-wrap;overflow-wrap:anywhere;max-width:none}
+.alim-item .alim-meta{color:var(--muted);font-weight:700}
+.alim-vazia{border:1px dashed var(--line);border-radius:16px;padding:18px;color:var(--muted);text-align:center}
+.alim-adicionar{width:100%;margin-top:12px;border:0;border-radius:14px;padding:14px 16px;background:var(--terra);color:#fff;font:inherit;font-weight:900;min-height:52px;cursor:pointer}
+.alim-editor{margin-top:14px;border:1.5px solid var(--terra);border-radius:16px;background:var(--card2);padding:16px;text-align:left}
+.alim-editor[hidden]{display:none}
+.alim-editor h3{margin:0 0 12px;color:var(--plum);text-align:center}
+.alim-editor label{display:block;font-weight:900;color:var(--muted);font-size:.78rem;letter-spacing:.06em;text-transform:uppercase;margin:12px 0 6px}
+.alim-editor input,.alim-editor textarea{width:100%;border:1px solid var(--line);border-radius:12px;background:var(--card);color:var(--ink);font:inherit;padding:12px 14px}
+.alim-editor textarea{min-height:96px;resize:vertical}
+.alim-acoes{display:grid;gap:9px;margin-top:16px}
+.alim-acoes button{border-radius:13px;padding:13px 16px;font:inherit;font-weight:900;min-height:50px;cursor:pointer}
+.alim-acoes .alim-salvar-cartao{border:0;background:var(--terra);color:#fff}
+.alim-acoes .alim-cancelar{border:1px solid var(--line);background:var(--card);color:var(--ink)}
+.alim-acoes .alim-excluir{border:1px solid #d9534f;background:transparent;color:#c0392b}
+.alim-acoes button:disabled{opacity:.6}
+
+/* ---------- ajustes: capa e cores da página ---------- */
+html[data-tema="azul"]{--terra:#1f8fe8;--terra-soft:#e1f0fd;--plum:#21394f;--plum-soft:#e3edf6;--sage:#527a5b;--sage-soft:#e7f0e8}
+html[data-tema="preto-dourado"]{--terra:#a87f1f;--terra-soft:#f5ead2;--plum:#171717;--plum-soft:#efe6cf;--sage:#8a6d1f;--sage-soft:#f5ead2}
+html[data-tema="verde"]{--terra:#2e9e5b;--terra-soft:#e2f4e8;--plum:#1e4630;--plum-soft:#e2f4e8;--sage:#2e9e5b;--sage-soft:#e2f4e8}
+html[data-tema="rosa"]{--terra:#e5488c;--terra-soft:#fde7f1;--plum:#5c2440;--plum-soft:#fde7f1;--sage:#c93a78;--sage-soft:#fde7f1}
+html[data-tema="roxo"]{--terra:#7c4dff;--terra-soft:#ece5ff;--plum:#3a2a63;--plum-soft:#ece5ff;--sage:#6a3df0;--sage-soft:#ece5ff}
+html[data-tema="vermelho"]{--terra:#d93a3a;--terra-soft:#fde8e8;--plum:#5e2222;--plum-soft:#fde8e8;--sage:#c22f2f;--sage-soft:#fde8e8}
+html[data-tema="laranja"]{--terra:#e8720c;--terra-soft:#fdeede;--plum:#5e3a17;--plum-soft:#fdeede;--sage:#d96a08;--sage-soft:#fdeede}
+html[data-tema="azul-marinho"]{--terra:#1d4e89;--terra-soft:#e3edf7;--plum:#122f52;--plum-soft:#e3edf7;--sage:#1d4e89;--sage-soft:#e3edf7}
+html[data-tema="turquesa"]{--terra:#0a9494;--terra-soft:#e0f5f5;--plum:#14484a;--plum-soft:#e0f5f5;--sage:#0a9494;--sage-soft:#e0f5f5}
+html[data-tema="vinho"]{--terra:#8e2a4a;--terra-soft:#f7e6ec;--plum:#4a1a2c;--plum-soft:#f7e6ec;--sage:#7d2440;--sage-soft:#f7e6ec}
+@media (prefers-color-scheme:dark){
+html[data-tema="azul"]{--terra:#5db4f5;--terra-soft:#1d3a52;--plum:#cfe3f5;--plum-soft:#27425c;--sage:#a8c8ad;--sage-soft:#2c3d2f}
+html[data-tema="preto-dourado"]{--terra:#d4af37;--terra-soft:#3a3115;--plum:#f5ead2;--plum-soft:#3a3115;--sage:#d4af37;--sage-soft:#3a3115}
+html[data-tema="verde"]{--terra:#4cc47c;--terra-soft:#1d3a28;--plum:#d8f2e1;--plum-soft:#1d3a28;--sage:#4cc47c;--sage-soft:#1d3a28}
+html[data-tema="rosa"]{--terra:#f27bab;--terra-soft:#452236;--plum:#fbe3ee;--plum-soft:#452236;--sage:#f27bab;--sage-soft:#452236}
+html[data-tema="roxo"]{--terra:#a889ff;--terra-soft:#2e2650;--plum:#e9e2ff;--plum-soft:#2e2650;--sage:#a889ff;--sage-soft:#2e2650}
+html[data-tema="vermelho"]{--terra:#f27070;--terra-soft:#472424;--plum:#fbe3e3;--plum-soft:#472424;--sage:#f27070;--sage-soft:#472424}
+html[data-tema="laranja"]{--terra:#f59a4a;--terra-soft:#46301a;--plum:#fdeeda;--plum-soft:#46301a;--sage:#f59a4a;--sage-soft:#46301a}
+html[data-tema="azul-marinho"]{--terra:#5b93d6;--terra-soft:#1d3350;--plum:#e0ecf8;--plum-soft:#1d3350;--sage:#5b93d6;--sage-soft:#1d3350}
+html[data-tema="turquesa"]{--terra:#3ec6c6;--terra-soft:#173d3d;--plum:#dcf5f5;--plum-soft:#173d3d;--sage:#3ec6c6;--sage-soft:#173d3d}
+html[data-tema="vinho"]{--terra:#d66a8c;--terra-soft:#40202c;--plum:#f8e3ea;--plum-soft:#40202c;--sage:#d66a8c;--sage-soft:#40202c}
+}
+html[data-tema] .set-btn.done{background:var(--terra)}
+html[data-tema] .peso-salvar{background:var(--terra);box-shadow:none}
+html[data-tema] .story-btn{box-shadow:none}
+.ajustes-card{background:var(--card);border:1px solid var(--line);border-radius:var(--radius);box-shadow:var(--shadow);padding:18px 16px;text-align:center;margin-top:14px}
+.ajustes-card h3{margin:0 0 6px}
+.ajustes-card p{color:var(--muted);margin:0 auto 14px;max-width:520px}
+.ajustes-previa{display:block;width:100%;aspect-ratio:1920/900;object-fit:cover;border-radius:14px;border:1px solid var(--line);margin:0 auto 14px}
+.ajustes-acoes{display:grid;gap:9px}
+.ajustes-acoes button,.ajustes-acoes label{border-radius:13px;padding:13px 16px;font:inherit;font-weight:800;min-height:50px;cursor:pointer;display:grid;place-items:center;text-align:center}
+.ajustes-enviar{border:0;background:var(--terra);color:#fff}
+.ajustes-opcao{border:1.5px solid var(--line);background:var(--card2);color:var(--ink)}
+.ajustes-opcao[aria-pressed="true"]{border-color:var(--terra);color:var(--terra);background:var(--terra-soft)}
+.ajustes-cores{display:grid;grid-template-columns:repeat(2,1fr);gap:9px}
+@media(min-width:560px){.ajustes-cores{grid-template-columns:repeat(3,1fr)}}
+.ajustes-cor{border:1.5px solid var(--line);background:var(--card2);color:var(--ink);border-radius:14px;padding:11px 8px;font:inherit;font-weight:800;font-size:.9rem;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:7px;min-height:74px;justify-content:center}
+.ajustes-cor .amostra{width:34px;height:34px;border-radius:50%;border:2px solid rgba(0,0,0,.08)}
+.ajustes-cor[aria-pressed="true"]{border-color:var(--terra);background:var(--terra-soft);color:var(--plum)}
+.ajustes-aviso{color:var(--muted);font-weight:700;margin-top:12px;min-height:1.4em}
+/* ajustes compactos no celular e botão voltar ao padrão */
+[data-panel="ajustes"]{padding-bottom:118px}
+.ajustes-card{padding:16px 14px;margin-top:12px}
+.ajustes-card p{margin-bottom:12px;font-size:.95rem}
+.ajustes-previa{margin-bottom:12px}
+.ajustes-acoes button,.ajustes-acoes label{min-height:48px;padding:11px 14px}
+.ajustes-cores{gap:8px}
+.ajustes-cor{min-height:64px;padding:9px 6px;gap:6px}
+.ajustes-cor .amostra{width:28px;height:28px}
+.ajustes-voltar{width:100%;border:1.5px dashed var(--line);background:transparent;color:var(--ink);border-radius:999px;padding:12px 16px;font:inherit;font-weight:800;min-height:50px;cursor:pointer}
+.ajustes-voltar:disabled{opacity:.6}
+
+/* base Joice adaptada ao MAGO: cartões brancos, borda dourada fina, pílulas e barra limpa */
+.logo-mago{display:block!important;z-index:6;border-color:#d4af37!important}
+.freq,.guias-inner,.guias-mais,.hero-card,.rule,.card,.ajustes-card{border:1.5px solid color-mix(in srgb,var(--terra) 38%,#fff)!important}
+.guia-btn[aria-selected="true"]{background:var(--terra);color:#fff;box-shadow:none}
+html[data-tema] .guia-btn[aria-selected="true"]{background:var(--terra);color:#fff;box-shadow:none}
+.btn,.ajustes-enviar,.ajustes-opcao{border-radius:999px!important}
+input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!important}
+/* frase motivacional do cartao Treino concluido: acompanha a cor/tema escolhido nos Ajustes */
+.story-box p.story-frase{color:var(--terra);font-size:1.15rem;font-weight:800;line-height:1.35;margin-top:14px}
+.instalar-passos{text-align:left;margin:0 auto;padding-left:24px;max-width:520px}.instalar-passos li{margin:8px 0}.instalar-passos strong{color:var(--ink)}
+</style>
+</head>
+<body>
+<div class="capa-wrap">
+  <img class="capa-aluna" src="assets/capa-3-fotos.jpg" alt="Leonardo Teixeira" width="1920" height="900">
+  <img class="logo-mago" src="assets/logo-mago.png" alt="Logo Mago" width="52" height="52">
+  <div class="capa-acoes"><button type="button" class="btn-atualizar" id="btnAtualizarPagina" aria-label="Atualizar a página" title="Atualizar a página"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button><a class="btn-sair" href="/sair" aria-label="Sair da página de treino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair</a></div>
+</div>
+<header class="topo">
+  <p class="topo-ola">Olá, Leonardo</p>
+
+  <div class="freq" id="freqSemana" aria-label="Frequência de treinos da semana">
+    <div class="freq-rotulo"><strong>Frequência</strong><span id="freqResumo">esta semana</span></div>
+    <div class="freq-dias" id="freqDias"></div>
+  </div>
+</header>
+
+<nav class="guias" aria-label="Guias da página"><div class="guias-inner" role="tablist" aria-label="Setores">
+<button class="guia-btn" role="tab" aria-selected="true" data-guia="inicio"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/></svg>Início</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="treino"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/></svg>Treino</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="story"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>Story</button>
+<button class="guia-btn guia-mais-btn" type="button" id="guiaMaisBtn" aria-haspopup="true" aria-expanded="false" aria-controls="guiasMais" aria-label="Mais abas"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>Mais</button>
+</div><div class="guias-mais" id="guiasMais" role="tablist" aria-label="Mais setores" hidden>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="meses"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg>Meses</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="cuidados"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.7 0 3.2.9 4 2.3C12.8 5.9 14.3 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg>Cuidados</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="alimentacao"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg>Minha Alimentação</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="suplementos"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg>Meus Suplementos</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg>Financeiro</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="ajustes"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg>Ajustes</button>
+<button class="guia-btn" role="tab" aria-selected="false" data-guia="instalar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg>Instalar no celular</button>
+</div></nav>
+
+<main class="wrap">
+<div class="guia-panel" data-panel="inicio">
+  <section aria-labelledby="inicio-titulo">
+    <div class="hero-card">
+      <h1 id="inicio-titulo">Seu treino deste mês</h1>
+      <p class="hero-sub">Leonardo Teixeira</p>
+      <p class="lead">Objetivo: <strong>redução de gordura e construção de massa magra</strong>. Você voltou a treinar há 1 mês e eu já dei um gás no seu treino: <strong>corpo inteiro nos 5 dias</strong>, com ênfase diferente em cada dia, no meu método de <strong>carga alta, sempre com progressão</strong>.</p>
+      <div class="profile-grid">
+        <div class="profile-item"><strong>Corpo inteiro</strong><span>5 dias</span></div>
+        <div class="profile-item"><strong>5 treinos</strong><span>na semana</span></div>
+        <div class="profile-item"><strong>Carga alta</strong><span>com progressão</span></div>
+        <div class="profile-item"><strong>Sem fofismo</strong><span>TEAM MAGO</span></div>
+      </div>
+      <div class="btn-stack">
+        <a class="btn btn-primary" href="#" data-goto="treino">Ver o treino de hoje</a>
+        <a class="btn btn-ghost" href="#" data-goto="inicio" data-ancora="regras-titulo">Ler as regras do método</a>
+      </div>
+    </div>
+  </section>
+  <section aria-labelledby="regras-titulo">
+    <h2 id="regras-titulo">Regras do método</h2>
+    <p class="sec-intro">É assim que eu monto o seu esforço. Leia antes do primeiro treino.</p>
+    <div class="rules">
+      <article class="rule"><strong>Marcar o exercício inteiro</strong><p>Fez o exercício todo e não quer marcar série por série? Toque em <strong>Marcar exercício como feito</strong>, logo abaixo das séries, que eu marco todas de uma vez. Tocou sem querer? Toque de novo para desmarcar.</p></article>
+      <article class="rule"><strong>Aquecimento leve primeiro</strong><p>Onde está escrito, comece com 1 ou 2 séries bem leves, só para preparar o músculo e a articulação. Aquecimento não conta como série válida.</p></article>
+      <article class="rule"><strong>Série válida é pesada</strong><p>Use peso que não te permita passar das repetições escritas. Se sobrou força para fazer bem mais, a carga está leve: suba na próxima série.</p></article>
+      <article class="rule"><strong>Progressão de carga</strong><p>Quando fechar todas as repetições de todas as séries válidas com execução perfeita, suba um pouco a carga no próximo treino e anote na observação.</p></article>
+      <article class="rule"><strong>Amplitude controlada</strong><p>Desça e suba só até onde a articulação fica confortável. Dor na articulação não é sinal de treino bom.</p></article>
+      <article class="rule"><strong>Execução manda na carga</strong><p>Não precisa tanta carga se conseguir executar perfeitamente. Se a execução quebrar, reduza o peso e faça do jeito certo.</p></article>
+      <article class="rule"><strong>Descanso entre séries</strong><p>Descanse o tempo escrito em cada exercício, em geral 2 minutos. Use o botão Cronômetro no canto da tela.</p></article>
+    </div>
+    <div class="effort"><strong>Para reduzir gordura sem perder músculo</strong><p>Treine do jeito que está escrito e marque aqui quando fizer. Se algum exercício provocar dor, pare e me avise antes de continuar. Cardápio e ajustes você resolve comigo.</p></div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="treino">
+  <section aria-label="Treino">
+    <div class="tabs" role="tablist" aria-label="Escolher o treino do dia" style="grid-template-columns:repeat(5,1fr)">
+      <button type="button" class="tab" role="tab" aria-selected="true" data-tab="A">A</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="B">B</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="C">C</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="D">D</button>
+      <button type="button" class="tab" role="tab" aria-selected="false" data-tab="E">E</button>
+    </div>
+    <h3 class="workout-title" id="workout-title" aria-live="polite">Treino A · <span>Corpo inteiro · ênfase em pernas</span></h3>
+        <div class="carrossel-wrap">
+      <div class="marcador" aria-labelledby="marcadorTitulo"><div class="marcador-card">
+      <h3 id="marcadorTitulo">Marque seu treino</h3>
+      <p id="marcadorTexto">Para liberar os exercícios, toque em <strong>Iniciar treino</strong>. O dia, o horário e o tempo ficam registrados para eu acompanhar você. Quando terminar, toque em <strong>Finalizar treino</strong> aqui no marcador.</p>
+      <div class="marcador-tempo hidden" id="marcadorTempo">00:00:00</div>
+      <div class="marcador-info hidden" id="marcadorInfo"></div>
+      <button type="button" class="marcador-btn" id="marcadorBtn">Iniciar treino</button>
+      <div class="marcador-aviso" id="marcadorAviso" role="status" aria-live="polite"></div>
+      <div class="story-box hidden" id="storyBox">
+        <h4>Treino concluído</h4>
+        <p id="storyResumo">Tire uma foto e poste no seu story me marcando.</p>
+        <p class="story-frase hidden" id="storyFrase"></p>
+        <p class="hidden" id="storyFotoDica">Tire uma foto e poste no seu story me marcando.</p>
+        <button type="button" class="story-btn" id="storyCameraBtn">Tirar foto para o story</button>
+        <button type="button" class="story-btn secundario" id="storyGaleriaBtn">Escolher foto da galeria</button>
+        <input class="hidden" id="storyCameraInput" type="file" accept="image/*" capture="environment">
+        <input class="hidden" id="storyGaleriaInput" type="file" accept="image/*">
+        <img class="story-preview hidden" id="storyPreview" alt="Prévia da moldura MAGO para o story">
+        <button type="button" class="story-btn hidden" id="storyPostarBtn">Postar no Instagram</button>
+        <p class="story-lembrete">Ao postar, me marque: <strong>@felipecruzoficial</strong></p>
+      </div>
+
+      </div></div>
+      <div class="carrossel" id="carrossel" aria-label="Exercícios do treino"></div>
+      <div class="carrossel-nav">
+        <button type="button" class="carrossel-btn anterior" id="carAnterior">← Anterior</button>
+        <div class="carrossel-pos" id="carPosicao" aria-live="polite">Exercício 1 de 6</div>
+        <button type="button" class="carrossel-btn" id="carProximo">Próximo →</button>
+      </div>
+      <div class="carrossel-dots" id="carDots" aria-label="Ir para um exercício"></div>
+      <p class="carrossel-dica">Toque em Próximo para passar de exercício.</p>
+    </div>
+    <div class="obs-card" aria-labelledby="obsTitulo">
+      <h3 id="obsTitulo">Terminou o treino?</h3>
+      <p>Conte como foi: se sentiu dor, cansaço, facilidade ou qualquer outra coisa. Sua observação fica guardada aqui, com a data.</p>
+      <label class="hidden" for="obsTexto">Observação sobre o treino</label>
+      <textarea class="obs-campo" id="obsTexto" maxlength="2000" placeholder="Ex.: terminei bem, só senti um pouco de cansaço nas pernas..."></textarea>
+      <div class="obs-acoes">
+        <button type="button" class="obs-salvar" id="obsSalvar">Salvar observação</button>
+        <a class="obs-whats" id="obsWhats" href="https://wa.me/5522988388160" target="_blank" rel="noopener">Enviar para o Felipe</a>
+      </div>
+      <div class="obs-aviso" id="obsAviso" role="status" aria-live="polite"></div>
+      <div class="obs-lista" id="obsLista"></div>
+    </div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="story">
+  <section aria-labelledby="story-titulo">
+    <h2 id="story-titulo">Story do treino</h2>
+    <div id="storyDestino"></div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="meses">
+  <section aria-labelledby="meses-titulo">
+    <h2 class="titulo-guia" id="meses-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/></svg><span>Meses do treino</span></h2>
+    <p class="sec-intro">Seu treino está <strong>liberado na guia Treino</strong>: 5 dias na semana, corpo inteiro em todos os dias, com ênfase diferente em cada dia.</p>
+    <div class="month-grid"><article class="month-card open"><h3>Treino atual</h3><span class="month-badge">Liberado</span><p>Redução de gordura e construção de massa magra. Corpo inteiro nos 5 dias, carga alta com progressão, do jeito que eu montei para você que voltou a treinar há 1 mês.</p><a class="btn btn-primary" href="#" data-goto="treino">Ver o treino de agora</a></article></div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="cuidados">
+  <section aria-labelledby="cuidados-titulo">
+    <h2 class="titulo-guia" id="cuidados-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.7 0 3.2.9 4 2.3C12.8 5.9 14.3 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/></svg><span>Cuidados</span></h2>
+    <p class="sec-intro">Dor muscular do treino é uma coisa. Dor na articulação, fisgada ou dormência é outra: pare o exercício e me avise.</p>
+    <ul class="check-list">
+      <li><strong>Anote as cargas.</strong> Escreva na observação ao terminar quanto pegou nas séries válidas. É assim que a progressão acontece.</li>
+      <li><strong>Não pule o aquecimento</strong> onde ele está escrito, mesmo com pressa.</li>
+      <li><strong>Filme quando tiver dúvida.</strong> Se não souber fazer um exercício, grave e me mande, como eu já te pedi.</li>
+      <li><strong>Durma e coma para recuperar.</strong> Músculo cresce no descanso. Cardápio você resolve comigo.</li>
+    </ul>
+  </section>
+</div>
+
+
+<div class="guia-panel hidden" data-panel="alimentacao">
+  <section aria-labelledby="alimentacao-titulo">
+    <h2 class="titulo-guia" id="alimentacao-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/></svg><span>Minha Alimentação</span></h2>
+    <p class="sec-intro">Aqui você coloca como está sua alimentação no dia a dia, para eu acompanhar junto com o seu treino.</p>
+    <div class="alim-card" data-alim-box="alimentacao">
+      <p>Um cartão para cada refeição. Toque em um cartão para editar. Eu consigo ver e ajustar pelo meu painel, e cada alteração fica guardada no histórico.</p>
+      <div class="alim-lista" id="alimentacaoLista"></div>
+      <button type="button" class="alim-adicionar" data-alim-adicionar="alimentacao">+ Adicionar refeição</button>
+      <form class="alim-editor" id="alimentacaoEditor" hidden>
+        <h3 id="alimentacaoEditorTitulo"></h3>
+        <label for="alimentacaoHorario">Horário ou refeição</label>
+        <input id="alimentacaoHorario" data-alim-campo="horario" maxlength="80" placeholder="Ex.: 07:30 ou Café da manhã">
+        <label for="alimentacaoDescricao">O que você come</label>
+        <textarea id="alimentacaoDescricao" data-alim-campo="descricao" maxlength="1000" placeholder="Ex.: 3 ovos, 1 pão francês e café sem açúcar" required></textarea>
+        <div class="alim-acoes">
+          <button type="submit" class="alim-salvar-cartao">Salvar cartão</button>
+          <button type="button" class="alim-cancelar" data-alim-cancelar="alimentacao">Cancelar</button>
+          <button type="button" class="alim-excluir" data-alim-excluir="alimentacao" hidden>Excluir cartão</button>
+        </div>
+      </form>
+      <div class="alim-aviso" id="alimentacaoAviso" role="status" aria-live="polite"></div>
+      <details class="alim-historico" id="alimentacaoHistorico" hidden>
+        <summary>Histórico de alterações</summary>
+        <div id="alimentacaoVersoes"></div>
+      </details>
+    </div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="suplementos">
+  <section aria-labelledby="suplementos-titulo">
+    <h2 class="titulo-guia" id="suplementos-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/></svg><span>Meus Suplementos</span></h2>
+    <p class="sec-intro">Aqui você coloca seus suplementos, remédios e qualquer outra coisa que você toma, para eu acompanhar junto com o seu treino.</p>
+    <div class="alim-card" data-alim-box="suplementos">
+      <p>Um cartão para cada suplemento ou remédio. Toque em um cartão para editar. Eu consigo ver e ajustar pelo meu painel, e cada alteração fica guardada no histórico.</p>
+      <div class="alim-lista" id="suplementosLista"></div>
+      <button type="button" class="alim-adicionar" data-alim-adicionar="suplementos">+ Adicionar suplemento ou remédio</button>
+      <form class="alim-editor" id="suplementosEditor" hidden>
+        <h3 id="suplementosEditorTitulo"></h3>
+        <label for="suplementosNome">Nome</label>
+        <input id="suplementosNome" data-alim-campo="nome" maxlength="160" placeholder="Ex.: Creatina" required>
+        <label for="suplementosDose">Dose</label>
+        <input id="suplementosDose" data-alim-campo="dose" maxlength="120" placeholder="Ex.: 5 g">
+        <label for="suplementosQuando">Dias e horário</label>
+        <input id="suplementosQuando" data-alim-campo="quando" maxlength="240" placeholder="Ex.: todo dia, depois do treino">
+        <div class="alim-acoes">
+          <button type="submit" class="alim-salvar-cartao">Salvar cartão</button>
+          <button type="button" class="alim-cancelar" data-alim-cancelar="suplementos">Cancelar</button>
+          <button type="button" class="alim-excluir" data-alim-excluir="suplementos" hidden>Excluir cartão</button>
+        </div>
+      </form>
+      <div class="alim-aviso" id="suplementosAviso" role="status" aria-live="polite"></div>
+      <details class="alim-historico" id="suplementosHistorico" hidden>
+        <summary>Histórico de alterações</summary>
+        <div id="suplementosVersoes"></div>
+      </details>
+    </div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="financeiro">
+  <section aria-labelledby="financeiro">
+    <h2 class="titulo-guia" id="financeiro"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/></svg><span>Financeiro</span></h2>
+    <p class="sec-intro">Aqui você acompanha o pagamento do seu treino e o vencimento do seu acesso.</p>
+    <div class="fin-card">
+      <h3>Situação do seu acesso</h3>
+      <p class="fin-status">A definir com o Felipe</p>
+      <div class="fin-grid"><div class="fin-item"><strong>A definir</strong><span>vencimento</span></div><div class="fin-item"><strong>—</strong><span>dias restantes</span></div><div class="fin-item"><strong>Treino atual</strong><span>liberado</span></div></div>
+      <div class="fin-aviso"><strong>Atenção:</strong> plano e vencimento a gente define junto. Qualquer dúvida, me chama.</div>
+      <a class="btn-whats" href="https://wa.me/5522988388160?text=Oi%2C%20Felipe%21%20Sou%20o%20Leonardo.%20Quero%20falar%20sobre%20o%20meu%20treino." target="_blank" rel="noopener">Falar com o Felipe</a>
+      <p class="fin-contato">Fale comigo no WhatsApp <strong>22 98838-8160</strong>.</p>
+    </div>
+  </section>
+</div>
+
+
+<div class="guia-panel hidden" data-panel="ajustes">
+  <section aria-labelledby="ajustes-titulo">
+    <h2 class="titulo-guia" id="ajustes-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/></svg><span>Ajustes</span></h2>
+    <p class="sec-intro">Deixe a página do seu jeito: troque a foto de capa e escolha a cor principal. Fica salvo para você.</p>
+    <div class="ajustes-card">
+      <h3>Foto de capa</h3>
+      <p>Envie uma foto sua ou use a capa padrão do TEAM MAGO.</p>
+      <img class="ajustes-previa" id="ajustesPrevia" alt="Prévia da foto de capa" width="1920" height="900">
+      <div class="ajustes-acoes">
+        <label class="ajustes-enviar" for="ajustesFoto">Enviar foto da capa</label>
+        <input type="file" id="ajustesFoto" accept="image/*" hidden>
+        <button type="button" class="ajustes-opcao" data-capa-opcao="padrao" aria-pressed="false">Usar capa padrão MAGO</button>
+        <button type="button" class="ajustes-opcao" data-capa-opcao="propria" aria-pressed="false">Voltar para a capa original</button>
+      </div>
+    </div>
+    <div class="ajustes-card">
+      <h3>Cor da página</h3>
+      <p>Toque em uma cor para aplicar na hora, em toda a página.</p>
+      <div class="ajustes-cores"><button type="button" class="ajustes-cor" data-tema-opcao="padrao" aria-pressed="false"><span class="amostra" style="background:#1f8fe8"></span>Azul padrão</button><button type="button" class="ajustes-cor" data-tema-opcao="preto-dourado" aria-pressed="false"><span class="amostra" style="background:linear-gradient(135deg,#111 55%,#d4af37 55%)"></span>Preto e dourado</button><button type="button" class="ajustes-cor" data-tema-opcao="verde" aria-pressed="false"><span class="amostra" style="background:#2e9e5b"></span>Verde</button><button type="button" class="ajustes-cor" data-tema-opcao="rosa" aria-pressed="false"><span class="amostra" style="background:#e5488c"></span>Rosa</button><button type="button" class="ajustes-cor" data-tema-opcao="roxo" aria-pressed="false"><span class="amostra" style="background:#7c4dff"></span>Roxo</button><button type="button" class="ajustes-cor" data-tema-opcao="vermelho" aria-pressed="false"><span class="amostra" style="background:#d93a3a"></span>Vermelho</button><button type="button" class="ajustes-cor" data-tema-opcao="laranja" aria-pressed="false"><span class="amostra" style="background:#e8720c"></span>Laranja</button><button type="button" class="ajustes-cor" data-tema-opcao="azul-marinho" aria-pressed="false"><span class="amostra" style="background:#1d4e89"></span>Azul-marinho</button><button type="button" class="ajustes-cor" data-tema-opcao="turquesa" aria-pressed="false"><span class="amostra" style="background:#0a9494"></span>Turquesa</button><button type="button" class="ajustes-cor" data-tema-opcao="vinho" aria-pressed="false"><span class="amostra" style="background:#8e2a4a"></span>Vinho</button></div>
+      <p class="ajustes-aviso" id="ajustesAviso" aria-live="polite"></p>
+    </div>
+    <div class="ajustes-card">
+      <h3>Voltar ao padrão</h3>
+      <p>Restaura a capa original e a cor azul padrão de uma vez, apagando os ajustes salvos.</p>
+      <button type="button" class="ajustes-voltar" id="ajustesVoltarPadrao">Voltar ao padrão</button>
+      <p class="ajustes-aviso" id="ajustesPadraoAviso" aria-live="polite"></p>
+    </div>
+  </section>
+</div>
+
+<div class="guia-panel hidden" data-panel="instalar">
+  <section aria-labelledby="instalar-titulo">
+    <h2 class="titulo-guia" id="instalar-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg><span>Instalar no celular</span></h2>
+    <p class="sec-intro">Instale a sua página na tela inicial do celular e abra como aplicativo, sem precisar caçar o link toda vez que for treinar.</p>
+    <div class="ajustes-card">
+      <h3>No iPhone</h3>
+      <ol class="instalar-passos">
+        <li>Abra a sua página no <strong>Safari</strong>.</li>
+        <li>Toque no botão de compartilhar, o quadradinho com a seta para cima.</li>
+        <li>Role a tela e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>
+        <li>Toque em <strong>“Adicionar”</strong>. O ícone MAGO fica na tela do seu celular e abre como aplicativo.</li>
+      </ol>
+    </div>
+    <div class="ajustes-card">
+      <h3>No Android</h3>
+      <ol class="instalar-passos">
+        <li>Abra a sua página no <strong>Chrome</strong>.</li>
+        <li>Toque nos <strong>três pontinhos</strong> do navegador.</li>
+        <li>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong> e confirme.</li>
+      </ol>
+    </div>
+    <div class="ajustes-card">
+      <h3>Depois de instalado</h3>
+      <p>É só tocar no ícone MAGO na tela do celular e entrar com o seu login e a sua senha normalmente. O seu treino abre direto, do mesmo jeito que aqui.</p>
+    </div>
+  </section>
+</div>
+
+  <footer><strong>Mago — Treinador Desportivo</strong><br>Página de treino de Leonardo Teixeira. Na dúvida sobre qualquer exercício, me pergunte.<br><span class="credito-sistema">Sistema criado e desenvolvido por Felipe Cruz.</span></footer>
+</main>
+
+<div class="fab-wrap" id="fabWrap">
+  <section class="timer-panel hidden" id="timerPanel" aria-label="Cronômetro de descanso">
+    <div class="timer-head">
+      <strong>Cronômetro de descanso</strong>
+      <button type="button" class="timer-close" id="timerClose" aria-label="Fechar o cronômetro">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19"/></svg>
+      </button>
+    </div>
+    <div class="timer-ring">
+      <svg viewBox="0 0 196 196" aria-hidden="true">
+        <circle class="ring-track" cx="98" cy="98" r="86"></circle>
+        <circle class="ring-progress" id="ringProgress" cx="98" cy="98" r="86"></circle>
+      </svg>
+      <div class="timer-center">
+        <span class="timer-time" id="timerTime">1:30</span>
+        <span class="timer-status" id="timerStatus" aria-live="polite">Pronto para descansar</span>
+      </div>
+    </div>
+    <div class="timer-presets" role="group" aria-label="Escolher o tempo de descanso">
+      <button type="button" class="preset" data-preset="60" aria-pressed="false">1:00<small>1 minuto</small></button>
+      <button type="button" class="preset" data-preset="90" aria-pressed="true">1:30<small>1 min e meio</small></button>
+      <button type="button" class="preset" data-preset="120" aria-pressed="false">2:00<small>2 minutos</small></button>
+    </div>
+    <div class="timer-controls">
+      <button type="button" class="timer-main" id="timerMain">Iniciar descanso</button>
+      <button type="button" class="timer-reset" id="timerReset">Zerar</button>
+    </div>
+    <p class="timer-hint">Pode fechar e rolar a página: o tempo continua no botão do canto.</p>
+  </section>
+  <button type="button" class="fab" id="fabBtn" aria-expanded="false" aria-controls="timerPanel"
+    aria-label="Abrir o cronômetro de descanso">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4"/><path d="M12 6v3l2.5 2"/><circle cx="12" cy="14" r="8"/></svg>
+    <span class="fab-text"><small id="fabLabel">Cronômetro</small><strong id="fabTime">1:30</strong></span>
+    <span class="fab-bar" id="fabBar" aria-hidden="true"></span>
+  </button>
+</div>
+
+<script>
+/* treino do Leonardo: corpo inteiro 5 dias, carga alta com progressao */
+var EX={"hackA": {"name": "Agachamento hack", "alias": "", "img": "agachamento-hack.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["1 série de aquecimento leve", "4 séries válidas", "6 a 8 repetições", "Descanso de 2 minutos"], "steps": ["Costas e ombros apoiados na máquina, pés firmes na plataforma.", "Desça dobrando os joelhos até onde fica confortável, sem tirar o quadril do apoio.", "Empurre a plataforma até quase esticar os joelhos, sem travar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "inclinadoHalteresA": {"name": "Supino inclinado com halteres", "alias": "", "img": "supino-inclinado-halteres.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Banco semi-inclinado, um halter em cada mão na altura do peito.", "Empurre os halteres para cima até quase se tocarem.", "Desça devagar até sentir o peito alongar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "puxadaA": {"name": "Puxada neutra com triângulo", "alias": "", "img": "puxada-triangulo.webp", "sets": 4, "forwhat": "Alongue as dorsais na subida, sem esticar os braços por completo.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Pegada neutra no triângulo, peito aberto e tronco firme.", "Puxe o triângulo até a parte alta do peito, cotovelos para baixo.", "Suba alongando as dorsais, sem esticar os braços por completo."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "desenvMaquinaA": {"name": "Desenvolvimento na máquina", "alias": "", "img": "desenvolvimento-maquina.webp", "sets": 3, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["3 séries válidas", "8 repetições", "Descanso de 90 segundos"], "steps": ["Ajuste o banco para as alças começarem na altura dos ombros.", "Empurre para cima até quase esticar os cotovelos.", "Desça controlando até a altura das orelhas."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "roscaAltA": {"name": "Rosca alternada sentado com halteres", "alias": "", "img": "rosca-alternada-sentado.webp", "sets": 3, "forwhat": "Pico de contração de 1,5 segundo em cima, em cada repetição.", "dose": ["3 séries válidas", "10 repetições de cada lado", "Descanso de 60 segundos"], "steps": ["Sentado com as costas apoiadas, um halter em cada mão.", "Suba um halter de cada vez, girando a palma para cima e apertando 1,5 segundo.", "Desça controlando até quase esticar o cotovelo e troque o lado."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "tricepsWA": {"name": "Tríceps na polia com barra W", "alias": "", "img": "triceps-polia-w.webp", "sets": 3, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 60 segundos"], "steps": ["Polia alta com barra W, cotovelos colados no corpo.", "Empurre a barra para baixo até esticar os cotovelos.", "Volte devagar até a altura do peito, sem abrir os cotovelos."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "pantPeA": {"name": "Panturrilha em pé na máquina", "alias": "", "img": "panturrilha-em-pe-maquina.webp", "sets": 4, "forwhat": "Amplitude completa: alongue embaixo e segure no topo.", "dose": ["4 séries válidas", "Máximo de repetições", "Descanso de 60 segundos"], "steps": ["Ombros sob o apoio, ponta dos pés na plataforma e calcanhares livres.", "Desça os calcanhares até alongar a panturrilha.", "Suba na ponta dos pés o mais alto que conseguir e segure um instante."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "bikeA": {"name": "Bicicleta ergométrica", "alias": "", "img": "bicicleta-ergometrica.webp", "sets": 1, "forwhat": "Finalizador para a redução de gordura, dentro da hora do treino.", "dose": ["8 minutos", "Intervalado: 1 minuto forte e 1 minuto leve"], "steps": ["Ajuste o banco e pedale em ritmo firme.", "Alterne 1 minuto forte e 1 minuto leve, sem parar.", "Termine respirando fundo e me conte na observação como foi."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "cavalinhoB": {"name": "Remada cavalinho", "alias": "", "img": "remada-cavalinho.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["1 série de aquecimento leve", "4 séries válidas", "6 a 8 repetições", "Descanso de 2 minutos"], "steps": ["Peito apoiado, pés firmes na plataforma e pegada firme na alça.", "Puxe a barra em direção à barriga, apertando as costas.", "Desça controlando até alongar, sem soltar o peso."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "legPressB": {"name": "Leg press 45", "alias": "", "img": "leg-press-45.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Pés firmes na plataforma, na largura dos ombros.", "Desça controlando, sem tirar o quadril do banco.", "Empurre até quase esticar os joelhos, sem travar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "supinoMaquinaB": {"name": "Supino na máquina pegada neutra", "alias": "", "img": "supino-maquina-neutra.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Sentado com as costas apoiadas, pegada neutra nas alças.", "Empurre até quase esticar os cotovelos, sem travar.", "Volte devagar até sentir o peito alongar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "lateralB": {"name": "Elevação lateral unilateral na polia baixa", "alias": "", "img": "elevacao-lateral-polia.webp", "sets": 3, "forwhat": "Controle a cadência na descida, sem balançar o tronco.", "dose": ["3 séries válidas", "10 repetições de cada lado", "Descanso de 60 segundos"], "steps": ["Polia baixa, cabo na mão do lado que vai trabalhar.", "Eleve o braço para o lado até a altura do ombro, sem balançar.", "Desça devagar, controlando. Faça todas de um lado e troque."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "mesaFlexoraB": {"name": "Mesa flexora", "alias": "", "img": "mesa-flexora.webp", "sets": 3, "forwhat": "Pico de contração de 1,5 segundo com o rolo encostado atrás da coxa.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 90 segundos"], "steps": ["Deitado de bruços, rolo logo acima dos calcanhares.", "Dobre os joelhos levando o rolo em direção ao glúteo e aperte 1,5 segundo.", "Volte devagar, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "roscaWB": {"name": "Rosca direta na polia com barra W", "alias": "", "img": "rosca-polia-w.webp", "sets": 3, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 60 segundos"], "steps": ["Polia baixa com barra W, cotovelos colados no corpo.", "Suba a barra até a altura do peito, sem balançar o tronco.", "Desça devagar até quase esticar os cotovelos."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "facePullB": {"name": "Face pull com corda", "alias": "", "img": "face-pull.webp", "sets": 3, "forwhat": "Aperte a parte de trás dos ombros no final de cada repetição.", "dose": ["3 séries válidas", "12 repetições", "Descanso de 60 segundos"], "steps": ["Polia na altura do rosto, corda com pegada neutra.", "Puxe a corda em direção ao rosto, cotovelos altos e abertos.", "Volte devagar, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "inclinadoMaquinaC": {"name": "Supino inclinado na máquina", "alias": "", "img": "supino-inclinado-maquina.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["1 série de aquecimento leve", "4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Ajuste o banco para as alças ficarem na altura da parte alta do peito.", "Empurre até quase esticar os cotovelos, sem travar.", "Volte devagar até sentir o peito alongar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "stiffC": {"name": "Stiff com halteres, pés próximos", "alias": "", "img": "stiff-halteres.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Pés próximos, um halter em cada mão na frente das coxas.", "Empurre o quadril para trás descendo os halteres colados nas pernas, costas retas.", "Suba apertando glúteo e posterior até ficar em pé."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "remadaBaixaC": {"name": "Remada baixa com triângulo (pegada neutra)", "alias": "", "img": "remada-baixa-triangulo.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Sentado, pegada neutra no triângulo e tronco firme.", "Puxe o triângulo até a barriga, apertando as costas.", "Volte alongando, sem arredondar as costas."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "desenvHalteresC": {"name": "Desenvolvimento sentado com halteres", "alias": "", "img": "desenvolvimento-halteres.webp", "sets": 3, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["3 séries válidas", "8 repetições", "Descanso de 90 segundos"], "steps": ["Sentado com as costas apoiadas, halteres na altura dos ombros.", "Empurre para cima até quase se tocarem.", "Desça controlando até a altura das orelhas."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "extensoraC": {"name": "Cadeira extensora", "alias": "", "img": "cadeira-extensora.webp", "sets": 3, "forwhat": "Pico de contração de 1,5 segundo com a perna esticada.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 90 segundos"], "steps": ["Ajuste o rolo na altura do tornozelo e segure nas alças.", "Estique os joelhos até contrair a frente da coxa e segure 1,5 segundo.", "Desça devagar, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "marteloC": {"name": "Rosca martelo no banco inclinado", "alias": "", "img": "rosca-martelo-inclinado.webp", "sets": 3, "forwhat": "Pegada neutra o tempo todo, sem girar o pulso.", "dose": ["3 séries válidas", "8 a 10 repetições", "Descanso de 60 segundos"], "steps": ["Banco inclinado, halteres com pegada neutra, palmas uma para a outra.", "Suba os halteres sem girar o pulso e sem balançar.", "Desça controlando até quase esticar os cotovelos."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "francesC": {"name": "Tríceps francês na polia com corda", "alias": "", "img": "triceps-frances-corda.webp", "sets": 3, "forwhat": "Cotovelos apontados para cima, sem abrir.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 60 segundos"], "steps": ["De costas para a polia baixa, corda atrás da cabeça e cotovelos para cima.", "Estique os cotovelos levando a corda para cima.", "Volte devagar até sentir o tríceps alongar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "bikeC": {"name": "Bicicleta ergométrica", "alias": "", "img": "bicicleta-ergometrica.webp", "sets": 1, "forwhat": "Finalizador para a redução de gordura, dentro da hora do treino.", "dose": ["8 minutos", "Intervalado: 1 minuto forte e 1 minuto leve"], "steps": ["Ajuste o banco e pedale em ritmo firme.", "Alterne 1 minuto forte e 1 minuto leve, sem parar.", "Termine respirando fundo e me conte na observação como foi."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "quadrilD": {"name": "Elevação de quadril com barra", "alias": "", "img": "elevacao-quadril-barra.webp", "sets": 4, "forwhat": "Pico de contração de 1,5 segundo em cima, apertando o glúteo.", "dose": ["1 série de aquecimento leve", "4 séries válidas", "10 repetições", "Descanso de 2 minutos"], "steps": ["Costas apoiadas no banco, barra sobre o quadril e pés firmes no chão.", "Suba o quadril até alinhar tronco e coxas e aperte 1,5 segundo.", "Desça controlando, sem relaxar no chão."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "puxadaD": {"name": "Puxada neutra com triângulo", "alias": "", "img": "puxada-triangulo.webp", "sets": 4, "forwhat": "Alongue as dorsais na subida, sem esticar os braços por completo.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Pegada neutra no triângulo, peito aberto e tronco firme.", "Puxe o triângulo até a parte alta do peito, cotovelos para baixo.", "Suba alongando as dorsais, sem esticar os braços por completo."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "crucifixoD": {"name": "Crucifixo na polia", "alias": "", "img": "crucifixo-polia.webp", "sets": 3, "forwhat": "Alongamento e tempo de tensão: aperte o peito no final.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 90 segundos"], "steps": ["Em pé entre as polias, um passo à frente, cotovelos levemente dobrados.", "Feche os braços na frente do peito, apertando no final.", "Volte devagar até sentir o alongamento, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "lateralD": {"name": "Elevação lateral unilateral na polia baixa", "alias": "", "img": "elevacao-lateral-polia.webp", "sets": 3, "forwhat": "Controle a cadência na descida, sem balançar o tronco.", "dose": ["3 séries válidas", "12 repetições de cada lado", "Descanso de 60 segundos"], "steps": ["Polia baixa, cabo na mão do lado que vai trabalhar.", "Eleve o braço para o lado até a altura do ombro, sem balançar.", "Desça devagar, controlando. Faça todas de um lado e troque."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "flexoraD": {"name": "Cadeira flexora", "alias": "", "img": "cadeira-flexora.webp", "sets": 3, "forwhat": "Pico de contração de 1,5 segundo com as pernas dobradas.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 90 segundos"], "steps": ["Sentado com as costas apoiadas e o rolo atrás dos tornozelos.", "Dobre os joelhos puxando o rolo para baixo e aperte 1,5 segundo.", "Volte devagar, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "concentradaD": {"name": "Rosca concentrada com halter", "alias": "", "img": "rosca-concentrada.webp", "sets": 3, "forwhat": "Pico de contração de 1,5 segundo em cima.", "dose": ["3 séries válidas", "10 repetições de cada lado", "Descanso de 60 segundos"], "steps": ["Sentado, cotovelo apoiado na parte interna da coxa.", "Suba o halter apertando o bíceps 1,5 segundo no topo.", "Desça controlando. Faça todas de um lado e troque."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "pantSentadoD": {"name": "Panturrilha sentado na máquina", "alias": "", "img": "panturrilha-sentado.webp", "sets": 4, "forwhat": "Amplitude completa: alongue embaixo e segure no topo.", "dose": ["4 séries válidas", "Máximo de repetições", "Descanso de 60 segundos"], "steps": ["Sentado, apoio sobre as coxas e ponta dos pés na plataforma.", "Desça os calcanhares até alongar.", "Suba na ponta dos pés e segure um instante no topo."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "smithE": {"name": "Agachamento no Smith", "alias": "", "img": "agachamento-smith.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["1 série de aquecimento leve", "4 séries válidas", "6 a 8 repetições", "Descanso de 2 minutos"], "steps": ["Barra apoiada nas costas, pés firmes e alinhados com os joelhos.", "Desça controlando até onde fica confortável, sem tirar os calcanhares do chão.", "Suba empurrando o chão até quase esticar os joelhos, sem travar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "supinoNeutraE": {"name": "Supino com halteres pegada neutra", "alias": "", "img": "supino-halteres-neutra.webp", "sets": 4, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["4 séries válidas", "8 repetições", "Descanso de 2 minutos"], "steps": ["Deitado no banco reto, halteres com pegada neutra, palmas uma para a outra.", "Desça os halteres até a altura do peito, controlando.", "Empurre para cima até quase se tocarem, sem travar os cotovelos."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "crucifixoInversoE": {"name": "Crucifixo inverso na máquina", "alias": "", "img": "crucifixo-inverso-maquina.webp", "sets": 3, "forwhat": "Aperte a parte de trás dos ombros no final de cada repetição.", "dose": ["3 séries válidas", "12 repetições", "Descanso de 60 segundos"], "steps": ["Sentado de frente para o encosto, peito apoiado e braços à frente.", "Abra os braços para trás, apertando a parte de trás dos ombros.", "Volte devagar, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "abducaoE": {"name": "Abdução de quadril na máquina", "alias": "", "img": "abducao-maquina.webp", "sets": 3, "forwhat": "Pico de contração de 1,5 segundo com as pernas abertas.", "dose": ["3 séries válidas", "12 repetições", "Descanso de 60 segundos"], "steps": ["Sentado com as costas apoiadas e os joelhos nos apoios.", "Abra as pernas empurrando os apoios e aperte 1,5 segundo.", "Volte devagar, sem deixar o peso bater."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "roscaInversaE": {"name": "Rosca inversa na polia baixa", "alias": "", "img": "rosca-inversa-polia.webp", "sets": 3, "forwhat": "Pegada pronada, palmas para baixo, sem balançar o tronco.", "dose": ["3 séries válidas", "Máximo de repetições", "Descanso de 60 segundos"], "steps": ["Polia baixa, pegada pronada e cotovelos colados no corpo.", "Suba a barra sem balançar o tronco.", "Desça controlando, sentindo o antebraço trabalhar."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "tricepsCordaE": {"name": "Tríceps na polia com corda", "alias": "", "img": "triceps-corda.webp", "sets": 3, "forwhat": "Carga alta, sempre com progressão: fechou todas as repetições com execução perfeita, suba a carga no próximo treino.", "dose": ["3 séries válidas", "10 repetições", "Descanso de 60 segundos"], "steps": ["Polia alta com corda, cotovelos colados no corpo.", "Empurre a corda para baixo até esticar os cotovelos, abrindo a corda no final.", "Volte devagar, sem abrir os cotovelos."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}, "bikeE": {"name": "Bicicleta ergométrica", "alias": "", "img": "bicicleta-ergometrica.webp", "sets": 1, "forwhat": "Finalizador mais longo para fechar a semana e ajudar na redução de gordura.", "dose": ["10 minutos", "Intervalado: 1 minuto forte e 1 minuto leve"], "steps": ["Ajuste o banco e pedale em ritmo firme.", "Alterne 1 minuto forte e 1 minuto leve, sem parar.", "Termine respirando fundo e me conte na observação como foi."], "breath": "Solte o ar no esforço e inspire na volta, sem prender a respiração.", "care": "Execução perfeita manda na carga: se quebrar a execução, reduza o peso.", "adapt": "Reduza a carga e faça do jeito certo, ou me chame que eu ajusto para você."}};
+var NOMES={"A": "Corpo inteiro · ênfase em pernas", "B": "Corpo inteiro · ênfase em costas", "C": "Corpo inteiro · ênfase em peito", "D": "Corpo inteiro · ênfase em ombro e posterior", "E": "Corpo inteiro · ênfase em braços e glúteo"};
+var WORKOUTS={"A": ["hackA", "inclinadoHalteresA", "puxadaA", "desenvMaquinaA", "roscaAltA", "tricepsWA", "pantPeA", "bikeA"], "B": ["cavalinhoB", "legPressB", "supinoMaquinaB", "lateralB", "mesaFlexoraB", "roscaWB", "facePullB"], "C": ["inclinadoMaquinaC", "stiffC", "remadaBaixaC", "desenvHalteresC", "extensoraC", "marteloC", "francesC", "bikeC"], "D": ["quadrilD", "puxadaD", "crucifixoD", "lateralD", "flexoraD", "concentradaD", "pantSentadoD"], "E": ["smithE", "supinoNeutraE", "crucifixoInversoE", "abducaoE", "roscaInversaE", "tricepsCordaE", "bikeE"]};
+function card(key,i,total){
+  var e=EX[key];
+  var setBtns='';
+  var repsTxt=(function(){var itens=e.dose||[];for(var j=0;j<itens.length;j++){var d=String(itens[j]);
+    if(/máximo/i.test(d))return 'máx.';
+    var m=d.match(/(\d+(?:\s*a\s*\d+)?)\s*(repetições|vezes|passos)/i);
+    if(m)return m[1].replace(/\s+/g,' ')+(m[2].toLowerCase()==='passos'?' passos':' reps')+(/cada lado/i.test(d)?' /lado':'');}
+    return '';})();
+  for(var s=1;s<=e.sets;s++)setBtns+='<button type="button" class="set-btn" aria-pressed="false" data-label="Série '+s+(repsTxt?' · '+repsTxt:'')+'"><span class="set-num">Série '+s+'</span>'+(repsTxt?'<span class="set-reps">'+repsTxt+'</span>':'')+'</button>';
+  var ultimo=i>=total-1;
+  if(e.marcar){
+    return '<article class="card"><div class="ex-head"><span class="num">'+(i+1)+'</span><h3>'+e.name+'</h3>'+(e.alias?'<p class="alias">'+e.alias+'</p>':'')+'</div>'+
+    '<div class="card-body"><p class="for">'+e.forwhat+'</p>'+
+    '<button type="button" class="marcador-btn" id="marcarCardioBtn">Marcar que fiz</button>'+
+    '<div class="marcador-aviso" id="marcarCardioAviso" role="status" aria-live="polite"></div></div></article>';
+  }
+  return '<article class="card"><div class="ex-head"><span class="num">'+(i+1)+'</span><h3>'+e.name+'</h3>'+(e.alias?'<p class="alias">'+e.alias+'</p>':'')+'</div><div class="gifbox"><span class="gif-tag">GIF animado</span>'+
+    '<button type="button" class="gif-next" data-next="1"'+(ultimo?' disabled':'')+'>'+(ultimo?'Último exercício':'Próximo →')+'</button>'+
+    '<img src="assets/'+e.img+'" alt="GIF animado demonstrando: '+e.name+'" loading="lazy"></div>'+
+    (setBtns?'<div class="sets sets-topo">'+setBtns+'</div>'+ '<button type="button" class="ex-feito-btn" aria-pressed="false">Marcar exercício como feito</button>' :'')+
+    '<div class="card-body">'+
+    '<button type="button" class="detalhes-btn" aria-expanded="false">Ver detalhes do exercício</button>'+
+    '<div class="detalhes" hidden>'+
+    '<p class="for">'+e.forwhat+'</p>'+
+    '<div class="dose">'+e.dose.map(function(d){return '<span>'+d+'</span>';}).join('')+'</div>'+
+    '<ol class="steps">'+e.steps.map(function(s){return '<li>'+s+'</li>';}).join('')+'</ol>'+
+    '<div class="mini"><div><strong>Respire assim</strong>'+e.breath+'</div><div><strong>Cuidado principal</strong>'+e.care+'</div></div>'+
+    '<p class="adapt"><strong>Se estiver difícil:</strong> '+e.adapt+'</p></div></div></article>';
+}
+var carrossel=document.getElementById('carrossel');
+var carPosicao=document.getElementById('carPosicao');
+var carAnterior=document.getElementById('carAnterior');
+var carProximo=document.getElementById('carProximo');
+var carDots=document.getElementById('carDots');
+var carIndice=0,carTotal=0,carRolando=false;
+function carAtualizar(){
+  carPosicao.textContent='Exercício '+(carIndice+1)+' de '+carTotal;
+  carAnterior.disabled=carIndice<=0;
+  carProximo.disabled=carIndice>=carTotal-1;
+  carProximo.textContent=carIndice>=carTotal-1?'Último exercício':'Próximo →';
+  Array.prototype.forEach.call(carDots.children,function(d,i){
+    d.classList.toggle('ativo',i===carIndice);
+    d.setAttribute('aria-current',i===carIndice?'true':'false');
+  });
+  Array.prototype.forEach.call(carrossel.children,function(sl,i){
+    sl.classList.toggle('ativo',i===carIndice);
+  });
+}
+function carIr(indice){
+  carIndice=Math.max(0,Math.min(carTotal-1,indice));
+  carAtualizar();
+}
+function montarCarrossel(letra){
+  var chaves=WORKOUTS[letra];
+  carTotal=chaves.length;
+  carrossel.innerHTML=chaves.map(function(k,i){
+    return '<div class="slide'+(i===0?' ativo':'')+'">'+card(k,i,carTotal)+'</div>';
+  }).join('');
+  carDots.innerHTML=chaves.map(function(k,i){
+    return '<button type="button" class="carrossel-dot" data-indice="'+i+'" aria-label="Ir para o exercício '+(i+1)+' de '+carTotal+'"></button>';
+  }).join('');
+  carIndice=0;
+  requestAnimationFrame(carAtualizar);
+}
+carAnterior.addEventListener('click',function(){carIr(carIndice-1);});
+carProximo.addEventListener('click',function(){carIr(carIndice+1);});
+carDots.addEventListener('click',function(ev){
+  var d=ev.target.closest('.carrossel-dot');
+  if(d)carIr(parseInt(d.dataset.indice,10));
+});
+window.addEventListener('resize',carAtualizar);
+montarCarrossel('A');
+function abrirTreino(letra){
+  document.querySelectorAll('.tab').forEach(function(b){
+    b.setAttribute('aria-selected',b.dataset.tab===letra?'true':'false');
+  });
+  montarCarrossel(letra);
+  var titulo=document.getElementById('workout-title');
+  titulo.innerHTML='Treino '+letra+' · <span>'+NOMES[letra]+'</span>';
+  titulo.scrollIntoView({behavior:'smooth',block:'start'});
+}
+document.querySelector('.tabs').addEventListener('click',function(ev){
+  var btn=ev.target.closest('.tab');
+  if(btn)abrirTreino(btn.dataset.tab);
+});
+function atualizarExFeito(card){
+  if(!card)return;
+  var btn=card.querySelector('.ex-feito-btn');
+  if(!btn)return;
+  var series=card.querySelectorAll('.set-btn');
+  var feito=series.length>0&&Array.prototype.every.call(series,function(b){return b.classList.contains('done');});
+  btn.classList.toggle('done',feito);
+  btn.setAttribute('aria-pressed',feito?'true':'false');
+  btn.textContent=feito?'✓ Exercício feito':'Marcar exercício como feito';
+}
+document.addEventListener('click',function(ev){
+
+  if(ev.target.classList.contains('gif-next')){carIr(carIndice+1);return;}
+  if(ev.target.classList.contains('detalhes-btn')){
+    var det=ev.target.nextElementSibling;
+    var abrir=det.hidden;
+    det.hidden=!abrir;
+    ev.target.setAttribute('aria-expanded',abrir?'true':'false');
+    ev.target.textContent=abrir?'Fechar detalhes':'Ver detalhes do exercício';
+    return;
+  }
+  var exBtn=ev.target.closest?ev.target.closest('.ex-feito-btn'):null;
+  if(exBtn){
+    var cardEx=exBtn.closest('.card');
+    var seriesEx=cardEx?cardEx.querySelectorAll('.set-btn'):[];
+    var marcar=!exBtn.classList.contains('done');
+    seriesEx.forEach(function(b){b.classList.toggle('done',marcar);b.setAttribute('aria-pressed',marcar?'true':'false');});
+    atualizarExFeito(cardEx);
+    return;
+  }
+  var setBtn=ev.target.closest?ev.target.closest('.set-btn'):null;
+  if(setBtn){
+    var on=setBtn.classList.toggle('done');
+    setBtn.setAttribute('aria-pressed',on?'true':'false');
+    /* o ✓ de feito entra pelo CSS, sem apagar número e repetições do botão */
+    atualizarExFeito(setBtn.closest('.card'));
+  }
+});
+
+/* cronômetro flutuante de descanso */
+(function(){
+  var fab=document.getElementById('fabBtn'),panel=document.getElementById('timerPanel'),
+      fabLabel=document.getElementById('fabLabel'),fabTime=document.getElementById('fabTime'),
+      fabBar=document.getElementById('fabBar'),timeEl=document.getElementById('timerTime'),
+      statusEl=document.getElementById('timerStatus'),mainBtn=document.getElementById('timerMain'),
+      ring=document.getElementById('ringProgress'),CIRC=2*Math.PI*86;
+  var total=90,remaining=90,running=false,done=false,endAt=0,int=null,audio=null;
+  ring.style.strokeDasharray=CIRC;
+  function fmt(s){s=Math.max(0,Math.ceil(s));return Math.floor(s/60)+':'+('0'+(s%60)).slice(-2);}
+  function render(){
+    var t=fmt(remaining),pct=total?Math.max(0,Math.min(100,remaining/total*100)):0;
+    timeEl.textContent=t;fabTime.textContent=t;
+    fabBar.style.width=pct+'%';
+    ring.style.strokeDashoffset=CIRC*(1-pct/100);
+    fab.classList.toggle('running',running);
+    fab.classList.toggle('done',done);
+    panel.classList.toggle('done',done);
+    if(done){fabLabel.textContent='Acabou!';statusEl.textContent='Descanso acabou — próxima série!';mainBtn.textContent='Descansar de novo';}
+    else if(running){fabLabel.textContent='Descansando';statusEl.textContent='Descansando… respira';mainBtn.textContent='Pausar';}
+    else if(remaining<total){fabLabel.textContent='Pausado';statusEl.textContent='Pausado';mainBtn.textContent='Continuar';}
+    else{fabLabel.textContent='Cronômetro';statusEl.textContent='Pronto para descansar';mainBtn.textContent='Iniciar descanso';}
+    fab.setAttribute('aria-label',(running?'Descansando, faltam '+t+'. ':'')+'Abrir o cronômetro de descanso');
+  }
+  function beep(){
+    try{
+      audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+      if(audio.state==='suspended')audio.resume();
+      [0,.28,.56].forEach(function(d){
+        var o=audio.createOscillator(),g=audio.createGain(),t0=audio.currentTime+d;
+        o.type='sine';o.frequency.value=880;
+        g.gain.setValueAtTime(.0001,t0);g.gain.exponentialRampToValueAtTime(.25,t0+.03);
+        g.gain.exponentialRampToValueAtTime(.0001,t0+.22);
+        o.connect(g);g.connect(audio.destination);o.start(t0);o.stop(t0+.25);
+      });
+    }catch(e){}
+  }
+  function tick(){
+    remaining=(endAt-Date.now())/1000;
+    if(remaining<=0){
+      remaining=0;running=false;done=true;clearInterval(int);int=null;render();
+      abrirPainel(true);beep();
+      if(navigator.vibrate)navigator.vibrate([200,100,200,100,300]);
+      return;
+    }
+    render();
+  }
+  function iniciar(){
+    if(done||remaining<=0)remaining=total;
+    done=false;running=true;endAt=Date.now()+remaining*1000;
+    clearInterval(int);int=setInterval(tick,200);beepUnlock();render();
+  }
+  function beepUnlock(){ /* cria o áudio no toque, para o apito final tocar no celular */
+    try{audio=audio||new (window.AudioContext||window.webkitAudioContext)();
+      if(audio.state==='suspended')audio.resume();}catch(e){}
+  }
+  function pausar(){remaining=Math.max(0,(endAt-Date.now())/1000);running=false;clearInterval(int);int=null;render();}
+  function abrirPainel(abrir){
+    panel.classList.toggle('hidden',!abrir);
+    fab.setAttribute('aria-expanded',abrir?'true':'false');
+  }
+  fab.addEventListener('click',function(){abrirPainel(panel.classList.contains('hidden'));});
+  document.getElementById('timerClose').addEventListener('click',function(){abrirPainel(false);});
+  document.addEventListener('click',function(ev){
+    if(!panel.classList.contains('hidden')&&!document.getElementById('fabWrap').contains(ev.target))abrirPainel(false);
+  });
+  document.addEventListener('keydown',function(ev){if(ev.key==='Escape')abrirPainel(false);});
+  document.querySelectorAll('.preset').forEach(function(btn){
+    btn.addEventListener('click',function(){
+      total=remaining=parseInt(btn.dataset.preset,10);
+      document.querySelectorAll('.preset').forEach(function(b){
+        b.setAttribute('aria-pressed',b===btn?'true':'false');});
+      iniciar(); /* tocar no tempo já começa o descanso */
+    });
+  });
+  mainBtn.addEventListener('click',function(){running?pausar():iniciar();});
+  document.getElementById('timerReset').addEventListener('click',function(){
+    running=false;done=false;remaining=total;clearInterval(int);int=null;render();
+  });
+  render();
+})();
+
+
+/* observação do treino: salva no servidor, com data, sem apagar as anteriores */
+(function(){
+  var campo=document.getElementById('obsTexto');
+  var salvar=document.getElementById('obsSalvar');
+  var whats=document.getElementById('obsWhats');
+  var aviso=document.getElementById('obsAviso');
+  var lista=document.getElementById('obsLista');
+  if(!campo||!salvar||!whats||!lista)return;
+  function atualizarWhats(){
+    var texto=campo.value.trim();
+    var msg='Oi, Felipe! Sou o Leonardo. Terminei o treino e minha observação é: '+(texto||'');
+    whats.href='https://wa.me/5522988388160?text='+encodeURIComponent(msg);
+  }
+  function mostrar(observacoes){
+    lista.innerHTML='';
+    var titulo=document.createElement('h4');
+    titulo.textContent='Suas observações';
+    lista.appendChild(titulo);
+    if(!observacoes||!observacoes.length){
+      var vazia=document.createElement('div');
+      vazia.className='obs-vazia';
+      vazia.textContent='Nenhuma observação salva ainda.';
+      lista.appendChild(vazia);
+      return;
+    }
+    observacoes.slice().reverse().forEach(function(obs){
+      var item=document.createElement('div');item.className='obs-item';
+      var quando=document.createElement('time');
+      var data=new Date(obs.criadoEm);
+      quando.textContent=isNaN(data)?'':data.toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+      var texto=document.createElement('p');texto.textContent=obs.texto||'';
+      item.appendChild(quando);item.appendChild(texto);lista.appendChild(item);
+    });
+  }
+  campo.addEventListener('input',atualizarWhats);
+  atualizarWhats();
+  fetch('/api/observacoes',{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(d){mostrar(d.observacoes||[]);})
+    .catch(function(){mostrar([]);});
+  salvar.addEventListener('click',function(){
+    var texto=campo.value.trim();
+    if(!texto){aviso.textContent='Escreva uma observação antes de salvar.';campo.focus();return;}
+    salvar.disabled=true;aviso.textContent='Salvando...';
+    fetch('/api/observacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({texto:texto})})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
+        mostrar(res.d.observacoes||[]);
+        campo.value='';atualizarWhats();
+        aviso.textContent='Observação salva.';
+      })
+      .catch(function(e){aviso.textContent=e.message||'Não consegui salvar agora. Tente de novo.';})
+      .finally(function(){salvar.disabled=false;});
+  });
+})();
+
+
+/* guias: um setor de cada vez */
+var guiasMais=document.getElementById('guiasMais'),guiaMaisBtn=document.getElementById('guiaMaisBtn');
+function fecharMais(){if(guiasMais)guiasMais.hidden=true;if(guiaMaisBtn)guiaMaisBtn.setAttribute('aria-expanded','false');}
+var guiasValidas=['inicio','treino','story','meses','cuidados','alimentacao','suplementos','financeiro','ajustes','instalar'];
+var guiaChave='magoGuiaAtual:'+location.pathname;
+function abrirGuia(nome,ancora,manterRolagem){
+  if(guiasValidas.indexOf(nome)<0)nome='inicio';
+  document.querySelectorAll('.guia-btn[data-guia]').forEach(function(b){b.setAttribute('aria-selected',b.dataset.guia===nome?'true':'false');});
+  if(guiaMaisBtn)guiaMaisBtn.setAttribute('aria-selected',['meses','cuidados','alimentacao','suplementos','financeiro','ajustes','instalar'].indexOf(nome)>=0?'true':'false');
+  document.querySelectorAll('.guia-panel').forEach(function(pn){pn.classList.toggle('hidden',pn.dataset.panel!==nome);});
+  fecharMais();
+  try{localStorage.setItem(guiaChave,nome);}catch(e){}
+  try{if(location.hash!=='#'+nome)history.replaceState(null,'','#'+nome);}catch(e){}
+  if(nome==='story'&&window.magoPrepararStory)window.magoPrepararStory();
+  var alvo=ancora?document.getElementById(ancora):null;
+  if(alvo){setTimeout(function(){alvo.scrollIntoView({behavior:'smooth',block:'start'});},60);}
+  else if(!manterRolagem)window.scrollTo({top:0,behavior:'smooth'});
+}
+document.querySelectorAll('.guia-btn[data-guia]').forEach(function(b){
+  b.addEventListener('click',function(){abrirGuia(b.dataset.guia);});
+});
+if(guiaMaisBtn&&guiasMais){
+  guiaMaisBtn.addEventListener('click',function(ev){
+    ev.stopPropagation();
+    guiasMais.hidden=!guiasMais.hidden;
+    guiaMaisBtn.setAttribute('aria-expanded',guiasMais.hidden?'false':'true');
+  });
+  document.addEventListener('click',function(ev){
+    if(!guiasMais.hidden&&!guiasMais.contains(ev.target))fecharMais();
+  });
+}
+document.querySelectorAll('[data-goto]').forEach(function(a){
+  a.addEventListener('click',function(ev){ev.preventDefault();abrirGuia(a.dataset.goto,a.dataset.ancora);});
+});
+/* mantem a guia atual ao atualizar a pagina */
+(function(){
+  var doHash=(location.hash||'').replace('#','');
+  var salva='';
+  try{salva=localStorage.getItem(guiaChave)||'';}catch(e){}
+  var inicial=guiasValidas.indexOf(doHash)>=0?doHash:(guiasValidas.indexOf(salva)>=0?salva:'inicio');
+  abrirGuia(inicial,null,true);
+  window.addEventListener('hashchange',function(){
+    var nome=(location.hash||'').replace('#','');
+    if(guiasValidas.indexOf(nome)>=0)abrirGuia(nome,null,true);
+  });
+})();
+</script>
+<script>
+/* marcador de dias de treino: início, tempo correndo e finalização no servidor */
+(function(){
+  var btn=document.getElementById('marcadorBtn'),tempo=document.getElementById('marcadorTempo'),
+      info=document.getElementById('marcadorInfo'),texto=document.getElementById('marcadorTexto'),
+      aviso=document.getElementById('marcadorAviso'),caixa=document.querySelector('.marcador'),ativo=null,timer=null;
+  if(!btn)return;
+  function treinoEscolhido(){var t=document.querySelector('.tab[aria-selected="true"]');return t?t.dataset.tab:'A';}
+  function fmt(seg){seg=Math.max(0,Math.floor(seg));var h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+    return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+  function travarTabs(travar){document.querySelectorAll('.tab').forEach(function(t){t.disabled=travar;});}
+  function mostrarAtivo(){
+    if(!ativo)return;
+    var inicio=new Date(ativo.inicio);
+    if(caixa)caixa.classList.add('ativo');
+    texto.textContent='Treino em andamento. Marque as séries conforme fizer e, quando terminar, toque em Finalizar treino aqui no marcador.';
+    tempo.classList.remove('hidden');info.classList.remove('hidden');
+    info.textContent='Treino '+ativo.treino+' · começou às '+inicio.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+    btn.textContent='Finalizar treino';btn.classList.add('finalizar');travarTabs(true);
+    window.magoTreinoAtivo={treino:ativo.treino,inicio:ativo.inicio};
+    clearInterval(timer);
+    function tick(){tempo.textContent=fmt((Date.now()-inicio.getTime())/1000);}
+    tick();timer=setInterval(tick,1000);
+  }
+  function mostrarParado(mensagem){
+    ativo=null;window.magoTreinoAtivo=null;clearInterval(timer);timer=null;travarTabs(false);if(caixa)caixa.classList.remove('ativo');
+    tempo.classList.add('hidden');info.classList.add('hidden');
+    texto.textContent='Para liberar os exercícios, toque em Iniciar treino. O dia, o horário e o tempo ficam registrados para eu acompanhar você. Quando terminar, toque em Finalizar treino aqui no marcador.';
+    btn.textContent='Iniciar treino';btn.classList.remove('finalizar');
+    if(mensagem)aviso.textContent=mensagem;
+  }
+  function seriesMarcadas(){
+    return Array.prototype.map.call(document.querySelectorAll('.set-btn.done'),function(b){
+      var card=b.closest('.card'),titulo=card?card.querySelector('h3'):null;
+      return {exercicio:titulo?titulo.textContent.trim():'Exercício',serie:b.dataset.label||b.textContent.replace('✓','').trim()};
+    });
+  }
+  function pedir(corpo){
+    return fetch('/api/treinos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});});
+  }
+  btn.addEventListener('click',function(){
+    aviso.textContent='';btn.disabled=true;
+    if(!ativo){
+      pedir({acao:'iniciar',treino:treinoEscolhido()}).then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui iniciar agora.');
+        ativo=res.d.ativo;
+        if(ativo.treino!==treinoEscolhido()&&typeof abrirTreino==='function')abrirTreino(ativo.treino);
+        mostrarAtivo();aviso.textContent='Treino iniciado. Bom treino!';
+        document.dispatchEvent(new Event('mago-treino-mudou'));
+      }).catch(function(e){aviso.textContent=e.message||'Não consegui iniciar agora. Tente de novo.';})
+      .finally(function(){btn.disabled=false;});
+      return;
+    }
+    var series=seriesMarcadas();
+    if(!series.length&&!window.confirm('Você não marcou nenhuma série. Quer finalizar o treino mesmo assim?')){btn.disabled=false;return;}
+    var campoObs=document.getElementById('obsTexto');
+    pedir({acao:'finalizar',id:ativo.id,seriesMarcadas:series,observacao:campoObs?campoObs.value.trim():''})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui finalizar agora.');
+        if(campoObs&&campoObs.value.trim()){campoObs.value='';campoObs.dispatchEvent(new Event('input'));}
+        var dur=res.d.registro&&res.d.registro.duracaoSegundos;
+        var treinoFeito=(res.d.registro&&res.d.registro.treino)||ativo.treino;
+        mostrarParado('Treino finalizado e registrado'+(dur?' em '+fmt(dur):'')+'. Parabéns!');
+        document.dispatchEvent(new Event('mago-treino-mudou'));
+        if(window.magoMostrarStory)window.magoMostrarStory({treino:treinoFeito,duracaoSegundos:dur||0,data:new Date().toISOString()});
+      }).catch(function(e){aviso.textContent=e.message||'Não consegui finalizar agora. Tente de novo.';})
+      .finally(function(){btn.disabled=false;});
+  });
+  fetch('/api/treinos',{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d&&d.ativo){ativo=d.ativo;
+        if(ativo.treino!==treinoEscolhido()&&typeof abrirTreino==='function')abrirTreino(ativo.treino);
+        mostrarAtivo();
+      }
+    }).catch(function(){});
+})();
+</script>
+
+<script>
+/* story do treino: câmera ou galeria, moldura MAGO e compartilhamento */
+(function(){
+  var box=document.getElementById('storyBox');
+  if(!box)return;
+  var resumo=document.getElementById('storyResumo'),preview=document.getElementById('storyPreview'),
+      postar=document.getElementById('storyPostarBtn'),camBtn=document.getElementById('storyCameraBtn'),
+      galBtn=document.getElementById('storyGaleriaBtn'),camInput=document.getElementById('storyCameraInput'),
+      galInput=document.getElementById('storyGaleriaInput'),arquivo=null,ultimo=null;
+  var nomes={vitoriagomes:'Vitória Gomes Mota',thamyresbaumgratz:'Thamyres Baumgratz',claudiobergami:'Claudio Bergami',talitaramos:'Talita Ramos',douglasfreitas:'Douglas Freitas',leonardoteixeira:'Leonardo Teixeira'};
+  var slug=(location.pathname.split('/').filter(Boolean)[0]||'');
+  var nome=nomes[slug]||'Aluno TEAM MAGO';
+  /* Frases motivacionais autorizadas por Felipe em 2026-12-18 (100 frases).
+     A cada treino finalizado de verdade, mostra a proxima da lista, em ordem,
+     sem repetir em sequencia; o contador fica salvo por aluno neste aparelho. */
+  var FRASES_MAGO = [
+    "Você não desistiu de você hoje.",
+    "Constância vence motivação.",
+    "Seu corpo é seu cartão de visita.",
+    "Sem fofismo, só resultado.",
+    "Quem treina hoje agradece amanhã.",
+    "Disciplina é fazer mesmo sem vontade.",
+    "Um treino de cada vez, sem parar.",
+    "O difícil é começar. Você já começou.",
+    "Resultado não vem de um dia, vem de todos os dias.",
+    "Seu futuro eu está orgulhoso de você.",
+    "Treino feito é promessa cumprida.",
+    "Não compare seu começo com o meio de ninguém.",
+    "Corpo forte, mente forte.",
+    "Hoje você venceu a preguiça.",
+    "A constância constrói o que a pressa destrói.",
+    "Saúde não é gasto, é investimento.",
+    "Você é mais forte do que suas desculpas.",
+    "Pequenos passos, grandes mudanças.",
+    "O espelho devolve o que você faz todo dia.",
+    "Não desista de você.",
+    "Treino concluído, missão cumprida.",
+    "Você fez o que precisava ser feito.",
+    "Sem desculpa, com resultado.",
+    "O corpo muda quando a atitude muda.",
+    "Hoje foi na raça. Valeu mais ainda.",
+    "Quem quer, arruma um jeito.",
+    "Sua saúde agradece esse treino.",
+    "Mais um dia no caminho certo.",
+    "Não é sorte, é constância.",
+    "Você está construindo sua melhor versão.",
+    "Força não se compra, se treina.",
+    "O treino de hoje é o resultado de amanhã.",
+    "Cansou, mas não parou.",
+    "Orgulho de quem não desistiu.",
+    "Seu compromisso é com você.",
+    "Cada repetição conta.",
+    "Cada gota de suor tem endereço.",
+    "Você contra você, e você venceu.",
+    "Amanhã tem mais. Descanse e volte.",
+    "Resultado gosta de quem aparece.",
+    "Treinar é cuidar de quem você ama: você.",
+    "Sem atalho, sem ilusão.",
+    "O básico bem feito funciona.",
+    "Você não precisa ser perfeito, precisa ser constante.",
+    "Hoje você escolheu você.",
+    "A dor passa, o orgulho fica.",
+    "Seu corpo entendeu o recado.",
+    "Mente blindada, corpo em evolução.",
+    "Quem planta treino colhe saúde.",
+    "Não foi fácil, foi feito.",
+    "Sua disciplina está falando mais alto.",
+    "Um dia você vai agradecer por não ter parado.",
+    "Treino feito não se discute.",
+    "Você está mais perto do que ontem.",
+    "A mudança começou quando você apareceu.",
+    "Sem vontade também conta. Conta dobrado.",
+    "Seu esforço de hoje é seu escudo de amanhã.",
+    "Corpo em movimento, vida em movimento.",
+    "Você provou que consegue.",
+    "Continue. O resultado está a caminho.",
+    "Não desista no meio do caminho.",
+    "Quem treina com constância não depende de sorte.",
+    "Sua melhor versão está em construção.",
+    "Hoje você honrou seu compromisso.",
+    "O treino acaba, a evolução fica.",
+    "Força, foco e sem fofismo.",
+    "Você fez por você. Ninguém faria no seu lugar.",
+    "Saúde se constrói no dia a dia.",
+    "Cada treino é um voto na pessoa que você quer ser.",
+    "Não pare até se orgulhar.",
+    "O cansaço de hoje é a força de amanhã.",
+    "Você está no controle.",
+    "Disciplina vence talento preguiçoso.",
+    "Treino bom é treino feito.",
+    "Seu corpo merece esse cuidado.",
+    "A constância é o segredo que ninguém quer ouvir.",
+    "Você venceu mais um dia.",
+    "Quem cuida do corpo cuida da vida.",
+    "Não é sobre estética, é sobre saúde e respeito por você.",
+    "Continue firme, o resultado aparece.",
+    "Hoje você foi mais forte que a desculpa.",
+    "Seu esforço não passa despercebido.",
+    "Treinar é um ato de amor próprio.",
+    "Você está escrevendo sua história com suor.",
+    "Um passo de cada vez, sempre em frente.",
+    "A preguiça perdeu de novo.",
+    "Seu futuro começa no treino de hoje.",
+    "Não existe treino perdido quando você aparece.",
+    "Você está ficando mais forte por dentro e por fora.",
+    "Mantenha o ritmo, mantenha a fé em você.",
+    "O resultado mora na repetição.",
+    "Você fez o difícil parecer rotina.",
+    "Orgulhe-se: você não desistiu.",
+    "Corpo cuidado, mente leve.",
+    "Hoje você investiu em você.",
+    "A evolução é silenciosa, mas aparece.",
+    "Quem treina hoje não se arrepende amanhã.",
+    "Sua constância é seu superpoder.",
+    "Não desista de você, nunca.",
+    "Treino feito. Agora é descansar e voltar mais forte."
+  ];
+  var fraseEl=document.getElementById('storyFrase'),dicaEl=document.getElementById('storyFotoDica');
+  function mostrarFrase(indice){
+    if(!fraseEl)return;
+    if(typeof indice!=='number'||!FRASES_MAGO[indice]){fraseEl.classList.add('hidden');if(dicaEl)dicaEl.classList.add('hidden');return;}
+    fraseEl.textContent='\u201c'+FRASES_MAGO[indice]+'\u201d';
+    fraseEl.classList.remove('hidden');
+    if(dicaEl)dicaEl.classList.remove('hidden');
+  }
+  function avancarFrase(){
+    var chave='magoFraseContador:'+(slug||'aluno'),atual=0;
+    try{atual=parseInt(localStorage.getItem(chave)||'0',10)||0;}catch(e){}
+    var indice=((atual%FRASES_MAGO.length)+FRASES_MAGO.length)%FRASES_MAGO.length;
+    try{localStorage.setItem(chave,String(atual+1));}catch(e){}
+    return indice;
+  }
+  function fmtTempo(seg){seg=Math.max(0,Math.floor(seg||0));var h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+    if(h)return h+'h '+String(m).padStart(2,'0')+'min';
+    if(m)return m+'min '+String(s).padStart(2,'0')+'s';
+    return s+'s';}
+  var destino=document.getElementById('storyDestino'),origem=box.parentNode;
+  function mostrar(dados){
+    dados.estado='concluido';ultimo=dados;
+    if(origem&&box.parentNode!==origem)origem.appendChild(box);
+    var tit=box.querySelector('h4');if(tit)tit.textContent='Treino concluído';
+    box.classList.remove('hidden');
+    if(!arquivo)preview.classList.add('hidden');
+    resumo.textContent='Treino '+dados.treino+' concluído em '+fmtTempo(dados.duracaoSegundos)+'.';
+    dados.fraseIndice=avancarFrase();mostrarFrase(dados.fraseIndice);
+    try{localStorage.setItem('magoStoryUltimo',JSON.stringify(dados));}catch(e){}
+  }
+  window.magoMostrarStory=mostrar;
+  function prepararStory(){
+    if(destino)destino.appendChild(box);
+    box.classList.remove('hidden');
+    if(!fotoAtual)gerarModelo();
+    var tit=box.querySelector('h4');
+    var ativo=window.magoTreinoAtivo;
+    if(ultimo&&ultimo.estado==='concluido'&&ultimo.data&&new Date(ultimo.data).toDateString()===new Date().toDateString()&&!ativo){
+      if(tit)tit.textContent='Treino concluído';
+      resumo.textContent='Treino '+ultimo.treino+' concluído em '+fmtTempo(ultimo.duracaoSegundos)+'.';
+      mostrarFrase(ultimo.fraseIndice);
+      return;
+    }
+    if(ativo){
+      var seg=Math.max(0,(Date.now()-new Date(ativo.inicio).getTime())/1000);
+      ultimo={treino:ativo.treino,duracaoSegundos:seg,data:new Date().toISOString(),estado:'andamento'};
+      if(tit)tit.textContent='Treino em andamento';
+      resumo.textContent='Treino '+ativo.treino+' em andamento, com '+fmtTempo(seg)+' até agora. Tire uma foto e poste no seu story me marcando.';
+      mostrarFrase(null);
+    }else{
+      var t=document.querySelector('.tab[aria-selected="true"]');
+      var letra=t?t.dataset.tab:'';
+      ultimo={treino:letra,duracaoSegundos:0,data:new Date().toISOString(),estado:'antes'};
+      if(tit)tit.textContent='Treino do dia';
+      resumo.textContent='Ainda não começou? Tire sua foto do treino de hoje e poste no seu story me marcando.';
+      mostrarFrase(null);
+    }
+    if(fotoAtual)gerarArquivo();
+  }
+  var guiaStory=document.querySelector('[data-guia="story"]');
+  window.magoPrepararStory=prepararStory;
+  if(guiaStory){guiaStory.addEventListener('click',prepararStory);if(guiaStory.getAttribute('aria-selected')==='true')prepararStory();}
+  var marcadorBtn=document.getElementById('marcadorBtn');
+  if(marcadorBtn)marcadorBtn.addEventListener('click',function(){
+    if(marcadorBtn.textContent.trim()==='Iniciar treino'){box.classList.add('hidden');preview.classList.add('hidden');postar.classList.add('hidden');arquivo=null;fotoAtual=null;}
+  });
+  try{
+    var salvo=JSON.parse(localStorage.getItem('magoStoryUltimo')||'null');
+    /* Ao abrir ou recarregar, nao mostrar "Treino concluido" dentro do marcador:
+       o registro fica guardado so para a guia Story preparar o cartao.
+       No marcador, o cartao aparece apenas logo apos finalizar o treino. */
+    if(salvo&&salvo.data&&new Date(salvo.data).toDateString()===new Date().toDateString()){
+      salvo.estado='concluido';ultimo=salvo;
+      if(guiaStory&&guiaStory.getAttribute('aria-selected')==='true')prepararStory();
+      else box.classList.add('hidden');
+    }
+  }catch(e){}
+  camBtn.addEventListener('click',function(){camInput.click();});
+  galBtn.addEventListener('click',function(){galInput.click();});
+var fotoAtual=null,logoAtual=null;
+  function textoCentral(ctx,texto,y,fonte,cor,espaco){
+    ctx.font=fonte;ctx.fillStyle=cor;ctx.textAlign='center';
+    if('letterSpacing' in ctx)ctx.letterSpacing=(espaco||0)+'px';
+    ctx.fillText(texto,540,y);
+    if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+  }
+  function cobrir(ctx,img,x,y,w,h){
+    var escala=Math.max(w/img.naturalWidth,h/img.naturalHeight);
+    var iw=img.naturalWidth*escala,ih=img.naturalHeight*escala;
+    ctx.save();ctx.beginPath();ctx.rect(x,y,w,h);ctx.clip();
+    ctx.drawImage(img,x+(w-iw)/2,y+(h-ih)/2,iw,ih);ctx.restore();
+  }
+  function logoPequena(ctx,logo,cx,cy,tam,anel){
+    if(logo)ctx.drawImage(logo,cx-tam/2,cy-tam/2,tam,tam);
+    if(anel){ctx.strokeStyle='rgba(201,162,39,.9)';ctx.lineWidth=2;
+      ctx.beginPath();ctx.arc(cx,cy,tam/2+3,0,Math.PI*2);ctx.stroke();}
+  }
+  function dadosTexto(){
+    var dados=ultimo||{treino:'',duracaoSegundos:0,data:new Date().toISOString()};
+    var data=new Date(dados.data||Date.now()).toLocaleDateString('pt-BR');
+    if(dados.estado==='antes')return 'Treino '+(dados.treino||'do dia')+' · '+data;
+    return 'Treino '+dados.treino+' · '+fmtTempo(dados.duracaoSegundos)+' · '+data;
+  }
+  function textoEsquerda(ctx,texto,x,y,fonte,cor,espaco){
+    ctx.font=fonte;ctx.fillStyle=cor;ctx.textAlign='left';
+    if('letterSpacing' in ctx)ctx.letterSpacing=(espaco||0)+'px';
+    ctx.fillText(texto,x,y);
+    if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+  }
+  function desenhar(img,logo){
+    var c=document.createElement('canvas');c.width=1080;c.height=1920;
+    var ctx=c.getContext('2d');
+    var tituloStory=(ultimo&&ultimo.estado==='antes')?'TREINO DO DIA':((ultimo&&ultimo.estado==='andamento')?'TREINO EM ANDAMENTO':'TREINO CONCLUÍDO');
+    /* Modelo 3 · Canto discreto: foto inteira sem borda, TEAM MAGO pequeno
+       no canto superior e logo com textos alinhados à esquerda embaixo */
+    if(img)cobrir(ctx,img,0,0,1080,1920);else{var bg=ctx.createLinearGradient(0,0,0,1920);bg.addColorStop(0,'#33301f');bg.addColorStop(1,'#141310');ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1920);}
+    var grad=ctx.createLinearGradient(0,0,0,1920);
+    grad.addColorStop(0,'rgba(0,0,0,.32)');grad.addColorStop(.22,'rgba(0,0,0,0)');
+    grad.addColorStop(.68,'rgba(0,0,0,.10)');grad.addColorStop(1,'rgba(0,0,0,.58)');
+    ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1920);
+    textoEsquerda(ctx,'TEAM MAGO',92,196,'300 32px Arial, sans-serif','#ffffff',13);
+    textoEsquerda(ctx,tituloStory,150,1598,'300 40px Arial, sans-serif','#ffffff',9);
+    ctx.strokeStyle='rgba(201,162,39,.95)';ctx.lineWidth=2;
+    ctx.beginPath();ctx.moveTo(152,1628);ctx.lineTo(252,1628);ctx.stroke();
+    logoPequena(ctx,logo,88,1718,92,true);
+    textoEsquerda(ctx,nome,150,1688,'400 38px Arial, sans-serif','#e7c65a');
+    textoEsquerda(ctx,dadosTexto(),150,1740,'300 32px Arial, sans-serif','#ffffff');
+    textoEsquerda(ctx,'@felipecruzoficial',150,1790,'400 35px Arial, sans-serif','#e7c65a');
+    return c;
+  }
+  function gerarModelo(){
+    var c=desenhar(null,logoAtual);
+    preview.src=c.toDataURL('image/png');preview.classList.remove('hidden');
+    if(!logoAtual){var logo=new Image();logo.onload=function(){logoAtual=logo;if(!fotoAtual)gerarModelo();};logo.src='assets/logo-mago.png';}
+  }
+  function gerarArquivo(){
+    if(!fotoAtual)return;
+    var canvas=desenhar(fotoAtual,logoAtual);
+    canvas.toBlob(function(blob){
+      if(!blob)return;
+      arquivo=new File([blob],'treino-concluido-team-mago.png',{type:'image/png'});
+      preview.src=URL.createObjectURL(blob);preview.classList.remove('hidden');
+      postar.classList.remove('hidden');
+      camBtn.textContent='Tirar outra foto';
+      resumo.textContent='Sua moldura ficou pronta. Depois toque em Postar no Instagram, escolha Stories e confirme por lá.';
+    },'image/png');
+  }
+  function processar(file){
+    if(!file)return;
+    var url=URL.createObjectURL(file),img=new Image();
+    img.onload=function(){
+      fotoAtual=img;
+      var logo=new Image();
+      logo.onload=function(){logoAtual=logo;gerarArquivo();postar.scrollIntoView({behavior:'smooth',block:'center'});};
+      logo.onerror=function(){logoAtual=null;gerarArquivo();};
+      logo.src='assets/logo-mago.png';
+    };
+    img.onerror=function(){resumo.textContent='Não consegui abrir essa foto. Tente tirar outra ou escolher da galeria.';};
+    img.src=url;
+  }
+  camInput.addEventListener('change',function(){processar(camInput.files[0]);camInput.value='';});
+  galInput.addEventListener('change',function(){processar(galInput.files[0]);galInput.value='';});
+  postar.addEventListener('click',function(){
+    if(!arquivo)return;
+    var dados={files:[arquivo],title:'TEAM MAGO',text:'Treino do dia! @felipecruzoficial'};
+    if(navigator.canShare&&navigator.canShare({files:[arquivo]})&&navigator.share){
+      navigator.share(dados).catch(function(){});
+      return;
+    }
+    var a=document.createElement('a');a.href=URL.createObjectURL(arquivo);a.download=arquivo.name;a.click();
+    resumo.textContent='Baixei a imagem da moldura. Abra o Instagram, crie um story com ela e confirme a publicação por lá.';
+  });
+})();
+</script>
+
+<script>
+/* Peso por exercício: caixa em branco para anotar o peso usado.
+   Cada atualização fica registrada no servidor, com data, para o aluno
+   ver o peso atual aqui e o Felipe acompanhar no painel dele. */
+(function(){
+  var registros=[];
+  function treinoAtual(){
+    var t=document.querySelector('.tab[aria-selected="true"]');
+    return t?t.dataset.tab:'A';
+  }
+  function atual(treino,exercicio){
+    for(var i=0;i<registros.length;i++){
+      if(registros[i].treino===treino&&registros[i].exercicio===exercicio)return registros[i];
+    }
+    return null;
+  }
+  function dataCurta(iso){
+    var d=new Date(iso);
+    return isNaN(d)?'':d.toLocaleDateString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',timeZone:'America/Sao_Paulo'});
+  }
+  function pintar(box){
+    var reg=atual(box.dataset.treino,box.dataset.exercicio);
+    var input=box.querySelector('.peso-input');
+    var info=box.querySelector('.peso-info');
+    if(reg){
+      if(document.activeElement!==input)input.value=reg.peso;
+      info.innerHTML='Peso atual: <b></b> · atualizado em '+dataCurta(reg.criadoEm);
+      info.querySelector('b').textContent=reg.peso;
+    }else{
+      info.textContent='';
+    }
+  }
+  function salvar(box){
+    var input=box.querySelector('.peso-input');
+    var btn=box.querySelector('.peso-salvar');
+    var info=box.querySelector('.peso-info');
+    var peso=input.value.trim();
+    if(!peso||!/\d/.test(peso)){info.textContent='Escreva o peso usado, por exemplo 20 kg.';input.focus();return;}
+    btn.disabled=true;btn.textContent='Salvando...';
+    fetch('/api/pesos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({treino:box.dataset.treino,exercicio:box.dataset.exercicio,peso:peso})})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui salvar o peso.');
+        if(!res.d.semMudanca)registros.unshift(res.d.registro);
+        pintar(box);
+        btn.textContent='Salvo ✓';
+        setTimeout(function(){btn.textContent='Salvar';btn.disabled=false;},1600);
+      })
+      .catch(function(e){
+        info.textContent=e.message;
+        btn.textContent='Salvar';btn.disabled=false;
+      });
+  }
+  function injetar(){
+    var treino=treinoAtual();
+    document.querySelectorAll('#carrossel article.card').forEach(function(card){
+      if(card.querySelector('.peso-box'))return;
+      if(!card.querySelector('.set-btn'))return;
+      var h=card.querySelector('h3');
+      if(!h)return;
+      var box=document.createElement('div');
+      box.className='peso-box';
+      box.dataset.treino=treino;
+      box.dataset.exercicio=h.textContent.trim();
+      box.innerHTML='<label>Peso que você está usando</label>'+
+        '<div class="peso-linha"><input class="peso-input" type="text" inputmode="decimal" autocomplete="off" placeholder="Ex.: 20 kg" aria-label="Peso usado neste exercício">'+
+        '<button type="button" class="peso-salvar">Salvar</button></div>'+
+        '<p class="peso-info"></p>';
+      var sets=card.querySelector('.sets');
+      if(sets&&sets.parentNode===card)(card.querySelector('.ex-feito-btn')||sets).after(box);
+      else (card.querySelector('.card-body')||card).appendChild(box);
+      box.querySelector('.peso-salvar').addEventListener('click',function(){salvar(box);});
+      box.querySelector('.peso-input').addEventListener('keydown',function(ev){
+        if(ev.key==='Enter'){ev.preventDefault();salvar(box);}
+      });
+      pintar(box);
+    });
+  }
+  var carrossel=document.getElementById('carrossel');
+  if(carrossel)new MutationObserver(injetar).observe(carrossel,{childList:true});
+  injetar();
+  fetch('/api/pesos',{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(d){
+      if(d&&d.ok){registros=d.registros||[];document.querySelectorAll('.peso-box').forEach(pintar);}
+    })
+    .catch(function(){});
+})();
+</script>
+
+<script>
+/* Minha Alimentação e Meus Suplementos: cartões por item, salvos no servidor */
+(function(){
+  var registros=[];
+  var editando={alimentacao:null,suplementos:null};
+  function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+  function lista(tipo){return registros.filter(function(r){return r.tipo===tipo;});}
+  function itens(tipo){var l=lista(tipo);return l.length&&Array.isArray(l[0].itens)?l[0].itens:[];}
+  function tituloItem(tipo,item){
+    if(tipo==='alimentacao')return item.horario||'Refeição';
+    return item.nome||'Item';
+  }
+  function corpoItem(tipo,item){
+    if(tipo==='alimentacao')return '<p>'+esc(item.descricao||'')+'</p>';
+    var meta=[item.dose,item.quando].filter(Boolean).join(' · ');
+    return meta?'<p class="alim-meta">'+esc(meta)+'</p>':'';
+  }
+  function pintar(tipo){
+    var box=document.querySelector('[data-alim-box="'+tipo+'"]');if(!box)return;
+    var listaEl=document.getElementById(tipo+'Lista'),aviso=document.getElementById(tipo+'Aviso'),
+        hist=document.getElementById(tipo+'Historico'),versoes=document.getElementById(tipo+'Versoes');
+    var atuais=itens(tipo),vers=lista(tipo);
+    listaEl.innerHTML=atuais.length?atuais.map(function(item){
+      return '<button type="button" class="alim-item" data-alim-item="'+esc(item.id)+'" aria-label="Editar '+esc(tituloItem(tipo,item))+'">'+
+        '<span class="alim-item-topo"><strong>'+esc(tituloItem(tipo,item))+'</strong><span class="alim-editar">Editar</span></span>'+
+        corpoItem(tipo,item)+'</button>';
+    }).join(''):'<div class="alim-vazia">'+(tipo==='alimentacao'?'Nenhuma refeição anotada ainda. Toque em Adicionar refeição para começar.':'Nenhum suplemento ou remédio anotado ainda. Toque em Adicionar para começar.')+'</div>';
+    listaEl.querySelectorAll('[data-alim-item]').forEach(function(btn){
+      btn.addEventListener('click',function(){abrirEditor(tipo,btn.dataset.alimItem);});
+    });
+    if(vers.length&&!box.dataset.avisoManual){
+      var d=new Date(vers[0].criadoEm);
+      aviso.textContent='Última atualização: '+d.toLocaleDateString('pt-BR')+' às '+d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'})+(vers[0].autor==='felipe'?' (ajustado pelo Felipe)':'');
+    }
+    if(hist&&versoes){
+      hist.hidden=vers.length<2;
+      versoes.innerHTML=vers.slice(1).map(function(r){
+        var d=new Date(r.criadoEm);
+        return '<div class="alim-versao"><small>'+esc(d.toLocaleDateString('pt-BR'))+' às '+esc(d.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'}))+' — '+(r.autor==='felipe'?'Felipe':'você')+'</small>'+esc(r.texto||'(vazio)')+'</div>';
+      }).join('');
+    }
+  }
+  function pintarTudo(){pintar('alimentacao');pintar('suplementos');}
+  function abrirEditor(tipo,id){
+    var editor=document.getElementById(tipo+'Editor'),titulo=document.getElementById(tipo+'EditorTitulo'),
+        excluir=editor.querySelector('[data-alim-excluir]');
+    var item=id?itens(tipo).find(function(x){return x.id===id;}):null;
+    editando[tipo]=item?item.id:null;
+    titulo.textContent=item?(tipo==='alimentacao'?'Editar refeição':'Editar item'):(tipo==='alimentacao'?'Nova refeição':'Novo suplemento ou remédio');
+    editor.querySelectorAll('[data-alim-campo]').forEach(function(campo){
+      campo.value=item?(item[campo.dataset.alimCampo]||''):'';
+    });
+    excluir.hidden=!item;
+    editor.hidden=false;
+    var primeiro=editor.querySelector('[data-alim-campo]');if(primeiro)primeiro.focus();
+    editor.scrollIntoView({behavior:'smooth',block:'nearest'});
+  }
+  function fecharEditor(tipo){
+    var editor=document.getElementById(tipo+'Editor');editor.hidden=true;editor.reset();editando[tipo]=null;
+  }
+  function salvarItens(tipo,novosItens,aviso){
+    var box=document.querySelector('[data-alim-box="'+tipo+'"]');
+    box.dataset.avisoManual='1';aviso.textContent='Salvando...';
+    return fetch('/api/alimentacao-suplementos',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({tipo:tipo,itens:novosItens})})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
+        registros=res.d.registros||registros;fecharEditor(tipo);pintarTudo();
+        aviso.textContent='Salvo. Eu já consigo ver no meu painel.';
+      })
+      .catch(function(e){aviso.textContent=e.message||'Não consegui salvar agora. Tente de novo.';throw e;});
+  }
+  ['alimentacao','suplementos'].forEach(function(tipo){
+    var editor=document.getElementById(tipo+'Editor'),aviso=document.getElementById(tipo+'Aviso');
+    document.querySelector('[data-alim-adicionar="'+tipo+'"]').addEventListener('click',function(){abrirEditor(tipo,null);});
+    editor.querySelector('[data-alim-cancelar]').addEventListener('click',function(){fecharEditor(tipo);});
+    editor.addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var dados={id:editando[tipo]||('item-'+Date.now().toString(36)+Math.random().toString(36).slice(2,8))};
+      editor.querySelectorAll('[data-alim-campo]').forEach(function(campo){dados[campo.dataset.alimCampo]=campo.value.trim();});
+      var principal=tipo==='alimentacao'?dados.descricao:dados.nome;
+      if(!principal){aviso.textContent=tipo==='alimentacao'?'Escreva o que você come nessa refeição.':'Escreva o nome do suplemento ou remédio.';return;}
+      var novos=itens(tipo).slice(),pos=novos.findIndex(function(x){return x.id===dados.id;});
+      if(pos>=0)novos[pos]=dados;else novos.push(dados);
+      var btn=editor.querySelector('.alim-salvar-cartao');btn.disabled=true;
+      salvarItens(tipo,novos,aviso).catch(function(){}).finally(function(){btn.disabled=false;});
+    });
+    editor.querySelector('[data-alim-excluir]').addEventListener('click',function(){
+      var item=itens(tipo).find(function(x){return x.id===editando[tipo];});if(!item)return;
+      if(!confirm('Excluir o cartão "'+tituloItem(tipo,item)+'"?'))return;
+      var novos=itens(tipo).filter(function(x){return x.id!==item.id;});
+      salvarItens(tipo,novos,aviso).catch(function(){});
+    });
+  });
+  fetch('/api/alimentacao-suplementos',{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(d){if(d&&d.ok){registros=d.registros||[];pintarTudo();}})
+    .catch(function(){});
+})();
+</script>
+
+<script>
+/* frequência da semana: marca os dias treinados com os registros reais */
+(function(){
+  var caixa=document.getElementById('freqDias'),resumo=document.getElementById('freqResumo');
+  if(!caixa)return;
+  var letras=['S','T','Q','Q','S','S','D'];
+  var nomes=['segunda','terça','quarta','quinta','sexta','sábado','domingo'];
+  var check='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
+  function inicioSemana(d){var x=new Date(d.getFullYear(),d.getMonth(),d.getDate());x.setDate(x.getDate()-((x.getDay()+6)%7));return x;}
+  function desenhar(feitos,andamento){
+    var hoje=(new Date().getDay()+6)%7,total=0,html='';
+    for(var i=0;i<7;i++){
+      var cls='freq-dia'+(feitos[i]?' feito':'')+(!feitos[i]&&andamento[i]?' andamento':'')+(i===hoje?' hoje':'');
+      if(feitos[i])total++;
+      html+='<div class="'+cls+'" title="'+nomes[i]+(feitos[i]?' — treinou':andamento[i]?' — treino em andamento':'')+'">'
+        +'<span class="freq-circulo">'+check+'</span><span class="freq-letra">'+letras[i]+'</span></div>';
+    }
+    caixa.innerHTML=html;
+    if(resumo)resumo.textContent=total===0?'nenhum treino ainda':total===1?'1 treino esta semana':total+' treinos esta semana';
+  }
+  function carregar(){
+    fetch('/api/treinos',{credentials:'same-origin'})
+      .then(function(r){return r.json();})
+      .then(function(d){
+        var seg=inicioSemana(new Date()),fim=new Date(seg);fim.setDate(fim.getDate()+7);
+        var feitos=[0,0,0,0,0,0,0],andamento=[0,0,0,0,0,0,0];
+        ((d&&d.registros)||[]).forEach(function(r){
+          if(!r||!r.inicio)return;
+          var data=new Date(r.inicio);
+          if(data<seg||data>=fim)return;
+          var i=(data.getDay()+6)%7;
+          if(r.status==='finalizado')feitos[i]=1;
+          else if(r.status==='em_andamento')andamento[i]=1;
+        });
+        if(d&&d.ativo&&d.ativo.inicio){
+          var dataAtivo=new Date(d.ativo.inicio);
+          if(dataAtivo>=seg&&dataAtivo<fim)andamento[(dataAtivo.getDay()+6)%7]=1;
+        }
+        desenhar(feitos,andamento);
+      }).catch(function(){desenhar([0,0,0,0,0,0,0],[0,0,0,0,0,0,0]);});
+  }
+  desenhar([0,0,0,0,0,0,0],[0,0,0,0,0,0,0]);
+  carregar();
+  document.addEventListener('mago-treino-mudou',carregar);
+})();
+</script>
+
+<script>
+/* ajustes: foto de capa e cor da página, salvos por aluno no servidor */
+(function(){
+  var capaImg=document.querySelector('.capa-wrap img.capa-aluna,.capa-wrap img.capa-vitoria');
+  var logoPequena=document.querySelector('.capa-wrap .logo-mago');
+  var previa=document.getElementById('ajustesPrevia');
+  var aviso=document.getElementById('ajustesAviso');
+  if(!capaImg||!previa)return;
+  var capaOriginal=capaImg.getAttribute('src');
+  var capaPadrao='assets/capa-padrao-logo-circulo-dourado.jpg';
+  var chave='magoAjustes:'+location.pathname;
+  var atual={tema:'padrao',capa:'propria'};
+  function aplicar(a){
+    atual=a||atual;
+    if(atual.tema==='azul')atual.tema='padrao';
+    if(atual.tema&&atual.tema!=='padrao')document.documentElement.setAttribute('data-tema',atual.tema);
+    else document.documentElement.removeAttribute('data-tema');
+    document.querySelectorAll('[data-tema-opcao]').forEach(function(b){
+      b.setAttribute('aria-pressed',b.dataset.temaOpcao===(atual.tema||'padrao')?'true':'false');});
+    document.querySelectorAll('[data-capa-opcao]').forEach(function(b){
+      b.setAttribute('aria-pressed',b.dataset.capaOpcao===atual.capa?'true':'false');});
+    if(atual.capa==='padrao'){capaImg.src=capaPadrao;if(logoPequena)logoPequena.style.display='';}
+    else if(atual.capa==='foto'){
+      capaImg.src='/api/ajustes/capa-foto?v='+encodeURIComponent(atual.atualizadoEm||'1');
+      if(logoPequena)logoPequena.style.display='';}
+    else{capaImg.src=capaOriginal;if(logoPequena)logoPequena.style.display='';}
+    previa.onerror=function(){previa.onerror=null;previa.src=capaOriginal;};
+    previa.src=capaImg.src;
+    try{localStorage.setItem(chave,JSON.stringify(atual));}catch(e){}
+  }
+  try{var cache=JSON.parse(localStorage.getItem(chave)||'null');if(cache)aplicar(cache);}catch(e){}
+  if(!previa.getAttribute('src'))previa.src=capaImg.src;
+  function salvar(corpo,msg){
+    aviso.textContent='Salvando...';
+    return fetch('/api/ajustes',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify(corpo)})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
+        aplicar(res.d.ajustes);aviso.textContent=msg;})
+      .catch(function(e){aviso.textContent=e.message||'Não consegui salvar agora. Tente de novo.';});
+  }
+  document.querySelectorAll('[data-tema-opcao]').forEach(function(b){
+    b.addEventListener('click',function(){
+      aplicar(Object.assign({},atual,{tema:b.dataset.temaOpcao}));
+      salvar({tema:b.dataset.temaOpcao},'Cor salva. A página já está do seu jeito.');});
+  });
+  document.querySelectorAll('[data-capa-opcao]').forEach(function(b){
+    b.addEventListener('click',function(){
+      aplicar(Object.assign({},atual,{capa:b.dataset.capaOpcao}));
+      salvar({capa:b.dataset.capaOpcao},'Capa salva.');});
+  });
+  var input=document.getElementById('ajustesFoto');
+  input.addEventListener('change',function(){
+    var arquivo=input.files&&input.files[0];input.value='';
+    if(!arquivo)return;
+    aviso.textContent='Preparando a foto...';
+    var url=URL.createObjectURL(arquivo);var img=new Image();
+    img.onload=function(){
+      try{
+        var alvo=1920/900,origem=img.naturalWidth/img.naturalHeight,sx=0,sy=0,sw=img.naturalWidth,sh=img.naturalHeight;
+        if(origem>alvo){sw=img.naturalHeight*alvo;sx=(img.naturalWidth-sw)/2;}
+        else{sh=img.naturalWidth/alvo;sy=(img.naturalHeight-sh)/2;}
+        var canvas=document.createElement('canvas');canvas.width=1920;canvas.height=900;
+        canvas.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,1920,900);
+        enviar(canvas.toDataURL('image/jpeg',0.85));
+      }catch(e){aviso.textContent='Não consegui ler essa foto. Tente outra.';}
+      URL.revokeObjectURL(url);
+    };
+    img.onerror=function(){URL.revokeObjectURL(url);aviso.textContent='Não consegui ler essa foto. Tente outra.';};
+    img.src=url;
+  });
+  function enviar(dataUrl){
+    aviso.textContent='Enviando a foto...';
+    fetch('/api/ajustes/capa-foto',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({imagem:dataUrl})})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui enviar a foto agora.');
+        capaImg.src=dataUrl;previa.src=dataUrl;
+        if(logoPequena)logoPequena.style.display='';
+        atual=res.d.ajustes;
+        document.querySelectorAll('[data-capa-opcao]').forEach(function(b){b.setAttribute('aria-pressed','false');});
+        try{localStorage.setItem(chave,JSON.stringify(atual));}catch(e){}
+        aviso.textContent='Foto de capa salva.';})
+      .catch(function(e){aviso.textContent=e.message||'Não consegui enviar a foto agora. Tente de novo.';});
+  }
+  var btnPadrao=document.getElementById('ajustesVoltarPadrao');
+  var avisoPadrao=document.getElementById('ajustesPadraoAviso');
+  if(btnPadrao)btnPadrao.addEventListener('click',function(){
+    if(!window.confirm('Voltar ao padrão? A capa original e a cor azul padrão serão restauradas e os ajustes salvos serão apagados.'))return;
+    btnPadrao.disabled=true;avisoPadrao.textContent='Voltando ao padrão...';
+    fetch('/api/ajustes',{method:'POST',credentials:'same-origin',
+      headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'voltar-padrao'})})
+      .then(function(r){return r.json().then(function(d){return{ok:r.ok,d:d};});})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui voltar ao padrão agora.');
+        try{localStorage.removeItem(chave);}catch(e){}
+        aplicar(res.d.ajustes);
+        aviso.textContent='';avisoPadrao.textContent='Pronto: capa original e cor azul padrão restauradas.';})
+      .catch(function(e){avisoPadrao.textContent=e.message||'Não consegui voltar ao padrão agora. Tente de novo.';})
+      .then(function(){btnPadrao.disabled=false;});
+  });
+  fetch('/api/ajustes',{credentials:'same-origin'})
+    .then(function(r){return r.json();})
+    .then(function(d){if(d&&d.ok)aplicar(d.ajustes);})
+    .catch(function(){});
+})();
+</script>
+
+<script>
+/* botão discreto de atualizar: recarrega buscando a versão nova no
+   servidor, para quem usa a página como aplicativo instalado. Se houver
+   treino em andamento, as séries marcadas e a observação digitada ficam
+   guardadas neste aparelho e voltam depois de atualizar; o marcador em
+   si já volta do servidor ao abrir a página. */
+(function(){
+  var slug=(location.pathname.split('/').filter(Boolean)[0]||'aluno');
+  var chave='magoAtualizarEstado:'+slug;
+  function treinoSelecionado(){
+    var t=document.querySelector('.tab[aria-selected="true"]');
+    return t?t.dataset.tab:'A';
+  }
+  function guardarEstado(){
+    try{
+      var series=[];
+      document.querySelectorAll('#carrossel .slide').forEach(function(slide,i){
+        slide.querySelectorAll('.set-btn').forEach(function(b,j){
+          if(b.classList.contains('done'))series.push([i,j]);
+        });
+      });
+      var campoObs=document.getElementById('obsTexto');
+      var obs=campoObs?campoObs.value:'';
+      if(!series.length&&!obs.trim()&&!window.magoTreinoAtivo){
+        localStorage.removeItem(chave);return;
+      }
+      localStorage.setItem(chave,JSON.stringify({
+        treino:(window.magoTreinoAtivo&&window.magoTreinoAtivo.treino)||treinoSelecionado(),
+        series:series,obs:obs,quando:Date.now()
+      }));
+    }catch(e){}
+  }
+  function aplicarEstado(estado){
+    var slides=document.querySelectorAll('#carrossel .slide');
+    (estado.series||[]).forEach(function(par){
+      var slide=slides[par[0]];if(!slide)return;
+      var botoes=slide.querySelectorAll('.set-btn');
+      var b=botoes[par[1]];if(!b)return;
+      b.classList.add('done');b.setAttribute('aria-pressed','true');
+    });
+    document.querySelectorAll('#carrossel .card').forEach(function(card){
+      if(typeof atualizarExFeito==='function')atualizarExFeito(card);
+    });
+    if(estado.obs){
+      var campoObs=document.getElementById('obsTexto');
+      if(campoObs&&!campoObs.value){
+        campoObs.value=estado.obs;
+        campoObs.dispatchEvent(new Event('input'));
+      }
+    }
+  }
+  function restaurarEstado(){
+    var estado=null;
+    try{estado=JSON.parse(localStorage.getItem(chave)||'null');}catch(e){}
+    if(!estado)return;
+    if(!estado.quando||Date.now()-estado.quando>6*60*60*1000){
+      try{localStorage.removeItem(chave);}catch(e){}
+      return;
+    }
+    var tentativas=0;
+    var relogio=setInterval(function(){
+      tentativas++;
+      /* espera o marcador voltar do servidor e abrir o treino certo */
+      if(treinoSelecionado()===estado.treino||tentativas>20){
+        clearInterval(relogio);
+        if(treinoSelecionado()!==estado.treino&&typeof abrirTreino==='function'){
+          abrirTreino(estado.treino);
+        }
+        aplicarEstado(estado);
+        try{localStorage.removeItem(chave);}catch(e){}
+      }
+    },300);
+  }
+  /* chegou pelo botão de atualizar: busca capa e GIFs novos também,
+     sem o cache de um dia dos arquivos, e limpa o endereço */
+  try{
+    var params=new URLSearchParams(location.search);
+    if(params.has('atualizar')){
+      var marca=params.get('atualizar');
+      var furarCache=function(){
+        document.querySelectorAll('img[src*="assets/"]').forEach(function(img){
+          var src=img.getAttribute('src');
+          if(src&&src.indexOf('atualizar=')<0){
+            img.setAttribute('src',src+(src.indexOf('?')<0?'?':'&')+'atualizar='+marca);
+          }
+        });
+      };
+      /* repete por alguns segundos: os Ajustes reaplicam a capa e o
+         marcador remonta o carrossel depois que a página abre */
+      furarCache();
+      [400,1200,2500,4000].forEach(function(ms){setTimeout(furarCache,ms);});
+      history.replaceState(null,'',location.pathname);
+    }
+  }catch(e){}
+  var btn=document.getElementById('btnAtualizarPagina');
+  if(btn)btn.addEventListener('click',function(){
+    guardarEstado();
+    btn.classList.add('girando');
+    btn.disabled=true;
+    location.replace(location.pathname+'?atualizar='+Date.now());
+  });
+  /* fechar e abrir no meio do treino também não perde as séries */
+  window.addEventListener('beforeunload',function(){
+    if(window.magoTreinoAtivo)guardarEstado();
+  });
+  /* treino finalizado: limpa o estado guardado para não voltar depois */
+  document.addEventListener('mago-treino-mudou',function(){
+    if(!window.magoTreinoAtivo){
+      try{localStorage.removeItem(chave);}catch(e){}
+    }
+  });
+  restaurarEstado();
+})();
+</script>
+</body>
+</html>
