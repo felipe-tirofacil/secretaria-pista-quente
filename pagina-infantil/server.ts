@@ -1749,7 +1749,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-naval3d-voz-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "google-direto-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1863,6 +1863,16 @@ const server = Bun.serve({
 
     // Pesquisa segura para a missão: só dentro do aplicativo, com
     // histórico para o painel e interruptor do pai/mãe.
+    if (path === "/api/search/log" && method === "POST") {
+      if (state.searchEnabled === false) return err("A pesquisa está desligada no painel do pai/mãe.", 403);
+      const q = String(body.q || "").trim().slice(0, 80);
+      if (q.length < 2) return err("Escreva o que você quer saber.");
+      if (!Array.isArray(state.searchLog)) state.searchLog = [];
+      state.searchLog.unshift({ q, at: new Date().toISOString(), blocked: false, results: 0, google: true });
+      state.searchLog = state.searchLog.slice(0, 100);
+      save();
+      return json({ ok: true });
+    }
     if (path === "/api/search" && method === "POST") {
       if (state.searchEnabled === false) return err("A pesquisa está desligada no painel do pai/mãe.", 403);
       const q = String(body.q || "").trim().slice(0, 80);
