@@ -1569,11 +1569,14 @@ function krExpireStale() {
   }
   if (changed) { try { krSave(); } catch {} }
 }
-function krCurrent(role: string): { slot: string; m: any } | null {
+function krCurrent(role: string, entry = false): { slot: string; m: any } | null {
   krExpireStale();
   const duo = krBucket().duo;
   if (krActive(duo)) return { slot: "duo", m: duo };
   const mine = krBucket()[krSlotOf("solo", role)];
+  // Entrada fresca no kart: corrida terminada nunca volta, nem de segundos
+  // atras. So corrida ativa de verdade; senao, escolha limpa.
+  if (entry) return krActive(mine) ? { slot: krSlotOf("solo", role), m: mine } : null;
   // Pódio da corrida com o pai não some porque existe uma corrida
   // sozinha guardada de antes: ela espera a revanche ou nova chamada.
   if (duo && duo.status === "finished" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000
@@ -1609,7 +1612,7 @@ function krFinish(m: any, winner: string | null, reason: string) {
   }
   save();
 }
-function krView(role: string, device = "", preferId = ""): any {
+function krView(role: string, device = "", preferId = "", entry = false): any {
   krEnsureSettings();
   const cfg = state.kartGame;
   const base: any = {
@@ -1623,7 +1626,7 @@ function krView(role: string, device = "", preferId = ""): any {
     opponentOnline: Date.now() - (cgSeen[currentProfile + ":" + cgOther(role)] || 0) < 7000,
     lapLength: KR_LAP, laps: 3, match: null,
   };
-  const cur = preferId ? krFind(preferId) : krCurrent(role);
+  const cur = preferId ? krFind(preferId) : krCurrent(role, entry);
   if (!cur) return base;
   const m = cur.m;
   // Largada sincronizada: passado o horário combinado, a corrida vale.
@@ -1883,7 +1886,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-tela-cheia-grande-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-voltar-limpo-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2361,7 +2364,7 @@ const server = Bun.serve({
     if (path.startsWith("/api/kart")) {
       cgSeen[currentProfile + ":" + gameRole] = Date.now();
       const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
-      if (path === "/api/kart" && method === "GET") { tvBroadcast(); return json(krView(gameRole, device)); }
+      if (path === "/api/kart" && method === "GET") { tvBroadcast(); return json(krView(gameRole, device, "", req.headers.get("x-kr-entry") === "1")); }
       if (method !== "POST") return err("Não encontrado.", 404);
       const found = body.matchId ? krFind(String(body.matchId)) : krCurrent(gameRole);
       const m = found ? found.m : null;
