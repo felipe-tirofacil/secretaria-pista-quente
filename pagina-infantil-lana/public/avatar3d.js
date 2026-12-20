@@ -107,16 +107,41 @@ function buildHair(g, style, color) {
     }
     g.add(block(color, 1.14, 0.9, 0.2, 0, 2.76, -0.44, 0.07));
   } else if (style === "cacheado") {
-    const spots = [
-      [-0.46, 3.42, 0.28, 0.42], [0, 3.52, 0.18, 0.46], [0.46, 3.42, 0.28, 0.42],
-      [-0.62, 3.08, 0.12, 0.42], [0.62, 3.08, 0.12, 0.42],
-      [-0.64, 2.68, -0.08, 0.4], [0.64, 2.68, -0.08, 0.4],
-      [-0.44, 3.44, -0.34, 0.42], [0.44, 3.44, -0.34, 0.42], [0, 3.2, -0.48, 0.44],
-      [-0.6, 2.3, -0.24, 0.36], [0.6, 2.3, -0.24, 0.36],
-    ];
-    spots.forEach(([x, y, z, s], i) => {
-      const c = block(color, s, s * 0.92, s, x, y, z, 0.13);
-      c.rotation.set(i * 0.18, i * 0.42, i * 0.11);
+    // Cacheado com volume de verdade (correção de 20/12/2026, depois da
+    // foto da boneca de costas): casca cobrindo topo, laterais e toda a
+    // parte de trás até a nuca, e cachos em camadas por cima dela —
+    // frente, lados, costas e ombros. Nada de coroa com careca atrás.
+    const shade = (f) => {
+      const r = Math.min(255, Math.round(((color >> 16) & 255) * f));
+      const gg = Math.min(255, Math.round(((color >> 8) & 255) * f));
+      const b = Math.min(255, Math.round((color & 255) * f));
+      return (r << 16) | (gg << 8) | b;
+    };
+    // Casca de volume: costas inteiras, laterais e topo mais alto.
+    g.add(block(color, 1.26, 1.34, 0.34, 0, 2.74, -0.42, 0.14));
+    for (const side of [-1, 1]) g.add(block(color, 0.3, 1.22, 0.9, side * 0.58, 2.74, -0.05, 0.12));
+    g.add(block(color, 1.3, 0.42, 1.14, 0, 3.38, -0.04, 0.16));
+    const curls = [];
+    // Costas: grade de cachos cobrindo da nuca ao topo.
+    [3.42, 3.12, 2.82, 2.52, 2.24].forEach((y, row) => {
+      [-0.48, -0.16, 0.16, 0.48].forEach((x, col) => {
+        curls.push([x + (row % 2 ? 0.07 : -0.03), y, -0.58, 0.42]);
+      });
+    });
+    // Ombros atrás, caindo com volume.
+    [-0.46, 0, 0.46].forEach((x) => curls.push([x, 1.98, -0.46, 0.4]));
+    // Topo cheio.
+    for (const z of [-0.34, 0, 0.3]) for (const x of [-0.46, 0, 0.46]) curls.push([x, 3.6, z, 0.44]);
+    // Laterais caindo ao redor do rosto e dos ombros.
+    for (const side of [-1, 1]) {
+      [[3.2, 0.3], [2.88, 0.34], [2.56, 0.3], [2.26, 0.22], [3.04, -0.12], [2.7, -0.16], [2.38, -0.2], [3.24, -0.42], [2.9, -0.46]]
+        .forEach(([y, z]) => curls.push([side * 0.68, y, z, 0.42]));
+    }
+    // Franja de cachinhos sobre a testa, sem cobrir os olhos.
+    [-0.46, -0.15, 0.15, 0.46].forEach((x) => curls.push([x, 3.3, 0.48, 0.36]));
+    curls.forEach(([x, y, z, sz], i) => {
+      const c = block(shade(i % 3 === 0 ? 1.14 : i % 3 === 1 ? 0.92 : 1.0), sz, sz * 0.94, sz, x, y, z, 0.16);
+      c.rotation.set(i * 0.21, i * 0.47, i * 0.13);
       g.add(c);
     });
   } else {

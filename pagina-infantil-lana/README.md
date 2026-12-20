@@ -55,3 +55,20 @@ botão flutuante "Peça pro Papai e Mamãe pagar o APP para liberar novas
 aventuras", sem apagar nada, até Felipe mandar liberar novas semanas
 (state.releasedWeeks / state.blocked). Painel do pai/mãe continua
 acessível, sem liberação antecipada nem desbloqueio próprio.
+
+## Correções das três cópias (20/12/2026)
+
+Portadas da cópia da Yana e adaptadas para a Mirella (7 anos, São Pedro
+da Aldeia, Mamãe Lana): lições de português, ciências e da cidade com
+historinha curta e botão de ouvir antes das perguntas, explicação na
+mesma tela e tentativa de novo com ajuda sem perder o prêmio;
+tarefinhas de rotina do dia (voltam no dia seguinte, foto esperando
+aprovação de outro dia fica guardada no painel e envio de foto
+reforçado com redução no aparelho e "Tentar enviar de novo"); salinha
+de jogos com Última Carta!, Batalha Naval e Corrida da Corujinha 3D
+(pista larga de 22 metros), cada um com "Jogar com a Mamãe" e "Jogar
+sozinha", estrelas uma vez por dia editáveis no painel e proteção de
+mesmo login; e cabelo cacheado do avatar 3D com volume e cobertura
+atrás até a nuca, com devolução única de 30 moedas só se ela já tinha
+comprado o cacheado com defeito. Versão no `/health`:
+`correcoes-tres-copias-20261220`.
