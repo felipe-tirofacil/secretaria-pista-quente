@@ -967,7 +967,11 @@ function toast(msg, ms = 3200) {
 // no servidor (S.soundOn, ligado por padrão). Desligado no painel do
 // pai/mãe, nenhum som toca e a criança não consegue religar pelo botão
 // de som; o botão dela só pausa e retoma a trilha.
-let audioCtx = null, musicGain = null, sfxGain = null;
+let audioCtx = null, musicGain = null, raceGain = null, sfxGain = null;
+// Uma trilha por vez: "app" fora da corrida, "race" durante a corrida.
+// Sem isso, o gesto de qualquer toque religava a música do aplicativo
+// por cima da musiquinha da corrida e as duas tocavam misturadas.
+let musicMode = null;
 let musicTimer = null, musicStep = 0, musicNextTime = 0, musicDucked = false;
 const soundAllowed = () => Boolean(S) && S.soundOn !== false;
 const musicPauseKey = () => "aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil");
@@ -983,6 +987,7 @@ function ensureAudio() {
       const comp = audioCtx.createDynamicsCompressor();
       comp.threshold.value = -18; comp.ratio.value = 6; comp.connect(audioCtx.destination);
       musicGain = audioCtx.createGain(); musicGain.gain.value = MUSIC_GAIN; musicGain.connect(comp);
+      raceGain = audioCtx.createGain(); raceGain.gain.value = 0; raceGain.connect(comp);
       sfxGain = audioCtx.createGain(); sfxGain.gain.value = SFX_GAIN; sfxGain.connect(comp);
     }
     return audioCtx;
@@ -1064,9 +1069,14 @@ function scheduleMusic() {
   }
 }
 function startMusic() {
+  if (musicMode === "race") return; // durante a corrida, só a musiquinha dela
   if (!soundAllowed() || musicPausedByChild() || document.hidden) return;
-  if (!ensureAudio() || musicTimer) return;
-  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok) startMusic(); }); return; }
+  if (!ensureAudio()) return;
+  musicMode = "app";
+  if (musicTimer) return;
+  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok && musicMode !== "race") startMusic(); }); return; }
+  musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  musicGain.gain.setTargetAtTime(musicDucked ? MUSIC_DUCK_GAIN : MUSIC_GAIN, audioCtx.currentTime, 0.05);
   musicStep = 0;
   musicNextTime = audioCtx.currentTime + 0.08;
   scheduleMusic();
@@ -1074,13 +1084,19 @@ function startMusic() {
 }
 function stopMusic() {
   if (musicTimer) { clearInterval(musicTimer); musicTimer = null; }
+  // Silencia também as notas já agendadas (o acorde de fundo dura
+  // segundos): sem isso ele continuava soando por cima da corrida.
+  if (audioCtx && musicGain) {
+    musicGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    musicGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+  }
 }
 function duckMusic(on) {
   musicDucked = on;
   if (!audioCtx || !musicGain) return;
   const t = audioCtx.currentTime;
   musicGain.gain.cancelScheduledValues(t);
-  musicGain.gain.setTargetAtTime(on ? MUSIC_DUCK_GAIN : MUSIC_GAIN, t, 0.08);
+  musicGain.gain.setTargetAtTime(musicMode === "app" && musicTimer ? (on ? MUSIC_DUCK_GAIN : MUSIC_GAIN) : 0, t, 0.08);
 }
 function sfx(kind) {
   if (!soundAllowed() || !ensureAudio()) return;
@@ -1147,18 +1163,18 @@ function updateSoundButton() {
 }
 function applySoundSetting() {
   updateSoundButton();
-  if (!soundAllowed() || musicPausedByChild()) stopMusic();
-  else if (audioCtx) startMusic();
+  if (!soundAllowed() || musicPausedByChild()) { stopMusic(); krRaceMusicStop(); }
+  else if (audioCtx) { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }
 }
 function alternarMusica() {
   if (!S) { toast("Entre primeiro para ouvir a música. 🎵"); return; }
   if (S.soundOn === false) { toast("O som está desligado no painel do pai/mãe. 🔇"); updateSoundButton(); return; }
   const paused = !musicPausedByChild();
   try { localStorage.setItem(musicPauseKey(), paused ? "1" : "0"); } catch {}
-  if (paused) stopMusic(); else unlockAudio().then(() => { startMusic(); sfx("correct"); });
+  if (paused) { stopMusic(); krRaceMusicStop(); } else unlockAudio().then(() => { if (musicMode === "race") krRaceMusicStart(); else startMusic(); sfx("correct"); });
   updateSoundButton();
 }
-const gestoAudio = () => { unlockAudio().then(() => startMusic()); };
+const gestoAudio = () => { unlockAudio().then(() => { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }); };
 document.addEventListener("pointerdown", gestoAudio, { passive: true });
 document.addEventListener("touchend", gestoAudio, { passive: true });
 document.addEventListener("click", gestoAudio, { passive: true });
@@ -1168,8 +1184,8 @@ document.addEventListener("click", (e) => {
   sfx(b.closest("nav.bottom") ? "nav" : "pop");
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) stopMusic();
-  else if (audioCtx) startMusic();
+  if (document.hidden) { stopMusic(); krRaceMusicStop(); }
+  else if (audioCtx) { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }
 });
 async function saveKrStars(btn) {
   const play = Number($("#krPlayStars").value), win = Number($("#krWinStars").value);
@@ -1232,7 +1248,7 @@ async function atualizarApp(btn) {
   let __naoSalvo = false; try { __naoSalvo = temTextoNaoSalvo(); } catch {}
   if (__naoSalvo && !confirm("Você escreveu ou escolheu uma foto que ainda não foi enviada. Atualizar agora vai apagar isso. Quer atualizar mesmo assim?")) return;
   if (btn) { btn.classList.add("girando"); btn.disabled = true; }
-  stopMusic();
+  stopMusic(); krRaceMusicStop();
   try {
     if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
   } catch {}
@@ -1624,7 +1640,7 @@ async function doLogin() {
   } catch (e) { toast(e.message); }
 }
 async function doLogout() {
-  stopMusic(); stopSpeak();
+  musicMode = null; stopMusic(); krRaceMusicStop(); stopSpeak();
   if (typeof resetSalinha === "function") resetSalinha();
   photoDrafts = {}; photoErrors = {};
   try { await post("/api/logout"); } catch {}
@@ -2639,6 +2655,7 @@ function krStopRace() {
   krDriftSoundStop();
   krRaceMusicStop();
   krSim = null;
+  musicMode = null; // saiu da corrida: a música do aplicativo volta sozinha
   if (soundAllowed() && !musicPausedByChild()) startMusic();
 }
 function krStartRace() {
@@ -3520,20 +3537,23 @@ function krScheduleRaceMusic() {
     const pos = krMusicStep % 32, at = krMusicNext;
     const mel = KR_MELODY[pos];
     if (mel) {
-      tone(midi(mel), at, 0.22, 0.075, "square", musicGain);
-      tone(midi(mel - 12), at, 0.22, 0.035, "triangle", musicGain);
+      tone(midi(mel), at, 0.22, 0.075, "square", raceGain);
+      tone(midi(mel - 12), at, 0.22, 0.035, "triangle", raceGain);
     }
-    if (pos % 2 === 0) tone(midi(KR_BASS[pos / 2]), at, 0.3, 0.09, "triangle", musicGain);
+    if (pos % 2 === 0) tone(midi(KR_BASS[pos / 2]), at, 0.3, 0.09, "triangle", raceGain);
     if (pos % 2 === 1) krNoise(0.045, 7000, 0.012, at);
     krMusicStep++;
     krMusicNext += KR_MUSIC_STEP;
   }
 }
 function krRaceMusicStart() {
+  musicMode = "race"; // marca o lugar antes de qualquer toque religar outra trilha
+  stopMusic(); // a música do aplicativo para de vez durante a corrida
   if (!soundAllowed() || musicPausedByChild() || document.hidden) { krRaceMusicStop(); return; }
   if (!ensureAudio() || krMusicTimer) return;
-  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok) krRaceMusicStart(); }); return; }
-  stopMusic(); // a música do aplicativo descansa durante a corrida
+  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok && musicMode === "race") krRaceMusicStart(); }); return; }
+  raceGain.gain.cancelScheduledValues(audioCtx.currentTime);
+  raceGain.gain.setTargetAtTime(MUSIC_GAIN, audioCtx.currentTime, 0.05);
   krMusicStep = 0;
   krMusicNext = audioCtx.currentTime + 0.08;
   krScheduleRaceMusic();
@@ -3541,6 +3561,12 @@ function krRaceMusicStart() {
 }
 function krRaceMusicStop() {
   if (krMusicTimer) { clearInterval(krMusicTimer); krMusicTimer = null; }
+  // Silencia as notas da corrida já agendadas, para nenhuma sobrar
+  // tocando por cima da música do aplicativo ao sair.
+  if (audioCtx && raceGain) {
+    raceGain.gain.cancelScheduledValues(audioCtx.currentTime);
+    raceGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
+  }
 }
 function krEngineStop() {
   if (!krEngine) return;
