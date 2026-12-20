@@ -382,6 +382,12 @@
   .cg-score div{flex:1;background:#fff;border:3px solid #e6defc;border-radius:20px;text-align:center;padding:12px 6px;font-weight:900}
   .cg-score b{font-size:28px;display:block}
   .cg-score small{color:#6f6390;font-weight:800}
+  /* Salinha: nada atrás dos botões do canto nem da barra inferior */
+  .salinha{padding-top:52px}
+  .salinha .page-head{padding-top:6px;padding-bottom:10px}
+  .cg-end{height:calc(40px + env(safe-area-inset-bottom))}
+  .cg-step{background:#f6f0ff;border:2px solid #e6defc;border-radius:18px;padding:12px 14px;margin:10px 0;text-align:left;font-weight:800;color:#4a3a6b;font-size:17px;line-height:1.35}
+  .cg-step.ok{background:#e7f8ef;border-color:#bfe9d2;color:#14532d}
 </style>
 </head>
 <body>
@@ -1596,13 +1602,14 @@ function cgActionText() {
 const cgOppNameOf = (r) => r === "child" ? "Papai" : (S.childName || "Exploradora");
 function viewSalinha() {
   setTimeout(() => { cgLoad(); cgStartPolling(); }, 30);
-  return `<div class="page-head">
+  return `<div class="salinha"><div class="page-head">
     <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · só vocês dois</div>
     <h1>🃏 Última Carta!</h1>
-    <p>O jogo de cartas coloridas ${role === "parent" ? "para jogar com a " + esc(S.childName || "Exploradora") : "para jogar com o Papai"}, cada um no seu celular.<br><b>Neste celular você entrou como ${role === "parent" ? "Papai 🔑" : esc(S.childName || "Exploradora") + " ⭐"}.</b></p>
+    <p><b>Neste celular você entrou como ${role === "parent" ? "Papai 🔑" : esc(S.childName || "Exploradora") + " ⭐"}.</b></p>
   </div>
   <div id="cgArea"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
-  <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>`;
+  <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+  <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
   if (cgTimer) return;
@@ -1648,6 +1655,12 @@ async function cgPost(path, body = {}, sound = null) {
   } catch (e) { toast(e.message); cgLoad(true); }
   finally { cgBusy = false; }
 }
+function cgSairCelularErrado(asParent) {
+  const child = (S && S.childName) || "Exploradora";
+  const alvo = asParent ? "da " + child : "do Papai";
+  if (!confirm("Este é o celular " + alvo + "?\n\nSó toque em OK se você estiver com o celular " + alvo + " na mão. No outro celular, não mexa em nada.")) return;
+  doLogout();
+}
 function cgPlay(cardId) {
   const card = cg.match.myHand.find(c => c.id === cardId);
   if (!card) return;
@@ -1679,12 +1692,15 @@ function cgRender() {
   }
   if (cg.conflict) {
     const asParent = cg.conflict.role === "parent";
+    const child = esc((S.childName || "Exploradora").split(" ")[0]);
     el.innerHTML = `<div class="card center">
-      <div style="font-size:64px;line-height:1">🦉</div>
-      <h2>Vocês entraram com o mesmo login!</h2>
-      <p class="muted" style="font-weight:700">Os dois celulares estão logados como <b>${asParent ? "pai" : "exploradora"}</b>, por isso apareciam as mesmas cartas nos dois. A partida não foi perdida: ela continua guardada.</p>
-      <p class="muted" style="font-weight:700">Para arrumar: no celular ${asParent ? "dela" : "do Papai"}, saia e entre como <b>${asParent ? esc(S.childName || "Exploradora") + ", com o código dela" : "pai, com a senha do painel"}</b>. Se este aqui for esse celular, é só tocar no botão abaixo. No outro, não mexa em nada.</p>
-      <button class="btn big pink" onclick="doLogout()">Sair e entrar com o login certo</button>
+      <div style="font-size:40px;line-height:1">🦉</div>
+      <h2 style="margin:8px 0 4px">Vocês entraram com o mesmo login!</h2>
+      <p class="muted" style="font-weight:700;margin:6px 0">Os dois celulares entraram como <b>${asParent ? "Papai" : child}</b>. Por isso as cartas apareciam iguais. A partida está guardada, sem castigo.</p>
+      <div class="cg-step ok">✅ <b>Celular do Papai:</b> não mexa em nada. ${asParent ? "Já está certo como Papai." : "Ele precisa entrar como Papai, com a senha do painel."}</div>
+      <div class="cg-step">👧 <b>Celular da ${child}:</b> ${asParent ? "toque no botão abaixo, saia e entre com o código dela." : "já está certo como " + child + ". Não mexa em nada."}</div>
+      <button class="btn big pink" onclick="cgSairCelularErrado(${asParent ? "true" : "false"})">${asParent ? "Sair deste celular e entrar como " + child : "Sair deste celular e entrar como Papai"}</button>
+      <p class="muted" style="font-weight:800;margin:10px 0 2px">⚠️ Toque nesse botão só no celular ${asParent ? "da " + child : "do Papai"}.</p>
     </div>${score}`;
     return;
   }
