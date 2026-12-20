@@ -2731,16 +2731,40 @@ function bnRender() {
   ${score}${starsInfo}`;
   bnDraw3D(); bnVoice();
 }
+let bn3dLoading = false;
 function bnEnsure3D() {
-  if (window.BN3D) return;
+  if (window.BN3D || bn3dLoading) return;
+  bn3dLoading = true;
   const sc = document.createElement("script");
-  sc.src = "/naval3d.js?v=20261220";
+  sc.src = "/naval3d.js?v=batalha-naval-corrigida-20261220";
+  sc.onload = () => { bn3dLoading = false; bnDraw3D(); };
+  sc.onerror = () => { bn3dLoading = false; bnFallback(); };
   document.body.appendChild(sc);
+}
+function bnFallback() {
+  // Rede de seguranca: se o 3D nao carregar, a crianca nao fica presa
+  // em tela quebrada; ve recadinho gentil e volta para a salinha.
+  const el = $("#bnArea");
+  if (el && !$("#bnFallbackBox")) {
+    const box = document.createElement("div");
+    box.id = "bnFallbackBox"; box.className = "card center";
+    box.innerHTML = `<div style="font-size:48px">🦉🌊</div><h2>Ops! O mar não abriu desta vez.</h2>
+      <p class="muted" style="font-weight:700">Sua partida está guardada, sem castigo. Toque para tentar de novo ou volte para a salinha.</p>
+      <button class="btn big pink" onclick="bn3dLoading=false;bnEnsure3D();bnLoad()">🔁 Tentar de novo</button>
+      <p></p><button class="btn big soft" onclick="openSalinha('naval')">Voltar para a salinha</button>`;
+    el.prepend(box);
+  }
 }
 function bnDraw3D() {
   bnEnsure3D();
   const m = bn && bn.match;
+  cancelAnimationFrame(bnRaf);
+  if (document.getElementById("bnCanvas") || document.getElementById("bnMyCanvas"))
+    bnRaf = requestAnimationFrame(() => bnDraw3D());
   if (!m || !window.BN3D) return;
+  try { bnDraw3DInner(m); } catch (e) { cancelAnimationFrame(bnRaf); bnFallback(); }
+}
+function bnDraw3DInner(m) {
   const main = document.getElementById("bnCanvas");
   if (main) {
     if (m.status === "placing") {
@@ -2754,8 +2778,6 @@ function bnDraw3D() {
   const mine = document.getElementById("bnMyCanvas");
   if (mine && m.status === "playing")
     BN3D.draw(mine, { ships: m.myShips, shots: m.opponentShots, aim: -1 }, null);
-  cancelAnimationFrame(bnRaf);
-  bnRaf = requestAnimationFrame(() => { if (document.getElementById("bnCanvas")) bnDraw3D(); });
 }
 function bnVoice() {
   const m = bn && bn.match;
