@@ -444,14 +444,16 @@
   body.kr-racing nav.bottom{display:none}
   .kr-stage{position:fixed;inset:0;z-index:40;background:#0e2c52;overflow:hidden;font-family:inherit}
   .kr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#87ceeb;touch-action:none}
-  .kr-hud{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;padding:0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:900;color:#fff;pointer-events:none}
+  .kr-hud{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;padding:0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:900;color:#fff;pointer-events:none;z-index:30}
   .kr-chip{background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 11px;font-size:14px;line-height:1.15;white-space:nowrap}
   .kr-chip.pos{background:#ffc531;color:#5b3a00;border-color:#fff;font-size:23px;padding:7px 16px;box-shadow:0 4px 14px rgba(10,35,66,.35)}
-  .kr-fs{pointer-events:auto;background:rgba(10,35,66,.55);border:2px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;width:34px;height:34px;font-size:16px;font-weight:900;cursor:pointer;line-height:1}
+  .kr-fs{position:absolute;top:50px;right:10px;z-index:40;pointer-events:auto;background:linear-gradient(160deg,#ff8a5c,#f4537a);border:3px solid #fff;color:#fff;border-radius:999px;height:56px;padding:0 20px;font-size:20px;font-weight:900;cursor:pointer;line-height:1;display:flex;align-items:center;gap:8px;box-shadow:0 6px 18px rgba(10,35,66,.45);touch-action:manipulation}
+  @media (orientation:portrait){.kr-fs{top:126px;left:10px;right:auto}}
+  .kr-fs:active{transform:scale(.96)}
   .kr-stage.kr-force-landscape{width:100dvh;height:100dvw;inset:auto;left:100dvw;top:0;transform:rotate(90deg);transform-origin:top left}
   .kr-quit{pointer-events:auto;margin-left:auto;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 13px;font-weight:900;font-size:14px;cursor:pointer}
-  .kr-banner{position:absolute;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:78%;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 12px;text-align:center;font-weight:900;font-size:14px;line-height:1.15;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
-  body.kr-racing #toast{top:calc(138px + env(safe-area-inset-top));bottom:auto;font-size:15px;padding:8px 14px;max-width:80vw}
+  .kr-banner{position:absolute;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(56%,520px);background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 12px;text-align:center;font-weight:900;font-size:14px;line-height:1.15;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
+  body.kr-racing #toast{top:calc(138px + env(safe-area-inset-top));bottom:auto;font-size:15px;padding:8px 14px;max-width:min(56vw,520px)}
   .kr-banner:empty{display:none}
   .kr-offline{position:absolute;top:calc(140px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
   .kr-controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));padding:0 12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
@@ -2468,7 +2470,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-reconecta-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-tela-cheia-grande-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2479,8 +2481,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-reconecta-20261220");
-  await loadScript("/naval3d.js?v=tv-reconecta-20261220");
+  await loadScript("/kart3d.js?v=tv-tela-cheia-grande-20261220");
+  await loadScript("/naval3d.js?v=tv-tela-cheia-grande-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2665,7 +2667,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-reconecta-20261220</div>
+        <div class="tv-version">tv-tela-cheia-grande-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3561,7 +3563,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-reconecta-20261220";
+  sc.src = "/kart3d.js?v=tv-tela-cheia-grande-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -3691,7 +3693,7 @@ function krRender() {
       <span class="kr-chip" id="krLap">Volta 1 de 3</span>
       <span class="kr-chip" id="krTime">⏱️ 0:00</span>
       <span class="kr-chip" id="krWho">${m.mode === "solo" ? "🦉 x bichinhos" : (kr.opponentOnline ? "🟢 " + esc(cgOppName()) + " na pista" : "⚪ " + esc(cgOppName()) + " fora da pista")}</span>
-      <button type="button" class="kr-fs" aria-label="Tela cheia deitada" title="Tela cheia" onclick="krFullscreen()">⛶</button><button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
+      <button type="button" class="kr-fs" aria-label="Tela cheia deitada" title="Tela cheia" onclick="krFullscreen()">⛶<span>tela cheia</span></button><button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
     </div>
     <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
     <canvas class="kr-map" id="krMap" width="172" height="132" aria-hidden="true"></canvas>
