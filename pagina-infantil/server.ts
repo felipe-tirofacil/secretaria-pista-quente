@@ -10,6 +10,7 @@ const PHOTO_DIR = join(DATA_DIR, "photos");
 const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const GAME_FILE = join(DATA_DIR, "ultima-carta.json");
+const NAVAL_FILE = join(DATA_DIR, "batalha-naval.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
 const ASSETS_DIR = join(import.meta.dir, "public", "assets");
@@ -357,6 +358,7 @@ function defaultState(): any {
     // estrelas (editáveis no painel). A partida em si fica em arquivo
     // separado (GAME_FILE) para a mão de um nunca ir no estado do outro.
     cardGame: { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" },
+    navalGame: { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" },
     photos: [] as any[],
     routineWeek: weekKeySP(),
     routineWeekHistory: [] as any[],
@@ -456,6 +458,7 @@ try {
     state.stats = { ...base.stats, ...(loaded.stats || {}) };
     state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };
     state.cardGame = { ...base.cardGame, ...(loaded.cardGame || {}) };
+    state.navalGame = { ...base.navalGame, ...(loaded.navalGame || {}) };
   }
 } catch (e) { console.error("Falha ao ler state.json, começando do zero:", e); }
 
@@ -716,7 +719,7 @@ function cgSeats(m: any) {
 // Devolve true se este aparelho está em conflito: o lugar deste login já
 // está ocupado por outro aparelho ativo agora.
 function cgSeatConflict(m: any, role: string, device: string): boolean {
-  if (!m || !device || (m.status !== "waiting" && m.status !== "playing")) return false;
+  if (!m || !device || !["waiting", "placing", "playing"].includes(m.status)) return false;
   const seat = cgSeats(m)[role];
   if (!seat || seat === device) return false;
   const seen = cgSeatSeen[role];
@@ -897,6 +900,151 @@ function cgView(role: string, device = ""): any {
   return base;
 }
 
+
+// ---------- Batalha Naval (jogo pai e filha) ----------
+// Arte e nome próprios, corujinha capitã. O servidor é a fonte da
+// verdade: posição dos navios, vez, tiro, acerto, navio afundado e
+// vitória são conferidos aqui. A partida fica em NAVAL_FILE, separada do
+// estado, e a tela de cada um só recebe os próprios navios e os tiros já
+// dados: os navios escondidos do outro nunca vão para o aparelho dele.
+// Só pai e filha: sem chat, sem texto livre e sem convite público.
+const BN_SIZE = 8;
+const BN_SHIPS = [4, 3, 3, 2];
+let navalMatch: any = null;
+try { if (existsSync(NAVAL_FILE)) navalMatch = JSON.parse(readFileSync(NAVAL_FILE, "utf8")); } catch { navalMatch = null; }
+function bnSave() {
+  const tmp = NAVAL_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(navalMatch, null, 2));
+  renameSync(tmp, NAVAL_FILE);
+}
+function bnEnsureSettings() {
+  if (!state.navalGame || typeof state.navalGame !== "object")
+    state.navalGame = { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" };
+  const c = state.navalGame;
+  c.winsChild = Math.max(0, Math.floor(Number(c.winsChild) || 0));
+  c.winsParent = Math.max(0, Math.floor(Number(c.winsParent) || 0));
+  c.matches = Math.max(0, Math.floor(Number(c.matches) || 0));
+  c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
+  c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  return c;
+}
+const bnOther = cgOther;
+function bnNewMatch(startedBy: string, status: string): any {
+  return {
+    id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+    status, startedBy, turn: startedBy, winner: null, finishReason: null,
+    boards: {
+      child: { ships: [], ready: false },
+      parent: { ships: [], ready: false },
+    },
+    shots: { child: [], parent: [] },
+    seats: { child: null, parent: null },
+    lastAction: { type: "waiting", actor: startedBy },
+    starsAwarded: null, rematchId: null, rematchOf: null, version: 1,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+}
+function bnTouch(m: any) { m.version++; m.updatedAt = new Date().toISOString(); bnSave(); }
+function bnCells(cell: number, size: number, dir: string): number[] | null {
+  if (!Number.isInteger(cell) || cell < 0 || cell >= BN_SIZE * BN_SIZE) return null;
+  const col = cell % BN_SIZE, row = Math.floor(cell / BN_SIZE);
+  const cells: number[] = [];
+  for (let i = 0; i < size; i++) {
+    const c = dir === "v" ? col : col + i;
+    const r = dir === "v" ? row + i : row;
+    if (c >= BN_SIZE || r >= BN_SIZE) return null;
+    cells.push(r * BN_SIZE + c);
+  }
+  return cells;
+}
+function bnPlaceError(m: any, role: string, cells: number[]): string | null {
+  const taken = new Set(m.boards[role].ships.flatMap((s: any) => s.cells));
+  if (cells.some((c) => taken.has(c)))
+    return "Ops! Aí já tem um navio seu. Escolha outra casinha, capitã! 🦉";
+  return null;
+}
+function bnAutoPlace(m: any, role: string): boolean {
+  const board = m.boards[role];
+  let guard = 0;
+  while (board.ships.length < BN_SHIPS.length && guard++ < 500) {
+    const size = BN_SHIPS[board.ships.length];
+    const dir = Math.random() < 0.5 ? "h" : "v";
+    const cell = Math.floor(Math.random() * BN_SIZE * BN_SIZE);
+    const cells = bnCells(cell, size, dir);
+    if (!cells || bnPlaceError(m, role, cells)) continue;
+    board.ships.push({ id: "n" + board.ships.length, size, cells, hits: [] });
+  }
+  return board.ships.length === BN_SHIPS.length;
+}
+function bnFinish(m: any, winner: string | null, reason: string) {
+  m.status = "finished";
+  m.winner = winner;
+  m.finishReason = reason;
+  const cfg = bnEnsureSettings();
+  if (reason === "won" && winner) {
+    cfg.matches++;
+    if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    // Estrelas uma vez por dia (America/Sao_Paulo), sem farmar repetindo.
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (!state.blocked && cfg.lastAwardDate !== today) {
+      const amount = cfg.playStars + (winner === "child" ? cfg.winStars : 0);
+      cfg.lastAwardDate = today;
+      m.starsAwarded = { date: today, amount, play: cfg.playStars, win: winner === "child" ? cfg.winStars : 0 };
+      if (amount > 0) awardStars(amount);
+    }
+  }
+  save();
+}
+function bnView(role: string, device = ""): any {
+  bnEnsureSettings();
+  const cfg = state.navalGame;
+  const base: any = {
+    role, blocked: Boolean(state.blocked),
+    childName: state.childName || "Exploradora",
+    wins: { child: cfg.winsChild, parent: cfg.winsParent },
+    matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
+    starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    opponentOnline: Date.now() - (cgSeen[bnOther(role)] || 0) < 7000,
+    match: null,
+  };
+  const m = navalMatch;
+  if (!m) return base;
+  const other = bnOther(role);
+  const common = {
+    id: m.id, status: m.status, startedBy: m.startedBy, turn: m.turn,
+    winner: m.winner, finishReason: m.finishReason, version: m.version,
+    lastAction: m.lastAction, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, updatedAt: m.updatedAt,
+  };
+  if (cgSeatConflict(m, role, device)) {
+    // Mesmo login nos dois aparelhos: nenhum navio vai para esta tela.
+    base.conflict = { role };
+    base.match = {
+      ...common, myShips: [], myReady: false, opponentReady: false,
+      myShots: [], opponentShots: [], opponentSunk: [], mySunk: [],
+    };
+    return base;
+  }
+  if (device && ["waiting", "placing", "playing"].includes(m.status)) cgClaimSeat(m, role, device);
+  const sunkOf = (who: string) =>
+    m.boards[who].ships.filter((s: any) => s.hits.length === s.size).map((s: any) => s.size);
+  base.match = {
+    ...common,
+    // Só os MEUS navios. Do outro, só os tiros que eu já dei e quantos
+    // navios dele já afundaram (isso eu já sei pelos meus acertos).
+    myShips: m.boards[role].ships,
+    myReady: Boolean(m.boards[role].ready),
+    opponentReady: Boolean(m.boards[other].ready),
+    opponentShipsPlaced: m.boards[other].ships.length,
+    myShots: m.shots[role],
+    opponentShots: m.shots[other],
+    opponentSunk: sunkOf(other),
+    mySunk: sunkOf(role),
+  };
+  return base;
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -912,7 +1060,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "ultima-carta-tela-20261220", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "batalha-naval-20261220", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1135,6 +1283,134 @@ const server = Bun.serve({
         cgFinish(m, null, "quit");
         cgTouch(m);
         return json(cgView(role, device));
+      }
+      return err("Não encontrado.", 404);
+    }
+
+    // --- Batalha Naval: partida pai e filha (servidor é a verdade) ---
+    if (path.startsWith("/api/naval")) {
+      cgSeen[role] = Date.now();
+      const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
+      if (path === "/api/naval" && method === "GET") return json(bnView(role, device));
+      if (navalMatch && cgSeatConflict(navalMatch, role, device))
+        return err(role === "parent"
+          ? "Os dois celulares estão logados como pai. Num deles, saia e entre com o código da exploradora."
+          : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
+      if (method !== "POST") return err("Não encontrado.", 404);
+      const m = navalMatch;
+      const active = m && ["waiting", "placing", "playing"].includes(m.status);
+      if (path === "/api/naval/start") {
+        if (active) return json(bnView(role, device));
+        navalMatch = bnNewMatch(role, "waiting");
+        cgClaimSeat(navalMatch, role, device);
+        bnSave();
+        return json(bnView(role, device));
+      }
+      if (path === "/api/naval/join") {
+        if (!m || m.status !== "waiting") return err("Não há partida esperando.", 409);
+        if (m.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
+        cgClaimSeat(m, role, device);
+        m.status = "placing";
+        m.lastAction = { type: "placing", actor: role };
+        bnTouch(m);
+        return json(bnView(role, device));
+      }
+      if (path === "/api/naval/rematch") {
+        if (m && ["placing", "playing"].includes(m.status) && m.rematchOf) return json(bnView(role, device));
+        if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
+        const next = bnNewMatch(role, "placing");
+        next.turn = m.winner ? bnOther(m.winner) : bnOther(role);
+        next.rematchOf = m.id;
+        m.rematchId = next.id;
+        navalMatch = next;
+        if (m.seats) next.seats = { ...m.seats };
+        cgClaimSeat(next, role, device);
+        next.lastAction = { type: "placing", actor: role };
+        bnSave();
+        return json(bnView(role, device));
+      }
+      if (path === "/api/naval/quit") {
+        if (!active) return err("Não há partida acontecendo agora.", 409);
+        m.lastAction = { type: "quit", actor: role };
+        bnFinish(m, null, "quit");
+        bnTouch(m);
+        return json(bnView(role, device));
+      }
+      if (!m || m.status !== "placing" && m.status !== "playing")
+        return err("Não há partida acontecendo agora.", 409);
+      if (["/api/naval/place", "/api/naval/auto", "/api/naval/undo", "/api/naval/clear", "/api/naval/ready"].includes(path)) {
+        if (m.status !== "placing") return err("Os navios já estão no mar. Agora é hora de atirar!", 409);
+        const board = m.boards[role];
+        if (board.ready) return err("Você já está pronto! Esperando o outro capitão ficar pronto.", 409);
+        if (path === "/api/naval/place") {
+          if (board.ships.length >= BN_SHIPS.length)
+            return err("Todos os seus navios já estão no mar. Toque em Começar a batalha!", 409);
+          const size = BN_SHIPS[board.ships.length];
+          const dir = body.dir === "v" ? "v" : "h";
+          const cells = bnCells(Math.floor(Number(body.cell)), size, dir);
+          if (!cells)
+            return err("Ops! Esse navio não cabe aí, ele sai do mar. Escolha uma casinha mais para dentro ou gire o navio. 🦉", 409);
+          const bad = bnPlaceError(m, role, cells);
+          if (bad) return err(bad, 409);
+          board.ships.push({ id: "n" + board.ships.length, size, cells, hits: [] });
+          m.lastAction = { type: "placed", actor: role, size };
+        } else if (path === "/api/naval/auto") {
+          if (!bnAutoPlace(m, role)) return err("Não coube. Toque em recomeçar e tente de novo.", 409);
+          m.lastAction = { type: "placed-auto", actor: role };
+        } else if (path === "/api/naval/undo") {
+          if (!board.ships.length) return err("Ainda não há navio para tirar do mar.", 409);
+          board.ships.pop();
+          m.lastAction = { type: "placed", actor: role };
+        } else if (path === "/api/naval/clear") {
+          board.ships = [];
+          m.lastAction = { type: "placed", actor: role };
+        } else if (path === "/api/naval/ready") {
+          if (board.ships.length < BN_SHIPS.length)
+            return err("Faltam navios no seu mar. Coloque os 4 navios antes de começar.", 409);
+          board.ready = true;
+          if (m.boards.child.ready && m.boards.parent.ready) {
+            m.status = "playing";
+            m.lastAction = { type: "start", actor: m.turn };
+          } else {
+            m.lastAction = { type: "ready", actor: role };
+          }
+        }
+        bnTouch(m);
+        return json(bnView(role, device));
+      }
+      if (path === "/api/naval/shoot") {
+        if (m.status !== "playing") return err("A batalha ainda não começou. Posicione os navios primeiro!", 409);
+        if (m.turn !== role) return err("Ainda não é a sua vez de atirar.", 409);
+        const cell = Math.floor(Number(body.cell));
+        if (!Number.isInteger(cell) || cell < 0 || cell >= BN_SIZE * BN_SIZE)
+          return err("Escolha uma casinha do mar para atirar.", 400);
+        if (m.shots[role].some((s: any) => s.cell === cell))
+          return err("Você já atirou nessa casinha! Escolha outra, sem perder a vez. 🦉", 409);
+        const other = bnOther(role);
+        const ship = m.boards[other].ships.find((s: any) => s.cells.includes(cell));
+        if (!ship) {
+          m.shots[role].push({ cell, result: "miss" });
+          m.lastAction = { type: "shot-miss", actor: role, cell };
+          m.turn = other;
+          bnTouch(m);
+          return json(bnView(role, device));
+        }
+        ship.hits.push(cell);
+        const sunk = ship.hits.length === ship.size;
+        m.shots[role].push({ cell, result: "hit", sunk: sunk || undefined });
+        const allSunk = m.boards[other].ships.every((s: any) => s.hits.length === s.size);
+        if (allSunk) {
+          m.lastAction = { type: "won", actor: role, cell, size: ship.size };
+          bnFinish(m, role, "won");
+        } else if (sunk) {
+          m.lastAction = { type: "sunk", actor: role, cell, size: ship.size };
+          // Acertou: joga de novo.
+        } else {
+          m.lastAction = { type: "shot-hit", actor: role, cell };
+          // Acertou: joga de novo.
+        }
+        bnTouch(m);
+        return json(bnView(role, device));
       }
       return err("Não encontrado.", 404);
     }
@@ -1488,6 +1764,11 @@ const server = Bun.serve({
           cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.play) || 0)));
           cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.win) || 0)));
         }
+        if (body.navalGameStars && typeof body.navalGameStars === "object") {
+          const cfg = bnEnsureSettings();
+          cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.play) || 0)));
+          cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.win) || 0)));
+        }
         if (Array.isArray(body.rewards)) {
           const clean = body.rewards.slice(0, 12).map((r: any, i: number) => ({
             id: String(r.id || "recompensa-" + i).slice(0, 40),
@@ -1550,8 +1831,11 @@ const server = Bun.serve({
         try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
         const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
         const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars };
+        const keepNavalStars = { playStars: bnEnsureSettings().playStars, winStars: bnEnsureSettings().winStars };
         cardMatch = null;
         try { unlinkSync(GAME_FILE); } catch {}
+        navalMatch = null;
+        try { unlinkSync(NAVAL_FILE); } catch {}
         const keepPet = { type: state.pet?.type || "gato", name: state.pet?.name || "" };
         state = defaultState();
         state.childName = keepName;
@@ -1560,6 +1844,8 @@ const server = Bun.serve({
         state.soundOn = keepSound;
         state.cardGame.playStars = keepCardStars.playStars;
         state.cardGame.winStars = keepCardStars.winStars;
+        state.navalGame.playStars = keepNavalStars.playStars;
+        state.navalGame.winStars = keepNavalStars.winStars;
         for (let d = 1; d <= 28; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
         state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
         state.pet.name = keepPet.name;
