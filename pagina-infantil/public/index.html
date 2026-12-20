@@ -1368,7 +1368,7 @@ document.addEventListener("click", (e) => {
   sfx(b.closest("nav.bottom") ? "nav" : "pop");
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
+  if (document.hidden) { stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); if (bnRaf) { cancelAnimationFrame(bnRaf); bnRaf = null; } }
   else if (audioCtx) { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }
 });
 async function saveKoStars(btn) {
@@ -1864,7 +1864,7 @@ function renderApp() {
 }
 function goTab(t) {
   if (t === 'jogos' || t === 'salinha') setTimeout(() => maybeNotice('games'), 700);
-  if (t !== "salinha") krStopRace(); // sair da salinha para motor, derrapada e música da corrida
+  if (t !== "salinha") { krStopRace(); if (bnRaf) { cancelAnimationFrame(bnRaf); bnRaf = null; } } // sair da salinha para motor, derrapada e música da corrida
   if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; koStage = 1; }
   else { tab = t; if (t === "aprender") learnView = null; }
   renderApp(); window.scrollTo({ top: 0 });
@@ -2069,7 +2069,7 @@ function modeButtonsHTML(postFn, duoLabel, soloLabel) {
 }
 let salinhaGame = "cartas";
 function openSalinha(game) { if (game) salinhaGame = game; goTab("salinha"); }
-function pickSalinhaGame(game) { if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
+function pickSalinhaGame(game) { if (game !== "kart") krStopRace(); if (game !== "naval" && bnRaf) { cancelAnimationFrame(bnRaf); bnRaf = null; } salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
 function viewSalinha() {
   setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
   return `<div class="salinha"><div class="page-head">
@@ -2375,6 +2375,7 @@ function tvJoinHTML() {
 // ----- Tela da televisão: sala, tela dividida e jogos públicos -----
 const IS_TV = location.hostname.startsWith("tv.") || new URLSearchParams(location.search).get("tv") === "1";
 let tvState = null, tvCode = "", tvPoll = null, tvRaf = null, tvVoiceKey = "";
+let tvStateAt = 0, tvSmooth = {}, tvScale = 0, tvLevel = 1, tvDrawEma = 0, tvAdaptN = 0, tvLastFrame = 0, tvRenderSig = "";
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
@@ -2387,12 +2388,21 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv1");
-  await loadScript("/naval3d.js?v=tv1");
-  tvPoll = setInterval(tvLoad, 700);
-  tvLoad();
-  const loop = () => { tvDrawKart(); tvRaf = requestAnimationFrame(loop); };
-  loop();
+  await loadScript("/kart3d.js?v=tv-leve-20261220");
+  await loadScript("/naval3d.js?v=tv-leve-20261220");
+  // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
+  const pollLoop = async () => {
+    await tvLoad();
+    const racing = tvState && tvState.kart && ["countdown", "racing"].includes(tvState.kart.status);
+    tvPoll = setTimeout(pollLoop, racing ? 250 : 700);
+  };
+  pollLoop();
+  // Ritmo estável de 30 quadros por segundo: o TV Box aguenta sem engasgar.
+  const loop = (ts) => {
+    if (!tvLastFrame || ts - tvLastFrame >= 32) { tvDrawKart(ts); tvLastFrame = ts; }
+    tvRaf = requestAnimationFrame(loop);
+  };
+  tvRaf = requestAnimationFrame(loop);
 }
 async function tvLoad() {
   if (!tvCode) return;
@@ -2405,6 +2415,7 @@ async function tvLoad() {
       return;
     }
     tvState = await r.json();
+    tvStateAt = Date.now();
     tvRender();
   } catch {}
 }
@@ -2437,20 +2448,24 @@ function tvRender() {
         <div class="tv-foot" id="tvKartFoot"></div>`;
     }
     const foot = document.getElementById("tvKartFoot");
-    if (foot) foot.textContent = kart.status === "countdown" ? "Preparem-se… 🏁" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    if (foot && foot.textContent !== footText) foot.textContent = footText;
     if (kart.status === "countdown") tvSpeak("Preparem-se! Três, dois, um, vai!", "kart-count-" + kart.id);
     return;
   }
   if (navalActive) {
     const turnName = naval.turn === "child" ? child : parentCall();
     if (naval.status === "playing") tvSpeak("Vez d" + (naval.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "naval-" + naval.id + "-" + (naval.lastAction ? naval.lastAction.at || JSON.stringify(naval.lastAction) : "") + naval.turn);
+    const navalSig = "naval:" + JSON.stringify([naval.id, naval.status, naval.turn, naval.shotsChild, naval.shotsParent]);
+    if (navalSig === tvRenderSig && document.getElementById("tvNavalCanvas")) return;
+    tvRenderSig = navalSig;
     body.innerHTML = `<p class="tv-big">🚢 Batalha Naval — vez de ${esc(turnName)}!</p>
       <div class="tv-naval"><canvas id="tvNavalCanvas" class="tv-naval-canvas"></canvas></div>
       <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>`;
     const canvas = document.getElementById("tvNavalCanvas");
     if (canvas && window.BN3D) {
       const shots = [...(naval.shotsChild || []), ...(naval.shotsParent || [])];
-      BN3D.draw(canvas, { ships: [], shots, aim: -1 }, null);
+      BN3D.draw(canvas, { ships: [], shots, aim: -1, quality: "tv", renderScale: 0.6 }, null);
     }
     return;
   }
@@ -2458,6 +2473,9 @@ function tvRender() {
     const turnName = card.turn === "child" ? child : parentCall();
     if (card.status === "playing") tvSpeak("Vez d" + (card.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "card-" + card.id + "-" + JSON.stringify(card.lastAction || {}) + card.turn);
     const top = card.top || {};
+    const cardSig = "card:" + JSON.stringify([card.id, card.status, card.turn, card.countChild, card.countParent, top, card.currentColor]);
+    if (cardSig === tvRenderSig) return;
+    tvRenderSig = cardSig;
     body.innerHTML = `<p class="tv-big">🃏 Última Carta! — vez de ${esc(turnName)}!</p>
       <div class="tv-card-table">
         <div class="tv-card-side">👧 ${esc(child)}<b>${card.countChild} cartas</b></div>
@@ -2479,27 +2497,63 @@ function tvRender() {
     ${st.joined.parent ? "✅ " + parentCall() + " entrou!" : "Esperando o " + parentCall() + " entrar…"}</p>
     <p class="tv-foot">Dica: deixe <b>tv.tirofacil.com.br</b> nos favoritos do Chrome do TV Box ⭐</p>`;
 }
-function tvDrawKart() {
+function tvDrawKart(ts) {
   const canvas = document.getElementById("tvKartCanvas");
   if (!canvas || !tvState || !tvState.kart || !window.KR3D) return;
   const kart = tvState.kart;
   if (!["countdown", "racing"].includes(kart.status)) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
-  const mkState = (meId, vp) => {
-    const me = kart.racers.find(r => r.id === meId);
+  if (!w || !h) return;
+  // Resolução interna limitada e adaptativa: começa leve e ajusta pelo
+  // tempo real de desenho, sem oscilar a cada quadro.
+  if (!tvScale) tvScale = Math.min(0.6, 1150 / w);
+  const nowMs = Date.now();
+  const elapsed = kart.status === "racing" ? Math.min(1.1, (nowMs - tvStateAt) / 1000 + 0.3) : 0;
+  const dt = Math.min(0.1, tvDrawKart._last ? (nowMs - tvDrawKart._last) / 1000 : 0.033);
+  tvDrawKart._last = nowMs;
+  // Prevê a posição entre uma consulta e outra (velocidade x tempo) e
+  // suaviza a correção: o kart anda contínuo, sem pular de quadro em quadro.
+  const shown = kart.racers.map(r => {
+    const predicted = (r.progress || 0) + (r.speed || 0) * elapsed;
+    let sm = tvSmooth[r.id];
+    if (!sm || Math.abs(predicted - sm.p) > 45) sm = tvSmooth[r.id] = { p: predicted, x: r.x || 0 };
+    else {
+      sm.p += (predicted - sm.p) * Math.min(1, dt * 9);
+      sm.x += ((r.x || 0) - sm.x) * Math.min(1, dt * 9);
+    }
+    return { ...r, progress: sm.p, x: sm.x };
+  });
+  const focus = shown.filter(r => r.id === "child" || r.id === "parent").map(r => r.progress);
+  const mkState = (meId, vp, extra) => {
+    const me = shown.find(r => r.id === meId);
     if (!me) return null;
     return {
       status: kart.status, track: kart.track || "praia", viewport: vp,
+      quality: "tv", renderScale: tvScale, tvLevel, tvFocus: focus,
       countdownLeft: kart.status === "countdown" ? Math.max(0, Math.ceil((kart.startAt - Date.now()) / 1000)) : 0,
       time: performance.now() / 1000, bananas: kart.bananas || [],
       me: { ...me, steer: 0, drifting: false, slip: 0, driftLevel: 0, small: false, spinning: false, star: false, turbo: false },
-      others: kart.racers.filter(r => r.id !== meId).map(r => ({ ...r, spinning: false, small: false, star: false, turbo: false })),
+      others: shown.filter(r => r.id !== meId).map(r => ({ ...r, spinning: false, small: false, star: false, turbo: false })),
+      ...(extra || {}),
     };
   };
   const left = mkState("child", { x: 0, y: 0, w: Math.floor(w / 2), h });
-  const right = mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true });
+  const right = mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true }, { skipSim: true });
+  const t0 = performance.now();
   if (left) KR3D.draw(canvas, left);
   if (right) KR3D.draw(canvas, right);
+  const drawMs = performance.now() - t0;
+  tvDrawEma = tvDrawEma ? tvDrawEma * 0.92 + drawMs * 0.08 : drawMs;
+  if (++tvAdaptN >= 45) {
+    tvAdaptN = 0;
+    if (tvDrawEma > 24) {
+      tvScale = Math.max(0.32, tvScale * 0.85);
+      if (tvScale < 0.46) tvLevel = Math.min(3, tvLevel + 1);
+    } else if (tvDrawEma < 11) {
+      tvScale = Math.min(0.8, tvScale * 1.12);
+      if (tvScale > 0.66) tvLevel = Math.max(1, tvLevel - 1);
+    }
+  }
 }
 
 // ---------- Batalha Naval (jogo pai e filha) ----------
@@ -2599,7 +2653,7 @@ function bnFleetHTML(sunkSizes, title) {
   }).join("");
   return `<div class="bn-fleet"><span>${esc(title)}</span>${chips}</div>`;
 }
-function bnRender() {
+function bnRenderRaw() {
   const el = $("#bnArea");
   if (!el || !bn) return;
   const m = bn.match;
@@ -2715,7 +2769,6 @@ function bnRender() {
       ${quitHTML}
     </div>
     ${score}${starsInfo}`;
-    bnDraw3D();
     return;
   }
   // Batalha acontecendo
@@ -2753,14 +2806,43 @@ function bnRender() {
     ${quitHTML}
   </div>
   ${score}${starsInfo}`;
-  bnDraw3D(); bnVoice();
+  bnVoice();
+}
+let bnCanvasKeep = { main: null, my: null };
+function bnRender() {
+  const el = $("#bnArea");
+  if (!el || !bn) return;
+  // Sem mudança de verdade, não reconstrói a tela: reconstruir criava
+  // canvas e contexto WebGL novos a cada consulta e derrubava o jogo
+  // no iPhone depois de um tempo ("saindo até do jogo").
+  const sig = JSON.stringify([bn.match, bn.conflict, bn.wins, bn.opponentOnline, bnAim, bnDir, bnConfirmQuit, role]);
+  if (el.dataset.bnSig === sig && (document.getElementById("bnCanvas") || !bn.match ||
+      ["waiting", "finished"].includes(bn.match.status))) { bnDraw3D(); return; }
+  bnCanvasKeep.main = document.getElementById("bnCanvas") || bnCanvasKeep.main;
+  bnCanvasKeep.my = document.getElementById("bnMyCanvas") || bnCanvasKeep.my;
+  bnRenderRaw();
+  el.dataset.bnSig = sig;
+  // Reaproveita os mesmos canvas (mesmo contexto WebGL) na tela nova.
+  const swap = (id, key) => {
+    const ph = document.getElementById(id);
+    const keep = bnCanvasKeep[key];
+    if (ph && keep && ph !== keep) { keep.className = ph.className; ph.replaceWith(keep); }
+    else if (!ph && keep) {
+      if (window.BN3D && BN3D.disposeCanvas) BN3D.disposeCanvas(keep);
+      bnCanvasKeep[key] = null;
+    }
+    bnCanvasKeep[key] = document.getElementById(id) || bnCanvasKeep[key];
+  };
+  swap("bnCanvas", "main");
+  swap("bnMyCanvas", "my");
+  bnDraw3D();
 }
 let bn3dLoading = false;
 function bnEnsure3D() {
   if (window.BN3D || bn3dLoading) return;
   bn3dLoading = true;
   const sc = document.createElement("script");
-  sc.src = "/naval3d.js?v=batalha-naval-corrigida-20261220";
+  sc.src = "/naval3d.js?v=tv-leve-20261220";
   sc.onload = () => { bn3dLoading = false; bnDraw3D(); };
   sc.onerror = () => { bn3dLoading = false; bnFallback(); };
   document.body.appendChild(sc);
@@ -2779,14 +2861,21 @@ function bnFallback() {
     el.prepend(box);
   }
 }
-function bnDraw3D() {
+let bnLastDraw = 0;
+function bnDraw3D(ts) {
   bnEnsure3D();
   const m = bn && bn.match;
-  cancelAnimationFrame(bnRaf);
-  if (document.getElementById("bnCanvas") || document.getElementById("bnMyCanvas"))
-    bnRaf = requestAnimationFrame(() => bnDraw3D());
+  cancelAnimationFrame(bnRaf); bnRaf = null;
+  const onScreen = tab === "salinha" && salinhaGame === "naval" && !document.hidden &&
+    (document.getElementById("bnCanvas") || document.getElementById("bnMyCanvas"));
+  if (!onScreen) return; // fora da Batalha Naval, nenhum laço rodando
+  bnRaf = requestAnimationFrame((t) => bnDraw3D(t));
   if (!m || !window.BN3D) return;
-  try { bnDraw3DInner(m); } catch (e) { cancelAnimationFrame(bnRaf); bnFallback(); }
+  // Mar calmo não precisa de 60 quadros: 20 por segundo bastam e o
+  // celular não esquenta nem acumula peso.
+  if (ts && ts - bnLastDraw < 48) return;
+  bnLastDraw = ts || performance.now();
+  try { bnDraw3DInner(m); } catch (e) { cancelAnimationFrame(bnRaf); bnRaf = null; bnFallback(); }
 }
 function bnDraw3DInner(m) {
   const main = document.getElementById("bnCanvas");
@@ -3107,7 +3196,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=20261220d";
+  sc.src = "/kart3d.js?v=tv-leve-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -3653,6 +3742,7 @@ function krDraw() {
   const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
   const state = {
     status: m.status, track: m.track || "praia",
+    ...(tvJoinedCode ? { quality: "tv", renderScale: 0.65, tvLevel: 2 } : {}),
     countdownLeft: m.status === "countdown" ? Math.max(0, Math.ceil((m.startAt - now) / 1000)) : 0,
     shellT: sim.shellAt ? (Date.now() - sim.shellAt) / 1000 : null, shellDir: sim.shellDir || "front",
     bananaT: sim.bananaAt ? (Date.now() - sim.bananaAt) / 1000 : null, bananaDir: sim.bananaDir || "back",
