@@ -94,6 +94,7 @@
   }
 
   var THREE = null, loading = null;
+  var texAniso = 4; // televisão usa 1: textura leve no TV Box fraco
   function loadThree() {
     if (THREE) return Promise.resolve(THREE);
     if (!loading) loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; });
@@ -106,7 +107,7 @@
     draw(cv.getContext("2d"), w, h);
     var tex = new THREE.CanvasTexture(cv);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = 4;
+    tex.anisotropy = texAniso;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -2307,28 +2308,57 @@
 
   // ---------- Cena da corrida ----------
   var view = null;
-  function ensureView(canvas, track) {
+  function ensureView(canvas, track, quality) {
     track = TRACK_SHAPE[track] ? track : "praia";
-    if (view && view.canvas === canvas && view.track === track) return view;
+    quality = quality === "tv" ? "tv" : "normal";
+    if (view && view.canvas === canvas && view.track === track && view.quality === quality) return view;
     currentTrack = track;
     disposeView();
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+    // Televisão/TV Box fraco: sem antialias e resolução interna baixa
+    // (a imagem estica para preencher); celular mantém o capricho.
+    texAniso = quality === "tv" ? 1 : 4;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv" });
+    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
     scene.background = new THREE.Color(TH.bg);
-    var camera = new THREE.PerspectiveCamera(67, 0.6, 0.1, 900);
+    var camera = new THREE.PerspectiveCamera(67, 0.6, 0.1, quality === "tv" ? 520 : 900);
     scene.add(new THREE.HemisphereLight(TH.hemiSky, TH.hemiGround, TH.hemiInt));
     var sunLight = new THREE.DirectionalLight(TH.sunColor, TH.sunInt);
     sunLight.position.set(120, 180, -80);
     scene.add(sunLight);
     var world = buildWorld(scene, track);
     view = {
-      canvas: canvas, track: track, renderer: renderer, scene: scene, camera: camera,
+      canvas: canvas, track: track, quality: quality, renderer: renderer, scene: scene, camera: camera,
       world: world, karts: {}, boxes: [], bananas: [], held: {},
       camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0,
     };
+    // Enfeites do cenário guardados para a televisão esconder os que
+    // estão longe dos karts (menos desenho por quadro no TV Box).
+    view.decor = [];
+    if (quality === "tv") {
+      var keepRoots = [];
+      if (world.clouds) keepRoots.push(world.clouds);
+      (world.boats || []).forEach(function (b) { keepRoots.push(b); });
+      (world.spinners || []).forEach(function (sp) { if (sp.obj) keepRoots.push(sp.obj); });
+      scene.updateMatrixWorld(true);
+      scene.traverse(function (o) {
+        if (!o.isMesh && !o.isSprite) return;
+        var node = o, keep = false;
+        while (node) { if (keepRoots.indexOf(node) >= 0) { keep = true; break; } node = node.parent; }
+        if (keep) return;
+        if (o.geometry) {
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          if (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 45) return;
+        }
+        var wp = new THREE.Vector3();
+        o.getWorldPosition(wp);
+        var rad = o.geometry && o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 3;
+        view.decor.push({ o: o, x: wp.x, z: wp.z, base: o.visible, r: rad });
+      });
+    }
+    view.cullKey = "";
     for (var i = 0; i < 6; i++) {
       var row = [];
       for (var bx = 0; bx < 4; bx++) {
@@ -2382,6 +2412,9 @@
         }
       });
       view.renderer.dispose();
+      // Libera o contexto WebGL de verdade: sem isso, abrir e fechar
+      // jogos acumula contextos e o iPhone derruba a página.
+      if (view.renderer.forceContextLoss) view.renderer.forceContextLoss();
     } catch (e) { /* cena já descartada */ }
     view = null;
   }
@@ -2442,10 +2475,16 @@
       y: f.z * right.x - f.x * right.z,
       z: f.x * right.y - f.y * right.x,
     };
-    var m4 = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(right.x, right.y, right.z),
-      new THREE.Vector3(up2.x, up2.y, up2.z),
-      new THREE.Vector3(f.x, f.y, f.z));
+    if (!placeKart._m4) {
+      placeKart._m4 = new THREE.Matrix4();
+      placeKart._vr = new THREE.Vector3();
+      placeKart._vu = new THREE.Vector3();
+      placeKart._vf = new THREE.Vector3();
+    }
+    var m4 = placeKart._m4.makeBasis(
+      placeKart._vr.set(right.x, right.y, right.z),
+      placeKart._vu.set(up2.x, up2.y, up2.z),
+      placeKart._vf.set(f.x, f.y, f.z));
     built.group.quaternion.setFromRotationMatrix(m4);
     // Inclina nas curvas, derrapa de lado, roda quando escorrega.
     var steer = opts.steer || 0;
@@ -2516,6 +2555,8 @@
   }
 
   function puffSmoke(x, y, z, spread, color) {
+    // Na televisão em qualidade baixa, metade das partículas.
+    if (view.quality === "tv" && view.tvLevel >= 2 && ((view.smokeSkip = (view.smokeSkip || 0) + 1) % 2)) return;
     var s = view.smoke[view.smokeIdx++ % view.smoke.length];
     s.sp.material.color.setHex(color || 0xffffff);
     s.life = 0.55;
@@ -2530,7 +2571,15 @@
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
     if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas, state.track);
+    var v = ensureView(canvas, state.track, state.quality);
+    v.tvLevel = state.tvLevel || (v.quality === "tv" ? 1 : 0);
+    if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
+      v.renderer.setPixelRatio(state.renderScale);
+    if (v.quality === "tv") {
+      var farByLevel = [520, 520, 400, 320];
+      var wantFar = farByLevel[Math.min(3, v.tvLevel)] || 520;
+      if (v.camera.far !== wantFar) { v.camera.far = wantFar; v.camera.updateProjectionMatrix(); }
+    }
     var w = canvas.clientWidth || 390, h = canvas.clientHeight || 700;
     if (canvas.width !== Math.round(w * v.renderer.getPixelRatio()) ||
         canvas.height !== Math.round(h * v.renderer.getPixelRatio())) {
@@ -2557,7 +2606,13 @@
     var time = state.time;
     var me = state.me;
 
-    var myPos = placeKart(kartFor(me, true), me, dt, time, {
+    // Tela dividida: a segunda metade reaproveita a cena já posicionada
+    // pela primeira (skipSim) e só muda a câmera — metade do trabalho.
+    var myPos;
+    if (state.skipSim) {
+      myPos = posAt(me.progress, me.x);
+    } else {
+    myPos = placeKart(kartFor(me, true), me, dt, time, {
       isMe: true, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
     });
     var gridFade = Math.max(0, 1 - me.progress / 70);
@@ -2693,6 +2748,32 @@
       });
     }
 
+    // Televisão: esconde enfeite longe dos dois karts (união dos focos).
+    if (v.quality === "tv" && v.decor && v.decor.length) {
+      var foci = (state.tvFocus && state.tvFocus.length ? state.tvFocus : [me.progress])
+        .map(function (pr) { return posAt(pr, 0); });
+      var cullDist = [0, 320, 250, 195][Math.min(3, v.tvLevel)] || 320;
+      var cullKey = v.tvLevel + ":" + foci.map(function (f2) {
+        return Math.round(f2.x / 14) + "," + Math.round(f2.z / 14); }).join("|");
+      if (cullKey !== v.cullKey) {
+        v.cullKey = cullKey;
+        var d2max = cullDist * cullDist;
+        // Enfeite pequenininho longe nem aparece na televisão: nos
+        // níveis baixos ele só desenha pertinho do kart.
+        var smallR = [0, 0, 1.7, 2.8][Math.min(3, v.tvLevel)] || 0;
+        v.decor.forEach(function (d) {
+          var best = Infinity;
+          for (var fi = 0; fi < foci.length; fi++) {
+            var dx = d.x - foci[fi].x, dz = d.z - foci[fi].z;
+            var dd = dx * dx + dz * dz;
+            if (dd < best) best = dd;
+          }
+          var near = best < d2max && !(smallR && d.r < smallR && best > 4900);
+          d.o.visible = d.base && near;
+        });
+      }
+    }
+    }
     // Câmera baixa atrás do kart, perto do chão, olhando o horizonte.
     var f = myPos.f;
     var camDist = 8.7, camH = 3.45;
