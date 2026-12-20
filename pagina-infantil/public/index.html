@@ -529,18 +529,43 @@
   .tv-event{position:absolute;left:50%;top:86px;transform:translateX(-50%);z-index:7;background:rgba(255,255,255,.94);color:#3b2160;border-radius:999px;padding:12px 26px;font-weight:900;font-size:clamp(20px,2.6vw,38px);box-shadow:0 12px 34px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
   .tv-sound-btn{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:9;border:0;border-radius:999px;background:#ff5d8f;color:#fff;font-weight:900;font-size:clamp(22px,3vw,40px);padding:20px 38px;box-shadow:0 16px 40px rgba(0,0,0,.4);cursor:pointer}
   .tv-lobby-sound{border:0;border-radius:999px;background:#ff5d8f;color:#fff;font-weight:900;font-size:clamp(22px,3vw,38px);padding:20px 38px;box-shadow:0 16px 40px rgba(0,0,0,.35);cursor:pointer;margin:14px auto;display:block}
-  /* Celular como controle da televisao: botoes enormes, sem corrida duplicada */
-  .kr-controller{position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,#3b2160,#7b2d8b 55%,#ff5d8f);color:#fff;display:flex;flex-direction:column;padding:14px;gap:12px;touch-action:none;user-select:none;-webkit-user-select:none}
-  .kr-controller .kr-hud{position:static}
-  .kr-ctl-main{flex:1;display:grid;grid-template-columns:1fr 1.15fr;gap:14px;min-height:0}
-  .kr-ctl-steer{display:grid;grid-template-rows:1fr 1fr;gap:14px}
-  .kr-ctl-right{display:flex;flex-direction:column;gap:14px}
-  .kr-ctl-items{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:0 0 26%}
-  .kr-ctl-pedals{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:14px;flex:1}
-  .kr-controller .kr-btn{width:100%;height:100%;min-height:84px;font-size:clamp(34px,9vw,64px);border-radius:30px}
-  .kr-controller .kr-btn small{font-size:clamp(15px,4vw,22px)}
-  .kr-controller .kr-steer .kr-btn,.kr-controller .kr-ctl-steer .kr-btn{font-size:clamp(52px,15vw,96px)}
-  .kr-ctl-note{text-align:center;font-weight:900;font-size:clamp(17px,4.5vw,24px)}
+  /* Celular como controle de videogame deitado da televisao (20/12/2026):
+     cruz de direcao a esquerda, botoes redondos coloridos a direita,
+     sem corrida duplicada e sem barra do aplicativo. Arte nossa. */
+  .kr-controller{position:fixed;inset:0;z-index:60;background:radial-gradient(120% 140% at 50% 0%,#4a2b7d 0%,#2c1a52 55%,#1d1238 100%);color:#fff;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) calc(10px + env(safe-area-inset-bottom)) calc(14px + env(safe-area-inset-left));gap:8px;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overflow:hidden}
+  .kr-rotate{display:none;text-align:center;font-weight:900;font-size:19px;background:rgba(255,255,255,.16);border:2px dashed rgba(255,255,255,.65);border-radius:999px;padding:10px 16px}
+  .kr-rotate .ph{display:inline-block;font-size:30px;animation:krVira 1.6s ease-in-out infinite}
+  @keyframes krVira{0%,35%{transform:rotate(0)}65%,100%{transform:rotate(90deg)}}
+  @media (orientation:portrait){.kr-rotate{display:block}}
+  .kr-pad-top{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap}
+  .kr-pad-top .kr-chip{font-size:15px}
+  .kr-pad-top .kr-chip.pos{font-size:19px;padding:5px 14px}
+  .kr-pad-item{background:rgba(255,255,255,.16);border:2px solid rgba(255,255,255,.55);border-radius:999px;padding:5px 14px;font-weight:900;font-size:16px;white-space:nowrap}
+  .kr-pad-main{flex:1;display:grid;grid-template-columns:minmax(0,1.05fr) minmax(86px,.42fr) minmax(0,1.25fr);gap:10px;min-height:0;align-items:stretch}
+  .kr-dpad{position:relative;display:grid;grid-template-columns:1fr 1fr 1fr;grid-template-rows:1fr 1.35fr 1fr;place-items:stretch;padding:4px}
+  .kr-dpad .arm{background:linear-gradient(160deg,#4b3a75,#33244d);border:3px solid rgba(255,255,255,.35);box-shadow:inset 0 3px 0 rgba(255,255,255,.25),0 8px 18px rgba(0,0,0,.4)}
+  .kr-dpad .arm.up{grid-area:1/2;border-radius:22px 22px 0 0;border-bottom:0}
+  .kr-dpad .arm.down{grid-area:3/2;border-radius:0 0 22px 22px;border-top:0}
+  .kr-dpad .hub{grid-area:2/2;background:linear-gradient(160deg,#4b3a75,#33244d);display:grid;place-items:center}
+  .kr-dpad .hub i{width:34%;aspect-ratio:1;border-radius:50%;background:radial-gradient(circle at 35% 30%,#6b549e,#2c1a52);border:3px solid rgba(255,255,255,.3);display:block}
+  .kr-controller .kr-btn{border:3px solid rgba(255,255,255,.8);color:#fff;font-weight:900;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;touch-action:none;user-select:none;-webkit-user-select:none;padding:4px;cursor:pointer;box-shadow:0 8px 0 rgba(0,0,0,.35),0 14px 24px rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.45)}
+  .kr-controller .kr-btn:active,.kr-controller .kr-btn.on{transform:translateY(5px);box-shadow:0 3px 0 rgba(0,0,0,.35),0 8px 16px rgba(0,0,0,.35),inset 0 3px 0 rgba(255,255,255,.45);filter:brightness(1.25)}
+  .kr-dpad .kr-btn{width:100%;height:100%;min-height:0;border-radius:0;background:linear-gradient(160deg,#5a448c,#3a2960);font-size:clamp(44px,11vh,84px)}
+  .kr-dpad .kr-btn[data-kr="left"]{grid-area:2/1;border-radius:22px 0 0 22px;border-right:0}
+  .kr-dpad .kr-btn[data-kr="right"]{grid-area:2/3;border-radius:0 22px 22px 0;border-left:0}
+  .kr-dpad .kr-btn small{font-size:clamp(12px,2.6vh,17px)}
+  .kr-pad-center{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;min-width:0}
+  .kr-pad-center .kr-banner{position:static;transform:none;max-width:100%;white-space:normal;font-size:14px}
+  .kr-pad-note{font-weight:900;font-size:14px;opacity:.92;line-height:1.25}
+  .kr-pad-quit{border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.14);color:#fff;border-radius:999px;font-weight:900;font-size:14px;padding:9px 18px;cursor:pointer}
+  .kr-pad-right{display:grid;grid-template-columns:1fr 1fr 1.25fr;grid-template-rows:1fr 1.25fr;gap:12px;place-items:stretch;padding:4px}
+  .kr-pad-right .kr-btn{width:100%;height:100%;min-height:0;border-radius:50%;font-size:clamp(30px,8.5vh,58px)}
+  .kr-pad-right .kr-btn small{font-size:clamp(12px,2.8vh,18px)}
+  .kr-pad-right .kr-btn.item{width:100%;height:100%}
+  .kr-pad-right .kr-btn.gas{grid-area:1/3/3/4;background:radial-gradient(circle at 35% 28%,#5ff0c0,#12a37f 70%);font-size:clamp(40px,11vh,72px)}
+  .kr-pad-right .kr-btn.brake{background:radial-gradient(circle at 35% 28%,#ff9d8a,#e63950 70%)}
+  .kr-pad-right .kr-btn.drift{background:radial-gradient(circle at 35% 28%,#8fd8ff,#2f7fe0 70%)}
+  .kr-controller .kr-count{z-index:6}
   .tv-kart{width:100%;height:72dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
   /* Jogo na televisão/computador: tela cheia de verdade, sem margem roxa */
   .tv-root.tv-game{padding:0;height:100dvh}
@@ -2473,8 +2498,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-volta-boa-20261220");
-  await loadScript("/naval3d.js?v=tv-volta-boa-20261220");
+  await loadScript("/kart3d.js?v=tv-controle-deitado-20261220");
+  await loadScript("/naval3d.js?v=tv-controle-deitado-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3567,29 +3592,32 @@ function krRender() {
   if (tvJoinedCode) {
     el.innerHTML = `
     <div class="kr-controller">
-      <div class="kr-hud">
+      <div class="kr-rotate"><span class="ph">📱</span> Vira o celular deitado! 🎮</div>
+      <div class="kr-pad-top">
         <span class="kr-chip pos" id="krPos">🏁 ${krRankOf(role)}º lugar</span>
         <span class="kr-chip" id="krLap">Volta 1 de 3</span>
         <span class="kr-chip" id="krTime">⏱️ 0:00</span>
-        <button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
+        <span class="kr-pad-item" id="krItemChip">🎁 sem item</span>
       </div>
-      <div class="kr-ctl-note">📺 Olhe para a televisão! Este celular é o controle 🎮</div>
-      <div class="kr-banner" id="krBanner" style="position:static">${esc(krEventText())}</div>
-      <div class="kr-ctl-main">
-        <div class="kr-ctl-steer">
+      <div class="kr-pad-main">
+        <div class="kr-dpad" aria-label="Direção">
+          <div class="arm up"></div>
           <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
+          <div class="hub"><i></i></div>
           <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
+          <div class="arm down"></div>
         </div>
-        <div class="kr-ctl-right">
-          <div class="kr-ctl-items">
-            <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
-            <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
-          </div>
-          <div class="kr-ctl-pedals">
-            <button type="button" class="kr-btn small" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>derrapar</small></button>
-            <button type="button" class="kr-btn small" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
-            <button type="button" class="kr-btn gas" data-kr="gas" aria-label="Acelerar, segure o botão">🚀<small>acelerar</small></button>
-          </div>
+        <div class="kr-pad-center">
+          <div class="kr-pad-note">📺 Olhe para a televisão!</div>
+          <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
+          <button type="button" class="kr-pad-quit" onclick="krConfirmQuit=true;krRender()">⏸️ Sair</button>
+        </div>
+        <div class="kr-pad-right">
+          <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
+          <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
+          <button type="button" class="kr-btn gas" data-kr="gas" aria-label="Acelerar, segure o botão">🚀<small>acelerar</small></button>
+          <button type="button" class="kr-btn drift" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>derrapar</small></button>
+          <button type="button" class="kr-btn brake" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
         </div>
       </div>
       <div class="kr-count" id="krCount" style="display:none"><div><b id="krCountNum">3</b><span>Segure o botão verde para acelerar!</span></div></div>
@@ -4051,6 +4079,8 @@ function krHud() {
     time.textContent = "⏱️ " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
   }
   if (banner && m.status === "racing") banner.textContent = krEventText();
+  const itemChip = $("#krItemChip");
+  if (itemChip) itemChip.textContent = me && me.item ? KR_ITEM_INFO[me.item].em + " " + KR_ITEM_INFO[me.item].name : "🎁 sem item";
   for (const [sel, arrow, label] of [["#krItemFront", "⬆️", "tacar"], ["#krItemBack", "⬇️", "soltar"]]) {
     const itemBtn = $(sel);
     if (!itemBtn) continue;
