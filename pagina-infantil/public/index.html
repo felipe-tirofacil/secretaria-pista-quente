@@ -1993,7 +1993,7 @@ function viewSalinha() {
   <div id="cgArea" style="display:${salinhaGame === "cartas" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a pista… 🦉🏎️</p></div></div>
-  <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+  ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -2023,7 +2023,7 @@ async function cgLoad(quiet = false) {
       else if (t === "play") sfx("card");
       if (cg.match.status === "playing" && cg.match.turn === gameRole() && oldStatus === "playing") toast("🦉 Sua vez!");
     }
-    cgRender();
+    cgRender(); cgVoice();
   } catch (e) { if (!quiet) toast(e.message); }
 }
 async function cgPost(path, body = {}, sound = null) {
@@ -2055,6 +2055,15 @@ function cgPlay(cardId) {
   if (!card) return;
   if (card.kind === "wild" || card.kind === "wild4") { cgPickWild = cardId; cgRender(); return; }
   cgPost("/api/game/play", { cardId }, "card");
+}
+function cgVoice() {
+  const m = cg && cg.match;
+  if (!m || m.status !== "playing") return;
+  const key = "cg-" + m.id + "-" + m.version;
+  const who = m.mode === "solo" && m.turn !== role ? "cpu" : m.turn;
+  const mine = m.myHand && m.myHand.length === 1;
+  if (mine && m.turn === role) gameVoice("Última carta!", key + "-last");
+  else turnVoice(who, key);
 }
 function cgRender() {
   const el = $("#cgArea");
@@ -2191,11 +2200,218 @@ function cgRulesHTML() {
   </div>`;
 }
 
+// ---------- Voz da vez nos jogos + modo televisão (20/12/2026) ----------
+// Voz alegre em português anunciando a vez, com aviso escrito grande.
+// Respeita Som do aplicativo e o interruptor só da voz no painel.
+// Na televisão a voz sai nela; nos celulares, só sem TV na sala.
+let voiceLastKey = "", tvJoinedCode = "";
+try { tvJoinedCode = localStorage.getItem("tvJoinedCode") || ""; } catch {}
+function childFirstName() { return ((S && S.childName) || "Exploradora").split(" ")[0]; }
+function parentCall() { return document.title.includes("Mamãe") || location.hostname.includes("lana") ? "mamãe" : "papai"; }
+function voiceBanner(text) {
+  let el = document.getElementById("voiceBanner");
+  if (!el) {
+    el = document.createElement("div"); el.id = "voiceBanner"; el.className = "voice-banner";
+    document.body.appendChild(el);
+  }
+  el.textContent = "🦉 " + text;
+  el.style.display = "block";
+  clearTimeout(el._h);
+  el._h = setTimeout(() => { el.style.display = "none"; }, 3400);
+}
+function gameVoice(text, key) {
+  if (key && key === voiceLastKey) return;
+  if (key) voiceLastKey = key;
+  voiceBanner(text);
+  const soundOk = role === "parent" ? true : (!S || S.soundOn !== false);
+  const voiceOk = !S || S.voiceEnabled !== false;
+  if (!soundOk || !voiceOk || tvJoinedCode) return; // com TV, ela fala
+  try {
+    if (!window.speechSynthesis) return;
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "pt-BR"; u.rate = 1.02; u.pitch = 1.15; u.volume = 0.95;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
+    if (v) u.voice = v;
+    speechSynthesis.cancel();
+    speechSynthesis.speak(u);
+  } catch {}
+}
+function turnVoice(who, key, extra) {
+  const name = who === "child" ? childFirstName() : who === "cpu" ? "corujinha" : parentCall();
+  gameVoice((extra ? extra + " " : "") + "Vez d" + (who === "parent" ? (name === "mamãe" ? "a mamãe" : "o papai") : "a " + name) + "!", key);
+}
+async function saveVoiceEnabled(checkbox) {
+  const wanted = checkbox.checked;
+  await parentAction(checkbox, "/api/parent/settings", { voiceEnabled: wanted },
+    wanted ? "Voz dos jogos ligada! 🦉" : "Voz dos jogos desligada. Música e efeitos continuam.");
+  if (S) S.voiceEnabled = wanted;
+}
+async function tvJoinFromPhone() {
+  const input = document.getElementById("tvCodeInput");
+  const code = (input ? input.value : "").trim().toUpperCase();
+  if (!code) return toast("Digite o código que aparece na televisão 📺");
+  try {
+    const r = await post("/api/tv/join", { code });
+    tvJoinedCode = r.code;
+    try { localStorage.setItem("tvJoinedCode", r.code); } catch {}
+    toast("Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
+    sfx("win");
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
+function tvLeave() {
+  tvJoinedCode = "";
+  try { localStorage.removeItem("tvJoinedCode"); } catch {}
+  toast("Você saiu da televisão. A voz volta para o celular.");
+  renderApp();
+}
+function tvJoinHTML() {
+  return `<div class="card center tv-join">
+    <div style="font-size:44px;line-height:1">📺🏎️</div>
+    <h2>Jogar na televisão</h2>
+    <p class="muted" style="font-weight:700">Abra <b>tv.tirofacil.com.br</b> no Chrome do TV Box, veja o código da sala e digite aqui. Cada um entra no seu celular como controle!</p>
+    <img src="/tv-qr.png" alt="Código QR para abrir tv.tirofacil.com.br" style="width:130px;height:130px;border-radius:14px">
+    ${tvJoinedCode
+      ? `<p style="font-weight:900">✅ Você está na televisão, sala ${esc(tvJoinedCode)}. Escolha o jogo e jogue pelo celular!</p>
+         <button class="btn soft" onclick="tvLeave()">Sair da televisão</button>`
+      : `<div class="row" style="justify-content:center">
+           <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
+             style="text-transform:uppercase;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;max-width:180px">
+           <button class="btn pink" onclick="tvJoinFromPhone()">Entrar na televisão</button>
+         </div>`}
+  </div>`;
+}
+
+// ----- Tela da televisão: sala, tela dividida e jogos públicos -----
+const IS_TV = location.hostname.startsWith("tv.") || new URLSearchParams(location.search).get("tv") === "1";
+let tvState = null, tvCode = "", tvPoll = null, tvRaf = null, tvVoiceKey = "";
+async function tvStart() {
+  document.body.classList.add("tv-mode");
+  document.body.innerHTML = `<div id="tvRoot" class="tv-root">
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺</div>
+    <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
+    <div id="voiceBanner" class="voice-banner" style="display:none"></div>
+  </div>`;
+  try {
+    const r = await fetch("/api/tv/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(x => x.json());
+    tvCode = r.code;
+  } catch { tvCode = ""; }
+  const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
+  await loadScript("/kart3d.js?v=tv1");
+  await loadScript("/naval3d.js?v=tv1");
+  tvPoll = setInterval(tvLoad, 700);
+  tvLoad();
+  const loop = () => { tvDrawKart(); tvRaf = requestAnimationFrame(loop); };
+  loop();
+}
+async function tvLoad() {
+  if (!tvCode) return;
+  try {
+    const r = await fetch("/api/tv/state?code=" + encodeURIComponent(tvCode));
+    if (!r.ok) return;
+    tvState = await r.json();
+    tvRender();
+  } catch {}
+}
+function tvSpeak(text, key) {
+  if (key === tvVoiceKey) return;
+  tvVoiceKey = key;
+  voiceBanner(text);
+  if (!tvState || tvState.soundOn === false || tvState.voiceEnabled === false) return;
+  try {
+    const u = new SpeechSynthesisUtterance(text);
+    u.lang = "pt-BR"; u.rate = 1.02; u.pitch = 1.15;
+    const v = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
+    if (v) u.voice = v;
+    speechSynthesis.cancel(); speechSynthesis.speak(u);
+  } catch {}
+}
+function tvRender() {
+  const body = document.getElementById("tvBody");
+  if (!body || !tvState) return;
+  const st = tvState;
+  const child = (st.childName || "Exploradora").split(" ")[0];
+  const kart = st.kart, naval = st.naval, card = st.card;
+  const kartActive = kart && ["waiting", "countdown", "racing"].includes(kart.status);
+  const navalActive = naval && ["waiting", "placing", "playing"].includes(naval.status);
+  const cardActive = card && ["waiting", "playing"].includes(card.status);
+  if (kartActive && kart.status !== "waiting") {
+    if (!document.getElementById("tvKartCanvas")) {
+      body.innerHTML = `<div class="tv-split-labels"><span>👧 ${esc(child)}</span><span>🏎️ Corrida da Corujinha</span><span>${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</span></div>
+        <canvas id="tvKartCanvas" class="tv-kart"></canvas>
+        <div class="tv-foot" id="tvKartFoot"></div>`;
+    }
+    const foot = document.getElementById("tvKartFoot");
+    if (foot) foot.textContent = kart.status === "countdown" ? "Preparem-se… 🏁" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    if (kart.status === "countdown") tvSpeak("Preparem-se! Três, dois, um, vai!", "kart-count-" + kart.id);
+    return;
+  }
+  if (navalActive) {
+    const turnName = naval.turn === "child" ? child : parentCall();
+    if (naval.status === "playing") tvSpeak("Vez d" + (naval.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "naval-" + naval.id + "-" + (naval.lastAction ? naval.lastAction.at || JSON.stringify(naval.lastAction) : "") + naval.turn);
+    body.innerHTML = `<p class="tv-big">🚢 Batalha Naval — vez de ${esc(turnName)}!</p>
+      <div class="tv-naval"><canvas id="tvNavalCanvas" class="tv-naval-canvas"></canvas></div>
+      <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>`;
+    const canvas = document.getElementById("tvNavalCanvas");
+    if (canvas && window.BN3D) {
+      const shots = [...(naval.shotsChild || []), ...(naval.shotsParent || [])];
+      BN3D.draw(canvas, { ships: [], shots, aim: -1 }, null);
+    }
+    return;
+  }
+  if (cardActive) {
+    const turnName = card.turn === "child" ? child : parentCall();
+    if (card.status === "playing") tvSpeak("Vez d" + (card.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "card-" + card.id + "-" + JSON.stringify(card.lastAction || {}) + card.turn);
+    const top = card.top || {};
+    body.innerHTML = `<p class="tv-big">🃏 Última Carta! — vez de ${esc(turnName)}!</p>
+      <div class="tv-card-table">
+        <div class="tv-card-side">👧 ${esc(child)}<b>${card.countChild} cartas</b></div>
+        <div class="tv-card-top" style="background:${esc(card.currentColor || "#ff5d8f")}">${esc(top.label || top.value || "🦉")}</div>
+        <div class="tv-card-side">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
+      </div>
+      <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>`;
+    return;
+  }
+  const winnerText = kart && kart.status === "finished" && kart.winner
+    ? `<p class="tv-big">🏆 ${kart.winner === "child" ? esc(child) : parentCall()} ganhou a corrida! Revanche?</p>` : "";
+  body.innerHTML = `${winnerText}
+    <p class="tv-big">Código da sala</p>
+    <div class="tv-code">${esc(tvCode)}</div>
+    <p class="tv-steps">1. Abra o aplicativo no celular 📱<br>
+    2. Toque em <b>Jogar na televisão</b> na Salinha de jogos 🎮<br>
+    3. Digite o código <b>${esc(tvCode)}</b> — pai e filha, cada um no seu celular!</p>
+    <p class="tv-foot">${st.joined.child ? "✅ " + esc(child) + " entrou!" : "Esperando a criança entrar…"} ·
+    ${st.joined.parent ? "✅ " + parentCall() + " entrou!" : "Esperando o " + parentCall() + " entrar…"}</p>
+    <p class="tv-foot">Dica: deixe <b>tv.tirofacil.com.br</b> nos favoritos do Chrome do TV Box ⭐</p>`;
+}
+function tvDrawKart() {
+  const canvas = document.getElementById("tvKartCanvas");
+  if (!canvas || !tvState || !tvState.kart || !window.KR3D) return;
+  const kart = tvState.kart;
+  if (!["countdown", "racing"].includes(kart.status)) return;
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  const mkState = (meId, vp) => {
+    const me = kart.racers.find(r => r.id === meId);
+    if (!me) return null;
+    return {
+      status: kart.status, track: kart.track || "praia", viewport: vp,
+      countdownLeft: kart.status === "countdown" ? Math.max(0, Math.ceil((kart.startAt - Date.now()) / 1000)) : 0,
+      time: performance.now() / 1000, bananas: kart.bananas || [],
+      me: { ...me, steer: 0, drifting: false, slip: 0, driftLevel: 0, small: false, spinning: false, star: false, turbo: false },
+      others: kart.racers.filter(r => r.id !== meId).map(r => ({ ...r, spinning: false, small: false, star: false, turbo: false })),
+    };
+  };
+  const left = mkState("child", { x: 0, y: 0, w: Math.floor(w / 2), h });
+  const right = mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true });
+  if (left) KR3D.draw(canvas, left);
+  if (right) KR3D.draw(canvas, right);
+}
+
 // ---------- Batalha Naval (jogo pai e filha) ----------
 // Arte própria, corujinha capitã. O servidor guarda os navios dos dois e
 // valida tudo; aqui a tela só mostra o meu mar e os tiros que já dei, e
 // consulta o servidor a cada 1,5 segundo para o tiro do outro aparecer.
-let bn = null, bnBusy = false, bnDir = "h", bnConfirmQuit = false;
+let bn = null, bnBusy = false, bnDir = "h", bnConfirmQuit = false, bnAim = -1, bnRaf = null;
 const BN_SIZES = [4, 3, 3, 2];
 const bnCoord = (cell) => "ABCDEFGH"[cell % 8] + (Math.floor(cell / 8) + 1);
 function bnActionText() {
@@ -2380,7 +2596,7 @@ function bnRender() {
       </div>
       <p class="cg-msg">${esc(bnActionText())}</p>
       <div class="bn-board-title">🌊 Seu mar ${m.opponentReady ? "· " + esc(cgOppName()) + (m.mode === "solo" ? " já escondeu os navios dela!" : " já está pronto!") : ""}</div>
-      ${bnGridHTML(cells, "Seu mar, para posicionar os navios")}
+<canvas id="bnCanvas" class="bn-canvas" aria-label="Seu mar em 3D, toque para posicionar"></canvas>
       ${m.myReady
         ? `<p class="bn-note">⚓ Seus 4 navios estão escondidos. Esperando ${m.mode === "solo" ? "a Capitã Corujinha" : role === "parent" ? "a " + esc(childDisplayName()) : "o Papai"} ficar pronto…</p>`
         : nextSize
@@ -2403,6 +2619,7 @@ function bnRender() {
       ${quitHTML}
     </div>
     ${score}${starsInfo}`;
+    bnDraw3D();
     return;
   }
   // Batalha acontecendo
@@ -2430,15 +2647,54 @@ function bnRender() {
     </div>
     <p class="cg-msg">${esc(bnActionText())}</p>
     <div class="bn-board-title">🎯 Mar ${m.mode === "solo" ? "da Capitã Corujinha 🦉" : role === "parent" ? "da " + esc(childDisplayName()) : "do Papai Otílio"}${myTurn ? " — toque numa casinha para atirar!" : ""}</div>
-    ${bnGridHTML(enemyCells, "Mar do outro jogador, para atirar")}
+<canvas id="bnCanvas" class="bn-canvas" aria-label="Mar do outro em 3D, toque para mirar"></canvas>
+    ${myTurn ? `<button class="btn big pink" ${bnAim < 0 ? "disabled" : ""} onclick="bnPost('/api/naval/shoot',{cell:bnAim})">🎯 Atirar${bnAim >= 0 ? " em " + bnCoord(bnAim) : " — toque no mar para mirar"}</button><p></p>` : ""}
     ${bnFleetHTML(m.opponentSunk, "Navios " + (role === "parent" ? "dela" : "dele") + ":")}
     <div class="bn-board-title">🌊 Seu mar</div>
-    ${bnGridHTML(myCells, "Seu mar, com seus navios")}
+<canvas id="bnMyCanvas" class="bn-canvas small" aria-label="Seu mar em 3D"></canvas>
     ${bnFleetHTML(m.mySunk, "Seus navios:")}
     <p></p>
     ${quitHTML}
   </div>
   ${score}${starsInfo}`;
+  bnDraw3D(); bnVoice();
+}
+function bnEnsure3D() {
+  if (window.BN3D) return;
+  const sc = document.createElement("script");
+  sc.src = "/naval3d.js?v=20261220";
+  document.body.appendChild(sc);
+}
+function bnDraw3D() {
+  bnEnsure3D();
+  const m = bn && bn.match;
+  if (!m || !window.BN3D) return;
+  const main = document.getElementById("bnCanvas");
+  if (main) {
+    if (m.status === "placing") {
+      BN3D.draw(main, { ships: m.myShips, shots: [], aim: -1 },
+        (cell) => { if (!m.myReady && BN_SIZES[m.myShips.length]) bnPost('/api/naval/place', { cell, dir: bnDir }); });
+    } else if (m.status === "playing") {
+      BN3D.draw(main, { ships: [], shots: m.myShots, aim: bnAim },
+        (cell) => { if (m.turn === role && !m.myShots.some(s => s.cell === cell)) { bnAim = cell; sfx("pop"); bnRender(); } });
+    }
+  }
+  const mine = document.getElementById("bnMyCanvas");
+  if (mine && m.status === "playing")
+    BN3D.draw(mine, { ships: m.myShips, shots: m.opponentShots, aim: -1 }, null);
+  cancelAnimationFrame(bnRaf);
+  bnRaf = requestAnimationFrame(() => { if (document.getElementById("bnCanvas")) bnDraw3D(); });
+}
+function bnVoice() {
+  const m = bn && bn.match;
+  if (!m || m.status !== "playing") return;
+  const a = m.lastAction || {};
+  const key = "bn-" + m.id + "-" + m.version;
+  const who = m.mode === "solo" && m.turn !== role ? "cpu" : m.turn;
+  if (a.type === "shot-hit") turnVoice(who, key, "Acertou! Joga de novo.");
+  else if (a.type === "sunk") turnVoice(who, key, "Navio afundou!");
+  else if (a.type === "shot-miss") turnVoice(who, key, "Errou, só água.");
+  else turnVoice(who, key);
 }
 function bnRulesHTML() {
   return `<div class="card">
@@ -5741,6 +5997,11 @@ function openParent(keepDraft = false) {
   </label>
   <p class="muted" style="margin-top:2px"><b>Mensagens que giram:</b></p>
   ${NOTICE_MESSAGES.map((m) => `<div class="pp-home-row">🦉 ${esc(m)}</div>`).join("")}
+  <span class="pp-label">Voz da vez nos jogos</span>
+  <label class="pp-check">
+    <input type="checkbox" id="cfgVoice" ${S.voiceEnabled !== false ? "checked" : ""} onchange="saveVoiceEnabled(this)">
+    <span><b>Voz dos jogos ligada</b> <span class="muted">(a corujinha fala “Vez da ${esc((S.childName || "Exploradora").split(" ")[0])}”, “Vez do papai”, “Acertou!” e “Navio afundou!”. Desligada, só a voz para: música e efeitos continuam, e o aviso escrito continua aparecendo)</span></span>
+  </label>
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
@@ -5942,6 +6203,7 @@ setInterval(() => {
   if (role && role !== "parent" && !document.hidden) post("/api/time", { seconds: 30 }).catch(() => {});
 }, 30000);
 (async function init() {
+  if (typeof IS_TV !== 'undefined' && IS_TV) { tvStart(); return; }
   try {
     await refresh();
     day = S.unlockedDay; resetDayEphemeral(); renderApp();
