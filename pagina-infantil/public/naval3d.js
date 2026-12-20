@@ -4,7 +4,7 @@
 // nunca chega aqui. Toque na água mira pela casa (callback da página).
 (function () {
   "use strict";
-  var THREE = null, loading = null, view = null;
+  var THREE = null, loading = null, views = new Map();
   function loadThree() {
     if (!loading) loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; });
     return loading;
@@ -51,8 +51,13 @@
     return g;
   }
   function ensureView(canvas) {
-    if (view && view.canvas === canvas) return view;
-    dispose();
+    // Um renderizador por canvas: o mar do outro e o meu mar aparecem
+    // juntos na tela; alternar um unico renderizador entre os dois
+    // recriava o contexto WebGL a cada quadro e quebrava o jogo.
+    if (views.has(canvas)) return views.get(canvas);
+    views.forEach(function (v, cv) {
+      if (!cv.isConnected) { try { v.renderer.dispose(); } catch (e) {} views.delete(cv); }
+    });
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(1.6, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -132,14 +137,14 @@
       clouds.add(cloud);
     }
     scene.add(clouds);
-    view = { canvas: canvas, renderer: renderer, scene: scene, camera: camera,
+    var view = { canvas: canvas, renderer: renderer, scene: scene, camera: camera,
       tiles: tiles, ships: [], markers: [], clouds: clouds, sea: sea, key: "", aim: null };
+    views.set(canvas, view);
     return view;
   }
   function dispose() {
-    if (!view) return;
-    try { view.renderer.dispose(); } catch (e) {}
-    view = null;
+    views.forEach(function (v) { try { v.renderer.dispose(); } catch (e) {} });
+    views.clear();
   }
   function cellPos(cell) { return { x: (cell % 8) - 3.5, z: Math.floor(cell / 8) - 3.5 }; }
   function draw(canvas, state, onCell) {
@@ -233,6 +238,7 @@
     if (onCell && !canvas._bnClick) {
       canvas._bnClick = true;
       canvas.addEventListener("pointerdown", function (ev) {
+        var view = views.get(canvas);
         if (!view || !THREE) return;
         var rect = canvas.getBoundingClientRect();
         var mouse = new THREE.Vector2(
