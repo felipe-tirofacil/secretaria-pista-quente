@@ -1495,7 +1495,19 @@ function krFind(id: string): { slot: string; m: any } | null {
 }
 // A corrida que esta tela deve ver: primeiro a de mãe e filha acontecendo,
 // senão a corrida sozinha de quem entrou, senão a última terminada dela.
+function krExpireStale() {
+  let changed = false;
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = kartMatches[slot];
+    if (!m || !krActive(m)) continue;
+    const idle = Date.now() - (Date.parse(m.updatedAt || 0) || 0);
+    const limit = m.status === "waiting" ? 10 * 60 * 1000 : 3 * 60 * 1000;
+    if (idle > limit) { krFinish(m, null, "quit"); m.finishedAt = Date.parse(m.updatedAt || 0) || Date.now(); changed = true; }
+  }
+  if (changed) { try { krSave(); } catch {} }
+}
 function krCurrent(role: string): { slot: string; m: any } | null {
+  krExpireStale();
   const duo = kartMatches.duo;
   if (krActive(duo)) return { slot: "duo", m: duo };
   const mine = kartMatches[krSlotOf("solo", role)];
@@ -1505,9 +1517,8 @@ function krCurrent(role: string): { slot: string; m: any } | null {
       && (!mine || !krActive(mine) || (mine.startAt || 0) < duo.finishedAt))
     return { slot: "duo", m: duo };
   if (krActive(mine)) return { slot: krSlotOf("solo", role), m: mine };
-  if (duo && duo.status === "finished" && (!mine || duo.updatedAt >= mine.updatedAt)) return { slot: "duo", m: duo };
-  if (mine) return { slot: krSlotOf("solo", role), m: mine };
-  if (duo) return { slot: "duo", m: duo };
+  if (duo && duo.status === "finished" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000 && (!mine || duo.updatedAt >= mine.updatedAt)) return { slot: "duo", m: duo };
+  if (mine && !(mine.status === "finished" && mine.finishedAt && Date.now() - mine.finishedAt >= 5 * 60 * 1000)) return { slot: krSlotOf("solo", role), m: mine };
   return null;
 }
 function krPlaces(m: any) {
@@ -1686,7 +1697,7 @@ function tvNewCode(): string {
 // funciona mesmo com a criança conectada; só partida dos dois com
 // ação recente pede escolha (continuar, encerrar e jogar sozinho
 // ou esperar), sem botão morto.
-const TV_IDLE_MS = 15 * 60 * 1000;
+const TV_IDLE_MS = 3 * 60 * 1000;
 function tvAllMatches(): any[] {
   const out: any[] = []; const seen = new Set<any>();
   const push = (game: string, slot: string, m: any) => {
@@ -1741,7 +1752,7 @@ function tvExpireRoom(room: any) {
 function tvRecentConflict(role: string, solo: boolean): any[] {
   const now = Date.now();
   return tvAllMatches().filter(({ slot, m }) => {
-    if (!tvMatchActive(m) || now - tvMatchAt(m) > TV_IDLE_MS) return false;
+    if (!tvMatchActive(m) || now - tvMatchAt(m) > 45 * 1000) return false;
     if (solo) return slot === "duo" || (slot !== "duo" && m.humanRole && m.humanRole !== role);
     return slot !== "duo" && m.humanRole && m.humanRole !== role;
   });
@@ -1768,7 +1779,9 @@ function tvPublicState(room: any): any {
   const slot = room.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
   const bucket = (all: any) => all[slot] || (all[currentProfile] && all[currentProfile][slot]) ||
     Object.values(all).map((b: any) => b && b[slot]).find(Boolean) || null;
-  const kart = bucket(kartMatches);
+  krExpireStale();
+  let kart = bucket(kartMatches);
+  if (kart && kart.status === "finished" && kart.finishedAt && Date.now() - kart.finishedAt > 2 * 60 * 1000) kart = null;
   const naval = bucket(navalMatches);
   const card = bucket(cardMatches);
   return {
@@ -1807,7 +1820,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-sem-zoom-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-reconecta-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -1887,7 +1900,15 @@ const server = Bun.serve({
     }
     if (path === "/api/tv/create" && method === "POST") {
       for (const [k, r] of tvRooms) if (Date.now() - r.createdAt > 6 * 3600 * 1000) tvRooms.delete(k);
-      const code = tvNewCode();
+      // Televisao que recarregou volta com o mesmo codigo guardado:
+      // os celulares continuam na sala, sem digitar codigo novo.
+      const wanted = tvNorm(body && body.code);
+      if (wanted && tvRooms.has(wanted)) {
+        const room = tvRooms.get(wanted); tvExpireRoom(room);
+        room.lastActionAt = Date.now(); tvSave(); tvBroadcast();
+        return json({ code: wanted, reused: true });
+      }
+      const code = wanted && wanted.length === 4 ? wanted : tvNewCode();
       tvRooms.set(code, { code, createdAt: Date.now(), lastActionAt: Date.now(), joinedAt: {}, joined: { child: false, parent: false }, soloRole: null, waitingRole: null }); tvSave();
       return json({ code });
     }
@@ -1950,7 +1971,7 @@ const server = Bun.serve({
       if (solo) {
         const stale = tvAllMatches().filter(({ slot, m }) => tvMatchActive(m) &&
           (slot === "duo" || (m.humanRole && m.humanRole !== tvRole)) &&
-          Date.now() - tvMatchAt(m) > TV_IDLE_MS);
+          Date.now() - tvMatchAt(m) > 45 * 1000);
         if (stale.length) tvEndMatches([...new Set(stale.map((c: any) => c.slot))]);
         room.soloRole = tvRole; room.waitingRole = null;
       } else {

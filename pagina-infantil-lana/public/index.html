@@ -2062,8 +2062,9 @@ function modeButtonsHTML(postFn, duoLabel, soloLabel) {
 }
 let salinhaGame = "cartas";
 function openSalinha(game) { if (game) salinhaGame = game; goTab("salinha"); }
-function pickSalinhaGame(game) { if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
+function pickSalinhaGame(game) { if (game === "kart") { krConfirmQuit = false; } if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
 function viewSalinha() {
+  tvAutoReconnect();
   setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
   return `<div class="salinha"><div class="page-head">
     <h1>${salinhaGame === "naval" ? "🚢 Batalha Naval" : salinhaGame === "kart" ? "🏎️ Corrida da Corujinha" : "🃏 Última Carta!"}</h1>
@@ -2283,8 +2284,41 @@ function cgRulesHTML() {
 // Voz alegre em português anunciando a vez, com aviso escrito grande.
 // Respeita Som do aplicativo e o interruptor só da voz no painel.
 // Na televisão a voz sai nela; nos celulares, só sem TV na sala.
-let voiceLastKey = "", tvJoinedCode = "", tvConflict = null;
-try { tvJoinedCode = localStorage.getItem("tvJoinedCode") || ""; } catch {}
+let voiceLastKey = "", tvJoinedCode = "", tvConflict = null, tvJoinedSolo = false, tvCheckedCode = "";
+try { tvJoinedCode = localStorage.getItem("tvJoinedCode") || ""; tvJoinedSolo = localStorage.getItem("tvJoinedSolo") === "1"; } catch {}
+function tvForgetCode() {
+  tvJoinedCode = ""; tvConflict = null; tvCheckedCode = "";
+  try { localStorage.removeItem("tvJoinedCode"); localStorage.removeItem("tvJoinedSolo"); } catch {}
+}
+async function tvAutoReconnect() {
+  // Saida repentina (fechou, atualizou, caiu a internet): ao voltar,
+  // confere a sala guardada e entra de novo sozinho, sem digitar nada.
+  if (!tvJoinedCode || tvCheckedCode === tvJoinedCode) return;
+  const code = tvJoinedCode;
+  try {
+    const r = await fetch("/api/tv/state?code=" + encodeURIComponent(code));
+    if (!r.ok) { tvForgetCode(); toast("A sala da televisão mudou. Digite o código novo da TV 📺"); if (tab === "salinha") renderApp(); return; }
+    const j = await post("/api/tv/join", { code, solo: tvJoinedSolo, force: false });
+    if (j.conflict) { tvConflict = { code, solo: tvJoinedSolo }; if (tab === "salinha") renderApp(); return; }
+    tvCheckedCode = code;
+  } catch { /* sem internet agora: tenta de novo ao abrir a salinha */ }
+}
+async function tvVoltarAJogar() {
+  // Um toque da crianca: libera sala e partida presas e entra de novo
+  // na corrida, sem apagar progresso, estrela nem placar.
+  const code = tvJoinedCode || (document.getElementById("tvCodeInput") || {}).value || "";
+  const clean = String(code).toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!clean) { toast("Digite o código que aparece na televisão 📺"); return; }
+  try {
+    await post("/api/tv/end", { code: clean });
+    const j = await post("/api/tv/join", { code: clean, solo: tvJoinedSolo, force: true });
+    tvJoinedCode = j.code; tvCheckedCode = j.code; tvConflict = null;
+    try { localStorage.setItem("tvJoinedCode", j.code); localStorage.setItem("tvJoinedSolo", tvJoinedSolo ? "1" : "0"); } catch {}
+    krControllerExited = ""; krConfirmQuit = false;
+    pickSalinhaGame("kart");
+    toast("Pronto! É só jogar 📺🎉");
+  } catch (e) { toast(e.message); }
+}
 function childFirstName() { return ((S && S.childName) || "Exploradora").split(" ")[0]; }
 function parentCall() { return document.title.includes("Mamãe") || location.hostname.includes("lana") ? "mamãe" : "papai"; }
 function voiceBanner(text) {
@@ -2338,8 +2372,8 @@ async function tvJoinFromPhone(solo = false, force = false) {
       return;
     }
     tvConflict = null;
-    tvJoinedCode = r.code;
-    try { localStorage.setItem("tvJoinedCode", r.code); } catch {}
+    tvJoinedCode = r.code; tvJoinedSolo = solo; tvCheckedCode = r.code;
+    try { localStorage.setItem("tvJoinedCode", r.code); localStorage.setItem("tvJoinedSolo", solo ? "1" : "0"); } catch {}
     toast(solo ? "Você entrou " + (role === "parent" ? "sozinho" : "sozinha") + " na televisão! 📺🎉 Escolha Jogar " + (role === "parent" ? "sozinho" : "sozinha") + " no jogo e a televisão mostra tudo."
       : "Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
     sfx("win");
@@ -2359,8 +2393,7 @@ async function tvEndFromPhone() {
 }
 async function tvLeave() {
   const code = tvJoinedCode;
-  tvJoinedCode = ""; tvConflict = null;
-  try { localStorage.removeItem("tvJoinedCode"); } catch {}
+  tvForgetCode();
   try { if (code) await post("/api/tv/leave", { code }); } catch {}
   toast("Você saiu da televisão. A voz volta para o celular.");
   renderApp();
@@ -2378,6 +2411,8 @@ function tvJoinHTML() {
       <button class="btn" onclick="pickSalinhaGame('naval')">🚢 Naval</button>
     </div>
     <p></p>
+    <button class="btn big pink" onclick="tvVoltarAJogar()">▶️ Voltar a jogar</button>
+    <p></p>
     <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvLeave()">Sair da TV</button>
     <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvEndFromPhone()">Encerrar partida</button>
   </div>`;
@@ -2387,8 +2422,7 @@ function tvJoinHTML() {
     <p style="font-weight:900">Digite o código da TV:</p>
     ${tvConflict ? `<div class="card" style="background:#fff7e6">
       <p style="font-weight:900">Partida em andamento!</p>
-      <button class="btn big" onclick="tvJoinFromPhone(false,true)">Continuar</button><p></p>
-      <button class="btn big pink" onclick="tvJoinFromPhone(true,true)">Jogar ${soloWord}</button><p></p>
+      <button class="btn big pink" onclick="tvVoltarAJogar()">▶️ Voltar a jogar</button><p></p>
       <button class="btn big soft" onclick="tvConflict=null;renderApp()">Esperar</button>
     </div>` : ""}
     <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
@@ -2410,17 +2444,19 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sem-zoom-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-reconecta-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
   try {
-    const r = await fetch("/api/tv/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(x => x.json());
+    const saved = localStorage.getItem("tvRoomCode") || "";
+    const r = await fetch("/api/tv/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: saved }) }).then(x => x.json());
     tvCode = r.code;
+    try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-sem-zoom-20261220");
-  await loadScript("/naval3d.js?v=tv-sem-zoom-20261220");
+  await loadScript("/kart3d.js?v=tv-reconecta-20261220");
+  await loadScript("/naval3d.js?v=tv-reconecta-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2447,8 +2483,12 @@ async function tvLoad() {
     const r = await fetch("/api/tv/state?code=" + encodeURIComponent(tvCode));
     if (!r.ok) {
       // Sala sumiu (publicacao/reinicio): cria outra e mostra o codigo novo.
-      const c = await fetch("/api/tv/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(x => x.json()).catch(() => null);
-      if (c && c.code) { tvCode = c.code; tvState = null; }
+      const c = await fetch("/api/tv/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: tvCode }) }).then(x => x.json()).catch(() => null);
+      if (c && c.code) {
+        tvCode = c.code; tvState = null; tvBuf = {}; tvRenderSig = "";
+        try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
+        tvConnectStream(); tvRender();
+      }
       return;
     }
     tvState = await r.json();
@@ -2601,7 +2641,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-sem-zoom-20261220</div>
+        <div class="tv-version">tv-reconecta-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3296,7 +3336,12 @@ async function krLoad(quiet = false) {
     if (m && krControllerExited === m.id && document.getElementById("krController") === null && ["countdown","racing"].includes(m.status)) return;
     if (quiet && prev && JSON.stringify(prev) === JSON.stringify(data)) return;
     krRender();
-  } catch (e) { if (!quiet) toast(e.message); }
+  } catch (e) {
+    if (!quiet) {
+      const el = $("#krArea");
+      if (el) el.innerHTML = `<div class="card center"><div style="font-size:56px;line-height:1">🦉📺</div><h2>Ops! Não abriu</h2><button class="btn big pink" onclick="krLoad()">▶️ Voltar a jogar</button></div>`;
+    }
+  }
 }
 async function krPost(path, body = {}, sound = null) {
   if (krBusy) return;
@@ -3494,7 +3539,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-sem-zoom-20261220";
+  sc.src = "/kart3d.js?v=tv-reconecta-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
