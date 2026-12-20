@@ -1807,7 +1807,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-sozinho-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-simples-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -2436,6 +2436,11 @@ const server = Bun.serve({
           me.progress = progress;
           me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
           me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
+          me.steer = Math.min(1, Math.max(-1, Number(body.steer) || 0));
+          me.drifting = Boolean(body.drifting);
+          me.slip = Math.min(1, Math.max(-1, Number(body.slip) || 0));
+          me.driftLevel = Math.min(2, Math.max(0, Number(body.driftLevel) || 0));
+          me.boost = Boolean(body.boost);
           me.lastAt = now;
           // Banana no caminho: escorrega, a não ser com a estrela ligada.
           for (const b of m.bananas) {
