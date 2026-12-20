@@ -865,14 +865,35 @@ function toast(msg, ms = 3200) {
 // Tudo gerado no próprio aparelho (WebAudio), sem arquivo externo e sem
 // música comercial. A trilha só começa depois do primeiro toque e só
 // depois do login, porque o ajuste de som é de cada perfil e fica salvo
-// no servidor (S.soundOn, ligado por padrão). Desligado no painel do
-// pai/mãe, nenhum som toca e a criança não consegue religar pelo botão
-// de som; o botão dela só pausa e retoma a trilha.
+// no servidor (S.soundOn, ligado por padrão) e vale para o perfil da
+// criança: desligado no painel, nenhum som toca para ela e ela não
+// consegue religar pelo botão de som; o botão dela só pausa e retoma a
+// trilha neste aparelho. No aparelho do pai é diferente: o interruptor
+// do painel não desliga o som dele, e o botão do canto liga e desliga só
+// o som do celular dele, sem mudar a escolha dela. A pausa da música é
+// guardada por aparelho E por quem entrou (pai ou criança): antes a
+// pausa era uma só por perfil, então um toque no botão de som no
+// celular do pai deixava a música pausada para sempre naquele aparelho,
+// mesmo com o som ligado no painel — era por isso que a música tocava
+// no celular dela e não no dele.
 let audioCtx = null, musicGain = null, sfxGain = null;
 let musicTimer = null, musicStep = 0, musicNextTime = 0, musicDucked = false;
-const soundAllowed = () => Boolean(S) && S.soundOn !== false;
-const musicPauseKey = () => "aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil");
-const musicPausedByChild = () => { try { return localStorage.getItem(musicPauseKey()) === "1"; } catch { return false; } };
+const soundAllowed = () => Boolean(S) && (role === "parent" || S.soundOn !== false);
+const musicPauseKey = () => "aventuras-musica-pausada-v2:" + (role === "parent" ? "pai" : "crianca") + ":" + ((S && (S.profileId || S.childName)) || "perfil");
+const musicPausedByChild = () => {
+  try {
+    const v = localStorage.getItem(musicPauseKey());
+    if (v !== null) return v === "1";
+    // Migração da chave antiga (uma só por perfil): a pausa dela continua
+    // valendo no aparelho dela; no aparelho do pai a pausa antiga é
+    // esquecida, para a música voltar a tocar para ele.
+    if (role !== "parent") {
+      const old = localStorage.getItem("aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil"));
+      if (old !== null) { localStorage.setItem(musicPauseKey(), old); return old === "1"; }
+    }
+    return false;
+  } catch { return false; }
+};
 const MUSIC_GAIN = 0.9, MUSIC_DUCK_GAIN = 0.18, SFX_GAIN = 0.9;
 let audioUnlocked = false;
 function ensureAudio() {
@@ -906,6 +927,9 @@ function unlockAudio() {
     return ctx.state === "running";
   };
   if (ctx.state === "running") return Promise.resolve(done());
+  // iPhone: o contexto pode ficar "suspended" ou "interrupted" (ligação,
+  // troca de aplicativo). Retoma dentro do gesto; se não voltar agora, o
+  // próximo toque tenta de novo, sem travar a tela nem a partida.
   return ctx.resume().then(done).catch(() => false);
 }
 function tone(freq, at, dur, vol, type, dest) {
@@ -1004,6 +1028,7 @@ function updateSoundButton() {
   b.innerHTML = off ? ICON_SOM_PAUSADO : ICON_SOM_LIGADO;
   b.classList.toggle("off", off);
   const label = !S ? "Música do aplicativo"
+    : role === "parent" ? (musicPausedByChild() ? "Tocar a música neste celular" : "Pausar a música neste celular")
     : S.soundOn === false ? "Som desligado no painel do pai/mãe"
     : musicPausedByChild() ? "Tocar a música" : "Pausar a música";
   b.setAttribute("aria-label", label);
@@ -1016,10 +1041,20 @@ function applySoundSetting() {
 }
 function alternarMusica() {
   if (!S) { toast("Entre primeiro para ouvir a música. 🎵"); return; }
-  if (S.soundOn === false) { toast("O som está desligado no painel do pai/mãe. 🔇"); updateSoundButton(); return; }
+  if (role !== "parent" && S.soundOn === false) { toast("O som está desligado no painel do pai/mãe. 🔇"); updateSoundButton(); return; }
   const paused = !musicPausedByChild();
   try { localStorage.setItem(musicPauseKey(), paused ? "1" : "0"); } catch {}
-  if (paused) stopMusic(); else unlockAudio().then(() => { startMusic(); sfx("correct"); });
+  if (paused) {
+    stopMusic();
+    toast(role === "parent" ? "Música pausada neste celular. 🔇" : "Música pausada. 🔇");
+  } else {
+    // Religando: destrava no gesto, toca a confirmação audível na hora e
+    // avisa do limite do aparelho, sem culpar ninguém.
+    unlockAudio().then(() => { startMusic(); sfx("correct"); });
+    toast(role === "parent"
+      ? "Música ligada neste celular! 🎵 Se não ouvir, confira a chavinha de silencioso e o volume do iPhone."
+      : "Música ligada! 🎵", 4500);
+  }
   updateSoundButton();
 }
 const gestoAudio = () => { unlockAudio().then(() => startMusic()); };
@@ -1048,7 +1083,7 @@ async function saveCgStars(btn) {
 async function saveSound(checkbox) {
   const wanted = checkbox.checked;
   const ok = await parentAction(checkbox, "/api/parent/settings", { soundOn: wanted },
-    wanted ? "Som do aplicativo ligado! 🎵" : "Som do aplicativo desligado. 🔇", true);
+    wanted ? "Som do aplicativo dela ligado! 🎵" : "Som do aplicativo dela desligado. No seu celular, o som continua pelo botão do canto. 🔇", true);
   if (!ok) checkbox.checked = !wanted;
   applySoundSetting();
 }
@@ -2125,7 +2160,7 @@ const REVIEW_HISTORY_CORRECT = [0, 1, 2, 0, 1, 2, 0];
 let reviewGame = null;
 function reviewAge() { return (S && S.profileAge) || 8; }
 function reviewHear(fn) {
-  if (S && S.soundOn === false) {
+  if (S && role !== "parent" && S.soundOn === false) {
     toast("O som está desligado. Peça ao pai ou à mãe para ligar no painel. 🔇");
     return;
   }
@@ -3502,7 +3537,7 @@ function openParent(keepDraft = false) {
   <span class="pp-label">Som do aplicativo</span>
   <label class="pp-check">
     <input type="checkbox" id="cfgSound" ${S.soundOn !== false ? "checked" : ""} onchange="saveSound(this)">
-    <span><b>Som do aplicativo</b> <span class="muted">(trilha musical infantil e barulhinhos dos botões, neste perfil; desligado, nenhum som toca para ela até ligar de novo aqui)</span></span>
+    <span><b>Som do aplicativo</b> <span class="muted">(trilha musical infantil e barulhinhos dos botões no aplicativo dela; desligado, nenhum som toca para ela até ligar de novo aqui. No seu celular, a música continua e você liga ou pausa pelo botão de som do canto, sem mudar a escolha dela)</span></span>
   </label>
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
