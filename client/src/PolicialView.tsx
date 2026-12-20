@@ -864,6 +864,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "A venda entre pessoas físicas não é livre nem proibida de forma absoluta: ela somente se efetiva mediante autorização do Sinarm, com a transferência registrada.",
     fonte: "Lei 10.826/2003, art. 4º, § 5º — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, a regra geral sobre o porte de arma de fogo no Brasil é:",
+    opcoes: ["O porte é proibido em todo o território nacional, salvo os casos previstos em legislação própria e as hipóteses listadas na lei", "O porte é livre para quem tem a arma registrada", "O porte depende só de autorização do clube de tiro"],
+    certa: 0,
+    explicacao: "Registro é posse, não porte. A lei proíbe o porte em todo o território nacional e abre exceções para categorias listadas, como integrantes das Forças Armadas e dos órgãos de segurança pública, além dos casos de legislação própria e da autorização prevista na própria lei.",
+    fonte: "Lei 10.826/2003, art. 6º, caput — questão própria" },
+  { pergunta: "Arma de fogo apreendida, depois do laudo pericial juntado aos autos e sem mais interessar à persecução penal, deve ser encaminhada pelo juiz:",
+    opcoes: ["À delegacia, para uso da guarnição", "Ao Comando do Exército, em até 48 horas, para destruição ou doação aos órgãos de segurança pública ou às Forças Armadas", "Ao proprietário, mesmo sem registro"],
+    certa: 1,
+    explicacao: "Encerrado o interesse para a persecução penal, o juiz encaminha a arma ao Comando do Exército no prazo de até 48 horas, para destruição ou doação na forma do regulamento. Não é arma para reaproveitar por conta própria na unidade.",
+    fonte: "Lei 10.826/2003, art. 25, caput — questão própria" },
 
 ];
 
@@ -1008,6 +1018,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "Todo cidadão, após ingressar na Polícia Militar, presta compromisso de honra, afirmando a aceitação consciente das obrigações e dos deveres policiais-militares e a firme disposição de bem cumpri-los.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 31 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, compreendem essencialmente os deveres policiais-militares:",
+    opcoes: ["A busca de promoção e o prestígio do posto", "A probidade e a lealdade em todas as circunstâncias, a disciplina e o respeito à hierarquia", "A obediência somente às ordens de superior do mesmo quadro"],
+    certa: 1,
+    explicacao: "O Estatuto lista, entre os deveres essenciais, a dedicação integral ao serviço, o culto aos símbolos nacionais, a probidade e a lealdade, a disciplina e o respeito à hierarquia, o rigoroso cumprimento das obrigações e ordens e tratar o subordinado com dignidade e urbanidade.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 30 — questão própria" },
+  { pergunta: "No concurso de crime militar e de transgressão disciplinar, pelo Estatuto da PMERJ, aplica-se:",
+    opcoes: ["Somente a pena relativa ao crime", "A pena do crime somada à punição disciplinar", "Somente a punição disciplinar, se ela for mais leve"],
+    certa: 0,
+    explicacao: "A violação das obrigações ou dos deveres constitui crime ou transgressão disciplinar, conforme a legislação. Havendo concurso dos dois pelo mesmo fato, o Estatuto manda aplicar somente a pena relativa ao crime.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 40, caput e § 2º — questão própria" },
 
 ];
 
@@ -1098,6 +1118,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "O prazo geral é de 5 anos da data da transgressão. Se a transgressão também for crime, a punibilidade segue os prazos da legislação penal, salvo se eles forem menores que 5 anos.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 85 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, são recursos disciplinares:",
+    opcoes: ["Apelação e agravo", "Pedido de reconsideração de ato e recurso hierárquico", "Representação e queixa coletiva"],
+    certa: 1,
+    explicacao: "O RDPM prevê dois recursos disciplinares: o pedido de reconsideração de ato, dirigido a quem praticou ou aprovou o ato, e o recurso hierárquico, dirigido à autoridade imediatamente superior.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 56, parágrafo único — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o pedido de reconsideração de ato deve ser apresentado:",
+    opcoes: ["Em até 30 dias, sem efeito suspensivo", "Em até 10 dias, só depois de cumprida a sanção", "Em até 5 dias da ciência do ato, e tem efeito suspensivo"],
+    certa: 2,
+    explicacao: "O pedido vai diretamente à autoridade recorrida, uma única vez, no prazo máximo de 5 dias contados da ciência do ato, e tem efeito suspensivo. A autoridade decide em até 10 dias, com despacho fundamentado e publicado.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 57, §§ 1º a 3º — questão própria" },
 
 ];
 
@@ -1280,6 +1310,21 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "A tortura cometida por agente público tem aumento de um sexto até um terço. A condenação ainda acarreta a perda do cargo, função ou emprego público e a interdição para o exercício pelo dobro do prazo da pena aplicada.",
     fonte: "Lei 9.455/1997, art. 1º, §§ 4º, I, e 5º — questão própria" },
+  { pergunta: "Pela Constituição, a prática da tortura, o tráfico ilícito de entorpecentes, o terrorismo e os crimes hediondos são:",
+    opcoes: ["Afiancáveis, com graça permitida", "Inafiançáveis e insuscetíveis de graça ou anistia", "Punidos só com multa, se o réu for primário"],
+    certa: 1,
+    explicacao: "A Constituição manda a lei considerar esses crimes inafiançáveis e insuscetíveis de graça ou anistia, respondendo por eles mandantes, executores e quem, podendo evitá-los, se omitir.",
+    fonte: "Constituição Federal, art. 5º, XLIII — questão própria" },
+  { pergunta: "Vender ou entregar bebida alcoólica, ainda que de graça, a adolescente de 16 anos é:",
+    opcoes: ["Infração administrativa apenas, com multa ao estabelecimento", "Permitido, se houver autorização dos pais", "Crime, com detenção de 2 a 4 anos e multa, se o fato não constituir crime mais grave"],
+    certa: 2,
+    explicacao: "Vender, fornecer, servir, ministrar ou entregar bebida alcoólica a criança ou adolescente, ainda que gratuitamente, é crime do ECA, com detenção de 2 a 4 anos e multa. Autorização dos pais não afasta o crime.",
+    fonte: "ECA (Lei 8.069/1990), art. 243 — questão própria" },
+  { pergunta: "Suspeito desarmado foge a pé, sem representar risco imediato a ninguém. Sobre o uso de arma de fogo contra ele, a lei diz que:",
+    opcoes: ["É legítimo, para impedir a fuga", "Não é legítimo contra pessoa em fuga desarmada ou que não represente risco imediato de morte ou lesão", "É legítimo se o disparo for nas pernas"],
+    certa: 1,
+    explicacao: "A lei dos instrumentos de menor potencial ofensivo proíbe o uso de arma de fogo contra pessoa em fuga desarmada ou sem risco imediato, e contra veículo que desrespeite bloqueio, salvo risco de morte ou lesão. Fuga, sozinha, não autoriza tiro, nem nas pernas.",
+    fonte: "Lei 13.060/2014, art. 2º, parágrafo único — questão própria" },
 
 ];
 
@@ -1381,6 +1426,21 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "A regra é perito oficial com diploma de curso superior. Na falta dele, são duas pessoas idôneas com curso superior, de preferência na área do exame e com habilitação técnica relacionada à natureza dele.",
     fonte: "CPP, art. 159, caput e § 1º — questão própria" },
+  { pergunta: "O laudo pericial deve ser elaborado no prazo máximo de:",
+    opcoes: ["10 dias, prorrogável em casos excepcionais a requerimento dos peritos", "30 dias, sem prorrogação", "24 horas, sempre"],
+    certa: 0,
+    explicacao: "Os peritos descrevem minuciosamente o que examinaram e respondem aos quesitos no laudo, elaborado em até 10 dias. Só em casos excepcionais o prazo é prorrogado, a requerimento dos próprios peritos.",
+    fonte: "CPP, art. 160, parágrafo único — questão própria" },
+  { pergunta: "Os vestígios da infração desapareceram e o exame de corpo de delito ficou impossível. Nesse caso:",
+    opcoes: ["A confissão do acusado supre o exame", "A prova testemunhal pode suprir a falta do exame", "O fato não pode mais ser apurado"],
+    certa: 1,
+    explicacao: "Quando a infração deixa vestígios, o exame de corpo de delito é indispensável e a confissão não o supre. Só se os vestígios desaparecerem é que a prova testemunhal pode suprir a falta do exame, e é por isso que preservar o local e registrar tudo no relatório importa tanto.",
+    fonte: "CPP, arts. 158 e 167 — questão própria" },
+  { pergunta: "Sobre o laudo pericial, o juiz:",
+    opcoes: ["É obrigado a seguir a conclusão dos peritos", "Não fica adstrito ao laudo, podendo aceitá-lo ou rejeitá-lo, no todo ou em parte", "Só pode rejeitar o laudo se houver outro laudo contrário"],
+    certa: 1,
+    explicacao: "O laudo é prova técnica importante, mas não vincula o juiz, que pode aceitá-lo ou rejeitá-lo no todo ou em parte, fundamentando a decisão. Relatório bem feito e vestígio bem preservado são o que dão força ao laudo.",
+    fonte: "CPP, art. 182 — questão própria" },
 
 ];
 
@@ -1462,6 +1522,21 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 1,
     explicacao: "Demonstrar ou exibir manobra perigosa, arrancada brusca, derrapagem ou frenagem com arrastamento de pneus é gravíssima, com multa multiplicada por dez, suspensão e apreensão do veículo, além do recolhimento da habilitação.",
     fonte: "CTB (Lei 9.503/1997), art. 175 — questão própria" },
+  { pergunta: "Recusar-se ao teste do etilômetro ou a outro procedimento que certifique influência de álcool é infração:",
+    opcoes: ["Leve, só com multa", "Grave, sem suspensão", "Gravíssima, com multa dez vezes e suspensão do direito de dirigir por 12 meses"],
+    certa: 2,
+    explicacao: "A recusa é infração autônoma, com a mesma gravidade de dirigir sob influência: gravíssima, multa multiplicada por dez, suspensão por 12 meses, recolhimento do documento de habilitação e retenção do veículo. Na reincidência em 12 meses, a multa é em dobro.",
+    fonte: "CTB (Lei 9.503/1997), art. 165-A — questão própria" },
+  { pergunta: "Transitar com o veículo pela calçada para fugir do congestionamento é infração:",
+    opcoes: ["Gravíssima, com multa três vezes", "Média, só com multa", "Leve, se não houver pedestre na calçada"],
+    certa: 0,
+    explicacao: "Calçada, passeio, ciclovia, canteiro central, acostamento e jardim público não são pista de rolamento. Transitar por esses locais é infração gravíssima, com multa multiplicada por três, haja ou não pedestre no momento.",
+    fonte: "CTB (Lei 9.503/1997), art. 193 — questão própria" },
+  { pergunta: "Ultrapassar veículo em movimento que integra cortejo, desfile ou formação militar, sem autorização da autoridade de trânsito, é infração:",
+    opcoes: ["Gravíssima, com suspensão", "Leve, com multa", "Grave, com apreensão do veículo"],
+    certa: 1,
+    explicacao: "Apesar de parecer falta grave, o CTB classifica essa ultrapassagem como infração leve, com multa. Com autorização da autoridade de trânsito ou de seus agentes, a conduta deixa de ser infração.",
+    fonte: "CTB (Lei 9.503/1997), art. 205 — questão própria" },
 
 ];
 
@@ -1538,6 +1613,21 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "O homicídio simples tem reclusão de 6 a 20 anos. De 12 a 30 anos é o homicídio qualificado, e detenção de 1 a 3 anos é o homicídio culposo.",
     fonte: "Código Penal, art. 121, caput — questão própria" },
+  { pergunta: "Homem aborda a vítima na rua, anuncia o assalto com grave ameaça e leva o celular dela. O crime é:",
+    opcoes: ["Furto, porque não houve lesão na vítima", "Roubo, porque houve subtração mediante grave ameaça", "Extorsão, porque a vítima entregou o bem"],
+    certa: 1,
+    explicacao: "Subtrair coisa móvel alheia mediante grave ameaça ou violência, ou reduzindo a vítima à impossibilidade de resistência, é roubo. Furto é a subtração sem violência nem grave ameaça, e na extorsão a vítima é constrangida a fazer, tolerar ou deixar de fazer algo.",
+    fonte: "Código Penal, art. 157, caput — questão própria" },
+  { pergunta: "Ofender a integridade corporal ou a saúde de outrem, sem resultado que qualifique a lesão, é lesão corporal leve, com pena de:",
+    opcoes: ["Reclusão de 1 a 5 anos", "Detenção de 3 meses a 1 ano", "Detenção de 2 a 8 anos"],
+    certa: 1,
+    explicacao: "A figura básica do art. 129 tem detenção de 3 meses a 1 ano. Reclusão de 1 a 5 anos é a lesão grave, e de 2 a 8 anos, a gravíssima, conforme o resultado produzido na vítima.",
+    fonte: "Código Penal, art. 129, caput — questão própria" },
+  { pergunta: "Considera-se em flagrante delito quem:",
+    opcoes: ["É suspeito de crime cometido na semana anterior", "É perseguido, logo após a infração, em situação que faça presumir ser o autor", "Confessa o crime dias depois, na delegacia"],
+    certa: 1,
+    explicacao: "O CPP lista quatro hipóteses: está cometendo a infração, acaba de cometê-la, é perseguido logo após em situação que faça presumir a autoria, ou é encontrado logo depois com instrumentos, armas ou objetos que façam presumir ser o autor. Suspeita antiga e confissão posterior não são flagrante.",
+    fonte: "CPP, art. 302 — questão própria" },
 
 ];
 
