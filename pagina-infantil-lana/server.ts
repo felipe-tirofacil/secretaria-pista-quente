@@ -1516,7 +1516,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "corrida-multidedo-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "botao-perguntas-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });

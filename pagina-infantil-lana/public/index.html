@@ -4367,7 +4367,7 @@ function viewGames() {
   }).join("")}
   <p class="center muted" style="font-weight:700">Use as moedas para comprar itens para o seu avatar!</p>`;
 }
-function gameArea(html) { const el = $("#gameArea"); if (el) { el.innerHTML = html; el.scrollIntoView({ behavior: "smooth" }); } }
+function gameArea(html) { const el = $("#gameArea") || $("#subjectArea"); if (el) { el.innerHTML = html; el.scrollIntoView({ behavior: "smooth" }); } }
 // A lição da matéria desenha onde a criança estiver: na guia Aprender
 // (matéria da cidade) ou na guia Jogos (português e ciências).
 function subjectArea(html) { const el = $("#subjectArea") || $("#gameArea"); if (el) { el.innerHTML = html; el.scrollIntoView({ behavior: "smooth" }); } }
@@ -4571,7 +4571,7 @@ function drawSubject() {
   const q = subject.qs[subject.idx];
   const total = subjectTotal();
   const fb = subject.phase === "feedback" ? subject.feedback : null;
-  gameArea(`<div class="card"><h2>${info.title}</h2>
+  subjectArea(`<div class="card"><h2>${info.title}</h2>
     <p class="muted">Pergunta ${subject.idx + 1} de ${total} · Você já conseguiu: ${subject.score}</p>
     <div class="bar"><i style="width:${subject.idx / total * 100}%;background:${info.color}"></i></div>
     <p class="center" style="font-size:64px;margin:10px 0 0">${q.fig}</p>
