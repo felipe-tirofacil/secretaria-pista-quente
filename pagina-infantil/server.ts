@@ -376,7 +376,7 @@ function defaultState(): any {
     games[d] = { memory: false, quiz: false, spell: false, portugues: false, ciencias: false, cabofrio: false };
   }
   return {
-    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: "", unlockedDay: 1, soundOn: true, musicChoice: "caixinha", searchEnabled: true, searchLog: [] as any[],
+    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: "", unlockedDay: 1, soundOn: true, musicChoice: "caixinha", searchEnabled: true, noticeEnabled: true, searchLog: [] as any[],
     homeMissions: JSON.parse(JSON.stringify(HOME_DEFAULTS)),
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -1709,7 +1709,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "pistas-avatar-pais-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "janelinha-carinhosa-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -2706,6 +2706,7 @@ const server = Bun.serve({
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
         if (typeof body.searchEnabled === "boolean") state.searchEnabled = body.searchEnabled;
+        if (typeof body.noticeEnabled === "boolean") state.noticeEnabled = body.noticeEnabled;
         if (["caixinha", "pianinho", "violao", "antiga", "desligada"].includes(body.musicChoice)) state.musicChoice = body.musicChoice;
         if (body.cityHistoryStars !== undefined)
           state.cityHistoryStars = Math.min(20, Math.max(0, Math.floor(Number(body.cityHistoryStars) || 0)));

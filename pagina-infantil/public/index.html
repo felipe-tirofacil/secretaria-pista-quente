@@ -1009,7 +1009,9 @@ async function api(path, opts = {}) {
   if (!r.ok) throw new Error(data.error || "Algo deu errado. Tente de novo.");
   return data;
 }
-const post = (path, body) => api(path, { method:"POST", body: JSON.stringify(body || {}) });
+const post = async (path, body) => { const r = await api(path, { method:"POST", body: JSON.stringify(body || {}) });
+  if (/\/(photo|mission|lesson|routine|study|home-mission|complete)/.test(path) && typeof maybeNotice === "function") setTimeout(() => maybeNotice('mission'), 900);
+  return r; };
 function toast(msg, ms = 3200) {
   soundForToast(msg);
   const t = $("#toast"); t.textContent = msg; t.style.display = "block";
@@ -1831,6 +1833,7 @@ function renderApp() {
   window.scrollTo({ top: sy });
 }
 function goTab(t) {
+  if (t === 'jogos' || t === 'salinha') setTimeout(() => maybeNotice('games'), 700);
   if (t !== "salinha") krStopRace(); // sair da salinha para motor, derrapada e música da corrida
   if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; koStage = 1; }
   else { tab = t; if (t === "aprender") learnView = null; }
@@ -2617,6 +2620,54 @@ function krScoreHTML() {
 }
 function krStarsHTML() {
   return `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
+}
+
+
+// Janelinha flutuante de aviso carinhoso (20/12/2026): 3 momentos por
+// dia (abrir, terminar missão, entrar nos jogos), sem interromper
+// lição, pergunta, foto ou corrida. Pai/mãe desliga no painel.
+const NOTICE_MESSAGES = ["o papai sempre atualiza o aplicativo com jogos e perguntas novas pra você, mas nunca se esqueça de obedecer o papai e a mamãe pra continuar jogando! ⭐️", "Obedecer o papai e a mamãe deixa o coração deles quentinho e você joga tranquila! 💛", "Cuide dos seus brinquedos e dos bichinhos com carinho, eles confiam em você! 🧸", "Estudar um pouquinho todo dia deixa sua cabecinha cada vez mais esperta! 📚", "Ser gentil com as coleguinhas faz todo mundo querer brincar junto! 🌸", "Dizer obrigada e pedir por favor é uma palavrinha mágica de verdade! ✨", "Dormir cedo ajuda você a acordar disposta para brincar e aprender! 🌙", "Na hora da comida, guarda o celular e aproveita a família na mesa! 🍽️", "o papai torce por você em cada missão. Continue assim, exploradora! 🦉⭐️"];
+let noticeShownThisSession = {};
+function noticeKey() {
+  const d = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  return "aviso-carinhoso:" + (typeof profileId !== "undefined" ? profileId : "") + ":" + d;
+}
+function maybeNotice(moment) {
+  try {
+    if (role !== "child" || !S || S.noticeEnabled === false || S.blocked) return;
+    if (document.querySelector(".kr-race, .lesson-open, input[type=file]")) { /* não interrompe */ }
+    if (document.getElementById("noticeOverlay")) return;
+    const key = noticeKey();
+    const seen = JSON.parse(localStorage.getItem(key) || "[]");
+    if (seen.includes(moment)) return;
+    const idx = (seen.length + new Date().getDate()) % NOTICE_MESSAGES.length;
+    const msg = moment === "open" && seen.length === 0 ? NOTICE_MESSAGES[0] : NOTICE_MESSAGES[idx];
+    const ov = document.createElement("div");
+    ov.id = "noticeOverlay"; ov.className = "notice-overlay";
+    ov.innerHTML = `<div class="notice-card" role="dialog" aria-label="Recadinho carinhoso">
+      <div class="notice-owl">🦉</div>
+      <p>${msg}</p>
+      <button type="button" class="btn pink big" onclick="closeNotice('${moment}')">Entendi! ⭐️</button>
+    </div>`;
+    document.body.appendChild(ov);
+  } catch (e) {}
+}
+function closeNotice(moment) {
+  try {
+    const key = noticeKey();
+    const seen = JSON.parse(localStorage.getItem(key) || "[]");
+    if (!seen.includes(moment)) seen.push(moment);
+    localStorage.setItem(key, JSON.stringify(seen));
+  } catch (e) {}
+  const ov = document.getElementById("noticeOverlay");
+  if (ov) ov.remove();
+  if (typeof sfx === "function") sfx("pop");
+}
+async function saveNoticeEnabled(checkbox) {
+  const wanted = checkbox.checked;
+  const ok = await parentAction(checkbox, "/api/parent/settings", { noticeEnabled: wanted },
+    wanted ? "Janelinha carinhosa ligada! 🦉" : "Janelinha carinhosa desligada.");
+  if (S) S.noticeEnabled = wanted;
 }
 
 // Escolher personagem e pista antes de largar (20/12/2026): gratis,
@@ -5731,6 +5782,13 @@ function openParent(keepDraft = false) {
   </label>
   <p class="muted" style="margin-top:2px"><b>O que ela pesquisou:</b> ${(S.searchLog && S.searchLog.length) ? "" : "nada ainda."}</p>
   ${(S.searchLog || []).slice(0, 20).map((item) => `<div class="pp-home-row"><b>🔎 ${esc(item.q)}</b><br><small class="muted">${new Date(item.at).toLocaleString("pt-BR", { timeZone:"America/Sao_Paulo" })}${item.blocked ? " · termo fora da missão, sem resultado mostrado" : " · " + item.results + " resultado(s) seguro(s)"}</small></div>`).join("")}
+  <span class="pp-label">Janelinha de aviso carinhoso</span>
+  <label class="pp-check">
+    <input type="checkbox" id="cfgNotice" ${S.noticeEnabled !== false ? "checked" : ""} onchange="saveNoticeEnabled(this)">
+    <span><b>Janelinha carinhosa ligada</b> <span class="muted">(recadinhos curtos da corujinha, até 3 vezes por dia: ao abrir, ao terminar uma missão e ao entrar nos jogos, sem interromper lição nem corrida. Desligada, ela não aparece)</span></span>
+  </label>
+  <p class="muted" style="margin-top:2px"><b>Mensagens que giram:</b></p>
+  ${NOTICE_MESSAGES.map((m) => `<div class="pp-home-row">🦉 ${esc(m)}</div>`).join("")}
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
@@ -5940,6 +5998,7 @@ setInterval(() => {
   }
   window.__maBootOk = true;
 })();
+setTimeout(() => maybeNotice('open'), 1500);
 </script>
 </body>
 </html>
