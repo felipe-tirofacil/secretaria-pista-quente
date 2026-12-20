@@ -2318,7 +2318,7 @@ function cgRulesHTML() {
 // Voz alegre em português anunciando a vez, com aviso escrito grande.
 // Respeita Som do aplicativo e o interruptor só da voz no painel.
 // Na televisão a voz sai nela; nos celulares, só sem TV na sala.
-let voiceLastKey = "", tvJoinedCode = "";
+let voiceLastKey = "", tvJoinedCode = "", tvConflict = null;
 try { tvJoinedCode = localStorage.getItem("tvJoinedCode") || ""; } catch {}
 function childFirstName() { return ((S && S.childName) || "Exploradora").split(" ")[0]; }
 function parentCall() { return document.title.includes("Mamãe") || location.hostname.includes("lana") ? "mamãe" : "papai"; }
@@ -2360,47 +2360,74 @@ async function saveVoiceEnabled(checkbox) {
     wanted ? "Voz dos jogos ligada! 🦉" : "Voz dos jogos desligada. Música e efeitos continuam.");
   if (S) S.voiceEnabled = wanted;
 }
-async function tvJoinFromPhone(solo = false) {
+async function tvJoinFromPhone(solo = false, force = false) {
   const input = document.getElementById("tvCodeInput");
-  const code = (input ? input.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  const code = ((input ? input.value : "") || tvJoinedCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code) return toast("Digite o código que aparece na televisão 📺");
   try {
-    const r = await post("/api/tv/join", { code, solo });
+    const r = await post("/api/tv/join", { code, solo, force });
+    if (r.conflict) {
+      tvConflict = { code: r.code, solo };
+      toast(r.message || "Tem uma partida em andamento na televisão.");
+      renderApp();
+      return;
+    }
+    tvConflict = null;
     tvJoinedCode = r.code;
     try { localStorage.setItem("tvJoinedCode", r.code); } catch {}
-    toast(r.waiting ? "Você entrou! A partida sozinha termina primeiro e a próxima é de vocês dois 📺"
-      : solo ? "Você entrou sozinha na televisão! 📺🎉 Escolha Jogar sozinha no jogo e a televisão mostra tudo."
+    toast(solo ? "Você entrou " + (role === "parent" ? "sozinho" : "sozinha") + " na televisão! 📺🎉 Escolha Jogar " + (role === "parent" ? "sozinho" : "sozinha") + " no jogo e a televisão mostra tudo."
       : "Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
     sfx("win");
     renderApp();
   } catch (e) { toast(e.message); }
 }
-function tvLeave() {
-  tvJoinedCode = "";
+async function tvEndFromPhone() {
+  const input = document.getElementById("tvCodeInput");
+  const code = ((input ? input.value : "") || tvJoinedCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+  if (!code) return toast("Digite o código que aparece na televisão 📺");
+  try {
+    await post("/api/tv/end", { code });
+    tvConflict = null;
+    toast("Partida encerrada e sala liberada! 📺 Agora dá para jogar sozinho.");
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
+async function tvLeave() {
+  const code = tvJoinedCode;
+  tvJoinedCode = ""; tvConflict = null;
   try { localStorage.removeItem("tvJoinedCode"); } catch {}
+  try { if (code) await post("/api/tv/leave", { code }); } catch {}
   toast("Você saiu da televisão. A voz volta para o celular.");
   renderApp();
 }
 function tvJoinHTML() {
+  const soloWord = role === "parent" ? "sozinho" : "sozinha";
   return `<div class="card center tv-join">
     <div style="font-size:44px;line-height:1">📺🏎️</div>
     <h2>Jogar na televisão</h2>
     <p class="muted" style="font-weight:700">Abra <b>tv.tirofacil.com.br</b> no Chrome do TV Box, veja o código da sala e digite aqui. Cada um entra no seu celular como controle!</p>
     <img src="/tv-qr.png" alt="Código QR para abrir tv.tirofacil.com.br" style="width:130px;height:130px;border-radius:14px">
-    ${tvJoinedCode
-      ? `<p style="font-weight:900">✅ Você está na televisão, sala ${esc(tvJoinedCode)}. Escolha o jogo e jogue pelo celular!</p>
-         <button class="btn soft" onclick="tvLeave()">Sair da televisão</button>`
-      : `<div class="row" style="justify-content:center">
-           <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
-             style="text-transform:uppercase;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;max-width:180px">
-           <button class="btn pink" onclick="tvJoinFromPhone()">Entrar na televisão</button>
-         </div>
-         <p></p>
-         <button class="btn big soft" onclick="tvJoinFromPhone(true)">${role === "parent" ? "Jogar sozinho na televisão" : "Jogar sozinha na televisão"}</button>
-         <p class="muted" style="font-weight:700">Sozinha contra o computador, em tela grande inteira, sem esperar outro jogador.</p>`}
+    ${tvJoinedCode ? `<p style="font-weight:900">✅ Você está na televisão, sala ${esc(tvJoinedCode)}. Escolha o jogo e jogue pelo celular!</p>` : ""}
+    ${tvConflict ? `<div class="card" style="background:#fff7e6">
+      <p style="font-weight:900">Tem uma partida em andamento na televisão. O que você quer fazer?</p>
+      <button class="btn big" onclick="tvJoinFromPhone(false,true)">Continuar a partida dos dois</button>
+      <p></p>
+      <button class="btn big pink" onclick="tvJoinFromPhone(true,true)">Encerrar e jogar ${soloWord}</button>
+      <p></p>
+      <button class="btn big soft" onclick="tvConflict=null;renderApp()">Esperar terminar</button>
+    </div>` : ""}
+    <div class="row" style="justify-content:center">
+      <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO" value="${esc(tvJoinedCode)}"
+        style="text-transform:uppercase;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;max-width:180px">
+      <button class="btn pink" onclick="tvJoinFromPhone()">Entrar na televisão</button>
+    </div>
+    <p></p>
+    <button class="btn big soft" onclick="tvJoinFromPhone(true)">Jogar ${soloWord} na televisão</button>
+    <p class="muted" style="font-weight:700">Sozinho contra o computador, em tela grande inteira, mesmo se o outro aparelho estiver conectado.</p>
+    <button class="btn soft" onclick="tvEndFromPhone()">Encerrar partida e liberar a sala</button>
+    ${tvJoinedCode ? `<p></p><button class="btn soft" onclick="tvLeave()">Sair da televisão</button>` : ""}
   </div>`;
 }
-
 // ----- Tela da televisão: sala, tela dividida e jogos públicos -----
 const IS_TV = location.hostname.startsWith("tv.") || new URLSearchParams(location.search).get("tv") === "1";
 let tvState = null, tvCode = "", tvPoll = null, tvRaf = null, tvVoiceKey = "";
@@ -2417,8 +2444,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-fluida-20261220");
-  await loadScript("/naval3d.js?v=tv-fluida-20261220");
+  await loadScript("/kart3d.js?v=tv-sozinho-20261220");
+  await loadScript("/naval3d.js?v=tv-sozinho-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2477,6 +2504,14 @@ function tvFullscreen() {
   try {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
+  } catch {}
+}
+async function tvResetRoom() {
+  try {
+    await fetch("/api/tv/reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: tvCode }) });
+    tvRenderSig = ""; tvBuf = {};
+    const b = document.getElementById("tvBody");
+    if (b) b.innerHTML = `<p class="tv-big">Sala liberada! 📺</p><p class="tv-steps">Código da sala <b>${esc(tvCode)}</b>. Entre pelo celular para jogar.</p>`;
   } catch {}
 }
 // Buffer de interpolação da televisão (20/12/2026): cada piloto tem sua
@@ -2567,6 +2602,7 @@ function tvRender() {
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <div class="tv-game-foot" id="tvKartFoot"></div>
         <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
+      <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>
       </div>`;
     }
     const foot = document.getElementById("tvKartFoot");
@@ -2584,7 +2620,8 @@ function tvRender() {
     body.innerHTML = `<p class="tv-big">🚢 Batalha Naval — vez de ${esc(turnName)}!</p>
       <div class="tv-naval"><canvas id="tvNavalCanvas" class="tv-naval-canvas"></canvas></div>
       <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>
-      <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>`;
+      <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
+      <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>`;
     const canvas = document.getElementById("tvNavalCanvas");
     if (canvas && window.BN3D) {
       const shots = [...(naval.shotsChild || []), ...(naval.shotsParent || [])];
@@ -2606,7 +2643,8 @@ function tvRender() {
         <div class="tv-card-side">${card.mode === "solo" ? "🦉 Corujinha" : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
       </div>
       <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>
-      <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>`;
+      <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
+      <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>`;
     return;
   }
   const winnerText = kart && kart.status === "finished" && kart.winner
@@ -2622,6 +2660,7 @@ function tvRender() {
     <p class="tv-foot">${st.joined.child ? "✅ " + esc(child) + " entrou!" : "Esperando a criança entrar…"} ·
     ${st.joined.parent ? "✅ " + parentCall() + " entrou!" : "Esperando o " + parentCall() + " entrar…"}</p>
     <button type="button" class="tv-lobby-full" onclick="tvFullscreen()">⛶ Abrir em tela cheia</button>
+    <p></p><button type="button" class="tv-lobby-full" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>
     <p class="tv-foot">Dica: deixe <b>${esc(location.hostname)}</b> nos favoritos do Chrome do TV Box ⭐</p>`;
 }
 function tvDrawKart(ts) {
@@ -6301,6 +6340,9 @@ function openParent(keepDraft = false) {
     <input type="checkbox" id="cfgVoice" ${S.voiceEnabled !== false ? "checked" : ""} onchange="saveVoiceEnabled(this)">
     <span><b>Voz dos jogos ligada</b> <span class="muted">(a corujinha fala “Vez da ${esc((S.childName || "Exploradora").split(" ")[0])}”, “Vez do papai”, “Acertou!” e “Navio afundou!”. Desligada, só a voz para: música e efeitos continuam, e o aviso escrito continua aparecendo)</span></span>
   </label>
+  <span class="pp-label">Televisão</span>
+  <p class="muted" style="margin-top:2px">Se a sala da televisão ficar presa numa partida antiga, desconecte os aparelhos e encerre a partida travada. Progresso, estrelas e placar guardado não são apagados.</p>
+  <button class="btn soft" onclick="parentAction(this,'/api/parent/tv-reset',{},'Aparelhos da televisão desconectados e partida encerrada! 📺')">Desconectar aparelhos da televisão e encerrar partida travada</button>
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
