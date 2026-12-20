@@ -703,6 +703,30 @@ const CG_GRACE_MS = 4000; // tempo para gritar "ÚLTIMA CARTA!" antes do castigo
 let cardMatch: any = null;
 try { if (existsSync(GAME_FILE)) cardMatch = JSON.parse(readFileSync(GAME_FILE, "utf8")); } catch { cardMatch = null; }
 const cgSeen: Record<string, number> = { child: 0, parent: 0 };
+// Lugar de cada jogador amarrado ao aparelho que sentou à mesa. Se os dois
+// celulares estiverem com o mesmo login (por exemplo, o dela ainda logado
+// como pai de uma aprovação anterior), os dois enxergariam a mesma mão.
+// Com o lugar amarrado, o segundo aparelho com o mesmo login não recebe
+// carta nenhuma: recebe o aviso para trocar o login, e a partida continua.
+const cgSeatSeen: Record<string, { device: string; at: number }> = {};
+function cgSeats(m: any) {
+  if (!m.seats || typeof m.seats !== "object") m.seats = { child: null, parent: null };
+  return m.seats;
+}
+// Devolve true se este aparelho está em conflito: o lugar deste login já
+// está ocupado por outro aparelho ativo agora.
+function cgSeatConflict(m: any, role: string, device: string): boolean {
+  if (!m || !device || (m.status !== "waiting" && m.status !== "playing")) return false;
+  const seat = cgSeats(m)[role];
+  if (!seat || seat === device) return false;
+  const seen = cgSeatSeen[role];
+  return Boolean(seen && seen.device === seat && Date.now() - seen.at < 20000);
+}
+function cgClaimSeat(m: any, role: string, device: string) {
+  if (!m || !device) return;
+  cgSeats(m)[role] = device;
+  cgSeatSeen[role] = { device, at: Date.now() };
+}
 function cgSave() {
   const tmp = GAME_FILE + ".tmp";
   writeFileSync(tmp, JSON.stringify(cardMatch, null, 2));
@@ -745,6 +769,7 @@ function cgNewMatch(startedBy: string, status: string, firstTurn: string): any {
     status, startedBy, turn: firstTurn, winner: null, finishReason: null,
     hands: { child: [], parent: [] }, deck: [], discard: [], currentColor: null,
     saidLast: { child: false, parent: false }, lastCardSince: { child: null, parent: null },
+    seats: { child: null, parent: null },
     pendingDraw: null, lastAction: { type: "waiting", actor: startedBy },
     starsAwarded: null, rematchId: null, version: 1,
     createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
@@ -823,7 +848,7 @@ function cgFinish(m: any, winner: string | null, reason: string) {
   }
   save();
 }
-function cgView(role: string): any {
+function cgView(role: string, device = ""): any {
   cgEnsureSettings();
   const cfg = state.cardGame;
   const base: any = {
@@ -838,6 +863,21 @@ function cgView(role: string): any {
   const m = cardMatch;
   if (!m) return base;
   const other = cgOther(role);
+  if (cgSeatConflict(m, role, device)) {
+    // Mesmo login nos dois aparelhos: nenhuma carta vai para esta tela.
+    base.conflict = { role };
+    base.match = {
+      id: m.id, status: m.status, startedBy: m.startedBy, turn: m.turn,
+      winner: m.winner, finishReason: m.finishReason, version: m.version,
+      myHand: [], opponentCount: m.hands[other].length,
+      deckCount: m.deck.length, top: cgTop(m), currentColor: m.currentColor,
+      saidLast: m.saidLast, canCatch: false, pendingDrawCardId: null,
+      playableIds: [], lastAction: m.lastAction, starsAwarded: m.starsAwarded,
+      rematchId: m.rematchId, updatedAt: m.updatedAt,
+    };
+    return base;
+  }
+  if (device && (m.status === "waiting" || m.status === "playing")) cgClaimSeat(m, role, device);
   const canCatch = m.status === "playing" && m.hands[other].length === 1 && !m.saidLast[other]
     && m.lastCardSince[other] && Date.now() - m.lastCardSince[other] >= CG_GRACE_MS;
   base.match = {
@@ -872,7 +912,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "ultima-carta-20261220", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "ultima-carta-corrigida-20261220", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -957,7 +997,12 @@ const server = Bun.serve({
     // --- Última Carta!: partida pai e filha (servidor é a verdade) ---
     if (path.startsWith("/api/game")) {
       cgSeen[role] = Date.now();
-      if (path === "/api/game" && method === "GET") return json(cgView(role));
+      const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
+      if (path === "/api/game" && method === "GET") return json(cgView(role, device));
+      if (cardMatch && cgSeatConflict(cardMatch, role, device))
+        return err(role === "parent"
+          ? "Os dois celulares estão logados como pai. Num deles, saia e entre com o código da exploradora."
+          : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
       if (method !== "POST") return err("Não encontrado.", 404);
       const m = cardMatch;
       const needPlaying = () => {
@@ -965,35 +1010,39 @@ const server = Bun.serve({
         return null;
       };
       if (path === "/api/game/start") {
-        if (m && (m.status === "waiting" || m.status === "playing")) return json(cgView(role));
+        if (m && (m.status === "waiting" || m.status === "playing")) return json(cgView(role, device));
         cardMatch = cgNewMatch(role, "waiting", role);
+        cgClaimSeat(cardMatch, role, device);
         cgSave();
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/join") {
         if (!m || m.status !== "waiting") return err("Não há partida esperando.", 409);
         if (m.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
+        cgClaimSeat(m, role, device);
         cgDeal(m);
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/rematch") {
-        if (m && m.status === "playing" && m.rematchOf) return json(cgView(role));
+        if (m && m.status === "playing" && m.rematchOf) return json(cgView(role, device));
         if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
         const firstTurn = m.winner ? cgOther(m.winner) : cgOther(role);
         const next = cgNewMatch(role, "playing", firstTurn);
         next.rematchOf = m.id;
         m.rematchId = next.id;
         cardMatch = next;
+        if (m.seats) next.seats = { ...m.seats };
+        cgClaimSeat(next, role, device);
         cgDeal(next);
         cgSave();
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/quit" && m && m.status === "waiting") {
         m.lastAction = { type: "quit", actor: role };
         cgFinish(m, null, "quit");
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       const bad = needPlaying();
       if (bad) return bad;
@@ -1020,7 +1069,7 @@ const server = Bun.serve({
           m.lastAction = { type: "won", actor: role, card };
           cgFinish(m, role, "won");
           cgTouch(m);
-          return json(cgView(role));
+          return json(cgView(role, device));
         }
         if (card.kind === "skip" || card.kind === "reverse") {
           m.lastAction = { type: card.kind, actor: role, card };
@@ -1035,7 +1084,7 @@ const server = Bun.serve({
           m.turn = other;
         }
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/draw") {
         if (m.turn !== role) return err("Ainda não é a sua vez.", 409);
@@ -1052,7 +1101,7 @@ const server = Bun.serve({
           m.turn = cgOther(role);
         }
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/pass") {
         if (m.turn !== role || !m.pendingDraw || m.pendingDraw.player !== role)
@@ -1061,14 +1110,14 @@ const server = Bun.serve({
         m.lastAction = { type: "pass", actor: role };
         m.turn = cgOther(role);
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/shout") {
         if (m.hands[role].length !== 1) return err("Você ainda tem mais de uma carta.", 409);
         m.saidLast[role] = true;
         m.lastAction = { type: "shout", actor: role };
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/catch") {
         const other = cgOther(role);
@@ -1079,13 +1128,13 @@ const server = Bun.serve({
         cgDrawCards(m, other, 2);
         m.lastAction = { type: "catch", actor: role, drew: 2 };
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       if (path === "/api/game/quit") {
         m.lastAction = { type: "quit", actor: role };
         cgFinish(m, null, "quit");
         cgTouch(m);
-        return json(cgView(role));
+        return json(cgView(role, device));
       }
       return err("Não encontrado.", 404);
     }

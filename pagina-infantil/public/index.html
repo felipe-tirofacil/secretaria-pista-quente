@@ -810,8 +810,17 @@ let esStage = 1, esHeard = new Set(), esQueue = [], esFigs = [], esWrong = null,
 let learnView = null, englishStage = 1, challengeQueue = [], challengeFigs = [], challengeWrong = null;
 let loginRole = "child";
 
+function cgDeviceId() {
+  try {
+    let id = localStorage.getItem("cgDeviceId");
+    if (!id) { id = "d" + Date.now().toString(36) + Math.random().toString(36).slice(2, 12); localStorage.setItem("cgDeviceId", id); }
+    return id;
+  } catch { return ""; }
+}
 async function api(path, opts = {}) {
-  const r = await fetch(path, { headers: {"Content-Type":"application/json"}, ...opts });
+  const headers = {"Content-Type":"application/json", ...(opts.headers || {})};
+  if (path.startsWith("/api/game")) headers["X-Cg-Device"] = cgDeviceId();
+  const r = await fetch(path, { ...opts, headers });
   let data = {};
   try { data = await r.json(); } catch {}
   if (!r.ok) throw new Error(data.error || "Algo deu errado. Tente de novo.");
@@ -1590,7 +1599,7 @@ function viewSalinha() {
   return `<div class="page-head">
     <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · só vocês dois</div>
     <h1>🃏 Última Carta!</h1>
-    <p>O jogo de cartas coloridas ${role === "parent" ? "para jogar com a " + esc(S.childName || "Exploradora") : "para jogar com o Papai"}, cada um no seu celular.</p>
+    <p>O jogo de cartas coloridas ${role === "parent" ? "para jogar com a " + esc(S.childName || "Exploradora") : "para jogar com o Papai"}, cada um no seu celular.<br><b>Neste celular você entrou como ${role === "parent" ? "Papai 🔑" : esc(S.childName || "Exploradora") + " ⭐"}.</b></p>
   </div>
   <div id="cgArea"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
   <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>`;
@@ -1606,6 +1615,7 @@ async function cgLoad(quiet = false) {
   if (cgBusy) return;
   try {
     const data = await api("/api/game");
+    if (data.role && data.role !== role) { role = data.role; refresh().then(() => renderApp()).catch(() => {}); }
     const oldVersion = cg && cg.match ? cg.match.version : -1;
     const oldStatus = cg && cg.match ? cg.match.status : "";
     const changed = !cg || JSON.stringify(data) !== JSON.stringify(cg);
@@ -1665,6 +1675,17 @@ function cgRender() {
       <button class="btn big pink" onclick="cgPost('/api/game/start',{},'open')">🃏 Começar uma partida</button>
       ${starsInfo}
     </div>${score}${cgRulesHTML()}`;
+    return;
+  }
+  if (cg.conflict) {
+    const asParent = cg.conflict.role === "parent";
+    el.innerHTML = `<div class="card center">
+      <div style="font-size:64px;line-height:1">🦉</div>
+      <h2>Vocês entraram com o mesmo login!</h2>
+      <p class="muted" style="font-weight:700">Os dois celulares estão logados como <b>${asParent ? "pai" : "exploradora"}</b>, por isso apareciam as mesmas cartas nos dois. A partida não foi perdida: ela continua guardada.</p>
+      <p class="muted" style="font-weight:700">Para arrumar: no celular ${asParent ? "dela" : "do Papai"}, saia e entre como <b>${asParent ? esc(S.childName || "Exploradora") + ", com o código dela" : "pai, com a senha do painel"}</b>. Se este aqui for esse celular, é só tocar no botão abaixo. No outro, não mexa em nada.</p>
+      <button class="btn big pink" onclick="doLogout()">Sair e entrar com o login certo</button>
+    </div>${score}`;
     return;
   }
   if (m.status === "waiting") {
