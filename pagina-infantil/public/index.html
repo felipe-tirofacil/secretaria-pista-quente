@@ -1819,7 +1819,8 @@ function renderApp() {
     `<button class="${tab===id?"on":""}" onclick="goTab('${id}')"><span class="ic">${NAV_ICONS[id] || ic}</span>${label}</button>`).join("");
   const views = { inicio: viewHome, aprender: viewLearn, casa: viewHome2, artes: viewArt, jogos: viewGames, premios: viewPrizes, comemoracao: viewCelebrate, salinha: viewSalinha };
   const sy = window.scrollY;
-  $("#view").innerHTML = isBlocked() ? lockScreenHTML() : views[tab]();
+  try { $("#view").innerHTML = isBlocked() ? lockScreenHTML() : views[tab](); }
+  catch (e) { console.error(e); $("#view").innerHTML = `<div class="card center"><p style="font-size:44px;margin:8px">🦉</p><h2>Ops! A corujinha tropeçou.</h2><p class="muted" style="font-weight:700">Toque para tentar de novo. Seu progresso está guardado.</p><button class="btn big pink" onclick="renderApp()">Tentar de novo</button><p></p><button class="btn big soft" onclick="tab='inicio';renderApp()">Voltar ao início</button></div>`; }
   updateFloatingButton();
   window.scrollTo({ top: sy });
 }
@@ -2036,7 +2037,7 @@ function viewSalinha() {
   setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
   return `<div class="salinha"><div class="page-head">
     <h1>${salinhaGame === "naval" ? "🚢 Batalha Naval" : salinhaGame === "kart" ? "🏎️ Corrida da Corujinha" : "🃏 Última Carta!"}</h1>
-    <button type="button" class="btn soft" onclick="gameVoice('Escolha um jogo. Depois toque em Jogar com o ${PW} ou Jogar sozinha.', 'salinha-' + Date.now())">🔊 Ouvir</button>
+    <button type="button" class="btn soft" onclick="gameVoice('Escolha um jogo. Depois toque em Jogar com o Mamãe ou Jogar sozinha.', 'salinha-' + Date.now())">🔊 Ouvir</button>
   </div>
   <div class="game-choose three">
     <button type="button" class="${salinhaGame === "cartas" ? "sel" : ""}" onclick="pickSalinhaGame('cartas')"><span class="em">🃏</span>Última Carta!</button>
