@@ -447,6 +447,8 @@
   .kr-hud{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;padding:0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:900;color:#fff;pointer-events:none}
   .kr-chip{background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 11px;font-size:14px;line-height:1.15;white-space:nowrap}
   .kr-chip.pos{background:#ffc531;color:#5b3a00;border-color:#fff;font-size:23px;padding:7px 16px;box-shadow:0 4px 14px rgba(10,35,66,.35)}
+  .kr-fs{pointer-events:auto;background:rgba(10,35,66,.55);border:2px solid rgba(255,255,255,.4);color:#fff;border-radius:999px;width:34px;height:34px;font-size:16px;font-weight:900;cursor:pointer;line-height:1}
+  .kr-stage.kr-force-landscape{width:100dvh;height:100dvw;inset:auto;left:100dvw;top:0;transform:rotate(90deg);transform-origin:top left}
   .kr-quit{pointer-events:auto;margin-left:auto;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 13px;font-weight:900;font-size:14px;cursor:pointer}
   .kr-banner{position:absolute;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:78%;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 12px;text-align:center;font-weight:900;font-size:14px;line-height:1.15;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
   body.kr-racing #toast{top:calc(138px + env(safe-area-inset-top));bottom:auto;font-size:15px;padding:8px 14px;max-width:80vw}
@@ -3571,7 +3573,7 @@ function krRender() {
       <span class="kr-chip" id="krLap">Volta 1 de 3</span>
       <span class="kr-chip" id="krTime">⏱️ 0:00</span>
       <span class="kr-chip" id="krWho">${m.mode === "solo" ? "🦉 x bichinhos" : (kr.opponentOnline ? "🟢 " + esc(cgOppName()) + " na pista" : "⚪ " + esc(cgOppName()) + " fora da pista")}</span>
-      <button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
+      <button type="button" class="kr-fs" aria-label="Tela cheia deitada" title="Tela cheia" onclick="krFullscreen()">⛶</button><button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
     </div>
     <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
     <canvas class="kr-map" id="krMap" width="172" height="132" aria-hidden="true"></canvas>
