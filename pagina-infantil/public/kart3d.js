@@ -2308,17 +2308,17 @@
 
   // ---------- Cena da corrida ----------
   var view = null;
-  function ensureView(canvas, track, quality) {
+  function ensureView(canvas, track, quality, antialias) {
     track = TRACK_SHAPE[track] ? track : "praia";
     quality = quality === "tv" ? "tv" : "normal";
-    if (view && view.canvas === canvas && view.track === track && view.quality === quality) return view;
+    if (view && view.canvas === canvas && view.track === track && view.quality === quality && view.antialias === antialias) return view;
     currentTrack = track;
     disposeView();
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
-    texAniso = quality === "tv" ? 1 : 4;
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv" });
-    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
+    texAniso = 4;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: antialias !== false }); // PC bom nitido; TV Box fraco alivia na resolucao adaptativa
+    renderer.setPixelRatio(quality === "tv" ? 0.75 : Math.min(1.75, window.devicePixelRatio || 1)); // TV comeca equilibrada; o degrau manda no renderScale
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
@@ -2330,7 +2330,7 @@
     scene.add(sunLight);
     var world = buildWorld(scene, track);
     view = {
-      canvas: canvas, track: track, quality: quality, renderer: renderer, scene: scene, camera: camera,
+      canvas: canvas, track: track, quality: quality, antialias: antialias, renderer: renderer, scene: scene, camera: camera,
       world: world, karts: {}, boxes: [], bananas: [], held: {},
       camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0,
     };
@@ -2542,12 +2542,12 @@
         view.scene.add(held.group);
         view.held[heldKey] = held;
       }
-      var back = 2.35;
+      var back = 2.7;
       held.group.visible = true;
       held.group.position.set(
         p.x - f.x * back, p.y + 1.05 + Math.sin(time * 5) * 0.12, p.z - f.z * back);
       held.group.rotation.y = time * 3.2;
-      held.group.scale.setScalar(0.66);
+      held.group.scale.setScalar(0.95);
     } else if (held) {
       held.group.visible = false;
     }
@@ -2571,7 +2571,7 @@
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
     if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas, state.track, state.quality);
+    var v = ensureView(canvas, state.track, state.quality, state.quality === "tv" ? state.antialias === true : true);
     v.tvLevel = state.tvLevel || (v.quality === "tv" ? 1 : 0);
     if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
       v.renderer.setPixelRatio(state.renderScale);
@@ -2782,7 +2782,7 @@
     var f = myPos.f;
     var isTv = v.quality === "tv";
     var camDist = isTv ? 7.4 : 8.7, camH = isTv ? 3.0 : 3.45;
-    var lat = isTv ? 1.1 : 2.1;
+    var lat = isTv ? 0.45 : 0.65; // camera nao cancela a direcao: virar aparece na tela
     var desired = new THREE.Vector3(
       myPos.x - f.x * camDist - myPos.r.x * me.x * lat,
       myPos.y + camH,

@@ -520,6 +520,27 @@
   .tv-steps{font-size:clamp(20px,2.8vw,34px);font-weight:800;line-height:1.55;margin:0;background:rgba(255,255,255,.14);border-radius:28px;padding:2.4vh 4vw}
   .tv-foot{font-size:clamp(18px,2.4vw,30px);font-weight:800;margin:0;opacity:.96}
   .tv-split-labels{display:flex;justify-content:space-between;width:100%;font-size:clamp(20px,2.8vw,34px);font-weight:900}
+
+  .tv-item{position:absolute;top:76px;z-index:6;background:rgba(38,20,80,.72);color:#fff;border:3px solid rgba(255,255,255,.85);border-radius:22px;padding:10px 18px;font-weight:900;font-size:clamp(22px,3.2vw,44px);line-height:1.1;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .tv-item small{display:block;font-size:clamp(13px,1.5vw,22px);opacity:.92}
+  .tv-item.left{left:22px}.tv-item.right{right:22px}
+  .tv-stage.tv-solo .tv-item.right{display:none}
+  .tv-stage:not(.tv-solo) .tv-item.left{left:22px}
+  .tv-event{position:absolute;left:50%;top:86px;transform:translateX(-50%);z-index:7;background:rgba(255,255,255,.94);color:#3b2160;border-radius:999px;padding:12px 26px;font-weight:900;font-size:clamp(20px,2.6vw,38px);box-shadow:0 12px 34px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
+  .tv-sound-btn{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:9;border:0;border-radius:999px;background:#ff5d8f;color:#fff;font-weight:900;font-size:clamp(22px,3vw,40px);padding:20px 38px;box-shadow:0 16px 40px rgba(0,0,0,.4);cursor:pointer}
+  .tv-lobby-sound{border:0;border-radius:999px;background:#ff5d8f;color:#fff;font-weight:900;font-size:clamp(22px,3vw,38px);padding:20px 38px;box-shadow:0 16px 40px rgba(0,0,0,.35);cursor:pointer;margin:14px auto;display:block}
+  /* Celular como controle da televisao: botoes enormes, sem corrida duplicada */
+  .kr-controller{position:fixed;inset:0;z-index:60;background:linear-gradient(160deg,#3b2160,#7b2d8b 55%,#ff5d8f);color:#fff;display:flex;flex-direction:column;padding:14px;gap:12px;touch-action:none;user-select:none;-webkit-user-select:none}
+  .kr-controller .kr-hud{position:static}
+  .kr-ctl-main{flex:1;display:grid;grid-template-columns:1fr 1.15fr;gap:14px;min-height:0}
+  .kr-ctl-steer{display:grid;grid-template-rows:1fr 1fr;gap:14px}
+  .kr-ctl-right{display:flex;flex-direction:column;gap:14px}
+  .kr-ctl-items{display:grid;grid-template-columns:1fr 1fr;gap:14px;flex:0 0 26%}
+  .kr-ctl-pedals{display:grid;grid-template-columns:1fr 1fr 1.5fr;gap:14px;flex:1}
+  .kr-controller .kr-btn{width:100%;height:100%;min-height:84px;font-size:clamp(34px,9vw,64px);border-radius:30px}
+  .kr-controller .kr-btn small{font-size:clamp(15px,4vw,22px)}
+  .kr-controller .kr-steer .kr-btn,.kr-controller .kr-ctl-steer .kr-btn{font-size:clamp(52px,15vw,96px)}
+  .kr-ctl-note{text-align:center;font-weight:900;font-size:clamp(17px,4.5vw,24px)}
   .tv-kart{width:100%;height:72dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
   /* Jogo na televisão/computador: tela cheia de verdade, sem margem roxa */
   .tv-root.tv-game{padding:0;height:100dvh}
@@ -1054,7 +1075,7 @@ let audioCtx = null, musicGain = null, raceGain = null, sfxGain = null;
 // por cima da musiquinha da corrida e as duas tocavam misturadas.
 let musicMode = null;
 let musicTimer = null, musicStep = 0, musicNextTime = 0, musicDucked = false;
-const soundAllowed = () => Boolean(S) && S.soundOn !== false;
+const soundAllowed = () => (typeof IS_TV !== "undefined" && IS_TV) ? (typeof tvSoundOn !== "undefined" && tvSoundOn && (!tvState || tvState.soundOn !== false)) : Boolean(S) && S.soundOn !== false;
 const musicPauseKey = () => "aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil");
 const musicPausedByChild = () => { try { return localStorage.getItem(musicPauseKey()) === "1"; } catch { return false; } };
 const MUSIC_GAIN = 0.9, MUSIC_DUCK_GAIN = 0.18, SFX_GAIN = 0.9;
@@ -1208,6 +1229,7 @@ function scheduleMusic() {
   }
 }
 function startMusic() {
+  if (typeof IS_TV !== "undefined" && IS_TV) return;
   if (musicMode === "race") return; // durante a corrida, só a musiquinha dela
   if (musicChoice() === "desligada") { stopMusic(); return; }
   if (!soundAllowed() || musicPausedByChild() || document.hidden) return;
@@ -1316,7 +1338,7 @@ function alternarMusica() {
   if (paused) { stopMusic(); krRaceMusicStop(); } else unlockAudio().then(() => { if (musicMode === "race") krRaceMusicStart(); else startMusic(); sfx("correct"); });
   updateSoundButton();
 }
-const gestoAudio = () => { unlockAudio().then(() => { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }); };
+const gestoAudio = () => { if (typeof IS_TV !== "undefined" && IS_TV) { unlockAudio(); return; } unlockAudio().then(() => { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }); };
 document.addEventListener("pointerdown", gestoAudio, { passive: true });
 document.addEventListener("touchend", gestoAudio, { passive: true });
 document.addEventListener("click", gestoAudio, { passive: true });
@@ -1910,7 +1932,7 @@ function viewHome() {
   <button class="play-dad" onclick="openSalinha()">
     <span class="em">🃏</span>
     <span><b>🎮 Salinha de jogos</b>
-    <small>Última Carta!, Batalha Naval e Corrida da Corujinha. Em cada jogo: <b>Jogar com o Papai</b> ou <b>Jogar sozinha</b> contra o computador! 🦉</small></span>
+    <small>Toque e jogue! 🦉</small></span>
     <span class="chev">›</span>
   </button>
   <button class="avatar-card" onclick="openAvatar()">
@@ -2023,8 +2045,8 @@ const cgOppNameOf = (r) => {
 };
 function modeButtonsHTML(postFn, duoLabel, soloLabel) {
   return `<div class="mode-btns">
-    <button class="btn pink" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'duo'},'open')">👨‍👧 ${duoLabel}<small>cada um no seu celular</small></button>
-    <button class="btn solo" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'solo'},'open')">🦉 ${soloLabel}<small>contra a corujinha do computador, agora mesmo</small></button>
+    <button class="btn pink" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'duo'},'open')">👨‍👧 ${duoLabel}</button>
+    <button class="btn solo" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'solo'},'open')">🦉 ${soloLabel}</button>
   </div>`;
 }
 let salinhaGame = "cartas";
@@ -2033,16 +2055,15 @@ function pickSalinhaGame(game) { if (game !== "kart") krStopRace(); salinhaGame 
 function viewSalinha() {
   setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
   return `<div class="salinha"><div class="page-head">
-    <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · com o Papai ou sozinha 🦉</div>
     <h1>${salinhaGame === "naval" ? "🚢 Batalha Naval" : salinhaGame === "kart" ? "🏎️ Corrida da Corujinha" : "🃏 Última Carta!"}</h1>
-    <p><b>Neste celular você entrou como ${role === "parent" ? "Papai Otílio 🔑" : esc(childDisplayName()) + " ⭐"}.</b></p>
+    <button type="button" class="btn soft" onclick="gameVoice('Escolha um jogo. Depois toque em Jogar com o ${PW} ou Jogar sozinha.', 'salinha-' + Date.now())">🔊 Ouvir</button>
     ${role === "parent" ? `<p class="muted" style="font-weight:700">Você está na salinha da <b>${esc(childDisplayName())}</b>. Para jogar com a outra filha, troque o perfil no painel.</p>` : ""}
     ${S.blocked ? `<p class="unlock-note">🌟 As 4 semanas da ${esc(childDisplayName())} terminaram: ela não joga até liberarem novas aventuras. O painel continua abrindo normalmente.</p>` : ""}
   </div>
   <div class="game-choose three">
-    <button type="button" class="${salinhaGame === "cartas" ? "sel" : ""}" onclick="pickSalinhaGame('cartas')"><span class="em">🃏</span>Última Carta!<small>cartas coloridas</small></button>
-    <button type="button" class="${salinhaGame === "naval" ? "sel" : ""}" onclick="pickSalinhaGame('naval')"><span class="em">🦉🚢</span>Batalha Naval<small>corujinha capitã</small></button>
-    <button type="button" class="${salinhaGame === "kart" ? "sel" : ""}" onclick="pickSalinhaGame('kart')"><span class="em">🦉🏎️</span>Corrida da Corujinha<small>kart na praia</small></button>
+    <button type="button" class="${salinhaGame === "cartas" ? "sel" : ""}" onclick="pickSalinhaGame('cartas')"><span class="em">🃏</span>Última Carta!</button>
+    <button type="button" class="${salinhaGame === "naval" ? "sel" : ""}" onclick="pickSalinhaGame('naval')"><span class="em">🦉🚢</span>Batalha Naval</button>
+    <button type="button" class="${salinhaGame === "kart" ? "sel" : ""}" onclick="pickSalinhaGame('kart')"><span class="em">🦉🏎️</span>Corrida da Corujinha</button>
   </div>
   <div id="cgArea" style="display:${salinhaGame === "cartas" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
@@ -2128,7 +2149,7 @@ function cgRender() {
     <div><b>${cg.wins.parent}</b><small>vitórias do Papai Otílio</small></div>
     <div><b>${cg.wins.soloChild || 0}</b><small>vitórias dela sozinha 🦉</small></div>
   </div>`;
-  const starsInfo = `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
+  const starsInfo = "";
   if (!m) {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🃏</div>
@@ -2136,7 +2157,7 @@ function cgRender() {
       <p class="muted" style="font-weight:700">Como você quer jogar?</p>
       ${modeButtonsHTML("cgPost", role === "parent" ? "Jogar com a " + esc(childDisplayName()) : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       ${starsInfo}
-    </div>${score}${cgRulesHTML()}`;
+    </div>${score}`;
     return;
   }
   if (cg.conflict) {
@@ -2158,15 +2179,12 @@ function cgRender() {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉</div>
       <h2>${mine ? "Esperando " + (role === "parent" ? "a " + esc(childDisplayName()) : "o Papai") + " entrar…" : (role === "parent" ? esc(childDisplayName()) + " chamou você para jogar!" : "O Papai Otílio chamou você para jogar!")}</h2>
-      <p class="muted" style="font-weight:700">${mine
-        ? (role === "parent" ? "Peça para ela abrir o aplicativo e tocar em Jogar com o Papai." : "Peça para o Papai Otílio abrir o painel dele e tocar em Jogar com você.")
-        : "Toque no botão para sentar à mesa. As cartas são distribuídas na hora!"}</p>
       ${mine ? "" : `<button class="btn big pink" onclick="cgPost('/api/game/join',{},'card')">🃏 Entrar na partida</button>`}
       <p></p>
       <button class="btn soft" onclick="cgPost('/api/game/quit',{},'close')">Cancelar a chamada</button>
-      <div class="mode-btns"><button class="btn solo" onclick="cgPost('/api/game/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}<small>contra a corujinha, enquanto espera</small></button></div>
+      <div class="mode-btns"><button class="btn solo" onclick="cgPost('/api/game/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
       ${starsInfo}
-    </div>${score}${cgRulesHTML()}`;
+    </div>${score}`;
     return;
   }
   if (m.status === "finished") {
@@ -2342,36 +2360,104 @@ async function tvLeave() {
 }
 function tvJoinHTML() {
   const soloWord = role === "parent" ? "sozinho" : "sozinha";
-  return `<div class="card center tv-join">
-    <div style="font-size:44px;line-height:1">📺🏎️</div>
-    <h2>Jogar na televisão</h2>
-    <p class="muted" style="font-weight:700">Abra <b>tv.tirofacil.com.br</b> no Chrome do TV Box, veja o código da sala e digite aqui. Cada um entra no seu celular como controle!</p>
-    <img src="/tv-qr.png" alt="Código QR para abrir tv.tirofacil.com.br" style="width:130px;height:130px;border-radius:14px">
-    ${tvJoinedCode ? `<p style="font-weight:900">✅ Você está na televisão, sala ${esc(tvJoinedCode)}. Escolha o jogo e jogue pelo celular!</p>` : ""}
-    ${tvConflict ? `<div class="card" style="background:#fff7e6">
-      <p style="font-weight:900">Tem uma partida em andamento na televisão. O que você quer fazer?</p>
-      <button class="btn big" onclick="tvJoinFromPhone(false,true)">Continuar a partida dos dois</button>
-      <p></p>
-      <button class="btn big pink" onclick="tvJoinFromPhone(true,true)">Encerrar e jogar ${soloWord}</button>
-      <p></p>
-      <button class="btn big soft" onclick="tvConflict=null;renderApp()">Esperar terminar</button>
-    </div>` : ""}
-    <div class="row" style="justify-content:center">
-      <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO" value="${esc(tvJoinedCode)}"
-        style="text-transform:uppercase;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;max-width:180px">
-      <button class="btn pink" onclick="tvJoinFromPhone()">Entrar na televisão</button>
+  const duoLabel = role === "parent" ? "Com a " + esc(childFirstName()) : "Com " + (parentCall() === "mamãe" ? "a Mamãe" : "o Papai");
+  if (tvJoinedCode) return `<div class="card center tv-join">
+    <div style="font-size:44px;line-height:1">📺✅</div>
+    <h2>Na televisão!</h2>
+    <p style="font-weight:900">Sala ${esc(tvJoinedCode)}</p>
+    <div class="mode-btns">
+      <button class="btn pink" onclick="pickSalinhaGame('kart')">🏎️ Corrida</button>
+      <button class="btn solo" onclick="pickSalinhaGame('cartas')">🃏 Cartas</button>
+      <button class="btn" onclick="pickSalinhaGame('naval')">🚢 Naval</button>
     </div>
     <p></p>
-    <button class="btn big soft" onclick="tvJoinFromPhone(true)">Jogar ${soloWord} na televisão</button>
-    <p class="muted" style="font-weight:700">Sozinho contra o computador, em tela grande inteira, mesmo se o outro aparelho estiver conectado.</p>
-    <button class="btn soft" onclick="tvEndFromPhone()">Encerrar partida e liberar a sala</button>
-    ${tvJoinedCode ? `<p></p><button class="btn soft" onclick="tvLeave()">Sair da televisão</button>` : ""}
+    <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvLeave()">Sair da TV</button>
+    <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvEndFromPhone()">Encerrar partida</button>
+  </div>`;
+  return `<div class="card center tv-join">
+    <div style="font-size:44px;line-height:1">📺🏎️</div>
+    <h2>Na televisão</h2>
+    <p style="font-weight:900">Digite o código da TV:</p>
+    ${tvConflict ? `<div class="card" style="background:#fff7e6">
+      <p style="font-weight:900">Partida em andamento!</p>
+      <button class="btn big" onclick="tvJoinFromPhone(false,true)">Continuar</button><p></p>
+      <button class="btn big pink" onclick="tvJoinFromPhone(true,true)">Jogar ${soloWord}</button><p></p>
+      <button class="btn big soft" onclick="tvConflict=null;renderApp()">Esperar</button>
+    </div>` : ""}
+    <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
+      style="text-transform:uppercase;text-align:center;font-size:28px;font-weight:900;letter-spacing:6px;max-width:200px;margin:0 auto">
+    <p></p>
+    <div class="mode-btns">
+      <button class="btn pink" onclick="tvJoinFromPhone(false)">👨‍👧 ${duoLabel}</button>
+      <button class="btn solo" onclick="tvJoinFromPhone(true)">🦉 ${role === "parent" ? "Sozinho" : "Sozinha"}</button>
+    </div>
+    <p></p>
+    <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvEndFromPhone()">Encerrar partida</button>
   </div>`;
 }
 // ----- Tela da televisão: sala, tela dividida e jogos públicos -----
 const IS_TV = location.hostname.startsWith("tv.") || new URLSearchParams(location.search).get("tv") === "1";
 let tvState = null, tvCode = "", tvPoll = null, tvRaf = null, tvVoiceKey = "";
-let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDrawEma = 0, tvFrameEma = 0, tvAdaptN = 0, tvLastFrame = 0, tvRenderSig = "", tvStream = null, tvMatchId = "";
+let tvSoundOn = false, tvEventSeen = "", tvCountSeen = "", tvLapSeen = 0, tvFinalSeen = false, tvWinSeen = "";
+let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvDrawEma = 0, tvFrameEma = 0, tvLastFrame = 0, tvRenderSig = "", tvStream = null, tvMatchId = "";
+// Equilibrio medido (20/12/2026, regressao relatada por Felipe): abrir em
+// resolucao cheia com antialias pesou e o adaptador antigo subia/descia a
+// cada 15 quadros, oscilando entre travar e borrar. Agora degraus fixos:
+// comeca equilibrado, baixa rapido e trava no nivel pelo resto da corrida,
+// so sobe com folga medida por varios segundos e guarda o nivel que
+// funcionou neste aparelho/navegador para a proxima corrida.
+const TV_STEPS = [
+  { scale: 0.45, level: 3, aa: false, nome: "leve" },
+  { scale: 0.60, level: 3, aa: false, nome: "equilibrada leve" },
+  { scale: 0.75, level: 2, aa: false, nome: "equilibrada" },
+  { scale: 0.90, level: 2, aa: true,  nome: "bonita" },
+  { scale: 1.00, level: 1, aa: true,  nome: "cheia" },
+];
+let tvQMode = "auto", tvQStep = 2, tvQDownLocked = false, tvQGoodSince = 0, tvQBadN = 0, tvQEvalAt = 0, tvQRaceId = "";
+try {
+  tvQMode = localStorage.getItem("tvQualityMode") || "auto";
+  const saved = parseInt(localStorage.getItem("tvQualityStep"), 10);
+  if (Number.isFinite(saved)) tvQStep = Math.max(0, Math.min(TV_STEPS.length - 1, saved));
+} catch {}
+function tvQApplyMode() { if (tvQMode === "bonita") tvQStep = 3; else if (tvQMode === "leve") tvQStep = 1; }
+tvQApplyMode();
+function tvQSave() { try { localStorage.setItem("tvQualityMode", tvQMode); localStorage.setItem("tvQualityStep", String(tvQStep)); } catch {} }
+function tvQLabel() { return tvQMode === "auto" ? "Qualidade: autom\u00e1tica" : tvQMode === "bonita" ? "Qualidade: bonita" : "Qualidade: leve"; }
+function tvCycleQuality() {
+  tvQMode = tvQMode === "auto" ? "bonita" : tvQMode === "bonita" ? "leve" : "auto";
+  tvQDownLocked = false; tvQGoodSince = 0; tvQBadN = 0;
+  if (tvQMode === "auto") { try { const sv = parseInt(localStorage.getItem("tvQualityStep"), 10); tvQStep = Number.isFinite(sv) ? Math.max(0, Math.min(4, sv)) : 2; } catch { tvQStep = 2; } }
+  else tvQApplyMode();
+  tvQSave();
+  document.querySelectorAll(".tv-quality-btn").forEach(b => { b.textContent = "\u{1F39A}\uFE0F " + tvQLabel(); });
+  tvRenderSig = "";
+}
+function tvQualityBtnHTML(cls, style) {
+  return `<button type="button" class="${cls} tv-quality-btn"${style ? ` style="${style}"` : ""} onclick="tvCycleQuality()">\u{1F39A}\uFE0F ${tvQLabel()}</button>`;
+}
+function tvQGovern(nowMs) {
+  if (tvQMode !== "auto") return;
+  if (nowMs - tvQEvalAt < 500) return;
+  tvQEvalAt = nowMs;
+  const bad = tvFrameEma > 34 || tvDrawEma > 22;
+  const severe = tvFrameEma > 55 || tvDrawEma > 38;
+  if (bad) {
+    tvQGoodSince = 0;
+    if (++tvQBadN >= 2 && tvQStep > 0) {
+      tvQStep = Math.max(0, tvQStep - (severe ? 2 : 1));
+      tvQBadN = 0; tvQDownLocked = true; tvQSave();
+    }
+    return;
+  }
+  tvQBadN = 0;
+  if (tvQDownLocked) return;
+  const good = tvFrameEma > 0 && tvFrameEma < 19 && tvDrawEma < 10;
+  if (!good) { tvQGoodSince = 0; return; }
+  if (!tvQGoodSince) { tvQGoodSince = nowMs; return; }
+  if (nowMs - tvQGoodSince >= 4000 && tvQStep < TV_STEPS.length - 1) {
+    tvQStep++; tvQGoodSince = nowMs; tvQSave();
+  }
+}
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
@@ -2384,8 +2470,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-sozinho-20261220");
-  await loadScript("/naval3d.js?v=tv-sozinho-20261220");
+  await loadScript("/kart3d.js?v=tv-simples-20261220");
+  await loadScript("/naval3d.js?v=tv-simples-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2440,6 +2526,17 @@ function tvFullscreen() {
     if (document.fullscreenElement) document.exitFullscreen();
     else document.documentElement.requestFullscreen();
   } catch {}
+}
+async function tvEnableSound() {
+  tvSoundOn = true;
+  await unlockAudio();
+  document.querySelectorAll(".tv-sound-btn,.tv-lobby-sound").forEach(b => b.remove());
+  sfx("go");
+  if (tvState && tvState.kart && ["countdown","racing"].includes(tvState.kart.status)) krRaceMusicStart();
+  tvRenderSig = ""; tvRender();
+}
+function tvSoundBtnHTML(cls) {
+  return tvSoundOn ? "" : `<button type="button" class="${cls}" onclick="tvEnableSound()">🔊 Tocar para ligar o som</button>`;
 }
 async function tvResetRoom() {
   try {
@@ -2535,15 +2632,22 @@ function tvRender() {
         <div class="tv-divider"></div>
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
+        <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
+        <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
+        <div class="tv-event" id="tvEvent"></div>
+        ${tvSoundBtnHTML("tv-sound-btn")}
         <div class="tv-game-foot" id="tvKartFoot"></div>
         <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
       <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>
+        ${tvQualityBtnHTML("tv-full-btn", "right:170px")}
       </div>`;
     }
     const foot = document.getElementById("tvKartFoot");
     const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : soloKart ? "Correndo contra o Tico, a Lola e o Bento! 🏎️ Controle pelo celular!" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
     if (foot && foot.textContent !== footText) foot.textContent = footText;
     if (kart.status === "countdown") tvSpeak("Preparem-se! Três, dois, um, vai!", "kart-count-" + kart.id);
+    if (tvSoundOn && st.soundOn !== false) krRaceMusicStart(); else { krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
+    tvKartSounds(kart);
     return;
   }
   if (navalActive) {
@@ -2554,7 +2658,7 @@ function tvRender() {
     tvRenderSig = navalSig;
     body.innerHTML = `<p class="tv-big">🚢 Batalha Naval — vez de ${esc(turnName)}!</p>
       <div class="tv-naval"><canvas id="tvNavalCanvas" class="tv-naval-canvas"></canvas></div>
-      <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>
+      <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>${tvSoundBtnHTML("tv-lobby-sound")}
       <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
       <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>`;
     const canvas = document.getElementById("tvNavalCanvas");
@@ -2577,11 +2681,13 @@ function tvRender() {
         <div class="tv-card-top" style="background:${esc(card.currentColor || "#ff5d8f")}">${esc(top.label || top.value || "🦉")}</div>
         <div class="tv-card-side">${card.mode === "solo" ? "🦉 Corujinha" : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
       </div>
-      <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>
+      <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>${tvSoundBtnHTML("tv-lobby-sound")}
       <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
       <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>`;
     return;
   }
+  krRaceMusicStop(); krEngineStop(); krDriftSoundStop();
+  if (kart && kart.status === "finished" && kart.winner && tvWinSeen !== kart.id) { tvWinSeen = kart.id; if (tvSoundOn) sfx("kr-victory"); tvSpeak("🏆 " + (kart.winner === "child" ? child : parentCall()) + " ganhou a corrida!", "kart-win-" + kart.id); }
   const winnerText = kart && kart.status === "finished" && kart.winner
     ? `<p class="tv-big">🏆 ${kart.winner === "child" ? esc(child) : parentCall()} ganhou a corrida! Revanche?</p>` : "";
   body.innerHTML = `${winnerText}
@@ -2594,9 +2700,85 @@ function tvRender() {
     ${st.waitingRole ? `<p class="tv-foot">💛 A partida sozinha termina primeiro; a próxima é de vocês dois!</p>` : ""}
     <p class="tv-foot">${st.joined.child ? "✅ " + esc(child) + " entrou!" : "Esperando a criança entrar…"} ·
     ${st.joined.parent ? "✅ " + parentCall() + " entrou!" : "Esperando o " + parentCall() + " entrar…"}</p>
+    ${tvSoundBtnHTML("tv-lobby-sound")}
     <button type="button" class="tv-lobby-full" onclick="tvFullscreen()">⛶ Abrir em tela cheia</button>
     <p></p><button type="button" class="tv-lobby-full" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>
+    <p></p>${tvQualityBtnHTML("tv-lobby-full")}
     <p class="tv-foot">Dica: deixe <b>${esc(location.hostname)}</b> nos favoritos do Chrome do TV Box ⭐</p>`;
+}
+
+const TV_ITEM_INFO = { turbo:{em:"🚀",name:"Turbinha"}, casquinha:{em:"🐚",name:"Casquinha"}, banana:{em:"🍌",name:"Banana"}, estrela:{em:"⭐",name:"Estrela"}, raio:{em:"⚡",name:"Raio"} };
+function tvRacerName(id) {
+  const k = tvState && tvState.kart; const r = k && k.racers.find(x => x.id === id);
+  if (id === "child") return (tvState.childName || "Exploradora").split(" ")[0];
+  if (id === "parent") return parentCall() === "mamãe" ? "Mamãe" : "Papai";
+  return r ? String(r.name || "Bichinho").split(",")[0] : "Bichinho";
+}
+function tvEventText(ev) {
+  if (!ev) return "";
+  const who = tvRacerName(ev.actor);
+  switch (ev.type) {
+    case "pickup": return "🎁 " + who + " pegou " + (TV_ITEM_INFO[ev.item] ? TV_ITEM_INFO[ev.item].em + " " + TV_ITEM_INFO[ev.item].name : "um item") + "!";
+    case "turbo": return "🚀 " + who + " ligou a turbinha!";
+    case "estrela": return "⭐ " + who + " está brilhando!";
+    case "banana": return "🍌 " + who + (ev.dir === "front" ? " tacou a banana para frente!" : " soltou a banana atrás!");
+    case "casquinha": return "🐚 Casquinha de " + who + " vai atrás de " + tvRacerName(ev.target) + "!";
+    case "casquinha-miss": return "🐚 A casquinha não achou ninguém.";
+    case "protected": return "⭐ A estrela protegeu o kart!";
+    case "raio": return "⚡ " + who + " soltou um raio!";
+    case "slip": return "🍌 " + who + " escorregou na banana!";
+    case "go": return "🏁 Vai! Boa corrida!";
+    case "won": return "🏆 " + who + " cruzou a linha primeiro!";
+    default: return "";
+  }
+}
+function tvKartSounds(kart) {
+  if (!kart) return;
+  // Contagem com apito na televisao.
+  if (kart.status === "countdown") {
+    const left = Math.max(0, Math.ceil((kart.startAt - (Date.now() + (tvClockOff || 0))) / 1000));
+    const label = left > 0 ? String(left) : "Vai!";
+    if (label !== tvCountSeen) { tvCountSeen = label; if (tvSoundOn) sfx(left > 0 ? "count" : "go"); }
+  } else if (kart.status === "racing" && tvCountSeen !== "go") {
+    if (tvCountSeen) { if (tvSoundOn) sfx("go"); }
+    tvCountSeen = "go";
+  }
+  const ev = kart.lastEvent;
+  const key = ev ? JSON.stringify(ev) : "";
+  if (key && key !== tvEventSeen) {
+    tvEventSeen = key;
+    const banner = document.getElementById("tvEvent");
+    const txt = tvEventText(ev);
+    if (banner && txt) {
+      banner.textContent = txt; banner.style.display = "block";
+      clearTimeout(banner._h); banner._h = setTimeout(() => { banner.style.display = "none"; }, 3200);
+    }
+    if (tvSoundOn) {
+      if (ev.type === "pickup") sfx("kr-pickup");
+      else if (ev.type === "banana" || ev.type === "casquinha") sfx(ev.dir === "front" ? "kr-throw" : "kr-drop");
+      else if (ev.type === "casquinha-miss") sfx("kr-shell");
+      else if (ev.type === "turbo") sfx("kr-turbo");
+      else if (ev.type === "estrela" || ev.type === "protected") sfx("kr-star");
+      else if (ev.type === "raio") sfx("kr-thunder");
+      else if (ev.type === "slip") sfx("kr-spin");
+      else if (ev.type === "won") sfx("kr-victory");
+    }
+  }
+  // Volta final do humano em foco.
+  const humanId = kart.mode === "solo" ? (kart.humanRole || "child") : "child";
+  const human = kart.racers.find(r => r.id === humanId);
+  if (human && kart.status === "racing") {
+    const lap = Math.min(3, Math.floor((human.progress || 0) / 600) + 1);
+    if (lap > tvLapSeen) {
+      if (tvLapSeen > 0 && tvSoundOn) sfx(lap === 3 ? "kr-final" : "lap");
+      if (lap === 3 && !tvFinalSeen) { tvFinalSeen = true; tvSpeak("Volta final!", "kart-final-" + kart.id); }
+      tvLapSeen = lap;
+    }
+  }
+}
+function tvItemHTML(r) {
+  if (r && r.item && TV_ITEM_INFO[r.item]) return TV_ITEM_INFO[r.item].em + "<small>" + TV_ITEM_INFO[r.item].name + "</small>";
+  return "🎁<small>sem item</small>";
 }
 function tvDrawKart(ts) {
   const canvas = document.getElementById("tvKartCanvas");
@@ -2605,7 +2787,8 @@ function tvDrawKart(ts) {
   if (!["countdown", "racing"].includes(kart.status)) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  if (!tvScale) tvScale = Math.min(0.8, 1280 / w);
+  if (kart.id !== tvQRaceId) { tvQRaceId = kart.id; tvQDownLocked = false; tvQGoodSince = 0; tvQBadN = 0; tvDrawEma = 0; tvFrameEma = 0; }
+  const tvStep = TV_STEPS[tvQStep];
   const nowMs = Date.now();
   const dt = tvDrawKart._last ? Math.min(0.05, (nowMs - tvDrawKart._last) / 1000) : 0.016;
   const frameMs = tvDrawKart._last ? nowMs - tvDrawKart._last : 16;
@@ -2622,19 +2805,46 @@ function tvDrawKart(ts) {
   const humanLab = soloLab ? (kart.humanRole || "child") : "child";
   if (labL) { const t = (humanLab === "child" ? "👧 " + child : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf(humanLab) + "º"; if (labL.textContent !== t) labL.textContent = t; }
   if (labR && !soloLab) { const t = (parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf("parent") + "º"; if (labR.textContent !== t) labR.textContent = t; }
+  const srvNow = nowMs + (tvClockOff || 0);
+  const ev0 = kart.lastEvent;
+  const evAnim = ev0 && (ev0.type === "banana" || ev0.type === "casquinha")
+    ? { type: ev0.type, actor: ev0.actor, dir: ev0.dir || "front", t: Math.max(0, (srvNow - (ev0.at || srvNow)) / 1000) } : null;
   const mkState = (meId, vp, extra) => {
     const me = shown.find(r => r.id === meId);
     if (!me) return null;
     return {
       status: kart.status, track: kart.track || "praia", viewport: vp, dt,
-      quality: "tv", renderScale: tvScale, tvLevel, tvFocus: focus,
+      quality: "tv", antialias: tvStep.aa, renderScale: Math.min(tvStep.scale, window.devicePixelRatio || 1), tvLevel: tvStep.level, tvFocus: focus,
       countdownLeft: kart.status === "countdown" ? Math.max(0, Math.ceil((kart.startAt - (nowMs + (tvClockOff || 0))) / 1000)) : 0,
       time: performance.now() / 1000, bananas: kart.bananas || [],
-      me: { ...me, steer: 0, drifting: false, slip: 0, driftLevel: 0, small: false, spinning: false, star: false, turbo: false },
-      others: shown.filter(r => r.id !== meId).map(r => ({ ...r, spinning: false, small: false, star: false, turbo: false })),
+      me: { ...me, steer: me.steer || 0, drifting: Boolean(me.drifting), slip: me.slip || 0,
+        driftLevel: me.driftLevel || 0, small: (me.slowUntil || 0) > srvNow,
+        spinning: (me.spinUntil || 0) > srvNow && (me.spinFrom || 0) <= srvNow,
+        star: (me.starUntil || 0) > srvNow, turbo: (me.turboUntil || 0) > srvNow || Boolean(me.boost) },
+      others: shown.filter(r => r.id !== meId).map(r => ({ ...r,
+        small: (r.slowUntil || 0) > srvNow,
+        spinning: (r.spinUntil || 0) > srvNow && (r.spinFrom || 0) <= srvNow,
+        star: (r.starUntil || 0) > srvNow, turbo: (r.turboUntil || 0) > srvNow || Boolean(r.boost) })),
+      shellT: evAnim && evAnim.type === "casquinha" && evAnim.actor === meId ? evAnim.t : null,
+      shellDir: evAnim ? evAnim.dir : "front",
+      bananaT: evAnim && evAnim.type === "banana" && evAnim.actor === meId ? evAnim.t : null,
+      bananaDir: evAnim ? evAnim.dir : "back",
       ...(extra || {}),
     };
   };
+  const lapOf = (r) => Math.min(3, Math.floor(((r && r.progress) || 0) / 600) + 1);
+  const timeTxt = kart.startAt ? (() => { const s = Math.max(0, Math.floor((srvNow - kart.startAt) / 1000)); return "⏱️ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); })() : "";
+  const humanShown = shown.find(r => r.id === humanLab);
+  if (labL && humanShown) { const t2 = labL.textContent.split(" · ")[0] + " · " + rankOf(humanLab) + "º · Volta " + lapOf(humanShown) + "/3 " + timeTxt; if (labL.textContent !== t2) labL.textContent = t2; }
+  const parentShown = shown.find(r => r.id === "parent");
+  if (labR && parentShown && !soloLab) { const t2 = labR.textContent.split(" · ")[0] + " · " + rankOf("parent") + "º · Volta " + lapOf(parentShown) + "/3 " + timeTxt; if (labR.textContent !== t2) labR.textContent = t2; }
+  const itemL = document.getElementById("tvItemL"), itemR = document.getElementById("tvItemR");
+  if (itemL && humanShown) { const h = tvItemHTML(humanShown); if (itemL.innerHTML !== h) itemL.innerHTML = h; }
+  if (itemR && parentShown) { const h = tvItemHTML(parentShown); if (itemR.innerHTML !== h) itemR.innerHTML = h; }
+  if (tvSoundOn && tvState.soundOn !== false && kart.status === "racing" && humanShown) {
+    krEngineUpdate(humanShown.speed || 0);
+    krDriftSound(Boolean(humanShown.drifting) && (humanShown.speed || 0) > 10);
+  } else { krEngineStop(); krDriftSoundStop(); }
   const solo = kart.mode === "solo";
   const humanId = solo ? (kart.humanRole || "child") : null;
   const left = solo ? mkState(humanId, { x: 0, y: 0, w, h })
@@ -2647,19 +2857,7 @@ function tvDrawKart(ts) {
   const drawMs = performance.now() - t0;
   tvDrawEma = tvDrawEma ? tvDrawEma * 0.92 + drawMs * 0.08 : drawMs;
   tvFrameEma = tvFrameEma ? tvFrameEma * 0.92 + frameMs * 0.08 : frameMs;
-  if (++tvAdaptN >= 15) {
-    tvAdaptN = 0;
-    if (tvDrawEma > 34 || tvFrameEma > 60) {
-      // Aparelho sofrendo: alivia forte já, sem esperar dezenas de quadros.
-      tvLevel = 3; tvScale = Math.max(0.38, tvScale * 0.75);
-    } else if (tvDrawEma > 18 || tvFrameEma > 27) {
-      if (tvLevel < 3) tvLevel++;
-      else tvScale = Math.max(0.38, tvScale * 0.88);
-    } else if (tvDrawEma < 9 && tvFrameEma < 19) {
-      if (tvScale < 1) tvScale = Math.min(1, tvScale * 1.1);
-      else if (tvLevel > 1) tvLevel--;
-    }
-  }
+  tvQGovern(nowMs);
 }
 
 // ---------- Batalha Naval (jogo pai e filha) ----------
@@ -2782,7 +2980,7 @@ function bnRender() {
     <div><b>${bn.wins.parent}</b><small>vitórias do Papai Otílio</small></div>
     <div><b>${bn.wins.soloChild || 0}</b><small>vitórias dela sozinha 🦉</small></div>
   </div>`;
-  const starsInfo = `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
+  const starsInfo = "";
   if (!m) {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🚢</div>
@@ -2790,7 +2988,7 @@ function bnRender() {
       <p class="muted" style="font-weight:700">Como você quer jogar?</p>
       ${modeButtonsHTML("bnPost", role === "parent" ? "Jogar com a " + esc(childDisplayName()) : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       ${starsInfo}
-    </div>${score}${bnRulesHTML()}`;
+    </div>${score}`;
     return;
   }
   if (bn.conflict) {
@@ -2811,15 +3009,12 @@ function bnRender() {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉⚓</div>
       <h2>${mine ? "Esperando " + (role === "parent" ? "a " + esc(childDisplayName()) : "o Papai") + " entrar…" : (role === "parent" ? esc(childDisplayName()) + " chamou você para a batalha!" : "O Papai Otílio chamou você para a batalha!")}</h2>
-      <p class="muted" style="font-weight:700">${mine
-        ? (role === "parent" ? "Peça para ela abrir o aplicativo e tocar em Jogar com o Papai." : "Peça para o Papai Otílio abrir o painel dele e tocar em Jogar com você.")
-        : "Toque no botão para entrar no mar e esconder seus navios!"}</p>
       ${mine ? "" : `<button class="btn big pink" onclick="bnPost('/api/naval/join')">🚢 Entrar na partida</button>`}
       <p></p>
       <button class="btn soft" onclick="bnPost('/api/naval/quit')">Cancelar a chamada</button>
-      <div class="mode-btns"><button class="btn solo" onclick="bnPost('/api/naval/start',{mode:'solo'})">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}<small>contra a capitã corujinha, enquanto espera</small></button></div>
+      <div class="mode-btns"><button class="btn solo" onclick="bnPost('/api/naval/start',{mode:'solo'})">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
       ${starsInfo}
-    </div>${score}${bnRulesHTML()}`;
+    </div>${score}`;
     return;
   }
   if (m.status === "finished") {
@@ -3078,9 +3273,7 @@ function krScoreHTML() {
     <div><b>${kr.wins.soloChild}</b><small>vitórias dela sozinha</small></div>
   </div>`;
 }
-function krStarsHTML() {
-  return `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
-}
+function krStarsHTML() { return ""; }
 
 
 // Janelinha flutuante de aviso carinhoso (20/12/2026): 3 momentos por
@@ -3200,10 +3393,10 @@ async function krSaveParentAvatar() {
 function krParentAvatarHTML() {
   const a = (kr && kr.choices && kr.choices.parentAvatar) || {};
   const opt = (v, label2, cur) => `<option value="${v}" ${String(cur ?? "") === String(v) ? "selected" : ""}>${label2}</option>`;
-  if (role !== "parent") return a.made ? "" : `<p class="muted center" style="font-weight:700">Quer correr como Papai? Peça para o Papai montar o avatar dele no celular dele. Enquanto isso, o boneco simples já corre! 🏎️</p>`;
+  if (role !== "parent") return a.made ? "" : `<p class="muted center" style="font-weight:700"></p>`;
   return `<div class="kr-parent-avatar">
     <h3>Avatar do Papai 👨</h3>
-    <p class="muted center" style="font-weight:700;margin:4px 0">${a.made ? "Seu boneco já está montado e guardado. Pode trocar quando quiser, grátis!" : "Monte seu boneco rapidinho: ele dirige o kart de verdade na corrida. Grátis, sem mexer no avatar dela!"}</p>
+    <p class="muted center" style="font-weight:700;margin:4px 0">${a.made ? "Pronto! 🏎️" : "Monte seu boneco! 🏎️"}</p>
     <div class="kr-pa-grid">
       <label>Tom de pele<select id="paSkin">${[0,1,2,3,4].map(i => opt(i, ["Bem clarinho","Clarinho","Médio","Moreno","Bem moreno"][i], a.skin ?? 1)).join("")}</select></label>
       <label>Cabelo<select id="paHair">${opt("curto","Curto",a.hair)}${opt("solto","Solto e comprido",a.hair)}${opt("cacheado","Cacheado",a.hair)}${opt("coque","Coque",a.hair)}</select></label>
@@ -3230,7 +3423,6 @@ function krPickerHTML(canPickTrack = true) {
     <button type="button" class="kr-pick-card ${track === t.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('track','${t.id}')"` : "disabled"} aria-pressed="${track === t.id}">
       <span class="em">${t.emoji}</span>${t.name}
       <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
-      <small>${t.sub}</small>
     </button>`).join("");
   return `<div class="kr-pick">
     <h3>Quem vai dirigir? 🏎️</h3>
@@ -3238,16 +3430,14 @@ function krPickerHTML(canPickTrack = true) {
     ${krParentAvatarHTML()}
     <h3>${canPickTrack ? "Qual pista você quer?" : "A pista desta corrida é:"} 🏁</h3>
     <div class="kr-pick-grid tracks">${trackCards}</div>
-    <p class="muted center" style="font-weight:700;margin:8px 0 0">Trocar de personagem e de pista é grátis, quantas vezes quiser. A escolha fica guardada para a próxima corrida.</p>
   </div>`;
 }
 function krLobbyButtons() {
   const soloLabel = role === "parent" ? "Jogar sozinho" : "Jogar sozinha";
   return `${krPickerHTML(true)}<div class="mode-btns">
-  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack()},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(childDisplayName()) : "Jogar com o Papai"}<small>cada um no seu celular</small></button>
-  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${soloLabel}<small>contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, agora mesmo</small></button>
-  </div>
-  <p class="muted" style="font-weight:700">Sozinha${role === "parent" ? "o" : ""}, você corre contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, três bichinhos do computador que aceleram, fazem curva, pegam item e erram de vez em quando.</p>`;
+  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack()},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(childDisplayName()) : "Jogar com o Papai"}</button>
+  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${soloLabel}</button>
+  </div>`;
 }
 let kr3dScriptLoaded = false;
 function krEnsure3D() {
@@ -3269,10 +3459,9 @@ function krRender() {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🏎️</div>
       <h2>Corrida da Corujinha</h2>
-      <p class="muted" style="font-weight:700">Três voltas em sete pistas — praia, cidade à noite, fazenda, floresta encantada, neve e montanha, deserto e cânion e ilha do tesouro — com caixinhas de item, derrapada e troféu no fim. Escolha quem vai dirigir e a pista aqui embaixo! ${role === "parent" ? "Ela entra pelo botão Jogar com o Papai no aplicativo dela." : "O Papai entra pelo painel dele, no celular dele."}</p>
       ${krLobbyButtons()}
       ${krStarsHTML()}
-    </div>${krScoreHTML()}${krRulesHTML()}`;
+    </div>${krScoreHTML()}`;
     return;
   }
   if (kr.conflict) {
@@ -3295,16 +3484,13 @@ function krRender() {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🏁</div>
       <h2>${mine ? "Esperando " + (role === "parent" ? "a " + child : "o Papai") + " entrar…" : (role === "parent" ? child + " chamou você para correr!" : "O Papai Otílio chamou você para correr!")}</h2>
-      <p class="muted" style="font-weight:700">${mine
-        ? (role === "parent" ? "Peça para ela abrir o aplicativo, tocar em Jogar com o Papai e entrar na Corrida da Corujinha." : "Peça para o Papai Otílio abrir o painel dele e tocar em Jogar com você.")
-        : "Toque no botão para entrar na pista. A largada é sincronizada nos dois celulares!"}</p>
       ${krPickerHTML(mine)}
       ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}',character:krMyCharacter()},'open')">🏎️ Entrar na corrida</button><p></p>`}
       <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
       <p></p>
-      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}<small>contra os bichinhos, enquanto espera</small></button></div>
+      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
       ${krStarsHTML()}
-    </div>${krScoreHTML()}${krRulesHTML()}`;
+    </div>${krScoreHTML()}`;
     return;
   }
   if (m.status === "finished") {
@@ -3324,7 +3510,7 @@ function krRender() {
         : childWon ? child + " ganhou a corrida! 🎉"
         : (winnerRacer ? winnerRacer.emoji + " " + esc(winnerRacer.name) + " ganhou desta vez!" : "Corrida terminada!")}</h2>
       ${podium}
-      <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack()},'open')">🔁 Revanche! Correr de novo</button>
+      <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack()},'open')">🔁 Revanche!</button>
       <p></p>
       ${krLobbyButtons()}
       <p></p>
@@ -3336,6 +3522,48 @@ function krRender() {
   // sem barra inferior e sem nada atrás dos botões do canto.
   if (!krSim || krSim.matchId !== m.id) krInitSim(m);
   document.body.classList.add("kr-racing");
+  if (tvJoinedCode) {
+    el.innerHTML = `
+    <div class="kr-controller">
+      <div class="kr-hud">
+        <span class="kr-chip pos" id="krPos">🏁 ${krRankOf(role)}º lugar</span>
+        <span class="kr-chip" id="krLap">Volta 1 de 3</span>
+        <span class="kr-chip" id="krTime">⏱️ 0:00</span>
+        <button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
+      </div>
+      <div class="kr-ctl-note">📺 Olhe para a televisão! Este celular é o controle 🎮</div>
+      <div class="kr-banner" id="krBanner" style="position:static">${esc(krEventText())}</div>
+      <div class="kr-ctl-main">
+        <div class="kr-ctl-steer">
+          <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
+          <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
+        </div>
+        <div class="kr-ctl-right">
+          <div class="kr-ctl-items">
+            <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
+            <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
+          </div>
+          <div class="kr-ctl-pedals">
+            <button type="button" class="kr-btn small" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>derrapar</small></button>
+            <button type="button" class="kr-btn small" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
+            <button type="button" class="kr-btn gas" data-kr="gas" aria-label="Acelerar, segure o botão">🚀<small>acelerar</small></button>
+          </div>
+        </div>
+      </div>
+      <div class="kr-count" id="krCount" style="display:none"><div><b id="krCountNum">3</b><span>Segure o botão verde para acelerar!</span></div></div>
+      <div id="krOffline"></div>
+      ${krConfirmQuit ? `<div class="kr-confirm"><div class="box">
+        <h3>Encerrar a corrida?</h3>
+        <button class="btn big pink" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Sim, encerrar a corrida</button>
+        <p></p>
+        <button class="btn soft" style="width:100%" onclick="krConfirmQuit=false;krRender()">Continuar correndo</button>
+      </div></div>` : ""}
+    </div>`;
+    krBindControls();
+    krStartRace();
+    krHud();
+    return;
+  }
   el.innerHTML = `
   <div class="kr-stage">
     <canvas class="kr-canvas" id="krCanvas" aria-label="Pista da Corrida da Corujinha"></canvas>
@@ -3499,7 +3727,7 @@ async function krUseItem(dir = "front") {
   if (item === "banana") { krSim.bananaAt = Date.now(); krSim.bananaDir = dir; }
   me.item = null; // some do botão na hora; o servidor confirma em seguida
   krHud();
-  sfx(item === "banana" || item === "casquinha" ? (dir === "front" ? "kr-throw" : "kr-drop")
+  if (!tvJoinedCode) sfx(item === "banana" || item === "casquinha" ? (dir === "front" ? "kr-throw" : "kr-drop")
     : item === "turbo" ? "kr-turbo" : item === "estrela" ? "kr-star" : "kr-thunder");
   try {
     const data = await post("/api/kart/use", { matchId, dir });
@@ -3539,7 +3767,7 @@ function krStep(dt) {
   const now = Date.now();
   const serverNow = krNow();
   if (m.status === "countdown") {
-    krRaceMusicStart();
+    if (!tvJoinedCode) krRaceMusicStart();
     const left = Math.ceil((m.startAt - serverNow) / 1000);
     const label = left > 0 ? String(left) : "Vai!";
     if (label !== sim.countSeen) {
@@ -3550,7 +3778,7 @@ function krStep(dt) {
     return;
   }
   if (m.status !== "racing" || sim.offline) return;
-  krRaceMusicStart();
+  if (!tvJoinedCode) krRaceMusicStart(); else { krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
   const spinning = me.spinUntil > serverNow && (me.spinFrom || 0) <= serverNow;
   const slowed = me.slowUntil > serverNow;
   const starred = me.starUntil > serverNow;
@@ -3575,7 +3803,7 @@ function krStep(dt) {
   const steerButtons = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
   const steerRaw = Math.max(-1, Math.min(1, steerButtons + (sim.steerAnalog || 0)));
   // Direção suave: entra rápido no toque e solta sem tranco.
-  const steerRate = steerRaw !== 0 ? 9 : 7;
+  const steerRate = steerRaw !== 0 ? 13 : 9;
   sim.steerSmooth += Math.max(-steerRate * dt, Math.min(steerRate * dt, steerRaw - sim.steerSmooth));
   const steer = sim.steerSmooth;
   const speedFactor = Math.min(1, Math.abs(sim.speed) / 16);
@@ -3589,10 +3817,10 @@ function krStep(dt) {
   if (sim.drifting && (!sim.drift || sim.speed < 9 || spinning ||
       (Math.sign(steer) === -sim.driftDir && Math.abs(steer) > 0.75))) {
     if (sim.driftTime > 1.6) {
-      sim.boostUntil = now + 1900; sfx("kr-turbo");
+      sim.boostUntil = now + 1900; if (!tvJoinedCode) sfx("kr-turbo");
       toast("💨 Derrapada dourada! Turbinha forte de saída!");
     } else if (sim.driftTime > 0.7) {
-      sim.boostUntil = now + 1200; sfx("kr-turbo");
+      sim.boostUntil = now + 1200; if (!tvJoinedCode) sfx("kr-turbo");
       toast("💨 Derrapada perfeita! Turbinha de saída!");
     }
     sim.drifting = false; sim.driftTime = 0; sim.driftDir = 0;
@@ -3601,16 +3829,16 @@ function krStep(dt) {
     sim.driftTime += dt;
     // Anda para dentro da curva, mas a traseira desliza para fora:
     // o rumo do kart atrasa em relação à frente dele.
-    sim.x += (steer * 2.3 - sim.driftDir * 0.5) * speedFactor * dt;
+    sim.x += (steer * 3.1 - sim.driftDir * 0.45) * speedFactor * dt;
     sim.slip += (sim.driftDir * 0.62 - sim.slip) * Math.min(1, dt * 6);
   } else {
-    sim.x += steer * 1.8 * speedFactor * dt;
+    sim.x += steer * 2.7 * speedFactor * dt; // direcao de verdade: escolhe a linha, desvia e mira o atalho
     // Virar forte em velocidade também joga a traseira um pouquinho;
     // ao endireitar, o kart volta suave, sem tranco.
     const slipTarget = Math.abs(steer) > 0.6 && sim.speed > 18 ? steer * 0.2 : steer * 0.06;
     sim.slip += (slipTarget - sim.slip) * Math.min(1, dt * 5);
   }
-  krDriftSound(sim.drifting && sim.speed > 10);
+  if (!tvJoinedCode) krDriftSound(sim.drifting && sim.speed > 10);
   // A curva inclinada empurra o kart para fora, mas a inclinação ajuda
   // a segurar: virando para dentro, quase não escapa para a areia.
   const curvePush = krCurve(sim.progress);
@@ -3621,6 +3849,10 @@ function krStep(dt) {
     if (sim.speed > 10 && now - sim.bumpAt > 700) { sim.bumpAt = now; sfx("kr-bump"); }
     sim.speed *= 0.96;
   }
+  // Assistencia leve para crianca: sem virar e ja fora da pista,
+  // puxa de mansinho de volta. Virando, quem manda e quem joga.
+  if (steerRaw === 0 && Math.abs(sim.x) > 1.12 && !spinning)
+    sim.x -= Math.sign(sim.x) * Math.min(Math.abs(sim.x) - 1.12, 0.55 * dt);
   const shortcutBoost = krShortcut(sim.progress) && sim.x < -0.5 ? 1.18 : 1;
   sim.progress = Math.max(0, Math.min(KR_TOTAL_M, sim.progress + sim.speed * dt * shortcutBoost));
   // Caixinha de item: passou por cima, pede o item ao servidor.
@@ -3647,7 +3879,7 @@ function krStep(dt) {
   sim.rankSeen = rankNow;
   sim.clock += dt * 1000;
   if (m.mode === "solo") krStepCpus(dt, sim.clock, serverNow);
-  krEngineUpdate(sim.speed);
+  if (!tvJoinedCode) krEngineUpdate(sim.speed);
   krHud();
 }
 function krStepCpus(dt, now, serverNow) {
@@ -3734,6 +3966,8 @@ async function krSync() {
   try {
     const data = await post("/api/kart/state", {
       matchId: m.id, progress: sim.progress, x: sim.x, speed: sim.speed, cpus,
+      steer: sim.steerSmooth || 0, drifting: Boolean(sim.drifting), slip: sim.slip || 0,
+      driftLevel: sim.driftTime > 1.6 ? 2 : sim.driftTime > 0.7 ? 1 : 0, boost: sim.boostUntil > Date.now(),
       seq: ++krSyncSeq, t: Date.now(),
     });
     const wasOffline = sim.offline;
@@ -3797,7 +4031,35 @@ function krHud() {
 // desenho antigo em canvas fica só de reserva se o 3D não carregar.
 function krDraw() {
   const canvas = $("#krCanvas");
-  if (!canvas || !krSim || !kr || !kr.match) return;
+  if (!canvas) {
+    // Celular como controle da TV: sem corrida duplicada, so contagem,
+    // aviso do evento e vibracao curtinha ao pegar item ou bater.
+    if (!krSim || !kr || !kr.match) return;
+    const m2 = kr.match, sim2 = krSim, now2 = krNow();
+    const count2 = $("#krCount");
+    if (count2) {
+      if (m2.status === "countdown") {
+        const left2 = Math.ceil((m2.startAt - now2) / 1000);
+        count2.style.display = "grid";
+        const num2 = $("#krCountNum");
+        if (num2) num2.textContent = left2 > 0 ? String(left2) : "Vai!";
+      } else count2.style.display = "none";
+    }
+    const evKey2 = m2.lastEvent ? JSON.stringify(m2.lastEvent) : "";
+    if (evKey2 && evKey2 !== sim2.eventSeen) {
+      sim2.eventSeen = evKey2;
+      const ev2 = m2.lastEvent;
+      try {
+        if (navigator.vibrate) {
+          if (ev2.type === "pickup" && ev2.actor === role) navigator.vibrate(60);
+          else if ((ev2.type === "slip" && ev2.actor === role) || (ev2.type === "casquinha" && ev2.target === role)) navigator.vibrate([70, 40, 70]);
+          else if (ev2.type === "raio" && ev2.actor !== role) navigator.vibrate(90);
+        }
+      } catch {}
+    }
+    return;
+  }
+  if (!krSim || !kr || !kr.match) return;
   const m = kr.match, sim = krSim, me = krMe();
   if (!me) return;
   const now = krNow();
@@ -3856,7 +4118,8 @@ function krDraw() {
   if (evKey && evKey !== sim.eventSeen) {
     sim.eventSeen = evKey;
     const ev = m.lastEvent, mine = ev.actor === role;
-    if (ev.type === "pickup" && mine) sfx("kr-pickup");
+    if (tvJoinedCode) { try { if (navigator.vibrate && ((ev.type === "pickup" && mine) || (ev.type === "slip" && mine))) navigator.vibrate(60); } catch {} }
+    else if (ev.type === "pickup" && mine) sfx("kr-pickup");
     else if (ev.type === "slip" && mine) sfx("kr-spin");
     else if (ev.type === "casquinha" && ev.target === role) sfx("kr-hit");
     else if ((ev.type === "banana" || ev.type === "casquinha") && !mine) sfx(ev.dir === "front" ? "kr-throw" : "kr-drop");
@@ -5273,7 +5536,7 @@ function viewGames() {
   <button class="play-dad" onclick="openSalinha()">
     <span class="em">🃏</span>
     <span><b>🎮 Salinha de jogos</b>
-    <small>Última Carta!, Batalha Naval e Corrida da Corujinha. Em cada jogo: <b>Jogar com o Papai</b> ou <b>Jogar sozinha</b> contra o computador! 🦉</small></span>
+    <small>Toque e jogue! 🦉</small></span>
     <span class="chev">›</span>
   </button>
 
