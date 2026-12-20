@@ -1760,23 +1760,25 @@ function tvBroadcast() {
   }
 }
 function tvPublicState(room: any): any {
-  const bucket = (all: any) => all.duo || (all[currentProfile] && all[currentProfile].duo) ||
-    Object.values(all).map((b: any) => b && b.duo).find(Boolean) || null;
+  const slot = room.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
+  const bucket = (all: any) => all[slot] || (all[currentProfile] && all[currentProfile][slot]) ||
+    Object.values(all).map((b: any) => b && b[slot]).find(Boolean) || null;
   const kart = bucket(kartMatches);
   const naval = bucket(navalMatches);
   const card = bucket(cardMatches);
   return {
-    code: room.code, joined: room.joined, childName: state.childName || "Exploradora",
+    code: room.code, joined: room.joined, soloRole: room.soloRole || null,
+    waitingRole: room.waitingRole || null, childName: state.childName || "Exploradora",
     soundOn: state.soundOn !== false, voiceEnabled: state.voiceEnabled !== false,
     serverNow: Date.now(),
-    kart: kart ? { id: kart.id, status: kart.status, track: kart.track, startAt: kart.startAt,
+    kart: kart ? { id: kart.id, updatedAt: kart.updatedAt, mode: kart.mode, humanRole: kart.humanRole || null, status: kart.status, track: kart.track, startAt: kart.startAt,
       winner: kart.winner, racers: kart.racers, bananas: kart.bananas || [], lastEvent: kart.lastEvent } : null,
-    naval: naval ? { id: naval.id, status: naval.status, turn: naval.turn, winner: naval.winner,
+    naval: naval ? { id: naval.id, updatedAt: naval.updatedAt, mode: naval.mode, humanRole: naval.humanRole || null, status: naval.status, turn: naval.turn, winner: naval.winner,
       lastAction: naval.lastAction,
       shotsChild: naval.shots.child, shotsParent: naval.shots.parent,
       sunkChild: naval.boards.child.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size),
       sunkParent: naval.boards.parent.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size) } : null,
-    card: card ? { id: card.id, status: card.status, turn: card.turn, winner: card.winner,
+    card: card ? { id: card.id, updatedAt: card.updatedAt, mode: card.mode, humanRole: card.humanRole || null, status: card.status, turn: card.turn, winner: card.winner,
       top: cgTop(card), currentColor: card.currentColor, deckCount: card.deck.length,
       countChild: card.hands.child.length, countParent: card.hands.parent.length,
       saidLast: card.saidLast, lastAction: card.lastAction } : null,
@@ -1800,7 +1802,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tarefas-naval-kart-tv-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-fluida-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1918,8 +1920,19 @@ const server = Bun.serve({
     if (path === "/api/tv/join" && method === "POST") {
       const room = tvRooms.get(tvNorm(body.code));
       if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
-      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now(); tvSave(); tvBroadcast();
-      return json({ ok: true, code: room.code, joined: room.joined });
+      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now();
+      let waiting = false;
+      if (body.solo) {
+        if (!room.soloRole || room.soloRole === role) room.soloRole = role;
+        else { room.waitingRole = role; waiting = true; }
+      } else if (room.soloRole && room.soloRole !== role) {
+        // Outro entrou durante a partida sozinha: não quebra, espera a próxima.
+        room.waitingRole = role; waiting = true;
+      } else if (room.soloRole === role) {
+        room.soloRole = null; // entrou a dois: sala volta a ser dos dois
+      }
+      tvSave(); tvBroadcast();
+      return json({ ok: true, code: room.code, joined: room.joined, solo: room.soloRole === role, waiting });
     }
     // Criança fica presa ao próprio perfil; o pai alterna com ?perfil= ou body.perfil.
     const requestedProfile = url.searchParams.get("perfil") || body.perfil || req.headers.get("x-perfil") || "yuna";
@@ -2379,6 +2392,10 @@ const server = Bun.serve({
           const dt = me.lastAt ? Math.min(5, (now - me.lastAt) / 1000) : 1;
           progress = Math.min(progress, prev + 25 + dt * 48);
           progress = Math.max(prev, progress);
+          const seq = Number(body.seq) || 0;
+          if (seq && me.seq && seq < me.seq) { tvBroadcast(); return json(krView(role, device, m ? m.id : "")); }
+          if (seq) me.seq = seq;
+          me.sampleT = Number(body.t) || now;
           me.progress = progress;
           me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
           me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
@@ -2409,6 +2426,7 @@ const server = Bun.serve({
               cpu.progress = Math.min(KR_TOTAL, Math.max(cpu.progress, Number(c.progress) || 0));
               cpu.x = Math.min(1.7, Math.max(-1.7, Number(c.x) || 0));
               cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
+              cpu.sampleT = Number(body.t) || now; cpu.lastAt = now;
               cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
               if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)) {
                 const evDir = c.event.dir === "back" ? "back" : "front";
