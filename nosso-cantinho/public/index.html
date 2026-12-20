@@ -1,0 +1,637 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Nosso Cantinho 💕</title>
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="icon" href="/icon.svg">
+<meta name="theme-color" content="#e8436f">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--rose:#e8436f;--rose2:#ff7a9e;--plum:#2b1020;--gold:#f5b942;--cream:#fff6f0;--ink:#40202e;--muted:#9a6b7c;--card:rgba(255,255,255,.92)}
+html,body{margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#2b1020 0%,#571c36 34%,#a12a50 68%,#e8436f 100%);min-height:100dvh}
+.hearts-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.hearts-bg span{position:absolute;bottom:-40px;opacity:.35;animation:floatUp linear infinite}
+@keyframes floatUp{to{transform:translateY(-115dvh) rotate(40deg)}}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:14px 14px 110px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:12px}
+.logo{color:#fff;font-weight:900;font-size:22px;text-shadow:0 2px 12px rgba(0,0,0,.35)}
+.logo small{display:block;font-size:12px;font-weight:600;opacity:.9}
+.iconbtn{width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(255,255,255,.18);color:#fff;font-size:19px;cursor:pointer;backdrop-filter:blur(4px)}
+.card{background:var(--card);border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(43,16,32,.35);text-align:center}
+.card h2{margin:0 0 6px;font-size:21px}
+.card h3{margin:0 0 8px;font-size:17px}
+.muted{color:var(--muted);font-size:14px}
+.hero{padding:0;overflow:hidden}
+.hero-img{height:190px;background:linear-gradient(140deg,#ff9eb5,#e8436f 55%,#8e2450);display:flex;align-items:center;justify-content:center;font-size:84px;position:relative}
+.hero-img img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-body{padding:16px 18px 18px}
+.names{font-size:27px;font-weight:900;margin:0}
+.days{font-size:15px;color:var(--rose);font-weight:800;margin-top:4px}
+.stats{display:flex;gap:10px;margin-top:14px}
+.stat{flex:1;background:#fff0f4;border:2px solid #ffd3df;border-radius:18px;padding:10px 4px}
+.stat b{display:block;font-size:21px}
+.stat span{font-size:12px;color:var(--muted);font-weight:700}
+.bigbtn{display:block;width:100%;border:0;border-radius:18px;padding:16px;font-size:17px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;box-shadow:0 6px 18px rgba(232,67,111,.45);margin-top:10px}
+.bigbtn:active{transform:scale(.98)}
+.bigbtn.gold{background:linear-gradient(135deg,#ffc95e,#f0932b);box-shadow:0 6px 18px rgba(240,147,43,.45)}
+.bigbtn.soft{background:#fff0f4;color:var(--rose);box-shadow:none;border:2px solid #ffd3df}
+.bigbtn:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border:0;border-radius:22px;padding:18px 8px;cursor:pointer;box-shadow:0 8px 22px rgba(43,16,32,.3);font-family:inherit}
+.tile .emo{font-size:40px;display:block;animation:wiggle 3s ease-in-out infinite}
+.tile b{display:block;font-size:16px;margin-top:6px;color:var(--ink)}
+.tile span{font-size:12px;color:var(--muted);font-weight:600}
+.mission{text-align:left;display:flex;gap:12px;align-items:flex-start;background:#fff7fa;border:2px solid #ffe0e9;border-radius:18px;padding:13px;margin-top:10px}
+.mission .emo{font-size:30px}
+.mission b{font-size:15px}
+.mission p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.mission .acts{margin-left:auto;text-align:center;flex-shrink:0}
+.check{width:46px;height:46px;border-radius:50%;border:3px solid #ffc2d1;background:#fff;font-size:20px;cursor:pointer}
+.check.done{background:#2fbf71;border-color:#2fbf71;color:#fff;animation:pop .35s}
+.react{background:none;border:0;font-size:22px;cursor:pointer;padding:2px}
+.react.off{filter:grayscale(1);opacity:.45}
+.who{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.chip{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:#ffe6ee;color:#b02a52}
+.chip.ok{background:#d9f7e7;color:#177a45}
+input,textarea,select{width:100%;border:2px solid #ffd3df;border-radius:14px;padding:13px;font-size:16px;font-family:inherit;margin-top:8px;background:#fff;color:var(--ink)}
+label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align:left;margin-top:12px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 16px));background:rgba(255,255,255,.96);border-radius:24px;display:flex;padding:7px;box-shadow:0 12px 34px rgba(43,16,32,.45);z-index:5}
+.nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
+.nav button .emo{display:block;font-size:21px}
+.nav button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
+.album-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.album-grid figure{margin:0;background:#fff7fa;border-radius:16px;overflow:hidden;border:2px solid #ffe0e9}
+.album-grid img{width:100%;height:130px;object-fit:cover;display:block}
+.album-grid figcaption{font-size:12px;padding:7px;color:var(--muted);font-weight:700}
+.coupon{border:2px dashed var(--rose2);background:linear-gradient(135deg,#fff7fa,#ffe9f0);border-radius:18px;padding:14px;margin-top:10px;text-align:left;display:flex;gap:12px;align-items:center}
+.coupon .emo{font-size:34px}
+.coupon b{font-size:15px}
+.coupon p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.coupon button{margin-left:auto;flex-shrink:0;border:0;border-radius:14px;padding:11px 14px;background:var(--rose);color:#fff;font-weight:900;cursor:pointer}
+.coupon.used{opacity:.55}
+.memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+.memcard{aspect-ratio:.82;border:0;border-radius:16px;font-size:34px;cursor:pointer;background:linear-gradient(145deg,#ff8fab,#e8436f);color:#fff;box-shadow:0 5px 14px rgba(232,67,111,.4)}
+.memcard.open{background:#fff0f4;animation:pop .3s}
+.memcard.matched{background:#d9f7e7}
+.opt{display:block;width:100%;text-align:left;border:2px solid #ffd3df;background:#fff;border-radius:16px;padding:14px;font-size:16px;font-weight:700;margin-top:9px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.opt.sel{border-color:var(--rose);background:#ffe6ee}
+.opt.right{border-color:#2fbf71;background:#d9f7e7}
+.roulette{font-size:64px;animation:pulse 1.2s infinite}
+.battle{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.bcell{aspect-ratio:1;border:0;border-radius:12px;background:linear-gradient(145deg,#ffd9e4,#ffb3c8);font-size:20px;cursor:pointer}
+.bcell.hit{background:#e8436f}
+.bcell.miss{background:#e8eef7}
+.playcard{width:118px;height:164px;margin:12px auto;border-radius:16px;background:#fff;border:3px solid #ffd3df;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:44px;box-shadow:0 10px 24px rgba(43,16,32,.25)}
+.playcard small{font-size:15px;font-weight:900}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;background:#2b1020;color:#fff;font-weight:800;border-radius:999px;padding:12px 20px;z-index:9;box-shadow:0 10px 26px rgba(0,0,0,.4);max-width:92%;text-align:center}
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:18px;position:relative;z-index:1}
+.login .card{width:min(430px,100%)}
+.profilepick{display:flex;gap:12px;margin-top:14px}
+.profilepick button{flex:1;border:3px solid #ffd3df;background:#fff7fa;border-radius:20px;padding:16px 6px;font-family:inherit;cursor:pointer}
+.profilepick button.sel{border-color:var(--rose);background:#ffe6ee}
+.profilepick .emo{font-size:42px;display:block}
+.profilepick b{font-size:17px}
+.note{text-align:left;background:#fff7fa;border-left:5px solid var(--rose2);border-radius:12px;padding:11px 13px;margin-top:9px;font-size:14px}
+.note small{color:var(--muted);font-weight:700}
+.idea{text-align:left;display:flex;gap:11px;align-items:center;background:#fff7fa;border:2px solid #ffe0e9;border-radius:16px;padding:12px;margin-top:9px}
+.idea .emo{font-size:28px}
+.idea b{font-size:14px}
+.idea p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.vote{margin-left:auto;flex-shrink:0;border:2px solid #ffc2d1;background:#fff;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer}
+.vote.on{background:var(--rose);color:#fff;border-color:var(--rose)}
+.hidden{display:none!important}
+</style>
+</head>
+<body>
+<div class="hearts-bg" id="heartsBg"></div>
+<div id="app"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me=null,S=null,view="inicio",loginProfile="felipe",saveTimer=null;
+
+const MISSIONS=[
+["💌","Elogio de verdade","Mande um elogio sincero para o outro, daqueles que aquecem o coração."],
+["📸","Foto do dia","Tire uma foto do seu dia e guarde no álbum de vocês."],
+["🌅","Lembrança boa","Conte uma lembrança de vocês que sempre faz você sorrir."],
+["❓","Perguntinha do coração","Pergunte algo que você ainda não sabe sobre o outro e ouça com carinho."],
+["🤗","Abraço demorado","Dê um abraço de pelo menos 20 segundos, sem pressa."],
+["🎵","Música de vocês","Mande uma música que lembra o outro e diga o porquê."],
+["☕","Café com carinho","Prepare uma bebida ou um lanchinho para o outro."],
+["💬","Recadinho surpresa","Esconda um bilhetinho ou mande um recado surpresa no aplicativo."],
+["🌹","Pequena gentileza","Faça uma gentileza que o outro nem pediu."],
+["😂","Fazer rir","Conte algo engraçado até o outro rir de verdade."],
+["🙏","Obrigado de hoje","Agradeça por algo que o outro fez por você."],
+["👀","Olho no olho","Conversem 5 minutos sem celular, só vocês dois."],
+["💃","Dancinha a dois","Coloque uma música e dancem juntos, nem que seja na cozinha."],
+["🍓","Docinho compartilhado","Compartilhem um docinho ou uma fruta bem gostosa."],
+["⭐","Sonho juntos","Conte um sonho que você quer viver ao lado do outro."],
+["🧸","Cuidado de hoje","Pergunte como o outro está de verdade e cuide dele um pouquinho."],
+["📖","História de vocês","Relembrem como se conheceram, contando um detalhe novo."],
+["🌙","Boa noite especial","Antes de dormir, diga uma coisa boa do dia de vocês."],
+["💋","Beijo de cinema","Um beijo caprichado, como nos filmes."],
+["🎁","Surpresinha","Prepare uma surpresinha simples, vale desenho, flor ou recado."],
+["🚶","Voltinha de mãos dadas","Deem uma voltinha juntos, de mãos dadas."],
+["🍳","Cozinhar juntos","Preparem algo juntos, mesmo que seja um lanche simples."],
+["💭","Se eu pudesse","Conte um lugar para onde você levaria o outro amanhã, se pudesse."],
+["🫶","Declaração curtinha","Diga em uma frase por que você escolhe o outro todos os dias."],
+];
+const QUIZ=[
+["Qual é a comida que mais combina com um encontro de vocês?",["Pizza","Sushi","Churrasco","Um docinho"]],
+["Qual programa vocês escolheriam num sábado livre?",["Praia","Cinema","Ficar em casa agarradinhos","Passear sem rumo"]],
+["O que mais faz o coração bater forte?",["Um abraço demorado","Um elogio sincero","Um beijo surpresa","Rir juntos"]],
+["Qual viagem é a cara de vocês?",["Praia tranquila","Cidade grande","Montanha e friozinho","Estrada sem destino"]],
+["Qual é o melhor horário para vocês dois?",["Café da manhã juntos","Tarde de preguiça","Pôr do sol","Noite de filme"]],
+["O que não pode faltar no cantinho de vocês?",["Música boa","Comidinha gostosa","Cobertor e filme","Fotos de vocês"]],
+["Qual superpoder o casal teria?",["Teletransporte para viajar","Ler pensamentos um do outro","Parar o tempo no abraço","Fazer comida aparecer"]],
+["Qual é a frase mais a cara de vocês?",["A gente se entende no olhar","Rir é o nosso esporte","Juntos é sempre melhor","Meu lugar é com você"]],
+];
+const VERDADES=["Qual foi o momento em que você pensou: é essa pessoa?","O que você mais admira no outro e nunca disse em voz alta?","Qual lembrança de vocês você guardaria para sempre?","O que o outro faz que sempre te deixa bobo de amor?","Se pudesse reviver um dia de vocês, qual seria?","Qual é o seu maior sonho ao lado do outro?","Quando você se sente mais amado?","Qual detalhe do outro você acha irresistível?"];
+const DESAFIOS=["Dê um beijo demorado agora.","Faça uma massagem de 2 minutos no outro.","Dance uma música abraçado com o outro.","Diga 3 elogios seguidos olhando nos olhos.","Prepare uma bebida para o outro com carinho.","Imite o outro com carinho até ele rir.","Escreva um bilhetinho e esconda para o outro achar.","Faça um cafuné caprichado por 1 minuto."];
+const IDEAS=[
+["🏖️","Pôr do sol na praia","Levar um lanchinho e ver o sol se pôr juntinhos.","rua","barato"],
+["🍿","Cinema em casa","Filme escolhido a dois, pipoca e cobertor.","casa","barato"],
+["🍽️","Jantar especial","Um restaurante gostoso para comemorar vocês.","rua","especial"],
+["🧺","Piquenique","Cesta com comidinhas num lugar bonito.","rua","barato"],
+["💆","Noite de massagem","Um cuida do outro, com música calma.","casa","barato"],
+["🚗","Passeio sem rumo","Entrar no carro e descobrir um lugar novo.","rua","especial"],
+["🍳","Cozinhar juntos","Escolher uma receita nova e fazer a quatro mãos.","casa","barato"],
+["🌃","Noite romântica","Jantar à luz de velas em casa, só vocês.","casa","especial"],
+["📸","Ensaio de fotos","Tirar fotos bonitas de vocês pela cidade.","rua","barato"],
+["🎲","Noite de jogos","Jogos, risadas e um docinho de prêmio.","casa","barato"],
+["🌊","Dia de praia","Mar, areia e o dia inteiro juntinhos.","rua","especial"],
+["☕","Café da manhã caprichado","Acordar sem pressa e tomar café juntos.","casa","barato"],
+];
+const COUPON_TYPES=[
+["🍽️","Vale um jantar","Um jantar gostoso, escolhido por quem usar."],
+["💆","Vale uma massagem","Massagem caprichada, sem pressa."],
+["🎬","Vale escolher o filme","Quem usar escolhe o filme da noite."],
+["🎁","Vale um passeio surpresa","Um passeio surpresa preparado com carinho."],
+["☕","Vale café na cama","Café da manhã servido com amor."],
+["🤗","Vale abraço demorado","Abraço longo, daqueles que curam tudo."],
+["🍓","Vale um docinho","O docinho favorito de quem usar."],
+["💋","Vale beijo de cinema","Beijo caprichado, como nos filmes."],
+];
+
+function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daySeed(){const t=todayKey();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function dailyMissions(){const s=daySeed();return [0,1,2].map(i=>MISSIONS[(s+i*7)%MISSIONS.length])}
+function dailyQuiz(){const s=daySeed();return [0,1,2].map(i=>QUIZ[(s+i*3)%QUIZ.length])}
+function other(){return me==="felipe"?"joice":"felipe"}
+function myName(){return S.settings.names[me]}
+function otherName(){return S.settings.names[other()]}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+let audioCtx=null;
+function sound(kind="pop"){
+  if(S&&S.settings.sound===false)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const notes={pop:[660,880],win:[523,659,784,1046],heart:[784,988],spin:[440,554,659,880]}[kind]||[660];
+    notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.12,audioCtx.currentTime+i*.11);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.11+.35);o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.11);o.stop(audioCtx.currentTime+i*.11+.4)});
+  }catch(e){}
+}
+async function api(path,opts={}){
+  const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(data.error||"Algo deu errado.");
+  return data;
+}
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{api("/api/state",{method:"POST",body:JSON.stringify(S)}).catch(()=>toast("Não consegui salvar agora. Confira a internet."))},250);
+}
+async function load(){
+  try{
+    const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();
+  }catch(e){renderLogin()}
+}
+function markSeen(){
+  const t=todayKey();S.seen[t]=S.seen[t]||[];
+  if(!S.seen[t].includes(me)){S.seen[t].push(me);save()}
+}
+function streakCount(){
+  let n=0;const d=new Date();
+  for(let i=0;i<365;i++){
+    const k=todayKey(d);const seen=S.seen[k]||[];
+    if(seen.includes("felipe")&&seen.includes("joice"))n++;
+    else if(i>0)break;
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+function daysTogether(){
+  if(!S.settings.startDate)return null;
+  const a=new Date(S.settings.startDate+"T12:00:00"),b=new Date();
+  return Math.max(0,Math.floor((b-a)/86400000));
+}
+function countdown(){
+  const n=S.settings.nextSpecial;if(!n||!n.date)return null;
+  const diff=Math.ceil((new Date(n.date+"T12:00:00")-new Date())/86400000);
+  return {label:n.label||"Data especial",diff};
+}
+
+function heartsBg(){
+  const bg=$("#heartsBg");if(!bg||bg.children.length)return;
+  const em=["💕","💖","💗","✨","🌸"];
+  for(let i=0;i<16;i++){const s=document.createElement("span");s.textContent=em[i%em.length];s.style.left=(Math.random()*96)+"%";s.style.fontSize=(14+Math.random()*22)+"px";s.style.animationDuration=(9+Math.random()*10)+"s";s.style.animationDelay=(-Math.random()*12)+"s";bg.appendChild(s)}
+}
+function renderLogin(msg=""){
+  heartsBg();
+  $("#app").innerHTML=`<div class="login"><div class="card">
+    <div style="font-size:64px">💕</div>
+    <h2 style="font-size:28px">Nosso Cantinho</h2>
+    <p class="muted">O lugarzinho só do Felipe e da Joice, com missões, jogos, fotos e cupons de amor. Ninguém de fora vê nada daqui.</p>
+    <div class="profilepick">
+      <button id="pickFelipe" class="${loginProfile==="felipe"?"sel":""}"><span class="emo">🧔</span><b>Felipe</b></button>
+      <button id="pickJoice" class="${loginProfile==="joice"?"sel":""}"><span class="emo">👩</span><b>Joice</b></button>
+    </div>
+    <label>Seu código</label>
+    <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código">
+    ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
+    <button class="bigbtn" id="enter">Entrar no nosso cantinho 💖</button>
+    <p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p>
+  </div></div>`;
+  $("#pickFelipe").onclick=()=>{loginProfile="felipe";renderLogin()};
+  $("#pickJoice").onclick=()=>{loginProfile="joice";renderLogin()};
+  const enter=async()=>{
+    try{await api("/api/login",{method:"POST",body:JSON.stringify({profile:loginProfile,code:$("#code").value})});sound("heart");load()}
+    catch(e){renderLogin(e.message)}
+  };
+  $("#enter").onclick=enter;
+  $("#code").onkeydown=e=>{if(e.key==="Enter")enter()};
+}
+function nav(){
+  const items=[["inicio","🏠","Início"],["missoes","💌","Missões"],["jogos","🎲","Jogos"],["album","📸","Álbum"],["cupons","🎟️","Cupons"],["encontros","🌹","Encontros"]];
+  if(me==="felipe")items.push(["painel","⚙️","Painel"]);
+  return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}</button>`).join("")}</nav>`;
+}
+function shell(inner){
+  heartsBg();
+  $("#app").innerHTML=`<div class="wrap">
+    <div class="topbar"><div class="logo">💕 Nosso Cantinho<small>Olá, ${esc(myName())} · só você e ${esc(otherName())}</small></div>
+    <div><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
+    <button class="iconbtn" id="btnRefresh" title="Atualizar">↻</button></div></div>
+    ${inner}</div>${nav()}`;
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;sound("pop");render()});
+  $("#btnRefresh").onclick=()=>location.reload();
+  $("#btnSound").onclick=()=>{S.settings.sound=S.settings.sound===false?true:false;save();render();if(S.settings.sound)sound("heart")};
+}
+function missionState(){
+  const t=todayKey();S.missions[t]=S.missions[t]||{done:{felipe:[],joice:[]},react:{},bonus:false};
+  return S.missions[t];
+}
+function missionsHtml(compact=false){
+  const ms=dailyMissions(),st=missionState();
+  return ms.map((m,i)=>{
+    const mine=st.done[me].includes(i),theirs=st.done[other()].includes(i);
+    const reacted=(st.react[i]||[]).includes(me);
+    return `<div class="mission"><div class="emo">${m[0]}</div><div><b>${esc(m[1])}</b><p>${esc(m[2])}</p>
+    <div class="who"><span class="chip ${mine?"ok":""}">${mine?"✓":"○"} ${esc(myName())}</span><span class="chip ${theirs?"ok":""}">${theirs?"✓":"○"} ${esc(otherName())}</span></div></div>
+    <div class="acts"><button class="check ${mine?"done":""}" data-mission="${i}" title="Marcar como feito">${mine?"✓":"💗"}</button>
+    ${theirs?`<br><button class="react ${reacted?"":"off"}" data-react="${i}" title="Reagir com coração">❤️</button>`:""}</div></div>`;
+  }).join("");
+}
+function bindMissions(){
+  document.querySelectorAll("[data-mission]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.mission),st=missionState();
+    if(st.done[me].includes(i)){st.done[me]=st.done[me].filter(x=>x!==i)}
+    else{
+      st.done[me].push(i);S.hearts+=S.settings.missionHearts||10;sound("heart");
+      toast(`Missão feita! +${S.settings.missionHearts||10} corações 💕`);
+      checkBonus();
+    }
+    save();render();
+  });
+  document.querySelectorAll("[data-react]").forEach(b=>b.onclick=()=>{
+    const i=b.dataset.react,st=missionState();st.react[i]=st.react[i]||[];
+    if(st.react[i].includes(me))st.react[i]=st.react[i].filter(x=>x!==me);else{st.react[i].push(me);sound("heart")}
+    save();render();
+  });
+}
+function checkBonus(){
+  const st=missionState();
+  if(!st.bonus&&st.done.felipe.length>=3&&st.done.joice.length>=3){
+    st.bonus=true;S.hearts+=S.settings.bonusHearts||20;
+    const c=COUPON_TYPES[Math.floor(Math.random()*COUPON_TYPES.length)];
+    S.coupons.unshift({id:Date.now()+"",emo:c[0],title:c[1],desc:c[2],owner:"casal",used:false,pendingUse:null,from:"Missões do dia completas"});
+    setTimeout(()=>{sound("win");toast(`Vocês completaram juntos! Bônus de corações e um cupom: ${c[1]} 🎟️`)},350);
+  }
+}
+function viewInicio(){
+  const days=daysTogether(),cd=countdown(),st=missionState();
+  const doneCount=st.done[me].length+st.done[other()].length;
+  shell(`
+  <div class="card hero">
+    <div class="hero-img">${S.settings.couplePhoto?`<img src="/api/photo/${esc(S.settings.couplePhoto)}" alt="Foto do casal">`:"💑"}</div>
+    <div class="hero-body">
+      <p class="names">${esc(S.settings.names.felipe)} ❤️ ${esc(S.settings.names.joice)}</p>
+      ${days!==null?`<div class="days">💖 ${days} dias juntos e contando</div>`:`<div class="days">💖 Coloquem a data do namoro no painel para contar os dias</div>`}
+      ${cd?`<p class="muted" style="font-weight:800">${cd.diff>0?`⏳ Faltam ${cd.diff} dias para ${esc(cd.label)}`:cd.diff===0?`🎉 Hoje é ${esc(cd.label)}!`:`💕 ${esc(cd.label)} já passou, cadastrem a próxima`}</p>`:""}
+      <div class="stats">
+        <div class="stat"><b>💗 ${S.hearts}</b><span>corações</span></div>
+        <div class="stat"><b>🔥 ${streakCount()}</b><span>dias seguidos</span></div>
+        <div class="stat"><b>💌 ${doneCount}/6</b><span>missões de hoje</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><h2>💌 Missões de casal de hoje</h2><p class="muted">Cada um faz as suas. Completando os dois, ganham bônus e um cupom de amor.</p>${missionsHtml()}</div>
+  <div class="grid">
+    <button class="tile" data-go="jogos"><span class="emo">🎲</span><b>Jogos</b><span>para dois e sozinho</span></button>
+    <button class="tile" data-go="album"><span class="emo">📸</span><b>Álbum</b><span>fotos e recadinhos</span></button>
+    <button class="tile" data-go="cupons"><span class="emo">🎟️</span><b>Cupons</b><span>vales de amor</span></button>
+    <button class="tile" data-go="encontros"><span class="emo">🌹</span><b>Encontros</b><span>ideias e roleta</span></button>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
+    <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
+    <button class="bigbtn" id="sendNote">Enviar recadinho 💌</button>
+    ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join("")}
+  </div>`);
+  bindMissions();
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
+  $("#sendNote").onclick=()=>{
+    const t=$("#noteText").value.trim();if(!t)return toast("Escreva o recadinho primeiro 💌");
+    S.notes.unshift({from:me,text:t,when:new Date().toLocaleDateString("pt-BR")});save();sound("heart");toast("Recadinho guardado para "+otherName()+" 💕");render();
+  };
+}
+function viewMissoes(){
+  shell(`<div class="card"><h2>💌 Missões de casal</h2><p class="muted">Três missões novas por dia, sem repetir igual toda semana. Marque as suas, reaja com coração nas de ${esc(otherName())} e completem juntos para ganhar bônus e cupom.</p>${missionsHtml()}
+  <button class="bigbtn gold" id="surprise">🎁 Missão surpresa</button><p id="surpriseText" style="font-weight:800"></p></div>
+  <div class="card"><h3>💗 Corações do casal: ${S.hearts}</h3><p class="muted">Cada missão vale ${S.settings.missionHearts||10} corações. Completar os dois no mesmo dia rende bônus de ${S.settings.bonusHearts||20} e um cupom de amor.</p></div>`);
+  bindMissions();
+  $("#surprise").onclick=()=>{const m=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];$("#surpriseText").textContent=m[0]+" "+m[1]+": "+m[2];sound("spin")};
+}
+
+function viewJogos(){
+  shell(`<div class="card"><h2>🎲 Jogos do casal</h2><p class="muted">Placar de vocês: ${esc(S.settings.names.felipe)} <b>${S.scores.felipe}</b> × <b>${S.scores.joice}</b> ${esc(S.settings.names.joice)}. Dá para jogar sozinho quando o outro não estiver e comparar depois.</p></div>
+  <div class="grid">
+    <button class="tile" data-game="jogo-memoria"><span class="emo">💖</span><b>Memória do amor</b><span>ache os pares</span></button>
+    <button class="tile" data-game="jogo-quiz"><span class="emo">❓</span><b>Quiz do casal</b><span>vocês se conhecem?</span></button>
+    <button class="tile" data-game="jogo-verdade"><span class="emo">🔥</span><b>Verdade ou desafio</b><span>leve e romântico</span></button>
+    <button class="tile" data-game="jogo-roleta"><span class="emo">🎡</span><b>Roleta do encontro</b><span>gire e decidam</span></button>
+    <button class="tile" data-game="jogo-batalha"><span class="emo">💘</span><b>Batalha de corações</b><span>acerte os corações</span></button>
+    <button class="tile" data-game="jogo-cartas"><span class="emo">🃏</span><b>Carta do amor</b><span>a maior carta vence</span></button>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>🏆 Últimos jogos</h3>${S.gameLog.length?S.gameLog.slice(0,5).map(g=>`<div class="note">${esc(g)}</div>`).join(""):'<p class="muted">Nenhum jogo ainda. Comecem pela Memória do amor 💖</p>'}</div>`);
+  document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{view=b.dataset.game;render()});
+}
+function winGame(label,hearts=5){
+  S.scores[me]++;S.hearts+=hearts;
+  S.gameLog.unshift(`${myName()} venceu em ${label} · ${new Date().toLocaleDateString("pt-BR")}`);
+  S.gameLog=S.gameLog.slice(0,20);save();sound("win");
+}
+function backBtn(){return `<button class="bigbtn soft" id="backGames">← Voltar aos jogos</button>`}
+function bindBack(){$("#backGames").onclick=()=>{view="jogos";render()}}
+
+let mem=null;
+function viewMemoria(){
+  if(!mem||mem.done){
+    const em=["💖","🌹","💋","🧸","🍓","💍","🌙","🎵"];
+    const photos=S.album.slice(0,4).map(a=>"photo:"+a.id);
+    const faces=[...photos,...em.slice(0,8-photos.length)];
+    mem={cards:[...faces,...faces].sort(()=>Math.random()-.5).map(f=>({f,open:false,matched:false})),open:[],moves:0,done:false,lock:false};
+  }
+  shell(`<div class="card"><h2>💖 Memória do amor</h2><p class="muted">Ache os pares. Jogadas: <b>${mem.moves}</b>${S.album.length?" · com fotos de vocês no jogo 📸":""}</p>
+  <div class="memgrid">${mem.cards.map((c,i)=>`<button class="memcard ${c.open||c.matched?"open":""} ${c.matched?"matched":""}" data-card="${i}">${c.open||c.matched?(c.f.startsWith("photo:")?`<img src="/api/photo/${esc(c.f.slice(6))}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`:c.f):"💕"}</button>`).join("")}</div>
+  ${mem.done?`<p style="font-weight:900;font-size:18px">🎉 Você achou todos os pares em ${mem.moves} jogadas!</p><button class="bigbtn gold" id="again">Jogar de novo</button>`:""}
+  ${backBtn()}</div>`);
+  bindBack();
+  const again=$("#again");if(again)again.onclick=()=>{mem=null;render()};
+  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.card),c=mem.cards[i];
+    if(mem.lock||c.open||c.matched)return;
+    c.open=true;mem.open.push(i);sound("pop");
+    if(mem.open.length===2){
+      mem.moves++;const[a,b2]=mem.open;
+      if(mem.cards[a].f===mem.cards[b2].f){mem.cards[a].matched=mem.cards[b2].matched=true;mem.open=[];sound("heart");
+        if(mem.cards.every(x=>x.matched)){mem.done=true;winGame("Memória do amor");toast("Todos os pares! +5 corações 💖")}}
+      else{mem.lock=true;setTimeout(()=>{mem.cards[a].open=mem.cards[b2].open=false;mem.open=[];mem.lock=false;render()},750)}
+    }
+    render();
+  });
+}
+function viewQuiz(){
+  const qs=dailyQuiz(),t=todayKey();
+  S.quiz[t]=S.quiz[t]||{};const mine=S.quiz[t][me]||[],theirs=S.quiz[t][other()]||[];
+  shell(`<div class="card"><h2>❓ Quiz do casal de hoje</h2><p class="muted">Responda pensando em vocês dois. Quando ${esc(otherName())} responder também, vocês comparam e veem quantas combinam.</p>
+  ${qs.map((q,qi)=>`<h3 style="margin-top:18px;text-align:left">${qi+1}. ${esc(q[0])}</h3>${q[1].map((o,oi)=>{
+    const sel=mine[qi]===oi,match=theirs[qi]===oi&&mine[qi]===oi;
+    return `<button class="opt ${match?"right":sel?"sel":""}" data-q="${qi}" data-o="${oi}">${esc(o)}${theirs[qi]===oi?" 💕":""}</button>`}).join("")}`).join("")}
+  ${mine.length>=3&&theirs.length>=3?`<p style="font-weight:900;font-size:18px;margin-top:16px">💖 Vocês combinaram em ${qs.filter((_,i)=>mine[i]===theirs[i]).length} de 3 respostas!</p>`:`<p class="muted" style="margin-top:14px">${mine.length>=3?`Você já respondeu. Falta ${esc(otherName())} responder para comparar.`:"Responda as 3 perguntinhas de hoje."}</p>`}
+  ${backBtn()}</div>`);
+  bindBack();
+  document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+    const qi=Number(b.dataset.q);S.quiz[t][me]=S.quiz[t][me]||[];S.quiz[t][me][qi]=Number(b.dataset.o);
+    if(S.quiz[t][me].filter(x=>x!==undefined).length===3&&!S.quiz[t][me+"_done"]){S.quiz[t][me+"_done"]=true;S.hearts+=5;toast("Quiz respondido! +5 corações 💗")}
+    save();sound("pop");render();
+  });
+}
+let vd=null;
+function viewVerdade(){
+  shell(`<div class="card"><h2>🔥 Verdade ou desafio</h2><p class="muted">Leve, romântico e divertido. Escolha e faça com carinho.</p>
+  <div style="font-size:70px">${vd?vd.emo:"💕"}</div>
+  <p style="font-size:19px;font-weight:800;min-height:56px">${vd?esc(vd.text):"Quem vai começar?"}</p>
+  <button class="bigbtn" id="truth">💬 Verdade</button>
+  <button class="bigbtn gold" id="dare">🔥 Desafio</button>
+  <button class="bigbtn soft" id="doneVd">Fizemos! +3 corações 💗</button>
+  ${backBtn()}</div>`);
+  bindBack();
+  $("#truth").onclick=()=>{vd={emo:"💬",text:VERDADES[Math.floor(Math.random()*VERDADES.length)]};sound("spin");render()};
+  $("#dare").onclick=()=>{vd={emo:"🔥",text:DESAFIOS[Math.floor(Math.random()*DESAFIOS.length)]};sound("spin");render()};
+  $("#doneVd").onclick=()=>{if(!vd)return toast("Escolha verdade ou desafio primeiro 💕");S.hearts+=3;vd=null;save();sound("heart");toast("+3 corações para o casal 💗");render()};
+}
+let roulette=null,spinning=false;
+function viewRoleta(){
+  shell(`<div class="card"><h2>🎡 Roleta do encontro</h2><p class="muted">Não sabem o que fazer juntos? Girem a roleta e o destino decide.</p>
+  <div class="roulette">${roulette?roulette[0]:"🎡"}</div>
+  <p style="font-size:20px;font-weight:900;min-height:30px">${roulette?esc(roulette[1]):"Prontos para girar?"}</p>
+  <p class="muted">${roulette?esc(roulette[2]):""}</p>
+  <button class="bigbtn gold" id="spin" ${spinning?"disabled":""}>${spinning?"Girando...":"Girar a roleta 🎡"}</button>
+  ${roulette&&!spinning?`<button class="bigbtn" id="accept">Vamos fazer isso! 💕</button>`:""}
+  ${backBtn()}</div>`);
+  bindBack();
+  $("#spin").onclick=()=>{
+    spinning=true;sound("spin");let n=0;
+    const iv=setInterval(()=>{roulette=IDEAS[Math.floor(Math.random()*IDEAS.length)];n++;
+      const el=document.querySelector(".roulette");if(el)el.textContent=roulette[0];
+      if(n>14){clearInterval(iv);spinning=false;sound("win");render()}},110);
+    render();
+  };
+  const acc=$("#accept");if(acc)acc.onclick=()=>{S.gameLog.unshift(`Roleta decidiu: ${roulette[1]} · ${new Date().toLocaleDateString("pt-BR")}`);save();toast("Encontro decidido: "+roulette[1]+" 💕")};
+}
+let battle=null;
+function viewBatalha(){
+  if(!battle||battle.over){
+    const targets=new Set();while(targets.size<5)targets.add(Math.floor(Math.random()*36));
+    battle={targets,shots:new Set(),hits:0,over:false};
+  }
+  shell(`<div class="card"><h2>💘 Batalha de corações</h2><p class="muted">Há 5 corações escondidos. Toque nos quadradinhos para achar todos. Acertos: <b>${battle.hits}/5</b> · Tiros: <b>${battle.shots.size}</b></p>
+  <div class="battle">${Array.from({length:36},(_,i)=>{
+    const shot=battle.shots.has(i),hit=battle.targets.has(i);
+    return `<button class="bcell ${shot?(hit?"hit":"miss"):""}" data-cell="${i}">${shot?(hit?"💖":"💨"):""}</button>`}).join("")}</div>
+  ${battle.over?`<p style="font-weight:900;font-size:18px">🎉 Você achou todos os corações em ${battle.shots.size} tiros!</p><button class="bigbtn gold" id="again">Jogar de novo</button>`:""}
+  ${backBtn()}</div>`);
+  bindBack();
+  const again=$("#again");if(again)again.onclick=()=>{battle=null;render()};
+  document.querySelectorAll("[data-cell]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.cell);if(battle.shots.has(i)||battle.over)return;
+    battle.shots.add(i);
+    if(battle.targets.has(i)){battle.hits++;sound("heart");
+      if(battle.hits===5){battle.over=true;winGame("Batalha de corações");toast("Todos os corações achados! +5 💖")}}
+    else sound("pop");
+    render();
+  });
+}
+let cards=null;
+function viewCartas(){
+  const suits=["💖","🌹","💋","⭐"];
+  const draw=()=>({n:2+Math.floor(Math.random()*13),s:suits[Math.floor(Math.random()*4)]});
+  const label=n=>n===11?"J":n===12?"Q":n===13?"K":n===14?"A":n;
+  shell(`<div class="card"><h2>🃏 Carta do amor</h2><p class="muted">Cada um tira uma carta. A maior vence e ganha corações para o casal.</p>
+  <div style="display:flex;gap:14px;justify-content:center">
+    <div><b>${esc(myName())}</b><div class="playcard">${cards?cards.mine.s:"💕"}<small>${cards?label(cards.mine.n):"?"}</small></div></div>
+    <div><b>${esc(otherName())} (computador)</b><div class="playcard">${cards?cards.theirs.s:"💕"}<small>${cards?label(cards.theirs.n):"?"}</small></div></div>
+  </div>
+  <p style="font-weight:900;font-size:18px;min-height:28px">${cards?esc(cards.msg):""}</p>
+  <button class="bigbtn gold" id="draw">Tirar cartas 🃏</button>
+  ${backBtn()}</div>`);
+  bindBack();
+  $("#draw").onclick=()=>{
+    const mine=draw(),theirs=draw();let msg;
+    if(mine.n>theirs.n){msg=`🎉 ${myName()} venceu essa rodada!`;winGame("Carta do amor",3)}
+    else if(mine.n<theirs.n){msg=`💕 ${otherName()} venceu essa. Revanche?`;S.scores[other()]++;save();sound("pop")}
+    else{msg="💖 Empate de amor! Tirem de novo.";sound("heart")}
+    cards={mine,theirs,msg};render();
+  };
+}
+
+async function uploadPhoto(file){
+  const img=await createImageBitmap(file);
+  const scale=Math.min(1,1100/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  const data=c.toDataURL("image/jpeg",.82);
+  const r=await api("/api/photo",{method:"POST",body:JSON.stringify({data})});
+  return r.id;
+}
+function viewAlbum(){
+  const cd=countdown();
+  shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos dos encontros, só para vocês dois. Elas também entram no jogo da memória.</p>
+  ${cd?`<p style="font-weight:900">⏳ ${cd.diff>0?`Faltam ${cd.diff} dias para ${esc(cd.label)}`:`Hoje é ${esc(cd.label)}! 🎉`}</p>`:""}
+  <label>Legenda da foto</label><input id="cap" placeholder="Ex.: nosso passeio de domingo">
+  <label>Data</label><input id="pdate" type="date" value="${todayKey()}">
+  <input id="photoFile" type="file" accept="image/*" class="hidden">
+  <button class="bigbtn" id="addPhoto">Enviar foto 📸</button>
+  <div class="album-grid">${S.album.map(a=>`<figure><img src="/api/photo/${esc(a.id)}" alt=""><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(a.date||"")} · por ${esc(S.settings.names[a.from]||"")}</figcaption></figure>`).join("")}</div>
+  ${S.album.length?"":'<p class="muted">Nenhuma foto ainda. Enviem a primeira foto de vocês 💕</p>'}
+  </div>
+  <div class="card"><h3>💬 Recadinhos guardados</h3>
+  ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
+  </div>`);
+  $("#addPhoto").onclick=()=>$("#photoFile").click();
+  $("#photoFile").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    try{toast("Enviando foto... 📸");const id=await uploadPhoto(f);
+      S.album.unshift({id,caption:$("#cap").value.trim(),date:$("#pdate").value,from:me});
+      S.album.sort((a,b)=>(b.date||"").localeCompare(a.date||""));save();sound("heart");toast("Foto guardada no álbum 💕");render();
+    }catch(err){toast(err.message)}
+  };
+}
+function viewCupons(){
+  const all=[...S.coupons];
+  shell(`<div class="card"><h2>🎟️ Cupons de amor</h2><p class="muted">Ganhem cupons completando as missões do dia juntos. Quem usar pede, o outro confirma e cumpre com carinho.</p>
+  ${all.length?all.map(c=>`<div class="coupon ${c.used?"used":""}"><div class="emo">${c.emo}</div><div><b>${esc(c.title)}</b><p>${esc(c.desc)}</p><p>${c.used?"✓ Já usado":c.pendingUse?`⏳ ${esc(S.settings.names[c.pendingUse])} quer usar, esperando confirmação`:`Ganho: ${esc(c.from||"do casal")}`}</p></div>
+    ${!c.used&&!c.pendingUse?`<button data-use="${c.id}">Usar</button>`:""}
+    ${c.pendingUse&&c.pendingUse!==me?`<button data-confirm="${c.id}">Confirmar 💕</button>`:""}
+    ${c.pendingUse===me?`<button data-cancel="${c.id}">Cancelar</button>`:""}
+  </div>`).join(""):'<p class="muted">Nenhum cupom ainda. Completem as missões de hoje juntos para ganhar o primeiro 🎟️</p>'}
+  </div>
+  <div class="card"><h3>✏️ Criar cupom de vocês</h3>
+    <label>Nome do vale</label><input id="cTitle" placeholder="Ex.: Vale escolher o restaurante">
+    <label>Descrição</label><input id="cDesc" placeholder="Como funciona esse vale">
+    <button class="bigbtn gold" id="createCoupon">Criar cupom 🎟️</button>
+  </div>`);
+  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const c=S.coupons.find(x=>x.id===b.dataset.use);c.pendingUse=me;save();sound("pop");toast("Pedido enviado para "+otherName()+" confirmar 💕");render()});
+  document.querySelectorAll("[data-confirm]").forEach(b=>b.onclick=()=>{const c=S.coupons.find(x=>x.id===b.dataset.confirm);c.used=true;c.pendingUse=null;save();sound("win");toast("Cupom confirmado! Agora é cumprir com amor 💖");render()});
+  document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const c=S.coupons.find(x=>x.id===b.dataset.cancel);c.pendingUse=null;save();render()});
+  $("#createCoupon").onclick=()=>{
+    const t=$("#cTitle").value.trim();if(!t)return toast("Dê um nome ao vale 🎟️");
+    S.coupons.unshift({id:Date.now()+"",emo:"💝",title:t,desc:$("#cDesc").value.trim()||"Um vale criado por vocês.",owner:"casal",used:false,pendingUse:null,from:"criado por "+myName()});
+    save();sound("heart");toast("Cupom criado 🎟️");render();
+  };
+}
+function viewEncontros(){
+  shell(`<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
+  ${IDEAS.map((idea,i)=>{
+    const votes=S.votes[i]||[];const mine=votes.includes(me);
+    return `<div class="idea"><div class="emo">${idea[0]}</div><div><b>${esc(idea[1])}</b><p>${esc(idea[2])}</p><p>${idea[3]==="casa"?"🏠 em casa":"🌆 na rua"} · ${idea[4]==="barato"?"💚 barato":"✨ especial"}${votes.length?` · 💕 ${votes.map(v=>esc(S.settings.names[v])).join(" e ")}`:""}</p></div>
+    <button class="vote ${mine?"on":""}" data-vote="${i}">${mine?"💖 Quero":"Quero"}</button></div>`}).join("")}
+  <button class="bigbtn gold" id="goRoulette">🎡 Desempatar na roleta</button></div>`);
+  document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{
+    const i=b.dataset.vote;S.votes[i]=S.votes[i]||[];
+    if(S.votes[i].includes(me))S.votes[i]=S.votes[i].filter(x=>x!==me);else{S.votes[i].push(me);sound("heart");
+      if(S.votes[i].length===2)toast("Vocês dois querem: "+IDEAS[i][1]+" 💕")}
+    save();render();
+  });
+  $("#goRoulette").onclick=()=>{view="jogo-roleta";render()};
+}
+function viewPainel(){
+  if(me!=="felipe"){view="inicio";return render()}
+  const st=S.settings;
+  shell(`<div class="card"><h2>⚙️ Painel do Felipe</h2><p class="muted">Ajuste o cantinho de vocês sem mexer em código.</p>
+  <label>Seu nome</label><input id="nFelipe" value="${esc(st.names.felipe)}">
+  <label>Nome dela</label><input id="nJoice" value="${esc(st.names.joice)}">
+  <label>Data de início do namoro</label><input id="startDate" type="date" value="${esc(st.startDate)}">
+  <label>Próxima data especial</label><input id="specialLabel" placeholder="Ex.: nosso aniversário de namoro" value="${esc(st.nextSpecial.label)}">
+  <label>Data</label><input id="specialDate" type="date" value="${esc(st.nextSpecial.date)}">
+  <label>Corações por missão</label><input id="missionHearts" type="number" min="1" max="100" value="${st.missionHearts||10}">
+  <label>Bônus por completar juntos</label><input id="bonusHearts" type="number" min="1" max="200" value="${st.bonusHearts||20}">
+  <input id="coupleFile" type="file" accept="image/*" class="hidden">
+  <button class="bigbtn soft" id="couplePhotoBtn">📸 Foto do casal na tela inicial</button>
+  <button class="bigbtn" id="saveSettings">Salvar ajustes 💕</button></div>
+  <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">Troque o seu código ou o da Joice. Cada um entra com o seu.</p>
+  <label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe">
+  <button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button>
+  <label>Código novo da Joice</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice">
+  <button class="bigbtn soft" id="saveCodeJoice">Trocar código da Joice</button></div>
+  <div class="card"><button class="bigbtn soft" id="logout">Sair do aplicativo</button></div>`);
+  $("#couplePhotoBtn").onclick=()=>$("#coupleFile").click();
+  $("#coupleFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const id=await uploadPhoto(f);S.settings.couplePhoto=id;save();toast("Foto do casal atualizada 💑");render()}catch(err){toast(err.message)}};
+  $("#saveSettings").onclick=()=>{
+    S.settings.names={felipe:$("#nFelipe").value.trim()||"Felipe",joice:$("#nJoice").value.trim()||"Joice"};
+    S.settings.startDate=$("#startDate").value;
+    S.settings.nextSpecial={label:$("#specialLabel").value.trim(),date:$("#specialDate").value};
+    S.settings.missionHearts=Math.max(1,Number($("#missionHearts").value)||10);
+    S.settings.bonusHearts=Math.max(1,Number($("#bonusHearts").value)||20);
+    save();sound("heart");toast("Ajustes salvos 💕");render();
+  };
+  const changeCode=async(profile,input)=>{
+    const code=$(input).value.trim();if(code.length<4)return toast("O código precisa de pelo menos 4 caracteres.");
+    try{await api("/api/code",{method:"POST",body:JSON.stringify({profile,code})});toast("Código trocado 🔑")}catch(e){toast(e.message)}
+  };
+  $("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
+  $("#saveCodeJoice").onclick=()=>changeCode("joice","#codeJoice");
+  $("#logout").onclick=async()=>{await api("/api/logout",{method:"POST"});me=null;S=null;renderLogin()};
+}
+function render(){
+  try{
+    if(!me||!S)return renderLogin();
+    ({inicio:viewInicio,missoes:viewMissoes,jogos:viewJogos,album:viewAlbum,cupons:viewCupons,encontros:viewEncontros,painel:viewPainel,
+      "jogo-memoria":viewMemoria,"jogo-quiz":viewQuiz,"jogo-verdade":viewVerdade,"jogo-roleta":viewRoleta,"jogo-batalha":viewBatalha,"jogo-cartas":viewCartas}[view]||viewInicio)();
+    window.scrollTo(0,0);
+  }catch(e){
+    document.getElementById("app").innerHTML=`<div class="login"><div class="card"><div style="font-size:56px">💕</div><h2>Nosso Cantinho</h2><p class="muted">Algo travou aqui, mas está tudo guardado.</p><button class="bigbtn" onclick="location.reload()">Atualizar e voltar</button></div></div>`;
+  }
+}
+window.addEventListener("error",()=>{});
+heartsBg();load();
+</script>
+</body>
+</html>

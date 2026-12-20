@@ -1,0 +1,1 @@
+{"engines":{"bun":">=1.0.0"},"name":"nosso-cantinho","private":true,"scripts":{"start":"bun server.ts"},"type":"module","version":"1.0.0"}
