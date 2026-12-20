@@ -1365,7 +1365,7 @@ const KR_CPUS = [
 // Escolher e gratis, fica guardado e pode trocar toda corrida. A
 // crianca pode ser "eu" (a boneca do avatar dela); o pai ou a mae
 // escolhe entre os bichinhos e o boneco simples, sem usar o avatar dela.
-const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta"];
+const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta", "neve", "deserto", "tesouro"];
 const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string }> = {
   coruja: { emoji: "🦉", name: "Corujinha", color: "#ff7a59" },
   gato: { emoji: "🐱", name: "Gatinho", color: "#3aa0ff" },
@@ -1375,6 +1375,7 @@ const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string
   tartaruga: { emoji: "🐢", name: "Tartaruguinha", color: "#57b84c" },
   hamster: { emoji: "🐹", name: "Hamster", color: "#f5a623" },
   eu: { emoji: "👧", name: "Eu mesma", color: "#ff5d8f" },
+  pai: { emoji: "👨", name: "Papai", color: "#3aa0ff" },
   boneco: { emoji: "🧑", name: "Boneco", color: "#7c4dff" },
 };
 const KR_OUTFIT_COLORS: Record<string, string> = {
@@ -1383,9 +1384,24 @@ const KR_OUTFIT_COLORS: Record<string, string> = {
 };
 function krValidCharacter(roleId: string, v: any): string {
   const ch = String(v || "");
-  if (ch === "eu") return roleId === "child" ? "eu" : "boneco";
-  if (ch === "boneco") return roleId === "parent" ? "boneco" : "coruja";
-  return KR_CHARACTERS[ch] ? ch : roleId === "parent" ? "gato" : "coruja";
+  if (ch === "eu") return roleId === "child" ? "eu" : "pai";
+  // Avatar do pai/mãe: os dois podem escolher, inclusive ela sozinha.
+  if (ch === "pai" || ch === "boneco") return "pai";
+  return KR_CHARACTERS[ch] && ch !== "boneco" ? ch : roleId === "parent" ? "gato" : "coruja";
+}
+function krParentAvatar(): any {
+  const base = { skin: 1, hair: "curto", hairColor: "castanho", beard: false,
+    outfitColor: "azul", accessory: "", shoes: "branco", made: false };
+  const cur = (state as any).parentAvatar;
+  return { ...base, ...(cur && typeof cur === "object" ? cur : {}) };
+}
+function krParentAvatarSnapshot(): any {
+  const a = krParentAvatar();
+  return { skin: Number(a.skin ?? 1), outfit: "macacao",
+    outfitColor: a.outfitColor || "azul",
+    hair: a.hair === "curto" ? "curto" : a.hair || "curto",
+    hairColor: a.hairColor || "castanho", accessory: a.accessory || "",
+    shoes: "branco", beard: !!a.beard };
 }
 function krAvatarSnapshot(): any {
   const a = state.avatar3d || {};
@@ -1402,8 +1418,8 @@ function krApplyCharacter(racer: any): any {
   racer.character = ch;
   racer.emoji = KR_CHARACTERS[ch].emoji;
   racer.color = KR_CHARACTERS[ch].color;
-  racer.avatar = ch === "eu" ? krAvatarSnapshot() : null;
-  if (ch === "eu") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#ff5d8f";
+  racer.avatar = ch === "eu" ? krAvatarSnapshot() : ch === "pai" ? krParentAvatarSnapshot() : null;
+  if (ch === "eu" || ch === "pai") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#3aa0ff";
   return racer;
 }
 function krCpuRacers(humanCharacter: string): any[] {
@@ -1567,7 +1583,7 @@ function krView(role: string, device = "", preferId = ""): any {
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
     soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
     starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
-    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track },
+    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track, parentAvatar: krParentAvatar() },
     opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
     lapLength: KR_LAP, laps: 3, match: null,
   };
@@ -1693,7 +1709,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "pesquisa-segura-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "pistas-avatar-pais-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -2052,6 +2068,22 @@ const server = Bun.serve({
         return err(role === "parent"
           ? "Os dois celulares estão logados como pai. Num deles, saia e entre com o código da exploradora."
           : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
+      if (path === "/api/kart/parent-avatar" && method === "POST") {
+        if (role !== "parent") return err("Só o pai ou a mãe monta o próprio avatar.", 403);
+        const a = body.parentAvatar || {};
+        const pick = (v: any, list: string[], dflt: string) => list.includes(String(v)) ? String(v) : dflt;
+        (state as any).parentAvatar = {
+          skin: Math.max(0, Math.min(4, Math.floor(Number(a.skin ?? 1)))),
+          hair: pick(a.hair, ["curto", "solto", "cacheado", "coque"], "curto"),
+          hairColor: pick(a.hairColor, ["castanho", "preto", "loiro", "ruivo"], "castanho"),
+          beard: !!a.beard,
+          outfitColor: pick(a.outfitColor, ["azul", "menta", "coral", "roxo", "dourado", "rosa"], "azul"),
+          accessory: pick(a.accessory, ["", "bone", "oculos", "chapeu"], ""),
+          made: true,
+        };
+        save();
+        return json(krView(role, device, m ? m.id : ""));
+      }
       if (path === "/api/kart/start") {
         const mode = body.mode === "solo" ? "solo" : "duo";
         krSaveChoice(role, body);
