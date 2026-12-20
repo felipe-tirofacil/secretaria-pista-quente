@@ -194,3 +194,18 @@ botão flutuante "Peça pro Papai e Mamãe pagar o APP para liberar novas
 aventuras", sem apagar nada, até Felipe mandar liberar novas semanas
 (state.releasedWeeks / state.blocked). Painel do pai/mãe continua
 acessível, sem liberação antecipada nem desbloqueio próprio.
+
+## Lições com historinha e ajuda (20/12/2026)
+
+Português, ciências e História de Cabo Frio deixaram de ser quiz direto:
+cada lição começa com uma historinha curta ensinando o que vai ser
+perguntado (com botão grande de ouvir, respeitando o interruptor de som
+do painel) e a explicação de como funciona; ao responder, a explicação
+aparece na mesma tela e ela só avança tocando em Continuar; ao errar,
+não perde estrela nem moeda e pode tentar de novo aquela pergunta com
+dica da corujinha e a opção tentada riscada. Terminar a lição vale as
+mesmas 10 moedas uma vez por dia (e as estrelas do jogo do dia), sem reprovação
+por nota e sem duplicar prêmio ao refazer. As missões de estudo
+ganharam ouvir a missão, dica da corujinha e ouvir a resposta, sem
+mudar valores nem a aprovação por foto. Versão no `/health`:
+`licoes-cabofrio-20261220`.

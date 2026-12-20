@@ -1527,7 +1527,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "foto-gatinhos-jogar-sozinha-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "licoes-cabofrio-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -2163,8 +2163,17 @@ const server = Bun.serve({
         if (type === "memory") ok = Number(body.pairs) >= 4;
         if (type === "quiz") ok = Number(body.score) >= 3 && Number(body.total) >= 4;
         if (type === "spell") ok = norm(body.word) === norm(def.spellWord);
-        if (["portugues", "ciencias", "cabofrio"].includes(type)) ok = Number(body.score) >= 3 && Number(body.total) >= 4;
-        noteAttempt(["portugues", "ciencias", "cabofrio"].includes(type) ? type : "game", ok, day, ok ? "" : `Jogo ${type}: ${Number(body.score) || 0}/${Number(body.total) || 0}`);
+        // Lições de português, ciências e Cabo Frio (20/12/2026): terminar
+        // a lição vale o prêmio, sem reprovação por nota — ela aprende com
+        // a historinha e com a ajuda ao errar. A estatística do painel
+        // continua honesta: "acerto" da área só com 3 ou mais de 4.
+        let attemptOk = ok;
+        if (["portugues", "ciencias", "cabofrio"].includes(type)) {
+          const score = Number(body.score), total = Number(body.total);
+          ok = total >= 4 && score >= 0 && score <= total;
+          attemptOk = score >= 3;
+        }
+        noteAttempt(["portugues", "ciencias", "cabofrio"].includes(type) ? type : "game", attemptOk, day, attemptOk ? "" : `Jogo ${type}: ${Number(body.score) || 0}/${Number(body.total) || 0}`);
         if (!ok) { save(); return json({ ok: true, correct: false, state }); }
         if (!state.games[day][type]) { state.games[day][type] = true; coins = 10; awardCoins(10); }
         if (type === def.gameOfDay && !d.gameOfDayAwarded) { d.gameOfDayAwarded = true; stars = 5; awardStars(5); }

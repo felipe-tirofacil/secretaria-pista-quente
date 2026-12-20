@@ -723,7 +723,7 @@ ciencias: [
   {q:"Qual animal voa?",fig:"🐦",options:["pássaro","peixe","cachorro"],correct:"pássaro",why:"O pássaro voa com as asas."},
   {q:"De onde vem a chuva?",fig:"🌧️",options:["das nuvens","do mar direto","das árvores"],correct:"das nuvens",why:"A chuva cai das nuvens."},
   {q:"Qual é a cor do céu em dia de sol?",fig:"☀️",options:["azul","verde","rosa"],correct:"azul",why:"O céu de dia é azul!"}],
- [{q:"Quantos patas tem o cachorro?",fig:"🐶",options:["4","2","6"],correct:"4",why:"Cachorro tem 4 patas."},
+ [{q:"Quantas patas tem o cachorro?",fig:"🐶",options:["4","2","6"],correct:"4",why:"Cachorro tem 4 patas."},
   {q:"Onde o peixe vive?",fig:"🐠",options:["na água","na árvore","na areia seca"],correct:"na água",why:"Peixe vive na água e respira nela."},
   {q:"O que a borboleta era antes?",fig:"🦋",options:["uma lagarta","um passarinho","uma abelha"],correct:"uma lagarta",why:"A lagarta vira borboleta!"},
   {q:"Qual animal faz mel?",fig:"🐝",options:["abelha","formiga","gato"],correct:"abelha",why:"A abelha faz o mel."}],
@@ -732,11 +732,11 @@ ciencias: [
   {q:"Quantos dedos temos nas duas mãos?",fig:"🖐️",options:["10","8","12"],correct:"10",why:"São 5 em cada mão: 10 no total."},
   {q:"O que devemos fazer antes de comer?",fig:"🧼",options:["lavar as mãos","correr muito","dormir"],correct:"lavar as mãos",why:"Mãos lavadas espantam os micróbios!"}],
  [{q:"A água do gelo, quando esquenta, vira…",fig:"🧊",options:["água líquida","pedra","areia"],correct:"água líquida",why:"Gelo derrete e vira água."},
-  {q:"Qual fruta nasce em árvore?",fig:"🍎",options:["maçã","morango do chão","uva da videira"],correct:"maçã",why:"A maçã nasce na macieira."},
+  {q:"A maçã nasce onde?",fig:"🍎",options:["na macieira","debaixo da terra","no mar"],correct:"na macieira",why:"A maçã nasce na macieira, a árvore da maçã."},
   {q:"O que a vaca nos dá?",fig:"🐄",options:["leite","ovos","mel"],correct:"leite",why:"A vaca dá leite."},
   {q:"Para crescer forte, o corpo precisa de…",fig:"🥦",options:["comida variada e água","só doces","só refrigerante"],correct:"comida variada e água",why:"Comer de tudo um pouco faz bem!"}],
  [{q:"O sol aparece…",fig:"☀️",options:["de dia","de noite","só no inverno"],correct:"de dia",why:"O sol ilumina o dia."},
-  {q:"A lua aparece no céu…",fig:"🌙",options:["de noite","no almoço","de manhã cedo sempre"],correct:"de noite",why:"A lua brilha à noite."},
+  {q:"A lua aparece no céu…",fig:"🌙",options:["de noite","no almoço","dentro de casa"],correct:"de noite",why:"A lua brilha à noite, quando o céu escurece."},
   {q:"Na estação do verão faz…",fig:"🏖️",options:["calor","muito frio","neve no Brasil"],correct:"calor",why:"Verão é a estação do calor."},
   {q:"O que acontece com muitas árvores no outono?",fig:"🍂",options:["as folhas caem","dão flores de gelo","viram pedra"],correct:"as folhas caem",why:"No outono, muitas folhas caem."}],
  [{q:"O que a árvore nos dá para respirar?",fig:"🌳",options:["oxigênio, o ar limpinho","fumaça","poeira"],correct:"oxigênio, o ar limpinho",why:"As árvores limpam o ar!"},
@@ -764,7 +764,7 @@ cabofrio: [
  [{q:"Para que servia o Forte São Mateus?",fig:"🏰",options:["proteger a entrada da lagoa","guardar brinquedos","ser uma escola"],correct:"proteger a entrada da lagoa",why:"O forte protegia a cidade dos navios inimigos."},
   {q:"O Forte São Mateus é bem antigo. Ele tem mais de…",fig:"🕰️",options:["400 anos","40 anos","4 anos"],correct:"400 anos",why:"O forte foi construído há mais de 400 anos!"},
   {q:"Qual é o bairro mais antigo de Cabo Frio?",fig:"🏘️",options:["Passagem","Centro de São Paulo","Copacabana"],correct:"Passagem",why:"A Passagem é o bairro mais antigo da cidade."},
-  {q:"O forte fica na beira de qual praia?",fig:"🌊",options:["Praia do Forte","Praia do Peró fica longe do forte","Praia de Botafogo"],correct:"Praia do Forte",why:"O Forte São Mateus fica no cantinho da Praia do Forte."}],
+  {q:"O forte fica na beira de qual praia?",fig:"🌊",options:["Praia do Forte","Praia do Peró","Praia de Botafogo"],correct:"Praia do Forte",why:"O Forte São Mateus fica no cantinho da Praia do Forte."}],
  [{q:"Qual lagoa famosa fica em Cabo Frio?",fig:"💧",options:["Lagoa de Araruama","Lagoa Rodrigo de Freitas","Lago Titicaca"],correct:"Lagoa de Araruama",why:"A Lagoa de Araruama é enorme e bem salgada!"},
   {q:"O que se tira da Lagoa de Araruama nas salinas?",fig:"🧂",options:["sal","açúcar","areia colorida"],correct:"sal",why:"Nas salinas, a água da lagoa vira sal."},
   {q:"Como o sal aparece na salina?",fig:"☀️",options:["o sol seca a água e o sal fica","o sal cai do céu","o sal nasce em árvore"],correct:"o sol seca a água e o sal fica",why:"O sol evapora a água e sobra o sal branquinho."},
@@ -849,8 +849,18 @@ for (let n = 8; n <= 28; n++) {
 for (let n = 8; n <= 28; n++) {
   const d = DAYS[n-1];
   const [w0, w1, w2] = d.words;
+  // Escritas erradas de mentirinha, sempre diferentes da certa e entre si
+  // (antes, palavra sem a letra "a" gerava uma opção igual à resposta certa).
+  const trocaVogal = {a:"e",e:"i",i:"e",o:"u",u:"o","á":"a","é":"e","í":"i","ó":"o","ú":"u","â":"a","ê":"e","ô":"o","ã":"a","õ":"o","ç":"s"};
+  let errada1 = w0[1].replace(/[aeiouáéíóúâêôãõç]/i, (c) => {
+    const r = trocaVogal[c.toLowerCase()] || "e";
+    return c === c.toUpperCase() ? r.toUpperCase() : r;
+  });
+  if (errada1 === w0[1]) errada1 = w0[1] + "h";
+  let errada2 = w0[1] + "h";
+  if (errada2 === errada1) errada2 = w0[1] + "s";
   BANKS.portugues.push([
-    {q:"Qual é a escrita certa?",fig:w0[2],options:[w0[1],w0[1].replace(/a/g,"e"),w0[1]+"h"],correct:w0[1],why:"É assim que se escreve: "+w0[1]+"."},
+    {q:"Qual é a escrita certa?",fig:w0[2],options:[w0[1],errada1,errada2],correct:w0[1],why:"É assim que se escreve: "+w0[1]+"."},
     {q:"Qual palavra combina com a figura?",fig:w1[2],options:[w1[1],w0[1],w2[1]],correct:w1[1],why:"A figura é "+w1[1]+"."},
     {q:"A palavra do dia é "+d.word.w+". Ela quer dizer…",fig:"✨",options:[d.word.meaning,"ficar sem fazer nada","correr bem rápido"],correct:d.word.meaning,why:d.word.w+": "+d.word.meaning},
     {q:"Qual palavra começa com a mesma letra de "+w2[1].toUpperCase()+"?",fig:w2[2],options:[w2[1],w0[1].startsWith(w2[1][0])?w1[1]:w0[1],"zebra"],correct:w2[1],why:w2[1]+" começa com "+w2[1][0].toUpperCase()+"."},
@@ -1201,6 +1211,9 @@ if (location.search.includes("atualizar=")) {
 
 function speak(text, lang = "en-US") {
   // Reserva: voz do navegador, só se o arquivo de áudio falhar.
+  // Respeita o interruptor "Som do aplicativo" do painel, como os
+  // outros sons: desligado para a criança, a voz não fala.
+  if (!soundAllowed()) return;
   try {
     speechSynthesis.cancel();
     if (speechSynthesis.resume) speechSynthesis.resume();
@@ -1213,6 +1226,47 @@ function speak(text, lang = "en-US") {
     u.onerror = () => duckMusic(false);
     speechSynthesis.speak(u);
   } catch {}
+}
+// Voz do navegador para textos longos em português (historinha da lição,
+// pergunta e explicação): fala frase por frase, devagar, para a voz não
+// cortar no meio. Respeita o interruptor de som do painel; se estiver
+// desligado, avisa com carinho e ela lê na tela.
+function speakLong(text) {
+  if (!soundAllowed()) {
+    toast("O som está desligado no painel do pai/mãe. 🔇 Você pode ler aqui na tela, sem pressa.");
+    return;
+  }
+  try {
+    speechSynthesis.cancel();
+    if (speechSynthesis.resume) speechSynthesis.resume();
+    const frases = String(text || "").replace(/\s+/g, " ").trim()
+      .match(/[^.!?…]+[.!?…]*/g) || [];
+    const pedacos = [];
+    for (const f of frases) {
+      const s = f.trim();
+      if (!s) continue;
+      if (pedacos.length && (pedacos[pedacos.length - 1] + " " + s).length <= 180) {
+        pedacos[pedacos.length - 1] += " " + s;
+      } else pedacos.push(s);
+    }
+    if (!pedacos.length) return;
+    const voz = speechSynthesis.getVoices().find(v => v.lang && v.lang.toLowerCase().startsWith("pt"));
+    duckMusic(true);
+    pedacos.forEach((pedaco, i) => {
+      const u = new SpeechSynthesisUtterance(pedaco);
+      u.lang = "pt-BR"; u.rate = 0.92;
+      if (voz) u.voice = voz;
+      if (i === pedacos.length - 1) {
+        u.onend = () => duckMusic(false);
+        u.onerror = () => duckMusic(false);
+      }
+      speechSynthesis.speak(u);
+    });
+  } catch {}
+}
+function stopSpeak() {
+  try { speechSynthesis.cancel(); } catch {}
+  duckMusic(false);
 }
 // Áudios curtos próprios (public/audio), para o som sair no iPhone sem
 // depender da voz do navegador. Tocam no toque, com retorno visual.
@@ -1352,9 +1406,27 @@ const ROUTINE_IDS = new Set(["gatinhos-manha", "gatinhos-noite", "acordar-10h",
 // para aprovação e repetição semanal, como as tarefinhas de rotina.
 const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
 let revealedStudy = new Set();
+let hintedStudy = new Set();
+const studyKey = (id) => day + ":" + id;
 function toggleReveal(id) {
-  if (revealedStudy.has(id)) revealedStudy.delete(id); else revealedStudy.add(id);
+  const k = studyKey(id);
+  if (revealedStudy.has(k)) revealedStudy.delete(k); else revealedStudy.add(k);
   renderApp();
+}
+function toggleStudyHint(id) {
+  const k = studyKey(id);
+  if (hintedStudy.has(k)) hintedStudy.delete(k); else hintedStudy.add(k);
+  renderApp();
+}
+const STUDY_HINTS = {
+  "pergunta-misteriosa": "Pense no que você já viu na natureza e desenhe o seu chute, do seu jeito. Depois confira a resposta e compare com o seu desenho: mudar de ideia aprendendo é uma vitória!",
+  "detetive-historia": "Leia a pista devagarinho e pense nos lugares da sua cidade e na historinha de hoje. Desenhe o lugar da pista e conte ao papai o que você descobriu.",
+  "matematica-vida-real": "Desenhe bolinhas ou risquinhos no papel e conte devagar, um por um. Você pode usar os dedos também, sem pressa nenhuma!",
+};
+function hearStudyMission(id, part) {
+  const m = homeMissions(day).find(x => x.id === id);
+  if (!m) return;
+  speakLong(part === "reveal" ? `Resposta: ${m.reveal || ""}` : `${m.title}. ${m.desc || ""}`);
 }
 function dayStars(n) {
   const d = dayState(n);
@@ -3621,7 +3693,8 @@ function viewHistory() {
   const d = dayData(day), st = dayState(day);
   const timeline = DAYS.slice(0, day).map(x => x.history.event);
   return `${pageHead("#2ec4a6", esc(d.history.title), "")}
-  <div class="card" style="padding:20px"><p style="font-size:18px;font-weight:600;line-height:1.6;margin:0">${esc(d.history.text)}</p></div>
+  <div class="card" style="padding:20px"><p style="font-size:18px;font-weight:600;line-height:1.6;margin:0">${esc(d.history.text)}</p>
+    <p></p><button class="btn big soft" onclick="speakLong(dayData(day).history.text)">🔊 Ouvir a historinha</button></div>
   <div class="card" style="padding:20px">
     <h3 style="margin-top:0">🕰️ Linha do tempo</h3>
     <div class="timeline">${timeline.map(([when, label], i) => `<div><b>${esc(when)}</b> — ${esc(label)}</div>`).join("")}</div>
@@ -3824,7 +3897,8 @@ async function submitMission(kind, missionId) {
 // Cartão de missão com foto e aprovação do pai (casa e estudo).
 function missionCard(m, color, btnStyle) {
   const slot = homeSlot(day, m.id), key = `home:${day}:${m.id}`;
-  const showReveal = m.reveal && (revealedStudy.has(m.id) || slot.status === "waiting" || slot.status === "approved");
+  const isStudy = STUDY_IDS.has(m.id);
+  const showReveal = m.reveal && (revealedStudy.has(studyKey(m.id)) || slot.status === "waiting" || slot.status === "approved");
   return `<div class="card" style="padding:20px">
     <div style="display:flex;align-items:center;gap:10px">
       <h3 style="margin:0;flex:1">${esc(m.icon)} ${esc(m.title)}</h3>
@@ -3832,9 +3906,17 @@ function missionCard(m, color, btnStyle) {
     </div>
     ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
     ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta todo dia</span></p>` : ""}
+    ${isStudy ? `<div class="safety" style="background:#f0e6ff;color:#33244d">🦉 <b>Como fazer:</b> primeiro tente do seu jeito — chute, desenhe ou resolva no papel.
+      Errar o chute não tira estrela: o que vale é tentar e mandar a foto para o papai ver.</div>
+    <p></p>
+    <button class="btn big soft" onclick="hearStudyMission('${m.id}','desc')">🔊 Ouvir a missão</button>
+    <p></p>
+    <button class="btn big soft" onclick="toggleStudyHint('${m.id}')">🦉 Preciso de uma dica</button>
+    ${hintedStudy.has(studyKey(m.id)) ? `<p></p><div class="safety" style="background:#fff1d9;color:#7a4d03">💡 <b>Dica da corujinha:</b> ${esc(STUDY_HINTS[m.id] || "Tente do seu jeito, sem pressa. Você consegue!")}</div>` : ""}` : ""}
     ${m.reveal ? (showReveal
-      ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
-      : `<p><button class="btn soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
+      ? `<p></p><div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>
+         <p></p><button class="btn big soft" onclick="hearStudyMission('${m.id}','reveal')">🔊 Ouvir a resposta</button>`
+      : `<p><button class="btn big soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
     ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
     ${photoBlock(key, slot, color)}
     ${slot.status === "pending" || slot.status === "redo" ? `<p></p>
@@ -4031,67 +4113,220 @@ async function checkSpell() {
   }
 }
 
-// ---------- Joguinhos de português, ciências e Cabo Frio ----------
+// ---------- Lições de português, ciências e Cabo Frio ----------
+// Antes era um quiz direto: a criança caía nas perguntas sem historinha,
+// a explicação aparecia embaixo da pergunta seguinte (e sumia na última)
+// e precisava acertar 3 de 4, senão só restava repetir o mesmo quiz.
+// Agora cada lição ensina antes de perguntar: historinha curta com botão
+// de ouvir, exemplo de como funciona, explicação na mesma tela ao
+// responder e, ao errar, ajuda gentil para tentar de novo aquela
+// pergunta. Errar não tira estrela nem moeda e terminar a lição vale o
+// mesmo prêmio de antes, uma vez por dia (o servidor continua cuidando
+// de não duplicar).
 const SUBJECT_INFO = {
-  portugues: { title: "📝 Português divertido", color: "#9b5de5", intro: "Ortografia, sílabas, palavras novas e caça-palavras!" },
-  ciencias: { title: "🔬 Ciências curiosas", color: "#2ec4a6", intro: "Animais, plantas, corpo, água, sol e natureza!" },
-  cabofrio: { title: "🏖️ História de Cabo Frio", color: "#3aa0ff", intro: "Descubra os segredos da sua cidade!" },
+  portugues: { title: "📝 Português divertido", color: "#9b5de5", intro: "Ortografia, sílabas, palavras novas e caça-palavras!",
+    storyStart: "Hoje a gente vai brincar com as palavras. Preste atenção nestes segredinhos, que eles vão aparecer nas perguntas." },
+  ciencias: { title: "🔬 Ciências curiosas", color: "#2ec4a6", intro: "Animais, plantas, corpo, água, sol e natureza!",
+    storyStart: "Hoje a gente vai descobrir segredos da natureza e do nosso corpo. Preste atenção nestes segredinhos, que eles vão aparecer nas perguntas." },
+  cabofrio: { title: "🏖️ História de Cabo Frio", color: "#3aa0ff", intro: "Descubra os segredos da sua cidade!",
+    storyStart: "Vou te contar os segredos da sua cidade, Cabo Frio. Preste atenção nesta historinha, que ela vai aparecer nas perguntas." },
 };
+const huntWordOfDay = () => PT_HUNT[(day - 1) % PT_HUNT.length];
+// Historinha da lição, montada do que cada pergunta vai cobrar (o "why"
+// de cada uma) em linguagem simples, para ela aprender antes de responder.
+function subjectStory(type, qs) {
+  const partes = [SUBJECT_INFO[type].storyStart];
+  // Nas Semanas 2 a 4, a primeira pergunta de Cabo Frio é a da historinha
+  // do dia: ela entra inteira aqui, para a lição ensinar antes de cobrar.
+  if (type === "cabofrio" && day >= 8) partes.push(dayData(day).history.text);
+  const vistos = new Set();
+  for (const q of qs) {
+    let frase = String(q.why || "").trim();
+    if (!frase || vistos.has(frase)) continue;
+    vistos.add(frase);
+    if (!/[.!?…]$/.test(frase)) frase += ".";
+    partes.push(frase);
+  }
+  if (type === "portugues") {
+    const w = huntWordOfDay();
+    partes.push(`No fim tem um caça-palavras: a palavra escondida é ${w}, que se escreve ${w.split("").join("-")}. Você vai tocar nas letras dela na ordem, da esquerda para a direita.`);
+  }
+  partes.push("Pronto! Agora você já sabe os segredos da lição de hoje.");
+  return partes.join(" ");
+}
 function startSubjectGame(type) {
+  stopSpeak();
   const qs = BANKS[type][day - 1].map(q => ({ ...q, options: shuffle(q.options) }));
-  subject = { type, qs: type === "portugues" ? qs.slice(0, 3) : qs, idx: 0, score: 0, hunt: null };
+  const lessonQs = type === "portugues" ? qs.slice(0, 3) : qs;
+  subject = {
+    type, qs: lessonQs, idx: 0, score: 0, hunt: null,
+    phase: "story", story: subjectStory(type, lessonQs),
+    tries: 0, wrongChoices: [], eliminated: [], hint: false,
+    feedback: null, finished: false, helpedCount: 0,
+  };
+  drawSubjectStory();
+}
+function drawSubjectStory() {
+  const info = SUBJECT_INFO[subject.type];
+  gameArea(`<div class="card"><h2>${info.title}</h2>
+    <p class="muted"><b>Primeiro, a historinha. Depois, as perguntas.</b></p>
+    <div class="safety" style="background:#f0e6ff;color:#33244d;font-size:19px;line-height:1.6">📖 ${esc(subject.story)}</div>
+    <p></p>
+    <button class="btn big soft" onclick="speakLong(subject.story)">🔊 Ouvir a historinha</button>
+    <p class="center" style="font-weight:700">Como funciona: depois de ouvir ou ler, toque na resposta certa. 👆
+    Se errar, não tem problema: eu te ajudo e você tenta de novo. Errar não tira estrela nem moeda!</p>
+    <button class="btn big green" onclick="beginSubjectQuestions()">Começar as perguntas ▶</button>
+  </div>`);
+}
+function beginSubjectQuestions() {
+  stopSpeak();
+  subject.phase = "question";
   drawSubject();
 }
-function drawSubject(feedback = "") {
+function subjectTotal() { return 4; }
+function drawSubject() {
   const info = SUBJECT_INFO[subject.type];
-  if (subject.idx < subject.qs.length) {
-    const q = subject.qs[subject.idx];
-    const total = subject.type === "portugues" ? 4 : subject.qs.length;
-    gameArea(`<div class="card"><h2>${info.title}</h2>
-      <p class="muted">Pergunta ${subject.idx + 1} de ${total} · Acertos: ${subject.score}</p>
-      <div class="bar"><i style="width:${subject.idx / total * 100}%;background:${info.color}"></i></div>
-      <p class="center" style="font-size:64px;margin:10px 0 0">${q.fig}</p>
-      <h3 class="center">${esc(q.q)}</h3>
-      ${q.options.map(o => `<button class="opt" onclick="answerSubject('${esc(o).replace(/'/g, "\\'")}')">${esc(o)}</button>`).join("")}
-      ${feedback ? `<p class="center"><b>${esc(feedback)}</b></p>` : ""}</div>`);
-    return;
+  if (subject.idx >= subject.qs.length) {
+    if (subject.type === "portugues" && !subject.hunt) return startHunt();
+    return finishSubject();
   }
-  if (subject.type === "portugues" && !subject.hunt) return startHunt();
-  finishSubject();
+  const q = subject.qs[subject.idx];
+  const total = subjectTotal();
+  const fb = subject.phase === "feedback" ? subject.feedback : null;
+  gameArea(`<div class="card"><h2>${info.title}</h2>
+    <p class="muted">Pergunta ${subject.idx + 1} de ${total} · Você já conseguiu: ${subject.score}</p>
+    <div class="bar"><i style="width:${subject.idx / total * 100}%;background:${info.color}"></i></div>
+    <p class="center" style="font-size:64px;margin:10px 0 0">${q.fig}</p>
+    <h3 class="center">${esc(q.q)}</h3>
+    ${fb ? "" : `<button class="btn big soft" onclick="hearSubjectQuestion()">🔊 Ouvir a pergunta</button>
+    <p class="center" style="font-weight:700">Toque na resposta certa 👆</p>`}
+    ${subject.hint && !fb ? `<div class="safety" style="background:#f0e6ff;color:#33244d">🦉 <b>Dica da corujinha:</b> ${esc(q.why)} Eu risquei a resposta que você já tentou. Agora escolha entre as outras duas!</div><p></p>` : ""}
+    ${q.options.map(o => {
+      const isWrong = subject.wrongChoices.includes(o) || subject.eliminated.includes(o);
+      const isRight = fb && fb.showCorrect && o === q.correct;
+      const cls = isRight ? "opt right" : isWrong ? "opt wrong" : "opt";
+      const style = isWrong && !isRight ? ' style="opacity:.45;text-decoration:line-through"' : "";
+      const mark = isRight ? "✅ " : isWrong ? "❌ " : "";
+      return `<button class="${cls}"${style} ${fb || isWrong ? "disabled" : ""} onclick="answerSubject('${esc(o).replace(/'/g, "\\'")}')">${mark}${esc(o)}</button>`;
+    }).join("")}
+    ${fb ? subjectFeedbackHTML(q, fb) : ""}
+  </div>`);
+}
+function subjectFeedbackHTML(q, fb) {
+  if (fb.ok) {
+    return `<div class="safety" style="background:#eafff3;color:#0d7a4a;font-size:19px">
+      🎉 <b>${fb.helped ? "Isso! Você conseguiu com ajuda, e isso também é aprender!" : "Acertou! Muito bem!"}</b><br>${esc(q.why)}</div>
+      <p></p>
+      <button class="btn big soft" onclick="speakLong(subject.qs[subject.idx].why)">🔊 Ouvir a explicação</button>
+      <p></p>
+      <button class="btn big green" onclick="nextSubject()">Continuar ➜</button>`;
+  }
+  if (fb.canRetry) {
+    return `<div class="safety" style="background:#fff1d9;color:#7a4d03;font-size:19px">
+      💪 <b>Quase! Errar faz parte de aprender e não tira estrela nem moeda.</b><br>
+      Vamos pensar juntas: ${esc(q.why)}</div>
+      <p></p>
+      <button class="btn big green" onclick="retrySubjectWithHelp()">Tentar de novo com ajuda 💪</button>
+      <p></p>
+      <button class="btn big soft" onclick="nextSubject()">Continuar para a próxima ➜</button>`;
+  }
+  return `<div class="safety" style="background:#fff1d9;color:#7a4d03;font-size:19px">
+    💛 <b>Tudo bem! Agora você já sabe:</b> a resposta certa é “${esc(q.correct)}”.<br>${esc(q.why)}</div>
+    <p></p>
+    <button class="btn big soft" onclick="speakLong(subject.qs[subject.idx].why)">🔊 Ouvir a explicação</button>
+    <p></p>
+    <button class="btn big green" onclick="nextSubject()">Continuar ➜</button>`;
+}
+function hearSubjectQuestion() {
+  const q = subject.qs[subject.idx];
+  const letras = ["primeira", "segunda", "terceira", "quarta"];
+  const opcoes = q.options
+    .filter(o => !subject.wrongChoices.includes(o) && !subject.eliminated.includes(o))
+    .map((o, i) => `A ${letras[i] || ""} resposta é: ${o}.`).join(" ");
+  speakLong(`Pergunta: ${q.q} ${opcoes} Toque na resposta certa.`);
 }
 function answerSubject(choice) {
+  if (!subject || subject.phase !== "question") return;
   const q = subject.qs[subject.idx];
+  if (subject.wrongChoices.includes(choice) || subject.eliminated.includes(choice)) return;
   const ok = choice === q.correct;
-  if (ok) subject.score++;
-  else post("/api/attempt", { day, area: subject.type, correct: false, detail: q.q }).catch(() => {});
+  subject.tries++;
+  if (ok) {
+    subject.score++;
+    if (subject.tries > 1) subject.helpedCount++;
+    sfx("correct");
+    subject.feedback = { ok: true, helped: subject.tries > 1, showCorrect: true, canRetry: false };
+  } else {
+    subject.wrongChoices.push(choice);
+    sfx("wrong");
+    post("/api/attempt", { day, area: subject.type, correct: false, detail: q.q }).catch(() => {});
+    // Na primeira errada ela pode tentar de novo com ajuda; se errar de
+    // novo já com ajuda, a resposta certa aparece explicada, sem parede.
+    subject.feedback = { ok: false, helped: subject.tries > 1, showCorrect: subject.tries >= 2, canRetry: subject.tries < 2 };
+  }
+  subject.phase = "feedback";
+  drawSubject();
+}
+function retrySubjectWithHelp() {
+  // Ajuda de verdade, sem entregar a resposta: a opção que ela tentou
+  // fica riscada e eliminada, e a dica da corujinha ensina de novo, para
+  // ela escolher entre as outras duas e terminar a lição aprendendo.
+  subject.hint = true;
+  subject.feedback = null;
+  subject.phase = "question";
+  drawSubject();
+}
+function nextSubject() {
+  stopSpeak();
   subject.idx++;
-  drawSubject(ok ? `🎉 Acertou! ${q.why}` : `A resposta certa era “${q.correct}”. ${q.why}`);
+  subject.tries = 0;
+  subject.wrongChoices = [];
+  subject.eliminated = [];
+  subject.hint = false;
+  subject.feedback = null;
+  subject.phase = "question";
+  drawSubject();
 }
 // Caça-palavras simples: toque nas letras na ordem, da esquerda para a direita
 function startHunt() {
-  const word = PT_HUNT[day - 1];
-  const cols = 6, rows = 5;
+  const word = huntWordOfDay();
+  const cols = Math.max(6, word.length), rows = 5;
   const letters = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
   const grid = Array.from({ length: rows * cols }, () => letters[Math.floor(Math.random() * letters.length)]);
   const row = Math.floor(Math.random() * rows);
   const col = Math.floor(Math.random() * (cols - word.length + 1));
   const cells = [];
   for (let i = 0; i < word.length; i++) { const idx = row * cols + col + i; grid[idx] = word[i]; cells.push(idx); }
-  subject.hunt = { word, grid, cells, picked: [], done: false };
-  drawHunt(`Encontre a palavra ${word} 🔎 Toque nas letras na ordem, da esquerda para a direita.`);
+  subject.hunt = { word, grid, cells, cols, picked: [], done: false, hint: false };
+  subject.phase = "hunt";
+  drawHunt(`Encontre a palavra ${word} 🔎 Toque nas letras na ordem, da esquerda para a direita: ${word.split("").join("-")}.`);
 }
 function drawHunt(msg) {
   const h = subject.hunt;
   gameArea(`<div class="card"><h2>📝 Português divertido</h2>
-    <p class="muted">Último desafio · Acertos: ${subject.score}</p>
+    <p class="muted">Último desafio · Você já conseguiu: ${subject.score}</p>
     <p class="center"><b>${esc(msg)}</b></p>
-    <div class="hunt">${h.grid.map((ch, i) => {
+    ${h.done ? "" : `<button class="btn big soft" onclick="speakLong('Encontre a palavra ${h.word}. Toque nas letras na ordem: ${h.word.split("").join(", ")}.')">🔊 Ouvir a palavra</button>
+    <p></p>
+    <button class="btn big soft" onclick="huntHelp()">🦉 Preciso de ajuda</button>`}
+    <div class="hunt" style="grid-template-columns:repeat(${h.cols},1fr)">${h.grid.map((ch, i) => {
       const sel = h.picked.includes(i);
       const found = h.done && h.cells.includes(i);
-      return `<button class="${found ? "found" : sel ? "sel" : ""}" onclick="pickHunt(${i})">${ch}</button>`;
+      const hintCell = h.hint && !h.done && i === h.cells[h.picked.length];
+      return `<button class="${found ? "found" : sel ? "sel" : ""}"${hintCell ? ' style="outline:4px solid #ff5d8f;outline-offset:2px"' : ""} onclick="pickHunt(${i})">${ch}</button>`;
     }).join("")}</div>
     <p class="center" style="font-size:24px;font-weight:900;letter-spacing:4px">${h.picked.map(i => h.grid[i]).join("") || "…"}</p>
+    ${h.done ? `<div class="safety" style="background:#eafff3;color:#0d7a4a;font-size:19px">🎉 <b>Você achou ${esc(h.word)}!</b> A palavra se escreve ${h.word.split("").join("-")}.</div>
+    <p></p>
+    <button class="btn big green" onclick="finishSubject()">Continuar ➜</button>` : ""}
   </div>`);
+}
+function huntHelp() {
+  const h = subject.hunt;
+  if (!h || h.done) return;
+  h.hint = true;
+  const proxima = h.word[h.picked.length];
+  drawHunt(`A corujinha marcou a próxima letra para você: é a letra ${proxima} de ${h.word}. Toque nela! 🦉`);
 }
 function pickHunt(i) {
   const h = subject.hunt;
@@ -4099,26 +4334,37 @@ function pickHunt(i) {
   const expected = h.cells[h.picked.length];
   if (i === expected) {
     h.picked.push(i);
+    h.hint = false;
     if (h.picked.length === h.word.length) {
       h.done = true;
       subject.score++;
+      sfx("correct");
       drawHunt(`🎉 Você achou ${h.word}!`);
-      setTimeout(finishSubject, 1300);
       return;
     }
-    drawHunt(`Isso! Continue procurando ${h.word} 🔎`);
+    drawHunt(`Isso! Continue procurando ${h.word} 🔎 A próxima letra é ${h.word[h.picked.length]}.`);
   } else {
     h.picked = i === h.cells[0] ? [i] : [];
-    drawHunt(`Ops! Comece pela primeira letra de ${h.word} e siga para a direita. 💪`);
+    sfx("wrong");
+    drawHunt(`Ops! Sem problema, errar não tira nada. 💪 Comece pela primeira letra de ${h.word}, a letra ${h.word[0]}, e siga para a direita. Se quiser, toque em "Preciso de ajuda".`);
   }
 }
 async function finishSubject() {
-  const total = 4, passed = subject.score >= 3;
+  if (!subject || subject.finished) return;
+  subject.finished = true;
+  stopSpeak();
+  const total = subjectTotal();
   const info = SUBJECT_INFO[subject.type];
-  gameArea(`<div class="card center"><h2>${passed ? "🏆 Muito bem!" : "💪 Quase lá!"}</h2>
-    <p>${info.title}: você acertou <b>${subject.score} de ${total}</b>.</p>
-    ${passed ? "" : `<button class="btn big" onclick="startSubjectGame('${subject.type}')">Tentar de novo 🔁</button>`}</div>`);
-  if (passed) { const r = await finishGame(subject.type, { score: subject.score, total }); if (r) setTimeout(renderApp, 1500); }
+  const type = subject.type, score = subject.score;
+  gameArea(`<div class="card center"><h2>🏆 Você terminou a lição!</h2>
+    <p style="font-size:19px">${info.title}: você conseguiu <b>${score} de ${total}</b>${subject.helpedCount ? ", com a ajuda da corujinha quando precisou. Pedir ajuda também é aprender! 🦉" : ". Que orgulho! 🎉"}</p>
+    <p class="muted" style="font-weight:700">Terminando a lição, as moedinhas chegam uma vez por dia. Fazer de novo não duplica o prêmio, mas pode rever quando quiser.</p>
+    <button class="btn big green" onclick="renderApp()">Voltar para os jogos 🎮</button>
+    <p></p>
+    <button class="btn big soft" onclick="startSubjectGame('${type}')">Fazer de novo 🔁</button></div>`);
+  // Terminar a lição vale o mesmo de antes, sem reprovação: o servidor
+  // concede as moedas (e as estrelas do jogo do dia) uma única vez.
+  await finishGame(type, { score, total });
 }
 
 // ---------- Prêmios, medalhas e lojinha ----------
