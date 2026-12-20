@@ -440,7 +440,22 @@
   .kr-btn.gas.on{background:#ffc531}
   .kr-btn.small{width:56px;height:56px;font-size:21px}
   .kr-btn.small small{font-size:9px}
-  .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:66px;height:66px;font-size:30px}
+  .kr-pick{margin:14px 0 4px;text-align:left}
+  .kr-pick h3{margin:10px 0 8px;font-size:19px;text-align:center}
+  .kr-pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+  .kr-pick-grid.tracks{grid-template-columns:repeat(2,1fr)}
+  .kr-pick-card{border:3px solid #e6defc;background:#fff;border-radius:18px;padding:10px 4px 8px;font:inherit;font-weight:900;font-size:13px;color:#4a3f78;cursor:pointer;text-align:center;line-height:1.15}
+  .kr-pick-card .em{display:block;font-size:32px;line-height:1.1}
+  .kr-pick-card small{display:block;font-size:11px;color:#6f6390;font-weight:800;margin-top:2px}
+  .kr-pick-card.sel{border-color:#ff5d8f;background:#fff0f5;box-shadow:0 4px 0 #f3b8cd}
+  .kr-pick-card.eu{background:linear-gradient(135deg,#fff0f5,#efe7ff)}
+  .kr-pick-card.eu.sel{border-color:#9b5de5}
+  .kr-pick-card:disabled{opacity:.75;cursor:default}
+  .kr-pick-card svg{display:block;margin:4px auto 2px}
+  .kr-kart-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #d9d2f2}
+  .kr-items{display:flex;gap:8px}
+  .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:64px;height:64px;font-size:25px}
+  .kr-btn.item.back{background:linear-gradient(160deg,rgba(124,92,255,.95),rgba(72,52,212,.95))}
   .kr-btn.item small{font-size:9px}
   .kr-btn.item:disabled{opacity:.4}
   .kr-map{position:absolute;top:calc(192px + env(safe-area-inset-top));right:10px;width:86px;height:66px;border-radius:14px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
@@ -1040,36 +1055,95 @@ function krNoise(dur, freq, vol, at) {
   src.connect(f); f.connect(g); g.connect(sfxGain);
   src.start(t0); src.stop(t0 + dur + 0.05);
 }
-// Trilha: caixinha de música em Dó maior (C - Am - F - G), andamento calmo,
-// loop contínuo agendado nota a nota, sem corte seco entre voltas.
-const MUSIC_BARS = [
-  { bass: 48, pad: [60, 64, 67], mel: [76, 79, 84, 79] },
-  { bass: 45, pad: [57, 60, 64], mel: [76, 81, 84, 81] },
-  { bass: 41, pad: [53, 57, 60], mel: [77, 81, 84, 81] },
-  { bass: 43, pad: [55, 59, 62], mel: [74, 79, 83, 79] },
-];
-const MUSIC_STEP = 60 / 76 / 2; // colcheia a 76 bpm
+// Musiquinhas do aplicativo (20/12/2026): Felipe enjoou da antiga, entao
+// entraram tres novas suaves, todas nossas e geradas no aparelho, com
+// volta longa e melodia variando para nao enjoar rapido. A nova
+// caixinha de musica e o padrao; a antiga continua como opcao no
+// painel, junto de pianinho da manha, violaozinho calmo e desligada.
+// A escolha fica guardada por perfil (S.musicChoice). A musiquinha da
+// corrida e outra e continua sozinha durante a corrida.
+const MUSIC_TRACKS = {
+  caixinha: { step: 60 / 72 / 2, style: "caixinha", bars: [
+    { bass: 43, pad: [55, 59, 62], mel: [74, 0, 71, 74, 79, 0, 74, 71] },
+    { bass: 40, pad: [52, 55, 59], mel: [76, 0, 74, 71, 72, 0, 71, 0] },
+    { bass: 36, pad: [48, 52, 55], mel: [72, 0, 76, 79, 76, 0, 72, 0] },
+    { bass: 38, pad: [50, 54, 57], mel: [74, 0, 71, 69, 71, 0, 0, 0] },
+    { bass: 43, pad: [55, 59, 62], mel: [79, 0, 76, 74, 71, 0, 74, 0] },
+    { bass: 40, pad: [52, 55, 59], mel: [76, 0, 79, 81, 79, 0, 76, 74] },
+    { bass: 45, pad: [57, 60, 64], mel: [76, 0, 72, 74, 76, 0, 72, 0] },
+    { bass: 38, pad: [50, 54, 57], mel: [74, 0, 71, 74, 71, 0, 0, 0] },
+  ] },
+  pianinho: { step: 60 / 66 / 2, style: "pianinho", bars: [
+    { bass: 41, pad: [53, 57, 60], mel: [72, 0, 0, 69, 0, 65, 0, 0] },
+    { bass: 46, pad: [58, 62, 65], mel: [70, 0, 0, 74, 0, 72, 0, 0] },
+    { bass: 43, pad: [55, 58, 62], mel: [74, 0, 0, 70, 0, 67, 0, 0] },
+    { bass: 36, pad: [48, 52, 55], mel: [72, 0, 0, 69, 0, 0, 0, 0] },
+    { bass: 41, pad: [53, 57, 60], mel: [77, 0, 0, 74, 0, 72, 0, 69] },
+    { bass: 38, pad: [50, 53, 57], mel: [74, 0, 0, 72, 0, 69, 0, 0] },
+    { bass: 46, pad: [58, 62, 65], mel: [70, 0, 0, 69, 0, 65, 0, 0] },
+    { bass: 36, pad: [48, 52, 55], mel: [67, 0, 0, 64, 0, 0, 0, 0] },
+  ] },
+  violao: { step: 60 / 80 / 2, style: "violao", bars: [
+    { bass: 38, pad: [50, 54, 57], mel: [74, 0, 0, 0, 71, 0, 0, 0] },
+    { bass: 43, pad: [55, 59, 62], mel: [71, 0, 0, 0, 74, 0, 0, 0] },
+    { bass: 45, pad: [57, 61, 64], mel: [76, 0, 0, 0, 73, 0, 0, 0] },
+    { bass: 40, pad: [52, 55, 59], mel: [71, 0, 0, 0, 69, 0, 0, 0] },
+    { bass: 38, pad: [50, 54, 57], mel: [78, 0, 0, 0, 74, 0, 71, 0] },
+    { bass: 43, pad: [55, 59, 62], mel: [74, 0, 0, 0, 71, 0, 0, 0] },
+    { bass: 40, pad: [52, 55, 59], mel: [76, 0, 0, 0, 74, 0, 71, 0] },
+    { bass: 45, pad: [57, 61, 64], mel: [73, 0, 0, 0, 69, 0, 0, 0] },
+  ] },
+  antiga: { step: 60 / 76 / 2, style: "antiga", bars: [
+    { bass: 48, pad: [60, 64, 67], mel: [76, 0, 79, 0, 84, 0, 79, 0] },
+    { bass: 45, pad: [57, 60, 64], mel: [76, 0, 81, 0, 84, 0, 81, 0] },
+    { bass: 41, pad: [53, 57, 60], mel: [77, 0, 81, 0, 84, 0, 81, 0] },
+    { bass: 43, pad: [55, 59, 62], mel: [74, 0, 79, 0, 83, 0, 79, 0] },
+  ] },
+};
+function musicChoice() {
+  const c = S && S.musicChoice;
+  return MUSIC_TRACKS[c] || c === "desligada" ? c : "caixinha";
+}
 function scheduleMusic() {
   if (!audioCtx) return;
+  const track = MUSIC_TRACKS[musicChoice()];
+  if (!track) return;
   while (musicNextTime < audioCtx.currentTime + 0.35) {
-    const bar = MUSIC_BARS[Math.floor(musicStep / 8) % 4];
+    const bar = track.bars[Math.floor(musicStep / 8) % track.bars.length];
     const pos = musicStep % 8, at = musicNextTime;
     if (pos === 0) {
-      tone(midi(bar.bass), at, 1.6, 0.13, "sine", musicGain);
-      bar.pad.forEach((n) => tone(midi(n), at, 3.1, 0.045, "triangle", musicGain));
+      tone(midi(bar.bass), at, 1.7, 0.11, "sine", musicGain);
+      if (track.style !== "violao") bar.pad.forEach((n) => tone(midi(n), at, 3.3, 0.038, "triangle", musicGain));
     }
-    if (pos === 4) tone(midi(bar.bass + 7), at, 1.2, 0.09, "sine", musicGain);
-    if (pos % 2 === 0) {
-      const n = bar.mel[pos / 2];
-      tone(midi(n), at, 0.9, 0.17, "sine", musicGain);
-      tone(midi(n) * 3, at, 0.35, 0.03, "sine", musicGain);
+    if (pos === 4) tone(midi(bar.bass + 7), at, 1.3, 0.075, "sine", musicGain);
+    if (track.style === "violao") {
+      // Dedilhado calmo: acorde subindo e descendo, bem baixinho.
+      const arp = [bar.pad[0], bar.pad[1], bar.pad[2], bar.pad[1] + 12,
+        bar.pad[2], bar.pad[1], bar.pad[0] + 12, bar.pad[1]];
+      tone(midi(arp[pos]), at, 0.55, 0.07, "triangle", musicGain);
+    }
+    const n = bar.mel[pos];
+    if (n) {
+      if (track.style === "caixinha") {
+        tone(midi(n), at, 1.15, 0.14, "sine", musicGain);
+        tone(midi(n) * 3, at, 0.4, 0.024, "sine", musicGain);
+      } else if (track.style === "pianinho") {
+        tone(midi(n), at, 1.5, 0.13, "triangle", musicGain);
+        tone(midi(n - 12), at, 1.1, 0.045, "sine", musicGain);
+      } else if (track.style === "violao") {
+        tone(midi(n), at, 0.9, 0.1, "triangle", musicGain);
+      } else {
+        tone(midi(n), at, 0.9, 0.17, "sine", musicGain);
+        tone(midi(n) * 3, at, 0.35, 0.03, "sine", musicGain);
+      }
     }
     musicStep++;
-    musicNextTime += MUSIC_STEP;
+    musicNextTime += track.step;
   }
 }
 function startMusic() {
   if (musicMode === "race") return; // durante a corrida, só a musiquinha dela
+  if (musicChoice() === "desligada") { stopMusic(); return; }
   if (!soundAllowed() || musicPausedByChild() || document.hidden) return;
   if (!ensureAudio()) return;
   musicMode = "app";
@@ -1129,6 +1203,8 @@ function sfx(kind) {
   else if (kind === "lap") seq([79, 84, 88], 0.08, 0.24);  else if (kind === "lap") seq([79, 84, 88], 0.08, 0.24);
   else if (kind === "kr-pickup") seq([88, 93, 98, 101], 0.055, 0.24);
   else if (kind === "kr-banana") seq([79, 72, 65], 0.07, 0.22, "triangle");
+  else if (kind === "kr-throw") { krNoise(0.32, 2600, 0.10); seq([72, 79, 86, 93], 0.045, 0.20, "triangle"); }
+  else if (kind === "kr-drop") { seq([86, 79, 72, 65], 0.06, 0.20, "triangle"); krNoise(0.16, 900, 0.08); }
   else if (kind === "kr-shell") seq([72, 79, 86, 91], 0.045, 0.22, "triangle");
   else if (kind === "kr-hit") { seq([65, 60, 55], 0.09, 0.28, "triangle"); krNoise(0.28, 700, 0.16); }
   else if (kind === "kr-spin") { seq([91, 86, 81, 76, 71, 66], 0.085, 0.24, "triangle"); krNoise(0.5, 1800, 0.10); }
@@ -1163,7 +1239,7 @@ function updateSoundButton() {
 }
 function applySoundSetting() {
   updateSoundButton();
-  if (!soundAllowed() || musicPausedByChild()) { stopMusic(); krRaceMusicStop(); }
+  if (!soundAllowed() || musicPausedByChild()) { stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
   else if (audioCtx) { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }
 }
 function alternarMusica() {
@@ -1184,27 +1260,9 @@ document.addEventListener("click", (e) => {
   sfx(b.closest("nav.bottom") ? "nav" : "pop");
 });
 document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { stopMusic(); krRaceMusicStop(); }
+  if (document.hidden) { stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
   else if (audioCtx) { if (musicMode === "race") krRaceMusicStart(); else startMusic(); }
 });
-async function saveKrStars(btn) {
-  const play = Number($("#krPlayStars").value), win = Number($("#krWinStars").value);
-  const soloPlay = Number($("#krSoloPlayStars").value), soloWin = Number($("#krSoloWinStars").value);
-  await parentAction(btn, "/api/parent/settings", { kartGameStars: { play, win, soloPlay, soloWin } },
-    "Estrelas da Corrida da Corujinha salvas. 🏎️", true);
-}
-async function saveBnStars(btn) {
-  const play = Number($("#bnPlayStars").value), win = Number($("#bnWinStars").value);
-  const soloPlay = Number($("#bnSoloPlayStars").value), soloWin = Number($("#bnSoloWinStars").value);
-  await parentAction(btn, "/api/parent/settings", { navalGameStars: { play, win, soloPlay, soloWin } },
-    "Estrelas da Batalha Naval salvas. 🚢", true);
-}
-async function saveCgStars(btn) {
-  const play = Number($("#cgPlayStars").value), win = Number($("#cgWinStars").value);
-  const soloPlay = Number($("#cgSoloPlayStars").value), soloWin = Number($("#cgSoloWinStars").value);
-  await parentAction(btn, "/api/parent/settings", { cardGameStars: { play, win, soloPlay, soloWin } },
-    "Estrelas do Última Carta! salvas. 🃏", true);
-}
 async function saveKoStars(btn) {
   const stars = Number($("#koreanStars").value);
   await parentAction(btn, "/api/parent/settings", { koreanStars: stars },
@@ -1214,6 +1272,18 @@ async function saveCityStars(btn) {
   const stars = Number($("#cityHistoryStars").value);
   await parentAction(btn, "/api/parent/settings", { cityHistoryStars: stars },
     "Estrelas da História da cidade salvas. 🏖️", true);
+}
+async function saveMusicChoice(select) {
+  const wanted = select.value;
+  const ok = await parentAction(select, "/api/parent/settings", { musicChoice: wanted },
+    wanted === "desligada" ? "Musiquinha de fundo desligada. Os barulhinhos continuam pelo interruptor de som. 🔇"
+      : "Musiquinha trocada! Toque na tela para ouvir a nova. 🎵", true);
+  if (ok && S) {
+    S.musicChoice = wanted;
+    stopMusic();
+    musicMode = null;
+    unlockAudio().then(() => startMusic());
+  }
 }
 async function saveSound(checkbox) {
   const wanted = checkbox.checked;
@@ -1636,7 +1706,8 @@ async function doLogin() {
   } catch (e) { toast(e.message); }
 }
 async function doLogout() {
-  musicMode = null; stopMusic(); krRaceMusicStop();
+  krStopRace();
+  musicMode = null; stopMusic(); krRaceMusicStop(); krEngineStop(); krDriftSoundStop();
   try { await post("/api/logout"); } catch {}
   role = null; S = null; profile = null; loginRole = "mirella"; renderLogin();
 }
@@ -1665,6 +1736,7 @@ function renderApp() {
   window.scrollTo({ top: sy });
 }
 function goTab(t) {
+  if (t !== "salinha") krStopRace(); // sair da salinha para motor, derrapada e música da corrida
   if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; koStage = 1; }
   else { tab = t; if (t === "aprender") learnView = null; }
   renderApp(); window.scrollTo({ top: 0 });
@@ -1956,9 +2028,7 @@ function cgRender() {
     <div><b>${cg.wins.parent}</b><small>vitórias da Mamãe</small></div>
     <div><b>${cg.wins.soloChild || 0}</b><small>vitórias dela sozinha 🦉</small></div>
   </div>`;
-  const starsInfo = role === "parent"
-    ? `<p class="muted center" style="font-weight:800">Com você: terminar vale ${cg.playStars} estrelas para ela uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se ela ganhar" : ""}. Sozinha contra a corujinha: ${cg.soloPlayStars} por terminar${cg.soloWinStars ? " e mais " + cg.soloWinStars + " se ganhar" : ""}, no mesmo teto diário. Valores editáveis no painel.</p>`
-    : `<p class="muted center" style="font-weight:800">⭐ Jogar com a Mamãe vale ${cg.playStars} estrelas uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se você ganhar" : ""}. Jogar sozinha contra a corujinha vale ${cg.soloPlayStars}${cg.soloWinStars ? ", e mais " + cg.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${cg.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
+  const starsInfo = `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
   if (!m) {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🃏</div>
@@ -2013,8 +2083,6 @@ function cgRender() {
           ? (gameRole() === "child" ? "Você ganhou! Parabéns! 🎉" : esc(S.childName || "Mirella") + " ganhou! 🎉")
           : m.mode === "solo" ? "A Corujinha ganhou desta vez! 🦉"
           : (role === "parent" ? "Você ganhou, Mamãe! 🏆" : "A Mamãe ganhou desta vez!")}</h2>
-      ${m.starsAwarded && m.starsAwarded.amount > 0
-        ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${esc(S.childName || "Mirella")}!</p>` : ""}
       <button class="btn big pink" onclick="cgPost('/api/game/rematch',{},'card')">🔁 Revanche! Jogar de novo</button>
       ${modeButtonsHTML("cgPost", role === "parent" ? "Jogar com a " + esc(S.childName || "Mirella") : "Jogar com a Mamãe", role === "parent" ? "Jogar sozinha" : "Jogar sozinha")}
       <p></p>
@@ -2193,9 +2261,7 @@ function bnRender() {
     <div><b>${bn.wins.parent}</b><small>vitórias da Mamãe</small></div>
     <div><b>${bn.wins.soloChild || 0}</b><small>vitórias dela sozinha 🦉</small></div>
   </div>`;
-  const starsInfo = role === "parent"
-    ? `<p class="muted center" style="font-weight:800">Com você: terminar vale ${bn.playStars} estrelas para ela uma vez por dia${bn.winStars ? ", e mais " + bn.winStars + " se ela ganhar" : ""}. Sozinha contra a capitã corujinha: ${bn.soloPlayStars} por terminar${bn.soloWinStars ? " e mais " + bn.soloWinStars + " se ganhar" : ""}, no mesmo teto diário. Valores editáveis no painel.</p>`
-    : `<p class="muted center" style="font-weight:800">⭐ Jogar com a Mamãe vale ${bn.playStars} estrelas uma vez por dia${bn.winStars ? ", e mais " + bn.winStars + " se você ganhar" : ""}. Jogar sozinha contra a capitã corujinha vale ${bn.soloPlayStars}${bn.soloWinStars ? ", e mais " + bn.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${bn.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
+  const starsInfo = `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
   if (!m) {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🚢</div>
@@ -2248,8 +2314,6 @@ function bnRender() {
           ? (gameRole() === "child" ? "Você afundou todos os navios e ganhou! 🎉" : esc(S.childName || "Mirella") + " ganhou a batalha! 🎉")
           : m.mode === "solo" ? "A Capitã Corujinha ganhou desta vez! 🦉"
           : (role === "parent" ? "Você ganhou a batalha, Mamãe! 🏆" : "A Mamãe ganhou a batalha desta vez!")}</h2>
-      ${m.starsAwarded && m.starsAwarded.amount > 0
-        ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${esc(S.childName || "Mirella")}!</p>` : ""}
       <button class="btn big pink" onclick="bnPost('/api/naval/rematch')">🔁 Revanche! Jogar de novo</button>
       ${modeButtonsHTML("bnPost", role === "parent" ? "Jogar com a " + esc(S.childName || "Mirella") : "Jogar com a Mamãe", role === "parent" ? "Jogar sozinha" : "Jogar sozinha")}
       <p></p>
@@ -2368,9 +2432,16 @@ const KR_ITEM_INFO = {
   estrela: { em: "⭐", name: "Estrela" },
   raio: { em: "⚡", name: "Raio" },
 };
+const KR_CURVES = {
+  praia: [2, 0.72, 5, 1.3, 0.34],
+  cidade: [3, 0.85, 6, 0.6, 0.30],
+  fazenda: [2, 0.60, 4, 2.1, 0.45],
+  floresta: [3, 0.70, 7, 1.0, 0.30],
+};
 const krCurve = (s) => {
   const t = ((s % KR_LAP_M) + KR_LAP_M) % KR_LAP_M / KR_LAP_M * Math.PI * 2;
-  return Math.max(-1, Math.min(1, Math.sin(t * 2) * 0.72 + Math.sin(t * 5 + 1.3) * 0.34));
+  const c = KR_CURVES[(kr && kr.match && kr.match.track) || "praia"] || KR_CURVES.praia;
+  return Math.max(-1, Math.min(1, Math.sin(t * c[0]) * c[1] + Math.sin(t * c[2] + c[3]) * c[4]));
 };
 const krFrac = (s) => (((s % KR_LAP_M) + KR_LAP_M) % KR_LAP_M) / KR_LAP_M;
 const krBridge = (s) => { const f = krFrac(s); return f > 0.38 && f < 0.47; };
@@ -2398,9 +2469,9 @@ function krEventText() {
     case "pickup": return mine ? "Você pegou: " + KR_ITEM_INFO[a.item].em + " " + KR_ITEM_INFO[a.item].name + "!" : nameOf(a.actor) + " pegou um item! 🎁";
     case "turbo": return "🚀 " + nameOf(a.actor) + (mine ? " ligou a turbinha!" : " ligou a turbinha!");
     case "estrela": return "⭐ " + nameOf(a.actor) + " está brilhando e protegido!";
-    case "banana": return "🍌 " + nameOf(a.actor) + " deixou uma banana na pista!";
-    case "casquinha": return "🐚 A casquinha de " + nameOf(a.actor) + " vai atrás de " + nameOf(a.target) + "!";
-    case "casquinha-miss": return "🐚 A casquinha não achou ninguém na frente.";
+    case "banana": return "🍌 " + nameOf(a.actor) + (a.dir === "front" ? " tacou uma banana para frente!" : " soltou uma banana atrás!");
+    case "casquinha": return "🐚 A casquinha de " + nameOf(a.actor) + (a.dir === "back" ? " foi para trás, atrás de " : " vai atrás de ") + nameOf(a.target) + "!";
+    case "casquinha-miss": return a.dir === "back" ? "🐚 A casquinha não achou ninguém atrás." : "🐚 A casquinha não achou ninguém na frente.";
     case "protected": return "⭐ A estrela protegeu o kart!";
     case "raio": return "⚡ " + nameOf(a.actor) + " soltou um raio! Quem estava na frente ficou lentinho.";
     case "slip": return "🍌 " + nameOf(a.actor) + " escorregou na banana!";
@@ -2451,17 +2522,82 @@ function krScoreHTML() {
   </div>`;
 }
 function krStarsHTML() {
-  const child = esc(S.childName || "Mirella");
-  const done = kr.starsTodayDone ? " As de hoje já entraram." : "";
-  return role === "parent"
-    ? `<p class="muted center" style="font-weight:800">Com você: terminar vale ${kr.playStars} estrelas para ela uma vez por dia${kr.winStars ? ", e mais " + kr.winStars + " se ela ganhar" : ""}. Sozinha contra os bichinhos: ${kr.soloPlayStars} por terminar${kr.soloWinStars ? " e mais " + kr.soloWinStars + " se ganhar" : ""}, no mesmo teto diário. Valores editáveis no painel.</p>`
-    : `<p class="muted center" style="font-weight:800">⭐ Correr com a Mamãe vale ${kr.playStars} estrelas uma vez por dia${kr.winStars ? ", e mais " + kr.winStars + " se você ganhar" : ""}. Sozinha contra os bichinhos vale ${kr.soloPlayStars}${kr.soloWinStars ? ", e mais " + kr.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${done}</p>`;
+  return `<p class="muted center" style="font-weight:800">🎮 Jogar já é a recompensa: aqui é só diversão, sem estrela. As estrelas continuam nas missões e nas matérias! ⭐</p>`;
+}
+
+// Escolher personagem e pista antes de largar (20/12/2026): gratis,
+// fica guardado e pode trocar toda corrida. A crianca pode ser a
+// boneca do avatar dela; o pai ou a mae, bichinho ou boneco simples.
+const KR_CHARACTERS = [
+  { id: "coruja", emoji: "🦉", name: "Corujinha", color: "#ff7a59" },
+  { id: "gato", emoji: "🐱", name: "Gatinho", color: "#3aa0ff" },
+  { id: "coelha", emoji: "🐰", name: "Coelhinha", color: "#ff5d8f" },
+  { id: "cachorro", emoji: "🐶", name: "Cachorrinho", color: "#2ec4a6" },
+  { id: "passarinho", emoji: "🐦", name: "Passarinho", color: "#4da3ff" },
+  { id: "tartaruga", emoji: "🐢", name: "Tartaruguinha", color: "#57b84c" },
+  { id: "hamster", emoji: "🐹", name: "Hamster", color: "#f5a623" },
+];
+const KR_TRACKS = [
+  { id: "praia", emoji: "🏖️", name: "Praia de São Pedro da Aldeia", sub: "mar, farol e ponte", color: "#3aa0ff",
+    path: "M14 44 C14 20 38 10 58 16 C80 22 88 38 80 52 C72 66 44 70 28 62 C16 56 14 54 14 44 Z" },
+  { id: "cidade", emoji: "🌃", name: "Cidade à noite", sub: "prédios acesos e semáforos", color: "#7c4dff",
+    path: "M16 58 L16 24 L42 24 L42 44 L66 44 L66 16 L86 16 L86 58 L58 58 L58 70 L28 70 Z" },
+  { id: "fazenda", emoji: "🐮", name: "Fazenda e morros", sub: "celeiro, moinho e rio", color: "#57b84c",
+    path: "M12 50 C24 22 44 14 60 24 C78 34 90 30 88 48 C86 66 60 74 40 68 C22 63 8 62 12 50 Z" },
+  { id: "floresta", emoji: "🍄", name: "Floresta encantada", sub: "cachoeira e luzinhas", color: "#2ec4a6",
+    path: "M20 66 C8 48 20 30 36 34 C34 16 56 8 68 20 C86 16 94 36 84 50 C92 66 70 76 54 68 C40 76 26 76 20 66 Z" },
+];
+function krMyCharacter() {
+  const ch = kr && kr.choices ? (role === "parent" ? kr.choices.parentCharacter : kr.choices.character) : null;
+  return ch || (role === "parent" ? "gato" : "coruja");
+}
+function krMyTrack() {
+  return (kr && kr.choices && kr.choices.track) || "praia";
+}
+let krChoosing = false;
+async function krChoose(kind, value) {
+  if (krChoosing) return;
+  krChoosing = true;
+  sfx("pop");
+  try {
+    const body = kind === "track" ? { track: value } : { character: value };
+    if (kr && kr.match) body.matchId = kr.match.id;
+    kr = await post("/api/kart/choice", body);
+    kr._fetchedAt = Date.now();
+    krRender();
+  } catch (e) { toast(e.message); krLoad(true); }
+  finally { krChoosing = false; }
+}
+function krPickerHTML(canPickTrack = true) {
+  const mine = krMyCharacter();
+  const track = canPickTrack ? krMyTrack() : ((kr && kr.match && kr.match.track) || "praia");
+  const chars = [...KR_CHARACTERS];
+  if (role === "parent") chars.push({ id: "boneco", emoji: "🧑", name: "Boneco", color: "#7c4dff" });
+  else chars.push({ id: "eu", emoji: "👧", name: "Eu mesma", color: "#ff5d8f" });
+  const charCards = chars.map(ch => `
+    <button type="button" class="kr-pick-card ${ch.id === "eu" ? "eu" : ""} ${mine === ch.id ? "sel" : ""}" onclick="krChoose('character','${ch.id}')" aria-pressed="${mine === ch.id}">
+      <span class="em">${ch.emoji}</span>${ch.name}
+      <small><span class="kr-kart-dot" style="background:${ch.color}"></span>${ch.id === "eu" ? "meu avatar!" : "kart " + ch.name.toLowerCase()}</small>
+    </button>`).join("");
+  const trackCards = KR_TRACKS.map(t => `
+    <button type="button" class="kr-pick-card ${track === t.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('track','${t.id}')"` : "disabled"} aria-pressed="${track === t.id}">
+      <span class="em">${t.emoji}</span>${t.name}
+      <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
+      <small>${t.sub}</small>
+    </button>`).join("");
+  return `<div class="kr-pick">
+    <h3>Quem vai dirigir? 🏎️</h3>
+    <div class="kr-pick-grid">${charCards}</div>
+    <h3>${canPickTrack ? "Qual pista você quer?" : "A pista desta corrida é:"} 🏁</h3>
+    <div class="kr-pick-grid tracks">${trackCards}</div>
+    <p class="muted center" style="font-weight:700;margin:8px 0 0">Trocar de personagem e de pista é grátis, quantas vezes quiser. A escolha fica guardada para a próxima corrida.</p>
+  </div>`;
 }
 function krLobbyButtons() {
   const soloLabel = role === "parent" ? "Jogar sozinha" : "Jogar sozinha";
-  return `<div class="mode-btns">
-  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo'},'open')">👩‍👧 ${role === "parent" ? "Jogar com a " + esc(S.childName || "Mirella") : "Jogar com a Mamãe"}<small>cada um no seu celular</small></button>
-  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">🦉 ${soloLabel}<small>contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, agora mesmo</small></button>
+  return `${krPickerHTML(true)}<div class="mode-btns">
+  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack()},'open')">👩‍👧 ${role === "parent" ? "Jogar com a " + esc(S.childName || "Mirella") : "Jogar com a Mamãe"}<small>cada um no seu celular</small></button>
+  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${soloLabel}<small>contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, agora mesmo</small></button>
   </div>
   <p class="muted" style="font-weight:700">Sozinha, você corre contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, três bichinhos do computador que aceleram, fazem curva, pegam item e erram de vez em quando.</p>`;
 }
@@ -2470,7 +2606,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=20261220c";
+  sc.src = "/kart3d.js?v=20261220d";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -2485,7 +2621,7 @@ function krRender() {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🏎️</div>
       <h2>Corrida da Corujinha</h2>
-      <p class="muted" style="font-weight:700">Três voltas na pista da lagoa de São Pedro da Aldeia, com caixinhas de item, derrapada e troféu no fim. ${role === "parent" ? "Ela entra pelo botão Jogar com a Mamãe no aplicativo dela." : "A Mamãe entra pelo painel dela, no celular dela."}</p>
+      <p class="muted" style="font-weight:700">Três voltas em quatro pistas — praia, cidade à noite, fazenda e floresta encantada — com caixinhas de item, derrapada e troféu no fim. Escolha quem vai dirigir e a pista aqui embaixo! ${role === "parent" ? "Ela entra pelo botão Jogar com a Mamãe no aplicativo dela." : "A Mamãe entra pelo painel dela, no celular dela."}</p>
       ${krLobbyButtons()}
       ${krStarsHTML()}
     </div>${krScoreHTML()}${krRulesHTML()}`;
@@ -2514,10 +2650,11 @@ function krRender() {
       <p class="muted" style="font-weight:700">${mine
         ? (role === "parent" ? "Peça para ela abrir o aplicativo, tocar em Jogar com a Mamãe e entrar na Corrida da Corujinha." : "Peça para a Mamãe abrir o painel dela e tocar em Jogar com você.")
         : "Toque no botão para entrar na pista. A largada é sincronizada nos dois celulares!"}</p>
-      ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}'},'open')">🏎️ Entrar na corrida</button><p></p>`}
+      ${krPickerHTML(mine)}
+      ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}',character:krMyCharacter()},'open')">🏎️ Entrar na corrida</button><p></p>`}
       <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
       <p></p>
-      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinha" : "Jogar sozinha"}<small>contra os bichinhos, enquanto espera</small></button></div>
+      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${role === "parent" ? "Jogar sozinha" : "Jogar sozinha"}<small>contra os bichinhos, enquanto espera</small></button></div>
       ${krStarsHTML()}
     </div>${krScoreHTML()}${krRulesHTML()}`;
     return;
@@ -2538,10 +2675,8 @@ function krRender() {
         : iWon ? "Você ganhou a corrida! 🏆🎉"
         : childWon ? child + " ganhou a corrida! 🎉"
         : (winnerRacer ? winnerRacer.emoji + " " + esc(winnerRacer.name) + " ganhou desta vez!" : "Corrida terminada!")}</h2>
-      ${m.starsAwarded && m.starsAwarded.amount > 0
-        ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${child}!</p>` : ""}
       ${podium}
-      <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}'},'open')">🔁 Revanche! Correr de novo</button>
+      <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack()},'open')">🔁 Revanche! Correr de novo</button>
       <p></p>
       ${krLobbyButtons()}
       <p></p>
@@ -2575,7 +2710,10 @@ function krRender() {
         <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
       </div>
       <div class="kr-right">
-        <button type="button" class="kr-btn item" id="krItemBtn" aria-label="Usar o item" disabled>🎁<small>item</small></button>
+        <div class="kr-items">
+          <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
+          <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
+        </div>
         <div class="kr-pedals">
           <button type="button" class="kr-btn small" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>derrapar</small></button>
           <button type="button" class="kr-btn small" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
@@ -2597,8 +2735,9 @@ function krRulesHTML() {
   return `<div class="card">
     <h3 style="margin-top:0">Como pilota 🏎️</h3>
     <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: a traseira do kart escorrega para fora, solta fumaça e faísca que muda de cor e, ao soltar no tempo certo, o kart sai com uma turbinha! Dá para usar vários dedos ao mesmo tempo: segure o acelerador com um dedo e toque no item, vire e derrape com os outros, sem soltar nada. Também dá para virar arrastando o dedo na pista.</p>
-    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga da praia, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
-    <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item e toque no botão do item para usar: 🚀 turbinha, 🐚 casquinha que vai atrás de quem está na frente, 🍌 banana para deixar no chão, ⭐ estrela que deixa rápido e protegido e ⚡ raio que deixa o outro lentinho.</p>
+    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
+    <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item. Aí você escolhe: toque no botão <b>⬆️ tacar</b> para jogar o item para frente ou no botão <b>⬇️ soltar</b> para deixar o item para trás, sem soltar o acelerador! 🍌 banana tacada voa e cai na pista à frente, e solta cai logo atrás do kart. 🐚 casquinha tacada vai atrás de quem está na frente, e solta vai atrás de quem está colado atrás. 🚀 turbinha, ⭐ estrela e ⚡ raio funcionam igual nos dois botões.</p>
+    <p class="muted" style="font-weight:700">Antes de largar, escolha <b>quem vai dirigir</b> — corujinha, gatinho, coelhinha, cachorrinho, passarinho, tartaruguinha, hamster ou <b>você mesma</b>, com a boneca do seu avatar — e uma das <b>quatro pistas</b>: praia, cidade à noite, fazenda e floresta encantada. Trocar é grátis e a escolha fica guardada para a próxima corrida.</p>
     <p class="muted" style="font-weight:700">Dá para correr com a Mamãe, cada um no seu celular, ou sozinha contra o Tico 🐱, a Lola 🐰 e o Bento 🐶. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
   </div>`;
 }
@@ -2614,7 +2753,7 @@ function krInitSim(m) {
     driftTime: 0, drifting: false, driftDir: 0, slip: 0, boostUntil: 0,
     lastTs: 0, lapSeen: 1, boxSeen: -1, clock: 0,
     rankSeen: 0, spinSeen: false, slowSeen: false, bumpAt: 0, itemBusy: false,
-    steerSmooth: 0, shellAt: 0, eventSeen: "", finalUntil: 0,
+    steerSmooth: 0, shellAt: 0, shellDir: "front", bananaAt: 0, bananaDir: "back", eventSeen: "", finalUntil: 0,
     offline: false, eventQueue: [], countSeen: "",
     cpus: m.racers.filter(r => r.cpu).map((r, i) => ({
       id: r.id, progress: r.progress || 0, x: r.x || 0, speed: 0,
@@ -2667,15 +2806,17 @@ function krBindControls() {
     btn.addEventListener("lostpointercapture", off);
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
   });
-  const itemBtn = $("#krItemBtn");
-  if (itemBtn) {
-    // Item no toque de apertar, com outro dedo, sem soltar o acelerador
-    // e sem reconstruir a tela (reconstruir soltava o dedo do acelerador).
+  // Item no toque de apertar, com outro dedo, sem soltar o acelerador
+  // e sem reconstruir a tela (reconstruir soltava o dedo do acelerador).
+  // Dois botões: ⬆️ tacar para frente e ⬇️ soltar para trás.
+  for (const [sel, dir] of [["#krItemFront", "front"], ["#krItemBack", "back"]]) {
+    const itemBtn = $(sel);
+    if (!itemBtn) continue;
     itemBtn.addEventListener("pointerdown", (e) => {
       e.preventDefault();
       try { itemBtn.setPointerCapture(e.pointerId); } catch {}
       unlockAudio();
-      krUseItem();
+      krUseItem(dir);
     });
     itemBtn.addEventListener("contextmenu", (e) => e.preventDefault());
   }
@@ -2701,18 +2842,19 @@ function krBindControls() {
     canvas.addEventListener("lostpointercapture", dragOff);
   }
 }
-async function krUseItem() {
+async function krUseItem(dir = "front") {
   const me = krMe();
   if (!me || !me.item || !kr || !kr.match || !krSim || krSim.itemBusy) return;
   const item = me.item, matchId = kr.match.id;
   krSim.itemBusy = true;
-  if (item === "casquinha") krSim.shellAt = Date.now();
+  if (item === "casquinha") { krSim.shellAt = Date.now(); krSim.shellDir = dir; }
+  if (item === "banana") { krSim.bananaAt = Date.now(); krSim.bananaDir = dir; }
   me.item = null; // some do botão na hora; o servidor confirma em seguida
   krHud();
-  sfx(item === "banana" ? "kr-banana" : item === "casquinha" ? "kr-shell"
+  sfx(item === "banana" || item === "casquinha" ? (dir === "front" ? "kr-throw" : "kr-drop")
     : item === "turbo" ? "kr-turbo" : item === "estrela" ? "kr-star" : "kr-thunder");
   try {
-    const data = await post("/api/kart/use", { matchId });
+    const data = await post("/api/kart/use", { matchId, dir });
     if (krSim && krSim.matchId === matchId) {
       kr = data; kr._fetchedAt = Date.now();
       if (kr.match && kr.match.status === "finished") { krStopRace(); krRender(); }
@@ -2724,7 +2866,8 @@ async function krUseItem() {
 document.addEventListener("keydown", (e) => {
   if (!krSim || tab !== "salinha") return;
   const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift", x: "item", X: "item" };
-  if (e.key === "x" || e.key === "X") { krUseItem(); return; }
+  if (e.key === "x" || e.key === "X") { krUseItem("front"); return; }
+  if (e.key === "z" || e.key === "Z") { krUseItem("back"); return; }
   if (map[e.key]) { krSim.kb[map[e.key]] = true; krHeldUpdate(map[e.key]); e.preventDefault(); }
 });
 document.addEventListener("keyup", (e) => {
@@ -2890,7 +3033,10 @@ function krStepCpus(dt, now, serverNow) {
     cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt);
     // Banana dela no caminho do bichinho: ele escorrega também.
     for (const b of kr.match.bananas || []) {
-      if (prev < b.progress && cpu.progress >= b.progress && Math.abs(cpu.x - b.x) < 0.38 && !starred) {
+      if (b.by === cpu.id && Date.now() < (b.armAt || 0)) continue;
+      let crossed = false;
+      for (let t = b.progress; t <= KR_TOTAL_M; t += KR_LAP_M) if (prev < t && cpu.progress >= t) crossed = true;
+      if (crossed && Math.abs(cpu.x - b.x) < 0.38 && !starred) {
         cpu.speed = 5;
         sim.eventQueue.push({ id: cpu.id, type: "slip" });
       }
@@ -2910,7 +3056,17 @@ function krStepCpus(dt, now, serverNow) {
       cpu.item = null;
       if (item === "turbo") cpu.turboUntil = now + 2200;
       else if (item === "estrela") cpu.starUntil = now + 6000;
-      sim.eventQueue.push({ id: cpu.id, type: item, target: item === "casquinha" || item === "raio" ? role : null });
+      // O bichinho também escolhe a direção: banana para trás se ela
+      // vem colada atrás, tacada para frente se ela está na frente;
+      // casquinha para o lado onde ela estiver, sem trapaça escondida.
+      const humanGap = sim.progress - cpu.progress; // positivo: ela na frente
+      let dir = "front", target = item === "raio" ? role : null;
+      if (item === "banana") dir = humanGap < -12 && humanGap > -150 ? "back" : "front";
+      if (item === "casquinha") {
+        if (humanGap > 12 && humanGap < 190) { dir = "front"; target = role; }
+        else if (humanGap < -12 && humanGap > -150) { dir = "back"; target = role; }
+      }
+      sim.eventQueue.push({ id: cpu.id, type: item, target, dir });
     }
   }
 }
@@ -2922,7 +3078,7 @@ async function krSync() {
   const events = sim.eventQueue.splice(0, sim.eventQueue.length);
   const cpus = sim.cpus.map(c => {
     const ev = events.find(e => e.id === c.id);
-    return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, event: ev ? { type: ev.type, target: ev.target } : null };
+    return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, event: ev ? { type: ev.type, target: ev.target, dir: ev.dir || "front" } : null };
   });
   try {
     const data = await post("/api/kart/state", {
@@ -2954,7 +3110,7 @@ async function krSync() {
 function krHud() {
   if (!kr || !kr.match || !krSim) return;
   const m = kr.match, me = krMe();
-  const pos = $("#krPos"), lap = $("#krLap"), time = $("#krTime"), banner = $("#krBanner"), itemBtn = $("#krItemBtn");
+  const pos = $("#krPos"), lap = $("#krLap"), time = $("#krTime"), banner = $("#krBanner");
   // Posição pela minha simulação local + progresso dos outros do servidor.
   const racers = m.racers.map(r => r.id === gameRole() ? { ...r, progress: krSim.progress } :
     (krSim.cpus.find(c => c.id === r.id) ? { ...r, progress: krSim.cpus.find(c => c.id === r.id).progress } : r));
@@ -2967,13 +3123,16 @@ function krHud() {
     time.textContent = "⏱️ " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
   }
   if (banner && m.status === "racing") banner.textContent = krEventText();
-  if (itemBtn) {
+  for (const [sel, arrow, label] of [["#krItemFront", "⬆️", "tacar"], ["#krItemBack", "⬇️", "soltar"]]) {
+    const itemBtn = $(sel);
+    if (!itemBtn) continue;
     if (me && me.item) {
       itemBtn.disabled = false;
-      itemBtn.innerHTML = KR_ITEM_INFO[me.item].em + "<small>" + KR_ITEM_INFO[me.item].name + ": tocar!</small>";
+      const directional = me.item === "banana" || me.item === "casquinha";
+      itemBtn.innerHTML = KR_ITEM_INFO[me.item].em + arrow + "<small>" + (directional ? label : "usar") + "</small>";
     } else {
       itemBtn.disabled = true;
-      itemBtn.innerHTML = "🎁<small>item</small>";
+      itemBtn.innerHTML = "🎁" + arrow + "<small>item</small>";
     }
   }
 }
@@ -2992,12 +3151,13 @@ function krDraw() {
   const now = krNow();
   const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
   const state = {
-    status: m.status,
+    status: m.status, track: m.track || "praia",
     countdownLeft: m.status === "countdown" ? Math.max(0, Math.ceil((m.startAt - now) / 1000)) : 0,
-    shellT: sim.shellAt ? (Date.now() - sim.shellAt) / 1000 : null,
+    shellT: sim.shellAt ? (Date.now() - sim.shellAt) / 1000 : null, shellDir: sim.shellDir || "front",
+    bananaT: sim.bananaAt ? (Date.now() - sim.bananaAt) / 1000 : null, bananaDir: sim.bananaDir || "back",
     time: performance.now() / 1000,
     me: {
-      id: role, name: me.name, emoji: me.emoji, color: me.color,
+      id: role, name: me.name, emoji: me.emoji, color: me.color, character: me.character, avatar: me.avatar,
       progress: sim.progress, x: sim.x, speed: sim.speed,
       steer: sim.steerSmooth || steer, drifting: sim.drifting, driftTime: sim.driftTime,
       slip: sim.slip || 0, driftLevel: sim.driftTime > 1.6 ? 2 : sim.driftTime > 0.7 ? 1 : 0,
@@ -3010,7 +3170,7 @@ function krDraw() {
     others: m.racers.filter(r => r.id !== gameRole()).map(r => {
       const cpu = sim.cpus.find(c => c.id === r.id);
       return {
-        id: r.id, name: r.name, emoji: r.emoji, color: r.color,
+        id: r.id, name: r.name, emoji: r.emoji, color: r.color, character: r.character, avatar: r.avatar,
         progress: cpu ? cpu.progress : r.progress,
         x: cpu ? cpu.x : r.x,
         speed: cpu ? cpu.speed : (r.speed || 0),
@@ -3047,6 +3207,7 @@ function krDraw() {
     if (ev.type === "pickup" && mine) sfx("kr-pickup");
     else if (ev.type === "slip" && mine) sfx("kr-spin");
     else if (ev.type === "casquinha" && ev.target === role) sfx("kr-hit");
+    else if ((ev.type === "banana" || ev.type === "casquinha") && !mine) sfx(ev.dir === "front" ? "kr-throw" : "kr-drop");
     else if (ev.type === "protected" && mine) sfx("kr-star");
     else if (ev.type === "estrela" && mine) sfx("kr-star");
     else if (ev.type === "raio" && !mine) sfx("kr-thunder");
@@ -3471,8 +3632,17 @@ function krEngineUpdate(speed) {
 }
 function krEngineStop() {
   if (!krEngine) return;
-  try { krEngine.o.stop(); krEngine.o2.stop(); } catch {}
+  const eng = krEngine;
   krEngine = null;
+  try {
+    if (audioCtx) {
+      eng.g.gain.cancelScheduledValues(audioCtx.currentTime);
+      eng.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+    }
+  } catch {}
+  try { eng.o.stop(); } catch {}
+  try { eng.o2.stop(); } catch {}
+  try { eng.g.disconnect(); eng.f.disconnect(); } catch {}
 }
 // Chiado contínuo enquanto derrapa, como pneu cantando na curva.
 let krDriftNode = null;
@@ -3494,12 +3664,16 @@ function krDriftSound(on) {
 }
 function krDriftSoundStop() {
   if (!krDriftNode) return;
-  try {
-    krDriftNode.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
-    const src = krDriftNode.src;
-    setTimeout(() => { try { src.stop(); } catch {} }, 220);
-  } catch {}
+  const node = krDriftNode;
   krDriftNode = null;
+  try {
+    if (audioCtx) {
+      node.g.gain.cancelScheduledValues(audioCtx.currentTime);
+      node.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.02);
+    }
+  } catch {}
+  try { node.src.stop(); } catch {}
+  try { node.g.disconnect(); } catch {}
 }
 // Musiquinha de corrida nossa, alegre e rápida, só durante a corrida:
 // melodia própria em Sol maior com baixo marcando e chocalho leve,
@@ -3545,11 +3719,6 @@ function krRaceMusicStop() {
     raceGain.gain.cancelScheduledValues(audioCtx.currentTime);
     raceGain.gain.setTargetAtTime(0, audioCtx.currentTime, 0.03);
   }
-}
-function krEngineStop() {
-  if (!krEngine) return;
-  try { krEngine.o.stop(); } catch {}
-  krEngine = null;
 }
 
 // ---------- Aprender ----------
@@ -5190,46 +5359,13 @@ function openParent(keepDraft = false) {
 
   <div class="pp-section">
   <h3>🎮 Jogar com a ${esc(S.childName || "Mirella")}</h3>
-  <p class="muted" style="margin-top:0">Três jogos com dois jeitos de jogar em cada um: <b>com você</b>, cada um no seu celular, ou <b>ela sozinha contra o computador</b> (corujinha nas cartas e no naval, bichinhos na corrida). Você também pode jogar sozinha pelo painel sem mexer nas estrelas dela. Ela entra pela <b>Salinha de jogos</b> no aplicativo dela; você entra por aqui.</p>
+  <p class="muted" style="margin-top:0">Três jogos com dois jeitos de jogar em cada um: <b>com você</b>, cada um no seu celular, ou <b>ela sozinha contra o computador</b> (corujinha nas cartas e no naval, bichinhos na corrida). Você também pode jogar sozinha pelo painel. <b>Jogo não dá estrela nem moeda: o jogo em si é a recompensa</b> (estrela já ganha antes fica no saldo dela, e missões e matérias continuam valendo estrela). Ela entra pela <b>Salinha de jogos</b> no aplicativo dela; você entra por aqui.</p>
   <p class="muted" style="margin-top:0"><b>🃏 Última Carta!</b> — cartas coloridas. Placar com você: ela ${((S.cardGame || {}).winsChild) || 0} × ${((S.cardGame || {}).winsParent) || 0} você · ela sozinha: ${((S.cardGame || {}).soloWinsChild) || 0} vitórias.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('cartas')">🃏 Entrar na mesa do Última Carta!</button>
-  <span class="pp-label">Estrelas do Última Carta! com você (uma vez por dia, para não farmar)</span>
-  <div class="pp-inline">
-    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="cgPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma partida"></label>
-    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="cgWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar"></label>
-  </div>
-  <span class="pp-label">Estrelas dela sozinha contra a corujinha (mesmo teto diário)</span>
-  <div class="pp-inline">
-    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="cgSoloPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).soloPlayStars) ?? 3}" aria-label="Estrelas por terminar uma partida sozinha"></label>
-    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="cgSoloWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).soloWinStars) ?? 2}" aria-label="Estrelas extras se ela ganhar sozinha"></label>
-    <button class="btn" onclick="saveCgStars(this)">Salvar</button>
-  </div>
   <p class="muted"><b>🚢 Batalha Naval</b> — esconder os navios e atirar nas casinhas do mar do outro. Placar com você: ela ${((S.navalGame || {}).winsChild) || 0} × ${((S.navalGame || {}).winsParent) || 0} você · ela sozinha: ${((S.navalGame || {}).soloWinsChild) || 0} vitórias.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('naval')">🚢 Entrar no mar da Batalha Naval</button>
-  <span class="pp-label">Estrelas da Batalha Naval com você (uma vez por dia, para não farmar)</span>
-  <div class="pp-inline">
-    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="bnPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma partida de Batalha Naval"></label>
-    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="bnWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar a Batalha Naval"></label>
-  </div>
-  <span class="pp-label">Estrelas dela sozinha contra a capitã corujinha (mesmo teto diário)</span>
-  <div class="pp-inline">
-    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="bnSoloPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).soloPlayStars) ?? 3}" aria-label="Estrelas por terminar uma batalha sozinha"></label>
-    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="bnSoloWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).soloWinStars) ?? 2}" aria-label="Estrelas extras se ela ganhar a batalha sozinha"></label>
-    <button class="btn" onclick="saveBnStars(this)">Salvar</button>
-  </div>
   <p class="muted"><b>🏎️ Corrida da Corujinha</b> — kart na pista da lagoa, três voltas, itens e derrapada. Placar com você: ela ${((S.kartGame || {}).winsChild) || 0} × ${((S.kartGame || {}).winsParent) || 0} você · ela sozinha contra os bichinhos: ${((S.kartGame || {}).soloWinsChild) || 0} vitórias.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('kart')">🏎️ Entrar na Corrida da Corujinha</button>
-  <span class="pp-label">Estrelas da corrida com você (uma vez por dia, para não farmar)</span>
-  <div class="pp-inline">
-    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="krPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma corrida com a mãe"></label>
-    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="krWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar a corrida"></label>
-  </div>
-  <span class="pp-label">Estrelas dela sozinha contra os bichinhos (mesmo teto diário)</span>
-  <div class="pp-inline">
-    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="krSoloPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).soloPlayStars) ?? 3}" aria-label="Estrelas por terminar uma corrida sozinha"></label>
-    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="krSoloWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).soloWinStars) ?? 2}" aria-label="Estrelas extras se ela ganhar sozinha"></label>
-    <button class="btn" onclick="saveKrStars(this)">Salvar</button>
-  </div>
   </div>
 
   <div class="pp-section">
@@ -5386,6 +5522,11 @@ function openParent(keepDraft = false) {
     <input type="checkbox" id="cfgSound" ${S.soundOn !== false ? "checked" : ""} onchange="saveSound(this)">
     <span><b>Som do aplicativo</b> <span class="muted">(trilha musical infantil e barulhinhos dos botões, neste perfil; desligado, nenhum som toca para ela até ligar de novo aqui)</span></span>
   </label>
+  <span class="pp-label">Musiquinha de fundo do aplicativo</span>
+  <div class="pp-inline"><select id="cfgMusic" class="field" aria-label="Musiquinha de fundo do aplicativo" onchange="saveMusicChoice(this)">
+    ${[["caixinha", "🎵 Caixinha de música (nova)"], ["pianinho", "🎹 Pianinho da manhã"], ["violao", "🎸 Violãozinho calmo"], ["antiga", "🦉 A musiquinha antiga"], ["desligada", "🔇 Sem musiquinha de fundo"]].map(([v, label]) => `<option value="${v}" ${((S.musicChoice || "caixinha") === v) ? "selected" : ""}>${label}</option>`).join("")}
+  </select></div>
+  <p class="muted" style="margin-top:2px">Troque aqui e ouça na hora neste celular. A escolha fica guardada para o perfil dela. A musiquinha da corrida é outra e continua sozinha durante a corrida.</p>
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">

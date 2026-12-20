@@ -111,3 +111,45 @@ corrida, motor que sobe com a velocidade, chiado da derrapada e sons de
 item, banana, casquinha, estrela, raio, ultrapassagem, volta final,
 vitória e derrota, tudo gerado no aparelho e respeitando o som do painel.
 Versão no `/health`: `corrida-multidedo-20261220`.
+
+## Tacar item para frente ou soltar para trás (20/12/2026)
+
+A Corrida da Corujinha ganhou dois botões de item: ⬆️ tacar para
+frente e ⬇️ soltar para trás, os dois funcionando com vários dedos
+sem soltar o acelerador. Banana tacada voa em arco e cai na pista à
+frente; solta cai logo atrás do kart. Casquinha tacada vai atrás de
+quem está na frente; solta vai atrás de quem está colado atrás.
+Turbinha, estrela e raio funcionam igual nos dois botões. Os
+bichinhos do computador e o outro piloto também escolhem a direção,
+com a mesma regra. Sons próprios de tacar e de soltar, respeitando o
+som do painel, e a música da corrida continua sozinha. Banana na
+pista faz escorregar em qualquer volta, menos nos primeiros instantes
+para quem acabou de jogar. Versão no `/health`: `tacar-item-20261220`.
+pista faz escorregar em qualquer volta, menos nos primeiros instantes
+para quem acabou de jogar. Versão no `/health`: `tacar-item-20261220`.
+
+## Tacar item, personagem, pistas, motor, sem recompensa e musiquinha (20/12/2026)
+
+- Corrida: dois botões de item, tacar para frente e soltar para trás
+  (banana e casquinha com direção; turbinha, estrela e raio iguais nos
+  dois), vários dedos sem soltar o acelerador, CPU e pai/mãe com a
+  mesma regra.
+- Escolher personagem antes de largar: corujinha, gatinho, coelhinha,
+  cachorrinho, passarinho, tartaruguinha, hamster e "Eu mesma" com a
+  boneca do avatar (pele, cabelo, roupa, acessório e bichinho
+  companheiro). Pai/mãe escolhe bichinho ou boneco simples. Grátis,
+  guardado, trocável toda corrida.
+- Quatro pistas com traçado e cenário próprios: praia, cidade à
+  noite, fazenda e morros e floresta encantada. Quem chama a corrida
+  escolhe a pista no duo; escolha guardada.
+- Motor: causa do barulho que ficava era função de parar duplicada que
+  só desligava um dos dois osciladores. Agora para os dois e desliga
+  em toda saída (desistir, trocar de jogo/guia, sair da conta, esconder
+  o aplicativo).
+- Jogos sem recompensa: Última Carta!, Batalha Naval e Corrida não
+  dão mais estrela nem moeda ("o jogo em si já é a recompensa").
+  Estrela já ganha fica; missões e matérias continuam valendo estrela.
+  Painel sem campos de estrela dos jogos.
+- Musiquinha nova suave como padrão (caixinha de música longa e
+  variada), com escolha no painel: caixinha, pianinho da manhã,
+  violãozinho calmo, antiga ou desligada. Guardada por perfil.
