@@ -1857,6 +1857,7 @@ function renderApp() {
   window.scrollTo({ top: sy });
 }
 function goTab(t) {
+  if (t === "salinha" && tab !== "salinha" && salinhaGame === "kart") krFreshEntry = true;
   if (t === 'jogos' || t === 'salinha') setTimeout(() => maybeNotice('games'), 700);
   if (t !== "salinha") krStopRace(); // sair da salinha para motor, derrapada e música da corrida
   if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; koStage = 1; }
@@ -2063,8 +2064,8 @@ function modeButtonsHTML(postFn, duoLabel, soloLabel) {
   </div>`;
 }
 let salinhaGame = "cartas";
-function openSalinha(game) { if (game) salinhaGame = game; goTab("salinha"); }
-function pickSalinhaGame(game) { if (game === "kart") { krConfirmQuit = false; } if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
+function openSalinha(game) { if (game) salinhaGame = game; if (salinhaGame === "kart") krFreshEntry = true; goTab("salinha"); }
+function pickSalinhaGame(game) { if (game === "kart") { krConfirmQuit = false; krFreshEntry = true; } if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
 function viewSalinha() {
   tvAutoReconnect();
   setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
@@ -2079,7 +2080,7 @@ function viewSalinha() {
   </div>
   <div id="cgArea" style="display:${salinhaGame === "cartas" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
-  <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a pista… 🦉🏎️</p></div></div>
+  <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Conferindo a pista… 🦉🏎️</p></div></div>
   ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
   <div class="cg-end"></div></div>`;
 }
@@ -2088,7 +2089,7 @@ function cgStartPolling() {
   cgTimer = setInterval(() => {
     if (tab !== "salinha" || !role) { clearInterval(cgTimer); cgTimer = null; krStopRace(); return; }
     if (salinhaGame === "naval") bnLoad(true);
-    else if (salinhaGame === "kart") { if (!krSim) krLoad(true); }
+    else if (salinhaGame === "kart") { if (!krSim && !krEntryPending) krLoad(true); }
     else cgLoad(true);
   }, 1500);
 }
@@ -2446,7 +2447,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-tela-cheia-grande-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-voltar-limpo-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2457,8 +2458,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-tela-cheia-grande-20261220");
-  await loadScript("/naval3d.js?v=tv-tela-cheia-grande-20261220");
+  await loadScript("/kart3d.js?v=tv-voltar-limpo-20261220");
+  await loadScript("/naval3d.js?v=tv-voltar-limpo-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2643,7 +2644,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-tela-cheia-grande-20261220</div>
+        <div class="tv-version">tv-voltar-limpo-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3226,7 +3227,7 @@ function bnRulesHTML() {
 // aplica acerto e registra a vitória para os dois lados concordarem. No
 // modo sozinha, três bichinhos do computador correm junto, simulados
 // aqui com dificuldade gentil e registrados no servidor na chegada.
-let kr = null, krBusy = false, krConfirmQuit = false, krControllerExited = "", krExitingController = false;
+let kr = null, krBusy = false, krFreshEntry = false, krEntryPending = false, krLoadSeq = 0, krConfirmQuit = false, krControllerExited = "", krExitingController = false;
 function krLockController() {
   const el = document.getElementById("krController");
   if (!el) return;
@@ -3325,9 +3326,18 @@ function krEventText() {
 }
 async function krLoad(quiet = false) {
   if (krBusy) return;
+  const entry = krFreshEntry;
+  if (entry) { krFreshEntry = false; krEntryPending = true; }
+  else if (krEntryPending) return;
+  const seq = ++krLoadSeq;
   try {
-    const data = await api("/api/kart");
+    const data = await api("/api/kart", entry ? { headers: { "X-Kr-Entry": "1" } } : {});
     if (data.role && data.role !== gameRole()) { refresh().then(() => renderApp()).catch(() => {}); }
+    if (seq !== krLoadSeq) return; // resposta antiga fora de ordem nunca desenha tela velha
+    if (entry) krEntryPending = false;
+    // Voltar para o kart nunca mostra corrida terminada, nem de segundos atras:
+    // ou corrida ativa conferida no servidor, ou escolha limpa.
+    if (entry && data.match && data.match.status === "finished") data.match = null;
     const prev = kr;
     kr = data;
     kr._fetchedAt = Date.now();
@@ -3339,9 +3349,11 @@ async function krLoad(quiet = false) {
     if (quiet && prev && JSON.stringify(prev) === JSON.stringify(data)) return;
     krRender();
   } catch (e) {
+    if (seq !== krLoadSeq) return;
+    if (entry) krEntryPending = false;
     if (!quiet) {
       const el = $("#krArea");
-      if (el) el.innerHTML = `<div class="card center"><div style="font-size:56px;line-height:1">🦉📺</div><h2>Ops! Não abriu</h2><button class="btn big pink" onclick="krLoad()">▶️ Voltar a jogar</button></div>`;
+      if (el) el.innerHTML = `<div class="card center"><div style="font-size:56px;line-height:1">🦉📺</div><h2>Ops! Não abriu</h2><button class="btn big pink" onclick="krFreshEntry=true;krLoad()">▶️ Voltar a jogar</button></div>`;
     }
   }
 }
@@ -3541,7 +3553,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-tela-cheia-grande-20261220";
+  sc.src = "/kart3d.js?v=tv-voltar-limpo-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
