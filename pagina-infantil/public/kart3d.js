@@ -2316,9 +2316,9 @@
     disposeView();
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
-    texAniso = quality === "tv" ? 1 : 4;
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv" });
-    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
+    texAniso = 4;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); // PC bom nitido; TV Box fraco alivia na resolucao adaptativa
+    renderer.setPixelRatio(quality === "tv" ? Math.min(1.5, window.devicePixelRatio || 1) : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
@@ -2542,12 +2542,12 @@
         view.scene.add(held.group);
         view.held[heldKey] = held;
       }
-      var back = 2.35;
+      var back = 2.7;
       held.group.visible = true;
       held.group.position.set(
         p.x - f.x * back, p.y + 1.05 + Math.sin(time * 5) * 0.12, p.z - f.z * back);
       held.group.rotation.y = time * 3.2;
-      held.group.scale.setScalar(0.66);
+      held.group.scale.setScalar(0.95);
     } else if (held) {
       held.group.visible = false;
     }
@@ -2782,7 +2782,7 @@
     var f = myPos.f;
     var isTv = v.quality === "tv";
     var camDist = isTv ? 7.4 : 8.7, camH = isTv ? 3.0 : 3.45;
-    var lat = isTv ? 1.1 : 2.1;
+    var lat = isTv ? 0.45 : 0.65; // camera nao cancela a direcao: virar aparece na tela
     var desired = new THREE.Vector3(
       myPos.x - f.x * camDist - myPos.r.x * me.x * lat,
       myPos.y + camH,
