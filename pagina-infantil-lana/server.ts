@@ -220,7 +220,14 @@ const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matemati
 const ROUTINE_IDS = new Set<string>([
   ...TAREFINHAS_ROTINA.map((t) => t.id),
   "escovar-dentes", "desenhar-mamae-lana", "ler-historinha",
+  "acordar-10h",
 ]);
+// Regra de repetição de cada tarefa: tarefinhas de rotina são DIÁRIAS
+// (liberam todo dia, estrela uma vez por dia) e as três missões de
+// estudo aprovadas são SEMANAIS (voltam na semana seguinte). Missão de
+// casa comum e arte são uma vez por dia de missão, sem repetição.
+const DAILY_IDS = ROUTINE_IDS;
+const WEEKLY_IDS = STUDY_IDS;
 // Chave da semana (segunda a domingo, semana ISO) no fuso da família.
 function weekKeySP(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -336,7 +343,7 @@ function defaultState(profile: string): any {
     for (const m of missions[d])
       if (!days[d].home[m.id]) days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
   return {
-    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true, musicChoice: "caixinha",
+    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true, musicChoice: "caixinha", searchEnabled: true, noticeEnabled: true, voiceEnabled: true, searchLog: [] as any[],
     homeMissions: missions, profileId: profile, profileAge: PROFILES[profile].age,
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -496,44 +503,63 @@ function slotDateSP(slot: any): string {
   return "";
 }
 function rolloverRoutineWeek(): boolean {
+  // Virada das tarefinhas (20/12/2026, correção funda): diárias liberam
+  // TODO dia e missões de estudo liberam toda semana, conferido a cada
+  // pedido, sem trava de "já virei hoje". Antes, se a data guardada já
+  // fosse hoje (estado antigo da trava semanal, sem routineDate, herdava
+  // a data de hoje do estado padrão), a virada era pulada e a tarefinha
+  // feita ontem continuava aprovada o dia inteiro: "só semana que vem".
+  // Foto esperando de outro dia/semana vai para routineArchive e
+  // continua no painel para aprovar, com as estrelas daquele dia.
   const wk = weekKeySP();
   const today = dateKeySP();
   if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
-  let changed = false;
-  if (state.routineWeek !== wk) { state.routineWeek = wk; changed = true; }
-  if (state.routineDate === today) { if (changed) save(); return changed; }
-  let reset = 0, archived = 0;
+  let changed = false, reset = 0, archived = 0;
+  const archiveWaiting = (d: number, id: string, slot: any) => {
+    if (slot.status !== "waiting") return;
+    const exists = state.routineArchive.some((a: any) =>
+      a.day === d && a.missionId === id && a.photoId === slot.photoId && a.date === slotDateSP(slot));
+    if (exists) return;
+    const mission = (state.homeMissions[d] || []).find((m: any) => m.id === id);
+    state.routineArchive.unshift({
+      id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+      day: d, missionId: id, title: mission?.title || id,
+      stars: slot.stars || mission?.stars || 2,
+      photoId: slot.photoId || null, date: slotDateSP(slot) || state.routineDate || "",
+      status: "waiting", at: slot.at || new Date().toISOString(),
+    });
+    archived++;
+  };
   for (let d = 1; d <= 28; d++) {
-    for (const id of ROUTINE_IDS) {
+    for (const id of DAILY_IDS) {
       const slot = state.days[d]?.home?.[id];
       if (!slot || slot.status === "pending") continue;
       if (slotDateSP(slot) === today) continue;
-      if (slot.status === "waiting") {
-        const exists = state.routineArchive.some((a: any) =>
-          a.day === d && a.missionId === id && a.photoId === slot.photoId && a.date === slotDateSP(slot));
-        if (!exists) {
-          const mission = (state.homeMissions[d] || []).find((m: any) => m.id === id);
-          state.routineArchive.unshift({
-            id: Date.now().toString(36) + randomBytes(4).toString("hex"),
-            day: d, missionId: id, title: mission?.title || id,
-            stars: slot.stars || mission?.stars || 2,
-            photoId: slot.photoId || null, date: slotDateSP(slot) || state.routineDate || "",
-            status: "waiting", at: slot.at || new Date().toISOString(),
-          });
-          archived++;
-        }
-      }
+      archiveWaiting(d, id, slot);
+      state.days[d].home[id] = freshRoutineSlot(slot);
+      reset++;
+    }
+    for (const id of WEEKLY_IDS) {
+      const slot = state.days[d]?.home?.[id];
+      if (!slot || slot.status === "pending") continue;
+      const slotWeek = slot.week || (slot.at ? weekKeySP(new Date(slot.at)) : "");
+      if (slotWeek === wk) continue;
+      archiveWaiting(d, id, slot);
       state.days[d].home[id] = freshRoutineSlot(slot);
       reset++;
     }
   }
-  state.routineArchive = state.routineArchive.slice(0, 60);
-  state.routineDate = today;
-  if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
-  state.routineWeekHistory.push({ to: wk, date: today, at: new Date().toISOString(), reset, archived });
-  state.routineWeekHistory = state.routineWeekHistory.slice(-52);
-  save();
-  return true;
+  if (archived) state.routineArchive = state.routineArchive.slice(0, 60);
+  if (state.routineDate !== today) {
+    state.routineDate = today;
+    if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
+    state.routineWeekHistory.push({ to: wk, date: today, at: new Date().toISOString(), reset, archived });
+    state.routineWeekHistory = state.routineWeekHistory.slice(-52);
+    changed = true;
+  }
+  if (state.routineWeek !== wk) { state.routineWeek = wk; changed = true; }
+  if (changed || reset || archived) save();
+  return changed || reset > 0;
 }
 
 // Hashes trocados pelo painel da mãe ficam em auth.json (nunca vão para o cliente).
@@ -1300,7 +1326,7 @@ const KR_CPUS = [
 // Escolher e gratis, fica guardado e pode trocar toda corrida. A
 // crianca pode ser "eu" (a boneca do avatar dela); o pai ou a mae
 // escolhe entre os bichinhos e o boneco simples, sem usar o avatar dela.
-const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta"];
+const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta", "neve", "deserto", "tesouro"];
 const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string }> = {
   coruja: { emoji: "🦉", name: "Corujinha", color: "#ff7a59" },
   gato: { emoji: "🐱", name: "Gatinho", color: "#3aa0ff" },
@@ -1310,6 +1336,7 @@ const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string
   tartaruga: { emoji: "🐢", name: "Tartaruguinha", color: "#57b84c" },
   hamster: { emoji: "🐹", name: "Hamster", color: "#f5a623" },
   eu: { emoji: "👧", name: "Eu mesma", color: "#ff5d8f" },
+  pai: { emoji: "👩", name: "Mamãe", color: "#3aa0ff" },
   boneco: { emoji: "🧑", name: "Boneco", color: "#7c4dff" },
 };
 const KR_OUTFIT_COLORS: Record<string, string> = {
@@ -1318,9 +1345,24 @@ const KR_OUTFIT_COLORS: Record<string, string> = {
 };
 function krValidCharacter(roleId: string, v: any): string {
   const ch = String(v || "");
-  if (ch === "eu") return roleId === "child" ? "eu" : "boneco";
-  if (ch === "boneco") return roleId === "parent" ? "boneco" : "coruja";
-  return KR_CHARACTERS[ch] ? ch : roleId === "parent" ? "gato" : "coruja";
+  if (ch === "eu") return roleId === "child" ? "eu" : "pai";
+  // Avatar do pai/mãe: os dois podem escolher, inclusive ela sozinha.
+  if (ch === "pai" || ch === "boneco") return "pai";
+  return KR_CHARACTERS[ch] && ch !== "boneco" ? ch : roleId === "parent" ? "gato" : "coruja";
+}
+function krParentAvatar(): any {
+  const base = { skin: 1, hair: "curto", hairColor: "castanho", beard: false,
+    outfitColor: "azul", accessory: "", shoes: "branco", made: false };
+  const cur = (state as any).parentAvatar;
+  return { ...base, ...(cur && typeof cur === "object" ? cur : {}) };
+}
+function krParentAvatarSnapshot(): any {
+  const a = krParentAvatar();
+  return { skin: Number(a.skin ?? 1), outfit: "macacao",
+    outfitColor: a.outfitColor || "azul",
+    hair: a.hair === "curto" ? "curto" : a.hair || "curto",
+    hairColor: a.hairColor || "castanho", accessory: a.accessory || "",
+    shoes: "branco", beard: !!a.beard };
 }
 function krAvatarSnapshot(): any {
   const a = state.avatar3d || {};
@@ -1337,8 +1379,8 @@ function krApplyCharacter(racer: any): any {
   racer.character = ch;
   racer.emoji = KR_CHARACTERS[ch].emoji;
   racer.color = KR_CHARACTERS[ch].color;
-  racer.avatar = ch === "eu" ? krAvatarSnapshot() : null;
-  if (ch === "eu") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#ff5d8f";
+  racer.avatar = ch === "eu" ? krAvatarSnapshot() : ch === "pai" ? krParentAvatarSnapshot() : null;
+  if (ch === "eu" || ch === "pai") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#3aa0ff";
   return racer;
 }
 function krCpuRacers(humanCharacter: string): any[] {
@@ -1502,7 +1544,7 @@ function krView(role: string, device = "", preferId = ""): any {
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
     soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
     starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
-    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track },
+    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track, parentAvatar: krParentAvatar() },
     opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
     lapLength: KR_LAP, laps: 3, match: null,
   };
@@ -1563,6 +1605,191 @@ function krPickItem(m: any, racer: any): string {
 }
 
 
+
+// ---------- Pesquisa segura para a missão ----------
+// Não é Google livre nem navegador: o servidor busca só na Wikipédia em
+// português (enciclopédia), filtra termo impróprio, devolve cartões
+// simples sem link para fora e guarda o histórico para o painel.
+// Só a pergunta pesquisada sai do servidor, sem nome, foto ou progresso.
+const SEARCH_BLOCKED = ["porno","pornografia","sexo","sexual","nudez","pelada","pelado","erotico","erotica","aposta","cassino","droga","cocaina","maconha","suicidio","assassinato","terrorismo","bomba caseira","como fazer bomba","hackear"];
+const SEARCH_CURATED = [
+  { keys:["cabo frio"], title:"Cabo Frio", emoji:"🏖️", summary:"Cabo Frio é uma cidade de praia no Rio de Janeiro, na Região dos Lagos. Ela foi fundada em 13 de novembro de 1615 e nasceu com o nome de Santa Helena. É famosa pelo mar clarinho, pela areia branquinha e pelo Forte São Mateus.", source:"Historinha da cidade do aplicativo" },
+  { keys:["sao pedro da aldeia"], title:"São Pedro da Aldeia", emoji:"⛪", summary:"São Pedro da Aldeia é uma cidade da Região dos Lagos, no Rio de Janeiro, pertinho da Lagoa de Araruama. A igreja de São Pedro, bem antiga, é um dos símbolos da cidade.", source:"Historinha da cidade do aplicativo" },
+  { keys:["coreano","coreia","hangul"], title:"Coreano e hangul", emoji:"🇰🇷", summary:"O coreano é a língua da Coreia do Sul. A escrita dela se chama hangul e foi criada para todo mundo conseguir ler e escrever. Para dizer oi, falamos annyeong, que se lê mais ou menos an-ión.", source:"Matéria de Coreano do aplicativo" },
+  { keys:["tartaruga"], title:"Tartaruga", emoji:"🐢", summary:"A tartaruga é um animal com casco duro que protege o corpo dela. As tartarugas marinhas nadam no mar e voltam para a areia para colocar os ovinhos.", source:"Enciclopédia infantil do aplicativo" },
+  { keys:["coruja"], title:"Coruja", emoji:"🦉", summary:"A coruja é uma ave que enxerga muito bem no escuro e vira a cabecinha para olhar ao redor. Ela ajuda a natureza comendo ratinhos e insetos.", source:"Enciclopédia infantil do aplicativo" },
+];
+function searchNorm(s: string) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+}
+async function safeSearch(qRaw: string) {
+  const q = String(qRaw || "").trim().slice(0, 80);
+  const norm = searchNorm(q);
+  if (q.length < 2) return { blocked:false, results:[], message:"Escreva o que você quer saber para a missão. 🦉" };
+  if (SEARCH_BLOCKED.some((w) => norm.includes(w)))
+    return { blocked:true, results:[], message:"Hmm, isso não é assunto da missão. 🦉 Que tal pesquisar sobre a historinha, um animal, uma cidade ou uma palavrinha nova?" };
+  const curated = SEARCH_CURATED.filter((c) => c.keys.some((k) => norm.includes(searchNorm(k))))
+    .map((c) => ({ title:c.title, emoji:c.emoji, summary:c.summary, source:c.source, image:"" }));
+  let wiki: any[] = [];
+  try {
+    const u = "https://pt.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=6&prop=extracts|pageimages&exintro=1&explaintext=1&exchars=420&pithumbsize=240&gsrsearch=" + encodeURIComponent(q);
+    const r = await fetch(u, { headers:{ "User-Agent":"MinhasAventuras/1.0 (pesquisa infantil segura)" }, signal: AbortSignal.timeout(6000) });
+    if (r.ok) {
+      const data: any = await r.json();
+      const pages = Object.values(data?.query?.pages || {}) as any[];
+      wiki = pages.sort((a,b)=>(a.index||99)-(b.index||99)).filter((p) => {
+        const t = searchNorm((p.title||"") + " " + (p.extract||""));
+        return p.extract && !searchNorm(p.title||"").includes("coreia do norte") && !SEARCH_BLOCKED.some((w)=>t.includes(w));
+      }).slice(0,5).map((p) => ({
+        title:String(p.title||"").slice(0,80), emoji:"📚",
+        summary:String(p.extract||"").replace(/\s+/g," ").trim().slice(0,420),
+        source:"Wikipédia em português, resumido aqui dentro",
+        image: /^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail?.source||"") ? p.thumbnail.source : "",
+      }));
+    }
+  } catch {}
+  const seen = new Set<string>(); const results:any[] = [];
+  for (const item of [...curated, ...wiki]) {
+    const k = searchNorm(item.title); if (seen.has(k)) continue; seen.add(k); results.push(item);
+  }
+  return { blocked:false, results:results.slice(0,6),
+    message: results.length ? "" : "Não achei isso ainda. 🦉 Tente escrever de outro jeito, com o nome da cidade, do animal ou da palavrinha da missão." };
+}
+
+
+// ---------- Modo televisão (20/12/2026) ----------
+// A televisão abre tv.tirofacil.com.br (ou ?tv=1 no link da família),
+// ganha um código curto de sala e só mostra o jogo público: corrida em
+// tela dividida, mesa/placar das cartas e tiros da naval. Carta e
+// navio escondido nunca vão para a televisão. Celulares entram com o
+// código já logados como pai/mãe e criança; código errado não entra.
+const TV_FILE = join(DATA_DIR, "tv-rooms.json");
+const tvRooms = new Map<string, any>();
+try {
+  if (existsSync(TV_FILE)) for (const r of JSON.parse(readFileSync(TV_FILE, "utf8")))
+    if (r && r.code && Date.now() - (r.createdAt || 0) < 6 * 3600 * 1000) tvRooms.set(r.code, r);
+} catch {}
+function tvSave() {
+  try { const tmp = TV_FILE + ".tmp"; writeFileSync(tmp, JSON.stringify([...tvRooms.values()])); renameSync(tmp, TV_FILE); } catch {}
+}
+const tvNorm = (v: any) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
+function tvNewCode(): string {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let code = "";
+  do { code = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join(""); }
+  while (tvRooms.has(code));
+  return code;
+}
+
+// Sala não fica presa (20/12/2026): conexão ou partida antiga sem
+// ação por 15 minutos expira sozinha e libera a sala. Jogar sozinho
+// funciona mesmo com a criança conectada; só partida dos dois com
+// ação recente pede escolha (continuar, encerrar e jogar sozinho
+// ou esperar), sem botão morto.
+const TV_IDLE_MS = 15 * 60 * 1000;
+function tvAllMatches(): any[] {
+  const out: any[] = []; const seen = new Set<any>();
+  const push = (game: string, slot: string, m: any) => {
+    if (m && m.status && !seen.has(m)) { seen.add(m); out.push({ game, slot, m }); }
+  };
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    for (const [game, all] of [["card", cardMatches], ["naval", navalMatches], ["kart", kartMatches]] as any[]) {
+      push(game, slot, all[slot]);
+      // Cópias com perfis separados guardam as partidas por perfil.
+      for (const b of Object.values(all)) if (b && typeof b === "object") push(game, slot, (b as any)[slot]);
+    }
+  }
+  return out;
+}
+const tvMatchActive = (m: any) => m && ["waiting", "placing", "playing", "countdown", "racing"].includes(m.status);
+const tvMatchAt = (m: any) => Date.parse(m?.updatedAt || 0) || 0;
+function tvLastActivity(room: any): number {
+  let last = Math.max(room?.lastActionAt || 0, room?.createdAt || 0);
+  for (const v of Object.values(room?.joinedAt || {})) last = Math.max(last, Number(v) || 0);
+  const slot = room?.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
+  for (const x of tvAllMatches()) if (x.slot === slot && tvMatchActive(x.m)) last = Math.max(last, tvMatchAt(x.m));
+  return last;
+}
+function tvEndMatches(slots?: string[]) {
+  let changed = false;
+  for (const { game, slot, m } of tvAllMatches()) {
+    if (slots && !slots.includes(slot)) continue;
+    if (!tvMatchActive(m)) continue;
+    m.status = "finished"; m.winner = m.winner || null;
+    if (game === "kart") m.finishedAt = Date.now();
+    m.updatedAt = new Date().toISOString(); m.version = (m.version || 0) + 1;
+    changed = true;
+  }
+  if (changed) { try { cgSave(); } catch {} try { bnSave(); } catch {} try { krSave(); } catch {} }
+  return changed;
+}
+function tvClearRoom(room: any, endMatches = false) {
+  if (endMatches) tvEndMatches();
+  room.joined = { child: false, parent: false };
+  room.joinedAt = {}; room.soloRole = null; room.waitingRole = null;
+  room.lastActionAt = Date.now(); room.createdAt = Date.now();
+  tvSave();
+}
+function tvExpireRoom(room: any) {
+  if (!room) return false;
+  const held = room.joined?.child || room.joined?.parent || room.soloRole || room.waitingRole;
+  if (!held) return false;
+  if (Date.now() - tvLastActivity(room) <= TV_IDLE_MS) return false;
+  tvClearRoom(room, true);
+  return true;
+}
+function tvRecentConflict(role: string, solo: boolean): any[] {
+  const now = Date.now();
+  return tvAllMatches().filter(({ slot, m }) => {
+    if (!tvMatchActive(m) || now - tvMatchAt(m) > TV_IDLE_MS) return false;
+    if (solo) return slot === "duo" || (slot !== "duo" && m.humanRole && m.humanRole !== role);
+    return slot !== "duo" && m.humanRole && m.humanRole !== role;
+  });
+}
+
+// Conexão contínua da televisão (20/12/2026): em vez de a TV
+// consultar de tempos em tempos e o kart pular de quadro em quadro, o
+// servidor empurra o estado público a cada sincronização dos
+// celulares. Sem carta nem navio escondido, como na consulta.
+const tvStreams = new Map<string, Set<any>>();
+function tvBroadcast() {
+  for (const [code, set] of tvStreams) {
+    const room = tvRooms.get(code);
+    if (!room || !set.size) continue;
+    const msg = "data: " + JSON.stringify(tvPublicState(room)) + "\n\n";
+    for (const ctl of [...set]) {
+      try { ctl.enqueue(new TextEncoder().encode(msg)); }
+      catch { set.delete(ctl); }
+    }
+  }
+}
+function tvPublicState(room: any): any {
+  tvExpireRoom(room);
+  const slot = room.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
+  const bucket = (all: any) => all[slot] || (all[currentProfile] && all[currentProfile][slot]) ||
+    Object.values(all).map((b: any) => b && b[slot]).find(Boolean) || null;
+  const kart = bucket(kartMatches);
+  const naval = bucket(navalMatches);
+  const card = bucket(cardMatches);
+  return {
+    code: room.code, joined: room.joined, soloRole: room.soloRole || null,
+    waitingRole: room.waitingRole || null, lastActionAt: room.lastActionAt || null, childName: state.childName || "Exploradora",
+    soundOn: state.soundOn !== false, voiceEnabled: state.voiceEnabled !== false,
+    serverNow: Date.now(),
+    kart: kart ? { id: kart.id, updatedAt: kart.updatedAt, mode: kart.mode, humanRole: kart.humanRole || null, status: kart.status, track: kart.track, startAt: kart.startAt,
+      winner: kart.winner, racers: kart.racers, bananas: kart.bananas || [], lastEvent: kart.lastEvent } : null,
+    naval: naval ? { id: naval.id, updatedAt: naval.updatedAt, mode: naval.mode, humanRole: naval.humanRole || null, status: naval.status, turn: naval.turn, winner: naval.winner,
+      lastAction: naval.lastAction,
+      shotsChild: naval.shots.child, shotsParent: naval.shots.parent,
+      sunkChild: naval.boards.child.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size),
+      sunkParent: naval.boards.parent.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size) } : null,
+    card: card ? { id: card.id, updatedAt: card.updatedAt, mode: card.mode, humanRole: card.humanRole || null, status: card.status, turn: card.turn, winner: card.winner,
+      top: cgTop(card), currentColor: card.currentColor, deckCount: card.deck.length,
+      countChild: card.hands.child.length, countParent: card.hands.parent.length,
+      saidLast: card.saidLast, lastAction: card.lastAction } : null,
+  };
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -1580,7 +1807,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "pistas-personagem-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-controle-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1595,6 +1822,8 @@ const server = Bun.serve({
       "/coruja-exploradora.webp": "image/webp",
       "/avatar3d.js": "text/javascript; charset=utf-8",
       "/kart3d.js": "text/javascript; charset=utf-8",
+      "/naval3d.js": "text/javascript; charset=utf-8",
+      "/tv-qr.png": "image/png",
       "/vendor/three.module.js": "text/javascript; charset=utf-8",
       "/vendor/three.core.js": "text/javascript; charset=utf-8",
     };
@@ -1656,7 +1885,101 @@ const server = Bun.serve({
     if (path === "/api/logout" && method === "POST") {
       return json({ ok: true }, 200, { "Set-Cookie": `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}` });
     }
+    if (path === "/api/tv/create" && method === "POST") {
+      for (const [k, r] of tvRooms) if (Date.now() - r.createdAt > 6 * 3600 * 1000) tvRooms.delete(k);
+      const code = tvNewCode();
+      tvRooms.set(code, { code, createdAt: Date.now(), lastActionAt: Date.now(), joinedAt: {}, joined: { child: false, parent: false }, soloRole: null, waitingRole: null }); tvSave();
+      return json({ code });
+    }
+    if (path === "/api/tv/state" && method === "GET") {
+      const room = tvRooms.get(tvNorm(url.searchParams.get("code")));
+      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
+      return json(tvPublicState(room));
+    }
+    if (path === "/api/tv/stream" && method === "GET") {
+      const room = tvRooms.get(tvNorm(url.searchParams.get("code")));
+      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
+      let ctlRef: any = null, beat: any = null;
+      const stream = new ReadableStream({
+        start(ctl) {
+          ctlRef = ctl;
+          if (!tvStreams.has(room.code)) tvStreams.set(room.code, new Set());
+          tvStreams.get(room.code)!.add(ctl);
+          ctl.enqueue(new TextEncoder().encode("data: " + JSON.stringify(tvPublicState(room)) + "\n\n"));
+          beat = setInterval(() => {
+            try { ctl.enqueue(new TextEncoder().encode(": vivo\n\n")); }
+            catch { clearInterval(beat); }
+          }, 15000);
+        },
+        cancel() {
+          if (beat) clearInterval(beat);
+          tvStreams.get(room.code)?.delete(ctlRef);
+        },
+      });
+      return new Response(stream, { headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store", "Connection": "keep-alive",
+        "X-Accel-Buffering": "no", ...SECURITY_HEADERS } });
+    }
+        if (path === "/api/tv/reset" && method === "POST") {
+      const room = tvRooms.get(tvNorm(body.code));
+      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
+      tvClearRoom(room, true); tvBroadcast();
+      return json({ ok: true, code: room.code, joined: room.joined });
+    }
     if (!role) return err("Faça login para continuar.", 401);
+    if (path === "/api/tv/join" && method === "POST") {
+      const room = tvRooms.get(tvNorm(body.code));
+      if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
+      tvExpireRoom(room);
+      const tvRole = role === "parent" ? "parent" : "child";
+      const solo = Boolean(body.solo);
+      const force = Boolean(body.force);
+      const conflict = tvRecentConflict(tvRole, solo);
+      if (conflict.length && !force) {
+        return json({ ok: false, conflict: true, code: room.code, joined: room.joined,
+          message: "Tem uma partida em andamento na televisão. O que você quer fazer?" });
+      }
+      if (conflict.length && force) {
+        // Encerrar e jogar do seu jeito: só encerra a partida que
+        // segurava a sala, sem mexer em placar nem progresso.
+        tvEndMatches([...new Set(conflict.map((c: any) => c.slot))]);
+        room.waitingRole = null;
+      }
+      // Partida antiga/aberta sem ação recente não segura ninguém.
+      if (solo) {
+        const stale = tvAllMatches().filter(({ slot, m }) => tvMatchActive(m) &&
+          (slot === "duo" || (m.humanRole && m.humanRole !== tvRole)) &&
+          Date.now() - tvMatchAt(m) > TV_IDLE_MS);
+        if (stale.length) tvEndMatches([...new Set(stale.map((c: any) => c.slot))]);
+        room.soloRole = tvRole; room.waitingRole = null;
+      } else {
+        room.soloRole = null; room.waitingRole = null;
+      }
+      room.joined[tvRole] = true;
+      room.joinedAt = { ...(room.joinedAt || {}), [tvRole]: Date.now() };
+      room.lastActionAt = Date.now(); room.createdAt = Date.now();
+      tvSave(); tvBroadcast();
+      return json({ ok: true, code: room.code, joined: room.joined, solo: room.soloRole === tvRole, waiting: false });
+    }
+    if (path === "/api/tv/end" && method === "POST") {
+      const room = tvRooms.get(tvNorm(body.code));
+      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
+      tvClearRoom(room, true); tvBroadcast();
+      return json({ ok: true, code: room.code, joined: room.joined });
+    }
+    if (path === "/api/tv/leave" && method === "POST") {
+      const room = tvRooms.get(tvNorm(body.code));
+      if (room) {
+        const tvRole = role === "parent" ? "parent" : "child";
+        room.joined[tvRole] = false;
+        if (room.joinedAt) delete room.joinedAt[tvRole];
+        if (room.soloRole === tvRole) room.soloRole = null;
+        if (room.waitingRole === tvRole) room.waitingRole = null;
+        room.lastActionAt = Date.now(); tvSave(); tvBroadcast();
+      }
+      return json({ ok: true });
+    }
     // Criança fica presa ao próprio perfil; a mãe entra com ?perfil= ou body.perfil.
     const requestedProfile = url.searchParams.get("perfil") || body.perfil || req.headers.get("x-perfil") || "mirella";
     const profile = role === "parent" ? setProfile(String(requestedProfile)) : setProfile(role.slice(6));
@@ -1668,6 +1991,30 @@ const server = Bun.serve({
 
     // --- Salinha de jogos: com a Mamãe Lana ou sozinha contra o computador ---
     const gameRole = role === "parent" ? "parent" : "child";
+
+    // Pesquisa segura para a missão: só dentro do aplicativo, com
+    // histórico para o painel e interruptor do pai/mãe.
+    if (path === "/api/search/log" && method === "POST") {
+      if (state.searchEnabled === false) return err("A pesquisa está desligada no painel do pai/mãe.", 403);
+      const q = String(body.q || "").trim().slice(0, 80);
+      if (q.length < 2) return err("Escreva o que você quer saber.");
+      if (!Array.isArray(state.searchLog)) state.searchLog = [];
+      state.searchLog.unshift({ q, at: new Date().toISOString(), blocked: false, results: 0, google: true });
+      state.searchLog = state.searchLog.slice(0, 100);
+      save();
+      return json({ ok: true });
+    }
+    if (path === "/api/search" && method === "POST") {
+      if (state.searchEnabled === false) return err("A pesquisa está desligada no painel do pai/mãe.", 403);
+      const q = String(body.q || "").trim().slice(0, 80);
+      const found = await safeSearch(q);
+      if (!Array.isArray(state.searchLog)) state.searchLog = [];
+      state.searchLog.unshift({ q, at: new Date().toISOString(), blocked: Boolean(found.blocked), results: (found.results || []).length });
+      state.searchLog = state.searchLog.slice(0, 100);
+      save();
+      return json({ ok:true, blocked:found.blocked, message:found.message, results:found.results, state });
+    }
+
     // --- Última Carta!: com a Mamãe ou sozinha contra a corujinha ---
     if (path.startsWith("/api/game")) {
       cgSeen[gameRole] = Date.now();
@@ -1922,7 +2269,7 @@ const server = Bun.serve({
     if (path.startsWith("/api/kart")) {
       cgSeen[gameRole] = Date.now();
       const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
-      if (path === "/api/kart" && method === "GET") return json(krView(gameRole, device));
+      if (path === "/api/kart" && method === "GET") { tvBroadcast(); return json(krView(gameRole, device)); }
       if (method !== "POST") return err("Não encontrado.", 404);
       const found = body.matchId ? krFind(String(body.matchId)) : krCurrent(gameRole);
       const m = found ? found.m : null;
@@ -1930,17 +2277,35 @@ const server = Bun.serve({
         return err(gameRole === "parent"
           ? "Os dois celulares estão logados como Mamãe Lana. Num deles, saia e entre com o código da Mirella."
           : "Os dois celulares estão logados como Mirella. Num deles, saia e entre como Mamãe Lana, pelo painel.", 409);
+      if (path === "/api/kart/parent-avatar" && method === "POST") {
+        if (role !== "parent") return err("Só o pai ou a mãe monta o próprio avatar.", 403);
+
+        const a = body.parentAvatar || {};
+        const pick = (v: any, list: string[], dflt: string) => list.includes(String(v)) ? String(v) : dflt;
+        (state as any).parentAvatar = {
+          skin: Math.max(0, Math.min(4, Math.floor(Number(a.skin ?? 1)))),
+          hair: pick(a.hair, ["curto", "solto", "cacheado", "coque"], "curto"),
+          hairColor: pick(a.hairColor, ["castanho", "preto", "loiro", "ruivo"], "castanho"),
+          beard: !!a.beard,
+          outfitColor: pick(a.outfitColor, ["azul", "menta", "coral", "roxo", "dourado", "rosa"], "azul"),
+          accessory: pick(a.accessory, ["", "bone", "oculos", "chapeu"], ""),
+          made: true,
+        };
+        save();
+        tvBroadcast();
+        return json(krView(role, device, m ? m.id : ""));
+      }
       if (path === "/api/kart/start") {
         const mode = body.mode === "solo" ? "solo" : "duo";
         krSaveChoice(gameRole, body);
         const slot = krSlotOf(mode, gameRole);
         const existing = kartMatches[slot];
-        if (krActive(existing)) return json(krView(gameRole, device, existing.id));
+        if (krActive(existing)) { tvBroadcast(); return json(krView(gameRole, device, existing.id)); }
         // Sozinha larga na hora (contagem); mãe e filha espera o outro entrar.
         kartMatches[slot] = krNewMatch(mode, gameRole, mode === "solo" ? "countdown" : "waiting", body.track);
         cgClaimSeat(kartMatches[slot], gameRole, device);
         krSave();
-        return json(krView(gameRole, device, kartMatches[slot].id));
+        { tvBroadcast(); return json(krView(gameRole, device, kartMatches[slot].id)); }
       }
       if (path === "/api/kart/choice") {
         krSaveChoice(gameRole, body);
@@ -1950,7 +2315,7 @@ const server = Bun.serve({
           if (m.startedBy === gameRole && KR_TRACKS.includes(body.track)) m.track = body.track;
           krTouch(m);
         }
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (!m) return err("Não há corrida acontecendo agora.", 409);
       if (path === "/api/kart/join") {
@@ -1965,10 +2330,10 @@ const server = Bun.serve({
         m.startAt = Date.now() + 4200;
         m.lastEvent = { type: "countdown", actor: gameRole, at: Date.now() };
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (path === "/api/kart/rematch") {
-        if (krActive(m) && m.rematchOf) return json(krView(gameRole, device, m ? m.id : ""));
+        if (krActive(m) && m.rematchOf) { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
         if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
         if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
         krSaveChoice(gameRole, body);
@@ -1979,7 +2344,7 @@ const server = Bun.serve({
         kartMatches[found.slot] = next;
         cgClaimSeat(next, gameRole, device);
         krSave();
-        return json(krView(gameRole, device, next.id));
+        { tvBroadcast(); return json(krView(gameRole, device, next.id)); }
       }
       if (path === "/api/kart/quit") {
         if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
@@ -1987,7 +2352,7 @@ const server = Bun.serve({
         m.lastEvent = { type: "quit", actor: gameRole, at: Date.now() };
         krFinish(m, null, "quit");
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
       const me = m.racers.find((r: any) => r.id === gameRole);
@@ -1995,11 +2360,11 @@ const server = Bun.serve({
       if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
       if (path === "/api/kart/pickup") {
         if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
-        if (me.item) return json(krView(gameRole, device, m ? m.id : ""));
+        if (me.item) { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
         me.item = krPickItem(m, me);
         m.lastEvent = { type: "pickup", actor: gameRole, item: me.item, at: Date.now() };
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (path === "/api/kart/use") {
         if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
@@ -2048,7 +2413,7 @@ const server = Bun.serve({
           m.lastEvent = { type: hitAny ? "raio" : "protected", actor: gameRole, at: now };
         }
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (path === "/api/kart/state") {
         const now = Date.now();
@@ -2064,9 +2429,18 @@ const server = Bun.serve({
           const dt = me.lastAt ? Math.min(5, (now - me.lastAt) / 1000) : 1;
           progress = Math.min(progress, prev + 25 + dt * 48);
           progress = Math.max(prev, progress);
+          const seq = Number(body.seq) || 0;
+          if (seq && me.seq && seq < me.seq) { tvBroadcast(); return json(krView(role, device, m ? m.id : "")); }
+          if (seq) me.seq = seq;
+          me.sampleT = Number(body.t) || now;
           me.progress = progress;
           me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
           me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
+          me.steer = Math.min(1, Math.max(-1, Number(body.steer) || 0));
+          me.drifting = Boolean(body.drifting);
+          me.slip = Math.min(1, Math.max(-1, Number(body.slip) || 0));
+          me.driftLevel = Math.min(2, Math.max(0, Number(body.driftLevel) || 0));
+          me.boost = Boolean(body.boost);
           me.lastAt = now;
           // Banana no caminho: escorrega, a não ser com a estrela ligada.
           for (const b of m.bananas) {
@@ -2094,6 +2468,7 @@ const server = Bun.serve({
               cpu.progress = Math.min(KR_TOTAL, Math.max(cpu.progress, Number(c.progress) || 0));
               cpu.x = Math.min(1.7, Math.max(-1.7, Number(c.x) || 0));
               cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
+              cpu.sampleT = Number(body.t) || now; cpu.lastAt = now;
               cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
               if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)) {
                 const evDir = c.event.dir === "back" ? "back" : "front";
@@ -2132,7 +2507,7 @@ const server = Bun.serve({
           }
           krTouch(m);
         }
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       return err("Não encontrado.", 404);
     }
@@ -2340,7 +2715,12 @@ const server = Bun.serve({
         slot = d.home[missionId];
         slot.stars = mission.stars;
       }
-      if (slot.status === "approved") return err("Esta missão já foi aprovada.", 409);
+      if (slot.status === "approved") return err(
+        kind === "home" && missionId && DAILY_IDS.has(missionId)
+          ? "Você já fez esta tarefinha hoje. Amanhã tem de novo! ⭐"
+          : kind === "home" && missionId && WEEKLY_IDS.has(missionId)
+            ? "Você já fez esta missão de estudo nesta semana. Ela volta semana que vem! 🔎"
+            : "Esta missão já foi aprovada.", 409);
       if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) {
         const today = dateKeySP();
         for (let dd = 1; dd <= 28; dd++) {
@@ -2359,7 +2739,7 @@ const server = Bun.serve({
       slot.status = "waiting";
       slot.photoId = photo ? photo.id : null;
       slot.at = new Date().toISOString();
-      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) { slot.week = weekKeySP(); slot.date = dateKeySP(); }
+      if (kind === "home" && missionId && (DAILY_IDS.has(missionId) || WEEKLY_IDS.has(missionId))) { slot.week = weekKeySP(); slot.date = dateKeySP(); }
       save();
       return json({ ok: true, state });
     }
@@ -2496,6 +2876,12 @@ const server = Bun.serve({
     if (path.startsWith("/api/parent/")) {
       if (role !== "parent") return err("Esta área é só da Mamãe Lana.", 403);
 
+      if (path === "/api/parent/tv-reset") {
+        for (const room of tvRooms.values()) tvClearRoom(room, true);
+        tvBroadcast();
+        return json({ ok: true });
+      }
+
       if (path === "/api/parent/approve") {
         if (body.archiveId) {
           if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
@@ -2543,7 +2929,8 @@ const server = Bun.serve({
         }
         // Tarefinha de rotina de outro dia decidida agora: as estrelas
         // daquele dia entram (acima) e a de hoje já fica livre.
-        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slotDateSP(slot) && slotDateSP(slot) !== dateKeySP()) {
+        if (kind === "home" && missionId && ((DAILY_IDS.has(missionId) && slotDateSP(slot) !== dateKeySP()) ||
+            (WEEKLY_IDS.has(missionId) && (slot.week || (slot.at ? weekKeySP(new Date(slot.at)) : "")) !== weekKeySP()))) {
           d.home[missionId] = freshRoutineSlot(slot);
         }
         save();
@@ -2553,6 +2940,9 @@ const server = Bun.serve({
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
+        if (typeof body.searchEnabled === "boolean") state.searchEnabled = body.searchEnabled;
+        if (typeof body.noticeEnabled === "boolean") state.noticeEnabled = body.noticeEnabled;
+        if (typeof body.voiceEnabled === "boolean") state.voiceEnabled = body.voiceEnabled;
         if (["caixinha", "pianinho", "violao", "antiga", "desligada"].includes(body.musicChoice)) state.musicChoice = body.musicChoice;
         if (body.cityHistoryStars !== undefined)
           state.cityHistoryStars = Math.min(20, Math.max(0, Math.floor(Number(body.cityHistoryStars) || 0)));
@@ -2641,7 +3031,7 @@ const server = Bun.serve({
         try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
         const keepCityStars = state.cityHistoryStars ?? 5;
         const keepKoStars = state.koreanStars ?? 5;
-        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false, keepMusic = state.musicChoice || "caixinha";
+        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false, keepSearch = state.searchEnabled !== false, keepSearchLog = state.searchLog || [], keepMusic = state.musicChoice || "caixinha";
         const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars, soloPlayStars: cgEnsureSettings().soloPlayStars, soloWinStars: cgEnsureSettings().soloWinStars };
         const keepNavalStars = { playStars: bnEnsureSettings().playStars, winStars: bnEnsureSettings().winStars, soloPlayStars: bnEnsureSettings().soloPlayStars, soloWinStars: bnEnsureSettings().soloWinStars };
         const keepKartStars = { playStars: krEnsureSettings().playStars, winStars: krEnsureSettings().winStars, soloPlayStars: krEnsureSettings().soloPlayStars, soloWinStars: krEnsureSettings().soloWinStars };
@@ -2661,6 +3051,8 @@ const server = Bun.serve({
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
         state.musicChoice = keepMusic;
+        state.searchEnabled = keepSearch;
+        state.searchLog = keepSearchLog;
         state.cardGame.playStars = keepCardStars.playStars;
         state.cardGame.winStars = keepCardStars.winStars;
         state.cardGame.soloPlayStars = keepCardStars.soloPlayStars;
