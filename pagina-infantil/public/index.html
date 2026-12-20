@@ -517,6 +517,23 @@
   .tv-foot{font-size:clamp(18px,2.4vw,30px);font-weight:800;margin:0;opacity:.96}
   .tv-split-labels{display:flex;justify-content:space-between;width:100%;font-size:clamp(20px,2.8vw,34px);font-weight:900}
   .tv-kart{width:100%;height:72dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  /* Jogo na televisão/computador: tela cheia de verdade, sem margem roxa */
+  .tv-root.tv-game{padding:0;height:100dvh}
+  .tv-root.tv-game .tv-head{display:none}
+  .tv-root.tv-game .tv-body{max-width:none;width:100%;height:100%;gap:0;position:relative}
+  .tv-stage{position:absolute;inset:0}
+  .tv-stage canvas.tv-kart{position:absolute;inset:0;width:100%;height:100%;border-radius:0;box-shadow:none;display:block}
+  .tv-divider{position:absolute;top:0;bottom:0;left:50%;width:4px;margin-left:-2px;background:rgba(255,255,255,.9);box-shadow:0 0 12px rgba(0,0,0,.45);pointer-events:none;z-index:3}
+  .tv-half-label{position:absolute;top:2.2vh;z-index:4;background:rgba(51,36,77,.72);color:#fff;font-weight:900;font-size:clamp(20px,2.6vw,36px);padding:.5em 1em;border-radius:999px;pointer-events:none;white-space:nowrap}
+  .tv-half-label.left{left:2vw}
+  .tv-half-label.right{right:2vw}
+  .tv-stage.tv-solo .tv-divider,.tv-stage.tv-solo .tv-half-label.right{display:none}
+  .tv-game-foot{position:absolute;left:50%;transform:translateX(-50%);bottom:2vh;z-index:4;background:rgba(51,36,77,.72);color:#fff;font-weight:800;font-size:clamp(16px,2vw,26px);padding:.45em 1.1em;border-radius:999px;pointer-events:none;white-space:nowrap}
+  .tv-full-btn{position:absolute;right:2vw;bottom:2vh;z-index:5;background:rgba(51,36,77,.72);color:#fff;border:0;font-weight:900;font-size:clamp(15px,1.8vw,24px);padding:.55em 1em;border-radius:999px;cursor:pointer}
+  .tv-lobby-full{background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:900;font-size:clamp(18px,2.4vw,30px);padding:.6em 1.4em;border-radius:999px;cursor:pointer}
+  .tv-root.tv-game .tv-naval{width:min(97vw,1500px)}
+  .tv-root.tv-game .tv-naval-canvas{height:76dvh}
+  .tv-root.tv-game .tv-card-table{flex:1}
   .tv-naval{width:min(92vw,900px)}
   .tv-naval-canvas{width:100%;height:64dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
   .tv-card-table{display:flex;align-items:center;justify-content:center;gap:4vw;width:100%}
@@ -2259,15 +2276,17 @@ async function saveVoiceEnabled(checkbox) {
     wanted ? "Voz dos jogos ligada! 🦉" : "Voz dos jogos desligada. Música e efeitos continuam.");
   if (S) S.voiceEnabled = wanted;
 }
-async function tvJoinFromPhone() {
+async function tvJoinFromPhone(solo = false) {
   const input = document.getElementById("tvCodeInput");
   const code = (input ? input.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code) return toast("Digite o código que aparece na televisão 📺");
   try {
-    const r = await post("/api/tv/join", { code });
+    const r = await post("/api/tv/join", { code, solo });
     tvJoinedCode = r.code;
     try { localStorage.setItem("tvJoinedCode", r.code); } catch {}
-    toast("Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
+    toast(r.waiting ? "Você entrou! A partida sozinha termina primeiro e a próxima é de vocês dois 📺"
+      : solo ? "Você entrou sozinha na televisão! 📺🎉 Escolha Jogar sozinha no jogo e a televisão mostra tudo."
+      : "Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
     sfx("win");
     renderApp();
   } catch (e) { toast(e.message); }
@@ -2291,14 +2310,17 @@ function tvJoinHTML() {
            <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
              style="text-transform:uppercase;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;max-width:180px">
            <button class="btn pink" onclick="tvJoinFromPhone()">Entrar na televisão</button>
-         </div>`}
+         </div>
+         <p></p>
+         <button class="btn big soft" onclick="tvJoinFromPhone(true)">${role === "parent" ? "Jogar sozinho na televisão" : "Jogar sozinha na televisão"}</button>
+         <p class="muted" style="font-weight:700">Sozinha contra o computador, em tela grande inteira, sem esperar outro jogador.</p>`}
   </div>`;
 }
 
 // ----- Tela da televisão: sala, tela dividida e jogos públicos -----
 const IS_TV = location.hostname.startsWith("tv.") || new URLSearchParams(location.search).get("tv") === "1";
 let tvState = null, tvCode = "", tvPoll = null, tvRaf = null, tvVoiceKey = "";
-let tvStateAt = 0, tvSmooth = {}, tvScale = 0, tvLevel = 1, tvDrawEma = 0, tvFrameEma = 0, tvAdaptN = 0, tvLastFrame = 0, tvRenderSig = "", tvStream = null;
+let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDrawEma = 0, tvFrameEma = 0, tvAdaptN = 0, tvLastFrame = 0, tvRenderSig = "", tvStream = null, tvMatchId = "";
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
@@ -2311,15 +2333,15 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tarefas-naval-kart-tv-20261220");
-  await loadScript("/naval3d.js?v=tarefas-naval-kart-tv-20261220");
+  await loadScript("/kart3d.js?v=tv-fluida-20261220");
+  await loadScript("/naval3d.js?v=tv-fluida-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
-  const loop = (ts) => {
-    if (!tvLastFrame || ts - tvLastFrame >= 32) { tvDrawKart(ts); tvLastFrame = ts; }
-    tvRaf = requestAnimationFrame(loop);
-  };
+  // Desenha em todo quadro da tela: teto de 30 num monitor de 60Hz
+  // vira padrão 33/50ms e o kart anda aos pulos. Quem alivia o TV Box
+  // fraco é a resolução adaptativa, não segurar quadro.
+  const loop = (ts) => { tvDrawKart(ts); tvRaf = requestAnimationFrame(loop); };
   tvRaf = requestAnimationFrame(loop);
 }
 function tvConnectStream() {
@@ -2328,7 +2350,7 @@ function tvConnectStream() {
     if (tvStream) tvStream.close();
     tvStream = new EventSource("/api/tv/stream?code=" + encodeURIComponent(tvCode));
     tvStream.onmessage = (ev) => {
-      try { tvState = JSON.parse(ev.data); tvStateAt = Date.now(); tvRender(); } catch {}
+      try { tvState = JSON.parse(ev.data); tvStateAt = Date.now(); tvFeed(tvState); tvRender(); } catch {}
     };
     tvStream.onerror = () => { /* a consulta de reserva continua */ };
   } catch {}
@@ -2345,6 +2367,7 @@ async function tvLoad() {
     }
     tvState = await r.json();
     tvStateAt = Date.now();
+    tvFeed(tvState);
     tvRender();
   } catch {}
 }
@@ -2361,35 +2384,118 @@ function tvSpeak(text, key) {
     speechSynthesis.cancel(); speechSynthesis.speak(u);
   } catch {}
 }
+function tvFullscreen() {
+  try {
+    if (document.fullscreenElement) document.exitFullscreen();
+    else document.documentElement.requestFullscreen();
+  } catch {}
+}
+// Buffer de interpolação da televisão (20/12/2026): cada piloto tem sua
+// fila de amostras com o horário em que o celular gerou a posição.
+// A TV mostra a corrida com um atraso fixo de 320ms e interpola entre
+// duas amostras, então o kart anda contínuo mesmo quando a rede entrega
+// em rajadas. Antes ela previa pela "idade" da última mensagem, que
+// zerava a cada chegada e fazia a posição andar para trás e pular.
+const TV_DELAY_MS = 320;
+function tvFeed(st) {
+  if (!st) return;
+  const now = Date.now();
+  if (st.serverNow) {
+    const cand = st.serverNow - now;
+    if (tvClockOff === null || cand > tvClockOff) tvClockOff = cand;
+    else tvClockOff += (cand - tvClockOff) * 0.002;
+  }
+  const kart = st.kart;
+  if (!kart || !kart.racers) return;
+  if (kart.id !== tvMatchId) { tvMatchId = kart.id; tvBuf = {}; }
+  for (const r of kart.racers) {
+    const t = r.sampleT || r.lastAt || st.serverNow || now;
+    let b = tvBuf[r.id];
+    if (!b) b = tvBuf[r.id] = { samples: [], off: null, shown: null };
+    if (r.sampleT && r.lastAt) {
+      const off = r.lastAt - r.sampleT; // celular -> servidor, menor = menos trânsito
+      if (b.off === null || off < b.off) b.off = off;
+      else b.off += (off - b.off) * 0.002;
+    }
+    const last = b.samples[b.samples.length - 1];
+    if (last && t <= last.t) continue; // amostra repetida ou fora de ordem
+    b.samples.push({ t, p: r.progress || 0, x: r.x || 0, speed: r.speed || 0 });
+    if (b.samples.length > 40) b.samples.splice(0, b.samples.length - 40);
+  }
+}
+function tvSample(r, renderServerT) {
+  const b = tvBuf[r.id];
+  if (!b || !b.samples.length) return { ...r };
+  const renderT = (r.sampleT && b.off !== null) ? renderServerT - b.off : renderServerT;
+  const ss = b.samples;
+  let p, x, speed;
+  if (renderT <= ss[0].t) { p = ss[0].p; x = ss[0].x; speed = ss[0].speed; }
+  else {
+    let i = ss.length - 1;
+    while (i > 0 && ss[i].t > renderT) i--;
+    const a = ss[i], c = ss[i + 1];
+    if (c) {
+      const f = Math.min(1, (renderT - a.t) / Math.max(1, c.t - a.t));
+      p = a.p + (c.p - a.p) * f; x = a.x + (c.x - a.x) * f; speed = a.speed + (c.speed - a.speed) * f;
+    } else {
+      // Sem amostra nova: avança um pouquinho e desacelera suave, sem parar de vez nem pular depois.
+      const extra = Math.max(0, (renderT - a.t) / 1000);
+      p = a.p + a.speed * 0.18 * (1 - Math.exp(-extra / 0.18)); x = a.x; speed = a.speed;
+    }
+  }
+  if (b.shown !== null && p < b.shown && b.shown - p < 20) p = b.shown; // nunca anda para trás
+  b.shown = p;
+  while (ss.length > 2 && ss[1].t < renderT - 1000) ss.shift();
+  return { ...r, progress: p, x, speed };
+}
 function tvRender() {
   const body = document.getElementById("tvBody");
+  const root = document.getElementById("tvRoot");
   if (!body || !tvState) return;
   const st = tvState;
   const child = (st.childName || "Exploradora").split(" ")[0];
   const kart = st.kart, naval = st.naval, card = st.card;
-  const kartActive = kart && ["waiting", "countdown", "racing"].includes(kart.status);
-  const navalActive = naval && ["waiting", "placing", "playing"].includes(naval.status);
-  const cardActive = card && ["waiting", "playing"].includes(card.status);
+  let kartActive = kart && ["waiting", "countdown", "racing"].includes(kart.status);
+  let navalActive = naval && ["waiting", "placing", "playing"].includes(naval.status);
+  let cardActive = card && ["waiting", "playing"].includes(card.status);
+  // Mostra o jogo mexido por último: começar cartas não fica preso na naval antiga.
+  const latestGame = Math.max(kartActive ? Date.parse(kart.updatedAt || 0) || 0 : 0,
+    navalActive ? Date.parse(naval.updatedAt || 0) || 0 : 0,
+    cardActive ? Date.parse(card.updatedAt || 0) || 0 : 0);
+  if (kartActive && (Date.parse(kart.updatedAt || 0) || 0) < latestGame) kartActive = false;
+  if (navalActive && (Date.parse(naval.updatedAt || 0) || 0) < latestGame) navalActive = false;
+  if (cardActive && (Date.parse(card.updatedAt || 0) || 0) < latestGame) cardActive = false;
+  if (root) root.classList.toggle("tv-game", Boolean((kartActive && kart.status !== "waiting") || navalActive || cardActive));
   if (kartActive && kart.status !== "waiting") {
+    const soloKart = kart.mode === "solo";
+    const stage = document.querySelector(".tv-stage");
+    if (stage) stage.classList.toggle("tv-solo", soloKart);
     if (!document.getElementById("tvKartCanvas")) {
-      body.innerHTML = `<div class="tv-split-labels"><span>👧 ${esc(child)}</span><span>🏎️ Corrida da Corujinha</span><span>${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</span></div>
+      body.innerHTML = `<div class="tv-stage${soloKart ? " tv-solo" : ""}">
         <canvas id="tvKartCanvas" class="tv-kart"></canvas>
-        <div class="tv-foot" id="tvKartFoot"></div>`;
+        <div class="tv-divider"></div>
+        <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
+        <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
+        <div class="tv-game-foot" id="tvKartFoot"></div>
+        <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
+      </div>`;
     }
     const foot = document.getElementById("tvKartFoot");
-    if (foot) foot.textContent = kart.status === "countdown" ? "Preparem-se… 🏁" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : soloKart ? "Correndo contra o Tico, a Lola e o Bento! 🏎️ Controle pelo celular!" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    if (foot && foot.textContent !== footText) foot.textContent = footText;
     if (kart.status === "countdown") tvSpeak("Preparem-se! Três, dois, um, vai!", "kart-count-" + kart.id);
     return;
   }
   if (navalActive) {
-    const turnName = naval.turn === "child" ? child : parentCall();
+    const turnName = naval.mode === "solo" && naval.turn !== naval.humanRole ? "corujinha" : naval.turn === "child" ? child : parentCall();
     if (naval.status === "playing") tvSpeak("Vez d" + (naval.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "naval-" + naval.id + "-" + (naval.lastAction ? naval.lastAction.at || JSON.stringify(naval.lastAction) : "") + naval.turn);
     const navalSig = "naval:" + JSON.stringify([naval.id, naval.status, naval.turn, naval.shotsChild, naval.shotsParent]);
     if (navalSig === tvRenderSig && document.getElementById("tvNavalCanvas")) return;
     tvRenderSig = navalSig;
     body.innerHTML = `<p class="tv-big">🚢 Batalha Naval — vez de ${esc(turnName)}!</p>
       <div class="tv-naval"><canvas id="tvNavalCanvas" class="tv-naval-canvas"></canvas></div>
-      <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>`;
+      <p class="tv-foot">Os navios escondidos ficam só no celular de cada um. Na televisão, só os tiros! 🎯</p>
+      <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>`;
     const canvas = document.getElementById("tvNavalCanvas");
     if (canvas && window.BN3D) {
       const shots = [...(naval.shotsChild || []), ...(naval.shotsParent || [])];
@@ -2398,7 +2504,7 @@ function tvRender() {
     return;
   }
   if (cardActive) {
-    const turnName = card.turn === "child" ? child : parentCall();
+    const turnName = card.mode === "solo" && card.turn !== card.humanRole ? "corujinha" : card.turn === "child" ? child : parentCall();
     if (card.status === "playing") tvSpeak("Vez d" + (card.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "card-" + card.id + "-" + JSON.stringify(card.lastAction || {}) + card.turn);
     const top = card.top || {};
     const cardSig = "card:" + JSON.stringify([card.id, card.status, card.turn, card.countChild, card.countParent, top, card.currentColor]);
@@ -2408,9 +2514,10 @@ function tvRender() {
       <div class="tv-card-table">
         <div class="tv-card-side">👧 ${esc(child)}<b>${card.countChild} cartas</b></div>
         <div class="tv-card-top" style="background:${esc(card.currentColor || "#ff5d8f")}">${esc(top.label || top.value || "🦉")}</div>
-        <div class="tv-card-side">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
+        <div class="tv-card-side">${card.mode === "solo" ? "🦉 Corujinha" : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
       </div>
-      <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>`;
+      <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>
+      <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>`;
     return;
   }
   const winnerText = kart && kart.status === "finished" && kart.winner
@@ -2420,10 +2527,13 @@ function tvRender() {
     <div class="tv-code">${esc(tvCode)}</div>
     <p class="tv-steps">1. Abra o aplicativo no celular 📱<br>
     2. Toque em <b>Jogar na televisão</b> na Salinha de jogos 🎮<br>
-    3. Digite o código <b>${esc(tvCode)}</b> — mamãe e filha, cada uma no seu celular!</p>
+    3. Digite o código <b>${esc(tvCode)}</b> — ${parentCall() === "mamãe" ? "mamãe e filha, cada uma" : "pai e filha, cada um"} no seu celular!</p>
+    ${st.soloRole ? `<p class="tv-foot">🎮 ${st.soloRole === "child" ? esc(child) : parentCall()} vai jogar sozinha contra o computador. Escolha o jogo no celular!</p>` : ""}
+    ${st.waitingRole ? `<p class="tv-foot">💛 A partida sozinha termina primeiro; a próxima é de vocês dois!</p>` : ""}
     <p class="tv-foot">${st.joined.child ? "✅ " + esc(child) + " entrou!" : "Esperando a criança entrar…"} ·
     ${st.joined.parent ? "✅ " + parentCall() + " entrou!" : "Esperando o " + parentCall() + " entrar…"}</p>
-    <p class="tv-foot">Dica: deixe este endereço nos favoritos do Chrome do TV Box ⭐</p>`;
+    <button type="button" class="tv-lobby-full" onclick="tvFullscreen()">⛶ Abrir em tela cheia</button>
+    <p class="tv-foot">Dica: deixe <b>${esc(location.hostname)}</b> nos favoritos do Chrome do TV Box ⭐</p>`;
 }
 function tvDrawKart(ts) {
   const canvas = document.getElementById("tvKartCanvas");
@@ -2432,58 +2542,58 @@ function tvDrawKart(ts) {
   if (!["countdown", "racing"].includes(kart.status)) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  // Televisão (20/12/2026): conexão contínua empurra a posição a cada
-  // sincronização dos celulares; entre chegadas, cada kart anda pela
-  // própria velocidade (dead reckoning) e a correção é suavizada, sem
-  // ficar parado e pular. Resolução adaptativa só aqui, começando
-  // bonita e baixando apenas se o quadro medido neste aparelho pedir:
-  // primeiro esconde enfeite longe, só depois borra a imagem.
-  if (!tvScale) tvScale = Math.min(0.75, 1400 / w);
+  if (!tvScale) tvScale = Math.min(0.8, 1280 / w);
   const nowMs = Date.now();
-  const age = Math.min(0.45, Math.max(0, (nowMs - tvStateAt) / 1000) + 0.1);
-  const dt = Math.min(0.08, tvDrawKart._last ? (nowMs - tvDrawKart._last) / 1000 : 0.033);
-  const frameMs = tvDrawKart._last ? nowMs - tvDrawKart._last : 33;
+  const dt = tvDrawKart._last ? Math.min(0.05, (nowMs - tvDrawKart._last) / 1000) : 0.016;
+  const frameMs = tvDrawKart._last ? nowMs - tvDrawKart._last : 16;
   tvDrawKart._last = nowMs;
-  const shown = kart.racers.map(r => {
-    const predicted = (r.progress || 0) + (kart.status === "racing" ? (r.speed || 0) * age : 0);
-    let sm = tvSmooth[r.id];
-    if (!sm || Math.abs(predicted - sm.p) > 45) sm = tvSmooth[r.id] = { p: predicted, x: r.x || 0 };
-    else {
-      if (kart.status === "racing") sm.p += (r.speed || 0) * dt;
-      sm.p += (predicted - sm.p) * Math.min(1, dt * 6);
-      sm.x += ((r.x || 0) - sm.x) * Math.min(1, dt * 6);
-    }
-    return { ...r, progress: sm.p, x: sm.x };
-  });
+  // Mostra a corrida 320ms atrás do relógio do servidor, interpolando
+  // entre amostras: movimento contínuo nas duas metades, sem pulo.
+  const renderServerT = nowMs + (tvClockOff || 0) - TV_DELAY_MS;
+  const shown = kart.racers.map(r => tvSample(r, renderServerT));
   const focus = shown.filter(r => r.id === "child" || r.id === "parent").map(r => r.progress);
+  const rankOf = (id) => [...shown].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === id) + 1;
+  const child = (tvState.childName || "Exploradora").split(" ")[0];
+  const labL = document.getElementById("tvLabelL"), labR = document.getElementById("tvLabelR");
+  const soloLab = kart.mode === "solo";
+  const humanLab = soloLab ? (kart.humanRole || "child") : "child";
+  if (labL) { const t = (humanLab === "child" ? "👧 " + child : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf(humanLab) + "º"; if (labL.textContent !== t) labL.textContent = t; }
+  if (labR && !soloLab) { const t = (parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf("parent") + "º"; if (labR.textContent !== t) labR.textContent = t; }
   const mkState = (meId, vp, extra) => {
     const me = shown.find(r => r.id === meId);
     if (!me) return null;
     return {
-      status: kart.status, track: kart.track || "praia", viewport: vp,
+      status: kart.status, track: kart.track || "praia", viewport: vp, dt,
       quality: "tv", renderScale: tvScale, tvLevel, tvFocus: focus,
-      countdownLeft: kart.status === "countdown" ? Math.max(0, Math.ceil((kart.startAt - Date.now()) / 1000)) : 0,
+      countdownLeft: kart.status === "countdown" ? Math.max(0, Math.ceil((kart.startAt - (nowMs + (tvClockOff || 0))) / 1000)) : 0,
       time: performance.now() / 1000, bananas: kart.bananas || [],
       me: { ...me, steer: 0, drifting: false, slip: 0, driftLevel: 0, small: false, spinning: false, star: false, turbo: false },
       others: shown.filter(r => r.id !== meId).map(r => ({ ...r, spinning: false, small: false, star: false, turbo: false })),
       ...(extra || {}),
     };
   };
-  const left = mkState("child", { x: 0, y: 0, w: Math.floor(w / 2), h });
-  const right = mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true }, { skipSim: true });
+  const solo = kart.mode === "solo";
+  const humanId = solo ? (kart.humanRole || "child") : null;
+  const left = solo ? mkState(humanId, { x: 0, y: 0, w, h })
+    : mkState("child", { x: 0, y: 0, w: Math.floor(w / 2), h });
+  const right = solo ? null
+    : mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true }, { skipSim: true });
   const t0 = performance.now();
   if (left) KR3D.draw(canvas, left);
   if (right) KR3D.draw(canvas, right);
   const drawMs = performance.now() - t0;
   tvDrawEma = tvDrawEma ? tvDrawEma * 0.92 + drawMs * 0.08 : drawMs;
   tvFrameEma = tvFrameEma ? tvFrameEma * 0.92 + frameMs * 0.08 : frameMs;
-  if (++tvAdaptN >= 30) {
+  if (++tvAdaptN >= 15) {
     tvAdaptN = 0;
-    if (tvFrameEma > 42 || tvDrawEma > 26) {
+    if (tvDrawEma > 34 || tvFrameEma > 60) {
+      // Aparelho sofrendo: alivia forte já, sem esperar dezenas de quadros.
+      tvLevel = 3; tvScale = Math.max(0.38, tvScale * 0.75);
+    } else if (tvDrawEma > 18 || tvFrameEma > 27) {
       if (tvLevel < 3) tvLevel++;
-      else tvScale = Math.max(0.4, tvScale * 0.88);
-    } else if (tvFrameEma < 21 && tvDrawEma < 12) {
-      if (tvScale < 0.85) tvScale = Math.min(0.85, tvScale * 1.1);
+      else tvScale = Math.max(0.38, tvScale * 0.88);
+    } else if (tvDrawEma < 9 && tvFrameEma < 19) {
+      if (tvScale < 1) tvScale = Math.min(1, tvScale * 1.1);
       else if (tvLevel > 1) tvLevel--;
     }
   }
@@ -3547,7 +3657,9 @@ function krStepCpus(dt, now, serverNow) {
     }
   }
 }
+let krSyncBusy = false, krSyncSeq = 0;
 async function krSync() {
+  if (krSyncBusy) return; // sem sobreposição: resposta fora de ordem fazia a TV pular
   if (!krSim || !kr || !kr.match || tab !== "salinha" || salinhaGame !== "kart") return;
   const m = kr.match;
   if (!["countdown", "racing"].includes(m.status)) { krLoad(true); return; }
@@ -3557,9 +3669,11 @@ async function krSync() {
     const ev = events.find(e => e.id === c.id);
     return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, event: ev ? { type: ev.type, target: ev.target, dir: ev.dir || "front" } : null };
   });
+  krSyncBusy = true;
   try {
     const data = await post("/api/kart/state", {
       matchId: m.id, progress: sim.progress, x: sim.x, speed: sim.speed, cpus,
+      seq: ++krSyncSeq, t: Date.now(),
     });
     const wasOffline = sim.offline;
     sim.offline = false;
@@ -3582,7 +3696,7 @@ async function krSync() {
       const off = $("#krOffline");
       if (off) off.innerHTML = `<div class="kr-offline">🦉 A internet tropeçou… espera um pouquinho, a corrida está guardada e continua quando voltar.</div>`;
     }
-  }
+  } finally { krSyncBusy = false; }
 }
 function krHud() {
   if (!kr || !kr.match || !krSim) return;
