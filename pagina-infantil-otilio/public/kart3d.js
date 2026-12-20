@@ -1385,13 +1385,20 @@
     // Inclina nas curvas, derrapa de lado, roda quando escorrega.
     var steer = opts.steer || 0;
     var roll = -steer * 0.1 - p.bank * 1.15;
-    var yawExtra = steer * (opts.drifting ? 0.42 : 0.1);
+    // Derrapada de verdade: a frente aponta para dentro da curva e a
+    // traseira escorrega para fora (slip), o kart andando de lado.
+    var yawExtra = typeof opts.slip === "number" ? opts.slip
+      : steer * (opts.drifting ? 0.42 : 0.1);
     if (racer.spinning) yawExtra += Math.sin(time * 14) * 1.4;
     built.body.rotation.set(0, yawExtra, roll);
+    // Raio encolhe o kart por um tempo; estrela e turbinha tremem leve.
+    var targetScale = racer.small ? 0.7 : 1;
+    var curScale = built.body.scale.x || 1;
+    built.body.scale.setScalar(curScale + (targetScale - curScale) * Math.min(1, dt * 7));
     var bounce = Math.abs(racer.speed || 0) > 2
       ? Math.sin(time * 26 + entry.smoothP) * 0.022 * Math.min(1, racer.speed / 20) : 0;
     built.body.position.y = bounce;
-    built.driver.rotation.z = -steer * 0.22;
+    built.driver.rotation.z = -steer * (opts.drifting ? 0.38 : 0.22);
     built.driver.rotation.y = steer * 0.3;
     built.head.rotation.y = steer * 0.45 + Math.sin(time * 1.7 + entry.smoothP * 0.05) * 0.08;
     built.steering.rotation.z = -steer * 0.9;
@@ -1473,7 +1480,7 @@
     var me = state.me;
 
     var myPos = placeKart(kartFor(me, true), me, dt, time, {
-      isMe: true, steer: me.steer, drifting: me.drifting, myProgress: me.progress,
+      isMe: true, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
     });
     var gridFade = Math.max(0, 1 - me.progress / 70);
     var gridSlots = [{ p: 10, x: -0.55 }, { p: 10, x: 0.55 }, { p: 20, x: 0 }];
@@ -1535,7 +1542,7 @@
     // areia, respingo da ponte, brilho da estrela e fumacinha do escape.
     var backX = myPos.x - myPos.f.x * 1.5, backZ = myPos.z - myPos.f.z * 1.5;
     if ((me.drifting && me.speed > 12) || me.spinning) {
-      var spark = (me.driftTime || 0) > 0.7 ? 0xffb703 : 0x6fd3ff;
+      var spark = me.driftLevel >= 2 ? 0xff7b1c : me.driftLevel >= 1 ? 0xffb703 : 0x6fd3ff;
       puffSmoke(backX - myPos.r.x * 0.9, myPos.y + 0.35, backZ - myPos.r.z * 0.9, 0.5, 0xffffff);
       puffSmoke(backX + myPos.r.x * 0.9, myPos.y + 0.35, backZ + myPos.r.z * 0.9, 0.5, spark);
       puffSmoke(backX, myPos.y + 0.22, backZ, 1.6, spark);
@@ -1550,6 +1557,11 @@
     }
     if (me.star) {
       puffSmoke(myPos.x, myPos.y + 1.1, myPos.z, 2.4, 0xffd93b);
+    }
+    if (me.spinning) {
+      var sa = time * 9;
+      puffSmoke(myPos.x + Math.cos(sa) * 0.9, myPos.y + 2.1, myPos.z + Math.sin(sa) * 0.9, 0.2, 0xffd93b);
+      puffSmoke(myPos.x - Math.cos(sa) * 0.9, myPos.y + 2.25, myPos.z - Math.sin(sa) * 0.9, 0.2, 0xfff3b0);
     }
     if (me.speed > 4 && Math.random() < 0.22) {
       puffSmoke(backX, myPos.y + 0.5, backZ, 0.35, 0xd7dde6);
