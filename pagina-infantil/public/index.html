@@ -2558,6 +2558,12 @@ const KR_TRACKS = [
     path: "M12 50 C24 22 44 14 60 24 C78 34 90 30 88 48 C86 66 60 74 40 68 C22 63 8 62 12 50 Z" },
   { id: "floresta", emoji: "🍄", name: "Floresta encantada", sub: "cachoeira e luzinhas", color: "#2ec4a6",
     path: "M20 66 C8 48 20 30 36 34 C34 16 56 8 68 20 C86 16 94 36 84 50 C92 66 70 76 54 68 C40 76 26 76 20 66 Z" },
+  { id: "neve", emoji: "⛄", name: "Neve e montanha", sub: "pinheiros e lago gelado", color: "#3aa0ff",
+    path: "M18 62 C10 40 26 22 42 30 C50 12 74 12 82 30 C94 38 90 60 74 64 C58 76 30 74 18 62 Z" },
+  { id: "deserto", emoji: "🌵", name: "Deserto e cânion", sub: "cactos e pôr do sol", color: "#ff8a3d",
+    path: "M14 56 C20 30 44 18 62 26 C84 20 92 42 82 56 C70 72 38 74 24 66 C14 62 12 62 14 56 Z" },
+  { id: "tesouro", emoji: "🏴‍☠️", name: "Ilha do tesouro", sub: "corais, barco e baú", color: "#f5a623",
+    path: "M22 68 C10 54 16 32 34 30 C36 14 60 10 70 24 C88 24 94 44 84 56 C78 72 44 78 22 68 Z" },
 ];
 function krMyCharacter() {
   const ch = kr && kr.choices ? (role === "parent" ? kr.choices.parentCharacter : kr.choices.character) : null;
@@ -2580,16 +2586,52 @@ async function krChoose(kind, value) {
   } catch (e) { toast(e.message); krLoad(true); }
   finally { krChoosing = false; }
 }
+let krParentAvatarDraft = null;
+async function krSaveParentAvatar() {
+  const get = id => { const el = document.getElementById(id); return el ? el.value : ""; };
+  const parentAvatar = {
+    skin: Number(get("paSkin") || 1), hair: get("paHair") || "curto",
+    hairColor: get("paHairColor") || "castanho",
+    beard: (document.getElementById("paBeard") || {}).checked === true,
+    outfitColor: get("paOutfit") || "azul", accessory: get("paAcc") || "",
+  };
+  try {
+    const body = { parentAvatar };
+    if (kr && kr.match) body.matchId = kr.match.id;
+    kr = await post("/api/kart/parent-avatar", body);
+    kr._fetchedAt = Date.now(); sfx("pop");
+    toast("Avatar d$a mamãe guardado! 👩🏎️");
+    krRender();
+  } catch (e) { toast(e.message); }
+}
+function krParentAvatarHTML() {
+  const a = (kr && kr.choices && kr.choices.parentAvatar) || {};
+  const opt = (v, label2, cur) => `<option value="${v}" ${String(cur ?? "") === String(v) ? "selected" : ""}>${label2}</option>`;
+  if (role !== "parent") return a.made ? "" : `<p class="muted center" style="font-weight:700">Quer correr como Mamãe? Peça para a Mamãe montar o avatar dela no celular dela. Enquanto isso, o boneco simples já corre! 🏎️</p>`;
+  return `<div class="kr-parent-avatar">
+    <h3>Avatar da Mamãe 👩</h3>
+    <p class="muted center" style="font-weight:700;margin:4px 0">${a.made ? "Seu boneco já está montado e guardado. Pode trocar quando quiser, grátis!" : "Monte seu boneco rapidinho: ele dirige o kart de verdade na corrida. Grátis, sem mexer no avatar dela!"}</p>
+    <div class="kr-pa-grid">
+      <label>Tom de pele<select id="paSkin">${[0,1,2,3,4].map(i => opt(i, ["Bem clarinho","Clarinho","Médio","Moreno","Bem moreno"][i], a.skin ?? 1)).join("")}</select></label>
+      <label>Cabelo<select id="paHair">${opt("curto","Curto",a.hair)}${opt("solto","Solto e comprido",a.hair)}${opt("cacheado","Cacheado",a.hair)}${opt("coque","Coque",a.hair)}</select></label>
+      <label>Cor do cabelo<select id="paHairColor">${opt("castanho","Castanho",a.hairColor)}${opt("preto","Preto",a.hairColor)}${opt("loiro","Loiro",a.hairColor)}${opt("ruivo","Ruivo",a.hairColor)}</select></label>
+      <label>Roupa<select id="paOutfit">${opt("azul","Azul",a.outfitColor)}${opt("menta","Verde-água",a.outfitColor)}${opt("coral","Coral",a.outfitColor)}${opt("roxo","Roxo",a.outfitColor)}${opt("dourado","Dourado",a.outfitColor)}${opt("rosa","Rosa",a.outfitColor)}</select></label>
+      <label>Acessório<select id="paAcc">${opt("","Nenhum",a.accessory ?? "")}${opt("bone","Boné",a.accessory)}${opt("oculos","Óculos",a.accessory)}${opt("chapeu","Chapéu",a.accessory)}</select></label>
+      <label class="kr-pa-check"><input type="checkbox" id="paBeard" ${a.beard ? "checked" : ""}> Barba</label>
+    </div>
+    <button type="button" class="btn" onclick="krSaveParentAvatar()">Guardar meu avatar 👩</button>
+  </div>`;
+}
 function krPickerHTML(canPickTrack = true) {
   const mine = krMyCharacter();
   const track = canPickTrack ? krMyTrack() : ((kr && kr.match && kr.match.track) || "praia");
   const chars = [...KR_CHARACTERS];
-  if (role === "parent") chars.push({ id: "boneco", emoji: "🧑", name: "Boneco", color: "#7c4dff" });
-  else chars.push({ id: "eu", emoji: "👧", name: "Eu mesma", color: "#ff5d8f" });
+  if (role !== "parent") chars.push({ id: "eu", emoji: "👧", name: "Eu mesma", color: "#ff5d8f" });
+  chars.push({ id: "pai", emoji: "👩", name: "Mamãe", color: "#3aa0ff" });
   const charCards = chars.map(ch => `
     <button type="button" class="kr-pick-card ${ch.id === "eu" ? "eu" : ""} ${mine === ch.id ? "sel" : ""}" onclick="krChoose('character','${ch.id}')" aria-pressed="${mine === ch.id}">
       <span class="em">${ch.emoji}</span>${ch.name}
-      <small><span class="kr-kart-dot" style="background:${ch.color}"></span>${ch.id === "eu" ? "meu avatar!" : "kart " + ch.name.toLowerCase()}</small>
+      <small><span class="kr-kart-dot" style="background:${ch.color}"></span>${ch.id === "eu" ? "meu avatar!" : ch.id === "pai" ? "avatar da mamãe!" : "kart " + ch.name.toLowerCase()}</small>
     </button>`).join("");
   const trackCards = KR_TRACKS.map(t => `
     <button type="button" class="kr-pick-card ${track === t.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('track','${t.id}')"` : "disabled"} aria-pressed="${track === t.id}">
@@ -2600,6 +2642,7 @@ function krPickerHTML(canPickTrack = true) {
   return `<div class="kr-pick">
     <h3>Quem vai dirigir? 🏎️</h3>
     <div class="kr-pick-grid">${charCards}</div>
+    ${krParentAvatarHTML()}
     <h3>${canPickTrack ? "Qual pista você quer?" : "A pista desta corrida é:"} 🏁</h3>
     <div class="kr-pick-grid tracks">${trackCards}</div>
     <p class="muted center" style="font-weight:700;margin:8px 0 0">Trocar de personagem e de pista é grátis, quantas vezes quiser. A escolha fica guardada para a próxima corrida.</p>
@@ -2633,7 +2676,7 @@ function krRender() {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🏎️</div>
       <h2>Corrida da Corujinha</h2>
-      <p class="muted" style="font-weight:700">Três voltas em quatro pistas — praia, cidade à noite, fazenda e floresta encantada — com caixinhas de item, derrapada e troféu no fim. Escolha quem vai dirigir e a pista aqui embaixo! ${role === "parent" ? "Ela entra pelo botão Jogar com a Mamãe no aplicativo dela." : "A Mamãe entra pelo painel dela, no celular dela."}</p>
+      <p class="muted" style="font-weight:700">Três voltas em sete pistas — praia, cidade à noite, fazenda, floresta encantada, neve e montanha, deserto e cânion e ilha do tesouro — com caixinhas de item, derrapada e troféu no fim. Escolha quem vai dirigir e a pista aqui embaixo! ${role === "parent" ? "Ela entra pelo botão Jogar com a Mamãe no aplicativo dela." : "A Mamãe entra pelo painel dela, no celular dela."}</p>
       ${krLobbyButtons()}
       ${krStarsHTML()}
     </div>${krScoreHTML()}${krRulesHTML()}`;
