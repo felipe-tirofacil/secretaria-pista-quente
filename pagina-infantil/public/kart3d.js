@@ -2535,9 +2535,22 @@
     if (canvas.width !== Math.round(w * v.renderer.getPixelRatio()) ||
         canvas.height !== Math.round(h * v.renderer.getPixelRatio())) {
       v.renderer.setSize(w, h, false);
-      v.camera.aspect = w / h;
-      v.camera.updateProjectionMatrix();
     }
+    // Tela dividida da televisão: cada metade desenha com sua câmera.
+    var vp = state.viewport;
+    if (vp) {
+      v.renderer.setScissorTest(true);
+      v.renderer.setViewport(vp.x, vp.y, vp.w, vp.h);
+      v.renderer.setScissor(vp.x, vp.y, vp.w, vp.h);
+      v.renderer.autoClear = !vp.keep;
+      v.camera.aspect = vp.w / vp.h;
+    } else {
+      v.renderer.setScissorTest(false);
+      v.renderer.setViewport(0, 0, w, h);
+      v.renderer.autoClear = true;
+      v.camera.aspect = w / h;
+    }
+    v.camera.updateProjectionMatrix();
     var now = performance.now() / 1000;
     var dt = v.lastT ? Math.min(0.05, now - v.lastT) : 0.016;
     v.lastT = now;
@@ -2691,15 +2704,18 @@
       myPos.x + f.x * 14.5 + myPos.r.x * (me.steer || 0) * 2.0,
       myPos.y + 1.25,
       myPos.z + f.z * 14.5 + myPos.r.z * (me.steer || 0) * 2.0);
-    if (!v.camPos || v.camPos.distanceTo(desired) > 60) {
-      v.camPos = desired.clone();
-      v.camTarget = target.clone();
+    v.cams = v.cams || {};
+    var camKey = me.id || "me";
+    var camState = v.cams[camKey];
+    if (!camState || camState.pos.distanceTo(desired) > 60) {
+      camState = v.cams[camKey] = { pos: desired.clone(), target: target.clone() };
     } else {
       var kPos = 1 - Math.exp(-dt * 6.2);
       var kTgt = 1 - Math.exp(-dt * 8.5);
-      v.camPos.lerp(desired, kPos);
-      v.camTarget.lerp(target, kTgt);
+      camState.pos.lerp(desired, kPos);
+      camState.target.lerp(target, kTgt);
     }
+    v.camPos = camState.pos; v.camTarget = camState.target;
     var shake = me.speed > 24 ? Math.sin(time * 47) * 0.03 : 0;
     v.camera.position.copy(v.camPos);
     v.camera.position.y += shake;

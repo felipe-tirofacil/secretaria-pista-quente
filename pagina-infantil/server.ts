@@ -336,7 +336,7 @@ function defaultState(profile: string): any {
     for (const m of missions[d])
       if (!days[d].home[m.id]) days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
   return {
-    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true, musicChoice: "caixinha", searchEnabled: true, noticeEnabled: true, searchLog: [] as any[],
+    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true, musicChoice: "caixinha", searchEnabled: true, noticeEnabled: true, voiceEnabled: true, searchLog: [] as any[],
     homeMissions: missions, profileId: profile, profileAge: PROFILES[profile].age,
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -1630,6 +1630,45 @@ async function safeSearch(qRaw: string) {
     message: results.length ? "" : "Não achei isso ainda. 🦉 Tente escrever de outro jeito, com o nome da cidade, do animal ou da palavrinha da missão." };
 }
 
+
+// ---------- Modo televisão (20/12/2026) ----------
+// A televisão abre tv.tirofacil.com.br (ou ?tv=1 no link da família),
+// ganha um código curto de sala e só mostra o jogo público: corrida em
+// tela dividida, mesa/placar das cartas e tiros da naval. Carta e
+// navio escondido nunca vão para a televisão. Celulares entram com o
+// código já logados como pai/mãe e criança; código errado não entra.
+const tvRooms = new Map<string, any>();
+function tvNewCode(): string {
+  const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+  let code = "";
+  do { code = Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join(""); }
+  while (tvRooms.has(code));
+  return code;
+}
+function tvPublicState(room: any): any {
+  const bucket = (all: any) => all.duo || (all[currentProfile] && all[currentProfile].duo) ||
+    Object.values(all).map((b: any) => b && b.duo).find(Boolean) || null;
+  const kart = bucket(kartMatches);
+  const naval = bucket(navalMatches);
+  const card = bucket(cardMatches);
+  return {
+    code: room.code, joined: room.joined, childName: state.childName || "Exploradora",
+    soundOn: state.soundOn !== false, voiceEnabled: state.voiceEnabled !== false,
+    serverNow: Date.now(),
+    kart: kart ? { id: kart.id, status: kart.status, track: kart.track, startAt: kart.startAt,
+      winner: kart.winner, racers: kart.racers, bananas: kart.bananas || [], lastEvent: kart.lastEvent } : null,
+    naval: naval ? { id: naval.id, status: naval.status, turn: naval.turn, winner: naval.winner,
+      lastAction: naval.lastAction,
+      shotsChild: naval.shots.child, shotsParent: naval.shots.parent,
+      sunkChild: naval.boards.child.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size),
+      sunkParent: naval.boards.parent.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size) } : null,
+    card: card ? { id: card.id, status: card.status, turn: card.turn, winner: card.winner,
+      top: cgTop(card), currentColor: card.currentColor, deckCount: card.deck.length,
+      countChild: card.hands.child.length, countParent: card.hands.parent.length,
+      saidLast: card.saidLast, lastAction: card.lastAction } : null,
+  };
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -1647,7 +1686,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "janelinha-mensagens-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-naval3d-voz-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1662,6 +1701,8 @@ const server = Bun.serve({
       "/coruja-exploradora.webp": "image/webp",
       "/avatar3d.js": "text/javascript; charset=utf-8",
       "/kart3d.js": "text/javascript; charset=utf-8",
+      "/naval3d.js": "text/javascript; charset=utf-8",
+      "/tv-qr.png": "image/png",
       "/vendor/three.module.js": "text/javascript; charset=utf-8",
       "/vendor/three.core.js": "text/javascript; charset=utf-8",
     };
@@ -1723,7 +1764,24 @@ const server = Bun.serve({
     if (path === "/api/logout" && method === "POST") {
       return json({ ok: true }, 200, { "Set-Cookie": `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}` });
     }
+    if (path === "/api/tv/create" && method === "POST") {
+      for (const [k, r] of tvRooms) if (Date.now() - r.createdAt > 6 * 3600 * 1000) tvRooms.delete(k);
+      const code = tvNewCode();
+      tvRooms.set(code, { code, createdAt: Date.now(), joined: { child: false, parent: false } });
+      return json({ code });
+    }
+    if (path === "/api/tv/state" && method === "GET") {
+      const room = tvRooms.get(String(url.searchParams.get("code") || "").toUpperCase());
+      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
+      return json(tvPublicState(room));
+    }
     if (!role) return err("Faça login para continuar.", 401);
+    if (path === "/api/tv/join" && method === "POST") {
+      const room = tvRooms.get(String(body.code || "").trim().toUpperCase());
+      if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
+      room.joined[role === "parent" ? "parent" : "child"] = true;
+      return json({ ok: true, code: room.code, joined: room.joined });
+    }
     // Criança fica presa ao próprio perfil; a mãe entra com ?perfil= ou body.perfil.
     const requestedProfile = url.searchParams.get("perfil") || body.perfil || req.headers.get("x-perfil") || "mirella";
     const profile = role === "parent" ? setProfile(String(requestedProfile)) : setProfile(role.slice(6));
@@ -2652,6 +2710,7 @@ const server = Bun.serve({
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
         if (typeof body.searchEnabled === "boolean") state.searchEnabled = body.searchEnabled;
         if (typeof body.noticeEnabled === "boolean") state.noticeEnabled = body.noticeEnabled;
+        if (typeof body.voiceEnabled === "boolean") state.voiceEnabled = body.voiceEnabled;
         if (["caixinha", "pianinho", "violao", "antiga", "desligada"].includes(body.musicChoice)) state.musicChoice = body.musicChoice;
         if (body.cityHistoryStars !== undefined)
           state.cityHistoryStars = Math.min(20, Math.max(0, Math.floor(Number(body.cityHistoryStars) || 0)));

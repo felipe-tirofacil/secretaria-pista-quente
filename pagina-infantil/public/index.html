@@ -1971,7 +1971,7 @@ function viewSalinha() {
   <div id="cgArea" style="display:${salinhaGame === "cartas" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a pista… 🦉🏎️</p></div></div>
-  <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+  ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -2002,7 +2002,7 @@ async function cgLoad(quiet = false) {
       else if (t === "play") sfx("card");
       if (cg.match.status === "playing" && cg.match.turn === gameRole() && oldStatus === "playing") toast("🦉 Sua vez!");
     }
-    cgRender();
+    cgRender(); cgVoice();
   } catch (e) { if (!quiet) toast(e.message); }
 }
 async function cgPost(path, body = {}, sound = null) {
@@ -2031,6 +2031,15 @@ function cgPlay(cardId) {
   if (!card) return;
   if (card.kind === "wild" || card.kind === "wild4") { cgPickWild = cardId; cgRender(); return; }
   cgPost("/api/game/play", { cardId }, "card");
+}
+function cgVoice() {
+  const m = cg && cg.match;
+  if (!m || m.status !== "playing") return;
+  const key = "cg-" + m.id + "-" + m.version;
+  const who = m.mode === "solo" && m.turn !== role ? "cpu" : m.turn;
+  const mine = m.myHand && m.myHand.length === 1;
+  if (mine && m.turn === role) gameVoice("Última carta!", key + "-last");
+  else turnVoice(who, key);
 }
 function cgRender() {
   const el = $("#cgArea");
@@ -2171,7 +2180,7 @@ function cgRulesHTML() {
 // Arte própria, corujinha capitã. O servidor guarda os navios dos dois e
 // valida tudo; aqui a tela só mostra o meu mar e os tiros que já dei, e
 // consulta o servidor a cada 1,5 segundo para o tiro do outro aparecer.
-let bn = null, bnBusy = false, bnDir = "h", bnConfirmQuit = false;
+let bn = null, bnBusy = false, bnDir = "h", bnConfirmQuit = false, bnAim = -1, bnRaf = null;
 const BN_SIZES = [4, 3, 3, 2];
 const bnCoord = (cell) => "ABCDEFGH"[cell % 8] + (Math.floor(cell / 8) + 1);
 function bnActionText() {
@@ -2357,7 +2366,7 @@ function bnRender() {
       </div>
       <p class="cg-msg">${esc(bnActionText())}</p>
       <div class="bn-board-title">🌊 Seu mar ${m.opponentReady ? "· " + esc(cgOppName()) + (m.mode === "solo" ? " já escondeu os navios dela!" : " já está pronto!") : ""}</div>
-      ${bnGridHTML(cells, "Seu mar, para posicionar os navios")}
+<canvas id="bnCanvas" class="bn-canvas" aria-label="Seu mar em 3D, toque para posicionar"></canvas>
       ${m.myReady
         ? `<p class="bn-note">⚓ Seus 4 navios estão escondidos. Esperando ${m.mode === "solo" ? "a Capitã Corujinha" : role === "parent" ? "a " + esc(S.childName || "Mirella") : "a Mamãe"} ficar pronto…</p>`
         : nextSize
@@ -2380,6 +2389,7 @@ function bnRender() {
       ${quitHTML}
     </div>
     ${score}${starsInfo}`;
+    bnDraw3D();
     return;
   }
   // Batalha acontecendo
@@ -2407,15 +2417,54 @@ function bnRender() {
     </div>
     <p class="cg-msg">${esc(bnActionText())}</p>
     <div class="bn-board-title">🎯 Mar ${m.mode === "solo" ? "da Capitã Corujinha 🦉" : role === "parent" ? "da " + esc(S.childName || "Mirella") : "da Mamãe"}${myTurn ? " — toque numa casinha para atirar!" : ""}</div>
-    ${bnGridHTML(enemyCells, "Mar do outro jogador, para atirar")}
+<canvas id="bnCanvas" class="bn-canvas" aria-label="Mar do outro em 3D, toque para mirar"></canvas>
+    ${myTurn ? `<button class="btn big pink" ${bnAim < 0 ? "disabled" : ""} onclick="bnPost('/api/naval/shoot',{cell:bnAim})">🎯 Atirar${bnAim >= 0 ? " em " + bnCoord(bnAim) : " — toque no mar para mirar"}</button><p></p>` : ""}
     ${bnFleetHTML(m.opponentSunk, "Navios " + (role === "parent" ? "dela" : "da Mamãe") + ":")}
     <div class="bn-board-title">🌊 Seu mar</div>
-    ${bnGridHTML(myCells, "Seu mar, com seus navios")}
+<canvas id="bnMyCanvas" class="bn-canvas small" aria-label="Seu mar em 3D"></canvas>
     ${bnFleetHTML(m.mySunk, "Seus navios:")}
     <p></p>
     ${quitHTML}
   </div>
   ${score}${starsInfo}`;
+  bnDraw3D(); bnVoice();
+}
+function bnEnsure3D() {
+  if (window.BN3D) return;
+  const sc = document.createElement("script");
+  sc.src = "/naval3d.js?v=20261220";
+  document.body.appendChild(sc);
+}
+function bnDraw3D() {
+  bnEnsure3D();
+  const m = bn && bn.match;
+  if (!m || !window.BN3D) return;
+  const main = document.getElementById("bnCanvas");
+  if (main) {
+    if (m.status === "placing") {
+      BN3D.draw(main, { ships: m.myShips, shots: [], aim: -1 },
+        (cell) => { if (!m.myReady && BN_SIZES[m.myShips.length]) bnPost('/api/naval/place', { cell, dir: bnDir }); });
+    } else if (m.status === "playing") {
+      BN3D.draw(main, { ships: [], shots: m.myShots, aim: bnAim },
+        (cell) => { if (m.turn === role && !m.myShots.some(s => s.cell === cell)) { bnAim = cell; sfx("pop"); bnRender(); } });
+    }
+  }
+  const mine = document.getElementById("bnMyCanvas");
+  if (mine && m.status === "playing")
+    BN3D.draw(mine, { ships: m.myShips, shots: m.opponentShots, aim: -1 }, null);
+  cancelAnimationFrame(bnRaf);
+  bnRaf = requestAnimationFrame(() => { if (document.getElementById("bnCanvas")) bnDraw3D(); });
+}
+function bnVoice() {
+  const m = bn && bn.match;
+  if (!m || m.status !== "playing") return;
+  const a = m.lastAction || {};
+  const key = "bn-" + m.id + "-" + m.version;
+  const who = m.mode === "solo" && m.turn !== role ? "cpu" : m.turn;
+  if (a.type === "shot-hit") turnVoice(who, key, "Acertou! Joga de novo.");
+  else if (a.type === "sunk") turnVoice(who, key, "Navio afundou!");
+  else if (a.type === "shot-miss") turnVoice(who, key, "Errou, só água.");
+  else turnVoice(who, key);
 }
 function bnRulesHTML() {
   return `<div class="card">
@@ -5713,6 +5762,11 @@ function openParent(keepDraft = false) {
   </label>
   <p class="muted" style="margin-top:2px"><b>Mensagens que giram:</b></p>
   ${NOTICE_MESSAGES.map((m) => `<div class="pp-home-row">🦉 ${esc(m)}</div>`).join("")}
+  <span class="pp-label">Voz da vez nos jogos</span>
+  <label class="pp-check">
+    <input type="checkbox" id="cfgVoice" ${S.voiceEnabled !== false ? "checked" : ""} onchange="saveVoiceEnabled(this)">
+    <span><b>Voz dos jogos ligada</b> <span class="muted">(a corujinha fala “Vez da ${esc((S.childName || "Exploradora").split(" ")[0])}”, “Vez do papai”, “Acertou!” e “Navio afundou!”. Desligada, só a voz para: música e efeitos continuam, e o aviso escrito continua aparecendo)</span></span>
+  </label>
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
@@ -5914,6 +5968,7 @@ setInterval(() => {
   if (role === "child" && !document.hidden) post("/api/time", { seconds: 30 }).catch(() => {});
 }, 30000);
 (async function init() {
+  if (typeof IS_TV !== 'undefined' && IS_TV) { tvStart(); return; }
   try {
     await refresh();
     day = S.unlockedDay; resetDayEphemeral(); renderApp();
