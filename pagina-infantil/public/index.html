@@ -1070,6 +1070,24 @@ function tone(freq, at, dur, vol, type, dest) {
   o.start(at); o.stop(at + dur + 0.05);
 }
 const midi = (m) => 440 * Math.pow(2, (m - 69) / 12);
+// Ruído filtrado feito na hora: vento da turbinha, trovão, batida e o
+// chiado da derrapada. Tudo nosso, gerado no aparelho, sem arquivo.
+function krNoise(dur, freq, vol, at) {
+  if (!audioCtx) return;
+  const t0 = at || audioCtx.currentTime + 0.01;
+  const len = Math.max(1, Math.floor(audioCtx.sampleRate * dur));
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource(); src.buffer = buf;
+  const f = audioCtx.createBiquadFilter(); f.type = "lowpass"; f.frequency.value = freq;
+  const g = audioCtx.createGain();
+  g.gain.setValueAtTime(0, t0);
+  g.gain.linearRampToValueAtTime(vol, t0 + 0.03);
+  g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+  src.connect(f); f.connect(g); g.connect(sfxGain);
+  src.start(t0); src.stop(t0 + dur + 0.05);
+}
 // Trilha: caixinha de música em Dó maior (C - Am - F - G), andamento calmo,
 // loop contínuo agendado nota a nota, sem corte seco entre voltas.
 const MUSIC_BARS = [
@@ -1146,6 +1164,19 @@ function sfx(kind) {
   else if (kind === "turbo") seq([72, 79, 86, 93], 0.05, 0.22, "triangle");
   else if (kind === "drift") tone(midi(93), t, 0.08, 0.07, "triangle");
   else if (kind === "lap") seq([79, 84, 88], 0.08, 0.24);
+  else if (kind === "kr-pickup") seq([88, 93, 98, 101], 0.055, 0.24);
+  else if (kind === "kr-banana") seq([79, 72, 65], 0.07, 0.22, "triangle");
+  else if (kind === "kr-shell") seq([72, 79, 86, 91], 0.045, 0.22, "triangle");
+  else if (kind === "kr-hit") { seq([65, 60, 55], 0.09, 0.28, "triangle"); krNoise(0.28, 700, 0.16); }
+  else if (kind === "kr-spin") { seq([91, 86, 81, 76, 71, 66], 0.085, 0.24, "triangle"); krNoise(0.5, 1800, 0.10); }
+  else if (kind === "kr-star") seq([84, 88, 91, 96, 100, 103], 0.055, 0.22);
+  else if (kind === "kr-thunder") { krNoise(0.7, 320, 0.30); seq([48, 43], 0.16, 0.26, "triangle"); }
+  else if (kind === "kr-turbo") { krNoise(0.55, 2400, 0.13); seq([72, 79, 86, 93, 98], 0.05, 0.20, "triangle"); }
+  else if (kind === "kr-bump") { tone(midi(52), t, 0.16, 0.26, "triangle"); krNoise(0.14, 500, 0.14); }
+  else if (kind === "kr-overtake") seq([79, 86, 91], 0.06, 0.20);
+  else if (kind === "kr-final") seq([79, 79, 84, 88, 91], 0.11, 0.26);
+  else if (kind === "kr-victory") seq([72, 76, 79, 84, 79, 84, 88, 91, 96], 0.13, 0.26, "triangle");
+  else if (kind === "kr-lose") seq([72, 69, 65, 60], 0.2, 0.20, "triangle");
 }
 function soundForToast(msg) {
   const m = String(msg || "");
@@ -2471,7 +2502,7 @@ async function krPost(path, body = {}, sound = null) {
     if (kr.match && kr.match.status === "finished") {
       krStopRace();
       try { const d = await api("/api/state"); S = d.state; } catch {}
-      if (kr.match.winner === role) sfx("win");
+      sfx(kr.match.winner === role ? "kr-victory" : "kr-lose");
     }
     krRender();
   } catch (e) { toast(e.message); krLoad(true); }
@@ -2505,7 +2536,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=20261220b";
+  sc.src = "/kart3d.js?v=20261220c";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -2631,7 +2662,7 @@ function krRender() {
 function krRulesHTML() {
   return `<div class="card">
     <h3 style="margin-top:0">Como pilota 🏎️</h3>
-    <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: solta fumaçinha e, ao soltar no tempo certo, o kart sai com uma turbinha!</p>
+    <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: a traseira do kart escorrega para fora, solta fumaça e faísca que muda de cor e, ao soltar no tempo certo, o kart sai com uma turbinha! Dá para usar vários dedos ao mesmo tempo: segure o acelerador com um dedo e toque no item, vire e derrape com os outros, sem soltar nada. Também dá para virar arrastando o dedo na pista.</p>
     <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga da praia, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
     <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item e toque no botão do item para usar: 🚀 turbinha, 🐚 casquinha que vai atrás de quem está na frente, 🍌 banana para deixar no chão, ⭐ estrela que deixa rápido e protegido e ⚡ raio que deixa o outro lentinho.</p>
     <p class="muted" style="font-weight:700">Dá para correr com o Papai, cada um no seu celular, ou sozinha contra o Tico 🐱, a Lola 🐰 e o Bento 🐶. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
@@ -2644,7 +2675,11 @@ function krInitSim(m) {
     matchId: m.id, mode: m.mode,
     progress: me.progress || 0, x: me.x || 0, speed: 0,
     left: false, right: false, gas: false, brake: false, drift: false,
-    driftTime: 0, boostUntil: 0, lastTs: 0, lapSeen: 1, boxSeen: -1, clock: 0,
+    pointers: { left: new Set(), right: new Set(), gas: new Set(), brake: new Set(), drift: new Set() },
+    kb: {}, steerAnalog: 0, dragId: null, dragX: 0,
+    driftTime: 0, drifting: false, driftDir: 0, slip: 0, boostUntil: 0,
+    lastTs: 0, lapSeen: 1, boxSeen: -1, clock: 0,
+    rankSeen: 0, spinSeen: false, slowSeen: false, bumpAt: 0, itemBusy: false,
     steerSmooth: 0, shellAt: 0, eventSeen: "", finalUntil: 0,
     offline: false, eventQueue: [], countSeen: "",
     cpus: m.racers.filter(r => r.cpu).map((r, i) => ({
@@ -2661,40 +2696,106 @@ function krStopRace() {
   if (krRaf) { cancelAnimationFrame(krRaf); krRaf = null; }
   if (krSyncTimer) { clearInterval(krSyncTimer); krSyncTimer = null; }
   krEngineStop();
+  krDriftSoundStop();
+  krRaceMusicStop();
   krSim = null;
+  if (soundAllowed() && !musicPausedByChild()) startMusic();
 }
 function krStartRace() {
   if (!krRaf) { krSim.lastTs = 0; krRaf = requestAnimationFrame(krFrame); }
   if (!krSyncTimer) krSyncTimer = setInterval(krSync, 250);
 }
+function krHeldUpdate(key) {
+  if (!krSim) return;
+  krSim[key] = krSim.pointers[key].size > 0 || Boolean(krSim.kb[key]);
+  const btn = document.querySelector('[data-kr="' + key + '"]');
+  if (btn) btn.classList.toggle("on", krSim[key]);
+}
 function krBindControls() {
+  // Vários dedos ao mesmo tempo: cada botão guarda os dedos que estão
+  // nele (pointerId) e captura o toque, então segurar o acelerador com
+  // um dedo e tocar no item, virar ou derrapar com outro não solta nada.
   document.querySelectorAll("[data-kr]").forEach(btn => {
     const key = btn.dataset.kr;
-    const on = (e) => { e.preventDefault(); if (krSim) krSim[key] = true; btn.classList.add("on"); };
-    const off = (e) => { e.preventDefault(); if (krSim) krSim[key] = false; btn.classList.remove("on"); };
-    btn.addEventListener("pointerdown", on);
+    btn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { btn.setPointerCapture(e.pointerId); } catch {}
+      if (krSim) { krSim.pointers[key].add(e.pointerId); krHeldUpdate(key); }
+      unlockAudio();
+    });
+    const off = (e) => {
+      e.preventDefault();
+      if (krSim) { krSim.pointers[key].delete(e.pointerId); krHeldUpdate(key); }
+    };
     btn.addEventListener("pointerup", off);
-    btn.addEventListener("pointerleave", off);
     btn.addEventListener("pointercancel", off);
+    btn.addEventListener("lostpointercapture", off);
     btn.addEventListener("contextmenu", (e) => e.preventDefault());
   });
   const itemBtn = $("#krItemBtn");
-  if (itemBtn) itemBtn.addEventListener("click", () => {
-    const me = krMe();
-    if (!me || !me.item || !kr || !kr.match) return;
-    if (me.item === "casquinha" && krSim) krSim.shellAt = Date.now();
-    krPost("/api/kart/use", { matchId: kr.match.id }, "item");
-  });
+  if (itemBtn) {
+    // Item no toque de apertar, com outro dedo, sem soltar o acelerador
+    // e sem reconstruir a tela (reconstruir soltava o dedo do acelerador).
+    itemBtn.addEventListener("pointerdown", (e) => {
+      e.preventDefault();
+      try { itemBtn.setPointerCapture(e.pointerId); } catch {}
+      unlockAudio();
+      krUseItem();
+    });
+    itemBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+  }
+  // Virar arrastando o dedo na pista, sem tirar os botões.
+  const canvas = $("#krCanvas");
+  if (canvas) {
+    canvas.addEventListener("pointerdown", (e) => {
+      if (!krSim || krSim.dragId !== null) return;
+      krSim.dragId = e.pointerId; krSim.dragX = e.clientX;
+      try { canvas.setPointerCapture(e.pointerId); } catch {}
+      unlockAudio();
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!krSim || krSim.dragId !== e.pointerId) return;
+      krSim.steerAnalog = Math.max(-1, Math.min(1, (e.clientX - krSim.dragX) / 65));
+    });
+    const dragOff = (e) => {
+      if (!krSim || krSim.dragId !== e.pointerId) return;
+      krSim.dragId = null; krSim.steerAnalog = 0;
+    };
+    canvas.addEventListener("pointerup", dragOff);
+    canvas.addEventListener("pointercancel", dragOff);
+    canvas.addEventListener("lostpointercapture", dragOff);
+  }
+}
+async function krUseItem() {
+  const me = krMe();
+  if (!me || !me.item || !kr || !kr.match || !krSim || krSim.itemBusy) return;
+  const item = me.item, matchId = kr.match.id;
+  krSim.itemBusy = true;
+  if (item === "casquinha") krSim.shellAt = Date.now();
+  me.item = null; // some do botão na hora; o servidor confirma em seguida
+  krHud();
+  sfx(item === "banana" ? "kr-banana" : item === "casquinha" ? "kr-shell"
+    : item === "turbo" ? "kr-turbo" : item === "estrela" ? "kr-star" : "kr-thunder");
+  try {
+    const data = await post("/api/kart/use", { matchId });
+    if (krSim && krSim.matchId === matchId) {
+      kr = data; kr._fetchedAt = Date.now();
+      if (kr.match && kr.match.status === "finished") { krStopRace(); krRender(); }
+      else krHud();
+    }
+  } catch (e) { toast(e.message); }
+  finally { if (krSim) krSim.itemBusy = false; }
 }
 document.addEventListener("keydown", (e) => {
   if (!krSim || tab !== "salinha") return;
-  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift" };
-  if (map[e.key]) { krSim[map[e.key]] = true; e.preventDefault(); }
+  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift", x: "item", X: "item" };
+  if (e.key === "x" || e.key === "X") { krUseItem(); return; }
+  if (map[e.key]) { krSim.kb[map[e.key]] = true; krHeldUpdate(map[e.key]); e.preventDefault(); }
 });
 document.addEventListener("keyup", (e) => {
   if (!krSim) return;
   const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift" };
-  if (map[e.key]) krSim[map[e.key]] = false;
+  if (map[e.key]) { krSim.kb[map[e.key]] = false; krHeldUpdate(map[e.key]); }
 });
 function krNow() { return Date.now() + ((kr && kr.serverNow) ? (kr.serverNow - kr._fetchedAt) : 0); }
 function krFrame(ts) {
@@ -2712,6 +2813,7 @@ function krStep(dt) {
   const now = Date.now();
   const serverNow = krNow();
   if (m.status === "countdown") {
+    krRaceMusicStart();
     const left = Math.ceil((m.startAt - serverNow) / 1000);
     const label = left > 0 ? String(left) : "Vai!";
     if (label !== sim.countSeen) {
@@ -2722,6 +2824,7 @@ function krStep(dt) {
     return;
   }
   if (m.status !== "racing" || sim.offline) return;
+  krRaceMusicStart();
   const spinning = me.spinUntil > serverNow && (me.spinFrom || 0) <= serverNow;
   const slowed = me.slowUntil > serverNow;
   const starred = me.starUntil > serverNow;
@@ -2737,39 +2840,63 @@ function krStep(dt) {
   if (offroad) maxSpeed = Math.min(maxSpeed, 13);
   if (slowed) maxSpeed = Math.min(maxSpeed, 15);
   if (spinning) maxSpeed = 6;
-  if (sim.gas && !spinning) sim.speed += (turbo ? 20 : 14) * dt;
-  else sim.speed -= (sim.brake ? 26 : 7) * dt;
-  if (sim.brake) sim.speed -= 14 * dt;
-  sim.speed = Math.max(0, Math.min(maxSpeed, sim.speed));
-  const steerRaw = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
+  // Acelerar segurado; frear segura e, parado, vira ré curtinha.
+  if (spinning) sim.speed -= 22 * dt;
+  else if (sim.gas) sim.speed += (turbo ? 20 : 14) * dt;
+  else if (sim.brake) sim.speed -= (sim.speed > 0.5 ? 30 : 9) * dt;
+  else sim.speed -= 7 * dt;
+  sim.speed = Math.max(sim.brake && !sim.gas ? -6 : 0, Math.min(maxSpeed, sim.speed));
+  const steerButtons = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
+  const steerRaw = Math.max(-1, Math.min(1, steerButtons + (sim.steerAnalog || 0)));
   // Direção suave: entra rápido no toque e solta sem tranco.
   const steerRate = steerRaw !== 0 ? 9 : 7;
   sim.steerSmooth += Math.max(-steerRate * dt, Math.min(steerRate * dt, steerRaw - sim.steerSmooth));
   const steer = sim.steerSmooth;
-  const speedFactor = Math.min(1, sim.speed / 16);
-  const drifting = sim.drift && Math.abs(steer) > 0.35 && sim.speed > 15 && !spinning;
-  if (drifting) {
-    sim.driftTime += dt;
-    sim.x += steer * 2.25 * speedFactor * dt;
-    if (Math.random() < 0.25) sfx("drift");
-  } else {
-    if (sim.driftTime > 0.7 && sim.speed > 10) {
-      sim.boostUntil = now + 1200;
-      sfx("turbo");
+  const speedFactor = Math.min(1, Math.abs(sim.speed) / 16);
+  // Derrapada do jeito clássico: aperta derrapar virando para dentro da
+  // curva e a traseira escorrega para fora — o kart aponta para dentro,
+  // anda de lado (slip), solta fumaça e faísca que muda de cor, e ao
+  // soltar vem a turbinha de saída, maior se segurou mais tempo.
+  if (!sim.drifting && sim.drift && Math.abs(steer) > 0.3 && sim.speed > 14 && !spinning) {
+    sim.drifting = true; sim.driftDir = Math.sign(steer); sim.driftTime = 0;
+  }
+  if (sim.drifting && (!sim.drift || sim.speed < 9 || spinning ||
+      (Math.sign(steer) === -sim.driftDir && Math.abs(steer) > 0.75))) {
+    if (sim.driftTime > 1.6) {
+      sim.boostUntil = now + 1900; sfx("kr-turbo");
+      toast("💨 Derrapada dourada! Turbinha forte de saída!");
+    } else if (sim.driftTime > 0.7) {
+      sim.boostUntil = now + 1200; sfx("kr-turbo");
       toast("💨 Derrapada perfeita! Turbinha de saída!");
     }
-    sim.driftTime = 0;
-    sim.x += steer * 1.8 * speedFactor * dt;
+    sim.drifting = false; sim.driftTime = 0; sim.driftDir = 0;
   }
+  if (sim.drifting) {
+    sim.driftTime += dt;
+    // Anda para dentro da curva, mas a traseira desliza para fora:
+    // o rumo do kart atrasa em relação à frente dele.
+    sim.x += (steer * 2.3 - sim.driftDir * 0.5) * speedFactor * dt;
+    sim.slip += (sim.driftDir * 0.62 - sim.slip) * Math.min(1, dt * 6);
+  } else {
+    sim.x += steer * 1.8 * speedFactor * dt;
+    // Virar forte em velocidade também joga a traseira um pouquinho;
+    // ao endireitar, o kart volta suave, sem tranco.
+    const slipTarget = Math.abs(steer) > 0.6 && sim.speed > 18 ? steer * 0.2 : steer * 0.06;
+    sim.slip += (slipTarget - sim.slip) * Math.min(1, dt * 5);
+  }
+  krDriftSound(sim.drifting && sim.speed > 10);
   // A curva inclinada empurra o kart para fora, mas a inclinação ajuda
   // a segurar: virando para dentro, quase não escapa para a areia.
   const curvePush = krCurve(sim.progress);
   const holding = Math.sign(steer) === -Math.sign(curvePush) && Math.abs(steer) > 0.3;
-  sim.x += curvePush * sim.speed * dt * (holding ? 0.0028 : 0.0072);
-  if (sim.x > 1.8) { sim.x = 1.8; sim.speed *= 0.96; }
-  if (sim.x < -1.8) { sim.x = -1.8; sim.speed *= 0.96; }
+  sim.x += curvePush * Math.max(0, sim.speed) * dt * (holding || sim.drifting ? 0.0022 : 0.0072);
+  if (Math.abs(sim.x) > 1.8) {
+    sim.x = Math.sign(sim.x) * 1.8;
+    if (sim.speed > 10 && now - sim.bumpAt > 700) { sim.bumpAt = now; sfx("kr-bump"); }
+    sim.speed *= 0.96;
+  }
   const shortcutBoost = krShortcut(sim.progress) && sim.x < -0.5 ? 1.18 : 1;
-  sim.progress = Math.min(KR_TOTAL_M, sim.progress + sim.speed * dt * shortcutBoost);
+  sim.progress = Math.max(0, Math.min(KR_TOTAL_M, sim.progress + sim.speed * dt * shortcutBoost));
   // Caixinha de item: passou por cima, pede o item ao servidor.
   const boxIdx = Math.floor((sim.progress - 120) / 150);
   if (boxIdx > sim.boxSeen && sim.progress >= krBoxAt(boxIdx)) {
@@ -2783,8 +2910,15 @@ function krStep(dt) {
     sim.lapSeen = lap;
     sfx("lap");
     toast(lap === 3 ? "🏁 Última volta! Vai, vai, vai!" : "🏁 Volta " + lap + " de 3!");
-    if (lap === 3) sim.finalUntil = Date.now() + 2600;
+    if (lap === 3) { sim.finalUntil = Date.now() + 2600; sfx("kr-final"); }
   }
+  if (spinning && !sim.spinSeen) sfx("kr-spin");
+  sim.spinSeen = spinning;
+  if (slowed && !sim.slowSeen) sfx("kr-thunder");
+  sim.slowSeen = slowed;
+  const rankNow = krRankOf(role);
+  if (sim.rankSeen && rankNow < sim.rankSeen) sfx("kr-overtake");
+  sim.rankSeen = rankNow;
   sim.clock += dt * 1000;
   if (m.mode === "solo") krStepCpus(dt, sim.clock, serverNow);
   krEngineUpdate(sim.speed);
@@ -2869,7 +3003,7 @@ async function krSync() {
     if (kr.match && kr.match.status === "finished") {
       krStopRace();
       try { const d = await api("/api/state"); S = d.state; } catch {}
-      if (kr.match.winner === role) sfx("win");
+      sfx(kr.match.winner === role ? "kr-victory" : "kr-lose");
       krRender();
       return;
     }
@@ -2930,7 +3064,9 @@ function krDraw() {
     me: {
       id: role, name: me.name, emoji: me.emoji, color: me.color,
       progress: sim.progress, x: sim.x, speed: sim.speed,
-      steer: sim.steerSmooth || steer, drifting: sim.driftTime > 0.12, driftTime: sim.driftTime,
+      steer: sim.steerSmooth || steer, drifting: sim.drifting, driftTime: sim.driftTime,
+      slip: sim.slip || 0, driftLevel: sim.driftTime > 1.6 ? 2 : sim.driftTime > 0.7 ? 1 : 0,
+      small: me.slowUntil > now,
       spinning: me.spinUntil > now && (me.spinFrom || 0) <= now,
       star: me.starUntil > now,
       turbo: me.turboUntil > now || sim.boostUntil > Date.now(),
@@ -2944,6 +3080,7 @@ function krDraw() {
         x: cpu ? cpu.x : r.x,
         speed: cpu ? cpu.speed : (r.speed || 0),
         spinning: r.spinUntil > now && (r.spinFrom || 0) <= now,
+        small: r.slowUntil > now,
         star: r.starUntil > now || (cpu && cpu.starUntil > sim.clock),
         turbo: r.turboUntil > now || (cpu && cpu.turboUntil > sim.clock),
         item: (cpu ? cpu.item : r.item) || null,
@@ -2971,6 +3108,13 @@ function krDraw() {
   const evKey = m.lastEvent ? JSON.stringify(m.lastEvent) : "";
   if (evKey && evKey !== sim.eventSeen) {
     sim.eventSeen = evKey;
+    const ev = m.lastEvent, mine = ev.actor === role;
+    if (ev.type === "pickup" && mine) sfx("kr-pickup");
+    else if (ev.type === "slip" && mine) sfx("kr-spin");
+    else if (ev.type === "casquinha" && ev.target === role) sfx("kr-hit");
+    else if (ev.type === "protected" && mine) sfx("kr-star");
+    else if (ev.type === "estrela" && mine) sfx("kr-star");
+    else if (ev.type === "raio" && !mine) sfx("kr-thunder");
     if (m.lastEvent.type === "raio") {
       const flash = $("#krFlash");
       if (flash) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
@@ -3370,16 +3514,93 @@ function krDraw2D() {
     ctx.fillText("Segure o botão verde para acelerar!", W / 2, H * 0.46 + 58);
   }
 }
-// ----- Motorzinho suave da corrida -----
+// ----- Motor, derrapada e música da corrida (tudo gerado aqui) -----
+// Motorzinho com o som subindo conforme a velocidade e caindo ao frear.
 function krEngineUpdate(speed) {
   if (!soundAllowed() || musicPausedByChild() || !ensureAudio() || audioCtx.state !== "running") { krEngineStop(); return; }
   if (!krEngine) {
-    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
-    o.type = "sawtooth"; o.frequency.value = 62; g.gain.value = 0.028;
-    o.connect(g); g.connect(sfxGain); o.start();
-    krEngine = { o, g };
+    const o = audioCtx.createOscillator(), o2 = audioCtx.createOscillator();
+    const f = audioCtx.createBiquadFilter(), g = audioCtx.createGain();
+    o.type = "sawtooth"; o2.type = "square";
+    f.type = "lowpass"; f.frequency.value = 700; g.gain.value = 0.0;
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(sfxGain);
+    o.start(); o2.start();
+    krEngine = { o, o2, f, g };
   }
-  krEngine.o.frequency.setTargetAtTime(58 + speed * 4.2, audioCtx.currentTime, 0.08);
+  const t = audioCtx.currentTime;
+  const base = 52 + Math.abs(speed) * 4.6 + (krSim && krSim.gas ? 14 : 0);
+  krEngine.o.frequency.setTargetAtTime(base, t, 0.07);
+  krEngine.o2.frequency.setTargetAtTime(base * 1.5 + 3, t, 0.07);
+  krEngine.f.frequency.setTargetAtTime(500 + Math.abs(speed) * 55, t, 0.1);
+  krEngine.g.gain.setTargetAtTime(0.016 + Math.min(0.03, Math.abs(speed) * 0.0011), t, 0.1);
+}
+function krEngineStop() {
+  if (!krEngine) return;
+  try { krEngine.o.stop(); krEngine.o2.stop(); } catch {}
+  krEngine = null;
+}
+// Chiado contínuo enquanto derrapa, como pneu cantando na curva.
+let krDriftNode = null;
+function krDriftSound(on) {
+  if (!on || !soundAllowed() || musicPausedByChild() || !ensureAudio() || audioCtx.state !== "running") {
+    krDriftSoundStop(); return;
+  }
+  if (krDriftNode) return;
+  const len = audioCtx.sampleRate;
+  const buf = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+  const d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+  const src = audioCtx.createBufferSource(); src.buffer = buf; src.loop = true;
+  const f = audioCtx.createBiquadFilter(); f.type = "bandpass"; f.frequency.value = 1900; f.Q.value = 1.4;
+  const g = audioCtx.createGain(); g.gain.value = 0;
+  g.gain.setTargetAtTime(0.055, audioCtx.currentTime, 0.08);
+  src.connect(f); f.connect(g); g.connect(sfxGain); src.start();
+  krDriftNode = { src, g };
+}
+function krDriftSoundStop() {
+  if (!krDriftNode) return;
+  try {
+    krDriftNode.g.gain.setTargetAtTime(0, audioCtx.currentTime, 0.05);
+    const src = krDriftNode.src;
+    setTimeout(() => { try { src.stop(); } catch {} }, 220);
+  } catch {}
+  krDriftNode = null;
+}
+// Musiquinha de corrida nossa, alegre e rápida, só durante a corrida:
+// melodia própria em Sol maior com baixo marcando e chocalho leve,
+// volume abaixo dos efeitos. Para ao sair e a música do aplicativo volta.
+let krMusicTimer = null, krMusicStep = 0, krMusicNext = 0;
+const KR_MUSIC_STEP = 60 / 152 / 2; // colcheia a 152 bpm
+const KR_MELODY = [79,0,83,86, 88,86,83,79, 81,0,84,88, 86,84,81,79,
+                   79,0,83,86, 91,88,86,83, 84,86,88,86, 83,0,79,0];
+const KR_BASS = [55,55,59,55, 53,53,57,53, 55,55,59,55, 50,50,54,50];
+function krScheduleRaceMusic() {
+  if (!audioCtx) return;
+  while (krMusicNext < audioCtx.currentTime + 0.35) {
+    const pos = krMusicStep % 32, at = krMusicNext;
+    const mel = KR_MELODY[pos];
+    if (mel) {
+      tone(midi(mel), at, 0.22, 0.075, "square", musicGain);
+      tone(midi(mel - 12), at, 0.22, 0.035, "triangle", musicGain);
+    }
+    if (pos % 2 === 0) tone(midi(KR_BASS[pos / 2]), at, 0.3, 0.09, "triangle", musicGain);
+    if (pos % 2 === 1) krNoise(0.045, 7000, 0.012, at);
+    krMusicStep++;
+    krMusicNext += KR_MUSIC_STEP;
+  }
+}
+function krRaceMusicStart() {
+  if (!soundAllowed() || musicPausedByChild() || document.hidden) { krRaceMusicStop(); return; }
+  if (!ensureAudio() || krMusicTimer) return;
+  if (audioCtx.state !== "running") { unlockAudio().then((ok) => { if (ok) krRaceMusicStart(); }); return; }
+  stopMusic(); // a música do aplicativo descansa durante a corrida
+  krMusicStep = 0;
+  krMusicNext = audioCtx.currentTime + 0.08;
+  krScheduleRaceMusic();
+  krMusicTimer = setInterval(krScheduleRaceMusic, 120);
+}
+function krRaceMusicStop() {
+  if (krMusicTimer) { clearInterval(krMusicTimer); krMusicTimer = null; }
 }
 function krEngineStop() {
   if (!krEngine) return;
