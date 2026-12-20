@@ -457,6 +457,7 @@
   .kr-banner:empty{display:none}
   .kr-offline{position:absolute;top:calc(140px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
   .kr-controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));padding:0 12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
+  .kr-left{display:flex;flex-direction:column;gap:10px;pointer-events:auto}
   .kr-steer{display:flex;gap:10px;pointer-events:auto}
   .kr-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
   .kr-pedals{display:flex;gap:10px;align-items:flex-end}
@@ -2531,7 +2532,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-voltar-limpo-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-item-esquerda-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2542,8 +2543,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-voltar-limpo-20261220");
-  await loadScript("/naval3d.js?v=tv-voltar-limpo-20261220");
+  await loadScript("/kart3d.js?v=tv-item-esquerda-20261220");
+  await loadScript("/naval3d.js?v=tv-item-esquerda-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2733,7 +2734,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-voltar-limpo-20261220</div>
+        <div class="tv-version">tv-item-esquerda-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3648,7 +3649,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-voltar-limpo-20261220";
+  sc.src = "/kart3d.js?v=tv-item-esquerda-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -3787,15 +3788,17 @@ function krRender() {
     <div class="kr-final" id="krFinal" style="display:none"><b>🏁 VOLTA FINAL!</b></div>
     <div id="krOffline"></div>
     <div class="kr-controls">
-      <div class="kr-steer">
-        <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
-        <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
-      </div>
-      <div class="kr-right">
+      <div class="kr-left">
         <div class="kr-items">
           <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
           <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
         </div>
+        <div class="kr-steer">
+          <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
+          <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
+        </div>
+      </div>
+      <div class="kr-right">
         <div class="kr-pedals">
           <button type="button" class="kr-btn small" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>derrapar</small></button>
           <button type="button" class="kr-btn small" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
