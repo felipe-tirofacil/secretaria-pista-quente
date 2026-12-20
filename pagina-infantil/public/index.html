@@ -420,7 +420,7 @@
   .kr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#87ceeb;touch-action:none}
   .kr-hud{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;padding:0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:900;color:#fff;pointer-events:none}
   .kr-chip{background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 11px;font-size:14px;line-height:1.15;white-space:nowrap}
-  .kr-chip.pos{background:#ffc531;color:#5b3a00;border-color:#fff;font-size:19px;padding:6px 14px}
+  .kr-chip.pos{background:#ffc531;color:#5b3a00;border-color:#fff;font-size:23px;padding:7px 16px;box-shadow:0 4px 14px rgba(10,35,66,.35)}
   .kr-quit{pointer-events:auto;margin-left:auto;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 13px;font-weight:900;font-size:14px;cursor:pointer}
   .kr-banner{position:absolute;top:calc(148px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92%;background:rgba(10,35,66,.78);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 16px;text-align:center;font-weight:900;font-size:16px;line-height:1.2;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kr-banner:empty{display:none}
@@ -443,6 +443,16 @@
   .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
   .kr-count b{display:block;font-size:118px;line-height:1;color:#fff;text-shadow:0 6px 0 rgba(10,35,66,.45),0 10px 28px rgba(10,35,66,.5)}
   .kr-count span{display:block;font-weight:900;font-size:19px;color:#fff;text-shadow:0 2px 10px rgba(10,35,66,.7);margin-top:10px}
+  .kr-lights{display:flex;gap:14px;justify-content:center;margin-bottom:12px}
+  .kr-lights i{width:44px;height:44px;border-radius:50%;background:rgba(20,26,34,.78);border:4px solid rgba(255,255,255,.85);display:block}
+  .kr-lights i.red.on{background:#ff3b30;box-shadow:0 0 26px #ff3b30}
+  .kr-lights i.yellow.on{background:#ffcc00;box-shadow:0 0 26px #ffcc00}
+  .kr-lights i.green.on{background:#2ee66b;box-shadow:0 0 26px #2ee66b}
+  .kr-flash{position:absolute;inset:0;background:#fffbe6;opacity:0;pointer-events:none;z-index:4}
+  .kr-flash.go{animation:krFlash .55s ease-out}
+  @keyframes krFlash{0%{opacity:.92}100%{opacity:0}}
+  .kr-final{position:absolute;top:34%;left:0;right:0;text-align:center;pointer-events:none;z-index:4}
+  .kr-final b{font-size:44px;color:#fff;text-shadow:0 5px 0 rgba(10,35,66,.5),0 10px 26px rgba(10,35,66,.55);letter-spacing:.5px}
   .kr-confirm{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,35,66,.55);z-index:5;padding:20px}
   .kr-confirm .box{background:#fff;border-radius:24px;padding:22px;text-align:center;max-width:340px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.35)}
   .kr-confirm h3{margin:0 0 14px;color:#33244d}
@@ -2311,7 +2321,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=20261220a";
+  sc.src = "/kart3d.js?v=20261220b";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -2406,7 +2416,9 @@ function krRender() {
     </div>
     <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
     <canvas class="kr-map" id="krMap" width="172" height="132" aria-hidden="true"></canvas>
-    <div class="kr-count" id="krCount" style="display:none"><div><b id="krCountNum">3</b><span>Segure o botão verde para acelerar!</span></div></div>
+    <div class="kr-count" id="krCount" style="display:none"><div><div class="kr-lights" id="krLights"><i class="red"></i><i class="yellow"></i><i class="green"></i></div><b id="krCountNum">3</b><span>Segure o botão verde para acelerar!</span></div></div>
+    <div class="kr-flash" id="krFlash"></div>
+    <div class="kr-final" id="krFinal" style="display:none"><b>🏁 VOLTA FINAL!</b></div>
     <div id="krOffline"></div>
     <div class="kr-controls">
       <div class="kr-steer">
@@ -2436,8 +2448,8 @@ function krRulesHTML() {
   return `<div class="card">
     <h3 style="margin-top:0">Como pilota 🏎️</h3>
     <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: solta fumaçinha e, ao soltar no tempo certo, o kart sai com uma turbinha!</p>
-    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista da praia. Sair para a areia deixa o kart lentinho, e a ponte é estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
-    <p class="muted" style="font-weight:700">Passe por cima das caixinhas 🎁 para pegar um item e toque no botão do item para usar: 🚀 turbinha, 🐚 casquinha que vai atrás de quem está na frente, 🍌 banana para deixar no chão, ⭐ estrela que deixa rápido e protegido e ⚡ raio que deixa o outro lentinho.</p>
+    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga da praia, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
+    <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item e toque no botão do item para usar: 🚀 turbinha, 🐚 casquinha que vai atrás de quem está na frente, 🍌 banana para deixar no chão, ⭐ estrela que deixa rápido e protegido e ⚡ raio que deixa o outro lentinho.</p>
     <p class="muted" style="font-weight:700">Dá para correr com o Papai, cada um no seu celular, ou sozinha contra o Tico 🐱, a Lola 🐰 e o Bento 🐶. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
   </div>`;
 }
@@ -2449,6 +2461,7 @@ function krInitSim(m) {
     progress: me.progress || 0, x: me.x || 0, speed: 0,
     left: false, right: false, gas: false, brake: false, drift: false,
     driftTime: 0, boostUntil: 0, lastTs: 0, lapSeen: 1, boxSeen: -1, clock: 0,
+    steerSmooth: 0, shellAt: 0, eventSeen: "", finalUntil: 0,
     offline: false, eventQueue: [], countSeen: "",
     cpus: m.racers.filter(r => r.cpu).map((r, i) => ({
       id: r.id, progress: r.progress || 0, x: r.x || 0, speed: 0,
@@ -2485,6 +2498,7 @@ function krBindControls() {
   if (itemBtn) itemBtn.addEventListener("click", () => {
     const me = krMe();
     if (!me || !me.item || !kr || !kr.match) return;
+    if (me.item === "casquinha" && krSim) krSim.shellAt = Date.now();
     krPost("/api/kart/use", { matchId: kr.match.id }, "item");
   });
 }
@@ -2528,7 +2542,7 @@ function krStep(dt) {
   const slowed = me.slowUntil > serverNow;
   const starred = me.starUntil > serverNow;
   const turbo = me.turboUntil > serverNow || sim.boostUntil > now;
-  const offroad = Math.abs(sim.x) > (krBridge(sim.progress) ? 0.62 : 1);
+  const offroad = Math.abs(sim.x) > (krBridge(sim.progress) ? 0.58 : 1);
   // Ajudinha discreta de quem está atrás, para a corrida ficar disputada.
   const leader = Math.max(...m.racers.map(r => r.progress));
   const gap = leader - sim.progress;
@@ -2543,12 +2557,16 @@ function krStep(dt) {
   else sim.speed -= (sim.brake ? 26 : 7) * dt;
   if (sim.brake) sim.speed -= 14 * dt;
   sim.speed = Math.max(0, Math.min(maxSpeed, sim.speed));
-  const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
-  const speedFactor = Math.min(1, sim.speed / 18);
-  const drifting = sim.drift && steer !== 0 && sim.speed > 15 && !spinning;
+  const steerRaw = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
+  // Direção suave: entra rápido no toque e solta sem tranco.
+  const steerRate = steerRaw !== 0 ? 9 : 7;
+  sim.steerSmooth += Math.max(-steerRate * dt, Math.min(steerRate * dt, steerRaw - sim.steerSmooth));
+  const steer = sim.steerSmooth;
+  const speedFactor = Math.min(1, sim.speed / 16);
+  const drifting = sim.drift && Math.abs(steer) > 0.35 && sim.speed > 15 && !spinning;
   if (drifting) {
     sim.driftTime += dt;
-    sim.x += steer * 1.9 * speedFactor * dt;
+    sim.x += steer * 2.25 * speedFactor * dt;
     if (Math.random() < 0.25) sfx("drift");
   } else {
     if (sim.driftTime > 0.7 && sim.speed > 10) {
@@ -2557,19 +2575,22 @@ function krStep(dt) {
       toast("💨 Derrapada perfeita! Turbinha de saída!");
     }
     sim.driftTime = 0;
-    sim.x += steer * 1.45 * speedFactor * dt;
+    sim.x += steer * 1.8 * speedFactor * dt;
   }
-  // A curva empurra o kart para fora; virar para dentro segura.
-  sim.x += krCurve(sim.progress) * sim.speed * dt * 0.010;
-  if (sim.x > 1.65) { sim.x = 1.65; sim.speed *= 0.94; }
-  if (sim.x < -1.65) { sim.x = -1.65; sim.speed *= 0.94; }
+  // A curva inclinada empurra o kart para fora, mas a inclinação ajuda
+  // a segurar: virando para dentro, quase não escapa para a areia.
+  const curvePush = krCurve(sim.progress);
+  const holding = Math.sign(steer) === -Math.sign(curvePush) && Math.abs(steer) > 0.3;
+  sim.x += curvePush * sim.speed * dt * (holding ? 0.0028 : 0.0072);
+  if (sim.x > 1.8) { sim.x = 1.8; sim.speed *= 0.96; }
+  if (sim.x < -1.8) { sim.x = -1.8; sim.speed *= 0.96; }
   const shortcutBoost = krShortcut(sim.progress) && sim.x < -0.5 ? 1.18 : 1;
   sim.progress = Math.min(KR_TOTAL_M, sim.progress + sim.speed * dt * shortcutBoost);
   // Caixinha de item: passou por cima, pede o item ao servidor.
   const boxIdx = Math.floor((sim.progress - 120) / 150);
   if (boxIdx > sim.boxSeen && sim.progress >= krBoxAt(boxIdx)) {
     sim.boxSeen = boxIdx;
-    if (!me.item && Math.abs(sim.x - krBoxLane(boxIdx)) < 0.62 && sim.progress < KR_TOTAL_M - 30) {
+    if (!me.item && Math.abs(sim.x) < 0.92 && sim.progress < KR_TOTAL_M - 30) {
       post("/api/kart/pickup", { matchId: m.id }).then(d => { kr = d; kr._fetchedAt = Date.now(); krHud(); }).catch(() => {});
     }
   }
@@ -2578,6 +2599,7 @@ function krStep(dt) {
     sim.lapSeen = lap;
     sfx("lap");
     toast(lap === 3 ? "🏁 Última volta! Vai, vai, vai!" : "🏁 Volta " + lap + " de 3!");
+    if (lap === 3) sim.finalUntil = Date.now() + 2600;
   }
   sim.clock += dt * 1000;
   if (m.mode === "solo") krStepCpus(dt, sim.clock, serverNow);
@@ -2607,10 +2629,10 @@ function krStepCpus(dt, now, serverNow) {
     if (Math.abs(cpu.x) > 1) target = Math.min(target, 13);
     cpu.speed += Math.max(-18 * dt, Math.min(11 * dt, target - cpu.speed));
     cpu.speed = Math.max(0, cpu.speed);
-    const laneTarget = Math.sin(cpu.progress / 90 + cpu.skill * 3) * 0.55;
+    const laneTarget = Math.sin(cpu.progress / 90 + cpu.skill * 3) * 0.72;
     cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * 0.8;
-    cpu.x += krCurve(cpu.progress) * cpu.speed * dt * 0.008;
-    cpu.x = Math.max(-1.4, Math.min(1.4, cpu.x));
+    cpu.x += krCurve(cpu.progress) * cpu.speed * dt * 0.0055;
+    cpu.x = Math.max(-1.55, Math.min(1.55, cpu.x));
     const prev = cpu.progress;
     cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt);
     // Banana dela no caminho do bichinho: ele escorrega também.
@@ -2718,11 +2740,13 @@ function krDraw() {
   const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
   const state = {
     status: m.status,
+    countdownLeft: m.status === "countdown" ? Math.max(0, Math.ceil((m.startAt - now) / 1000)) : 0,
+    shellT: sim.shellAt ? (Date.now() - sim.shellAt) / 1000 : null,
     time: performance.now() / 1000,
     me: {
       id: role, name: me.name, emoji: me.emoji, color: me.color,
       progress: sim.progress, x: sim.x, speed: sim.speed,
-      steer, drifting: sim.driftTime > 0.12,
+      steer: sim.steerSmooth || steer, drifting: sim.driftTime > 0.12, driftTime: sim.driftTime,
       spinning: me.spinUntil > now && (me.spinFrom || 0) <= now,
       star: me.starUntil > now,
       turbo: me.turboUntil > now || sim.boostUntil > Date.now(),
@@ -2754,7 +2778,19 @@ function krDraw() {
       count.style.display = "grid";
       const num = $("#krCountNum");
       if (num) num.textContent = left > 0 ? String(left) : "Vai!";
+      const lights = $("#krLights");
+      if (lights) [...lights.children].forEach((el, i) => el.classList.toggle("on", i < Math.max(0, Math.min(3, 4 - left))));
     } else count.style.display = "none";
+  }
+  const finalEl = $("#krFinal");
+  if (finalEl) finalEl.style.display = sim.finalUntil > Date.now() ? "block" : "none";
+  const evKey = m.lastEvent ? JSON.stringify(m.lastEvent) : "";
+  if (evKey && evKey !== sim.eventSeen) {
+    sim.eventSeen = evKey;
+    if (m.lastEvent.type === "raio") {
+      const flash = $("#krFlash");
+      if (flash) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
+    }
   }
 }
 function krDrawMap(state) {
