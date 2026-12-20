@@ -119,9 +119,14 @@
   .parent-panel,.sheet{position:relative;z-index:50;background:#eef4ff;min-height:100dvh}
   .parent-panel .pp-head,.sheet .pp-head{position:sticky;top:0;z-index:2;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-bottom:1px solid #e3dbf7;padding:calc(10px + env(safe-area-inset-top)) 16px 10px}
   .parent-panel .pp-head-in,.sheet .pp-head-in{max-width:672px;margin:0 auto;display:flex;align-items:center;gap:12px}
-  .parent-panel .pp-head h2,.sheet .pp-head h2{margin:0;font-size:23px;font-weight:900;flex:1}
-  .parent-panel .pp-close,.sheet .pp-close{border:none;background:#efe9ff;color:#5a32c4;border-radius:999px;min-height:48px;padding:10px 18px;font-size:17px;font-weight:900}
-  .parent-panel .pp-body,.sheet .pp-body{max-width:672px;margin:0 auto;padding:6px 16px calc(28px + env(safe-area-inset-bottom));font-size:16px}
+  .parent-panel .pp-head h2,.sheet .pp-head h2{margin:0;font-size:20px;font-weight:900;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.2}
+  .parent-panel .pp-close,.sheet .pp-close{border:none;background:#efe9ff;color:#5a32c4;border-radius:999px;min-height:44px;padding:8px 14px;font-size:15px;font-weight:900;flex:0 0 auto;white-space:nowrap}
+  .parent-panel .pp-body,.sheet .pp-body{max-width:672px;margin:0 auto;padding:6px 16px calc(110px + env(safe-area-inset-bottom));font-size:16px}
+  .pp-alert{display:flex;align-items:center;gap:10px;background:#e7f8ef;border:1px solid #bfe9d2;color:#14532d;border-radius:16px;padding:10px 12px;margin:12px 0 0;font-size:14.5px;font-weight:800;line-height:1.35;text-align:left}
+  .pp-alert span{flex:1;min-width:0}
+  .pp-alert button{flex:0 0 auto;border:none;background:#fff;color:#0d7a4a;border-radius:999px;min-height:40px;padding:8px 14px;font-size:14px;font-weight:900;box-shadow:0 2px 0 #bfe9d2}
+  .pp-notice .pp-notice-x{float:right;border:none;background:rgba(255,255,255,.75);color:inherit;border-radius:999px;width:32px;height:32px;margin:-4px -6px -4px 8px;font-size:15px;font-weight:900;line-height:1}
+  @media(max-width:370px){.parent-panel .pp-head h2,.sheet .pp-head h2{font-size:17px}.parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:78px}.parent-panel .pp-close,.sheet .pp-close{padding:8px 10px;font-size:14px}}
   .parent-panel .card,.sheet .card{padding:16px;margin:14px 0}
   .sheet .pp-body{font-size:17px}
   .sheet h3{font-size:20px;margin:20px 0 8px}
@@ -157,15 +162,21 @@
   .pp-notice.ok{background:#ddf7f0;color:#0d7a4a}
   .pp-notice.error{background:#ffe3e3;color:#b02a2a}
   .pp-notice.busy{background:#fff1d9;color:#7a4d03}
-  .pp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px}
-  .pp-stat{background:#fff;border:1px solid #e3dbf7;border-radius:20px;padding:14px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.06)}
+  .pp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px;align-items:stretch}
+  .pp-stat{background:#fff;border:1px solid #e3dbf7;border-radius:20px;padding:14px 8px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.06);display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:104px;min-width:0}
+  .pp-stat-wide{grid-column:1/-1;flex-direction:row;gap:10px;min-height:64px;padding:10px 14px}
+  .pp-stat-wide .ic{display:inline}
+  .pp-stat-wide b{display:inline}
+  .pp-stat-wide small{display:inline}
   .pp-stat .ic{font-size:22px;display:block}
   .pp-stat b{font-size:21px;display:block;line-height:1.2}
-  .pp-stat small{font-weight:800;color:#6f6390}
+  .pp-stat small{font-weight:800;color:#6f6390;line-height:1.3}
   .pp-bar{height:12px;background:#f6f0ff;border-radius:999px;overflow:hidden;margin:5px 0 12px}
   .pp-bar>i{display:block;height:100%;border-radius:999px}
   .pp-attention{background:#fff1d9;color:#7a4d03;border-radius:16px;padding:13px 16px;font-weight:800;margin:6px 0}
-  .pp-section{background:#fff;border:1px solid #e3dbf7;border-radius:24px;padding:16px;margin:16px 0;box-shadow:0 2px 10px rgba(51,36,77,.06)}
+  .pp-section{background:#fff;border:1px solid #e3dbf7;border-radius:24px;padding:16px;margin:16px 0;box-shadow:0 2px 10px rgba(51,36,77,.06);min-width:0;overflow-wrap:break-word}
+  .pp-section img{max-width:100%}
+  .pp-inline{grid-template-columns:minmax(0,1fr) auto}
   .pp-section>h3{margin-top:0}
   .pp-home-row{background:#f6f0ff;border-radius:18px;padding:12px;margin:10px 0}
   .pp-home-top{display:grid;grid-template-columns:58px 1fr 76px;gap:8px}
@@ -301,13 +312,13 @@
   @media(min-width:640px){.hero{height:256px}}
   /* Botões discretos do canto: atualizar e som */
   .corner-btns{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:65;display:flex;gap:8px}
-  .corner-btn{width:40px;height:40px;padding:0;border-radius:50%;border:1px solid #e3dbf7;background:rgba(255,255,255,.92);color:#5a32c4;box-shadow:0 4px 14px rgba(51,36,77,.16);display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
+  .corner-btn{width:36px;height:36px;padding:0;border-radius:50%;border:1px solid #e3dbf7;background:rgba(255,255,255,.92);color:#5a32c4;box-shadow:0 4px 14px rgba(51,36,77,.16);display:inline-flex;align-items:center;justify-content:center;backdrop-filter:blur(6px)}
   .corner-btn svg{width:19px;height:19px}
   .corner-btn:active{transform:scale(.94)}
   .corner-btn.off{color:#a99cc9}
   .corner-btn.girando svg{animation:atualizar-girar .8s linear infinite}
   @keyframes atualizar-girar{to{transform:rotate(360deg)}}
-  .parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:96px}
+  .parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:82px;gap:10px}
   /* Revisar meu dia */
   .review-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .review-word{background:#fbfaff;border:3px solid #e6defc;border-radius:22px;padding:16px 8px;text-align:center;color:#33244d;width:100%;min-height:118px}
@@ -5734,7 +5745,7 @@ function closeModal() {
   if (S) { $("#appView").classList.remove("hidden"); window.scrollTo({ top: appScrollY }); }
   else renderLogin();
 }
-function openParentPanel(html) { openModal("⚙️ Painel do pai", html); }
+function openParentPanel(html) { openModal("Painel do pai", html); }
 function enlargePhoto(id, label = "") {
   $("#photoRoot").innerHTML = `<div class="photo-overlay" onclick="if(event.target===this)closePhoto()">
     <div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">
@@ -5774,10 +5785,13 @@ function ppSetNotice(type, msg) {
   const el = $("#ppNotice");
   if (el) {
     el.className = "pp-notice " + (type || "ok");
-    el.textContent = msg || "";
+    el.innerHTML = msg ? esc(msg) + '<button class="pp-notice-x" aria-label="Fechar aviso" onclick="ppSetNotice(null,null)">✕</button>' : "";
     el.style.display = msg ? "block" : "none";
   }
 }
+function ppRefundKey() { return "ppRefundDismissed:" + ((S && (S.profileId || S.childName)) || "perfil") + ":" + ((S && S.cacheadoRefund20261220 && S.cacheadoRefund20261220.coins) || ""); }
+function ppRefundDismissed() { try { return localStorage.getItem(ppRefundKey()) === "1"; } catch { return false; } }
+function ppDismissRefund() { try { localStorage.setItem(ppRefundKey(), "1"); } catch {} const el = $("#ppRefundAlert"); if (el) el.remove(); }
 function openParentLogin() {
   openModal("🔑 Área do pai", `
     <p class="muted center">Digite a senha do pai para ver o progresso, aprovar fotos e ajustar a página.</p>
@@ -5848,14 +5862,15 @@ function openParent(keepDraft = false) {
     .map(ic => `<option value="${esc(ic)}" ${ic === cur ? "selected" : ""}>${esc(ic)}</option>`).join("");
   openParentPanel(`
   <p class="muted" style="margin:12px 0 0">Acompanhe o que ela fez, aprove tarefas e artes e combine as recompensas.</p>
-  <div id="ppNotice" class="pp-notice ${ppNotice ? ppNotice.type : "ok"}" style="display:${ppNotice ? "block" : "none"}">${ppNotice ? esc(ppNotice.msg) : ""}</div>
+  <div id="ppNotice" class="pp-notice ${ppNotice ? ppNotice.type : "ok"}" style="display:${ppNotice ? "block" : "none"}">${ppNotice ? esc(ppNotice.msg) + '<button class="pp-notice-x" aria-label="Fechar aviso" onclick="ppSetNotice(null,null)">✕</button>' : ""}</div>
 
+  ${S.cacheadoRefund20261220 && S.cacheadoRefund20261220.coins && !ppRefundDismissed() ? `<div class="pp-alert" id="ppRefundAlert"><span>🪙 Devolução do cabelo cacheado: ${S.cacheadoRefund20261220.coins} moedas devolvidas a ela uma única vez. Cabelo corrigido e desbloqueado; estrelas intactas.</span><button onclick="ppDismissRefund()">Entendi</button></div>` : ""}
   <div class="pp-cards">
     <div class="pp-stat"><span class="ic">⏱️</span><b>${fmtTime(todaySecs)}</b><small>Tempo hoje</small></div>
     <div class="pp-stat"><span class="ic">🕐</span><b>${fmtTime(S.stats.seconds)}</b><small>Tempo total</small></div>
-    <div class="pp-stat"><span class="ic">⭐</span><b>${S.stars}</b><small>Estrelas (🪙 ${S.coins} moedas)</small></div>
-    ${S.cacheadoRefund20261220 && S.cacheadoRefund20261220.coins ? `<div class="cg-step ok">🪙 <b>Devolução do cabelo cacheado:</b> ${S.cacheadoRefund20261220.coins} moedas devolvidas a ela uma única vez, porque o cacheado ficava careca atrás. O cabelo foi corrigido com volume, continua desbloqueado e as estrelas dela não foram mexidas.</div>` : ""}
-    <div class="pp-stat"><span class="ic">🔥</span><b>${daysDone} de 7</b><small>Dias de missão completos</small></div>
+    <div class="pp-stat"><span class="ic">⭐</span><b>${S.stars}</b><small>Estrelas</small></div>
+    <div class="pp-stat"><span class="ic">🪙</span><b>${S.coins}</b><small>Moedas</small></div>
+    <div class="pp-stat pp-stat-wide"><span class="ic">🔥</span><b>${daysDone} de 7</b><small>Dias de missão completos</small></div>
   </div>
   <p class="muted" style="margin:6px 0 0">Total já ganho: ${S.totalStarsEarned} ⭐ e ${S.totalCoinsEarned} 🪙 · Mundos liberados até o Dia ${S.unlockedDay}.</p>
 
