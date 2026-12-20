@@ -1870,10 +1870,10 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-controle-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-controle-limpo-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
-      return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
+      return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
     }
     const PUBLIC_FILES: Record<string, string> = {
       "/favicon.ico": "image/png",
@@ -1895,7 +1895,7 @@ const server = Bun.serve({
       const file = join(import.meta.dir, "public", fileName);
       if (!existsSync(file)) return err("Não encontrado.", 404);
       return new Response(Bun.file(file), {
-        headers: { "Content-Type": PUBLIC_FILES[path], "Cache-Control": "public, max-age=86400", ...SECURITY_HEADERS },
+        headers: { "Content-Type": PUBLIC_FILES[path], "Cache-Control": path.endsWith(".js") ? "no-store" : "public, max-age=86400", ...SECURITY_HEADERS },
       });
     }
     // Recortes do avatar/bichinho: só para quem fez login, como o resto da página.
