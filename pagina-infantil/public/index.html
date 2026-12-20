@@ -4093,8 +4093,8 @@ function safeSearchHTML() {
     </div>`).join("") +
     `<button type="button" class="btn big soft" onclick="safeSearchState={q:'',results:null,message:'',busy:false};renderApp()">⬅️ Voltar para a missão</button>`;
   return `<div class="safe-search">
-    <h3>🔎 Pesquisar para a missão</h3>
-    <p class="muted center" style="font-weight:800;margin:0 0 10px">Pergunte aqui dentro, sem sair do aplicativo. A corujinha só mostra resultado seguro de estudo. 🦉</p>
+    <h3>🔎 Pesquisar no Google</h3>
+    <p class="muted center" style="font-weight:800;margin:0 0 10px">Escreva ou fale o que você quer saber. O Google abre por cima, com filtro de segurança ligado, e você volta para a missão no botão de voltar. 🦉</p>
     <div class="row">
       <input id="safeSearchInput" type="search" maxlength="80" autocomplete="off" placeholder="Ex.: história de Cabo Frio" value="${esc(st.q)}"
         onkeydown="if(event.key==='Enter'){event.preventDefault();doSafeSearch();}">
@@ -4108,18 +4108,16 @@ async function doSafeSearch() {
   const input = document.getElementById("safeSearchInput");
   const q = String((input && input.value) || safeSearchState.q || "").trim();
   if (q.length < 2) { toast("Escreva o que você quer saber. 🦉"); return; }
-  safeSearchState = { q, results:null, message:"", busy:true };
+  safeSearchState = { q, results:null, message:"", busy:false };
+  // Google direto (decisão de Felipe em 20/12/2026): abre em janela por
+  // cima do aplicativo, SafeSearch estrito ligado, sem conta e sem
+  // enviar dado dela, só a pergunta. Voltar cai exatamente aqui.
+  const url = "https://www.google.com/search?q=" + encodeURIComponent(q) + "&safe=active&hl=pt-BR";
+  post("/api/search/log", { q }).catch(() => {});
+  const win = window.open(url, "_blank");
+  if (!win) { location.href = url; return; }
+  toast("Google aberto por cima! Para voltar, toque em voltar e você cai aqui na missão. 🦉", 5000);
   renderApp();
-  try {
-    const r = await post("/api/search", { q });
-    safeSearchState = { q, results:r.results || [], message:r.message || "", busy:false };
-    if (r.state) S = r.state;
-  } catch (e) {
-    safeSearchState = { q, results:[], message:"Não consegui pesquisar agora. Tente de novo daqui a pouquinho. 🦉", busy:false };
-  }
-  renderApp();
-  const el = document.getElementById("safeSearchResults");
-  if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
 }
 function safeSearchVoice() {
   const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -5751,7 +5749,7 @@ function openParent(keepDraft = false) {
   <span class="pp-label">Pesquisa segura para a missão</span>
   <label class="pp-check">
     <input type="checkbox" id="cfgSearch" ${S.searchEnabled !== false ? "checked" : ""} onchange="saveSearchEnabled(this)">
-    <span><b>Barra de pesquisa ligada</b> <span class="muted">(ela pesquisa dentro do aplicativo, só em fonte de estudo filtrada, sem anúncio, sem chat e sem link para fora. Desligada, a barra some da tela dela)</span></span>
+    <span><b>Barra de pesquisa ligada</b> <span class="muted">(ela pesquisa direto no Google, com filtro de segurança ligado, abrindo por cima do aplicativo. É a internet de verdade: o filtro ajuda muito, mas nenhum filtro é perfeito e anúncio pode aparecer na página do Google. Aqui você vê tudo que ela pesquisou e pode desligar quando quiser; desligada, a barra some da tela dela)</span></span>
   </label>
   <p class="muted" style="margin-top:2px"><b>O que ela pesquisou:</b> ${(S.searchLog && S.searchLog.length) ? "" : "nada ainda."}</p>
   ${(S.searchLog || []).slice(0, 20).map((item) => `<div class="pp-home-row"><b>🔎 ${esc(item.q)}</b><br><small class="muted">${new Date(item.at).toLocaleString("pt-BR", { timeZone:"America/Sao_Paulo" })}${item.blocked ? " · termo fora da missão, sem resultado mostrado" : " · " + item.results + " resultado(s) seguro(s)"}</small></div>`).join("")}
