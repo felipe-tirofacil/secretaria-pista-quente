@@ -50,16 +50,20 @@
     g.add(owl);
     return g;
   }
-  function ensureView(canvas) {
+  function ensureView(canvas, quality) {
     // Um renderizador por canvas: o mar do outro e o meu mar aparecem
     // juntos na tela; alternar um unico renderizador entre os dois
     // recriava o contexto WebGL a cada quadro e quebrava o jogo.
     if (views.has(canvas)) return views.get(canvas);
     views.forEach(function (v, cv) {
-      if (!cv.isConnected) { try { v.renderer.dispose(); } catch (e) {} views.delete(cv); }
+      if (!cv.isConnected) {
+        try { v.renderer.dispose(); if (v.renderer.forceContextLoss) v.renderer.forceContextLoss(); } catch (e) {}
+        views.delete(cv);
+      }
     });
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(1.6, window.devicePixelRatio || 1));
+    var tv = quality === "tv";
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !tv });
+    renderer.setPixelRatio(tv ? 0.6 : Math.min(1.25, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     scene.background = new THREE.Color(0x8fd8f2);
@@ -143,13 +147,23 @@
     return view;
   }
   function dispose() {
-    views.forEach(function (v) { try { v.renderer.dispose(); } catch (e) {} });
+    views.forEach(function (v) {
+      try { v.renderer.dispose(); if (v.renderer.forceContextLoss) v.renderer.forceContextLoss(); } catch (e) {}
+    });
     views.clear();
+  }
+  function disposeCanvas(canvas) {
+    var v = views.get(canvas);
+    if (!v) return;
+    try { v.renderer.dispose(); if (v.renderer.forceContextLoss) v.renderer.forceContextLoss(); } catch (e) {}
+    views.delete(canvas);
   }
   function cellPos(cell) { return { x: (cell % 8) - 3.5, z: Math.floor(cell / 8) - 3.5 }; }
   function draw(canvas, state, onCell) {
     if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas);
+    var v = ensureView(canvas, state.quality);
+    if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
+      v.renderer.setPixelRatio(state.renderScale);
     var w = canvas.clientWidth || 360, h = canvas.clientHeight || 330;
     if (canvas.width !== Math.round(w * v.renderer.getPixelRatio())) {
       v.renderer.setSize(w, h, false);
@@ -254,6 +268,6 @@
     v.renderer.render(v.scene, v.camera);
     return true;
   }
-  window.BN3D = { ready: function () { return Boolean(THREE); }, load: loadThree, draw: draw, dispose: dispose };
+  window.BN3D = { ready: function () { return Boolean(THREE); }, load: loadThree, draw: draw, dispose: dispose, disposeCanvas: disposeCanvas };
   loadThree().catch(function () {});
 })();
