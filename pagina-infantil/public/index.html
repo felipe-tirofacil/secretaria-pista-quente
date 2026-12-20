@@ -502,6 +502,25 @@
   .kr-confirm{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,35,66,.55);z-index:5;padding:20px}
   .kr-confirm .box{background:#fff;border-radius:24px;padding:22px;text-align:center;max-width:340px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.35)}
   .kr-confirm h3{margin:0 0 14px;color:#33244d}
+
+  /* Modo televisão: tela grande e bonita, legível do sofá */
+  body.tv-mode{margin:0;background:linear-gradient(160deg,#3b2a6b 0%,#5a32c4 45%,#ff5d8f 130%);min-height:100dvh;font-family:inherit}
+  .tv-root{min-height:100dvh;display:flex;flex-direction:column;align-items:center;padding:4vh 4vw;box-sizing:border-box;color:#fff;text-align:center}
+  .tv-head{font-size:clamp(28px,4.5vw,54px);font-weight:900;text-shadow:0 4px 18px rgba(0,0,0,.35);margin-bottom:2vh}
+  .tv-body{flex:1;width:100%;max-width:1200px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2.2vh}
+  .tv-big{font-size:clamp(24px,3.4vw,42px);font-weight:900;margin:0}
+  .tv-code{font-size:clamp(72px,14vw,180px);font-weight:900;letter-spacing:.18em;background:#fff;color:#5a32c4;border-radius:36px;padding:2vh 5vw;box-shadow:0 18px 50px rgba(0,0,0,.35);line-height:1.1}
+  .tv-steps{font-size:clamp(20px,2.8vw,34px);font-weight:800;line-height:1.55;margin:0;background:rgba(255,255,255,.14);border-radius:28px;padding:2.4vh 4vw}
+  .tv-foot{font-size:clamp(18px,2.4vw,30px);font-weight:800;margin:0;opacity:.96}
+  .tv-split-labels{display:flex;justify-content:space-between;width:100%;font-size:clamp(20px,2.8vw,34px);font-weight:900}
+  .tv-kart{width:100%;height:72dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .tv-naval{width:min(92vw,900px)}
+  .tv-naval-canvas{width:100%;height:64dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
+  .tv-card-table{display:flex;align-items:center;justify-content:center;gap:4vw;width:100%}
+  .tv-card-side{font-size:clamp(22px,3vw,38px);font-weight:900;display:flex;flex-direction:column;gap:1vh}
+  .tv-card-top{width:clamp(120px,16vw,220px);height:clamp(160px,22vw,300px);border-radius:28px;display:grid;place-items:center;font-size:clamp(40px,6vw,84px);font-weight:900;color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.35);border:8px solid #fff}
+  .voice-banner{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:80;background:#33244d;color:#fff;border-radius:999px;padding:12px 22px;font-weight:900;font-size:19px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw;text-align:center;display:none}
+  body.tv-mode .voice-banner{top:3vh;font-size:clamp(22px,3vw,38px);padding:16px 34px}
 </style>
 </head>
 <body>
@@ -2319,7 +2338,7 @@ async function saveVoiceEnabled(checkbox) {
 }
 async function tvJoinFromPhone() {
   const input = document.getElementById("tvCodeInput");
-  const code = (input ? input.value : "").trim().toUpperCase();
+  const code = (input ? input.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code) return toast("Digite o código que aparece na televisão 📺");
   try {
     const r = await post("/api/tv/join", { code });
@@ -2379,7 +2398,12 @@ async function tvLoad() {
   if (!tvCode) return;
   try {
     const r = await fetch("/api/tv/state?code=" + encodeURIComponent(tvCode));
-    if (!r.ok) return;
+    if (!r.ok) {
+      // Sala sumiu (publicacao/reinicio): cria outra e mostra o codigo novo.
+      const c = await fetch("/api/tv/create", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" }).then(x => x.json()).catch(() => null);
+      if (c && c.code) { tvCode = c.code; tvState = null; }
+      return;
+    }
     tvState = await r.json();
     tvRender();
   } catch {}

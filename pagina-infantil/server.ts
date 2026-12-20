@@ -1701,7 +1701,16 @@ async function safeSearch(qRaw: string) {
 // tela dividida, mesa/placar das cartas e tiros da naval. Carta e
 // navio escondido nunca vão para a televisão. Celulares entram com o
 // código já logados como pai/mãe e criança; código errado não entra.
+const TV_FILE = join(DATA_DIR, "tv-rooms.json");
 const tvRooms = new Map<string, any>();
+try {
+  if (existsSync(TV_FILE)) for (const r of JSON.parse(readFileSync(TV_FILE, "utf8")))
+    if (r && r.code && Date.now() - (r.createdAt || 0) < 6 * 3600 * 1000) tvRooms.set(r.code, r);
+} catch {}
+function tvSave() {
+  try { const tmp = TV_FILE + ".tmp"; writeFileSync(tmp, JSON.stringify([...tvRooms.values()])); renameSync(tmp, TV_FILE); } catch {}
+}
+const tvNorm = (v: any) => String(v || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
 function tvNewCode(): string {
   const chars = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
   let code = "";
@@ -1746,7 +1755,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "batalha-naval-corrigida-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "televisao-corrigida-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1827,19 +1836,19 @@ const server = Bun.serve({
     if (path === "/api/tv/create" && method === "POST") {
       for (const [k, r] of tvRooms) if (Date.now() - r.createdAt > 6 * 3600 * 1000) tvRooms.delete(k);
       const code = tvNewCode();
-      tvRooms.set(code, { code, createdAt: Date.now(), joined: { child: false, parent: false } });
+      tvRooms.set(code, { code, createdAt: Date.now(), joined: { child: false, parent: false } }); tvSave();
       return json({ code });
     }
     if (path === "/api/tv/state" && method === "GET") {
-      const room = tvRooms.get(String(url.searchParams.get("code") || "").toUpperCase());
+      const room = tvRooms.get(tvNorm(url.searchParams.get("code")));
       if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
       return json(tvPublicState(room));
     }
     if (!role) return err("Faça login para continuar.", 401);
     if (path === "/api/tv/join" && method === "POST") {
-      const room = tvRooms.get(String(body.code || "").trim().toUpperCase());
+      const room = tvRooms.get(tvNorm(body.code));
       if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
-      room.joined[role === "parent" ? "parent" : "child"] = true;
+      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now(); tvSave();
       return json({ ok: true, code: room.code, joined: room.joined });
     }
     if (path === "/api/me" && method === "GET") return json({ role });
