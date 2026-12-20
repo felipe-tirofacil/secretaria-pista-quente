@@ -471,6 +471,23 @@ function save() {
 }
 if (!existsSync(STATE_FILE)) save();
 
+// Devolução do cabelo cacheado (20/12/2026): a Yana gastou 30 moedas
+// num cacheado que ficava careca atrás. O cabelo foi corrigido com
+// volume e cobertura completa, continua desbloqueado e escolhido, e
+// as 30 moedas voltam uma única vez, como pedido de desculpas. A
+// marca abaixo roda só na primeira abertura depois da correção:
+// quem comprar o cacheado já corrigido depois não recebe devolução.
+if (!state.cacheadoRefund20261220) {
+  const tinhaCacheado = Array.isArray(state.avatar3d?.owned) && state.avatar3d.owned.includes("hair:cacheado");
+  if (tinhaCacheado) state.coins = (Number(state.coins) || 0) + 30;
+  state.cacheadoRefund20261220 = {
+    coins: tinhaCacheado ? 30 : 0,
+    at: new Date().toISOString(),
+    motivo: "Cabelo cacheado corrigido com volume; moedas devolvidas uma única vez, cabelo continua desbloqueado.",
+  };
+  save();
+}
+
 // Virada de semana das tarefinhas de rotina: na semana seguinte elas
 // voltam a ficar disponíveis para fazer de novo, sem apagar estrelas já
 // ganhas, fotos nem histórico. Tarefinha ainda esperando aprovação do pai
@@ -1263,7 +1280,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "corrida-corujinha-tela-20261220", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "cacheado-corrigido-20261220", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });

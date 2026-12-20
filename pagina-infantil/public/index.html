@@ -4093,6 +4093,7 @@ function openAvatar() {
       </div>
       <p style="font-weight:900;margin:10px 0 0">👆 Arraste para girar · toque nela para ela acenar</p>
       <p id="avatarBalances" style="font-weight:900;color:#1a9e83;margin:4px 0 0">🪙 ${S.coins} moedas · ⭐ ${S.stars} estrelas</p>
+      ${S.cacheadoRefund20261220 && S.cacheadoRefund20261220.coins ? `<p style="font-weight:900;color:#e0447c;margin:6px 0 0">🪙 Desculpa pelo cabelo cacheado careca atrás! Ele foi arrumado com volume e suas ${S.cacheadoRefund20261220.coins} moedinhas voltaram. 💇‍♀️✨</p>` : ""}
     </div>
     <div id="avatarControls">${avatarControlsHTML()}</div>
     <label class="lbl">As seis duplas aprovadas</label>
@@ -4310,6 +4311,7 @@ function openParent(keepDraft = false) {
     <div class="pp-stat"><span class="ic">⏱️</span><b>${fmtTime(todaySecs)}</b><small>Tempo hoje</small></div>
     <div class="pp-stat"><span class="ic">🕐</span><b>${fmtTime(S.stats.seconds)}</b><small>Tempo total</small></div>
     <div class="pp-stat"><span class="ic">⭐</span><b>${S.stars}</b><small>Estrelas (🪙 ${S.coins} moedas)</small></div>
+    ${S.cacheadoRefund20261220 && S.cacheadoRefund20261220.coins ? `<div class="cg-step ok">🪙 <b>Devolução do cabelo cacheado:</b> ${S.cacheadoRefund20261220.coins} moedas devolvidas a ela uma única vez, porque o cacheado ficava careca atrás. O cabelo foi corrigido com volume, continua desbloqueado e as estrelas dela não foram mexidas.</div>` : ""}
     <div class="pp-stat"><span class="ic">🔥</span><b>${daysDone} de 7</b><small>Dias de missão completos</small></div>
   </div>
   <p class="muted" style="margin:6px 0 0">Total já ganho: ${S.totalStarsEarned} ⭐ e ${S.totalCoinsEarned} 🪙 · Mundos liberados até o Dia ${S.unlockedDay}.</p>
