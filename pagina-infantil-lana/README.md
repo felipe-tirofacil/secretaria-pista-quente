@@ -97,3 +97,17 @@ História do Brasil e palavra do dia, então o dia seguinte libera às
 6h mesmo sem fazer as matérias novas, que continuam disponíveis
 depois, sem punição. Versão no `/health`:
 `historia-cidade-coreano-20261220`.
+
+## Corrida com vários dedos, derrapada e sons (20/12/2026)
+
+Controles da Corrida da Corujinha aceitam vários dedos ao mesmo tempo:
+segurar o acelerador e tocar no item, virar ou derrapar com outro dedo
+não solta nada, e usar item não reconstrói mais a tela. Também dá para
+virar arrastando o dedo na pista. Derrapada com a traseira escorregando
+para fora, kart andando de lado, faísca azul, dourada e laranja conforme
+o tempo, turbinha de saída ao soltar, freio com ré curtinha e rodopio
+com estrelinhas na banana. Música de corrida própria só durante a
+corrida, motor que sobe com a velocidade, chiado da derrapada e sons de
+item, banana, casquinha, estrela, raio, ultrapassagem, volta final,
+vitória e derrota, tudo gerado no aparelho e respeitando o som do painel.
+Versão no `/health`: `corrida-multidedo-20261220`.
