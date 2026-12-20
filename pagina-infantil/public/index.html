@@ -410,6 +410,26 @@
   .bn-fleet{display:flex;gap:8px;align-items:center;justify-content:center;flex-wrap:wrap;margin:10px 0 2px;font-weight:900}
   .bn-fleet-chip{background:rgba(255,255,255,.16);border-radius:999px;padding:5px 12px}
   .bn-fleet-chip.sunk{opacity:.55;text-decoration:line-through}
+  /* Corrida da Corujinha — kart pai e filha + modo sozinha (arte própria) */
+  .game-choose.three{grid-template-columns:1fr 1fr 1fr}
+  .game-choose.three button{font-size:15px;padding:12px 4px}
+  .game-choose.three button .em{font-size:32px}
+  .kr-wrap{background:linear-gradient(165deg,#123a6b,#1d7fe0);border-radius:28px;padding:14px 10px;margin:16px 0;color:#fff;box-shadow:0 10px 28px rgba(18,58,107,.35)}
+  .kr-hud{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-weight:900}
+  .kr-chip{background:rgba(255,255,255,.16);border-radius:999px;padding:6px 12px;font-size:15px}
+  .kr-chip.pos{background:#ffc531;color:#5b3a00;font-size:18px}
+  .kr-canvas{display:block;width:100%;height:400px;border-radius:20px;margin:10px 0;background:#87ceeb;touch-action:none}
+  .kr-controls{display:grid;grid-template-columns:64px 64px 1fr 76px;gap:10px;align-items:stretch}
+  .kr-btn{border:3px solid rgba(255,255,255,.65);background:rgba(255,255,255,.16);color:#fff;border-radius:20px;font-weight:900;font-size:26px;min-height:72px;touch-action:none;user-select:none;-webkit-user-select:none;padding:6px 2px}
+  .kr-btn small{display:block;font-size:12px;font-weight:800}
+  .kr-btn.on{background:#ffc531;color:#5b3a00;border-color:#fff}
+  .kr-btn.gas{background:linear-gradient(160deg,#3dd6b5,#12a37f);font-size:20px}
+  .kr-btn.gas.on{background:#ffc531}
+  .kr-btn.item{background:linear-gradient(160deg,#ff7a59,#ef476f);font-size:30px}
+  .kr-btn.item:disabled{opacity:.45}
+  .kr-row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+  .kr-banner{text-align:center;font-weight:900;font-size:20px;min-height:28px;margin:6px 0}
+  .kr-offline{background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;margin:8px 0}
 </style>
 </head>
 <body>
@@ -847,7 +867,7 @@ function cgDeviceId() {
 }
 async function api(path, opts = {}) {
   const headers = {"Content-Type":"application/json", ...(opts.headers || {})};
-  if (path.startsWith("/api/game") || path.startsWith("/api/naval")) headers["X-Cg-Device"] = cgDeviceId();
+  if (path.startsWith("/api/game") || path.startsWith("/api/naval") || path.startsWith("/api/kart")) headers["X-Cg-Device"] = cgDeviceId();
   const r = await fetch(path, { ...opts, headers });
   let data = {};
   try { data = await r.json(); } catch {}
@@ -1012,6 +1032,12 @@ function sfx(kind) {
   else if (kind === "splash") seq([86, 79, 72], 0.08, 0.20, "triangle");
   else if (kind === "hit") seq([72, 79, 84], 0.07, 0.26);
   else if (kind === "sunk") seq([84, 79, 72, 65, 72, 79, 84], 0.09, 0.26);
+  else if (kind === "count") tone(midi(76), t, 0.22, 0.26, "triangle");
+  else if (kind === "go") seq([84, 88, 91, 96], 0.07, 0.28);
+  else if (kind === "item") seq([88, 93, 96], 0.06, 0.24);
+  else if (kind === "turbo") seq([72, 79, 86, 93], 0.05, 0.22, "triangle");
+  else if (kind === "drift") tone(midi(93), t, 0.08, 0.07, "triangle");
+  else if (kind === "lap") seq([79, 84, 88], 0.08, 0.24);
 }
 function soundForToast(msg) {
   const m = String(msg || "");
@@ -1070,6 +1096,12 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopMusic();
   else if (audioCtx) startMusic();
 });
+async function saveKrStars(btn) {
+  const play = Number($("#krPlayStars").value), win = Number($("#krWinStars").value);
+  const soloPlay = Number($("#krSoloPlayStars").value), soloWin = Number($("#krSoloWinStars").value);
+  await parentAction(btn, "/api/parent/settings", { kartGameStars: { play, win, soloPlay, soloWin } },
+    "Estrelas da Corrida da Corujinha salvas. 🏎️", true);
+}
 async function saveBnStars(btn) {
   const play = Number($("#bnPlayStars").value), win = Number($("#bnWinStars").value);
   await parentAction(btn, "/api/parent/settings", { navalGameStars: { play, win } },
@@ -1575,7 +1607,7 @@ function viewHome() {
   <button class="play-dad" onclick="openSalinha()">
     <span class="em">🃏</span>
     <span><b>${role === "parent" ? "Jogar com a " + name : "Jogar com o Papai"}</b>
-    <small>Última Carta! e Batalha Naval — dois jogos para vocês dois, cada um no seu celular.</small></span>
+    <small>Última Carta!, Batalha Naval e Corrida da Corujinha — jogos para vocês dois e para ela jogar sozinha também.</small></span>
     <span class="chev">›</span>
   </button>
   <button class="avatar-card" onclick="openAvatar()">
@@ -1668,28 +1700,32 @@ function cgActionText() {
 const cgOppNameOf = (r) => r === "child" ? "Papai" : (S.childName || "Exploradora");
 let salinhaGame = "cartas";
 function openSalinha(game) { if (game) salinhaGame = game; goTab("salinha"); }
-function pickSalinhaGame(game) { salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
+function pickSalinhaGame(game) { if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
 function viewSalinha() {
-  setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else cgLoad(); cgStartPolling(); }, 30);
+  setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
   return `<div class="salinha"><div class="page-head">
     <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · só vocês dois</div>
-    <h1>${salinhaGame === "naval" ? "🚢 Batalha Naval" : "🃏 Última Carta!"}</h1>
+    <h1>${salinhaGame === "naval" ? "🚢 Batalha Naval" : salinhaGame === "kart" ? "🏎️ Corrida da Corujinha" : "🃏 Última Carta!"}</h1>
     <p><b>Neste celular você entrou como ${role === "parent" ? "Papai 🔑" : esc(S.childName || "Exploradora") + " ⭐"}.</b></p>
   </div>
-  <div class="game-choose">
+  <div class="game-choose three">
     <button type="button" class="${salinhaGame === "cartas" ? "sel" : ""}" onclick="pickSalinhaGame('cartas')"><span class="em">🃏</span>Última Carta!<small>cartas coloridas</small></button>
     <button type="button" class="${salinhaGame === "naval" ? "sel" : ""}" onclick="pickSalinhaGame('naval')"><span class="em">🦉🚢</span>Batalha Naval<small>corujinha capitã</small></button>
+    <button type="button" class="${salinhaGame === "kart" ? "sel" : ""}" onclick="pickSalinhaGame('kart')"><span class="em">🦉🏎️</span>Corrida da Corujinha<small>kart na praia</small></button>
   </div>
   <div id="cgArea" style="display:${salinhaGame === "cartas" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
+  <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando a pista… 🦉🏎️</p></div></div>
   <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
   if (cgTimer) return;
   cgTimer = setInterval(() => {
-    if (tab !== "salinha" || !role) { clearInterval(cgTimer); cgTimer = null; return; }
-    if (salinhaGame === "naval") bnLoad(true); else cgLoad(true);
+    if (tab !== "salinha" || !role) { clearInterval(cgTimer); cgTimer = null; krStopRace(); return; }
+    if (salinhaGame === "naval") bnLoad(true);
+    else if (salinhaGame === "kart") { if (!krSim) krLoad(true); }
+    else cgLoad(true);
   }, 1500);
 }
 async function cgLoad(quiet = false) {
@@ -2138,6 +2174,711 @@ function bnRulesHTML() {
     <p class="muted" style="font-weight:700">💦 só água: passa a vez. 🔥 acertou um navio: você joga de novo! 💥 afundou um navio inteiro: festa da corujinha! Quem afundar os 4 navios do outro primeiro ganha. 🏆</p>
     <p class="muted" style="font-weight:700">Se um dos dois sair da tela, a partida fica guardada esperando e continua de onde parou.</p>
   </div>`;
+}
+
+
+// ---------- Corrida da Corujinha (kart pai e filha + modo sozinha) ----------
+// Jogo nosso: pista de praia de Cabo Frio, corujinha e bichinhos da casa.
+// Cada aparelho pilota o próprio kart sem atraso na mão e manda posição,
+// velocidade e volta para o servidor, que guarda a corrida, sorteia item,
+// aplica acerto e registra a vitória para os dois lados concordarem. No
+// modo sozinha, três bichinhos do computador correm junto, simulados
+// aqui com dificuldade gentil e registrados no servidor na chegada.
+let kr = null, krBusy = false, krConfirmQuit = false;
+let krSim = null, krRaf = null, krSyncTimer = null, krEngine = null;
+const KR_LAP_M = 600, KR_TOTAL_M = 1800;
+const KR_ITEM_INFO = {
+  turbo: { em: "🚀", name: "Turbinha" },
+  casquinha: { em: "🐚", name: "Casquinha" },
+  banana: { em: "🍌", name: "Banana" },
+  estrela: { em: "⭐", name: "Estrela" },
+  raio: { em: "⚡", name: "Raio" },
+};
+const krCurve = (s) => {
+  const t = ((s % KR_LAP_M) + KR_LAP_M) % KR_LAP_M / KR_LAP_M * Math.PI * 2;
+  return Math.max(-1, Math.min(1, Math.sin(t * 2) * 0.72 + Math.sin(t * 5 + 1.3) * 0.34));
+};
+const krFrac = (s) => (((s % KR_LAP_M) + KR_LAP_M) % KR_LAP_M) / KR_LAP_M;
+const krBridge = (s) => { const f = krFrac(s); return f > 0.38 && f < 0.47; };
+const krShortcut = (s) => { const f = krFrac(s); return f > 0.62 && f < 0.71; };
+const krBoxAt = (i) => 120 + i * 150; // caixinhas a cada 150 m
+const krBoxLane = (i) => [-0.5, 0.45, 0, -0.45][i % 4];
+function krMe() { return kr && kr.match ? kr.match.racers.find(r => r.id === role) : null; }
+function krRankOf(id) {
+  if (!kr || !kr.match) return 1;
+  const sorted = [...kr.match.racers].sort((a, b) =>
+    (b.finishedAt ? 1 : 0) - (a.finishedAt ? 1 : 0) || b.progress - a.progress);
+  return sorted.findIndex(r => r.id === id) + 1;
+}
+function krEventText() {
+  const m = kr && kr.match;
+  if (!m || !m.lastEvent) return "";
+  const a = m.lastEvent, mine = a.actor === role;
+  const nameOf = (id) => {
+    const r = m.racers.find(x => x.id === id);
+    return id === role ? "Você" : r ? r.name : "Piloto";
+  };
+  switch (a.type) {
+    case "countdown": return "Preparem-se… 🏁";
+    case "go": return "Vai! Boa corrida! 🏁🎉";
+    case "pickup": return mine ? "Você pegou: " + KR_ITEM_INFO[a.item].em + " " + KR_ITEM_INFO[a.item].name + "!" : nameOf(a.actor) + " pegou um item! 🎁";
+    case "turbo": return "🚀 " + nameOf(a.actor) + (mine ? " ligou a turbinha!" : " ligou a turbinha!");
+    case "estrela": return "⭐ " + nameOf(a.actor) + " está brilhando e protegido!";
+    case "banana": return "🍌 " + nameOf(a.actor) + " deixou uma banana na pista!";
+    case "casquinha": return "🐚 A casquinha de " + nameOf(a.actor) + " vai atrás de " + nameOf(a.target) + "!";
+    case "casquinha-miss": return "🐚 A casquinha não achou ninguém na frente.";
+    case "protected": return "⭐ A estrela protegeu o kart!";
+    case "raio": return "⚡ " + nameOf(a.actor) + " soltou um raio! Quem estava na frente ficou lentinho.";
+    case "slip": return "🍌 " + nameOf(a.actor) + " escorregou na banana!";
+    case "won": return "🏆 " + nameOf(a.actor) + " cruzou a linha primeiro!";
+    case "quit": return nameOf(a.actor) + " encerrou a corrida.";
+    default: return "";
+  }
+}
+async function krLoad(quiet = false) {
+  if (krBusy) return;
+  try {
+    const data = await api("/api/kart");
+    if (data.role && data.role !== role) { role = data.role; refresh().then(() => renderApp()).catch(() => {}); }
+    const prev = kr;
+    kr = data;
+    kr._fetchedAt = Date.now();
+    const m = kr.match;
+    const racingDom = $("#krCanvas") && m && krSim && krSim.matchId === m.id &&
+      ["countdown", "racing"].includes(m.status);
+    if (racingDom) { krHud(); return; }
+    if (quiet && prev && JSON.stringify(prev) === JSON.stringify(data)) return;
+    krRender();
+  } catch (e) { if (!quiet) toast(e.message); }
+}
+async function krPost(path, body = {}, sound = null) {
+  if (krBusy) return;
+  krBusy = true;
+  try {
+    kr = await post(path, body);
+    kr._fetchedAt = Date.now();
+    krConfirmQuit = false;
+    if (sound) sfx(sound);
+    if (kr.match && kr.match.status === "finished") {
+      krStopRace();
+      try { const d = await api("/api/state"); S = d.state; } catch {}
+      if (kr.match.winner === role) sfx("win");
+    }
+    krRender();
+  } catch (e) { toast(e.message); krLoad(true); }
+  finally { krBusy = false; }
+}
+function krScoreHTML() {
+  const child = esc(S.childName || "Exploradora");
+  return `<div class="cg-score">
+    <div><b>${kr.wins.child}</b><small>vitórias da ${child} contra o Papai</small></div>
+    <div><b>${kr.wins.parent}</b><small>vitórias do Papai</small></div>
+    <div><b>${kr.wins.soloChild}</b><small>vitórias dela sozinha</small></div>
+  </div>`;
+}
+function krStarsHTML() {
+  const child = esc(S.childName || "Exploradora");
+  const done = kr.starsTodayDone ? " As de hoje já entraram." : "";
+  return role === "parent"
+    ? `<p class="muted center" style="font-weight:800">Com você: terminar vale ${kr.playStars} estrelas para ela uma vez por dia${kr.winStars ? ", e mais " + kr.winStars + " se ela ganhar" : ""}. Sozinha contra os bichinhos: ${kr.soloPlayStars} por terminar${kr.soloWinStars ? " e mais " + kr.soloWinStars + " se ganhar" : ""}, no mesmo teto diário. Valores editáveis no painel.</p>`
+    : `<p class="muted center" style="font-weight:800">⭐ Correr com o Papai vale ${kr.playStars} estrelas uma vez por dia${kr.winStars ? ", e mais " + kr.winStars + " se você ganhar" : ""}. Sozinha contra os bichinhos vale ${kr.soloPlayStars}${kr.soloWinStars ? ", e mais " + kr.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${done}</p>`;
+}
+function krLobbyButtons() {
+  const soloLabel = role === "parent" ? "🏎️ Jogar sozinho contra os bichinhos" : "🏎️ Jogar sozinha contra os bichinhos";
+  return `<button class="btn big pink" onclick="krPost('/api/kart/start',{mode:'duo'},'open')">🏁 ${role === "parent" ? "Chamar ela para correr" : "Chamar o Papai para correr"}</button>
+  <p></p>
+  <button class="btn big" style="background:linear-gradient(135deg,#3aa0ff,#2ec4a6)" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">${soloLabel}</button>
+  <p class="muted" style="font-weight:700">Sozinha${role === "parent" ? "o" : ""}, você corre contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, três bichinhos do computador que aceleram, fazem curva, pegam item e erram de vez em quando.</p>`;
+}
+function krRender() {
+  const el = $("#krArea");
+  if (!el || !kr) return;
+  const m = kr.match;
+  const child = esc((S.childName || "Exploradora").split(" ")[0]);
+  if (!m) {
+    krStopRace();
+    el.innerHTML = `<div class="card center">
+      <div style="font-size:64px;line-height:1">🦉🏎️</div>
+      <h2>Corrida da Corujinha</h2>
+      <p class="muted" style="font-weight:700">Três voltas na pista da praia de Cabo Frio, com caixinhas de item, derrapada e troféu no fim. ${role === "parent" ? "Ela entra pelo botão Jogar com o Papai no aplicativo dela." : "O Papai entra pelo painel dele, no celular dele."}</p>
+      ${krLobbyButtons()}
+      ${krStarsHTML()}
+    </div>${krScoreHTML()}${krRulesHTML()}`;
+    return;
+  }
+  if (kr.conflict) {
+    krStopRace();
+    const asParent = kr.conflict.role === "parent";
+    el.innerHTML = `<div class="card center">
+      <div style="font-size:40px;line-height:1">🦉</div>
+      <h2 style="margin:8px 0 4px">Vocês entraram com o mesmo login!</h2>
+      <p class="muted" style="font-weight:700;margin:6px 0">Os dois celulares entraram como <b>${asParent ? "Papai" : child}</b>. Por isso a corrida não abre aqui. Ela está guardada, sem castigo.</p>
+      <div class="cg-step ok">✅ <b>Celular do Papai:</b> não mexa em nada. ${asParent ? "Já está certo como Papai." : "Ele precisa entrar como Papai, com a senha do painel."}</div>
+      <div class="cg-step">👧 <b>Celular da ${child}:</b> ${asParent ? "toque no botão abaixo, saia e entre com o código dela." : "já está certo como " + child + ". Não mexa em nada."}</div>
+      <button class="btn big pink" onclick="cgSairCelularErrado(${asParent ? "true" : "false"})">${asParent ? "Sair deste celular e entrar como " + child : "Sair deste celular e entrar como Papai"}</button>
+      <p class="muted" style="font-weight:800;margin:10px 0 2px">⚠️ Toque nesse botão só no celular ${asParent ? "da " + child : "do Papai"}.</p>
+    </div>${krScoreHTML()}`;
+    return;
+  }
+  if (m.status === "waiting") {
+    krStopRace();
+    const mine = m.startedBy === role;
+    el.innerHTML = `<div class="card center">
+      <div style="font-size:64px;line-height:1">🦉🏁</div>
+      <h2>${mine ? "Esperando " + (role === "parent" ? "a " + child : "o Papai") + " entrar…" : (role === "parent" ? child + " chamou você para correr!" : "O Papai chamou você para correr!")}</h2>
+      <p class="muted" style="font-weight:700">${mine
+        ? (role === "parent" ? "Peça para ela abrir o aplicativo, tocar em Jogar com o Papai e entrar na Corrida da Corujinha." : "Peça para o Papai abrir o painel dele e tocar em Jogar com você.")
+        : "Toque no botão para entrar na pista. A largada é sincronizada nos dois celulares!"}</p>
+      ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}'},'open')">🏎️ Entrar na corrida</button><p></p>`}
+      <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
+      <p></p>
+      <button class="btn big" style="background:linear-gradient(135deg,#3aa0ff,#2ec4a6)" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">🏎️ ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"} enquanto espera</button>
+      ${krStarsHTML()}
+    </div>${krScoreHTML()}${krRulesHTML()}`;
+    return;
+  }
+  if (m.status === "finished") {
+    krStopRace();
+    const iWon = m.winner === role;
+    const childWon = m.winner === "child";
+    const winnerRacer = m.racers.find(r => r.id === m.winner);
+    const confetti = childWon ? `<div class="confetti">${Array.from({ length: 36 }, (_, i) =>
+      `<i style="left:${(i * 37) % 100}%;background:${["#ff7a59","#ffc531","#2ec4a6","#3aa0ff","#ff5d8f","#9b5de5"][i % 6]};animation-delay:${(i % 12) * 0.28}s"></i>`).join("")}</div>` : "";
+    const podium = [...m.racers].sort((a, b) => (a.place || 99) - (b.place || 99) || b.progress - a.progress)
+      .map((r, i) => `<div class="cg-step ${r.id === role ? "ok" : ""}">${["🥇","🥈","🥉","🏁"][i] || "🏁"} ${r.emoji} <b>${esc(r.name)}</b>${r.id === role ? " (você)" : ""}</div>`).join("");
+    el.innerHTML = `<div class="card center" style="position:relative;overflow:hidden">
+      ${confetti}
+      <div style="font-size:64px;line-height:1">${m.finishReason === "quit" ? "🦉" : "🏆🎉"}</div>
+      <h2>${m.finishReason === "quit" ? krEventText()
+        : iWon ? "Você ganhou a corrida! 🏆🎉"
+        : childWon ? child + " ganhou a corrida! 🎉"
+        : (winnerRacer ? winnerRacer.emoji + " " + esc(winnerRacer.name) + " ganhou desta vez!" : "Corrida terminada!")}</h2>
+      ${m.starsAwarded && m.starsAwarded.amount > 0
+        ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${child}!</p>` : ""}
+      ${podium}
+      <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}'},'open')">🔁 Revanche! Correr de novo</button>
+      <p></p>
+      ${krLobbyButtons()}
+      <p></p>
+      <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+    </div>${krScoreHTML()}`;
+    return;
+  }
+  // Contagem ou corrida acontecendo: pista em canvas + controles.
+  if (!krSim || krSim.matchId !== m.id) krInitSim(m);
+  el.innerHTML = `
+  <div class="kr-wrap">
+    <div class="kr-hud">
+      <span class="kr-chip pos" id="krPos">🏁 ${krRankOf(role)}º lugar</span>
+      <span class="kr-chip" id="krLap">Volta 1 de 3</span>
+      <span class="kr-chip" id="krTime">⏱️ 0:00</span>
+      <span class="kr-chip" id="krWho">${m.mode === "solo" ? "🦉 contra os bichinhos" : (kr.opponentOnline ? "🟢 " + esc(cgOppName()) + " na pista" : "⚪ " + esc(cgOppName()) + " fora da pista")}</span>
+    </div>
+    <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
+    <div id="krOffline"></div>
+    <canvas class="kr-canvas" id="krCanvas" width="780" height="800" aria-label="Pista da Corrida da Corujinha"></canvas>
+    <div class="kr-controls">
+      <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
+      <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
+      <button type="button" class="kr-btn item" id="krItemBtn" aria-label="Usar o item" disabled>🎁<small>item</small></button>
+      <button type="button" class="kr-btn gas" data-kr="gas" aria-label="Acelerar, segure o botão">🚀<small>segure: acelerar</small></button>
+    </div>
+    <div class="kr-row2">
+      <button type="button" class="kr-btn" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>segure: derrapar</small></button>
+      <button type="button" class="kr-btn" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
+    </div>
+    <p class="cg-msg" id="krMsg">Segure o botão verde para acelerar e vire com as setinhas. Passe por cima das caixinhas 🎁 para pegar item!</p>
+    <p></p>
+    ${krConfirmQuit
+      ? `<div class="row"><button class="btn pink" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Sim, encerrar a corrida</button>
+         <button class="btn soft" onclick="krConfirmQuit=false;krRender()">Continuar correndo</button></div>`
+      : `<button class="btn soft" style="width:100%" onclick="krConfirmQuit=true;krRender()">Encerrar a corrida</button>`}
+  </div>
+  ${krScoreHTML()}${krStarsHTML()}`;
+  krBindControls();
+  krStartRace();
+}
+function krRulesHTML() {
+  return `<div class="card">
+    <h3 style="margin-top:0">Como pilota 🏎️</h3>
+    <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: solta fumaçinha e, ao soltar no tempo certo, o kart sai com uma turbinha!</p>
+    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista da praia. Sair para a areia deixa o kart lentinho, e a ponte é estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
+    <p class="muted" style="font-weight:700">Passe por cima das caixinhas 🎁 para pegar um item e toque no botão do item para usar: 🚀 turbinha, 🐚 casquinha que vai atrás de quem está na frente, 🍌 banana para deixar no chão, ⭐ estrela que deixa rápido e protegido e ⚡ raio que deixa o outro lentinho.</p>
+    <p class="muted" style="font-weight:700">Dá para correr com o Papai, cada um no seu celular, ou sozinha contra o Tico 🐱, a Lola 🐰 e o Bento 🐶. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
+  </div>`;
+}
+// ----- Simulação local do meu kart (e dos bichinhos no modo sozinha) -----
+function krInitSim(m) {
+  const me = m.racers.find(r => r.id === role) || {};
+  krSim = {
+    matchId: m.id, mode: m.mode,
+    progress: me.progress || 0, x: me.x || 0, speed: 0,
+    left: false, right: false, gas: false, brake: false, drift: false,
+    driftTime: 0, boostUntil: 0, lastTs: 0, lapSeen: 1, boxSeen: -1, clock: 0,
+    offline: false, eventQueue: [], countSeen: "",
+    cpus: m.racers.filter(r => r.cpu).map((r, i) => ({
+      id: r.id, progress: r.progress || 0, x: r.x || 0, speed: 0,
+      skill: [0.4, 1.1, 1.8][i] || 1, item: null, useAt: 0,
+      mistakeUntil: 0, nextMistake: 8000 + Math.random() * 14000, boxSeen: -1,
+      turboUntil: 0, starUntil: 0,
+    })),
+  };
+}
+function krStopRace() {
+  if (krRaf) { cancelAnimationFrame(krRaf); krRaf = null; }
+  if (krSyncTimer) { clearInterval(krSyncTimer); krSyncTimer = null; }
+  krEngineStop();
+  krSim = null;
+}
+function krStartRace() {
+  if (!krRaf) { krSim.lastTs = 0; krRaf = requestAnimationFrame(krFrame); }
+  if (!krSyncTimer) krSyncTimer = setInterval(krSync, 250);
+}
+function krBindControls() {
+  document.querySelectorAll("[data-kr]").forEach(btn => {
+    const key = btn.dataset.kr;
+    const on = (e) => { e.preventDefault(); if (krSim) krSim[key] = true; btn.classList.add("on"); };
+    const off = (e) => { e.preventDefault(); if (krSim) krSim[key] = false; btn.classList.remove("on"); };
+    btn.addEventListener("pointerdown", on);
+    btn.addEventListener("pointerup", off);
+    btn.addEventListener("pointerleave", off);
+    btn.addEventListener("pointercancel", off);
+    btn.addEventListener("contextmenu", (e) => e.preventDefault());
+  });
+  const itemBtn = $("#krItemBtn");
+  if (itemBtn) itemBtn.addEventListener("click", () => {
+    const me = krMe();
+    if (!me || !me.item || !kr || !kr.match) return;
+    krPost("/api/kart/use", { matchId: kr.match.id }, "item");
+  });
+}
+document.addEventListener("keydown", (e) => {
+  if (!krSim || tab !== "salinha") return;
+  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift" };
+  if (map[e.key]) { krSim[map[e.key]] = true; e.preventDefault(); }
+});
+document.addEventListener("keyup", (e) => {
+  if (!krSim) return;
+  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift" };
+  if (map[e.key]) krSim[map[e.key]] = false;
+});
+function krNow() { return Date.now() + ((kr && kr.serverNow) ? (kr.serverNow - kr._fetchedAt) : 0); }
+function krFrame(ts) {
+  krRaf = null;
+  if (!krSim || !kr || !kr.match || tab !== "salinha" || salinhaGame !== "kart") { krStopRace(); return; }
+  const dt = Math.min(0.05, krSim.lastTs ? (ts - krSim.lastTs) / 1000 : 0.016);
+  krSim.lastTs = ts;
+  krStep(dt);
+  krDraw();
+  krRaf = requestAnimationFrame(krFrame);
+}
+function krStep(dt) {
+  const m = kr.match, sim = krSim, me = krMe();
+  if (!me) return;
+  const now = Date.now();
+  const serverNow = krNow();
+  if (m.status === "countdown") {
+    const left = Math.ceil((m.startAt - serverNow) / 1000);
+    const label = left > 0 ? String(left) : "Vai!";
+    if (label !== sim.countSeen) {
+      sim.countSeen = label;
+      sfx(left > 0 ? "count" : "go");
+      const b = $("#krBanner"); if (b) b.textContent = left > 0 ? "🏁 " + label + "…" : "🏁 Vai! Boa corrida!";
+    }
+    return;
+  }
+  if (m.status !== "racing" || sim.offline) return;
+  const spinning = me.spinUntil > serverNow && (me.spinFrom || 0) <= serverNow;
+  const slowed = me.slowUntil > serverNow;
+  const starred = me.starUntil > serverNow;
+  const turbo = me.turboUntil > serverNow || sim.boostUntil > now;
+  const offroad = Math.abs(sim.x) > (krBridge(sim.progress) ? 0.62 : 1);
+  // Ajudinha discreta de quem está atrás, para a corrida ficar disputada.
+  const leader = Math.max(...m.racers.map(r => r.progress));
+  const gap = leader - sim.progress;
+  let maxSpeed = 29 + (gap > 130 ? 3 : gap < -0 ? 0 : 0);
+  if (m.racers.every(r => r.id === role || sim.progress - r.progress < 220)) maxSpeed = 29 + (gap > 130 ? 3 : 0);
+  if (turbo) maxSpeed = 38;
+  else if (starred) maxSpeed = 34;
+  if (offroad) maxSpeed = Math.min(maxSpeed, 13);
+  if (slowed) maxSpeed = Math.min(maxSpeed, 15);
+  if (spinning) maxSpeed = 6;
+  if (sim.gas && !spinning) sim.speed += (turbo ? 20 : 14) * dt;
+  else sim.speed -= (sim.brake ? 26 : 7) * dt;
+  if (sim.brake) sim.speed -= 14 * dt;
+  sim.speed = Math.max(0, Math.min(maxSpeed, sim.speed));
+  const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
+  const speedFactor = Math.min(1, sim.speed / 18);
+  const drifting = sim.drift && steer !== 0 && sim.speed > 15 && !spinning;
+  if (drifting) {
+    sim.driftTime += dt;
+    sim.x += steer * 1.9 * speedFactor * dt;
+    if (Math.random() < 0.25) sfx("drift");
+  } else {
+    if (sim.driftTime > 0.7 && sim.speed > 10) {
+      sim.boostUntil = now + 1200;
+      sfx("turbo");
+      toast("💨 Derrapada perfeita! Turbinha de saída!");
+    }
+    sim.driftTime = 0;
+    sim.x += steer * 1.45 * speedFactor * dt;
+  }
+  // A curva empurra o kart para fora; virar para dentro segura.
+  sim.x += krCurve(sim.progress) * sim.speed * dt * 0.010;
+  if (sim.x > 1.65) { sim.x = 1.65; sim.speed *= 0.94; }
+  if (sim.x < -1.65) { sim.x = -1.65; sim.speed *= 0.94; }
+  const shortcutBoost = krShortcut(sim.progress) && sim.x < -0.5 ? 1.18 : 1;
+  sim.progress = Math.min(KR_TOTAL_M, sim.progress + sim.speed * dt * shortcutBoost);
+  // Caixinha de item: passou por cima, pede o item ao servidor.
+  const boxIdx = Math.floor((sim.progress - 120) / 150);
+  if (boxIdx > sim.boxSeen && sim.progress >= krBoxAt(boxIdx)) {
+    sim.boxSeen = boxIdx;
+    if (!me.item && Math.abs(sim.x - krBoxLane(boxIdx)) < 0.62 && sim.progress < KR_TOTAL_M - 30) {
+      post("/api/kart/pickup", { matchId: m.id }).then(d => { kr = d; kr._fetchedAt = Date.now(); krHud(); }).catch(() => {});
+    }
+  }
+  const lap = Math.min(3, Math.floor(sim.progress / KR_LAP_M) + 1);
+  if (lap > sim.lapSeen) {
+    sim.lapSeen = lap;
+    sfx("lap");
+    toast(lap === 3 ? "🏁 Última volta! Vai, vai, vai!" : "🏁 Volta " + lap + " de 3!");
+  }
+  sim.clock += dt * 1000;
+  if (m.mode === "solo") krStepCpus(dt, sim.clock, serverNow);
+  krEngineUpdate(sim.speed);
+  krHud();
+}
+function krStepCpus(dt, now, serverNow) {
+  const sim = krSim;
+  for (const cpu of sim.cpus) {
+    const serverCpu = kr.match.racers.find(r => r.id === cpu.id) || {};
+    const spinning = serverCpu.spinUntil > serverNow && (serverCpu.spinFrom || 0) <= serverNow;
+    const slowed = serverCpu.slowUntil > serverNow;
+    const starred = cpu.starUntil > now || serverCpu.starUntil > serverNow;
+    const turbo = cpu.turboUntil > now;
+    if (now > cpu.nextMistake) {
+      cpu.mistakeUntil = now + 900 + Math.random() * 900;
+      cpu.nextMistake = now + 9000 + Math.random() * 15000;
+    }
+    const gap = sim.progress - cpu.progress; // positivo: ela está na frente
+    let target = 23.2 + cpu.skill + (gap > 110 ? 2.6 : gap < -170 ? -2.2 : 0);
+    target *= 1 - Math.abs(krCurve(cpu.progress)) * 0.16;
+    if (turbo) target = 34;
+    else if (starred) target = 31;
+    if (now < cpu.mistakeUntil) target = Math.min(target, 15);
+    if (slowed) target = Math.min(target, 15);
+    if (spinning) target = 6;
+    if (Math.abs(cpu.x) > 1) target = Math.min(target, 13);
+    cpu.speed += Math.max(-18 * dt, Math.min(11 * dt, target - cpu.speed));
+    cpu.speed = Math.max(0, cpu.speed);
+    const laneTarget = Math.sin(cpu.progress / 90 + cpu.skill * 3) * 0.55;
+    cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * 0.8;
+    cpu.x += krCurve(cpu.progress) * cpu.speed * dt * 0.008;
+    cpu.x = Math.max(-1.4, Math.min(1.4, cpu.x));
+    const prev = cpu.progress;
+    cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt);
+    // Banana dela no caminho do bichinho: ele escorrega também.
+    for (const b of kr.match.bananas || []) {
+      if (prev < b.progress && cpu.progress >= b.progress && Math.abs(cpu.x - b.x) < 0.38 && !starred) {
+        cpu.speed = 5;
+        sim.eventQueue.push({ id: cpu.id, type: "slip" });
+      }
+    }
+    const boxIdx = Math.floor((cpu.progress - 120) / 150);
+    if (boxIdx > cpu.boxSeen && cpu.progress >= krBoxAt(boxIdx)) {
+      cpu.boxSeen = boxIdx;
+      if (!cpu.item && Math.random() < 0.8) {
+        const behind = sim.progress > cpu.progress + 30;
+        const pool = behind ? ["turbo", "casquinha", "estrela", "raio"] : ["banana", "turbo", "estrela"];
+        cpu.item = pool[Math.floor(Math.random() * pool.length)];
+        cpu.useAt = now + 1200 + Math.random() * 2200;
+      }
+    }
+    if (cpu.item && now >= cpu.useAt && cpu.progress < KR_TOTAL_M - 40) {
+      const item = cpu.item;
+      cpu.item = null;
+      if (item === "turbo") cpu.turboUntil = now + 2200;
+      else if (item === "estrela") cpu.starUntil = now + 6000;
+      sim.eventQueue.push({ id: cpu.id, type: item, target: item === "casquinha" || item === "raio" ? role : null });
+    }
+  }
+}
+async function krSync() {
+  if (!krSim || !kr || !kr.match || tab !== "salinha" || salinhaGame !== "kart") return;
+  const m = kr.match;
+  if (!["countdown", "racing"].includes(m.status)) { krLoad(true); return; }
+  const sim = krSim;
+  const events = sim.eventQueue.splice(0, sim.eventQueue.length);
+  const cpus = sim.cpus.map(c => {
+    const ev = events.find(e => e.id === c.id);
+    return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, event: ev ? { type: ev.type, target: ev.target } : null };
+  });
+  try {
+    const data = await post("/api/kart/state", {
+      matchId: m.id, progress: sim.progress, x: sim.x, speed: sim.speed, cpus,
+    });
+    const wasOffline = sim.offline;
+    sim.offline = false;
+    kr = data;
+    kr._fetchedAt = Date.now();
+    if (wasOffline) toast("🦉 A internet voltou! A corrida continua de onde estava.");
+    const off = $("#krOffline");
+    if (off) off.innerHTML = "";
+    if (kr.match && kr.match.status === "finished") {
+      krStopRace();
+      try { const d = await api("/api/state"); S = d.state; } catch {}
+      if (kr.match.winner === role) sfx("win");
+      krRender();
+      return;
+    }
+    krHud();
+  } catch (e) {
+    if (!sim.offline) {
+      sim.offline = true;
+      const off = $("#krOffline");
+      if (off) off.innerHTML = `<div class="kr-offline">🦉 A internet tropeçou… espera um pouquinho, a corrida está guardada e continua quando voltar.</div>`;
+    }
+  }
+}
+function krHud() {
+  if (!kr || !kr.match || !krSim) return;
+  const m = kr.match, me = krMe();
+  const pos = $("#krPos"), lap = $("#krLap"), time = $("#krTime"), banner = $("#krBanner"), itemBtn = $("#krItemBtn");
+  // Posição pela minha simulação local + progresso dos outros do servidor.
+  const racers = m.racers.map(r => r.id === role ? { ...r, progress: krSim.progress } :
+    (krSim.cpus.find(c => c.id === r.id) ? { ...r, progress: krSim.cpus.find(c => c.id === r.id).progress } : r));
+  const rank = [...racers].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === role) + 1;
+  if (pos) pos.textContent = "🏁 " + rank + "º lugar de " + racers.length;
+  const lapNow = Math.min(3, Math.floor(krSim.progress / KR_LAP_M) + 1);
+  if (lap) lap.textContent = (lapNow === 3 && krSim.progress > KR_LAP_M * 2 ? "🏁 Última volta!" : "Volta " + lapNow + " de 3");
+  if (time && m.startAt) {
+    const secs = Math.max(0, Math.floor((krNow() - m.startAt) / 1000));
+    time.textContent = "⏱️ " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+  }
+  if (banner && m.status === "racing") banner.textContent = krEventText();
+  if (itemBtn) {
+    if (me && me.item) {
+      itemBtn.disabled = false;
+      itemBtn.innerHTML = KR_ITEM_INFO[me.item].em + "<small>" + KR_ITEM_INFO[me.item].name + ": tocar!</small>";
+    } else {
+      itemBtn.disabled = true;
+      itemBtn.innerHTML = "🎁<small>item</small>";
+    }
+  }
+}
+// ----- Desenho da pista (visão por trás do kart) -----
+function krDrawKart(ctx, cx, cy, scale, racer, tilt) {
+  ctx.save();
+  ctx.translate(cx, cy);
+  ctx.rotate(tilt || 0);
+  const w = 92 * scale, h = 54 * scale;
+  ctx.fillStyle = "rgba(0,0,0,.25)";
+  ctx.beginPath(); ctx.ellipse(0, h * 0.52, w * 0.55, h * 0.18, 0, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = "#263238";
+  for (const [wx, wy] of [[-0.48, 0.28], [0.48, 0.28], [-0.42, -0.34], [0.42, -0.34]]) {
+    ctx.beginPath(); ctx.ellipse(wx * w, wy * h, w * 0.13, h * 0.24, 0, 0, Math.PI * 2); ctx.fill();
+  }
+  ctx.fillStyle = racer.color;
+  ctx.beginPath();
+  ctx.roundRect(-w / 2, -h / 2, w, h, 16 * scale);
+  ctx.fill();
+  ctx.fillStyle = "rgba(255,255,255,.85)";
+  ctx.beginPath(); ctx.roundRect(-w * 0.30, -h * 0.52, w * 0.60, h * 0.34, 10 * scale); ctx.fill();
+  ctx.font = Math.round(52 * scale) + "px serif";
+  ctx.textAlign = "center"; ctx.textBaseline = "middle";
+  ctx.fillText(racer.emoji, 0, -h * 0.62);
+  ctx.restore();
+}
+function krDraw() {
+  const canvas = $("#krCanvas");
+  if (!canvas || !krSim || !kr || !kr.match) return;
+  const ctx = canvas.getContext("2d");
+  const W = canvas.width, H = canvas.height, horizon = H * 0.36;
+  const sim = krSim, m = kr.match;
+  const curveHere = krCurve(sim.progress);
+  // Céu, sol, mar e areia da praia de Cabo Frio.
+  const sky = ctx.createLinearGradient(0, 0, 0, horizon);
+  sky.addColorStop(0, "#5db9ff"); sky.addColorStop(1, "#cdeffd");
+  ctx.fillStyle = sky; ctx.fillRect(0, 0, W, horizon);
+  ctx.font = "54px serif"; ctx.textAlign = "left";
+  ctx.fillText("☀️", W * 0.78 - curveHere * 30, 74);
+  ctx.fillText("☁️", W * 0.12 - curveHere * 46, 64);
+  ctx.fillText("☁️", W * 0.52 - curveHere * 60, 108);
+  // Farol ao longe, deslizando com a curva.
+  ctx.font = "86px serif";
+  ctx.fillText("🗼", W * 0.84 - curveHere * 90, horizon - 6);
+  ctx.fillStyle = "#1d9fd1"; ctx.fillRect(0, horizon - 26, W, 30);
+  ctx.fillStyle = "#ffe3a3"; ctx.fillRect(0, horizon + 4, W, H - horizon);
+  // Pista em faixas projetadas, da mais longe para a mais perto.
+  const project = (dist) => {
+    const p = 1 / (1 + dist * 0.052);
+    return { y: horizon + (H - horizon) * (1 - p), half: W * 0.47 * p, p };
+  };
+  let offset = 0, prev = null;
+  const strips = [];
+  for (let d = 216; d >= 0; d -= 12) {
+    const s = sim.progress + d;
+    offset += krCurve(s) * 2.6;
+    const pr = project(d);
+    const bridge = krBridge(s) ? 0.62 : 1;
+    strips.push({ d, s, y: pr.y, half: pr.half * bridge, cx: W / 2 - sim.x * pr.half + offset * pr.p * 2.2, p: pr.p, bridge: bridge < 1 });
+  }
+  for (let i = 0; i < strips.length - 1; i++) {
+    const a = strips[i], b = strips[i + 1];
+    const seg = Math.floor(a.s / 12) % 2 === 0;
+    // Grama/areia das bordas e zebra.
+    ctx.fillStyle = seg ? "#f7d774" : "#f2c94c";
+    ctx.fillRect(0, a.y, W, Math.max(1, b.y - a.y + 1));
+    ctx.fillStyle = seg ? "#ef476f" : "#ffffff";
+    ctx.beginPath();
+    ctx.moveTo(a.cx - a.half * 1.14, a.y); ctx.lineTo(a.cx + a.half * 1.14, a.y);
+    ctx.lineTo(b.cx + b.half * 1.14, b.y); ctx.lineTo(b.cx - b.half * 1.14, b.y);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = seg ? "#5b6472" : "#525a68";
+    ctx.beginPath();
+    ctx.moveTo(a.cx - a.half, a.y); ctx.lineTo(a.cx + a.half, a.y);
+    ctx.lineTo(b.cx + b.half, b.y); ctx.lineTo(b.cx - b.half, b.y);
+    ctx.closePath(); ctx.fill();
+    if (a.bridge) {
+      ctx.fillStyle = "#8d6e63";
+      ctx.fillRect(a.cx - a.half * 1.2, a.y - 8 * a.p, 7 * a.p + 2, Math.max(2, b.y - a.y));
+      ctx.fillRect(a.cx + a.half * 1.2 - 7 * a.p, a.y - 8 * a.p, 7 * a.p + 2, Math.max(2, b.y - a.y));
+    }
+    // Linha de largada/chegada quadriculada.
+    if (Math.floor(a.s / KR_LAP_M) !== Math.floor(b.s / KR_LAP_M) || (a.s % KR_LAP_M) < 12) {
+      for (let q = 0; q < 8; q++) {
+        ctx.fillStyle = q % 2 ? "#263238" : "#ffffff";
+        const x0 = a.cx - a.half + (a.half * 2 / 8) * q;
+        ctx.fillRect(x0, a.y, a.half * 2 / 8, Math.max(2, b.y - a.y));
+      }
+    }
+    // Atalho sinalizado: faixa dourada por dentro.
+    if (krShortcut(a.s)) {
+      ctx.fillStyle = "rgba(255,197,49,.55)";
+      ctx.beginPath();
+      ctx.moveTo(a.cx - a.half, a.y); ctx.lineTo(a.cx - a.half * 0.45, a.y);
+      ctx.lineTo(b.cx - b.half * 0.45, b.y); ctx.lineTo(b.cx - b.half, b.y);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  const atDist = (dist, lateral) => {
+    const pr = project(Math.max(0, dist));
+    let off = 0;
+    for (let d = 12; d <= dist; d += 12) off += krCurve(sim.progress + d) * 2.6;
+    return { x: W / 2 - sim.x * pr.half + off * pr.p * 2.2 + lateral * pr.half, y: pr.y, p: pr.p };
+  };
+  // Coqueiros e guarda-sóis nas bordas.
+  ctx.textAlign = "center";
+  for (let k = 0; k < 6; k++) {
+    const base = Math.floor(sim.progress / 90) * 90 + k * 90;
+    const dist = base - sim.progress;
+    if (dist < 4 || dist > 210) continue;
+    const side = Math.floor(base / 90) % 2 ? 1 : -1;
+    const pos = atDist(dist, side * 1.55);
+    ctx.font = Math.round(26 + 90 * pos.p) + "px serif";
+    ctx.fillText(k % 3 === 2 ? "⛱️" : "🌴", pos.x, pos.y);
+  }
+  // Caixinhas de item e bananas à frente.
+  const me = krMe();
+  for (let i = Math.max(0, Math.floor((sim.progress - 120) / 150)); i < 14; i++) {
+    const dist = krBoxAt(i) - sim.progress;
+    if (dist < 2 || dist > 200) continue;
+    const pos = atDist(dist, krBoxLane(i));
+    ctx.font = Math.round(18 + 62 * pos.p) + "px serif";
+    ctx.fillText("🎁", pos.x, pos.y - 10 * pos.p);
+  }
+  for (const b of m.bananas || []) {
+    const dist = b.progress - sim.progress;
+    if (dist < 1 || dist > 200) continue;
+    const pos = atDist(dist, b.x);
+    ctx.font = Math.round(14 + 48 * pos.p) + "px serif";
+    ctx.fillText("🍌", pos.x, pos.y);
+  }
+  // Outros kartzinhos: à frente desenhados na pista; atrás, avisinho.
+  const others = m.racers.filter(r => r.id !== role).map(r => {
+    const cpu = sim.cpus.find(c => c.id === r.id);
+    return { ...r, progress: cpu ? cpu.progress : r.progress, x: cpu ? cpu.x : r.x };
+  }).sort((a, b) => b.progress - a.progress);
+  for (const r of others) {
+    const dist = r.progress - sim.progress;
+    if (dist > 1 && dist < 190) {
+      const pos = atDist(dist, r.x);
+      krDrawKart(ctx, pos.x, pos.y, Math.max(0.16, pos.p * 1.15), r, 0);
+      ctx.font = "700 " + Math.round(11 + 15 * pos.p) + "px sans-serif";
+      ctx.fillStyle = "rgba(38,50,56,.85)";
+      ctx.fillText(r.name.split(",")[0], pos.x, pos.y - 58 * pos.p - 8);
+    } else if (dist <= 1 && dist > -260) {
+      ctx.font = "30px serif"; ctx.textAlign = "left";
+      ctx.fillText(r.emoji + "⬇️", 14, H - 24 - others.indexOf(r) * 40);
+    }
+  }
+  // Meu kart, grande embaixo, inclinando na curva e soltando fumaçinha.
+  const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
+  const spinning = me && me.spinUntil > krNow() && (me.spinFrom || 0) <= krNow();
+  if (sim.driftTime > 0.15 || spinning) {
+    ctx.font = "34px serif"; ctx.textAlign = "center";
+    ctx.fillText("💨", W / 2 - 74, H - 58);
+    ctx.fillText("💨", W / 2 + 74, H - 58);
+  }
+  if (me && me.starUntil > krNow()) {
+    ctx.font = "40px serif"; ctx.textAlign = "center";
+    ctx.fillText("⭐", W / 2 - 96, H - 120);
+    ctx.fillText("⭐", W / 2 + 96, H - 120);
+  }
+  krDrawKart(ctx, W / 2, H - 86, 1.25, me || { emoji: "🦉", color: "#ff7a59" },
+    spinning ? Math.sin(Date.now() / 90) * 0.5 : steer * 0.14);
+  // Mapa pequeno da pista no canto, com os kartzinhos.
+  const mx = W - 118, my = 18, mw = 100, mh = 74;
+  ctx.fillStyle = "rgba(255,255,255,.82)";
+  ctx.beginPath(); ctx.roundRect(mx - 8, my - 8, mw + 16, mh + 16, 16); ctx.fill();
+  const mapPoint = (progress) => {
+    const t = krFrac(progress) * Math.PI * 2 - Math.PI / 2;
+    return {
+      x: mx + mw / 2 + Math.cos(t) * mw * 0.42,
+      y: my + mh / 2 + Math.sin(t) * mh * (0.34 + 0.10 * Math.sin(t * 3)),
+    };
+  };
+  ctx.strokeStyle = "#5b6472"; ctx.lineWidth = 7; ctx.beginPath();
+  for (let i = 0; i <= 60; i++) {
+    const p = mapPoint(i / 60 * KR_LAP_M);
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  }
+  ctx.closePath(); ctx.stroke();
+  for (const r of others) {
+    const p = mapPoint(r.progress);
+    ctx.font = "17px serif"; ctx.textAlign = "center";
+    ctx.fillText(r.emoji, p.x, p.y + 6);
+  }
+  const myP = mapPoint(sim.progress);
+  ctx.font = "21px serif";
+  ctx.fillText((me && me.emoji) || "🦉", myP.x, myP.y + 7);
+  // Contagem de largada bem grande.
+  if (m.status === "countdown") {
+    const left = Math.ceil((m.startAt - krNow()) / 1000);
+    ctx.fillStyle = "rgba(38,50,56,.45)";
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = "#fff";
+    ctx.font = "900 150px sans-serif"; ctx.textAlign = "center";
+    ctx.fillText(left > 0 ? String(left) : "Vai!", W / 2, H * 0.52);
+    ctx.font = "800 30px sans-serif";
+    ctx.fillText("Segure o botão verde para acelerar!", W / 2, H * 0.52 + 64);
+  }
+}
+// ----- Motorzinho suave da corrida -----
+function krEngineUpdate(speed) {
+  if (!soundAllowed() || musicPausedByChild() || !ensureAudio() || audioCtx.state !== "running") { krEngineStop(); return; }
+  if (!krEngine) {
+    const o = audioCtx.createOscillator(), g = audioCtx.createGain();
+    o.type = "sawtooth"; o.frequency.value = 62; g.gain.value = 0.028;
+    o.connect(g); g.connect(sfxGain); o.start();
+    krEngine = { o, g };
+  }
+  krEngine.o.frequency.setTargetAtTime(58 + speed * 4.2, audioCtx.currentTime, 0.08);
+}
+function krEngineStop() {
+  if (!krEngine) return;
+  try { krEngine.o.stop(); } catch {}
+  krEngine = null;
 }
 
 // ---------- Aprender ----------
@@ -2766,7 +3507,7 @@ function viewGames() {
   <button class="play-dad" onclick="openSalinha()">
     <span class="em">🃏</span>
     <span><b>${role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai"}</b>
-    <small>Última Carta! e Batalha Naval, um contra o outro, em tempo real.</small></span>
+    <small>Última Carta!, Batalha Naval e Corrida da Corujinha, um contra o outro em tempo real — e a corrida também dá para jogar sozinha contra os bichinhos.</small></span>
     <span class="chev">›</span>
   </button>
   <div id="gameArea"></div>
@@ -3388,7 +4129,7 @@ function openParent(keepDraft = false) {
 
   <div class="pp-section">
   <h3>🎮 Jogar com a ${esc(S.childName || "Exploradora")}</h3>
-  <p class="muted" style="margin-top:0">Dois jogos de vocês dois, cada um no seu celular, em tempo real ou por turnos. Ela entra pelo botão <b>Jogar com o Papai</b> no aplicativo dela; você entra por aqui.</p>
+  <p class="muted" style="margin-top:0">Três jogos de vocês dois, cada um no seu celular, em tempo real ou por turnos. A Corrida da Corujinha ela também joga sozinha contra os bichinhos, e você pode correr sozinho pelo painel sem mexer nas estrelas dela. Ela entra pelo botão <b>Jogar com o Papai</b> no aplicativo dela; você entra por aqui.</p>
   <p class="muted" style="margin-top:0"><b>🃏 Última Carta!</b> — cartas coloridas. Placar: ela ${((S.cardGame || {}).winsChild) || 0} × ${((S.cardGame || {}).winsParent) || 0} você.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('cartas')">🃏 Entrar na mesa do Última Carta!</button>
   <span class="pp-label">Estrelas do Última Carta! (uma vez por dia, para não farmar)</span>
@@ -3404,6 +4145,19 @@ function openParent(keepDraft = false) {
     <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="bnPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma partida de Batalha Naval"></label>
     <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="bnWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar a Batalha Naval"></label>
     <button class="btn" onclick="saveBnStars(this)">Salvar</button>
+  </div>
+  <p class="muted"><b>🏎️ Corrida da Corujinha</b> — kart na pista da praia, três voltas, itens e derrapada. Placar com você: ela ${((S.kartGame || {}).winsChild) || 0} × ${((S.kartGame || {}).winsParent) || 0} você · ela sozinha contra os bichinhos: ${((S.kartGame || {}).soloWinsChild) || 0} vitórias.</p>
+  <button class="btn big pink" onclick="closeModal();openSalinha('kart')">🏎️ Entrar na Corrida da Corujinha</button>
+  <span class="pp-label">Estrelas da corrida com você (uma vez por dia, para não farmar)</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="krPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma corrida com o pai"></label>
+    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="krWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar a corrida"></label>
+  </div>
+  <span class="pp-label">Estrelas dela sozinha contra os bichinhos (mesmo teto diário)</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="krSoloPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).soloPlayStars) ?? 3}" aria-label="Estrelas por terminar uma corrida sozinha"></label>
+    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="krSoloWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.kartGame || {}).soloWinStars) ?? 2}" aria-label="Estrelas extras se ela ganhar sozinha"></label>
+    <button class="btn" onclick="saveKrStars(this)">Salvar</button>
   </div>
   </div>
 

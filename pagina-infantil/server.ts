@@ -11,6 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const GAME_FILE = join(DATA_DIR, "ultima-carta.json");
 const NAVAL_FILE = join(DATA_DIR, "batalha-naval.json");
+const KART_FILE = join(DATA_DIR, "corrida-corujinha.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
 const ASSETS_DIR = join(import.meta.dir, "public", "assets");
@@ -719,7 +720,7 @@ function cgSeats(m: any) {
 // Devolve true se este aparelho está em conflito: o lugar deste login já
 // está ocupado por outro aparelho ativo agora.
 function cgSeatConflict(m: any, role: string, device: string): boolean {
-  if (!m || !device || !["waiting", "placing", "playing"].includes(m.status)) return false;
+  if (!m || !device || !["waiting", "placing", "playing", "countdown", "racing"].includes(m.status)) return false;
   const seat = cgSeats(m)[role];
   if (!seat || seat === device) return false;
   const seen = cgSeatSeen[role];
@@ -1045,6 +1046,208 @@ function bnView(role: string, device = ""): any {
   return base;
 }
 
+
+// ---------- Corrida da Corujinha (kart pai e filha + modo sozinha) ----------
+// Jogo nosso, pista de praia de Cabo Frio, corujinha e bichinhos da casa.
+// Nada de nome, personagem, pista ou música de jogo existente. Cada
+// aparelho pilota o próprio kart sem atraso e manda posição, velocidade
+// e volta para cá; o servidor guarda o estado da corrida, entrega ao
+// outro aparelho, sorteia item, aplica acerto e registra volta e vitória
+// para os dois lados concordarem. No modo sozinha, três bichinhos do
+// computador correm com ela (simulados no aparelho, conferidos aqui no
+// registro da chegada). Só pai e filha, sem chat e sem convite público.
+const KR_LAP = 600;               // metros por volta
+const KR_TOTAL = KR_LAP * 3;      // três voltas
+const KR_ITEMS = ["turbo", "casquinha", "banana", "estrela", "raio"];
+const KR_CPUS = [
+  { id: "cpu1", name: "Tico, o gatinho", emoji: "🐱", color: "#3aa0ff" },
+  { id: "cpu2", name: "Lola, a coelhinha", emoji: "🐰", color: "#ff5d8f" },
+  { id: "cpu3", name: "Bento, o cachorrinho", emoji: "🐶", color: "#2ec4a6" },
+];
+// Três lugares de corrida separados: pai e filha, ela sozinha e ele
+// sozinho. Assim o pai correr sozinho nunca prende a corrida dela.
+let kartMatches: any = { duo: null, soloChild: null, soloParent: null };
+try {
+  if (existsSync(KART_FILE)) {
+    const loaded = JSON.parse(readFileSync(KART_FILE, "utf8"));
+    if (loaded && typeof loaded === "object") kartMatches = { duo: null, soloChild: null, soloParent: null, ...loaded };
+  }
+} catch { kartMatches = { duo: null, soloChild: null, soloParent: null }; }
+function krSave() {
+  const tmp = KART_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(kartMatches, null, 2));
+  renameSync(tmp, KART_FILE);
+}
+function krEnsureSettings() {
+  if (!state.kartGame || typeof state.kartGame !== "object")
+    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
+  const c = state.kartGame;
+  for (const k of ["winsChild", "winsParent", "soloWinsChild", "matches"])
+    c[k] = Math.max(0, Math.floor(Number(c[k]) || 0));
+  c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
+  c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  // Modo sozinha vale menos e divide o mesmo teto diário do jogo, para
+  // não virar máquina de estrela repetindo corrida contra o computador.
+  c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
+  c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
+  if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  return c;
+}
+const krSlotOf = (mode: string, role: string) =>
+  mode === "solo" ? (role === "child" ? "soloChild" : "soloParent") : "duo";
+function krRacer(id: string, name: string, emoji: string, color: string, cpu = false): any {
+  return {
+    id, name, emoji, color, cpu,
+    progress: 0, x: id === "parent" || id === "cpu2" ? 0.35 : -0.35, speed: 0,
+    item: null, spinUntil: 0, slowUntil: 0, starUntil: 0, turboUntil: 0,
+    finishedAt: null, place: null, lastAt: 0,
+  };
+}
+function krNewMatch(mode: string, startedBy: string, status: string): any {
+  const childName = (state.childName || "Exploradora").split(" ")[0];
+  const racers = mode === "solo"
+    ? [startedBy === "child"
+        ? krRacer("child", childName, "🦉", "#ff7a59")
+        : krRacer("parent", "Papai", "🐱", "#3aa0ff"),
+       ...KR_CPUS.map((c) => krRacer(c.id, c.name, c.emoji, c.color, true))]
+    : [krRacer("child", childName, "🦉", "#ff7a59"), krRacer("parent", "Papai", "🐱", "#3aa0ff")];
+  return {
+    id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+    mode, status, startedBy, humanRole: mode === "solo" ? startedBy : null,
+    startAt: status === "countdown" ? Date.now() + 4200 : null,
+    racers, bananas: [], seats: { child: null, parent: null },
+    winner: null, finishReason: null, starsAwarded: null,
+    lastEvent: { type: status === "countdown" ? "countdown" : "waiting", actor: startedBy, at: Date.now() },
+    rematchId: null, rematchOf: null, version: 1,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), finishedAt: null,
+  };
+}
+function krTouch(m: any) { m.version++; m.updatedAt = new Date().toISOString(); krSave(); }
+const krActive = (m: any) => Boolean(m && ["waiting", "countdown", "racing"].includes(m.status));
+function krFind(id: string): { slot: string; m: any } | null {
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = kartMatches[slot];
+    if (m && m.id === id) return { slot, m };
+  }
+  return null;
+}
+// A corrida que esta tela deve ver: primeiro a de pai e filha acontecendo,
+// senão a corrida sozinha de quem entrou, senão a última terminada dela.
+function krCurrent(role: string): { slot: string; m: any } | null {
+  const duo = kartMatches.duo;
+  if (krActive(duo)) return { slot: "duo", m: duo };
+  const mine = kartMatches[krSlotOf("solo", role)];
+  // Pódio da corrida com o pai não some porque existe uma corrida
+  // sozinha guardada de antes: ela espera a revanche ou nova chamada.
+  if (duo && duo.status === "finished" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000
+      && (!mine || !krActive(mine) || (mine.startAt || 0) < duo.finishedAt))
+    return { slot: "duo", m: duo };
+  if (krActive(mine)) return { slot: krSlotOf("solo", role), m: mine };
+  if (duo && duo.status === "finished" && (!mine || duo.updatedAt >= mine.updatedAt)) return { slot: "duo", m: duo };
+  if (mine) return { slot: krSlotOf("solo", role), m: mine };
+  if (duo) return { slot: "duo", m: duo };
+  return null;
+}
+function krPlaces(m: any) {
+  const done = m.racers.filter((r: any) => r.finishedAt).sort((a: any, b: any) => a.finishedAt - b.finishedAt);
+  done.forEach((r: any, i: number) => { r.place = i + 1; });
+  return done;
+}
+function krFinish(m: any, winner: string | null, reason: string) {
+  if (m.status === "finished") return;
+  m.status = "finished";
+  m.winner = winner;
+  m.finishReason = reason;
+  m.finishedAt = Date.now();
+  const cfg = krEnsureSettings();
+  if (reason === "won" && winner) {
+    cfg.matches++;
+    if (m.mode === "duo") {
+      if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    } else if (m.humanRole === "child" && winner === "child") {
+      cfg.soloWinsChild++;
+    }
+    // Estrelas uma vez por dia (America/Sao_Paulo), no mesmo teto para
+    // os dois modos. Pai correndo sozinho nunca mexe nas estrelas dela.
+    const childRaced = m.mode === "duo" || m.humanRole === "child";
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (childRaced && !state.blocked && cfg.lastAwardDate !== today) {
+      const play = m.mode === "duo" ? cfg.playStars : cfg.soloPlayStars;
+      const win = winner === "child" ? (m.mode === "duo" ? cfg.winStars : cfg.soloWinStars) : 0;
+      const amount = play + win;
+      cfg.lastAwardDate = today;
+      m.starsAwarded = { date: today, amount, play, win, mode: m.mode };
+      if (amount > 0) awardStars(amount);
+    }
+  }
+  save();
+}
+function krView(role: string, device = "", preferId = ""): any {
+  krEnsureSettings();
+  const cfg = state.kartGame;
+  const base: any = {
+    role, blocked: Boolean(state.blocked), serverNow: Date.now(),
+    childName: state.childName || "Exploradora",
+    wins: { child: cfg.winsChild, parent: cfg.winsParent, soloChild: cfg.soloWinsChild },
+    matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
+    soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
+    starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
+    lapLength: KR_LAP, laps: 3, match: null,
+  };
+  const cur = preferId ? krFind(preferId) : krCurrent(role);
+  if (!cur) return base;
+  const m = cur.m;
+  // Largada sincronizada: passado o horário combinado, a corrida vale.
+  if (m.status === "countdown" && m.startAt && Date.now() >= m.startAt) {
+    m.status = "racing";
+    m.lastEvent = { type: "go", actor: m.startedBy, at: Date.now() };
+    krTouch(m);
+  }
+  if (m.mode === "duo" && cgSeatConflict(m, role, device)) {
+    base.conflict = { role };
+    base.match = {
+      id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
+      startAt: m.startAt, winner: m.winner, finishReason: m.finishReason,
+      racers: [], bananas: [], lastEvent: m.lastEvent,
+      starsAwarded: m.starsAwarded, rematchId: m.rematchId, version: m.version,
+    };
+    return base;
+  }
+  if (device && krActive(m)) cgClaimSeat(m, role, device);
+  base.match = {
+    id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
+    humanRole: m.humanRole, startAt: m.startAt, winner: m.winner,
+    finishReason: m.finishReason, finishedAt: m.finishedAt,
+    racers: m.racers.map((r: any) => ({
+      id: r.id, name: r.name, emoji: r.emoji, color: r.color, cpu: r.cpu,
+      progress: Math.round(r.progress * 10) / 10, x: r.x, speed: r.speed,
+      item: r.item, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil,
+      starUntil: r.starUntil, turboUntil: r.turboUntil,
+      finishedAt: r.finishedAt, place: r.place,
+    })),
+    bananas: m.bananas.filter((b: any) => !b.used).map((b: any) => ({ id: b.id, progress: b.progress, x: b.x })),
+    lastEvent: m.lastEvent, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, version: m.version, updatedAt: m.updatedAt,
+  };
+  return base;
+}
+function krPickItem(m: any, racer: any): string {
+  // Quem está atrás tende a pegar item melhor, para a corrida ficar
+  // disputada até o fim. Quem lidera pega item de defesa.
+  const sorted = [...m.racers].sort((a: any, b: any) => b.progress - a.progress);
+  const rank = sorted.findIndex((r: any) => r.id === racer.id); // 0 = primeiro
+  const gap = sorted[0].progress - racer.progress;
+  const table: [string, number][] = rank === 0
+    ? [["banana", 45], ["turbo", 35], ["estrela", 20]]
+    : gap > 160
+      ? [["raio", 25], ["casquinha", 30], ["turbo", 25], ["estrela", 20]]
+      : [["casquinha", 35], ["turbo", 30], ["estrela", 15], ["banana", 20]];
+  let roll = Math.random() * 100;
+  for (const [item, weight] of table) { roll -= weight; if (roll <= 0) return item; }
+  return "turbo";
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -1060,7 +1263,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "som-pai-20261220", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "corrida-corujinha-20261220", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1411,6 +1614,197 @@ const server = Bun.serve({
         }
         bnTouch(m);
         return json(bnView(role, device));
+      }
+      return err("Não encontrado.", 404);
+    }
+
+    // --- Corrida da Corujinha: kart pai e filha + modo sozinha ---
+    if (path.startsWith("/api/kart")) {
+      cgSeen[role] = Date.now();
+      const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
+      if (path === "/api/kart" && method === "GET") return json(krView(role, device));
+      if (method !== "POST") return err("Não encontrado.", 404);
+      const found = body.matchId ? krFind(String(body.matchId)) : krCurrent(role);
+      const m = found ? found.m : null;
+      if (m && m.mode === "duo" && krActive(m) && cgSeatConflict(m, role, device))
+        return err(role === "parent"
+          ? "Os dois celulares estão logados como pai. Num deles, saia e entre com o código da exploradora."
+          : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
+      if (path === "/api/kart/start") {
+        const mode = body.mode === "solo" ? "solo" : "duo";
+        const slot = krSlotOf(mode, role);
+        const existing = kartMatches[slot];
+        if (krActive(existing)) return json(krView(role, device, existing.id));
+        // Sozinha larga na hora (contagem); pai e filha espera o outro entrar.
+        kartMatches[slot] = krNewMatch(mode, role, mode === "solo" ? "countdown" : "waiting");
+        cgClaimSeat(kartMatches[slot], role, device);
+        krSave();
+        return json(krView(role, device, kartMatches[slot].id));
+      }
+      if (!m) return err("Não há corrida acontecendo agora.", 409);
+      if (path === "/api/kart/join") {
+        if (m.mode !== "duo" || m.status !== "waiting") return err("Não há corrida esperando.", 409);
+        if (m.startedBy === role) return err("Esperando o outro piloto entrar.", 409);
+        cgClaimSeat(m, role, device);
+        m.status = "countdown";
+        m.startAt = Date.now() + 4200;
+        m.lastEvent = { type: "countdown", actor: role, at: Date.now() };
+        krTouch(m);
+        return json(krView(role, device, m ? m.id : ""));
+      }
+      if (path === "/api/kart/rematch") {
+        if (krActive(m) && m.rematchOf) return json(krView(role, device, m ? m.id : ""));
+        if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
+        if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
+        const next = krNewMatch(m.mode, role, "countdown");
+        next.rematchOf = m.id;
+        m.rematchId = next.id;
+        if (m.seats) next.seats = { ...m.seats };
+        kartMatches[found.slot] = next;
+        cgClaimSeat(next, role, device);
+        krSave();
+        return json(krView(role, device, next.id));
+      }
+      if (path === "/api/kart/quit") {
+        if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
+        if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
+        m.lastEvent = { type: "quit", actor: role, at: Date.now() };
+        krFinish(m, null, "quit");
+        krTouch(m);
+        return json(krView(role, device, m ? m.id : ""));
+      }
+      if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
+      const me = m.racers.find((r: any) => r.id === role);
+      if (!me) return err("Você não está nesta corrida.", 409);
+      if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
+      if (path === "/api/kart/pickup") {
+        if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
+        if (me.item) return json(krView(role, device, m ? m.id : ""));
+        me.item = krPickItem(m, me);
+        m.lastEvent = { type: "pickup", actor: role, item: me.item, at: Date.now() };
+        krTouch(m);
+        return json(krView(role, device, m ? m.id : ""));
+      }
+      if (path === "/api/kart/use") {
+        if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
+        const item = me.item;
+        if (!item || !KR_ITEMS.includes(item)) return err("Você ainda não pegou um item. Passe por cima de uma caixinha! 🎁", 409);
+        me.item = null;
+        const now = Date.now();
+        const others = m.racers.filter((r: any) => r.id !== role && !r.finishedAt);
+        if (item === "turbo") {
+          me.turboUntil = now + 2200;
+          m.lastEvent = { type: "turbo", actor: role, at: now };
+        } else if (item === "estrela") {
+          me.starUntil = now + 6000;
+          m.lastEvent = { type: "estrela", actor: role, at: now };
+        } else if (item === "banana") {
+          m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: Math.max(0, me.progress - 8), x: me.x, by: role, used: false });
+          m.lastEvent = { type: "banana", actor: role, at: now };
+        } else if (item === "casquinha") {
+          const ahead = others.filter((r: any) => r.progress > me.progress + 4)
+            .sort((a: any, b: any) => a.progress - b.progress)[0];
+          if (!ahead) {
+            m.lastEvent = { type: "casquinha-miss", actor: role, at: now };
+          } else if (ahead.starUntil > now) {
+            m.lastEvent = { type: "protected", actor: role, target: ahead.id, at: now };
+          } else {
+            const delay = Math.min(2500, Math.max(500, (ahead.progress - me.progress) / 30 * 1000));
+            ahead.spinUntil = now + delay + 1400;
+            ahead.spinFrom = now + delay;
+            m.lastEvent = { type: "casquinha", actor: role, target: ahead.id, at: now };
+          }
+        } else if (item === "raio") {
+          let hitAny = false;
+          for (const r of others) {
+            if (r.starUntil > now) continue;
+            r.slowUntil = now + 3000;
+            hitAny = true;
+          }
+          m.lastEvent = { type: hitAny ? "raio" : "protected", actor: role, at: now };
+        }
+        krTouch(m);
+        return json(krView(role, device, m ? m.id : ""));
+      }
+      if (path === "/api/kart/state") {
+        const now = Date.now();
+        if (m.status === "countdown" && m.startAt && now >= m.startAt) {
+          m.status = "racing";
+          m.lastEvent = { type: "go", actor: m.startedBy, at: now };
+        }
+        if (m.status === "racing") {
+          const prev = me.progress;
+          let progress = Math.min(KR_TOTAL, Math.max(0, Number(body.progress) || 0));
+          // Sanidade: o kart não teleporta. Queda de conexão pausa o
+          // aparelho, então não existe salto grande legítimo.
+          const dt = me.lastAt ? Math.min(5, (now - me.lastAt) / 1000) : 1;
+          progress = Math.min(progress, prev + 25 + dt * 48);
+          progress = Math.max(prev, progress);
+          me.progress = progress;
+          me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
+          me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
+          me.lastAt = now;
+          // Banana no caminho: escorrega, a não ser com a estrela ligada.
+          for (const b of m.bananas) {
+            if (b.used || b.by === role) continue;
+            if (prev < b.progress && progress >= b.progress && Math.abs(me.x - b.x) < 0.38) {
+              b.used = true;
+              if (me.starUntil > now) {
+                m.lastEvent = { type: "protected", actor: role, at: now };
+              } else {
+                me.spinUntil = now + 1400;
+                me.spinFrom = now;
+                m.lastEvent = { type: "slip", actor: role, at: now };
+              }
+            }
+          }
+          // Modo sozinha: os bichinhos do computador são simulados no
+          // aparelho de quem corre e registrados aqui para a chegada.
+          if (m.mode === "solo" && Array.isArray(body.cpus)) {
+            for (const c of body.cpus.slice(0, 3)) {
+              const cpu = m.racers.find((r: any) => r.id === String(c.id) && r.cpu);
+              if (!cpu || cpu.finishedAt) continue;
+              cpu.progress = Math.min(KR_TOTAL, Math.max(cpu.progress, Number(c.progress) || 0));
+              cpu.x = Math.min(1.7, Math.max(-1.7, Number(c.x) || 0));
+              cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
+              cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
+              if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)) {
+                m.lastEvent = { type: c.event.type, actor: cpu.id, target: c.event.target || null, at: now };
+                if (c.event.type === "banana")
+                  m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: Math.max(0, cpu.progress - 8), x: cpu.x, by: cpu.id, used: false });
+                if (c.event.type === "casquinha" && c.event.target === role && me.starUntil <= now) {
+                  me.spinUntil = now + 1900;
+                  me.spinFrom = now + 500;
+                }
+                if (c.event.type === "raio" && me.starUntil <= now) me.slowUntil = now + 3000;
+              }
+              if (cpu.progress >= KR_TOTAL && !cpu.finishedAt) cpu.finishedAt = now;
+            }
+          }
+          if (me.progress >= KR_TOTAL && !me.finishedAt) {
+            // Ninguém completa três voltas em segundos: protege a
+            // vitória e as estrelas de um aparelho com relógio errado.
+            if (m.startAt && now - m.startAt < 20000) {
+              me.progress = KR_TOTAL - 1;
+            } else {
+              me.finishedAt = now;
+            }
+          }
+          krPlaces(m);
+          const human = m.racers.find((r: any) => r.id === (m.mode === "solo" ? m.humanRole : role));
+          const firstDone = m.racers.filter((r: any) => r.finishedAt)
+            .sort((a: any, b: any) => a.finishedAt - b.finishedAt)[0];
+          if (m.mode === "duo" && firstDone) {
+            m.lastEvent = { type: "won", actor: firstDone.id, at: now };
+            krFinish(m, firstDone.id, "won");
+          } else if (m.mode === "solo" && human && (human.finishedAt || m.racers.every((r: any) => r.cpu ? r.finishedAt : true))) {
+            const winner = firstDone ? firstDone.id : human.id;
+            m.lastEvent = { type: "won", actor: winner, at: now };
+            krFinish(m, winner, "won");
+          }
+          krTouch(m);
+        }
+        return json(krView(role, device, m ? m.id : ""));
       }
       return err("Não encontrado.", 404);
     }
@@ -1768,6 +2162,13 @@ const server = Bun.serve({
           const cfg = bnEnsureSettings();
           cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.play) || 0)));
           cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.win) || 0)));
+        }
+        if (body.kartGameStars && typeof body.kartGameStars === "object") {
+          const cfg = krEnsureSettings();
+          cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.play) || 0)));
+          cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.win) || 0)));
+          cfg.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.soloPlay) || 0)));
+          cfg.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.soloWin) || 0)));
         }
         if (Array.isArray(body.rewards)) {
           const clean = body.rewards.slice(0, 12).map((r: any, i: number) => ({
