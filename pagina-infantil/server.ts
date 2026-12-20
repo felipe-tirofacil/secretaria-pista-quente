@@ -1744,73 +1744,6 @@ function tvNewCode(): string {
   while (tvRooms.has(code));
   return code;
 }
-
-// Sala não fica presa (20/12/2026): conexão ou partida antiga sem
-// ação por 15 minutos expira sozinha e libera a sala. Jogar sozinho
-// funciona mesmo com a criança conectada; só partida dos dois com
-// ação recente pede escolha (continuar, encerrar e jogar sozinho
-// ou esperar), sem botão morto.
-const TV_IDLE_MS = 15 * 60 * 1000;
-function tvAllMatches(): any[] {
-  const out: any[] = []; const seen = new Set<any>();
-  const push = (game: string, slot: string, m: any) => {
-    if (m && m.status && !seen.has(m)) { seen.add(m); out.push({ game, slot, m }); }
-  };
-  for (const slot of ["duo", "soloChild", "soloParent"]) {
-    for (const [game, all] of [["card", cardMatches], ["naval", navalMatches], ["kart", kartMatches]] as any[]) {
-      push(game, slot, all[slot]);
-      // Cópias com perfis separados guardam as partidas por perfil.
-      for (const b of Object.values(all)) if (b && typeof b === "object") push(game, slot, (b as any)[slot]);
-    }
-  }
-  return out;
-}
-const tvMatchActive = (m: any) => m && ["waiting", "placing", "playing", "countdown", "racing"].includes(m.status);
-const tvMatchAt = (m: any) => Date.parse(m?.updatedAt || 0) || 0;
-function tvLastActivity(room: any): number {
-  let last = Math.max(room?.lastActionAt || 0, room?.createdAt || 0);
-  for (const v of Object.values(room?.joinedAt || {})) last = Math.max(last, Number(v) || 0);
-  const slot = room?.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
-  for (const x of tvAllMatches()) if (x.slot === slot && tvMatchActive(x.m)) last = Math.max(last, tvMatchAt(x.m));
-  return last;
-}
-function tvEndMatches(slots?: string[]) {
-  let changed = false;
-  for (const { game, slot, m } of tvAllMatches()) {
-    if (slots && !slots.includes(slot)) continue;
-    if (!tvMatchActive(m)) continue;
-    m.status = "finished"; m.winner = m.winner || null;
-    if (game === "kart") m.finishedAt = Date.now();
-    m.updatedAt = new Date().toISOString(); m.version = (m.version || 0) + 1;
-    changed = true;
-  }
-  if (changed) { try { cgSave(); } catch {} try { bnSave(); } catch {} try { krSave(); } catch {} }
-  return changed;
-}
-function tvClearRoom(room: any, endMatches = false) {
-  if (endMatches) tvEndMatches();
-  room.joined = { child: false, parent: false };
-  room.joinedAt = {}; room.soloRole = null; room.waitingRole = null;
-  room.lastActionAt = Date.now(); room.createdAt = Date.now();
-  tvSave();
-}
-function tvExpireRoom(room: any) {
-  if (!room) return false;
-  const held = room.joined?.child || room.joined?.parent || room.soloRole || room.waitingRole;
-  if (!held) return false;
-  if (Date.now() - tvLastActivity(room) <= TV_IDLE_MS) return false;
-  tvClearRoom(room, true);
-  return true;
-}
-function tvRecentConflict(role: string, solo: boolean): any[] {
-  const now = Date.now();
-  return tvAllMatches().filter(({ slot, m }) => {
-    if (!tvMatchActive(m) || now - tvMatchAt(m) > TV_IDLE_MS) return false;
-    if (solo) return slot === "duo" || (slot !== "duo" && m.humanRole && m.humanRole !== role);
-    return slot !== "duo" && m.humanRole && m.humanRole !== role;
-  });
-}
-
 // Conexão contínua da televisão (20/12/2026): em vez de a TV
 // consultar de tempos em tempos e o kart pular de quadro em quadro, o
 // servidor empurra o estado público a cada sincronização dos
@@ -1828,14 +1761,13 @@ function tvBroadcast() {
   }
 }
 function tvPublicState(room: any): any {
-  tvExpireRoom(room);
   const slot = room.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
   const kart = kartMatches[slot];
   const naval = navalMatches[slot];
   const card = cardMatches[slot];
   return {
     code: room.code, joined: room.joined, soloRole: room.soloRole || null,
-    waitingRole: room.waitingRole || null, lastActionAt: room.lastActionAt || null, childName: state.childName || "Exploradora",
+    waitingRole: room.waitingRole || null, childName: state.childName || "Exploradora",
     soundOn: state.soundOn !== false, voiceEnabled: state.voiceEnabled !== false,
     serverNow: Date.now(),
     kart: kart ? { id: kart.id, updatedAt: kart.updatedAt, mode: kart.mode, humanRole: kart.humanRole || null, status: kart.status, track: kart.track, startAt: kart.startAt,
@@ -1867,7 +1799,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-controle-deitado-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-fluida-restaurada-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1948,7 +1880,7 @@ const server = Bun.serve({
     if (path === "/api/tv/create" && method === "POST") {
       for (const [k, r] of tvRooms) if (Date.now() - r.createdAt > 6 * 3600 * 1000) tvRooms.delete(k);
       const code = tvNewCode();
-      tvRooms.set(code, { code, createdAt: Date.now(), lastActionAt: Date.now(), joinedAt: {}, joined: { child: false, parent: false }, soloRole: null, waitingRole: null }); tvSave();
+      tvRooms.set(code, { code, createdAt: Date.now(), joined: { child: false, parent: false } }); tvSave();
       return json({ code });
     }
     if (path === "/api/tv/state" && method === "GET") {
@@ -1981,64 +1913,23 @@ const server = Bun.serve({
         "Cache-Control": "no-store", "Connection": "keep-alive",
         "X-Accel-Buffering": "no", ...SECURITY_HEADERS } });
     }
-        if (path === "/api/tv/reset" && method === "POST") {
-      const room = tvRooms.get(tvNorm(body.code));
-      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
-      tvClearRoom(room, true); tvBroadcast();
-      return json({ ok: true, code: room.code, joined: room.joined });
-    }
     if (!role) return err("Faça login para continuar.", 401);
     if (path === "/api/tv/join" && method === "POST") {
       const room = tvRooms.get(tvNorm(body.code));
       if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
-      tvExpireRoom(room);
-      const tvRole = role === "parent" ? "parent" : "child";
-      const solo = Boolean(body.solo);
-      const force = Boolean(body.force);
-      const conflict = tvRecentConflict(tvRole, solo);
-      if (conflict.length && !force) {
-        return json({ ok: false, conflict: true, code: room.code, joined: room.joined,
-          message: "Tem uma partida em andamento na televisão. O que você quer fazer?" });
+      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now();
+      let waiting = false;
+      if (body.solo) {
+        if (!room.soloRole || room.soloRole === role) room.soloRole = role;
+        else { room.waitingRole = role; waiting = true; }
+      } else if (room.soloRole && room.soloRole !== role) {
+        // Outro entrou durante a partida sozinha: não quebra, espera a próxima.
+        room.waitingRole = role; waiting = true;
+      } else if (room.soloRole === role) {
+        room.soloRole = null; // entrou a dois: sala volta a ser dos dois
       }
-      if (conflict.length && force) {
-        // Encerrar e jogar do seu jeito: só encerra a partida que
-        // segurava a sala, sem mexer em placar nem progresso.
-        tvEndMatches([...new Set(conflict.map((c: any) => c.slot))]);
-        room.waitingRole = null;
-      }
-      // Partida antiga/aberta sem ação recente não segura ninguém.
-      if (solo) {
-        const stale = tvAllMatches().filter(({ slot, m }) => tvMatchActive(m) &&
-          (slot === "duo" || (m.humanRole && m.humanRole !== tvRole)) &&
-          Date.now() - tvMatchAt(m) > TV_IDLE_MS);
-        if (stale.length) tvEndMatches([...new Set(stale.map((c: any) => c.slot))]);
-        room.soloRole = tvRole; room.waitingRole = null;
-      } else {
-        room.soloRole = null; room.waitingRole = null;
-      }
-      room.joined[tvRole] = true;
-      room.joinedAt = { ...(room.joinedAt || {}), [tvRole]: Date.now() };
-      room.lastActionAt = Date.now(); room.createdAt = Date.now();
       tvSave(); tvBroadcast();
-      return json({ ok: true, code: room.code, joined: room.joined, solo: room.soloRole === tvRole, waiting: false });
-    }
-    if (path === "/api/tv/end" && method === "POST") {
-      const room = tvRooms.get(tvNorm(body.code));
-      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
-      tvClearRoom(room, true); tvBroadcast();
-      return json({ ok: true, code: room.code, joined: room.joined });
-    }
-    if (path === "/api/tv/leave" && method === "POST") {
-      const room = tvRooms.get(tvNorm(body.code));
-      if (room) {
-        const tvRole = role === "parent" ? "parent" : "child";
-        room.joined[tvRole] = false;
-        if (room.joinedAt) delete room.joinedAt[tvRole];
-        if (room.soloRole === tvRole) room.soloRole = null;
-        if (room.waitingRole === tvRole) room.waitingRole = null;
-        room.lastActionAt = Date.now(); tvSave(); tvBroadcast();
-      }
-      return json({ ok: true });
+      return json({ ok: true, code: room.code, joined: room.joined, solo: room.soloRole === role, waiting });
     }
     if (path === "/api/me" && method === "GET") return json({ role });
     if (path === "/api/state" && method === "GET") return json({ role, state });
@@ -2418,7 +2309,8 @@ const server = Bun.serve({
       if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
       if (path === "/api/kart/pickup") {
         if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
-        if (me.item) { tvBroadcast(); return json(krView(role, device, m ? m.id : "")); }
+        if (me.item) tvBroadcast();
+        return json(krView(role, device, m ? m.id : ""));
         me.item = krPickItem(m, me);
         m.lastEvent = { type: "pickup", actor: role, item: me.item, at: Date.now() };
         krTouch(m);
@@ -2496,11 +2388,6 @@ const server = Bun.serve({
           me.progress = progress;
           me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
           me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
-          me.steer = Math.min(1, Math.max(-1, Number(body.steer) || 0));
-          me.drifting = Boolean(body.drifting);
-          me.slip = Math.min(1, Math.max(-1, Number(body.slip) || 0));
-          me.driftLevel = Math.min(2, Math.max(0, Number(body.driftLevel) || 0));
-          me.boost = Boolean(body.boost);
           me.lastAt = now;
           // Banana no caminho: escorrega, a não ser com a estrela ligada.
           for (const b of m.bananas) {
@@ -2934,12 +2821,6 @@ const server = Bun.serve({
     // --- Somente pai ---
     if (path.startsWith("/api/parent/")) {
       if (role !== "parent") return err("Esta área é só do pai.", 403);
-
-      if (path === "/api/parent/tv-reset") {
-        for (const room of tvRooms.values()) tvClearRoom(room, true);
-        tvBroadcast();
-        return json({ ok: true });
-      }
 
       if (path === "/api/parent/approve") {
         if (body.archiveId) {
