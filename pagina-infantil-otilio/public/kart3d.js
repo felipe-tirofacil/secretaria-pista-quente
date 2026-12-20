@@ -37,6 +37,9 @@
     cidade:   { r: 98,  a1: 24, f1: 3, p1: 0.2, a2: 10, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30] },
     fazenda:  { r: 106, a1: 16, f1: 2, p1: 2.4, a2: 12, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45] },
     floresta: { r: 100, a1: 21, f1: 3, p1: 1.5, a2: 9,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30] },
+    neve:     { r: 102, a1: 18, f1: 2, p1: 1.2, a2: 11, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36] },
+    deserto:  { r: 108, a1: 22, f1: 3, p1: 2.8, a2: 7,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32] },
+    tesouro:  { r: 99,  a1: 20, f1: 2, p1: 0.1, a2: 13, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34] },
   };
   function shape() { return TRACK_SHAPE[currentTrack] || TRACK_SHAPE.praia; }
   // Linha central da pista: volta fechada com curvas variadas e sobe e
@@ -91,6 +94,7 @@
   }
 
   var THREE = null, loading = null;
+  var texAniso = 4; // televisão usa 1: textura leve no TV Box fraco
   function loadThree() {
     if (THREE) return Promise.resolve(THREE);
     if (!loading) loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; });
@@ -103,7 +107,7 @@
     draw(cv.getContext("2d"), w, h);
     var tex = new THREE.CanvasTexture(cv);
     tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = 4;
+    tex.anisotropy = texAniso;
     tex.colorSpace = THREE.SRGBColorSpace;
     return tex;
   }
@@ -186,6 +190,21 @@
       sea: "#2e8c5a", sea2: "#25734a", ground: 0xa8d8a0, meadow: 0xd8f7c8, pond: 0x2ac8d8, pondEm: 0x0a5a66,
       shoulder: 0xb8d888, bridge: 0xd8b898, rail: 0x6a4a2e, bg: 0x9fe0cc,
       hemiSky: 0xd8ffe8, hemiGround: 0x7ab86a, hemiInt: 1.0, sunInt: 1.7, sunColor: 0xfff8d8 },
+    neve:     { fog: 0xd8ecfa, fogNear: 170, fogFar: 600, sky: ["#6fb7e8", "#a8d8f7", "#e2f2ff", "#ffffff"],
+      sun: ["rgba(255,250,225,1)", "rgba(255,240,190,.95)", "rgba(255,240,190,0)"], cloud: 0xffffff, cloudOp: 0.95,
+      sea: "#bfe2f2", sea2: "#a5d2ec", ground: 0xffffff, meadow: 0xeaf6ff, pond: 0x9ad8f2, pondEm: 0x3a7ba8,
+      shoulder: 0xffffff, bridge: 0xd8ecfa, rail: 0x5a7a94, bg: 0xcfeaff,
+      hemiSky: 0xeaf6ff, hemiGround: 0xd8ecfa, hemiInt: 1.1, sunInt: 1.7, sunColor: 0xfff6e0 },
+    deserto:  { fog: 0xf7d9ae, fogNear: 180, fogFar: 620, sky: ["#7a5aa8", "#e88a5a", "#ffb36b", "#ffe3ae"],
+      sun: ["rgba(255,214,140,1)", "rgba(255,170,90,.95)", "rgba(255,150,80,0)"], cloud: 0xffd9b8, cloudOp: 0.85,
+      sea: "#e8b878", sea2: "#dba45e", ground: 0xf2cf9a, meadow: 0xecc088, pond: 0x2ac8d8, pondEm: 0x0a5a66,
+      shoulder: 0xecc088, bridge: 0xe8c898, rail: 0x8a5a36, bg: 0xf7c98e,
+      hemiSky: 0xffe3c2, hemiGround: 0xd8a468, hemiInt: 1.05, sunInt: 1.9, sunColor: 0xffdfae },
+    tesouro:  { fog: 0xbfeef2, fogNear: 180, fogFar: 620, sky: ["#1f9dc8", "#5fcbe8", "#b8f0f2", "#eafffb"],
+      sun: ["rgba(255,248,200,1)", "rgba(255,230,130,.95)", "rgba(255,220,100,0)"], cloud: 0xffffff, cloudOp: 1,
+      sea: "#12b5c8", sea2: "#0d9db4", ground: 0xffffff, meadow: 0xc8f2d8, pond: 0x19c8e6, pondEm: 0x0a5a66,
+      shoulder: 0xffffff, bridge: 0xffffff, rail: 0x7c4f2e, bg: 0x8fe8f2,
+      hemiSky: 0xd8fbff, hemiGround: 0xf6d488, hemiInt: 1.08, sunInt: 1.95, sunColor: 0xfff2d8 },
   };
   function buildWorld(scene, track) {
     var TH = TRACK_THEMES[track] || TRACK_THEMES.praia;
@@ -570,7 +589,7 @@
   }
 
   function buildThemeScenery(scene, rnd, track) {
-    var accent = track === "cidade" ? 0x7c4dff : track === "fazenda" ? 0xef476f : 0x2ec4a6;
+    var accent = track === "cidade" ? 0x7c4dff : track === "fazenda" ? 0xef476f : track === "neve" ? 0x3aa0ff : track === "deserto" ? 0xff8a3d : track === "tesouro" ? 0xffc531 : 0x2ec4a6;
     var gantryLights = buildCommonScenery(scene, rnd, accent);
     var spinners = [], twinkles = [];
     var i, s, side, p;
@@ -891,6 +910,127 @@
         animal.rotation.y = rnd() * Math.PI * 2;
         animal.scale.setScalar(0.95 + rnd() * 0.5);
         scene.add(animal);
+      }
+
+    } else if (track === "neve" || track === "deserto" || track === "tesouro") {
+      // Pistas novas: neve e montanha, deserto e cânion, ilha do
+      // tesouro. Cenário próprio e detalhado dos dois lados, objetos
+      // repetidos instanciados. Arte toda nossa.
+      var trunkG = new THREE.CylinderGeometry(0.24, 0.42, 3.6, 7); trunkG.translate(0, 1.8, 0);
+      if (track === "neve") {
+        [[-350,-220,160,88],[370,-160,175,96],[345,260,155,80],[-380,205,180,92],[40,-430,195,104],[-90,425,185,88]].forEach(function(hs){
+          var mt = new THREE.Mesh(new THREE.ConeGeometry(hs[2], hs[3], 11), lam(0xeaf6ff,{flatShading:true}));
+          mt.position.set(hs[0], GROUND_Y + hs[3]/2 - 4, hs[1]); scene.add(mt);
+          var capTop = new THREE.Mesh(new THREE.ConeGeometry(hs[2]*0.42, hs[3]*0.42, 11), lam(0xffffff,{flatShading:true}));
+          capTop.position.set(hs[0], GROUND_Y + hs[3]*0.79 - 4, hs[1]); scene.add(capTop);
+        });
+        var trunks=[], pines=[], snowCaps=[], snowBalls=[];
+        for (i=0;i<96;i++){ var nsp=spot(i,96,1.5,3.2); var nsc=0.85+rnd()*1.0;
+          trunks.push({x:nsp.p.x,y:GROUND_Y,z:nsp.p.z,scale:nsc});
+          pines.push({x:nsp.p.x,y:GROUND_Y+5.6*nsc,z:nsp.p.z,scale:nsc,color:[0x1f6a4a,0x277a55,0x1a5c40][i%3]});
+          snowCaps.push({x:nsp.p.x,y:GROUND_Y+8.1*nsc,z:nsp.p.z,scale:nsc});
+        }
+        addInstances(scene,trunkG,lam(0x6a4a2e,{flatShading:true}),trunks);
+        addInstances(scene,new THREE.ConeGeometry(2.3,6.2,9),lam(0xffffff,{flatShading:true}),pines);
+        addInstances(scene,new THREE.ConeGeometry(1.15,2.4,9),lam(0xffffff,{flatShading:true}),snowCaps);
+        for (i=0;i<16;i++){ var ssp2=spot(i,16,1.45,2.3); var sm=new THREE.Group();
+          [[1.05,0.95],[0.78,2.35],[0.55,3.5]].forEach(function(b){ var ball=new THREE.Mesh(new THREE.SphereGeometry(b[0],12,10),lam(0xffffff)); ball.position.y=b[1]; sm.add(ball); });
+          var carrot=new THREE.Mesh(new THREE.ConeGeometry(0.16,0.75,8),lam(0xff7a2e)); carrot.rotation.x=Math.PI/2; carrot.position.set(0,3.5,0.72); sm.add(carrot);
+          [-1,1].forEach(function(sd){ var eye=new THREE.Mesh(new THREE.SphereGeometry(0.09,8,6),lam(0x20242c)); eye.position.set(sd*0.2,3.72,0.48); sm.add(eye);
+            var arm=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.07,1.5,6),lam(0x6a4a2e)); arm.position.set(sd*1.05,2.6,0); arm.rotation.z=sd*1.05; sm.add(arm); });
+          var scarf2=new THREE.Mesh(new THREE.TorusGeometry(0.55,0.16,8,16),lam([0xff5d8f,0x3aa0ff,0x2ec4a6][i%3])); scarf2.rotation.x=Math.PI/2; scarf2.position.y=3.02; sm.add(scarf2);
+          sm.position.set(ssp2.p.x,GROUND_Y,ssp2.p.z); sm.rotation.y=Math.atan2(-ssp2.side*ssp2.p.r.x,-ssp2.side*ssp2.p.r.z); sm.scale.setScalar(0.85+rnd()*0.5); scene.add(sm);
+        }
+        for (i=0;i<7;i++){ var isp=spot(i*2+1,15,2.0,2.7); var ig=new THREE.Group();
+          var dome=new THREE.Mesh(new THREE.SphereGeometry(3.4,16,10,0,Math.PI*2,0,Math.PI/2),lam(0xf4fbff,{flatShading:true})); ig.add(dome);
+          var door=new THREE.Mesh(new THREE.BoxGeometry(1.5,1.7,1.8),lam(0xd8ecfa)); door.position.set(0,0.85,3.1); ig.add(door);
+          var hole=new THREE.Mesh(new THREE.CircleGeometry(0.62,14),lam(0x2a4a66)); hole.position.set(0,0.85,4.02); ig.add(hole);
+          ig.position.set(isp.p.x,GROUND_Y,isp.p.z); ig.rotation.y=Math.atan2(-isp.side*isp.p.r.x,-isp.side*isp.p.r.z); scene.add(ig);
+        }
+        var flakes=[]; for(i=0;i<240;i++){ var fsp3=spot(i,240,1.25,3.4); flakes.push(fsp3.p.x,GROUND_Y+1+rnd()*9,fsp3.p.z); }
+        var flakeGeo=new THREE.BufferGeometry(); flakeGeo.setAttribute("position",new THREE.Float32BufferAttribute(flakes,3));
+        var snowPts=new THREE.Points(flakeGeo,new THREE.PointsMaterial({color:0xffffff,size:0.5,transparent:true,opacity:0.95,depthWrite:false}));
+        scene.add(snowPts); twinkles.push({mat:snowPts.material,base:0.9,amp:0.3,speed:1.4});
+        [["NEVE","#3a7bd8"],["LAGO GELADO","#2a9dc8"],["ATALHO","#7c4dff"]].forEach(function(nm,ni){
+          var nsp2=spot(ni*3+1,11,1.42,1.55); var nsign=new THREE.Group();
+          var npost=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,3.2,7),lam(0x6a4a2e)); npost.position.y=1.6; nsign.add(npost);
+          var nboard=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.35,0.22),lam(0xffffff,{map:textSignTex(nm[0],nm[1],"#ffffff")})); nboard.position.y=3.3; nsign.add(nboard);
+          nsign.position.set(nsp2.p.x,nsp2.p.y-0.7,nsp2.p.z); nsign.rotation.y=Math.atan2(-nsp2.side*nsp2.p.r.x,-nsp2.side*nsp2.p.r.z); scene.add(nsign);
+        });
+      } else if (track === "deserto") {
+        [[-360,-215,170,72],[380,-155,185,82],[350,260,160,66],[-385,205,190,78],[45,-435,200,88],[-95,430,190,74]].forEach(function(hs,hi){
+          var mesa=new THREE.Mesh(new THREE.CylinderGeometry(hs[2]*0.62,hs[2],hs[3],9),lam([0xc96f3f,0xb85c34,0xd9824e][hi%3],{flatShading:true}));
+          mesa.position.set(hs[0],GROUND_Y+hs[3]/2-4,hs[1]); scene.add(mesa);
+          var mesaTop=new THREE.Mesh(new THREE.CylinderGeometry(hs[2]*0.66,hs[2]*0.66,4,9),lam(0xe89a5a,{flatShading:true}));
+          mesaTop.position.set(hs[0],GROUND_Y+hs[3]-2,hs[1]); scene.add(mesaTop);
+        });
+        var cactusTrunks=[], cactusArms=[], rocks=[], bones=[];
+        for (i=0;i<80;i++){ var dsp=spot(i,80,1.45,3.1); var dsc=0.8+rnd()*1.1;
+          cactusTrunks.push({x:dsp.p.x,y:GROUND_Y+2.1*dsc,z:dsp.p.z,scale:dsc,color:[0x2e9d5a,0x35b56a,0x27854e][i%3]});
+          cactusArms.push({x:dsp.p.x+0.95*dsc,y:GROUND_Y+2.5*dsc,z:dsp.p.z,scale:dsc,color:[0x2e9d5a,0x35b56a][i%2]});
+          cactusArms.push({x:dsp.p.x-0.95*dsc,y:GROUND_Y+1.9*dsc,z:dsp.p.z,scale:dsc*0.85,color:[0x35b56a,0x27854e][i%2]});
+        }
+        addInstances(scene,new THREE.CapsuleGeometry(0.55,3.2,4,10),lam(0xffffff,{flatShading:true}),cactusTrunks);
+        addInstances(scene,new THREE.CapsuleGeometry(0.34,1.4,4,9),lam(0xffffff,{flatShading:true}),cactusArms);
+        for (i=0;i<90;i++){ var rsp=spot(i,90,1.35,3.2); rocks.push({x:rsp.p.x,y:GROUND_Y+0.5,z:rsp.p.z,yaw:rnd()*3,scale:0.5+rnd()*1.5,color:[0xc96f3f,0xa85a36,0xe0a06a,0x8a6a52][i%4]}); }
+        addInstances(scene,new THREE.DodecahedronGeometry(1.05,0),lam(0xffffff,{flatShading:true}),rocks);
+        for (i=0;i<12;i++){ var osp=spot(i,12,1.9,2.6); var oasis=new THREE.Group();
+          var pool=new THREE.Mesh(new THREE.CircleGeometry(4.6,20),lam(0x2ac8d8,{emissive:0x0a4a66})); pool.rotation.x=-Math.PI/2; pool.position.y=0.14; oasis.add(pool);
+          for(var pi2=0;pi2<4;pi2++){ var pa=pi2/4*Math.PI*2+rnd(); var palm=new THREE.Group();
+            var ptrunk=new THREE.Mesh(new THREE.CylinderGeometry(0.2,0.34,5.6,7),lam(0x8a5a36)); ptrunk.position.y=2.8; ptrunk.rotation.z=0.16; palm.add(ptrunk);
+            for(var lf=0;lf<6;lf++){ var leaf=new THREE.Mesh(new THREE.ConeGeometry(0.5,3.6,6),lam(0x2e9d5a,{flatShading:true}));
+              leaf.position.set(Math.cos(lf)*1.3,5.9,Math.sin(lf)*1.3); leaf.rotation.set(Math.sin(lf)*1.15,0,-Math.cos(lf)*1.15); palm.add(leaf); }
+            palm.position.set(Math.cos(pa)*5.2,0,Math.sin(pa)*5.2); oasis.add(palm); }
+          oasis.position.set(osp.p.x,GROUND_Y,osp.p.z); scene.add(oasis);
+        }
+        [["DESERTO","#c96f3f"],["CÂNION","#a85a36"],["OÁSIS","#2a9dc8"]].forEach(function(nm,ni){
+          var nsp3=spot(ni*3+2,11,1.42,1.55); var nsign2=new THREE.Group();
+          var npost2=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,3.2,7),lam(0x6a4a2e)); npost2.position.y=1.6; nsign2.add(npost2);
+          var nboard2=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.35,0.22),lam(0xffffff,{map:textSignTex(nm[0],nm[1],"#fff8e0")})); nboard2.position.y=3.3; nsign2.add(nboard2);
+          nsign2.position.set(nsp3.p.x,nsp3.p.y-0.7,nsp3.p.z); nsign2.rotation.y=Math.atan2(-nsp3.side*nsp3.p.r.x,-nsp3.side*nsp3.p.r.z); scene.add(nsign2);
+        });
+      } else {
+        // Ilha do tesouro: corais, conchas, palmeiras, barco pirata nosso,
+        // baú do tesouro, moedas douradas e cachoeira.
+        var corals=[], shells=[], coins=[];
+        for (i=0;i<90;i++){ var tsp3=spot(i,90,1.4,3.0); corals.push({x:tsp3.p.x,y:GROUND_Y+0.9,z:tsp3.p.z,rz:(rnd()-0.5)*0.6,scale:0.7+rnd()*1.2,color:[0xff7a9c,0xff8a3d,0x9b5de5,0x2ec4a6][i%4]}); }
+        addInstances(scene,new THREE.ConeGeometry(0.55,2.2,7),lam(0xffffff,{flatShading:true}),corals);
+        for (i=0;i<80;i++){ var ssp3=spot(i,80,1.32,2.5); shells.push({x:ssp3.p.x,y:GROUND_Y+0.32,z:ssp3.p.z,yaw:rnd()*3,scale:0.6+rnd(),color:[0xffe3ec,0xfff1c8,0xd8f4ff][i%3]}); }
+        addInstances(scene,new THREE.SphereGeometry(0.62,10,7,0,Math.PI*2,0,Math.PI/2),lam(0xffffff,{flatShading:true}),shells);
+        for (i=0;i<70;i++){ var csp2=spot(i,70,1.38,2.2); coins.push({x:csp2.p.x,y:GROUND_Y+0.55,z:csp2.p.z,yaw:rnd()*3,scale:0.7+rnd()*0.7}); }
+        addInstances(scene,new THREE.CylinderGeometry(0.5,0.5,0.12,14),lam(0xffc531,{flatShading:true,emissive:0x664d00}),coins);
+        var ptrunks=[], pleaves=[];
+        for (i=0;i<64;i++){ var psp=spot(i,64,1.55,3.1); var psc=0.85+rnd()*0.8;
+          ptrunks.push({x:psp.p.x,y:GROUND_Y,z:psp.p.z,rz:0.14,scale:psc});
+          for(var lf2=0;lf2<5;lf2++) pleaves.push({x:psp.p.x+Math.cos(lf2*1.26)*1.5*psc,y:GROUND_Y+6.1*psc,z:psp.p.z+Math.sin(lf2*1.26)*1.5*psc,rz:Math.cos(lf2*1.26)*1.1,rx:-Math.sin(lf2*1.26)*1.1,scale:psc,color:[0x2e9d5a,0x35b56a][lf2%2]});
+        }
+        var palmTrunkG=new THREE.CylinderGeometry(0.2,0.36,6.2,7); palmTrunkG.translate(0,3.1,0);
+        addInstances(scene,palmTrunkG,lam(0x8a5a36,{flatShading:true}),ptrunks);
+        addInstances(scene,new THREE.ConeGeometry(0.55,3.8,6),lam(0xffffff,{flatShading:true}),pleaves);
+        // Barco pirata nosso, ancorado ao fundo.
+        var ship=new THREE.Group();
+        var hull=new THREE.Mesh(new THREE.BoxGeometry(20,5.5,7),lam(0x7c4f2e,{flatShading:true})); hull.position.y=2.6; ship.add(hull);
+        var bow=new THREE.Mesh(new THREE.ConeGeometry(3.6,9,4),lam(0x8a5a36,{flatShading:true})); bow.rotation.z=-Math.PI/2; bow.rotation.y=Math.PI/4; bow.position.set(13.5,2.6,0); ship.add(bow);
+        [-5,3].forEach(function(mx){ var mast=new THREE.Mesh(new THREE.CylinderGeometry(0.32,0.42,17,8),lam(0x6a4a2e)); mast.position.set(mx,12,0); ship.add(mast);
+          var sail=new THREE.Mesh(new THREE.PlaneGeometry(7.5,8.5),lam(0xfff6e8,{side:THREE.DoubleSide})); sail.position.set(mx,13.5,0.4); ship.add(sail);
+          var flag2=new THREE.Mesh(new THREE.BoxGeometry(3.4,2,0.12),lam(0x263238)); flag2.position.set(mx+1.8,20.6,0); ship.add(flag2); });
+        var cabin=new THREE.Mesh(new THREE.BoxGeometry(5.5,4.2,6.2),lam(0x9a653f,{flatShading:true})); cabin.position.set(-8.5,7.4,0); ship.add(cabin);
+        ship.position.set(-285,GROUND_Y+0.5,-235); ship.rotation.y=0.7; scene.add(ship);
+        // Baús do tesouro abertos com moedas.
+        for (i=0;i<10;i++){ var bsp=spot(i,10,1.6,2.3); var chest=new THREE.Group();
+          var cbox=new THREE.Mesh(new THREE.BoxGeometry(2.5,1.4,1.7),lam(0x7c4f2e,{flatShading:true})); cbox.position.y=0.7; chest.add(cbox);
+          var lid=new THREE.Mesh(new THREE.CylinderGeometry(0.88,0.88,2.5,10,1,false,0,Math.PI),lam(0x8a5a36,{flatShading:true}));
+          lid.rotation.z=Math.PI/2; lid.rotation.y=Math.PI/2; lid.position.set(0,1.45,-0.85); lid.rotation.x=-0.9; chest.add(lid);
+          var gold=new THREE.Mesh(new THREE.SphereGeometry(0.95,12,8),lam(0xffc531,{emissive:0x664d00,flatShading:true}));
+          gold.scale.set(1.15,0.5,0.75); gold.position.y=1.5; chest.add(gold);
+          chest.position.set(bsp.p.x,GROUND_Y,bsp.p.z); chest.rotation.y=Math.atan2(-bsp.side*bsp.p.r.x,-bsp.side*bsp.p.r.z); scene.add(chest);
+        }
+        [["TESOURO","#c98a1e"],["CORAL","#ff7a9c"],["ATALHO","#2a9dc8"]].forEach(function(nm,ni){
+          var nsp4=spot(ni*3+1,11,1.42,1.55); var nsign3=new THREE.Group();
+          var npost3=new THREE.Mesh(new THREE.CylinderGeometry(0.12,0.15,3.2,7),lam(0x6a4a2e)); npost3.position.y=1.6; nsign3.add(npost3);
+          var nboard3=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.35,0.22),lam(0xffffff,{map:textSignTex(nm[0],nm[1],"#ffffff")})); nboard3.position.y=3.3; nsign3.add(nboard3);
+          nsign3.position.set(nsp4.p.x,nsp4.p.y-0.7,nsp4.p.z); nsign3.rotation.y=Math.atan2(-nsp4.side*nsp4.p.r.x,-nsp4.side*nsp4.p.r.z); scene.add(nsign3);
+        });
       }
     } else {
       // Floresta encantada: árvores grandes, cogumelos, flores,
@@ -1496,7 +1636,7 @@
     var dark = color.clone().multiplyScalar(0.68);
     var light = color.clone().lerp(new THREE.Color(0xffffff), 0.35);
     var character = racer.character || animalOf(racer.emoji);
-    var doll = character === "eu" || character === "boneco";
+    var doll = character === "eu" || character === "boneco" || character === "pai";
     var av = racer.avatar || {};
     var animal = ANIMAL[character] ? character : "gato";
     var skin = doll
@@ -1505,6 +1645,7 @@
           outfit: DOLL_OUTFIT[av.outfitColor] || 0xff5d8f }
       : ANIMAL[animal];
     if (character === "boneco") skin = { fur: 0xf7cfa5, belly: 0xf7cfa5, outfit: 0x3aa0ff };
+    if (character === "pai") skin.outfit = DOLL_OUTFIT[av.outfitColor] || 0x3aa0ff;
     var g = new THREE.Group();
     var body = new THREE.Group();
     g.add(body);
@@ -1762,8 +1903,18 @@
           head.add(sidePanel);
         });
       }
-      // Acessorio que ela escolheu no avatar.
-      var acc = character === "eu" ? (av.accessory || "") : "";
+      if (character === "pai" && av.beard) {
+        var beard = new THREE.Mesh(new THREE.SphereGeometry(0.46, 13, 10), hairMat);
+        beard.scale.set(0.95, 0.85, 0.62);
+        beard.position.set(0, -0.34, 0.3);
+        head.add(beard);
+        var moustache = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), hairMat);
+        moustache.scale.set(1.5, 0.5, 0.6);
+        moustache.position.set(0, -0.16, 0.54);
+        head.add(moustache);
+      }
+      // Acessorio que ela escolheu no avatar, ou o do papai/mamae.
+      var acc = (character === "eu" || character === "pai") ? (av.accessory || "") : "";
       if (acc === "laco") {
         var bow2 = new THREE.Group();
         [-1, 1].forEach(function (sd) {
@@ -1793,6 +1944,11 @@
         var top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.5, 16), lam(0xff5d8f));
         top.position.y = 0.68;
         head.add(top);
+      } else if (acc === "bone") {
+        var capTop2 = new THREE.Mesh(new THREE.SphereGeometry(0.6, 14, 9, 0, Math.PI * 2, 0, Math.PI * 0.52), lam(0x3aa0ff, { flatShading: true }));
+        capTop2.position.set(0, 0.16, -0.02); head.add(capTop2);
+        var brim3 = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.09, 0.62), lam(0x1c6fc4, { flatShading: true }));
+        brim3.position.set(0, 0.3, 0.72); head.add(brim3);
       } else if (acc === "oculos") {
         [-1, 1].forEach(function (sd) {
           var ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 18), lam(0x7c4dff));
@@ -2152,28 +2308,57 @@
 
   // ---------- Cena da corrida ----------
   var view = null;
-  function ensureView(canvas, track) {
+  function ensureView(canvas, track, quality) {
     track = TRACK_SHAPE[track] ? track : "praia";
-    if (view && view.canvas === canvas && view.track === track) return view;
+    quality = quality === "tv" ? "tv" : "normal";
+    if (view && view.canvas === canvas && view.track === track && view.quality === quality) return view;
     currentTrack = track;
     disposeView();
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
-    renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
+    // Televisão/TV Box fraco: sem antialias e resolução interna baixa
+    // (a imagem estica para preencher); celular mantém o capricho.
+    texAniso = 4;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); // PC bom nitido; TV Box fraco alivia na resolucao adaptativa
+    renderer.setPixelRatio(quality === "tv" ? Math.min(1.5, window.devicePixelRatio || 1) : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
     scene.background = new THREE.Color(TH.bg);
-    var camera = new THREE.PerspectiveCamera(67, 0.6, 0.1, 900);
+    var camera = new THREE.PerspectiveCamera(67, 0.6, 0.1, quality === "tv" ? 520 : 900);
     scene.add(new THREE.HemisphereLight(TH.hemiSky, TH.hemiGround, TH.hemiInt));
     var sunLight = new THREE.DirectionalLight(TH.sunColor, TH.sunInt);
     sunLight.position.set(120, 180, -80);
     scene.add(sunLight);
     var world = buildWorld(scene, track);
     view = {
-      canvas: canvas, track: track, renderer: renderer, scene: scene, camera: camera,
+      canvas: canvas, track: track, quality: quality, renderer: renderer, scene: scene, camera: camera,
       world: world, karts: {}, boxes: [], bananas: [], held: {},
       camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0,
     };
+    // Enfeites do cenário guardados para a televisão esconder os que
+    // estão longe dos karts (menos desenho por quadro no TV Box).
+    view.decor = [];
+    if (quality === "tv") {
+      var keepRoots = [];
+      if (world.clouds) keepRoots.push(world.clouds);
+      (world.boats || []).forEach(function (b) { keepRoots.push(b); });
+      (world.spinners || []).forEach(function (sp) { if (sp.obj) keepRoots.push(sp.obj); });
+      scene.updateMatrixWorld(true);
+      scene.traverse(function (o) {
+        if (!o.isMesh && !o.isSprite) return;
+        var node = o, keep = false;
+        while (node) { if (keepRoots.indexOf(node) >= 0) { keep = true; break; } node = node.parent; }
+        if (keep) return;
+        if (o.geometry) {
+          if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+          if (o.geometry.boundingSphere && o.geometry.boundingSphere.radius > 45) return;
+        }
+        var wp = new THREE.Vector3();
+        o.getWorldPosition(wp);
+        var rad = o.geometry && o.geometry.boundingSphere ? o.geometry.boundingSphere.radius : 3;
+        view.decor.push({ o: o, x: wp.x, z: wp.z, base: o.visible, r: rad });
+      });
+    }
+    view.cullKey = "";
     for (var i = 0; i < 6; i++) {
       var row = [];
       for (var bx = 0; bx < 4; bx++) {
@@ -2227,6 +2412,9 @@
         }
       });
       view.renderer.dispose();
+      // Libera o contexto WebGL de verdade: sem isso, abrir e fechar
+      // jogos acumula contextos e o iPhone derruba a página.
+      if (view.renderer.forceContextLoss) view.renderer.forceContextLoss();
     } catch (e) { /* cena já descartada */ }
     view = null;
   }
@@ -2260,7 +2448,7 @@
   function placeKart(entry, racer, dt, time, opts) {
     opts = opts || {};
     // Suaviza o progresso dos outros (vem do servidor a cada 250 ms).
-    if (!opts.isMe && dt > 0) {
+    if (!opts.isMe && !opts.exact && dt > 0) {
       var target = racer.progress;
       var diff = target - entry.smoothP;
       if (Math.abs(diff) > 60) entry.smoothP = target;
@@ -2287,10 +2475,16 @@
       y: f.z * right.x - f.x * right.z,
       z: f.x * right.y - f.y * right.x,
     };
-    var m4 = new THREE.Matrix4().makeBasis(
-      new THREE.Vector3(right.x, right.y, right.z),
-      new THREE.Vector3(up2.x, up2.y, up2.z),
-      new THREE.Vector3(f.x, f.y, f.z));
+    if (!placeKart._m4) {
+      placeKart._m4 = new THREE.Matrix4();
+      placeKart._vr = new THREE.Vector3();
+      placeKart._vu = new THREE.Vector3();
+      placeKart._vf = new THREE.Vector3();
+    }
+    var m4 = placeKart._m4.makeBasis(
+      placeKart._vr.set(right.x, right.y, right.z),
+      placeKart._vu.set(up2.x, up2.y, up2.z),
+      placeKart._vf.set(f.x, f.y, f.z));
     built.group.quaternion.setFromRotationMatrix(m4);
     // Inclina nas curvas, derrapa de lado, roda quando escorrega.
     var steer = opts.steer || 0;
@@ -2348,12 +2542,12 @@
         view.scene.add(held.group);
         view.held[heldKey] = held;
       }
-      var back = 2.35;
+      var back = 2.7;
       held.group.visible = true;
       held.group.position.set(
         p.x - f.x * back, p.y + 1.05 + Math.sin(time * 5) * 0.12, p.z - f.z * back);
       held.group.rotation.y = time * 3.2;
-      held.group.scale.setScalar(0.66);
+      held.group.scale.setScalar(0.95);
     } else if (held) {
       held.group.visible = false;
     }
@@ -2361,6 +2555,8 @@
   }
 
   function puffSmoke(x, y, z, spread, color) {
+    // Na televisão em qualidade baixa, metade das partículas.
+    if (view.quality === "tv" && view.tvLevel >= 2 && ((view.smokeSkip = (view.smokeSkip || 0) + 1) % 2)) return;
     var s = view.smoke[view.smokeIdx++ % view.smoke.length];
     s.sp.material.color.setHex(color || 0xffffff);
     s.life = 0.55;
@@ -2375,22 +2571,52 @@
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
     if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas, state.track);
+    var v = ensureView(canvas, state.track, state.quality);
+    v.tvLevel = state.tvLevel || (v.quality === "tv" ? 1 : 0);
+    if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
+      v.renderer.setPixelRatio(state.renderScale);
+    if (v.quality === "tv") {
+      var farByLevel = [520, 520, 400, 320];
+      var wantFar = farByLevel[Math.min(3, v.tvLevel)] || 520;
+      if (v.camera.far !== wantFar) { v.camera.far = wantFar; v.camera.updateProjectionMatrix(); }
+    }
     var w = canvas.clientWidth || 390, h = canvas.clientHeight || 700;
     if (canvas.width !== Math.round(w * v.renderer.getPixelRatio()) ||
         canvas.height !== Math.round(h * v.renderer.getPixelRatio())) {
       v.renderer.setSize(w, h, false);
-      v.camera.aspect = w / h;
-      v.camera.updateProjectionMatrix();
     }
+    // Tela dividida da televisão: cada metade desenha com sua câmera.
+    var vp = state.viewport;
+    if (vp) {
+      v.renderer.setScissorTest(true);
+      v.renderer.setViewport(vp.x, vp.y, vp.w, vp.h);
+      v.renderer.setScissor(vp.x, vp.y, vp.w, vp.h);
+      v.renderer.autoClear = !vp.keep;
+      v.camera.aspect = vp.w / vp.h;
+    } else {
+      v.renderer.setScissorTest(false);
+      v.renderer.setViewport(0, 0, w, h);
+      v.renderer.autoClear = true;
+      v.camera.aspect = w / h;
+    }
+    v.camera.updateProjectionMatrix();
     var now = performance.now() / 1000;
-    var dt = v.lastT ? Math.min(0.05, now - v.lastT) : 0.016;
+    // Tela dividida: as duas metades recebem o MESMO dt do quadro.
+    // Antes a segunda metade media o dt desde a primeira (quase zero),
+    // a câmera dela quase não andava e depois pulava de uma vez.
+    var dt = typeof state.dt === "number" ? Math.min(0.05, Math.max(0.001, state.dt))
+      : v.lastT ? Math.min(0.05, now - v.lastT) : 0.016;
     v.lastT = now;
     var time = state.time;
     var me = state.me;
 
+    // Tela dividida: os karts são posicionados nas DUAS metades, na
+    // posição exata que a televisão interpolou (sem segunda suavização
+    // atrasando o modelo em relação à câmera). skipSim só pula o
+    // trabalho pesado (caixinhas, fumaça, cenário) na segunda metade.
+    var exact = state.quality === "tv";
     var myPos = placeKart(kartFor(me, true), me, dt, time, {
-      isMe: true, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
+      isMe: true, exact: exact, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
     });
     var gridFade = Math.max(0, 1 - me.progress / 70);
     var gridSlots = [{ p: 10, x: -0.55 }, { p: 10, x: 0.55 }, { p: 20, x: 0 }];
@@ -2405,7 +2631,7 @@
       }
       var curveSteer = Math.max(-1, Math.min(1,
         Math.sin(frac(r.progress) * Math.PI * 4) * 0.8));
-      placeKart(entry, r, dt, time, { steer: curveSteer, myProgress: me.progress });
+      placeKart(entry, r, dt, time, { steer: curveSteer, exact: exact, myProgress: me.progress });
     });
     // Some com kart de quem saiu da corrida.
     Object.keys(v.karts).forEach(function (id) {
@@ -2417,6 +2643,7 @@
       }
     });
 
+    if (!state.skipSim) {
     // Fileiras de caixinhas de item girando e brilhando sobre a pista.
     var lanes = [-0.66, -0.22, 0.22, 0.66];
     var firstBox = Math.max(0, Math.floor((me.progress - 120) / 150));
@@ -2525,26 +2752,57 @@
       });
     }
 
+    // Televisão: esconde enfeite longe dos dois karts (união dos focos).
+    if (v.quality === "tv" && v.decor && v.decor.length) {
+      var foci = (state.tvFocus && state.tvFocus.length ? state.tvFocus : [me.progress])
+        .map(function (pr) { return posAt(pr, 0); });
+      var cullDist = [0, 320, 250, 195][Math.min(3, v.tvLevel)] || 320;
+      var cullKey = v.tvLevel + ":" + foci.map(function (f2) {
+        return Math.round(f2.x / 14) + "," + Math.round(f2.z / 14); }).join("|");
+      if (cullKey !== v.cullKey) {
+        v.cullKey = cullKey;
+        var d2max = cullDist * cullDist;
+        // Enfeite pequenininho longe nem aparece na televisão: nos
+        // níveis baixos ele só desenha pertinho do kart.
+        var smallR = [0, 0, 1.7, 2.8][Math.min(3, v.tvLevel)] || 0;
+        v.decor.forEach(function (d) {
+          var best = Infinity;
+          for (var fi = 0; fi < foci.length; fi++) {
+            var dx = d.x - foci[fi].x, dz = d.z - foci[fi].z;
+            var dd = dx * dx + dz * dz;
+            if (dd < best) best = dd;
+          }
+          var near = best < d2max && !(smallR && d.r < smallR && best > 4900);
+          d.o.visible = d.base && near;
+        });
+      }
+    }
+    }
     // Câmera baixa atrás do kart, perto do chão, olhando o horizonte.
     var f = myPos.f;
-    var camDist = 8.7, camH = 3.45;
+    var isTv = v.quality === "tv";
+    var camDist = isTv ? 7.4 : 8.7, camH = isTv ? 3.0 : 3.45;
+    var lat = isTv ? 0.45 : 0.65; // camera nao cancela a direcao: virar aparece na tela
     var desired = new THREE.Vector3(
-      myPos.x - f.x * camDist - myPos.r.x * me.x * 2.1,
+      myPos.x - f.x * camDist - myPos.r.x * me.x * lat,
       myPos.y + camH,
-      myPos.z - f.z * camDist - myPos.r.z * me.x * 2.1);
+      myPos.z - f.z * camDist - myPos.r.z * me.x * lat);
     var target = new THREE.Vector3(
-      myPos.x + f.x * 14.5 + myPos.r.x * (me.steer || 0) * 2.0,
+      myPos.x + f.x * 14.5 + myPos.r.x * ((me.steer || 0) * 2.0 + (isTv ? me.x * 0.9 : 0)),
       myPos.y + 1.25,
-      myPos.z + f.z * 14.5 + myPos.r.z * (me.steer || 0) * 2.0);
-    if (!v.camPos || v.camPos.distanceTo(desired) > 60) {
-      v.camPos = desired.clone();
-      v.camTarget = target.clone();
+      myPos.z + f.z * 14.5 + myPos.r.z * ((me.steer || 0) * 2.0 + (isTv ? me.x * 0.9 : 0)));
+    v.cams = v.cams || {};
+    var camKey = me.id || "me";
+    var camState = v.cams[camKey];
+    if (!camState || camState.pos.distanceTo(desired) > 60) {
+      camState = v.cams[camKey] = { pos: desired.clone(), target: target.clone() };
     } else {
       var kPos = 1 - Math.exp(-dt * 6.2);
       var kTgt = 1 - Math.exp(-dt * 8.5);
-      v.camPos.lerp(desired, kPos);
-      v.camTarget.lerp(target, kTgt);
+      camState.pos.lerp(desired, kPos);
+      camState.target.lerp(target, kTgt);
     }
+    v.camPos = camState.pos; v.camTarget = camState.target;
     var shake = me.speed > 24 ? Math.sin(time * 47) * 0.03 : 0;
     v.camera.position.copy(v.camPos);
     v.camera.position.y += shake;
