@@ -376,7 +376,7 @@ function defaultState(): any {
     games[d] = { memory: false, quiz: false, spell: false, portugues: false, ciencias: false, cabofrio: false };
   }
   return {
-    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: "", unlockedDay: 1, soundOn: true, musicChoice: "caixinha",
+    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: "", unlockedDay: 1, soundOn: true, musicChoice: "caixinha", searchEnabled: true, searchLog: [] as any[],
     homeMissions: JSON.parse(JSON.stringify(HOME_DEFAULTS)),
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -1627,6 +1627,57 @@ function krPickItem(m: any, racer: any): string {
   return "turbo";
 }
 
+
+// ---------- Pesquisa segura para a missão ----------
+// Não é Google livre nem navegador: o servidor busca só na Wikipédia em
+// português (enciclopédia), filtra termo impróprio, devolve cartões
+// simples sem link para fora e guarda o histórico para o painel.
+// Só a pergunta pesquisada sai do servidor, sem nome, foto ou progresso.
+const SEARCH_BLOCKED = ["porno","pornografia","sexo","sexual","nudez","pelada","pelado","erotico","erotica","aposta","cassino","droga","cocaina","maconha","suicidio","assassinato","terrorismo","bomba caseira","como fazer bomba","hackear"];
+const SEARCH_CURATED = [
+  { keys:["cabo frio"], title:"Cabo Frio", emoji:"🏖️", summary:"Cabo Frio é uma cidade de praia no Rio de Janeiro, na Região dos Lagos. Ela foi fundada em 13 de novembro de 1615 e nasceu com o nome de Santa Helena. É famosa pelo mar clarinho, pela areia branquinha e pelo Forte São Mateus.", source:"Historinha da cidade do aplicativo" },
+  { keys:["sao pedro da aldeia"], title:"São Pedro da Aldeia", emoji:"⛪", summary:"São Pedro da Aldeia é uma cidade da Região dos Lagos, no Rio de Janeiro, pertinho da Lagoa de Araruama. A igreja de São Pedro, bem antiga, é um dos símbolos da cidade.", source:"Historinha da cidade do aplicativo" },
+  { keys:["coreano","coreia","hangul"], title:"Coreano e hangul", emoji:"🇰🇷", summary:"O coreano é a língua da Coreia do Sul. A escrita dela se chama hangul e foi criada para todo mundo conseguir ler e escrever. Para dizer oi, falamos annyeong, que se lê mais ou menos an-ión.", source:"Matéria de Coreano do aplicativo" },
+  { keys:["tartaruga"], title:"Tartaruga", emoji:"🐢", summary:"A tartaruga é um animal com casco duro que protege o corpo dela. As tartarugas marinhas nadam no mar e voltam para a areia para colocar os ovinhos.", source:"Enciclopédia infantil do aplicativo" },
+  { keys:["coruja"], title:"Coruja", emoji:"🦉", summary:"A coruja é uma ave que enxerga muito bem no escuro e vira a cabecinha para olhar ao redor. Ela ajuda a natureza comendo ratinhos e insetos.", source:"Enciclopédia infantil do aplicativo" },
+];
+function searchNorm(s: string) {
+  return String(s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+}
+async function safeSearch(qRaw: string) {
+  const q = String(qRaw || "").trim().slice(0, 80);
+  const norm = searchNorm(q);
+  if (q.length < 2) return { blocked:false, results:[], message:"Escreva o que você quer saber para a missão. 🦉" };
+  if (SEARCH_BLOCKED.some((w) => norm.includes(w)))
+    return { blocked:true, results:[], message:"Hmm, isso não é assunto da missão. 🦉 Que tal pesquisar sobre a historinha, um animal, uma cidade ou uma palavrinha nova?" };
+  const curated = SEARCH_CURATED.filter((c) => c.keys.some((k) => norm.includes(searchNorm(k))))
+    .map((c) => ({ title:c.title, emoji:c.emoji, summary:c.summary, source:c.source, image:"" }));
+  let wiki: any[] = [];
+  try {
+    const u = "https://pt.wikipedia.org/w/api.php?action=query&format=json&generator=search&gsrlimit=6&prop=extracts|pageimages&exintro=1&explaintext=1&exchars=420&pithumbsize=240&gsrsearch=" + encodeURIComponent(q);
+    const r = await fetch(u, { headers:{ "User-Agent":"MinhasAventuras/1.0 (pesquisa infantil segura)" }, signal: AbortSignal.timeout(6000) });
+    if (r.ok) {
+      const data: any = await r.json();
+      const pages = Object.values(data?.query?.pages || {}) as any[];
+      wiki = pages.sort((a,b)=>(a.index||99)-(b.index||99)).filter((p) => {
+        const t = searchNorm((p.title||"") + " " + (p.extract||""));
+        return p.extract && !searchNorm(p.title||"").includes("coreia do norte") && !SEARCH_BLOCKED.some((w)=>t.includes(w));
+      }).slice(0,5).map((p) => ({
+        title:String(p.title||"").slice(0,80), emoji:"📚",
+        summary:String(p.extract||"").replace(/\s+/g," ").trim().slice(0,420),
+        source:"Wikipédia em português, resumido aqui dentro",
+        image: /^https:\/\/upload\.wikimedia\.org\//.test(p.thumbnail?.source||"") ? p.thumbnail.source : "",
+      }));
+    }
+  } catch {}
+  const seen = new Set<string>(); const results:any[] = [];
+  for (const item of [...curated, ...wiki]) {
+    const k = searchNorm(item.title); if (seen.has(k)) continue; seen.add(k); results.push(item);
+  }
+  return { blocked:false, results:results.slice(0,6),
+    message: results.length ? "" : "Não achei isso ainda. 🦉 Tente escrever de outro jeito, com o nome da cidade, do animal ou da palavrinha da missão." };
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -1642,7 +1693,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "pistas-personagem-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "pesquisa-segura-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1724,6 +1775,20 @@ const server = Bun.serve({
     // Perfil bloqueado ao fim da Semana 4: criança só lê o estado e sai.
     if (state.blocked && role !== "parent" && method !== "GET" && path !== "/api/logout")
       return err("As aventuras deste mês acabaram. Peça pro Papai e Mamãe liberar novas aventuras!", 403);
+
+
+    // Pesquisa segura para a missão: só dentro do aplicativo, com
+    // histórico para o painel e interruptor do pai/mãe.
+    if (path === "/api/search" && method === "POST") {
+      if (state.searchEnabled === false) return err("A pesquisa está desligada no painel do pai/mãe.", 403);
+      const q = String(body.q || "").trim().slice(0, 80);
+      const found = await safeSearch(q);
+      if (!Array.isArray(state.searchLog)) state.searchLog = [];
+      state.searchLog.unshift({ q, at: new Date().toISOString(), blocked: Boolean(found.blocked), results: (found.results || []).length });
+      state.searchLog = state.searchLog.slice(0, 100);
+      save();
+      return json({ ok:true, blocked:found.blocked, message:found.message, results:found.results, state });
+    }
 
     // --- Última Carta!: com o Papai ou sozinha contra a corujinha ---
     if (path.startsWith("/api/game")) {
@@ -2608,6 +2673,7 @@ const server = Bun.serve({
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
+        if (typeof body.searchEnabled === "boolean") state.searchEnabled = body.searchEnabled;
         if (["caixinha", "pianinho", "violao", "antiga", "desligada"].includes(body.musicChoice)) state.musicChoice = body.musicChoice;
         if (body.cityHistoryStars !== undefined)
           state.cityHistoryStars = Math.min(20, Math.max(0, Math.floor(Number(body.cityHistoryStars) || 0)));
@@ -2696,7 +2762,7 @@ const server = Bun.serve({
         try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
         const keepCityStars = state.cityHistoryStars ?? 5;
         const keepKoStars = state.koreanStars ?? 5;
-        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false, keepMusic = state.musicChoice || "caixinha";
+        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false, keepSearch = state.searchEnabled !== false, keepSearchLog = state.searchLog || [], keepMusic = state.musicChoice || "caixinha";
         const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars, soloPlayStars: cgEnsureSettings().soloPlayStars, soloWinStars: cgEnsureSettings().soloWinStars };
         const keepNavalStars = { playStars: bnEnsureSettings().playStars, winStars: bnEnsureSettings().winStars, soloPlayStars: bnEnsureSettings().soloPlayStars, soloWinStars: bnEnsureSettings().soloWinStars };
         cardMatches = { duo: null, soloChild: null, soloParent: null }; cgSave();
@@ -2712,6 +2778,8 @@ const server = Bun.serve({
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
         state.musicChoice = keepMusic;
+        state.searchEnabled = keepSearch;
+        state.searchLog = keepSearchLog;
         state.cardGame.playStars = keepCardStars.playStars;
         state.cardGame.winStars = keepCardStars.winStars;
         state.cardGame.soloPlayStars = keepCardStars.soloPlayStars;

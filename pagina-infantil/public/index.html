@@ -14,12 +14,12 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-  html,body{margin:0;padding:0}
+  html,body{margin:0;padding:0;overflow-x:hidden}
   body{font-family:ui-rounded,"SF Pro Rounded",system-ui,-apple-system,"Segoe UI",sans-serif;background:#eef4ff;color:#33244d;font-size:18px;line-height:1.45}
   button{font-family:inherit;cursor:pointer}
   input,textarea,select{font-family:inherit;font-size:17px;color:#33244d;-webkit-appearance:none;appearance:none;-webkit-user-select:text;user-select:text;touch-action:manipulation}
   input[type=checkbox]{-webkit-appearance:auto;appearance:auto}
-  .wrap{max-width:672px;margin:0 auto;padding:12px 16px 128px}
+  .wrap{max-width:672px;margin:0 auto;padding:12px 16px calc(150px + env(safe-area-inset-bottom))}
   .card{background:#fff;border-radius:26px;padding:16px;margin:16px 0;box-shadow:0 2px 10px rgba(51,36,77,.07);border:1px solid #e3dbf7}
   .card h2{margin:0 0 8px;font-size:26px}
   .card h3{margin:14px 0 6px;font-size:21px}
@@ -38,9 +38,9 @@
   .btn.small{padding:10px 16px;min-height:48px;font-size:17px;border-radius:14px}
   .row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
   .row>*{flex:1}
-  .grid2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-  .grid3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
-  @media(max-width:420px){.grid3{grid-template-columns:1fr 1fr}}
+  .grid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+  .grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+  @media(max-width:420px){.grid3{grid-template-columns:repeat(2,minmax(0,1fr))}}
   header.top{display:none}
   .top-in{max-width:720px;margin:0 auto;padding:10px 14px;display:flex;align-items:center;gap:10px}
   .top .who{flex:1;min-width:0}
@@ -49,7 +49,7 @@
   .pill{display:inline-flex;align-items:center;gap:5px;background:#fff;border:2px solid #e6defc;border-radius:999px;padding:6px 12px;font-weight:800;font-size:17px}
   .icon-btn{border:2px solid #e6defc;background:#fff;border-radius:14px;min-width:48px;min-height:48px;font-size:20px}
   nav.bottom{position:fixed;left:12px;right:12px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:30;max-width:672px;margin:0 auto;background:#fff;border:1px solid #e3dbf7;border-radius:26px;box-shadow:0 12px 32px rgba(51,36,77,.18)}
-  nav.bottom .in{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;padding:6px}
+  nav.bottom .in{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;padding:6px}
   nav.bottom button{border:none;background:none;padding:8px 4px;font-size:11px;font-weight:900;color:#6f6390;min-height:56px;border-radius:20px}
   nav.bottom button .ic{display:block;font-size:22px;line-height:1.15}nav.bottom button .ic svg{width:22px;height:22px;display:block;margin:0 auto}
   nav.bottom button.on{color:#fff;background:#7c4dff;border-radius:20px}
@@ -93,7 +93,7 @@
   .badge.todo{background:#efe9ff;color:#5a32c4}
   .photo-prev{width:100%;max-height:320px;object-fit:cover;border-radius:18px;border:3px solid #e6defc}
   .thumb{width:100%;height:130px;object-fit:cover;border-radius:16px;border:2px solid #e6defc}
-  .mem{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  .mem{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
   .mem button{aspect-ratio:.82;border:none;border-radius:18px;background:#7c4dff;color:#fff;font-size:15px;font-weight:800;box-shadow:0 5px 0 #5a32c4;padding:4px;word-break:break-word}
   .mem button.open{background:#fff;color:#33244d;border:3px solid #c9b8f7;box-shadow:0 5px 0 #d5c8fb;font-size:19px}
   .mem button.open .fig{font-size:38px;display:block}
@@ -133,17 +133,17 @@
   .parent-panel .field,.sheet .field{font-size:17px;padding:13px;margin:6px 0;min-width:0}
   .parent-panel .row>*,.sheet .row>*{min-width:0}
   .parent-panel .thumb,.sheet .thumb{height:auto;max-height:280px}
-  .parent-panel .gallery,.sheet .gallery{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+  .parent-panel .gallery,.sheet .gallery{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
   .parent-panel .gallery .thumb,.sheet .gallery .thumb{height:104px;max-height:none}
   .parent-panel .gallery small,.sheet .gallery small{display:block;margin-top:4px;font-weight:700;color:#6f6390}
   .pp-summary{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 4px}
-  .pp-days{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .pp-days{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
   @media(max-width:420px){.pp-days{grid-template-columns:1fr}}
   .pp-day{background:#fff;border:1px solid #e3dbf7;border-radius:20px;padding:13px 14px;box-shadow:0 2px 10px rgba(51,36,77,.06)}
   .pp-day-head{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
   .pp-day-head b{font-size:17px}
   .pp-day-head .stars{font-weight:900;color:#e07b00;white-space:nowrap}
-  .pp-items{display:grid;grid-template-columns:repeat(3,1fr);gap:7px}
+  .pp-items{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px}
   .pp-item{background:#f6f0ff;border-radius:13px;padding:8px 4px;text-align:center;font-size:12.5px;font-weight:800;color:#6f6390;line-height:1.25}
   .pp-item .st{display:block;font-size:19px;line-height:1.3}
   .pp-area{display:flex;align-items:center;justify-content:space-between;gap:12px;background:#fff;border:1px solid #e3dbf7;border-radius:18px;padding:13px 16px;margin:8px 0}
@@ -157,7 +157,7 @@
   .pp-notice.ok{background:#ddf7f0;color:#0d7a4a}
   .pp-notice.error{background:#ffe3e3;color:#b02a2a}
   .pp-notice.busy{background:#fff1d9;color:#7a4d03}
-  .pp-cards{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+  .pp-cards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0 4px}
   .pp-stat{background:#fff;border:1px solid #e3dbf7;border-radius:20px;padding:14px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.06)}
   .pp-stat .ic{font-size:22px;display:block}
   .pp-stat b{font-size:21px;display:block;line-height:1.2}
@@ -188,7 +188,7 @@
   .photo-overlay .pp-close{border:none;background:#efe9ff;color:#5a32c4;border-radius:999px;min-height:48px;padding:10px 18px;font-size:17px;font-weight:900}
   .login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:18px}
   .login .box{max-width:440px;width:100%}
-  .seg{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .seg{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
   .seg button{border:3px solid #e6defc;background:#fff;border-radius:18px;padding:14px;font-size:19px;font-weight:800;color:#6f6390;min-height:60px}
   .seg button.on{border-color:#7c4dff;background:#f3efff;color:#5a32c4}
   table{width:100%;border-collapse:collapse;font-size:16px}
@@ -204,7 +204,7 @@
   .choice-stage>img{width:100%;height:auto;display:block;filter:drop-shadow(0 10px 18px rgba(124,77,255,.18))}
   .acc-emoji{position:absolute;z-index:2;transform:translate(-50%,-50%);font-size:38px;font-size:11.5cqw;line-height:1;filter:drop-shadow(0 2px 3px rgba(51,36,77,.35));pointer-events:none}
   .acc-tag{position:absolute;z-index:2;transform:translate(-50%,-50%);background:linear-gradient(180deg,#ffe29a,#ffd166);border:2px solid #e0a800;color:#7a5200;border-radius:999px;padding:.35em .8em;font-size:15px;font-size:4.6cqw;font-weight:800;line-height:1.15;box-shadow:0 3px 8px rgba(51,36,77,.22);pointer-events:none;white-space:nowrap;max-width:72%}
-  .choice-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;align-items:start}
+  .choice-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;align-items:start}
   .choice-card{border:3px solid #e6defc;background:#fff;border-radius:20px;padding:6px 6px 10px;font-weight:800;color:#33244d;font-size:16px;line-height:1.25}
   .choice-card img{width:100%;height:auto;display:block;border-radius:14px}
   .choice-card small{display:block;color:#6f6390;font-weight:700;font-size:13px;margin-top:2px}
@@ -226,7 +226,7 @@
   .chip-avatar{margin-left:auto;border:none;background:#7c4dff;color:#fff;font-weight:900;border-radius:999px;padding:10px 16px 10px 12px;box-shadow:0 5px 0 rgba(51,36,77,.28);font-size:16px}
   .chip-avatar:active{transform:translateY(4px);box-shadow:0 1px 0 rgba(51,36,77,.28)}
   .week-head{display:flex;justify-content:space-between;align-items:center}.week-head h2{margin:0;font-size:18px;font-weight:900}.week-head b{color:#7c4dff;font-weight:900}
-  .days{display:grid;grid-template-columns:repeat(7,1fr);gap:6px;margin-top:16px}
+  .days{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:6px;margin-top:16px}
   .day-btn{border:none;border-radius:16px;padding:10px 2px;color:#33244d;font-weight:900;display:flex;flex-direction:column;align-items:center;gap:5px;min-height:76px}
   .day-btn .num{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:#fff;font-weight:900}
   .day-btn small{font-size:10px;font-weight:900}
@@ -257,7 +257,7 @@
   .hub-card .chev{color:#6f6390;font-size:24px;font-weight:900}
   .hub-card.ring{box-shadow:0 0 0 3px #ffc531}
   .tag-day{background:#ffc531;color:#7a4d03;border-radius:999px;padding:2px 10px;font-size:11px;font-weight:900;vertical-align:middle;margin-left:6px}
-  .word-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .word-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .word-card2{background:#fff;border:3px solid transparent;border-radius:26px;padding:20px 10px;text-align:center;box-shadow:0 2px 10px rgba(51,36,77,.07);color:#33244d;width:100%}
   .word-card2 .fig{font-size:60px;display:block;line-height:1.2}
   .word-card2 b{font-size:24px;font-weight:900;display:block}
@@ -266,7 +266,7 @@
   .word-card2.heard{border-color:#2ec4a6}
   .word-card2.playing{border-color:#ff5d8f;background:#fff0f5;transform:scale(1.04)}
   .word-card2.playing .fig{animation:floaty .7s ease-in-out infinite}
-  .challenge-figs{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+  .challenge-figs{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
   .challenge-figs button{background:#f6f0ff;border:3px solid transparent;border-radius:22px;padding:20px 0;font-size:60px;line-height:1.2}
   .challenge-figs button.wrong{border-color:#e0447c;background:#ffe4ee}
   .word-hero{background:linear-gradient(135deg,#9b5de5,#7c4dff);border-radius:26px;padding:24px;text-align:center;color:#fff;box-shadow:0 10px 24px rgba(124,77,255,.28)}
@@ -274,14 +274,14 @@
   .word-hero .listen{background:rgba(255,255,255,.2);color:#fff;border:none;border-radius:999px;padding:10px 18px;font-weight:900;font-size:16px;margin:14px 0}
   .photo-box{border:3px dashed #c9b8f7;border-radius:20px;padding:14px;margin-top:12px}
   .photo-box .photo-title{text-align:center;font-weight:900;margin:0 0 12px}
-  .photo-btns{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+  .photo-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
   .photo-btns .btn{width:100%;text-align:center}
   .steps{list-style:none;padding:0;margin:10px 0}
   .steps li{display:flex;gap:12px;align-items:flex-start;margin:10px 0;font-weight:600}
   .steps .num{width:32px;height:32px;flex:0 0 32px;border-radius:50%;background:#ff5d8f;color:#fff;display:grid;place-items:center;font-weight:900}
   .steps li{align-items:center}
   .step-fig{flex:0 0 128px;width:128px;height:auto;border-radius:16px;box-shadow:0 2px 10px rgba(51,36,77,.10)}
-  .hunt{display:grid;grid-template-columns:repeat(6,1fr);gap:8px;max-width:340px;margin:14px auto}
+  .hunt{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:8px;max-width:340px;margin:14px auto}
   .hunt button{aspect-ratio:1;border:3px solid #e3dbf7;background:#f6f0ff;border-radius:14px;font-size:22px;font-weight:900;color:#33244d}
   .hunt button.sel{background:#ffc531;border-color:#f5a623}
   .hunt button.found{background:#2ec4a6;border-color:#2ec4a6;color:#fff}
@@ -309,13 +309,13 @@
   @keyframes atualizar-girar{to{transform:rotate(360deg)}}
   .parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:96px}
   /* Revisar meu dia */
-  .review-words{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+  .review-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
   .review-word{background:#fbfaff;border:3px solid #e6defc;border-radius:22px;padding:16px 8px;text-align:center;color:#33244d;width:100%;min-height:118px}
   .review-word .fig{font-size:44px;display:block;line-height:1.2}
   .review-word b{font-size:20px;display:block}
   .review-word small{font-weight:700;color:#6f6390;display:block}
   .review-word .listen{color:#5a32c4;font-weight:900;font-size:15px}
-  .review-figs{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+  .review-figs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
   .review-fig{background:#fff;border:3px solid #e6defc;border-radius:22px;padding:18px 6px;text-align:center;color:#33244d;min-height:112px}
   .review-fig .fig{font-size:48px;display:block;line-height:1.2}
   .review-fig b{font-size:16px;display:block}
@@ -383,7 +383,7 @@
   .cg-hand .cg-card.cant{opacity:.45;filter:saturate(.6)}
   .cg-shout{display:block;width:100%;border:none;border-radius:999px;padding:18px;font-size:24px;font-weight:900;background:linear-gradient(135deg,#ffc531,#ff7a59);color:#fff;box-shadow:0 6px 0 #c47f0a;margin:12px 0;animation:assinaturaPulso2 1s ease-in-out infinite}
   @keyframes assinaturaPulso2{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
-  .cg-colors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .cg-colors{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:14px 0}
   .cg-colors button{border:4px solid #fff;border-radius:20px;padding:20px;font-size:21px;font-weight:900;color:#fff;min-height:72px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
   .cg-msg{text-align:center;font-weight:800;color:#e6defc;margin:10px 4px 0;min-height:24px}
   .cg-score{display:flex;gap:10px;margin:14px 0}
@@ -393,18 +393,18 @@
   /* Salinha: nada atrás dos botões do canto nem da barra inferior */
   .salinha{padding-top:52px}
   .salinha .page-head{padding-top:6px;padding-bottom:10px}
-  .cg-end{height:calc(40px + env(safe-area-inset-bottom))}
+  .cg-end{height:calc(110px + env(safe-area-inset-bottom))}
   .cg-step{background:#f6f0ff;border:2px solid #e6defc;border-radius:18px;padding:12px 14px;margin:10px 0;text-align:left;font-weight:800;color:#4a3a6b;font-size:17px;line-height:1.35}
   .cg-step.ok{background:#e7f8ef;border-color:#bfe9d2;color:#14532d}
   /* Batalha Naval — jogo pai e filha (arte própria, corujinha capitã) */
-  .game-choose{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+  .game-choose{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:14px 0}
   .game-choose button{border:3px solid #e6defc;background:#fff;border-radius:22px;padding:14px 8px;font-weight:900;color:#33244d;font-size:17px;box-shadow:0 2px 10px rgba(51,36,77,.07)}
   .game-choose button .em{display:block;font-size:38px;line-height:1.15}
   .game-choose button small{display:block;color:#6f6390;font-weight:700;font-size:13px;margin-top:2px}
   .game-choose button.sel{border-color:#ff5d8f;background:linear-gradient(135deg,#fff0f5,#f0e6ff)}
   .bn-sea{background:linear-gradient(165deg,#0b3d66,#1273b8);border-radius:28px;padding:18px 12px;margin:16px 0;color:#fff;box-shadow:0 10px 28px rgba(11,61,102,.35)}
   .bn-board-title{font-weight:900;font-size:18px;margin:16px 2px 8px}
-  .bn-grid{display:grid;grid-template-columns:22px repeat(8,1fr);gap:3px;max-width:430px;margin:0 auto}
+  .bn-grid{display:grid;grid-template-columns:22px repeat(8,minmax(0,1fr));gap:3px;max-width:430px;margin:0 auto}
   .bn-lab{display:grid;place-items:center;font-weight:900;font-size:14px;color:#bfe3ff;min-height:22px}
   .bn-cell{aspect-ratio:1;border-radius:8px;background:linear-gradient(160deg,#1d8fd1,#0f6cab);border:2px solid rgba(255,255,255,.35);display:grid;place-items:center;font-size:19px;padding:0;color:#fff}
   button.bn-cell{cursor:pointer}
@@ -419,7 +419,7 @@
   .bn-fleet-chip{background:rgba(255,255,255,.16);border-radius:999px;padding:5px 12px}
   .bn-fleet-chip.sunk{opacity:.55;text-decoration:line-through}
   /* Corrida da Corujinha — kart pai e filha + modo sozinha (arte própria) */
-  .game-choose.three{grid-template-columns:1fr 1fr 1fr}
+  .game-choose.three{grid-template-columns:repeat(3,minmax(0,1fr))}
   .game-choose.three button{font-size:15px;padding:12px 4px}
   .game-choose.three button .em{font-size:32px}
   body.kr-racing{overflow:hidden}
@@ -444,18 +444,30 @@
   .kr-btn.gas.on{background:#ffc531}
   .kr-btn.small{width:56px;height:56px;font-size:21px}
   .kr-btn.small small{font-size:9px}
+
+  .safe-search{background:linear-gradient(135deg,#fff7e6,#ffeef6);border:3px solid #ffd9a8;border-radius:24px;padding:16px;margin:16px 0;text-align:left}
+  .safe-search h3{margin:0 0 4px;font-size:21px;text-align:center}
+  .safe-search .row{display:flex;gap:8px;flex-wrap:nowrap}
+  .safe-search input{flex:1;min-width:0;border:3px solid #e6defc;border-radius:999px;padding:13px 16px;font:inherit;font-weight:800;font-size:17px;background:#fff;color:#33244d}
+  .safe-search .go{flex:0 0 auto;border:none;border-radius:999px;padding:13px 18px;font:inherit;font-weight:900;font-size:17px;background:#ff7a59;color:#fff;box-shadow:0 4px 0 #d6532f;cursor:pointer}
+  .safe-search .mic{flex:0 0 auto;border:3px solid #e6defc;border-radius:999px;padding:10px 14px;font-size:20px;background:#fff;cursor:pointer}
+  .search-card{background:#fff;border:3px solid #e6defc;border-radius:20px;padding:14px;margin:12px 0;text-align:left}
+  .search-card img{width:100%;max-height:180px;object-fit:cover;border-radius:14px;display:block;margin-bottom:10px}
+  .search-card b{font-size:19px}
+  .search-card p{margin:6px 0;font-weight:700;color:#4a3f78}
+  .search-card small{color:#6f6390;font-weight:800}
   .kr-pick{margin:14px 0 4px;text-align:left}
   .kr-pick h3{margin:10px 0 8px;font-size:19px;text-align:center}
-  .kr-pick-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
-  .kr-pick-grid.tracks{grid-template-columns:repeat(2,1fr)}
-  .kr-pick-card{border:3px solid #e6defc;background:#fff;border-radius:18px;padding:10px 4px 8px;font:inherit;font-weight:900;font-size:13px;color:#4a3f78;cursor:pointer;text-align:center;line-height:1.15}
+  .kr-pick-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:100%}
+  .kr-pick-grid.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .kr-pick-card{border:3px solid #e6defc;background:#fff;border-radius:18px;padding:10px 4px 8px;font:inherit;font-weight:900;font-size:14px;color:#4a3f78;cursor:pointer;text-align:center;line-height:1.15;min-width:0;width:100%;overflow-wrap:break-word}
   .kr-pick-card .em{display:block;font-size:32px;line-height:1.1}
   .kr-pick-card small{display:block;font-size:11px;color:#6f6390;font-weight:800;margin-top:2px}
   .kr-pick-card.sel{border-color:#ff5d8f;background:#fff0f5;box-shadow:0 4px 0 #f3b8cd}
   .kr-pick-card.eu{background:linear-gradient(135deg,#fff0f5,#efe7ff)}
   .kr-pick-card.eu.sel{border-color:#9b5de5}
   .kr-pick-card:disabled{opacity:.75;cursor:default}
-  .kr-pick-card svg{display:block;margin:4px auto 2px}
+  .kr-pick-card svg{display:block;margin:4px auto 2px;max-width:100%;height:auto}
   .kr-kart-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #d9d2f2}
   .kr-items{display:flex;gap:8px}
   .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:64px;height:64px;font-size:25px}
@@ -4005,14 +4017,81 @@ function viewReview() {
   <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
 }
 
+
+// ---------- Pesquisa segura para a missão ----------
+let safeSearchState = { q:"", results:null, message:"", busy:false };
+function safeSearchHTML() {
+  if (!S || S.searchEnabled === false) return "";
+  const st = safeSearchState;
+  const results = st.results === null ? "" :
+    (st.message ? `<p class="muted center" style="font-weight:900">${esc(st.message)}</p>` : "") +
+    (st.results || []).map((r,i) => `<div class="search-card">
+      ${r.image ? `<img src="${esc(r.image)}" alt="">` : ""}
+      <b>${esc(r.emoji || "📚")} ${esc(r.title)}</b>
+      <p>${esc(r.summary)}</p>
+      <small>Fonte: ${esc(r.source)}</small>
+      <p><button type="button" class="btn small soft" onclick="speakLong(safeSearchState.results[${i}].title + '. ' + safeSearchState.results[${i}].summary)">🔊 Ouvir o resuminho</button></p>
+    </div>`).join("") +
+    `<button type="button" class="btn big soft" onclick="safeSearchState={q:'',results:null,message:'',busy:false};renderApp()">⬅️ Voltar para a missão</button>`;
+  return `<div class="safe-search">
+    <h3>🔎 Pesquisar para a missão</h3>
+    <p class="muted center" style="font-weight:800;margin:0 0 10px">Pergunte aqui dentro, sem sair do aplicativo. A corujinha só mostra resultado seguro de estudo. 🦉</p>
+    <div class="row">
+      <input id="safeSearchInput" type="search" maxlength="80" autocomplete="off" placeholder="Ex.: história de Cabo Frio" value="${esc(st.q)}"
+        onkeydown="if(event.key==='Enter'){event.preventDefault();doSafeSearch();}">
+      <button type="button" class="mic" onclick="safeSearchVoice()" aria-label="Falar a pesquisa">🎤</button>
+      <button type="button" class="go" onclick="doSafeSearch()" ${st.busy ? "disabled" : ""}>${st.busy ? "Procurando…" : "Pesquisar"}</button>
+    </div>
+    <div id="safeSearchResults">${results}</div>
+  </div>`;
+}
+async function doSafeSearch() {
+  const input = document.getElementById("safeSearchInput");
+  const q = String((input && input.value) || safeSearchState.q || "").trim();
+  if (q.length < 2) { toast("Escreva o que você quer saber. 🦉"); return; }
+  safeSearchState = { q, results:null, message:"", busy:true };
+  renderApp();
+  try {
+    const r = await post("/api/search", { q });
+    safeSearchState = { q, results:r.results || [], message:r.message || "", busy:false };
+    if (r.state) S = r.state;
+  } catch (e) {
+    safeSearchState = { q, results:[], message:"Não consegui pesquisar agora. Tente de novo daqui a pouquinho. 🦉", busy:false };
+  }
+  renderApp();
+  const el = document.getElementById("safeSearchResults");
+  if (el) el.scrollIntoView({ behavior:"smooth", block:"start" });
+}
+function safeSearchVoice() {
+  const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Rec) { toast("Neste celular, escreva a pesquisa na caixinha. 🦉"); return; }
+  try {
+    const rec = new Rec(); rec.lang = "pt-BR"; rec.interimResults = false;
+    rec.onresult = (ev) => {
+      const text = ev.results && ev.results[0] && ev.results[0][0] ? ev.results[0][0].transcript : "";
+      const input = document.getElementById("safeSearchInput");
+      if (input && text) { input.value = text; doSafeSearch(); }
+    };
+    rec.onerror = () => toast("Não ouvi direitinho. Escreva na caixinha. 🦉");
+    rec.start(); toast("Pode falar o que você quer saber. 🎤");
+  } catch { toast("Neste celular, escreva a pesquisa na caixinha. 🦉"); }
+}
+async function saveSearchEnabled(checkbox) {
+  const wanted = checkbox.checked;
+  const ok = await parentAction(checkbox, "/api/parent/settings", { searchEnabled: wanted },
+    wanted ? "Barra de pesquisa ligada para ela. 🔎" : "Barra de pesquisa desligada. Ela some da tela dela. 🔎", true);
+  if (!ok) checkbox.checked = !wanted;
+  if (S) S.searchEnabled = wanted;
+}
+
 function viewLearn() {
-  if (learnView === "english") return viewEnglish();
-  if (learnView === "spanish") return viewSpanish();
-  if (learnView === "korean") return viewKorean();
-  if (learnView === "history") return viewHistory();
-  if (learnView === "cidade") return viewCityHistory();
-  if (learnView === "word") return viewWordDay();
-  if (learnView === "revisao") return viewReview();
+  if (learnView === "english") return safeSearchHTML() + viewEnglish();
+  if (learnView === "spanish") return safeSearchHTML() + viewSpanish();
+  if (learnView === "korean") return safeSearchHTML() + viewKorean();
+  if (learnView === "history") return safeSearchHTML() + viewHistory();
+  if (learnView === "cidade") return safeSearchHTML() + viewCityHistory();
+  if (learnView === "word") return safeSearchHTML() + viewWordDay();
+  if (learnView === "revisao") return safeSearchHTML() + viewReview();
   const d = dayData(day), st = dayState(day);
   const cards = [
     ["english", "#3aa0ff", "🎓", `Inglês: ${EN_THEMES[day - 1]}`, "Ouça, ligue as figuras e monte a frase.", 5, st.english.awarded],
@@ -4023,6 +4102,7 @@ function viewLearn() {
     ["word", "#9b5de5", "✨", `Palavra do dia: ${d.word.w}`, "Aprenda uma palavra nova e crie uma frase.", 3, st.word.done],
   ];
   return `${pageHead(WORLD_COLORS[(day - 1) % 7][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
+  ${safeSearchHTML()}
   <button class="hub-card" onclick="openLearn('revisao')">
     <span class="sq" style="background:#7c4dff">🌟</span>
     <span><b>Revisar meu dia</b><small>Relembre as palavrinhas, a historinha e jogue o mini joguinho de revisão.</small></span>
@@ -5601,6 +5681,13 @@ function openParent(keepDraft = false) {
     ${[["caixinha", "🎵 Caixinha de música (nova)"], ["pianinho", "🎹 Pianinho da manhã"], ["violao", "🎸 Violãozinho calmo"], ["antiga", "🦉 A musiquinha antiga"], ["desligada", "🔇 Sem musiquinha de fundo"]].map(([v, label]) => `<option value="${v}" ${((S.musicChoice || "caixinha") === v) ? "selected" : ""}>${label}</option>`).join("")}
   </select></div>
   <p class="muted" style="margin-top:2px">Troque aqui e ouça na hora neste celular. A escolha fica guardada para o perfil dela. A musiquinha da corrida é outra e continua sozinha durante a corrida.</p>
+  <span class="pp-label">Pesquisa segura para a missão</span>
+  <label class="pp-check">
+    <input type="checkbox" id="cfgSearch" ${S.searchEnabled !== false ? "checked" : ""} onchange="saveSearchEnabled(this)">
+    <span><b>Barra de pesquisa ligada</b> <span class="muted">(ela pesquisa dentro do aplicativo, só em fonte de estudo filtrada, sem anúncio, sem chat e sem link para fora. Desligada, a barra some da tela dela)</span></span>
+  </label>
+  <p class="muted" style="margin-top:2px"><b>O que ela pesquisou:</b> ${(S.searchLog && S.searchLog.length) ? "" : "nada ainda."}</p>
+  ${(S.searchLog || []).slice(0, 20).map((item) => `<div class="pp-home-row"><b>🔎 ${esc(item.q)}</b><br><small class="muted">${new Date(item.at).toLocaleString("pt-BR", { timeZone:"America/Sao_Paulo" })}${item.blocked ? " · termo fora da missão, sem resultado mostrado" : " · " + item.results + " resultado(s) seguro(s)"}</small></div>`).join("")}
   <span class="pp-label">Nome dela (para a saudação)</span>
   <div class="pp-inline">
     <input id="cfgName" class="field" type="text" maxlength="40" autocomplete="off" placeholder="Ex.: Maria Clara" value="${esc(ppDraft.name)}" oninput="ppDraft.name=this.value">
