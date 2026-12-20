@@ -587,6 +587,15 @@
   .tv-card-top{width:clamp(120px,16vw,220px);height:clamp(160px,22vw,300px);border-radius:28px;display:grid;place-items:center;font-size:clamp(40px,6vw,84px);font-weight:900;color:#fff;box-shadow:0 18px 50px rgba(0,0,0,.35);border:8px solid #fff}
   .voice-banner{position:fixed;left:50%;transform:translateX(-50%);top:calc(64px + env(safe-area-inset-top));z-index:80;background:#33244d;color:#fff;border-radius:999px;padding:12px 22px;font-weight:900;font-size:19px;box-shadow:0 10px 30px rgba(0,0,0,.3);max-width:92vw;text-align:center;display:none}
   body.tv-mode .voice-banner{top:3vh;font-size:clamp(22px,3vw,38px);padding:16px 34px}
+
+  /* Sem zoom durante o jogo (20/12/2026): toque duplo e pinca nao dao
+     zoom, toque segurado nao seleciona nem abre menu, tela nao quica.
+     Fora do jogo, zoom e rolagem continuam normais. */
+  .kr-stage,.kr-controller,.cg-table,.bn-sea{touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+  .kr-stage *,.kr-controller *,.cg-table *,.bn-sea *{touch-action:manipulation;-webkit-touch-callout:none}
+  .kr-stage .kr-canvas,.kr-stage .kr-btn,.kr-controller,.kr-controller .kr-btn,.kr-controller .kr-pad-mid{touch-action:none}
+  .cg-hand,.cg-hand .cg-card{touch-action:pan-x}
+  body.kr-racing{overscroll-behavior:none}
 </style>
 </head>
 <body>
@@ -2485,7 +2494,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-tela-cheia-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sem-zoom-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2494,8 +2503,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-tela-cheia-20261220");
-  await loadScript("/naval3d.js?v=tv-tela-cheia-20261220");
+  await loadScript("/kart3d.js?v=tv-sem-zoom-20261220");
+  await loadScript("/naval3d.js?v=tv-sem-zoom-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2681,7 +2690,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-tela-cheia-20261220</div>
+        <div class="tv-version">tv-sem-zoom-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3580,7 +3589,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-tela-cheia-20261220";
+  sc.src = "/kart3d.js?v=tv-sem-zoom-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -6885,6 +6894,22 @@ setInterval(() => {
   window.__maBootOk = true;
 })();
 setTimeout(() => maybeNotice('open'), 1500);
+
+// Sem zoom durante o jogo: pinca e toque duplo travados so nos jogos.
+(function(){
+  const GAME=".kr-stage,.kr-controller,.cg-table,.bn-sea";
+  const FIXED=".kr-stage,.kr-controller";
+  const inGame=(e)=>e.target&&e.target.closest&&e.target.closest(GAME);
+  const inFixed=(e)=>e.target&&e.target.closest&&e.target.closest(FIXED);
+  for(const ev of ["gesturestart","gesturechange","gestureend"])
+    document.addEventListener(ev,(e)=>{if(inGame(e))e.preventDefault();},{passive:false});
+  document.addEventListener("touchmove",(e)=>{
+    if(!inGame(e))return;
+    if(e.touches.length>1||inFixed(e))e.preventDefault();
+  },{passive:false});
+  document.addEventListener("dblclick",(e)=>{if(inGame(e))e.preventDefault();});
+  document.addEventListener("contextmenu",(e)=>{if(inGame(e))e.preventDefault();});
+})();
 </script>
 </body>
 </html>
