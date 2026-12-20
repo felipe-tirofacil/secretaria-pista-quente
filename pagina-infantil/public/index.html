@@ -637,6 +637,65 @@ const ES_DAYS = [
   sentence:"Hola mamá", sentencePt:"Olá, mamãe" },
 ];
 
+// ---------- Coreano (matéria de idioma, 20/12/2026) ----------
+// Do zero, dia a dia nas 4 semanas: hangul bem grande, pronúncia escrita
+// do jeito que a criança lê em português e significado. Palavras
+// conferidas uma a uma; nada de tradução inventada.
+const KO_DAYS = [
+{ theme:"Cumprimentos", words:[["안녕", "an-nyeong", "olá", "👋"], ["감사합니다", "gam-sa-ham-ni-da", "obrigada", "🙏"], ["네", "ne", "sim", "✅"], ["아니요", "a-ni-yo", "não", "❌"]], phrase:"안녕하세요", phrasePron:"an-nyeong-ha-se-yo", phrasePt:"Olá!" },
+{ theme:"Números", words:[["하나", "ha-na", "um", "1️⃣"], ["둘", "dul", "dois", "2️⃣"], ["셋", "set", "três", "3️⃣"], ["넷", "net", "quatro", "4️⃣"]], phrase:"하나", phrasePron:"ha-na", phrasePt:"um" },
+{ theme:"Cores", words:[["빨강", "ppal-gang", "vermelho", "🔴"], ["파랑", "pa-rang", "azul", "🔵"], ["노랑", "no-rang", "amarelo", "🟡"], ["초록", "cho-rok", "verde", "🟢"]], phrase:"파랑", phrasePron:"pa-rang", phrasePt:"azul" },
+{ theme:"Animais", words:[["강아지", "gang-a-ji", "cachorrinho", "🐶"], ["고양이", "go-yang-i", "gato", "🐱"], ["새", "sae", "pássaro", "🐦"], ["물고기", "mul-go-gi", "peixe", "🐠"]], phrase:"고양이", phrasePron:"go-yang-i", phrasePt:"gato" },
+{ theme:"Família", words:[["엄마", "eom-ma", "mãe", "👩"], ["아빠", "ap-pa", "pai", "👨"], ["언니", "eon-ni", "irmã mais velha", "👧"], ["오빠", "op-pa", "irmão mais velho", "👦"]], phrase:"엄마", phrasePron:"eom-ma", phrasePt:"mãe" },
+{ theme:"Comida", words:[["밥", "bap", "arroz cozido", "🍚"], ["물", "mul", "água", "💧"], ["우유", "u-yu", "leite", "🥛"], ["사과", "sa-gwa", "maçã", "🍎"]], phrase:"사과", phrasePron:"sa-gwa", phrasePt:"maçã" },
+{ theme:"Escola", words:[["학교", "hak-gyo", "escola", "🏫"], ["책", "chaek", "livro", "📚"], ["연필", "yeon-pil", "lápis", "✏️"], ["가방", "ga-bang", "mochila", "🎒"]], phrase:"학교", phrasePron:"hak-gyo", phrasePt:"escola" },
+{ theme:"Corpo", words:[["머리", "meo-ri", "cabeça", "🙂"], ["손", "son", "mão", "✋"], ["눈", "nun", "olho", "👁️"], ["발", "bal", "pé", "🦶"]], phrase:"머리", phrasePron:"meo-ri", phrasePt:"cabeça" },
+{ theme:"Natureza", words:[["해", "hae", "sol", "☀️"], ["달", "dal", "lua", "🌙"], ["나무", "na-mu", "árvore", "🌳"], ["꽃", "kkot", "flor", "🌸"]], phrase:"나무", phrasePron:"na-mu", phrasePt:"árvore" },
+{ theme:"Mar", words:[["바다", "ba-da", "mar", "🌊"], ["파도", "pa-do", "onda", "🌊"], ["모래", "mo-rae", "areia", "🏖️"], ["배", "bae", "barco", "⛵"]], phrase:"바다", phrasePron:"ba-da", phrasePt:"mar" },
+{ theme:"Casa", words:[["집", "jip", "casa", "🏠"], ["문", "mun", "porta", "🚪"], ["창문", "chang-mun", "janela", "🪟"], ["침대", "chim-dae", "cama", "🛏️"]], phrase:"창문", phrasePron:"chang-mun", phrasePt:"janela" },
+{ theme:"Roupas", words:[["옷", "ot", "roupa", "👕"], ["신발", "sin-bal", "sapatos", "👟"], ["모자", "mo-ja", "chapéu", "🎩"], ["드레스", "deu-re-seu", "vestido", "👗"]], phrase:"신발", phrasePron:"sin-bal", phrasePt:"sapatos" },
+{ theme:"Frutas", words:[["바나나", "ba-na-na", "banana", "🍌"], ["포도", "po-do", "uva", "🍇"], ["딸기", "ttal-gi", "morango", "🍓"], ["수박", "su-bak", "melancia", "🍉"]], phrase:"바나나", phrasePron:"ba-na-na", phrasePt:"banana" },
+{ theme:"Legumes", words:[["당근", "dang-geun", "cenoura", "🥕"], ["감자", "gam-ja", "batata", "🥔"], ["토마토", "to-ma-to", "tomate", "🍅"], ["오이", "o-i", "pepino", "🥒"]], phrase:"토마토", phrasePron:"to-ma-to", phrasePt:"tomate" },
+{ theme:"Transporte", words:[["자동차", "ja-dong-cha", "carro", "🚗"], ["버스", "beo-seu", "ônibus", "🚌"], ["자전거", "ja-jeon-geo", "bicicleta", "🚲"], ["기차", "gi-cha", "trem", "🚂"]], phrase:"자전거", phrasePron:"ja-jeon-geo", phrasePt:"bicicleta" },
+{ theme:"Profissões", words:[["의사", "ui-sa", "médica", "👩‍⚕️"], ["선생님", "seon-saeng-nim", "professora", "👩‍🏫"], ["소방관", "so-bang-gwan", "bombeiro", "🧑‍🚒"], ["경찰", "gyeong-chal", "policial", "👮"]], phrase:"선생님", phrasePron:"seon-saeng-nim", phrasePt:"professora" },
+{ theme:"Lugares", words:[["공원", "gong-won", "parque", "🌳"], ["시장", "si-jang", "mercado", "🏪"], ["병원", "byeong-won", "hospital", "🏥"], ["도서관", "do-seo-gwan", "biblioteca", "📚"]], phrase:"도서관", phrasePron:"do-seo-gwan", phrasePt:"biblioteca" },
+{ theme:"Clima", words:[["비", "bi", "chuva", "🌧️"], ["구름", "gu-reum", "nuvem", "☁️"], ["바람", "ba-ram", "vento", "💨"], ["무지개", "mu-ji-gae", "arco-íris", "🌈"]], phrase:"무지개", phrasePron:"mu-ji-gae", phrasePt:"arco-íris" },
+{ theme:"Sentimentos", words:[["기뻐요", "gip-peo-yo", "estou feliz", "😊"], ["슬퍼요", "seul-peo-yo", "estou triste", "😢"], ["좋아요", "jo-a-yo", "gosto, é bom", "👍"], ["사랑해요", "sa-rang-hae-yo", "eu te amo", "💛"]], phrase:"사랑해요", phrasePron:"sa-rang-hae-yo", phrasePt:"eu te amo" },
+{ theme:"Ações", words:[["먹어요", "meo-geo-yo", "eu como", "🍽️"], ["마셔요", "ma-syeo-yo", "eu bebo", "🥤"], ["자요", "ja-yo", "eu durmo", "😴"], ["놀아요", "no-ra-yo", "eu brinco", "🎈"]], phrase:"놀아요", phrasePron:"no-ra-yo", phrasePt:"eu brinco" },
+{ theme:"Brinquedos", words:[["공", "gong", "bola", "⚽"], ["인형", "in-hyeong", "boneca", "🪆"], ["풍선", "pung-seon", "balão", "🎈"], ["연", "yeon", "pipa", "🪁"]], phrase:"풍선", phrasePron:"pung-seon", phrasePt:"balão" },
+{ theme:"Música", words:[["노래", "no-rae", "música, canção", "🎵"], ["춤", "chum", "dança", "💃"], ["피아노", "pi-a-no", "piano", "🎹"], ["북", "buk", "tambor", "🥁"]], phrase:"피아노", phrasePron:"pi-a-no", phrasePt:"piano" },
+{ theme:"Tempo", words:[["오늘", "o-neul", "hoje", "📅"], ["내일", "nae-il", "amanhã", "🌅"], ["아침", "a-chim", "manhã", "🌤️"], ["밤", "bam", "noite", "🌙"]], phrase:"오늘", phrasePron:"o-neul", phrasePt:"hoje" },
+{ theme:"Números novos", words:[["다섯", "da-seot", "cinco", "5️⃣"], ["여섯", "yeo-seot", "seis", "6️⃣"], ["일곱", "il-gop", "sete", "7️⃣"], ["여덟", "yeo-deol", "oito", "8️⃣"]], phrase:"일곱", phrasePron:"il-gop", phrasePt:"sete" },
+{ theme:"Contrários", words:[["크다", "keu-da", "ser grande", "🐘"], ["작다", "jak-da", "ser pequeno", "🐭"], ["빠르다", "ppa-reu-da", "ser rápido", "🐆"], ["느리다", "neu-ri-da", "ser devagar", "🐢"]], phrase:"빠르다", phrasePron:"ppa-reu-da", phrasePt:"ser rápido" },
+{ theme:"Perguntas", words:[["뭐예요?", "mwo-ye-yo", "o que é?", "❓"], ["어디예요?", "eo-di-ye-yo", "onde é?", "📍"], ["누구예요?", "nu-gu-ye-yo", "quem é?", "🙋"], ["왜요?", "wae-yo", "por quê?", "🤔"]], phrase:"뭐예요?", phrasePron:"mwo-ye-yo", phrasePt:"o que é?" },
+{ theme:"Frases úteis", words:[["도와주세요", "do-wa-ju-se-yo", "ajude-me, por favor", "🙏"], ["괜찮아요", "gwaen-chan-a-yo", "está tudo bem", "👍"], ["미안해요", "mi-an-hae-yo", "desculpe", "💛"], ["잘 자요", "jal ja-yo", "boa noite, durma bem", "🌙"]], phrase:"도와주세요", phrasePron:"do-wa-ju-se-yo", phrasePt:"ajude-me, por favor" },
+{ theme:"Festa", words:[["축하해요", "chu-ka-hae-yo", "parabéns", "🎉"], ["선물", "seon-mul", "presente", "🎁"], ["케이크", "ke-i-keu", "bolo", "🎂"], ["친구", "chin-gu", "amiga", "👭"]], phrase:"축하해요", phrasePron:"chu-ka-hae-yo", phrasePt:"parabéns" }
+];
+let koStage = 1, koHeard = new Set(), koQueue = [], koFigs = [], koWrong = null, koPicked = [], koTiles = [], koVoiceWarned = false;
+function koStars() { const v = Number(S && S.koreanStars); return Number.isFinite(v) ? Math.min(20, Math.max(0, Math.floor(v))) : 5; }
+function koDone(n) { const st = dayState(n); return Boolean(st && st.korean && st.korean.awarded); }
+function playKorean(text, pron, meaning, btn) {
+  if (!soundAllowed()) { toast("O som está desligado no painel do pai/mãe. 🔇 Você pode ler a pronúncia aqui na tela."); return; }
+  try {
+    const voices = speechSynthesis.getVoices() || [];
+    const ko = voices.find(v => /^ko([-_]|$)/i.test(v.lang || ""));
+    speechSynthesis.cancel();
+    if (ko) {
+      const u = new SpeechSynthesisUtterance(text);
+      u.voice = ko; u.lang = ko.lang; u.rate = 0.75;
+      speechSynthesis.speak(u);
+    } else {
+      // Sem voz coreana no aparelho, a lição não fica muda: a voz em
+      // português explica a pronúncia escrita, com aviso uma vez.
+      if (!koVoiceWarned) { koVoiceWarned = true; toast("Este aparelho não tem voz em coreano. Vou falar a pronúncia do jeitinho que está escrita. 🔊", 4500); }
+      const u = new SpeechSynthesisUtterance(`Em coreano se fala: ${pron}. Quer dizer: ${meaning}. Repita comigo: ${pron}.`);
+      const pt = voices.find(v => /^pt([-_]|$)/i.test(v.lang || ""));
+      if (pt) { u.voice = pt; u.lang = pt.lang; }
+      u.rate = 0.85;
+      speechSynthesis.speak(u);
+    }
+  } catch { toast(`Pronúncia: ${pron} — ${meaning}`); }
+}
 // ---------- Figuras demonstrativas das artes (passo a passo) ----------
 // Cada figura é um desenho simples em SVG mostrando exatamente o que fazer
 // naquele passo: folha, linhas de dobra tracejadas, setas e o resultado.
@@ -871,10 +930,14 @@ for (let n = 8; n <= 28; n++) {
     {q:"Cuidar da natureza é…",fig:"💚",options:["proteger plantas e animais","jogar lixo no chão","quebrar as plantas"],correct:"proteger plantas e animais",why:"Quem cuida da natureza cuida da gente."},
     {q:"Para ficar forte e saudável, a gente precisa de…",fig:"🍎",options:["comida variada, água e sono","só doces","ficar sem dormir"],correct:"comida variada, água e sono",why:"Comer bem e dormir bem faz crescer forte."},
   ]);
+  // História da cidade nas Semanas 2 a 4: a historinha do dia mais duas
+  // perguntas do banco da cidade (Semana 1), rodando para não repetir
+  // sempre as mesmas, e o cuidado com a praia e a lagoa.
+  const cidadeBanco = BANKS.cabofrio[(n - 8) % 7];
   BANKS.cabofrio.push([
     {q:d.history.question,fig:d.emoji,options:d.history.options,correct:d.history.options[d.history.correctIndex || 0],why:d.history.title+" — você aprendeu na historinha de hoje!"},
-    {q:"Em qual estado fica a sua cidade?",fig:"🗺️",options:["Rio de Janeiro","Bahia","Paraná"],correct:"Rio de Janeiro",why:"Sua cidade fica no Rio de Janeiro, na Região dos Lagos."},
-    {q:"Qual lagoa enorme e salgadinha fica na Região dos Lagos?",fig:"💧",options:["Lagoa de Araruama","Lagoa do Parque","Lago Azul"],correct:"Lagoa de Araruama",why:"A Lagoa de Araruama é a maior lagoa salgada do mundo."},
+    cidadeBanco[n % 4],
+    cidadeBanco[(n + 1) % 4],
     {q:"Como a gente cuida da praia e da lagoa?",fig:"🏖️",options:["lixo na lixeira","lixo na areia","lixo na água"],correct:"lixo na lixeira",why:"Lixo é na lixeira, sempre."},
   ]);
 }
@@ -1159,6 +1222,16 @@ async function saveCgStars(btn) {
   await parentAction(btn, "/api/parent/settings", { cardGameStars: { play, win, soloPlay, soloWin } },
     "Estrelas do Última Carta! salvas. 🃏", true);
 }
+async function saveKoStars(btn) {
+  const stars = Number($("#koreanStars").value);
+  await parentAction(btn, "/api/parent/settings", { koreanStars: stars },
+    "Estrelas do Coreano salvas. 🇰🇷", true);
+}
+async function saveCityStars(btn) {
+  const stars = Number($("#cityHistoryStars").value);
+  await parentAction(btn, "/api/parent/settings", { cityHistoryStars: stars },
+    "Estrelas da História da cidade salvas. 🏖️", true);
+}
 async function saveSound(checkbox) {
   const wanted = checkbox.checked;
   const ok = await parentAction(checkbox, "/api/parent/settings", { soundOn: wanted },
@@ -1428,9 +1501,17 @@ function hearStudyMission(id, part) {
   if (!m) return;
   speakLong(part === "reveal" ? `Resposta: ${m.reveal || ""}` : `${m.title}. ${m.desc || ""}`);
 }
+// História da cidade como matéria de verdade (20/12/2026): cartão nas
+// Missões do Dia ao lado da História do Brasil e na guia Aprender, com
+// estrelas uma vez por dia no valor editável no painel. Ela NÃO trava o
+// próximo dia: se não fizer hoje, continua disponível depois, sem punição.
+function cityTitle() { return GAME_INFO.cabofrio.title; }
+function cityIcon() { return GAME_INFO.cabofrio.icon; }
+function cityStars() { const v = Number(S && S.cityHistoryStars); return Number.isFinite(v) ? Math.min(20, Math.max(0, Math.floor(v))) : 5; }
+function cityDone(n) { const st = dayState(n); return Boolean(st && ((st.cityHistory && st.cityHistory.done) || (S.games[n] && S.games[n].cabofrio))); }
 function dayStars(n) {
   const d = dayState(n);
-  let s = (d.english.awarded ? 5 : 0) + ((d.spanish && d.spanish.awarded) ? 5 : 0) + (d.history.done ? 5 : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
+  let s = (d.english.awarded ? 5 : 0) + ((d.spanish && d.spanish.awarded) ? 5 : 0) + (d.history.done ? 5 : 0) + ((d.cityHistory && d.cityHistory.awarded) ? (d.cityHistory.stars || 0) : 0) + ((d.korean && d.korean.awarded) ? (d.korean.stars || 0) : 0) + (d.word.done ? 3 : 0) + (d.gameOfDayAwarded ? 5 : 0);
   s += homeMissions(n).reduce((sum, m) => {
     const slot = homeSlot(n, m.id);
     return sum + ((slot.awarded || slot.everAwarded) ? (slot.stars || m.stars || 2) : 0);
@@ -1439,7 +1520,7 @@ function dayStars(n) {
   return s;
 }
 function dayMaxStars(n) {
-  return 5 + 5 + 5 + 3 + 6 + 5 + homeMissions(n).reduce((sum, m) => sum + (m.stars || 2), 0);
+  return 5 + 5 + koStars() + 5 + cityStars() + 3 + 6 + 5 + homeMissions(n).reduce((sum, m) => sum + (m.stars || 2), 0);
 }
 function resetDayEphemeral() {
   heard = new Set(); matchSel = null; matchDone = new Set();
@@ -1448,6 +1529,7 @@ function resetDayEphemeral() {
   mem = null; quiz = null; spell = null; subject = null;
   learnView = null; englishStage = 1; challengeQueue = []; challengeFigs = []; challengeWrong = null;
   esStage = 1; esHeard = new Set(); esQueue = []; esFigs = []; esWrong = null; esPicked = [];
+  koStage = 1; koHeard = new Set(); koQueue = []; koFigs = []; koWrong = null; koPicked = []; koTiles = shuffle(KO_DAYS[day - 1].phrase.replace(/[? ]/g, "").split("").map((ch, i) => ({ ch, i })));
   esTiles = shuffle(ES_DAYS[day - 1].sentence.split(" ").map((w,i)=>({w,i})));
 }
 async function refresh() {
@@ -1619,7 +1701,7 @@ function renderApp() {
   window.scrollTo({ top: sy });
 }
 function goTab(t) {
-  if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; }
+  if (t.startsWith("aprender:")) { tab = "aprender"; learnView = t.split(":")[1]; englishStage = 1; esStage = 1; koStage = 1; }
   else { tab = t; if (t === "aprender") learnView = null; }
   renderApp(); window.scrollTo({ top: 0 });
 }
@@ -1664,7 +1746,9 @@ function viewHome() {
   const rows = [
     [st.english.awarded, false, "Inglês", 5, "aprender:english"],
     [st.spanish && st.spanish.awarded, false, "Espanhol", 5, "aprender:spanish"],
+    [koDone(day), false, "Coreano", koStars(), "aprender:korean"],
     [st.history.done, false, "História do Brasil", 5, "aprender:history"],
+    [cityDone(day), false, cityTitle(), cityStars(), "aprender:cidade"],
     [st.word.done, false, "Palavra do dia", 3, "aprender:word"],
     [studyMissions.length > 0 && studyDone === studyMissions.length, studyWaiting > 0, "Missões de estudo", studyStars, "aprender"],
     [homeDone === missions.length, homeWaiting > 0, "Missões de casa", homeStars, "casa"],
@@ -3313,7 +3397,7 @@ function pageHead(color, title, sub) {
     ${sub ? `<p>${sub}</p>` : ""}
   </div>`;
 }
-function openLearn(view) { learnView = view; englishStage = 1; esStage = 1; if (view === "revisao") reviewGame = null; renderApp(); window.scrollTo({ top: 0 }); }
+function openLearn(view) { learnView = view; englishStage = 1; esStage = 1; koStage = 1; if (view === "revisao") reviewGame = null; renderApp(); window.scrollTo({ top: 0 }); }
 
 // ---------- Revisar meu dia ----------
 // Revisão curta e gostosa do que ela já fez no dia escolhido, só com o
@@ -3338,13 +3422,15 @@ function reviewProgress() {
   const items = [];
   if (st.english.awarded) items.push("🇬🇧 Inglês");
   if (st.spanish && st.spanish.awarded) items.push("🌎 Espanhol");
-  if (st.history.done) items.push("🏛️ Historinha");
+  if (koDone(day)) items.push("🇰🇷 Coreano");
+  if (st.history.done) items.push("🏛️ História do Brasil");
+  if (cityDone(day)) items.push(`${cityIcon()} ${cityTitle()}`);
   if (st.word.done) items.push("✨ Palavra do dia");
   doneStudy.forEach(m => items.push(`${m.icon} ${m.title}`));
   doneHome.forEach(m => items.push(`${m.icon} ${m.title}`));
   if (["waiting", "approved"].includes(st.art.status)) items.push("🎨 Arte do dia");
   if (st.gameOfDayAwarded) items.push("🎮 Joguinho do dia");
-  const started = items.length > 0 || st.english.listen || (st.spanish && st.spanish.listen);
+  const started = items.length > 0 || st.english.listen || (st.spanish && st.spanish.listen) || (st.korean && st.korean.listen) || cityDone(day);
   return { st, doneStudy, doneHome, items, started };
 }
 function reviewWordsCard(title, color, words, hearFnName) {
@@ -3472,6 +3558,21 @@ function viewReview() {
     <p style="margin:6px 0">🤔 ${esc(d.history.question)}</p>
     <div class="safety" style="background:#f0e6ff">💡 <b>Resposta certa:</b> ${esc(d.history.options[REVIEW_HISTORY_CORRECT[day - 1]])}</div>
   </div>` : ""}
+  ${(st.korean && (st.korean.awarded || st.korean.listen)) ? `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0;color:#e0447c">🇰🇷 Palavrinhas de coreano</h3>
+    <div class="review-words">${KO_DAYS[day - 1].words.map(([w, pron, pt, fig]) => `
+      <button class="review-word" onclick="reviewHear(() => playKorean('${esc(w)}', '${esc(pron)}', '${esc(pt)}', this))">
+        <span class="fig">${fig}</span><b style="font-size:24px">${esc(w)}</b><small>${esc(pron)} · ${esc(pt)}</small>
+        <span class="listen">🔊 Ouvir de novo</span>
+      </button>`).join("")}</div>
+  </div>` : ""}
+  ${cityDone(day) ? `<div class="card" style="padding:20px">
+    <h3 style="margin-top:0;color:#3aa0ff">${cityIcon()} ${esc(cityTitle())}</h3>
+    <p style="font-weight:700;margin:6px 0">Você fez a lição da sua cidade de hoje. Que orgulho! 🎉</p>
+    <button class="btn soft" onclick="reviewHear(() => speakLong(subjectStory('cabofrio', BANKS.cabofrio[day - 1])))">🔊 Ouvir a historinha da cidade</button>
+    <p></p>
+    <button class="btn soft" onclick="openLearn('cidade')">Rever a matéria ${cityIcon()}</button>
+  </div>` : ""}
   ${st.word.done ? `<div class="card" style="padding:20px">
     <h3 style="margin-top:0;color:#9b5de5">✨ Palavra do dia: ${esc(d.word.w)}</h3>
     <p style="font-weight:700;margin:6px 0">${esc(d.word.meaning)}</p>
@@ -3491,14 +3592,18 @@ function viewReview() {
 function viewLearn() {
   if (learnView === "english") return viewEnglish();
   if (learnView === "spanish") return viewSpanish();
+  if (learnView === "korean") return viewKorean();
   if (learnView === "history") return viewHistory();
+  if (learnView === "cidade") return viewCityHistory();
   if (learnView === "word") return viewWordDay();
   if (learnView === "revisao") return viewReview();
   const d = dayData(day), st = dayState(day);
   const cards = [
     ["english", "#3aa0ff", "🎓", `Inglês: ${EN_THEMES[day - 1]}`, "Ouça, ligue as figuras e monte a frase.", 5, st.english.awarded],
     ["spanish", "#ff7a59", "🌎", `Espanhol: ${ES_DAYS[day - 1].theme}`, "¡Hola! Ouça, ligue as figuras e monte a frase.", 5, st.spanish && st.spanish.awarded],
-    ["history", "#2ec4a6", "🏛️", `História: ${d.history.title}`, "Uma historinha curta com pergunta no fim.", 5, st.history.done],
+    ["korean", "#e0447c", "🇰🇷", `Coreano: ${KO_DAYS[day - 1].theme}`, "Hangul bem grande, ouvir, repetir e montar a palavrinha.", koStars(), koDone(day)],
+    ["history", "#2ec4a6", "🏛️", `História do Brasil: ${d.history.title}`, "Uma historinha curta com pergunta no fim.", 5, st.history.done],
+    ["cidade", "#3aa0ff", cityIcon(), cityTitle(), "A historinha da sua cidade, com perguntas e ajuda.", cityStars(), cityDone(day)],
     ["word", "#9b5de5", "✨", `Palavra do dia: ${d.word.w}`, "Aprenda uma palavra nova e crie uma frase.", 3, st.word.done],
   ];
   return `${pageHead(WORLD_COLORS[(day - 1) % 7][0], "Hora de aprender", "Missões rapidinhas de conhecimento. Uma de cada vez, sem pressa.")}
@@ -3689,6 +3794,123 @@ async function completeEsSentence() {
     renderApp();
   } catch (e) { toast(e.message); }
 }
+function viewKorean() {
+  const d = KO_DAYS[day - 1], st = dayState(day).korean || {};
+  const head = pageHead("#e0447c", `Coreano: ${d.theme}`, "Toque em cada cartão para ouvir em coreano e repita em voz alta!");
+  if (st.awarded || koStage === 4) {
+    return `${head}<div class="card center" style="padding:24px">
+      <p style="font-size:60px;margin:0">🎉</p>
+      <h2 style="font-size:24px">잘했어요! <small style="font-size:16px;color:#e0447c">jal-hae-sseo-yo</small></h2>
+      <p class="muted" style="font-weight:700">Muito bem! Você ouviu as palavras, escolheu as figuras e montou <b style="font-size:22px">${esc(d.phrase)}</b> (${esc(d.phrasePron)}), que quer dizer “${esc(d.phrasePt)}”.</p>
+      <button class="btn big soft" onclick="playKorean('${esc(d.phrase)}', '${esc(d.phrasePron)}', '${esc(d.phrasePt)}', this)">🔊 Ouvir a frase</button>
+      <p></p>
+      <button class="btn big" onclick="openLearn(null)">Voltar para Aprender</button>
+    </div>`;
+  }
+  if (koStage === 1) {
+    const heardAll = d.words.every(([w]) => koHeard.has(w)) || st.listen;
+    return `${head}
+    <div class="word-grid">${d.words.map(([w, pron, pt, icon]) => `
+      <button class="word-card2 ${koHeard.has(w) || st.listen ? "heard" : ""}" onclick="hearKorean('${esc(w)}','${esc(pron)}','${esc(pt)}',this)">
+        <span class="fig">${icon}</span><b style="font-size:34px;line-height:1.2">${esc(w)}</b><small><b>${esc(pron)}</b> · ${esc(pt)}</small>
+        <span class="listen">🔊 Ouvir e repetir</span>
+      </button>`).join("")}
+    </div>
+    <div class="card center" style="padding:18px">
+      <p class="muted" style="font-weight:800;margin:0">Frase do dia</p>
+      <p style="font-size:34px;font-weight:900;margin:6px 0">${esc(d.phrase)}</p>
+      <p style="font-weight:800;color:#e0447c;margin:0">${esc(d.phrasePron)} · ${esc(d.phrasePt)}</p>
+      <p></p>
+      <button class="btn big soft" onclick="playKorean('${esc(d.phrase)}', '${esc(d.phrasePron)}', '${esc(d.phrasePt)}', this)">🔊 Ouvir a frase</button>
+    </div>
+    <p></p>
+    <button class="btn big" style="background:#e0447c;box-shadow:0 5px 0 #b72c5e" ${heardAll ? "" : "disabled"} onclick="completeKoListen()">
+      ${heardAll ? "Agora o desafio! 🎯" : `Ouça as 4 palavras (${koHeard.size}/4)`}</button>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  if (koStage === 2) {
+    if (!koQueue.length) {
+      koQueue = shuffle(d.words.map(([w]) => w));
+      koFigs = shuffle(d.words.map(([w, pron, pt, icon]) => ({ w, pron, pt, icon })));
+    }
+    const current = koQueue[0];
+    const cur = d.words.find(([w]) => w === current);
+    const doneCount = 4 - koQueue.length;
+    return `${head}
+    <div class="card center" style="padding:20px">
+      <p class="muted" style="font-weight:800;margin:0">Desafio ${Math.min(doneCount + 1, 4)} de 4</p>
+      <h3 style="margin:10px 0 4px">Qual figura é...</h3>
+      <p style="font-size:44px;font-weight:900;margin:4px 0">${esc(cur[0])}</p>
+      <p style="font-weight:800;color:#e0447c;margin:0">${esc(cur[1])}</p>
+      <p><button class="btn" style="background:#e0447c;box-shadow:0 5px 0 #b72c5e;font-size:22px;padding:12px 26px" onclick="playKorean('${esc(cur[0])}','${esc(cur[1])}','${esc(cur[2])}',this)">🔊 Ouvir</button></p>
+      <div class="challenge-figs">${koFigs.map(f =>
+        `<button class="${koWrong === f.w ? "wrong" : ""}" onclick="pickKoFig('${esc(f.w)}')" aria-label="Figura">${f.icon}</button>`).join("")}
+      </div>
+      ${koWrong ? '<p style="color:#e0447c;font-weight:900">Ops! Ouça de novo e tente outra figura. 💪 Errar não tira estrela!</p>' : ""}
+    </div>
+    <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+  }
+  const syllables = d.phrase.replace(/[? ]/g, "").split("");
+  return `${head}
+  <div class="card center" style="padding:20px">
+    <h3 style="margin-top:0">Monte a palavrinha em coreano:</h3>
+    <p style="font-size:20px;font-weight:900;color:#b72c5e">“${esc(d.phrasePt)}” · ${esc(d.phrasePron)}</p>
+    <p><button class="btn small soft" onclick="playKorean('${esc(d.phrase)}','${esc(d.phrasePron)}','${esc(d.phrasePt)}',this)">🔊 Ouvir a frase</button></p>
+    <div class="sentence-box" style="justify-content:center;font-size:34px;font-weight:900">${koPicked.length ? koPicked.map((t, i) => `<button class="tile" style="font-size:30px" onclick="unpickKoTile(${i})">${esc(t.ch)}</button>`).join("") : '<span class="muted" style="font-size:16px">Toque nas sílabas abaixo, na ordem certa…</span>'}</div>
+    <p></p>
+    <div class="row" style="justify-content:center">${koTiles.map((t) => {
+      const used = koPicked.some(p => p.i === t.i);
+      return `<button class="tile soft ${used ? "used" : ""}" style="flex:0 0 auto;font-size:30px;min-width:58px" ${used ? "disabled" : ""} onclick="pickKoTile(${t.i})">${esc(t.ch)}</button>`;
+    }).join("")}</div>
+    <p></p>
+    <button class="btn big green" ${koPicked.length === syllables.length ? "" : "disabled"} onclick="completeKoBuild()">Conferir a palavrinha ✔️</button>
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+function hearKorean(w, pron, pt, btn) { koHeard.add(w); playKorean(w, pron, pt, btn); renderApp(); }
+async function completeKoListen() {
+  koStage = 2; koQueue = []; koWrong = null;
+  if (dayState(day).korean && dayState(day).korean.listen) return renderApp();
+  try { const r = await post("/api/complete", { day, part: "korean-listen", heard: [...koHeard] }); S = r.state; celebrate(r); renderApp(); }
+  catch (e) { toast(e.message); }
+}
+async function pickKoFig(w) {
+  const current = koQueue[0];
+  if (!current) return;
+  if (w === current) {
+    koWrong = null;
+    koQueue.shift();
+    const cur = KO_DAYS[day - 1].words.find(([x]) => x === w);
+    playKorean(cur[0], cur[1], cur[2], null);
+    if (!koQueue.length) {
+      koStage = 3;
+      if (!(dayState(day).korean && dayState(day).korean.match)) {
+        const matches = {}; KO_DAYS[day - 1].words.forEach(([x,,,icon]) => matches[x] = icon);
+        try { const r = await post("/api/complete", { day, part: "korean-match", matches }); S = r.state; celebrate(r); }
+        catch (e) { toast(e.message); }
+      }
+      return renderApp();
+    }
+    toast("Isso aí! 🎉");
+    koFigs = shuffle(KO_DAYS[day - 1].words.map(([x, pron, pt, icon]) => ({ w: x, pron, pt, icon })));
+    renderApp();
+  } else {
+    koWrong = w;
+    post("/api/attempt", { day, area: "korean", correct: false, detail: `Desafio ${current}` }).catch(() => {});
+    renderApp();
+  }
+}
+function pickKoTile(i) { koPicked.push(koTiles.find(t => t.i === i)); renderApp(); }
+function unpickKoTile(i) { koPicked.splice(i, 1); renderApp(); }
+async function completeKoBuild() {
+  try {
+    const r = await post("/api/complete", { day, part: "korean-build", built: koPicked.map(t => t.ch).join("") });
+    S = r.state;
+    if (!r.correct) { toast("Quase! Ouça a frase e tente outra ordem. 🎧 Errar não tira estrela!"); koPicked = []; }
+    else { celebrate(r); koStage = 4; }
+    renderApp();
+  } catch (e) { toast(e.message); }
+}
 function viewHistory() {
   const d = dayData(day), st = dayState(day);
   const timeline = DAYS.slice(0, day).map(x => x.history.event);
@@ -3705,6 +3927,21 @@ function viewHistory() {
     ${d.history.options.map((o, i) => `<button class="opt" onclick="answerHistory(${i})">${esc(o)}</button>`).join("")}
     ${histFeedback ? `<p class="center"><b>${esc(histFeedback)}</b></p>` : ""}
     ${st.history.done ? `<button class="btn big" onclick="openLearn(null)">Voltar para Aprender</button>` : ""}
+  </div>
+  <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
+}
+function viewCityHistory() {
+  const done = cityDone(day);
+  return `${pageHead("#3aa0ff", `${cityIcon()} ${esc(cityTitle())}`, "Matéria da sua cidade: primeiro a historinha, depois as perguntas, com ajuda se errar.")}
+  <div id="subjectArea">
+    <div class="card center" style="padding:24px">
+      <p style="font-size:60px;margin:0">${cityIcon()}</p>
+      <h2 style="font-size:24px">${done ? "Missão cumprida! 🎉" : "Pronta para conhecer a sua cidade?"}</h2>
+      <p class="muted" style="font-weight:700">${done
+        ? "Você já fez a lição da sua cidade de hoje e ganhou suas estrelas. Pode rever quando quiser, sem ganhar de novo."
+        : `Ouça a historinha, responda as perguntinhas e ganhe ${cityStars()} estrelas. Se errar, a corujinha ajuda e nada é tirado de você.`}</p>
+      <button class="btn big green" onclick="startSubjectGame('cabofrio')">${done ? "Rever a lição 🔁" : "Começar a lição ▶"}</button>
+    </div>
   </div>
   <button class="back-link" onclick="openLearn(null)">Voltar para Aprender</button>`;
 }
@@ -3969,7 +4206,7 @@ function viewArt() {
 // ---------- Jogos ----------
 function viewGames() {
   const d = dayData(day);
-  const colors = { memory: "#ff7a59", quiz: "#3aa0ff", spell: "#9b5de5", portugues: "#9b5de5", ciencias: "#2ec4a6", cabofrio: "#3aa0ff" };
+  const colors = { memory: "#ff7a59", quiz: "#3aa0ff", spell: "#9b5de5", portugues: "#9b5de5", ciencias: "#2ec4a6", cabofrio: `${cityIcon()} ${cityTitle()}` };
   const descs = { memory: "Encontre os pares: palavra e figura.", quiz: "Perguntas rapidinhas de inglês e história.", spell: "Monte a palavra em inglês com as letras.",
     portugues: "Ortografia, sílabas, palavras novas e caça-palavras.", ciencias: "Animais, plantas, corpo, água, sol e natureza.",
     cabofrio: "Descubra os segredos da sua cidade, Cabo Frio!" };
@@ -3982,17 +4219,21 @@ function viewGames() {
   </button>
   <div id="gameArea"></div>
   ${Object.keys(GAME_INFO).map(type => {
-    const done = S.games[day][type], isDay = d.gameOfDay === type;
-    return `<button class="hub-card ${isDay ? "ring" : ""}" onclick="startGame('${type}')">
+    const done = type === "cabofrio" ? cityDone(day) : S.games[day][type], isDay = d.gameOfDay === type;
+    const abrir = type === "cabofrio" ? "goTab('aprender:cidade')" : `startGame('${type}')`;
+    return `<button class="hub-card ${isDay ? "ring" : ""}" onclick="${abrir}">
       <span class="sq" style="background:${colors[type]}">${GAME_INFO[type].icon}</span>
       <span><b>${GAME_INFO[type].title}${isDay ? '<span class="tag-day">JOGO DO DIA</span>' : ""}</b>
       <small>${done ? "Feito hoje! Pode jogar de novo." : descs[type]}</small></span>
-      <span class="pts" style="color:#2ec4a6">🪙 10</span>
+      <span class="pts" style="color:#2ec4a6">${type === "cabofrio" ? `★ ${cityStars()}` : "🪙 10"}</span>
     </button>`;
   }).join("")}
   <p class="center muted" style="font-weight:700">Use as moedas para comprar itens para o seu avatar!</p>`;
 }
 function gameArea(html) { const el = $("#gameArea"); if (el) { el.innerHTML = html; el.scrollIntoView({ behavior: "smooth" }); } }
+// A lição da matéria desenha onde a criança estiver: na guia Aprender
+// (matéria da cidade) ou na guia Jogos (português e ciências).
+function subjectArea(html) { const el = $("#subjectArea") || $("#gameArea"); if (el) { el.innerHTML = html; el.scrollIntoView({ behavior: "smooth" }); } }
 function startGame(type) {
   if (type === "memory") startMemory();
   if (type === "quiz") startQuiz();
@@ -4168,7 +4409,7 @@ function startSubjectGame(type) {
 }
 function drawSubjectStory() {
   const info = SUBJECT_INFO[subject.type];
-  gameArea(`<div class="card"><h2>${info.title}</h2>
+  subjectArea(`<div class="card"><h2>${info.title}</h2>
     <p class="muted"><b>Primeiro, a historinha. Depois, as perguntas.</b></p>
     <div class="safety" style="background:#f0e6ff;color:#33244d;font-size:19px;line-height:1.6">📖 ${esc(subject.story)}</div>
     <p></p>
@@ -4303,7 +4544,7 @@ function startHunt() {
 }
 function drawHunt(msg) {
   const h = subject.hunt;
-  gameArea(`<div class="card"><h2>📝 Português divertido</h2>
+  subjectArea(`<div class="card"><h2>📝 Português divertido</h2>
     <p class="muted">Último desafio · Você já conseguiu: ${subject.score}</p>
     <p class="center"><b>${esc(msg)}</b></p>
     ${h.done ? "" : `<button class="btn big soft" onclick="speakLong('Encontre a palavra ${h.word}. Toque nas letras na ordem: ${h.word.split("").join(", ")}.')">🔊 Ouvir a palavra</button>
@@ -4356,14 +4597,21 @@ async function finishSubject() {
   const total = subjectTotal();
   const info = SUBJECT_INFO[subject.type];
   const type = subject.type, score = subject.score;
-  gameArea(`<div class="card center"><h2>🏆 Você terminou a lição!</h2>
+  subjectArea(`<div class="card center"><h2>🏆 Você terminou a lição!</h2>
     <p style="font-size:19px">${info.title}: você conseguiu <b>${score} de ${total}</b>${subject.helpedCount ? ", com a ajuda da corujinha quando precisou. Pedir ajuda também é aprender! 🦉" : ". Que orgulho! 🎉"}</p>
-    <p class="muted" style="font-weight:700">Terminando a lição, as moedinhas chegam uma vez por dia. Fazer de novo não duplica o prêmio, mas pode rever quando quiser.</p>
-    <button class="btn big green" onclick="renderApp()">Voltar para os jogos 🎮</button>
+    <p class="muted" style="font-weight:700">${type === "cabofrio"
+      ? "As estrelas da matéria e as moedinhas chegam uma vez por dia. Fazer de novo não duplica o prêmio, mas pode rever quando quiser."
+      : "Terminando a lição, as moedinhas chegam uma vez por dia. Fazer de novo não duplica o prêmio, mas pode rever quando quiser."}</p>
+    ${type === "cabofrio"
+      ? `<button class="btn big green" onclick="goTab('inicio')">Voltar para as Missões do Dia 🏠</button>
+    <p></p>
+    <button class="btn big soft" onclick="openLearn(null)">Voltar para Aprender 📖</button>`
+      : `<button class="btn big green" onclick="renderApp()">Voltar para os jogos 🎮</button>`}
     <p></p>
     <button class="btn big soft" onclick="startSubjectGame('${type}')">Fazer de novo 🔁</button></div>`);
   // Terminar a lição vale o mesmo de antes, sem reprovação: o servidor
-  // concede as moedas (e as estrelas do jogo do dia) uma única vez.
+  // concede as moedas uma única vez; na História da cidade,
+  // concede também as estrelas da matéria, uma única vez por dia.
   await finishGame(type, { score, total });
 }
 
@@ -4385,7 +4633,7 @@ function medals() {
     ["💫","Colecionadora","Junte 50 estrelas no total", S.totalStarsEarned >= 50],
     ["👑","Campeã dos 7 mundos","Complete inglês, história e palavra nos 7 dias", coreDays >= 7],
     ["🌎","Exploradora de línguas","Complete o espanhol de 3 dias", days.filter(d => d.spanish && d.spanish.awarded).length >= 3],
-    ["🏖️","Guia de Cabo Frio","Vença o jogo de Cabo Frio em 3 dias", Object.values(S.games).filter(g => g.cabofrio).length >= 3],
+    ["🏖️","Guia de Cabo Frio","Faça a matéria de Cabo Frio em 3 dias", Object.values(S.games).filter(g => g.cabofrio).length >= 3],
   ];
 }
 function viewPrizes() {
@@ -4738,7 +4986,7 @@ const REWARD_ICONS = ["🎁", "🎬", "🛝", "🍦", "🎲", "📚", "🍕", "�
 function openParent(keepDraft = false) {
   if (role !== "parent") return openParentLogin();
   if (!keepDraft || !ppDraft) ppInitDraft();
-  const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", history: "🇧🇷 História", word: "✨ Palavra culta", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏖️ Cabo Frio", game: "🎮 Jogos" };
+  const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", korean: "🇰🇷 Coreano", history: "🇧🇷 História", word: "✨ Palavra culta", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏖️ Cabo Frio", game: "🎮 Jogos" };
   const pend = pendingApprovals();
   const reqs = S.rewardRequests.filter(r => r.status === "requested");
   const statusIcon = (s) => s === "approved" || s === true ? "✅" : s === "waiting" ? "⏳" : "—";
@@ -4812,6 +5060,26 @@ function openParent(keepDraft = false) {
   </div>
 
   <div class="pp-section">
+  <h3>🇰🇷 Coreano — matéria de idioma</h3>
+  <p class="muted" style="margin-top:0">Igual a Inglês e Espanhol: cartão nas Missões do Dia e na guia Aprender, hangul bem grande com pronúncia escrita do jeito que ela lê, ouvir e repetir, escolher a figura e montar a palavrinha, com ajuda ao errar. Não trava o próximo dia. Progresso: <b>${DAYS.filter(d => koDone(d.n)).length} de 28 dias</b> feitos.</p>
+  <span class="pp-label">Estrelas do Coreano por dia</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ <input id="koreanStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${koStars()}" aria-label="Estrelas do Coreano por dia"></label>
+    <button class="btn" onclick="saveKoStars(this)">Salvar</button>
+  </div>
+  </div>
+
+  <div class="pp-section">
+  <h3>${cityIcon()} ${esc(cityTitle())} — matéria</h3>
+  <p class="muted" style="margin-top:0">Matéria de verdade, igual à História do Brasil: cartão nas Missões do Dia e na guia Aprender, historinha com botão de ouvir, perguntas com ajuda ao errar e estrelas uma vez por dia. Não trava o próximo dia: se ela não fizer hoje, continua disponível depois, sem punição. Progresso: <b>${DAYS.filter(d => cityDone(d.n)).length} de 28 dias</b> feitos.</p>
+  <span class="pp-label">Estrelas da matéria por dia</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ <input id="cityHistoryStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${cityStars()}" aria-label="Estrelas da História da cidade por dia"></label>
+    <button class="btn" onclick="saveCityStars(this)">Salvar</button>
+  </div>
+  </div>
+
+  <div class="pp-section">
   <h3>📷 Esperando sua aprovação (${pend.length})</h3>
   ${pend.length ? pend.map(p => `<div class="card" style="margin:10px 0">
       <b style="font-size:17px">${esc(p.title)}</b>
@@ -4851,7 +5119,9 @@ function openParent(keepDraft = false) {
     const items = [
       ["Inglês", statusIcon(st.english.awarded)],
       ["Espanhol", statusIcon(st.spanish && st.spanish.awarded)],
+      ["Coreano", statusIcon(koDone(d.n))],
       ["História", statusIcon(st.history.done)],
+      ["Cidade", statusIcon(cityDone(d.n))],
       ["Palavra", statusIcon(st.word.done)],
       ["Casa", `${home}/${missions.length}`],
       ["Estudo", `${studyDone}/${study.length}`],

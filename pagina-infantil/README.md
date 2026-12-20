@@ -209,3 +209,28 @@ por nota e sem duplicar prêmio ao refazer. As missões de estudo
 ganharam ouvir a missão, dica da corujinha e ouvir a resposta, sem
 mudar valores nem a aprovação por foto. Versão no `/health`:
 `licoes-cabofrio-20261220`.
+
+## História da cidade e Coreano como matérias (20/12/2026)
+
+História de Cabo Frio virou matéria de verdade, igual à História do
+Brasil: cartão nas Missões do Dia ao lado dela e na guia Aprender,
+historinha com botão de ouvir antes das perguntas, ajuda ao errar sem
+reprovação e estrelas uma vez por dia no valor editável no painel
+(padrão 5, `cityHistoryStars`), além das 10 moedas da lição. O atalho
+na guia Jogos abre a mesma matéria, sem duplicar prêmio. Dia já feito
+no joguinho antigo conta como matéria cumprida, sem estrela retroativa.
+
+Coreano entrou como matéria de idioma igual a Inglês e Espanhol:
+cartão nas Missões do Dia e na guia Aprender, 4 palavras por dia nas
+4 semanas com hangul bem grande, pronúncia escrita do jeito que a
+criança lê em português e significado, ouvir e repetir, escolher a
+figura e montar a palavrinha, com ajuda ao errar. Estrelas uma vez por
+dia no valor editável no painel (padrão 5, `koreanStars`). Sem voz
+coreana no aparelho, a voz em português fala a pronúncia escrita, com
+aviso, e a lição continua.
+
+Nenhuma das duas trava o próximo dia: o `coreDone` continua inglês,
+História do Brasil e palavra do dia, então o dia seguinte libera às
+6h mesmo sem fazer as matérias novas, que continuam disponíveis
+depois, sem punição. Versão no `/health`:
+`historia-cidade-coreano-20261220`.
