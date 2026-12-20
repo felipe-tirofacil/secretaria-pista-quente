@@ -1797,7 +1797,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tarefas-naval-kart-tv-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-fluida-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -2368,6 +2368,10 @@ const server = Bun.serve({
           const dt = me.lastAt ? Math.min(5, (now - me.lastAt) / 1000) : 1;
           progress = Math.min(progress, prev + 25 + dt * 48);
           progress = Math.max(prev, progress);
+          const seq = Number(body.seq) || 0;
+          if (seq && me.seq && seq < me.seq) { tvBroadcast(); return json(krView(role, device, m ? m.id : "")); }
+          if (seq) me.seq = seq;
+          me.sampleT = Number(body.t) || now;
           me.progress = progress;
           me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
           me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
@@ -2398,6 +2402,7 @@ const server = Bun.serve({
               cpu.progress = Math.min(KR_TOTAL, Math.max(cpu.progress, Number(c.progress) || 0));
               cpu.x = Math.min(1.7, Math.max(-1.7, Number(c.x) || 0));
               cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
+              cpu.sampleT = Number(body.t) || now; cpu.lastAt = now;
               cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
               if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)) {
                 const evDir = c.event.dir === "back" ? "back" : "front";

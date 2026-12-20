@@ -2448,7 +2448,7 @@
   function placeKart(entry, racer, dt, time, opts) {
     opts = opts || {};
     // Suaviza o progresso dos outros (vem do servidor a cada 250 ms).
-    if (!opts.isMe && dt > 0) {
+    if (!opts.isMe && !opts.exact && dt > 0) {
       var target = racer.progress;
       var diff = target - entry.smoothP;
       if (Math.abs(diff) > 60) entry.smoothP = target;
@@ -2601,19 +2601,22 @@
     }
     v.camera.updateProjectionMatrix();
     var now = performance.now() / 1000;
-    var dt = v.lastT ? Math.min(0.05, now - v.lastT) : 0.016;
+    // Tela dividida: as duas metades recebem o MESMO dt do quadro.
+    // Antes a segunda metade media o dt desde a primeira (quase zero),
+    // a câmera dela quase não andava e depois pulava de uma vez.
+    var dt = typeof state.dt === "number" ? Math.min(0.05, Math.max(0.001, state.dt))
+      : v.lastT ? Math.min(0.05, now - v.lastT) : 0.016;
     v.lastT = now;
     var time = state.time;
     var me = state.me;
 
-    // Tela dividida: a segunda metade reaproveita a cena já posicionada
-    // pela primeira (skipSim) e só muda a câmera — metade do trabalho.
-    var myPos;
-    if (state.skipSim) {
-      myPos = posAt(me.progress, me.x);
-    } else {
-    myPos = placeKart(kartFor(me, true), me, dt, time, {
-      isMe: true, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
+    // Tela dividida: os karts são posicionados nas DUAS metades, na
+    // posição exata que a televisão interpolou (sem segunda suavização
+    // atrasando o modelo em relação à câmera). skipSim só pula o
+    // trabalho pesado (caixinhas, fumaça, cenário) na segunda metade.
+    var exact = state.quality === "tv";
+    var myPos = placeKart(kartFor(me, true), me, dt, time, {
+      isMe: true, exact: exact, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
     });
     var gridFade = Math.max(0, 1 - me.progress / 70);
     var gridSlots = [{ p: 10, x: -0.55 }, { p: 10, x: 0.55 }, { p: 20, x: 0 }];
@@ -2628,7 +2631,7 @@
       }
       var curveSteer = Math.max(-1, Math.min(1,
         Math.sin(frac(r.progress) * Math.PI * 4) * 0.8));
-      placeKart(entry, r, dt, time, { steer: curveSteer, myProgress: me.progress });
+      placeKart(entry, r, dt, time, { steer: curveSteer, exact: exact, myProgress: me.progress });
     });
     // Some com kart de quem saiu da corrida.
     Object.keys(v.karts).forEach(function (id) {
@@ -2640,6 +2643,7 @@
       }
     });
 
+    if (!state.skipSim) {
     // Fileiras de caixinhas de item girando e brilhando sobre a pista.
     var lanes = [-0.66, -0.22, 0.22, 0.66];
     var firstBox = Math.max(0, Math.floor((me.progress - 120) / 150));
@@ -2776,15 +2780,17 @@
     }
     // Câmera baixa atrás do kart, perto do chão, olhando o horizonte.
     var f = myPos.f;
-    var camDist = 8.7, camH = 3.45;
+    var isTv = v.quality === "tv";
+    var camDist = isTv ? 7.4 : 8.7, camH = isTv ? 3.0 : 3.45;
+    var lat = isTv ? 1.1 : 2.1;
     var desired = new THREE.Vector3(
-      myPos.x - f.x * camDist - myPos.r.x * me.x * 2.1,
+      myPos.x - f.x * camDist - myPos.r.x * me.x * lat,
       myPos.y + camH,
-      myPos.z - f.z * camDist - myPos.r.z * me.x * 2.1);
+      myPos.z - f.z * camDist - myPos.r.z * me.x * lat);
     var target = new THREE.Vector3(
-      myPos.x + f.x * 14.5 + myPos.r.x * (me.steer || 0) * 2.0,
+      myPos.x + f.x * 14.5 + myPos.r.x * ((me.steer || 0) * 2.0 + (isTv ? me.x * 0.9 : 0)),
       myPos.y + 1.25,
-      myPos.z + f.z * 14.5 + myPos.r.z * (me.steer || 0) * 2.0);
+      myPos.z + f.z * 14.5 + myPos.r.z * ((me.steer || 0) * 2.0 + (isTv ? me.x * 0.9 : 0)));
     v.cams = v.cams || {};
     var camKey = me.id || "me";
     var camState = v.cams[camKey];
