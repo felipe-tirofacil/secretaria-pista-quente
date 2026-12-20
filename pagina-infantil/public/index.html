@@ -1077,7 +1077,7 @@ let musicMode = null;
 let musicTimer = null, musicStep = 0, musicNextTime = 0, musicDucked = false;
 const soundAllowed = () => (typeof IS_TV !== "undefined" && IS_TV) ? (typeof tvSoundOn !== "undefined" && tvSoundOn && (!tvState || tvState.soundOn !== false)) : Boolean(S) && S.soundOn !== false;
 const musicPauseKey = () => "aventuras-musica-pausada:" + ((S && (S.profileId || S.childName)) || "perfil");
-const musicPausedByChild = () => { try { return localStorage.getItem(musicPauseKey()) === "1"; } catch { return false; } };
+const musicPausedByChild = () => { if (typeof IS_TV !== "undefined" && IS_TV) return false; try { return localStorage.getItem(musicPauseKey()) === "1"; } catch { return false; } };
 const MUSIC_GAIN = 0.9, MUSIC_DUCK_GAIN = 0.18, SFX_GAIN = 0.9;
 let audioUnlocked = false;
 function ensureAudio() {
@@ -2376,65 +2376,7 @@ function tvJoinHTML() {
 const IS_TV = location.hostname.startsWith("tv.") || new URLSearchParams(location.search).get("tv") === "1";
 let tvState = null, tvCode = "", tvPoll = null, tvRaf = null, tvVoiceKey = "";
 let tvSoundOn = false, tvEventSeen = "", tvCountSeen = "", tvLapSeen = 0, tvFinalSeen = false, tvWinSeen = "";
-let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvDrawEma = 0, tvFrameEma = 0, tvLastFrame = 0, tvRenderSig = "", tvStream = null, tvMatchId = "";
-// Equilibrio medido (20/12/2026, regressao relatada por Felipe): abrir em
-// resolucao cheia com antialias pesou e o adaptador antigo subia/descia a
-// cada 15 quadros, oscilando entre travar e borrar. Agora degraus fixos:
-// comeca equilibrado, baixa rapido e trava no nivel pelo resto da corrida,
-// so sobe com folga medida por varios segundos e guarda o nivel que
-// funcionou neste aparelho/navegador para a proxima corrida.
-const TV_STEPS = [
-  { scale: 0.45, level: 3, aa: false, nome: "leve" },
-  { scale: 0.60, level: 3, aa: false, nome: "equilibrada leve" },
-  { scale: 0.75, level: 2, aa: false, nome: "equilibrada" },
-  { scale: 0.90, level: 2, aa: true,  nome: "bonita" },
-  { scale: 1.00, level: 1, aa: true,  nome: "cheia" },
-];
-let tvQMode = "auto", tvQStep = 2, tvQDownLocked = false, tvQGoodSince = 0, tvQBadN = 0, tvQEvalAt = 0, tvQRaceId = "";
-try {
-  tvQMode = localStorage.getItem("tvQualityMode") || "auto";
-  const saved = parseInt(localStorage.getItem("tvQualityStep"), 10);
-  if (Number.isFinite(saved)) tvQStep = Math.max(0, Math.min(TV_STEPS.length - 1, saved));
-} catch {}
-function tvQApplyMode() { if (tvQMode === "bonita") tvQStep = 3; else if (tvQMode === "leve") tvQStep = 1; }
-tvQApplyMode();
-function tvQSave() { try { localStorage.setItem("tvQualityMode", tvQMode); localStorage.setItem("tvQualityStep", String(tvQStep)); } catch {} }
-function tvQLabel() { return tvQMode === "auto" ? "Qualidade: autom\u00e1tica" : tvQMode === "bonita" ? "Qualidade: bonita" : "Qualidade: leve"; }
-function tvCycleQuality() {
-  tvQMode = tvQMode === "auto" ? "bonita" : tvQMode === "bonita" ? "leve" : "auto";
-  tvQDownLocked = false; tvQGoodSince = 0; tvQBadN = 0;
-  if (tvQMode === "auto") { try { const sv = parseInt(localStorage.getItem("tvQualityStep"), 10); tvQStep = Number.isFinite(sv) ? Math.max(0, Math.min(4, sv)) : 2; } catch { tvQStep = 2; } }
-  else tvQApplyMode();
-  tvQSave();
-  document.querySelectorAll(".tv-quality-btn").forEach(b => { b.textContent = "\u{1F39A}\uFE0F " + tvQLabel(); });
-  tvRenderSig = "";
-}
-function tvQualityBtnHTML(cls, style) {
-  return `<button type="button" class="${cls} tv-quality-btn"${style ? ` style="${style}"` : ""} onclick="tvCycleQuality()">\u{1F39A}\uFE0F ${tvQLabel()}</button>`;
-}
-function tvQGovern(nowMs) {
-  if (tvQMode !== "auto") return;
-  if (nowMs - tvQEvalAt < 500) return;
-  tvQEvalAt = nowMs;
-  const bad = tvFrameEma > 34 || tvDrawEma > 22;
-  const severe = tvFrameEma > 55 || tvDrawEma > 38;
-  if (bad) {
-    tvQGoodSince = 0;
-    if (++tvQBadN >= 2 && tvQStep > 0) {
-      tvQStep = Math.max(0, tvQStep - (severe ? 2 : 1));
-      tvQBadN = 0; tvQDownLocked = true; tvQSave();
-    }
-    return;
-  }
-  tvQBadN = 0;
-  if (tvQDownLocked) return;
-  const good = tvFrameEma > 0 && tvFrameEma < 19 && tvDrawEma < 10;
-  if (!good) { tvQGoodSince = 0; return; }
-  if (!tvQGoodSince) { tvQGoodSince = nowMs; return; }
-  if (nowMs - tvQGoodSince >= 4000 && tvQStep < TV_STEPS.length - 1) {
-    tvQStep++; tvQGoodSince = nowMs; tvQSave();
-  }
-}
+let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDrawEma = 0, tvFrameEma = 0, tvAdaptN = 0, tvLastFrame = 0, tvRenderSig = "", tvStream = null, tvMatchId = "";
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
@@ -2447,8 +2389,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-simples-20261220");
-  await loadScript("/naval3d.js?v=tv-simples-20261220");
+  await loadScript("/kart3d.js?v=tv-volta-boa-20261220");
+  await loadScript("/naval3d.js?v=tv-volta-boa-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2505,12 +2447,31 @@ function tvFullscreen() {
   } catch {}
 }
 async function tvEnableSound() {
+  // Destrava dentro do clique, de forma sincrona, e so diz que ligou
+  // se o contexto estiver tocando de verdade, com sonzinho de
+  // confirmacao audivel na hora.
+  const ctx = ensureAudio();
+  if (!ctx) { tvSoundMsg("Este navegador nao deixou ligar o som. Toque de novo no botao."); return; }
+  try { await ctx.resume(); } catch {}
+  if (ctx.state !== "running") { tvSoundMsg("O som ainda nao ligou. Toque de novo no botao de ligar o som."); return; }
   tvSoundOn = true;
-  await unlockAudio();
+  audioUnlocked = true;
   document.querySelectorAll(".tv-sound-btn,.tv-lobby-sound").forEach(b => b.remove());
-  sfx("go");
+  const t = ctx.currentTime + 0.02;
+  [84, 88, 91, 96].forEach((n, i) => tone(midi(n), t + i * 0.09, 0.35, 0.3, "triangle", sfxGain));
   if (tvState && tvState.kart && ["countdown","racing"].includes(tvState.kart.status)) krRaceMusicStart();
   tvRenderSig = ""; tvRender();
+}
+function tvSoundMsg(msg) {
+  let el = document.getElementById("tvSoundMsg");
+  if (!el) {
+    el = document.createElement("div");
+    el.id = "tvSoundMsg";
+    el.style.cssText = "position:fixed;left:50%;transform:translateX(-50%);bottom:90px;z-index:60;background:#3b2a63;color:#fff;font-weight:900;font-size:22px;padding:14px 22px;border-radius:18px;text-align:center;max-width:90vw";
+    document.body.appendChild(el);
+  }
+  el.textContent = msg; el.style.display = "block";
+  clearTimeout(el._h); el._h = setTimeout(() => { el.style.display = "none"; }, 5000);
 }
 function tvSoundBtnHTML(cls) {
   return tvSoundOn ? "" : `<button type="button" class="${cls}" onclick="tvEnableSound()">🔊 Tocar para ligar o som</button>`;
@@ -2616,7 +2577,6 @@ function tvRender() {
         <div class="tv-game-foot" id="tvKartFoot"></div>
         <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>
       <button type="button" class="tv-full-btn" style="right:auto;left:18px" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>
-        ${tvQualityBtnHTML("tv-full-btn", "right:170px")}
       </div>`;
     }
     const foot = document.getElementById("tvKartFoot");
@@ -2680,7 +2640,6 @@ function tvRender() {
     ${tvSoundBtnHTML("tv-lobby-sound")}
     <button type="button" class="tv-lobby-full" onclick="tvFullscreen()">⛶ Abrir em tela cheia</button>
     <p></p><button type="button" class="tv-lobby-full" onclick="tvResetRoom()">Encerrar partida e liberar a sala</button>
-    <p></p>${tvQualityBtnHTML("tv-lobby-full")}
     <p class="tv-foot">Dica: deixe <b>${esc(location.hostname)}</b> nos favoritos do Chrome do TV Box ⭐</p>`;
 }
 
@@ -2764,8 +2723,7 @@ function tvDrawKart(ts) {
   if (!["countdown", "racing"].includes(kart.status)) return;
   const w = canvas.clientWidth, h = canvas.clientHeight;
   if (!w || !h) return;
-  if (kart.id !== tvQRaceId) { tvQRaceId = kart.id; tvQDownLocked = false; tvQGoodSince = 0; tvQBadN = 0; tvDrawEma = 0; tvFrameEma = 0; }
-  const tvStep = TV_STEPS[tvQStep];
+  if (!tvScale) tvScale = Math.min(0.8, 1280 / w);
   const nowMs = Date.now();
   const dt = tvDrawKart._last ? Math.min(0.05, (nowMs - tvDrawKart._last) / 1000) : 0.016;
   const frameMs = tvDrawKart._last ? nowMs - tvDrawKart._last : 16;
@@ -2791,7 +2749,7 @@ function tvDrawKart(ts) {
     if (!me) return null;
     return {
       status: kart.status, track: kart.track || "praia", viewport: vp, dt,
-      quality: "tv", antialias: tvStep.aa, renderScale: Math.min(tvStep.scale, window.devicePixelRatio || 1), tvLevel: tvStep.level, tvFocus: focus,
+      quality: "tv", renderScale: tvScale, tvLevel, tvFocus: focus,
       countdownLeft: kart.status === "countdown" ? Math.max(0, Math.ceil((kart.startAt - (nowMs + (tvClockOff || 0))) / 1000)) : 0,
       time: performance.now() / 1000, bananas: kart.bananas || [],
       me: { ...me, steer: me.steer || 0, drifting: Boolean(me.drifting), slip: me.slip || 0,
@@ -2834,7 +2792,18 @@ function tvDrawKart(ts) {
   const drawMs = performance.now() - t0;
   tvDrawEma = tvDrawEma ? tvDrawEma * 0.92 + drawMs * 0.08 : drawMs;
   tvFrameEma = tvFrameEma ? tvFrameEma * 0.92 + frameMs * 0.08 : frameMs;
-  tvQGovern(nowMs);
+  if (++tvAdaptN >= 15) {
+    tvAdaptN = 0;
+    if (tvDrawEma > 34 || tvFrameEma > 60) {
+      tvLevel = 3; tvScale = Math.max(0.38, tvScale * 0.75);
+    } else if (tvDrawEma > 18 || tvFrameEma > 27) {
+      if (tvLevel < 3) tvLevel++;
+      else tvScale = Math.max(0.38, tvScale * 0.88);
+    } else if (tvDrawEma < 9 && tvFrameEma < 19) {
+      if (tvScale < 1) tvScale = Math.min(1, tvScale * 1.1);
+      else if (tvLevel > 1) tvLevel--;
+    }
+  }
 }
 
 // ---------- Batalha Naval (jogo mãe e filha) ----------
@@ -4522,7 +4491,7 @@ function krEngineUpdate(speed) {
   krEngine.o.frequency.setTargetAtTime(base, t, 0.07);
   krEngine.o2.frequency.setTargetAtTime(base * 1.5 + 3, t, 0.07);
   krEngine.f.frequency.setTargetAtTime(500 + Math.abs(speed) * 55, t, 0.1);
-  krEngine.g.gain.setTargetAtTime(0.016 + Math.min(0.03, Math.abs(speed) * 0.0011), t, 0.1);
+  krEngine.g.gain.setTargetAtTime(0.04 + Math.min(0.05, Math.abs(speed) * 0.0018), t, 0.1);
 }
 function krEngineStop() {
   if (!krEngine) return;
@@ -4583,11 +4552,11 @@ function krScheduleRaceMusic() {
     const pos = krMusicStep % 32, at = krMusicNext;
     const mel = KR_MELODY[pos];
     if (mel) {
-      tone(midi(mel), at, 0.22, 0.075, "square", raceGain);
-      tone(midi(mel - 12), at, 0.22, 0.035, "triangle", raceGain);
+      tone(midi(mel), at, 0.22, 0.16, "square", raceGain);
+      tone(midi(mel - 12), at, 0.22, 0.07, "triangle", raceGain);
     }
-    if (pos % 2 === 0) tone(midi(KR_BASS[pos / 2]), at, 0.3, 0.09, "triangle", raceGain);
-    if (pos % 2 === 1) krNoise(0.045, 7000, 0.012, at);
+    if (pos % 2 === 0) tone(midi(KR_BASS[pos / 2]), at, 0.3, 0.16, "triangle", raceGain);
+    if (pos % 2 === 1) krNoise(0.045, 7000, 0.03, at);
     krMusicStep++;
     krMusicNext += KR_MUSIC_STEP;
   }
