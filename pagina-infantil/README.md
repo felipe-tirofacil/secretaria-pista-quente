@@ -103,15 +103,23 @@ e passa a valer no lugar das variáveis.
   em Afazeres de casa.
 - As tarefinhas de rotina (comida dos gatinhos manhã/noite, acordar até
   10h, almoçar e jantar sem celular, escovar os dentes e desenhar para o
-  papai / ler uma historinha) repetem toda semana: na semana seguinte
-  (segunda a domingo, America/Sao_Paulo) voltam a ficar disponíveis nos 7
-  dias, sem apagar estrelas, fotos nem histórico, e sem ganhar duas vezes
-  pela mesma tarefinha na mesma semana. Tarefinha esperando aprovação na
-  virada continua na lista do pai; ao aprovar, as estrelas daquela semana
-  entram e a da semana nova já fica livre. A recompensa "Lanche do sábado"
-  vale 250 estrelas e pode se repetir com as estrelas das semanas
-  seguintes. Editar nome/estrelas da tarefinha no painel mantém a
-  repetição (ela é pelo id).
+  papai / ler uma historinha) são do dia e voltam no dia seguinte
+  (America/Sao_Paulo), sem apagar estrelas, fotos nem histórico, e sem
+  ganhar duas vezes pela mesma tarefinha no mesmo dia. (Até 20/12/2026 a
+  trava era semanal e ela não conseguia enviar a foto dos gatinhos no dia
+  seguinte.) Tarefinha esperando aprovação na virada do dia vai para
+  `routineArchive` e continua na lista do pai; ao aprovar, as estrelas
+  daquele dia entram e a de hoje já está livre. Se o envio da foto
+  falhar, a foto escolhida fica na tela com botão de tentar de novo.
+  Editar nome/estrelas da tarefinha no painel mantém a repetição (ela é
+  pelo id).
+- Salinha de jogos: Última Carta!, Batalha Naval e Corrida da Corujinha
+  têm, em cada jogo, dois botões grandes, "Jogar com o Papai" e "Jogar
+  sozinha" contra o computador (corujinha nas cartas e no naval,
+  bichinhos na corrida). Partidas sozinha ficam em lugares separados da
+  partida com o pai, então uma chamada aberta nunca esconde o modo
+  sozinha. Estrelas do modo sozinha são editáveis no painel e valem no
+  mesmo teto diário de cada jogo.
 
 ## Segurança
 

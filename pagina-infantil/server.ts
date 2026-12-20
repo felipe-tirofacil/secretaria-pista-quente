@@ -289,6 +289,9 @@ function weekKeySP(now = new Date()): string {
   const week = 1 + Math.round((d.getTime() - firstThu.getTime()) / (7 * 86400000));
   return `${isoYear}-W${String(week).padStart(2, "0")}`;
 }
+function dateKeySP(now = new Date()): string {
+  return now.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+}
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
   if (!Array.isArray(list) || list.length < 1 || list.length > 17) return null;
   const seen = new Set<string>();
@@ -358,11 +361,13 @@ function defaultState(): any {
     // Jogo de cartas pai e filha ("Última Carta!"): placar e valores das
     // estrelas (editáveis no painel). A partida em si fica em arquivo
     // separado (GAME_FILE) para a mão de um nunca ir no estado do outro.
-    cardGame: { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" },
-    navalGame: { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" },
+    cardGame: { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" },
+    navalGame: { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" },
     photos: [] as any[],
     routineWeek: weekKeySP(),
     routineWeekHistory: [] as any[],
+    routineDate: dateKeySP(),
+    routineArchive: [] as any[],
     stats: {
       seconds: 0, todayDate: "", todaySeconds: 0,
       areas: {
@@ -488,48 +493,61 @@ if (!state.cacheadoRefund20261220) {
   save();
 }
 
-// Virada de semana das tarefinhas de rotina: na semana seguinte elas
-// voltam a ficar disponíveis para fazer de novo, sem apagar estrelas já
-// ganhas, fotos nem histórico. Tarefinha ainda esperando aprovação do pai
-// NÃO é apagada: continua na lista dele e, ao aprovar (ou pedir refazer),
-// libera a tarefinha da semana nova. Migração segura: estado antigo sem
-// routineWeek entra na semana atual sem zerar nada do que já foi feito.
+// Tarefinhas de rotina são do DIA (comida dos gatinhos de manhã e à
+// noite, acordar, refeições sem celular...): no dia seguinte elas voltam
+// a ficar disponíveis para foto nova, sem apagar estrelas, fotos nem
+// histórico. Antes a trava era uma vez por semana e ela não conseguia
+// enviar a foto dos gatinhos no dia seguinte. Tarefinha ainda esperando
+// aprovação de outro dia não some: vai para routineArchive e continua
+// na lista do pai para aprovar (com as estrelas daquele dia).
 function freshRoutineSlot(slot: any): any {
   return {
-    status: "pending", photoId: null, awarded: false, at: null, week: null,
+    status: "pending", photoId: null, awarded: false, at: null, week: null, date: null,
     everAwarded: Boolean(slot?.everAwarded || slot?.awarded),
     stars: slot?.stars,
   };
 }
+function slotDateSP(slot: any): string {
+  if (slot?.date) return String(slot.date);
+  if (slot?.at) return dateKeySP(new Date(slot.at));
+  return "";
+}
 function rolloverRoutineWeek(): boolean {
   const wk = weekKeySP();
-  if (!/^\d{4}-W\d{2}$/.test(String(state.routineWeek || ""))) {
-    state.routineWeek = wk;
-    if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
-    save();
-    return true;
-  }
-  if (state.routineWeek === wk) return false;
-  const from = state.routineWeek;
-  let reset = 0, waiting = 0;
+  const today = dateKeySP();
+  if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
+  let changed = false;
+  if (state.routineWeek !== wk) { state.routineWeek = wk; changed = true; }
+  if (state.routineDate === today) { if (changed) save(); return changed; }
+  let reset = 0, archived = 0;
   for (let d = 1; d <= 28; d++) {
     for (const id of ROUTINE_IDS) {
       const slot = state.days[d]?.home?.[id];
-      if (!slot) continue;
+      if (!slot || slot.status === "pending") continue;
+      if (slotDateSP(slot) === today) continue;
       if (slot.status === "waiting") {
-        waiting++;
-        if (!slot.week) slot.week = from; // enviada antes da repetição existir
-        continue;
+        const exists = state.routineArchive.some((a: any) =>
+          a.day === d && a.missionId === id && a.photoId === slot.photoId && a.date === slotDateSP(slot));
+        if (!exists) {
+          const mission = (state.homeMissions[d] || []).find((m: any) => m.id === id);
+          state.routineArchive.unshift({
+            id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+            day: d, missionId: id, title: mission?.title || id,
+            stars: slot.stars || mission?.stars || 2,
+            photoId: slot.photoId || null, date: slotDateSP(slot) || state.routineDate || "",
+            status: "waiting", at: slot.at || new Date().toISOString(),
+          });
+          archived++;
+        }
       }
-      if (slot.status === "approved" || slot.status === "redo" || slot.awarded) {
-        state.days[d].home[id] = freshRoutineSlot(slot);
-        reset++;
-      }
+      state.days[d].home[id] = freshRoutineSlot(slot);
+      reset++;
     }
   }
-  state.routineWeek = wk;
+  state.routineArchive = state.routineArchive.slice(0, 60);
+  state.routineDate = today;
   if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
-  state.routineWeekHistory.push({ from, to: wk, at: new Date().toISOString(), reset, waiting });
+  state.routineWeekHistory.push({ to: wk, date: today, at: new Date().toISOString(), reset, archived });
   state.routineWeekHistory = state.routineWeekHistory.slice(-52);
   save();
   return true;
@@ -721,8 +739,36 @@ function deletePhotoFile(photo: any) {
 // Só pai e filha: sem chat, sem texto livre e sem convite público.
 const CG_COLORS = ["vermelho", "azul", "verde", "amarelo"];
 const CG_GRACE_MS = 4000; // tempo para gritar "ÚLTIMA CARTA!" antes do castigo
-let cardMatch: any = null;
-try { if (existsSync(GAME_FILE)) cardMatch = JSON.parse(readFileSync(GAME_FILE, "utf8")); } catch { cardMatch = null; }
+// Três lugares separados, igual à corrida: pai e filha, ela sozinha
+// contra a corujinha do computador e ele sozinho. Assim uma partida
+// com o pai aberta nunca esconde nem prende o modo sozinha dela.
+let cardMatches: any = { duo: null, soloChild: null, soloParent: null };
+try {
+  if (existsSync(GAME_FILE)) {
+    const loaded = JSON.parse(readFileSync(GAME_FILE, "utf8"));
+    if (loaded && loaded.hands) cardMatches.duo = loaded; // formato antigo: era a partida dos dois
+    else if (loaded && typeof loaded === "object") cardMatches = { duo: null, soloChild: null, soloParent: null, ...loaded };
+  }
+} catch { cardMatches = { duo: null, soloChild: null, soloParent: null }; }
+const cgSlotOf = (mode: string, role: string) => mode === "solo" ? (role === "child" ? "soloChild" : "soloParent") : "duo";
+const cgActive = (m: any) => Boolean(m && ["waiting", "playing"].includes(m.status));
+function cgFind(id: string): { slot: string; m: any } | null {
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = cardMatches[slot];
+    if (m && m.id === id) return { slot, m };
+  }
+  return null;
+}
+function cgCurrent(role: string): { slot: string; m: any } | null {
+  const mine = cardMatches[cgSlotOf("solo", role)];
+  if (cgActive(mine)) return { slot: cgSlotOf("solo", role), m: mine };
+  const duo = cardMatches.duo;
+  if (cgActive(duo)) return { slot: "duo", m: duo };
+  if (mine && duo) return mine.updatedAt >= duo.updatedAt ? { slot: cgSlotOf("solo", role), m: mine } : { slot: "duo", m: duo };
+  if (mine) return { slot: cgSlotOf("solo", role), m: mine };
+  if (duo) return { slot: "duo", m: duo };
+  return null;
+}
 const cgSeen: Record<string, number> = { child: 0, parent: 0 };
 // Lugar de cada jogador amarrado ao aparelho que sentou à mesa. Se os dois
 // celulares estiverem com o mesmo login (por exemplo, o dela ainda logado
@@ -750,18 +796,21 @@ function cgClaimSeat(m: any, role: string, device: string) {
 }
 function cgSave() {
   const tmp = GAME_FILE + ".tmp";
-  writeFileSync(tmp, JSON.stringify(cardMatch, null, 2));
+  writeFileSync(tmp, JSON.stringify(cardMatches, null, 2));
   renameSync(tmp, GAME_FILE);
 }
 function cgEnsureSettings() {
   if (!state.cardGame || typeof state.cardGame !== "object")
-    state.cardGame = { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" };
+    state.cardGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
   const c = state.cardGame;
   c.winsChild = Math.max(0, Math.floor(Number(c.winsChild) || 0));
   c.winsParent = Math.max(0, Math.floor(Number(c.winsParent) || 0));
+  c.soloWinsChild = Math.max(0, Math.floor(Number(c.soloWinsChild) || 0));
   c.matches = Math.max(0, Math.floor(Number(c.matches) || 0));
   c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
   c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
+  c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
   if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
   return c;
 }
@@ -784,9 +833,10 @@ function cgDeck(): any[] {
   return deck;
 }
 const cgOther = (r: string) => (r === "child" ? "parent" : "child");
-function cgNewMatch(startedBy: string, status: string, firstTurn: string): any {
+function cgNewMatch(startedBy: string, status: string, firstTurn: string, mode = "duo"): any {
   return {
     id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+    mode, humanRole: mode === "solo" ? startedBy : null,
     status, startedBy, turn: firstTurn, winner: null, finishReason: null,
     hands: { child: [], parent: [] }, deck: [], discard: [], currentColor: null,
     saidLast: { child: false, parent: false }, lastCardSince: { child: null, parent: null },
@@ -848,7 +898,9 @@ function cgRefreshLast(m: any, who: string) {
     m.lastCardSince[who] = null;
   }
 }
+ 
 function cgFinish(m: any, winner: string | null, reason: string) {
+  if (m.status === "finished") return;
   m.status = "finished";
   m.winner = winner;
   m.finishReason = reason;
@@ -856,64 +908,162 @@ function cgFinish(m: any, winner: string | null, reason: string) {
   const cfg = cgEnsureSettings();
   if (reason === "won" && winner) {
     cfg.matches++;
-    if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
-    // Estrelas uma vez por dia (America/Sao_Paulo), sem farmar repetindo:
-    // terminar a partida vale playStars e, se ela ganhar, mais winStars.
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-    if (!state.blocked && cfg.lastAwardDate !== today) {
-      const amount = cfg.playStars + (winner === "child" ? cfg.winStars : 0);
+    if (m.mode === "solo") {
+      if (m.humanRole === "child" && winner === "child") cfg.soloWinsChild++;
+    } else if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    // Estrelas uma vez por dia, mesmo teto nos dois modos. Pai jogando
+    // sozinho nunca mexe nas estrelas dela.
+    const childPlayed = m.mode !== "solo" || m.humanRole === "child";
+    const today = dateKeySP();
+    if (childPlayed && !state.blocked && cfg.lastAwardDate !== today) {
+      const play = m.mode === "solo" ? cfg.soloPlayStars : cfg.playStars;
+      const win = winner === "child" ? (m.mode === "solo" ? cfg.soloWinStars : cfg.winStars) : 0;
+      const amount = play + win;
       cfg.lastAwardDate = today;
-      m.starsAwarded = { date: today, amount, play: cfg.playStars, win: winner === "child" ? cfg.winStars : 0 };
+      m.starsAwarded = { date: today, amount, play, win, mode: m.mode || "duo" };
       if (amount > 0) awardStars(amount);
     }
   }
   save();
 }
-function cgView(role: string, device = ""): any {
+function cgApplyPlay(m: any, who: string, card: any, chosen: string) {
+  const idx = m.hands[who].findIndex((c: any) => c.id === card.id);
+  if (idx >= 0) m.hands[who].splice(idx, 1);
+  m.discard.push(card);
+  m.currentColor = chosen;
+  m.pendingDraw = null;
+  cgRefreshLast(m, who);
+  if (m.hands[who].length === 1) m.saidLast[who] = m.mode === "solo" && who !== m.humanRole ? true : m.saidLast[who];
+  const other = cgOther(who);
+  if (m.hands[who].length === 0) {
+    m.lastAction = { type: "won", actor: who, card };
+    cgFinish(m, who, "won");
+    cgTouch(m);
+    return;
+  }
+  if (card.kind === "skip" || card.kind === "reverse") {
+    m.lastAction = { type: card.kind, actor: who, card };
+  } else if (card.kind === "draw2" || card.kind === "wild4") {
+    const n = card.kind === "draw2" ? 2 : 4;
+    cgDrawCards(m, other, n);
+    m.lastAction = { type: card.kind, actor: who, card, drew: n };
+  } else {
+    m.lastAction = { type: "play", actor: who, card };
+    m.turn = other;
+  }
+  cgTouch(m);
+}
+// Corujinha do computador no modo sozinha: joga com calma, uma ação por
+// vez, para ela ver a carta dela aparecer na mesa.
+const cgCpuTimers = new Set<string>();
+function cgCpuSchedule(m: any) {
+  if (!m || m.mode !== "solo" || m.status !== "playing") return;
+  const cpu = cgOther(m.humanRole);
+  if (m.turn !== cpu || cgCpuTimers.has(m.id)) return;
+  cgCpuTimers.add(m.id);
+  setTimeout(() => {
+    cgCpuTimers.delete(m.id);
+    try { cgCpuTurn(m); } catch (e) { console.error("cpu cartas", e); }
+    cgCpuSchedule(m);
+  }, 1100);
+}
+function cgCpuTurn(m: any) {
+  if (m.status !== "playing") return;
+  const cpu = cgOther(m.humanRole), human = m.humanRole;
+  if (m.turn !== cpu) return;
+  // Pega no flagra se ela esqueceu de gritar (depois do tempo de gritar).
+  if (m.hands[human].length === 1 && !m.saidLast[human]
+      && m.lastCardSince[human] && Date.now() - m.lastCardSince[human] >= CG_GRACE_MS) {
+    cgDrawCards(m, human, 2);
+    m.lastAction = { type: "catch", actor: cpu, drew: 2 };
+    cgTouch(m);
+    return;
+  }
+  if (m.pendingDraw && m.pendingDraw.player === cpu) {
+    const card = m.hands[cpu].find((c: any) => c.id === m.pendingDraw.cardId);
+    if (card && cgPlayable(m, card)) {
+      const chosen = card.color || cgCpuColor(m, cpu);
+      cgApplyPlay(m, cpu, card, chosen);
+    } else {
+      m.pendingDraw = null;
+      m.lastAction = { type: "pass", actor: cpu };
+      m.turn = human;
+      cgTouch(m);
+    }
+    return;
+  }
+  const playable = m.hands[cpu].filter((c: any) => cgPlayable(m, c));
+  if (!playable.length) {
+    const drawn = cgDrawCards(m, cpu, 1);
+    if (!drawn.length) {
+      m.lastAction = { type: "pass", actor: cpu };
+      m.turn = human;
+    } else if (cgPlayable(m, drawn[0])) {
+      m.pendingDraw = { player: cpu, cardId: drawn[0].id };
+      m.lastAction = { type: "draw-playable", actor: cpu };
+    } else {
+      m.lastAction = { type: "draw", actor: cpu };
+      m.turn = human;
+    }
+    cgTouch(m);
+    return;
+  }
+  // Prefere carta comum, guarda coringa para quando precisar; de vez em
+  // quando erra a melhor jogada, para ela ter chance de ganhar.
+  const commons = playable.filter((c: any) => c.kind !== "wild" && c.kind !== "wild4");
+  const pool = commons.length && Math.random() < 0.85 ? commons : playable;
+  const card = pool[Math.floor(Math.random() * pool.length)];
+  cgApplyPlay(m, cpu, card, card.color || cgCpuColor(m, cpu));
+}
+function cgCpuColor(m: any, cpu: string): string {
+  const counts: Record<string, number> = {};
+  for (const c of m.hands[cpu]) if (c.color) counts[c.color] = (counts[c.color] || 0) + 1;
+  return CG_COLORS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0))[0];
+}
+function cgView(role: string, device = "", preferId = ""): any {
   cgEnsureSettings();
   const cfg = state.cardGame;
   const base: any = {
     role, blocked: Boolean(state.blocked),
     childName: state.childName || "Exploradora",
-    wins: { child: cfg.winsChild, parent: cfg.winsParent },
+    wins: { child: cfg.winsChild, parent: cfg.winsParent, soloChild: cfg.soloWinsChild },
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
-    starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
+    starsTodayDone: cfg.lastAwardDate === dateKeySP(),
     opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
     match: null,
   };
-  const m = cardMatch;
-  if (!m) return base;
+  const cur = preferId ? cgFind(preferId) : cgCurrent(role);
+  if (!cur) return base;
+  const m = cur.m;
+  if (m.mode === "solo") cgCpuSchedule(m);
   const other = cgOther(role);
-  if (cgSeatConflict(m, role, device)) {
-    // Mesmo login nos dois aparelhos: nenhuma carta vai para esta tela.
+  const common = {
+    id: m.id, mode: m.mode || "duo", humanRole: m.humanRole || null,
+    status: m.status, startedBy: m.startedBy, turn: m.turn,
+    winner: m.winner, finishReason: m.finishReason, version: m.version,
+    deckCount: m.deck.length, top: cgTop(m), currentColor: m.currentColor,
+    saidLast: m.saidLast, lastAction: m.lastAction, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, updatedAt: m.updatedAt,
+  };
+  if (m.mode !== "solo" && cgSeatConflict(m, role, device)) {
     base.conflict = { role };
-    base.match = {
-      id: m.id, status: m.status, startedBy: m.startedBy, turn: m.turn,
-      winner: m.winner, finishReason: m.finishReason, version: m.version,
-      myHand: [], opponentCount: m.hands[other].length,
-      deckCount: m.deck.length, top: cgTop(m), currentColor: m.currentColor,
-      saidLast: m.saidLast, canCatch: false, pendingDrawCardId: null,
-      playableIds: [], lastAction: m.lastAction, starsAwarded: m.starsAwarded,
-      rematchId: m.rematchId, updatedAt: m.updatedAt,
-    };
+    base.match = { ...common, myHand: [], opponentCount: m.hands[other].length,
+      canCatch: false, pendingDrawCardId: null, playableIds: [] };
     return base;
   }
   if (device && (m.status === "waiting" || m.status === "playing")) cgClaimSeat(m, role, device);
   const canCatch = m.status === "playing" && m.hands[other].length === 1 && !m.saidLast[other]
     && m.lastCardSince[other] && Date.now() - m.lastCardSince[other] >= CG_GRACE_MS;
   base.match = {
-    id: m.id, status: m.status, startedBy: m.startedBy, turn: m.turn,
-    winner: m.winner, finishReason: m.finishReason, version: m.version,
+    ...common,
     myHand: m.hands[role], opponentCount: m.hands[other].length,
-    deckCount: m.deck.length, top: cgTop(m), currentColor: m.currentColor,
-    saidLast: m.saidLast, canCatch: Boolean(canCatch),
+    canCatch: Boolean(canCatch),
     pendingDrawCardId: m.pendingDraw && m.pendingDraw.player === role ? m.pendingDraw.cardId : null,
     playableIds: m.status === "playing" && m.turn === role
       ? m.hands[role].filter((c: any) =>
           cgPlayable(m, c) && (!m.pendingDraw || m.pendingDraw.cardId === c.id)).map((c: any) => c.id)
       : [],
-    lastAction: m.lastAction, starsAwarded: m.starsAwarded,
-    rematchId: m.rematchId, updatedAt: m.updatedAt,
   };
   return base;
 }
@@ -928,29 +1078,57 @@ function cgView(role: string, device = ""): any {
 // Só pai e filha: sem chat, sem texto livre e sem convite público.
 const BN_SIZE = 8;
 const BN_SHIPS = [4, 3, 3, 2];
-let navalMatch: any = null;
-try { if (existsSync(NAVAL_FILE)) navalMatch = JSON.parse(readFileSync(NAVAL_FILE, "utf8")); } catch { navalMatch = null; }
+let navalMatches: any = { duo: null, soloChild: null, soloParent: null };
+try {
+  if (existsSync(NAVAL_FILE)) {
+    const loaded = JSON.parse(readFileSync(NAVAL_FILE, "utf8"));
+    if (loaded && loaded.boards) navalMatches.duo = loaded;
+    else if (loaded && typeof loaded === "object") navalMatches = { duo: null, soloChild: null, soloParent: null, ...loaded };
+  }
+} catch { navalMatches = { duo: null, soloChild: null, soloParent: null }; }
+const bnActive = (m: any) => Boolean(m && ["waiting", "placing", "playing"].includes(m.status));
+function bnFind(id: string): { slot: string; m: any } | null {
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = navalMatches[slot];
+    if (m && m.id === id) return { slot, m };
+  }
+  return null;
+}
+function bnCurrent(role: string): { slot: string; m: any } | null {
+  const mine = navalMatches[cgSlotOf("solo", role)];
+  if (bnActive(mine)) return { slot: cgSlotOf("solo", role), m: mine };
+  const duo = navalMatches.duo;
+  if (bnActive(duo)) return { slot: "duo", m: duo };
+  if (mine && duo) return mine.updatedAt >= duo.updatedAt ? { slot: cgSlotOf("solo", role), m: mine } : { slot: "duo", m: duo };
+  if (mine) return { slot: cgSlotOf("solo", role), m: mine };
+  if (duo) return { slot: "duo", m: duo };
+  return null;
+}
 function bnSave() {
   const tmp = NAVAL_FILE + ".tmp";
-  writeFileSync(tmp, JSON.stringify(navalMatch, null, 2));
+  writeFileSync(tmp, JSON.stringify(navalMatches, null, 2));
   renameSync(tmp, NAVAL_FILE);
 }
 function bnEnsureSettings() {
   if (!state.navalGame || typeof state.navalGame !== "object")
-    state.navalGame = { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" };
+    state.navalGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
   const c = state.navalGame;
   c.winsChild = Math.max(0, Math.floor(Number(c.winsChild) || 0));
   c.winsParent = Math.max(0, Math.floor(Number(c.winsParent) || 0));
+  c.soloWinsChild = Math.max(0, Math.floor(Number(c.soloWinsChild) || 0));
   c.matches = Math.max(0, Math.floor(Number(c.matches) || 0));
   c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
   c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
+  c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
   if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
   return c;
 }
 const bnOther = cgOther;
-function bnNewMatch(startedBy: string, status: string): any {
+function bnNewMatch(startedBy: string, status: string, mode = "duo"): any {
   return {
     id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+    mode, humanRole: mode === "solo" ? startedBy : null,
     status, startedBy, turn: startedBy, winner: null, finishReason: null,
     boards: {
       child: { ships: [], ready: false },
@@ -995,62 +1173,132 @@ function bnAutoPlace(m: any, role: string): boolean {
   }
   return board.ships.length === BN_SHIPS.length;
 }
+
 function bnFinish(m: any, winner: string | null, reason: string) {
+  if (m.status === "finished") return;
   m.status = "finished";
   m.winner = winner;
   m.finishReason = reason;
   const cfg = bnEnsureSettings();
   if (reason === "won" && winner) {
     cfg.matches++;
-    if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
-    // Estrelas uma vez por dia (America/Sao_Paulo), sem farmar repetindo.
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-    if (!state.blocked && cfg.lastAwardDate !== today) {
-      const amount = cfg.playStars + (winner === "child" ? cfg.winStars : 0);
+    if (m.mode === "solo") {
+      if (m.humanRole === "child" && winner === "child") cfg.soloWinsChild++;
+    } else if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    const childPlayed = m.mode !== "solo" || m.humanRole === "child";
+    const today = dateKeySP();
+    if (childPlayed && !state.blocked && cfg.lastAwardDate !== today) {
+      const play = m.mode === "solo" ? cfg.soloPlayStars : cfg.playStars;
+      const win = winner === "child" ? (m.mode === "solo" ? cfg.soloWinStars : cfg.winStars) : 0;
+      const amount = play + win;
       cfg.lastAwardDate = today;
-      m.starsAwarded = { date: today, amount, play: cfg.playStars, win: winner === "child" ? cfg.winStars : 0 };
+      m.starsAwarded = { date: today, amount, play, win, mode: m.mode || "duo" };
       if (amount > 0) awardStars(amount);
     }
   }
   save();
 }
-function bnView(role: string, device = ""): any {
+function bnApplyShot(m: any, who: string, cell: number) {
+  const other = bnOther(who);
+  const ship = m.boards[other].ships.find((sh: any) => sh.cells.includes(cell));
+  if (!ship) {
+    m.shots[who].push({ cell, result: "miss" });
+    m.lastAction = { type: "shot-miss", actor: who, cell };
+    m.turn = other;
+    bnTouch(m);
+    return;
+  }
+  ship.hits.push(cell);
+  const sunk = ship.hits.length === ship.size;
+  m.shots[who].push({ cell, result: "hit", sunk: sunk || undefined });
+  const allSunk = m.boards[other].ships.every((sh: any) => sh.hits.length === sh.size);
+  if (allSunk) {
+    m.lastAction = { type: "won", actor: who, cell, size: ship.size };
+    bnFinish(m, who, "won");
+  } else if (sunk) {
+    m.lastAction = { type: "sunk", actor: who, cell, size: ship.size };
+  } else {
+    m.lastAction = { type: "shot-hit", actor: who, cell };
+  }
+  bnTouch(m);
+}
+// Capitã corujinha do computador: procura em volta dos acertos, senão
+// atira em xadrez, com um errinho de vez em quando para ela ter chance.
+const bnCpuTimers = new Set<string>();
+function bnCpuSchedule(m: any) {
+  if (!m || m.mode !== "solo" || m.status !== "playing") return;
+  const cpu = bnOther(m.humanRole);
+  if (m.turn !== cpu || bnCpuTimers.has(m.id)) return;
+  bnCpuTimers.add(m.id);
+  setTimeout(() => {
+    bnCpuTimers.delete(m.id);
+    try { bnCpuTurn(m); } catch (e) { console.error("cpu naval", e); }
+    bnCpuSchedule(m);
+  }, 1200);
+}
+function bnCpuTurn(m: any) {
+  if (m.status !== "playing") return;
+  const cpu = bnOther(m.humanRole), human = m.humanRole;
+  if (m.turn !== cpu) return;
+  const shotCells = new Set(m.shots[cpu].map((sh: any) => sh.cell));
+  const openHits: number[] = [];
+  for (const ship of m.boards[human].ships)
+    if (ship.hits.length && ship.hits.length < ship.size) openHits.push(...ship.hits);
+  let candidates: number[] = [];
+  for (const cell of openHits) {
+    const col = cell % BN_SIZE, row = Math.floor(cell / BN_SIZE);
+    for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const c = col + dc, r = row + dr;
+      if (c < 0 || r < 0 || c >= BN_SIZE || r >= BN_SIZE) continue;
+      const n = r * BN_SIZE + c;
+      if (!shotCells.has(n)) candidates.push(n);
+    }
+  }
+  if (!candidates.length || Math.random() < 0.32) {
+    const free: number[] = [];
+    for (let cell = 0; cell < BN_SIZE * BN_SIZE; cell++)
+      if (!shotCells.has(cell) && (Math.floor(cell / BN_SIZE) + cell % BN_SIZE) % 2 === 0) free.push(cell);
+    candidates = free.length ? free : Array.from({ length: 64 }, (_, i) => i).filter((c) => !shotCells.has(c));
+  }
+  if (!candidates.length) return;
+  bnApplyShot(m, cpu, candidates[Math.floor(Math.random() * candidates.length)]);
+}
+function bnView(role: string, device = "", preferId = ""): any {
   bnEnsureSettings();
   const cfg = state.navalGame;
   const base: any = {
     role, blocked: Boolean(state.blocked),
     childName: state.childName || "Exploradora",
-    wins: { child: cfg.winsChild, parent: cfg.winsParent },
+    wins: { child: cfg.winsChild, parent: cfg.winsParent, soloChild: cfg.soloWinsChild },
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
-    starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
+    starsTodayDone: cfg.lastAwardDate === dateKeySP(),
     opponentOnline: Date.now() - (cgSeen[bnOther(role)] || 0) < 7000,
     match: null,
   };
-  const m = navalMatch;
-  if (!m) return base;
+  const cur = preferId ? bnFind(preferId) : bnCurrent(role);
+  if (!cur) return base;
+  const m = cur.m;
+  if (m.mode === "solo") bnCpuSchedule(m);
   const other = bnOther(role);
   const common = {
-    id: m.id, status: m.status, startedBy: m.startedBy, turn: m.turn,
+    id: m.id, mode: m.mode || "duo", humanRole: m.humanRole || null,
+    status: m.status, startedBy: m.startedBy, turn: m.turn,
     winner: m.winner, finishReason: m.finishReason, version: m.version,
     lastAction: m.lastAction, starsAwarded: m.starsAwarded,
     rematchId: m.rematchId, updatedAt: m.updatedAt,
   };
-  if (cgSeatConflict(m, role, device)) {
-    // Mesmo login nos dois aparelhos: nenhum navio vai para esta tela.
+  if (m.mode !== "solo" && cgSeatConflict(m, role, device)) {
     base.conflict = { role };
-    base.match = {
-      ...common, myShips: [], myReady: false, opponentReady: false,
-      myShots: [], opponentShots: [], opponentSunk: [], mySunk: [],
-    };
+    base.match = { ...common, myShips: [], myReady: false, opponentReady: false,
+      myShots: [], opponentShots: [], opponentSunk: [], mySunk: [] };
     return base;
   }
   if (device && ["waiting", "placing", "playing"].includes(m.status)) cgClaimSeat(m, role, device);
   const sunkOf = (who: string) =>
-    m.boards[who].ships.filter((s: any) => s.hits.length === s.size).map((s: any) => s.size);
+    m.boards[who].ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size);
   base.match = {
     ...common,
-    // Só os MEUS navios. Do outro, só os tiros que eu já dei e quantos
-    // navios dele já afundaram (isso eu já sei pelos meus acertos).
     myShips: m.boards[role].ships,
     myReady: Boolean(m.boards[role].ready),
     opponentReady: Boolean(m.boards[other].ready),
@@ -1062,7 +1310,6 @@ function bnView(role: string, device = ""): any {
   };
   return base;
 }
-
 
 // ---------- Corrida da Corujinha (kart pai e filha + modo sozinha) ----------
 // Jogo nosso, pista de praia de Cabo Frio, corujinha e bichinhos da casa.
@@ -1280,7 +1527,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "corrida-larga-20261220", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "foto-gatinhos-jogar-sozinha-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1363,63 +1610,71 @@ const server = Bun.serve({
     if (state.blocked && role !== "parent" && method !== "GET" && path !== "/api/logout")
       return err("As aventuras deste mês acabaram. Peça pro Papai e Mamãe liberar novas aventuras!", 403);
 
-    // --- Última Carta!: partida pai e filha (servidor é a verdade) ---
+    // --- Última Carta!: com o Papai ou sozinha contra a corujinha ---
     if (path.startsWith("/api/game")) {
       cgSeen[role] = Date.now();
       const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
       if (path === "/api/game" && method === "GET") return json(cgView(role, device));
-      if (cardMatch && cgSeatConflict(cardMatch, role, device))
+      if (method !== "POST") return err("Não encontrado.", 404);
+      if (path === "/api/game/start") {
+        const mode = body.mode === "solo" ? "solo" : "duo";
+        const slot = cgSlotOf(mode, role);
+        const existing = cardMatches[slot];
+        if (cgActive(existing)) return json(cgView(role, device, existing.id));
+        const m = cgNewMatch(role, mode === "solo" ? "playing" : "waiting", role, mode);
+        cardMatches[slot] = m;
+        cgClaimSeat(m, role, device);
+        if (mode === "solo") cgDeal(m);
+        cgSave();
+        return json(cgView(role, device, m.id));
+      }
+      const found = body.matchId ? cgFind(String(body.matchId)) : cgCurrent(role);
+      const m = found ? found.m : null;
+      if (m && m.mode !== "solo" && cgActive(m) && cgSeatConflict(m, role, device))
         return err(role === "parent"
           ? "Os dois celulares estão logados como pai. Num deles, saia e entre com o código da exploradora."
           : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
-      if (method !== "POST") return err("Não encontrado.", 404);
-      const m = cardMatch;
-      const needPlaying = () => {
-        if (!m || m.status !== "playing") return err("Não há partida acontecendo agora.", 409);
-        return null;
-      };
-      if (path === "/api/game/start") {
-        if (m && (m.status === "waiting" || m.status === "playing")) return json(cgView(role, device));
-        cardMatch = cgNewMatch(role, "waiting", role);
-        cgClaimSeat(cardMatch, role, device);
-        cgSave();
-        return json(cgView(role, device));
-      }
+      if (m && m.mode === "solo" && m.humanRole !== role)
+        return err("Esta partida sozinha é do outro jogador.", 409);
       if (path === "/api/game/join") {
-        if (!m || m.status !== "waiting") return err("Não há partida esperando.", 409);
-        if (m.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
-        cgClaimSeat(m, role, device);
-        cgDeal(m);
-        cgTouch(m);
-        return json(cgView(role, device));
+        const duo = cardMatches.duo;
+        if (!duo || duo.status !== "waiting") return err("Não há partida esperando.", 409);
+        if (duo.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
+        cgClaimSeat(duo, role, device);
+        cgDeal(duo);
+        cgTouch(duo);
+        return json(cgView(role, device, duo.id));
       }
       if (path === "/api/game/rematch") {
-        if (m && m.status === "playing" && m.rematchOf) return json(cgView(role, device));
         if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
-        const firstTurn = m.winner ? cgOther(m.winner) : cgOther(role);
-        const next = cgNewMatch(role, "playing", firstTurn);
+        const mode = m.mode || "duo";
+        const slot = cgSlotOf(mode, role);
+        const current = cardMatches[slot];
+        if (current && current.status === "playing" && current.rematchOf === m.id)
+          return json(cgView(role, device, current.id));
+        const firstTurn = mode === "solo" ? role : (m.winner ? cgOther(m.winner) : cgOther(role));
+        const next = cgNewMatch(role, "playing", firstTurn, mode);
         next.rematchOf = m.id;
         m.rematchId = next.id;
-        cardMatch = next;
+        cardMatches[slot] = next;
         if (m.seats) next.seats = { ...m.seats };
         cgClaimSeat(next, role, device);
         cgDeal(next);
         cgSave();
-        return json(cgView(role, device));
+        return json(cgView(role, device, next.id));
       }
-      if (path === "/api/game/quit" && m && m.status === "waiting") {
+      if (path === "/api/game/quit" && m && (m.status === "waiting" || m.status === "playing")) {
         m.lastAction = { type: "quit", actor: role };
         cgFinish(m, null, "quit");
         cgTouch(m);
-        return json(cgView(role, device));
+        return json(cgView(role, device, m.id));
       }
-      const bad = needPlaying();
-      if (bad) return bad;
+      if (!m || m.status !== "playing") return err("Não há partida acontecendo agora.", 409);
+      const done = () => { cgCpuSchedule(m); return json(cgView(role, device, m.id)); };
       if (path === "/api/game/play") {
         if (m.turn !== role) return err("Ainda não é a sua vez.", 409);
-        const idx = m.hands[role].findIndex((c: any) => c.id === String(body.cardId || ""));
-        if (idx < 0) return err("Esta carta não está na sua mão.", 409);
-        const card = m.hands[role][idx];
+        const card = m.hands[role].find((c: any) => c.id === String(body.cardId || ""));
+        if (!card) return err("Esta carta não está na sua mão.", 409);
         if (m.pendingDraw && m.pendingDraw.cardId !== card.id)
           return err("Você comprou uma carta: jogue ela ou passe a vez.", 409);
         if (!cgPlayable(m, card)) return err("Esta carta não combina com a carta do meio.", 409);
@@ -1428,32 +1683,8 @@ const server = Bun.serve({
           chosen = String(body.chosenColor || "");
           if (!CG_COLORS.includes(chosen)) return err("Escolha a nova cor.", 400);
         }
-        m.hands[role].splice(idx, 1);
-        m.discard.push(card);
-        m.currentColor = chosen;
-        m.pendingDraw = null;
-        cgRefreshLast(m, role);
-        const other = cgOther(role);
-        if (m.hands[role].length === 0) {
-          m.lastAction = { type: "won", actor: role, card };
-          cgFinish(m, role, "won");
-          cgTouch(m);
-          return json(cgView(role, device));
-        }
-        if (card.kind === "skip" || card.kind === "reverse") {
-          m.lastAction = { type: card.kind, actor: role, card };
-          // Em dois jogadores, pular/inverter faz o outro perder a vez.
-        } else if (card.kind === "draw2" || card.kind === "wild4") {
-          const n = card.kind === "draw2" ? 2 : 4;
-          cgDrawCards(m, other, n);
-          m.lastAction = { type: card.kind, actor: role, card, drew: n };
-          // O outro compra e perde a vez: continua sendo a vez de quem jogou.
-        } else {
-          m.lastAction = { type: "play", actor: role, card };
-          m.turn = other;
-        }
-        cgTouch(m);
-        return json(cgView(role, device));
+        cgApplyPlay(m, role, card, chosen);
+        return done();
       }
       if (path === "/api/game/draw") {
         if (m.turn !== role) return err("Ainda não é a sua vez.", 409);
@@ -1470,7 +1701,7 @@ const server = Bun.serve({
           m.turn = cgOther(role);
         }
         cgTouch(m);
-        return json(cgView(role, device));
+        return done();
       }
       if (path === "/api/game/pass") {
         if (m.turn !== role || !m.pendingDraw || m.pendingDraw.player !== role)
@@ -1479,14 +1710,14 @@ const server = Bun.serve({
         m.lastAction = { type: "pass", actor: role };
         m.turn = cgOther(role);
         cgTouch(m);
-        return json(cgView(role, device));
+        return done();
       }
       if (path === "/api/game/shout") {
         if (m.hands[role].length !== 1) return err("Você ainda tem mais de uma carta.", 409);
         m.saidLast[role] = true;
         m.lastAction = { type: "shout", actor: role };
         cgTouch(m);
-        return json(cgView(role, device));
+        return done();
       }
       if (path === "/api/game/catch") {
         const other = cgOther(role);
@@ -1497,67 +1728,81 @@ const server = Bun.serve({
         cgDrawCards(m, other, 2);
         m.lastAction = { type: "catch", actor: role, drew: 2 };
         cgTouch(m);
-        return json(cgView(role, device));
-      }
-      if (path === "/api/game/quit") {
-        m.lastAction = { type: "quit", actor: role };
-        cgFinish(m, null, "quit");
-        cgTouch(m);
-        return json(cgView(role, device));
+        return done();
       }
       return err("Não encontrado.", 404);
     }
 
-    // --- Batalha Naval: partida pai e filha (servidor é a verdade) ---
+    // --- Batalha Naval: com o Papai ou sozinha contra a capitã corujinha ---
     if (path.startsWith("/api/naval")) {
       cgSeen[role] = Date.now();
       const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
       if (path === "/api/naval" && method === "GET") return json(bnView(role, device));
-      if (navalMatch && cgSeatConflict(navalMatch, role, device))
+      if (method !== "POST") return err("Não encontrado.", 404);
+      if (path === "/api/naval/start") {
+        const mode = body.mode === "solo" ? "solo" : "duo";
+        const slot = cgSlotOf(mode, role);
+        const existing = navalMatches[slot];
+        if (bnActive(existing)) return json(bnView(role, device, existing.id));
+        const m = bnNewMatch(role, mode === "solo" ? "placing" : "waiting", mode);
+        navalMatches[slot] = m;
+        cgClaimSeat(m, role, device);
+        if (mode === "solo") {
+          bnAutoPlace(m, bnOther(role));
+          m.boards[bnOther(role)].ready = true;
+          m.lastAction = { type: "placing", actor: role };
+        }
+        bnSave();
+        return json(bnView(role, device, m.id));
+      }
+      const found = body.matchId ? bnFind(String(body.matchId)) : bnCurrent(role);
+      const m = found ? found.m : null;
+      if (m && m.mode !== "solo" && bnActive(m) && cgSeatConflict(m, role, device))
         return err(role === "parent"
           ? "Os dois celulares estão logados como pai. Num deles, saia e entre com o código da exploradora."
           : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
-      if (method !== "POST") return err("Não encontrado.", 404);
-      const m = navalMatch;
-      const active = m && ["waiting", "placing", "playing"].includes(m.status);
-      if (path === "/api/naval/start") {
-        if (active) return json(bnView(role, device));
-        navalMatch = bnNewMatch(role, "waiting");
-        cgClaimSeat(navalMatch, role, device);
-        bnSave();
-        return json(bnView(role, device));
-      }
+      if (m && m.mode === "solo" && m.humanRole !== role)
+        return err("Esta batalha sozinha é do outro jogador.", 409);
       if (path === "/api/naval/join") {
-        if (!m || m.status !== "waiting") return err("Não há partida esperando.", 409);
-        if (m.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
-        cgClaimSeat(m, role, device);
-        m.status = "placing";
-        m.lastAction = { type: "placing", actor: role };
-        bnTouch(m);
-        return json(bnView(role, device));
+        const duo = navalMatches.duo;
+        if (!duo || duo.status !== "waiting") return err("Não há partida esperando.", 409);
+        if (duo.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
+        cgClaimSeat(duo, role, device);
+        duo.status = "placing";
+        duo.lastAction = { type: "placing", actor: role };
+        bnTouch(duo);
+        return json(bnView(role, device, duo.id));
       }
       if (path === "/api/naval/rematch") {
-        if (m && ["placing", "playing"].includes(m.status) && m.rematchOf) return json(bnView(role, device));
         if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
-        const next = bnNewMatch(role, "placing");
-        next.turn = m.winner ? bnOther(m.winner) : bnOther(role);
+        const mode = m.mode || "duo";
+        const slot = cgSlotOf(mode, role);
+        const current = navalMatches[slot];
+        if (current && ["placing", "playing"].includes(current.status) && current.rematchOf === m.id)
+          return json(bnView(role, device, current.id));
+        const next = bnNewMatch(role, "placing", mode);
+        next.turn = mode === "solo" ? role : (m.winner ? bnOther(m.winner) : bnOther(role));
         next.rematchOf = m.id;
         m.rematchId = next.id;
-        navalMatch = next;
+        navalMatches[slot] = next;
         if (m.seats) next.seats = { ...m.seats };
         cgClaimSeat(next, role, device);
+        if (mode === "solo") {
+          bnAutoPlace(next, bnOther(role));
+          next.boards[bnOther(role)].ready = true;
+        }
         next.lastAction = { type: "placing", actor: role };
         bnSave();
-        return json(bnView(role, device));
+        return json(bnView(role, device, next.id));
       }
       if (path === "/api/naval/quit") {
-        if (!active) return err("Não há partida acontecendo agora.", 409);
+        if (!m || !bnActive(m)) return err("Não há partida acontecendo agora.", 409);
         m.lastAction = { type: "quit", actor: role };
         bnFinish(m, null, "quit");
         bnTouch(m);
-        return json(bnView(role, device));
+        return json(bnView(role, device, m.id));
       }
-      if (!m || m.status !== "placing" && m.status !== "playing")
+      if (!m || (m.status !== "placing" && m.status !== "playing"))
         return err("Não há partida acontecendo agora.", 409);
       if (["/api/naval/place", "/api/naval/auto", "/api/naval/undo", "/api/naval/clear", "/api/naval/ready"].includes(path)) {
         if (m.status !== "placing") return err("Os navios já estão no mar. Agora é hora de atirar!", 409);
@@ -1597,7 +1842,8 @@ const server = Bun.serve({
           }
         }
         bnTouch(m);
-        return json(bnView(role, device));
+        bnCpuSchedule(m);
+        return json(bnView(role, device, m.id));
       }
       if (path === "/api/naval/shoot") {
         if (m.status !== "playing") return err("A batalha ainda não começou. Posicione os navios primeiro!", 409);
@@ -1605,33 +1851,11 @@ const server = Bun.serve({
         const cell = Math.floor(Number(body.cell));
         if (!Number.isInteger(cell) || cell < 0 || cell >= BN_SIZE * BN_SIZE)
           return err("Escolha uma casinha do mar para atirar.", 400);
-        if (m.shots[role].some((s: any) => s.cell === cell))
+        if (m.shots[role].some((sh: any) => sh.cell === cell))
           return err("Você já atirou nessa casinha! Escolha outra, sem perder a vez. 🦉", 409);
-        const other = bnOther(role);
-        const ship = m.boards[other].ships.find((s: any) => s.cells.includes(cell));
-        if (!ship) {
-          m.shots[role].push({ cell, result: "miss" });
-          m.lastAction = { type: "shot-miss", actor: role, cell };
-          m.turn = other;
-          bnTouch(m);
-          return json(bnView(role, device));
-        }
-        ship.hits.push(cell);
-        const sunk = ship.hits.length === ship.size;
-        m.shots[role].push({ cell, result: "hit", sunk: sunk || undefined });
-        const allSunk = m.boards[other].ships.every((s: any) => s.hits.length === s.size);
-        if (allSunk) {
-          m.lastAction = { type: "won", actor: role, cell, size: ship.size };
-          bnFinish(m, role, "won");
-        } else if (sunk) {
-          m.lastAction = { type: "sunk", actor: role, cell, size: ship.size };
-          // Acertou: joga de novo.
-        } else {
-          m.lastAction = { type: "shot-hit", actor: role, cell };
-          // Acertou: joga de novo.
-        }
-        bnTouch(m);
-        return json(bnView(role, device));
+        bnApplyShot(m, role, cell);
+        bnCpuSchedule(m);
+        return json(bnView(role, device, m.id));
       }
       return err("Não encontrado.", 404);
     }
@@ -1977,12 +2201,12 @@ const server = Bun.serve({
       }
       if (slot.status === "approved") return err("Esta missão já foi aprovada.", 409);
       if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) {
-        const wk = weekKeySP();
+        const today = dateKeySP();
         for (let dd = 1; dd <= 28; dd++) {
           if (dd === day) continue;
           const other = state.days[dd]?.home?.[missionId];
-          if (other && other.week === wk && (other.status === "waiting" || other.status === "approved"))
-            return err("Você já fez esta tarefinha nesta semana. Ela volta na semana que vem!", 409);
+          if (other && slotDateSP(other) === today && (other.status === "waiting" || other.status === "approved"))
+            return err("Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱", 409);
         }
       }
       if (slot.status === "waiting") return err("Esta missão já está esperando aprovação.", 409);
@@ -1994,7 +2218,7 @@ const server = Bun.serve({
       slot.status = "waiting";
       slot.photoId = photo ? photo.id : null;
       slot.at = new Date().toISOString();
-      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) slot.week = weekKeySP();
+      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) { slot.week = weekKeySP(); slot.date = dateKeySP(); }
       save();
       return json({ ok: true, state });
     }
@@ -2132,6 +2356,25 @@ const server = Bun.serve({
       if (role !== "parent") return err("Esta área é só do pai.", 403);
 
       if (path === "/api/parent/approve") {
+        if (body.archiveId) {
+          if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
+          const entry = state.routineArchive.find((a: any) => a.id === String(body.archiveId));
+          if (!entry || entry.status !== "waiting") return err("Esta tarefinha não está esperando aprovação.", 409);
+          const decision = body.decision === "redo" ? "redo" : "approved";
+          entry.status = decision;
+          if (entry.photoId) {
+            const photo = state.photos.find((p: any) => p.id === entry.photoId);
+            if (photo) photo.status = decision;
+          }
+          let stars = 0;
+          if (decision === "approved" && !entry.awarded && !state.blocked) {
+            entry.awarded = true;
+            stars = Math.min(20, Math.max(1, Math.floor(Number(entry.stars) || 2)));
+            awardStars(stars);
+          }
+          save();
+          return json({ ok: true, stars, state });
+        }
         if (!dayOk) return err("Dia inválido.");
         const kind = body.kind === "art" ? "art" : "home";
         const decision = body.decision === "redo" ? "redo" : "approved";
@@ -2157,11 +2400,9 @@ const server = Bun.serve({
           stars = kind === "art" ? 6 : Math.min(20, Math.max(1, Math.floor(Number(slot.stars || mission?.stars) || 2)));
           awardStars(stars);
         }
-        // Tarefinha de rotina enviada na semana passada e decidida agora:
-        // as estrelas daquela semana entram (acima) e a tarefinha já fica
-        // livre para ela fazer a desta semana, sem ganhar duas vezes na
-        // mesma semana.
-        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slot.week && slot.week !== weekKeySP()) {
+        // Tarefinha de rotina de outro dia decidida agora: as estrelas
+        // daquele dia entram (acima) e a de hoje já fica livre.
+        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slotDateSP(slot) && slotDateSP(slot) !== dateKeySP()) {
           d.home[missionId] = freshRoutineSlot(slot);
         }
         save();
@@ -2175,11 +2416,15 @@ const server = Bun.serve({
           const cfg = cgEnsureSettings();
           cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.play) || 0)));
           cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.win) || 0)));
+          if (body.cardGameStars.soloPlay !== undefined) cfg.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.soloPlay) || 0)));
+          if (body.cardGameStars.soloWin !== undefined) cfg.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.soloWin) || 0)));
         }
         if (body.navalGameStars && typeof body.navalGameStars === "object") {
           const cfg = bnEnsureSettings();
           cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.play) || 0)));
           cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.win) || 0)));
+          if (body.navalGameStars.soloPlay !== undefined) cfg.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.soloPlay) || 0)));
+          if (body.navalGameStars.soloWin !== undefined) cfg.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.soloWin) || 0)));
         }
         if (body.kartGameStars && typeof body.kartGameStars === "object") {
           const cfg = krEnsureSettings();
@@ -2249,11 +2494,11 @@ const server = Bun.serve({
         for (const photo of state.photos) deletePhotoFile(photo);
         try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
         const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
-        const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars };
-        const keepNavalStars = { playStars: bnEnsureSettings().playStars, winStars: bnEnsureSettings().winStars };
-        cardMatch = null;
+        const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars, soloPlayStars: cgEnsureSettings().soloPlayStars, soloWinStars: cgEnsureSettings().soloWinStars };
+        const keepNavalStars = { playStars: bnEnsureSettings().playStars, winStars: bnEnsureSettings().winStars, soloPlayStars: bnEnsureSettings().soloPlayStars, soloWinStars: bnEnsureSettings().soloWinStars };
+        cardMatches = { duo: null, soloChild: null, soloParent: null }; cgSave();
         try { unlinkSync(GAME_FILE); } catch {}
-        navalMatch = null;
+        navalMatches = { duo: null, soloChild: null, soloParent: null }; bnSave();
         try { unlinkSync(NAVAL_FILE); } catch {}
         const keepPet = { type: state.pet?.type || "gato", name: state.pet?.name || "" };
         state = defaultState();
@@ -2263,8 +2508,12 @@ const server = Bun.serve({
         state.soundOn = keepSound;
         state.cardGame.playStars = keepCardStars.playStars;
         state.cardGame.winStars = keepCardStars.winStars;
+        state.cardGame.soloPlayStars = keepCardStars.soloPlayStars;
+        state.cardGame.soloWinStars = keepCardStars.soloWinStars;
         state.navalGame.playStars = keepNavalStars.playStars;
         state.navalGame.winStars = keepNavalStars.winStars;
+        state.navalGame.soloPlayStars = keepNavalStars.soloPlayStars;
+        state.navalGame.soloWinStars = keepNavalStars.soloWinStars;
         for (let d = 1; d <= 28; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
         state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
         state.pet.name = keepPet.name;

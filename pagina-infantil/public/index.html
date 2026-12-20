@@ -342,6 +342,14 @@
   .play-dad .em{font-size:44px;line-height:1}
   .play-dad b{font-size:21px;display:block}
   .play-dad small{color:#6f6390;font-weight:700;font-size:15px}
+  .mode-btns{display:grid;gap:12px;margin:16px 0 4px}
+  .mode-btns .btn{width:100%;min-height:72px;font-size:22px;line-height:1.2}
+  .mode-btns small{display:block;font-size:15px;font-weight:800;opacity:.92;margin-top:2px}
+  .btn.solo{background:linear-gradient(135deg,#3aa0ff,#2ec4a6);box-shadow:0 6px 0 #1d7a68}
+  .photo-error{background:#ffeef3;border:3px solid #ffb3c9;border-radius:18px;padding:14px;margin-top:12px;text-align:center;font-weight:900;color:#8a1c44}
+  .photo-error .btn{margin-top:10px;width:100%}
+  .photo-btns label{position:relative;overflow:hidden}
+  .photo-btns input[type=file]{position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
   .cg-table{background:linear-gradient(160deg,#3d2b63,#5a32c4);border-radius:28px;padding:18px 14px;margin:16px 0;color:#fff;box-shadow:0 10px 28px rgba(51,36,77,.25)}
   .cg-turn{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.14);border-radius:20px;padding:10px 14px;font-weight:900;font-size:19px}
   .cg-turn .owl{font-size:36px;line-height:1}
@@ -879,6 +887,7 @@ let role = null, S = null, tab = "inicio", day = 1;
 let heard = new Set(), matchSel = null, matchDone = new Set(), sentencePicked = [], sentenceTiles = [];
 let histFeedback = "", wordDraft = "";
 let photoDrafts = {}; // chave -> dataUrl reduzida
+let photoErrors = {}; // chave -> {kind, missionId, msg} para tentar de novo sem perder a foto
 let mem = null, quiz = null, spell = null, subject = null;
 let esStage = 1, esHeard = new Set(), esQueue = [], esFigs = [], esWrong = null, esPicked = [], esTiles = [];
 let learnView = null, englishStage = 1, challengeQueue = [], challengeFigs = [], challengeWrong = null;
@@ -1130,12 +1139,14 @@ async function saveKrStars(btn) {
 }
 async function saveBnStars(btn) {
   const play = Number($("#bnPlayStars").value), win = Number($("#bnWinStars").value);
-  await parentAction(btn, "/api/parent/settings", { navalGameStars: { play, win } },
+  const soloPlay = Number($("#bnSoloPlayStars").value), soloWin = Number($("#bnSoloWinStars").value);
+  await parentAction(btn, "/api/parent/settings", { navalGameStars: { play, win, soloPlay, soloWin } },
     "Estrelas da Batalha Naval salvas. 🚢", true);
 }
 async function saveCgStars(btn) {
   const play = Number($("#cgPlayStars").value), win = Number($("#cgWinStars").value);
-  await parentAction(btn, "/api/parent/settings", { cardGameStars: { play, win } },
+  const soloPlay = Number($("#cgSoloPlayStars").value), soloWin = Number($("#cgSoloWinStars").value);
+  await parentAction(btn, "/api/parent/settings", { cardGameStars: { play, win, soloPlay, soloWin } },
     "Estrelas do Última Carta! salvas. 🃏", true);
 }
 async function saveSound(checkbox) {
@@ -1632,8 +1643,8 @@ function viewHome() {
   </div>
   <button class="play-dad" onclick="openSalinha()">
     <span class="em">🃏</span>
-    <span><b>${role === "parent" ? "Jogar com a " + name : "Jogar com o Papai"}</b>
-    <small>Última Carta!, Batalha Naval e Corrida da Corujinha — jogos para vocês dois e para ela jogar sozinha também.</small></span>
+    <span><b>🎮 Salinha de jogos</b>
+    <small>Última Carta!, Batalha Naval e Corrida da Corujinha. Em cada jogo: <b>Jogar com o Papai</b> ou <b>Jogar sozinha</b> contra o computador! 🦉</small></span>
     <span class="chev">›</span>
   </button>
   <button class="avatar-card" onclick="openAvatar()">
@@ -1673,7 +1684,9 @@ let cg = null, cgTimer = null, cgBusy = false, cgPickWild = null, cgConfirmQuit 
 const CG_COLOR_HEX = { vermelho: "#ef476f", azul: "#1d7fe0", verde: "#12a37f", amarelo: "#f5a623" };
 const CG_COLOR_NAME = { vermelho: "Vermelho", azul: "Azul", verde: "Verde", amarelo: "Amarelo" };
 const cgMyName = () => role === "parent" ? "Papai" : (S.childName || "Exploradora");
-const cgOppName = () => role === "parent" ? (S.childName || "Exploradora") : "Papai";
+const curMatch = () => salinhaGame === "naval" ? (bn && bn.match) : salinhaGame === "kart" ? (kr && kr.match) : (cg && cg.match);
+const isSolo = () => { const m = curMatch(); return Boolean(m && m.mode === "solo"); };
+const cgOppName = () => isSolo() ? "Corujinha 🦉" : role === "parent" ? (S.childName || "Exploradora") : "Papai";
 const cgNameOf = (r) => r === role ? cgMyName() : cgOppName();
 function cgCardFace(c) {
   if (!c) return { big: "?", small: "" };
@@ -1723,14 +1736,24 @@ function cgActionText() {
     default: return "";
   }
 }
-const cgOppNameOf = (r) => r === "child" ? "Papai" : (S.childName || "Exploradora");
+const cgOppNameOf = (r) => {
+  const m = curMatch();
+  if (m && m.mode === "solo") return r === m.humanRole ? "Corujinha 🦉" : cgMyName();
+  return r === "child" ? "Papai" : (S.childName || "Exploradora");
+};
+function modeButtonsHTML(postFn, duoLabel, soloLabel) {
+  return `<div class="mode-btns">
+    <button class="btn pink" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'duo'},'open')">👨‍👧 ${duoLabel}<small>cada um no seu celular</small></button>
+    <button class="btn solo" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'solo'},'open')">🦉 ${soloLabel}<small>contra a corujinha do computador, agora mesmo</small></button>
+  </div>`;
+}
 let salinhaGame = "cartas";
 function openSalinha(game) { if (game) salinhaGame = game; goTab("salinha"); }
 function pickSalinhaGame(game) { if (game !== "kart") krStopRace(); salinhaGame = game; sfx("pop"); renderApp(); window.scrollTo({ top: 0 }); }
 function viewSalinha() {
   setTimeout(() => { if (salinhaGame === "naval") bnLoad(); else if (salinhaGame === "kart") krLoad(); else cgLoad(); cgStartPolling(); }, 30);
   return `<div class="salinha"><div class="page-head">
-    <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · só vocês dois</div>
+    <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · com o Papai ou sozinha 🦉</div>
     <h1>${salinhaGame === "naval" ? "🚢 Batalha Naval" : salinhaGame === "kart" ? "🏎️ Corrida da Corujinha" : "🃏 Última Carta!"}</h1>
     <p><b>Neste celular você entrou como ${role === "parent" ? "Papai 🔑" : esc(S.childName || "Exploradora") + " ⭐"}.</b></p>
   </div>
@@ -1780,7 +1803,7 @@ async function cgPost(path, body = {}, sound = null) {
   if (cgBusy) return;
   cgBusy = true;
   try {
-    cg = await post(path, body);
+    cg = await post(path, { ...(cg && cg.match ? { matchId: cg.match.id } : {}), ...body });
     cgPickWild = null; cgConfirmQuit = false;
     if (sound) sfx(sound);
     if (cg.match && cg.match.status === "finished") {
@@ -1810,18 +1833,17 @@ function cgRender() {
   const score = `<div class="cg-score">
     <div><b>${cg.wins.child}</b><small>vitórias da ${esc(S.childName || "Exploradora")}</small></div>
     <div><b>${cg.wins.parent}</b><small>vitórias do Papai</small></div>
+    <div><b>${cg.wins.soloChild || 0}</b><small>vitórias dela sozinha 🦉</small></div>
   </div>`;
   const starsInfo = role === "parent"
-    ? `<p class="muted center" style="font-weight:800">Terminar a partida vale ${cg.playStars} estrelas para ela uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se ela ganhar" : ""}. Valores editáveis no painel, em Jogar com a ${esc(S.childName || "Exploradora")}.</p>`
-    : `<p class="muted center" style="font-weight:800">⭐ Terminar uma partida com o Papai vale ${cg.playStars} estrelas uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se você ganhar" : ""}!${cg.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
+    ? `<p class="muted center" style="font-weight:800">Com você: terminar vale ${cg.playStars} estrelas para ela uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se ela ganhar" : ""}. Sozinha contra a corujinha: ${cg.soloPlayStars} por terminar${cg.soloWinStars ? " e mais " + cg.soloWinStars + " se ganhar" : ""}, no mesmo teto diário. Valores editáveis no painel.</p>`
+    : `<p class="muted center" style="font-weight:800">⭐ Jogar com o Papai vale ${cg.playStars} estrelas uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se você ganhar" : ""}. Jogar sozinha contra a corujinha vale ${cg.soloPlayStars}${cg.soloWinStars ? ", e mais " + cg.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${cg.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
   if (!m) {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🃏</div>
       <h2>Vamos jogar?</h2>
-      <p class="muted" style="font-weight:700">${role === "parent"
-        ? "Toque para chamar a " + esc(S.childName || "Exploradora") + " para a mesa. Ela entra pelo botão Jogar com o Papai no aplicativo dela."
-        : "Toque para chamar o Papai para a mesa. Ele entra pelo painel dele, no celular dele."}</p>
-      <button class="btn big pink" onclick="cgPost('/api/game/start',{},'open')">🃏 Começar uma partida</button>
+      <p class="muted" style="font-weight:700">Como você quer jogar?</p>
+      ${modeButtonsHTML("cgPost", role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       ${starsInfo}
     </div>${score}${cgRulesHTML()}`;
     return;
@@ -1851,6 +1873,7 @@ function cgRender() {
       ${mine ? "" : `<button class="btn big pink" onclick="cgPost('/api/game/join',{},'card')">🃏 Entrar na partida</button>`}
       <p></p>
       <button class="btn soft" onclick="cgPost('/api/game/quit',{},'close')">Cancelar a chamada</button>
+      <div class="mode-btns"><button class="btn solo" onclick="cgPost('/api/game/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}<small>contra a corujinha, enquanto espera</small></button></div>
       ${starsInfo}
     </div>${score}${cgRulesHTML()}`;
     return;
@@ -1867,10 +1890,12 @@ function cgRender() {
         ? cgActionText()
         : childWon
           ? (role === "child" ? "Você ganhou! Parabéns! 🎉" : esc(S.childName || "Exploradora") + " ganhou! 🎉")
+          : m.mode === "solo" ? "A Corujinha ganhou desta vez! 🦉"
           : (role === "parent" ? "Você ganhou, Papai! 🏆" : "O Papai ganhou desta vez!")}</h2>
       ${m.starsAwarded && m.starsAwarded.amount > 0
         ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${esc(S.childName || "Exploradora")}!</p>` : ""}
       <button class="btn big pink" onclick="cgPost('/api/game/rematch',{},'card')">🔁 Revanche! Jogar de novo</button>
+      ${modeButtonsHTML("cgPost", role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       <p></p>
       <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
     </div>${score}`;
@@ -1893,8 +1918,8 @@ function cgRender() {
   el.innerHTML = `
   <div class="cg-table">
     <div class="cg-turn ${myTurn ? "mine" : ""}"><span class="owl">🦉</span>
-      <span>${myTurn ? (role === "parent" ? "Sua vez, Papai!" : "Sua vez!") : (role === "parent" ? "Vez da " + esc(S.childName || "Exploradora") + "…" : "Vez do Papai…")}</span>
-      <span style="margin-left:auto;font-size:14px">${cg.opponentOnline ? "🟢 " + esc(cgOppName()) + " na mesa" : "⚪ " + esc(cgOppName()) + " fora da mesa"}</span>
+      <span>${myTurn ? (role === "parent" ? "Sua vez, Papai!" : "Sua vez!") : "Vez " + (m.mode === "solo" ? "da Corujinha 🦉" : role === "parent" ? "da " + esc(S.childName || "Exploradora") : "do Papai") + "…"}</span>
+      <span style="margin-left:auto;font-size:14px">${m.mode === "solo" ? "🦉 Corujinha na mesa" : cg.opponentOnline ? "🟢 " + esc(cgOppName()) + " na mesa" : "⚪ " + esc(cgOppName()) + " fora da mesa"}</span>
     </div>
     <div class="cg-opp"><span>${esc(cgOppName())}: ${m.opponentCount} ${m.opponentCount === 1 ? "carta" : "cartas"}${m.saidLast[role === "child" ? "parent" : "child"] ? " 📣" : ""}</span>
       <span class="cg-backs">${backs}</span></div>
@@ -1936,7 +1961,7 @@ function cgRulesHTML() {
     <p class="muted" style="font-weight:700">Cada um começa com 7 cartas. Na sua vez, jogue uma carta da <b>mesma cor</b>, do <b>mesmo número</b> ou do <b>mesmo símbolo</b> da carta do meio. As cartas que servem ficam brilhando.</p>
     <p class="muted" style="font-weight:700">⊘ pula a vez do outro · ⇄ volta e o outro perde a vez · +2 faz o outro comprar 2 e perder a vez · 🌈 coringa troca a cor · +4 faz o outro comprar 4, perde a vez e você escolhe a cor.</p>
     <p class="muted" style="font-weight:700">Sem carta para jogar? Toque no monte para comprar uma. Quando sobrar <b>uma carta só</b>, grite tocando no botão <b>ÚLTIMA CARTA!</b> — quem esquecer e for pego compra 2 cartas. Quem baixar todas primeiro ganha! 🏆</p>
-    <p class="muted" style="font-weight:700">Se um dos dois sair da tela, a partida fica guardada esperando e continua de onde parou.</p>
+    <p class="muted" style="font-weight:700">Dá para jogar <b>com o Papai</b>, cada um no seu celular, ou <b>sozinha contra a corujinha do computador</b> 🦉, tocando no botão azul. Se sair da tela, a partida fica guardada e continua de onde parou.</p>
   </div>`;
 }
 
@@ -1993,7 +2018,7 @@ async function bnPost(path, body = {}) {
   if (bnBusy) return;
   bnBusy = true;
   try {
-    bn = await post(path, body);
+    bn = await post(path, { ...(bn && bn.match ? { matchId: bn.match.id } : {}), ...body });
     bnConfirmQuit = false;
     const a = bn.match && bn.match.lastAction;
     if (a && a.actor === role) {
@@ -2045,18 +2070,17 @@ function bnRender() {
   const score = `<div class="cg-score">
     <div><b>${bn.wins.child}</b><small>vitórias da ${esc(S.childName || "Exploradora")}</small></div>
     <div><b>${bn.wins.parent}</b><small>vitórias do Papai</small></div>
+    <div><b>${bn.wins.soloChild || 0}</b><small>vitórias dela sozinha 🦉</small></div>
   </div>`;
   const starsInfo = role === "parent"
-    ? `<p class="muted center" style="font-weight:800">Terminar a partida vale ${bn.playStars} estrelas para ela uma vez por dia${bn.winStars ? ", e mais " + bn.winStars + " se ela ganhar" : ""}. Valores editáveis no painel, em Jogar com a ${esc(S.childName || "Exploradora")}.</p>`
-    : `<p class="muted center" style="font-weight:800">⭐ Terminar uma partida com o Papai vale ${bn.playStars} estrelas uma vez por dia${bn.winStars ? ", e mais " + bn.winStars + " se você ganhar" : ""}!${bn.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
+    ? `<p class="muted center" style="font-weight:800">Com você: terminar vale ${bn.playStars} estrelas para ela uma vez por dia${bn.winStars ? ", e mais " + bn.winStars + " se ela ganhar" : ""}. Sozinha contra a capitã corujinha: ${bn.soloPlayStars} por terminar${bn.soloWinStars ? " e mais " + bn.soloWinStars + " se ganhar" : ""}, no mesmo teto diário. Valores editáveis no painel.</p>`
+    : `<p class="muted center" style="font-weight:800">⭐ Jogar com o Papai vale ${bn.playStars} estrelas uma vez por dia${bn.winStars ? ", e mais " + bn.winStars + " se você ganhar" : ""}. Jogar sozinha contra a capitã corujinha vale ${bn.soloPlayStars}${bn.soloWinStars ? ", e mais " + bn.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${bn.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
   if (!m) {
     el.innerHTML = `<div class="card center">
       <div style="font-size:64px;line-height:1">🦉🚢</div>
       <h2>Vamos para a batalha?</h2>
-      <p class="muted" style="font-weight:700">${role === "parent"
-        ? "Toque para chamar a " + esc(S.childName || "Exploradora") + " para o mar. Ela entra pelo botão Jogar com o Papai no aplicativo dela."
-        : "Toque para chamar o Papai para o mar. Ele entra pelo painel dele, no celular dele."}</p>
-      <button class="btn big pink" onclick="bnPost('/api/naval/start')">🚢 Começar uma partida</button>
+      <p class="muted" style="font-weight:700">Como você quer jogar?</p>
+      ${modeButtonsHTML("bnPost", role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       ${starsInfo}
     </div>${score}${bnRulesHTML()}`;
     return;
@@ -2085,6 +2109,7 @@ function bnRender() {
       ${mine ? "" : `<button class="btn big pink" onclick="bnPost('/api/naval/join')">🚢 Entrar na partida</button>`}
       <p></p>
       <button class="btn soft" onclick="bnPost('/api/naval/quit')">Cancelar a chamada</button>
+      <div class="mode-btns"><button class="btn solo" onclick="bnPost('/api/naval/start',{mode:'solo'})">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}<small>contra a capitã corujinha, enquanto espera</small></button></div>
       ${starsInfo}
     </div>${score}${bnRulesHTML()}`;
     return;
@@ -2100,10 +2125,12 @@ function bnRender() {
         ? bnActionText()
         : childWon
           ? (role === "child" ? "Você afundou todos os navios e ganhou! 🎉" : esc(S.childName || "Exploradora") + " ganhou a batalha! 🎉")
+          : m.mode === "solo" ? "A Capitã Corujinha ganhou desta vez! 🦉"
           : (role === "parent" ? "Você ganhou a batalha, Papai! 🏆" : "O Papai ganhou a batalha desta vez!")}</h2>
       ${m.starsAwarded && m.starsAwarded.amount > 0
         ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${esc(S.childName || "Exploradora")}!</p>` : ""}
       <button class="btn big pink" onclick="bnPost('/api/naval/rematch')">🔁 Revanche! Jogar de novo</button>
+      ${modeButtonsHTML("bnPost", role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       <p></p>
       <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
     </div>${score}`;
@@ -2113,7 +2140,7 @@ function bnRender() {
     ? `<div class="row"><button class="btn pink" onclick="bnPost('/api/naval/quit')">Sim, encerrar a partida</button>
        <button class="btn soft" onclick="bnConfirmQuit=false;bnRender()">Continuar jogando</button></div>`
     : `<button class="btn soft" style="width:100%" onclick="bnConfirmQuit=true;bnRender()">Encerrar a partida</button>`;
-  const onlineHTML = `<span style="margin-left:auto;font-size:14px">${bn.opponentOnline ? "🟢 " + esc(cgOppName()) + " no mar" : "⚪ " + esc(cgOppName()) + " fora do mar"}</span>`;
+  const onlineHTML = `<span style="margin-left:auto;font-size:14px">${m.mode === "solo" ? "🦉 Capitã Corujinha no mar" : bn.opponentOnline ? "🟢 " + esc(cgOppName()) + " no mar" : "⚪ " + esc(cgOppName()) + " fora do mar"}</span>`;
   if (m.status === "placing") {
     const placed = m.myShips.length;
     const nextSize = BN_SIZES[placed];
@@ -2131,10 +2158,10 @@ function bnRender() {
         ${onlineHTML}
       </div>
       <p class="cg-msg">${esc(bnActionText())}</p>
-      <div class="bn-board-title">🌊 Seu mar ${m.opponentReady ? "· " + esc(cgOppName()) + " já está pronto!" : ""}</div>
+      <div class="bn-board-title">🌊 Seu mar ${m.opponentReady ? "· " + esc(cgOppName()) + (m.mode === "solo" ? " já escondeu os navios dela!" : " já está pronto!") : ""}</div>
       ${bnGridHTML(cells, "Seu mar, para posicionar os navios")}
       ${m.myReady
-        ? `<p class="bn-note">⚓ Seus 4 navios estão escondidos. Esperando ${role === "parent" ? "a " + esc(S.childName || "Exploradora") : "o Papai"} ficar pronto…</p>`
+        ? `<p class="bn-note">⚓ Seus 4 navios estão escondidos. Esperando ${m.mode === "solo" ? "a Capitã Corujinha" : role === "parent" ? "a " + esc(S.childName || "Exploradora") : "o Papai"} ficar pronto…</p>`
         : nextSize
           ? `<p class="bn-note">🚢 Navio ${placed + 1} de 4: ele ocupa <b>${nextSize} casinhas</b> ${bnDir === "h" ? "deitado ➡️" : "em pé ⬇️"}. Toque numa casinha do seu mar para colocar.</p>
              <div class="row">
@@ -2177,11 +2204,11 @@ function bnRender() {
   el.innerHTML = `
   <div class="bn-sea">
     <div class="cg-turn ${myTurn ? "mine" : ""}"><span class="owl">🦉</span>
-      <span>${myTurn ? (role === "parent" ? "Sua vez de atirar, Papai! 🎯" : "Sua vez de atirar! 🎯") : (role === "parent" ? "Vez da " + esc(S.childName || "Exploradora") + " atirar…" : "Vez do Papai atirar…")}</span>
+      <span>${myTurn ? (role === "parent" ? "Sua vez de atirar, Papai! 🎯" : "Sua vez de atirar! 🎯") : "Vez " + (m.mode === "solo" ? "da Capitã Corujinha 🦉" : role === "parent" ? "da " + esc(S.childName || "Exploradora") : "do Papai") + " atirar…"}</span>
       ${onlineHTML}
     </div>
     <p class="cg-msg">${esc(bnActionText())}</p>
-    <div class="bn-board-title">🎯 Mar ${role === "parent" ? "da " + esc(S.childName || "Exploradora") : "do Papai"}${myTurn ? " — toque numa casinha para atirar!" : ""}</div>
+    <div class="bn-board-title">🎯 Mar ${m.mode === "solo" ? "da Capitã Corujinha 🦉" : role === "parent" ? "da " + esc(S.childName || "Exploradora") : "do Papai"}${myTurn ? " — toque numa casinha para atirar!" : ""}</div>
     ${bnGridHTML(enemyCells, "Mar do outro jogador, para atirar")}
     ${bnFleetHTML(m.opponentSunk, "Navios " + (role === "parent" ? "dela" : "dele") + ":")}
     <div class="bn-board-title">🌊 Seu mar</div>
@@ -2198,7 +2225,7 @@ function bnRulesHTML() {
     <p class="muted" style="font-weight:700">Cada capitão esconde <b>4 navios</b> no seu mar de 8 por 8 casinhas: um de 4, dois de 3 e um de 2 casinhas. Toque nas casinhas para colocar, gire o navio com o botão 🔄 ou peça para a corujinha colocar para você.</p>
     <p class="muted" style="font-weight:700">Quando os dois estiverem prontos, a batalha começa: na sua vez, toque numa casinha do mar do outro para atirar. Fale a posição com a letra e o número, por exemplo <b>B4</b>!</p>
     <p class="muted" style="font-weight:700">💦 só água: passa a vez. 🔥 acertou um navio: você joga de novo! 💥 afundou um navio inteiro: festa da corujinha! Quem afundar os 4 navios do outro primeiro ganha. 🏆</p>
-    <p class="muted" style="font-weight:700">Se um dos dois sair da tela, a partida fica guardada esperando e continua de onde parou.</p>
+    <p class="muted" style="font-weight:700">Dá para jogar <b>com o Papai</b>, cada um no seu celular, ou <b>sozinha contra a capitã corujinha do computador</b> 🦉, tocando no botão azul. Se sair da tela, a partida fica guardada e continua de onde parou.</p>
   </div>`;
 }
 
@@ -2310,10 +2337,11 @@ function krStarsHTML() {
     : `<p class="muted center" style="font-weight:800">⭐ Correr com o Papai vale ${kr.playStars} estrelas uma vez por dia${kr.winStars ? ", e mais " + kr.winStars + " se você ganhar" : ""}. Sozinha contra os bichinhos vale ${kr.soloPlayStars}${kr.soloWinStars ? ", e mais " + kr.soloWinStars + " se ganhar" : ""}, no mesmo limite do dia.${done}</p>`;
 }
 function krLobbyButtons() {
-  const soloLabel = role === "parent" ? "🏎️ Jogar sozinho contra os bichinhos" : "🏎️ Jogar sozinha contra os bichinhos";
-  return `<button class="btn big pink" onclick="krPost('/api/kart/start',{mode:'duo'},'open')">🏁 ${role === "parent" ? "Chamar ela para correr" : "Chamar o Papai para correr"}</button>
-  <p></p>
-  <button class="btn big" style="background:linear-gradient(135deg,#3aa0ff,#2ec4a6)" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">${soloLabel}</button>
+  const soloLabel = role === "parent" ? "Jogar sozinho" : "Jogar sozinha";
+  return `<div class="mode-btns">
+  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo'},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai"}<small>cada um no seu celular</small></button>
+  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">🦉 ${soloLabel}<small>contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, agora mesmo</small></button>
+  </div>
   <p class="muted" style="font-weight:700">Sozinha${role === "parent" ? "o" : ""}, você corre contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, três bichinhos do computador que aceleram, fazem curva, pegam item e erram de vez em quando.</p>`;
 }
 let kr3dScriptLoaded = false;
@@ -2368,7 +2396,7 @@ function krRender() {
       ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}'},'open')">🏎️ Entrar na corrida</button><p></p>`}
       <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
       <p></p>
-      <button class="btn big" style="background:linear-gradient(135deg,#3aa0ff,#2ec4a6)" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">🏎️ ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"} enquanto espera</button>
+      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}<small>contra os bichinhos, enquanto espera</small></button></div>
       ${krStarsHTML()}
     </div>${krScoreHTML()}${krRulesHTML()}`;
     return;
@@ -3700,6 +3728,13 @@ function celebrate(r) {
 }
 
 // ---------- Foto (reduz no aparelho antes de enviar) ----------
+function photoErrorHTML(key) {
+  const e = photoErrors[key];
+  if (!e) return "";
+  return `<div class="photo-error">😢 ${esc(e.msg)}
+    <button class="btn pink" onclick="submitMission('${e.kind}',${e.missionId ? `'${e.missionId}'` : "null"})">🔁 Tentar enviar de novo</button>
+    <p style="margin:8px 0 0;font-size:14px">Sua foto continua guardada aqui. Não precisa tirar outra!</p></div>`;
+}
 function photoBlock(key, slot, color = "#f5a623") {
   const draft = photoDrafts[key];
   if (slot.status === "approved" || slot.status === "waiting") {
@@ -3712,35 +3747,59 @@ function photoBlock(key, slot, color = "#f5a623") {
     ${draft ? `<img class="photo-prev" src="${draft}" alt="Prévia da foto">
       <p class="photo-title">Confira a foto antes de enviar 📷</p>
       <div class="photo-btns">
-        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar outra<input type="file" accept="image/*" capture="environment" hidden onchange="pickPhoto(this,'${key}')"></label>
-        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" hidden onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar outra<input type="file" accept="image/*" capture="environment" onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" onchange="pickPhoto(this,'${key}')"></label>
       </div>
-      <p class="center" style="margin:10px 0 0"><button class="back-link" style="color:#e0447c;padding:6px" onclick="clearDraft('${key}')">Apagar esta foto</button></p>`
+      <p class="center" style="margin:10px 0 0"><button class="back-link" style="color:#e0447c;padding:6px" onclick="clearDraft('${key}')">Apagar esta foto</button></p>
+      ${photoErrorHTML(key)}`
     : `<p class="photo-title">📷 Tire uma foto para o papai ver, mesmo de longe</p>
       <div class="photo-btns">
-        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar foto<input type="file" accept="image/*" capture="environment" hidden onchange="pickPhoto(this,'${key}')"></label>
-        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" hidden onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn" style="background:${color};box-shadow:0 5px 0 rgba(51,36,77,.28)">📷 Tirar foto<input type="file" accept="image/*" capture="environment" onchange="pickPhoto(this,'${key}')"></label>
+        <label class="btn soft">🖼️ Da galeria<input type="file" accept="image/*" onchange="pickPhoto(this,'${key}')"></label>
       </div>`}
   </div>`;
 }
-function pickPhoto(input, key) {
+async function pickPhoto(input, key) {
   const file = input.files && input.files[0];
+  input.value = ""; // permite escolher a mesma foto de novo se precisar
   if (!file) return;
-  const img = new Image();
-  const url = URL.createObjectURL(file);
-  img.onload = () => {
-    const max = 1200, scale = Math.min(1, max / Math.max(img.width, img.height));
-    const canvas = document.createElement("canvas");
-    canvas.width = Math.round(img.width * scale); canvas.height = Math.round(img.height * scale);
-    canvas.getContext("2d").drawImage(img, 0, 0, canvas.width, canvas.height);
-    photoDrafts[key] = canvas.toDataURL("image/jpeg", 0.82);
-    URL.revokeObjectURL(url);
+  delete photoErrors[key];
+  try {
+    let bmp = null;
+    if (window.createImageBitmap) {
+      try { bmp = await createImageBitmap(file); } catch { bmp = null; }
+    }
+    if (!bmp) {
+      bmp = await new Promise((resolve, reject) => {
+        const img = new Image();
+        const url = URL.createObjectURL(file);
+        img.onload = () => { URL.revokeObjectURL(url); resolve(img); };
+        img.onerror = () => { URL.revokeObjectURL(url); reject(new Error("formato")); };
+        img.src = url;
+      });
+    }
+    const w = bmp.width, h = bmp.height;
+    const render = (max, quality) => {
+      const scale = Math.min(1, max / Math.max(w, h));
+      const canvas = document.createElement("canvas");
+      canvas.width = Math.max(1, Math.round(w * scale));
+      canvas.height = Math.max(1, Math.round(h * scale));
+      canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+      return canvas.toDataURL("image/jpeg", quality);
+    };
+    let dataUrl = render(1000, 0.8);
+    if (dataUrl.length > 1800000) dataUrl = render(800, 0.7);
+    if (bmp.close) bmp.close();
+    photoDrafts[key] = dataUrl;
+    sfx("pop");
     renderApp();
-  };
-  img.onerror = () => toast("Não consegui abrir essa foto. Tente outra.");
-  img.src = url;
+    toast("Foto prontinha! 📷 Agora toque no botão grande para enviar para o papai.");
+  } catch {
+    toast("Não consegui abrir essa foto. Tire a foto de novo com o botão Tirar foto. 📷");
+    renderApp();
+  }
 }
-function clearDraft(key) { delete photoDrafts[key]; renderApp(); }
+function clearDraft(key) { delete photoDrafts[key]; delete photoErrors[key]; renderApp(); }
 async function deletePhoto(id) {
   try { const r = await api("/api/photos/" + id, { method: "DELETE" }); S = r.state; toast("Foto apagada. Você pode enviar outra!"); renderApp(); }
   catch (e) { toast(e.message); }
@@ -3749,10 +3808,17 @@ async function submitMission(kind, missionId) {
   const key = kind + ":" + day + ":" + (missionId || "arte");
   try {
     const r = await post("/api/missions/submit", { day, kind, missionId, photoDataUrl: photoDrafts[key] || null });
-    S = r.state; delete photoDrafts[key];
+    S = r.state; delete photoDrafts[key]; delete photoErrors[key];
+    sfx("correct");
     toast("Enviado! ⏳ Agora é só o pai ver e aprovar para as estrelas chegarem.");
     renderApp();
-  } catch (e) { toast(e.message); }
+  } catch (e) {
+    // A foto escolhida fica guardada na tela: ela só toca em tentar de
+    // novo, sem tirar outra foto e sem perder a tarefinha do dia.
+    photoErrors[key] = { kind, missionId, msg: e.message || "A foto não foi. Confira a internet e tente de novo." };
+    toast("Ops! " + photoErrors[key].msg);
+    renderApp();
+  }
 }
 
 // Cartão de missão com foto e aprovação do pai (casa e estudo).
@@ -3765,7 +3831,7 @@ function missionCard(m, color, btnStyle) {
       <b style="color:#f5a623">★ ${m.stars || 2}</b>
     </div>
     ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
-    ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>` : ""}
+    ${ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta todo dia</span></p>` : ""}
     ${m.reveal ? (showReveal
       ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
       : `<p><button class="btn soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
@@ -3828,8 +3894,8 @@ function viewGames() {
   return `${pageHead("#ff7a59", "Hora de jogar", "Jogos curtinhos para aprender brincando e ganhar moedas.")}
   <button class="play-dad" onclick="openSalinha()">
     <span class="em">🃏</span>
-    <span><b>${role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai"}</b>
-    <small>Última Carta!, Batalha Naval e Corrida da Corujinha, um contra o outro em tempo real — e a corrida também dá para jogar sozinha contra os bichinhos.</small></span>
+    <span><b>🎮 Salinha de jogos</b>
+    <small>Última Carta!, Batalha Naval e Corrida da Corujinha. Em cada jogo: <b>Jogar com o Papai</b> ou <b>Jogar sozinha</b> contra o computador! 🦉</small></span>
     <span class="chev">›</span>
   </button>
   <div id="gameArea"></div>
@@ -4411,6 +4477,10 @@ function pendingApprovals() {
     });
     if (st.art.status === "waiting") list.push({ day: d.n, kind: "art", missionId: null, title: `🎨 Dia ${d.n} · ${d.art.title}`, stars: 6, photoId: st.art.photoId });
   });
+  (S.routineArchive || []).filter(a => a.status === "waiting").forEach(a =>
+    list.push({ day: a.day, kind: "home", missionId: a.missionId, archiveId: a.id,
+      title: `🧹 ${a.title} (${a.date ? a.date.split("-").reverse().join("/") : "outro dia"})`,
+      stars: a.stars || 2, photoId: a.photoId }));
   return list;
 }
 function photoLabel(p) {
@@ -4453,21 +4523,31 @@ function openParent(keepDraft = false) {
 
   <div class="pp-section">
   <h3>🎮 Jogar com a ${esc(S.childName || "Exploradora")}</h3>
-  <p class="muted" style="margin-top:0">Três jogos de vocês dois, cada um no seu celular, em tempo real ou por turnos. A Corrida da Corujinha ela também joga sozinha contra os bichinhos, e você pode correr sozinho pelo painel sem mexer nas estrelas dela. Ela entra pelo botão <b>Jogar com o Papai</b> no aplicativo dela; você entra por aqui.</p>
-  <p class="muted" style="margin-top:0"><b>🃏 Última Carta!</b> — cartas coloridas. Placar: ela ${((S.cardGame || {}).winsChild) || 0} × ${((S.cardGame || {}).winsParent) || 0} você.</p>
+  <p class="muted" style="margin-top:0">Três jogos com dois jeitos de jogar em cada um: <b>com você</b>, cada um no seu celular, ou <b>ela sozinha contra o computador</b> (corujinha nas cartas e no naval, bichinhos na corrida). Você também pode jogar sozinho pelo painel sem mexer nas estrelas dela. Ela entra pela <b>Salinha de jogos</b> no aplicativo dela; você entra por aqui.</p>
+  <p class="muted" style="margin-top:0"><b>🃏 Última Carta!</b> — cartas coloridas. Placar com você: ela ${((S.cardGame || {}).winsChild) || 0} × ${((S.cardGame || {}).winsParent) || 0} você · ela sozinha: ${((S.cardGame || {}).soloWinsChild) || 0} vitórias.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('cartas')">🃏 Entrar na mesa do Última Carta!</button>
-  <span class="pp-label">Estrelas do Última Carta! (uma vez por dia, para não farmar)</span>
+  <span class="pp-label">Estrelas do Última Carta! com você (uma vez por dia, para não farmar)</span>
   <div class="pp-inline">
     <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="cgPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma partida"></label>
     <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="cgWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar"></label>
+  </div>
+  <span class="pp-label">Estrelas dela sozinha contra a corujinha (mesmo teto diário)</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="cgSoloPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).soloPlayStars) ?? 3}" aria-label="Estrelas por terminar uma partida sozinha"></label>
+    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="cgSoloWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).soloWinStars) ?? 2}" aria-label="Estrelas extras se ela ganhar sozinha"></label>
     <button class="btn" onclick="saveCgStars(this)">Salvar</button>
   </div>
-  <p class="muted"><b>🚢 Batalha Naval</b> — esconder os navios e atirar nas casinhas do mar do outro. Placar: ela ${((S.navalGame || {}).winsChild) || 0} × ${((S.navalGame || {}).winsParent) || 0} você.</p>
+  <p class="muted"><b>🚢 Batalha Naval</b> — esconder os navios e atirar nas casinhas do mar do outro. Placar com você: ela ${((S.navalGame || {}).winsChild) || 0} × ${((S.navalGame || {}).winsParent) || 0} você · ela sozinha: ${((S.navalGame || {}).soloWinsChild) || 0} vitórias.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('naval')">🚢 Entrar no mar da Batalha Naval</button>
-  <span class="pp-label">Estrelas da Batalha Naval (uma vez por dia, para não farmar)</span>
+  <span class="pp-label">Estrelas da Batalha Naval com você (uma vez por dia, para não farmar)</span>
   <div class="pp-inline">
     <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="bnPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma partida de Batalha Naval"></label>
     <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="bnWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar a Batalha Naval"></label>
+  </div>
+  <span class="pp-label">Estrelas dela sozinha contra a capitã corujinha (mesmo teto diário)</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="bnSoloPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).soloPlayStars) ?? 3}" aria-label="Estrelas por terminar uma batalha sozinha"></label>
+    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="bnSoloWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.navalGame || {}).soloWinStars) ?? 2}" aria-label="Estrelas extras se ela ganhar a batalha sozinha"></label>
     <button class="btn" onclick="saveBnStars(this)">Salvar</button>
   </div>
   <p class="muted"><b>🏎️ Corrida da Corujinha</b> — kart na pista da praia, três voltas, itens e derrapada. Placar com você: ela ${((S.kartGame || {}).winsChild) || 0} × ${((S.kartGame || {}).winsParent) || 0} você · ela sozinha contra os bichinhos: ${((S.kartGame || {}).soloWinsChild) || 0} vitórias.</p>
@@ -4489,13 +4569,13 @@ function openParent(keepDraft = false) {
   <h3>📷 Esperando sua aprovação (${pend.length})</h3>
   ${pend.length ? pend.map(p => `<div class="card" style="margin:10px 0">
       <b style="font-size:17px">${esc(p.title)}</b>
-      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar${p.week && S.routineWeek && p.week !== S.routineWeek ? " · missão da semana passada: ao decidir, a desta semana já fica livre para ela fazer" : ""}</p>
+      <p class="muted" style="margin:2px 0 0;font-size:14px">Vale ${p.stars} estrelas ao aprovar${p.archiveId ? " · tarefinha de outro dia, guardada para você decidir" : ""}</p>
       ${p.reveal ? `<p class="muted" style="margin:6px 0 0;font-size:14px">💡 Resposta certa: ${esc(p.reveal)}</p>` : ""}
       ${p.photoId ? `<p style="margin:12px 0 6px"><img class="thumb" style="cursor:zoom-in" src="/api/photos/${p.photoId}" alt="Foto da missão" onclick="enlargePhoto('${p.photoId}','${esc(p.title).replace(/'/g, "\\'")}')"></p>
         <p class="muted" style="font-size:14px;margin:0 0 12px">Toque na foto para ampliar.</p>` : `<p class="muted">Ela marcou como feita sem enviar foto desta vez.</p>`}
       <div class="row">
-        <button class="btn green" onclick="approveMission(this,${p.day},'${p.kind}',${p.missionId ? `'${p.missionId}'` : "null"},'approved')">✅ Aprovar</button>
-        <button class="btn pink" onclick="approveMission(this,${p.day},'${p.kind}',${p.missionId ? `'${p.missionId}'` : "null"},'redo')">🔁 Refazer</button>
+        <button class="btn green" onclick="approveMission(this,${p.day},'${p.kind}',${p.missionId ? `'${p.missionId}'` : "null"},'approved',${p.archiveId ? `'${p.archiveId}'` : "null"})">✅ Aprovar</button>
+        <button class="btn pink" onclick="approveMission(this,${p.day},'${p.kind}',${p.missionId ? `'${p.missionId}'` : "null"},'redo',${p.archiveId ? `'${p.archiveId}'` : "null"})">🔁 Refazer</button>
       </div></div>`).join("") : '<p class="muted">Nada pendente. 🎉 Quando ela marcar uma tarefa de casa ou uma arte como feita, aparece aqui.</p>'}
   </div>
 
@@ -4680,8 +4760,8 @@ async function parentAction(btn, path, body, msg, keepDraft = false) {
     return false;
   }
 }
-const approveMission = (btn, d, kind, missionId, decision) =>
-  parentAction(btn, "/api/parent/approve", { day: d, kind, missionId, decision }, decision === "approved" ? "Aprovado! ⭐ Estrelas entregues." : "Marcado para refazer. 🔁 Ela vê o aviso na tarefa e pode mandar uma foto nova.");
+const approveMission = (btn, d, kind, missionId, decision, archiveId) =>
+  parentAction(btn, "/api/parent/approve", { day: d, kind, missionId, decision, archiveId: archiveId || undefined }, decision === "approved" ? "Aprovado! ⭐ Estrelas entregues." : "Marcado para refazer. 🔁 Ela vê o aviso na tarefa e pode mandar uma foto nova.");
 const rewardDecision = (btn, requestId, decision) =>
   parentAction(btn, "/api/parent/reward-decision", { requestId, decision }, decision === "delivered" ? "Recompensa entregue! 🎁 Aproveitem!" : "Pedido cancelado e estrelas devolvidas. ↩️");
 function readRewardDraft() {
