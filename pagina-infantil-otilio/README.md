@@ -45,6 +45,23 @@ entre as duas no painel.
   novo, não chama o servidor e respeita o som desligado no painel
   (ouvir só com o som ligado).
 
+## Correções das três cópias (20/12/2026, versão correcoes-tres-copias-20261220)
+Lições de português, ciências e "Minha cidade: São Pedro da Aldeia" agora
+começam com historinha curta ensinando (botão de ouvir respeitando o som do
+painel de cada filha), resposta com explicação na mesma tela, tentar de
+novo com ajuda e prêmio ao terminar, sem reprovação. Tarefinha de rotina é
+do dia e volta no dia seguinte, com estrelas uma vez por dia; foto esperando
+aprovação na virada do dia fica guardada no painel e a de hoje fica livre;
+foto grande é reduzida no aparelho e o envio tem "Tentar enviar de novo"
+sem perder a foto. Entrou a salinha de jogos (Última Carta!, Batalha Naval
+e Corrida da Corujinha 3D, `public/kart3d.js`), cada jogo com "Jogar com o
+Papai" e "Jogar sozinha" contra o computador, partidas e placares separados
+por filha, estrelas uma vez por dia editáveis no painel, proteção de mesmo
+login e perfil bloqueado sem jogar. O cabelo cacheado do avatar 3D foi
+corrigido (casca cobrindo topo, laterais e costas até a nuca); quem já tinha
+comprado o cabelo com defeito recebe 30 moedas de volta uma única vez, com
+aviso no painel e no avatar, mantendo o cabelo desbloqueado.
+
 ## 4 semanas (19/12/2026)
 Semana 1 é a original; Semanas 2 a 4 têm missões novas por tema e idade.
 O próximo dia só libera às 6h da manhã (America/Sao_Paulo) depois de

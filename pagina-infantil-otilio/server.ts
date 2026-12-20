@@ -9,6 +9,9 @@ const DATA_DIR = process.env.DATA_DIR || "/data";
 const PHOTO_DIR = join(DATA_DIR, "photos");
 const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
+const GAME_FILE = join(DATA_DIR, "ultima-carta.json");
+const NAVAL_FILE = join(DATA_DIR, "batalha-naval.json");
+const KART_FILE = join(DATA_DIR, "corrida-corujinha.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 // Cópia separada para o Papai Otílio: dois perfis isolados no mesmo serviço.
 const PROFILES: Record<string, { name: string; age: number }> = {
@@ -256,11 +259,13 @@ STUDY_MISSIONS.alicia[26] = [{"id": "pergunta-misteriosa", "icon": "🔎", "titl
 STUDY_MISSIONS.alicia[27] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que separar o lixo? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "Para reciclar papel, plástico e vidro e não sujar a natureza."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: o que a gente faz com papel e plástico para não sujar o planeta? Desenhe e conte ao Papai Otílio!", "reveal": "Separa para reciclar e reaproveitar."}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "Você tem 14 adesivos e dá 6 para a sua irmã. Quantos sobram? Desenhe e fotografe!", "reveal": "14 − 6 = 8 adesivos."}];
 STUDY_MISSIONS.alicia[28] = [{"id": "pergunta-misteriosa", "icon": "🔎", "title": "Pergunta Misteriosa", "stars": 5, "desc": "Por que o bolo cresce no forno? Primeiro chute, desenhe e só depois confira. Tire foto!", "reveal": "O fermento faz bolhinhas de ar que empurram a massa para cima."}, {"id": "detetive-historia", "icon": "🕵️", "title": "Detetive da História", "stars": 5, "desc": "Pista: quantas semanas de aventura você completou até aqui? Desenhe e conte ao Papai Otílio!", "reveal": "Quatro semanas inteirinhas de missões. Parabéns!"}, {"id": "matematica-vida-real", "icon": "🧮", "title": "Matemática da Vida Real", "stars": 4, "desc": "São 3 pacotinhos com 3 balas cada um. Quantas balas ao todo? Desenhe e fotografe!", "reveal": "3 + 3 + 3 = 9 balas."}];
 const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
-// Tarefinhas de rotina que repetem toda semana (decisão de Felipe em
-// 19/12/2026, para a recompensa "Lanche do sábado" de 250 estrelas poder
-// se repetir): as de rotina de todos os dias mais escovar os dentes e
-// desenhar para o papai / ler uma historinha. Editar nome ou estrelas no
-// painel do pai mantém a repetição, porque ela é pelo id da tarefinha.
+// Tarefinhas de rotina que repetem TODO DIA (correção de 20/12/2026,
+// igual à cópia da Yana: antes a trava era semanal e a foto de hoje era
+// recusada se a tarefinha já tinha sido feita outro dia da semana): as
+// de rotina de todos os dias mais escovar os dentes e desenhar para o
+// Papai Otílio / ler uma historinha. Editar nome ou estrelas no painel
+// mantém a repetição, porque ela é pelo id da tarefinha. As missões de
+// estudo não entram aqui: continuam como estavam.
 const ROUTINE_IDS = new Set<string>([
   ...TAREFINHAS_ROTINA.map((t) => t.id),
   "escovar-dentes", "desenhar-papai-otilio", "ler-historinha",
@@ -280,6 +285,9 @@ function weekKeySP(now = new Date()): string {
   firstThu.setUTCDate(firstThu.getUTCDate() - firstDayNum + 3);
   const week = 1 + Math.round((d.getTime() - firstThu.getTime()) / (7 * 86400000));
   return `${isoYear}-W${String(week).padStart(2, "0")}`;
+}
+function dateKeySP(now = new Date()): string {
+  return now.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
 function homeDefaults(profile: string): Record<number, any[]> {
   const out: Record<number, any[]> = {};
@@ -358,9 +366,19 @@ function defaultState(profile: string): any {
       { id: "livro", icon: "📚", title: "Um livro novo", cost: 80 },
     ],
     rewardRequests: [] as any[],
+    // Salinha de jogos (Última Carta!, Batalha Naval e Corrida da
+    // Corujinha): placar e valores das estrelas de CADA filha, editáveis
+    // no painel do Papai Otílio. As partidas em si ficam em arquivos
+    // separados, por perfil, para a mão/navios/corrida de uma nunca
+    // irem ao aparelho da outra nem do pai.
+    cardGame: { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" },
+    navalGame: { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" },
+    kartGame: { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" },
     photos: [] as any[],
     routineWeek: weekKeySP(),
     routineWeekHistory: [] as any[],
+    routineDate: dateKeySP(),
+    routineArchive: [] as any[],
     stats: {
       seconds: 0, todayDate: "", todaySeconds: 0,
       areas: {
@@ -402,6 +420,13 @@ function loadProfile(profile: string, loaded: any): any {
   if (!Array.isArray(st.rewards)) st.rewards = base.rewards;
   if (!Array.isArray(st.photos)) st.photos = [];
   if (!Array.isArray(st.rewardRequests)) st.rewardRequests = [];
+  if (!Array.isArray(st.routineArchive)) st.routineArchive = [];
+  // Estado antigo (trava semanal) não tem routineDate: força a virada
+  // diária na primeira abertura, para a foto esperando de outro dia ir
+  // para o arquivo do painel e a tarefinha de hoje ficar livre.
+  if (typeof loaded.routineDate !== "string") st.routineDate = "";
+  for (const g of ["cardGame", "navalGame", "kartGame"])
+    st[g] = { ...base[g], ...((loaded[g] && typeof loaded[g] === "object") ? loaded[g] : {}) };
   st.stats = { ...base.stats, ...(loaded.stats || {}) };
   st.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };
   if (!Array.isArray(st.stats.difficulties)) st.stats.difficulties = [];
@@ -430,48 +455,89 @@ function save() {
 }
 if (!existsSync(STATE_FILE)) save();
 
-// Virada de semana das tarefinhas de rotina: na semana seguinte elas
-// voltam a ficar disponíveis para fazer de novo, sem apagar estrelas já
-// ganhas, fotos nem histórico. Tarefinha ainda esperando aprovação do pai
-// NÃO é apagada: continua na lista dele e, ao aprovar (ou pedir refazer),
-// libera a tarefinha da semana nova. Migração segura: estado antigo sem
-// routineWeek entra na semana atual sem zerar nada do que já foi feito.
+// Devolução do cabelo cacheado (20/12/2026), igual à cópia da Yana: o
+// cacheado ficava careca atrás e sem volume. Foi corrigido em
+// public/avatar3d.js, continua desbloqueado e escolhido, e as 30 moedas
+// (preço conferido nesta cópia: "hair:cacheado": { coins: 30 }) voltam
+// uma única vez, só para o perfil que já tinha comprado o defeituoso.
+// A marca roda na primeira abertura depois da correção, por perfil:
+// quem comprar o cacheado já corrigido depois não recebe devolução, e
+// a irmã que não comprou não recebe nada.
+{
+  let refundChanged = false;
+  for (const p of PROFILE_IDS) {
+    setProfile(p);
+    if (!state.cacheadoRefund20261220) {
+      const tinhaCacheado = Array.isArray(state.avatar3d?.owned) && state.avatar3d.owned.includes("hair:cacheado");
+      if (tinhaCacheado) state.coins = (Number(state.coins) || 0) + 30;
+      state.cacheadoRefund20261220 = {
+        coins: tinhaCacheado ? 30 : 0,
+        at: new Date().toISOString(),
+        motivo: "Cabelo cacheado corrigido com volume; moedas devolvidas uma única vez, cabelo continua desbloqueado.",
+      };
+      refundChanged = true;
+    }
+  }
+  setProfile("yuna");
+  if (refundChanged) save();
+}
+
+// Tarefinhas de rotina são do DIA: no dia seguinte elas voltam a ficar
+// disponíveis para foto nova, nos dois perfis sem misturar as irmãs, sem
+// apagar estrelas, fotos nem histórico. Antes a trava era uma vez por
+// semana e a foto de hoje era recusada. Tarefinha ainda esperando
+// aprovação de outro dia não some: vai para routineArchive do perfil e
+// continua na lista do Papai Otílio para aprovar (com as estrelas
+// daquele dia), e a de hoje já fica livre. Estado antigo sem
+// routineDate migra sem zerar nada do que já foi feito hoje.
 function freshRoutineSlot(slot: any): any {
   return {
-    status: "pending", photoId: null, awarded: false, at: null, week: null,
+    status: "pending", photoId: null, awarded: false, at: null, week: null, date: null,
     everAwarded: Boolean(slot?.everAwarded || slot?.awarded),
     stars: slot?.stars,
   };
 }
+function slotDateSP(slot: any): string {
+  if (slot?.date) return String(slot.date);
+  if (slot?.at) return dateKeySP(new Date(slot.at));
+  return "";
+}
 function rolloverRoutineWeek(): boolean {
   const wk = weekKeySP();
-  if (!/^\d{4}-W\d{2}$/.test(String(state.routineWeek || ""))) {
-    state.routineWeek = wk;
-    if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
-    save();
-    return true;
-  }
-  if (state.routineWeek === wk) return false;
-  const from = state.routineWeek;
-  let reset = 0, waiting = 0;
+  const today = dateKeySP();
+  if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
+  let changed = false;
+  if (state.routineWeek !== wk) { state.routineWeek = wk; changed = true; }
+  if (state.routineDate === today) { if (changed) save(); return changed; }
+  let reset = 0, archived = 0;
   for (let d = 1; d <= 28; d++) {
     for (const id of ROUTINE_IDS) {
       const slot = state.days[d]?.home?.[id];
-      if (!slot) continue;
+      if (!slot || slot.status === "pending") continue;
+      if (slotDateSP(slot) === today) continue;
       if (slot.status === "waiting") {
-        waiting++;
-        if (!slot.week) slot.week = from; // enviada antes da repetição existir
-        continue;
+        const exists = state.routineArchive.some((a: any) =>
+          a.day === d && a.missionId === id && a.photoId === slot.photoId && a.date === slotDateSP(slot));
+        if (!exists) {
+          const mission = (state.homeMissions[d] || []).find((m: any) => m.id === id);
+          state.routineArchive.unshift({
+            id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+            day: d, missionId: id, title: mission?.title || id,
+            stars: slot.stars || mission?.stars || 2,
+            photoId: slot.photoId || null, date: slotDateSP(slot) || state.routineDate || "",
+            status: "waiting", at: slot.at || new Date().toISOString(),
+          });
+          archived++;
+        }
       }
-      if (slot.status === "approved" || slot.status === "redo" || slot.awarded) {
-        state.days[d].home[id] = freshRoutineSlot(slot);
-        reset++;
-      }
+      state.days[d].home[id] = freshRoutineSlot(slot);
+      reset++;
     }
   }
-  state.routineWeek = wk;
+  state.routineArchive = state.routineArchive.slice(0, 60);
+  state.routineDate = today;
   if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
-  state.routineWeekHistory.push({ from, to: wk, at: new Date().toISOString(), reset, waiting });
+  state.routineWeekHistory.push({ to: wk, date: today, at: new Date().toISOString(), reset, archived });
   state.routineWeekHistory = state.routineWeekHistory.slice(-52);
   save();
   return true;
@@ -658,6 +724,794 @@ function deletePhotoFile(photo: any) {
   try { unlinkSync(join(PHOTO_DIR, photo.file)); } catch {}
 }
 
+// ---------- Última Carta! (jogo de cartas pai e filha) ----------
+// Jogo nosso, no espírito dos jogos de cartas coloridas, sem nome, arte
+// nem cartas de marca registrada. O servidor é a fonte da verdade:
+// embaralha, distribui, valida a jogada, a vez, a compra, o castigo
+// gentil e a vitória. A partida fica em GAME_FILE, separada do estado,
+// para a mão de um jogador nunca ser enviada ao aparelho do outro.
+// Só pai e filha: sem chat, sem texto livre e sem convite público.
+const CG_COLORS = ["vermelho", "azul", "verde", "amarelo"];
+const CG_GRACE_MS = 4000; // tempo para gritar "ÚLTIMA CARTA!" antes do castigo
+// Três lugares separados, igual à corrida: pai e filha, ela sozinha
+// contra a corujinha do computador e ele sozinho. Assim uma partida
+// com o pai aberta nunca esconde nem prende o modo sozinha dela.
+// Partidas separadas POR PERFIL: cada filha tem a sua partida com o
+// Papai Otílio e a sua sozinha; o pai sozinho também fica no perfil que
+// ele estava vendo. Uma nunca vê a mão, os navios nem a corrida da
+// outra. Arquivo em formato desconhecido é ignorado (esta cópia nunca
+// teve salinha, então não há partida antiga para migrar).
+const emptyBucket = () => ({ duo: null, soloChild: null, soloParent: null });
+function loadBuckets(file: string): any {
+  const out: any = { yuna: emptyBucket(), alicia: emptyBucket() };
+  try {
+    if (existsSync(file)) {
+      const loaded = JSON.parse(readFileSync(file, "utf8"));
+      for (const p of PROFILE_IDS)
+        if (loaded && loaded[p] && typeof loaded[p] === "object")
+          out[p] = { ...emptyBucket(), ...loaded[p] };
+    }
+  } catch {}
+  return out;
+}
+let cardMatches: any = loadBuckets(GAME_FILE);
+const cgBucket = () => cardMatches[currentProfile];
+const bnBucket = () => navalMatches[currentProfile];
+const krBucket = () => kartMatches[currentProfile];
+const cgSlotOf = (mode: string, role: string) => mode === "solo" ? (role === "child" ? "soloChild" : "soloParent") : "duo";
+const cgActive = (m: any) => Boolean(m && ["waiting", "playing"].includes(m.status));
+function cgFind(id: string): { slot: string; m: any } | null {
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = cgBucket()[slot];
+    if (m && m.id === id) return { slot, m };
+  }
+  return null;
+}
+function cgCurrent(role: string): { slot: string; m: any } | null {
+  const mine = cgBucket()[cgSlotOf("solo", role)];
+  if (cgActive(mine)) return { slot: cgSlotOf("solo", role), m: mine };
+  const duo = cgBucket().duo;
+  if (cgActive(duo)) return { slot: "duo", m: duo };
+  if (mine && duo) return mine.updatedAt >= duo.updatedAt ? { slot: cgSlotOf("solo", role), m: mine } : { slot: "duo", m: duo };
+  if (mine) return { slot: cgSlotOf("solo", role), m: mine };
+  if (duo) return { slot: "duo", m: duo };
+  return null;
+}
+const cgSeen: Record<string, number> = {}; // chave "perfil:papel"
+// Lugar de cada jogador amarrado ao aparelho que sentou à mesa. Se os dois
+// celulares estiverem com o mesmo login (por exemplo, o dela ainda logado
+// como pai de uma aprovação anterior), os dois enxergariam a mesma mão.
+// Com o lugar amarrado, o segundo aparelho com o mesmo login não recebe
+// carta nenhuma: recebe o aviso para trocar o login, e a partida continua.
+const cgSeatSeen: Record<string, { device: string; at: number }> = {};
+function cgSeats(m: any) {
+  if (!m.seats || typeof m.seats !== "object") m.seats = { child: null, parent: null };
+  return m.seats;
+}
+// Devolve true se este aparelho está em conflito: o lugar deste login já
+// está ocupado por outro aparelho ativo agora.
+function cgSeatConflict(m: any, role: string, device: string): boolean {
+  if (!m || !device || !["waiting", "placing", "playing", "countdown", "racing"].includes(m.status)) return false;
+  const seat = cgSeats(m)[role];
+  if (!seat || seat === device) return false;
+  const seen = cgSeatSeen[(m.profile || currentProfile) + ":" + role];
+  return Boolean(seen && seen.device === seat && Date.now() - seen.at < 20000);
+}
+function cgClaimSeat(m: any, role: string, device: string) {
+  if (!m || !device) return;
+  cgSeats(m)[role] = device;
+  cgSeatSeen[(m.profile || currentProfile) + ":" + role] = { device, at: Date.now() };
+}
+function cgSave() {
+  const tmp = GAME_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(cardMatches, null, 2));
+  renameSync(tmp, GAME_FILE);
+}
+function cgEnsureSettings() {
+  if (!state.cardGame || typeof state.cardGame !== "object")
+    state.cardGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
+  const c = state.cardGame;
+  c.winsChild = Math.max(0, Math.floor(Number(c.winsChild) || 0));
+  c.winsParent = Math.max(0, Math.floor(Number(c.winsParent) || 0));
+  c.soloWinsChild = Math.max(0, Math.floor(Number(c.soloWinsChild) || 0));
+  c.matches = Math.max(0, Math.floor(Number(c.matches) || 0));
+  c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
+  c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
+  c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
+  if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  return c;
+}
+function cgDeck(): any[] {
+  const deck: any[] = [];
+  let n = 0;
+  const add = (color: string | null, kind: string, value: number | null = null) =>
+    deck.push({ id: "c" + (++n), color, kind, value });
+  for (const color of CG_COLORS) {
+    add(color, "num", 0);
+    for (let v = 1; v <= 9; v++) { add(color, "num", v); add(color, "num", v); }
+    for (const kind of ["skip", "reverse", "draw2"]) { add(color, kind); add(color, kind); }
+  }
+  for (let i = 0; i < 4; i++) add(null, "wild");
+  for (let i = 0; i < 4; i++) add(null, "wild4");
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+const cgOther = (r: string) => (r === "child" ? "parent" : "child");
+function cgNewMatch(startedBy: string, status: string, firstTurn: string, mode = "duo"): any {
+  return {
+    id: Date.now().toString(36) + randomBytes(4).toString("hex"), profile: currentProfile,
+    mode, humanRole: mode === "solo" ? startedBy : null,
+    status, startedBy, turn: firstTurn, winner: null, finishReason: null,
+    hands: { child: [], parent: [] }, deck: [], discard: [], currentColor: null,
+    saidLast: { child: false, parent: false }, lastCardSince: { child: null, parent: null },
+    seats: { child: null, parent: null },
+    pendingDraw: null, lastAction: { type: "waiting", actor: startedBy },
+    starsAwarded: null, rematchId: null, version: 1,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+}
+function cgDeal(m: any) {
+  m.deck = cgDeck();
+  m.hands = { child: [], parent: [] };
+  for (let i = 0; i < 7; i++) { m.hands.child.push(m.deck.pop()); m.hands.parent.push(m.deck.pop()); }
+  // A carta do meio para começar é sempre de número, para não travar o início.
+  let idx = m.deck.findIndex((c: any) => c.kind === "num");
+  const [top] = m.deck.splice(idx, 1);
+  m.discard = [top];
+  m.currentColor = top.color;
+  m.status = "playing";
+  m.lastAction = { type: "start", actor: m.turn };
+}
+function cgTouch(m: any) { m.version++; m.updatedAt = new Date().toISOString(); cgSave(); }
+function cgTop(m: any) { return m.discard[m.discard.length - 1] || null; }
+function cgPlayable(m: any, card: any): boolean {
+  if (!card) return false;
+  if (card.kind === "wild" || card.kind === "wild4") return true;
+  if (card.color === m.currentColor) return true;
+  const top = cgTop(m);
+  if (!top) return true;
+  if (card.kind === "num" && top.kind === "num" && card.value === top.value) return true;
+  if (card.kind !== "num" && card.kind === top.kind) return true;
+  return false;
+}
+function cgDrawCards(m: any, who: string, count: number): any[] {
+  const drawn: any[] = [];
+  for (let i = 0; i < count; i++) {
+    if (!m.deck.length && m.discard.length > 1) {
+      const top = m.discard.pop();
+      m.deck = m.discard;
+      m.discard = [top];
+      for (let k = m.deck.length - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1));
+        [m.deck[k], m.deck[j]] = [m.deck[j], m.deck[k]];
+      }
+    }
+    const card = m.deck.pop();
+    if (!card) break;
+    m.hands[who].push(card);
+    drawn.push(card);
+  }
+  cgRefreshLast(m, who);
+  return drawn;
+}
+function cgRefreshLast(m: any, who: string) {
+  if (m.hands[who].length === 1) {
+    if (!m.lastCardSince[who]) m.lastCardSince[who] = Date.now();
+  } else {
+    m.saidLast[who] = false;
+    m.lastCardSince[who] = null;
+  }
+}
+ 
+function cgFinish(m: any, winner: string | null, reason: string) {
+  if (m.profile) setProfile(m.profile); // estrelas e placar são do perfil da partida
+  if (m.status === "finished") return;
+  m.status = "finished";
+  m.winner = winner;
+  m.finishReason = reason;
+  m.pendingDraw = null;
+  const cfg = cgEnsureSettings();
+  if (reason === "won" && winner) {
+    cfg.matches++;
+    if (m.mode === "solo") {
+      if (m.humanRole === "child" && winner === "child") cfg.soloWinsChild++;
+    } else if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    // Estrelas uma vez por dia, mesmo teto nos dois modos. Pai jogando
+    // sozinho nunca mexe nas estrelas dela.
+    const childPlayed = m.mode !== "solo" || m.humanRole === "child";
+    const today = dateKeySP();
+    if (childPlayed && !state.blocked && cfg.lastAwardDate !== today) {
+      const play = m.mode === "solo" ? cfg.soloPlayStars : cfg.playStars;
+      const win = winner === "child" ? (m.mode === "solo" ? cfg.soloWinStars : cfg.winStars) : 0;
+      const amount = play + win;
+      cfg.lastAwardDate = today;
+      m.starsAwarded = { date: today, amount, play, win, mode: m.mode || "duo" };
+      if (amount > 0) awardStars(amount);
+    }
+  }
+  save();
+}
+function cgApplyPlay(m: any, who: string, card: any, chosen: string) {
+  const idx = m.hands[who].findIndex((c: any) => c.id === card.id);
+  if (idx >= 0) m.hands[who].splice(idx, 1);
+  m.discard.push(card);
+  m.currentColor = chosen;
+  m.pendingDraw = null;
+  cgRefreshLast(m, who);
+  if (m.hands[who].length === 1) m.saidLast[who] = m.mode === "solo" && who !== m.humanRole ? true : m.saidLast[who];
+  const other = cgOther(who);
+  if (m.hands[who].length === 0) {
+    m.lastAction = { type: "won", actor: who, card };
+    cgFinish(m, who, "won");
+    cgTouch(m);
+    return;
+  }
+  if (card.kind === "skip" || card.kind === "reverse") {
+    m.lastAction = { type: card.kind, actor: who, card };
+  } else if (card.kind === "draw2" || card.kind === "wild4") {
+    const n = card.kind === "draw2" ? 2 : 4;
+    cgDrawCards(m, other, n);
+    m.lastAction = { type: card.kind, actor: who, card, drew: n };
+  } else {
+    m.lastAction = { type: "play", actor: who, card };
+    m.turn = other;
+  }
+  cgTouch(m);
+}
+// Corujinha do computador no modo sozinha: joga com calma, uma ação por
+// vez, para ela ver a carta dela aparecer na mesa.
+const cgCpuTimers = new Set<string>();
+function cgCpuSchedule(m: any) {
+  if (!m || m.mode !== "solo" || m.status !== "playing") return;
+  const cpu = cgOther(m.humanRole);
+  if (m.turn !== cpu || cgCpuTimers.has(m.id)) return;
+  cgCpuTimers.add(m.id);
+  setTimeout(() => {
+    cgCpuTimers.delete(m.id);
+    try { cgCpuTurn(m); } catch (e) { console.error("cpu cartas", e); }
+    cgCpuSchedule(m);
+  }, 1100);
+}
+function cgCpuTurn(m: any) {
+  if (m.profile) setProfile(m.profile);
+  if (m.status !== "playing") return;
+  const cpu = cgOther(m.humanRole), human = m.humanRole;
+  if (m.turn !== cpu) return;
+  // Pega no flagra se ela esqueceu de gritar (depois do tempo de gritar).
+  if (m.hands[human].length === 1 && !m.saidLast[human]
+      && m.lastCardSince[human] && Date.now() - m.lastCardSince[human] >= CG_GRACE_MS) {
+    cgDrawCards(m, human, 2);
+    m.lastAction = { type: "catch", actor: cpu, drew: 2 };
+    cgTouch(m);
+    return;
+  }
+  if (m.pendingDraw && m.pendingDraw.player === cpu) {
+    const card = m.hands[cpu].find((c: any) => c.id === m.pendingDraw.cardId);
+    if (card && cgPlayable(m, card)) {
+      const chosen = card.color || cgCpuColor(m, cpu);
+      cgApplyPlay(m, cpu, card, chosen);
+    } else {
+      m.pendingDraw = null;
+      m.lastAction = { type: "pass", actor: cpu };
+      m.turn = human;
+      cgTouch(m);
+    }
+    return;
+  }
+  const playable = m.hands[cpu].filter((c: any) => cgPlayable(m, c));
+  if (!playable.length) {
+    const drawn = cgDrawCards(m, cpu, 1);
+    if (!drawn.length) {
+      m.lastAction = { type: "pass", actor: cpu };
+      m.turn = human;
+    } else if (cgPlayable(m, drawn[0])) {
+      m.pendingDraw = { player: cpu, cardId: drawn[0].id };
+      m.lastAction = { type: "draw-playable", actor: cpu };
+    } else {
+      m.lastAction = { type: "draw", actor: cpu };
+      m.turn = human;
+    }
+    cgTouch(m);
+    return;
+  }
+  // Prefere carta comum, guarda coringa para quando precisar; de vez em
+  // quando erra a melhor jogada, para ela ter chance de ganhar.
+  const commons = playable.filter((c: any) => c.kind !== "wild" && c.kind !== "wild4");
+  const pool = commons.length && Math.random() < 0.85 ? commons : playable;
+  const card = pool[Math.floor(Math.random() * pool.length)];
+  cgApplyPlay(m, cpu, card, card.color || cgCpuColor(m, cpu));
+}
+function cgCpuColor(m: any, cpu: string): string {
+  const counts: Record<string, number> = {};
+  for (const c of m.hands[cpu]) if (c.color) counts[c.color] = (counts[c.color] || 0) + 1;
+  return CG_COLORS.slice().sort((a, b) => (counts[b] || 0) - (counts[a] || 0))[0];
+}
+function cgView(role: string, device = "", preferId = ""): any {
+  cgEnsureSettings();
+  const cfg = state.cardGame;
+  const base: any = {
+    role, profile: currentProfile, blocked: Boolean(state.blocked),
+    childName: state.childName || PROFILES[currentProfile].name,
+    wins: { child: cfg.winsChild, parent: cfg.winsParent, soloChild: cfg.soloWinsChild },
+    matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
+    soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
+    starsTodayDone: cfg.lastAwardDate === dateKeySP(),
+    opponentOnline: Date.now() - (cgSeen[currentProfile + ":" + cgOther(role)] || 0) < 7000,
+    match: null,
+  };
+  const cur = preferId ? cgFind(preferId) : cgCurrent(role);
+  if (!cur) return base;
+  const m = cur.m;
+  if (m.mode === "solo") cgCpuSchedule(m);
+  const other = cgOther(role);
+  const common = {
+    id: m.id, mode: m.mode || "duo", humanRole: m.humanRole || null,
+    status: m.status, startedBy: m.startedBy, turn: m.turn,
+    winner: m.winner, finishReason: m.finishReason, version: m.version,
+    deckCount: m.deck.length, top: cgTop(m), currentColor: m.currentColor,
+    saidLast: m.saidLast, lastAction: m.lastAction, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, updatedAt: m.updatedAt,
+  };
+  if (m.mode !== "solo" && cgSeatConflict(m, role, device)) {
+    base.conflict = { role };
+    base.match = { ...common, myHand: [], opponentCount: m.hands[other].length,
+      canCatch: false, pendingDrawCardId: null, playableIds: [] };
+    return base;
+  }
+  if (device && (m.status === "waiting" || m.status === "playing")) cgClaimSeat(m, role, device);
+  const canCatch = m.status === "playing" && m.hands[other].length === 1 && !m.saidLast[other]
+    && m.lastCardSince[other] && Date.now() - m.lastCardSince[other] >= CG_GRACE_MS;
+  base.match = {
+    ...common,
+    myHand: m.hands[role], opponentCount: m.hands[other].length,
+    canCatch: Boolean(canCatch),
+    pendingDrawCardId: m.pendingDraw && m.pendingDraw.player === role ? m.pendingDraw.cardId : null,
+    playableIds: m.status === "playing" && m.turn === role
+      ? m.hands[role].filter((c: any) =>
+          cgPlayable(m, c) && (!m.pendingDraw || m.pendingDraw.cardId === c.id)).map((c: any) => c.id)
+      : [],
+  };
+  return base;
+}
+
+
+// ---------- Batalha Naval (jogo pai e filha) ----------
+// Arte e nome próprios, corujinha capitã. O servidor é a fonte da
+// verdade: posição dos navios, vez, tiro, acerto, navio afundado e
+// vitória são conferidos aqui. A partida fica em NAVAL_FILE, separada do
+// estado, e a tela de cada um só recebe os próprios navios e os tiros já
+// dados: os navios escondidos do outro nunca vão para o aparelho dele.
+// Só pai e filha: sem chat, sem texto livre e sem convite público.
+const BN_SIZE = 8;
+const BN_SHIPS = [4, 3, 3, 2];
+let navalMatches: any = loadBuckets(NAVAL_FILE);
+const bnActive = (m: any) => Boolean(m && ["waiting", "placing", "playing"].includes(m.status));
+function bnFind(id: string): { slot: string; m: any } | null {
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = bnBucket()[slot];
+    if (m && m.id === id) return { slot, m };
+  }
+  return null;
+}
+function bnCurrent(role: string): { slot: string; m: any } | null {
+  const mine = bnBucket()[cgSlotOf("solo", role)];
+  if (bnActive(mine)) return { slot: cgSlotOf("solo", role), m: mine };
+  const duo = bnBucket().duo;
+  if (bnActive(duo)) return { slot: "duo", m: duo };
+  if (mine && duo) return mine.updatedAt >= duo.updatedAt ? { slot: cgSlotOf("solo", role), m: mine } : { slot: "duo", m: duo };
+  if (mine) return { slot: cgSlotOf("solo", role), m: mine };
+  if (duo) return { slot: "duo", m: duo };
+  return null;
+}
+function bnSave() {
+  const tmp = NAVAL_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(navalMatches, null, 2));
+  renameSync(tmp, NAVAL_FILE);
+}
+function bnEnsureSettings() {
+  if (!state.navalGame || typeof state.navalGame !== "object")
+    state.navalGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
+  const c = state.navalGame;
+  c.winsChild = Math.max(0, Math.floor(Number(c.winsChild) || 0));
+  c.winsParent = Math.max(0, Math.floor(Number(c.winsParent) || 0));
+  c.soloWinsChild = Math.max(0, Math.floor(Number(c.soloWinsChild) || 0));
+  c.matches = Math.max(0, Math.floor(Number(c.matches) || 0));
+  c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
+  c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
+  c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
+  if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  return c;
+}
+const bnOther = cgOther;
+function bnNewMatch(startedBy: string, status: string, mode = "duo"): any {
+  return {
+    id: Date.now().toString(36) + randomBytes(4).toString("hex"), profile: currentProfile,
+    mode, humanRole: mode === "solo" ? startedBy : null,
+    status, startedBy, turn: startedBy, winner: null, finishReason: null,
+    boards: {
+      child: { ships: [], ready: false },
+      parent: { ships: [], ready: false },
+    },
+    shots: { child: [], parent: [] },
+    seats: { child: null, parent: null },
+    lastAction: { type: "waiting", actor: startedBy },
+    starsAwarded: null, rematchId: null, rematchOf: null, version: 1,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+}
+function bnTouch(m: any) { m.version++; m.updatedAt = new Date().toISOString(); bnSave(); }
+function bnCells(cell: number, size: number, dir: string): number[] | null {
+  if (!Number.isInteger(cell) || cell < 0 || cell >= BN_SIZE * BN_SIZE) return null;
+  const col = cell % BN_SIZE, row = Math.floor(cell / BN_SIZE);
+  const cells: number[] = [];
+  for (let i = 0; i < size; i++) {
+    const c = dir === "v" ? col : col + i;
+    const r = dir === "v" ? row + i : row;
+    if (c >= BN_SIZE || r >= BN_SIZE) return null;
+    cells.push(r * BN_SIZE + c);
+  }
+  return cells;
+}
+function bnPlaceError(m: any, role: string, cells: number[]): string | null {
+  const taken = new Set(m.boards[role].ships.flatMap((s: any) => s.cells));
+  if (cells.some((c) => taken.has(c)))
+    return "Ops! Aí já tem um navio seu. Escolha outra casinha, capitã! 🦉";
+  return null;
+}
+function bnAutoPlace(m: any, role: string): boolean {
+  const board = m.boards[role];
+  let guard = 0;
+  while (board.ships.length < BN_SHIPS.length && guard++ < 500) {
+    const size = BN_SHIPS[board.ships.length];
+    const dir = Math.random() < 0.5 ? "h" : "v";
+    const cell = Math.floor(Math.random() * BN_SIZE * BN_SIZE);
+    const cells = bnCells(cell, size, dir);
+    if (!cells || bnPlaceError(m, role, cells)) continue;
+    board.ships.push({ id: "n" + board.ships.length, size, cells, hits: [] });
+  }
+  return board.ships.length === BN_SHIPS.length;
+}
+
+function bnFinish(m: any, winner: string | null, reason: string) {
+  if (m.profile) setProfile(m.profile); // estrelas e placar são do perfil da partida
+  if (m.status === "finished") return;
+  m.status = "finished";
+  m.winner = winner;
+  m.finishReason = reason;
+  const cfg = bnEnsureSettings();
+  if (reason === "won" && winner) {
+    cfg.matches++;
+    if (m.mode === "solo") {
+      if (m.humanRole === "child" && winner === "child") cfg.soloWinsChild++;
+    } else if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    const childPlayed = m.mode !== "solo" || m.humanRole === "child";
+    const today = dateKeySP();
+    if (childPlayed && !state.blocked && cfg.lastAwardDate !== today) {
+      const play = m.mode === "solo" ? cfg.soloPlayStars : cfg.playStars;
+      const win = winner === "child" ? (m.mode === "solo" ? cfg.soloWinStars : cfg.winStars) : 0;
+      const amount = play + win;
+      cfg.lastAwardDate = today;
+      m.starsAwarded = { date: today, amount, play, win, mode: m.mode || "duo" };
+      if (amount > 0) awardStars(amount);
+    }
+  }
+  save();
+}
+function bnApplyShot(m: any, who: string, cell: number) {
+  const other = bnOther(who);
+  const ship = m.boards[other].ships.find((sh: any) => sh.cells.includes(cell));
+  if (!ship) {
+    m.shots[who].push({ cell, result: "miss" });
+    m.lastAction = { type: "shot-miss", actor: who, cell };
+    m.turn = other;
+    bnTouch(m);
+    return;
+  }
+  ship.hits.push(cell);
+  const sunk = ship.hits.length === ship.size;
+  m.shots[who].push({ cell, result: "hit", sunk: sunk || undefined });
+  const allSunk = m.boards[other].ships.every((sh: any) => sh.hits.length === sh.size);
+  if (allSunk) {
+    m.lastAction = { type: "won", actor: who, cell, size: ship.size };
+    bnFinish(m, who, "won");
+  } else if (sunk) {
+    m.lastAction = { type: "sunk", actor: who, cell, size: ship.size };
+  } else {
+    m.lastAction = { type: "shot-hit", actor: who, cell };
+  }
+  bnTouch(m);
+}
+// Capitã corujinha do computador: procura em volta dos acertos, senão
+// atira em xadrez, com um errinho de vez em quando para ela ter chance.
+const bnCpuTimers = new Set<string>();
+function bnCpuSchedule(m: any) {
+  if (!m || m.mode !== "solo" || m.status !== "playing") return;
+  const cpu = bnOther(m.humanRole);
+  if (m.turn !== cpu || bnCpuTimers.has(m.id)) return;
+  bnCpuTimers.add(m.id);
+  setTimeout(() => {
+    bnCpuTimers.delete(m.id);
+    try { bnCpuTurn(m); } catch (e) { console.error("cpu naval", e); }
+    bnCpuSchedule(m);
+  }, 1200);
+}
+function bnCpuTurn(m: any) {
+  if (m.profile) setProfile(m.profile);
+  if (m.status !== "playing") return;
+  const cpu = bnOther(m.humanRole), human = m.humanRole;
+  if (m.turn !== cpu) return;
+  const shotCells = new Set(m.shots[cpu].map((sh: any) => sh.cell));
+  const openHits: number[] = [];
+  for (const ship of m.boards[human].ships)
+    if (ship.hits.length && ship.hits.length < ship.size) openHits.push(...ship.hits);
+  let candidates: number[] = [];
+  for (const cell of openHits) {
+    const col = cell % BN_SIZE, row = Math.floor(cell / BN_SIZE);
+    for (const [dc, dr] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const c = col + dc, r = row + dr;
+      if (c < 0 || r < 0 || c >= BN_SIZE || r >= BN_SIZE) continue;
+      const n = r * BN_SIZE + c;
+      if (!shotCells.has(n)) candidates.push(n);
+    }
+  }
+  if (!candidates.length || Math.random() < 0.32) {
+    const free: number[] = [];
+    for (let cell = 0; cell < BN_SIZE * BN_SIZE; cell++)
+      if (!shotCells.has(cell) && (Math.floor(cell / BN_SIZE) + cell % BN_SIZE) % 2 === 0) free.push(cell);
+    candidates = free.length ? free : Array.from({ length: 64 }, (_, i) => i).filter((c) => !shotCells.has(c));
+  }
+  if (!candidates.length) return;
+  bnApplyShot(m, cpu, candidates[Math.floor(Math.random() * candidates.length)]);
+}
+function bnView(role: string, device = "", preferId = ""): any {
+  bnEnsureSettings();
+  const cfg = state.navalGame;
+  const base: any = {
+    role, profile: currentProfile, blocked: Boolean(state.blocked),
+    childName: state.childName || PROFILES[currentProfile].name,
+    wins: { child: cfg.winsChild, parent: cfg.winsParent, soloChild: cfg.soloWinsChild },
+    matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
+    soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
+    starsTodayDone: cfg.lastAwardDate === dateKeySP(),
+    opponentOnline: Date.now() - (cgSeen[currentProfile + ":" + bnOther(role)] || 0) < 7000,
+    match: null,
+  };
+  const cur = preferId ? bnFind(preferId) : bnCurrent(role);
+  if (!cur) return base;
+  const m = cur.m;
+  if (m.mode === "solo") bnCpuSchedule(m);
+  const other = bnOther(role);
+  const common = {
+    id: m.id, mode: m.mode || "duo", humanRole: m.humanRole || null,
+    status: m.status, startedBy: m.startedBy, turn: m.turn,
+    winner: m.winner, finishReason: m.finishReason, version: m.version,
+    lastAction: m.lastAction, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, updatedAt: m.updatedAt,
+  };
+  if (m.mode !== "solo" && cgSeatConflict(m, role, device)) {
+    base.conflict = { role };
+    base.match = { ...common, myShips: [], myReady: false, opponentReady: false,
+      myShots: [], opponentShots: [], opponentSunk: [], mySunk: [] };
+    return base;
+  }
+  if (device && ["waiting", "placing", "playing"].includes(m.status)) cgClaimSeat(m, role, device);
+  const sunkOf = (who: string) =>
+    m.boards[who].ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size);
+  base.match = {
+    ...common,
+    myShips: m.boards[role].ships,
+    myReady: Boolean(m.boards[role].ready),
+    opponentReady: Boolean(m.boards[other].ready),
+    opponentShipsPlaced: m.boards[other].ships.length,
+    myShots: m.shots[role],
+    opponentShots: m.shots[other],
+    opponentSunk: sunkOf(other),
+    mySunk: sunkOf(role),
+  };
+  return base;
+}
+
+// ---------- Corrida da Corujinha (kart pai e filha + modo sozinha) ----------
+// Jogo nosso, pista da praia de São Pedro da Aldeia, pertinho da Lagoa de Araruama, corujinha e bichinhos da casa.
+// Nada de nome, personagem, pista ou música de jogo existente. Cada
+// aparelho pilota o próprio kart sem atraso e manda posição, velocidade
+// e volta para cá; o servidor guarda o estado da corrida, entrega ao
+// outro aparelho, sorteia item, aplica acerto e registra volta e vitória
+// para os dois lados concordarem. No modo sozinha, três bichinhos do
+// computador correm com ela (simulados no aparelho, conferidos aqui no
+// registro da chegada). Só pai e filha, sem chat e sem convite público.
+const KR_LAP = 600;               // metros por volta
+const KR_TOTAL = KR_LAP * 3;      // três voltas
+const KR_ITEMS = ["turbo", "casquinha", "banana", "estrela", "raio"];
+const KR_CPUS = [
+  { id: "cpu1", name: "Tico, o gatinho", emoji: "🐱", color: "#3aa0ff" },
+  { id: "cpu2", name: "Lola, a coelhinha", emoji: "🐰", color: "#ff5d8f" },
+  { id: "cpu3", name: "Bento, o cachorrinho", emoji: "🐶", color: "#2ec4a6" },
+];
+// Três lugares de corrida separados: pai e filha, ela sozinha e ele
+// sozinho. Assim o pai correr sozinho nunca prende a corrida dela.
+let kartMatches: any = loadBuckets(KART_FILE);
+function krSave() {
+  const tmp = KART_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(kartMatches, null, 2));
+  renameSync(tmp, KART_FILE);
+}
+function krEnsureSettings() {
+  if (!state.kartGame || typeof state.kartGame !== "object")
+    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
+  const c = state.kartGame;
+  for (const k of ["winsChild", "winsParent", "soloWinsChild", "matches"])
+    c[k] = Math.max(0, Math.floor(Number(c[k]) || 0));
+  c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
+  c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  // Modo sozinha vale menos e divide o mesmo teto diário do jogo, para
+  // não virar máquina de estrela repetindo corrida contra o computador.
+  c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
+  c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
+  if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  return c;
+}
+const krSlotOf = (mode: string, role: string) =>
+  mode === "solo" ? (role === "child" ? "soloChild" : "soloParent") : "duo";
+function krRacer(id: string, name: string, emoji: string, color: string, cpu = false): any {
+  return {
+    id, name, emoji, color, cpu,
+    progress: 0, x: id === "parent" || id === "cpu2" ? 0.35 : -0.35, speed: 0,
+    item: null, spinUntil: 0, slowUntil: 0, starUntil: 0, turboUntil: 0,
+    finishedAt: null, place: null, lastAt: 0,
+  };
+}
+function krNewMatch(mode: string, startedBy: string, status: string): any {
+  const childName = (state.childName || PROFILES[currentProfile].name).split(" ")[0];
+  const racers = mode === "solo"
+    ? [startedBy === "child"
+        ? krRacer("child", childName, "🦉", "#ff7a59")
+        : krRacer("parent", "Papai Otílio", "🐱", "#3aa0ff"),
+       ...KR_CPUS.map((c) => krRacer(c.id, c.name, c.emoji, c.color, true))]
+    : [krRacer("child", childName, "🦉", "#ff7a59"), krRacer("parent", "Papai Otílio", "🐱", "#3aa0ff")];
+  return {
+    id: Date.now().toString(36) + randomBytes(4).toString("hex"), profile: currentProfile,
+    mode, status, startedBy, humanRole: mode === "solo" ? startedBy : null,
+    startAt: status === "countdown" ? Date.now() + 4200 : null,
+    racers, bananas: [], seats: { child: null, parent: null },
+    winner: null, finishReason: null, starsAwarded: null,
+    lastEvent: { type: status === "countdown" ? "countdown" : "waiting", actor: startedBy, at: Date.now() },
+    rematchId: null, rematchOf: null, version: 1,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(), finishedAt: null,
+  };
+}
+function krTouch(m: any) { m.version++; m.updatedAt = new Date().toISOString(); krSave(); }
+const krActive = (m: any) => Boolean(m && ["waiting", "countdown", "racing"].includes(m.status));
+function krFind(id: string): { slot: string; m: any } | null {
+  for (const slot of ["duo", "soloChild", "soloParent"]) {
+    const m = krBucket()[slot];
+    if (m && m.id === id) return { slot, m };
+  }
+  return null;
+}
+// A corrida que esta tela deve ver: primeiro a de pai e filha acontecendo,
+// senão a corrida sozinha de quem entrou, senão a última terminada dela.
+function krCurrent(role: string): { slot: string; m: any } | null {
+  const duo = krBucket().duo;
+  if (krActive(duo)) return { slot: "duo", m: duo };
+  const mine = krBucket()[krSlotOf("solo", role)];
+  // Pódio da corrida com o pai não some porque existe uma corrida
+  // sozinha guardada de antes: ela espera a revanche ou nova chamada.
+  if (duo && duo.status === "finished" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000
+      && (!mine || !krActive(mine) || (mine.startAt || 0) < duo.finishedAt))
+    return { slot: "duo", m: duo };
+  if (krActive(mine)) return { slot: krSlotOf("solo", role), m: mine };
+  if (duo && duo.status === "finished" && (!mine || duo.updatedAt >= mine.updatedAt)) return { slot: "duo", m: duo };
+  if (mine) return { slot: krSlotOf("solo", role), m: mine };
+  if (duo) return { slot: "duo", m: duo };
+  return null;
+}
+function krPlaces(m: any) {
+  const done = m.racers.filter((r: any) => r.finishedAt).sort((a: any, b: any) => a.finishedAt - b.finishedAt);
+  done.forEach((r: any, i: number) => { r.place = i + 1; });
+  return done;
+}
+function krFinish(m: any, winner: string | null, reason: string) {
+  if (m.profile) setProfile(m.profile); // estrelas e placar são do perfil da partida
+  if (m.status === "finished") return;
+  m.status = "finished";
+  m.winner = winner;
+  m.finishReason = reason;
+  m.finishedAt = Date.now();
+  const cfg = krEnsureSettings();
+  if (reason === "won" && winner) {
+    cfg.matches++;
+    if (m.mode === "duo") {
+      if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    } else if (m.humanRole === "child" && winner === "child") {
+      cfg.soloWinsChild++;
+    }
+    // Estrelas uma vez por dia (America/Sao_Paulo), no mesmo teto para
+    // os dois modos. Pai correndo sozinho nunca mexe nas estrelas dela.
+    const childRaced = m.mode === "duo" || m.humanRole === "child";
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (childRaced && !state.blocked && cfg.lastAwardDate !== today) {
+      const play = m.mode === "duo" ? cfg.playStars : cfg.soloPlayStars;
+      const win = winner === "child" ? (m.mode === "duo" ? cfg.winStars : cfg.soloWinStars) : 0;
+      const amount = play + win;
+      cfg.lastAwardDate = today;
+      m.starsAwarded = { date: today, amount, play, win, mode: m.mode };
+      if (amount > 0) awardStars(amount);
+    }
+  }
+  save();
+}
+function krView(role: string, device = "", preferId = ""): any {
+  krEnsureSettings();
+  const cfg = state.kartGame;
+  const base: any = {
+    role, profile: currentProfile, blocked: Boolean(state.blocked), serverNow: Date.now(),
+    childName: state.childName || PROFILES[currentProfile].name,
+    wins: { child: cfg.winsChild, parent: cfg.winsParent, soloChild: cfg.soloWinsChild },
+    matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
+    soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
+    starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    opponentOnline: Date.now() - (cgSeen[currentProfile + ":" + cgOther(role)] || 0) < 7000,
+    lapLength: KR_LAP, laps: 3, match: null,
+  };
+  const cur = preferId ? krFind(preferId) : krCurrent(role);
+  if (!cur) return base;
+  const m = cur.m;
+  // Largada sincronizada: passado o horário combinado, a corrida vale.
+  if (m.status === "countdown" && m.startAt && Date.now() >= m.startAt) {
+    m.status = "racing";
+    m.lastEvent = { type: "go", actor: m.startedBy, at: Date.now() };
+    krTouch(m);
+  }
+  if (m.mode === "duo" && cgSeatConflict(m, role, device)) {
+    base.conflict = { role };
+    base.match = {
+      id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
+      startAt: m.startAt, winner: m.winner, finishReason: m.finishReason,
+      racers: [], bananas: [], lastEvent: m.lastEvent,
+      starsAwarded: m.starsAwarded, rematchId: m.rematchId, version: m.version,
+    };
+    return base;
+  }
+  if (device && krActive(m)) cgClaimSeat(m, role, device);
+  base.match = {
+    id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
+    humanRole: m.humanRole, startAt: m.startAt, winner: m.winner,
+    finishReason: m.finishReason, finishedAt: m.finishedAt,
+    racers: m.racers.map((r: any) => ({
+      id: r.id, name: r.name, emoji: r.emoji, color: r.color, cpu: r.cpu,
+      progress: Math.round(r.progress * 10) / 10, x: r.x, speed: r.speed,
+      item: r.item, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil,
+      starUntil: r.starUntil, turboUntil: r.turboUntil,
+      finishedAt: r.finishedAt, place: r.place,
+    })),
+    bananas: m.bananas.filter((b: any) => !b.used).map((b: any) => ({ id: b.id, progress: b.progress, x: b.x })),
+    lastEvent: m.lastEvent, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, version: m.version, updatedAt: m.updatedAt,
+  };
+  return base;
+}
+function krPickItem(m: any, racer: any): string {
+  // Quem está atrás tende a pegar item melhor, para a corrida ficar
+  // disputada até o fim. Quem lidera pega item de defesa.
+  const sorted = [...m.racers].sort((a: any, b: any) => b.progress - a.progress);
+  const rank = sorted.findIndex((r: any) => r.id === racer.id); // 0 = primeiro
+  const gap = sorted[0].progress - racer.progress;
+  const table: [string, number][] = rank === 0
+    ? [["banana", 45], ["turbo", 35], ["estrela", 20]]
+    : gap > 160
+      ? [["raio", 25], ["casquinha", 30], ["turbo", 25], ["estrela", 20]]
+      : [["casquinha", 35], ["turbo", 30], ["estrela", 15], ["banana", 20]];
+  let roll = Math.random() * 100;
+  for (const [item, weight] of table) { roll -= weight; if (roll <= 0) return item; }
+  return "turbo";
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -669,13 +1523,13 @@ const server = Bun.serve({
     const secure = req.headers.get("x-forwarded-proto") === "https" || url.protocol === "https:";
     const cookieAttrs = `HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 24 * 3600}${secure ? "; Secure" : ""}`;
 
-    // Na primeira visita da semana nova, as tarefinhas de rotina voltam
+    // Na primeira visita do dia novo, as tarefinhas de rotina voltam
     // nos dois perfis, sem misturar o progresso das irmãs.
     for (const p of PROFILE_IDS) { setProfile(p); rolloverRoutineWeek();
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "otilio-tela-branca-corrigida-20261219", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "correcoes-tres-copias-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -689,6 +1543,7 @@ const server = Bun.serve({
       "/manifest.webmanifest": "application/manifest+json",
       "/coruja-exploradora.webp": "image/webp",
       "/avatar3d.js": "text/javascript; charset=utf-8",
+      "/kart3d.js": "text/javascript; charset=utf-8",
       "/vendor/three.module.js": "text/javascript; charset=utf-8",
       "/vendor/three.core.js": "text/javascript; charset=utf-8",
     };
@@ -760,6 +1615,459 @@ const server = Bun.serve({
     if (state.blocked && role !== "parent" && method !== "GET" && path !== "/api/logout")
       return err("As aventuras deste mês acabaram. Peça pro Papai e Mamãe liberar novas aventuras!", 403);
 
+    // Papel dentro da salinha: a criança entra como "child" (o perfil já
+    // foi preso ao login dela acima) e o Papai Otílio como "parent", no
+    // perfil que ele está vendo. Assim partida, placar e estrelas são
+    // sempre da filha certa, sem misturar as irmãs.
+    const gameRole = role === "parent" ? "parent" : "child";
+
+    // --- Última Carta!: com o Papai ou sozinha contra a corujinha ---
+    if (path.startsWith("/api/game")) {
+      cgSeen[currentProfile + ":" + gameRole] = Date.now();
+      const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
+      if (path === "/api/game" && method === "GET") return json(cgView(gameRole, device));
+      if (method !== "POST") return err("Não encontrado.", 404);
+      if (path === "/api/game/start") {
+        const mode = body.mode === "solo" ? "solo" : "duo";
+        if (mode === "duo" && state.blocked) return err("As aventuras deste mês acabaram para a " + PROFILES[currentProfile].name + ". Peça para liberar novas aventuras!", 403);
+        const slot = cgSlotOf(mode, gameRole);
+        const existing = cgBucket()[slot];
+        if (cgActive(existing)) return json(cgView(gameRole, device, existing.id));
+        const m = cgNewMatch(gameRole, mode === "solo" ? "playing" : "waiting", gameRole, mode);
+        cgBucket()[slot] = m;
+        cgClaimSeat(m, gameRole, device);
+        if (mode === "solo") cgDeal(m);
+        cgSave();
+        return json(cgView(gameRole, device, m.id));
+      }
+      const found = body.matchId ? cgFind(String(body.matchId)) : cgCurrent(gameRole);
+      const m = found ? found.m : null;
+      if (m && m.mode !== "solo" && cgActive(m) && cgSeatConflict(m, gameRole, device))
+        return err(gameRole === "parent"
+          ? "Os dois celulares estão logados como Papai Otílio. Num deles, saia e entre com o código da " + PROFILES[currentProfile].name + "."
+          : "Os dois celulares estão logados como " + PROFILES[currentProfile].name + ". Num deles, saia e entre como Papai Otílio, pelo painel.", 409);
+      if (m && m.mode === "solo" && m.humanRole !== gameRole)
+        return err("Esta partida sozinha é do outro jogador.", 409);
+      if (path === "/api/game/join") {
+        if (state.blocked) return err("As aventuras deste mês acabaram para a " + PROFILES[currentProfile].name + ".", 403);
+        const duo = cgBucket().duo;
+        if (!duo || duo.status !== "waiting") return err("Não há partida esperando.", 409);
+        if (duo.startedBy === gameRole) return err("Esperando o outro jogador entrar.", 409);
+        cgClaimSeat(duo, gameRole, device);
+        cgDeal(duo);
+        cgTouch(duo);
+        return json(cgView(gameRole, device, duo.id));
+      }
+      if (path === "/api/game/rematch") {
+        if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
+        const mode = m.mode || "duo";
+        const slot = cgSlotOf(mode, gameRole);
+        const current = cgBucket()[slot];
+        if (current && current.status === "playing" && current.rematchOf === m.id)
+          return json(cgView(gameRole, device, current.id));
+        const firstTurn = mode === "solo" ? gameRole : (m.winner ? cgOther(m.winner) : cgOther(gameRole));
+        const next = cgNewMatch(gameRole, "playing", firstTurn, mode);
+        next.rematchOf = m.id;
+        m.rematchId = next.id;
+        cgBucket()[slot] = next;
+        if (m.seats) next.seats = { ...m.seats };
+        cgClaimSeat(next, gameRole, device);
+        cgDeal(next);
+        cgSave();
+        return json(cgView(gameRole, device, next.id));
+      }
+      if (path === "/api/game/quit" && m && (m.status === "waiting" || m.status === "playing")) {
+        m.lastAction = { type: "quit", actor: gameRole };
+        cgFinish(m, null, "quit");
+        cgTouch(m);
+        return json(cgView(gameRole, device, m.id));
+      }
+      if (!m || m.status !== "playing") return err("Não há partida acontecendo agora.", 409);
+      const done = () => { cgCpuSchedule(m); return json(cgView(gameRole, device, m.id)); };
+      if (path === "/api/game/play") {
+        if (m.turn !== gameRole) return err("Ainda não é a sua vez.", 409);
+        const card = m.hands[gameRole].find((c: any) => c.id === String(body.cardId || ""));
+        if (!card) return err("Esta carta não está na sua mão.", 409);
+        if (m.pendingDraw && m.pendingDraw.cardId !== card.id)
+          return err("Você comprou uma carta: jogue ela ou passe a vez.", 409);
+        if (!cgPlayable(m, card)) return err("Esta carta não combina com a carta do meio.", 409);
+        let chosen = card.color;
+        if (card.kind === "wild" || card.kind === "wild4") {
+          chosen = String(body.chosenColor || "");
+          if (!CG_COLORS.includes(chosen)) return err("Escolha a nova cor.", 400);
+        }
+        cgApplyPlay(m, gameRole, card, chosen);
+        return done();
+      }
+      if (path === "/api/game/draw") {
+        if (m.turn !== gameRole) return err("Ainda não é a sua vez.", 409);
+        if (m.pendingDraw) return err("Você já comprou: jogue a carta comprada ou passe a vez.", 409);
+        const drawn = cgDrawCards(m, gameRole, 1);
+        if (!drawn.length) {
+          m.lastAction = { type: "pass", actor: gameRole };
+          m.turn = cgOther(gameRole);
+        } else if (cgPlayable(m, drawn[0])) {
+          m.pendingDraw = { player: gameRole, cardId: drawn[0].id };
+          m.lastAction = { type: "draw-playable", actor: gameRole };
+        } else {
+          m.lastAction = { type: "draw", actor: gameRole };
+          m.turn = cgOther(gameRole);
+        }
+        cgTouch(m);
+        return done();
+      }
+      if (path === "/api/game/pass") {
+        if (m.turn !== gameRole || !m.pendingDraw || m.pendingDraw.player !== gameRole)
+          return err("Você só passa a vez depois de comprar uma carta.", 409);
+        m.pendingDraw = null;
+        m.lastAction = { type: "pass", actor: gameRole };
+        m.turn = cgOther(gameRole);
+        cgTouch(m);
+        return done();
+      }
+      if (path === "/api/game/shout") {
+        if (m.hands[gameRole].length !== 1) return err("Você ainda tem mais de uma carta.", 409);
+        m.saidLast[gameRole] = true;
+        m.lastAction = { type: "shout", actor: gameRole };
+        cgTouch(m);
+        return done();
+      }
+      if (path === "/api/game/catch") {
+        const other = cgOther(gameRole);
+        if (m.hands[other].length !== 1 || m.saidLast[other])
+          return err("Ninguém esqueceu de gritar agora.", 409);
+        if (!m.lastCardSince[other] || Date.now() - m.lastCardSince[other] < CG_GRACE_MS)
+          return err("Espera um pouquinho: ainda dá tempo de gritar!", 409);
+        cgDrawCards(m, other, 2);
+        m.lastAction = { type: "catch", actor: gameRole, drew: 2 };
+        cgTouch(m);
+        return done();
+      }
+      return err("Não encontrado.", 404);
+    }
+
+    // --- Batalha Naval: com o Papai ou sozinha contra a capitã corujinha ---
+    if (path.startsWith("/api/naval")) {
+      cgSeen[currentProfile + ":" + gameRole] = Date.now();
+      const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
+      if (path === "/api/naval" && method === "GET") return json(bnView(gameRole, device));
+      if (method !== "POST") return err("Não encontrado.", 404);
+      if (path === "/api/naval/start") {
+        const mode = body.mode === "solo" ? "solo" : "duo";
+        if (mode === "duo" && state.blocked) return err("As aventuras deste mês acabaram para a " + PROFILES[currentProfile].name + ". Peça para liberar novas aventuras!", 403);
+        const slot = cgSlotOf(mode, gameRole);
+        const existing = bnBucket()[slot];
+        if (bnActive(existing)) return json(bnView(gameRole, device, existing.id));
+        const m = bnNewMatch(gameRole, mode === "solo" ? "placing" : "waiting", mode);
+        bnBucket()[slot] = m;
+        cgClaimSeat(m, gameRole, device);
+        if (mode === "solo") {
+          bnAutoPlace(m, bnOther(gameRole));
+          m.boards[bnOther(gameRole)].ready = true;
+          m.lastAction = { type: "placing", actor: gameRole };
+        }
+        bnSave();
+        return json(bnView(gameRole, device, m.id));
+      }
+      const found = body.matchId ? bnFind(String(body.matchId)) : bnCurrent(gameRole);
+      const m = found ? found.m : null;
+      if (m && m.mode !== "solo" && bnActive(m) && cgSeatConflict(m, gameRole, device))
+        return err(gameRole === "parent"
+          ? "Os dois celulares estão logados como Papai Otílio. Num deles, saia e entre com o código da " + PROFILES[currentProfile].name + "."
+          : "Os dois celulares estão logados como " + PROFILES[currentProfile].name + ". Num deles, saia e entre como Papai Otílio, pelo painel.", 409);
+      if (m && m.mode === "solo" && m.humanRole !== gameRole)
+        return err("Esta batalha sozinha é do outro jogador.", 409);
+      if (path === "/api/naval/join") {
+        if (state.blocked) return err("As aventuras deste mês acabaram para a " + PROFILES[currentProfile].name + ".", 403);
+        const duo = bnBucket().duo;
+        if (!duo || duo.status !== "waiting") return err("Não há partida esperando.", 409);
+        if (duo.startedBy === gameRole) return err("Esperando o outro jogador entrar.", 409);
+        cgClaimSeat(duo, gameRole, device);
+        duo.status = "placing";
+        duo.lastAction = { type: "placing", actor: gameRole };
+        bnTouch(duo);
+        return json(bnView(gameRole, device, duo.id));
+      }
+      if (path === "/api/naval/rematch") {
+        if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
+        const mode = m.mode || "duo";
+        const slot = cgSlotOf(mode, gameRole);
+        const current = bnBucket()[slot];
+        if (current && ["placing", "playing"].includes(current.status) && current.rematchOf === m.id)
+          return json(bnView(gameRole, device, current.id));
+        const next = bnNewMatch(gameRole, "placing", mode);
+        next.turn = mode === "solo" ? gameRole : (m.winner ? bnOther(m.winner) : bnOther(gameRole));
+        next.rematchOf = m.id;
+        m.rematchId = next.id;
+        bnBucket()[slot] = next;
+        if (m.seats) next.seats = { ...m.seats };
+        cgClaimSeat(next, gameRole, device);
+        if (mode === "solo") {
+          bnAutoPlace(next, bnOther(gameRole));
+          next.boards[bnOther(gameRole)].ready = true;
+        }
+        next.lastAction = { type: "placing", actor: gameRole };
+        bnSave();
+        return json(bnView(gameRole, device, next.id));
+      }
+      if (path === "/api/naval/quit") {
+        if (!m || !bnActive(m)) return err("Não há partida acontecendo agora.", 409);
+        m.lastAction = { type: "quit", actor: gameRole };
+        bnFinish(m, null, "quit");
+        bnTouch(m);
+        return json(bnView(gameRole, device, m.id));
+      }
+      if (!m || (m.status !== "placing" && m.status !== "playing"))
+        return err("Não há partida acontecendo agora.", 409);
+      if (["/api/naval/place", "/api/naval/auto", "/api/naval/undo", "/api/naval/clear", "/api/naval/ready"].includes(path)) {
+        if (m.status !== "placing") return err("Os navios já estão no mar. Agora é hora de atirar!", 409);
+        const board = m.boards[gameRole];
+        if (board.ready) return err("Você já está pronto! Esperando o outro capitão ficar pronto.", 409);
+        if (path === "/api/naval/place") {
+          if (board.ships.length >= BN_SHIPS.length)
+            return err("Todos os seus navios já estão no mar. Toque em Começar a batalha!", 409);
+          const size = BN_SHIPS[board.ships.length];
+          const dir = body.dir === "v" ? "v" : "h";
+          const cells = bnCells(Math.floor(Number(body.cell)), size, dir);
+          if (!cells)
+            return err("Ops! Esse navio não cabe aí, ele sai do mar. Escolha uma casinha mais para dentro ou gire o navio. 🦉", 409);
+          const bad = bnPlaceError(m, gameRole, cells);
+          if (bad) return err(bad, 409);
+          board.ships.push({ id: "n" + board.ships.length, size, cells, hits: [] });
+          m.lastAction = { type: "placed", actor: gameRole, size };
+        } else if (path === "/api/naval/auto") {
+          if (!bnAutoPlace(m, gameRole)) return err("Não coube. Toque em recomeçar e tente de novo.", 409);
+          m.lastAction = { type: "placed-auto", actor: gameRole };
+        } else if (path === "/api/naval/undo") {
+          if (!board.ships.length) return err("Ainda não há navio para tirar do mar.", 409);
+          board.ships.pop();
+          m.lastAction = { type: "placed", actor: gameRole };
+        } else if (path === "/api/naval/clear") {
+          board.ships = [];
+          m.lastAction = { type: "placed", actor: gameRole };
+        } else if (path === "/api/naval/ready") {
+          if (board.ships.length < BN_SHIPS.length)
+            return err("Faltam navios no seu mar. Coloque os 4 navios antes de começar.", 409);
+          board.ready = true;
+          if (m.boards.child.ready && m.boards.parent.ready) {
+            m.status = "playing";
+            m.lastAction = { type: "start", actor: m.turn };
+          } else {
+            m.lastAction = { type: "ready", actor: gameRole };
+          }
+        }
+        bnTouch(m);
+        bnCpuSchedule(m);
+        return json(bnView(gameRole, device, m.id));
+      }
+      if (path === "/api/naval/shoot") {
+        if (m.status !== "playing") return err("A batalha ainda não começou. Posicione os navios primeiro!", 409);
+        if (m.turn !== gameRole) return err("Ainda não é a sua vez de atirar.", 409);
+        const cell = Math.floor(Number(body.cell));
+        if (!Number.isInteger(cell) || cell < 0 || cell >= BN_SIZE * BN_SIZE)
+          return err("Escolha uma casinha do mar para atirar.", 400);
+        if (m.shots[gameRole].some((sh: any) => sh.cell === cell))
+          return err("Você já atirou nessa casinha! Escolha outra, sem perder a vez. 🦉", 409);
+        bnApplyShot(m, gameRole, cell);
+        bnCpuSchedule(m);
+        return json(bnView(gameRole, device, m.id));
+      }
+      return err("Não encontrado.", 404);
+    }
+
+    // --- Corrida da Corujinha: kart pai e filha + modo sozinha ---
+    if (path.startsWith("/api/kart")) {
+      cgSeen[currentProfile + ":" + gameRole] = Date.now();
+      const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
+      if (path === "/api/kart" && method === "GET") return json(krView(gameRole, device));
+      if (method !== "POST") return err("Não encontrado.", 404);
+      const found = body.matchId ? krFind(String(body.matchId)) : krCurrent(gameRole);
+      const m = found ? found.m : null;
+      if (m && m.mode === "duo" && krActive(m) && cgSeatConflict(m, gameRole, device))
+        return err(gameRole === "parent"
+          ? "Os dois celulares estão logados como Papai Otílio. Num deles, saia e entre com o código da " + PROFILES[currentProfile].name + "."
+          : "Os dois celulares estão logados como " + PROFILES[currentProfile].name + ". Num deles, saia e entre como Papai Otílio, pelo painel.", 409);
+      if (path === "/api/kart/start") {
+        const mode = body.mode === "solo" ? "solo" : "duo";
+        if (mode === "duo" && state.blocked) return err("As aventuras deste mês acabaram para a " + PROFILES[currentProfile].name + ". Peça para liberar novas aventuras!", 403);
+        const slot = krSlotOf(mode, gameRole);
+        const existing = krBucket()[slot];
+        if (krActive(existing)) return json(krView(gameRole, device, existing.id));
+        // Sozinha larga na hora (contagem); pai e filha espera o outro entrar.
+        krBucket()[slot] = krNewMatch(mode, gameRole, mode === "solo" ? "countdown" : "waiting");
+        cgClaimSeat(krBucket()[slot], gameRole, device);
+        krSave();
+        return json(krView(gameRole, device, krBucket()[slot].id));
+      }
+      if (!m) return err("Não há corrida acontecendo agora.", 409);
+      if (path === "/api/kart/join") {
+        if (state.blocked) return err("As aventuras deste mês acabaram para a " + PROFILES[currentProfile].name + ".", 403);
+        if (m.mode !== "duo" || m.status !== "waiting") return err("Não há corrida esperando.", 409);
+        if (m.startedBy === gameRole) return err("Esperando o outro piloto entrar.", 409);
+        cgClaimSeat(m, gameRole, device);
+        m.status = "countdown";
+        m.startAt = Date.now() + 4200;
+        m.lastEvent = { type: "countdown", actor: gameRole, at: Date.now() };
+        krTouch(m);
+        return json(krView(gameRole, device, m ? m.id : ""));
+      }
+      if (path === "/api/kart/rematch") {
+        if (krActive(m) && m.rematchOf) return json(krView(gameRole, device, m ? m.id : ""));
+        if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
+        if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
+        const next = krNewMatch(m.mode, gameRole, "countdown");
+        next.rematchOf = m.id;
+        m.rematchId = next.id;
+        if (m.seats) next.seats = { ...m.seats };
+        krBucket()[found.slot] = next;
+        cgClaimSeat(next, gameRole, device);
+        krSave();
+        return json(krView(gameRole, device, next.id));
+      }
+      if (path === "/api/kart/quit") {
+        if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
+        if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
+        m.lastEvent = { type: "quit", actor: gameRole, at: Date.now() };
+        krFinish(m, null, "quit");
+        krTouch(m);
+        return json(krView(gameRole, device, m ? m.id : ""));
+      }
+      if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
+      const me = m.racers.find((r: any) => r.id === gameRole);
+      if (!me) return err("Você não está nesta corrida.", 409);
+      if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
+      if (path === "/api/kart/pickup") {
+        if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
+        if (me.item) return json(krView(gameRole, device, m ? m.id : ""));
+        me.item = krPickItem(m, me);
+        m.lastEvent = { type: "pickup", actor: gameRole, item: me.item, at: Date.now() };
+        krTouch(m);
+        return json(krView(gameRole, device, m ? m.id : ""));
+      }
+      if (path === "/api/kart/use") {
+        if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
+        const item = me.item;
+        if (!item || !KR_ITEMS.includes(item)) return err("Você ainda não pegou um item. Passe por cima de uma caixinha! 🎁", 409);
+        me.item = null;
+        const now = Date.now();
+        const others = m.racers.filter((r: any) => r.id !== gameRole && !r.finishedAt);
+        if (item === "turbo") {
+          me.turboUntil = now + 2200;
+          m.lastEvent = { type: "turbo", actor: gameRole, at: now };
+        } else if (item === "estrela") {
+          me.starUntil = now + 6000;
+          m.lastEvent = { type: "estrela", actor: gameRole, at: now };
+        } else if (item === "banana") {
+          m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: Math.max(0, me.progress - 8), x: me.x, by: gameRole, used: false });
+          m.lastEvent = { type: "banana", actor: gameRole, at: now };
+        } else if (item === "casquinha") {
+          const ahead = others.filter((r: any) => r.progress > me.progress + 4)
+            .sort((a: any, b: any) => a.progress - b.progress)[0];
+          if (!ahead) {
+            m.lastEvent = { type: "casquinha-miss", actor: gameRole, at: now };
+          } else if (ahead.starUntil > now) {
+            m.lastEvent = { type: "protected", actor: gameRole, target: ahead.id, at: now };
+          } else {
+            const delay = Math.min(2500, Math.max(500, (ahead.progress - me.progress) / 30 * 1000));
+            ahead.spinUntil = now + delay + 1400;
+            ahead.spinFrom = now + delay;
+            m.lastEvent = { type: "casquinha", actor: gameRole, target: ahead.id, at: now };
+          }
+        } else if (item === "raio") {
+          let hitAny = false;
+          for (const r of others) {
+            if (r.starUntil > now) continue;
+            r.slowUntil = now + 3000;
+            hitAny = true;
+          }
+          m.lastEvent = { type: hitAny ? "raio" : "protected", actor: gameRole, at: now };
+        }
+        krTouch(m);
+        return json(krView(gameRole, device, m ? m.id : ""));
+      }
+      if (path === "/api/kart/state") {
+        const now = Date.now();
+        if (m.status === "countdown" && m.startAt && now >= m.startAt) {
+          m.status = "racing";
+          m.lastEvent = { type: "go", actor: m.startedBy, at: now };
+        }
+        if (m.status === "racing") {
+          const prev = me.progress;
+          let progress = Math.min(KR_TOTAL, Math.max(0, Number(body.progress) || 0));
+          // Sanidade: o kart não teleporta. Queda de conexão pausa o
+          // aparelho, então não existe salto grande legítimo.
+          const dt = me.lastAt ? Math.min(5, (now - me.lastAt) / 1000) : 1;
+          progress = Math.min(progress, prev + 25 + dt * 48);
+          progress = Math.max(prev, progress);
+          me.progress = progress;
+          me.x = Math.min(1.7, Math.max(-1.7, Number(body.x) || 0));
+          me.speed = Math.min(45, Math.max(0, Number(body.speed) || 0));
+          me.lastAt = now;
+          // Banana no caminho: escorrega, a não ser com a estrela ligada.
+          for (const b of m.bananas) {
+            if (b.used || b.by === gameRole) continue;
+            if (prev < b.progress && progress >= b.progress && Math.abs(me.x - b.x) < 0.38) {
+              b.used = true;
+              if (me.starUntil > now) {
+                m.lastEvent = { type: "protected", actor: gameRole, at: now };
+              } else {
+                me.spinUntil = now + 1400;
+                me.spinFrom = now;
+                m.lastEvent = { type: "slip", actor: gameRole, at: now };
+              }
+            }
+          }
+          // Modo sozinha: os bichinhos do computador são simulados no
+          // aparelho de quem corre e registrados aqui para a chegada.
+          if (m.mode === "solo" && Array.isArray(body.cpus)) {
+            for (const c of body.cpus.slice(0, 3)) {
+              const cpu = m.racers.find((r: any) => r.id === String(c.id) && r.cpu);
+              if (!cpu || cpu.finishedAt) continue;
+              cpu.progress = Math.min(KR_TOTAL, Math.max(cpu.progress, Number(c.progress) || 0));
+              cpu.x = Math.min(1.7, Math.max(-1.7, Number(c.x) || 0));
+              cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
+              cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
+              if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)) {
+                m.lastEvent = { type: c.event.type, actor: cpu.id, target: c.event.target || null, at: now };
+                if (c.event.type === "banana")
+                  m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: Math.max(0, cpu.progress - 8), x: cpu.x, by: cpu.id, used: false });
+                if (c.event.type === "casquinha" && c.event.target === gameRole && me.starUntil <= now) {
+                  me.spinUntil = now + 1900;
+                  me.spinFrom = now + 500;
+                }
+                if (c.event.type === "raio" && me.starUntil <= now) me.slowUntil = now + 3000;
+              }
+              if (cpu.progress >= KR_TOTAL && !cpu.finishedAt) cpu.finishedAt = now;
+            }
+          }
+          if (me.progress >= KR_TOTAL && !me.finishedAt) {
+            // Ninguém completa três voltas em segundos: protege a
+            // vitória e as estrelas de um aparelho com relógio errado.
+            if (m.startAt && now - m.startAt < 20000) {
+              me.progress = KR_TOTAL - 1;
+            } else {
+              me.finishedAt = now;
+            }
+          }
+          krPlaces(m);
+          const human = m.racers.find((r: any) => r.id === (m.mode === "solo" ? m.humanRole : gameRole));
+          const firstDone = m.racers.filter((r: any) => r.finishedAt)
+            .sort((a: any, b: any) => a.finishedAt - b.finishedAt)[0];
+          if (m.mode === "duo" && firstDone) {
+            m.lastEvent = { type: "won", actor: firstDone.id, at: now };
+            krFinish(m, firstDone.id, "won");
+          } else if (m.mode === "solo" && human && (human.finishedAt || m.racers.every((r: any) => r.cpu ? r.finishedAt : true))) {
+            const winner = firstDone ? firstDone.id : human.id;
+            m.lastEvent = { type: "won", actor: winner, at: now };
+            krFinish(m, winner, "won");
+          }
+          krTouch(m);
+        }
+        return json(krView(gameRole, device, m ? m.id : ""));
+      }
+      return err("Não encontrado.", 404);
+    }
+
     // Foto: só autenticado, nunca pública.
     const photoMatch = path.match(/^\/api\/photos\/([A-Za-z0-9]+)$/);
     if (photoMatch && method === "GET") {
@@ -781,7 +2089,7 @@ const server = Bun.serve({
         const old = d.home[photo.missionId];
         d.home[photo.missionId] = {
           status: "pending", photoId: null, awarded: old.awarded, at: null,
-          week: old.week || null, everAwarded: Boolean(old.everAwarded || old.awarded), stars: old.stars,
+          week: old.week || null, date: null, everAwarded: Boolean(old.everAwarded || old.awarded), stars: old.stars,
         };
       }
       deletePhotoFile(photo);
@@ -873,8 +2181,18 @@ const server = Bun.serve({
         if (type === "memory") ok = Number(body.pairs) >= 4;
         if (type === "quiz") ok = Number(body.score) >= 3 && Number(body.total) >= 4;
         if (type === "spell") ok = norm(body.word) === norm(def.spellWord);
-        if (["portugues", "ciencias", "cabofrio"].includes(type)) ok = Number(body.score) >= 3 && Number(body.total) >= 4;
-        noteAttempt(["portugues", "ciencias", "cabofrio"].includes(type) ? type : "game", ok, day, ok ? "" : `Jogo ${type}: ${Number(body.score) || 0}/${Number(body.total) || 0}`);
+        // Lições de português, ciências e da cidade (20/12/2026):
+        // terminar a lição vale o prêmio, sem reprovação por nota — ela
+        // aprende com a historinha e com a ajuda ao errar, e errar não
+        // tira prêmio. A estatística do painel continua honesta:
+        // "acerto" da área só com 3 ou mais de 4.
+        let attemptOk = ok;
+        if (["portugues", "ciencias", "cabofrio"].includes(type)) {
+          const score = Number(body.score), total = Number(body.total);
+          ok = total >= 4 && score >= 0 && score <= total;
+          attemptOk = score >= 3;
+        }
+        noteAttempt(["portugues", "ciencias", "cabofrio"].includes(type) ? type : "game", attemptOk, day, attemptOk ? "" : `Jogo ${type}: ${Number(body.score) || 0}/${Number(body.total) || 0}`);
         if (!ok) { save(); return json({ ok: true, correct: false, state }); }
         if (!state.games[day][type]) { state.games[day][type] = true; coins = 10; awardCoins(10); }
         if (type === def.gameOfDay && !d.gameOfDayAwarded) { d.gameOfDayAwarded = true; stars = 5; awardStars(5); }
@@ -911,12 +2229,12 @@ const server = Bun.serve({
       }
       if (slot.status === "approved") return err("Esta missão já foi aprovada.", 409);
       if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) {
-        const wk = weekKeySP();
+        const today = dateKeySP();
         for (let dd = 1; dd <= 28; dd++) {
           if (dd === day) continue;
           const other = state.days[dd]?.home?.[missionId];
-          if (other && other.week === wk && (other.status === "waiting" || other.status === "approved"))
-            return err("Você já fez esta tarefinha nesta semana. Ela volta na semana que vem!", 409);
+          if (other && slotDateSP(other) === today && (other.status === "waiting" || other.status === "approved"))
+            return err("Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🌟", 409);
         }
       }
       if (slot.status === "waiting") return err("Esta missão já está esperando aprovação.", 409);
@@ -928,7 +2246,7 @@ const server = Bun.serve({
       slot.status = "waiting";
       slot.photoId = photo ? photo.id : null;
       slot.at = new Date().toISOString();
-      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) slot.week = weekKeySP();
+      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) { slot.week = weekKeySP(); slot.date = dateKeySP(); }
       save();
       return json({ ok: true, state });
     }
@@ -1066,6 +2384,25 @@ const server = Bun.serve({
       if (role !== "parent") return err("Esta área é só do pai.", 403);
 
       if (path === "/api/parent/approve") {
+        if (body.archiveId) {
+          if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
+          const entry = state.routineArchive.find((a: any) => a.id === String(body.archiveId));
+          if (!entry || entry.status !== "waiting") return err("Esta tarefinha não está esperando aprovação.", 409);
+          const decision = body.decision === "redo" ? "redo" : "approved";
+          entry.status = decision;
+          if (entry.photoId) {
+            const photo = state.photos.find((p: any) => p.id === entry.photoId);
+            if (photo) photo.status = decision;
+          }
+          let stars = 0;
+          if (decision === "approved" && !entry.awarded && !state.blocked) {
+            entry.awarded = true;
+            stars = Math.min(20, Math.max(1, Math.floor(Number(entry.stars) || 2)));
+            awardStars(stars);
+          }
+          save();
+          return json({ ok: true, stars, state });
+        }
         if (!dayOk) return err("Dia inválido.");
         const kind = body.kind === "art" ? "art" : "home";
         const decision = body.decision === "redo" ? "redo" : "approved";
@@ -1091,11 +2428,9 @@ const server = Bun.serve({
           stars = kind === "art" ? 6 : Math.min(20, Math.max(1, Math.floor(Number(slot.stars || mission?.stars) || 2)));
           awardStars(stars);
         }
-        // Tarefinha de rotina enviada na semana passada e decidida agora:
-        // as estrelas daquela semana entram (acima) e a tarefinha já fica
-        // livre para ela fazer a desta semana, sem ganhar duas vezes na
-        // mesma semana.
-        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slot.week && slot.week !== weekKeySP()) {
+        // Tarefinha de rotina de outro dia decidida agora: as estrelas
+        // daquele dia entram (acima) e a de hoje já fica livre.
+        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slotDateSP(slot) && slotDateSP(slot) !== dateKeySP()) {
           d.home[missionId] = freshRoutineSlot(slot);
         }
         save();
@@ -1105,6 +2440,27 @@ const server = Bun.serve({
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
+        if (body.cardGameStars && typeof body.cardGameStars === "object") {
+          const cfg = cgEnsureSettings();
+          cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.play) || 0)));
+          cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.win) || 0)));
+          if (body.cardGameStars.soloPlay !== undefined) cfg.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.soloPlay) || 0)));
+          if (body.cardGameStars.soloWin !== undefined) cfg.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.soloWin) || 0)));
+        }
+        if (body.navalGameStars && typeof body.navalGameStars === "object") {
+          const cfg = bnEnsureSettings();
+          cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.play) || 0)));
+          cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.win) || 0)));
+          if (body.navalGameStars.soloPlay !== undefined) cfg.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.soloPlay) || 0)));
+          if (body.navalGameStars.soloWin !== undefined) cfg.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(body.navalGameStars.soloWin) || 0)));
+        }
+        if (body.kartGameStars && typeof body.kartGameStars === "object") {
+          const cfg = krEnsureSettings();
+          cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.play) || 0)));
+          cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.win) || 0)));
+          cfg.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.soloPlay) || 0)));
+          cfg.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(body.kartGameStars.soloWin) || 0)));
+        }
         if (Array.isArray(body.rewards)) {
           const clean = body.rewards.slice(0, 12).map((r: any, i: number) => ({
             id: String(r.id || "recompensa-" + i).slice(0, 40),
@@ -1165,6 +2521,15 @@ const server = Bun.serve({
         if (body.confirm !== "ZERAR") return err('Digite ZERAR para confirmar.');
         for (const photo of state.photos) deletePhotoFile(photo);
         const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
+        const keepRefund = state.cacheadoRefund20261220 || null;
+        const keepGameStars = ["cardGame", "navalGame", "kartGame"].map((g) => {
+          const c = state[g] || {};
+          return { playStars: c.playStars ?? 5, winStars: c.winStars ?? 5, soloPlayStars: c.soloPlayStars ?? 3, soloWinStars: c.soloWinStars ?? 2 };
+        });
+        // Só as partidas DESTE perfil somem; as da irmã ficam intactas.
+        cardMatches[currentProfile] = emptyBucket(); cgSave();
+        navalMatches[currentProfile] = emptyBucket(); bnSave();
+        kartMatches[currentProfile] = emptyBucket(); krSave();
         const keepPet = { type: state.pet?.type || "gato", name: state.pet?.name || "" };
         state = defaultState(currentProfile);
         states[currentProfile] = state;
@@ -1172,6 +2537,10 @@ const server = Bun.serve({
         state.rewards = keepRewards;
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
+        // A devolução do cacheado não volta a valer depois de zerar:
+        // compra nova do cabelo já corrigido não gera devolução.
+        if (keepRefund) state.cacheadoRefund20261220 = keepRefund;
+        ["cardGame", "navalGame", "kartGame"].forEach((g, i) => Object.assign(state[g], keepGameStars[i]));
         for (let d = 1; d <= 28; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
         state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
         state.pet.name = keepPet.name;
