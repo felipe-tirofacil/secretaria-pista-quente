@@ -448,9 +448,10 @@
   .kr-chip{background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 11px;font-size:14px;line-height:1.15;white-space:nowrap}
   .kr-chip.pos{background:#ffc531;color:#5b3a00;border-color:#fff;font-size:23px;padding:7px 16px;box-shadow:0 4px 14px rgba(10,35,66,.35)}
   .kr-quit{pointer-events:auto;margin-left:auto;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 13px;font-weight:900;font-size:14px;cursor:pointer}
-  .kr-banner{position:absolute;top:calc(148px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92%;background:rgba(10,35,66,.78);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 16px;text-align:center;font-weight:900;font-size:16px;line-height:1.2;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-banner{position:absolute;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:78%;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 12px;text-align:center;font-weight:900;font-size:14px;line-height:1.15;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
+  body.kr-racing #toast{top:calc(138px + env(safe-area-inset-top));bottom:auto;font-size:15px;padding:8px 14px;max-width:80vw}
   .kr-banner:empty{display:none}
-  .kr-offline{position:absolute;top:calc(192px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
+  .kr-offline{position:absolute;top:calc(140px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
   .kr-controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));padding:0 12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
   .kr-steer{display:flex;gap:10px;pointer-events:auto}
   .kr-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
@@ -529,7 +530,7 @@
   .tv-version{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;color:#fff;opacity:.75;font-weight:800;font-size:13px;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
   .tv-stage.tv-solo .tv-item.right{display:none}
   .tv-stage:not(.tv-solo) .tv-item.left{left:22px}
-  .tv-event{position:absolute;left:50%;top:86px;transform:translateX(-50%);z-index:7;background:rgba(255,255,255,.94);color:#3b2160;border-radius:999px;padding:12px 26px;font-weight:900;font-size:clamp(20px,2.6vw,38px);box-shadow:0 12px 34px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
+  .tv-event{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:7;background:rgba(255,255,255,.94);color:#3b2160;border-radius:999px;padding:8px 20px;font-weight:900;font-size:clamp(17px,2vw,30px);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;box-shadow:0 12px 34px rgba(0,0,0,.3);display:none;max-width:92vw;text-align:center}
   .tv-sound-btn{position:absolute;left:50%;bottom:96px;transform:translateX(-50%);z-index:9;border:0;border-radius:999px;background:#ff5d8f;color:#fff;font-weight:900;font-size:clamp(22px,3vw,40px);padding:20px 38px;box-shadow:0 16px 40px rgba(0,0,0,.4);cursor:pointer}
   .tv-lobby-sound{border:0;border-radius:999px;background:#ff5d8f;color:#fff;font-weight:900;font-size:clamp(22px,3vw,38px);padding:20px 38px;box-shadow:0 16px 40px rgba(0,0,0,.35);cursor:pointer;margin:14px auto;display:block}
   /* Celular como controle limpo deitado da televisao (20/12/2026, desenho
@@ -2482,7 +2483,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-controle-limpo-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-aviso-alto-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2491,8 +2492,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-controle-limpo-20261220");
-  await loadScript("/naval3d.js?v=tv-controle-limpo-20261220");
+  await loadScript("/kart3d.js?v=tv-aviso-alto-20261220");
+  await loadScript("/naval3d.js?v=tv-aviso-alto-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2678,7 +2679,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-controle-limpo-20261220</div>
+        <div class="tv-version">tv-aviso-alto-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3563,7 +3564,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-controle-limpo-20261220";
+  sc.src = "/kart3d.js?v=tv-aviso-alto-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
