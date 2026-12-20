@@ -531,6 +531,7 @@
   .tv-half-label{position:absolute;top:2.2vh;z-index:4;background:rgba(51,36,77,.72);color:#fff;font-weight:900;font-size:clamp(20px,2.6vw,36px);padding:.5em 1em;border-radius:999px;pointer-events:none;white-space:nowrap}
   .tv-half-label.left{left:2vw}
   .tv-half-label.right{right:2vw}
+  .tv-stage.tv-solo .tv-divider,.tv-stage.tv-solo .tv-half-label.right{display:none}
   .tv-game-foot{position:absolute;left:50%;transform:translateX(-50%);bottom:2vh;z-index:4;background:rgba(51,36,77,.72);color:#fff;font-weight:800;font-size:clamp(16px,2vw,26px);padding:.45em 1.1em;border-radius:999px;pointer-events:none;white-space:nowrap}
   .tv-full-btn{position:absolute;right:2vw;bottom:2vh;z-index:5;background:rgba(51,36,77,.72);color:#fff;border:0;font-weight:900;font-size:clamp(15px,1.8vw,24px);padding:.55em 1em;border-radius:999px;cursor:pointer}
   .tv-lobby-full{background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:900;font-size:clamp(18px,2.4vw,30px);padding:.6em 1.4em;border-radius:999px;cursor:pointer}
@@ -2359,15 +2360,17 @@ async function saveVoiceEnabled(checkbox) {
     wanted ? "Voz dos jogos ligada! 🦉" : "Voz dos jogos desligada. Música e efeitos continuam.");
   if (S) S.voiceEnabled = wanted;
 }
-async function tvJoinFromPhone() {
+async function tvJoinFromPhone(solo = false) {
   const input = document.getElementById("tvCodeInput");
   const code = (input ? input.value : "").toUpperCase().replace(/[^A-Z0-9]/g, "");
   if (!code) return toast("Digite o código que aparece na televisão 📺");
   try {
-    const r = await post("/api/tv/join", { code });
+    const r = await post("/api/tv/join", { code, solo });
     tvJoinedCode = r.code;
     try { localStorage.setItem("tvJoinedCode", r.code); } catch {}
-    toast("Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
+    toast(r.waiting ? "Você entrou! A partida sozinha termina primeiro e a próxima é de vocês dois 📺"
+      : solo ? "Você entrou sozinha na televisão! 📺🎉 Escolha Jogar sozinha no jogo e a televisão mostra tudo."
+      : "Você entrou na televisão! 📺🎉 Agora escolha o jogo aqui no celular.");
     sfx("win");
     renderApp();
   } catch (e) { toast(e.message); }
@@ -2391,7 +2394,10 @@ function tvJoinHTML() {
            <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
              style="text-transform:uppercase;text-align:center;font-size:24px;font-weight:900;letter-spacing:4px;max-width:180px">
            <button class="btn pink" onclick="tvJoinFromPhone()">Entrar na televisão</button>
-         </div>`}
+         </div>
+         <p></p>
+         <button class="btn big soft" onclick="tvJoinFromPhone(true)">${role === "parent" ? "Jogar sozinho na televisão" : "Jogar sozinha na televisão"}</button>
+         <p class="muted" style="font-weight:700">Sozinha contra o computador, em tela grande inteira, sem esperar outro jogador.</p>`}
   </div>`;
 }
 
@@ -2538,13 +2544,23 @@ function tvRender() {
   const st = tvState;
   const child = (st.childName || "Exploradora").split(" ")[0];
   const kart = st.kart, naval = st.naval, card = st.card;
-  const kartActive = kart && ["waiting", "countdown", "racing"].includes(kart.status);
-  const navalActive = naval && ["waiting", "placing", "playing"].includes(naval.status);
-  const cardActive = card && ["waiting", "playing"].includes(card.status);
+  let kartActive = kart && ["waiting", "countdown", "racing"].includes(kart.status);
+  let navalActive = naval && ["waiting", "placing", "playing"].includes(naval.status);
+  let cardActive = card && ["waiting", "playing"].includes(card.status);
+  // Mostra o jogo mexido por último: começar cartas não fica preso na naval antiga.
+  const latestGame = Math.max(kartActive ? Date.parse(kart.updatedAt || 0) || 0 : 0,
+    navalActive ? Date.parse(naval.updatedAt || 0) || 0 : 0,
+    cardActive ? Date.parse(card.updatedAt || 0) || 0 : 0);
+  if (kartActive && (Date.parse(kart.updatedAt || 0) || 0) < latestGame) kartActive = false;
+  if (navalActive && (Date.parse(naval.updatedAt || 0) || 0) < latestGame) navalActive = false;
+  if (cardActive && (Date.parse(card.updatedAt || 0) || 0) < latestGame) cardActive = false;
   if (root) root.classList.toggle("tv-game", Boolean((kartActive && kart.status !== "waiting") || navalActive || cardActive));
   if (kartActive && kart.status !== "waiting") {
+    const soloKart = kart.mode === "solo";
+    const stage = document.querySelector(".tv-stage");
+    if (stage) stage.classList.toggle("tv-solo", soloKart);
     if (!document.getElementById("tvKartCanvas")) {
-      body.innerHTML = `<div class="tv-stage">
+      body.innerHTML = `<div class="tv-stage${soloKart ? " tv-solo" : ""}">
         <canvas id="tvKartCanvas" class="tv-kart"></canvas>
         <div class="tv-divider"></div>
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
@@ -2554,13 +2570,13 @@ function tvRender() {
       </div>`;
     }
     const foot = document.getElementById("tvKartFoot");
-    const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : soloKart ? "Correndo contra o Tico, a Lola e o Bento! 🏎️ Controle pelo celular!" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
     if (foot && foot.textContent !== footText) foot.textContent = footText;
     if (kart.status === "countdown") tvSpeak("Preparem-se! Três, dois, um, vai!", "kart-count-" + kart.id);
     return;
   }
   if (navalActive) {
-    const turnName = naval.turn === "child" ? child : parentCall();
+    const turnName = naval.mode === "solo" && naval.turn !== naval.humanRole ? "corujinha" : naval.turn === "child" ? child : parentCall();
     if (naval.status === "playing") tvSpeak("Vez d" + (naval.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "naval-" + naval.id + "-" + (naval.lastAction ? naval.lastAction.at || JSON.stringify(naval.lastAction) : "") + naval.turn);
     const navalSig = "naval:" + JSON.stringify([naval.id, naval.status, naval.turn, naval.shotsChild, naval.shotsParent]);
     if (navalSig === tvRenderSig && document.getElementById("tvNavalCanvas")) return;
@@ -2577,7 +2593,7 @@ function tvRender() {
     return;
   }
   if (cardActive) {
-    const turnName = card.turn === "child" ? child : parentCall();
+    const turnName = card.mode === "solo" && card.turn !== card.humanRole ? "corujinha" : card.turn === "child" ? child : parentCall();
     if (card.status === "playing") tvSpeak("Vez d" + (card.turn === "child" ? "a " + child : parentCall() === "mamãe" ? "a mamãe" : "o papai") + "!", "card-" + card.id + "-" + JSON.stringify(card.lastAction || {}) + card.turn);
     const top = card.top || {};
     const cardSig = "card:" + JSON.stringify([card.id, card.status, card.turn, card.countChild, card.countParent, top, card.currentColor]);
@@ -2587,7 +2603,7 @@ function tvRender() {
       <div class="tv-card-table">
         <div class="tv-card-side">👧 ${esc(child)}<b>${card.countChild} cartas</b></div>
         <div class="tv-card-top" style="background:${esc(card.currentColor || "#ff5d8f")}">${esc(top.label || top.value || "🦉")}</div>
-        <div class="tv-card-side">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
+        <div class="tv-card-side">${card.mode === "solo" ? "🦉 Corujinha" : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}<b>${card.countParent} cartas</b></div>
       </div>
       <p class="tv-foot">As cartas de cada um ficam escondidas no celular. Na televisão, só a mesa! 🃏</p>
       <button type="button" class="tv-full-btn" onclick="tvFullscreen()">⛶ Tela cheia</button>`;
@@ -2601,6 +2617,8 @@ function tvRender() {
     <p class="tv-steps">1. Abra o aplicativo no celular 📱<br>
     2. Toque em <b>Jogar na televisão</b> na Salinha de jogos 🎮<br>
     3. Digite o código <b>${esc(tvCode)}</b> — ${parentCall() === "mamãe" ? "mamãe e filha, cada uma" : "pai e filha, cada um"} no seu celular!</p>
+    ${st.soloRole ? `<p class="tv-foot">🎮 ${st.soloRole === "child" ? esc(child) : parentCall()} vai jogar sozinha contra o computador. Escolha o jogo no celular!</p>` : ""}
+    ${st.waitingRole ? `<p class="tv-foot">💛 A partida sozinha termina primeiro; a próxima é de vocês dois!</p>` : ""}
     <p class="tv-foot">${st.joined.child ? "✅ " + esc(child) + " entrou!" : "Esperando a criança entrar…"} ·
     ${st.joined.parent ? "✅ " + parentCall() + " entrou!" : "Esperando o " + parentCall() + " entrar…"}</p>
     <button type="button" class="tv-lobby-full" onclick="tvFullscreen()">⛶ Abrir em tela cheia</button>
@@ -2626,8 +2644,10 @@ function tvDrawKart(ts) {
   const rankOf = (id) => [...shown].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === id) + 1;
   const child = (tvState.childName || "Exploradora").split(" ")[0];
   const labL = document.getElementById("tvLabelL"), labR = document.getElementById("tvLabelR");
-  if (labL) { const t = "👧 " + child + " · " + rankOf("child") + "º"; if (labL.textContent !== t) labL.textContent = t; }
-  if (labR) { const t = (parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf("parent") + "º"; if (labR.textContent !== t) labR.textContent = t; }
+  const soloLab = kart.mode === "solo";
+  const humanLab = soloLab ? (kart.humanRole || "child") : "child";
+  if (labL) { const t = (humanLab === "child" ? "👧 " + child : parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf(humanLab) + "º"; if (labL.textContent !== t) labL.textContent = t; }
+  if (labR && !soloLab) { const t = (parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai") + " · " + rankOf("parent") + "º"; if (labR.textContent !== t) labR.textContent = t; }
   const mkState = (meId, vp, extra) => {
     const me = shown.find(r => r.id === meId);
     if (!me) return null;
@@ -2641,8 +2661,12 @@ function tvDrawKart(ts) {
       ...(extra || {}),
     };
   };
-  const left = mkState("child", { x: 0, y: 0, w: Math.floor(w / 2), h });
-  const right = mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true }, { skipSim: true });
+  const solo = kart.mode === "solo";
+  const humanId = solo ? (kart.humanRole || "child") : null;
+  const left = solo ? mkState(humanId, { x: 0, y: 0, w, h })
+    : mkState("child", { x: 0, y: 0, w: Math.floor(w / 2), h });
+  const right = solo ? null
+    : mkState("parent", { x: Math.floor(w / 2), y: 0, w: Math.ceil(w / 2), h, keep: true }, { skipSim: true });
   const t0 = performance.now();
   if (left) KR3D.draw(canvas, left);
   if (right) KR3D.draw(canvas, right);

@@ -1761,21 +1761,23 @@ function tvBroadcast() {
   }
 }
 function tvPublicState(room: any): any {
-  const kart = kartMatches.duo;
-  const naval = navalMatches.duo;
-  const card = cardMatches.duo;
+  const slot = room.soloRole ? (room.soloRole === "child" ? "soloChild" : "soloParent") : "duo";
+  const kart = kartMatches[slot];
+  const naval = navalMatches[slot];
+  const card = cardMatches[slot];
   return {
-    code: room.code, joined: room.joined, childName: state.childName || "Exploradora",
+    code: room.code, joined: room.joined, soloRole: room.soloRole || null,
+    waitingRole: room.waitingRole || null, childName: state.childName || "Exploradora",
     soundOn: state.soundOn !== false, voiceEnabled: state.voiceEnabled !== false,
     serverNow: Date.now(),
-    kart: kart ? { id: kart.id, status: kart.status, track: kart.track, startAt: kart.startAt,
+    kart: kart ? { id: kart.id, updatedAt: kart.updatedAt, mode: kart.mode, humanRole: kart.humanRole || null, status: kart.status, track: kart.track, startAt: kart.startAt,
       winner: kart.winner, racers: kart.racers, bananas: kart.bananas || [], lastEvent: kart.lastEvent } : null,
-    naval: naval ? { id: naval.id, status: naval.status, turn: naval.turn, winner: naval.winner,
+    naval: naval ? { id: naval.id, updatedAt: naval.updatedAt, mode: naval.mode, humanRole: naval.humanRole || null, status: naval.status, turn: naval.turn, winner: naval.winner,
       lastAction: naval.lastAction,
       shotsChild: naval.shots.child, shotsParent: naval.shots.parent,
       sunkChild: naval.boards.child.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size),
       sunkParent: naval.boards.parent.ships.filter((sh: any) => sh.hits.length === sh.size).map((sh: any) => sh.size) } : null,
-    card: card ? { id: card.id, status: card.status, turn: card.turn, winner: card.winner,
+    card: card ? { id: card.id, updatedAt: card.updatedAt, mode: card.mode, humanRole: card.humanRole || null, status: card.status, turn: card.turn, winner: card.winner,
       top: cgTop(card), currentColor: card.currentColor, deckCount: card.deck.length,
       countChild: card.hands.child.length, countParent: card.hands.parent.length,
       saidLast: card.saidLast, lastAction: card.lastAction } : null,
@@ -1915,8 +1917,19 @@ const server = Bun.serve({
     if (path === "/api/tv/join" && method === "POST") {
       const room = tvRooms.get(tvNorm(body.code));
       if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
-      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now(); tvSave(); tvBroadcast();
-      return json({ ok: true, code: room.code, joined: room.joined });
+      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now();
+      let waiting = false;
+      if (body.solo) {
+        if (!room.soloRole || room.soloRole === role) room.soloRole = role;
+        else { room.waitingRole = role; waiting = true; }
+      } else if (room.soloRole && room.soloRole !== role) {
+        // Outro entrou durante a partida sozinha: não quebra, espera a próxima.
+        room.waitingRole = role; waiting = true;
+      } else if (room.soloRole === role) {
+        room.soloRole = null; // entrou a dois: sala volta a ser dos dois
+      }
+      tvSave(); tvBroadcast();
+      return json({ ok: true, code: room.code, joined: room.joined, solo: room.soloRole === role, waiting });
     }
     if (path === "/api/me" && method === "GET") return json({ role });
     if (path === "/api/state" && method === "GET") return json({ role, state });
