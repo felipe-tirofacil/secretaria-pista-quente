@@ -341,8 +341,8 @@
 </head>
 <body>
 <div class="corner-btns">
-  <button type="button" class="corner-btn" id="btnAtualizar" aria-label="Atualizar o aplicativo" title="Atualizar o aplicativo" onclick="atualizarApp(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
-  <button type="button" class="corner-btn" id="btnSom" aria-label="Pausar a música" title="Pausar a música" onclick="alternarMusica()"></button>
+  <button type="button" class="corner-btn" id="btnAtualizar" aria-label="Atualizar o aplicativo" title="Atualizar o aplicativo" onclick="maAtualizar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
+  <button type="button" class="corner-btn" id="btnSom" aria-label="Pausar a música" title="Pausar a música" onclick="maSom()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
 </div>
 <div id="loginView" class="login hidden"></div>
 <div id="appView" class="hidden">
@@ -354,6 +354,43 @@
 <div id="modalRoot"></div>
 <div id="photoRoot"></div>
 <div id="toast" role="status"></div>
+<script>
+// Rede de segurança da abertura (19/12/2026): se o script principal
+// falhar ou a abertura travar, nada de tela branca. O botão de
+// atualizar continua funcionando e aparece uma tela de recuperação
+// que recarrega furando o cache, sem apagar progresso nem login.
+window.__maBootOk = false;
+function __maRecarregar() {
+  try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); } catch (e) {}
+  location.replace(location.pathname + "?atualizar=" + Date.now());
+}
+function maAtualizar(btn) {
+  if (window.__maBootOk && typeof atualizarApp === "function") {
+    try { atualizarApp(btn); return; } catch (e) {}
+  }
+  if (btn) btn.classList.add("girando");
+  __maRecarregar();
+}
+function maSom() {
+  if (window.__maBootOk && typeof alternarMusica === "function") {
+    try { alternarMusica(); return; } catch (e) {}
+  }
+}
+setTimeout(function () {
+  if (window.__maBootOk) return;
+  var login = document.getElementById("loginView");
+  var app = document.getElementById("appView");
+  var vazio = (!login || login.classList.contains("hidden") || !login.innerHTML.trim()) &&
+              (!app || app.classList.contains("hidden"));
+  if (!vazio || !login) return;
+  login.classList.remove("hidden");
+  login.innerHTML = '<div style="max-width:420px;margin:12vh auto 0;padding:28px 22px;text-align:center;background:#fff;border-radius:24px;box-shadow:0 10px 30px rgba(90,60,180,.18)">' +
+    '<div style="font-size:64px;line-height:1">🦉</div>' +
+    '<h1 style="font-size:24px;margin:14px 0 8px;color:#3d2c6e">Ops! A aventura tropeçou</h1>' +
+    '<p style="color:#6f6390;font-weight:700;line-height:1.45">Toque no botão para abrir de novo. Suas estrelas, fotos e progresso estão guardados.</p>' +
+    '<button type="button" onclick="__maRecarregar()" style="margin-top:16px;background:#7c4dff;color:#fff;border:0;border-radius:999px;padding:16px 26px;font-size:17px;font-weight:900;cursor:pointer">Abrir minhas aventuras</button></div>';
+}, 7000);
+</script>
 <script>
 "use strict";
 const $ = (s, el) => (el || document).querySelector(s);
@@ -453,6 +490,7 @@ const DAYS = [
     steps:["Desenhe o seu mundo: sua casa, quem você ama e o que gosta.","Cole pedacinhos de papel para enfeitar o desenho.","Escreva ou desenhe o que você aprendeu nesta aventura.","Guarde sua arte num lugar especial!"] },
   gameOfDay:"quiz" },
 ];
+const EN_THEMES = ["Cores", "Animais", "Números", "Comidas", "Corpo", "Natureza", "Cumprimentos"];
 const SPELL = {1:"blue",2:"bird",3:"three",4:"apple",5:"hand",6:"flower",7:"hello"};
 // ---------- Espanhol (mesmo padrão do inglês) ----------
 const ES_DAYS = [
@@ -917,7 +955,8 @@ function temTextoNaoSalvo() {
   return false;
 }
 async function atualizarApp(btn) {
-  if (temTextoNaoSalvo() && !confirm("Você escreveu ou escolheu uma foto que ainda não foi enviada. Atualizar agora vai apagar isso. Quer atualizar mesmo assim?")) return;
+  let __naoSalvo = false; try { __naoSalvo = temTextoNaoSalvo(); } catch {}
+  if (__naoSalvo && !confirm("Você escreveu ou escolheu uma foto que ainda não foi enviada. Atualizar agora vai apagar isso. Quer atualizar mesmo assim?")) return;
   if (btn) { btn.classList.add("girando"); btn.disabled = true; }
   stopMusic();
   try {
@@ -1410,7 +1449,7 @@ function viewCelebrate() {
 }
 
 // ---------- Aprender ----------
-const EN_THEMES = ["Cores", "Animais", "Números", "Comidas", "Corpo", "Natureza", "Cumprimentos"];
+// EN_THEMES é declarado mais acima, antes do bloco das Semanas 2 a 4.
 function pageHead(color, title, sub) {
   const d = dayData(day);
   return `<div class="page-head">
@@ -3000,7 +3039,10 @@ setInterval(() => {
   try {
     await refresh();
     day = S.unlockedDay; resetDayEphemeral(); renderApp();
-  } catch { renderLogin(); }
+  } catch {
+    try { renderLogin(); } catch { /* a rede de segurança mostra a recuperação */ return; }
+  }
+  window.__maBootOk = true;
 })();
 </script>
 </body>
