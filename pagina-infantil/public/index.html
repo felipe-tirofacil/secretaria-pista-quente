@@ -422,9 +422,9 @@
   .kr-chip{background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);border-radius:999px;padding:5px 11px;font-size:14px;line-height:1.15;white-space:nowrap}
   .kr-chip.pos{background:#ffc531;color:#5b3a00;border-color:#fff;font-size:19px;padding:6px 14px}
   .kr-quit{pointer-events:auto;margin-left:auto;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 13px;font-weight:900;font-size:14px;cursor:pointer}
-  .kr-banner{position:absolute;top:calc(102px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92%;background:rgba(10,35,66,.78);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 16px;text-align:center;font-weight:900;font-size:16px;line-height:1.2;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-banner{position:absolute;top:calc(148px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:92%;background:rgba(10,35,66,.78);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:6px 16px;text-align:center;font-weight:900;font-size:16px;line-height:1.2;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   .kr-banner:empty{display:none}
-  .kr-offline{position:absolute;top:calc(148px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
+  .kr-offline{position:absolute;top:calc(192px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
   .kr-controls{position:absolute;left:0;right:0;bottom:calc(10px + env(safe-area-inset-bottom));padding:0 12px;display:flex;justify-content:space-between;align-items:flex-end;pointer-events:none}
   .kr-steer{display:flex;gap:10px;pointer-events:auto}
   .kr-right{display:flex;flex-direction:column;align-items:flex-end;gap:10px;pointer-events:auto}
@@ -434,10 +434,15 @@
   .kr-btn.on{background:#ffc531;color:#5b3a00;border-color:#fff}
   .kr-btn.gas{background:linear-gradient(160deg,rgba(61,214,181,.92),rgba(18,163,127,.92));width:88px;height:88px;font-size:34px}
   .kr-btn.gas.on{background:#ffc531}
-  .kr-btn.small{width:58px;height:58px;font-size:22px}
+  .kr-btn.small{width:56px;height:56px;font-size:21px}
+  .kr-btn.small small{font-size:9px}
   .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:66px;height:66px;font-size:30px}
   .kr-btn.item small{font-size:9px}
   .kr-btn.item:disabled{opacity:.4}
+  .kr-map{position:absolute;top:calc(192px + env(safe-area-inset-top));right:10px;width:86px;height:66px;border-radius:14px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
+  .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
+  .kr-count b{display:block;font-size:118px;line-height:1;color:#fff;text-shadow:0 6px 0 rgba(10,35,66,.45),0 10px 28px rgba(10,35,66,.5)}
+  .kr-count span{display:block;font-weight:900;font-size:19px;color:#fff;text-shadow:0 2px 10px rgba(10,35,66,.7);margin-top:10px}
   .kr-confirm{position:absolute;inset:0;display:grid;place-items:center;background:rgba(10,35,66,.55);z-index:5;padding:20px}
   .kr-confirm .box{background:#fff;border-radius:24px;padding:22px;text-align:center;max-width:340px;width:100%;box-shadow:0 16px 40px rgba(0,0,0,.35)}
   .kr-confirm h3{margin:0 0 14px;color:#33244d}
@@ -1161,7 +1166,7 @@ async function atualizarApp(btn) {
     if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
   } catch {}
   try {
-    const files = ["/", "/avatar3d.js", "/coruja-exploradora.webp", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
+    const files = ["/", "/avatar3d.js", "/kart3d.js", "/coruja-exploradora.webp", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
     await Promise.race([
       Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {}))),
       new Promise((r) => setTimeout(r, 1500)),
@@ -2301,9 +2306,19 @@ function krLobbyButtons() {
   <button class="btn big" style="background:linear-gradient(135deg,#3aa0ff,#2ec4a6)" onclick="krPost('/api/kart/start',{mode:'solo'},'open')">${soloLabel}</button>
   <p class="muted" style="font-weight:700">Sozinha${role === "parent" ? "o" : ""}, você corre contra o Tico 🐱, a Lola 🐰 e o Bento 🐶, três bichinhos do computador que aceleram, fazem curva, pegam item e erram de vez em quando.</p>`;
 }
+let kr3dScriptLoaded = false;
+function krEnsure3D() {
+  if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
+  kr3dScriptLoaded = true;
+  const sc = document.createElement("script");
+  sc.src = "/kart3d.js?v=20261220a";
+  sc.onerror = () => { kr3dScriptLoaded = false; };
+  document.body.appendChild(sc);
+}
 function krRender() {
   const el = $("#krArea");
   if (!el || !kr) return;
+  krEnsure3D();
   const m = kr.match;
   const child = esc((S.childName || "Exploradora").split(" ")[0]);
   if (!m) {
@@ -2386,10 +2401,12 @@ function krRender() {
       <span class="kr-chip pos" id="krPos">🏁 ${krRankOf(role)}º lugar</span>
       <span class="kr-chip" id="krLap">Volta 1 de 3</span>
       <span class="kr-chip" id="krTime">⏱️ 0:00</span>
-      <span class="kr-chip" id="krWho">${m.mode === "solo" ? "🦉 contra os bichinhos" : (kr.opponentOnline ? "🟢 " + esc(cgOppName()) + " na pista" : "⚪ " + esc(cgOppName()) + " fora da pista")}</span>
+      <span class="kr-chip" id="krWho">${m.mode === "solo" ? "🦉 x bichinhos" : (kr.opponentOnline ? "🟢 " + esc(cgOppName()) + " na pista" : "⚪ " + esc(cgOppName()) + " fora da pista")}</span>
       <button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
     </div>
     <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
+    <canvas class="kr-map" id="krMap" width="172" height="132" aria-hidden="true"></canvas>
+    <div class="kr-count" id="krCount" style="display:none"><div><b id="krCountNum">3</b><span>Segure o botão verde para acelerar!</span></div></div>
     <div id="krOffline"></div>
     <div class="kr-controls">
       <div class="kr-steer">
@@ -2443,6 +2460,7 @@ function krInitSim(m) {
 }
 function krStopRace() {
   document.body.classList.remove("kr-racing");
+  if (window.KR3D) { try { KR3D.dispose(); } catch {} }
   if (krRaf) { cancelAnimationFrame(krRaf); krRaf = null; }
   if (krSyncTimer) { clearInterval(krSyncTimer); krSyncTimer = null; }
   krEngineStop();
@@ -2684,12 +2702,93 @@ function krHud() {
     }
   }
 }
-// ----- Desenho da pista (pseudo-3D por trás do kart, estilo clássico) -----
-// Referência visual pedida por Felipe: jogos de kart da geração do
-// Nintendo 64 — pista larga e colorida vindo na direção do jogador,
-// kart grande em primeiro plano, adversários como sprites que crescem
-// ao se aproximar, cenário no horizonte e mapa no canto. Arte toda
-// nossa: praia de Cabo Frio, corujinha, gatinho e bichinhos da casa.
+// ----- Desenho da corrida em 3D de verdade (public/kart3d.js) -----
+// Referência visual pedida por Felipe: padrão de gráfico dos jogos de
+// kart da geração do Nintendo 64 — câmera baixa atrás do kart, pista
+// larga em perspectiva com profundidade e textura, kart modelado
+// grande em primeiro plano com o bichinho sentado, adversários em 3D
+// e cenário de praia com farol no horizonte. Arte toda nossa. O
+// desenho antigo em canvas fica só de reserva se o 3D não carregar.
+function krDraw() {
+  const canvas = $("#krCanvas");
+  if (!canvas || !krSim || !kr || !kr.match) return;
+  const m = kr.match, sim = krSim, me = krMe();
+  if (!me) return;
+  const now = krNow();
+  const steer = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
+  const state = {
+    status: m.status,
+    time: performance.now() / 1000,
+    me: {
+      id: role, name: me.name, emoji: me.emoji, color: me.color,
+      progress: sim.progress, x: sim.x, speed: sim.speed,
+      steer, drifting: sim.driftTime > 0.12,
+      spinning: me.spinUntil > now && (me.spinFrom || 0) <= now,
+      star: me.starUntil > now,
+      turbo: me.turboUntil > now || sim.boostUntil > Date.now(),
+      item: me.item || null,
+    },
+    others: m.racers.filter(r => r.id !== role).map(r => {
+      const cpu = sim.cpus.find(c => c.id === r.id);
+      return {
+        id: r.id, name: r.name, emoji: r.emoji, color: r.color,
+        progress: cpu ? cpu.progress : r.progress,
+        x: cpu ? cpu.x : r.x,
+        speed: cpu ? cpu.speed : (r.speed || 0),
+        spinning: r.spinUntil > now && (r.spinFrom || 0) <= now,
+        star: r.starUntil > now || (cpu && cpu.starUntil > sim.clock),
+        turbo: r.turboUntil > now || (cpu && cpu.turboUntil > sim.clock),
+        item: (cpu ? cpu.item : r.item) || null,
+      };
+    }),
+    bananas: m.bananas || [],
+  };
+  let drew = false;
+  if (window.KR3D) { try { drew = KR3D.draw(canvas, state); } catch { drew = false; } }
+  if (!drew) krDraw2D();
+  krDrawMap(state);
+  const count = $("#krCount");
+  if (count) {
+    if (m.status === "countdown") {
+      const left = Math.ceil((m.startAt - now) / 1000);
+      count.style.display = "grid";
+      const num = $("#krCountNum");
+      if (num) num.textContent = left > 0 ? String(left) : "Vai!";
+    } else count.style.display = "none";
+  }
+}
+function krDrawMap(state) {
+  const cv = $("#krMap");
+  if (!cv) return;
+  const ctx = cv.getContext("2d");
+  const W = cv.width, H = cv.height;
+  ctx.clearRect(0, 0, W, H);
+  const pt = (progress) => {
+    if (window.KR3D && KR3D.mapPoint) {
+      const p = KR3D.mapPoint(progress);
+      return { x: W / 2 + p.x * 0.62, y: H / 2 + p.z * 0.62 };
+    }
+    const t = krFrac(progress) * Math.PI * 2 - Math.PI / 2;
+    return { x: W / 2 + Math.cos(t) * W * 0.4, y: H / 2 + Math.sin(t) * H * 0.38 };
+  };
+  ctx.strokeStyle = "#5b6472"; ctx.lineWidth = 9; ctx.lineJoin = "round";
+  ctx.beginPath();
+  for (let i = 0; i <= 72; i++) {
+    const p = pt(i / 72 * KR_LAP_M);
+    if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+  }
+  ctx.closePath(); ctx.stroke();
+  ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2;
+  ctx.stroke();
+  const dot = (progress, color, r) => {
+    const p = pt(progress);
+    ctx.fillStyle = color;
+    ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  };
+  for (const r of state.others) dot(r.progress, r.color, 7);
+  dot(state.me.progress, state.me.color, 10);
+}
 function krShade(hex, f) {
   const n = parseInt(hex.slice(1), 16);
   const r = Math.min(255, Math.round(((n >> 16) & 255) * f));
@@ -2782,7 +2881,7 @@ function krDrawPalm(ctx, x, y, size, flip) {
   ctx.beginPath(); ctx.arc(size * 0.32, -size * 0.84, size * 0.055, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
-function krDraw() {
+function krDraw2D() {
   const canvas = $("#krCanvas");
   if (!canvas || !krSim || !kr || !kr.match) return;
   const dpr = Math.min(2, window.devicePixelRatio || 1);

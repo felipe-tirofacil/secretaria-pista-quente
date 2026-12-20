@@ -1280,7 +1280,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "cacheado-corrigido-20261220", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "corrida-3d-20261220", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1294,6 +1294,7 @@ const server = Bun.serve({
       "/manifest.webmanifest": "application/manifest+json",
       "/coruja-exploradora.webp": "image/webp",
       "/avatar3d.js": "text/javascript; charset=utf-8",
+      "/kart3d.js": "text/javascript; charset=utf-8",
       "/vendor/three.module.js": "text/javascript; charset=utf-8",
       "/vendor/three.core.js": "text/javascript; charset=utf-8",
     };
