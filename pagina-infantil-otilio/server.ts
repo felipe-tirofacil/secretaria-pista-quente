@@ -325,6 +325,38 @@ const PET_SHOP: Record<string, { coins?: number; stars?: number }> = {
   laco: { coins: 15 }, oculos: { coins: 25 }, chapeu: { coins: 35 },
   bandana: { stars: 15 }, coroa: { coins: 50 }, plaquinha: { stars: 30 },
 };
+// Coreano (matéria de idioma, 20/12/2026): palavras e palavrinha de
+// cada dia para o servidor conferir ouvir, figuras e montagem.
+const KO_DAYS: Record<number, { words: string[]; build: string }> = {
+1: { words: ["안녕", "감사합니다", "네", "아니요"], build: "안녕하세요" },
+2: { words: ["하나", "둘", "셋", "넷"], build: "하나" },
+3: { words: ["빨강", "파랑", "노랑", "초록"], build: "파랑" },
+4: { words: ["강아지", "고양이", "새", "물고기"], build: "고양이" },
+5: { words: ["엄마", "아빠", "언니", "오빠"], build: "엄마" },
+6: { words: ["밥", "물", "우유", "사과"], build: "사과" },
+7: { words: ["학교", "책", "연필", "가방"], build: "학교" },
+8: { words: ["머리", "손", "눈", "발"], build: "머리" },
+9: { words: ["해", "달", "나무", "꽃"], build: "나무" },
+10: { words: ["바다", "파도", "모래", "배"], build: "바다" },
+11: { words: ["집", "문", "창문", "침대"], build: "창문" },
+12: { words: ["옷", "신발", "모자", "드레스"], build: "신발" },
+13: { words: ["바나나", "포도", "딸기", "수박"], build: "바나나" },
+14: { words: ["당근", "감자", "토마토", "오이"], build: "토마토" },
+15: { words: ["자동차", "버스", "자전거", "기차"], build: "자전거" },
+16: { words: ["의사", "선생님", "소방관", "경찰"], build: "선생님" },
+17: { words: ["공원", "시장", "병원", "도서관"], build: "도서관" },
+18: { words: ["비", "구름", "바람", "무지개"], build: "무지개" },
+19: { words: ["기뻐요", "슬퍼요", "좋아요", "사랑해요"], build: "사랑해요" },
+20: { words: ["먹어요", "마셔요", "자요", "놀아요"], build: "놀아요" },
+21: { words: ["공", "인형", "풍선", "연"], build: "풍선" },
+22: { words: ["노래", "춤", "피아노", "북"], build: "피아노" },
+23: { words: ["오늘", "내일", "아침", "밤"], build: "오늘" },
+24: { words: ["다섯", "여섯", "일곱", "여덟"], build: "일곱" },
+25: { words: ["크다", "작다", "빠르다", "느리다"], build: "빠르다" },
+26: { words: ["뭐예요?", "어디예요?", "누구예요?", "왜요?"], build: "뭐예요?" },
+27: { words: ["도와주세요", "괜찮아요", "미안해요", "잘 자요"], build: "도와주세요" },
+28: { words: ["축하해요", "선물", "케이크", "친구"], build: "축하해요" }
+};
 const GAME_TYPES = ["memory", "quiz", "spell", "portugues", "ciencias", "cabofrio"];
 
 // ---------- Estado ----------
@@ -333,6 +365,8 @@ function emptyDay() {
     english: { listen: false, match: false, sentence: false, awarded: false },
     spanish: { listen: false, match: false, sentence: false, awarded: false },
     history: { done: false, attempts: 0 },
+    cityHistory: { done: false, attempts: 0, awarded: false, stars: 0 },
+    korean: { listen: false, match: false, build: false, awarded: false, stars: 0 },
     word: { done: false, sentence: "" },
     home: {} as Record<string, { status: string; photoId: string | null; awarded: boolean; at: string | null }>,
     art: { status: "pending", photoId: null as string | null, awarded: false, at: null as string | null },
@@ -351,7 +385,7 @@ function defaultState(profile: string): any {
     for (const m of missions[d])
       if (!days[d].home[m.id]) days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
   return {
-    version: 1, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true,
+    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: PROFILES[profile].name, unlockedDay: 1, soundOn: true,
     homeMissions: missions, profileId: profile, profileAge: PROFILES[profile].age,
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -386,7 +420,7 @@ function defaultState(profile: string): any {
         history: { correct: 0, attempts: 0 },
         word: { correct: 0, attempts: 0 }, game: { correct: 0, attempts: 0 },
         portugues: { correct: 0, attempts: 0 }, ciencias: { correct: 0, attempts: 0 },
-        cabofrio: { correct: 0, attempts: 0 },
+        cabofrio: { correct: 0, attempts: 0 }, korean: { correct: 0, attempts: 0 },
       },
       difficulties: [] as any[],
     },
@@ -404,6 +438,8 @@ function loadProfile(profile: string, loaded: any): any {
   for (let d = 1; d <= 28; d++) {
     st.days[d] = { ...base.days[d], ...(loaded.days?.[d] || {}) };
     st.days[d].english = { ...base.days[d].english, ...(loaded.days?.[d]?.english || {}) };
+    st.days[d].cityHistory = { ...base.days[d].cityHistory, ...(loaded.days?.[d]?.cityHistory || {}) };
+    st.days[d].korean = { ...base.days[d].korean, ...(loaded.days?.[d]?.korean || {}) };
     st.days[d].spanish = { ...base.days[d].spanish, ...(loaded.days?.[d]?.spanish || {}) };
     st.days[d].home = { ...base.days[d].home, ...(loaded.days?.[d]?.home || {}) };
     st.games[d] = { ...base.games[d], ...(loaded.games?.[d] || {}) };
@@ -420,6 +456,20 @@ function loadProfile(profile: string, loaded: any): any {
   if (!Array.isArray(st.rewards)) st.rewards = base.rewards;
   if (!Array.isArray(st.photos)) st.photos = [];
   if (!Array.isArray(st.rewardRequests)) st.rewardRequests = [];
+  // História da cidade virou matéria (20/12/2026): dia já feito no
+  // joguinho da cidade conta como matéria cumprida, sem estrela
+  // retroativa; os outros entram como missão, sem travar o próximo dia.
+  if (!loaded.historiaCidadeMateria20261220) {
+    for (let d = 1; d <= 28; d++) {
+      if (st.games[d]?.cabofrio && !st.days[d].cityHistory.done) {
+        st.days[d].cityHistory.done = true;
+        st.days[d].cityHistory.awarded = true;
+      }
+    }
+    st.historiaCidadeMateria20261220 = true;
+  }
+  if (typeof st.cityHistoryStars !== "number") st.cityHistoryStars = 5;
+  if (typeof st.koreanStars !== "number") st.koreanStars = 5;
   if (!Array.isArray(st.routineArchive)) st.routineArchive = [];
   // Estado antigo (trava semanal) não tem routineDate: força a virada
   // diária na primeira abertura, para a foto esperando de outro dia ir
@@ -1529,7 +1579,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "correcoes-tres-copias-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "historia-cidade-coreano-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -2118,7 +2168,7 @@ const server = Bun.serve({
     // --- Tentativas (acertos e dificuldades) ---
     if (path === "/api/attempt" && method === "POST") {
       if (!dayUnlocked) return err("Este mundo ainda está fechado.", 403);
-      const area = ["english", "spanish", "history", "word", "game", "portugues", "ciencias", "cabofrio"].includes(body.area) ? body.area : null;
+      const area = ["english", "spanish", "history", "word", "game", "portugues", "ciencias", "cabofrio", "korean"].includes(body.area) ? body.area : null;
       if (!area) return err("Área inválida.");
       noteAttempt(area, Boolean(body.correct), day, String(body.detail || ""));
       save();
@@ -2161,6 +2211,26 @@ const server = Bun.serve({
         noteAttempt("spanish", ok, day, ok ? "" : `Montar a frase em espanhol: ${String(body.sentence || "").slice(0, 60)}`);
         if (!ok) { save(); return json({ ok: true, correct: false, state }); }
         d.spanish.sentence = true;
+      } else if (part === "korean-listen") {
+        const heard: string[] = Array.isArray(body.heard) ? body.heard.map((x: any) => String(x)) : [];
+        if (!KO_DAYS[day].words.every((w) => heard.includes(w))) return err("Ouça as 4 palavras primeiro.");
+        if (!d.korean) d.korean = { listen: false, match: false, build: false, awarded: false, stars: 0 };
+        d.korean.listen = true;
+      } else if (part === "korean-match") {
+        const matches = body.matches || {};
+        const icons = [["👋", "🙏", "✅", "❌"], ["1️⃣", "2️⃣", "3️⃣", "4️⃣"], ["🔴", "🔵", "🟡", "🟢"], ["🐶", "🐱", "🐦", "🐠"], ["👩", "👨", "👧", "👦"], ["🍚", "💧", "🥛", "🍎"], ["🏫", "📚", "✏️", "🎒"], ["🙂", "✋", "👁️", "🦶"], ["☀️", "🌙", "🌳", "🌸"], ["🌊", "🌊", "🏖️", "⛵"], ["🏠", "🚪", "🪟", "🛏️"], ["👕", "👟", "🎩", "👗"], ["🍌", "🍇", "🍓", "🍉"], ["🥕", "🥔", "🍅", "🥒"], ["🚗", "🚌", "🚲", "🚂"], ["👩‍⚕️", "👩‍🏫", "🧑‍🚒", "👮"], ["🌳", "🏪", "🏥", "📚"], ["🌧️", "☁️", "💨", "🌈"], ["😊", "😢", "👍", "💛"], ["🍽️", "🥤", "😴", "🎈"], ["⚽", "🪆", "🎈", "🪁"], ["🎵", "💃", "🎹", "🥁"], ["📅", "🌅", "🌤️", "🌙"], ["5️⃣", "6️⃣", "7️⃣", "8️⃣"], ["🐘", "🐭", "🐆", "🐢"], ["❓", "📍", "🙋", "🤔"], ["🙏", "👍", "💛", "🌙"], ["🎉", "🎁", "🎂", "👭"]];
+        const ok = KO_DAYS[day].words.every((w, i) => matches[w] === icons[day - 1][i]);
+        noteAttempt("korean", ok, day, ok ? "" : "Ligar palavra coreana e figura");
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        if (!d.korean) d.korean = { listen: false, match: false, build: false, awarded: false, stars: 0 };
+        d.korean.match = true;
+      } else if (part === "korean-build") {
+        const built = String(body.built || "").replace(/[? ]/g, "");
+        const ok = built === KO_DAYS[day].build.replace(/[? ]/g, "");
+        noteAttempt("korean", ok, day, ok ? "" : `Montar a palavrinha: ${built.slice(0, 30)}`);
+        if (!ok) { save(); return json({ ok: true, correct: false, state }); }
+        if (!d.korean) d.korean = { listen: false, match: false, build: false, awarded: false, stars: 0 };
+        d.korean.build = true;
       } else if (part === "history") {
         const ok = Number(body.answerIndex) === def.historyCorrect;
         d.history.attempts++;
@@ -2195,12 +2265,36 @@ const server = Bun.serve({
         noteAttempt(["portugues", "ciencias", "cabofrio"].includes(type) ? type : "game", attemptOk, day, attemptOk ? "" : `Jogo ${type}: ${Number(body.score) || 0}/${Number(body.total) || 0}`);
         if (!ok) { save(); return json({ ok: true, correct: false, state }); }
         if (!state.games[day][type]) { state.games[day][type] = true; coins = 10; awardCoins(10); }
+        // História da cidade é matéria: terminar a lição marca a missão
+        // do dia e concede as estrelas da matéria uma única vez por dia,
+        // no valor editável no painel. Não entra no coreDone, então não
+        // trava a liberação do próximo dia às 6h.
+        if (type === "cabofrio") {
+          if (!d.cityHistory) d.cityHistory = { done: false, attempts: 0, awarded: false, stars: 0 };
+          d.cityHistory.attempts++;
+          if (!d.cityHistory.done) d.cityHistory.done = true;
+          if (!d.cityHistory.awarded) {
+            const amount = Math.min(20, Math.max(0, Math.floor(Number(state.cityHistoryStars ?? 5))));
+            d.cityHistory.awarded = true;
+            d.cityHistory.stars = amount;
+            if (amount > 0) { stars += amount; awardStars(amount); }
+          }
+        }
         if (type === def.gameOfDay && !d.gameOfDayAwarded) { d.gameOfDayAwarded = true; stars = 5; awardStars(5); }
       } else return err("Parte inválida.");
 
       // Inglês completo (3 etapas) vale 5 estrelas, uma vez.
       if (part.startsWith("english") && d.english.listen && d.english.match && d.english.sentence && !d.english.awarded) {
         d.english.awarded = true; stars += 5; awardStars(5);
+      }
+      // Coreano completo (ouvir, figuras e palavrinha) vale as estrelas
+      // da matéria uma única vez por dia, no valor do painel. Não entra
+      // no coreDone: não trava a liberação do próximo dia às 6h.
+      if (part.startsWith("korean") && d.korean && d.korean.listen && d.korean.match && d.korean.build && !d.korean.awarded) {
+        const amount = Math.min(20, Math.max(0, Math.floor(Number(state.koreanStars ?? 5))));
+        d.korean.awarded = true;
+        d.korean.stars = amount;
+        if (amount > 0) { stars += amount; awardStars(amount); }
       }
       // Espanhol completo (3 etapas) vale 5 estrelas, uma vez.
       if (part.startsWith("spanish") && d.spanish.listen && d.spanish.match && d.spanish.sentence && !d.spanish.awarded) {
@@ -2440,6 +2534,10 @@ const server = Bun.serve({
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
+        if (body.cityHistoryStars !== undefined)
+          state.cityHistoryStars = Math.min(20, Math.max(0, Math.floor(Number(body.cityHistoryStars) || 0)));
+        if (body.koreanStars !== undefined)
+          state.koreanStars = Math.min(20, Math.max(0, Math.floor(Number(body.koreanStars) || 0)));
         if (body.cardGameStars && typeof body.cardGameStars === "object") {
           const cfg = cgEnsureSettings();
           cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.play) || 0)));
@@ -2520,6 +2618,8 @@ const server = Bun.serve({
       if (path === "/api/parent/reset") {
         if (body.confirm !== "ZERAR") return err('Digite ZERAR para confirmar.');
         for (const photo of state.photos) deletePhotoFile(photo);
+        const keepCityStars = state.cityHistoryStars ?? 5;
+        const keepKoStars = state.koreanStars ?? 5;
         const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
         const keepRefund = state.cacheadoRefund20261220 || null;
         const keepGameStars = ["cardGame", "navalGame", "kartGame"].map((g) => {
@@ -2534,6 +2634,8 @@ const server = Bun.serve({
         state = defaultState(currentProfile);
         states[currentProfile] = state;
         state.childName = keepName;
+        state.cityHistoryStars = keepCityStars;
+        state.koreanStars = keepKoStars;
         state.rewards = keepRewards;
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
