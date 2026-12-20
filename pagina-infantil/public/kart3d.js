@@ -26,14 +26,28 @@
   function onBridge(s) { var f = frac(s); return f > 0.38 && f < 0.47; }
   function onShortcut(s) { var f = frac(s); return f > 0.62 && f < 0.71; }
 
+  // Quatro pistas (20/12/2026), cada uma com tracado proprio: a praia
+  // de sempre, cidade a noite com curvas fechadas entre quarteiroes,
+  // fazenda com subida e descida fortes e floresta bem ondulada.
+  // Ponte e atalho ficam nas mesmas fracoes da volta em todas, para a
+  // jogabilidade (caixinhas, banana, estrela) nao mudar. Arte nossa.
+  var currentTrack = "praia";
+  var TRACK_SHAPE = {
+    praia:    { r: 104, a1: 19, f1: 2, p1: 0.6, a2: 8,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34] },
+    cidade:   { r: 98,  a1: 24, f1: 3, p1: 0.2, a2: 10, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30] },
+    fazenda:  { r: 106, a1: 16, f1: 2, p1: 2.4, a2: 12, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45] },
+    floresta: { r: 100, a1: 21, f1: 3, p1: 1.5, a2: 9,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30] },
+  };
+  function shape() { return TRACK_SHAPE[currentTrack] || TRACK_SHAPE.praia; }
   // Linha central da pista: volta fechada com curvas variadas e sobe e
   // desce suaves. s é o progresso em metros (0 a 600 por volta).
   function centerAt(s) {
+    var sh = shape();
     var t = frac(s) * Math.PI * 2;
-    var R = 104 + 19 * Math.sin(2 * t + 0.6) + 8 * Math.sin(3 * t + 2.0);
+    var R = sh.r + sh.a1 * Math.sin(sh.f1 * t + sh.p1) + sh.a2 * Math.sin(sh.f2 * t + sh.p2);
     var x = Math.cos(t) * R;
-    var z = Math.sin(t) * R * 0.82;
-    var y = 3.1 + 2.1 * Math.sin(2 * t + 1.1) + 1.05 * Math.sin(4 * t + 0.3);
+    var z = Math.sin(t) * R * sh.squash;
+    var y = sh.baseY + sh.y1 * Math.sin(sh.yf1 * t + sh.yp1) + sh.y2 * Math.sin(sh.yf2 * t + sh.yp2);
     if (onBridge(s)) y += 1.6 * Math.sin((frac(s) - 0.38) / 0.09 * Math.PI);
     return { x: x, y: y, z: z };
   }
@@ -48,8 +62,9 @@
     rx /= rl; rz /= rl;
     // Inclinação lateral nas curvas (banking leve).
     var t = frac(s) * Math.PI * 2;
+    var cv = shape().curve;
     var bank = Math.max(-0.17, Math.min(0.17,
-      (Math.sin(t * 2) * 0.72 + Math.sin(t * 5 + 1.3) * 0.34) * 0.115));
+      (Math.sin(t * cv[0]) * cv[1] + Math.sin(t * cv[2] + cv[3]) * cv[4]) * 0.115));
     return { c: c, f: { x: fx, y: fy, z: fz }, r: { x: rx, z: rz }, bank: bank };
   }
   // Posição no mundo de quem está no progresso s, deslocado lateral
@@ -150,13 +165,36 @@
     return function () { v = (v * 16807) % 2147483647; return (v - 1) / 2147483646; };
   }
 
-  function buildWorld(scene) {
-    // Céu em degradê, sol, nuvens, névoa de profundidade.
-    scene.fog = new THREE.Fog(0xbfe6ff, 190, 640);
+  var TRACK_THEMES = {
+    praia:    { fog: 0xbfe6ff, fogNear: 190, fogFar: 640, sky: ["#2f9df0", "#7cccf7", "#cdeffb", "#eaf9ff"],
+      sun: ["rgba(255,246,190,1)", "rgba(255,224,110,.95)", "rgba(255,214,80,0)"], cloud: 0xffffff, cloudOp: 1,
+      sea: "#1298d8", sea2: "#0d84c4", ground: 0xffffff, meadow: 0xffffff, pond: 0x19b5e6, pondEm: 0x0a4a66,
+      shoulder: 0xffffff, bridge: 0xffffff, rail: 0x8a5a36, bg: 0x8fd8ff,
+      hemiSky: 0xcfeaff, hemiGround: 0xf6d488, hemiInt: 1.05, sunInt: 1.9, sunColor: 0xfff2d8 },
+    cidade:   { fog: 0x1b2340, fogNear: 150, fogFar: 560, sky: ["#0b1026", "#1d2a52", "#3a3f74", "#6a5a8c"],
+      sun: ["rgba(255,252,230,1)", "rgba(230,235,255,.9)", "rgba(200,210,255,0)"], cloud: 0x8d99c4, cloudOp: 0.55,
+      sea: "#232a45", sea2: "#1a2038", ground: 0x9aa3b8, meadow: 0x5a6a8a, pond: 0x2a4a8c, pondEm: 0x16264d,
+      shoulder: 0x8d99b0, bridge: 0xb8c4d8, rail: 0x546e7a, bg: 0x141b36,
+      hemiSky: 0x8fa3d8, hemiGround: 0x3a4060, hemiInt: 0.85, sunInt: 1.05, sunColor: 0xdfe8ff },
+    fazenda:  { fog: 0xd8f2c8, fogNear: 190, fogFar: 640, sky: ["#3aa0e8", "#8fd4f7", "#dff5d8", "#f4fbe8"],
+      sun: ["rgba(255,248,200,1)", "rgba(255,228,120,.95)", "rgba(255,214,80,0)"], cloud: 0xffffff, cloudOp: 1,
+      sea: "#7ec850", sea2: "#69b83e", ground: 0xcfe8a8, meadow: 0xffffff, pond: 0x2aa8d8, pondEm: 0x0a4a66,
+      shoulder: 0xd8b078, bridge: 0xffffff, rail: 0x8a5a36, bg: 0xa8e0f0,
+      hemiSky: 0xd8f2ff, hemiGround: 0xb8d888, hemiInt: 1.05, sunInt: 1.9, sunColor: 0xfff2d8 },
+    floresta: { fog: 0xbfe8d8, fogNear: 150, fogFar: 560, sky: ["#2a9d8f", "#7fd8c8", "#d8f7e0", "#f2fbe8"],
+      sun: ["rgba(255,250,200,1)", "rgba(255,236,150,.9)", "rgba(255,230,120,0)"], cloud: 0xeafff2, cloudOp: 0.8,
+      sea: "#2e8c5a", sea2: "#25734a", ground: 0xa8d8a0, meadow: 0xd8f7c8, pond: 0x2ac8d8, pondEm: 0x0a5a66,
+      shoulder: 0xb8d888, bridge: 0xd8b898, rail: 0x6a4a2e, bg: 0x9fe0cc,
+      hemiSky: 0xd8ffe8, hemiGround: 0x7ab86a, hemiInt: 1.0, sunInt: 1.7, sunColor: 0xfff8d8 },
+  };
+  function buildWorld(scene, track) {
+    var TH = TRACK_THEMES[track] || TRACK_THEMES.praia;
+    // Céu em degradê, sol ou lua, nuvens, névoa de profundidade.
+    scene.fog = new THREE.Fog(TH.fog, TH.fogNear, TH.fogFar);
     var skyTex = canvasTex(16, 256, function (ctx, w, h) {
       var gr = ctx.createLinearGradient(0, 0, 0, h);
-      gr.addColorStop(0, "#2f9df0"); gr.addColorStop(0.55, "#7cccf7");
-      gr.addColorStop(0.82, "#cdeffb"); gr.addColorStop(1, "#eaf9ff");
+      gr.addColorStop(0, TH.sky[0]); gr.addColorStop(0.55, TH.sky[1]);
+      gr.addColorStop(0.82, TH.sky[2]); gr.addColorStop(1, TH.sky[3]);
       ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
     });
     var sky = new THREE.Mesh(
@@ -166,16 +204,16 @@
 
     var sunTex = canvasTex(128, 128, function (ctx) {
       var gr = ctx.createRadialGradient(64, 64, 8, 64, 64, 62);
-      gr.addColorStop(0, "rgba(255,246,190,1)");
-      gr.addColorStop(0.35, "rgba(255,224,110,.95)");
-      gr.addColorStop(1, "rgba(255,214,80,0)");
+      gr.addColorStop(0, TH.sun[0]);
+      gr.addColorStop(0.35, TH.sun[1]);
+      gr.addColorStop(1, TH.sun[2]);
       ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
     });
     var sun = new THREE.Sprite(new THREE.SpriteMaterial({ map: sunTex, fog: false, depthWrite: false }));
     sun.position.set(300, 210, -380); sun.scale.set(115, 115, 1);
     scene.add(sun);
 
-    var cloudMat = new THREE.MeshBasicMaterial({ color: 0xffffff });
+    var cloudMat = new THREE.MeshBasicMaterial({ color: TH.cloud, transparent: TH.cloudOp < 1, opacity: TH.cloudOp });
     var clouds = new THREE.Group();
     var rnd = seededRand(12345);
     for (var ci = 0; ci < 16; ci++) {
@@ -200,8 +238,8 @@
 
     // Mar ao redor da ilha, com brilho mexendo.
     var seaTex = canvasTex(256, 256, function (ctx, w, h) {
-      ctx.fillStyle = "#1298d8"; ctx.fillRect(0, 0, w, h);
-      ctx.fillStyle = "#0d84c4";
+      ctx.fillStyle = TH.sea; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = TH.sea2;
       for (var i = 0; i < 40; i++) ctx.fillRect((i * 61) % w, (i * 97) % h, 34, 5);
       ctx.fillStyle = "rgba(255,255,255,.75)";
       for (var j = 0; j < 60; j++) ctx.fillRect((j * 83) % w, (j * 57) % h, 16, 2.5);
@@ -219,7 +257,7 @@
     });
     sandTex.repeat.set(26, 26);
     var island = new THREE.Mesh(new THREE.CircleGeometry(196, 44),
-      lam(0xffffff, { map: sandTex }));
+      lam(TH.ground, { map: sandTex }));
     island.rotation.x = -Math.PI / 2; island.position.y = GROUND_Y;
     island.scale.set(1, 0.86, 1);
     scene.add(island);
@@ -230,7 +268,7 @@
     });
     grassTex.repeat.set(16, 16);
     var meadow = new THREE.Mesh(new THREE.CircleGeometry(96, 36),
-      lam(0xffffff, { map: grassTex }));
+      lam(TH.meadow, { map: grassTex }));
     meadow.rotation.x = -Math.PI / 2; meadow.position.y = GROUND_Y + 0.06;
     meadow.scale.set(1, 0.8, 1);
     scene.add(meadow);
@@ -238,7 +276,7 @@
     // Lagoa azul sob a ponte.
     var bridgeMid = centerAt(LAP * 0.425);
     var pond = new THREE.Mesh(new THREE.CircleGeometry(46, 28),
-      lam(0x19b5e6, { emissive: 0x0a4a66 }));
+      lam(TH.pond, { emissive: TH.pondEm }));
     pond.rotation.x = -Math.PI / 2;
     pond.position.set(bridgeMid.x, GROUND_Y + 0.12, bridgeMid.z);
     pond.scale.set(1.25, 0.8, 1);
@@ -297,7 +335,7 @@
       var sB = side < 0 ? -(ROAD_HALF + 1.6) : ROAD_HALF + 13;
       scene.add(ribbon(sA, sB, {
         followBridge: true, uvScale: 8, dropToGround: true,
-        material: lam(0xffffff, { map: sandTex }),
+        material: lam(TH.shoulder, { map: sandTex }),
       }));
     });
 
@@ -337,9 +375,9 @@
     });
     scene.add(ribbon(-ROAD_HALF * 0.64, ROAD_HALF * 0.64, {
       s0: LAP * 0.372, s1: LAP * 0.478, step: 2, uvScale: 6, yOff: -0.02,
-      material: lam(0xffffff, { map: woodTex }),
+      material: lam(TH.bridge, { map: woodTex }),
     }));
-    var railMat = lam(0x8a5a36);
+    var railMat = lam(TH.rail);
     var postGeo = new THREE.BoxGeometry(0.22, 1.15, 0.22);
     var railPosts = [];
     for (var bs = LAP * 0.378; bs < LAP * 0.474; bs += 4) {
@@ -370,8 +408,11 @@
     }
     addInstances(scene, pillarGeo, lam(0x7c4f2e), pillars);
 
-    var extra = buildScenery(scene, rnd);
-    return { seaTex: seaTex, clouds: clouds, boats: extra.boats, beam: extra.beam, gantryLights: extra.gantryLights };
+    var extra = track === "praia" || !track
+      ? buildScenery(scene, rnd)
+      : buildThemeScenery(scene, rnd, track);
+    return { seaTex: seaTex, clouds: clouds, boats: extra.boats || [], beam: extra.beam || null,
+      gantryLights: extra.gantryLights, spinners: extra.spinners || [], twinkles: extra.twinkles || [] };
   }
 
   function addInstances(scene, geo, mat, items) {
@@ -393,6 +434,608 @@
     if (inst.instanceColor) inst.instanceColor.needsUpdate = true;
     scene.add(inst);
     return inst;
+  }
+
+  // Cenário das pistas novas (cidade, fazenda e floresta): pneus,
+  // cones, placas de seta e pórtico iguais em espírito aos da praia,
+  // com cenário próprio e detalhado dos dois lados. Objetos repetidos
+  // são instanciados para não pesar no celular. Arte toda nossa.
+  function buildCommonScenery(scene, rnd, accent) {
+    var i, s, side, p;
+    var cv = shape().curve;
+    function curveAt(sv) {
+      var t = frac(sv) * Math.PI * 2;
+      return Math.sin(t * cv[0]) * cv[1] + Math.sin(t * cv[2] + cv[3]) * cv[4];
+    }
+    var tireGeo = new THREE.TorusGeometry(0.52, 0.24, 8, 14);
+    tireGeo.rotateX(Math.PI / 2);
+    var tires = [];
+    for (i = 0; i < 90; i++) {
+      s = (i / 90) * LAP + rnd() * 4;
+      var curve = curveAt(s);
+      if (Math.abs(curve) < 0.42 || onBridge(s)) continue;
+      side = curve > 0 ? 1 : -1;
+      p = posAt(s, side * 1.2);
+      tires.push({ x: p.x, y: p.y + 0.26, z: p.z, color: i % 2 ? 0xffffff : accent });
+      tires.push({ x: p.x, y: p.y + 0.74, z: p.z, color: i % 2 ? accent : 0xffffff });
+    }
+    addInstances(scene, tireGeo, lam(0xffffff, { flatShading: true }), tires);
+    var coneGeo = new THREE.ConeGeometry(0.34, 0.85, 10);
+    var cones = [];
+    for (i = 0; i < 44; i++) {
+      s = (i / 44) * LAP + 4;
+      if (onBridge(s)) continue;
+      side = i % 2 ? 1 : -1;
+      p = posAt(s, side * 1.15);
+      cones.push({ x: p.x, y: p.y + 0.42, z: p.z, color: i % 3 ? 0xff7a2e : 0xffc531 });
+    }
+    addInstances(scene, coneGeo, lam(0xffffff, { flatShading: true }), cones);
+    var arrowTex = canvasTex(128, 96, function (ctx, w, h) {
+      ctx.fillStyle = "#ffcf3f"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#20242c"; ctx.lineWidth = 9;
+      ctx.strokeRect(5, 5, w - 10, h - 10);
+      ctx.fillStyle = "#20242c";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.28, h * 0.3); ctx.lineTo(w * 0.62, h * 0.3);
+      ctx.lineTo(w * 0.62, h * 0.16); ctx.lineTo(w * 0.86, h * 0.5);
+      ctx.lineTo(w * 0.62, h * 0.84); ctx.lineTo(w * 0.62, h * 0.7);
+      ctx.lineTo(w * 0.28, h * 0.7); ctx.closePath(); ctx.fill();
+    });
+    var signMat = lam(0xffffff, { map: arrowTex, side: THREE.DoubleSide });
+    for (i = 0; i < 12; i++) {
+      s = (i / 12) * LAP + 14;
+      var cvv = curveAt(s);
+      if (Math.abs(cvv) < 0.35 || onBridge(s)) continue;
+      side = cvv > 0 ? 1 : -1;
+      p = posAt(s, side * 1.34);
+      var sign = new THREE.Group();
+      var board = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.7, 0.14), signMat);
+      board.position.y = 2.3;
+      if (side > 0) board.rotation.y = Math.PI;
+      var post = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 2.4, 6), lam(0x8a93a3));
+      post.position.y = 1.1;
+      sign.add(board); sign.add(post);
+      sign.position.set(p.x, p.y - 0.7, p.z);
+      sign.rotation.y = Math.atan2(p.f.x, p.f.z) + Math.PI;
+      scene.add(sign);
+    }
+    // Pórtico de largada com faixa, bandeirinhas e semáforo.
+    var start = frameAt(0);
+    var gantry = new THREE.Group();
+    var bannerTex = canvasTex(1024, 160, function (ctx, w, h) {
+      var gr = ctx.createLinearGradient(0, 0, w, 0);
+      gr.addColorStop(0, "#7c4dff"); gr.addColorStop(0.5, "#ff5d8f"); gr.addColorStop(1, "#ff8a3d");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      for (var x = 0; x < 32; x++) for (var y = 0; y < 2; y++) {
+        ctx.fillStyle = (x + y) % 2 ? "#20242c" : "#ffffff";
+        ctx.fillRect(x * w / 32, y * 18, w / 32, 18);
+        ctx.fillStyle = (x + y + 1) % 2 ? "#20242c" : "#ffffff";
+        ctx.fillRect(x * w / 32, h - 36 + y * 18, w / 32, 18);
+      }
+      ctx.fillStyle = "#ffffff";
+      ctx.font = "900 74px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("CORRIDA DA CORUJINHA", w / 2, h / 2 + 4);
+    });
+    [-1, 1].forEach(function (sd) {
+      var post2 = new THREE.Mesh(new THREE.CylinderGeometry(0.34, 0.42, 8.6, 10),
+        lam(sd < 0 ? 0xff5d8f : 0x3aa0ff, { flatShading: true }));
+      post2.position.set(sd * (ROAD_HALF + 2.2), 4.3, 0);
+      gantry.add(post2);
+      var ball = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), lam(0xffc531));
+      ball.position.set(sd * (ROAD_HALF + 2.2), 8.9, 0);
+      gantry.add(ball);
+    });
+    var banner = new THREE.Mesh(new THREE.BoxGeometry((ROAD_HALF + 2.2) * 2, 2.4, 0.3),
+      lam(0xffffff, { map: bannerTex }));
+    banner.position.y = 7.7;
+    gantry.add(banner);
+    var flagColors = [0xff5d8f, 0xffc531, 0x2ec4a6, 0x3aa0ff, 0x9b5de5, 0xff7a59];
+    for (i = 0; i < 15; i++) {
+      var flag = new THREE.Mesh(new THREE.ConeGeometry(0.32, 0.8, 4),
+        lam(flagColors[i % flagColors.length], { flatShading: true }));
+      flag.position.set(-ROAD_HALF - 1.6 + i * ((ROAD_HALF + 1.6) * 2 / 14), 6.2, 0);
+      flag.rotation.x = Math.PI;
+      gantry.add(flag);
+    }
+    var lightBox = new THREE.Mesh(new THREE.BoxGeometry(0.85, 2.5, 0.5), lam(0x263238));
+    lightBox.position.set(0, 5.1, 0.35);
+    gantry.add(lightBox);
+    var gantryLights = [];
+    [0xff3b30, 0xffcc00, 0x2ee66b].forEach(function (col, li) {
+      var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10),
+        new THREE.MeshBasicMaterial({ color: 0x3a3f47 }));
+      bulb.position.set(0, 5.85 - li * 0.78, 0.66);
+      bulb.userData.onColor = col;
+      gantry.add(bulb);
+      gantryLights.push(bulb);
+    });
+    gantry.position.set(start.c.x, start.c.y, start.c.z);
+    gantry.rotation.y = Math.atan2(start.f.x, start.f.z);
+    scene.add(gantry);
+    return gantryLights;
+  }
+
+  function textSignTex(text, bg, fg) {
+    var tex = canvasTex(512, 128, function (ctx, w, h) {
+      ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = fg; ctx.lineWidth = 10; ctx.strokeRect(8, 8, w - 16, h - 16);
+      ctx.fillStyle = fg;
+      ctx.font = "900 64px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(text, w / 2, h / 2 + 3);
+    });
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    return tex;
+  }
+
+  function buildThemeScenery(scene, rnd, track) {
+    var accent = track === "cidade" ? 0x7c4dff : track === "fazenda" ? 0xef476f : 0x2ec4a6;
+    var gantryLights = buildCommonScenery(scene, rnd, accent);
+    var spinners = [], twinkles = [];
+    var i, s, side, p;
+    function spot(i2, total, latMin, latMax) {
+      var sv = (i2 / total) * LAP + rnd() * 7;
+      var sd = i2 % 2 ? 1 : -1;
+      return { s: sv, side: sd, p: posAt(sv, sd * (latMin + rnd() * (latMax - latMin))) };
+    }
+    if (track === "cidade") {
+      // Estrelas no céu.
+      var starGeo = new THREE.BufferGeometry();
+      var starPos = [];
+      for (i = 0; i < 420; i++) {
+        var ang = rnd() * Math.PI * 2, el = 0.25 + rnd() * 1.1, dist = 470;
+        starPos.push(Math.cos(ang) * dist * Math.cos(el), Math.sin(el) * dist * 0.62 + 30,
+          Math.sin(ang) * dist * Math.cos(el));
+      }
+      starGeo.setAttribute("position", new THREE.Float32BufferAttribute(starPos, 3));
+      var stars = new THREE.Points(starGeo, new THREE.PointsMaterial({
+        color: 0xffffff, size: 2.2, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.9 }));
+      scene.add(stars);
+      twinkles.push({ mat: stars.material, base: 0.9, amp: 0.25, speed: 1.7 });
+      // Prédios acesos dos dois lados, com janelinhas e telhado.
+      var facadeCols = ["#3a4470", "#4a3a6a", "#2e4a6a", "#5a3a5a", "#33415e"];
+      var facades = facadeCols.map(function (bg, fi) {
+        return canvasTex(128, 256, function (ctx, w, h) {
+          ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+          for (var y = 0; y < 10; y++) for (var x = 0; x < 4; x++) {
+            var lit = ((x * 7 + y * 13 + fi * 5) % 10) < 6;
+            ctx.fillStyle = lit ? (y % 3 ? "#ffd98a" : "#bfe6ff") : "#232a45";
+            ctx.fillRect(12 + x * 28, 14 + y * 24, 17, 14);
+          }
+        });
+      });
+      facades.forEach(function (t) { t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; });
+      var roofMat = lam(0x232a45, { flatShading: true });
+      for (i = 0; i < 64; i++) {
+        var sp = spot(i, 64, 1.85, 3.1);
+        if (onBridge(sp.s) && Math.abs(sp.side) < 2) continue;
+        var bw = 9 + rnd() * 8, bh = 13 + rnd() * 24, bd = 9 + rnd() * 7;
+        var bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd),
+          lam(0xffffff, { map: facades[i % facades.length] }));
+        bld.position.set(sp.p.x, GROUND_Y + bh / 2, sp.p.z);
+        bld.rotation.y = Math.atan2(sp.p.f.x, sp.p.f.z) + (rnd() - 0.5) * 0.35;
+        scene.add(bld);
+        var roof = new THREE.Mesh(new THREE.BoxGeometry(bw + 0.7, 0.8, bd + 0.7), roofMat);
+        roof.position.set(sp.p.x, GROUND_Y + bh + 0.4, sp.p.z);
+        roof.rotation.y = bld.rotation.y;
+        scene.add(roof);
+        if (i % 4 === 0) {
+          var tank = new THREE.Mesh(new THREE.CylinderGeometry(1.3, 1.3, 2.4, 10), lam(0x8a93a3));
+          tank.position.set(sp.p.x + 2, GROUND_Y + bh + 1.9, sp.p.z);
+          scene.add(tank);
+        }
+      }
+      // Postes de luz com brilho, semáforos e placas de lojinha.
+      var poleGeo = new THREE.CylinderGeometry(0.09, 0.13, 5.6, 7);
+      poleGeo.translate(0, 2.8, 0);
+      var lampPoles = [], lampGlow = [];
+      for (i = 0; i < 52; i++) {
+        s = (i / 52) * LAP + 3;
+        if (onBridge(s)) continue;
+        side = i % 2 ? 1 : -1;
+        p = posAt(s, side * 1.28);
+        lampPoles.push({ x: p.x, y: p.y - 0.6, z: p.z });
+        lampGlow.push({ x: p.x - side * p.r.x * 1.1, y: p.y + 4.9, z: p.z - side * p.r.z * 1.1,
+          color: i % 3 ? 0xffd98a : 0xbfe6ff });
+      }
+      addInstances(scene, poleGeo, lam(0x3a4458), lampPoles);
+      addInstances(scene, new THREE.SphereGeometry(0.34, 10, 8),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }), lampGlow);
+      var shopNames = [["PIZZA", "#ef476f"], ["SORVETE", "#3aa0ff"], ["LIVROS", "#2ec4a6"],
+        ["BRINQUEDOS", "#9b5de5"], ["DOCES", "#ff8a3d"], ["FLORES", "#ff5d8f"]];
+      for (i = 0; i < 12; i++) {
+        var ssp = spot(i, 12, 1.55, 1.8);
+        var shop = new THREE.Group();
+        var sbox = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.2, 6),
+          lam([0x4a4470, 0x5a4a6a, 0x3a5a72][i % 3], { flatShading: true }));
+        sbox.position.y = 2.6;
+        shop.add(sbox);
+        var vitrine = new THREE.Mesh(new THREE.BoxGeometry(6.8, 2.4, 0.25),
+          new THREE.MeshBasicMaterial({ color: 0xffe9a8 }));
+        vitrine.position.set(0, 1.7, 3.05);
+        shop.add(vitrine);
+        var signM = new THREE.Mesh(new THREE.BoxGeometry(7.6, 1.7, 0.3),
+          lam(0xffffff, { map: textSignTex(shopNames[i % shopNames.length][0],
+            shopNames[i % shopNames.length][1], "#ffffff") }));
+        signM.position.set(0, 4.6, 3.1);
+        shop.add(signM);
+        var awn = new THREE.Mesh(new THREE.BoxGeometry(7.4, 0.18, 2.2),
+          lam([0xff5d8f, 0xffc531, 0x2ec4a6][i % 3], { flatShading: true }));
+        awn.position.set(0, 3.15, 3.9);
+        awn.rotation.x = 0.42;
+        shop.add(awn);
+        shop.position.set(ssp.p.x, GROUND_Y, ssp.p.z);
+        shop.rotation.y = Math.atan2(-ssp.side * ssp.p.r.x, -ssp.side * ssp.p.r.z);
+        scene.add(shop);
+      }
+      for (i = 0; i < 8; i++) {
+        var tsp = spot(i, 8, 1.3, 1.42);
+        var tl = new THREE.Group();
+        var tpole = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 4.6, 7), lam(0x263238));
+        tpole.position.y = 2.3;
+        tl.add(tpole);
+        var tbox = new THREE.Mesh(new THREE.BoxGeometry(0.62, 1.7, 0.5), lam(0x1c242c));
+        tbox.position.y = 4.9;
+        tl.add(tbox);
+        [0xff3b30, 0xffcc00, 0x2ee66b].forEach(function (col, li) {
+          var bulb = new THREE.Mesh(new THREE.SphereGeometry(0.19, 10, 8),
+            new THREE.MeshBasicMaterial({ color: li === i % 3 ? col : 0x3a3f47 }));
+          bulb.position.set(0, 5.45 - li * 0.55, 0.28);
+          tl.add(bulb);
+        });
+        tl.position.set(tsp.p.x, tsp.p.y - 0.6, tsp.p.z);
+        tl.rotation.y = Math.atan2(-tsp.side * tsp.p.r.x, -tsp.side * tsp.p.r.z);
+        scene.add(tl);
+      }
+      // Faixas de pedestre perto da largada e da ponte.
+      [26, LAP * 0.34, LAP * 0.55, LAP * 0.8].forEach(function (cs) {
+        for (var st = -3; st <= 3; st++) {
+          var cp = posAt(cs, st * 0.24);
+          var stripe = new THREE.Mesh(new THREE.BoxGeometry(1.7, 0.05, 3.4),
+            lam(0xffffff));
+          stripe.position.set(cp.x, cp.y + 0.04, cp.z);
+          stripe.rotation.y = Math.atan2(cp.f.x, cp.f.z);
+          scene.add(stripe);
+        }
+      });
+    } else if (track === "fazenda") {
+      // Morros verdes ao fundo.
+      var hillTex = canvasTex(128, 128, function (ctx, w, h) {
+        ctx.fillStyle = "#4da84c"; ctx.fillRect(0, 0, w, h);
+        speckle(ctx, w, h, ["#3d8c3e", "#63c25e", "#8ed97a"], 800, 3);
+      });
+      var hillMat = lam(0xffffff, { map: hillTex, flatShading: true });
+      [[-360, -210, 150, 62], [375, -150, 165, 70], [340, 255, 145, 58],
+       [-375, 200, 170, 66], [55, -420, 185, 76], [-105, 415, 175, 64]].forEach(function (hs) {
+        var hill = new THREE.Mesh(new THREE.ConeGeometry(hs[2], hs[3], 12), hillMat);
+        hill.position.set(hs[0], GROUND_Y + hs[3] / 2 - 4, hs[1]);
+        scene.add(hill);
+      });
+      // Árvores redondas e pinheiros dos dois lados.
+      var trunkGeo = new THREE.CylinderGeometry(0.24, 0.4, 3.4, 7);
+      trunkGeo.translate(0, 1.7, 0);
+      var trunks = [], canopies = [], pines = [];
+      for (i = 0; i < 84; i++) {
+        var tsp2 = spot(i, 84, 1.5, 3.0);
+        var sc = 0.8 + rnd() * 0.9;
+        trunks.push({ x: tsp2.p.x, y: GROUND_Y, z: tsp2.p.z, scale: sc });
+        if (i % 3 === 0) pines.push({ x: tsp2.p.x, y: GROUND_Y + 5.4 * sc, z: tsp2.p.z, scale: sc,
+          color: [0x2e7d3f, 0x35914a, 0x27703a][i % 3] });
+        else canopies.push({ x: tsp2.p.x, y: GROUND_Y + 4.6 * sc, z: tsp2.p.z, scale: sc,
+          color: [0x57b84c, 0x6cc95e, 0x479e3e, 0x8ed97a][i % 4] });
+      }
+      addInstances(scene, trunkGeo, lam(0x8a5a36, { flatShading: true }), trunks);
+      addInstances(scene, new THREE.SphereGeometry(2.5, 10, 8),
+        lam(0xffffff, { flatShading: true }), canopies);
+      addInstances(scene, new THREE.ConeGeometry(2.1, 5.6, 9),
+        lam(0xffffff, { flatShading: true }), pines);
+      // Cercas de madeira acompanhando a estrada.
+      var fencePostGeo = new THREE.BoxGeometry(0.18, 1.25, 0.18);
+      fencePostGeo.translate(0, 0.62, 0);
+      var fencePosts = [], fenceRails = [];
+      for (i = 0; i < 150; i++) {
+        s = (i / 150) * LAP;
+        if (onBridge(s)) continue;
+        side = i % 2 ? 1 : -1;
+        p = posAt(s, side * 1.38);
+        var yaw = Math.atan2(p.f.x, p.f.z);
+        fencePosts.push({ x: p.x, y: p.y - 0.75, z: p.z, yaw: yaw });
+        fenceRails.push({ x: p.x, y: p.y - 0.18, z: p.z, yaw: yaw });
+        fenceRails.push({ x: p.x, y: p.y - 0.62, z: p.z, yaw: yaw });
+      }
+      addInstances(scene, fencePostGeo, lam(0xa9744f, { flatShading: true }), fencePosts);
+      addInstances(scene, new THREE.BoxGeometry(0.09, 0.14, 8.2),
+        lam(0xb57f56, { flatShading: true }), fenceRails);
+      // Fardos de feno e girassóis.
+      var hayGeo = new THREE.CylinderGeometry(1.05, 1.05, 1.5, 12);
+      hayGeo.rotateZ(Math.PI / 2);
+      var hays = [];
+      for (i = 0; i < 26; i++) {
+        var hsp = spot(i, 26, 1.55, 2.6);
+        hays.push({ x: hsp.p.x, y: GROUND_Y + 1.05, z: hsp.p.z, yaw: rnd() * 3, scale: 0.8 + rnd() * 0.6 });
+      }
+      addInstances(scene, hayGeo, lam(0xe8c95a, { flatShading: true }), hays);
+      var sunStems = [], sunHeads = [];
+      for (i = 0; i < 90; i++) {
+        var usp = spot(i, 90, 1.42, 2.2);
+        sunStems.push({ x: usp.p.x, y: GROUND_Y + 0.8, z: usp.p.z });
+        sunHeads.push({ x: usp.p.x, y: GROUND_Y + 1.75, z: usp.p.z, yaw: rnd() * 3 });
+      }
+      addInstances(scene, new THREE.CylinderGeometry(0.05, 0.07, 1.7, 6), lam(0x3d8c3e), sunStems);
+      addInstances(scene, new THREE.CylinderGeometry(0.42, 0.42, 0.14, 12),
+        lam(0xffc531, { flatShading: true }), sunHeads);
+      // Celeiro vermelho com silo, casinha e moinho girando.
+      var barnAt = posAt(LAP * 0.16, -2.6);
+      var barn = new THREE.Group();
+      var barnBody = new THREE.Mesh(new THREE.BoxGeometry(13, 8, 10), lam(0xc0392b, { flatShading: true }));
+      barnBody.position.y = 4;
+      barn.add(barnBody);
+      var barnRoof = new THREE.Mesh(new THREE.ConeGeometry(9.4, 5, 4), lam(0x7c4f2e, { flatShading: true }));
+      barnRoof.position.y = 10.4;
+      barnRoof.rotation.y = Math.PI / 4;
+      barnRoof.scale.set(1.05, 1, 0.82);
+      barn.add(barnRoof);
+      var barnDoor = new THREE.Mesh(new THREE.BoxGeometry(4.6, 5.4, 0.3),
+        lam(0xffffff, { map: textSignTex("X", "#a93226", "#ffffff") }));
+      barnDoor.position.set(0, 2.7, 5.1);
+      barn.add(barnDoor);
+      var barnSign = new THREE.Mesh(new THREE.BoxGeometry(8.6, 1.9, 0.3),
+        lam(0xffffff, { map: textSignTex("FAZENDA", "#7c4f2e", "#fff3c4") }));
+      barnSign.position.set(0, 7.4, 5.15);
+      barn.add(barnSign);
+      var silo = new THREE.Mesh(new THREE.CylinderGeometry(2.2, 2.2, 12, 14), lam(0xc8d2dc, { flatShading: true }));
+      silo.position.set(9.5, 6, -1);
+      barn.add(silo);
+      var siloTop = new THREE.Mesh(new THREE.SphereGeometry(2.2, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        lam(0xef476f, { flatShading: true }));
+      siloTop.position.set(9.5, 12, -1);
+      barn.add(siloTop);
+      barn.position.set(barnAt.x, GROUND_Y, barnAt.z);
+      barn.rotation.y = Math.atan2(barnAt.r.x, barnAt.r.z);
+      scene.add(barn);
+      var houseAt = posAt(LAP * 0.78, 2.5);
+      var house = new THREE.Group();
+      var houseBody = new THREE.Mesh(new THREE.BoxGeometry(9, 6, 8), lam(0xfff3d8, { flatShading: true }));
+      houseBody.position.y = 3;
+      house.add(houseBody);
+      var houseRoof = new THREE.Mesh(new THREE.ConeGeometry(7.2, 4.2, 4), lam(0xe07a3f, { flatShading: true }));
+      houseRoof.position.y = 8;
+      houseRoof.rotation.y = Math.PI / 4;
+      house.add(houseRoof);
+      [-2.4, 2.4].forEach(function (wx) {
+        var win = new THREE.Mesh(new THREE.BoxGeometry(1.7, 1.7, 0.25),
+          new THREE.MeshBasicMaterial({ color: 0xbfe6ff }));
+        win.position.set(wx, 3.6, 4.05);
+        house.add(win);
+      });
+      var hdoor = new THREE.Mesh(new THREE.BoxGeometry(1.9, 3.4, 0.25), lam(0x8a5a36));
+      hdoor.position.set(0, 1.7, 4.05);
+      house.add(hdoor);
+      house.position.set(houseAt.x, GROUND_Y, houseAt.z);
+      house.rotation.y = Math.atan2(-houseAt.r.x, -houseAt.r.z);
+      scene.add(house);
+      var millAt = posAt(LAP * 0.58, -2.4);
+      var mill = new THREE.Group();
+      var tower = new THREE.Mesh(new THREE.CylinderGeometry(0.35, 1.5, 13, 8), lam(0x9aa7b4, { flatShading: true }));
+      tower.position.y = 6.5;
+      mill.add(tower);
+      var blades = new THREE.Group();
+      for (i = 0; i < 8; i++) {
+        var blade = new THREE.Mesh(new THREE.BoxGeometry(0.55, 4.6, 0.08), lam(0xe8eef4, { flatShading: true }));
+        blade.position.y = 2.5;
+        var holder = new THREE.Group();
+        holder.rotation.z = i * Math.PI / 4;
+        holder.add(blade);
+        blades.add(holder);
+      }
+      var hub = new THREE.Mesh(new THREE.SphereGeometry(0.55, 10, 8), lam(0xef476f));
+      blades.add(hub);
+      blades.position.set(0, 12.6, 1.1);
+      mill.add(blades);
+      spinners.push({ obj: blades, axis: "z", speed: 0.9 });
+      mill.position.set(millAt.x, GROUND_Y, millAt.z);
+      mill.rotation.y = Math.atan2(millAt.r.x, millAt.r.z);
+      scene.add(mill);
+      // Vaquinhas e cavalinhos ao longe, simples e fofos.
+      function farmAnimal(bodyColor, spotColor, isHorse) {
+        var a = new THREE.Group();
+        var bd = new THREE.Mesh(new THREE.SphereGeometry(1.25, 12, 10), lam(bodyColor, { flatShading: true }));
+        bd.scale.set(1.35, 0.95, 0.85);
+        bd.position.y = 1.55;
+        a.add(bd);
+        if (spotColor) [[-0.6, 1.9, 0.75], [0.7, 1.5, -0.8], [0.1, 2.2, 0.4]].forEach(function (sp2) {
+          var patch = new THREE.Mesh(new THREE.SphereGeometry(0.42, 8, 6), lam(spotColor));
+          patch.scale.set(1, 0.8, 0.35);
+          patch.position.set(sp2[0], sp2[1], sp2[2]);
+          a.add(patch);
+        });
+        var hd = new THREE.Mesh(new THREE.SphereGeometry(0.62, 12, 10), lam(bodyColor, { flatShading: true }));
+        hd.scale.set(1.25, 0.9, 0.8);
+        hd.position.set(1.85, isHorse ? 2.5 : 1.95, 0);
+        a.add(hd);
+        var muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.4, 10, 8), lam(0xffc9d4));
+        muzzle.scale.set(1.1, 0.75, 0.9);
+        muzzle.position.set(2.45, isHorse ? 2.3 : 1.75, 0);
+        a.add(muzzle);
+        [-1, 1].forEach(function (sd) {
+          var ear = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.55, 7), lam(bodyColor, { flatShading: true }));
+          ear.position.set(1.6, (isHorse ? 3.15 : 2.55), sd * 0.42);
+          ear.rotation.x = sd * 0.5;
+          a.add(ear);
+          [-0.95, 0.95].forEach(function (lx) {
+            var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.17, 0.15, 1.5, 8), lam(bodyColor));
+            leg.position.set(lx, 0.75, sd * 0.55);
+            a.add(leg);
+          });
+        });
+        if (isHorse) {
+          var mane = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 0.28), lam(0x5a3a22, { flatShading: true }));
+          mane.position.set(1.35, 2.75, 0);
+          mane.rotation.z = -0.5;
+          a.add(mane);
+        }
+        var tail = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.13, 1.3, 7),
+          lam(isHorse ? 0x5a3a22 : bodyColor));
+        tail.position.set(-1.75, 1.7, 0);
+        tail.rotation.z = 0.55;
+        a.add(tail);
+        return a;
+      }
+      for (i = 0; i < 14; i++) {
+        var asp = spot(i, 14, 2.0, 3.4);
+        var animal = i % 3 === 2
+          ? farmAnimal([0xa9744f, 0x8a5a36, 0xd8c8b8][i % 3], null, true)
+          : farmAnimal(0xffffff, [0x3a3a3a, 0xa9744f][i % 2], false);
+        animal.position.set(asp.p.x, GROUND_Y, asp.p.z);
+        animal.rotation.y = rnd() * Math.PI * 2;
+        animal.scale.setScalar(0.95 + rnd() * 0.5);
+        scene.add(animal);
+      }
+    } else {
+      // Floresta encantada: árvores grandes, cogumelos, flores,
+      // cachoeira, túnel de árvores, luzinhas e vaga-lumes.
+      var trunkGeo2 = new THREE.CylinderGeometry(0.5, 0.95, 7.5, 8);
+      trunkGeo2.translate(0, 3.75, 0);
+      var trunks2 = [], canopies2 = [], canopies3 = [];
+      for (i = 0; i < 96; i++) {
+        var fsp = spot(i, 96, 1.55, 3.3);
+        var sc2 = 0.85 + rnd() * 1.15;
+        trunks2.push({ x: fsp.p.x, y: GROUND_Y, z: fsp.p.z, scale: sc2 });
+        canopies2.push({ x: fsp.p.x, y: GROUND_Y + 8.6 * sc2, z: fsp.p.z, scale: sc2,
+          color: [0x2e9d5a, 0x35b56a, 0x27854e, 0x57c98a][i % 4] });
+        canopies3.push({ x: fsp.p.x + (rnd() - 0.5) * 3, y: GROUND_Y + 10.6 * sc2,
+          z: fsp.p.z + (rnd() - 0.5) * 3, scale: sc2 * 0.72,
+          color: [0x7fd8a8, 0x57c98a, 0xa8e8b8][i % 3] });
+      }
+      addInstances(scene, trunkGeo2, lam(0x6a4a2e, { flatShading: true }), trunks2);
+      addInstances(scene, new THREE.SphereGeometry(3.6, 11, 9),
+        lam(0xffffff, { flatShading: true }), canopies2);
+      addInstances(scene, new THREE.SphereGeometry(2.7, 10, 8),
+        lam(0xffffff, { flatShading: true }), canopies3);
+      var mushStems = [], mushCaps = [];
+      for (i = 0; i < 80; i++) {
+        var msp = spot(i, 80, 1.36, 2.4);
+        var ms = 0.6 + rnd() * 1.5;
+        mushStems.push({ x: msp.p.x, y: GROUND_Y + 0.55 * ms, z: msp.p.z, scale: ms });
+        mushCaps.push({ x: msp.p.x, y: GROUND_Y + 1.15 * ms, z: msp.p.z, scale: ms,
+          color: [0xef476f, 0xff8a3d, 0x9b5de5, 0x3aa0ff, 0xff5d8f][i % 5] });
+      }
+      addInstances(scene, new THREE.CylinderGeometry(0.3, 0.42, 1.1, 9), lam(0xfff6e8), mushStems);
+      addInstances(scene, new THREE.SphereGeometry(0.85, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+        lam(0xffffff, { flatShading: true }), mushCaps);
+      var flowerStems = [], flowerHeads = [];
+      for (i = 0; i < 160; i++) {
+        var flsp = spot(i, 160, 1.3, 2.6);
+        flowerStems.push({ x: flsp.p.x, y: GROUND_Y + 0.4, z: flsp.p.z });
+        flowerHeads.push({ x: flsp.p.x, y: GROUND_Y + 0.88, z: flsp.p.z,
+          color: [0xff5d8f, 0xffc531, 0x9b5de5, 0xff8a3d, 0xffffff, 0x6fd3ff][i % 6] });
+      }
+      addInstances(scene, new THREE.CylinderGeometry(0.035, 0.05, 0.85, 5), lam(0x2e9d5a), flowerStems);
+      addInstances(scene, new THREE.SphereGeometry(0.24, 8, 6),
+        lam(0xffffff, { flatShading: true }), flowerHeads);
+      // Cristais brilhantes.
+      var crystals = [];
+      for (i = 0; i < 34; i++) {
+        var csp = spot(i, 34, 1.45, 2.7);
+        crystals.push({ x: csp.p.x, y: GROUND_Y + 0.9, z: csp.p.z, rz: (rnd() - 0.5) * 0.7,
+          scale: 0.7 + rnd() * 1.1, color: [0x6fd3ff, 0xc8a8ff, 0x8affd8][i % 3] });
+      }
+      addInstances(scene, new THREE.ConeGeometry(0.5, 2.1, 6),
+        lam(0xffffff, { flatShading: true, emissive: 0x224455 }), crystals);
+      // Cachoeira caindo da pedra para a lagoa da ponte.
+      var fallAt = posAt(LAP * 0.425, -2.9);
+      var cliff = new THREE.Group();
+      for (i = 0; i < 7; i++) {
+        var rock = new THREE.Mesh(new THREE.SphereGeometry(4.5 - i * 0.35, 9, 7),
+          lam([0x7a8a7a, 0x6a7a6e, 0x8a9a84][i % 3], { flatShading: true }));
+        rock.scale.set(1.25, 0.95, 1);
+        rock.position.set((i % 3 - 1) * 4.4, 3 + Math.floor(i / 3) * 4.6, (i % 2) * 2.5);
+        cliff.add(rock);
+      }
+      var fallTex = canvasTex(128, 256, function (ctx, w, h) {
+        ctx.fillStyle = "rgba(140,225,255,.55)"; ctx.fillRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(255,255,255,.8)";
+        for (var j = 0; j < 26; j++) ctx.fillRect((j * 37) % w, (j * 61) % h, 5, 42);
+      });
+      var fall = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 13.5),
+        new THREE.MeshBasicMaterial({ map: fallTex, transparent: true, opacity: 0.85,
+          side: THREE.DoubleSide, depthWrite: false }));
+      fall.position.set(0, 6.2, 4.6);
+      fall.rotation.x = 0.16;
+      cliff.add(fall);
+      spinners.push({ tex: fallTex, speed: 0.85 });
+      var foam = new THREE.Mesh(new THREE.CircleGeometry(4.6, 18),
+        new THREE.MeshBasicMaterial({ color: 0xeaffff, transparent: true, opacity: 0.75 }));
+      foam.rotation.x = -Math.PI / 2;
+      foam.position.set(0, 0.25, 6.4);
+      cliff.add(foam);
+      cliff.position.set(fallAt.x, GROUND_Y, fallAt.z);
+      cliff.rotation.y = Math.atan2(fallAt.r.x, fallAt.r.z);
+      scene.add(cliff);
+      // Arco-íris ao fundo.
+      [0xff5d8f, 0xffc531, 0x57b84c, 0x3aa0ff].forEach(function (col, ri) {
+        var arc = new THREE.Mesh(new THREE.TorusGeometry(150 - ri * 7, 3.4, 8, 40, Math.PI),
+          new THREE.MeshBasicMaterial({ color: col, transparent: true, opacity: 0.5, fog: false }));
+        arc.position.set(-40, 6, -330);
+        scene.add(arc);
+      });
+      // Túnel de árvores com luzinhas sobre a pista.
+      var archMat = lam(0x6a4a2e, { flatShading: true });
+      var bulbItems = [];
+      for (i = 0; i < 7; i++) {
+        var as = LAP * (0.08 + i * 0.022);
+        var ap = posAt(as, 0);
+        var arch = new THREE.Mesh(new THREE.TorusGeometry(ROAD_HALF + 2.6, 0.55, 8, 22, Math.PI), archMat);
+        arch.position.set(ap.x, ap.y - 0.4, ap.z);
+        arch.rotation.y = Math.atan2(ap.f.x, ap.f.z);
+        scene.add(arch);
+        var canopyTop = new THREE.Mesh(new THREE.SphereGeometry(4.6, 10, 8),
+          lam([0x2e9d5a, 0x35b56a][i % 2], { flatShading: true }));
+        canopyTop.scale.set(1.9, 0.62, 1);
+        canopyTop.position.set(ap.x, ap.y + ROAD_HALF + 2.4, ap.z);
+        canopyTop.rotation.y = arch.rotation.y;
+        scene.add(canopyTop);
+        for (var bi = 0; bi <= 8; bi++) {
+          var ba = bi / 8 * Math.PI;
+          var blat = Math.cos(ba) * (ROAD_HALF + 2.6) / ROAD_HALF;
+          var bp = posAt(as, blat);
+          bulbItems.push({ x: bp.x, y: ap.y - 0.4 + Math.sin(ba) * (ROAD_HALF + 2.6), z: bp.z,
+            color: [0xffd93b, 0xff8ac2, 0x8affd8, 0x9ad8ff][bi % 4] });
+        }
+      }
+      var bulbMesh = addInstances(scene, new THREE.SphereGeometry(0.3, 9, 7),
+        new THREE.MeshBasicMaterial({ color: 0xffffff }), bulbItems);
+      if (bulbMesh) twinkles.push({ mat: bulbMesh.material, base: 1, amp: 0.18, speed: 2.6 });
+      // Vaga-lumes piscando entre as árvores.
+      var flyGeo = new THREE.BufferGeometry();
+      var flyPos = [];
+      for (i = 0; i < 130; i++) {
+        var fsp2 = spot(i, 130, 1.35, 3.0);
+        flyPos.push(fsp2.p.x, GROUND_Y + 1 + rnd() * 4.5, fsp2.p.z);
+      }
+      flyGeo.setAttribute("position", new THREE.Float32BufferAttribute(flyPos, 3));
+      var flies = new THREE.Points(flyGeo, new THREE.PointsMaterial({
+        color: 0xffe66d, size: 0.55, transparent: true, opacity: 0.9, depthWrite: false }));
+      scene.add(flies);
+      twinkles.push({ mat: flies.material, base: 0.85, amp: 0.45, speed: 2.2 });
+      // Placas de madeira nossas na floresta.
+      [["FLORESTA", "#6a4a2e"], ["CACHOEIRA", "#2a7d8f"], ["ATALHO", "#2e9d5a"]].forEach(function (nm, ni) {
+        var nsp = spot(ni * 3 + 1, 11, 1.42, 1.55);
+        var nsign = new THREE.Group();
+        var npost = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 3.2, 7), archMat);
+        npost.position.y = 1.6;
+        nsign.add(npost);
+        var nboard = new THREE.Mesh(new THREE.BoxGeometry(4.6, 1.35, 0.22),
+          lam(0xffffff, { map: textSignTex(nm[0], nm[1], "#fff8e0") }));
+        nboard.position.y = 3.3;
+        nsign.add(nboard);
+        nsign.position.set(nsp.p.x, nsp.p.y - 0.7, nsp.p.z);
+        nsign.rotation.y = Math.atan2(-nsp.side * nsp.p.r.x, -nsp.side * nsp.p.r.z);
+        scene.add(nsign);
+      });
+    }
+    return { gantryLights: gantryLights, spinners: spinners, twinkles: twinkles };
   }
 
   function buildScenery(scene, rnd) {
@@ -822,6 +1465,9 @@
     if (emoji === "🦉") return "coruja";
     if (emoji === "🐰") return "coelha";
     if (emoji === "🐶") return "cachorro";
+    if (emoji === "🐦") return "passarinho";
+    if (emoji === "🐢") return "tartaruga";
+    if (emoji === "🐹") return "hamster";
     return "gato";
   }
   var ANIMAL = {
@@ -829,14 +1475,36 @@
     gato: { fur: 0xf2a65a, belly: 0xfff1dd, outfit: 0x3aa0ff },
     coelha: { fur: 0xf6e7f4, belly: 0xffffff, outfit: 0x9b5de5 },
     cachorro: { fur: 0xc98d5e, belly: 0xf7e3c8, outfit: 0x2ec4a6 },
+    passarinho: { fur: 0x4da3ff, belly: 0xeaf6ff, outfit: 0xffc531 },
+    tartaruga: { fur: 0x7ec850, belly: 0xf7f3c8, outfit: 0x2e9d5a },
+    hamster: { fur: 0xf2c078, belly: 0xfff6e8, outfit: 0xff8a3d },
   };
+  // Boneca do avatar ("Eu mesma") e boneco simples do pai ou da mae:
+  // mesmas cores do avatar 3D dela, para ela se reconhecer no kart.
+  var DOLL_SKINS = [0xffe0bd, 0xf7cfa5, 0xe8b088, 0xc68642, 0x8d5524];
+  var DOLL_HAIR = { castanho: 0x6a4126, preto: 0x2a2320, loiro: 0xf2d06b,
+    ruivo: 0xc65a2e, rosa: 0xff8ac2, azul: 0x4da3ff };
+  var DOLL_OUTFIT = { rosa: 0xff5d8f, roxo: 0x7c4dff, azul: 0x3aa0ff,
+    menta: 0x2ec4a6, coral: 0xff7a59, dourado: 0xf5a623, arcoiris: 0xff5d8f };
+  var DOLL_SHOES = { rosa: 0xff5d8f, branco: 0xffffff, roxo: 0x7c4dff,
+    vermelho: 0xe63946, dourado: 0xf5a623, azul: 0x3aa0ff };
+  var PET_COLORS = { gato: 0xf2a65a, cachorro: 0xc98d5e, coelho: 0xf6e7f4,
+    passarinho: 0x4da3ff, tartaruga: 0x57b84c, hamster: 0xf2c078 };
 
   function buildKart(racer) {
     var color = new THREE.Color(racer.color || "#ff7a59");
     var dark = color.clone().multiplyScalar(0.68);
     var light = color.clone().lerp(new THREE.Color(0xffffff), 0.35);
-    var animal = animalOf(racer.emoji);
-    var skin = ANIMAL[animal];
+    var character = racer.character || animalOf(racer.emoji);
+    var doll = character === "eu" || character === "boneco";
+    var av = racer.avatar || {};
+    var animal = ANIMAL[character] ? character : "gato";
+    var skin = doll
+      ? { fur: DOLL_SKINS[Math.max(0, Math.min(4, av.skin == null ? 1 : av.skin))],
+          belly: DOLL_SKINS[Math.max(0, Math.min(4, av.skin == null ? 1 : av.skin))],
+          outfit: DOLL_OUTFIT[av.outfitColor] || 0xff5d8f }
+      : ANIMAL[animal];
+    if (character === "boneco") skin = { fur: 0xf7cfa5, belly: 0xf7cfa5, outfit: 0x3aa0ff };
     var g = new THREE.Group();
     var body = new THREE.Group();
     g.add(body);
@@ -963,6 +1631,17 @@
     belly.scale.set(0.85, 1, 0.55);
     belly.position.set(0, 0.46, 0.34);
     driver.add(belly);
+    if (doll && character === "eu" && av.outfit !== "macacao") {
+      // Saia do vestido rodando sobre o banco do kart.
+      var skirt = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.85, 16, 1, true),
+        lam(skin.outfit, { flatShading: true, side: THREE.DoubleSide }));
+      skirt.position.y = 0.28;
+      driver.add(skirt);
+      var skirtTrim = new THREE.Mesh(new THREE.TorusGeometry(0.76, 0.06, 8, 20), lam(0xffffff));
+      skirtTrim.rotation.x = Math.PI / 2;
+      skirtTrim.position.y = -0.12;
+      driver.add(skirtTrim);
+    }
     var arms = [];
     [-1, 1].forEach(function (sd) {
       var armPivot = new THREE.Group();
@@ -983,7 +1662,7 @@
       leg.rotation.x = Math.PI / 2 - 0.18;
       driver.add(leg);
       var shoe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.46),
-        lam(0xffffff, { flatShading: true }));
+        lam(doll ? (DOLL_SHOES[av.shoes] || 0xff5d8f) : 0xffffff, { flatShading: true }));
       shoe.position.set(sd * 0.34, 0.02, 0.98);
       driver.add(shoe);
     });
@@ -998,7 +1677,7 @@
     driver.add(head);
     var skull = new THREE.Mesh(new THREE.SphereGeometry(0.56, 16, 14),
       lam(skin.fur, { flatShading: true }));
-    skull.scale.set(animal === "coruja" ? 1.1 : 1, 0.94, 0.94);
+    skull.scale.set(!doll && animal === "coruja" ? 1.1 : 1, 0.94, 0.94);
     head.add(skull);
     // Rostinho (aparece quando ultrapassa e olha para trás nas curvas).
     var face = new THREE.Mesh(new THREE.SphereGeometry(0.44, 14, 12), lam(skin.belly));
@@ -1019,11 +1698,161 @@
       head.add(cheek);
     });
     var nose = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8),
-      lam(animal === "coruja" ? 0xffa726 : 0xe56b8c));
+      lam(doll ? 0xe8a088 : animal === "coruja" || animal === "passarinho" ? 0xffa726 : 0xe56b8c));
     nose.scale.set(1.15, 0.75, 0.7);
     nose.position.set(0, -0.08, 0.56);
     head.add(nose);
-    if (animal === "coruja") {
+    if (doll) {
+      // Cabelo da boneca visto de tras (a camera fica atras do kart):
+      // volume cobrindo topo, laterais e costas ate a nuca, igual ao
+      // avatar dela. Trocar cabelo ou roupa no avatar muda aqui.
+      var hairColor = character === "boneco" ? 0x4a3220 : (DOLL_HAIR[av.hairColor] || 0x6a4126);
+      var hairMat = lam(hairColor, { flatShading: true });
+      var hairStyle = character === "boneco" ? "curto" : (av.hair || "solto");
+      var cap = new THREE.Mesh(new THREE.SphereGeometry(0.6, 16, 12, 0, Math.PI * 2, 0, Math.PI * 0.62), hairMat);
+      cap.position.set(0, 0.1, -0.06);
+      cap.rotation.x = -0.35;
+      head.add(cap);
+      if (hairStyle === "cacheado") {
+        // Cachos em camadas: topo, laterais e costas com volume.
+        for (var ci2 = 0; ci2 < 26; ci2++) {
+          var ca = ci2 / 26 * Math.PI * 2;
+          var cy = 0.42 - (ci2 % 3) * 0.3;
+          if (Math.sin(ca) > 0.72 && cy < 0.15) continue; // nao cobre o rosto
+          var curl = new THREE.Mesh(new THREE.SphereGeometry(0.21, 9, 7), hairMat);
+          curl.position.set(Math.cos(ca) * 0.52, cy, Math.sin(ca) * 0.52 - 0.05);
+          head.add(curl);
+        }
+        for (var cj = 0; cj < 9; cj++) {
+          var backCurl = new THREE.Mesh(new THREE.SphereGeometry(0.23, 9, 7), hairMat);
+          backCurl.position.set((cj % 3 - 1) * 0.34, -0.18 - Math.floor(cj / 3) * 0.3, -0.5);
+          head.add(backCurl);
+        }
+      } else if (hairStyle === "coque") {
+        var bun = new THREE.Mesh(new THREE.SphereGeometry(0.3, 12, 10), hairMat);
+        bun.position.set(0, 0.68, -0.28);
+        head.add(bun);
+        var backHair = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), hairMat);
+        backHair.scale.set(0.98, 0.95, 0.55);
+        backHair.position.set(0, -0.05, -0.34);
+        head.add(backHair);
+      } else if (hairStyle === "trancinhas") {
+        var backHair2 = new THREE.Mesh(new THREE.SphereGeometry(0.56, 14, 10), hairMat);
+        backHair2.scale.set(0.98, 0.9, 0.55);
+        backHair2.position.set(0, -0.02, -0.34);
+        head.add(backHair2);
+        [-1, 1].forEach(function (sd) {
+          for (var bi2 = 0; bi2 < 4; bi2++) {
+            var bead = new THREE.Mesh(new THREE.SphereGeometry(0.17 - bi2 * 0.015, 9, 7), hairMat);
+            bead.position.set(sd * (0.58 + bi2 * 0.05), -0.15 - bi2 * 0.3, -0.18 - bi2 * 0.05);
+            head.add(bead);
+          }
+          var tie = new THREE.Mesh(new THREE.SphereGeometry(0.11, 8, 6), lam(0xff5d8f));
+          tie.position.set(sd * 0.76, -1.32, -0.4);
+          head.add(tie);
+        });
+      } else if (hairStyle === "solto") {
+        var backPanel = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.5, 0.34), hairMat);
+        backPanel.position.set(0, -0.55, -0.5);
+        backPanel.rotation.x = 0.1;
+        head.add(backPanel);
+        [-1, 1].forEach(function (sd) {
+          var sidePanel = new THREE.Mesh(new THREE.BoxGeometry(0.26, 1.15, 0.62), hairMat);
+          sidePanel.position.set(sd * 0.55, -0.4, -0.12);
+          head.add(sidePanel);
+        });
+      }
+      // Acessorio que ela escolheu no avatar.
+      var acc = character === "eu" ? (av.accessory || "") : "";
+      if (acc === "laco") {
+        var bow2 = new THREE.Group();
+        [-1, 1].forEach(function (sd) {
+          var loop2 = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 8), lam(0xff5d8f));
+          loop2.position.x = sd * 0.21;
+          loop2.rotation.z = sd * Math.PI / 2;
+          bow2.add(loop2);
+        });
+        bow2.add(new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), lam(0xffc531)));
+        bow2.position.set(0.36, 0.62, 0.1);
+        head.add(bow2);
+      } else if (acc === "tiara" || acc === "coroa") {
+        var band = new THREE.Mesh(new THREE.TorusGeometry(0.5, 0.07, 8, 20, Math.PI),
+          lam(0xffc531, { flatShading: true }));
+        band.position.set(0, 0.28, 0.08);
+        band.rotation.z = 0;
+        head.add(band);
+        if (acc === "coroa") [-0.35, 0, 0.35].forEach(function (cx) {
+          var spike = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.42, 7), lam(0xffc531, { flatShading: true }));
+          spike.position.set(cx, 0.82, 0.08);
+          head.add(spike);
+        });
+      } else if (acc === "chapeu") {
+        var brim2 = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 0.9, 0.09, 18), lam(0xff8ac2));
+        brim2.position.y = 0.42;
+        head.add(brim2);
+        var top = new THREE.Mesh(new THREE.CylinderGeometry(0.46, 0.52, 0.5, 16), lam(0xff5d8f));
+        top.position.y = 0.68;
+        head.add(top);
+      } else if (acc === "oculos") {
+        [-1, 1].forEach(function (sd) {
+          var ring = new THREE.Mesh(new THREE.TorusGeometry(0.2, 0.045, 8, 18), lam(0x7c4dff));
+          ring.position.set(sd * 0.22, 0.1, 0.56);
+          head.add(ring);
+        });
+      } else if (acc === "fones") {
+        var fband = new THREE.Mesh(new THREE.TorusGeometry(0.6, 0.07, 8, 20, Math.PI), lam(0x37474f));
+        fband.position.y = 0.12;
+        head.add(fband);
+        [-1, 1].forEach(function (sd) {
+          var cup = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.16, 14), lam(0xff5d8f));
+          cup.rotation.z = Math.PI / 2;
+          cup.position.set(sd * 0.6, 0.02, 0);
+          head.add(cup);
+        });
+      } else if (acc === "varinha") {
+        var wand = new THREE.Group();
+        var stick = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.045, 0.95, 7), lam(0xffc531));
+        wand.add(stick);
+        var wstar = new THREE.Mesh(new THREE.OctahedronGeometry(0.2),
+          lam(0xffe66d, { emissive: 0x997700, flatShading: true }));
+        wstar.scale.set(1, 1.25, 0.45);
+        wstar.position.y = 0.62;
+        wand.add(wstar);
+        wand.position.set(0.42, 0.75, 0.95);
+        wand.rotation.z = -0.5;
+        driver.add(wand);
+      }
+      if (character === "eu" && av.pet && PET_COLORS[av.pet]) {
+        // Bichinho companheiro dela, sentadinho atras no kart.
+        var pet = new THREE.Group();
+        var petColor = PET_COLORS[av.pet];
+        var petBody = new THREE.Mesh(new THREE.SphereGeometry(0.3, 11, 9), lam(petColor, { flatShading: true }));
+        petBody.scale.set(1, 0.95, 1.1);
+        pet.add(petBody);
+        var petHead = new THREE.Mesh(new THREE.SphereGeometry(0.26, 11, 9), lam(petColor, { flatShading: true }));
+        petHead.position.set(0, 0.42, 0.16);
+        pet.add(petHead);
+        [-1, 1].forEach(function (sd) {
+          var petEar = new THREE.Mesh(
+            av.pet === "coelho" ? new THREE.CapsuleGeometry(0.08, 0.3, 4, 8)
+              : new THREE.ConeGeometry(0.11, 0.26, 7),
+            lam(petColor, { flatShading: true }));
+          petEar.position.set(sd * 0.15, av.pet === "coelho" ? 0.82 : 0.68, 0.12);
+          pet.add(petEar);
+          var petEye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), lam(0x20242c));
+          petEye.position.set(sd * 0.1, 0.46, 0.4);
+          pet.add(petEye);
+        });
+        if (av.pet === "tartaruga") {
+          var shellTop = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2),
+            lam(0x2e7d3f, { flatShading: true }));
+          shellTop.position.y = 0.08;
+          pet.add(shellTop);
+        }
+        pet.position.set(-0.62, 0.32, -0.78);
+        driver.add(pet);
+      }
+    } else if (animal === "coruja") {
       [-1, 1].forEach(function (sd) {
         var tuft = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.38, 8),
           lam(skin.fur, { flatShading: true }));
@@ -1078,6 +1907,71 @@
       var puffTail = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), lam(0xffffff));
       puffTail.position.set(0, 0.22, -0.62);
       driver.add(puffTail);
+    } else if (animal === "passarinho") {
+      var beak = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.5, 9), lam(0xffa726, { flatShading: true }));
+      beak.rotation.x = Math.PI / 2;
+      beak.position.set(0, -0.1, 0.72);
+      head.add(beak);
+      [-0.22, 0, 0.22].forEach(function (cx, ci3) {
+        var crest = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.55, 7), lam(0xff5d8f, { flatShading: true }));
+        crest.position.set(cx, 0.62, -0.05);
+        crest.rotation.z = -cx * 1.4;
+        crest.rotation.x = -0.3;
+        head.add(crest);
+      });
+      [-1, 1].forEach(function (sd) {
+        var wing2 = new THREE.Mesh(new THREE.SphereGeometry(0.36, 10, 8), lam(0x2f7fd0, { flatShading: true }));
+        wing2.scale.set(0.38, 1.15, 0.85);
+        wing2.position.set(sd * 0.57, 0.5, -0.1);
+        driver.add(wing2);
+      });
+      [-0.3, 0, 0.3].forEach(function (tx) {
+        var feather = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.07, 0.85), lam(0x2f7fd0, { flatShading: true }));
+        feather.position.set(tx, 0.32, -0.85);
+        feather.rotation.x = -0.45;
+        feather.rotation.y = tx * 0.8;
+        driver.add(feather);
+      });
+    } else if (animal === "tartaruga") {
+      var shellBack = new THREE.Mesh(new THREE.SphereGeometry(0.68, 14, 10, 0, Math.PI * 2, 0, Math.PI / 2),
+        lam(0x2e7d3f, { flatShading: true }));
+      shellBack.scale.set(1, 1.05, 0.9);
+      shellBack.position.set(0, 0.42, -0.3);
+      shellBack.rotation.x = -0.5;
+      driver.add(shellBack);
+      [[0, 1.02, -0.52], [-0.34, 0.82, -0.62], [0.34, 0.82, -0.62], [0, 0.6, -0.78]].forEach(function (sp3) {
+        var patch2 = new THREE.Mesh(new THREE.SphereGeometry(0.2, 9, 7), lam(0x57b84c));
+        patch2.scale.set(1, 0.55, 1);
+        patch2.position.set(sp3[0], sp3[1], sp3[2]);
+        driver.add(patch2);
+      });
+      var leaf = new THREE.Mesh(new THREE.SphereGeometry(0.24, 9, 7), lam(0x57b84c, { flatShading: true }));
+      leaf.scale.set(1.3, 0.3, 0.8);
+      leaf.position.set(0.18, 0.58, 0.05);
+      leaf.rotation.z = -0.4;
+      head.add(leaf);
+    } else if (animal === "hamster") {
+      [-1, 1].forEach(function (sd) {
+        var earH = new THREE.Mesh(new THREE.SphereGeometry(0.22, 10, 8), lam(skin.fur, { flatShading: true }));
+        earH.scale.set(1, 1, 0.55);
+        earH.position.set(sd * 0.4, 0.48, 0);
+        head.add(earH);
+        var innerH = new THREE.Mesh(new THREE.SphereGeometry(0.12, 8, 6), lam(0xffb3c6));
+        innerH.scale.set(1, 1, 0.4);
+        innerH.position.set(sd * 0.4, 0.48, 0.12);
+        head.add(innerH);
+        var pouch = new THREE.Mesh(new THREE.SphereGeometry(0.24, 10, 8), lam(skin.belly));
+        pouch.scale.set(1, 0.85, 0.7);
+        pouch.position.set(sd * 0.42, -0.26, 0.36);
+        head.add(pouch);
+      });
+      var tooth = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.18, 0.06), lam(0xffffff));
+      tooth.position.set(0, -0.34, 0.56);
+      head.add(tooth);
+      var seed = new THREE.Mesh(new THREE.SphereGeometry(0.16, 9, 7), lam(0x8a5a36, { flatShading: true }));
+      seed.scale.set(0.75, 1.15, 0.75);
+      seed.position.set(0.3, 0.98, -0.5);
+      driver.add(seed);
     } else {
       [-1, 1].forEach(function (sd) {
         var ear = new THREE.Mesh(new THREE.CapsuleGeometry(0.17, 0.5, 4, 10),
@@ -1258,22 +2152,25 @@
 
   // ---------- Cena da corrida ----------
   var view = null;
-  function ensureView(canvas) {
-    if (view && view.canvas === canvas) return view;
+  function ensureView(canvas, track) {
+    track = TRACK_SHAPE[track] ? track : "praia";
+    if (view && view.canvas === canvas && view.track === track) return view;
+    currentTrack = track;
     disposeView();
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true });
     renderer.setPixelRatio(Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x8fd8ff);
+    var TH = TRACK_THEMES[track];
+    scene.background = new THREE.Color(TH.bg);
     var camera = new THREE.PerspectiveCamera(67, 0.6, 0.1, 900);
-    scene.add(new THREE.HemisphereLight(0xcfeaff, 0xf6d488, 1.05));
-    var sunLight = new THREE.DirectionalLight(0xfff2d8, 1.9);
+    scene.add(new THREE.HemisphereLight(TH.hemiSky, TH.hemiGround, TH.hemiInt));
+    var sunLight = new THREE.DirectionalLight(TH.sunColor, TH.sunInt);
     sunLight.position.set(120, 180, -80);
     scene.add(sunLight);
-    var world = buildWorld(scene);
+    var world = buildWorld(scene, track);
     view = {
-      canvas: canvas, renderer: renderer, scene: scene, camera: camera,
+      canvas: canvas, track: track, renderer: renderer, scene: scene, camera: camera,
       world: world, karts: {}, boxes: [], bananas: [], held: {},
       camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0,
     };
@@ -1291,6 +2188,10 @@
     view.shell.visible = false;
     view.shell.scale.setScalar(1.5);
     scene.add(view.shell);
+    // Banana tacada voando em arco (ou soltinha para trás).
+    view.flyBanana = buildBanana();
+    view.flyBanana.visible = false;
+    scene.add(view.flyBanana);
     for (var j = 0; j < 10; j++) {
       var ban = buildBanana();
       ban.visible = false;
@@ -1332,6 +2233,15 @@
 
   function kartFor(racer, isMe) {
     var entry = view.karts[racer.id];
+    var key = (racer.character || "") + "|" + (racer.color || "") + "|" +
+      (racer.avatar ? JSON.stringify(racer.avatar) : "");
+    if (entry && entry.key !== key) {
+      view.scene.remove(entry.built.group);
+      view.scene.remove(entry.built.shadow);
+      if (entry.label) view.scene.remove(entry.label);
+      delete view.karts[racer.id];
+      entry = null;
+    }
     if (!entry) {
       var built = buildKart(racer);
       view.scene.add(built.group);
@@ -1341,7 +2251,7 @@
         label = nameSprite(String(racer.name || "").split(",")[0], racer.color);
         view.scene.add(label);
       }
-      entry = { built: built, label: label, wheelAngle: 0, smoothX: racer.x, smoothP: racer.progress };
+      entry = { built: built, label: label, key: key, wheelAngle: 0, smoothX: racer.x, smoothP: racer.progress };
       view.karts[racer.id] = entry;
     }
     return entry;
@@ -1465,7 +2375,7 @@
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
     if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas);
+    var v = ensureView(canvas, state.track);
     var w = canvas.clientWidth || 390, h = canvas.clientHeight || 700;
     if (canvas.width !== Math.round(w * v.renderer.getPixelRatio()) ||
         canvas.height !== Math.round(h * v.renderer.getPixelRatio())) {
@@ -1521,13 +2431,25 @@
         box.group.visible = bp - me.progress > -25 && bp - me.progress < 280;
       });
     });
-    // Casquinha que eu lancei, girando e quicando à frente.
+    // Casquinha que eu lancei, girando e quicando para frente ou para trás.
     if (state.shellT != null && state.shellT < 1.6 && v.shell) {
-      var sp2 = posAt(me.progress + 4 + state.shellT * 46, me.x * 0.7);
+      var shellSign = state.shellDir === "back" ? -1 : 1;
+      var sp2 = posAt(me.progress + shellSign * (4 + state.shellT * 46), me.x * 0.7);
       v.shell.visible = true;
       v.shell.position.set(sp2.x, sp2.y + 0.55 + Math.abs(Math.sin(state.shellT * 9)) * 0.35, sp2.z);
       v.shell.rotation.y = time * 16;
     } else if (v.shell) v.shell.visible = false;
+    // Banana que eu taquei: voa em arco por cima do kart e cai à
+    // frente; soltinha para trás, cai logo atrás com um pulinho.
+    if (state.bananaT != null && state.bananaT < 0.85 && v.flyBanana) {
+      var bSign = state.bananaDir === "front" ? 1 : -1;
+      var bDist = state.bananaDir === "front" ? 4 + state.bananaT * 40 : 2 + state.bananaT * 7;
+      var bp2 = posAt(me.progress + bSign * bDist, me.x);
+      v.flyBanana.visible = true;
+      v.flyBanana.position.set(bp2.x, bp2.y + 0.4 + Math.sin(Math.min(1, state.bananaT / 0.85) * Math.PI) * (state.bananaDir === "front" ? 3.2 : 1.1), bp2.z);
+      v.flyBanana.rotation.y = time * 14;
+      v.flyBanana.rotation.x = time * 9;
+    } else if (v.flyBanana) v.flyBanana.visible = false;
     // Bananas deixadas na pista.
     v.bananas.forEach(function (ban, i) {
       var b = state.bananas[i];
@@ -1582,6 +2504,13 @@
     v.world.seaTex.offset.x = (time * 0.008) % 1;
     v.world.seaTex.offset.y = (time * 0.005) % 1;
     v.world.clouds.rotation.y = time * 0.004;
+    (v.world.spinners || []).forEach(function (sp) {
+      if (sp.obj) sp.obj.rotation[sp.axis || "z"] = time * sp.speed;
+      if (sp.tex) sp.tex.offset.y = -(time * sp.speed) % 1;
+    });
+    (v.world.twinkles || []).forEach(function (tw) {
+      tw.mat.opacity = Math.max(0.15, tw.base + Math.sin(time * tw.speed) * tw.amp);
+    });
     if (v.world.boats) v.world.boats.forEach(function (boat) {
       boat.position.y = SEA_Y + 0.25 + Math.sin(time * 1.1 + boat.userData.phase) * 0.32;
       boat.rotation.z = Math.sin(time * 0.9 + boat.userData.phase) * 0.05;

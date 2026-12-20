@@ -376,7 +376,7 @@ function defaultState(): any {
     games[d] = { memory: false, quiz: false, spell: false, portugues: false, ciencias: false, cabofrio: false };
   }
   return {
-    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: "", unlockedDay: 1, soundOn: true,
+    version: 1, cityHistoryStars: 5, koreanStars: 5, childName: "", unlockedDay: 1, soundOn: true, musicChoice: "caixinha",
     homeMissions: JSON.parse(JSON.stringify(HOME_DEFAULTS)),
     stars: 0, totalStarsEarned: 0, coins: 0, totalCoinsEarned: 0,
     avatar: { skin: 1, hair: 0, hairColor: 0, outfit: 0, accessory: "", owned: [] as string[] },
@@ -962,18 +962,8 @@ function cgFinish(m: any, winner: string | null, reason: string) {
     if (m.mode === "solo") {
       if (m.humanRole === "child" && winner === "child") cfg.soloWinsChild++;
     } else if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
-    // Estrelas uma vez por dia, mesmo teto nos dois modos. Pai jogando
-    // sozinho nunca mexe nas estrelas dela.
-    const childPlayed = m.mode !== "solo" || m.humanRole === "child";
-    const today = dateKeySP();
-    if (childPlayed && !state.blocked && cfg.lastAwardDate !== today) {
-      const play = m.mode === "solo" ? cfg.soloPlayStars : cfg.playStars;
-      const win = winner === "child" ? (m.mode === "solo" ? cfg.soloWinStars : cfg.winStars) : 0;
-      const amount = play + win;
-      cfg.lastAwardDate = today;
-      m.starsAwarded = { date: today, amount, play, win, mode: m.mode || "duo" };
-      if (amount > 0) awardStars(amount);
-    }
+    // Jogo nao da estrela nem moeda (decisao de Felipe em 20/12/2026:
+    // "o jogo em si ja e a recompensa"). Estrela ja ganha fica no saldo.
   }
   save();
 }
@@ -1236,16 +1226,8 @@ function bnFinish(m: any, winner: string | null, reason: string) {
     if (m.mode === "solo") {
       if (m.humanRole === "child" && winner === "child") cfg.soloWinsChild++;
     } else if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
-    const childPlayed = m.mode !== "solo" || m.humanRole === "child";
-    const today = dateKeySP();
-    if (childPlayed && !state.blocked && cfg.lastAwardDate !== today) {
-      const play = m.mode === "solo" ? cfg.soloPlayStars : cfg.playStars;
-      const win = winner === "child" ? (m.mode === "solo" ? cfg.soloWinStars : cfg.winStars) : 0;
-      const amount = play + win;
-      cfg.lastAwardDate = today;
-      m.starsAwarded = { date: today, amount, play, win, mode: m.mode || "duo" };
-      if (amount > 0) awardStars(amount);
-    }
+    // Jogo nao da estrela nem moeda (decisao de Felipe em 20/12/2026:
+    // "o jogo em si ja e a recompensa"). Estrela ja ganha fica no saldo.
   }
   save();
 }
@@ -1379,6 +1361,84 @@ const KR_CPUS = [
   { id: "cpu2", name: "Lola, a coelhinha", emoji: "🐰", color: "#ff5d8f" },
   { id: "cpu3", name: "Bento, o cachorrinho", emoji: "🐶", color: "#2ec4a6" },
 ];
+// Personagens e pistas escolhiveis antes de largar (20/12/2026).
+// Escolher e gratis, fica guardado e pode trocar toda corrida. A
+// crianca pode ser "eu" (a boneca do avatar dela); o pai ou a mae
+// escolhe entre os bichinhos e o boneco simples, sem usar o avatar dela.
+const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta"];
+const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string }> = {
+  coruja: { emoji: "🦉", name: "Corujinha", color: "#ff7a59" },
+  gato: { emoji: "🐱", name: "Gatinho", color: "#3aa0ff" },
+  coelha: { emoji: "🐰", name: "Coelhinha", color: "#ff5d8f" },
+  cachorro: { emoji: "🐶", name: "Cachorrinho", color: "#2ec4a6" },
+  passarinho: { emoji: "🐦", name: "Passarinho", color: "#4da3ff" },
+  tartaruga: { emoji: "🐢", name: "Tartaruguinha", color: "#57b84c" },
+  hamster: { emoji: "🐹", name: "Hamster", color: "#f5a623" },
+  eu: { emoji: "👧", name: "Eu mesma", color: "#ff5d8f" },
+  boneco: { emoji: "🧑", name: "Boneco", color: "#7c4dff" },
+};
+const KR_OUTFIT_COLORS: Record<string, string> = {
+  rosa: "#ff5d8f", roxo: "#7c4dff", azul: "#3aa0ff", menta: "#2ec4a6",
+  coral: "#ff7a59", dourado: "#f5a623", arcoiris: "#ff5d8f",
+};
+function krValidCharacter(roleId: string, v: any): string {
+  const ch = String(v || "");
+  if (ch === "eu") return roleId === "child" ? "eu" : "boneco";
+  if (ch === "boneco") return roleId === "parent" ? "boneco" : "coruja";
+  return KR_CHARACTERS[ch] ? ch : roleId === "parent" ? "gato" : "coruja";
+}
+function krAvatarSnapshot(): any {
+  const a = state.avatar3d || {};
+  return {
+    skin: Number(a.skin ?? 1), outfit: a.outfit || "vestido",
+    outfitColor: a.outfitColor || "rosa", hair: a.hair || "solto",
+    hairColor: a.hairColor || "castanho", accessory: a.accessory || "",
+    shoes: a.shoes || "rosa", pet: a.pet || "gato",
+  };
+}
+function krApplyCharacter(racer: any): any {
+  const cfg = krEnsureSettings();
+  const ch = krValidCharacter(racer.id, racer.id === "parent" ? cfg.parentCharacter : cfg.character);
+  racer.character = ch;
+  racer.emoji = KR_CHARACTERS[ch].emoji;
+  racer.color = KR_CHARACTERS[ch].color;
+  racer.avatar = ch === "eu" ? krAvatarSnapshot() : null;
+  if (ch === "eu") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#ff5d8f";
+  return racer;
+}
+function krCpuRacers(humanCharacter: string): any[] {
+  // Tico, Lola e Bento continuam, sem repetir o personagem escolhido
+  // por ela quando der para evitar, para ela se reconhecer na pista.
+  const base = [
+    { id: "cpu1", name: "Tico, o gatinho", character: "gato" },
+    { id: "cpu2", name: "Lola, a coelhinha", character: "coelha" },
+    { id: "cpu3", name: "Bento, o cachorrinho", character: "cachorro" },
+  ];
+  const spares = [
+    { name: "Piu, o passarinho", character: "passarinho" },
+    { name: "Tuga, a tartaruguinha", character: "tartaruga" },
+    { name: "Nino, o hamster", character: "hamster" },
+  ];
+  const used = new Set([humanCharacter]);
+  return base.map((b) => {
+    let pick: any = b;
+    if (used.has(b.character)) pick = spares.find((sp) => !used.has(sp.character)) || b;
+    used.add(pick.character);
+    const r = krRacer(b.id, pick.name, KR_CHARACTERS[pick.character].emoji, KR_CHARACTERS[pick.character].color, true);
+    r.character = pick.character;
+    r.avatar = null;
+    return r;
+  });
+}
+function krSaveChoice(roleId: string, body: any): void {
+  const cfg = krEnsureSettings();
+  if (body && body.character) {
+    const ch = krValidCharacter(roleId, body.character);
+    if (roleId === "parent") cfg.parentCharacter = ch; else cfg.character = ch;
+  }
+  if (body && KR_TRACKS.includes(body.track)) cfg.track = body.track;
+  save();
+}
 // Três lugares de corrida separados: pai e filha, ela sozinha e ele
 // sozinho. Assim o pai correr sozinho nunca prende a corrida dela.
 let kartMatches: any = { duo: null, soloChild: null, soloParent: null };
@@ -1395,7 +1455,7 @@ function krSave() {
 }
 function krEnsureSettings() {
   if (!state.kartGame || typeof state.kartGame !== "object")
-    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "" };
+    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "", character: "coruja", parentCharacter: "gato", track: "praia" };
   const c = state.kartGame;
   for (const k of ["winsChild", "winsParent", "soloWinsChild", "matches"])
     c[k] = Math.max(0, Math.floor(Number(c[k]) || 0));
@@ -1406,6 +1466,9 @@ function krEnsureSettings() {
   c.soloPlayStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloPlayStars ?? 3))));
   c.soloWinStars = Math.min(20, Math.max(0, Math.floor(Number(c.soloWinStars ?? 2))));
   if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  c.character = krValidCharacter("child", c.character || "coruja");
+  c.parentCharacter = krValidCharacter("parent", c.parentCharacter || "gato");
+  if (!KR_TRACKS.includes(c.track)) c.track = "praia";
   return c;
 }
 const krSlotOf = (mode: string, role: string) =>
@@ -1418,15 +1481,22 @@ function krRacer(id: string, name: string, emoji: string, color: string, cpu = f
     finishedAt: null, place: null, lastAt: 0,
   };
 }
-function krNewMatch(mode: string, startedBy: string, status: string): any {
+function krNewMatch(mode: string, startedBy: string, status: string, trackChoice?: string): any {
   const childName = (state.childName || "Exploradora").split(" ")[0];
   const racers = mode === "solo"
     ? [startedBy === "child"
         ? krRacer("child", childName, "🦉", "#ff7a59")
         : krRacer("parent", "Papai", "🐱", "#3aa0ff"),
-       ...KR_CPUS.map((c) => krRacer(c.id, c.name, c.emoji, c.color, true))]
+       ...krCpuRacers(krValidCharacter(startedBy, startedBy === "parent" ? krEnsureSettings().parentCharacter : krEnsureSettings().character))]
     : [krRacer("child", childName, "🦉", "#ff7a59"), krRacer("parent", "Papai", "🐱", "#3aa0ff")];
+  const cfg = krEnsureSettings();
+  racers.forEach((r: any) => { if (!r.cpu) krApplyCharacter(r); });
+  if (mode === "duo" && racers[0].character === racers[1].character && racers[0].character !== "eu") {
+    // Mesmo bichinho dos dois: a cor do kart diferencia, sem travar.
+    racers[1].color = racers[1].color === "#7c4dff" ? "#ffc531" : "#7c4dff";
+  }
   return {
+    track: KR_TRACKS.includes(trackChoice || "") ? trackChoice : cfg.track,
     id: Date.now().toString(36) + randomBytes(4).toString("hex"),
     mode, status, startedBy, humanRole: mode === "solo" ? startedBy : null,
     startAt: status === "countdown" ? Date.now() + 4200 : null,
@@ -1482,18 +1552,8 @@ function krFinish(m: any, winner: string | null, reason: string) {
     } else if (m.humanRole === "child" && winner === "child") {
       cfg.soloWinsChild++;
     }
-    // Estrelas uma vez por dia (America/Sao_Paulo), no mesmo teto para
-    // os dois modos. Pai correndo sozinho nunca mexe nas estrelas dela.
-    const childRaced = m.mode === "duo" || m.humanRole === "child";
-    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
-    if (childRaced && !state.blocked && cfg.lastAwardDate !== today) {
-      const play = m.mode === "duo" ? cfg.playStars : cfg.soloPlayStars;
-      const win = winner === "child" ? (m.mode === "duo" ? cfg.winStars : cfg.soloWinStars) : 0;
-      const amount = play + win;
-      cfg.lastAwardDate = today;
-      m.starsAwarded = { date: today, amount, play, win, mode: m.mode };
-      if (amount > 0) awardStars(amount);
-    }
+    // Jogo nao da estrela nem moeda (decisao de Felipe em 20/12/2026:
+    // "o jogo em si ja e a recompensa"). Estrela ja ganha fica no saldo.
   }
   save();
 }
@@ -1507,6 +1567,7 @@ function krView(role: string, device = "", preferId = ""): any {
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
     soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
     starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track },
     opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
     lapLength: KR_LAP, laps: 3, match: null,
   };
@@ -1523,6 +1584,7 @@ function krView(role: string, device = "", preferId = ""): any {
     base.conflict = { role };
     base.match = {
       id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
+      track: m.track || "praia",
       startAt: m.startAt, winner: m.winner, finishReason: m.finishReason,
       racers: [], bananas: [], lastEvent: m.lastEvent,
       starsAwarded: m.starsAwarded, rematchId: m.rematchId, version: m.version,
@@ -1532,16 +1594,18 @@ function krView(role: string, device = "", preferId = ""): any {
   if (device && krActive(m)) cgClaimSeat(m, role, device);
   base.match = {
     id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
+    track: m.track || "praia",
     humanRole: m.humanRole, startAt: m.startAt, winner: m.winner,
     finishReason: m.finishReason, finishedAt: m.finishedAt,
     racers: m.racers.map((r: any) => ({
       id: r.id, name: r.name, emoji: r.emoji, color: r.color, cpu: r.cpu,
+      character: r.character || null, avatar: r.avatar || null,
       progress: Math.round(r.progress * 10) / 10, x: r.x, speed: r.speed,
       item: r.item, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil,
       starUntil: r.starUntil, turboUntil: r.turboUntil,
       finishedAt: r.finishedAt, place: r.place,
     })),
-    bananas: m.bananas.filter((b: any) => !b.used).map((b: any) => ({ id: b.id, progress: b.progress, x: b.x })),
+    bananas: m.bananas.filter((b: any) => !b.used).map((b: any) => ({ id: b.id, progress: b.progress, x: b.x, by: b.by, armAt: b.armAt || 0 })),
     lastEvent: m.lastEvent, starsAwarded: m.starsAwarded,
     rematchId: m.rematchId, version: m.version, updatedAt: m.updatedAt,
   };
@@ -1578,7 +1642,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "musica-corrida-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "pistas-personagem-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1925,19 +1989,34 @@ const server = Bun.serve({
           : "Os dois celulares estão logados como exploradora. Num deles, saia e entre como pai, pelo painel.", 409);
       if (path === "/api/kart/start") {
         const mode = body.mode === "solo" ? "solo" : "duo";
+        krSaveChoice(role, body);
         const slot = krSlotOf(mode, role);
         const existing = kartMatches[slot];
         if (krActive(existing)) return json(krView(role, device, existing.id));
         // Sozinha larga na hora (contagem); pai e filha espera o outro entrar.
-        kartMatches[slot] = krNewMatch(mode, role, mode === "solo" ? "countdown" : "waiting");
+        kartMatches[slot] = krNewMatch(mode, role, mode === "solo" ? "countdown" : "waiting", body.track);
         cgClaimSeat(kartMatches[slot], role, device);
         krSave();
         return json(krView(role, device, kartMatches[slot].id));
+      }
+      if (path === "/api/kart/choice") {
+        krSaveChoice(role, body);
+        if (m && m.status === "waiting") {
+          const racer = m.racers.find((r: any) => r.id === role);
+          if (racer) krApplyCharacter(racer);
+          if (m.startedBy === role && KR_TRACKS.includes(body.track)) m.track = body.track;
+          krTouch(m);
+        }
+        return json(krView(role, device, m ? m.id : ""));
       }
       if (!m) return err("Não há corrida acontecendo agora.", 409);
       if (path === "/api/kart/join") {
         if (m.mode !== "duo" || m.status !== "waiting") return err("Não há corrida esperando.", 409);
         if (m.startedBy === role) return err("Esperando o outro piloto entrar.", 409);
+        krSaveChoice(role, body);
+        m.racers.forEach((r: any) => { if (!r.cpu) krApplyCharacter(r); });
+        if (m.racers[0].character === m.racers[1].character && m.racers[0].character !== "eu")
+          m.racers[1].color = m.racers[1].color === "#7c4dff" ? "#ffc531" : "#7c4dff";
         cgClaimSeat(m, role, device);
         m.status = "countdown";
         m.startAt = Date.now() + 4200;
@@ -1949,7 +2028,8 @@ const server = Bun.serve({
         if (krActive(m) && m.rematchOf) return json(krView(role, device, m ? m.id : ""));
         if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
         if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
-        const next = krNewMatch(m.mode, role, "countdown");
+        krSaveChoice(role, body);
+        const next = krNewMatch(m.mode, role, "countdown", body.track || m.track);
         next.rematchOf = m.id;
         m.rematchId = next.id;
         if (m.seats) next.seats = { ...m.seats };
@@ -1984,6 +2064,11 @@ const server = Bun.serve({
         if (!item || !KR_ITEMS.includes(item)) return err("Você ainda não pegou um item. Passe por cima de uma caixinha! 🎁", 409);
         me.item = null;
         const now = Date.now();
+        // Direção escolhida nos botões ⬆️ tacar / ⬇️ soltar. Sem direção
+        // (aparelho antigo), vale o jeito de antes: banana atrás,
+        // casquinha para frente.
+        const dir = body.dir === "back" || body.dir === "front" ? body.dir
+          : item === "banana" ? "back" : "front";
         const others = m.racers.filter((r: any) => r.id !== role && !r.finishedAt);
         if (item === "turbo") {
           me.turboUntil = now + 2200;
@@ -1992,20 +2077,23 @@ const server = Bun.serve({
           me.starUntil = now + 6000;
           m.lastEvent = { type: "estrela", actor: role, at: now };
         } else if (item === "banana") {
-          m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: Math.max(0, me.progress - 8), x: me.x, by: role, used: false });
-          m.lastEvent = { type: "banana", actor: role, at: now };
+          m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: dir === "front" ? Math.min(KR_TOTAL, me.progress + 38) : Math.max(0, me.progress - 8), x: me.x, by: role, used: false, armAt: now + 2500 });
+          m.lastEvent = { type: "banana", actor: role, dir, at: now };
         } else if (item === "casquinha") {
-          const ahead = others.filter((r: any) => r.progress > me.progress + 4)
-            .sort((a: any, b: any) => a.progress - b.progress)[0];
+          const ahead = dir === "back"
+            ? others.filter((r: any) => r.progress < me.progress - 4)
+              .sort((a: any, b: any) => b.progress - a.progress)[0]
+            : others.filter((r: any) => r.progress > me.progress + 4)
+              .sort((a: any, b: any) => a.progress - b.progress)[0];
           if (!ahead) {
-            m.lastEvent = { type: "casquinha-miss", actor: role, at: now };
+            m.lastEvent = { type: "casquinha-miss", actor: role, dir, at: now };
           } else if (ahead.starUntil > now) {
-            m.lastEvent = { type: "protected", actor: role, target: ahead.id, at: now };
+            m.lastEvent = { type: "protected", actor: role, target: ahead.id, dir, at: now };
           } else {
-            const delay = Math.min(2500, Math.max(500, (ahead.progress - me.progress) / 30 * 1000));
+            const delay = Math.min(2500, Math.max(500, Math.abs(ahead.progress - me.progress) / 30 * 1000));
             ahead.spinUntil = now + delay + 1400;
             ahead.spinFrom = now + delay;
-            m.lastEvent = { type: "casquinha", actor: role, target: ahead.id, at: now };
+            m.lastEvent = { type: "casquinha", actor: role, target: ahead.id, dir, at: now };
           }
         } else if (item === "raio") {
           let hitAny = false;
@@ -2039,8 +2127,11 @@ const server = Bun.serve({
           me.lastAt = now;
           // Banana no caminho: escorrega, a não ser com a estrela ligada.
           for (const b of m.bananas) {
-            if (b.used || b.by === role) continue;
-            if (prev < b.progress && progress >= b.progress && Math.abs(me.x - b.x) < 0.38) {
+            if (b.used) continue;
+            if (b.by === role && now < (b.armAt || 0)) continue;
+            let crossed = false;
+            for (let t = b.progress; t <= KR_TOTAL; t += KR_LAP) if (prev < t && progress >= t) crossed = true;
+            if (crossed && Math.abs(me.x - b.x) < 0.38) {
               b.used = true;
               if (me.starUntil > now) {
                 m.lastEvent = { type: "protected", actor: role, at: now };
@@ -2062,9 +2153,10 @@ const server = Bun.serve({
               cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
               cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
               if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)) {
-                m.lastEvent = { type: c.event.type, actor: cpu.id, target: c.event.target || null, at: now };
+                const evDir = c.event.dir === "back" ? "back" : "front";
+                m.lastEvent = { type: c.event.type, actor: cpu.id, target: c.event.target || null, dir: evDir, at: now };
                 if (c.event.type === "banana")
-                  m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: Math.max(0, cpu.progress - 8), x: cpu.x, by: cpu.id, used: false });
+                  m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: evDir === "front" ? Math.min(KR_TOTAL, cpu.progress + 38) : Math.max(0, cpu.progress - 8), x: cpu.x, by: cpu.id, used: false, armAt: now + 2500 });
                 if (c.event.type === "casquinha" && c.event.target === role && me.starUntil <= now) {
                   me.spinUntil = now + 1900;
                   me.spinFrom = now + 500;
@@ -2516,6 +2608,7 @@ const server = Bun.serve({
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
+        if (["caixinha", "pianinho", "violao", "antiga", "desligada"].includes(body.musicChoice)) state.musicChoice = body.musicChoice;
         if (body.cityHistoryStars !== undefined)
           state.cityHistoryStars = Math.min(20, Math.max(0, Math.floor(Number(body.cityHistoryStars) || 0)));
         if (body.koreanStars !== undefined)
@@ -2603,7 +2696,7 @@ const server = Bun.serve({
         try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
         const keepCityStars = state.cityHistoryStars ?? 5;
         const keepKoStars = state.koreanStars ?? 5;
-        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
+        const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false, keepMusic = state.musicChoice || "caixinha";
         const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars, soloPlayStars: cgEnsureSettings().soloPlayStars, soloWinStars: cgEnsureSettings().soloWinStars };
         const keepNavalStars = { playStars: bnEnsureSettings().playStars, winStars: bnEnsureSettings().winStars, soloPlayStars: bnEnsureSettings().soloPlayStars, soloWinStars: bnEnsureSettings().soloWinStars };
         cardMatches = { duo: null, soloChild: null, soloParent: null }; cgSave();
@@ -2618,6 +2711,7 @@ const server = Bun.serve({
         state.rewards = keepRewards;
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
+        state.musicChoice = keepMusic;
         state.cardGame.playStars = keepCardStars.playStars;
         state.cardGame.winStars = keepCardStars.winStars;
         state.cardGame.soloPlayStars = keepCardStars.soloPlayStars;
