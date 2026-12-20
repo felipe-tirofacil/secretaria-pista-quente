@@ -2349,7 +2349,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺</div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-rede-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2358,8 +2358,8 @@ async function tvStart() {
     tvCode = r.code;
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-fluida-restaurada-20261220");
-  await loadScript("/naval3d.js?v=tv-fluida-restaurada-20261220");
+  await loadScript("/kart3d.js?v=tv-rede-20261220");
+  await loadScript("/naval3d.js?v=tv-rede-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2421,7 +2421,7 @@ function tvFullscreen() {
 // duas amostras, então o kart anda contínuo mesmo quando a rede entrega
 // em rajadas. Antes ela previa pela "idade" da última mensagem, que
 // zerava a cada chegada e fazia a posição andar para trás e pular.
-const TV_DELAY_MS = 320;
+const TV_DELAY_MS = 750; // rede real medida ~350ms de ida e volta: 320ms de atraso secava o buffer e o kart parava/pulava
 function tvFeed(st) {
   if (!st) return;
   const now = Date.now();
@@ -2465,7 +2465,7 @@ function tvSample(r, renderServerT) {
     } else {
       // Sem amostra nova: avança um pouquinho e desacelera suave, sem parar de vez nem pular depois.
       const extra = Math.max(0, (renderT - a.t) / 1000);
-      p = a.p + a.speed * 0.18 * (1 - Math.exp(-extra / 0.18)); x = a.x; speed = a.speed;
+      p = a.p + a.speed * 0.6 * (1 - Math.exp(-extra / 0.6)); x = a.x; speed = a.speed;
     }
   }
   if (b.shown !== null && p < b.shown && b.shown - p < 20) p = b.shown; // nunca anda para trás
@@ -3233,7 +3233,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded || window.KR3D) { kr3dScriptLoaded = true; return; }
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=20261220d";
+  sc.src = "/kart3d.js?v=tv-rede-20261220";
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
@@ -3697,9 +3697,11 @@ function krStepCpus(dt, now, serverNow) {
     }
   }
 }
-let krSyncBusy = false, krSyncSeq = 0;
+let krSyncSeq = 0, krSyncApplied = 0;
 async function krSync() {
-  if (krSyncBusy) return; // sem sobreposição: resposta fora de ordem fazia a TV pular
+  // Sem trava de espera: com ida e volta de ~350ms, esperar a resposta
+  // derrubava as amostras para ~3/s. Envia a cada 120ms em paralelo;
+  // servidor e celular ignoram sequencia velha.
   if (!krSim || !kr || !kr.match || tab !== "salinha" || salinhaGame !== "kart") return;
   const m = kr.match;
   if (!["countdown", "racing"].includes(m.status)) { krLoad(true); return; }
@@ -3709,12 +3711,14 @@ async function krSync() {
     const ev = events.find(e => e.id === c.id);
     return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, event: ev ? { type: ev.type, target: ev.target, dir: ev.dir || "front" } : null };
   });
-  krSyncBusy = true;
+  const mySeq = ++krSyncSeq;
   try {
     const data = await post("/api/kart/state", {
       matchId: m.id, progress: sim.progress, x: sim.x, speed: sim.speed, cpus,
-      seq: ++krSyncSeq, t: Date.now(),
+      seq: mySeq, t: Date.now(),
     });
+    if (mySeq < krSyncApplied) return; // resposta velha nao sobrescreve
+    krSyncApplied = mySeq;
     const wasOffline = sim.offline;
     sim.offline = false;
     kr = data;
@@ -3736,7 +3740,7 @@ async function krSync() {
       const off = $("#krOffline");
       if (off) off.innerHTML = `<div class="kr-offline">🦉 A internet tropeçou… espera um pouquinho, a corrida está guardada e continua quando voltar.</div>`;
     }
-  } finally { krSyncBusy = false; }
+  }
 }
 function krHud() {
   if (!kr || !kr.match || !krSim) return;
