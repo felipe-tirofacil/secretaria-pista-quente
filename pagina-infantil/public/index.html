@@ -337,6 +337,51 @@
   .lock-screen{text-align:center;padding:34px 18px 150px}
   .lock-screen .lock-owl{font-size:76px;line-height:1}
   .lock-screen h1{font-size:28px;font-weight:900;margin:14px 0 6px}
+  /* Última Carta! — jogo de cartas pai e filha (arte própria) */
+  .play-dad{display:flex;gap:14px;align-items:center;width:100%;text-align:left;border:3px solid #ffd9e6;background:linear-gradient(135deg,#fff0f5,#f0e6ff);border-radius:26px;padding:16px;margin:16px 0;color:#33244d;box-shadow:0 2px 10px rgba(51,36,77,.07)}
+  .play-dad .em{font-size:44px;line-height:1}
+  .play-dad b{font-size:21px;display:block}
+  .play-dad small{color:#6f6390;font-weight:700;font-size:15px}
+  .cg-table{background:linear-gradient(160deg,#3d2b63,#5a32c4);border-radius:28px;padding:18px 14px;margin:16px 0;color:#fff;box-shadow:0 10px 28px rgba(51,36,77,.25)}
+  .cg-turn{display:flex;gap:12px;align-items:center;background:rgba(255,255,255,.14);border-radius:20px;padding:10px 14px;font-weight:900;font-size:19px}
+  .cg-turn .owl{font-size:36px;line-height:1}
+  .cg-turn.mine{background:#dcf7e8;color:#0d7a4a}
+  .cg-opp{display:flex;align-items:center;gap:10px;margin:14px 2px 4px;font-weight:900}
+  .cg-backs{display:flex;margin-left:4px}
+  .cg-back{width:26px;height:38px;border-radius:7px;background:linear-gradient(150deg,#7c4dff,#ff5d8f);border:2px solid #fff;margin-left:-9px;display:grid;place-items:center;color:#fff;font-size:14px;box-shadow:0 2px 6px rgba(0,0,0,.25)}
+  .cg-mid{display:flex;gap:18px;justify-content:center;align-items:flex-start;margin:16px 0 6px}
+  .cg-pile{text-align:center;font-weight:900;font-size:14px}
+  .cg-pile small{display:block;margin-top:6px;color:#e6defc}
+  .cg-card{position:relative;width:74px;height:108px;border-radius:16px;border:4px solid #fff;color:#fff;padding:0;box-shadow:0 6px 14px rgba(0,0,0,.28);flex:0 0 auto}
+  .cg-card .big{position:absolute;inset:0;display:grid;place-items:center;font-size:44px;font-weight:900;text-shadow:0 2px 0 rgba(0,0,0,.18)}
+  .cg-card .corner{position:absolute;top:4px;left:8px;font-size:16px;font-weight:900}
+  .cg-card .corner2{position:absolute;bottom:4px;right:8px;font-size:16px;font-weight:900;transform:rotate(180deg)}
+  .cg-card .ring{position:absolute;inset:16px 10px;border:3px solid rgba(255,255,255,.55);border-radius:50%}
+  .cg-card.vermelho{background:linear-gradient(160deg,#ff7a8a,#ef476f)}
+  .cg-card.azul{background:linear-gradient(160deg,#5db9ff,#1d7fe0)}
+  .cg-card.verde{background:linear-gradient(160deg,#3dd6b5,#12a37f)}
+  .cg-card.amarelo{background:linear-gradient(160deg,#ffd166,#f5a623)}
+  .cg-card.coringa{background:conic-gradient(from 45deg,#ef476f 0 25%,#f5a623 0 50%,#12a37f 0 75%,#1d7fe0 0)}
+  .cg-card.deck{background:linear-gradient(150deg,#7c4dff,#ff5d8f)}
+  .cg-card.deck .big{font-size:34px}
+  .cg-card.big-top{width:92px;height:134px}
+  .cg-card.big-top .big{font-size:56px}
+  .cg-color{display:inline-flex;align-items:center;gap:8px;background:rgba(255,255,255,.16);border-radius:999px;padding:7px 14px;font-weight:900;margin-top:10px}
+  .cg-color i{width:20px;height:20px;border-radius:50%;border:3px solid #fff;display:inline-block}
+  .cg-hand{display:flex;gap:10px;overflow-x:auto;padding:16px 4px 10px;scrollbar-width:none}
+  .cg-hand::-webkit-scrollbar{display:none}
+  .cg-hand .cg-card{transition:transform .15s,opacity .15s,box-shadow .15s}
+  .cg-hand .cg-card.can{transform:translateY(-10px);box-shadow:0 0 0 4px #ffc531,0 12px 20px rgba(0,0,0,.35)}
+  .cg-hand .cg-card.cant{opacity:.45;filter:saturate(.6)}
+  .cg-shout{display:block;width:100%;border:none;border-radius:999px;padding:18px;font-size:24px;font-weight:900;background:linear-gradient(135deg,#ffc531,#ff7a59);color:#fff;box-shadow:0 6px 0 #c47f0a;margin:12px 0;animation:assinaturaPulso2 1s ease-in-out infinite}
+  @keyframes assinaturaPulso2{0%,100%{transform:scale(1)}50%{transform:scale(1.04)}}
+  .cg-colors{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:14px 0}
+  .cg-colors button{border:4px solid #fff;border-radius:20px;padding:20px;font-size:21px;font-weight:900;color:#fff;min-height:72px;box-shadow:0 6px 14px rgba(0,0,0,.25)}
+  .cg-msg{text-align:center;font-weight:800;color:#e6defc;margin:10px 4px 0;min-height:24px}
+  .cg-score{display:flex;gap:10px;margin:14px 0}
+  .cg-score div{flex:1;background:#fff;border:3px solid #e6defc;border-radius:20px;text-align:center;padding:12px 6px;font-weight:900}
+  .cg-score b{font-size:28px;display:block}
+  .cg-score small{color:#6f6390;font-weight:800}
 </style>
 </head>
 <body>
@@ -897,6 +942,11 @@ function sfx(kind) {
   else if (kind === "star") seq([84, 88, 91, 96], 0.08, 0.24);
   else if (kind === "coin") seq([91, 96], 0.07, 0.22);
   else if (kind === "approve") seq([79, 84, 88], 0.1, 0.24);
+  else if (kind === "card") seq([79, 86], 0.06, 0.22, "triangle");
+  else if (kind === "draw") seq([86, 79], 0.06, 0.20, "triangle");
+  else if (kind === "skip") seq([88, 84, 79], 0.07, 0.22);
+  else if (kind === "shout") seq([84, 88, 91, 96, 91, 96], 0.07, 0.26);
+  else if (kind === "win") seq([79, 84, 88, 91, 96, 100], 0.09, 0.26);
 }
 function soundForToast(msg) {
   const m = String(msg || "");
@@ -944,6 +994,11 @@ document.addEventListener("visibilitychange", () => {
   if (document.hidden) stopMusic();
   else if (audioCtx) startMusic();
 });
+async function saveCgStars(btn) {
+  const play = Number($("#cgPlayStars").value), win = Number($("#cgWinStars").value);
+  await parentAction(btn, "/api/parent/settings", { cardGameStars: { play, win } },
+    "Estrelas do Última Carta! salvas. 🃏", true);
+}
 async function saveSound(checkbox) {
   const wanted = checkbox.checked;
   const ok = await parentAction(checkbox, "/api/parent/settings", { soundOn: wanted },
@@ -1335,7 +1390,7 @@ function renderApp() {
     <button class="icon-btn" title="Sair" onclick="doLogout()">🚪</button>`;
   $("#bottomNav").innerHTML = TABS.map(([id, ic, label]) =>
     `<button class="${tab===id?"on":""}" onclick="goTab('${id}')"><span class="ic">${NAV_ICONS[id] || ic}</span>${label}</button>`).join("");
-  const views = { inicio: viewHome, aprender: viewLearn, casa: viewHome2, artes: viewArt, jogos: viewGames, premios: viewPrizes, comemoracao: viewCelebrate };
+  const views = { inicio: viewHome, aprender: viewLearn, casa: viewHome2, artes: viewArt, jogos: viewGames, premios: viewPrizes, comemoracao: viewCelebrate, salinha: viewSalinha };
   const sy = window.scrollY;
   $("#view").innerHTML = isBlocked() ? lockScreenHTML() : views[tab]();
   updateFloatingButton();
@@ -1436,6 +1491,12 @@ function viewHome() {
     <button class="btn big soft" onclick="goTab('aprender:revisao')">🌟 Revisar meu dia</button>
     <p class="week-foot">A missão do dia leva uns 15 minutinhos. Depois, é hora de brincar fora da tela!</p>
   </div>
+  <button class="play-dad" onclick="goTab('salinha')">
+    <span class="em">🃏</span>
+    <span><b>${role === "parent" ? "Jogar com a " + name : "Jogar com o Papai"}</b>
+    <small>Última Carta! — o jogo de cartas coloridas para vocês dois, cada um no seu celular.</small></span>
+    <span class="chev">›</span>
+  </button>
   <button class="avatar-card" onclick="openAvatar()">
     <img class="floaty" src="${choice().img}" alt="${esc(choice().alt)}">
     <span><h2>Sua aventureira 3D</h2><p>Gire com o dedo, troque a roupa, o cabelo e o bichinho${S.pet.name ? ` (${esc(S.pet.name)})` : ""} e compre itens com suas moedas.</p></span>
@@ -1462,6 +1523,247 @@ function viewCelebrate() {
     <div class="offline-box">💡 <b>Missão fora da tela:</b> ${offline}</div>
     <button class="btn big" onclick="goTab('inicio')">Voltar ao início</button>
     <button class="back-link" onclick="goTab('premios')">Ver minhas conquistas e prêmios</button>
+  </div>`;
+}
+
+// ---------- Última Carta! (jogo de cartas pai e filha) ----------
+// Arte e nome próprios, sem marca de jogo nenhum. O servidor guarda a
+// partida e valida tudo; aqui a tela só mostra a mesa e consulta o
+// servidor a cada 1,5 segundo para a jogada do outro aparecer sozinha.
+let cg = null, cgTimer = null, cgBusy = false, cgPickWild = null, cgConfirmQuit = false;
+const CG_COLOR_HEX = { vermelho: "#ef476f", azul: "#1d7fe0", verde: "#12a37f", amarelo: "#f5a623" };
+const CG_COLOR_NAME = { vermelho: "Vermelho", azul: "Azul", verde: "Verde", amarelo: "Amarelo" };
+const cgMyName = () => role === "parent" ? "Papai" : (S.childName || "Exploradora");
+const cgOppName = () => role === "parent" ? (S.childName || "Exploradora") : "Papai";
+const cgNameOf = (r) => r === role ? cgMyName() : cgOppName();
+function cgCardFace(c) {
+  if (!c) return { big: "?", small: "" };
+  if (c.kind === "num") return { big: String(c.value), small: String(c.value) };
+  if (c.kind === "skip") return { big: "⊘", small: "⊘" };
+  if (c.kind === "reverse") return { big: "⇄", small: "⇄" };
+  if (c.kind === "draw2") return { big: "+2", small: "+2" };
+  if (c.kind === "wild") return { big: "🌈", small: "★" };
+  return { big: "+4", small: "+4" };
+}
+function cgCardLabel(c) {
+  if (!c) return "carta";
+  const cor = c.color ? " " + CG_COLOR_NAME[c.color].toLowerCase() : "";
+  if (c.kind === "num") return "Carta" + cor + " número " + c.value;
+  if (c.kind === "skip") return "Carta" + cor + " de pular a vez";
+  if (c.kind === "reverse") return "Carta" + cor + " de voltar";
+  if (c.kind === "draw2") return "Carta" + cor + " de comprar duas";
+  if (c.kind === "wild") return "Carta coringa arco-íris, troca a cor";
+  return "Carta coringa de comprar quatro";
+}
+function cgCardHTML(c, opts = {}) {
+  const f = cgCardFace(c);
+  const cls = "cg-card " + (c.color || "coringa") + (opts.big ? " big-top" : "") + (opts.cls ? " " + opts.cls : "");
+  const inner = `<span class="ring"></span><span class="corner">${f.small}</span><span class="big">${f.big}</span><span class="corner2">${f.small}</span>`;
+  if (opts.click) return `<button type="button" class="${cls}" aria-label="${esc(cgCardLabel(c))}" onclick="${opts.click}">${inner}</button>`;
+  return `<div class="${cls}" role="img" aria-label="${esc(cgCardLabel(c))}">${inner}</div>`;
+}
+function cgActionText() {
+  const m = cg && cg.match;
+  if (!m || !m.lastAction) return "";
+  const a = m.lastAction, who = cgNameOf(a.actor), mine = a.actor === role;
+  const voce = mine ? "Você" : who;
+  switch (a.type) {
+    case "start": return "A partida começou! Boa sorte para os dois! 🍀";
+    case "play": return voce + (mine ? " jogou" : " jogou") + " uma carta.";
+    case "skip": return voce + " jogou a carta de pular: " + cgOppNameOf(a.actor) + " perdeu a vez! ⊘";
+    case "reverse": return voce + " jogou a carta de voltar: " + cgOppNameOf(a.actor) + " perdeu a vez! ⇄";
+    case "draw2": return voce + " jogou +2: " + cgOppNameOf(a.actor) + " comprou 2 cartas e perdeu a vez!";
+    case "wild4": return voce + " jogou o coringa +4: " + cgOppNameOf(a.actor) + " comprou 4 cartas e perdeu a vez!";
+    case "draw": return voce + " comprou uma carta do monte.";
+    case "draw-playable": return mine ? "A carta comprada serve! Jogue ela ou passe a vez." : who + " comprou uma carta…";
+    case "pass": return voce + " passou a vez.";
+    case "shout": return "📣 " + who + " gritou: ÚLTIMA CARTA!";
+    case "catch": return "😄 " + who + " pegou no flagra: " + cgOppNameOf(a.actor) + " esqueceu de gritar e comprou 2 cartas.";
+    case "quit": return who + " encerrou a partida.";
+    case "won": return "🏆 " + who + " baixou todas as cartas e ganhou!";
+    default: return "";
+  }
+}
+const cgOppNameOf = (r) => r === "child" ? "Papai" : (S.childName || "Exploradora");
+function viewSalinha() {
+  setTimeout(() => { cgLoad(); cgStartPolling(); }, 30);
+  return `<div class="page-head">
+    <div class="eyebrow" style="color:#ff5d8f">Salinha de jogos · só vocês dois</div>
+    <h1>🃏 Última Carta!</h1>
+    <p>O jogo de cartas coloridas ${role === "parent" ? "para jogar com a " + esc(S.childName || "Exploradora") : "para jogar com o Papai"}, cada um no seu celular.</p>
+  </div>
+  <div id="cgArea"><div class="card center"><p class="muted" style="font-weight:800">Preparando a mesa… 🦉</p></div></div>
+  <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>`;
+}
+function cgStartPolling() {
+  if (cgTimer) return;
+  cgTimer = setInterval(() => {
+    if (tab !== "salinha" || !role) { clearInterval(cgTimer); cgTimer = null; return; }
+    cgLoad(true);
+  }, 1500);
+}
+async function cgLoad(quiet = false) {
+  if (cgBusy) return;
+  try {
+    const data = await api("/api/game");
+    const oldVersion = cg && cg.match ? cg.match.version : -1;
+    const oldStatus = cg && cg.match ? cg.match.status : "";
+    const changed = !cg || JSON.stringify(data) !== JSON.stringify(cg);
+    cg = data;
+    if (!changed && quiet) return;
+    if (quiet && cg.match && cg.match.version !== oldVersion && cg.match.lastAction && cg.match.lastAction.actor !== role) {
+      const t = cg.match.lastAction.type;
+      if (t === "won") sfx(cg.match.winner === role ? "win" : "correct");
+      else if (t === "shout") sfx("shout");
+      else if (t === "skip" || t === "reverse" || t === "draw2" || t === "wild4" || t === "catch") sfx("skip");
+      else if (t === "draw" || t === "draw-playable") sfx("draw");
+      else if (t === "play") sfx("card");
+      if (cg.match.status === "playing" && cg.match.turn === role && oldStatus === "playing") toast("🦉 Sua vez!");
+    }
+    cgRender();
+  } catch (e) { if (!quiet) toast(e.message); }
+}
+async function cgPost(path, body = {}, sound = null) {
+  if (cgBusy) return;
+  cgBusy = true;
+  try {
+    cg = await post(path, body);
+    cgPickWild = null; cgConfirmQuit = false;
+    if (sound) sfx(sound);
+    if (cg.match && cg.match.status === "finished") {
+      try { const d = await api("/api/state"); S = d.state; } catch {}
+      if (cg.match.winner === role) sfx("win");
+    }
+    cgRender();
+  } catch (e) { toast(e.message); cgLoad(true); }
+  finally { cgBusy = false; }
+}
+function cgPlay(cardId) {
+  const card = cg.match.myHand.find(c => c.id === cardId);
+  if (!card) return;
+  if (card.kind === "wild" || card.kind === "wild4") { cgPickWild = cardId; cgRender(); return; }
+  cgPost("/api/game/play", { cardId }, "card");
+}
+function cgRender() {
+  const el = $("#cgArea");
+  if (!el || !cg) return;
+  const m = cg.match;
+  const score = `<div class="cg-score">
+    <div><b>${cg.wins.child}</b><small>vitórias da ${esc(S.childName || "Exploradora")}</small></div>
+    <div><b>${cg.wins.parent}</b><small>vitórias do Papai</small></div>
+  </div>`;
+  const starsInfo = role === "parent"
+    ? `<p class="muted center" style="font-weight:800">Terminar a partida vale ${cg.playStars} estrelas para ela uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se ela ganhar" : ""}. Valores editáveis no painel, em Jogar com a ${esc(S.childName || "Exploradora")}.</p>`
+    : `<p class="muted center" style="font-weight:800">⭐ Terminar uma partida com o Papai vale ${cg.playStars} estrelas uma vez por dia${cg.winStars ? ", e mais " + cg.winStars + " se você ganhar" : ""}!${cg.starsTodayDone ? " As de hoje já entraram." : ""}</p>`;
+  if (!m) {
+    el.innerHTML = `<div class="card center">
+      <div style="font-size:64px;line-height:1">🦉🃏</div>
+      <h2>Vamos jogar?</h2>
+      <p class="muted" style="font-weight:700">${role === "parent"
+        ? "Toque para chamar a " + esc(S.childName || "Exploradora") + " para a mesa. Ela entra pelo botão Jogar com o Papai no aplicativo dela."
+        : "Toque para chamar o Papai para a mesa. Ele entra pelo painel dele, no celular dele."}</p>
+      <button class="btn big pink" onclick="cgPost('/api/game/start',{},'open')">🃏 Começar uma partida</button>
+      ${starsInfo}
+    </div>${score}${cgRulesHTML()}`;
+    return;
+  }
+  if (m.status === "waiting") {
+    const mine = m.startedBy === role;
+    el.innerHTML = `<div class="card center">
+      <div style="font-size:64px;line-height:1">🦉</div>
+      <h2>${mine ? "Esperando " + (role === "parent" ? "a " + esc(S.childName || "Exploradora") : "o Papai") + " entrar…" : (role === "parent" ? esc(S.childName || "Exploradora") + " chamou você para jogar!" : "O Papai chamou você para jogar!")}</h2>
+      <p class="muted" style="font-weight:700">${mine
+        ? (role === "parent" ? "Peça para ela abrir o aplicativo e tocar em Jogar com o Papai." : "Peça para o Papai abrir o painel dele e tocar em Jogar com você.")
+        : "Toque no botão para sentar à mesa. As cartas são distribuídas na hora!"}</p>
+      ${mine ? "" : `<button class="btn big pink" onclick="cgPost('/api/game/join',{},'card')">🃏 Entrar na partida</button>`}
+      <p></p>
+      <button class="btn soft" onclick="cgPost('/api/game/quit',{},'close')">Cancelar a chamada</button>
+      ${starsInfo}
+    </div>${score}${cgRulesHTML()}`;
+    return;
+  }
+  if (m.status === "finished") {
+    const iWon = m.winner === role;
+    const childWon = m.winner === "child";
+    const confetti = childWon ? `<div class="confetti">${Array.from({ length: 36 }, (_, i) =>
+      `<i style="left:${(i * 37) % 100}%;background:${["#ff7a59","#ffc531","#2ec4a6","#3aa0ff","#ff5d8f","#9b5de5"][i % 6]};animation-delay:${(i % 12) * 0.28}s"></i>`).join("")}</div>` : "";
+    el.innerHTML = `<div class="card center" style="position:relative;overflow:hidden">
+      ${confetti}
+      <div style="font-size:64px;line-height:1">${m.finishReason === "quit" ? "🦉" : childWon ? "🏆🎉" : "🦉"}</div>
+      <h2>${m.finishReason === "quit"
+        ? cgActionText()
+        : childWon
+          ? (role === "child" ? "Você ganhou! Parabéns! 🎉" : esc(S.childName || "Exploradora") + " ganhou! 🎉")
+          : (role === "parent" ? "Você ganhou, Papai! 🏆" : "O Papai ganhou desta vez!")}</h2>
+      ${m.starsAwarded && m.starsAwarded.amount > 0
+        ? `<p style="font-weight:900;color:#f5a623;font-size:20px">⭐ +${m.starsAwarded.amount} estrelas para a ${esc(S.childName || "Exploradora")}!</p>` : ""}
+      <button class="btn big pink" onclick="cgPost('/api/game/rematch',{},'card')">🔁 Revanche! Jogar de novo</button>
+      <p></p>
+      <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+    </div>${score}`;
+    return;
+  }
+  // Partida acontecendo
+  const myTurn = m.turn === role;
+  const order = { vermelho: 0, azul: 1, verde: 2, amarelo: 3 };
+  const hand = [...m.myHand].sort((a, b) =>
+    ((a.color ? order[a.color] : 9) - (b.color ? order[b.color] : 9)) ||
+    String(a.kind).localeCompare(String(b.kind)) || ((a.value ?? 99) - (b.value ?? 99)));
+  const backs = Array.from({ length: Math.min(m.opponentCount, 14) }, () => `<span class="cg-back">★</span>`).join("");
+  const picker = cgPickWild ? `<div class="card" style="margin:12px 0">
+      <h3 style="margin-top:0;text-align:center">🌈 Qual cor você quer agora?</h3>
+      <div class="cg-colors">${Object.keys(CG_COLOR_HEX).map(c =>
+        `<button type="button" style="background:${CG_COLOR_HEX[c]}" onclick="cgPost('/api/game/play',{cardId:'${cgPickWild}',chosenColor:'${c}'},'card')">${CG_COLOR_NAME[c]}</button>`).join("")}
+      </div>
+      <button class="btn big soft" onclick="cgPickWild=null;cgRender()">Voltar</button>
+    </div>` : "";
+  el.innerHTML = `
+  <div class="cg-table">
+    <div class="cg-turn ${myTurn ? "mine" : ""}"><span class="owl">🦉</span>
+      <span>${myTurn ? (role === "parent" ? "Sua vez, Papai!" : "Sua vez!") : (role === "parent" ? "Vez da " + esc(S.childName || "Exploradora") + "…" : "Vez do Papai…")}</span>
+      <span style="margin-left:auto;font-size:14px">${cg.opponentOnline ? "🟢 " + esc(cgOppName()) + " na mesa" : "⚪ " + esc(cgOppName()) + " fora da mesa"}</span>
+    </div>
+    <div class="cg-opp"><span>${esc(cgOppName())}: ${m.opponentCount} ${m.opponentCount === 1 ? "carta" : "cartas"}${m.saidLast[role === "child" ? "parent" : "child"] ? " 📣" : ""}</span>
+      <span class="cg-backs">${backs}</span></div>
+    <div class="cg-mid">
+      <div class="cg-pile">
+        <button type="button" class="cg-card deck big-top" aria-label="Monte para comprar carta" ${myTurn && !m.pendingDrawCardId ? `onclick="cgPost('/api/game/draw',{},'draw')"` : "disabled style='opacity:.75'"}>
+          <span class="ring"></span><span class="big">🦉</span>
+        </button>
+        <small>Monte (${m.deckCount})${myTurn && !m.pendingDrawCardId ? "<br>toque para comprar" : ""}</small>
+      </div>
+      <div class="cg-pile">
+        ${cgCardHTML(m.top, { big: true })}
+        <small>Carta do meio</small>
+        <span class="cg-color"><i style="background:${CG_COLOR_HEX[m.currentColor]}"></i>Cor da vez: ${CG_COLOR_NAME[m.currentColor]}</span>
+      </div>
+    </div>
+    <p class="cg-msg">${esc(cgActionText())}</p>
+    ${picker}
+    ${m.myHand.length === 1 && !m.saidLast[role]
+      ? `<button class="cg-shout" onclick="cgPost('/api/game/shout',{},'shout')">📣 ÚLTIMA CARTA!</button>` : ""}
+    ${m.canCatch
+      ? `<button class="btn big" style="background:#ffc531;box-shadow:0 5px 0 #c47f0a" onclick="cgPost('/api/game/catch',{},'skip')">😄 ${esc(cgOppName())} esqueceu de gritar! Conferir</button>` : ""}
+    <div style="font-weight:900;margin-top:8px">Suas cartas (${m.myHand.length})${myTurn ? " — toque numa carta brilhando para jogar" : ""}</div>
+    <div class="cg-hand">${hand.map(c => {
+      const can = m.playableIds.includes(c.id);
+      return cgCardHTML(c, { cls: can ? "can" : "cant", click: can ? `cgPlay('${c.id}')` : null });
+    }).join("")}</div>
+    ${m.pendingDrawCardId ? `<button class="btn big soft" onclick="cgPost('/api/game/pass',{},'draw')">Passar a vez</button><p></p>` : ""}
+    ${cgConfirmQuit
+      ? `<div class="row"><button class="btn pink" onclick="cgPost('/api/game/quit',{},'close')">Sim, encerrar a partida</button>
+         <button class="btn soft" onclick="cgConfirmQuit=false;cgRender()">Continuar jogando</button></div>`
+      : `<button class="btn soft" style="width:100%" onclick="cgConfirmQuit=true;cgRender()">Encerrar a partida</button>`}
+  </div>
+  ${score}${starsInfo}`;
+}
+function cgRulesHTML() {
+  return `<div class="card">
+    <h3 style="margin-top:0">Como joga 🃏</h3>
+    <p class="muted" style="font-weight:700">Cada um começa com 7 cartas. Na sua vez, jogue uma carta da <b>mesma cor</b>, do <b>mesmo número</b> ou do <b>mesmo símbolo</b> da carta do meio. As cartas que servem ficam brilhando.</p>
+    <p class="muted" style="font-weight:700">⊘ pula a vez do outro · ⇄ volta e o outro perde a vez · +2 faz o outro comprar 2 e perder a vez · 🌈 coringa troca a cor · +4 faz o outro comprar 4, perde a vez e você escolhe a cor.</p>
+    <p class="muted" style="font-weight:700">Sem carta para jogar? Toque no monte para comprar uma. Quando sobrar <b>uma carta só</b>, grite tocando no botão <b>ÚLTIMA CARTA!</b> — quem esquecer e for pego compra 2 cartas. Quem baixar todas primeiro ganha! 🏆</p>
+    <p class="muted" style="font-weight:700">Se um dos dois sair da tela, a partida fica guardada esperando e continua de onde parou.</p>
   </div>`;
 }
 
@@ -2088,6 +2390,12 @@ function viewGames() {
     portugues: "Ortografia, sílabas, palavras novas e caça-palavras.", ciencias: "Animais, plantas, corpo, água, sol e natureza.",
     cabofrio: "Descubra os segredos da sua cidade, Cabo Frio!" };
   return `${pageHead("#ff7a59", "Hora de jogar", "Jogos curtinhos para aprender brincando e ganhar moedas.")}
+  <button class="play-dad" onclick="goTab('salinha')">
+    <span class="em">🃏</span>
+    <span><b>${role === "parent" ? "Jogar com a " + esc(S.childName || "Exploradora") : "Jogar com o Papai"}</b>
+    <small>Última Carta! — cartas coloridas, um contra o outro, em tempo real.</small></span>
+    <span class="chev">›</span>
+  </button>
   <div id="gameArea"></div>
   ${Object.keys(GAME_INFO).map(type => {
     const done = S.games[day][type], isDay = d.gameOfDay === type;
@@ -2704,6 +3012,18 @@ function openParent(keepDraft = false) {
     <div class="pp-stat"><span class="ic">🔥</span><b>${daysDone} de 7</b><small>Dias de missão completos</small></div>
   </div>
   <p class="muted" style="margin:6px 0 0">Total já ganho: ${S.totalStarsEarned} ⭐ e ${S.totalCoinsEarned} 🪙 · Mundos liberados até o Dia ${S.unlockedDay}.</p>
+
+  <div class="pp-section">
+  <h3>🃏 Jogar com a ${esc(S.childName || "Exploradora")}</h3>
+  <p class="muted" style="margin-top:0"><b>Última Carta!</b> é o jogo de cartas coloridas de vocês dois, cada um no seu celular, em tempo real ou por turnos. Ela entra pelo botão <b>Jogar com o Papai</b> no aplicativo dela; você entra por aqui. Placar: ela ${((S.cardGame || {}).winsChild) || 0} × ${((S.cardGame || {}).winsParent) || 0} você.</p>
+  <button class="btn big pink" onclick="closeModal();goTab('salinha')">🃏 Entrar na mesa do Última Carta!</button>
+  <span class="pp-label">Estrelas do jogo (uma vez por dia, para não farmar)</span>
+  <div class="pp-inline">
+    <label style="font-weight:900;color:#f5a623">⭐ terminar <input id="cgPlayStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).playStars) ?? 5}" aria-label="Estrelas por terminar uma partida"></label>
+    <label style="font-weight:900;color:#f5a623">⭐ se ela ganhar <input id="cgWinStars" class="field" type="number" inputmode="numeric" min="0" max="20" value="${((S.cardGame || {}).winStars) ?? 5}" aria-label="Estrelas extras se ela ganhar"></label>
+    <button class="btn" onclick="saveCgStars(this)">Salvar</button>
+  </div>
+  </div>
 
   <div class="pp-section">
   <h3>📷 Esperando sua aprovação (${pend.length})</h3>

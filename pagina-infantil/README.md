@@ -146,6 +146,37 @@ e passa a valer no lugar das variáveis.
   novo, não chama o servidor e respeita o som desligado no painel
   (ouvir só com o som ligado).
 
+## Última Carta! — jogo de cartas pai e filha (20/12/2026)
+
+Primeiro jogo da salinha "Jogar com o Papai" (cartão na tela inicial e na
+guia Jogos; no painel do pai, a área "Jogar com a Yana"). Jogo nosso, com
+nome e arte próprios, no espírito dos jogos de cartas coloridas, sem nome
+nem cartas de marca registrada. Só nesta cópia por enquanto (teste);
+Otílio e Lana entram depois da aprovação de Felipe.
+
+- Pai contra filha, cada um no seu aparelho, em tempo real (a tela consulta
+  o servidor a cada 1,5 segundo) ou por turnos: se um sair, a partida fica
+  guardada no servidor (`ultima-carta.json` em `DATA_DIR`, separado do
+  estado para a mão de um nunca ir ao aparelho do outro) e continua de
+  onde parou. Sem chat, sem texto livre e sem convite público.
+- Baralho nosso: 4 cores, números de 0 a 9, pular a vez, voltar (em dois
+  jogadores o outro perde a vez), comprar duas, coringa que troca a cor e
+  coringa de comprar quatro. Sete cartas para cada um, carta do meio
+  sempre de número, só dá para tocar nas cartas que servem; sem carta,
+  compra uma do monte e pode jogar a comprada ou passar a vez.
+- Com uma carta só, botão grande "ÚLTIMA CARTA!" para gritar; quem esquecer
+  e for pego pelo outro (depois de 4 segundos de graça) compra 2 cartas.
+  Quem baixar todas primeiro ganha; placar de vitórias guardado, revanche
+  na hora e encerrar a partida dos dois lados com confirmação.
+- Terminar uma partida vale 5 estrelas uma vez por dia (America/Sao_Paulo),
+  e mais 5 se ela ganhar; valores editáveis no painel do pai. Desistir não
+  dá estrela nem entra no placar. Perfil bloqueado no fim da Semana 4
+  bloqueia o jogo junto; o painel do pai continua abrindo.
+- O servidor valida tudo (embaralhar, distribuir, jogada, vez, compra,
+  castigo e vitória); toque duplo ou aparelho voltando do cache não duplica
+  carta, estrela nem vitória. Sons próprios do jogo respeitam o interruptor
+  "Som do aplicativo" do painel.
+
 ## 4 semanas (19/12/2026)
 Semana 1 é a original; Semanas 2 a 4 têm missões novas por tema e idade.
 O próximo dia só libera às 6h da manhã (America/Sao_Paulo) depois de

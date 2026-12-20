@@ -9,6 +9,7 @@ const DATA_DIR = process.env.DATA_DIR || "/data";
 const PHOTO_DIR = join(DATA_DIR, "photos");
 const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
+const GAME_FILE = join(DATA_DIR, "ultima-carta.json");
 const SESSION_SECRET = process.env.SESSION_SECRET || "";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
 const ASSETS_DIR = join(import.meta.dir, "public", "assets");
@@ -352,6 +353,10 @@ function defaultState(): any {
       { id: "lanche-sabado", icon: "🍔", title: "Lanche do sábado", cost: 250 },
     ],
     rewardRequests: [] as any[],
+    // Jogo de cartas pai e filha ("Última Carta!"): placar e valores das
+    // estrelas (editáveis no painel). A partida em si fica em arquivo
+    // separado (GAME_FILE) para a mão de um nunca ir no estado do outro.
+    cardGame: { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" },
     photos: [] as any[],
     routineWeek: weekKeySP(),
     routineWeekHistory: [] as any[],
@@ -450,6 +455,7 @@ try {
     }
     state.stats = { ...base.stats, ...(loaded.stats || {}) };
     state.stats.areas = { ...base.stats.areas, ...(loaded.stats?.areas || {}) };
+    state.cardGame = { ...base.cardGame, ...(loaded.cardGame || {}) };
   }
 } catch (e) { console.error("Falha ao ler state.json, começando do zero:", e); }
 
@@ -685,6 +691,172 @@ function deletePhotoFile(photo: any) {
   try { unlinkSync(join(PHOTO_DIR, photo.file)); } catch {}
 }
 
+// ---------- Última Carta! (jogo de cartas pai e filha) ----------
+// Jogo nosso, no espírito dos jogos de cartas coloridas, sem nome, arte
+// nem cartas de marca registrada. O servidor é a fonte da verdade:
+// embaralha, distribui, valida a jogada, a vez, a compra, o castigo
+// gentil e a vitória. A partida fica em GAME_FILE, separada do estado,
+// para a mão de um jogador nunca ser enviada ao aparelho do outro.
+// Só pai e filha: sem chat, sem texto livre e sem convite público.
+const CG_COLORS = ["vermelho", "azul", "verde", "amarelo"];
+const CG_GRACE_MS = 4000; // tempo para gritar "ÚLTIMA CARTA!" antes do castigo
+let cardMatch: any = null;
+try { if (existsSync(GAME_FILE)) cardMatch = JSON.parse(readFileSync(GAME_FILE, "utf8")); } catch { cardMatch = null; }
+const cgSeen: Record<string, number> = { child: 0, parent: 0 };
+function cgSave() {
+  const tmp = GAME_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(cardMatch, null, 2));
+  renameSync(tmp, GAME_FILE);
+}
+function cgEnsureSettings() {
+  if (!state.cardGame || typeof state.cardGame !== "object")
+    state.cardGame = { winsChild: 0, winsParent: 0, matches: 0, playStars: 5, winStars: 5, lastAwardDate: "" };
+  const c = state.cardGame;
+  c.winsChild = Math.max(0, Math.floor(Number(c.winsChild) || 0));
+  c.winsParent = Math.max(0, Math.floor(Number(c.winsParent) || 0));
+  c.matches = Math.max(0, Math.floor(Number(c.matches) || 0));
+  c.playStars = Math.min(20, Math.max(0, Math.floor(Number(c.playStars ?? 5))));
+  c.winStars = Math.min(20, Math.max(0, Math.floor(Number(c.winStars ?? 5))));
+  if (typeof c.lastAwardDate !== "string") c.lastAwardDate = "";
+  return c;
+}
+function cgDeck(): any[] {
+  const deck: any[] = [];
+  let n = 0;
+  const add = (color: string | null, kind: string, value: number | null = null) =>
+    deck.push({ id: "c" + (++n), color, kind, value });
+  for (const color of CG_COLORS) {
+    add(color, "num", 0);
+    for (let v = 1; v <= 9; v++) { add(color, "num", v); add(color, "num", v); }
+    for (const kind of ["skip", "reverse", "draw2"]) { add(color, kind); add(color, kind); }
+  }
+  for (let i = 0; i < 4; i++) add(null, "wild");
+  for (let i = 0; i < 4; i++) add(null, "wild4");
+  for (let i = deck.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [deck[i], deck[j]] = [deck[j], deck[i]];
+  }
+  return deck;
+}
+const cgOther = (r: string) => (r === "child" ? "parent" : "child");
+function cgNewMatch(startedBy: string, status: string, firstTurn: string): any {
+  return {
+    id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+    status, startedBy, turn: firstTurn, winner: null, finishReason: null,
+    hands: { child: [], parent: [] }, deck: [], discard: [], currentColor: null,
+    saidLast: { child: false, parent: false }, lastCardSince: { child: null, parent: null },
+    pendingDraw: null, lastAction: { type: "waiting", actor: startedBy },
+    starsAwarded: null, rematchId: null, version: 1,
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+  };
+}
+function cgDeal(m: any) {
+  m.deck = cgDeck();
+  m.hands = { child: [], parent: [] };
+  for (let i = 0; i < 7; i++) { m.hands.child.push(m.deck.pop()); m.hands.parent.push(m.deck.pop()); }
+  // A carta do meio para começar é sempre de número, para não travar o início.
+  let idx = m.deck.findIndex((c: any) => c.kind === "num");
+  const [top] = m.deck.splice(idx, 1);
+  m.discard = [top];
+  m.currentColor = top.color;
+  m.status = "playing";
+  m.lastAction = { type: "start", actor: m.turn };
+}
+function cgTouch(m: any) { m.version++; m.updatedAt = new Date().toISOString(); cgSave(); }
+function cgTop(m: any) { return m.discard[m.discard.length - 1] || null; }
+function cgPlayable(m: any, card: any): boolean {
+  if (!card) return false;
+  if (card.kind === "wild" || card.kind === "wild4") return true;
+  if (card.color === m.currentColor) return true;
+  const top = cgTop(m);
+  if (!top) return true;
+  if (card.kind === "num" && top.kind === "num" && card.value === top.value) return true;
+  if (card.kind !== "num" && card.kind === top.kind) return true;
+  return false;
+}
+function cgDrawCards(m: any, who: string, count: number): any[] {
+  const drawn: any[] = [];
+  for (let i = 0; i < count; i++) {
+    if (!m.deck.length && m.discard.length > 1) {
+      const top = m.discard.pop();
+      m.deck = m.discard;
+      m.discard = [top];
+      for (let k = m.deck.length - 1; k > 0; k--) {
+        const j = Math.floor(Math.random() * (k + 1));
+        [m.deck[k], m.deck[j]] = [m.deck[j], m.deck[k]];
+      }
+    }
+    const card = m.deck.pop();
+    if (!card) break;
+    m.hands[who].push(card);
+    drawn.push(card);
+  }
+  cgRefreshLast(m, who);
+  return drawn;
+}
+function cgRefreshLast(m: any, who: string) {
+  if (m.hands[who].length === 1) {
+    if (!m.lastCardSince[who]) m.lastCardSince[who] = Date.now();
+  } else {
+    m.saidLast[who] = false;
+    m.lastCardSince[who] = null;
+  }
+}
+function cgFinish(m: any, winner: string | null, reason: string) {
+  m.status = "finished";
+  m.winner = winner;
+  m.finishReason = reason;
+  m.pendingDraw = null;
+  const cfg = cgEnsureSettings();
+  if (reason === "won" && winner) {
+    cfg.matches++;
+    if (winner === "child") cfg.winsChild++; else cfg.winsParent++;
+    // Estrelas uma vez por dia (America/Sao_Paulo), sem farmar repetindo:
+    // terminar a partida vale playStars e, se ela ganhar, mais winStars.
+    const today = new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+    if (!state.blocked && cfg.lastAwardDate !== today) {
+      const amount = cfg.playStars + (winner === "child" ? cfg.winStars : 0);
+      cfg.lastAwardDate = today;
+      m.starsAwarded = { date: today, amount, play: cfg.playStars, win: winner === "child" ? cfg.winStars : 0 };
+      if (amount > 0) awardStars(amount);
+    }
+  }
+  save();
+}
+function cgView(role: string): any {
+  cgEnsureSettings();
+  const cfg = state.cardGame;
+  const base: any = {
+    role, blocked: Boolean(state.blocked),
+    childName: state.childName || "Exploradora",
+    wins: { child: cfg.winsChild, parent: cfg.winsParent },
+    matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
+    starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
+    opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
+    match: null,
+  };
+  const m = cardMatch;
+  if (!m) return base;
+  const other = cgOther(role);
+  const canCatch = m.status === "playing" && m.hands[other].length === 1 && !m.saidLast[other]
+    && m.lastCardSince[other] && Date.now() - m.lastCardSince[other] >= CG_GRACE_MS;
+  base.match = {
+    id: m.id, status: m.status, startedBy: m.startedBy, turn: m.turn,
+    winner: m.winner, finishReason: m.finishReason, version: m.version,
+    myHand: m.hands[role], opponentCount: m.hands[other].length,
+    deckCount: m.deck.length, top: cgTop(m), currentColor: m.currentColor,
+    saidLast: m.saidLast, canCatch: Boolean(canCatch),
+    pendingDrawCardId: m.pendingDraw && m.pendingDraw.player === role ? m.pendingDraw.cardId : null,
+    playableIds: m.status === "playing" && m.turn === role
+      ? m.hands[role].filter((c: any) =>
+          cgPlayable(m, c) && (!m.pendingDraw || m.pendingDraw.cardId === c.id)).map((c: any) => c.id)
+      : [],
+    lastAction: m.lastAction, starsAwarded: m.starsAwarded,
+    rematchId: m.rematchId, updatedAt: m.updatedAt,
+  };
+  return base;
+}
+
 // ---------- Servidor ----------
 const server = Bun.serve({
   port: PORT,
@@ -700,7 +872,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tela-branca-corrigida-20261219", semanaRotina: state.routineWeek });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "ultima-carta-20261220", semanaRotina: state.routineWeek });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -781,6 +953,142 @@ const server = Bun.serve({
     // Perfil bloqueado ao fim da Semana 4: criança só lê o estado e sai.
     if (state.blocked && role !== "parent" && method !== "GET" && path !== "/api/logout")
       return err("As aventuras deste mês acabaram. Peça pro Papai e Mamãe liberar novas aventuras!", 403);
+
+    // --- Última Carta!: partida pai e filha (servidor é a verdade) ---
+    if (path.startsWith("/api/game")) {
+      cgSeen[role] = Date.now();
+      if (path === "/api/game" && method === "GET") return json(cgView(role));
+      if (method !== "POST") return err("Não encontrado.", 404);
+      const m = cardMatch;
+      const needPlaying = () => {
+        if (!m || m.status !== "playing") return err("Não há partida acontecendo agora.", 409);
+        return null;
+      };
+      if (path === "/api/game/start") {
+        if (m && (m.status === "waiting" || m.status === "playing")) return json(cgView(role));
+        cardMatch = cgNewMatch(role, "waiting", role);
+        cgSave();
+        return json(cgView(role));
+      }
+      if (path === "/api/game/join") {
+        if (!m || m.status !== "waiting") return err("Não há partida esperando.", 409);
+        if (m.startedBy === role) return err("Esperando o outro jogador entrar.", 409);
+        cgDeal(m);
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      if (path === "/api/game/rematch") {
+        if (m && m.status === "playing" && m.rematchOf) return json(cgView(role));
+        if (!m || m.status !== "finished") return err("A partida ainda não terminou.", 409);
+        const firstTurn = m.winner ? cgOther(m.winner) : cgOther(role);
+        const next = cgNewMatch(role, "playing", firstTurn);
+        next.rematchOf = m.id;
+        m.rematchId = next.id;
+        cardMatch = next;
+        cgDeal(next);
+        cgSave();
+        return json(cgView(role));
+      }
+      if (path === "/api/game/quit" && m && m.status === "waiting") {
+        m.lastAction = { type: "quit", actor: role };
+        cgFinish(m, null, "quit");
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      const bad = needPlaying();
+      if (bad) return bad;
+      if (path === "/api/game/play") {
+        if (m.turn !== role) return err("Ainda não é a sua vez.", 409);
+        const idx = m.hands[role].findIndex((c: any) => c.id === String(body.cardId || ""));
+        if (idx < 0) return err("Esta carta não está na sua mão.", 409);
+        const card = m.hands[role][idx];
+        if (m.pendingDraw && m.pendingDraw.cardId !== card.id)
+          return err("Você comprou uma carta: jogue ela ou passe a vez.", 409);
+        if (!cgPlayable(m, card)) return err("Esta carta não combina com a carta do meio.", 409);
+        let chosen = card.color;
+        if (card.kind === "wild" || card.kind === "wild4") {
+          chosen = String(body.chosenColor || "");
+          if (!CG_COLORS.includes(chosen)) return err("Escolha a nova cor.", 400);
+        }
+        m.hands[role].splice(idx, 1);
+        m.discard.push(card);
+        m.currentColor = chosen;
+        m.pendingDraw = null;
+        cgRefreshLast(m, role);
+        const other = cgOther(role);
+        if (m.hands[role].length === 0) {
+          m.lastAction = { type: "won", actor: role, card };
+          cgFinish(m, role, "won");
+          cgTouch(m);
+          return json(cgView(role));
+        }
+        if (card.kind === "skip" || card.kind === "reverse") {
+          m.lastAction = { type: card.kind, actor: role, card };
+          // Em dois jogadores, pular/inverter faz o outro perder a vez.
+        } else if (card.kind === "draw2" || card.kind === "wild4") {
+          const n = card.kind === "draw2" ? 2 : 4;
+          cgDrawCards(m, other, n);
+          m.lastAction = { type: card.kind, actor: role, card, drew: n };
+          // O outro compra e perde a vez: continua sendo a vez de quem jogou.
+        } else {
+          m.lastAction = { type: "play", actor: role, card };
+          m.turn = other;
+        }
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      if (path === "/api/game/draw") {
+        if (m.turn !== role) return err("Ainda não é a sua vez.", 409);
+        if (m.pendingDraw) return err("Você já comprou: jogue a carta comprada ou passe a vez.", 409);
+        const drawn = cgDrawCards(m, role, 1);
+        if (!drawn.length) {
+          m.lastAction = { type: "pass", actor: role };
+          m.turn = cgOther(role);
+        } else if (cgPlayable(m, drawn[0])) {
+          m.pendingDraw = { player: role, cardId: drawn[0].id };
+          m.lastAction = { type: "draw-playable", actor: role };
+        } else {
+          m.lastAction = { type: "draw", actor: role };
+          m.turn = cgOther(role);
+        }
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      if (path === "/api/game/pass") {
+        if (m.turn !== role || !m.pendingDraw || m.pendingDraw.player !== role)
+          return err("Você só passa a vez depois de comprar uma carta.", 409);
+        m.pendingDraw = null;
+        m.lastAction = { type: "pass", actor: role };
+        m.turn = cgOther(role);
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      if (path === "/api/game/shout") {
+        if (m.hands[role].length !== 1) return err("Você ainda tem mais de uma carta.", 409);
+        m.saidLast[role] = true;
+        m.lastAction = { type: "shout", actor: role };
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      if (path === "/api/game/catch") {
+        const other = cgOther(role);
+        if (m.hands[other].length !== 1 || m.saidLast[other])
+          return err("Ninguém esqueceu de gritar agora.", 409);
+        if (!m.lastCardSince[other] || Date.now() - m.lastCardSince[other] < CG_GRACE_MS)
+          return err("Espera um pouquinho: ainda dá tempo de gritar!", 409);
+        cgDrawCards(m, other, 2);
+        m.lastAction = { type: "catch", actor: role, drew: 2 };
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      if (path === "/api/game/quit") {
+        m.lastAction = { type: "quit", actor: role };
+        cgFinish(m, null, "quit");
+        cgTouch(m);
+        return json(cgView(role));
+      }
+      return err("Não encontrado.", 404);
+    }
 
     // Foto: só autenticado, nunca pública.
     const photoMatch = path.match(/^\/api\/photos\/([A-Za-z0-9]+)$/);
@@ -1126,6 +1434,11 @@ const server = Bun.serve({
       if (path === "/api/parent/settings") {
         if (typeof body.childName === "string") state.childName = body.childName.trim().slice(0, 40);
         if (typeof body.soundOn === "boolean") state.soundOn = body.soundOn;
+        if (body.cardGameStars && typeof body.cardGameStars === "object") {
+          const cfg = cgEnsureSettings();
+          cfg.playStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.play) || 0)));
+          cfg.winStars = Math.min(20, Math.max(0, Math.floor(Number(body.cardGameStars.win) || 0)));
+        }
         if (Array.isArray(body.rewards)) {
           const clean = body.rewards.slice(0, 12).map((r: any, i: number) => ({
             id: String(r.id || "recompensa-" + i).slice(0, 40),
@@ -1187,12 +1500,17 @@ const server = Bun.serve({
         for (const photo of state.photos) deletePhotoFile(photo);
         try { for (const f of readdirSync(PHOTO_DIR)) unlinkSync(join(PHOTO_DIR, f)); } catch {}
         const keepName = state.childName, keepRewards = state.rewards, keepHome = state.homeMissions, keepSound = state.soundOn !== false;
+        const keepCardStars = { playStars: cgEnsureSettings().playStars, winStars: cgEnsureSettings().winStars };
+        cardMatch = null;
+        try { unlinkSync(GAME_FILE); } catch {}
         const keepPet = { type: state.pet?.type || "gato", name: state.pet?.name || "" };
         state = defaultState();
         state.childName = keepName;
         state.rewards = keepRewards;
         state.homeMissions = keepHome;
         state.soundOn = keepSound;
+        state.cardGame.playStars = keepCardStars.playStars;
+        state.cardGame.winStars = keepCardStars.winStars;
         for (let d = 1; d <= 28; d++) for (const m of state.homeMissions[d]) if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
         state.pet.type = keepPet.type; // o bichinho e o nome dele ficam; acessórios zeram
         state.pet.name = keepPet.name;
