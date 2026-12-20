@@ -1,5 +1,5 @@
 // Corrida da Corujinha em 3D de verdade (Three.js, o mesmo motor do
-// avatar). Arte toda nossa: pista da lagoa de São Pedro da Aldeia, corujinha,
+// avatar). Arte toda nossa: pista da praia de São Pedro da Aldeia, pertinho da Lagoa de Araruama, corujinha,
 // gatinho, coelhinha e cachorrinho modelados em polígono baixo, no
 // espírito dos jogos de kart da geração do Nintendo 64 — câmera baixa
 // atrás do kart, pista larga em perspectiva, cenário com profundidade.
@@ -1533,10 +1533,10 @@
     addInstances(scene, new THREE.DodecahedronGeometry(0.62),
       lam(0x9aa5b1, { flatShading: true }), rocks);
 
-    // Placas de publicidade nossas da lagoa.
+    // Placas de publicidade nossas da praia.
     var ads = [
       ["SORVETE", "da Corujinha", "#ff5d8f"], ["PASSEIO", "de barco", "#118ab2"],
-      ["LAGOA DE", "Araruama", "#06a77d"], ["ÁGUA DE", "coco gelada", "#f59e0b"],
+      ["SÃO PEDRO", "da Aldeia", "#06a77d"], ["ÁGUA DE", "coco gelada", "#f59e0b"],
       ["FAROL", "da praia", "#7c4dff"], ["BARRACA", "do Sol", "#ef476f"],
     ];
     ads.forEach(function (ad, ai) {

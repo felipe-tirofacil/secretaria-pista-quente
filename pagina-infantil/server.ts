@@ -220,7 +220,14 @@ const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matemati
 const ROUTINE_IDS = new Set<string>([
   ...TAREFINHAS_ROTINA.map((t) => t.id),
   "escovar-dentes", "desenhar-mamae-lana", "ler-historinha",
+  "acordar-10h",
 ]);
+// Regra de repetição de cada tarefa: tarefinhas de rotina são DIÁRIAS
+// (liberam todo dia, estrela uma vez por dia) e as três missões de
+// estudo aprovadas são SEMANAIS (voltam na semana seguinte). Missão de
+// casa comum e arte são uma vez por dia de missão, sem repetição.
+const DAILY_IDS = ROUTINE_IDS;
+const WEEKLY_IDS = STUDY_IDS;
 // Chave da semana (segunda a domingo, semana ISO) no fuso da família.
 function weekKeySP(now = new Date()): string {
   const parts = new Intl.DateTimeFormat("en-CA", {
@@ -496,44 +503,63 @@ function slotDateSP(slot: any): string {
   return "";
 }
 function rolloverRoutineWeek(): boolean {
+  // Virada das tarefinhas (20/12/2026, correção funda): diárias liberam
+  // TODO dia e missões de estudo liberam toda semana, conferido a cada
+  // pedido, sem trava de "já virei hoje". Antes, se a data guardada já
+  // fosse hoje (estado antigo da trava semanal, sem routineDate, herdava
+  // a data de hoje do estado padrão), a virada era pulada e a tarefinha
+  // feita ontem continuava aprovada o dia inteiro: "só semana que vem".
+  // Foto esperando de outro dia/semana vai para routineArchive e
+  // continua no painel para aprovar, com as estrelas daquele dia.
   const wk = weekKeySP();
   const today = dateKeySP();
   if (!Array.isArray(state.routineArchive)) state.routineArchive = [];
-  let changed = false;
-  if (state.routineWeek !== wk) { state.routineWeek = wk; changed = true; }
-  if (state.routineDate === today) { if (changed) save(); return changed; }
-  let reset = 0, archived = 0;
+  let changed = false, reset = 0, archived = 0;
+  const archiveWaiting = (d: number, id: string, slot: any) => {
+    if (slot.status !== "waiting") return;
+    const exists = state.routineArchive.some((a: any) =>
+      a.day === d && a.missionId === id && a.photoId === slot.photoId && a.date === slotDateSP(slot));
+    if (exists) return;
+    const mission = (state.homeMissions[d] || []).find((m: any) => m.id === id);
+    state.routineArchive.unshift({
+      id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+      day: d, missionId: id, title: mission?.title || id,
+      stars: slot.stars || mission?.stars || 2,
+      photoId: slot.photoId || null, date: slotDateSP(slot) || state.routineDate || "",
+      status: "waiting", at: slot.at || new Date().toISOString(),
+    });
+    archived++;
+  };
   for (let d = 1; d <= 28; d++) {
-    for (const id of ROUTINE_IDS) {
+    for (const id of DAILY_IDS) {
       const slot = state.days[d]?.home?.[id];
       if (!slot || slot.status === "pending") continue;
       if (slotDateSP(slot) === today) continue;
-      if (slot.status === "waiting") {
-        const exists = state.routineArchive.some((a: any) =>
-          a.day === d && a.missionId === id && a.photoId === slot.photoId && a.date === slotDateSP(slot));
-        if (!exists) {
-          const mission = (state.homeMissions[d] || []).find((m: any) => m.id === id);
-          state.routineArchive.unshift({
-            id: Date.now().toString(36) + randomBytes(4).toString("hex"),
-            day: d, missionId: id, title: mission?.title || id,
-            stars: slot.stars || mission?.stars || 2,
-            photoId: slot.photoId || null, date: slotDateSP(slot) || state.routineDate || "",
-            status: "waiting", at: slot.at || new Date().toISOString(),
-          });
-          archived++;
-        }
-      }
+      archiveWaiting(d, id, slot);
+      state.days[d].home[id] = freshRoutineSlot(slot);
+      reset++;
+    }
+    for (const id of WEEKLY_IDS) {
+      const slot = state.days[d]?.home?.[id];
+      if (!slot || slot.status === "pending") continue;
+      const slotWeek = slot.week || (slot.at ? weekKeySP(new Date(slot.at)) : "");
+      if (slotWeek === wk) continue;
+      archiveWaiting(d, id, slot);
       state.days[d].home[id] = freshRoutineSlot(slot);
       reset++;
     }
   }
-  state.routineArchive = state.routineArchive.slice(0, 60);
-  state.routineDate = today;
-  if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
-  state.routineWeekHistory.push({ to: wk, date: today, at: new Date().toISOString(), reset, archived });
-  state.routineWeekHistory = state.routineWeekHistory.slice(-52);
-  save();
-  return true;
+  if (archived) state.routineArchive = state.routineArchive.slice(0, 60);
+  if (state.routineDate !== today) {
+    state.routineDate = today;
+    if (!Array.isArray(state.routineWeekHistory)) state.routineWeekHistory = [];
+    state.routineWeekHistory.push({ to: wk, date: today, at: new Date().toISOString(), reset, archived });
+    state.routineWeekHistory = state.routineWeekHistory.slice(-52);
+    changed = true;
+  }
+  if (state.routineWeek !== wk) { state.routineWeek = wk; changed = true; }
+  if (changed || reset || archived) save();
+  return changed || reset > 0;
 }
 
 // Hashes trocados pelo painel da mãe ficam em auth.json (nunca vão para o cliente).
@@ -1654,6 +1680,22 @@ function tvNewCode(): string {
   while (tvRooms.has(code));
   return code;
 }
+// Conexão contínua da televisão (20/12/2026): em vez de a TV
+// consultar de tempos em tempos e o kart pular de quadro em quadro, o
+// servidor empurra o estado público a cada sincronização dos
+// celulares. Sem carta nem navio escondido, como na consulta.
+const tvStreams = new Map<string, Set<any>>();
+function tvBroadcast() {
+  for (const [code, set] of tvStreams) {
+    const room = tvRooms.get(code);
+    if (!room || !set.size) continue;
+    const msg = "data: " + JSON.stringify(tvPublicState(room)) + "\n\n";
+    for (const ctl of [...set]) {
+      try { ctl.enqueue(new TextEncoder().encode(msg)); }
+      catch { set.delete(ctl); }
+    }
+  }
+}
 function tvPublicState(room: any): any {
   const bucket = (all: any) => all.duo || (all[currentProfile] && all[currentProfile].duo) ||
     Object.values(all).map((b: any) => b && b.duo).find(Boolean) || null;
@@ -1695,7 +1737,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "televisao-leve-naval-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tarefas-naval-kart-tv-20261220", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache", ...SECURITY_HEADERS } });
@@ -1784,11 +1826,36 @@ const server = Bun.serve({
       if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
       return json(tvPublicState(room));
     }
+    if (path === "/api/tv/stream" && method === "GET") {
+      const room = tvRooms.get(tvNorm(url.searchParams.get("code")));
+      if (!room) return err("Sala não encontrada. Confira o código da televisão.", 404);
+      let ctlRef: any = null, beat: any = null;
+      const stream = new ReadableStream({
+        start(ctl) {
+          ctlRef = ctl;
+          if (!tvStreams.has(room.code)) tvStreams.set(room.code, new Set());
+          tvStreams.get(room.code)!.add(ctl);
+          ctl.enqueue(new TextEncoder().encode("data: " + JSON.stringify(tvPublicState(room)) + "\n\n"));
+          beat = setInterval(() => {
+            try { ctl.enqueue(new TextEncoder().encode(": vivo\n\n")); }
+            catch { clearInterval(beat); }
+          }, 15000);
+        },
+        cancel() {
+          if (beat) clearInterval(beat);
+          tvStreams.get(room.code)?.delete(ctlRef);
+        },
+      });
+      return new Response(stream, { headers: {
+        "Content-Type": "text/event-stream; charset=utf-8",
+        "Cache-Control": "no-store", "Connection": "keep-alive",
+        "X-Accel-Buffering": "no", ...SECURITY_HEADERS } });
+    }
     if (!role) return err("Faça login para continuar.", 401);
     if (path === "/api/tv/join" && method === "POST") {
       const room = tvRooms.get(tvNorm(body.code));
       if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
-      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now(); tvSave();
+      room.joined[role === "parent" ? "parent" : "child"] = true; room.createdAt = Date.now(); tvSave(); tvBroadcast();
       return json({ ok: true, code: room.code, joined: room.joined });
     }
     // Criança fica presa ao próprio perfil; a mãe entra com ?perfil= ou body.perfil.
@@ -2080,7 +2147,7 @@ const server = Bun.serve({
     if (path.startsWith("/api/kart")) {
       cgSeen[gameRole] = Date.now();
       const device = String(req.headers.get("x-cg-device") || "").slice(0, 80);
-      if (path === "/api/kart" && method === "GET") return json(krView(gameRole, device));
+      if (path === "/api/kart" && method === "GET") { tvBroadcast(); return json(krView(gameRole, device)); }
       if (method !== "POST") return err("Não encontrado.", 404);
       const found = body.matchId ? krFind(String(body.matchId)) : krCurrent(gameRole);
       const m = found ? found.m : null;
@@ -2102,6 +2169,7 @@ const server = Bun.serve({
           made: true,
         };
         save();
+        tvBroadcast();
         return json(krView(role, device, m ? m.id : ""));
       }
       if (path === "/api/kart/start") {
@@ -2109,12 +2177,12 @@ const server = Bun.serve({
         krSaveChoice(gameRole, body);
         const slot = krSlotOf(mode, gameRole);
         const existing = kartMatches[slot];
-        if (krActive(existing)) return json(krView(gameRole, device, existing.id));
+        if (krActive(existing)) { tvBroadcast(); return json(krView(gameRole, device, existing.id)); }
         // Sozinha larga na hora (contagem); mãe e filha espera o outro entrar.
         kartMatches[slot] = krNewMatch(mode, gameRole, mode === "solo" ? "countdown" : "waiting", body.track);
         cgClaimSeat(kartMatches[slot], gameRole, device);
         krSave();
-        return json(krView(gameRole, device, kartMatches[slot].id));
+        { tvBroadcast(); return json(krView(gameRole, device, kartMatches[slot].id)); }
       }
       if (path === "/api/kart/choice") {
         krSaveChoice(gameRole, body);
@@ -2124,7 +2192,7 @@ const server = Bun.serve({
           if (m.startedBy === gameRole && KR_TRACKS.includes(body.track)) m.track = body.track;
           krTouch(m);
         }
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (!m) return err("Não há corrida acontecendo agora.", 409);
       if (path === "/api/kart/join") {
@@ -2139,10 +2207,10 @@ const server = Bun.serve({
         m.startAt = Date.now() + 4200;
         m.lastEvent = { type: "countdown", actor: gameRole, at: Date.now() };
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (path === "/api/kart/rematch") {
-        if (krActive(m) && m.rematchOf) return json(krView(gameRole, device, m ? m.id : ""));
+        if (krActive(m) && m.rematchOf) { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
         if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
         if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
         krSaveChoice(gameRole, body);
@@ -2153,7 +2221,7 @@ const server = Bun.serve({
         kartMatches[found.slot] = next;
         cgClaimSeat(next, gameRole, device);
         krSave();
-        return json(krView(gameRole, device, next.id));
+        { tvBroadcast(); return json(krView(gameRole, device, next.id)); }
       }
       if (path === "/api/kart/quit") {
         if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
@@ -2161,7 +2229,7 @@ const server = Bun.serve({
         m.lastEvent = { type: "quit", actor: gameRole, at: Date.now() };
         krFinish(m, null, "quit");
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (!krActive(m)) return err("Não há corrida acontecendo agora.", 409);
       const me = m.racers.find((r: any) => r.id === gameRole);
@@ -2169,11 +2237,11 @@ const server = Bun.serve({
       if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
       if (path === "/api/kart/pickup") {
         if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
-        if (me.item) return json(krView(gameRole, device, m ? m.id : ""));
+        if (me.item) { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
         me.item = krPickItem(m, me);
         m.lastEvent = { type: "pickup", actor: gameRole, item: me.item, at: Date.now() };
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (path === "/api/kart/use") {
         if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
@@ -2222,7 +2290,7 @@ const server = Bun.serve({
           m.lastEvent = { type: hitAny ? "raio" : "protected", actor: gameRole, at: now };
         }
         krTouch(m);
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       if (path === "/api/kart/state") {
         const now = Date.now();
@@ -2306,7 +2374,7 @@ const server = Bun.serve({
           }
           krTouch(m);
         }
-        return json(krView(gameRole, device, m ? m.id : ""));
+        { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
       }
       return err("Não encontrado.", 404);
     }
@@ -2514,7 +2582,12 @@ const server = Bun.serve({
         slot = d.home[missionId];
         slot.stars = mission.stars;
       }
-      if (slot.status === "approved") return err("Esta missão já foi aprovada.", 409);
+      if (slot.status === "approved") return err(
+        kind === "home" && missionId && DAILY_IDS.has(missionId)
+          ? "Você já fez esta tarefinha hoje. Amanhã tem de novo! ⭐"
+          : kind === "home" && missionId && WEEKLY_IDS.has(missionId)
+            ? "Você já fez esta missão de estudo nesta semana. Ela volta semana que vem! 🔎"
+            : "Esta missão já foi aprovada.", 409);
       if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) {
         const today = dateKeySP();
         for (let dd = 1; dd <= 28; dd++) {
@@ -2533,7 +2606,7 @@ const server = Bun.serve({
       slot.status = "waiting";
       slot.photoId = photo ? photo.id : null;
       slot.at = new Date().toISOString();
-      if (kind === "home" && missionId && ROUTINE_IDS.has(missionId)) { slot.week = weekKeySP(); slot.date = dateKeySP(); }
+      if (kind === "home" && missionId && (DAILY_IDS.has(missionId) || WEEKLY_IDS.has(missionId))) { slot.week = weekKeySP(); slot.date = dateKeySP(); }
       save();
       return json({ ok: true, state });
     }
@@ -2717,7 +2790,8 @@ const server = Bun.serve({
         }
         // Tarefinha de rotina de outro dia decidida agora: as estrelas
         // daquele dia entram (acima) e a de hoje já fica livre.
-        if (kind === "home" && missionId && ROUTINE_IDS.has(missionId) && slotDateSP(slot) && slotDateSP(slot) !== dateKeySP()) {
+        if (kind === "home" && missionId && ((DAILY_IDS.has(missionId) && slotDateSP(slot) !== dateKeySP()) ||
+            (WEEKLY_IDS.has(missionId) && (slot.week || (slot.at ? weekKeySP(new Date(slot.at)) : "")) !== weekKeySP()))) {
           d.home[missionId] = freshRoutineSlot(slot);
         }
         save();
