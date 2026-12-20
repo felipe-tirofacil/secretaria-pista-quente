@@ -2308,17 +2308,17 @@
 
   // ---------- Cena da corrida ----------
   var view = null;
-  function ensureView(canvas, track, quality, antialias) {
+  function ensureView(canvas, track, quality) {
     track = TRACK_SHAPE[track] ? track : "praia";
     quality = quality === "tv" ? "tv" : "normal";
-    if (view && view.canvas === canvas && view.track === track && view.quality === quality && view.antialias === antialias) return view;
+    if (view && view.canvas === canvas && view.track === track && view.quality === quality) return view;
     currentTrack = track;
     disposeView();
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
-    texAniso = 4;
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: antialias !== false }); // PC bom nitido; TV Box fraco alivia na resolucao adaptativa
-    renderer.setPixelRatio(quality === "tv" ? 0.75 : Math.min(1.75, window.devicePixelRatio || 1)); // TV comeca equilibrada; o degrau manda no renderScale
+    texAniso = quality === "tv" ? 1 : 4;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv" });
+    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
@@ -2330,7 +2330,7 @@
     scene.add(sunLight);
     var world = buildWorld(scene, track);
     view = {
-      canvas: canvas, track: track, quality: quality, antialias: antialias, renderer: renderer, scene: scene, camera: camera,
+      canvas: canvas, track: track, quality: quality, renderer: renderer, scene: scene, camera: camera,
       world: world, karts: {}, boxes: [], bananas: [], held: {},
       camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0,
     };
@@ -2571,7 +2571,7 @@
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
     if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas, state.track, state.quality, state.quality === "tv" ? state.antialias === true : true);
+    var v = ensureView(canvas, state.track, state.quality);
     v.tvLevel = state.tvLevel || (v.quality === "tv" ? 1 : 0);
     if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
       v.renderer.setPixelRatio(state.renderScale);
