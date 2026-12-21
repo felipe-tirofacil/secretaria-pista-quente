@@ -2504,7 +2504,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-fim-proprio-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-fim-fica-efeitos-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2515,8 +2515,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-fim-proprio-20261220");
-  await loadScript("/naval3d.js?v=tv-fim-proprio-20261220");
+  await loadScript("/kart3d.js?v=tv-fim-fica-efeitos-20261220");
+  await loadScript("/naval3d.js?v=tv-fim-fica-efeitos-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2701,7 +2701,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-fim-proprio-20261220</div>
+        <div class="tv-version">tv-fim-fica-efeitos-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3407,6 +3407,15 @@ async function krLoad(quiet = false) {
       post("/api/kart/quit", { matchId: data.match.id }).catch(() => {});
       data.match = null;
     }
+    // Tela final fica aberta ate Revanche/jogar de novo/Sair: consulta
+    // automatica que volta sem partida (ou terminada antiga) nao fecha.
+    if (krFinishLatch && (!data.match || data.match.id === krFinishLatch.id)) {
+      if (data.match && data.match.status === "finished") krFinishLatch = data.match;
+      kr = { ...data, match: krFinishLatch };
+      kr._fetchedAt = Date.now();
+      return;
+    }
+    if (krFinishLatch && data.match && data.match.id !== krFinishLatch.id) krFinishLatch = null;
     const prev = kr;
     kr = data;
     kr._fetchedAt = Date.now();
@@ -3431,6 +3440,7 @@ async function krPost(path, body = {}, sound = null) {
   krBusy = true;
   try {
     kr = await post(path, body);
+    if (!kr.match || kr.match.status !== "finished") krFinishLatch = null;
     kr._fetchedAt = Date.now();
     krConfirmQuit = false;
     if (sound) sfx(sound);
@@ -3621,12 +3631,12 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-fim-proprio-20261220";
+  sc.src = "/kart3d.js?v=tv-fim-fica-efeitos-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
-let krFinishSeenId = "";
+let krFinishSeenId = ""; let krFinishLatch = null;
 function krShowFinish(html) {
   let root = document.getElementById("krFinishRoot");
   if (!root) { root = document.createElement("div"); root.id = "krFinishRoot"; document.body.appendChild(root); }
@@ -3643,7 +3653,7 @@ function krHideFinish() {
   document.body.classList.remove("kr-finished");
 }
 function krExitToSalinha() {
-  krHideFinish();
+  krHideFinish(); krFinishLatch = null;
   krStopRace(); krFinishSeenId = "";
   salinhaGame = "kart"; krFreshEntry = true;
   renderApp(); window.scrollTo({ top: 0 });
@@ -3700,7 +3710,7 @@ function krRender() {
     const childWon = m.winner === "child";
     const winnerRacer = m.racers.find(r => r.id === m.winner);
     const animate = krFinishSeenId !== m.id;
-    krFinishSeenId = m.id;
+    krFinishSeenId = m.id; krFinishLatch = m;
     const confetti = childWon ? `<div class="confetti">${Array.from({ length: 36 }, (_, i) =>
       `<i style="left:${(i * 37) % 100}%;background:${["#ff7a59","#ffc531","#2ec4a6","#3aa0ff","#ff5d8f","#9b5de5"][i % 6]};animation-delay:${(i % 12) * 0.28}s"></i>`).join("")}</div>` : "";
     const podium = [...m.racers].sort((a, b) => (a.place || 99) - (b.place || 99) || b.progress - a.progress)
@@ -4352,6 +4362,7 @@ function krDraw() {
     countdownLeft: m.status === "countdown" ? Math.max(0, Math.ceil((m.startAt - now) / 1000)) : 0,
     shellT: sim.shellAt ? (Date.now() - sim.shellAt) / 1000 : null, shellDir: sim.shellDir || "front",
     bananaT: sim.bananaAt ? (Date.now() - sim.bananaAt) / 1000 : null, bananaDir: sim.bananaDir || "back",
+    fx: sim.fxEvent ? { type: sim.fxEvent.type, t: (Date.now() - sim.fxEvent.at) / 1000, dir: sim.fxEvent.dir || "front" } : null,
     time: performance.now() / 1000,
     me: {
       id: role, name: me.name, emoji: me.emoji, color: me.color, character: me.character, avatar: me.avatar,
@@ -4409,6 +4420,8 @@ function krDraw() {
     else if (ev.type === "protected" && mine) sfx("kr-star");
     else if (ev.type === "estrela" && mine) sfx("kr-star");
     else if (ev.type === "raio" && !mine) sfx("kr-thunder");
+    if (["casquinha","banana","raio","slip"].includes(ev.type) && ev.actor !== role)
+      sim.fxEvent = { type: ev.type, at: Date.now(), dir: ev.dir || "front" };
     if (m.lastEvent.type === "raio") {
       const flash = $("#krFlash");
       if (flash) { flash.classList.remove("go"); void flash.offsetWidth; flash.classList.add("go"); }
