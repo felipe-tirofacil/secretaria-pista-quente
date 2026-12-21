@@ -1711,6 +1711,52 @@ const ROUTINE_IDS = new Set(["guardar-brinquedos-todo-dia", "mochila-todo-dia", 
 // para aprovação e repetição semanal, como as tarefinhas de rotina.
 const STUDY_IDS = new Set(["pergunta-misteriosa", "detetive-historia", "matematica-vida-real"]);
 let revealedStudy = new Set();
+
+let pickedStudy = {};
+function studyFirstSentence(s){ const t=String(s||"").trim(); const m=t.match(/^.*?[.!?](\s|$)/); return (m?m[0]:t).trim(); }
+function studyChoices(m){
+  const correct = studyFirstSentence(m.reveal || "");
+  if(!correct) return [];
+  let wrong = [];
+  if(m.id === "matematica-vida-real"){
+    const bump=(s,n)=>s.replace(/\d+/g,(x)=>String(Math.max(0,parseInt(x,10)+n)));
+    wrong=[bump(correct,2), bump(correct,-1)];
+    if(wrong[0]===correct) wrong[0]=correct+" Mais 2.";
+    if(wrong[1]===correct || wrong[1]===wrong[0]) wrong[1]=correct+" Menos 1.";
+  } else if(m.id === "detetive-historia"){
+    wrong=["Foi um pirata famoso que chegou de navio e inventou tudo sozinho.","Aconteceu numa cidade bem longe daqui, sem ligação com a pista."];
+  } else {
+    wrong=["Aconteceu só por sorte, sem nenhum motivo da natureza.","É mágica: ninguém consegue explicar como acontece."];
+  }
+  const opts=[{text:correct,ok:true},{text:wrong[0],ok:false},{text:wrong[1],ok:false}];
+  const shift=(day + m.id.length) % 3;
+  return opts.slice(shift).concat(opts.slice(0,shift));
+}
+function pickStudyChoice(id, idx, ok){
+  const k=day+":"+id;
+  const cur=pickedStudy[k] || {tried:[], ok:false};
+  if(!cur.tried.includes(idx)) cur.tried.push(idx);
+  if(ok){ cur.ok=true; revealedStudy.add(id); try{sfx("correct");}catch(e){} }
+  else { try{sfx("pop");}catch(e){} }
+  pickedStudy[k]=cur;
+  renderApp();
+}
+function studyChoicesHtml(m){
+  const opts=studyChoices(m); if(!opts.length) return "";
+  const cur=pickedStudy[day+":"+m.id] || {tried:[],ok:false};
+  const letters=["A","B","C"];
+  return `<div style="margin:14px 0 4px"><b style="font-size:19px">👉 Escolha uma resposta:</b></div>` +
+    opts.map((o,i)=>{
+      const tried=cur.tried.includes(i);
+      const bg=o.ok && cur.ok ? "#d9f7df" : tried ? "#ffe3e3" : "#fff";
+      const bd=o.ok && cur.ok ? "#37b24d" : tried ? "#e57373" : "#b9a7e6";
+      const mark=o.ok && cur.ok ? " ✅" : tried ? " 💪 tente outra" : "";
+      return `<p style="margin:10px 0"><button class="btn big soft" style="min-height:64px;text-align:left;white-space:normal;line-height:1.35;background:${bg};border:3px solid ${bd};color:#33244d" onclick="pickStudyChoice('${m.id}',${i},${o.ok})"><b>${letters[i]})</b> ${esc(o.text)}${mark}</button></p>`;
+    }).join("") +
+    (cur.ok ? `<div class="safety" style="background:#d9f7df;color:#14532d">🎉 <b>Isso mesmo!</b> Agora desenhe ou resolva no papel e mande a foto para verem.</div>`
+      : cur.tried.length ? `<div class="safety" style="background:#fff1d9;color:#7a4d03">💪 <b>Quase!</b> Errar não tira estrela. Leia a pista de novo e tente outra resposta.</div>` : "");
+}
+
 function toggleReveal(id) {
   if (revealedStudy.has(id)) revealedStudy.delete(id); else revealedStudy.add(id);
   renderApp();
@@ -2537,7 +2583,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sair-atualizar-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-respostas-estudo-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2548,8 +2594,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-sair-atualizar-20261221");
-  await loadScript("/naval3d.js?v=tv-sair-atualizar-20261221");
+  await loadScript("/kart3d.js?v=tv-respostas-estudo-20261221");
+  await loadScript("/naval3d.js?v=tv-respostas-estudo-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2734,7 +2780,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-sair-atualizar-20261221</div>
+        <div class="tv-version">tv-respostas-estudo-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3664,7 +3710,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-sair-atualizar-20261221";
+  sc.src = "/kart3d.js?v=tv-respostas-estudo-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -5460,6 +5506,7 @@ function missionCard(m, color, btnStyle) {
     ${m.desc ? `<p style="font-weight:600">${esc(m.desc)}</p>` : ""}
     ${STUDY_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>`
       : ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta todo dia</span></p>` : ""}
+    ${STUDY_IDS.has(m.id) ? studyChoicesHtml(m) : ""}
     ${m.reveal ? (showReveal
       ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
       : `<p><button class="btn soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
