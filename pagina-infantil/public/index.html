@@ -625,8 +625,8 @@
   .kr-mode-pills{display:flex;gap:6px}
   .kr-mode-pills button{flex:1;border:2px solid #31589b;background:linear-gradient(160deg,#1d4b96,#122f66);color:#fff;border-radius:999px;padding:7px 6px;font:inherit;font-weight:900;font-size:14px;cursor:pointer;white-space:nowrap}
   .kr-mode-pills button.sel{border-color:#ffe45c;background:linear-gradient(160deg,#ff8a5c,#f4537a);box-shadow:0 0 0 2px #fff}
-  .kr-career-map{gap:4px;margin:6px 0 2px;flex-wrap:nowrap}
-  .kr-career-map .cup{min-width:0;flex:1;padding:3px 1px;font-size:10.5px;border-radius:10px;line-height:1.25;white-space:nowrap;overflow:hidden}
+  .kr-career-map{gap:4px;margin:6px 0 2px;flex-wrap:wrap}
+  .kr-career-map .cup{min-width:52px;flex:1 1 52px;padding:3px 1px;font-size:10.5px;border-radius:10px;line-height:1.25;white-space:nowrap;overflow:hidden}
   .kr-career-note{color:#fff;font-weight:800;text-align:center;margin:2px 0 0;font-size:12px;line-height:1.3}
   .kr-select{padding:8px;margin:2px 0;border-width:3px;border-radius:18px}
   .kr-select-title{font-size:19px;margin:0 0 7px}
@@ -2919,7 +2919,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-pulo-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-4-pistas-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2930,8 +2930,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-pulo-20261221");
-  await loadScript("/naval3d.js?v=tv-pulo-20261221");
+  await loadScript("/kart3d.js?v=tv-4-pistas-20261221");
+  await loadScript("/naval3d.js?v=tv-4-pistas-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3121,7 +3121,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-pulo-20261221</div>
+        <div class="tv-version">tv-4-pistas-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3782,6 +3782,13 @@ const KR_CURVES = {
   cidade: [3, 0.85, 6, 0.6, 0.30],
   fazenda: [2, 0.60, 4, 2.1, 0.45],
   floresta: [3, 0.70, 7, 1.0, 0.30],
+  neve: [2, 0.68, 5, 0.4, 0.36],
+  deserto: [3, 0.78, 6, 1.6, 0.32],
+  tesouro: [2, 0.66, 7, 0.8, 0.34],
+  vulcao: [2, 0.74, 5, 0.9, 0.38],
+  gelo: [3, 0.82, 6, 1.2, 0.34],
+  dino: [2, 0.64, 4, 1.7, 0.46],
+  espaco: [3, 0.78, 7, 0.5, 0.32],
 };
 const krCurve = (s) => {
   const t = ((s % KR_LAP_M) + KR_LAP_M) % KR_LAP_M / KR_LAP_M * Math.PI * 2;
@@ -3802,6 +3809,10 @@ const KR_SECRETS = {
   neve:     ["ponte suspensa 🌉", "caverna de gelo 🧊"],
   deserto:  ["túnel na rocha 🪨", "cânion estreito 🏜️"],
   tesouro:  ["ponte de corda 🌉", "caverna do tesouro 💎"],
+  vulcao:   ["túnel na montanha 🌋", "ponte sobre a lava de mentirinha 🌉"],
+  gelo:     ["caverna de cristal 🧊", "ladeira congelada ❄️"],
+  dino:     ["túnel de pedra 🪨", "ponte sobre o rio 🌉"],
+  espaco:   ["atalho entre planetas 🪐", "túnel de luz ✨"],
 };
 const KR_SECRET_ZONES = [
   { id: "a", f0: 0.62, f1: 0.71, side: -1, boost: 1.18 },
@@ -4008,6 +4019,14 @@ const KR_TRACKS = [
     path: "M14 56 C20 30 44 18 62 26 C84 20 92 42 82 56 C70 72 38 74 24 66 C14 62 12 62 14 56 Z" },
   { id: "tesouro", emoji: "🏴‍☠️", name: "Ilha do tesouro", sub: "corais, barco e baú", color: "#f5a623",
     path: "M22 68 C10 54 16 32 34 30 C36 14 60 10 70 24 C88 24 94 44 84 56 C78 72 44 78 22 68 Z" },
+  { id: "vulcao", emoji: "🌋", name: "Montanha do vulcão", sub: "subida íngreme e lava", color: "#ff6a2a",
+    path: "M18 66 C12 44 30 34 44 40 C52 18 76 14 84 32 C96 42 90 64 72 68 C54 78 26 78 18 66 Z" },
+  { id: "gelo", emoji: "🧊", name: "Cidade de gelo", sub: "gelo escorregadio", color: "#6fd3ff",
+    path: "M16 60 L16 30 L40 30 L40 48 L64 48 L64 20 L88 20 L88 62 L60 62 L60 72 L30 72 Z" },
+  { id: "dino", emoji: "🦕", name: "Vale dos dinossauros", sub: "dinos e ladeiras", color: "#57b84c",
+    path: "M14 54 C22 26 46 16 62 26 C82 18 94 40 84 56 C72 74 38 76 24 68 C14 64 12 62 14 54 Z" },
+  { id: "espaco", emoji: "🪐", name: "Espaço estrelado", sub: "planetas e gravidade leve", color: "#9b5de5",
+    path: "M24 64 C12 50 20 28 38 28 C44 12 70 12 78 28 C94 34 92 58 76 64 C58 76 34 76 24 64 Z" },
 ];
 function krMyCharacter() {
   const ch = kr && kr.choices ? (role === "parent" ? kr.choices.parentCharacter : kr.choices.character) : null;
@@ -4346,7 +4365,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-pulo-20261221";
+  sc.src = "/kart3d.js?v=tv-4-pistas-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4622,7 +4641,7 @@ function krStartRace() {
 }
 function krHeldUpdate(key) {
   if (!krSim) return;
-  if (key === "jump" && krSim.pointers.jump.size > 0 && Date.now() - (krSim.jumpAt || 0) > 700) {
+  if (key === "jump" && krSim.pointers.jump.size > 0 && Date.now() - (krSim.jumpAt || 0) > (kr && kr.match && kr.match.track === "espaco" ? 1150 : 700)) {
     krSim.jumpAt = Date.now();
     if (!tvJoinedCode) sfx("kr-jump");
   }
@@ -4773,8 +4792,12 @@ function krStep(dt) {
   sim.speed = Math.max(sim.brake && !sim.gas ? -6 : 0, Math.min(maxSpeed, sim.speed));
   const steerButtons = (sim.right ? 1 : 0) - (sim.left ? 1 : 0);
   const steerRaw = Math.max(-1, Math.min(1, steerButtons + (sim.steerAnalog || 0)));
+  // Cidade de gelo (21/12/2026): o gelo escorrega — a direção entra
+  // e sai mais devagar e o kart desliza de lado nas curvas. Leve o
+  // bastante para criança no Fácil/50cc continuar no controle.
+  const onIce = (m && m.track) === "gelo";
   // Direção suave: entra rápido no toque e solta sem tranco.
-  const steerRate = steerRaw !== 0 ? 13 : 9;
+  const steerRate = (steerRaw !== 0 ? 13 : 9) * (onIce ? 0.55 : 1);
   sim.steerSmooth += Math.max(-steerRate * dt, Math.min(steerRate * dt, steerRaw - sim.steerSmooth));
   const steer = sim.steerSmooth;
   const speedFactor = Math.min(1, Math.abs(sim.speed) / 16);
@@ -4854,7 +4877,9 @@ function krStep(dt) {
   // a segurar: virando para dentro, quase não escapa para a areia.
   const curvePush = krCurve(sim.progress);
   const holding = Math.sign(steer) === -Math.sign(curvePush) && Math.abs(steer) > 0.3;
-  sim.x += curvePush * Math.max(0, sim.speed) * dt * (holding || sim.drifting ? 0.0022 : 0.0072);
+  sim.x += curvePush * Math.max(0, sim.speed) * dt * (holding || sim.drifting ? 0.0022 : 0.0072) * (onIce ? 1.9 : 1);
+  // No gelo, o deslize continua um pouquinho depois de virar.
+  if (onIce && !spinning) sim.x += sim.steerSmooth * Math.max(0, sim.speed) * dt * 0.0035;
   if (Math.abs(sim.x) > 1.8) {
     sim.x = Math.sign(sim.x) * 1.8;
     // Bateu na beirada: a frente volta a apontar para dentro da pista,
@@ -4958,8 +4983,9 @@ function krStepCpus(dt, now, serverNow) {
         if (cpu.secretPlan[planKey]) laneTarget = z.side * 0.74;
       }
     }
-    cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * 0.8;
-    cpu.x += krCurve(cpu.progress) * cpu.speed * dt * 0.0055;
+    const cpuIce = (kr.match && kr.match.track) === "gelo";
+    cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * (cpuIce ? 0.5 : 0.8);
+    cpu.x += krCurve(cpu.progress) * cpu.speed * dt * (cpuIce ? 0.0105 : 0.0055);
     cpu.x = Math.max(-1.55, Math.min(1.55, cpu.x));
     const prev = cpu.progress;
     const cpuZone = krSecretZone(cpu.progress, cpu.x);
@@ -5085,8 +5111,10 @@ async function krSync() {
 }
 function krJumpHeight() {
   if (!krSim || !krSim.jumpAt) return 0;
-  const t = (Date.now() - krSim.jumpAt) / 650;
-  return t >= 0 && t <= 1 ? Math.sin(t * Math.PI) : 0;
+  // Espaço estrelado: gravidade leve, pulo mais alto e demorado.
+  const lowG = kr && kr.match && kr.match.track === "espaco";
+  const t = (Date.now() - krSim.jumpAt) / (lowG ? 1080 : 650);
+  return t >= 0 && t <= 1 ? Math.sin(t * Math.PI) * (lowG ? 1.65 : 1) : 0;
 }
 function krHud() {
   if (!kr || !kr.match || !krSim) return;
