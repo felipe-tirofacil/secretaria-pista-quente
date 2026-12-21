@@ -1423,7 +1423,7 @@ const KR_OUTFIT_COLORS: Record<string, string> = {
 };
 function krValidCharacter(roleId: string, v: any): string {
   const ch = String(v || "");
-  if (ch === "eu") return roleId === "child" ? "eu" : "pai";
+  if (ch === "eu") return "eu";
   // Avatar do pai/mãe: os dois podem escolher, inclusive ela sozinha.
   if (ch === "pai" || ch === "boneco") return "pai";
   return KR_CHARACTERS[ch] && ch !== "boneco" ? ch : roleId === "parent" ? "gato" : "coruja";
@@ -1459,6 +1459,7 @@ function krApplyCharacter(racer: any): any {
   racer.color = KR_CHARACTERS[ch].color;
   racer.avatar = ch === "eu" ? krAvatarSnapshot() : ch === "pai" ? krParentAvatarSnapshot() : null;
   if (ch === "eu" || ch === "pai") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#3aa0ff";
+  racer.vehicle = (racer.id === "parent" ? cfg.parentVehicle : cfg.vehicle) || "kart";
   const chosen = racer.id === "parent" ? cfg.parentKartColor : cfg.kartColor;
   if (chosen && /^#[0-9a-f]{6}$/i.test(chosen)) racer.color = chosen;
   return racer;
@@ -1494,7 +1495,7 @@ function krCpuRacers(humanCharacters: string[], count = 9): any[] {
   const skills = [1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0.0, -0.3, -0.6];
   return picked.slice(0, count).map((b, i) => {
     const r = krRacer("cpu" + (i + 1), b.name, KR_CHARACTERS[b.character].emoji, b.color, true);
-    r.character = b.character;
+    r.character = b.character; r.vehicle = ["kart","quad","moto","kart"][i % 4];
     r.avatar = null;
     r.skill = skills[i] ?? 0;
     r.lane = [-0.72, -0.36, 0, 0.36, 0.72, -0.54, 0.54, -0.18, 0.18][i] ?? 0;
@@ -1578,6 +1579,9 @@ function krSaveChoice(roleId: string, body: any): void {
   if (body && KR_TRACKS.includes(body.track)) cfg.track = body.track;
   if (body && body.level) cfg.level = krValidLevel(body.level);
   if (body && body.cc) cfg.cc = krValidCc(body.cc);
+  if (body && ["kart","quad","moto"].includes(body.vehicle)) {
+    if (roleId === "parent") cfg.parentVehicle = body.vehicle; else cfg.vehicle = body.vehicle;
+  }
   if (body && /^#[0-9a-f]{6}$/i.test(String(body.color || ""))) {
     if (roleId === "parent") cfg.parentKartColor = body.color; else cfg.kartColor = body.color;
   }
@@ -1774,7 +1778,7 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
     finishReason: m.finishReason, finishedAt: m.finishedAt,
     racers: m.racers.map((r: any) => ({
       id: r.id, name: r.name, emoji: r.emoji, color: r.color, cpu: r.cpu,
-      character: r.character || null, avatar: r.avatar || null,
+      character: r.character || null, avatar: r.avatar || null, vehicle: r.vehicle || "kart",
       progress: Math.round(r.progress * 10) / 10, x: r.x, speed: r.speed,
       item: r.item, guard: r.guard || 0, jump: r.jump || 0, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil, invulnUntil: r.invulnUntil || 0,
       starUntil: r.starUntil, turboUntil: r.turboUntil,
@@ -2032,7 +2036,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-selecao-inteira-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-veiculos-pistas-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
