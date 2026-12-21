@@ -2231,13 +2231,93 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
       m.position.set(x, y, z); if (rx) m.rotation.x = rx;
       body.add(m); return m;
     }
-    blob(0.82, 0.24, 1.32, lam(color.getHex()), 0, 0.44, 0.05);
-    blob(0.62, 0.2, 0.62, lam(light.getHex()), 0, 0.52, 1.32, 0.18);
-    blob(0.3, 0.26, 0.72, lam(dark.getHex()), -0.82, 0.48, 0.12);
-    blob(0.3, 0.26, 0.72, lam(dark.getHex()), 0.82, 0.48, 0.12);
+    var vehicle = ["kart","quad","moto"].includes(racer.vehicle) ? racer.vehicle : "kart";
+    var paint = lam(color.getHex(), { roughness: 0.26, metalness: 0.18 });
+    var paintDark = lam(dark.getHex(), { roughness: 0.34, metalness: 0.14 });
+    var paintLight = lam(light.getHex(), { roughness: 0.3, metalness: 0.12 });
+    var chrome = lam(0xd7dee6, { roughness: 0.22, metalness: 0.65 });
+    var blackTrim = lam(0x232a33, { roughness: 0.55, metalness: 0.1 });
+    var seatMat = lam(0x2b3442, { roughness: 0.8 });
+    steering = new THREE.Group();
+    var wheels = [], frontPivots = [];
+    function makeWheel(x, z, radius, width, front, knobby) {
+      var pivot = new THREE.Group(); pivot.position.set(x, radius, z);
+      var spin = new THREE.Group();
+      var tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 24), lam(0x1a2029, { roughness: 0.9 }));
+      tire.rotation.z = Math.PI / 2; spin.add(tire);
+      var tread = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.02, width * 0.34, 12, 28), lam(0x28313d, { roughness: 0.9 }));
+      tread.rotation.y = Math.PI / 2; spin.add(tread);
+      if (knobby) for (var kb = 0; kb < 12; kb++) {
+        var ka = kb * Math.PI / 6;
+        var knob = new THREE.Mesh(new THREE.BoxGeometry(width * 0.92, radius * 0.2, radius * 0.24), lam(0x141a22, { roughness: 0.95 }));
+        knob.position.set(0, Math.cos(ka) * radius, Math.sin(ka) * radius);
+        knob.rotation.x = -ka; spin.add(knob);
+      }
+      [-1, 1].forEach(function (sd) {
+        var hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.54, radius * 0.54, 0.07, 18), paintLight);
+        hub.rotation.z = Math.PI / 2; hub.position.x = sd * (width / 2 + 0.015); spin.add(hub);
+        var lip = new THREE.Mesh(new THREE.TorusGeometry(radius * 0.56, radius * 0.07, 10, 28), paint);
+        lip.rotation.y = Math.PI / 2; lip.position.x = sd * (width / 2 + 0.045); spin.add(lip);
+        var disc = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.4, radius * 0.4, 0.04, 20), chrome);
+        disc.rotation.z = Math.PI / 2; disc.position.x = sd * (width / 2 + 0.02); spin.add(disc);
+        var cap2 = new THREE.Mesh(new THREE.SphereGeometry(radius * 0.2, 12, 10), chrome);
+        cap2.position.x = sd * (width / 2 + 0.06); spin.add(cap2);
+        for (var sp = 0; sp < 3; sp++) {
+          var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.055, radius * 0.94, radius * 0.22), lam(0xffffff, { roughness: 0.35, metalness: 0.3 }));
+          spoke.position.x = sd * (width / 2 + 0.05); spoke.rotation.x = sp * Math.PI / 3; spin.add(spoke);
+        }
+      });
+      pivot.add(spin); body.add(pivot);
+      wheels.push({ spin: spin, radius: radius });
+      if (front) frontPivots.push(pivot);
+    }
+    function bar(x1, y1, z1, x2, y2, z2, r, mat) {
+      var a = new THREE.Vector3(x1, y1, z1), b = new THREE.Vector3(x2, y2, z2);
+      var len = a.distanceTo(b);
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 12), mat || blackTrim);
+      m.position.copy(a).add(b).multiplyScalar(0.5);
+      m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), b.clone().sub(a).normalize());
+      body.add(m); return m;
+    }
+    var ledMat = lam(0xeaf7ff, { roughness: 0.1, metalness: 0.1, emissive: 0x9fd8ff, emissiveIntensity: 1.6 });
+    function headlight(x, y, z, r) {
+      blob(r * 1.18, r * 1.02, r * 0.42, blackTrim, x, y, z - 0.03);
+      var ring = new THREE.Mesh(new THREE.TorusGeometry(r, r * 0.22, 10, 26), chrome);
+      ring.position.set(x, y, z + 0.03); body.add(ring);
+      var drl = new THREE.Mesh(new THREE.TorusGeometry(r * 0.82, r * 0.11, 8, 26, Math.PI * 1.25), ledMat);
+      drl.position.set(x, y, z + 0.07); drl.rotation.z = Math.PI * 0.87; body.add(drl);
+      [-0.42, 0, 0.42].forEach(function (o) {
+        blob(r * 0.24, r * 0.24, r * 0.18, ledMat, x + o * r, y - r * 0.08, z + 0.08);
+      });
+    }
+    function ledBar(x, y, z, len, rz) {
+      var housing = blob(len / 2, 0.09, 0.09, blackTrim, x, y, z, 0, 0, rz || 0);
+      for (var i = 0; i < 5; i++) {
+        var t = -0.8 + i * 0.4;
+        blob(0.055, 0.055, 0.05, ledMat, x + Math.cos(rz || 0) * t * len / 2, y + Math.sin(rz || 0) * t * len / 2, z + 0.08);
+      }
+      return housing;
+    }
+    function plateFront(y, z) {
+      var tex = canvasTex(128, 128, function (ctx, w, h) {
+        ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#" + color.getHexString(); ctx.lineWidth = 12; ctx.strokeRect(7, 7, w - 14, h - 14);
+        ctx.fillStyle = "#263238"; ctx.font = "900 72px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+        var seedN = 0; String((racer.name || "") + (racer.emoji || "")).split("").forEach(function (ch) { seedN += ch.charCodeAt(0); });
+        ctx.fillText(String(1 + (seedN % 9)), w / 2, h / 2 + 4);
+      });
+      tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+      var pl = new THREE.Mesh(new THREE.BoxGeometry(0.56, 0.56, 0.06), lam(0xffffff, { map: tex, roughness: 0.4 }));
+      pl.position.set(0, y, z); pl.rotation.x = -0.12; body.add(pl);
+    }
+    if (vehicle === "kart") {
+    blob(0.82, 0.24, 1.32, paint, 0, 0.44, 0.05);
+    blob(0.62, 0.2, 0.62, paintLight, 0, 0.52, 1.32, 0.18);
+    blob(0.3, 0.26, 0.72, paintDark, -0.82, 0.48, 0.12);
+    blob(0.3, 0.26, 0.72, paintDark, 0.82, 0.48, 0.12);
     blob(0.5, 0.1, 0.36, lam(0xffffff), 0, 0.66, 1.28, 0.18);
     blob(0.17, 0.045, 1.12, lam(0xffffff), 0, 0.66, 0.3, 0.03);
-    blob(0.92, 0.07, 0.26, lam(color.getHex()), 0, 1.22, -1.32, -0.2);
+    blob(0.92, 0.07, 0.26, paint, 0, 1.22, -1.32, -0.2);
     blob(0.06, 0.2, 0.28, lam(dark.getHex()), -0.88, 1.24, -1.32);
     blob(0.06, 0.2, 0.28, lam(dark.getHex()), 0.88, 1.24, -1.32);
     tube(0.07, 0.52, lam(0x37474f), -0.55, 0.92, -1.26, 0.25);
@@ -2319,45 +2399,121 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
     steering.position.set(0, 1.08, 0.48); steering.rotation.x = -0.55;
     body.add(steering);
 
-    // Rodas que giram (traseiras maiores, como kart de verdade).
-    var wheels = [], frontPivots = [];
-    function makeWheel(x, z, radius, width, front) {
-      var pivot = new THREE.Group();
-      pivot.position.set(x, radius, z);
-      var spin = new THREE.Group();
-      var tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16),
-        lam(0x1d232b));
-      tire.rotation.z = Math.PI / 2;
-      spin.add(tire);
-      var tread = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.02, width * 0.32, 10, 24), lam(0x262e38));
-      tread.rotation.y = Math.PI / 2; spin.add(tread);
-      [-1, 1].forEach(function (sd) {
-        var hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.52, radius * 0.52, 0.06, 12),
-          lam(light.getHex()));
-        hub.rotation.z = Math.PI / 2;
-        hub.position.x = sd * (width / 2 + 0.01);
-        spin.add(hub);
-        for (var sp = 0; sp < 3; sp++) {
-          var spoke = new THREE.Mesh(new THREE.BoxGeometry(0.05, radius * 0.92, radius * 0.2),
-            lam(0xffffff));
-          spoke.position.x = sd * (width / 2 + 0.045);
-          spoke.rotation.x = sp * Math.PI / 3;
-          spin.add(spoke);
-        }
-      });
-      pivot.add(spin);
-      body.add(pivot);
-      wheels.push({ spin: spin, radius: radius });
-      if (front) frontPivots.push(pivot);
-    }
     makeWheel(-0.92, 1.02, 0.4, 0.34, true);
     makeWheel(0.92, 1.02, 0.4, 0.34, true);
     makeWheel(-0.98, -0.92, 0.52, 0.44, false);
     makeWheel(0.98, -0.92, 0.52, 0.44, false);
+      // Linhas esportivas modernas do kart: LED, splitter, saias, difusor.
+      ledBar(-0.44, 0.62, 1.86, 0.5, 0.18); ledBar(0.44, 0.62, 1.86, 0.5, -0.18);
+      blob(0.86, 0.06, 0.3, blackTrim, 0, 0.24, 1.62, 0.1);
+      [-1, 1].forEach(function (sd) {
+        blob(0.1, 0.14, 0.95, paintDark, sd * 0.94, 0.34, 0.05);
+        blob(0.045, 0.05, 0.8, ledMat, sd * 1.0, 0.46, 0.05);
+        blob(0.05, 0.22, 0.3, paint, sd * 0.92, 1.28, -1.32);
+      });
+      [-0.45, -0.15, 0.15, 0.45].forEach(function (x) { blob(0.045, 0.2, 0.24, blackTrim, x, 0.34, -1.48, 0.25); });
+      blob(0.5, 0.05, 0.06, lam(0xff2d55, { emissive: 0xaa0033, emissiveIntensity: 1.2 }), 0, 0.92, -1.56);
+    } else if (vehicle === "quad") {
+      // Quadriciclo de verdade: alto, rodas grandes com cravos, para-lamas
+      // largos na cor escolhida, racks, guidão e banco comprido.
+      makeWheel(-1.02, 1.08, 0.56, 0.44, true, true);
+      makeWheel(1.02, 1.08, 0.56, 0.44, true, true);
+      makeWheel(-1.04, -1.02, 0.6, 0.48, false, true);
+      makeWheel(1.04, -1.02, 0.6, 0.48, false, true);
+      blob(0.62, 0.3, 1.25, blackTrim, 0, 0.72, 0);                       // chassi
+      blob(0.58, 0.34, 0.78, paint, 0, 0.98, 0.78, 0.28);                // bico dianteiro inclinado
+      blob(0.4, 0.16, 0.5, paintLight, 0, 1.16, 0.62, 0.28);             // capô claro
+      blob(0.13, 0.05, 0.62, lam(0xffffff, { roughness: 0.35 }), 0, 1.24, 0.66, 0.28); // faixa
+      blob(0.52, 0.3, 0.62, paint, 0, 0.94, -0.72, -0.1);                // rabeta
+      [-1, 1].forEach(function (sd) {
+        var fenF = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.17, 12, 22, Math.PI), paint);
+        fenF.rotation.y = Math.PI / 2; fenF.scale.set(1, 1, 1.55); fenF.position.set(sd * 1.02, 0.62, 1.08); body.add(fenF);
+        var fenR = new THREE.Mesh(new THREE.TorusGeometry(0.66, 0.19, 12, 22, Math.PI), paint);
+        fenR.rotation.y = Math.PI / 2; fenR.scale.set(1, 1, 1.6); fenR.position.set(sd * 1.04, 0.66, -1.02); body.add(fenR);
+        blob(0.3, 0.07, 0.62, blackTrim, sd * 0.88, 0.52, -0.05);        // estribo
+        bar(sd * 0.35, 0.72, 0.95, sd * 0.95, 0.56, 1.08, 0.055, chrome); // suspensão
+        bar(sd * 0.35, 0.72, -0.9, sd * 0.97, 0.6, -1.02, 0.055, chrome);
+        blob(0.1, 0.16, 0.3, paintDark, sd * 0.6, 0.86, 0.25);           // lateral do tanque
+      });
+      blob(0.46, 0.17, 0.85, seatMat, 0, 1.14, -0.42, -0.06);            // banco comprido
+      blob(0.4, 0.13, 0.4, seatMat, 0, 1.2, -0.95, -0.18);
+      // Rack dianteiro e traseiro de tubos.
+      [-0.42, 0, 0.42].forEach(function (x) {
+        bar(x, 1.32, 1.18, x, 1.32, 1.62, 0.035);
+        bar(x, 1.42, -1.62, x, 1.42, -1.14, 0.035);
+      });
+      bar(-0.5, 1.32, 1.4, 0.5, 1.32, 1.4, 0.035); bar(-0.5, 1.42, -1.38, 0.5, 1.42, -1.38, 0.035);
+      bar(-0.62, 0.62, 1.72, 0.62, 0.62, 1.72, 0.06, chrome);            // para-choque
+      bar(-0.62, 0.62, 1.72, -0.45, 0.95, 1.5, 0.05, chrome);
+      bar(0.62, 0.62, 1.72, 0.45, 0.95, 1.5, 0.05, chrome);
+      headlight(-0.34, 1.08, 1.5, 0.15); headlight(0.34, 1.08, 1.5, 0.15);
+      plateFront(0.86, 1.66);
+      // Guidão largo com manoplas e espelhos.
+      bar(0, 1.12, 0.42, 0, 1.52, 0.3, 0.055, chrome);
+      bar(-0.72, 1.56, 0.28, 0.72, 1.56, 0.28, 0.05, blackTrim);
+      [-1, 1].forEach(function (sd) {
+        bar(sd * 0.58, 1.56, 0.28, sd * 0.82, 1.56, 0.28, 0.075, seatMat);
+        bar(sd * 0.45, 1.58, 0.28, sd * 0.62, 1.82, 0.24, 0.03, chrome);
+        blob(0.13, 0.1, 0.04, chrome, sd * 0.66, 1.86, 0.24);
+      });
+      var qex = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.15, 0.85, 16), chrome);
+      qex.rotation.x = Math.PI / 2 - 0.15; qex.position.set(0.52, 0.78, -1.42); body.add(qex);
+      ledBar(0, 1.46, 1.58, 0.95, 0);
+      blob(0.5, 0.06, 0.42, chrome, 0, 0.42, 1.42, 0.5);
+      [-1, 1].forEach(function (sd) {
+        blob(0.05, 0.09, 0.72, paintLight, sd * 0.64, 1.02, 0.1, 0.12);
+        blob(0.04, 0.045, 0.55, ledMat, sd * 0.66, 0.88, 0.42, 0.12);
+      });
+      blob(0.42, 0.05, 0.06, lam(0xff2d55, { emissive: 0xaa0033, emissiveIntensity: 1.2 }), 0, 1.12, -1.34);
+      steering.visible = false;
+    } else {
+      // Moto de verdade: duas rodas grandes, garfo inclinado, tanque na
+      // cor escolhida, carenagem, banco comprido e escapamento lateral.
+      makeWheel(0, 1.32, 0.62, 0.3, true);
+      makeWheel(0, -1.28, 0.62, 0.34, false);
+      frontPivots[0].position.set(0, 0.62, 1.32);
+      blob(0.34, 0.34, 0.72, blackTrim, 0, 0.72, -0.15);                 // motor
+      blob(0.4, 0.34, 0.78, paint, 0, 1.12, 0.28, 0.22);                 // tanque
+      blob(0.16, 0.07, 0.6, lam(0xffffff, { roughness: 0.35 }), 0, 1.38, 0.3, 0.22); // faixa do tanque
+      blob(0.34, 0.46, 0.34, paintLight, 0, 1.14, 1.02, 0.42);           // carenagem frontal
+      blob(0.3, 0.3, 0.55, paint, 0, 0.92, -0.78, -0.22);                // rabeta subindo
+      blob(0.3, 0.14, 0.95, seatMat, 0, 1.18, -0.5, -0.08);              // banco
+      [-1, 1].forEach(function (sd) {
+        blob(0.09, 0.3, 0.62, paintDark, sd * 0.36, 0.88, 0.18, 0.15);   // carenagem lateral
+        bar(sd * 0.17, 1.52, 0.78, sd * 0.17, 0.62, 1.32, 0.055, chrome); // garfo
+        bar(sd * 0.2, 0.72, -0.35, sd * 0.2, 0.62, -1.28, 0.05, blackTrim); // balança
+        bar(sd * 0.3, 0.58, -0.28, sd * 0.58, 0.58, -0.28, 0.045, chrome);  // pedaleira
+        bar(sd * 0.42, 1.62, 0.62, sd * 0.66, 1.62, 0.62, 0.075, seatMat);  // manopla
+        bar(sd * 0.34, 1.64, 0.62, sd * 0.52, 1.9, 0.56, 0.03, chrome);
+        blob(0.13, 0.1, 0.04, chrome, sd * 0.56, 1.94, 0.56);           // espelho
+      });
+      var fenM = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.11, 12, 24, Math.PI * 0.85), paint);
+      fenM.rotation.y = Math.PI / 2; fenM.rotation.x = 0.25; fenM.scale.set(1, 1, 1.5);
+      fenM.position.set(0, 0.68, 1.32); body.add(fenM);
+      var fenMR = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.1, 12, 24, Math.PI * 0.7), paintDark);
+      fenMR.rotation.y = Math.PI / 2; fenMR.rotation.x = -0.5; fenMR.scale.set(1, 1, 1.5);
+      fenMR.position.set(0, 0.68, -1.28); body.add(fenMR);
+      headlight(0, 1.28, 1.34, 0.2);
+      var shield = blob(0.3, 0.34, 0.05, lam(0xbfe6ff, { roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.55 }), 0, 1.58, 1.06, 0.42);
+      shield.castShadow = false;
+      bar(-0.66, 1.62, 0.62, 0.66, 1.62, 0.62, 0.05, blackTrim);         // guidão
+      bar(0, 1.34, 0.72, 0, 1.62, 0.62, 0.055, chrome);
+      plateFront(0.94, 1.52);
+      var mex = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 1.25, 18), chrome);
+      mex.rotation.x = Math.PI / 2 - 0.14; mex.position.set(0.42, 0.62, -0.95); body.add(mex);
+      var mexTip = new THREE.Mesh(new THREE.CircleGeometry(0.1, 14), lam(0x1c242c));
+      mexTip.position.set(0.42, 0.71, -1.58); mexTip.rotation.y = Math.PI; body.add(mexTip);
+      ledBar(-0.2, 1.42, 1.3, 0.42, 0.5); ledBar(0.2, 1.42, 1.3, 0.42, -0.5);
+      blob(0.3, 0.16, 0.72, paintDark, 0, 0.48, 0.05, 0.08);
+      [-1, 1].forEach(function (sd) { blob(0.04, 0.07, 0.66, paintLight, sd * 0.42, 0.98, 0.12, 0.18); });
+      blob(0.26, 0.05, 0.06, lam(0xff2d55, { emissive: 0xaa0033, emissiveIntensity: 1.4 }), 0, 1.16, -1.18, -0.25);
+      steering.visible = false;
+    }
 
     // Bichinho sentado: corpinho, bracinhos no volante, cabeça grande.
     var driver = new THREE.Group();
-    driver.position.set(0, 0.66, -0.44);
+    driver.position.set(0, vehicle === "quad" ? 1.02 : vehicle === "moto" ? 1.06 : 0.66,
+      vehicle === "moto" ? -0.52 : -0.44);
     body.add(driver);
     var torso = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 12),
       lam(skin.outfit, { flatShading: true }));
@@ -2778,41 +2934,6 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
     body.add(starGlow);
 
 
-    // Veiculos (21/12/2026): kart melhorado, quadriciclo e moto.
-    var vehicle = racer.vehicle || "kart";
-    // Grade dianteira e farois detalhados em todos.
-    [-0.3,-0.15,0,0.15,0.3].forEach(function(x){ blob(0.035,0.16,0.04, lam(0x263238), x, 0.5, 1.86); });
-    [-0.42,0.42].forEach(function(x){ var ring=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.035,8,18),lam(0xffffff)); ring.position.set(x,0.58,1.9); body.add(ring); });
-    if (vehicle === "quad") {
-      body.position.y += 0.22;
-      wheels.forEach(function(w){ w.spin.scale.setScalar(1.45); });
-      // Para-lamas grandes, rack dianteiro/traseiro, guidão, farol central.
-      [-1,1].forEach(function(sd){
-        blob(0.34,0.14,0.62, lam(dark.getHex()), sd*0.98, 1.02, 1.02);
-        blob(0.38,0.16,0.72, lam(dark.getHex()), sd*1.0, 1.14, -0.92);
-        blob(0.3,0.08,0.5, lam(0x37474f), sd*0.95, 0.55, 0.05);
-      });
-      [-0.5,0,0.5].forEach(function(x){ tube(0.035,0.8,lam(0x263238),x,1.02,1.55,Math.PI/2); tube(0.035,0.8,lam(0x263238),x,1.28,-1.45,Math.PI/2); });
-      blob(0.2,0.2,0.1, lam(0xfff3b0), 0, 0.95, 1.72);
-      var qbar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.15,10),lam(0x263238));
-      qbar.rotation.z=Math.PI/2; qbar.position.set(0,1.35,0.55); body.add(qbar);
-      steering.visible=false;
-    } else if (vehicle === "moto") {
-      body.scale.x = 0.52;
-      driver.scale.x = 1.7;
-      wheels.forEach(function(w,i){ if(i%2===0){ w.spin.visible=false; } else { w.spin.scale.set(0.7,1.35,1.35); w.spin.position.x=0; } });
-      frontPivots.forEach(function(pv,i){ if(i===1) pv.position.x=0; });
-      // Tanque, carenagem, guidão, farol redondo, escapamento lateral.
-      blob(0.42,0.3,0.75, lam(color.getHex()), 0, 1.02, 0.35, 0.25);
-      blob(0.36,0.42,0.3, lam(light.getHex()), 0, 1.05, 1.25, 0.4);
-      blob(0.22,0.22,0.1, lam(0xfff3b0), 0, 1.18, 1.58);
-      var mbar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.5,10),lam(0x263238));
-      mbar.rotation.z=Math.PI/2; mbar.position.set(0,1.5,0.72); body.add(mbar);
-      [-1,1].forEach(function(sd){ blob(0.09,0.09,0.09, lam(0x263238), sd*0.78, 1.5, 0.72); });
-      var mex=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.15,1.15,14),lam(0xb0bec5));
-      mex.rotation.x=Math.PI/2-0.18; mex.position.set(0.55,0.62,-1.05); body.add(mex);
-      steering.visible=false;
-    }
     g.scale.setScalar(1.18);
     return {
       group: g, body: body, driver: driver, head: head, wheels: wheels,
@@ -3239,7 +3360,7 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
 
   function kartFor(racer, isMe) {
     var entry = view.karts[racer.id];
-    var key = (racer.character || "") + "|" + (racer.color || "") + "|" +
+    var key = (racer.vehicle || "kart") + "|" + (racer.character || "") + "|" + (racer.color || "") + "|" +
       (racer.avatar ? JSON.stringify(racer.avatar) : "");
     if (entry && entry.key !== key) {
       view.scene.remove(entry.built.group);
@@ -3784,6 +3905,8 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
         scene.add(built.group);
         var cam = new THREE.PerspectiveCamera(42, face ? 1 : 1.5, 0.1, 60);
         if (face) { cam.position.set(0.8, 2.9, 5.4); cam.lookAt(0, 1.55, -0.2); }
+        else if (racer.vehicle === "moto") { cam.position.set(4.4, 2.9, 5.2); cam.lookAt(0, 1.1, 0); }
+        else if (racer.vehicle === "quad") { cam.position.set(4.6, 3.1, 5.4); cam.lookAt(0, 1.05, 0); }
         else { cam.position.set(3.7, 2.7, 4.7); cam.lookAt(0, 1.05, 0); }
         portraitRenderer.render(scene, cam);
         var url = portraitRenderer.domElement.toDataURL("image/png");
