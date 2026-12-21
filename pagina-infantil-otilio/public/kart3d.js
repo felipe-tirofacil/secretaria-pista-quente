@@ -452,10 +452,29 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
         ctx.fillStyle = "#7c4f2e"; ctx.font = "900 34px sans-serif"; ctx.textAlign = "center";
         ctx.fillText("?", w / 2, h * 0.95);
       });
-      var board = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 0.24), lam(0xffffff, { map: signTex }));
-      board.position.set(sp.x, sp.y + 5.4, sp.z);
+      var board = new THREE.Mesh(new THREE.BoxGeometry(7.2, 5.2, 0.24), lam(0xffffff, { map: signTex, emissive: 0x664411 }));
+      board.position.set(sp.x, sp.y + 6.2, sp.z);
       board.rotation.y = Math.atan2(sp.f.x, sp.f.z) + Math.PI;
       scene.add(board);
+      // Sinalizacao forte do atalho: setas douradas no chao da beira,
+      // gema grande flutuando na entrada e faixa dourada atravessando
+      // a beira, visiveis de longe antes da bifurcacao.
+      for (var ai = 0; ai < 4; ai++) {
+        var ap = posAt(LAP * (z.f0 - 0.045 + ai * 0.011), z.side * 0.82);
+        var arrow = new THREE.Mesh(new THREE.ConeGeometry(1.5, 3.6, 4), accentMat);
+        arrow.position.set(ap.x, ap.y + 0.35, ap.z);
+        arrow.rotation.set(Math.PI / 2, 0, 0);
+        arrow.rotateY(Math.atan2(ap.f.x, ap.f.z) + z.side * 0.7);
+        scene.add(arrow);
+      }
+      var ep = posAt(LAP * (z.f0 - 0.01), z.side * 1.05);
+      var beacon = new THREE.Mesh(new THREE.OctahedronGeometry(2.1), accentMat);
+      beacon.position.set(ep.x, ep.y + 9.5, ep.z);
+      scene.add(beacon);
+      var stripe = new THREE.Mesh(new THREE.BoxGeometry(9, 0.25, 2.2), accentMat);
+      stripe.position.set(ep.x, ep.y + 0.3, ep.z);
+      stripe.rotation.y = Math.atan2(ep.f.x, ep.f.z) + Math.PI / 2;
+      scene.add(stripe);
     });
     // Ponte principal com torres e cabos, no tema da pista.
     [0.392, 0.458].forEach(function (f) {
@@ -835,8 +854,8 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
       ball.position.set(sd * (ROAD_HALF + 2.2), 8.9, 0);
       gantry.add(ball);
     });
-    var banner = new THREE.Mesh(new THREE.BoxGeometry((ROAD_HALF + 2.2) * 2, 2.4, 0.3),
-      lam(0xffffff, { map: bannerTex }));
+    var banner = new THREE.Mesh(new THREE.PlaneGeometry((ROAD_HALF + 1.4) * 2, 2.2),
+      lam(0xffffff, { map: bannerTex, side: THREE.DoubleSide }));
     banner.position.y = 7.7;
     gantry.add(banner);
     var flagColors = [0xff5d8f, 0xffc531, 0x2ec4a6, 0x3aa0ff, 0x9b5de5, 0xff7a59];
@@ -1878,8 +1897,8 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
       ball.position.set(sd * (ROAD_HALF + 2.2), 8.9, 0);
       gantry.add(ball);
     });
-    var banner = new THREE.Mesh(new THREE.BoxGeometry((ROAD_HALF + 2.2) * 2, 2.4, 0.3),
-      lam(0xffffff, { map: bannerTex }));
+    var banner = new THREE.Mesh(new THREE.PlaneGeometry((ROAD_HALF + 1.4) * 2, 2.2),
+      lam(0xffffff, { map: bannerTex, side: THREE.DoubleSide }));
     banner.position.y = 7.7;
     gantry.add(banner);
     var flagColors = [0xff5d8f, 0xffc531, 0x2ec4a6, 0x3aa0ff, 0x9b5de5, 0xff7a59];
@@ -3763,9 +3782,9 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
         var built = buildKart(racer);
         built.group.rotation.y = face ? 0.25 : 0.55;
         scene.add(built.group);
-        var cam = new THREE.PerspectiveCamera(38, face ? 1 : 1.5, 0.1, 60);
-        if (face) { cam.position.set(0.7, 2.7, 4.4); cam.lookAt(0, 1.7, -0.2); }
-        else { cam.position.set(2.8, 2.0, 3.5); cam.lookAt(0, 0.95, 0); }
+        var cam = new THREE.PerspectiveCamera(42, face ? 1 : 1.5, 0.1, 60);
+        if (face) { cam.position.set(0.8, 2.9, 5.4); cam.lookAt(0, 1.55, -0.2); }
+        else { cam.position.set(3.7, 2.7, 4.7); cam.lookAt(0, 1.05, 0); }
         portraitRenderer.render(scene, cam);
         var url = portraitRenderer.domElement.toDataURL("image/png");
         portraitCache[key] = url;
