@@ -493,6 +493,25 @@
   .kr-pick-card:disabled{opacity:.75;cursor:default}
   .kr-pick-card svg{display:block;margin:4px auto 2px;max-width:100%;height:auto}
   .kr-kart-dot{display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:4px;vertical-align:-1px;border:2px solid #fff;box-shadow:0 0 0 1px #d9d2f2}
+  .kr-pick-card{position:relative;padding:12px 2px 10px;border-radius:20px}
+  .kr-pick-card .nm{display:block;white-space:nowrap;font-size:13.5px;letter-spacing:-.2px;margin-top:4px}
+  .kr-pick-card .em{font-size:36px}
+  .kr-pick-card.sel::after{content:"✓";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#ff5d8f;color:#fff;font-size:14px;font-weight:900;line-height:22px}
+  .kr-pick-grid{gap:10px}
+  .kr-lobby-btns{position:sticky;bottom:104px;z-index:5;background:rgba(255,255,255,.94);border-radius:24px;padding:10px;box-shadow:0 6px 24px rgba(51,36,77,.16);margin-bottom:118px}
+  .kr-parent-avatar{text-align:left}
+  .kr-parent-avatar h3{margin:0 0 4px;font-size:20px}
+  .kr-pa-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+  .kr-pa-grid label{display:grid;gap:6px;font-weight:900;color:#4a3f78;font-size:15px}
+  .kr-pa-grid select{width:100%;border:3px solid #e6defc;border-radius:14px;padding:12px;font:inherit;font-weight:800;background:#faf8ff;color:#33244d}
+  .kr-pa-check{display:flex!important;align-items:center;gap:10px;background:#faf8ff;border:3px solid #e6defc;border-radius:14px;padding:12px}
+  .kr-pa-check input{width:24px;height:24px;accent-color:#ff5d8f}
+  .pp-acc-head{width:100%;display:flex;justify-content:space-between;align-items:center;gap:10px;background:none;border:none;font:inherit;font-weight:900;font-size:19px;color:#33244d;text-align:left;padding:2px 0;cursor:pointer}
+  .pp-acc-head .chev{flex:0 0 auto;width:34px;height:34px;border-radius:50%;background:#efe7ff;color:#7c5cff;display:grid;place-items:center;font-size:18px;transition:transform .2s}
+  .pp-section.open .pp-acc-head .chev{transform:rotate(180deg)}
+  .pp-acc-body{display:none;margin-top:12px}
+  .pp-section.open .pp-acc-body{display:block}
+  .pp-section{padding:16px}
   .kr-items{display:flex;gap:8px}
   .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:64px;height:64px;font-size:25px}
   .kr-btn.item.back{background:linear-gradient(160deg,rgba(124,92,255,.95),rgba(72,52,212,.95))}
@@ -2472,7 +2491,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-direcao-suave-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-painel-bonito-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2483,8 +2502,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-direcao-suave-20261220");
-  await loadScript("/naval3d.js?v=tv-direcao-suave-20261220");
+  await loadScript("/kart3d.js?v=tv-painel-bonito-20261220");
+  await loadScript("/naval3d.js?v=tv-painel-bonito-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2669,7 +2688,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-direcao-suave-20261220</div>
+        <div class="tv-version">tv-painel-bonito-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3529,13 +3548,13 @@ async function krSaveParentAvatar() {
     kr = await post("/api/kart/parent-avatar", body);
     kr._fetchedAt = Date.now(); sfx("pop");
     toast("Avatar d$o papai guardado! 👨🏎️");
-    krRender();
+    if (document.getElementById("ppAvatarBody")) ppFillAvatar(); else krRender();
   } catch (e) { toast(e.message); }
 }
 function krParentAvatarHTML() {
   const a = (kr && kr.choices && kr.choices.parentAvatar) || {};
   const opt = (v, label2, cur) => `<option value="${v}" ${String(cur ?? "") === String(v) ? "selected" : ""}>${label2}</option>`;
-  if (role !== "parent") return a.made ? "" : `<p class="muted center" style="font-weight:700"></p>`;
+  if (role !== "parent") return "";
   return `<div class="kr-parent-avatar">
     <h3>Avatar do Papai 👨</h3>
     <p class="muted center" style="font-weight:700;margin:4px 0">${a.made ? "Pronto! 🏎️" : "Monte seu boneco! 🏎️"}</p>
@@ -3558,25 +3577,23 @@ function krPickerHTML(canPickTrack = true) {
   chars.push({ id: "pai", emoji: "👨", name: "Papai", color: "#3aa0ff" });
   const charCards = chars.map(ch => `
     <button type="button" class="kr-pick-card ${ch.id === "eu" ? "eu" : ""} ${mine === ch.id ? "sel" : ""}" onclick="krChoose('character','${ch.id}')" aria-pressed="${mine === ch.id}">
-      <span class="em">${ch.emoji}</span>${ch.name}
-      <small><span class="kr-kart-dot" style="background:${ch.color}"></span>${ch.id === "eu" ? "meu avatar!" : ch.id === "pai" ? "avatar do papai!" : "kart " + ch.name.toLowerCase()}</small>
+      <span class="em">${ch.emoji}</span><span class="nm">${ch.name}</span>
     </button>`).join("");
   const trackCards = KR_TRACKS.map(t => `
     <button type="button" class="kr-pick-card ${track === t.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('track','${t.id}')"` : "disabled"} aria-pressed="${track === t.id}">
-      <span class="em">${t.emoji}</span>${t.name}
+      <span class="em">${t.emoji}</span><span class="nm">${t.name}</span>
       <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
     </button>`).join("");
   return `<div class="kr-pick">
     <h3>Quem vai dirigir? 🏎️</h3>
     <div class="kr-pick-grid">${charCards}</div>
-    ${krParentAvatarHTML()}
     <h3>${canPickTrack ? "Qual pista você quer?" : "A pista desta corrida é:"} 🏁</h3>
     <div class="kr-pick-grid tracks">${trackCards}</div>
   </div>`;
 }
 function krLobbyButtons() {
   const soloLabel = role === "parent" ? "Jogar sozinho" : "Jogar sozinha";
-  return `${krPickerHTML(true)}<div class="mode-btns">
+  return `${krPickerHTML(true)}<div class="mode-btns kr-lobby-btns">
   <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack()},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(childDisplayName()) : "Jogar com o Papai"}</button>
   <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack()},'open')">🦉 ${soloLabel}</button>
   </div>`;
@@ -3587,7 +3604,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-direcao-suave-20261220";
+  sc.src = "/kart3d.js?v=tv-painel-bonito-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -6153,6 +6170,35 @@ function photoLabel(p) {
   return `Dia ${p.day}: ${m ? m.title : "Missão de casa"}`;
 }
 const REWARD_ICONS = ["🎁", "🎬", "🛝", "🍦", "🎲", "📚", "🍕", "🍔", "🎨", "⚽", "🧸", "🍿", "🎮", "🚲", "🏖️", "💛"];
+
+function ppFillAvatar() {
+  const el = document.getElementById("ppAvatarBody");
+  if (el) el.innerHTML = krParentAvatarHTML().replace(/<h3>.*?<\/h3>/, "");
+}
+async function ppLoadParentAvatar() {
+  try { const data = await api("/api/kart"); if (data && data.choices) { kr = data; ppFillAvatar(); } } catch (e) {}
+}
+function ppAccordion() {
+  const secs = [...document.querySelectorAll("#sheetPanel .pp-section, #sheetPanel .pp-about")];
+  secs.forEach((sec, i) => {
+    if (sec.dataset.acc) return; sec.dataset.acc = "1";
+    const h = sec.querySelector(":scope > h3");
+    if (!h) return;
+    const head = document.createElement("button");
+    head.type = "button"; head.className = "pp-acc-head";
+    head.innerHTML = "<span>" + h.innerHTML + "</span><span class=\"chev\">▾</span>";
+    const body = document.createElement("div"); body.className = "pp-acc-body";
+    if (sec.id === "ppAvatarSection") body.id = "ppAvatarBody";
+    [...sec.childNodes].forEach(n => { if (n !== h) body.appendChild(n); });
+    h.remove(); sec.appendChild(head); sec.appendChild(body);
+    head.onclick = () => {
+      const was = sec.classList.contains("open");
+      secs.forEach(x => x.classList.remove("open"));
+      if (!was) sec.classList.add("open");
+    };
+    if (i === 0) sec.classList.add("open");
+  });
+}
 function openParent(keepDraft = false) {
   if (role !== "parent") return openParentLogin();
   if (!keepDraft || !ppDraft) ppInitDraft();
@@ -6198,6 +6244,11 @@ function openParent(keepDraft = false) {
   <button class="btn big pink" onclick="closeModal();openSalinha('naval')">🚢 Entrar no mar da Batalha Naval</button>
   <p class="muted"><b>🏎️ Corrida da Corujinha</b> — kart na pista da praia de São Pedro da Aldeia, três voltas, itens e derrapada. Placar com você: ela ${((S.kartGame || {}).winsChild) || 0} × ${((S.kartGame || {}).winsParent) || 0} você · ela sozinha contra os bichinhos: ${((S.kartGame || {}).soloWinsChild) || 0} vitórias.</p>
   <button class="btn big pink" onclick="closeModal();openSalinha('kart')">🏎️ Entrar na Corrida da Corujinha</button>
+  </div>
+
+  <div class="pp-section" id="ppAvatarSection">
+  <h3>🏎️ Meu avatar da corrida</h3>
+  ${krParentAvatarHTML().replace(/<h3>.*?<\/h3>/, "")}
   </div>
 
   <div class="pp-section">
@@ -6422,6 +6473,7 @@ function openParent(keepDraft = false) {
 
   <p></p><button class="btn big soft" onclick="closeModal()">Fechar painel</button>
   <p></p><button class="btn big pink" onclick="closeModal();doLogout()">Sair da página</button>`);
+  ppAccordion(); ppLoadParentAvatar();
 }
 async function parentAction(btn, path, body, msg, keepDraft = false) {
   const scroll = window.scrollY;
