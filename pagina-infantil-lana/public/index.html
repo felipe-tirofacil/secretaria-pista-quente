@@ -2467,7 +2467,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-painel-bonito-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-direcao-reta-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2478,8 +2478,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-painel-bonito-20261220");
-  await loadScript("/naval3d.js?v=tv-painel-bonito-20261220");
+  await loadScript("/kart3d.js?v=tv-direcao-reta-20261220");
+  await loadScript("/naval3d.js?v=tv-direcao-reta-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2664,7 +2664,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-painel-bonito-20261220</div>
+        <div class="tv-version">tv-direcao-reta-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3582,7 +3582,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-painel-bonito-20261220";
+  sc.src = "/kart3d.js?v=tv-direcao-reta-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4011,9 +4011,13 @@ function krStep(dt) {
   // um kart de verdade, em vez de deslizar de lado na mesma velocidade.
   sim.x += Math.sin(velHeading) * sim.speed / 11 * dt;
   const headingFactor = Math.cos(velHeading);
-  // A frente desenhada é o próprio rumo (slip vai para o desenho e
-  // para a televisão): nariz apontando para onde o kart vai.
-  sim.slip += (sim.heading - sim.slip) * Math.min(1, dt * 16);
+  // Slip é SÓ o desenho da derrapada (vai para a tela e para a
+  // televisão): apertando só a seta, o corpo fica alinhado com a
+  // pista, sem yaw nenhum e sem traseira escapando — quem vira são
+  // as rodas da frente e a trajetória muda de mansinho. Corpo de
+  // lado, com a traseira fora, só no botão de derrapar.
+  const slipTarget = sim.drifting ? sim.heading - velHeading : 0;
+  sim.slip += (slipTarget - sim.slip) * Math.min(1, dt * 16);
   if (!tvJoinedCode) krDriftSound(sim.drifting && sim.speed > 10);
   // A curva inclinada empurra o kart para fora, mas a inclinação ajuda
   // a segurar: virando para dentro, quase não escapa para a areia.
