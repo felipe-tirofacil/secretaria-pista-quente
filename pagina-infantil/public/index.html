@@ -714,6 +714,72 @@
     .kr-game-select .kr-pick-card svg{height:22px}
     .kr-game-select .kr-pick-card{padding:4px 2px}
   }
+
+  /* Fluxo em paginas do jogo + salinha como entrada (21/12/2026) */
+  body:has(.kr-flow) nav.bottom{display:none}
+  body:has(.kr-flow) .corner-btns{z-index:120;top:calc(6px + env(safe-area-inset-top));left:8px}
+  body:has(.kr-flow) #btnSom{display:none}
+  body:has(.kr-flow) #btnAtualizar{width:30px;height:30px;opacity:.85}
+  .kr-flow{position:fixed;inset:0;width:100dvw;height:100dvh;z-index:70;background:linear-gradient(165deg,#123a7a,#081c42 75%);color:#fff;display:flex;flex-direction:column;padding:calc(8px + env(safe-area-inset-top)) 16px calc(10px + env(safe-area-inset-bottom));box-sizing:border-box;overflow:hidden}
+  @media (orientation:portrait){.kr-flow{width:100dvh;height:100dvw;inset:auto;left:100dvw;top:0;transform:rotate(90deg);transform-origin:top left}}
+  .kr-flow-head{display:flex;align-items:center;gap:10px;min-height:42px}
+  .kr-flow-head h2{flex:1;text-align:center;color:#ffe45c;font-size:clamp(19px,4.5vh,28px);margin:0;text-shadow:0 3px 0 rgba(0,0,0,.45);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-flow-dots{display:flex;gap:7px;justify-content:center;padding:2px 0 4px}
+  .kr-flow-dots i{width:11px;height:11px;border-radius:50%;background:rgba(255,255,255,.35);border:2px solid rgba(255,255,255,.6)}
+  .kr-flow-dots i.on{background:#ffe45c;border-color:#fff;transform:scale(1.25)}
+  .kr-flow-body{flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;max-width:920px;width:100%;margin:0 auto;overflow:hidden}
+  .kr-flow-nav{display:flex;align-items:center;gap:12px;max-width:920px;width:100%;margin:6px auto 0}
+  .kr-flow-nav .sp{flex:1;text-align:center;font-weight:900;opacity:.85;font-size:14px}
+  .kr-flow-btn{border:3px solid #fff;border-radius:999px;min-height:54px;padding:10px 26px;font:inherit;font-weight:900;font-size:19px;cursor:pointer;color:#fff;background:linear-gradient(160deg,#1d4b96,#122f66);box-shadow:0 5px 0 rgba(0,0,0,.35)}
+  .kr-flow-btn.next{background:linear-gradient(160deg,#ff8a5c,#f4537a);min-width:190px}
+  .kr-flow-btn:active{transform:scale(.97)}
+  .kr-flow .kr-pick-card{background:linear-gradient(160deg,#1d4b96,#122f66);border-color:#31589b;color:#fff;padding:12px 6px 10px}
+  .kr-flow .kr-pick-card.sel{border-color:#ffe45c;background:linear-gradient(160deg,#ff8a5c,#f4537a);box-shadow:0 0 0 3px #fff}
+  .kr-flow .kr-pick-grid{gap:10px}
+  .kr-flow .kr-pick-grid.three{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kr-flow .kr-pick-grid.tracks{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .kr-flow .kr-pick-card .em{font-size:34px}
+  .kr-flow .kr-pick-card svg{height:52px;width:auto}
+  .kr-flow h3{color:#ffe45c;text-align:center;margin:8px 0 6px;font-size:19px;text-shadow:0 2px 0 rgba(0,0,0,.45)}
+  .kr-flow .kr-select{background:none;border:none;box-shadow:none;padding:0;margin:0}
+  .kr-flow .kr-face-grid{grid-template-columns:repeat(9,minmax(0,1fr));gap:6px}
+  .kr-flow .kr-face .kr-real{width:52px;height:52px}
+  .kr-flow .kr-preview .kr-real{height:128px;max-width:320px}
+  .kr-flow .kr-duo.two{grid-template-columns:1fr 1fr}
+  .kr-mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+  .kr-mode-cards .kr-pick-card{padding:20px 10px 16px;font-size:17px}
+  .kr-mode-cards .kr-pick-card .em{font-size:52px}
+  .kr-confirm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+  .kr-confirm .kr-preview .kr-real{height:150px}
+  .kr-summary{display:grid;gap:8px;font-weight:900;font-size:17px}
+  .kr-summary div{background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.4);border-radius:16px;padding:9px 14px;display:flex;justify-content:space-between;gap:10px}
+  .kr-summary span{opacity:.8}
+
+  .kr-flow .kr-pick-card{padding:7px 4px 6px}
+  .kr-flow .kr-pick-card .em{font-size:26px}
+  .kr-flow .kr-pick-card svg{height:36px}
+  .kr-flow h3{font-size:16px;margin:5px 0 4px}
+  .kr-flow .kr-preview{display:block;padding:6px 8px;text-align:center}
+  .kr-flow .kr-preview .kr-real{height:92px}
+  .kr-flow .kr-preview .who{font-size:18px}
+  .kr-flow .kr-kart-arrows button{width:30px;height:30px;font-size:15px}
+  .kr-flow .kr-face{padding:3px 0}
+  .kr-flow .kr-face .kr-real{width:40px;height:40px}
+  .kr-flow .kr-duo{margin-top:6px}
+  .kr-mode-cards .kr-pick-card{padding:14px 10px 12px}
+  .kr-mode-cards .kr-pick-card .em{font-size:42px}
+  .kr-confirm .kr-preview .kr-real{height:112px}
+  .kr-summary{gap:6px;font-size:15px}
+  .kr-summary div{padding:6px 12px}
+  .kr-flow-head{min-height:36px}
+  .kr-flow-btn{min-height:48px}
+  @media (orientation:landscape){.kr-fs-hint{display:none}}
+  .kr-flow .kr-preview .kart{margin:0 auto;max-width:320px}
+  .kr-confirm .kr-preview{width:100%;box-sizing:border-box}
+  .kr-entry-btns{display:grid;gap:12px;margin-top:14px}
+  .kr-entry-btns .btn{min-height:62px;font-size:20px}
+  .kr-fs-hint{text-align:center;font-weight:900;font-size:13px;opacity:.85;margin:2px 0 0}
+
   .kr-map{position:absolute;top:calc(158px + env(safe-area-inset-top));right:12px;width:64px;height:44px;border-radius:12px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
   .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
   .kr-count b{display:block;font-size:118px;line-height:1;color:#fff;text-shadow:0 6px 0 rgba(10,35,66,.45),0 10px 28px rgba(10,35,66,.5)}
@@ -2538,16 +2604,31 @@ function cgRender() {
     return;
   }
   if (m.status === "waiting") {
+    krStopRace();
     const mine = m.startedBy === role;
+    if (!mine && krFlow && krFlow.ctx === "join") { el.innerHTML = krFlowHTML(); return; }
+    if (mine) {
+      const trackW = KR_TRACKS.find(t => t.id === m.track) || KR_TRACKS[0];
+      el.innerHTML = `<div class="kr-flow"><div class="kr-flow-head"><span style="width:118px"></span><h2>⏳ Esperando ${role === "parent" ? "a " + child : "o Papai"} entrar…</h2>
+        <button type="button" class="kr-select-exit" onclick="krTryFullscreen()">⛶ Tela cheia</button></div>
+        <div class="kr-flow-body"><div class="kr-summary" style="max-width:520px;margin:0 auto;width:100%">
+          <div><span>Pista</span><b>${trackW.emoji} ${esc(trackW.name)}</b></div>
+          <div><span>Cilindrada</span><b>${m.cc || krMyCc()}cc</b></div>
+          <div><span>Boneco</span><b>${esc(krCharInfo(krMyCharacter()).name)}</b></div>
+        </div><p class="kr-fs-hint">Quando ${role === "parent" ? "ela" : "ele"} entrar, a corrida larga sozinha 🏁</p></div>
+        <div class="kr-flow-nav"><button type="button" class="kr-flow-btn" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">✖ Cancelar a chamada</button><span class="sp"></span>
+        <button type="button" class="kr-flow-btn next" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div></div>`;
+      return;
+    }
     el.innerHTML = `<div class="card center">
-      <div style="font-size:64px;line-height:1">🦉</div>
-      <h2>${mine ? "Esperando " + (role === "parent" ? "a " + esc(childFirstName()) : "o Papai") + " entrar…" : (role === "parent" ? esc(childFirstName()) + " chamou você para jogar!" : "O Papai chamou você para jogar!")}</h2>
-      ${mine ? "" : `<button class="btn big pink" onclick="cgPost('/api/game/join',{},'card')">🃏 Entrar na partida</button>`}
+      <div style="font-size:34px;line-height:1">🦉🏁</div>
+      <h2>${role === "parent" ? child + " chamou você para correr!" : "O Papai chamou você para correr!"}</h2>
+      <p class="muted" style="font-weight:800">Escolha seu boneco dentro do jogo e entre na corrida 🏎️</p>
+      <div class="kr-entry-btns"><button class="btn pink" onclick="krFlowStart('duo','join',2)">🏎️ Escolher meu boneco</button></div>
       <p></p>
-      <button class="btn soft" onclick="cgPost('/api/game/quit',{},'close')">Cancelar a chamada</button>
-      <div class="mode-btns"><button class="btn solo" onclick="cgPost('/api/game/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
-      ${starsInfo}
-    </div>${score}`;
+      <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
+      ${krStarsHTML()}
+    </div>${krScoreHTML()}`;
     return;
   }
   if (m.status === "finished") {
@@ -2803,7 +2884,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-bonecos-reais-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-paginas-jogo-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2814,8 +2895,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-bonecos-reais-20261221");
-  await loadScript("/naval3d.js?v=tv-bonecos-reais-20261221");
+  await loadScript("/kart3d.js?v=tv-paginas-jogo-20261221");
+  await loadScript("/naval3d.js?v=tv-paginas-jogo-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3005,7 +3086,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-bonecos-reais-20261221</div>
+        <div class="tv-version">tv-paginas-jogo-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3418,16 +3499,31 @@ function bnRenderRaw() {
     return;
   }
   if (m.status === "waiting") {
+    krStopRace();
     const mine = m.startedBy === role;
+    if (!mine && krFlow && krFlow.ctx === "join") { el.innerHTML = krFlowHTML(); return; }
+    if (mine) {
+      const trackW = KR_TRACKS.find(t => t.id === m.track) || KR_TRACKS[0];
+      el.innerHTML = `<div class="kr-flow"><div class="kr-flow-head"><span style="width:118px"></span><h2>⏳ Esperando ${role === "parent" ? "a " + child : "o Papai"} entrar…</h2>
+        <button type="button" class="kr-select-exit" onclick="krTryFullscreen()">⛶ Tela cheia</button></div>
+        <div class="kr-flow-body"><div class="kr-summary" style="max-width:520px;margin:0 auto;width:100%">
+          <div><span>Pista</span><b>${trackW.emoji} ${esc(trackW.name)}</b></div>
+          <div><span>Cilindrada</span><b>${m.cc || krMyCc()}cc</b></div>
+          <div><span>Boneco</span><b>${esc(krCharInfo(krMyCharacter()).name)}</b></div>
+        </div><p class="kr-fs-hint">Quando ${role === "parent" ? "ela" : "ele"} entrar, a corrida larga sozinha 🏁</p></div>
+        <div class="kr-flow-nav"><button type="button" class="kr-flow-btn" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">✖ Cancelar a chamada</button><span class="sp"></span>
+        <button type="button" class="kr-flow-btn next" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div></div>`;
+      return;
+    }
     el.innerHTML = `<div class="card center">
-      <div style="font-size:64px;line-height:1">🦉⚓</div>
-      <h2>${mine ? "Esperando " + (role === "parent" ? "a " + esc(childFirstName()) : "o Papai") + " entrar…" : (role === "parent" ? esc(childFirstName()) + " chamou você para a batalha!" : "O Papai chamou você para a batalha!")}</h2>
-      ${mine ? "" : `<button class="btn big pink" onclick="bnPost('/api/naval/join')">🚢 Entrar na partida</button>`}
+      <div style="font-size:34px;line-height:1">🦉🏁</div>
+      <h2>${role === "parent" ? child + " chamou você para correr!" : "O Papai chamou você para correr!"}</h2>
+      <p class="muted" style="font-weight:800">Escolha seu boneco dentro do jogo e entre na corrida 🏎️</p>
+      <div class="kr-entry-btns"><button class="btn pink" onclick="krFlowStart('duo','join',2)">🏎️ Escolher meu boneco</button></div>
       <p></p>
-      <button class="btn soft" onclick="bnPost('/api/naval/quit')">Cancelar a chamada</button>
-      <div class="mode-btns"><button class="btn solo" onclick="bnPost('/api/naval/start',{mode:'solo'})">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
-      ${starsInfo}
-    </div>${score}`;
+      <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
+      ${krStarsHTML()}
+    </div>${krScoreHTML()}`;
     return;
   }
   if (m.status === "finished") {
@@ -3618,7 +3714,7 @@ function krFullscreen() {
   }
   // Celular que nao gira: desenha a corrida deitada mesmo em pe.
   if (window.innerHeight > window.innerWidth) stage.classList.add("kr-force-landscape");
-  try { const p = stage.requestFullscreen && stage.requestFullscreen(); if (p && p.catch) p.catch(() => {}); } catch {}
+  try { const p = stage.requestFullscreen && stage.requestFullscreen({ navigationUI: "hide" }); if (p && p.catch) p.catch(() => {}); } catch {}
   try { const p2 = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if (p2 && p2.catch) p2.catch(() => {}); } catch {}
 }
 function krTogglePause() {
@@ -4026,7 +4122,7 @@ function krCareerHTML() {
       <button type="button" class="${mode === "livre" ? "sel" : ""}" onclick="krSetMode('livre')">🏎️ Livre</button>
       <button type="button" class="${mode === "carreira" ? "sel" : ""}" onclick="krSetMode('carreira')">🏆 Carreira</button>
     </div>
-    ${mode === "carreira" ? `<div class="kr-career-map">${cups}</div><p class="kr-career-note">Chegue entre os 3 primeiros para abrir a próxima pista 🏆</p>` : ""}<button type="button" class="kr-select-exit" onclick="krExitSelection()">🚪 Sair</button></div>`;
+    ${mode === "carreira" ? `<div class="kr-career-map">${cups}</div><p class="kr-career-note">Chegue entre os 3 primeiros para abrir a próxima pista 🏆</p>` : ""}</div>`;
 }
 function krExitSelection() {
   const m = kr && kr.match;
@@ -4034,6 +4130,120 @@ function krExitSelection() {
   if (m && m.status === "waiting") { krPost('/api/kart/quit', { matchId: m.id }, 'close'); return; }
   goTab('inicio');
 }
+
+// Fluxo em paginas dentro do jogo (21/12/2026): salinha e a entrada
+// (sozinha / com papai-mamae / TV); dentro do jogo, uma coisa por
+// pagina com Voltar/Proximo: modo, cilindrada+habilidade, boneco,
+// pista e confirmacao.
+let krFlow = null;
+function krTryFullscreen() {
+  const el = document.documentElement;
+  try {
+    if (!document.fullscreenElement && el.requestFullscreen) {
+      const p = el.requestFullscreen({ navigationUI: "hide" });
+      if (p && p.catch) p.catch(() => { try { const q = el.requestFullscreen(); if (q && q.catch) q.catch(() => {}); } catch {} });
+    } else if (!document.fullscreenElement && el.webkitRequestFullscreen) el.webkitRequestFullscreen();
+  } catch {}
+  try { const p2 = screen.orientation && screen.orientation.lock && screen.orientation.lock("landscape"); if (p2 && p2.catch) p2.catch(() => {}); } catch {}
+}
+function krExitFullscreen() {
+  try { if (screen.orientation && screen.orientation.unlock) screen.orientation.unlock(); } catch {}
+  try { if (document.fullscreenElement) document.exitFullscreen(); } catch {}
+}
+function krFlowPages() { return krFlow && krFlow.ctx === "join" ? [2, 4] : [0, 1, 2, 3, 4]; }
+function krFlowStart(play, ctx = "lobby", page = 0) {
+  krFlow = { play, ctx, page };
+  krTryFullscreen(); sfx("open"); krRender();
+}
+function krFlowGo(dir) {
+  if (!krFlow) return;
+  const pages = krFlowPages(), i = pages.indexOf(krFlow.page);
+  const n = pages[i + dir];
+  if (n === undefined) { if (dir < 0) krFlowExit(); return; }
+  krFlow.page = n; sfx("pop"); krRender();
+}
+function krFlowExit() {
+  const ctx = krFlow && krFlow.ctx;
+  krFlow = null; sfx("close");
+  if (ctx === "rematch") { krRender(); return; }
+  krExitFullscreen(); krRender(); window.scrollTo({ top: 0 });
+}
+function krFlowLaunch() {
+  if (!krFlow) return;
+  const ctx = krFlow.ctx, play = krFlow.play;
+  krFlow = null; krTryFullscreen();
+  const body = { character: krMyCharacter(), track: krMyTrack(), level: krMyLevel(), cc: krMyCc() };
+  if (ctx === "join" && kr && kr.match) krPost("/api/kart/join", { matchId: kr.match.id, character: body.character }, "open");
+  else if (ctx === "rematch" && kr && kr.match) krPost("/api/kart/rematch", { matchId: kr.match.id, ...body }, "open");
+  else krPost("/api/kart/start", { mode: play === "duo" ? "duo" : "solo", ...body }, "open");
+}
+function krFlowTrackCards() {
+  const track = krFlow.ctx === "join" && kr && kr.match ? kr.match.track : krMyTrack();
+  return KR_TRACKS.map((t, ti) => `
+    <button type="button" class="kr-pick-card ${track === t.id ? "sel" : ""} ${krTrackUnlocked(ti) ? "" : "locked"}" ${krFlow.ctx === "join" ? "disabled" : krTrackUnlocked(ti) ? `onclick="krChoose('track','${t.id}')"` : `onclick="toast('🔒 Pista trancada na Carreira. Chegue entre os 3 primeiros na pista anterior!')"`} aria-pressed="${track === t.id}">
+      <span class="em">${krTrackUnlocked(ti) ? t.emoji : "🔒"}</span><span class="nm">${t.name}</span>
+      <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
+    </button>`).join("");
+}
+function krFlowHTML() {
+  const pages = krFlowPages(), page = krFlow.page, idx = pages.indexOf(page);
+  const titles = ["🏆 Modo de jogo", "🏎️ Cilindrada e bichinhos", "⭐ ESCOLHA SEU BONECO! ⭐", "🗺️ Qual pista você quer?", "🏁 Tudo pronto?"];
+  const cc = krFlow.ctx === "join" && kr && kr.match ? (kr.match.cc || krMyCc()) : krMyCc();
+  const level = krFlow.ctx === "join" && kr && kr.match ? (kr.match.level || krMyLevel()) : krMyLevel();
+  const trackId = krFlow.ctx === "join" && kr && kr.match ? kr.match.track : krMyTrack();
+  const track = KR_TRACKS.find(t => t.id === trackId) || KR_TRACKS[0];
+  const me = krCharInfo(krMyCharacter());
+  const mode = krMode(), c = krCareer(), trophies = c.trophies || {};
+  const cups = KR_TRACKS.map((t, i) => `<div class="cup ${trophies[t.id] ? "won" : ""} ${krTrackUnlocked(i) ? "" : "lock"}">${trophies[t.id] ? "🏆" : krTrackUnlocked(i) ? t.emoji : "🔒"}<br>${esc(t.name.split(" ")[0])}</div>`).join("");
+  let body = "";
+  if (page === 0) body = `<div class="kr-mode-cards">
+      <button type="button" class="kr-pick-card ${mode === "livre" ? "sel" : ""}" onclick="krSetMode('livre')"><span class="em">🏎️</span><span class="nm">Modo Livre</span><span class="nm" style="font-weight:700;opacity:.8">todas as pistas e bonecos abertos</span></button>
+      <button type="button" class="kr-pick-card ${mode === "carreira" ? "sel" : ""}" onclick="krSetMode('carreira')"><span class="em">🏆</span><span class="nm">Modo Carreira</span><span class="nm" style="font-weight:700;opacity:.8">desbloqueie pistas e bonecos</span></button>
+    </div>${mode === "carreira" ? `<div class="kr-career-map" style="margin-top:14px">${cups}</div><p class="kr-career-note">Chegue entre os 3 primeiros para abrir a próxima pista. Vença para ganhar o troféu! 🏆</p>` : ""}`;
+  else if (page === 1) body = `<h3>🏎️ Cilindrada de todos os carrinhos</h3><div class="kr-pick-grid three">${KR_CCS.map(x => `
+      <button type="button" class="kr-pick-card ${cc === x.id ? "sel" : ""}" onclick="krChoose('cc','${x.id}')" aria-pressed="${cc === x.id}"><span class="em">${x.emoji}</span><span class="nm">${x.name}</span><span class="nm" style="font-weight:700;opacity:.8">${x.sub}</span></button>`).join("")}</div>
+    <h3>🏁 Habilidade dos bichinhos</h3><div class="kr-pick-grid three">${KR_LEVELS.map(x => `
+      <button type="button" class="kr-pick-card ${level === x.id ? "sel" : ""}" onclick="krChoose('level','${x.id}')" aria-pressed="${level === x.id}"><span class="em">${x.emoji}</span><span class="nm">${x.name}</span><span class="nm" style="font-weight:700;opacity:.8">${x.sub}</span></button>`).join("")}</div>`;
+  else if (page === 2) body = krSelectStageHTML().replace(/<div class="kr-select-title">[^<]*<\/div>/, "");
+  else if (page === 3) body = `<div class="kr-pick-grid tracks">${krFlowTrackCards()}</div>`;
+  else body = `<div class="kr-confirm">
+      <div class="kr-preview"><span class="tag">VOCÊ</span><span class="ok">OK?</span>
+        <div class="kart" style="grid-column:1/-1">${krPortraitImg(me, "kart", KR_KART_COLORS[krKartColorIdx])}</div>
+        <div class="who">${esc(me.name)}</div></div>
+      <div class="kr-summary">
+        <div><span>Boneco</span><b>${esc(me.name)}</b></div>
+        <div><span>Pista</span><b>${track.emoji} ${esc(track.name)}</b></div>
+        <div><span>Cilindrada</span><b>${cc}cc</b></div>
+        <div><span>Bichinhos</span><b>${(KR_LEVELS.find(x => x.id === level) || KR_LEVELS[0]).name}</b></div>
+        <div><span>Modo</span><b>${mode === "carreira" ? "🏆 Carreira" : "🏎️ Livre"} · ${krFlow.play === "duo" || krFlow.ctx === "join" ? "a dois" : "sozinha"}</b></div>
+      </div></div>`;
+  setTimeout(krFillPortraits, 30);
+  const last = idx === pages.length - 1;
+  const launchLabel = krFlow.ctx === "join" ? "🏎️ Entrar na corrida" : krFlow.ctx === "rematch" ? "🔁 Largar revanche" : krFlow.play === "duo" ? "🏁 Chamar para correr" : "🏁 Largar corrida";
+  return `<div class="kr-flow">
+    <div class="kr-flow-head"><span style="width:118px"></span><h2>${titles[page]}</h2>
+      <button type="button" class="kr-select-exit" onclick="krTryFullscreen()">⛶ Tela cheia</button>
+      <button type="button" class="kr-select-exit" onclick="krFlowExit()">🚪 Sair</button></div>
+    <div class="kr-flow-dots">${pages.map((p, i) => `<i class="${i === idx ? "on" : ""}"></i>`).join("")}</div>
+    <div class="kr-flow-body">${body}</div>
+    <p class="kr-fs-hint">Vire o celular deitado para jogar 📱↔️</p>
+    <div class="kr-flow-nav">
+      <button type="button" class="kr-flow-btn" onclick="krFlowGo(-1)">◀ Voltar</button>
+      <span class="sp">${idx + 1} de ${pages.length}</span>
+      ${last ? `<button type="button" class="kr-flow-btn next" onclick="krFlowLaunch()">${launchLabel}</button>`
+             : `<button type="button" class="kr-flow-btn next" onclick="krFlowGo(1)">Próximo ▶</button>`}
+    </div></div>`;
+}
+function krEntryHTML() {
+  const duoLabel = role === "parent" ? "Jogar com a " + esc(childFirstName()) : "Jogar com " + (parentCall() === "mamãe" ? "a Mamãe" : "o Papai");
+  const soloLabel = role === "parent" ? "Jogar sozinho" : "Jogar sozinha";
+  return `<p class="muted" style="font-weight:800;margin:6px 0 0">Como você quer jogar? Depois é só escolher o boneco e a pista dentro do jogo 🏁<br>Para jogar na televisão, use o cartão da TV aqui embaixo 📺</p>
+  <div class="kr-entry-btns">
+    <button class="btn pink" onclick="krFlowStart('duo')">👨‍👧 ${duoLabel}</button>
+    <button class="btn solo" onclick="krFlowStart('solo')">🦉 ${soloLabel}</button>
+  </div>`;
+}
+
 function krPickerHTML(canPickTrack = true) {
   const mine = krMyCharacter();
   const track = canPickTrack ? krMyTrack() : ((kr && kr.match && kr.match.track) || "praia");
@@ -4068,20 +4278,14 @@ function krPickerHTML(canPickTrack = true) {
     <div class="kr-sec-track"><h3>🗺️ Pista${canPickTrack ? "" : " desta corrida"}</h3><div class="kr-pick-grid tracks">${trackCards}</div></div>
   </div>`;
 }
-function krLobbyButtons() {
-  const soloLabel = role === "parent" ? "Jogar sozinho" : "Jogar sozinha";
-  return `${krPickerHTML(true)}<div class="mode-btns kr-lobby-btns">
-  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(childFirstName()) : "Jogar com o Papai"}</button>
-  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${soloLabel}</button>
-  </div>`;
-}
+function krLobbyButtons() { return krEntryHTML(); }
 let kr3dScriptLoaded = false;
 function krEnsure3D() {
   if (window.KR3D) { kr3dScriptLoaded = true; return; }
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-bonecos-reais-20261221";
+  sc.src = "/kart3d.js?v=tv-paginas-jogo-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4108,7 +4312,7 @@ function krExitToSalinha() {
   // para nenhuma consulta/render reabrir a tela final sozinho.
   const exitedId = (krFinishLatch && krFinishLatch.id) || (kr && kr.match && kr.match.id) || "";
   if (exitedId) { krExitedFinishId = exitedId; krDiscardedId = exitedId; }
-  krHideFinish(); krFinishLatch = null; krFinishSeenId = "";
+  krHideFinish(); krFinishLatch = null; krFinishSeenId = ""; krFlow = null; krExitFullscreen();
   if (kr && kr.match && kr.match.status === "finished") kr = { ...kr, match: null };
   krLoadSeq++;
   krStopRace();
@@ -4126,10 +4330,11 @@ function krRender() {
   const child = esc((S.childName || "Exploradora").split(" ")[0]);
   if (!m) {
     krStopRace();
+    if (krFlow) { el.innerHTML = krFlowHTML(); return; }
     el.innerHTML = `<div class="card center">
       <div style="font-size:34px;line-height:1">🦉🏎️</div>
       <h2>Corrida da Corujinha</h2>
-      ${krLobbyButtons()}
+      ${krEntryHTML()}
       ${krStarsHTML()}
     </div>${krScoreHTML()}`;
     return;
@@ -4151,20 +4356,34 @@ function krRender() {
   if (m.status === "waiting") {
     krStopRace();
     const mine = m.startedBy === role;
+    if (!mine && krFlow && krFlow.ctx === "join") { el.innerHTML = krFlowHTML(); return; }
+    if (mine) {
+      const trackW = KR_TRACKS.find(t => t.id === m.track) || KR_TRACKS[0];
+      el.innerHTML = `<div class="kr-flow"><div class="kr-flow-head"><span style="width:118px"></span><h2>⏳ Esperando ${role === "parent" ? "a " + child : "o Papai"} entrar…</h2>
+        <button type="button" class="kr-select-exit" onclick="krTryFullscreen()">⛶ Tela cheia</button></div>
+        <div class="kr-flow-body"><div class="kr-summary" style="max-width:520px;margin:0 auto;width:100%">
+          <div><span>Pista</span><b>${trackW.emoji} ${esc(trackW.name)}</b></div>
+          <div><span>Cilindrada</span><b>${m.cc || krMyCc()}cc</b></div>
+          <div><span>Boneco</span><b>${esc(krCharInfo(krMyCharacter()).name)}</b></div>
+        </div><p class="kr-fs-hint">Quando ${role === "parent" ? "ela" : "ele"} entrar, a corrida larga sozinha 🏁</p></div>
+        <div class="kr-flow-nav"><button type="button" class="kr-flow-btn" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">✖ Cancelar a chamada</button><span class="sp"></span>
+        <button type="button" class="kr-flow-btn next" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div></div>`;
+      return;
+    }
     el.innerHTML = `<div class="card center">
       <div style="font-size:34px;line-height:1">🦉🏁</div>
-      <h2>${mine ? "Esperando " + (role === "parent" ? "a " + child : "o Papai") + " entrar…" : (role === "parent" ? child + " chamou você para correr!" : "O Papai chamou você para correr!")}</h2>
-      ${krPickerHTML(mine)}
-      ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}',character:krMyCharacter()},'open')">🏎️ Entrar na corrida</button><p></p>`}
-      <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
+      <h2>${role === "parent" ? child + " chamou você para correr!" : "O Papai chamou você para correr!"}</h2>
+      <p class="muted" style="font-weight:800">Escolha seu boneco dentro do jogo e entre na corrida 🏎️</p>
+      <div class="kr-entry-btns"><button class="btn pink" onclick="krFlowStart('duo','join',2)">🏎️ Escolher meu boneco</button></div>
       <p></p>
-      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
+      <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
       ${krStarsHTML()}
     </div>${krScoreHTML()}`;
     return;
   }
   if (m.status === "finished") {
     krStopRace(true); document.body.classList.add("kr-racing");
+    if (krFlow && krFlow.ctx === "rematch") { el.innerHTML = ""; krShowFinish(krFlowHTML()); return; }
     const iWon = m.winner === role;
     const childWon = m.winner === "child";
     const winnerRacer = m.racers.find(r => r.id === m.winner);
@@ -4184,12 +4403,11 @@ function krRender() {
         : (winnerRacer ? winnerRacer.emoji + " " + esc(winnerRacer.name) + " ganhou desta vez!" : "Corrida terminada!")}</h2>
       <div class="kr-rank">${podium}</div>
       <div class="kr-again">
-        <h3 style="margin:10px 0 2px;font-size:17px">🏎️ Jogar outra vez!</h3>
-        ${krPickerHTML(true)}
-        <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🔁 Revanche agora!</button>
-        <p></p>
-        ${krLobbyButtons().replace(krPickerHTML(true), "").replace("mode-btns kr-lobby-btns", "mode-btns kr-finish-btns")}
-        <button class="btn big soft" onclick="krExitToSalinha()">🚪 Sair para a salinha</button>
+        <div class="kr-entry-btns">
+          <button class="btn pink" onclick="krFlowStart('${m.mode === "duo" ? "duo" : "solo"}','rematch',4)">🔁 Revanche agora!</button>
+          <button class="btn solo" onclick="krFlowStart('${m.mode === "duo" ? "duo" : "solo"}','rematch',2)">🎨 Trocar boneco e pista</button>
+          <button class="btn soft" onclick="krExitToSalinha()">🚪 Sair para a salinha</button>
+        </div>
       </div>
     </div></div>`);
     return;
