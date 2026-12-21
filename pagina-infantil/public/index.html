@@ -2566,7 +2566,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-curva-sem-freio-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-pista-larga-10-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2577,8 +2577,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-curva-sem-freio-20261220");
-  await loadScript("/naval3d.js?v=tv-curva-sem-freio-20261220");
+  await loadScript("/kart3d.js?v=tv-pista-larga-10-20261220");
+  await loadScript("/naval3d.js?v=tv-pista-larga-10-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2768,7 +2768,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-curva-sem-freio-20261220</div>
+        <div class="tv-version">tv-pista-larga-10-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -2779,7 +2779,7 @@ function tvRender() {
       </div>`;
     }
     const foot = document.getElementById("tvKartFoot");
-    const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : soloKart ? "Correndo contra o Tico, a Lola e o Bento! 🏎️ Controle pelo celular!" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
+    const footText = kart.status === "countdown" ? "Preparem-se… 🏁" : soloKart ? "Correndo contra 9 bichinhos na pista larga! 🏎️ Controle pelo celular!" : "Tacando banana um no outro! 🍌 Controlem pelos celulares!";
     if (foot && foot.textContent !== footText) foot.textContent = footText;
     if (kart.status === "countdown") tvSpeak("Preparem-se! Três, dois, um, vai!", "kart-count-" + kart.id);
     if (tvSoundOn && st.soundOn !== false) krRaceMusicStart(); else { krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
@@ -3694,7 +3694,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-curva-sem-freio-20261220";
+  sc.src = "/kart3d.js?v=tv-pista-larga-10-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -3881,7 +3881,7 @@ function krRulesHTML() {
     <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
     <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item. Aí você escolhe: toque no botão <b>⬆️ tacar</b> para jogar o item para frente ou no botão <b>⬇️ soltar</b> para deixar o item para trás, sem soltar o acelerador! 🍌 banana tacada voa e cai na pista à frente, e solta cai logo atrás do kart. 🐚 casquinha tacada vai atrás de quem está na frente, e solta vai atrás de quem está colado atrás. 🚀 turbinha, ⭐ estrela e ⚡ raio funcionam igual nos dois botões.</p>
     <p class="muted" style="font-weight:700">Antes de largar, escolha <b>quem vai dirigir</b> — corujinha, gatinho, coelhinha, cachorrinho, passarinho, tartaruguinha, hamster ou <b>você mesma</b>, com a boneca do seu avatar — e uma das <b>quatro pistas</b>: praia, cidade à noite, fazenda e floresta encantada. Trocar é grátis e a escolha fica guardada para a próxima corrida.</p>
-    <p class="muted" style="font-weight:700">Dá para correr com o Papai, cada um no seu celular, ou sozinha contra o Tico 🐱, a Lola 🐰 e o Bento 🐶. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
+    <p class="muted" style="font-weight:700">Dá para correr com o Papai, cada um no seu celular, ou sozinha contra 9 bichinhos, numa pista bem larga com 10 karts. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
   </div>`;
 }
 // ----- Simulação local do meu kart (e dos bichinhos no modo sozinha) -----
@@ -3900,7 +3900,7 @@ function krInitSim(m) {
     offline: false, eventQueue: [], countSeen: "",
     cpus: m.racers.filter(r => r.cpu).map((r, i) => ({
       id: r.id, progress: r.progress || 0, x: r.x || 0, speed: 0,
-      skill: [0.4, 1.1, 1.8][i] || 1, item: null, useAt: 0,
+      skill: [1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0, -0.3, -0.6][i] ?? 0, lane: r.x || 0, item: null, useAt: 0,
       mistakeUntil: 0, nextMistake: 8000 + Math.random() * 14000, boxSeen: -1,
       turboUntil: 0, starUntil: 0,
     })),
@@ -4133,7 +4133,7 @@ function krStep(dt) {
   // velocidade (x = 1 vale meia pista, 11 m) e o avanço na pista é o
   // cosseno — virar forte anda um pouquinho menos para frente, como
   // um kart de verdade, em vez de deslizar de lado na mesma velocidade.
-  sim.x += Math.sin(velHeading) * sim.speed / 11 * dt;
+  sim.x += Math.sin(velHeading) * sim.speed / 17 * dt;
   // Virar na seta nao freia: o avanco na pista usa a velocidade cheia.
   // Antes era cosseno do rumo (0,96 a 16 graus), uma leve freada ao
   // fazer curva que o Felipe sentiu no teste. So a derrapada, que e
@@ -4165,7 +4165,7 @@ function krStep(dt) {
   if (steerRaw === 0 && Math.abs(sim.x) > 1.12 && !spinning)
     sim.x -= Math.sign(sim.x) * Math.min(Math.abs(sim.x) - 1.12, 0.55 * dt);
   const shortcutBoost = krShortcut(sim.progress) && sim.x < -0.5 ? 1.18 : 1;
-  sim.progress = Math.max(0, Math.min(KR_TOTAL_M, sim.progress + sim.speed * headingFactor * dt * shortcutBoost));
+  sim.progress = Math.max(-20, Math.min(KR_TOTAL_M, sim.progress + sim.speed * headingFactor * dt * shortcutBoost));
   // Caixinha de item: passou por cima, pede o item ao servidor.
   const boxIdx = Math.floor((sim.progress - 120) / 150);
   if (boxIdx > sim.boxSeen && sim.progress >= krBoxAt(boxIdx)) {
@@ -4216,7 +4216,7 @@ function krStepCpus(dt, now, serverNow) {
     if (Math.abs(cpu.x) > 1) target = Math.min(target, 13);
     cpu.speed += Math.max(-18 * dt, Math.min(11 * dt, target - cpu.speed));
     cpu.speed = Math.max(0, cpu.speed);
-    const laneTarget = Math.sin(cpu.progress / 90 + cpu.skill * 3) * 0.72;
+    const laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + cpu.skill * 4) * 0.16;
     cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * 0.8;
     cpu.x += krCurve(cpu.progress) * cpu.speed * dt * 0.0055;
     cpu.x = Math.max(-1.55, Math.min(1.55, cpu.x));
@@ -4235,7 +4235,7 @@ function krStepCpus(dt, now, serverNow) {
     const boxIdx = Math.floor((cpu.progress - 120) / 150);
     if (boxIdx > cpu.boxSeen && cpu.progress >= krBoxAt(boxIdx)) {
       cpu.boxSeen = boxIdx;
-      if (!cpu.item && Math.random() < 0.8) {
+      if (!cpu.item && Math.random() < 0.45) {
         const behind = sim.progress > cpu.progress + 30;
         const pool = behind ? ["turbo", "casquinha", "estrela", "raio"] : ["banana", "turbo", "estrela"];
         cpu.item = pool[Math.floor(Math.random() * pool.length)];
@@ -4310,7 +4310,7 @@ function krHud() {
   const pos = $("#krPos"), lap = $("#krLap"), time = $("#krTime"), banner = $("#krBanner");
   // Posição pela minha simulação local + progresso dos outros do servidor.
   const racers = m.racers.map(r => r.id === role ? { ...r, progress: krSim.progress } :
-    (krSim.cpus.find(c => c.id === r.id) ? { ...r, progress: krSim.cpus.find(c => c.id === r.id).progress } : r));
+    (m.mode === "solo" && krSim.cpus.find(c => c.id === r.id) ? { ...r, progress: krSim.cpus.find(c => c.id === r.id).progress } : r));
   const rank = [...racers].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === role) + 1;
   if (pos) pos.textContent = "🏁 " + rank + "º lugar de " + racers.length;
   const lapNow = Math.min(3, Math.floor(krSim.progress / KR_LAP_M) + 1);

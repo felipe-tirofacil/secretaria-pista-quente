@@ -8,7 +8,7 @@
 (function () {
   "use strict";
   var LAP = 600;
-  var ROAD_HALF = 11; // pista larga: 22 m, cabem 3 karts lado a lado
+  var ROAD_HALF = 17; // pista bem larga: 34 m, cabem 10 karts no grid e ultrapassagem folgada
   var GROUND_Y = -1.7;
   var SEA_Y = -2.6;
 
@@ -2361,7 +2361,7 @@
     view.cullKey = "";
     for (var i = 0; i < 6; i++) {
       var row = [];
-      for (var bx = 0; bx < 4; bx++) {
+      for (var bx = 0; bx < 6; bx++) {
         var box = buildItemBox();
         scene.add(box.group);
         row.push(box);
@@ -2460,6 +2460,11 @@
     }
     var p = posAt(entry.smoothP, entry.smoothX);
     var built = entry.built;
+    // Desempenho com 10 karts: quem esta muito longe nao desenha.
+    var farKart = !opts.isMe && Math.abs(entry.smoothP - (opts.myProgress || 0)) > 240;
+    built.group.visible = !farKart;
+    built.shadow.visible = !farKart;
+    if (farKart) { if (entry.label) entry.label.visible = false; return p; }
     built.group.position.set(p.x, p.y + 0.06, p.z);
     var f = p.f;
     var up = { x: -p.bank * p.r.x, y: 1, z: -p.bank * p.r.z };
@@ -2621,17 +2626,8 @@
     var myPos = placeKart(kartFor(me, true), me, dt, time, {
       isMe: true, exact: exact, steer: me.steer, drifting: me.drifting, slip: me.slip, myProgress: me.progress,
     });
-    var gridFade = Math.max(0, 1 - me.progress / 70);
-    var gridSlots = [{ p: 10, x: -0.55 }, { p: 10, x: 0.55 }, { p: 20, x: 0 }];
     state.others.forEach(function (r, ri) {
       var entry = kartFor(r, false);
-      if (gridFade > 0 && r.progress < 80) {
-        var slot = gridSlots[ri % gridSlots.length];
-        r = Object.assign({}, r, {
-          progress: r.progress + slot.p * gridFade,
-          x: r.x + (slot.x - r.x) * gridFade,
-        });
-      }
       var curveSteer = Math.max(-1, Math.min(1,
         Math.sin(frac(r.progress) * Math.PI * 4) * 0.8));
       placeKart(entry, r, dt, time, { steer: curveSteer, exact: exact, myProgress: me.progress });
@@ -2648,7 +2644,7 @@
 
     if (!state.skipSim) {
     // Fileiras de caixinhas de item girando e brilhando sobre a pista.
-    var lanes = [-0.66, -0.22, 0.22, 0.66];
+    var lanes = [-0.8, -0.48, -0.16, 0.16, 0.48, 0.8];
     var firstBox = Math.max(0, Math.floor((me.progress - 120) / 150));
     v.boxes.forEach(function (row, i) {
       var idx = firstBox + i;
