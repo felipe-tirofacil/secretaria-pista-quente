@@ -1992,7 +1992,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-fim-fica-efeitos-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-direto-sem-codigo-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2077,11 +2077,11 @@ const server = Bun.serve({
       const wanted = tvNorm(body && body.code);
       if (wanted && tvRooms.has(wanted)) {
         const room = tvRooms.get(wanted); tvExpireRoom(room);
-        room.lastActionAt = Date.now(); tvSave(); tvBroadcast();
+        room.lastActionAt = Date.now(); room.directAt = Date.now(); tvSave(); tvBroadcast();
         return json({ code: wanted, reused: true });
       }
       const code = wanted && wanted.length === 4 ? wanted : tvNewCode();
-      tvRooms.set(code, { code, createdAt: Date.now(), lastActionAt: Date.now(), joinedAt: {}, joined: { child: false, parent: false }, soloRole: null, waitingRole: null }); tvSave();
+      tvRooms.set(code, { code, createdAt: Date.now(), lastActionAt: Date.now(), directAt: Date.now(), joinedAt: {}, joined: { child: false, parent: false }, soloRole: null, waitingRole: null }); tvSave();
       return json({ code });
     }
     if (path === "/api/tv/state" && method === "GET") {
@@ -2122,7 +2122,16 @@ const server = Bun.serve({
     }
     if (!role) return err("Faça login para continuar.", 401);
     if (path === "/api/tv/join" && method === "POST") {
-      const room = tvRooms.get(tvNorm(body.code));
+      // Jogar direto na TV (23/12/2026): sem digitar codigo, entra na
+      // sala da televisao aberta mais recente desta familia/copia.
+      // Codigo continua como reserva manual.
+      let room = tvRooms.get(tvNorm(body.code));
+      if (!room && body.direct) {
+        const abertas = [...tvRooms.values()].filter((r: any) => Date.now() - (r.directAt || r.createdAt || 0) < 6 * 3600 * 1000)
+          .sort((a: any, b: any) => (b.directAt || b.createdAt || 0) - (a.directAt || a.createdAt || 0));
+        room = abertas[0] || null;
+        if (!room) return err("Abra a televisão no navegador primeiro e toque de novo 📺", 404);
+      }
       if (!room) return err("Código errado. Confira o código na televisão e tente de novo.", 404);
       tvExpireRoom(room);
       const tvRole = role === "parent" ? "parent" : "child";
