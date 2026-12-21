@@ -2699,10 +2699,10 @@
     var turbo = Boolean(racer.turbo);
     built.flames.forEach(function (fl, i) {
       fl.visible = turbo;
-      if (turbo) fl.scale.set(1, 0.85 + Math.sin(time * 42 + i * 2) * 0.3, 1);
+      if (turbo) fl.scale.set(1.35, 1.15 + Math.sin(time * 42 + i * 2) * 0.4, 1.35);
     });
     built.starGlow.visible = Boolean(racer.star);
-    if (racer.star) built.starGlow.scale.setScalar(1 + Math.sin(time * 9) * 0.1);
+    if (racer.star) built.starGlow.scale.setScalar(1.25 + Math.sin(time * 9) * 0.16);
     built.shadow.position.set(p.x, p.y + 0.045, p.z);
     built.shadow.rotation.z = -Math.atan2(f.x, f.z);
     if (entry.label) {
@@ -2729,6 +2729,51 @@
     } else if (held) {
       held.group.visible = false;
     }
+
+    // Efeitos de acerto (pedido de Felipe): raio de verdade caindo,
+    // estrelinhas girando no impacto, fumacinha. Leve: poucos objetos
+    // por kart, criados uma vez e reutilizados.
+    if (!entry.fx) {
+      var boltShape = new THREE.Shape();
+      boltShape.moveTo(0.35, 3.4); boltShape.lineTo(-0.55, 0.7); boltShape.lineTo(-0.05, 0.7);
+      boltShape.lineTo(-0.4, -0.9); boltShape.lineTo(0.75, 1.15); boltShape.lineTo(0.18, 1.15);
+      boltShape.lineTo(0.85, 3.4); boltShape.closePath();
+      var bolt = extruded(boltShape, 0.16, lam(0xffd21f, { emissive: 0xffaa00, emissiveIntensity: 0.9 }));
+      bolt.visible = false; view.scene.add(bolt);
+      var stars = new THREE.Group();
+      for (var si = 0; si < 3; si++) {
+        var st = extruded(starShape(0.34, 0.16), 0.08, lam(0xffd21f, { emissive: 0xcc8800, emissiveIntensity: 0.7 }));
+        st.userData.a = si * Math.PI * 2 / 3; stars.add(st);
+      }
+      stars.visible = false; view.scene.add(stars);
+      entry.fx = { bolt: bolt, stars: stars, boltUntil: 0, starsUntil: 0, wasSmall: false, wasSpinning: false };
+    }
+    var fx = entry.fx;
+    if (racer.small && !fx.wasSmall) {
+      fx.boltUntil = time + 0.75;
+      for (var bi = 0; bi < 5; bi++) puffSmoke(p.x, p.y + 1.2, p.z, 1.6, 0xffe27a);
+    }
+    if (racer.spinning && !fx.wasSpinning) {
+      fx.starsUntil = time + 1.3;
+      for (var hi = 0; hi < 6; hi++) puffSmoke(p.x, p.y + 0.7, p.z, 2.0, 0xffffff);
+    }
+    fx.wasSmall = Boolean(racer.small); fx.wasSpinning = Boolean(racer.spinning);
+    if (time < fx.boltUntil) {
+      var bk = 1 - (fx.boltUntil - time) / 0.75;
+      fx.bolt.visible = true;
+      fx.bolt.position.set(p.x, p.y + 1.6 + Math.max(0, 1 - bk * 4) * 2.2, p.z);
+      fx.bolt.rotation.y = Math.atan2(f.x, f.z);
+      fx.bolt.scale.set(1.25, 1.25 * (0.6 + Math.min(1, bk * 4) * 0.4), 1.25);
+    } else fx.bolt.visible = false;
+    if (time < fx.starsUntil || racer.spinning) {
+      fx.stars.visible = true;
+      fx.stars.children.forEach(function (st) {
+        var a = time * 7 + st.userData.a;
+        st.position.set(p.x + Math.cos(a) * 0.95, p.y + 2.35 + Math.sin(time * 9 + st.userData.a) * 0.14, p.z + Math.sin(a) * 0.95);
+        st.rotation.y = -a;
+      });
+    } else fx.stars.visible = false;
+    if (racer.small && Math.random() < 0.35) puffSmoke(p.x, p.y + 1.0, p.z, 1.2, 0xfff2a8);
     return p;
   }
 
