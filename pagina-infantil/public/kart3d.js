@@ -3035,9 +3035,10 @@
     disposeView();
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
-    texAniso = quality === "tv" ? 1 : 4;
+    texAniso = quality === "tv" ? 1 : 8;
     var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv" });
-    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(2, window.devicePixelRatio || 1));
+    if (quality !== "tv" && THREE.ACESFilmicToneMapping) { renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.12; }
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
@@ -3249,7 +3250,7 @@
     var turbo = Boolean(racer.turbo);
     built.flames.forEach(function (fl, i) {
       fl.visible = turbo;
-      if (turbo) fl.scale.set(1.35, 1.15 + Math.sin(time * 42 + i * 2) * 0.4, 1.35);
+      if (turbo) fl.scale.set(1.7, 1.45 + Math.sin(time * 42 + i * 2) * 0.5, 1.7);
     });
     built.starGlow.visible = Boolean(racer.star);
     if (racer.star) built.starGlow.scale.setScalar(1.25 + Math.sin(time * 9) * 0.16);
@@ -3501,8 +3502,8 @@
     var backX = myPos.x - myPos.f.x * 1.5, backZ = myPos.z - myPos.f.z * 1.5;
     if ((me.drifting && me.speed > 12) || me.spinning) {
       var spark = me.driftLevel >= 2 ? 0xff7b1c : me.driftLevel >= 1 ? 0xffb703 : 0x6fd3ff;
-      puffSmoke(backX - myPos.r.x * 0.9, myPos.y + 0.35, backZ - myPos.r.z * 0.9, 0.5, 0xffffff);
-      puffSmoke(backX + myPos.r.x * 0.9, myPos.y + 0.35, backZ + myPos.r.z * 0.9, 0.5, spark);
+      puffSmoke(backX - myPos.r.x * 0.9, myPos.y + 0.35, backZ - myPos.r.z * 0.9, 0.85, spark);
+      puffSmoke(backX + myPos.r.x * 0.9, myPos.y + 0.35, backZ + myPos.r.z * 0.9, 0.85, spark);
       puffSmoke(backX, myPos.y + 0.22, backZ, 1.6, spark);
     }
     if (Math.abs(me.x) > 1 && me.speed > 8) {
@@ -3590,7 +3591,7 @@
     // Câmera baixa atrás do kart, perto do chão, olhando o horizonte.
     var f = myPos.f;
     var isTv = v.quality === "tv";
-    var camDist = isTv ? 7.4 : 8.7, camH = isTv ? 3.0 : 3.45;
+    var camDist = isTv ? 7.4 : 8.0, camH = isTv ? 3.0 : 3.1;
     var lat = isTv ? 0.45 : 0.65; // camera nao cancela a direcao: virar aparece na tela
     var camFloor = Math.max(centerAt(me.progress - camDist).y, centerAt(me.progress).y) + 2.7;
     var desired = new THREE.Vector3(
@@ -3618,7 +3619,7 @@
     v.camera.position.y += shake;
     v.camera.lookAt(v.camTarget);
     v.camera.rotateZ(-(me.steer || 0) * 0.028 - myPos.bank * 0.2);
-    var targetFov = me.turbo ? 74 : 67;
+    var targetFov = me.turbo ? 76 : 67 + Math.min(4, Math.max(0, (me.speed - 18) * 0.18));
     if (Math.abs(v.fov - targetFov) > 0.05) {
       v.fov += (targetFov - v.fov) * Math.min(1, dt * 5);
       v.camera.fov = v.fov;
