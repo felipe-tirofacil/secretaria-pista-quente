@@ -583,8 +583,8 @@
   .tv-item{animation:tvItemPop .45s cubic-bezier(.2,1.6,.4,1) both}
   @keyframes tvItemPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
   .tv-item small{display:block;font-size:clamp(13px,1.5vw,22px);opacity:.92}
-  .tv-item.left{left:auto;right:calc(50% + 16px)}.tv-item.right{right:22px}
-  .tv-stage.tv-solo .tv-item.left{right:22px}
+  .tv-item.left{left:22px;right:auto}.tv-item.right{right:22px}
+  .tv-stage.tv-solo .tv-item.left{left:auto;right:22px}
   .tv-map{position:absolute;left:18px;bottom:84px;z-index:5;width:clamp(150px,17vw,250px);aspect-ratio:172/132;background:rgba(38,20,80,.55);border:3px solid rgba(255,255,255,.75);border-radius:20px;pointer-events:none}
   .tv-version{position:absolute;left:50%;top:8px;transform:translateX(-50%);z-index:5;color:#fff;opacity:.75;font-weight:800;font-size:13px;pointer-events:none;text-shadow:0 2px 8px rgba(0,0,0,.6)}
   .tv-stage.tv-solo .tv-item.right{display:none}
@@ -633,8 +633,8 @@
   .tv-half-label.left{left:2vw}
   .tv-half-label.right{right:2vw}
   .tv-stage.tv-solo .tv-divider,.tv-stage.tv-solo .tv-half-label.right{display:none}
-  .tv-game-foot{position:absolute;left:50%;transform:translateX(-50%);bottom:2vh;z-index:4;background:rgba(51,36,77,.72);color:#fff;font-weight:800;font-size:clamp(16px,2vw,26px);padding:.45em 1.1em;border-radius:999px;pointer-events:none;white-space:nowrap}
-  .tv-full-btn{position:absolute;right:2vw;bottom:2vh;z-index:5;background:rgba(51,36,77,.72);color:#fff;border:0;font-weight:900;font-size:clamp(15px,1.8vw,24px);padding:.55em 1em;border-radius:999px;cursor:pointer}
+  .tv-game-foot{position:absolute;left:50%;transform:translateX(-50%);bottom:2vh;z-index:4;max-width:40vw;text-align:center;background:rgba(51,36,77,.72);color:#fff;font-weight:800;font-size:clamp(16px,2vw,26px);padding:.45em 1.1em;border-radius:999px;pointer-events:none;white-space:nowrap}
+  .tv-full-btn{position:absolute;right:2vw;bottom:2vh;z-index:5;max-width:25vw;background:rgba(51,36,77,.72);color:#fff;border:0;font-weight:900;font-size:clamp(15px,1.8vw,24px);padding:.55em 1em;border-radius:999px;cursor:pointer}
   .tv-lobby-full{background:rgba(255,255,255,.18);color:#fff;border:0;font-weight:900;font-size:clamp(18px,2.4vw,30px);padding:.6em 1.4em;border-radius:999px;cursor:pointer}
   .tv-root.tv-game .tv-naval{width:min(97vw,1500px)}
   .tv-root.tv-game .tv-naval-canvas{height:76dvh}
@@ -2513,7 +2513,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sair-atualizar-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-box-leve-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2524,8 +2524,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-sair-atualizar-20261221");
-  await loadScript("/naval3d.js?v=tv-sair-atualizar-20261221");
+  await loadScript("/kart3d.js?v=tv-box-leve-20261221");
+  await loadScript("/naval3d.js?v=tv-box-leve-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2710,7 +2710,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-sair-atualizar-20261221</div>
+        <div class="tv-version">tv-box-leve-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -2870,7 +2870,7 @@ function tvDrawMap(shown, humanId) {
   const ctx = cv.getContext("2d"), W = cv.width, H = cv.height;
   ctx.clearRect(0, 0, W, H);
   const pt = (progress) => {
-    if (window.KR3D && KR3D.mapPoint) { const p = KR3D.mapPoint(progress); return { x: W / 2 + p.x * 1.24, y: H / 2 + p.z * 1.24 }; }
+    if (window.KR3D && KR3D.mapPoint) { const p = KR3D.mapPoint(progress); const ms = Math.min(W / 390, H / 310); return { x: W / 2 + p.x * ms, y: H / 2 + p.z * ms }; }
     const t = ((progress % KR_LAP_M) / KR_LAP_M) * Math.PI * 2 - Math.PI / 2;
     return { x: W / 2 + Math.cos(t) * W * 0.4, y: H / 2 + Math.sin(t) * H * 0.38 };
   };
@@ -3642,7 +3642,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-sair-atualizar-20261221";
+  sc.src = "/kart3d.js?v=tv-box-leve-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
