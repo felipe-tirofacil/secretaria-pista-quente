@@ -2919,7 +2919,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-atalho-real-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-circuitos-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2930,8 +2930,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-atalho-real-20261221");
-  await loadScript("/naval3d.js?v=tv-atalho-real-20261221");
+  await loadScript("/kart3d.js?v=tv-circuitos-20261221");
+  await loadScript("/naval3d.js?v=tv-circuitos-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3121,7 +3121,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-atalho-real-20261221</div>
+        <div class="tv-version">tv-circuitos-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4025,27 +4025,27 @@ const KR_CHARACTERS = [
 ];
 const KR_TRACKS = [
   { id: "praia", emoji: "🏖️", name: "Praia de Cabo Frio", sub: "mar, farol e ponte", color: "#3aa0ff",
-    path: "M14 44 C14 20 38 10 58 16 C80 22 88 38 80 52 C72 66 44 70 28 62 C16 56 14 54 14 44 Z" },
+    path: "M15 65 L26 48 L40 30 L60 22 L81 25 L90 35 L74 45 L56 54 L38 63 L23 68 Z" },
   { id: "cidade", emoji: "🌃", name: "Cidade à noite", sub: "prédios acesos e semáforos", color: "#7c4dff",
-    path: "M16 58 L16 24 L42 24 L42 44 L66 44 L66 16 L86 16 L86 58 L58 58 L58 70 L28 70 Z" },
+    path: "M14 65 L14 25 L33 25 L33 44 L54 44 L54 21 L77 21 L77 65 Z" },
   { id: "fazenda", emoji: "🐮", name: "Fazenda e morros", sub: "celeiro, moinho e rio", color: "#57b84c",
-    path: "M12 50 C24 22 44 14 60 24 C78 34 90 30 88 48 C86 66 60 74 40 68 C22 63 8 62 12 50 Z" },
+    path: "M14 62 L30 62 L46 44 L58 28 L73 21 L87 33 L82 51 L64 59 L50 46 L36 31 L20 34 L14 47 Z" },
   { id: "floresta", emoji: "🍄", name: "Floresta encantada", sub: "cachoeira e luzinhas", color: "#2ec4a6",
-    path: "M20 66 C8 48 20 30 36 34 C34 16 56 8 68 20 C86 16 94 36 84 50 C92 66 70 76 54 68 C40 76 26 76 20 66 Z" },
+    path: "M14 65 L23 49 L34 33 L45 52 L56 25 L66 50 L77 27 L88 38 L79 58 L60 65 L38 67 Z" },
   { id: "neve", emoji: "⛄", name: "Neve e montanha", sub: "pinheiros e lago gelado", color: "#3aa0ff",
-    path: "M18 62 C10 40 26 22 42 30 C50 12 74 12 82 30 C94 38 90 60 74 64 C58 76 30 74 18 62 Z" },
+    path: "M13 65 L29 51 L20 36 L39 25 L49 41 L61 22 L70 39 L82 29 L87 53 L67 65 L40 67 Z" },
   { id: "deserto", emoji: "🌵", name: "Deserto e cânion", sub: "cactos e pôr do sol", color: "#ff8a3d",
-    path: "M14 56 C20 30 44 18 62 26 C84 20 92 42 82 56 C70 72 38 74 24 66 C14 62 12 62 14 56 Z" },
+    path: "M14 62 L27 45 L20 27 L39 31 L53 23 L70 19 L80 33 L90 45 L73 60 L50 65 L29 67 Z" },
   { id: "tesouro", emoji: "🏴‍☠️", name: "Ilha do tesouro", sub: "corais, barco e baú", color: "#f5a623",
-    path: "M22 68 C10 54 16 32 34 30 C36 14 60 10 70 24 C88 24 94 44 84 56 C78 72 44 78 22 68 Z" },
+    path: "M15 55 L22 31 L41 21 L61 19 L80 29 L88 48 L73 63 L50 67 L27 65 Z" },
   { id: "vulcao", emoji: "🌋", name: "Montanha do vulcão", sub: "subida íngreme e lava", color: "#ff6a2a",
-    path: "M18 66 C12 44 30 34 44 40 C52 18 76 14 84 32 C96 42 90 64 72 68 C54 78 26 78 18 66 Z" },
+    path: "M87 55 L72 65 L43 67 L16 59 L10 40 L27 23 L58 19 L80 29 L82 45 L66 55 L42 57 L27 48 L30 34 L50 27 L66 33 L68 44 L55 50 L43 46 L64 47 L84 50 Z" },
   { id: "gelo", emoji: "🧊", name: "Cidade de gelo", sub: "gelo escorregadio", color: "#6fd3ff",
-    path: "M16 60 L16 30 L40 30 L40 48 L64 48 L64 20 L88 20 L88 62 L60 62 L60 72 L30 72 Z" },
+    path: "M14 59 L22 34 L42 23 L66 20 L87 31 L84 53 L63 64 L37 66 L19 65 Z" },
   { id: "dino", emoji: "🦕", name: "Vale dos dinossauros", sub: "dinos e ladeiras", color: "#57b84c",
-    path: "M14 54 C22 26 46 16 62 26 C82 18 94 40 84 56 C72 74 38 76 24 68 C14 64 12 62 14 54 Z" },
+    path: "M14 65 L27 46 L37 55 L46 29 L57 48 L68 33 L80 23 L87 50 L73 64 L50 67 L28 67 Z" },
   { id: "espaco", emoji: "🪐", name: "Espaço estrelado", sub: "planetas e gravidade leve", color: "#9b5de5",
-    path: "M24 64 C12 50 20 28 38 28 C44 12 70 12 78 28 C94 34 92 58 76 64 C58 76 34 76 24 64 Z" },
+    path: "M13 55 L22 38 L38 33 L46 23 L62 21 L80 30 L88 49 L74 62 L52 61 L40 66 L23 64 Z" },
 ];
 function krMyCharacter() {
   const ch = kr && kr.choices ? (role === "parent" ? kr.choices.parentCharacter : kr.choices.character) : null;
@@ -4384,7 +4384,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-atalho-real-20261221";
+  sc.src = "/kart3d.js?v=tv-circuitos-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
