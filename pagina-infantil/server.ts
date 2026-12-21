@@ -1404,7 +1404,7 @@ const krValidLevel = (v: any) => KR_LEVELS[String(v || "")] ? String(v) : "facil
 // Cilindrada (21/12/2026): muda a velocidade de TODOS os carrinhos,
 // inclusive do jogador. Habilidade muda so os bichinhos.
 const KR_CC: Record<string, number> = { "50": 0.78, "100": 1, "150": 1.22 };
-const krValidCc = (v: any) => KR_CC[String(v || "")] ? String(v) : "100";
+const krValidCc = (v: any) => KR_CC[String(v || "")] ? String(v) : "50";
 const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string }> = {
   coruja: { emoji: "🦉", name: "Corujinha", color: "#ff7a59" },
   gato: { emoji: "🐱", name: "Gatinho", color: "#3aa0ff" },
@@ -1594,7 +1594,7 @@ function krSave() {
 }
 function krEnsureSettings() {
   if (!state.kartGame || typeof state.kartGame !== "object")
-    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "", character: "coruja", parentCharacter: "gato", track: "praia", level: "facil", cc: "100" };
+    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "", character: "coruja", parentCharacter: "gato", track: "praia", level: "facil", cc: "50" };
   const c = state.kartGame;
   for (const k of ["winsChild", "winsParent", "soloWinsChild", "matches"])
     c[k] = Math.max(0, Math.floor(Number(c[k]) || 0));
@@ -1610,6 +1610,9 @@ function krEnsureSettings() {
   if (!KR_TRACKS.includes(c.track)) c.track = "praia";
   c.level = krValidLevel(c.level);
   c.cc = krValidCc(c.cc);
+  // Padrao gentil para crianca (21/12/2026): uma vez so, volta para
+  // 50cc + Facil; depois a escolha dela/familia fica guardada normal.
+  if (!c.krGentleDefault20261221) { c.krGentleDefault20261221 = true; c.level = "facil"; c.cc = "50"; }
   return c;
 }
 const krSlotOf = (mode: string, role: string) =>
@@ -2024,7 +2027,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-curvas-suaves-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-falhas-jogo-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
