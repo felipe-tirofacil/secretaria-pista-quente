@@ -745,8 +745,8 @@
   .kr-mode-cards{display:grid;grid-template-columns:1fr 1fr;gap:14px}
   .kr-mode-cards .kr-pick-card{padding:20px 10px 16px;font-size:17px}
   .kr-mode-cards .kr-pick-card .em{font-size:52px}
-  .kr-confirm{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
-  .kr-confirm .kr-preview .kr-real{height:150px}
+  .kr-confirm-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center}
+  .kr-confirm-page .kr-preview .kr-real{height:150px}
   .kr-summary{display:grid;gap:8px;font-weight:900;font-size:17px}
   .kr-summary div{background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.4);border-radius:16px;padding:9px 14px;display:flex;justify-content:space-between;gap:10px}
   .kr-summary span{opacity:.8}
@@ -764,17 +764,38 @@
   .kr-flow .kr-duo{margin-top:6px}
   .kr-mode-cards .kr-pick-card{padding:14px 10px 12px}
   .kr-mode-cards .kr-pick-card .em{font-size:42px}
-  .kr-confirm .kr-preview .kr-real{height:112px}
+  .kr-confirm-page .kr-preview .kr-real{height:112px}
   .kr-summary{gap:6px;font-size:15px}
   .kr-summary div{padding:6px 12px}
   .kr-flow-head{min-height:36px}
   .kr-flow-btn{min-height:48px}
   @media (orientation:landscape){.kr-fs-hint{display:none}}
   .kr-flow .kr-preview .kart{margin:0 auto;max-width:320px}
-  .kr-confirm .kr-preview{width:100%;box-sizing:border-box}
+  .kr-confirm-page .kr-preview{width:100%;box-sizing:border-box}
   .kr-entry-btns{display:grid;gap:12px;margin-top:14px}
   .kr-entry-btns .btn{min-height:62px;font-size:20px}
   .kr-fs-hint{text-align:center;font-weight:900;font-size:13px;opacity:.85;margin:2px 0 0}
+
+  /* Correcao paginas (21/12/2026): sem aviso de girar, boneco preenche
+     a tela e confirmacao sem sobrepor o botao de largar */
+  .kr-fs-hint{display:none!important}
+  .kr-flow .kr-select{align-self:stretch;width:100%;box-sizing:border-box}
+  .kr-flow .kr-face-grid{width:100%}
+  .kr-flow .kr-face .kr-real{width:56px;height:56px}
+  .kr-flow .kr-duo{width:100%}
+  .kr-flow .kr-preview{width:100%;box-sizing:border-box}
+  .kr-flow .kr-preview .kr-real{height:118px;max-width:380px}
+  .kr-flow .kr-preview .kart{max-width:380px}
+  .kr-confirm-page{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:16px;align-items:center;width:100%}
+  .kr-confirm-page .kr-preview .kr-real{height:118px}
+  .kr-flow-body{overflow:visible}
+  @media (orientation:portrait),(orientation:landscape) and (max-height:430px){
+    .kr-flow .kr-face .kr-real{width:44px;height:44px}
+    .kr-flow .kr-preview .kr-real{height:86px}
+    .kr-confirm-page .kr-preview .kr-real{height:86px}
+    .kr-summary{gap:5px;font-size:14px}
+    .kr-summary div{padding:5px 11px}
+  }
 
   .kr-map{position:absolute;top:calc(158px + env(safe-area-inset-top));right:12px;width:64px;height:44px;border-radius:12px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
   .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
@@ -2800,7 +2821,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-paginas-jogo-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-paginas-corrigidas-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2811,8 +2832,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-paginas-jogo-20261221");
-  await loadScript("/naval3d.js?v=tv-paginas-jogo-20261221");
+  await loadScript("/kart3d.js?v=tv-paginas-corrigidas-20261221");
+  await loadScript("/naval3d.js?v=tv-paginas-corrigidas-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2997,7 +3018,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-paginas-jogo-20261221</div>
+        <div class="tv-version">tv-paginas-corrigidas-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4111,7 +4132,7 @@ function krFlowHTML() {
       <button type="button" class="kr-pick-card ${level === x.id ? "sel" : ""}" onclick="krChoose('level','${x.id}')" aria-pressed="${level === x.id}"><span class="em">${x.emoji}</span><span class="nm">${x.name}</span><span class="nm" style="font-weight:700;opacity:.8">${x.sub}</span></button>`).join("")}</div>`;
   else if (page === 2) body = krSelectStageHTML().replace(/<div class="kr-select-title">[^<]*<\/div>/, "");
   else if (page === 3) body = `<div class="kr-pick-grid tracks">${krFlowTrackCards()}</div>`;
-  else body = `<div class="kr-confirm">
+  else body = `<div class="kr-confirm-page">
       <div class="kr-preview"><span class="tag">VOCÊ</span><span class="ok">OK?</span>
         <div class="kart" style="grid-column:1/-1">${krPortraitImg(me, "kart", KR_KART_COLORS[krKartColorIdx])}</div>
         <div class="who">${esc(me.name)}</div></div>
@@ -4131,7 +4152,6 @@ function krFlowHTML() {
       <button type="button" class="kr-select-exit" onclick="krFlowExit()">🚪 Sair</button></div>
     <div class="kr-flow-dots">${pages.map((p, i) => `<i class="${i === idx ? "on" : ""}"></i>`).join("")}</div>
     <div class="kr-flow-body">${body}</div>
-    <p class="kr-fs-hint">Vire o celular deitado para jogar 📱↔️</p>
     <div class="kr-flow-nav">
       <button type="button" class="kr-flow-btn" onclick="krFlowGo(-1)">◀ Voltar</button>
       <span class="sp">${idx + 1} de ${pages.length}</span>
@@ -4190,7 +4210,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-paginas-jogo-20261221";
+  sc.src = "/kart3d.js?v=tv-paginas-corrigidas-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
