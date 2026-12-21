@@ -1891,7 +1891,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-sem-tela-antiga-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-direcao-suave-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
