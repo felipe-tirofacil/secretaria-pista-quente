@@ -555,6 +555,10 @@
   .kr-btn.item .kr-item-em{font-size:25px;line-height:1.05;letter-spacing:-3px}
   .kr-btn.item small{font-size:11.5px;line-height:1.1;margin-top:1px;white-space:nowrap}
   .kr-btn.item:disabled{opacity:.4}
+  .kr-btn.jump{width:146px;height:46px;border-radius:999px;background:linear-gradient(160deg,rgba(255,201,60,.95),rgba(255,138,0,.95));color:#5b3a00;font-size:19px;flex-direction:row;gap:6px}
+  .kr-btn.jump small{font-size:13px;margin:0}
+  .kr-pad-left{flex-wrap:wrap}
+  .kr-pad-left .kr-btn.jump{width:min(30vh,38vw,132px);height:auto;aspect-ratio:auto;border-radius:999px;padding:10px 6px;background:radial-gradient(circle at 35% 28%,#ffe29d,#ff9f1c 72%);color:#5b3a00;font-size:clamp(20px,6vh,34px);flex-direction:row;margin:0 calc(50% - min(15vh,19vw,66px))}
 
   /* Selecao de bonecos estilo jogo de kart classico, arte nossa (21/12/2026) */
   .kr-select{background:linear-gradient(165deg,#123a7a,#0b2350 70%);border:4px solid #2f6fd0;border-radius:24px;padding:14px 12px 16px;margin:8px 0 4px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.15),0 10px 26px rgba(11,35,80,.35)}
@@ -1652,6 +1656,7 @@ function sfx(kind) {
   else if (kind === "kr-victory") seq([72, 76, 79, 84, 79, 84, 88, 91, 96], 0.13, 0.26, "triangle");
   else if (kind === "kr-tunnel") { krNoise(0.7, 420, 0.16); seq([55, 62, 69, 76], 0.11, 0.22, "triangle"); }
   else if (kind === "kr-secret") seq([84, 91, 96, 103], 0.07, 0.24);
+  else if (kind === "kr-jump") seq([72, 79, 86], 0.05, 0.20, "triangle");
   else if (kind === "kr-lose") seq([72, 69, 65, 60], 0.2, 0.20, "triangle");
 }
 function soundForToast(msg) {
@@ -2854,7 +2859,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-passagens-secretas-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-pulo-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2865,8 +2870,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-passagens-secretas-20261221");
-  await loadScript("/naval3d.js?v=tv-passagens-secretas-20261221");
+  await loadScript("/kart3d.js?v=tv-pulo-20261221");
+  await loadScript("/naval3d.js?v=tv-pulo-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3051,7 +3056,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-passagens-secretas-20261221</div>
+        <div class="tv-version">tv-pulo-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4268,7 +4273,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-passagens-secretas-20261221";
+  sc.src = "/kart3d.js?v=tv-pulo-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4418,6 +4423,7 @@ function krRender() {
     <div class="kr-controller" id="krController">
       <div class="kr-pad-landscape">
         <div class="kr-pad-left" aria-label="Direção e freio">
+          <button type="button" class="kr-btn jump" data-kr="jump" aria-label="Pular a banana">⬆️<small>pular</small></button>
           <button type="button" class="kr-btn arrow" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
           <button type="button" class="kr-btn brake" data-kr="brake" aria-label="Frear">🛑<small>frear</small></button>
           <button type="button" class="kr-btn arrow" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
@@ -4469,6 +4475,7 @@ function krRender() {
           <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled><span class="kr-item-em">🎁⬆️</span><small>tacar</small></button>
           <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled><span class="kr-item-em">🎁⬇️</span><small>soltar</small></button>
         </div>
+        <button type="button" class="kr-btn jump" data-kr="jump" aria-label="Pular a banana">⬆️<small>pular</small></button>
         <div class="kr-steer">
           <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
           <button type="button" class="kr-btn" data-kr="right" aria-label="Virar para a direita">▶<small>direita</small></button>
@@ -4508,8 +4515,8 @@ function krInitSim(m) {
   krSim = {
     matchId: m.id, mode: m.mode,
     progress: me.progress || 0, x: me.x || 0, speed: 0,
-    left: false, right: false, gas: false, brake: false, drift: false, paused: false,
-    pointers: { left: new Set(), right: new Set(), gas: new Set(), brake: new Set(), drift: new Set() },
+    left: false, right: false, gas: false, brake: false, drift: false, jump: false, jumpAt: 0, paused: false,
+    pointers: { left: new Set(), right: new Set(), gas: new Set(), brake: new Set(), drift: new Set(), jump: new Set() },
     kb: {}, steerAnalog: 0, dragId: null, dragX: 0,
     driftTime: 0, drifting: false, driftDir: 0, slip: 0, heading: 0, boostUntil: 0,
     lastTs: 0, lapSeen: 1, boxSeen: -1, clock: 0,
@@ -4542,6 +4549,10 @@ function krStartRace() {
 }
 function krHeldUpdate(key) {
   if (!krSim) return;
+  if (key === "jump" && krSim.pointers.jump.size > 0 && Date.now() - (krSim.jumpAt || 0) > 700) {
+    krSim.jumpAt = Date.now();
+    if (!tvJoinedCode) sfx("kr-jump");
+  }
   krSim[key] = krSim.pointers[key].size > 0 || Boolean(krSim.kb[key]);
   const btn = document.querySelector('[data-kr="' + key + '"]');
   if (btn) btn.classList.toggle("on", krSim[key]);
@@ -4973,7 +4984,7 @@ async function krSync() {
     const data = await post("/api/kart/state", {
       matchId: m.id, progress: sim.progress, x: sim.x, speed: sim.speed, cpus,
       steer: sim.steerSmooth || 0, drifting: Boolean(sim.drifting), slip: sim.slip || 0,
-      driftLevel: sim.driftTime > 1.6 ? 2 : sim.driftTime > 0.7 ? 1 : 0, boost: sim.boostUntil > Date.now(),
+      driftLevel: sim.driftTime > 1.6 ? 2 : sim.driftTime > 0.7 ? 1 : 0, boost: sim.boostUntil > Date.now(), jump: krJumpHeight(),
       seq: ++krSyncSeq, t: Date.now(),
     });
     const wasOffline = sim.offline;
@@ -4998,6 +5009,11 @@ async function krSync() {
       if (off) off.innerHTML = `<div class="kr-offline">🦉 A internet tropeçou… espera um pouquinho, a corrida está guardada e continua quando voltar.</div>`;
     }
   } finally { krSyncBusy = false; }
+}
+function krJumpHeight() {
+  if (!krSim || !krSim.jumpAt) return 0;
+  const t = (Date.now() - krSim.jumpAt) / 650;
+  return t >= 0 && t <= 1 ? Math.sin(t * Math.PI) : 0;
 }
 function krHud() {
   if (!kr || !kr.match || !krSim) return;
@@ -5103,7 +5119,7 @@ function krDraw() {
       spinning: me.spinUntil > now && (me.spinFrom || 0) <= now,
       star: me.starUntil > now,
       turbo: me.turboUntil > now || sim.boostUntil > Date.now(),
-      item: me.item || null, guard: me.guard || 0,
+      item: me.item || null, guard: me.guard || 0, jump: krJumpHeight(),
     },
     others: m.racers.filter(r => r.id !== gameRole()).map(r => {
       const cpu = sim.cpus.find(c => c.id === r.id);
@@ -5116,7 +5132,7 @@ function krDraw() {
         small: r.slowUntil > now,
         star: r.starUntil > now || (cpu && cpu.starUntil > sim.clock),
         turbo: r.turboUntil > now || (cpu && cpu.turboUntil > sim.clock),
-        item: (cpu ? cpu.item : r.item) || null, guard: (cpu ? cpu.guard : r.guard) || 0,
+        item: (cpu ? cpu.item : r.item) || null, guard: (cpu ? cpu.guard : r.guard) || 0, jump: r.jump || 0,
       };
     }),
     bananas: m.bananas || [],

@@ -2758,7 +2758,8 @@
     built.group.visible = !farKart;
     built.shadow.visible = !farKart;
     if (farKart) { if (entry.label) entry.label.visible = false; return p; }
-    built.group.position.set(p.x, p.y + 0.06, p.z);
+    var jumpH = Math.min(1, Math.max(0, racer.jump || 0));
+    built.group.position.set(p.x, p.y + 0.06 + jumpH * 1.7, p.z);
     var f = p.f;
     var up = { x: -p.bank * p.r.x, y: 1, z: -p.bank * p.r.z };
     var right = {
@@ -2827,6 +2828,7 @@
     built.starGlow.visible = Boolean(racer.star);
     if (racer.star) built.starGlow.scale.setScalar(1.25 + Math.sin(time * 9) * 0.16);
     built.shadow.position.set(p.x, p.y + 0.045, p.z);
+    built.shadow.scale.setScalar(1 - jumpH * 0.35);
     built.shadow.rotation.z = -Math.atan2(f.x, f.z);
     if (entry.label) {
       var showLabel = Math.abs(entry.smoothP - (opts.myProgress || 0)) < 130;
@@ -2858,7 +2860,7 @@
       }
       held.group.visible = true;
       if (orbiting) {
-        held.group.position.set(p.x, p.y + 0.85, p.z);
+        held.group.position.set(p.x, p.y + 0.85 + jumpH * 1.7, p.z);
         held.group.rotation.y = Math.atan2(f.x, f.z);
         held.group.children.forEach(function (piece, pi) {
           var a = time * 3.4 + piece.userData.a;
