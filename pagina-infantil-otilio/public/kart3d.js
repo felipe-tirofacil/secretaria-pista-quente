@@ -24,7 +24,9 @@
     return 0.58 + 0.42 * (k * k * (3 - 2 * k));
   }
   function onBridge(s) { var f = frac(s); return f > 0.38 && f < 0.47; }
-  function onShortcut(s) { var f = frac(s); return f > 0.62 && f < 0.71; }
+  var SC_ZONES={praia:[[0.62,0.71,-1],[0.15,0.23,1]],cidade:[[0.78,0.87,1],[0.24,0.32,-1]],fazenda:[[0.52,0.61,1],[0.12,0.20,-1]],floresta:[[0.70,0.79,-1],[0.28,0.36,1]],neve:[[0.56,0.65,1],[0.18,0.26,-1]],deserto:[[0.82,0.91,-1],[0.30,0.38,1]],tesouro:[[0.48,0.57,-1],[0.20,0.28,1]],vulcao:[[0.58,0.67,1],[0.22,0.30,-1]],gelo:[[0.74,0.83,-1],[0.14,0.22,1]],dino:[[0.66,0.75,1],[0.26,0.34,-1]],espaco:[[0.54,0.63,-1],[0.16,0.24,1]]};
+  function scZones(){return SC_ZONES[currentTrack]||SC_ZONES.praia;}
+  function onShortcut(s) { var f = frac(s); return scZones().some(function(z){return f>z[0]&&f<z[1];}); }
 
   // Quatro pistas (20/12/2026), cada uma com tracado proprio: a praia
   // de sempre, cidade a noite com curvas fechadas entre quarteiroes,
@@ -142,7 +144,7 @@
     // No caminho do atalho (fora da pista) o kart fica no nivel da
     // pista, dentro do tunel/ponte, sem descer para o chao.
     var bf = frac(s), inBranch = false;
-    [[0.62, 0.71, -1], [0.15, 0.23, 1]].forEach(function (z) {
+    scZones().forEach(function (z) {
       if (bf > z[0] - 0.045 && bf < z[1] + 0.045 && lateral * z[2] > 0.55) inBranch = true;
     });
     if (inBranch) y = fr.c.y + 0.12;
@@ -353,10 +355,7 @@
   function buildSecrets(scene, track) {
     var st = SECRET_STYLE[track] || SECRET_STYLE.praia;
     var wallMat = lam(st.wall), roofMat = lam(st.roof), accentMat = lam(st.accent, { emissive: 0x554400 });
-    var zones = [
-      { f0: 0.62, f1: 0.71, side: -1 },
-      { f0: 0.15, f1: 0.23, side: 1 },
-    ];
+var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
     // Atalho de verdade: caminho proprio FORA da pista principal.
     // Entrada visivel na beira, caminho estreito afastado da pista
     // (tunel/ponte/beco/caverna) e saida voltando mais a frente.
@@ -657,7 +656,7 @@
       ctx.stroke();
     });
     scene.add(ribbon(-ROAD_HALF, -ROAD_HALF * 0.6, {
-      s0: LAP * 0.62, s1: LAP * 0.71, step: 2, uvScale: 7, yOff: 0.025,
+      s0: LAP * scZones()[0][0], s1: LAP * scZones()[0][1], step: 2, uvScale: 7, yOff: 0.025,
       material: lam(0xffffff, { map: goldTex, transparent: true, opacity: 0.55 }),
     }));
 
@@ -2759,6 +2758,42 @@
     starGlow.visible = false;
     body.add(starGlow);
 
+
+    // Veiculos (21/12/2026): kart melhorado, quadriciclo e moto.
+    var vehicle = racer.vehicle || "kart";
+    // Grade dianteira e farois detalhados em todos.
+    [-0.3,-0.15,0,0.15,0.3].forEach(function(x){ blob(0.035,0.16,0.04, lam(0x263238), x, 0.5, 1.86); });
+    [-0.42,0.42].forEach(function(x){ var ring=new THREE.Mesh(new THREE.TorusGeometry(0.14,0.035,8,18),lam(0xffffff)); ring.position.set(x,0.58,1.9); body.add(ring); });
+    if (vehicle === "quad") {
+      body.position.y += 0.22;
+      wheels.forEach(function(w){ w.spin.scale.setScalar(1.45); });
+      // Para-lamas grandes, rack dianteiro/traseiro, guidão, farol central.
+      [-1,1].forEach(function(sd){
+        blob(0.34,0.14,0.62, lam(dark.getHex()), sd*0.98, 1.02, 1.02);
+        blob(0.38,0.16,0.72, lam(dark.getHex()), sd*1.0, 1.14, -0.92);
+        blob(0.3,0.08,0.5, lam(0x37474f), sd*0.95, 0.55, 0.05);
+      });
+      [-0.5,0,0.5].forEach(function(x){ tube(0.035,0.8,lam(0x263238),x,1.02,1.55,Math.PI/2); tube(0.035,0.8,lam(0x263238),x,1.28,-1.45,Math.PI/2); });
+      blob(0.2,0.2,0.1, lam(0xfff3b0), 0, 0.95, 1.72);
+      var qbar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.15,10),lam(0x263238));
+      qbar.rotation.z=Math.PI/2; qbar.position.set(0,1.35,0.55); body.add(qbar);
+      steering.visible=false;
+    } else if (vehicle === "moto") {
+      body.scale.x = 0.52;
+      driver.scale.x = 1.7;
+      wheels.forEach(function(w,i){ if(i%2===0){ w.spin.visible=false; } else { w.spin.scale.set(0.7,1.35,1.35); w.spin.position.x=0; } });
+      frontPivots.forEach(function(pv,i){ if(i===1) pv.position.x=0; });
+      // Tanque, carenagem, guidão, farol redondo, escapamento lateral.
+      blob(0.42,0.3,0.75, lam(color.getHex()), 0, 1.02, 0.35, 0.25);
+      blob(0.36,0.42,0.3, lam(light.getHex()), 0, 1.05, 1.25, 0.4);
+      blob(0.22,0.22,0.1, lam(0xfff3b0), 0, 1.18, 1.58);
+      var mbar=new THREE.Mesh(new THREE.CylinderGeometry(0.05,0.05,1.5,10),lam(0x263238));
+      mbar.rotation.z=Math.PI/2; mbar.position.set(0,1.5,0.72); body.add(mbar);
+      [-1,1].forEach(function(sd){ blob(0.09,0.09,0.09, lam(0x263238), sd*0.78, 1.5, 0.72); });
+      var mex=new THREE.Mesh(new THREE.CylinderGeometry(0.11,0.15,1.15,14),lam(0xb0bec5));
+      mex.rotation.x=Math.PI/2-0.18; mex.position.set(0.55,0.62,-1.05); body.add(mex);
+      steering.visible=false;
+    }
     g.scale.setScalar(1.18);
     return {
       group: g, body: body, driver: driver, head: head, wheels: wheels,
@@ -3708,7 +3743,7 @@
   // mesmo buildKart da corrida, renderizado em cena pequena e guardado.
   var portraitCache = {}, portraitRenderer = null;
   function portrait(racer, view, cb) {
-    var key = view + "|" + (racer.character || "") + "|" + (racer.color || "") + "|" +
+    var key = view + "|" + (racer.vehicle || "kart") + "|" + (racer.character || "") + "|" + (racer.color || "") + "|" +
       (racer.name || "") + "|" + JSON.stringify(racer.avatar || {});
     if (portraitCache[key]) { cb(portraitCache[key]); return; }
     loadThree().then(function () {
