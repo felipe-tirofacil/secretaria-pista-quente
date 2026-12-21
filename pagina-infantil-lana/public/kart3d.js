@@ -40,6 +40,12 @@
     neve:     { r: 153, a1: 27, f1: 2, p1: 1.2, a2: 16.5, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36] },
     deserto:  { r: 162, a1: 33, f1: 3, p1: 2.8, a2: 10.5,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32] },
     tesouro:  { r: 148.5,  a1: 30, f1: 2, p1: 0.1, a2: 19.5, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34] },
+    // Pistas novas (21/12/2026): ladeiras bem mais ingremes que as 7
+    // primeiras (y1/y2 maiores = sobe e desce de verdade).
+    vulcao:   { r: 150, a1: 26, f1: 2, p1: 1.7, a2: 14,   f2: 5, p2: 0.6, squash: 0.83, baseY: 7.6, y1: 5.4, yf1: 2, yp1: 0.9, y2: 2.0,  yf2: 5, yp2: 2.1, curve: [2, 0.74, 5, 0.9, 0.38] },
+    gelo:     { r: 152, a1: 32, f1: 3, p1: 2.2, a2: 13,   f2: 6, p2: 1.1, squash: 0.87, baseY: 5.6, y1: 4.0, yf1: 3, yp1: 1.6, y2: 1.6,  yf2: 6, yp2: 0.5, curve: [3, 0.82, 6, 1.2, 0.34] },
+    dino:     { r: 158, a1: 25, f1: 2, p1: 0.4, a2: 19,   f2: 4, p2: 2.4, squash: 0.80, baseY: 6.2, y1: 4.8, yf1: 2, yp1: 2.8, y2: 1.9,  yf2: 4, yp2: 1.3, curve: [2, 0.64, 4, 1.7, 0.46] },
+    espaco:   { r: 146, a1: 34, f1: 3, p1: 1.0, a2: 15,   f2: 5, p2: 2.0, squash: 0.89, baseY: 9.0, y1: 3.9, yf1: 3, yp1: 0.2, y2: 2.1,  yf2: 7, yp2: 1.8, curve: [3, 0.78, 7, 0.5, 0.32] },
   };
   function shape() { return TRACK_SHAPE[currentTrack] || TRACK_SHAPE.praia; }
   // Linha central da pista: volta fechada com curvas variadas e sobe e
@@ -205,6 +211,26 @@
       sea: "#12b5c8", sea2: "#0d9db4", ground: 0xffffff, meadow: 0xc8f2d8, pond: 0x19c8e6, pondEm: 0x0a5a66,
       shoulder: 0xffffff, bridge: 0xffffff, rail: 0x7c4f2e, bg: 0x8fe8f2,
       hemiSky: 0xd8fbff, hemiGround: 0xf6d488, hemiInt: 1.08, sunInt: 1.95, sunColor: 0xfff2d8 },
+    vulcao:   { fog: 0x4a2c33, fogNear: 150, fogFar: 580, sky: ["#2b1a33", "#6a2c3f", "#c85a3a", "#ffb36b"],
+      sun: ["rgba(255,214,150,1)", "rgba(255,150,80,.95)", "rgba(255,120,60,0)"], cloud: 0x8a6a72, cloudOp: 0.8,
+      sea: "#3a2430", sea2: "#2e1c26", ground: 0x9a7a72, meadow: 0x7a5c52, pond: 0xff6a2a, pondEm: 0x8c2e00,
+      shoulder: 0x8a6a5e, bridge: 0xc8a898, rail: 0x4a3230, bg: 0x5a3440,
+      hemiSky: 0xd8a898, hemiGround: 0x5a3a34, hemiInt: 0.95, sunInt: 1.6, sunColor: 0xffd9b0 },
+    gelo:     { fog: 0xcfe9f7, fogNear: 160, fogFar: 590, sky: ["#4a8fd8", "#8fc8f2", "#d8f2ff", "#ffffff"],
+      sun: ["rgba(255,250,230,1)", "rgba(240,248,255,.95)", "rgba(220,240,255,0)"], cloud: 0xffffff, cloudOp: 0.95,
+      sea: "#a8d8f2", sea2: "#8fc8ec", ground: 0xffffff, meadow: 0xeaf8ff, pond: 0x7fd0f2, pondEm: 0x2a6a9c,
+      shoulder: 0xffffff, bridge: 0xcfeafc, rail: 0x4a7a9c, bg: 0xbfe6fa,
+      hemiSky: 0xeaf8ff, hemiGround: 0xcfe9f7, hemiInt: 1.12, sunInt: 1.75, sunColor: 0xfff6e0 },
+    dino:     { fog: 0xcdecc0, fogNear: 170, fogFar: 610, sky: ["#2f9dc8", "#7fd0e8", "#d8f2c8", "#f6fbe0"],
+      sun: ["rgba(255,248,200,1)", "rgba(255,228,120,.95)", "rgba(255,214,80,0)"], cloud: 0xffffff, cloudOp: 1,
+      sea: "#5aa84e", sea2: "#4a9440", ground: 0xd8c898, meadow: 0xffffff, pond: 0x2aa8d8, pondEm: 0x0a4a66,
+      shoulder: 0xc8a878, bridge: 0xffffff, rail: 0x6a4a2e, bg: 0xa8e0c8,
+      hemiSky: 0xd8f2ff, hemiGround: 0xa8c888, hemiInt: 1.05, sunInt: 1.9, sunColor: 0xfff2d8 },
+    espaco:   { fog: 0x141433, fogNear: 160, fogFar: 640, sky: ["#05051c", "#141445", "#2c2c72", "#4a4a9c"],
+      sun: ["rgba(255,255,255,1)", "rgba(200,215,255,.9)", "rgba(160,180,255,0)"], cloud: 0x9aa8e8, cloudOp: 0.4,
+      sea: "#0d0d2e", sea2: "#0a0a26", ground: 0x8a90c8, meadow: 0x6a72b8, pond: 0x3a4ae8, pondEm: 0x14145e,
+      shoulder: 0x7a82c0, bridge: 0xb8c0f0, rail: 0x9aa8ff, bg: 0x101038,
+      hemiSky: 0xaab8ff, hemiGround: 0x2c2c5e, hemiInt: 0.9, sunInt: 1.5, sunColor: 0xe8eeff },
   };
 
   // Passagens secretas (21/12/2026): duas por pista, uma de cada lado,
@@ -219,6 +245,10 @@
     neve:     { wall: 0xbfe2f2, roof: 0xeaf6ff, accent: 0x6fd3ff, lane: 0xffffff },
     deserto:  { wall: 0xc47b4a, roof: 0xa85f36, accent: 0xffb36b, lane: 0xecc088 },
     tesouro:  { wall: 0x8a7a68, roof: 0x5a4a3a, accent: 0xffd93b, lane: 0xf6d488 },
+    vulcao:   { wall: 0x5a3a3a, roof: 0x3a2426, accent: 0xff8a3d, lane: 0xd8a878 },
+    gelo:     { wall: 0xa8d8f2, roof: 0xeaf8ff, accent: 0x6fd3ff, lane: 0xffffff },
+    dino:     { wall: 0x8a7a5e, roof: 0x5e7a3a, accent: 0xffd93b, lane: 0xd8c898 },
+    espaco:   { wall: 0x3a3a72, roof: 0x22224e, accent: 0x9ad8ff, lane: 0xb8c0f0 },
   };
   function buildSecrets(scene, track) {
     var st = SECRET_STYLE[track] || SECRET_STYLE.praia;
@@ -712,7 +742,7 @@
   }
 
   function buildThemeScenery(scene, rnd, track) {
-    var accent = track === "cidade" ? 0x7c4dff : track === "fazenda" ? 0xef476f : track === "neve" ? 0x3aa0ff : track === "deserto" ? 0xff8a3d : track === "tesouro" ? 0xffc531 : 0x2ec4a6;
+    var accent = track === "cidade" ? 0x7c4dff : track === "fazenda" ? 0xef476f : track === "neve" ? 0x3aa0ff : track === "deserto" ? 0xff8a3d : track === "tesouro" ? 0xffc531 : track === "vulcao" ? 0xff6a2a : track === "gelo" ? 0x6fd3ff : track === "dino" ? 0x57b84c : track === "espaco" ? 0x9b5de5 : 0x2ec4a6;
     var gantryLights = buildCommonScenery(scene, rnd, accent);
     var spinners = [], twinkles = [];
     var i, s, side, p;
@@ -1154,6 +1184,250 @@
           var nboard3=new THREE.Mesh(new THREE.BoxGeometry(4.8,1.35,0.22),lam(0xffffff,{map:textSignTex(nm[0],nm[1],"#ffffff")})); nboard3.position.y=3.3; nsign3.add(nboard3);
           nsign3.position.set(nsp4.p.x,nsp4.p.y-0.7,nsp4.p.z); nsign3.rotation.y=Math.atan2(-nsp4.side*nsp4.p.r.x,-nsp4.side*nsp4.p.r.z); scene.add(nsign3);
         });
+      }
+    } else if (track === "vulcao" || track === "gelo" || track === "dino" || track === "espaco") {
+      // Pistas novas (21/12/2026): vulcao, cidade de gelo, vale dos
+      // dinossauros e espaco estrelado. Arte toda nossa, objetos
+      // repetidos instanciados para nao pesar no celular.
+      function signRow(names, bg, fg) {
+        names.forEach(function (nm, ni) {
+          var sp2 = spot(ni * 3 + 1, 11, 1.42, 1.55);
+          var sg = new THREE.Group();
+          var post = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.15, 3.2, 7), lam(0x6a4a2e));
+          post.position.y = 1.6; sg.add(post);
+          var board = new THREE.Mesh(new THREE.BoxGeometry(5.2, 1.35, 0.22),
+            lam(0xffffff, { map: textSignTex(nm, bg, fg) }));
+          board.position.y = 3.3; sg.add(board);
+          sg.position.set(sp2.p.x, sp2.p.y - 0.7, sp2.p.z);
+          sg.rotation.y = Math.atan2(-sp2.side * sp2.p.r.x, -sp2.side * sp2.p.r.z);
+          scene.add(sg);
+        });
+      }
+      function starField(n, size, col) {
+        var pos = [];
+        for (var si = 0; si < n; si++) {
+          var ang = rnd() * Math.PI * 2, el = 0.18 + rnd() * 1.2, dist = 470;
+          pos.push(Math.cos(ang) * dist * Math.cos(el), Math.sin(el) * dist * 0.62 + 26,
+            Math.sin(ang) * dist * Math.cos(el));
+        }
+        var g = new THREE.BufferGeometry();
+        g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+        var pts = new THREE.Points(g, new THREE.PointsMaterial({
+          color: col, size: size, sizeAttenuation: false, fog: false, transparent: true, opacity: 0.95 }));
+        scene.add(pts);
+        twinkles.push({ mat: pts.material, base: 0.92, amp: 0.3, speed: 1.9 });
+      }
+      if (track === "vulcao") {
+        // Vulcao gigante no meio, com lava de mentirinha brilhando.
+        var cone = new THREE.Mesh(new THREE.ConeGeometry(88, 118, 13), lam(0x6a4442, { flatShading: true }));
+        cone.position.set(0, GROUND_Y + 55, 0); scene.add(cone);
+        var crater = new THREE.Mesh(new THREE.CylinderGeometry(17, 24, 9, 13),
+          lam(0xff6a2a, { emissive: 0xa83a00, flatShading: true }));
+        crater.position.set(0, GROUND_Y + 112, 0); scene.add(crater);
+        var lavaFall = new THREE.Mesh(new THREE.BoxGeometry(7, 62, 2.2),
+          lam(0xff7a2e, { emissive: 0xb84a00, flatShading: true }));
+        lavaFall.position.set(34, GROUND_Y + 72, 30); lavaFall.rotation.z = 0.62; lavaFall.rotation.y = 0.7;
+        scene.add(lavaFall);
+        twinkles.push({ mat: crater.material, base: 1, amp: 0.15, speed: 1.2 });
+        var vrocks = [], vcrystals = [], vtrees = [];
+        for (i = 0; i < 110; i++) { var vsp = spot(i, 110, 1.38, 3.2);
+          vrocks.push({ x: vsp.p.x, y: GROUND_Y + 0.6, z: vsp.p.z, yaw: rnd() * 3, scale: 0.6 + rnd() * 1.8,
+            color: [0x5a3a3a, 0x7a4a42, 0x4a3236, 0x8a5a4a][i % 4] }); }
+        addInstances(scene, new THREE.DodecahedronGeometry(1.15, 0), lam(0xffffff, { flatShading: true }), vrocks);
+        for (i = 0; i < 46; i++) { var vcsp = spot(i, 46, 1.4, 2.6);
+          vcrystals.push({ x: vcsp.p.x, y: GROUND_Y + 1.0, z: vcsp.p.z, rz: (rnd() - 0.5) * 0.7,
+            scale: 0.7 + rnd() * 1.2, color: [0xff8a3d, 0xffc531, 0xff6a5e][i % 3] }); }
+        addInstances(scene, new THREE.ConeGeometry(0.55, 2.4, 6),
+          lam(0xffffff, { flatShading: true, emissive: 0x552200 }), vcrystals);
+        for (i = 0; i < 54; i++) { var vtsp = spot(i, 54, 1.6, 3.1);
+          vtrees.push({ x: vtsp.p.x, y: GROUND_Y + 3.4, z: vtsp.p.z, scale: 0.8 + rnd() * 0.9,
+            color: [0x3a2c2c, 0x4a3434][i % 2] }); }
+        addInstances(scene, new THREE.ConeGeometry(1.7, 7, 7), lam(0xffffff, { flatShading: true }), vtrees);
+        // Fagulhas subindo perto da pista.
+        var sparks = [];
+        for (i = 0; i < 200; i++) { var ssp4 = spot(i, 200, 1.3, 3.2);
+          sparks.push(ssp4.p.x, GROUND_Y + 1 + rnd() * 10, ssp4.p.z); }
+        var sparkGeo = new THREE.BufferGeometry();
+        sparkGeo.setAttribute("position", new THREE.Float32BufferAttribute(sparks, 3));
+        var sparkPts = new THREE.Points(sparkGeo, new THREE.PointsMaterial({
+          color: 0xffb36b, size: 0.55, transparent: true, opacity: 0.95, depthWrite: false }));
+        scene.add(sparkPts);
+        twinkles.push({ mat: sparkPts.material, base: 0.9, amp: 0.45, speed: 2.8 });
+        signRow(["VULCÃO", "LAVA", "SUBIDA"], "#7a2e1e", "#ffe3c2");
+      } else if (track === "gelo") {
+        // Predios de gelo acesos, cristais e pinheiros nevados.
+        var gfacades = ["#bfe6fa", "#a8d8f2", "#d8f2ff"].map(function (bg, fi) {
+          return canvasTex(128, 256, function (ctx, w, h) {
+            ctx.fillStyle = bg; ctx.fillRect(0, 0, w, h);
+            for (var y = 0; y < 10; y++) for (var x = 0; x < 4; x++) {
+              var lit = ((x * 7 + y * 11 + fi * 3) % 10) < 6;
+              ctx.fillStyle = lit ? (y % 3 ? "#ffd98a" : "#ffffff") : "#7fb8dc";
+              ctx.fillRect(12 + x * 28, 14 + y * 24, 17, 14);
+            }
+          });
+        });
+        gfacades.forEach(function (tx) { tx.wrapS = tx.wrapT = THREE.ClampToEdgeWrapping; });
+        for (i = 0; i < 56; i++) {
+          var gsp = spot(i, 56, 1.95, 3.2);
+          var gw = 9 + rnd() * 8, gh = 14 + rnd() * 26, gd = 9 + rnd() * 7;
+          var gb = new THREE.Mesh(new THREE.BoxGeometry(gw, gh, gd),
+            lam(0xffffff, { map: gfacades[i % gfacades.length] }));
+          gb.position.set(gsp.p.x, GROUND_Y + gh / 2, gsp.p.z);
+          gb.rotation.y = Math.atan2(gsp.p.f.x, gsp.p.f.z) + (rnd() - 0.5) * 0.35;
+          scene.add(gb);
+          var groof = new THREE.Mesh(new THREE.ConeGeometry(gw * 0.72, 4.5, 4), lam(0xffffff, { flatShading: true }));
+          groof.position.set(gsp.p.x, GROUND_Y + gh + 2.2, gsp.p.z);
+          groof.rotation.y = gb.rotation.y + Math.PI / 4;
+          scene.add(groof);
+        }
+        var gcrystals = [], gpines = [], gtrunks = [];
+        for (i = 0; i < 70; i++) { var gcsp = spot(i, 70, 1.38, 2.7);
+          gcrystals.push({ x: gcsp.p.x, y: GROUND_Y + 1.1, z: gcsp.p.z, rz: (rnd() - 0.5) * 0.65,
+            scale: 0.7 + rnd() * 1.4, color: [0x9ad8ff, 0xc8f2ff, 0x6fd3ff][i % 3] }); }
+        addInstances(scene, new THREE.ConeGeometry(0.6, 2.8, 6),
+          lam(0xffffff, { flatShading: true, emissive: 0x224a66 }), gcrystals);
+        for (i = 0; i < 72; i++) { var gpsp = spot(i, 72, 1.55, 3.1); var gsc = 0.8 + rnd() * 0.9;
+          gtrunks.push({ x: gpsp.p.x, y: GROUND_Y, z: gpsp.p.z, scale: gsc });
+          gpines.push({ x: gpsp.p.x, y: GROUND_Y + 5.4 * gsc, z: gpsp.p.z, scale: gsc,
+            color: [0x2a7a8c, 0x3590a5, 0xeaf8ff][i % 3] }); }
+        var gtrunkG = new THREE.CylinderGeometry(0.24, 0.42, 3.6, 7); gtrunkG.translate(0, 1.8, 0);
+        addInstances(scene, gtrunkG, lam(0x5a7a94, { flatShading: true }), gtrunks);
+        addInstances(scene, new THREE.ConeGeometry(2.3, 6.2, 9), lam(0xffffff, { flatShading: true }), gpines);
+        // Faixa de gelo brilhante sobre a pista: e onde escorrega.
+        var iceTex = canvasTex(128, 128, function (ctx, w, h) {
+          ctx.fillStyle = "rgba(190,232,255,.85)"; ctx.fillRect(0, 0, w, h);
+          ctx.strokeStyle = "rgba(255,255,255,.9)"; ctx.lineWidth = 3;
+          for (var j = 0; j < 9; j++) { ctx.beginPath();
+            ctx.moveTo((j * 47) % w, (j * 31) % h); ctx.lineTo((j * 47 + 44) % w, (j * 31 + 58) % h); ctx.stroke(); }
+        });
+        scene.add(ribbon(-ROAD_HALF, ROAD_HALF, {
+          followBridge: true, uvScale: 9, yOff: 0.022,
+          material: lam(0xffffff, { map: iceTex, transparent: true, opacity: 0.5 }),
+        }));
+        var gflakes = [];
+        for (i = 0; i < 220; i++) { var gfsp = spot(i, 220, 1.25, 3.4);
+          gflakes.push(gfsp.p.x, GROUND_Y + 1 + rnd() * 9, gfsp.p.z); }
+        var gflakeGeo = new THREE.BufferGeometry();
+        gflakeGeo.setAttribute("position", new THREE.Float32BufferAttribute(gflakes, 3));
+        var gflakePts = new THREE.Points(gflakeGeo, new THREE.PointsMaterial({
+          color: 0xffffff, size: 0.5, transparent: true, opacity: 0.95, depthWrite: false }));
+        scene.add(gflakePts);
+        twinkles.push({ mat: gflakePts.material, base: 0.9, amp: 0.3, speed: 1.4 });
+        signRow(["GELO", "ESCORREGA", "CRISTAL"], "#2a7ab8", "#ffffff");
+      } else if (track === "dino") {
+        // Dinossauros de enfeite olhando a corrida, arte nossa.
+        function dino(bodyCol, bellyCol, big) {
+          var g = new THREE.Group();
+          var body = new THREE.Mesh(new THREE.SphereGeometry(3.1, 13, 10), lam(bodyCol, { flatShading: true }));
+          body.scale.set(1.45, 1, 0.95); body.position.y = 4.4; g.add(body);
+          var belly = new THREE.Mesh(new THREE.SphereGeometry(2.5, 12, 9), lam(bellyCol, { flatShading: true }));
+          belly.scale.set(1.35, 0.85, 0.8); belly.position.set(0.4, 3.8, 0); g.add(belly);
+          var neck = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.25, 6.4, 9), lam(bodyCol, { flatShading: true }));
+          neck.position.set(4.6, 7.6, 0); neck.rotation.z = -0.5; g.add(neck);
+          var head = new THREE.Mesh(new THREE.SphereGeometry(1.35, 12, 9), lam(bodyCol, { flatShading: true }));
+          head.scale.set(1.35, 0.9, 0.9); head.position.set(6.6, 10.4, 0); g.add(head);
+          [-1, 1].forEach(function (sd) {
+            var eye = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), lam(0x20242c));
+            eye.position.set(7.3, 10.8, sd * 0.85); g.add(eye);
+            var cheek = new THREE.Mesh(new THREE.SphereGeometry(0.34, 8, 6), lam(0xffb3c8));
+            cheek.position.set(6.9, 10.1, sd * 1.05); g.add(cheek);
+          });
+          var tail = new THREE.Mesh(new THREE.ConeGeometry(1.5, 8.5, 9), lam(bodyCol, { flatShading: true }));
+          tail.position.set(-6.4, 4.6, 0); tail.rotation.z = 1.85; g.add(tail);
+          [[2.6, 1.5], [2.6, -1.5], [-2.6, 1.5], [-2.6, -1.5]].forEach(function (lg) {
+            var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 4.2, 9), lam(bodyCol, { flatShading: true }));
+            leg.position.set(lg[0], 2.1, lg[1]); g.add(leg);
+          });
+          for (var pi = 0; pi < 6; pi++) {
+            var plate = new THREE.Mesh(new THREE.ConeGeometry(0.75, 1.9, 6), lam(0xffd93b, { flatShading: true }));
+            plate.position.set(3.4 - pi * 1.5, 7.3 - Math.abs(pi - 2.5) * 0.35, 0);
+            g.add(plate);
+          }
+          g.scale.setScalar(big);
+          return g;
+        }
+        var dinoCols = [[0x57b84c, 0xd8f2c8], [0xff9f45, 0xffe3c2], [0x4da3ff, 0xd8ecff],
+                        [0xff7a9c, 0xffe3ec], [0x9b5de5, 0xe8dcff], [0x2ec4a6, 0xd8f7ee]];
+        for (i = 0; i < 12; i++) {
+          var dsp2 = spot(i, 12, 2.3, 3.3);
+          var dn = dino(dinoCols[i % 6][0], dinoCols[i % 6][1], 0.75 + rnd() * 0.65);
+          dn.position.set(dsp2.p.x, GROUND_Y, dsp2.p.z);
+          dn.rotation.y = Math.atan2(-dsp2.side * dsp2.p.r.x, -dsp2.side * dsp2.p.r.z) + Math.PI / 2;
+          scene.add(dn);
+        }
+        // Ovos de dinossauro e samambaias gigantes.
+        var eggs = [], ferns = [], dtrunks = [];
+        for (i = 0; i < 60; i++) { var esp = spot(i, 60, 1.42, 2.5);
+          eggs.push({ x: esp.p.x, y: GROUND_Y + 0.85, z: esp.p.z, scale: 0.7 + rnd() * 0.7,
+            color: [0xfff1c8, 0xd8f2c8, 0xffe3ec][i % 3] }); }
+        addInstances(scene, new THREE.SphereGeometry(0.95, 11, 9), lam(0xffffff, { flatShading: true }), eggs);
+        for (i = 0; i < 96; i++) { var fsp3 = spot(i, 96, 1.5, 3.2); var fsc = 0.9 + rnd() * 1.2;
+          dtrunks.push({ x: fsp3.p.x, y: GROUND_Y, z: fsp3.p.z, scale: fsc });
+          ferns.push({ x: fsp3.p.x, y: GROUND_Y + 5.6 * fsc, z: fsp3.p.z, scale: fsc,
+            color: [0x2e9d5a, 0x57b84c, 0x35b56a][i % 3] }); }
+        var dtrunkG = new THREE.CylinderGeometry(0.3, 0.55, 5.2, 8); dtrunkG.translate(0, 2.6, 0);
+        addInstances(scene, dtrunkG, lam(0x7a5a3a, { flatShading: true }), dtrunks);
+        addInstances(scene, new THREE.SphereGeometry(3.0, 11, 8), lam(0xffffff, { flatShading: true }), ferns);
+        signRow(["DINOS", "VALE", "OVOS"], "#3a7a2e", "#f6fbe0");
+      } else {
+        // Espaco estrelado: estrelas, planetas com anel, foguetes e
+        // tuneis de luz sobre a pista flutuante.
+        starField(650, 2.6, 0xffffff);
+        starField(220, 3.6, 0xffe9a8);
+        var planetCols = [0xff8a5e, 0x6fd3ff, 0xff7a9c, 0x9b5de5, 0x57e6a8, 0xffc531];
+        [[-320, 120, -300, 46], [340, 150, -260, 36], [300, 95, 320, 52],
+         [-340, 140, 280, 34], [40, 185, -430, 58], [-80, 165, 440, 40]].forEach(function (pl, pi3) {
+          var planet = new THREE.Mesh(new THREE.SphereGeometry(pl[3], 20, 15),
+            lam(planetCols[pi3 % 6], { flatShading: true, emissive: 0x222244 }));
+          planet.position.set(pl[0], pl[1], pl[2]); scene.add(planet);
+          var band = new THREE.Mesh(new THREE.TorusGeometry(pl[3] * 1.45, pl[3] * 0.14, 8, 36),
+            lam(0xffe9a8, { flatShading: true, transparent: true, opacity: 0.85 }));
+          band.position.copy(planet.position);
+          band.rotation.x = Math.PI / 2.4; band.rotation.y = pi3 * 0.5;
+          scene.add(band);
+          spinners.push({ obj: band, axis: "y", speed: 0.12 + pi3 * 0.03 });
+        });
+        // Foguetes de enfeite voando ao redor.
+        for (i = 0; i < 9; i++) {
+          var rsp2 = spot(i, 9, 2.4, 3.4);
+          var rocket = new THREE.Group();
+          var rbody = new THREE.Mesh(new THREE.CapsuleGeometry(1.15, 3.6, 5, 11), lam(0xf2f4ff, { flatShading: true }));
+          rocket.add(rbody);
+          var rnose = new THREE.Mesh(new THREE.ConeGeometry(1.15, 2.2, 11), lam(0xef476f, { flatShading: true }));
+          rnose.position.y = 3.6; rocket.add(rnose);
+          var rwin = new THREE.Mesh(new THREE.CircleGeometry(0.55, 14), lam(0x3aa0ff, { emissive: 0x114466 }));
+          rwin.position.set(0, 1.1, 1.14); rocket.add(rwin);
+          [-1, 1].forEach(function (sd) {
+            var fin = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.9, 1.3), lam(0xef476f, { flatShading: true }));
+            fin.position.set(sd * 1.35, -2.1, 0); fin.rotation.z = sd * 0.4; rocket.add(fin);
+          });
+          var flame = new THREE.Mesh(new THREE.ConeGeometry(0.8, 2.6, 9),
+            lam(0xffb36b, { emissive: 0xa84a00, flatShading: true }));
+          flame.position.y = -3.9; flame.rotation.x = Math.PI; rocket.add(flame);
+          rocket.position.set(rsp2.p.x, GROUND_Y + 14 + rnd() * 12, rsp2.p.z);
+          rocket.rotation.z = 0.5; rocket.rotation.y = rnd() * Math.PI * 2;
+          scene.add(rocket);
+          spinners.push({ obj: rocket, axis: "y", speed: 0.35 + rnd() * 0.3 });
+        }
+        // Cristais flutuantes e arcos de luz (tunel de luz).
+        var ecrystals = [];
+        for (i = 0; i < 64; i++) { var ecsp = spot(i, 64, 1.45, 2.9);
+          ecrystals.push({ x: ecsp.p.x, y: GROUND_Y + 3 + rnd() * 7, z: ecsp.p.z,
+            rz: (rnd() - 0.5) * 0.8, scale: 0.7 + rnd() * 1.2,
+            color: [0x9ad8ff, 0xc8a8ff, 0x8affd8, 0xffb3e0][i % 4] }); }
+        addInstances(scene, new THREE.OctahedronGeometry(1.0),
+          lam(0xffffff, { flatShading: true, emissive: 0x333366 }), ecrystals);
+        for (i = 0; i < 8; i++) {
+          var asp2 = LAP * (0.3 + i * 0.024);
+          var ap2 = posAt(asp2, 0);
+          var arch2 = new THREE.Mesh(new THREE.TorusGeometry(ROAD_HALF + 2.4, 0.42, 8, 26, Math.PI),
+            new THREE.MeshBasicMaterial({ color: [0x6fd3ff, 0x9b5de5, 0xff7ac8, 0x8affd8][i % 4],
+              transparent: true, opacity: 0.8 }));
+          arch2.position.set(ap2.x, ap2.y - 0.3, ap2.z);
+          arch2.rotation.y = Math.atan2(ap2.f.x, ap2.f.z);
+          scene.add(arch2);
+        }
+        signRow(["ESPAÇO", "PLANETAS", "ESTRELAS"], "#2c2c72", "#e8eeff");
       }
     } else {
       // Floresta encantada: árvores grandes, cogumelos, flores,
@@ -2758,7 +3032,7 @@
     built.group.visible = !farKart;
     built.shadow.visible = !farKart;
     if (farKart) { if (entry.label) entry.label.visible = false; return p; }
-    var jumpH = Math.min(1, Math.max(0, racer.jump || 0));
+    var jumpH = Math.min(1.8, Math.max(0, racer.jump || 0));
     built.group.position.set(p.x, p.y + 0.06 + jumpH * 1.7, p.z);
     var f = p.f;
     var up = { x: -p.bank * p.r.x, y: 1, z: -p.bank * p.r.z };

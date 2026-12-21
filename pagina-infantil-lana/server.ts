@@ -1326,7 +1326,7 @@ const KR_CPUS = [
 // Escolher e gratis, fica guardado e pode trocar toda corrida. A
 // crianca pode ser "eu" (a boneca do avatar dela); o pai ou a mae
 // escolhe entre os bichinhos e o boneco simples, sem usar o avatar dela.
-const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta", "neve", "deserto", "tesouro"];
+const KR_TRACKS = ["praia", "cidade", "fazenda", "floresta", "neve", "deserto", "tesouro", "vulcao", "gelo", "dino", "espaco"];
 // Niveis de habilidade (21/12/2026): muda SO a velocidade dos
 // bichinhos (maxima, aceleracao e ritmo nas curvas). Itens seguem
 // equilibrados iguais nos tres niveis, sem mais item no Dificil.
@@ -1964,7 +1964,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-pulo-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-4-pistas-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
