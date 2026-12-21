@@ -2491,8 +2491,11 @@
     var roll = -steer * 0.1 - p.bank * 1.15;
     // Derrapada de verdade: a frente aponta para dentro da curva e a
     // traseira escorrega para fora (slip), o kart andando de lado.
-    var yawExtra = typeof opts.slip === "number" ? opts.slip
-      : steer * (opts.drifting ? 0.42 : 0.1);
+    // Sem derrapar, yaw do corpo é zero: kart alinhado com a pista,
+    // só as rodas da frente viram. Corpo de lado é só derrapada.
+    var yawExtra = opts.drifting
+      ? (typeof opts.slip === "number" ? opts.slip : steer * 0.42)
+      : 0;
     if (racer.spinning) yawExtra += Math.sin(time * 14) * 1.4;
     built.body.rotation.set(0, yawExtra, roll);
     // Raio encolhe o kart por um tempo; estrela e turbinha tremem leve.
