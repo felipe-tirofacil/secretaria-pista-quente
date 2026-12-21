@@ -218,9 +218,16 @@
     }
     ctx.globalAlpha = 1;
   }
+  var useStandard = true;
   function lam(color, opts) {
     var o = { color: color };
     if (opts) for (var k in opts) o[k] = opts[k];
+    if (useStandard && THREE.MeshStandardMaterial) {
+      if (o.roughness == null) o.roughness = 0.72;
+      if (o.metalness == null) o.metalness = 0.06;
+      return new THREE.MeshStandardMaterial(o);
+    }
+    delete o.roughness; delete o.metalness;
     return new THREE.MeshLambertMaterial(o);
   }
 
@@ -2336,15 +2343,15 @@
     [-1, 1].forEach(function (sd) {
       var armPivot = new THREE.Group();
       armPivot.position.set(sd * 0.5, 0.88, 0.12);
-      var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.16, 0.85, 9),
-        lam(skin.fur, { flatShading: true }));
-      arm.position.set(sd * 0.04, -0.16, 0.3);
-      arm.rotation.set(1.05, 0, sd * 0.5);
+      var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.62, 10),
+        lam(skin.outfit, { flatShading: true }));
+      arm.position.set(sd * 0.02, -0.04, 0.3);
+      arm.rotation.set(1.28, 0, sd * 0.32);
       armPivot.add(arm);
       driver.add(armPivot);
       arms.push(armPivot);
-      var paw = new THREE.Mesh(new THREE.SphereGeometry(0.17, 10, 8), lam(skin.belly));
-      paw.position.set(sd * 0.34, 0.42, 0.88);
+      var paw = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 8), lam(skin.fur));
+      paw.position.set(sd * 0.27, 0.38, 0.8);
       driver.add(paw);
       var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.8, 9),
         lam(skin.outfit, { flatShading: true }));
@@ -3030,6 +3037,7 @@
   function ensureView(canvas, track, quality) {
     track = TRACK_SHAPE[track] ? track : "praia";
     quality = quality === "tv" ? "tv" : "normal";
+    useStandard = quality !== "tv";
     if (view && view.canvas === canvas && view.track === track && view.quality === quality) return view;
     currentTrack = track;
     disposeView();
@@ -3044,14 +3052,29 @@
     scene.background = new THREE.Color(TH.bg);
     var camera = new THREE.PerspectiveCamera(67, 0.6, 0.1, quality === "tv" ? 520 : 900);
     scene.add(new THREE.HemisphereLight(TH.hemiSky, TH.hemiGround, TH.hemiInt));
-    var sunLight = new THREE.DirectionalLight(TH.sunColor, TH.sunInt);
+    var sunLight = new THREE.DirectionalLight(TH.sunColor, TH.sunInt * 1.25);
     sunLight.position.set(120, 180, -80);
-    scene.add(sunLight);
+    if (quality !== "tv") {
+      sunLight.castShadow = true;
+      sunLight.shadow.mapSize.set(1024, 1024);
+      sunLight.shadow.camera.left = -55; sunLight.shadow.camera.right = 55;
+      sunLight.shadow.camera.top = 55; sunLight.shadow.camera.bottom = -55;
+      sunLight.shadow.camera.near = 10; sunLight.shadow.camera.far = 420;
+      sunLight.shadow.bias = -0.0006;
+      renderer.shadowMap.enabled = true;
+      renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    }
+    scene.add(sunLight); scene.add(sunLight.target);
+    var fill = new THREE.DirectionalLight(0xbfe3ff, 0.35);
+    fill.position.set(-90, 70, 110); scene.add(fill);
     var world = buildWorld(scene, track);
+    if (quality !== "tv") scene.traverse(function (o) {
+      if (o.isMesh && o.material && !o.material.transparent) o.receiveShadow = true;
+    });
     view = {
       canvas: canvas, track: track, quality: quality, renderer: renderer, scene: scene, camera: camera,
       world: world, karts: {}, boxes: [], bananas: [], held: {},
-      camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0,
+      camPos: null, camTarget: null, fov: 67, smoke: [], lastT: 0, sun: sunLight,
     };
     // Enfeites do cenário guardados para a televisão esconder os que
     // estão longe dos karts (menos desenho por quadro no TV Box).
@@ -3151,6 +3174,9 @@
     }
     if (!entry) {
       var built = buildKart(racer);
+      if (view.quality !== "tv") built.group.traverse(function (o) {
+        if (o.isMesh && o.material && !o.material.transparent) o.castShadow = true;
+      });
       view.scene.add(built.group);
       view.scene.add(built.shadow);
       var label = null;
@@ -3353,7 +3379,22 @@
     return p;
   }
 
+  function puffSpark(x, y, z, color) {
+    var s = view.smoke[view.smokeIdx++ % view.smoke.length];
+    s.spark = true;
+    s.sp.material.color.setHex(color);
+    s.sp.material.blending = THREE.AdditiveBlending;
+    s.life = 0.5;
+    s.sp.visible = true;
+    s.sp.position.set(x, y, z);
+    s.vx = (Math.random() - 0.5) * 7; s.vy = 2.2 + Math.random() * 3.4;
+    s.vz = (Math.random() - 0.5) * 7;
+    s.sp.scale.setScalar(0.55 + Math.random() * 0.4);
+    s.sp.material.opacity = 0.95;
+  }
   function puffSmoke(x, y, z, spread, color) {
+    var _s0 = view.smoke[view.smokeIdx % view.smoke.length];
+    if (_s0) { _s0.spark = false; _s0.sp.material.blending = THREE.NormalBlending; }
     // Na televisão em qualidade baixa, metade das partículas.
     if (view.quality === "tv" && view.tvLevel >= 2 && ((view.smokeSkip = (view.smokeSkip || 0) + 1) % 2)) return;
     var s = view.smoke[view.smokeIdx++ % view.smoke.length];
@@ -3445,7 +3486,7 @@
         box.group.position.set(p.x, p.y + 1.35 + Math.sin(time * 3.4 + idx + bx * 0.8) * 0.22, p.z);
         box.group.rotation.y = time * 2.6 + idx + bx;
         box.cube.rotation.x = Math.sin(time * 2.2 + idx + bx) * 0.35;
-        box.group.visible = bp - me.progress > -25 && bp - me.progress < 280;
+        box.group.visible = bp - me.progress > 3 && bp - me.progress < 280;
       });
     });
     // Casquinha que eu lancei, girando e quicando para frente ou para trás.
@@ -3491,7 +3532,7 @@
       var b = state.bananas[i];
       if (!b) { ban.visible = false; return; }
       var p = posAt(b.progress, b.x);
-      ban.visible = true;
+      ban.visible = b.progress - me.progress > -3;
       ban.position.set(p.x, p.y + 0.05, p.z);
       ban.rotation.y = b.progress * 1.7;
     });
@@ -3499,12 +3540,17 @@
     // Fumaça e faísca da derrapada (azul, depois dourada), poeira da
     // areia, respingo da ponte, brilho da estrela e fumacinha do escape.
     var backX = myPos.x - myPos.f.x * 1.5, backZ = myPos.z - myPos.f.z * 1.5;
-    if ((me.drifting && me.speed > 12) || me.spinning) {
-      var spark = me.driftLevel >= 2 ? 0xff7b1c : me.driftLevel >= 1 ? 0xffb703 : 0x6fd3ff;
-      puffSmoke(backX - myPos.r.x * 0.9, myPos.y + 0.35, backZ - myPos.r.z * 0.9, 0.85, spark);
-      puffSmoke(backX + myPos.r.x * 0.9, myPos.y + 0.35, backZ + myPos.r.z * 0.9, 0.85, spark);
-      puffSmoke(backX, myPos.y + 0.22, backZ, 1.6, spark);
+    if ((me.drifting && me.speed > 6) || me.spinning) {
+      var spark = me.driftLevel >= 2 ? 0xff7b1c : me.driftLevel >= 1 ? 0xffb703 : 0x4dc9ff;
+      for (var spi = 0; spi < 3; spi++) {
+        puffSpark(backX - myPos.r.x * 0.95, myPos.y + 0.3, backZ - myPos.r.z * 0.95, spark);
+        puffSpark(backX + myPos.r.x * 0.95, myPos.y + 0.3, backZ + myPos.r.z * 0.95, spark);
+      }
+      puffSmoke(backX, myPos.y + 0.22, backZ, 1.2, 0xffffff);
     }
+    if (me.turbo) for (var tfi = 0; tfi < 2; tfi++)
+      puffSpark(backX + (tfi ? 0.42 : -0.42) * myPos.r.x, myPos.y + 0.5,
+        backZ + (tfi ? 0.42 : -0.42) * myPos.r.z, 0xff8a3d);
     if (Math.abs(me.x) > 1 && me.speed > 8) {
       puffSmoke(backX, myPos.y + 0.3, backZ, 1.8, 0xe8c98a);
       puffSmoke(backX, myPos.y + 0.55, backZ, 1.2, 0xf6d488);
@@ -3531,9 +3577,10 @@
       s.sp.position.x += s.vx * dt;
       s.sp.position.y += s.vy * dt;
       s.sp.position.z += s.vz * dt;
-      var sc = Math.min(0.95, s.sp.scale.x + dt * 0.9);
+      var sc = Math.min(s.spark ? 1.5 : 0.95, s.sp.scale.x + dt * (s.spark ? 2.4 : 0.9));
       s.sp.scale.set(sc, sc, 1);
-      s.sp.material.opacity = Math.min(0.3, s.life * 0.62);
+      s.sp.material.opacity = s.spark ? Math.min(0.95, s.life * 2.4)
+        : Math.min(0.3, s.life * 0.62);
     });
 
     // Mar mexendo e nuvens andando devagar.
@@ -3590,7 +3637,13 @@
     // Câmera baixa atrás do kart, perto do chão, olhando o horizonte.
     var f = myPos.f;
     var isTv = v.quality === "tv";
-    var camDist = isTv ? 7.4 : 8.0, camH = isTv ? 3.0 : 3.1;
+    var starting = state.status === "countdown" || state.status === "waiting";
+    var camDist = starting ? 12.5 : isTv ? 7.4 : 8.0;
+    var camH = starting ? 5.2 : isTv ? 3.0 : 3.1;
+    if (v.sun && v.quality !== "tv") {
+      v.sun.position.set(myPos.x + 70, myPos.y + 110, myPos.z - 45);
+      v.sun.target.position.set(myPos.x, myPos.y, myPos.z);
+    }
     var lat = isTv ? 0.45 : 0.65; // camera nao cancela a direcao: virar aparece na tela
     var camFloor = Math.max(centerAt(me.progress - camDist).y, centerAt(me.progress).y) + 2.7;
     var desired = new THREE.Vector3(
