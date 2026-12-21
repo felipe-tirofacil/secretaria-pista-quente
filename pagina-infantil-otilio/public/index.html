@@ -2515,7 +2515,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-itens-reais-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-itens-equilibrados-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2526,8 +2526,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-itens-reais-20261220");
-  await loadScript("/naval3d.js?v=tv-itens-reais-20261220");
+  await loadScript("/kart3d.js?v=tv-itens-equilibrados-20261220");
+  await loadScript("/naval3d.js?v=tv-itens-equilibrados-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2712,7 +2712,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-itens-reais-20261220</div>
+        <div class="tv-version">tv-itens-equilibrados-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3630,7 +3630,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-itens-reais-20261220";
+  sc.src = "/kart3d.js?v=tv-itens-equilibrados-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -3837,7 +3837,7 @@ function krInitSim(m) {
     cpus: m.racers.filter(r => r.cpu).map((r, i) => ({
       id: r.id, progress: r.progress || 0, x: r.x || 0, speed: 0,
       skill: [1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0, -0.3, -0.6][i] ?? 0, lane: r.x || 0, item: null, useAt: 0,
-      mistakeUntil: 0, nextMistake: 8000 + Math.random() * 14000, boxSeen: -1,
+      mistakeUntil: 0, nextMistake: 8000 + Math.random() * 14000, boxSeen: -1, itemCooldownUntil: 0, invulnUntil: 0,
       turboUntil: 0, starUntil: 0,
     })),
   };
@@ -4163,24 +4163,49 @@ function krStepCpus(dt, now, serverNow) {
       if (b.by === cpu.id && Date.now() < (b.armAt || 0)) continue;
       let crossed = false;
       for (let t = b.progress; t <= KR_TOTAL_M; t += KR_LAP_M) if (prev < t && cpu.progress >= t) crossed = true;
-      if (crossed && Math.abs(cpu.x - b.x) < 0.38 && !starred) {
+      if (crossed && Math.abs(cpu.x - b.x) < 0.38 && !starred && now >= (cpu.invulnUntil || 0)) {
         cpu.speed = 5;
+        cpu.invulnUntil = now + 3400;
         sim.eventQueue.push({ id: cpu.id, type: "slip" });
       }
     }
     const boxIdx = Math.floor((cpu.progress - 120) / 150);
     if (boxIdx > cpu.boxSeen && cpu.progress >= krBoxAt(boxIdx)) {
       cpu.boxSeen = boxIdx;
-      if (!cpu.item && Math.random() < 0.45) {
-        const behind = sim.progress > cpu.progress + 30;
-        const pool = behind ? ["turbo", "casquinha", "estrela", "raio"] : ["banana", "turbo", "estrela"];
-        cpu.item = pool[Math.floor(Math.random() * pool.length)];
-        cpu.useAt = now + 1200 + Math.random() * 2200;
+      if (!cpu.item && now >= (cpu.itemCooldownUntil || 0) && Math.random() < 0.3) {
+        // Item conforme a posicao, igual ao servidor: lider defende,
+        // meio ajuda media, ultimos ajuda maior. Raio rarissimo, so
+        // bem atras, um por volta e nunca nos primeiros 20 segundos.
+        const all = [{ progress: sim.progress }, ...sim.cpus].sort((a, b) => b.progress - a.progress);
+        const rank = all.findIndex(r => r === cpu);
+        const gap = all[0].progress - cpu.progress;
+        const lap = Math.min(3, Math.floor(all[0].progress / KR_LAP_M) + 1);
+        const raioOk = rank >= 8 && gap > 220 && now > 20000 && (sim.raioLap || 0) < lap;
+        const table = rank === 0 ? [["banana", 70], ["turbo", 30]]
+          : rank <= 2 ? [["banana", 40], ["casquinha", 35], ["turbo", 25]]
+          : rank <= 5 ? [["casquinha", 35], ["turbo", 40], ["banana", 15], ["estrela", 10]]
+          : rank <= 7 ? [["turbo", 50], ["estrela", 25], ["casquinha", 25]]
+          : raioOk ? [["raio", 8], ["turbo", 47], ["estrela", 30], ["casquinha", 15]]
+          : [["turbo", 55], ["estrela", 30], ["casquinha", 15]];
+        let roll = Math.random() * 100;
+        cpu.item = "turbo";
+        for (const [it, w] of table) { roll -= w; if (roll <= 0) { cpu.item = it; break; } }
+        if (cpu.item === "raio") sim.raioLap = lap;
+        cpu.useAt = now + 4000 + Math.random() * 4000;
       }
     }
     if (cpu.item && now >= cpu.useAt && cpu.progress < KR_TOTAL_M - 40) {
+      // Limite de ataques: um bichinho ataca por vez, com 6 segundos
+      // entre ataques, e no maximo 6 bananas ativas na pista.
+      const isAttack = ["banana", "casquinha", "raio"].includes(cpu.item);
+      const activeBananas = (kr.match.bananas || []).length;
+      if (isAttack && (now - (sim.lastCpuAttackAt || 0) < 6000 || (cpu.item === "banana" && activeBananas >= 6))) {
+        cpu.useAt = now + 2000;
+      } else {
+      if (isAttack) sim.lastCpuAttackAt = now;
       const item = cpu.item;
       cpu.item = null;
+      cpu.itemCooldownUntil = now + 14000;
       if (item === "turbo") cpu.turboUntil = now + 2200;
       else if (item === "estrela") cpu.starUntil = now + 6000;
       // O bichinho também escolhe a direção: banana para trás se ela
@@ -4194,6 +4219,7 @@ function krStepCpus(dt, now, serverNow) {
         else if (humanGap < -12 && humanGap > -150) { dir = "back"; target = role; }
       }
       sim.eventQueue.push({ id: cpu.id, type: item, target, dir });
+      }
     }
   }
 }
