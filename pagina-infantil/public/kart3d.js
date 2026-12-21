@@ -2750,20 +2750,20 @@
     }
     var fx = entry.fx;
     if (racer.small && !fx.wasSmall) {
-      fx.boltUntil = time + 0.75;
+      fx.boltUntil = time + 1.15;
       for (var bi = 0; bi < 5; bi++) puffSmoke(p.x, p.y + 1.2, p.z, 1.6, 0xffe27a);
     }
     if (racer.spinning && !fx.wasSpinning) {
-      fx.starsUntil = time + 1.3;
+      fx.starsUntil = time + 1.6;
       for (var hi = 0; hi < 6; hi++) puffSmoke(p.x, p.y + 0.7, p.z, 2.0, 0xffffff);
     }
     fx.wasSmall = Boolean(racer.small); fx.wasSpinning = Boolean(racer.spinning);
     if (time < fx.boltUntil) {
-      var bk = 1 - (fx.boltUntil - time) / 0.75;
+      var bk = 1 - (fx.boltUntil - time) / 1.15;
       fx.bolt.visible = true;
       fx.bolt.position.set(p.x, p.y + 1.6 + Math.max(0, 1 - bk * 4) * 2.2, p.z);
       fx.bolt.rotation.y = Math.atan2(f.x, f.z);
-      fx.bolt.scale.set(1.25, 1.25 * (0.6 + Math.min(1, bk * 4) * 0.4), 1.25);
+      fx.bolt.scale.set(2.0, 2.0 * (0.6 + Math.min(1, bk * 4) * 0.4), 2.0);
     } else fx.bolt.visible = false;
     if (time < fx.starsUntil || racer.spinning) {
       fx.stars.visible = true;
@@ -2891,6 +2891,25 @@
       v.flyBanana.rotation.y = time * 14;
       v.flyBanana.rotation.x = time * 9;
     } else if (v.flyBanana) v.flyBanana.visible = false;
+    // Item de bichinho vindo para mim: casquinha/banana voando ate
+    // bater, raio caindo. Nenhum acerto invisivel.
+    if (state.fx && state.fx.t < 0.85) {
+      var fxT = state.fx.t, fxK = Math.min(1, fxT / 0.5);
+      if (state.fx.type === "casquinha" && v.shell) {
+        var fromP = me.progress + (state.fx.dir === "back" ? -34 : 34);
+        var ip = posAt(fromP + (me.progress - fromP) * fxK, me.x);
+        v.shell.visible = true;
+        v.shell.position.set(ip.x, ip.y + 0.7 + Math.abs(Math.sin(fxT * 12)) * 0.3, ip.z);
+        v.shell.rotation.y = time * 18; v.shell.scale.setScalar(1.5);
+      } else if (state.fx.type === "banana" && v.flyBanana) {
+        var bp3 = posAt(me.progress + (1 - fxK) * 30, me.x);
+        v.flyBanana.visible = true;
+        v.flyBanana.position.set(bp3.x, bp3.y + 0.5 + Math.sin(fxK * Math.PI) * 3.4, bp3.z);
+        v.flyBanana.rotation.y = time * 14; v.flyBanana.scale.setScalar(1.5);
+      }
+      if (fxT > 0.45 && fxT < 0.6)
+        for (var ei = 0; ei < 8; ei++) puffSmoke(myPos.x, myPos.y + 0.9, myPos.z, 2.4, ei % 2 ? 0xffd93b : 0xffffff);
+    }
     // Bananas deixadas na pista.
     v.bananas.forEach(function (ban, i) {
       var b = state.bananas[i];
