@@ -555,6 +555,51 @@
   .kr-btn.item .kr-item-em{font-size:25px;line-height:1.05;letter-spacing:-3px}
   .kr-btn.item small{font-size:11.5px;line-height:1.1;margin-top:1px;white-space:nowrap}
   .kr-btn.item:disabled{opacity:.4}
+
+  /* Selecao de bonecos estilo jogo de kart classico, arte nossa (21/12/2026) */
+  .kr-select{background:linear-gradient(165deg,#123a7a,#0b2350 70%);border:4px solid #2f6fd0;border-radius:24px;padding:14px 12px 16px;margin:8px 0 4px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.15),0 10px 26px rgba(11,35,80,.35)}
+  .kr-select-title{text-align:center;color:#ffe45c;font-size:clamp(21px,5.4vw,30px);font-weight:900;letter-spacing:.5px;text-shadow:0 3px 0 #b3541e,0 5px 12px rgba(0,0,0,.45);margin:2px 0 12px}
+  .kr-face-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+  .kr-face{border:3px solid #31589b;background:linear-gradient(160deg,#1d4b96,#122f66);border-radius:14px;padding:8px 2px 6px;cursor:pointer;font:inherit;color:#fff;text-align:center;min-width:0}
+  .kr-face .em{display:block;font-size:34px;line-height:1.15;filter:drop-shadow(0 3px 3px rgba(0,0,0,.4))}
+  .kr-face .nm{display:block;font-size:11px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-face.sel{border-color:#ffe45c;background:linear-gradient(160deg,#ff8a5c,#f4537a);box-shadow:0 0 0 3px #fff,0 6px 16px rgba(0,0,0,.4);transform:scale(1.05)}
+  .kr-duo{display:grid;grid-template-columns:1fr;gap:10px;margin-top:12px}
+  .kr-duo.two{grid-template-columns:1fr 1fr}
+  .kr-preview{position:relative;border:4px solid #ff5d8f;border-radius:20px;background:radial-gradient(ellipse at 50% 85%,#2f6fd0 0,#16356e 55%,#0d2450 100%);padding:14px 8px 10px;text-align:center;overflow:hidden}
+  .kr-preview.p2{border-color:#3aa0ff}
+  .kr-preview .tag{position:absolute;top:0;left:0;background:#ff5d8f;color:#fff;font-weight:900;font-size:13px;padding:3px 14px 3px 10px;border-radius:0 0 14px 0}
+  .kr-preview.p2 .tag{background:#3aa0ff}
+  .kr-preview .ok{position:absolute;top:8px;right:8px;background:#7a1f1f;color:#ffe45c;border:2px solid #ffe45c;border-radius:10px;font-weight:900;font-size:15px;padding:2px 12px;transform:rotate(3deg)}
+  .kr-preview .big{font-size:84px;line-height:1.05;filter:drop-shadow(0 8px 8px rgba(0,0,0,.45))}
+  .kr-preview .kart{margin:-14px auto 0;max-width:230px}
+  .kr-preview .who{color:#ffe45c;font-size:24px;font-weight:900;text-shadow:0 3px 0 rgba(0,0,0,.4);margin-top:2px}
+  .kr-kart-arrows{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px;color:#fff;font-weight:900;font-size:14px}
+  .kr-kart-arrows button{width:44px;height:44px;border-radius:50%;border:3px solid #ffe45c;background:#f59e0b;color:#fff;font-size:20px;font-weight:900;cursor:pointer;line-height:1}
+  /* HUD de corrida: posicao grande, lista lateral, tempo grande, velocimetro */
+  .kr-bigpos{position:absolute;top:calc(46px + env(safe-area-inset-top));left:10px;z-index:29;color:#b6f09c;font-size:64px;font-weight:900;line-height:1;text-shadow:0 4px 0 rgba(10,35,66,.75),0 8px 22px rgba(0,0,0,.5);pointer-events:none}
+  .kr-bigpos small{font-size:30px;color:#e8ffd9}
+  .kr-standings{position:absolute;top:calc(122px + env(safe-area-inset-top));left:10px;z-index:29;display:grid;gap:4px;pointer-events:none}
+  .kr-standings .row{display:flex;align-items:center;gap:6px;background:rgba(10,35,66,.62);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:2px 9px 2px 5px;color:#fff;font-weight:900;font-size:15px;line-height:1.25}
+  .kr-standings .row.me{border-color:#ffe45c;background:rgba(122,31,31,.72)}
+  .kr-standings .n{color:#ffe45c;font-size:13px}
+  .kr-standings .em{font-size:20px;line-height:1}
+  .kr-standings .nm{max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .kr-bigtimer{position:absolute;top:calc(112px + env(safe-area-inset-top));right:12px;z-index:29;color:#fff;font-size:34px;font-weight:900;text-shadow:0 3px 0 rgba(10,35,66,.8),0 6px 18px rgba(0,0,0,.5);pointer-events:none}
+  .kr-bigtimer small{display:block;text-align:right;font-size:13px;color:#ffe45c;letter-spacing:1px}
+  .kr-speedo{position:absolute;right:12px;bottom:calc(118px + env(safe-area-inset-bottom));width:104px;height:104px;z-index:29;pointer-events:none}
+  .kr-speedo .dial{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 55%,#1d3a6e 0 58%,#0b2350 72%);border:4px solid rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(0,0,0,.45)}
+  .kr-speedo .needle{position:absolute;left:calc(50% - 3px);bottom:50%;width:6px;height:38px;border-radius:4px;background:#ff3b30;transform-origin:50% 100%;transform:rotate(-115deg)}
+  .kr-speedo .hub{position:absolute;left:calc(50% - 8px);top:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #ff3b30}
+  .kr-speedo .kmh{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#ff6b5e;font-size:21px;font-weight:900;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+  .kr-speedo .kmh small{display:block;color:#fff;font-size:10px;letter-spacing:1px}
+  @media (orientation:portrait){.kr-standings{display:none}.kr-bigpos{font-size:46px}.kr-speedo{width:84px;height:84px;bottom:calc(150px + env(safe-area-inset-bottom))}.kr-bigtimer{font-size:26px;top:calc(150px + env(safe-area-inset-top))}}
+
+  .kr-game-select{background:linear-gradient(165deg,#123a7a,#081c42 75%);border:4px solid #2f6fd0;border-radius:26px;padding:16px 12px;margin:8px -6px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.14),0 14px 34px rgba(8,28,66,.45)}
+  .kr-game-select h3{color:#ffe45c;text-shadow:0 3px 0 rgba(0,0,0,.45)}
+  .kr-game-select .kr-select{background:none;border:none;box-shadow:none;padding:4px 0;margin:0}
+  .kr-game-select .kr-pick-card{background:linear-gradient(160deg,#1d4b96,#122f66);border-color:#31589b;color:#fff}
+  .kr-game-select .kr-pick-card.sel{border-color:#ffe45c;background:linear-gradient(160deg,#ff8a5c,#f4537a);box-shadow:0 0 0 3px #fff}
   .kr-map{position:absolute;top:calc(192px + env(safe-area-inset-top));right:10px;width:86px;height:66px;border-radius:14px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
   .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
   .kr-count b{display:block;font-size:118px;line-height:1;color:#fff;text-shadow:0 6px 0 rgba(10,35,66,.45),0 10px 28px rgba(10,35,66,.5)}
@@ -2644,7 +2689,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-cilindrada-botoes-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-selecao-hud-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2655,8 +2700,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-cilindrada-botoes-20261221");
-  await loadScript("/naval3d.js?v=tv-cilindrada-botoes-20261221");
+  await loadScript("/kart3d.js?v=tv-selecao-hud-20261221");
+  await loadScript("/naval3d.js?v=tv-selecao-hud-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2846,7 +2891,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-cilindrada-botoes-20261221</div>
+        <div class="tv-version">tv-selecao-hud-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3767,6 +3812,59 @@ function krParentAvatarHTML() {
     <button type="button" class="btn" onclick="krSaveParentAvatar()">Guardar meu avatar 👨</button>
   </div>`;
 }
+
+const KR_KART_COLORS = ["#ff5d5d","#3aa0ff","#2ec4a6","#ffc531","#9b5de5","#ff5d8f","#57b84c","#ff8a3d"];
+let krKartColorIdx = Number(localStorage.getItem("krKartColor") || 0) || 0;
+function krKartSVG(color) {
+  return `<svg viewBox="0 0 240 96" width="100%" aria-hidden="true">
+    <ellipse cx="120" cy="86" rx="104" ry="9" fill="rgba(0,0,0,.35)"/>
+    <rect x="34" y="52" width="172" height="26" rx="13" fill="${color}"/>
+    <rect x="58" y="34" width="104" height="30" rx="14" fill="${color}"/>
+    <rect x="86" y="18" width="52" height="34" rx="12" fill="#22304d"/>
+    <rect x="150" y="40" width="62" height="14" rx="7" fill="#22304d"/>
+    <circle cx="62" cy="78" r="19" fill="#141a26"/><circle cx="62" cy="78" r="9" fill="#ffc531"/>
+    <circle cx="180" cy="78" r="19" fill="#141a26"/><circle cx="180" cy="78" r="9" fill="#ffc531"/>
+    <rect x="104" y="56" width="34" height="20" rx="5" fill="#fff"/>
+    <text x="121" y="72" text-anchor="middle" font-size="17" font-weight="900" fill="#22304d">1</text>
+  </svg>`;
+}
+function krCycleKartColor(dir) {
+  krKartColorIdx = (krKartColorIdx + dir + KR_KART_COLORS.length) % KR_KART_COLORS.length;
+  try { localStorage.setItem("krKartColor", String(krKartColorIdx)); } catch {}
+  sfx("pop"); krRender();
+}
+function krCharInfo(id) {
+  const all = [...KR_CHARACTERS, { id: "eu", emoji: "👧", name: "Eu mesma", color: "#ff5d8f" },
+    { id: "pai", emoji: "👨", name: (typeof KR_PARENT_LABEL !== "undefined" ? KR_PARENT_LABEL : "Papai"), color: "#3aa0ff" }];
+  return all.find(c => c.id === id) || all[0];
+}
+function krSelectStageHTML() {
+  const mine = krMyCharacter();
+  const chars = [...KR_CHARACTERS];
+  if (role !== "parent") chars.push({ id: "eu", emoji: "👧", name: "Eu mesma", color: "#ff5d8f" });
+  chars.push({ id: "pai", emoji: "👨", name: (typeof KR_PARENT_LABEL !== "undefined" ? KR_PARENT_LABEL : "Papai"), color: "#3aa0ff" });
+  const faces = chars.map(ch => `
+    <button type="button" class="kr-face ${mine === ch.id ? "sel" : ""}" onclick="krChoose('character','${ch.id}')" aria-pressed="${mine === ch.id}">
+      <span class="em">${ch.emoji}</span><span class="nm">${ch.name}</span>
+    </button>`).join("");
+  const me = krCharInfo(mine);
+  const opp = kr && kr.match && kr.match.mode === "duo" ? kr.match.racers.find(r => (r.id === "child" || r.id === "parent") && r.id !== role) : null;
+  const preview = (info, tag, p2, arrows) => `<div class="kr-preview ${p2 ? "p2" : ""}">
+      <span class="tag">${tag}</span><span class="ok">OK?</span>
+      <div class="big">${info.emoji}</div>
+      <div class="kart">${krKartSVG(arrows ? KR_KART_COLORS[krKartColorIdx] : (info.color || "#3aa0ff"))}</div>
+      <div class="who">${esc(info.name)}</div>
+      ${arrows ? `<div class="kr-kart-arrows"><button type="button" onclick="krCycleKartColor(-1)" aria-label="Cor do kart anterior">◀</button><span>trocar a cor do kart</span><button type="button" onclick="krCycleKartColor(1)" aria-label="Próxima cor do kart">▶</button></div>` : ""}
+    </div>`;
+  return `<div class="kr-select">
+    <div class="kr-select-title">⭐ ESCOLHA SEU BONECO! ⭐</div>
+    <div class="kr-face-grid">${faces}</div>
+    <div class="kr-duo ${opp ? "two" : ""}">
+      ${preview(me, role === "parent" ? "VOCÊ" : "VOCÊ", false, true)}
+      ${opp ? preview({ emoji: opp.emoji, name: opp.name, color: opp.color }, role === "parent" ? esc(childFirstName()) : "PAPAI", true, false) : ""}
+    </div>
+  </div>`;
+}
 function krPickerHTML(canPickTrack = true) {
   const mine = krMyCharacter();
   const track = canPickTrack ? krMyTrack() : ((kr && kr.match && kr.match.track) || "praia");
@@ -3792,13 +3890,12 @@ function krPickerHTML(canPickTrack = true) {
     <button type="button" class="kr-pick-card ${level === l.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('level','${l.id}')"` : "disabled"} aria-pressed="${level === l.id}">
       <span class="em">${l.emoji}</span><span class="nm">${l.name}</span><span class="nm" style="font-weight:700;opacity:.75">${l.sub}</span>
     </button>`).join("");
-  return `<div class="kr-pick">
+  return `<div class="kr-pick kr-game-select">
+    ${krSelectStageHTML()}
     <h3>${canPickTrack ? "Cilindrada de todos os carrinhos?" : "Cilindrada desta corrida:"} 🏎️</h3>
     <div class="kr-pick-grid tracks">${ccCards}</div>
     <h3>${canPickTrack ? "Habilidade dos bichinhos?" : "Habilidade dos bichinhos nesta corrida:"} 🏁</h3>
     <div class="kr-pick-grid tracks">${levelCards}</div>
-    <h3>Quem vai dirigir? 🏎️</h3>
-    <div class="kr-pick-grid">${charCards}</div>
     <h3>${canPickTrack ? "Qual pista você quer?" : "A pista desta corrida é:"} 🏁</h3>
     <div class="kr-pick-grid tracks">${trackCards}</div>
   </div>`;
@@ -3816,7 +3913,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-cilindrada-botoes-20261221";
+  sc.src = "/kart3d.js?v=tv-selecao-hud-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -3987,6 +4084,10 @@ function krRender() {
       <span class="kr-chip" id="krWho">${m.mode === "solo" ? "🦉 x bichinhos" : (kr.opponentOnline ? "🟢 " + esc(cgOppName()) + " na pista" : "⚪ " + esc(cgOppName()) + " fora da pista")}</span>
       <button type="button" class="kr-fs" aria-label="Tela cheia deitada" title="Tela cheia" onclick="krFullscreen()">⛶<span>tela cheia</span></button><button type="button" class="kr-quit" onclick="krConfirmQuit=true;krRender()">Sair</button>
     </div>
+    <div class="kr-bigpos" id="krBigPos">1<small>º</small></div>
+    <div class="kr-standings" id="krStandings"></div>
+    <div class="kr-bigtimer" id="krBigTimer"><small>TEMPO</small>0:00</div>
+    <div class="kr-speedo" aria-hidden="true"><div class="dial"></div><div class="needle" id="krNeedle"></div><div class="hub"></div><div class="kmh"><span id="krKmh">0</span><small>km/h</small></div></div>
     <div class="kr-banner" id="krBanner">${esc(krEventText())}</div>
     <canvas class="kr-map" id="krMap" width="172" height="132" aria-hidden="true"></canvas>
     <div class="kr-count" id="krCount" style="display:none"><div><div class="kr-lights" id="krLights"><i class="red"></i><i class="yellow"></i><i class="green"></i></div><b id="krCountNum">3</b><span>Segure o botão verde para acelerar!</span></div></div>
@@ -4490,11 +4591,26 @@ function krHud() {
     (m.mode === "solo" && krSim.cpus.find(c => c.id === r.id) ? { ...r, progress: krSim.cpus.find(c => c.id === r.id).progress } : r));
   const rank = [...racers].sort((a, b) => b.progress - a.progress).findIndex(r => r.id === role) + 1;
   if (pos) pos.textContent = "🏁 " + rank + "º lugar de " + racers.length;
+  const bigPos = $("#krBigPos");
+  if (bigPos) bigPos.innerHTML = rank + "<small>º</small>";
+  const standings = $("#krStandings");
+  if (standings) {
+    const ordered = [...racers].sort((a, b) => b.progress - a.progress);
+    const top = ordered.slice(0, 4);
+    if (!top.some(r => r.id === role)) top.push(ordered[rank - 1]);
+    standings.innerHTML = top.map(r => `<div class="row ${r.id === role ? "me" : ""}"><span class="n">${ordered.indexOf(r) + 1}º</span><span class="em">${r.emoji}</span><span class="nm">${esc(r.name)}</span></div>`).join("");
+  }
+  const kmh = Math.round(Math.abs(krSim.speed) * 3.6);
+  const kmhEl = $("#krKmh"); if (kmhEl) kmhEl.textContent = kmh;
+  const needle = $("#krNeedle");
+  if (needle) needle.style.transform = "rotate(" + (-115 + Math.min(1, kmh / 140) * 230) + "deg)";
   const lapNow = Math.min(3, Math.floor(krSim.progress / KR_LAP_M) + 1);
   if (lap) lap.textContent = (lapNow === 3 && krSim.progress > KR_LAP_M * 2 ? "🏁 Última volta!" : "Volta " + lapNow + " de 3");
   if (time && m.startAt) {
     const secs = Math.max(0, Math.floor((krNow() - m.startAt) / 1000));
     time.textContent = "⏱️ " + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
+    const bigTimer = $("#krBigTimer");
+    if (bigTimer) bigTimer.innerHTML = "<small>TEMPO</small>" + Math.floor(secs / 60) + ":" + String(secs % 60).padStart(2, "0");
   }
   if (banner && m.status === "racing") banner.textContent = krEventText();
   const itemChip = $("#krItemChip");
