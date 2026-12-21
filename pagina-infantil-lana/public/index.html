@@ -2491,7 +2491,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-itens-equilibrados-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-pista-longa-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2502,8 +2502,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-itens-equilibrados-20261220");
-  await loadScript("/naval3d.js?v=tv-itens-equilibrados-20261220");
+  await loadScript("/kart3d.js?v=tv-pista-longa-20261220");
+  await loadScript("/naval3d.js?v=tv-pista-longa-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2688,7 +2688,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-itens-equilibrados-20261220</div>
+        <div class="tv-version">tv-pista-longa-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -2825,7 +2825,7 @@ function tvKartSounds(kart) {
   const humanId = kart.mode === "solo" ? (kart.humanRole || "child") : "child";
   const human = kart.racers.find(r => r.id === humanId);
   if (human && kart.status === "racing") {
-    const lap = Math.min(3, Math.floor((human.progress || 0) / 600) + 1);
+    const lap = Math.min(3, Math.floor((human.progress || 0) / KR_LAP_M) + 1);
     if (lap > tvLapSeen) {
       if (tvLapSeen > 0 && tvSoundOn) sfx(lap === 3 ? "kr-final" : "lap");
       if (lap === 3 && !tvFinalSeen) { tvFinalSeen = true; tvSpeak("Volta final!", "kart-final-" + kart.id); }
@@ -2848,12 +2848,12 @@ function tvDrawMap(shown, humanId) {
   ctx.clearRect(0, 0, W, H);
   const pt = (progress) => {
     if (window.KR3D && KR3D.mapPoint) { const p = KR3D.mapPoint(progress); return { x: W / 2 + p.x * 1.24, y: H / 2 + p.z * 1.24 }; }
-    const t = ((progress % 600) / 600) * Math.PI * 2 - Math.PI / 2;
+    const t = ((progress % KR_LAP_M) / KR_LAP_M) * Math.PI * 2 - Math.PI / 2;
     return { x: W / 2 + Math.cos(t) * W * 0.4, y: H / 2 + Math.sin(t) * H * 0.38 };
   };
   ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 17; ctx.lineJoin = "round";
   ctx.beginPath();
-  for (let i = 0; i <= 72; i++) { const p = pt(i / 72 * 600); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
+  for (let i = 0; i <= 72; i++) { const p = pt(i / 72 * KR_LAP_M); if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y); }
   ctx.closePath(); ctx.stroke();
   ctx.strokeStyle = "#5b6472"; ctx.lineWidth = 11; ctx.stroke();
   const start = pt(0);
@@ -2917,7 +2917,7 @@ function tvDrawKart(ts) {
       ...(extra || {}),
     };
   };
-  const lapOf = (r) => Math.min(3, Math.floor(((r && r.progress) || 0) / 600) + 1);
+  const lapOf = (r) => Math.min(3, Math.floor(((r && r.progress) || 0) / KR_LAP_M) + 1);
   const timeTxt = kart.startAt ? (() => { const s = Math.max(0, Math.floor((srvNow - kart.startAt) / 1000)); return "⏱️ " + Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0"); })() : "";
   const humanShown = shown.find(r => r.id === humanLab);
   if (labL && humanShown) { const t2 = labL.textContent.split(" · ")[0] + " · " + rankOf(humanLab) + "º · Volta " + lapOf(humanShown) + "/3 " + timeTxt; if (labL.textContent !== t2) labL.textContent = t2; }
@@ -3314,7 +3314,7 @@ function krExitController() {
   setTimeout(() => { krExitingController = false; }, 600);
 }
 let krSim = null, krRaf = null, krSyncTimer = null, krEngine = null;
-const KR_LAP_M = 600, KR_TOTAL_M = 1800;
+const KR_LAP_M = 900, KR_TOTAL_M = 2700; // pista alongada: 900 m por volta, 3 voltas
 const KR_ITEM_INFO = {
   turbo: { em: "🚀", name: "Turbinha" },
   casquinha: { em: "🐚", name: "Casquinha" },
@@ -3608,7 +3608,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-itens-equilibrados-20261220";
+  sc.src = "/kart3d.js?v=tv-pista-longa-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -3969,8 +3969,8 @@ function krStep(dt) {
   // Ajudinha discreta de quem está atrás, para a corrida ficar disputada.
   const leader = Math.max(...m.racers.map(r => r.progress));
   const gap = leader - sim.progress;
-  let maxSpeed = 29 + (gap > 130 ? 3 : gap < -0 ? 0 : 0);
-  if (m.racers.every(r => r.id === gameRole() || sim.progress - r.progress < 220)) maxSpeed = 29 + (gap > 130 ? 3 : 0);
+  const catchUp = gap > 180 ? 4 : gap > 90 ? 2 : 0; // quem esta atras recupera ritmo, sem roubar a vitoria
+  let maxSpeed = 29 + catchUp;
   if (turbo) maxSpeed = 38;
   else if (starred) maxSpeed = 34;
   if (offroad) maxSpeed = Math.min(maxSpeed, 13);
@@ -4120,7 +4120,7 @@ function krStepCpus(dt, now, serverNow) {
       cpu.nextMistake = now + 9000 + Math.random() * 15000;
     }
     const gap = sim.progress - cpu.progress; // positivo: ela está na frente
-    let target = 23.2 + cpu.skill + (gap > 110 ? 2.6 : gap < -170 ? -2.2 : 0);
+    let target = 23.2 + cpu.skill + (gap > 180 ? 3.4 : gap > 80 ? 2.0 : gap < -170 ? -2.2 : 0);
     target *= 1 - Math.abs(krCurve(cpu.progress)) * 0.16;
     if (turbo) target = 34;
     else if (starred) target = 31;
