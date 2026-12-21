@@ -972,6 +972,39 @@
   .kr-flow .kr-preview .kart{max-width:520px}
   @media (max-height:520px){.kr-flow .kr-face .kr-real{width:38px;height:38px}.kr-flow .kr-preview .kr-real{height:min(30dvh,150px)}}
 .kr-vehicles{display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}.kr-vehicles button{border:2px solid #fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:900;font-size:13px;background:rgba(10,35,66,.7);color:#fff;cursor:pointer}.kr-vehicles button.sel{background:linear-gradient(160deg,#ff8a5c,#f4537a);box-shadow:0 0 0 2px #ffe45c}
+
+  /* Selecao sem faixa tapando (21/12/2026): nada sobreposto, tudo
+     cabe na altura real do jogo deitado, sem rolagem escondida.
+     cqh = altura da tela do jogo (vale tambem girado em pe). */
+  .kr-flow{container-type:size;padding:6px 14px 8px}
+  .kr-flow-head{flex:0 0 auto;min-height:32px}
+  .kr-flow-head h2{font-size:20px}
+  .kr-flow-dots{flex:0 0 auto;padding:1px 0 3px}
+  .kr-flow-dots i{width:9px;height:9px}
+  .kr-flow-body{flex:1;min-height:0;overflow:hidden!important;justify-content:flex-start;padding-bottom:0}
+  .kr-flow-nav{flex:0 0 auto;position:static;background:none;margin-top:4px;padding:0}
+  .kr-flow-btn{min-height:44px;padding:7px 22px;font-size:17px}
+  .kr-flow .kr-select{display:flex;flex-direction:column;height:100%;min-height:0}
+  .kr-flow .kr-face-grid{flex:0 0 auto;grid-template-columns:repeat(9,minmax(0,1fr));gap:5px}
+  .kr-flow .kr-face{padding:3px 1px 2px;overflow:visible}
+  .kr-flow .kr-face .kr-real{width:34px;height:34px;width:9cqh;height:9cqh;max-width:100%}
+  .kr-flow .kr-face .nm{display:block;font-size:10px;line-height:1.1;margin-top:1px;white-space:normal}
+  .kr-flow .kr-duo{flex:1;min-height:0;margin-top:6px}
+  .kr-flow .kr-preview{height:100%;min-height:0;box-sizing:border-box;padding:4px 8px;display:block;text-align:center;overflow:hidden}
+  .kr-flow .kr-preview .kart{margin:0 auto}
+  .kr-flow .kr-preview .kr-real{height:80px;height:23cqh;max-width:420px;width:auto}
+  .kr-flow .kr-preview .who{font-size:17px;line-height:1.15;margin-top:1px}
+  .kr-flow .kr-kart-arrows{display:inline-flex;vertical-align:middle;margin:3px 10px 0 0;gap:8px;font-size:13px}
+  .kr-flow .kr-kart-arrows button{width:28px;height:28px;font-size:14px}
+  .kr-flow .kr-vehicles{display:inline-flex;vertical-align:middle;margin-top:3px}
+  .kr-flow .kr-vehicles button{padding:5px 10px;font-size:12.5px}
+  .kr-flow .kr-pick-grid.tracks{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;height:100%}
+  .kr-flow .kr-pick-grid.tracks .kr-pick-card{padding:4px 2px 3px;font-size:12px;min-height:0}
+  .kr-flow .kr-pick-grid.tracks .kr-pick-card .em{font-size:19px;line-height:1.05}
+  .kr-flow .kr-pick-grid.tracks .kr-pick-card .nm{font-size:12px;line-height:1.1}
+  .kr-flow .kr-pick-grid.tracks .kr-pick-card svg{height:26px;height:7.5cqh;margin:1px auto 0}
+  .kr-confirm-page{height:100%;min-height:0}
+  .kr-confirm-page .kr-preview .kr-real{height:23cqh}
 </style>
   .lock-screen{text-align:center;padding:34px 18px 150px}
   .lock-screen .lock-owl{font-size:76px;line-height:1}
@@ -2907,7 +2940,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-previa-atalho-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-selecao-inteira-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2918,8 +2951,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-previa-atalho-20261221");
-  await loadScript("/naval3d.js?v=tv-previa-atalho-20261221");
+  await loadScript("/kart3d.js?v=tv-selecao-inteira-20261221");
+  await loadScript("/naval3d.js?v=tv-selecao-inteira-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3104,7 +3137,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-previa-atalho-20261221</div>
+        <div class="tv-version">tv-selecao-inteira-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4371,7 +4404,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-previa-atalho-20261221";
+  sc.src = "/kart3d.js?v=tv-selecao-inteira-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
