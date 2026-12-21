@@ -357,6 +357,7 @@
   .mode-btns .btn{width:100%;min-height:72px;font-size:22px;line-height:1.2}
   .mode-btns small{display:block;font-size:15px;font-weight:800;opacity:.92;margin-top:2px}
   .btn.solo{background:linear-gradient(135deg,#3aa0ff,#2ec4a6);box-shadow:0 6px 0 #1d7a68}
+  .card{scroll-margin-bottom:120px}
   .photo-error{background:#ffeef3;border:3px solid #ffb3c9;border-radius:18px;padding:14px;margin-top:12px;text-align:center;font-weight:900;color:#8a1c44}
   .photo-error .btn{margin-top:10px;width:100%}
   .photo-btns label{position:relative;overflow:hidden}
@@ -5401,9 +5402,22 @@ function celebrate(r) {
 // aparece nem é enviada no perfil da Alícia, nem ao trocar no painel.
 const photoKey = (kind, missionId) =>
   (role === "parent" ? parentProfile : profile) + ":" + kind + ":" + day + ":" + (missionId || "arte");
+function routineDoneToday(id) {
+  if (!S || !ROUTINE_IDS.has(id) || STUDY_IDS.has(id)) return null;
+  const today = S.routineDate || new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
+  for (let n = 1; n <= 28; n++) {
+    const slot = S.days && S.days[n] && S.days[n].home && S.days[n].home[id];
+    if (!slot || !["waiting", "approved"].includes(slot.status)) continue;
+    const d = slot.date || (slot.at ? new Date(slot.at).toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }) : "");
+    if (d === today) return slot;
+  }
+  return null;
+}
 function photoErrorHTML(key) {
   const e = photoErrors[key];
   if (!e) return "";
+  if (e.done) return `<div class="photo-error" style="background:#e8f8f2;border-color:#9fe3c8;color:#14532d">⭐ Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱
+    <button class="btn pink" onclick="goTab('casa')">Voltar</button></div>`;
   return `<div class="photo-error">😢 ${esc(e.msg)}
     <button class="btn pink" onclick="submitMission('${e.kind}',${e.missionId ? `'${e.missionId}'` : "null"})">🔁 Tentar enviar de novo</button>
     <p style="margin:8px 0 0;font-size:14px">Sua foto continua guardada aqui. Não precisa tirar outra!</p></div>`;
@@ -5413,7 +5427,7 @@ function photoBlock(key, slot, color = "#f5a623") {
   if (slot.status === "approved" || slot.status === "waiting") {
     return `<div class="photo-box">
       ${slot.photoId ? `<img class="photo-prev" src="${photoSrc(slot.photoId)}" alt="Foto enviada">` : `<p class="muted center">Enviado sem foto. 📭</p>`}
-      ${slot.status === "waiting" && slot.photoId ? `<p></p><button class="btn soft small" onclick="deletePhoto('${slot.photoId}')">🗑️ Apagar foto e enviar outra</button>` : ""}
+      ${slot.status === "waiting" && slot.photoId && !slot._doneToday ? `<p></p><button class="btn soft small" onclick="deletePhoto('${slot.photoId}')">🗑️ Apagar foto e enviar outra</button>` : ""}
     </div>`;
   }
   return `<div class="photo-box">
@@ -5488,15 +5502,24 @@ async function submitMission(kind, missionId) {
   } catch (e) {
     // A foto escolhida fica guardada na tela: ela só toca em tentar de
     // novo, sem tirar outra foto e sem perder a tarefinha do dia.
-    photoErrors[key] = { kind, missionId, msg: e.message || "A foto não foi. Confira a internet e tente de novo." };
-    toast("Ops! " + photoErrors[key].msg);
+    const msg = e.message || "A foto não foi. Confira a internet e tente de novo.";
+    if (/já fez esta tarefinha hoje|já está esperando aprovação|já foi aprovada/.test(msg)) {
+      // Já feita hoje: foto fica guardada sem travar, sem tentar de novo,
+      // sem estrela duplicada e sem aviso repetido por cima.
+      photoErrors[key] = { kind, missionId, msg, done: true };
+      renderApp();
+      return;
+    }
+    photoErrors[key] = { kind, missionId, msg };
+    toast("Ops! " + msg);
     renderApp();
   }
 }
 
 // Cartão de missão com foto e aprovação do pai (casa e estudo).
 function missionCard(m, color, btnStyle) {
-  const slot = homeSlot(day, m.id), key = photoKey("home", m.id);
+  const doneToday = routineDoneToday(m.id);
+  const slot = doneToday ? { ...doneToday, _doneToday: true } : homeSlot(day, m.id), key = photoKey("home", m.id);
   const showReveal = m.reveal && (revealedStudy.has(m.id) || slot.status === "waiting" || slot.status === "approved");
   return `<div class="card" style="padding:20px">
     <div style="display:flex;align-items:center;gap:10px">
@@ -5511,11 +5534,11 @@ function missionCard(m, color, btnStyle) {
       ? `<div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>`
       : `<p><button class="btn soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
     ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
-    ${slot.status === "approved" && ROUTINE_IDS.has(m.id) && !STUDY_IDS.has(m.id) ? `<p class="muted center" style="font-weight:800">⭐ Você já fez hoje. Amanhã tem de novo!</p>` : ""}
+    ${doneToday ? `<p class="muted center" style="font-weight:800">⭐ Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱</p>` : ""}
     ${slot.status === "approved" && STUDY_IDS.has(m.id) ? `<p class="muted center" style="font-weight:800">🔎 Você já fez nesta semana. Ela volta semana que vem!</p>` : ""}
-    ${slot.status === "waiting" && ROUTINE_IDS.has(m.id) ? `<p class="muted center" style="font-weight:800">⏳ Foto enviada! Amanhã você pode fazer de novo, mesmo se esta ainda estiver esperando.</p>` : ""}
     ${photoBlock(key, slot, color)}
-    ${slot.status === "pending" || slot.status === "redo" ? `<p></p>
+    ${doneToday ? `<p></p><button class="btn big soft" onclick="goTab('casa')">Voltar</button>`
+      : slot.status === "pending" || slot.status === "redo" ? `<p></p>
       <button class="btn big" style="${btnStyle}" onclick="submitMission('home','${m.id}')">${photoDrafts[key] ? "Enviar foto para o Papai Otílio 📷" : "Já fiz sem foto ✔️"}</button>` : ""}
   </div>`;
 }
