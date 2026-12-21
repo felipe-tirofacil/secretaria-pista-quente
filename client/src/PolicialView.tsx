@@ -874,6 +874,21 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "Encerrado o interesse para a persecução penal, o juiz encaminha a arma ao Comando do Exército no prazo de até 48 horas, para destruição ou doação na forma do regulamento. Não é arma para reaproveitar por conta própria na unidade.",
     fonte: "Lei 10.826/2003, art. 25, caput — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, as armas de fogo de uso restrito são registradas:",
+    opcoes: ["Na delegacia do bairro do proprietário", "No Comando do Exército, na forma do regulamento da lei", "No clube de tiro onde o dono é filiado"],
+    certa: 1,
+    explicacao: "O registro de arma de fogo é obrigatório no órgão competente, e o das armas de uso restrito é feito no Comando do Exército. Arma de uso permitido do cidadão segue o registro federal, expedido pela Polícia Federal.",
+    fonte: "Lei 10.826/2003, art. 3º, caput e parágrafo único — questão própria" },
+  { pergunta: "Sobre a compra de munição por quem tem arma registrada, a Lei 10.826/2003 diz que ela:",
+    opcoes: ["Pode ser de qualquer calibre, desde que a loja emita nota", "Só pode ser feita no calibre correspondente à arma registrada e na quantidade estabelecida no regulamento", "É livre para quem apresenta documento de identidade"],
+    certa: 1,
+    explicacao: "Munição só no calibre da arma registrada e dentro da quantidade do regulamento. Comprar calibre diferente do da arma registrada não é permitido pela lei, mesmo com a arma regular.",
+    fonte: "Lei 10.826/2003, art. 4º, § 2º — questão própria" },
+  { pergunta: "Quem possui arma de fogo em situação irregular e quer se livrar dela, pela Lei 10.826/2003, pode:",
+    opcoes: ["Entregá-la espontaneamente, mediante recibo, presumindo-se a boa-fé, com indenização na forma do regulamento e extinção da punibilidade da eventual posse irregular", "Vendê-la a um conhecido sem comunicar ninguém", "Jogá-la em local público para não ser identificado"],
+    certa: 0,
+    explicacao: "A entrega espontânea, mediante recibo, presume a boa-fé, gera indenização na forma do regulamento e extingue a punibilidade da eventual posse irregular daquela arma. É o caminho legal, nunca vender ou descartar por conta própria.",
+    fonte: "Lei 10.826/2003, art. 32 — questão própria" },
 
 ];
 
@@ -1028,6 +1043,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "A violação das obrigações ou dos deveres constitui crime ou transgressão disciplinar, conforme a legislação. Havendo concurso dos dois pelo mesmo fato, o Estatuto manda aplicar somente a pena relativa ao crime.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 40, caput e § 2º — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, o policial-militar que se tornar incompatível com o cargo ou demonstrar incapacidade para as funções a ele inerentes:",
+    opcoes: ["Será afastado do cargo, podendo o afastamento imediato ser determinado pelo Governador, pelo Secretário de Segurança Pública, pelo Comandante-Geral ou por comandantes, chefes e diretores, conforme a legislação da Corporação", "Só pode ser afastado por decisão judicial transitada em julgado", "Continua na função até a aposentadoria, sem qualquer afastamento"],
+    certa: 0,
+    explicacao: "O Estatuto prevê o afastamento do cargo nessa situação e lista quem pode determinar o afastamento imediato ou o impedimento do exercício da função. Afastado, o policial fica privado do exercício de qualquer função policial-militar até a solução final do processo ou das providências legais.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 42 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, são proibidas:",
+    opcoes: ["Quaisquer manifestações coletivas, tanto sobre atos de superiores quanto as de caráter reivindicatório", "Apenas manifestações sobre atos de superiores feitas por oficiais", "Somente manifestações reivindicatórias feitas fora do quartel"],
+    certa: 0,
+    explicacao: "A proibição é de manifestação coletiva sobre atos de superiores e de caráter reivindicatório. O caminho previsto para o policial que se julga prejudicado é individual: recorrer ou interpor pedido de reconsideração, queixa ou representação.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 43 — questão própria" },
+  { pergunta: "Policial-militar da PMERJ se julga prejudicado por ato administrativo de superior hierárquico. Pelo Estatuto, ele pode:",
+    opcoes: ["Recorrer ou interpor pedido de reconsideração, queixa ou representação, segundo a legislação vigente na Corporação", "Organizar manifestação coletiva da tropa contra o ato", "Descumprir o ato até que ele seja revogado"],
+    certa: 0,
+    explicacao: "O Estatuto garante recorrer ou interpor pedido de reconsideração, queixa ou representação, que não podem ser feitos coletivamente. O direito de recorrer na esfera administrativa prescreve em 15 dias corridos para quota compulsória ou quadro de acesso e em 120 dias corridos nos demais casos.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 50 — questão própria" },
 
 ];
 
@@ -1128,6 +1158,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 2,
     explicacao: "O pedido vai diretamente à autoridade recorrida, uma única vez, no prazo máximo de 5 dias contados da ciência do ato, e tem efeito suspensivo. A autoridade decide em até 10 dias, com despacho fundamentado e publicado.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 57, §§ 1º a 3º — questão própria" },
+  { pergunta: "No RDPM de São Paulo, estão sujeitos ao Regulamento Disciplinar:",
+    opcoes: ["Somente os militares do serviço ativo", "Os militares do Estado do serviço ativo, da reserva remunerada, os reformados e os agregados, nos termos da legislação vigente", "Apenas praças, nunca oficiais"],
+    certa: 1,
+    explicacao: "O RDPM alcança também reserva remunerada, reformados e agregados. Não se aplica aos militares ocupantes de cargos públicos ou eletivos nem aos magistrados da Justiça Militar.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 2º — questão própria" },
+  { pergunta: "No RDPM de São Paulo, em igualdade de posto ou graduação, a antiguidade é definida, em primeiro lugar, pela:",
+    opcoes: ["Maior idade", "Data da última promoção", "Data de nomeação ou admissão"],
+    certa: 1,
+    explicacao: "A ordem do RDPM é: data da última promoção, prevalência sucessiva dos graus hierárquicos anteriores, classificação no curso de formação ou habilitação, data de nomeação ou admissão e, por último, maior idade.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 4º — questão própria" },
+  { pergunta: "No RDPM de São Paulo, diante de ordem legal que pareça obscura, o subordinado deve:",
+    opcoes: ["Descumprir a ordem até ela ser repetida por escrito", "Executar do seu jeito, sem perguntar", "Solicitar os esclarecimentos necessários ao seu total entendimento, ao recebê-la"],
+    certa: 2,
+    explicacao: "Ordens legais devem ser prontamente executadas, com inteira responsabilidade da autoridade que as determinar. Se a ordem parecer obscura, cabe ao subordinado pedir esclarecimentos ao recebê-la, e quem exorbitar no cumprimento responde pelo abuso ou excesso.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 10 — questão própria" },
 
 ];
 
@@ -1325,6 +1370,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "A lei dos instrumentos de menor potencial ofensivo proíbe o uso de arma de fogo contra pessoa em fuga desarmada ou sem risco imediato, e contra veículo que desrespeite bloqueio, salvo risco de morte ou lesão. Fuga, sozinha, não autoriza tiro, nem nas pernas.",
     fonte: "Lei 13.060/2014, art. 2º, parágrafo único — questão própria" },
+  { pergunta: "Guarnição quer entrar em casa sem consentimento do morador, de noite, sem flagrante, desastre ou socorro, só com ordem judicial. Pela Constituição:",
+    opcoes: ["Pode entrar, porque a ordem judicial vale a qualquer hora", "Não pode: por determinação judicial, a entrada sem consentimento só é permitida durante o dia", "Pode entrar se houver dois policiais presentes"],
+    certa: 1,
+    explicacao: "A casa é asilo inviolável: ninguém nela penetra sem consentimento do morador, salvo flagrante delito, desastre, prestação de socorro ou, durante o dia, por determinação judicial. De noite, ordem judicial sozinha não autoriza a entrada.",
+    fonte: "Constituição Federal, art. 5º, XI — questão própria" },
+  { pergunta: "Ao ser preso, a pessoa tem direito constitucional de:",
+    opcoes: ["Ser informada de seus direitos, entre eles o de permanecer calada, com assistência da família e de advogado", "Ficar incomunicável até o fim do inquérito", "Só falar com advogado depois da audiência de custódia"],
+    certa: 0,
+    explicacao: "O preso será informado de seus direitos, entre os quais o de permanecer calado, sendo-lhe assegurada a assistência da família e de advogado. A prisão e o local onde ele se encontra também devem ser comunicados imediatamente ao juiz e à família ou pessoa indicada.",
+    fonte: "Constituição Federal, art. 5º, LXII e LXIII — questão própria" },
 
 ];
 
@@ -1441,6 +1496,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "O laudo é prova técnica importante, mas não vincula o juiz, que pode aceitá-lo ou rejeitá-lo no todo ou em parte, fundamentando a decisão. Relatório bem feito e vestígio bem preservado são o que dão força ao laudo.",
     fonte: "CPP, art. 182 — questão própria" },
+  { pergunta: "Chegando ao local de um crime que deixou vestígios, antes da chegada dos peritos, a providência correta é:",
+    opcoes: ["Mexer nos objetos para fotografar melhor e depois recolocar no lugar", "Preservar o local para que não se altere o estado das coisas até a chegada dos peritos, registrando no relatório o que foi feito", "Limpar o local para liberar a via o quanto antes"],
+    certa: 1,
+    explicacao: "Para o exame do local da infração, a autoridade providencia imediatamente para que não se altere o estado das coisas até a chegada dos peritos. Se algo for alterado, os peritos registram as alterações no laudo e discutem as consequências, por isso o relatório deve dizer exatamente o que a guarnição tocou e por quê.",
+    fonte: "CPP, art. 169 — questão própria" },
+  { pergunta: "No reconhecimento de pessoa, o procedimento correto do CPP é:",
+    opcoes: ["Mostrar só o suspeito à vítima e perguntar se foi ele", "A pessoa que vai reconhecer descreve antes quem deve ser reconhecido, e o suspeito é colocado, se possível, ao lado de outras pessoas semelhantes, lavrando-se auto pormenorizado", "Mandar foto do suspeito pelo celular da vítima, sem registrar nada"],
+    certa: 1,
+    explicacao: "O CPP manda a descrição prévia, a colocação do suspeito ao lado de pessoas semelhantes, se possível, e auto pormenorizado assinado pela autoridade, por quem reconheceu e por duas testemunhas presenciais. Reconhecimento mal feito pode ser invalidado e derrubar a prova.",
+    fonte: "CPP, art. 226 — questão própria" },
 
 ];
 
@@ -1537,6 +1602,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 1,
     explicacao: "Apesar de parecer falta grave, o CTB classifica essa ultrapassagem como infração leve, com multa. Com autorização da autoridade de trânsito ou de seus agentes, a conduta deixa de ser infração.",
     fonte: "CTB (Lei 9.503/1997), art. 205 — questão própria" },
+  { pergunta: "Transitar pela contramão em via com sinalização de sentido único de circulação é infração:",
+    opcoes: ["Grave, com multa", "Gravíssima, com multa", "Média, com multa"],
+    certa: 1,
+    explicacao: "Na via de sentido único, a contramão é gravíssima. Já em via de duplo sentido, transitar pela contramão, fora a ultrapassagem pelo tempo necessário, é infração grave.",
+    fonte: "CTB (Lei 9.503/1997), art. 186, I e II — questão própria" },
+  { pergunta: "Mudar de faixa de circulação sem indicar a manobra com antecedência, por seta ou gesto regulamentar de braço, é infração:",
+    opcoes: ["Leve, com multa", "Média, com multa", "Grave, com multa"],
+    certa: 2,
+    explicacao: "O CTB exige indicar com antecedência o início da marcha, a manobra de parar, a mudança de direção e a mudança de faixa. Deixar de indicar qualquer dessas manobras é infração grave.",
+    fonte: "CTB (Lei 9.503/1997), art. 196 — questão própria" },
 
 ];
 
@@ -1628,6 +1703,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "O CPP lista quatro hipóteses: está cometendo a infração, acaba de cometê-la, é perseguido logo após em situação que faça presumir a autoria, ou é encontrado logo depois com instrumentos, armas ou objetos que façam presumir ser o autor. Suspeita antiga e confissão posterior não são flagrante.",
     fonte: "CPP, art. 302 — questão própria" },
+  { pergunta: "Furto simples cometido durante o repouso noturno tem a pena:",
+    opcoes: ["Aumentada de um terço", "Diminuída de um terço", "Igual à do furto simples comum, sem qualquer aumento"],
+    certa: 0,
+    explicacao: "Se o furto é praticado durante o repouso noturno, a pena do furto simples é aumentada de um terço. É causa de aumento, não qualificadora, e a jurisprudência não a aplica ao furto qualificado.",
+    fonte: "Código Penal, art. 155, § 1º — questão própria" },
+  { pergunta: "Réu que confessa espontaneamente a autoria do crime perante a autoridade tem, na dosimetria da pena:",
+    opcoes: ["Uma agravante obrigatória", "Uma circunstância que sempre atenua a pena", "Nenhum efeito, porque confissão não conta para a pena"],
+    certa: 1,
+    explicacao: "A confissão espontânea perante a autoridade é circunstância que sempre atenua a pena, ao lado de outras como ser menor de 21 anos na data do fato ou maior de 70 na data da sentença. Atenuante, porém, não leva a pena abaixo do mínimo legal.",
+    fonte: "Código Penal, art. 65, III, d — questão própria" },
 
 ];
 
