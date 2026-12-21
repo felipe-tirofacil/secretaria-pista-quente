@@ -3051,12 +3051,49 @@
     return true;
   }
 
+
+  // Retrato do boneco e do kart reais do jogo para a tela de selecao:
+  // mesmo buildKart da corrida, renderizado em cena pequena e guardado.
+  var portraitCache = {}, portraitRenderer = null;
+  function portrait(racer, view, cb) {
+    var key = view + "|" + (racer.character || "") + "|" + (racer.color || "") + "|" +
+      (racer.name || "") + "|" + JSON.stringify(racer.avatar || {});
+    if (portraitCache[key]) { cb(portraitCache[key]); return; }
+    loadThree().then(function () {
+      try {
+        if (!portraitRenderer) {
+          portraitRenderer = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true });
+          portraitRenderer.setPixelRatio(2);
+          portraitRenderer.outputColorSpace = THREE.SRGBColorSpace;
+        }
+        var face = view === "face";
+        portraitRenderer.setSize(face ? 160 : 360, face ? 160 : 240, false);
+        var scene = new THREE.Scene();
+        scene.add(new THREE.HemisphereLight(0xffffff, 0x8fb8d8, 1.15));
+        var sun = new THREE.DirectionalLight(0xffffff, 1.6);
+        sun.position.set(4, 7, 5);
+        scene.add(sun);
+        var built = buildKart(racer);
+        built.group.rotation.y = face ? 0.25 : 0.55;
+        scene.add(built.group);
+        var cam = new THREE.PerspectiveCamera(38, face ? 1 : 1.5, 0.1, 60);
+        if (face) { cam.position.set(0.7, 2.55, 3.4); cam.lookAt(0, 2.05, -0.2); }
+        else { cam.position.set(4.6, 3.1, 5.6); cam.lookAt(0, 1.05, 0); }
+        portraitRenderer.render(scene, cam);
+        var url = portraitRenderer.domElement.toDataURL("image/png");
+        portraitCache[key] = url;
+        cb(url);
+      } catch (e) { cb(null); }
+    }).catch(function () { cb(null); });
+  }
+
   window.KR3D = {
     ready: function () { return Boolean(THREE); },
     load: loadThree,
     draw: draw,
     dispose: disposeView,
     mapPoint: mapPoint,
+    portrait: portrait,
     lap: LAP,
   };
   loadThree().catch(function () { /* página usa o desenho reserva */ });
