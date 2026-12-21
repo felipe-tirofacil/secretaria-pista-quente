@@ -97,11 +97,7 @@
   var texAniso = 4; // televisão usa 1: textura leve no TV Box fraco
   function loadThree() {
     if (THREE) return Promise.resolve(THREE);
-    if (!loading) {
-      threeLoadAt = Date.now();
-      loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; })
-        .catch(function (e) { threeFailed = true; throw e; });
-    }
+    if (!loading) loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; });
     return loading;
   }
 
@@ -2199,7 +2195,7 @@
     var ctx = cv.getContext("2d");
     ctx.fillStyle = "rgba(10,35,66,.78)";
     ctx.beginPath();
-    ctx.rect(28, 10, 200, 52);
+    ctx.roundRect(28, 10, 200, 52, 26);
     ctx.fill();
     ctx.strokeStyle = colorHex || "#ffffff";
     ctx.lineWidth = 5;
@@ -2480,159 +2476,6 @@
     return g;
   }
 
-
-  // Modo leve (21/12/2026): TV Box antigo pode nao abrir o Three.js
-  // moderno/WebGL2. Antes o canvas ficava so no fundo azul e a HUD
-  // andava sozinha. Agora desenha pista e karts em 2D, nas duas
-  // metades, sem travar e sem ceu vazio silencioso.
-  var threeFailed = false, threeLoadAt = 0, fallbackCanvas = null;
-  function fallbackCtx(canvas) {
-    var ctx = null;
-    try { ctx = canvas.getContext("2d"); } catch (e) {}
-    if (ctx) return { cv: canvas, ctx: ctx };
-    if (!fallbackCanvas || !fallbackCanvas.parentNode) {
-      fallbackCanvas = document.createElement("canvas");
-      fallbackCanvas.className = "kr-fallback-canvas";
-      fallbackCanvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2";
-      if (canvas.parentNode) canvas.parentNode.appendChild(fallbackCanvas);
-    }
-    return { cv: fallbackCanvas, ctx: fallbackCanvas.getContext("2d") };
-  }
-  function drawFallback(canvas, state) {
-    var box = fallbackCtx(canvas); if (!box.ctx) return false;
-    var cv = box.cv, ctx = box.ctx;
-    var W = canvas.clientWidth || 960, H = canvas.clientHeight || 540;
-    var scale = state.quality === "tv" ? 0.66 : Math.min(1.25, window.devicePixelRatio || 1);
-    var bw = Math.max(320, Math.round(W * scale)), bh = Math.max(240, Math.round(H * scale));
-    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
-    var vp = state.viewport || { x: 0, y: 0, w: W, h: H };
-    var x0 = vp.x * scale, y0 = vp.y * scale, w = vp.w * scale, h = vp.h * scale;
-    var me = state.me || {}, time = state.time || 0;
-    function rr(x, y, ww, hh, r) {
-      r = Math.min(r, ww / 2, hh / 2);
-      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + ww, y, x + ww, y + hh, r);
-      ctx.arcTo(x + ww, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r);
-      ctx.arcTo(x, y, x + ww, y, r); ctx.closePath();
-    }
-    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
-    var sky = ctx.createLinearGradient(0, y0, 0, y0 + h);
-    sky.addColorStop(0, "#2f9be8"); sky.addColorStop(.42, "#a5e3ff"); sky.addColorStop(.5, "#fff0b3"); sky.addColorStop(1, "#5fbf67");
-    ctx.fillStyle = sky; ctx.fillRect(x0, y0, w, h);
-    ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(x0 + w * .86, y0 + h * .13, h * .045, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.94)";
-    for (var ci = 0; ci < 4; ci++) {
-      var cx = x0 + ((ci * .29 + time * .005) % 1.15) * w, cy = y0 + h * (.07 + ci * .05);
-      ctx.beginPath(); ctx.ellipse(cx, cy, w * .055, h * .02, 0, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.ellipse(cx + w * .035, cy + h * .008, w * .04, h * .016, 0, 0, 7); ctx.fill();
-    }
-    var horizon = y0 + h * .40, bottom = y0 + h * 1.02;
-    // Morros baixos e grama, sem invadir a pista.
-    ctx.fillStyle = "#49ad63";
-    ctx.beginPath(); ctx.ellipse(x0 + w * .02, horizon + h * .04, w * .34, h * .15, 0, Math.PI, 0); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x0 + w * .99, horizon + h * .05, w * .36, h * .17, 0, Math.PI, 0); ctx.fill();
-    ctx.fillStyle = "#63c96f"; ctx.fillRect(x0, horizon, w, h * .62);
-    function roadAt(t) {
-      var p = Math.pow(t, 1.55);
-      var curve = Math.sin(((me.progress || 0) + (1 - t) * 170) / 110) * w * .07 * (1 - t);
-      return { y: horizon + (bottom - horizon) * p,
-               cx: x0 + w / 2 + curve - (me.x || 0) * w * .025 * t,
-               half: w * (.045 + .445 * p) };
-    }
-    // Arvores passando nas laterais.
-    for (var ti = 0; ti < 9; ti++) {
-      var tt = ((ti / 9) + ((me.progress || 0) % 90) / 810) % 1;
-      var tr = roadAt(tt), ts = h * (.025 + .11 * tt);
-      [-1, 1].forEach(function (side) {
-        var tx = tr.cx + side * (tr.half * 1.22 + ts * .7);
-        if (tx < x0 - ts || tx > x0 + w + ts) return;
-        ctx.fillStyle = "#8a5a33"; ctx.fillRect(tx - ts * .07, tr.y - ts * .55, ts * .14, ts * .55);
-        ctx.fillStyle = side < 0 ? "#2f9e57" : "#35b06a";
-        ctx.beginPath(); ctx.arc(tx, tr.y - ts * .78, ts * .42, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.arc(tx - ts * .3, tr.y - ts * .58, ts * .3, 0, 7); ctx.fill();
-        ctx.beginPath(); ctx.arc(tx + ts * .3, tr.y - ts * .58, ts * .3, 0, 7); ctx.fill();
-      });
-    }
-    // Pista larga em faixas, zebra fina e duas linhas de faixa.
-    for (var i = 0; i < 44; i++) {
-      var t1 = i / 44, t2 = (i + 1) / 44, a = roadAt(t1), b = roadAt(t2);
-      ctx.fillStyle = i % 2 ? "#ffffff" : "#e63950";
-      ctx.beginPath(); ctx.moveTo(a.cx - a.half * 1.07, a.y); ctx.lineTo(a.cx + a.half * 1.07, a.y);
-      ctx.lineTo(b.cx + b.half * 1.07, b.y); ctx.lineTo(b.cx - b.half * 1.07, b.y); ctx.fill();
-      ctx.fillStyle = i % 2 ? "#525d6b" : "#48525f";
-      ctx.beginPath(); ctx.moveTo(a.cx - a.half, a.y); ctx.lineTo(a.cx + a.half, a.y);
-      ctx.lineTo(b.cx + b.half, b.y); ctx.lineTo(b.cx - b.half, b.y); ctx.fill();
-      if ((Math.floor((me.progress || 0) / 14) + i) % 2 === 0) {
-        ctx.fillStyle = "rgba(255,230,109,.92)";
-        [-.34, .34].forEach(function (lane) {
-          ctx.beginPath(); ctx.moveTo(a.cx + a.half * lane - a.half * .018, a.y);
-          ctx.lineTo(a.cx + a.half * lane + a.half * .018, a.y);
-          ctx.lineTo(b.cx + b.half * lane + b.half * .018, b.y);
-          ctx.lineTo(b.cx + b.half * lane - b.half * .018, b.y); ctx.fill();
-        });
-      }
-    }
-    function kart2d(r, rel, isMe) {
-      var t = isMe ? .84 : Math.max(.10, Math.min(.82, .82 - rel / 180));
-      if (!isMe && (rel < -16 || rel > 145)) return;
-      var rd = roadAt(t);
-      var s = Math.min(w * .145, h * .155) * (.28 + .72 * t) * (r.small ? .74 : 1);
-      var kx = rd.cx + (r.x || 0) * rd.half * .78;
-      kx = Math.max(x0 + s * .85, Math.min(x0 + w - s * .85, kx));
-      var ky = rd.y - s * .12;
-      ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.beginPath();
-      ctx.ellipse(kx, ky + s * .42, s * .78, s * .17, 0, 0, 7); ctx.fill();
-      // Rodas traseiras e dianteiras.
-      ctx.fillStyle = "#1d2430";
-      [-.62, .62].forEach(function (o) {
-        ctx.beginPath(); ctx.ellipse(kx + o * s, ky + s * .30, s * .19, s * .30, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = "#d7dee8"; ctx.beginPath(); ctx.ellipse(kx + o * s, ky + s * .30, s * .08, s * .13, 0, 0, 7); ctx.fill();
-        ctx.fillStyle = "#1d2430";
-      });
-      // Corpo do kart com encosto e numero.
-      ctx.fillStyle = r.color || "#ff5d8f"; rr(kx - s * .72, ky - s * .20, s * 1.44, s * .58, s * .18); ctx.fill();
-      ctx.fillStyle = "rgba(255,255,255,.28)"; rr(kx - s * .62, ky - s * .15, s * 1.24, s * .16, s * .08); ctx.fill();
-      ctx.fillStyle = "#33244d"; rr(kx - s * .34, ky - s * .48, s * .68, s * .38, s * .14); ctx.fill();
-      ctx.fillStyle = "#ffffff"; rr(kx - s * .20, ky + s * .03, s * .40, s * .30, s * .06); ctx.fill();
-      ctx.fillStyle = "#33244d"; ctx.font = "900 " + Math.round(s * .24) + "px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(String(r.number || r.place || ""), kx, ky + s * .19);
-      // Personagem sentado dentro do kart, em tamanho certo.
-      ctx.font = Math.round(s * .58) + "px sans-serif";
-      ctx.fillText(r.emoji || "🏎️", kx, ky - s * .52);
-      if (r.star) { ctx.font = Math.round(s * .42) + "px sans-serif"; ctx.fillText("⭐", kx + s * .58, ky - s * .72); }
-      if (r.spinning) { ctx.font = Math.round(s * .42) + "px sans-serif"; ctx.fillText("💫", kx, ky - s * .98); }
-      if (!isMe && r.name && t > .38) {
-        ctx.font = "800 " + Math.max(10, Math.round(s * .20)) + "px sans-serif";
-        var label = String(r.name).split(" ")[0], tw = ctx.measureText(label).width + 14;
-        ctx.fillStyle = "rgba(51,36,77,.72)"; rr(kx - tw / 2, ky - s * 1.18, tw, Math.max(16, s * .30), 9); ctx.fill();
-        ctx.fillStyle = "#fff"; ctx.fillText(label, kx, ky - s * 1.18 + Math.max(16, s * .30) / 2 + 1);
-      }
-    }
-    (state.bananas || []).forEach(function (b) {
-      var rel = b.progress - (me.progress || 0); if (rel < -5 || rel > 130) return;
-      var t = Math.max(.10, Math.min(.82, .82 - rel / 180)), rd = roadAt(t);
-      ctx.font = Math.round(h * (.022 + .055 * t)) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("🍌", rd.cx + (b.x || 0) * rd.half * .78, rd.y - h * .015);
-    });
-    (state.others || []).slice().sort(function (a, b) { return b.progress - a.progress; })
-      .forEach(function (r) { kart2d(r, r.progress - (me.progress || 0), false); });
-    kart2d(me, 0, true);
-    if (state.status === "countdown") {
-      ctx.fillStyle = "rgba(51,36,77,.84)"; rr(x0 + w * .34, y0 + h * .34, w * .32, h * .20, 24); ctx.fill();
-      ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(h * .11) + "px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(state.countdownLeft > 0 ? String(state.countdownLeft) : "Vai!", x0 + w / 2, y0 + h * .44);
-    }
-    // Selo discreto no canto inferior direito de cada metade.
-    ctx.font = "800 13px sans-serif";
-    var badge = "📺 Modo leve", bw2 = ctx.measureText(badge).width + 22;
-    ctx.fillStyle = "rgba(51,36,77,.68)"; rr(x0 + w - bw2 - 10, y0 + h - 38, bw2, 27, 14); ctx.fill();
-    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    ctx.fillText(badge, x0 + w - bw2 / 2 - 10, y0 + h - 24);
-    ctx.restore();
-    return true;
-  }
-
   // ---------- Cena da corrida ----------
   var view = null;
   function ensureView(canvas, track, quality) {
@@ -2643,12 +2486,10 @@
     disposeView();
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
-    texAniso = quality === "tv" ? 1 : 4;
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv", powerPreference: "low-power" });
- // PC bom nitido; TV Box fraco alivia na resolucao adaptativa
-    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
+    texAniso = 4;
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: true }); // PC bom nitido; TV Box fraco alivia na resolucao adaptativa
+    renderer.setPixelRatio(quality === "tv" ? Math.min(1.5, window.devicePixelRatio || 1) : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
-    canvas.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); threeFailed = true; view = null; }, { once: true });
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
     scene.background = new THREE.Color(TH.bg);
@@ -2952,17 +2793,8 @@
 
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
-    if (!THREE || threeFailed) {
-      if (!threeFailed) loadThree().catch(function () {});
-      // Nao espera ceu vazio: se o motor moderno nao abriu logo,
-      // desenha o modo leve e troca para 3D se ele chegar depois.
-      if (threeFailed || (threeLoadAt && Date.now() - threeLoadAt > 1600) || state.quality === "tv")
-        return drawFallback(canvas, state);
-      return false;
-    }
-    var v;
-    try { v = ensureView(canvas, state.track, state.quality); }
-    catch (e) { threeFailed = true; return drawFallback(canvas, state); }
+    if (!THREE) { loadThree(); return false; }
+    var v = ensureView(canvas, state.track, state.quality);
     v.tvLevel = state.tvLevel || (v.quality === "tv" ? 1 : 0);
     if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
       v.renderer.setPixelRatio(state.renderScale);
@@ -3215,14 +3047,12 @@
       v.camera.fov = v.fov;
       v.camera.updateProjectionMatrix();
     }
-    try { v.renderer.render(v.scene, v.camera); }
-    catch (e) { threeFailed = true; return drawFallback(canvas, state); }
+    v.renderer.render(v.scene, v.camera);
     return true;
   }
 
   window.KR3D = {
-    ready: function () { return Boolean(THREE) && !threeFailed; },
-    fallback: function () { return threeFailed; },
+    ready: function () { return Boolean(THREE); },
     load: loadThree,
     draw: draw,
     dispose: disposeView,
