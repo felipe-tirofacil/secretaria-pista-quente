@@ -438,10 +438,13 @@
   .game-choose.three button .em{font-size:32px}
   body.kr-racing{overflow:hidden}
   body.kr-racing nav.bottom{display:none}
-  /* Correndo, nada sobre os controles: atualizar e musica somem
-     so durante a corrida e voltam nas telas normais (20/12/2026,
-     foto do celular da Yana deitado). */
-  body.kr-racing .corner-btns{display:none}
+  /* Correndo, musica some e atualizar fica pequeno e discreto no
+     canto de cima, longe dos botoes de item/direcao, para destravar
+     qualquer tela travada recarregando para o inicio (21/12/2026). */
+  body.kr-racing .corner-btns{display:flex;top:calc(6px + env(safe-area-inset-top));left:8px;z-index:95}
+  body.kr-racing #btnSom{display:none}
+  body.kr-racing #btnAtualizar{width:30px;height:30px;opacity:.85}
+  body.kr-racing #btnAtualizar svg{width:16px;height:16px}
   .kr-stage{position:fixed;inset:0;z-index:40;background:#0e2c52;overflow:hidden;font-family:inherit}
   .kr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#87ceeb;touch-action:none}
   .kr-hud{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;padding:0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:900;color:#fff;pointer-events:none;z-index:30}
@@ -499,7 +502,8 @@
   .kr-pick-card.sel::after{content:"✓";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#ff5d8f;color:#fff;font-size:14px;font-weight:900;line-height:22px}
   .kr-pick-grid{gap:10px}
   .kr-lobby-btns{position:sticky;bottom:104px;z-index:5;background:rgba(255,255,255,.94);border-radius:24px;padding:10px;box-shadow:0 6px 24px rgba(51,36,77,.16);margin-bottom:118px}
-  body.kr-finished #appView,body.kr-finished .corner-btns{display:none!important}
+  body.kr-finished #appView{display:none!important}
+  body.kr-finished .corner-btns{display:flex!important;z-index:95}
   .kr-finish-stage{position:fixed;inset:0;height:100dvh;z-index:90;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;background:#fff7e6;padding:calc(10px + env(safe-area-inset-top)) 12px calc(18px + env(safe-area-inset-bottom));box-sizing:border-box}
   .kr-finish-stage .kr-finish{max-width:680px;margin:0 auto;box-shadow:none}
   .kr-finish{position:relative;background:#fff7e6}
@@ -1492,7 +1496,7 @@ function temTextoNaoSalvo() {
   return false;
 }
 async function atualizarApp(btn) {
-  let __naoSalvo = false; try { __naoSalvo = temTextoNaoSalvo(); } catch {}
+  let __naoSalvo = false; try { __naoSalvo = !document.body.classList.contains("kr-racing") && temTextoNaoSalvo(); } catch {}
   if (__naoSalvo && !confirm("Você escreveu ou escolheu uma foto que ainda não foi enviada. Atualizar agora vai apagar isso. Quer atualizar mesmo assim?")) return;
   if (btn) { btn.classList.add("girando"); btn.disabled = true; }
   stopMusic(); krRaceMusicStop();
@@ -2509,7 +2513,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sair-fica-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sair-atualizar-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2520,8 +2524,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-sair-fica-20261221");
-  await loadScript("/naval3d.js?v=tv-sair-fica-20261221");
+  await loadScript("/kart3d.js?v=tv-sair-atualizar-20261221");
+  await loadScript("/naval3d.js?v=tv-sair-atualizar-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2706,7 +2710,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-sair-fica-20261221</div>
+        <div class="tv-version">tv-sair-atualizar-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3638,7 +3642,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-sair-fica-20261221";
+  sc.src = "/kart3d.js?v=tv-sair-atualizar-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
