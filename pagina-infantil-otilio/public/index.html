@@ -2533,7 +2533,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-direto-sem-codigo-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-sair-fica-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2544,8 +2544,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-direto-sem-codigo-20261220");
-  await loadScript("/naval3d.js?v=tv-direto-sem-codigo-20261220");
+  await loadScript("/kart3d.js?v=tv-sair-fica-20261221");
+  await loadScript("/naval3d.js?v=tv-sair-fica-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2730,7 +2730,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-direto-sem-codigo-20261220</div>
+        <div class="tv-version">tv-sair-fica-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3430,6 +3430,7 @@ async function krLoad(quiet = false) {
     // Saiu repentinamente de corrida sozinha e clicou na Corrida de novo:
     // escolha limpa, sem precisar clicar em Sair nem encerrar na mao.
     if (data.match && krDiscardedId && data.match.id === krDiscardedId) data.match = null;
+    if (data.match && krExitedFinishId && data.match.id === krExitedFinishId) { data.match = null; krFinishLatch = null; }
     if (entry && data.match && data.match.mode === "solo" && ["countdown", "racing"].includes(data.match.status)) {
       krDiscardedId = data.match.id;
       post("/api/kart/quit", { matchId: data.match.id }).catch(() => {});
@@ -3659,12 +3660,12 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-direto-sem-codigo-20261220";
+  sc.src = "/kart3d.js?v=tv-sair-fica-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
 }
-let krFinishSeenId = ""; let krFinishLatch = null;
+let krFinishSeenId = ""; let krFinishLatch = null; let krExitedFinishId = "";
 function krShowFinish(html) {
   let root = document.getElementById("krFinishRoot");
   if (!root) { root = document.createElement("div"); root.id = "krFinishRoot"; document.body.appendChild(root); }
@@ -3681,8 +3682,16 @@ function krHideFinish() {
   document.body.classList.remove("kr-finished");
 }
 function krExitToSalinha() {
-  krHideFinish(); krFinishLatch = null;
-  krStopRace(); krFinishSeenId = "";
+  // Sair e definitivo: limpa trava, ranking guardado e estado de fim,
+  // invalida consulta em andamento e marca esta corrida como descartada
+  // para nenhuma consulta/render reabrir a tela final sozinho.
+  const exitedId = (krFinishLatch && krFinishLatch.id) || (kr && kr.match && kr.match.id) || "";
+  if (exitedId) { krExitedFinishId = exitedId; krDiscardedId = exitedId; }
+  krHideFinish(); krFinishLatch = null; krFinishSeenId = "";
+  if (kr && kr.match && kr.match.status === "finished") kr = { ...kr, match: null };
+  krLoadSeq++;
+  krStopRace();
+  document.body.classList.remove("kr-finished", "kr-racing");
   salinhaGame = "kart"; krFreshEntry = true;
   renderApp(); window.scrollTo({ top: 0 });
 }
@@ -3690,7 +3699,8 @@ function krRender() {
   const el = $("#krArea");
   if (!el || !kr) return;
   krEnsure3D();
-  const m = kr.match;
+  let m = kr.match;
+  if (m && m.status === "finished" && krExitedFinishId && m.id === krExitedFinishId) { kr = { ...kr, match: null }; m = null; krFinishLatch = null; }
   if (!m || m.status !== "finished") krHideFinish();
   const child = esc((childDisplayName()).split(" ")[0]);
   if (!m) {
