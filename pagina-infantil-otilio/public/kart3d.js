@@ -206,6 +206,128 @@
       shoulder: 0xffffff, bridge: 0xffffff, rail: 0x7c4f2e, bg: 0x8fe8f2,
       hemiSky: 0xd8fbff, hemiGround: 0xf6d488, hemiInt: 1.08, sunInt: 1.95, sunColor: 0xfff2d8 },
   };
+
+  // Passagens secretas (21/12/2026): duas por pista, uma de cada lado,
+  // com arte própria do tema — túnel/caverna/beco de um lado, ponte/
+  // atalho do outro. A faixa dourada marca a entrada; placa com seta
+  // antes, rampinha leve e caixinhas no meio. Arte toda nossa.
+  var SECRET_STYLE = {
+    praia:    { wall: 0x9a8a7a, roof: 0x7a6a58, accent: 0xffc531, lane: 0xf6d488 },
+    cidade:   { wall: 0x3a4468, roof: 0x232a45, accent: 0x6fd3ff, lane: 0x546e7a },
+    fazenda:  { wall: 0xb5452e, roof: 0x7c2e1e, accent: 0xffd93b, lane: 0xd8b078 },
+    floresta: { wall: 0x6a4a2e, roof: 0x2e7d4f, accent: 0x8ed97a, lane: 0xa8d8a0 },
+    neve:     { wall: 0xbfe2f2, roof: 0xeaf6ff, accent: 0x6fd3ff, lane: 0xffffff },
+    deserto:  { wall: 0xc47b4a, roof: 0xa85f36, accent: 0xffb36b, lane: 0xecc088 },
+    tesouro:  { wall: 0x8a7a68, roof: 0x5a4a3a, accent: 0xffd93b, lane: 0xf6d488 },
+  };
+  function buildSecrets(scene, track) {
+    var st = SECRET_STYLE[track] || SECRET_STYLE.praia;
+    var wallMat = lam(st.wall), roofMat = lam(st.roof), accentMat = lam(st.accent, { emissive: 0x554400 });
+    var zones = [
+      { f0: 0.62, f1: 0.71, side: -1 },
+      { f0: 0.15, f1: 0.23, side: 1 },
+    ];
+    // Faixa da passagem no chão, na cor do tema.
+    var laneTex = canvasTex(128, 128, function (ctx, w, h) {
+      ctx.fillStyle = "rgba(255,197,49,.9)"; ctx.fillRect(0, 0, w, h);
+      ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = 13; ctx.lineCap = "round";
+      ctx.beginPath();
+      ctx.moveTo(w * 0.22, h * 0.78); ctx.lineTo(w * 0.5, h * 0.4); ctx.lineTo(w * 0.78, h * 0.78);
+      ctx.stroke();
+    });
+    zones.forEach(function (z) {
+      var a = z.side < 0 ? -ROAD_HALF : ROAD_HALF * 0.42;
+      var b = z.side < 0 ? -ROAD_HALF * 0.42 : ROAD_HALF;
+      scene.add(ribbon(a, b, {
+        s0: LAP * z.f0, s1: LAP * z.f1, step: 2, uvScale: 7, yOff: 0.028,
+        material: lam(st.lane, { map: laneTex, transparent: true, opacity: 0.6 }),
+      }));
+      // Paredes laterais estreitando a passagem (túnel/beco/cânion).
+      for (var s = LAP * z.f0; s < LAP * z.f1; s += 6) {
+        var pw = posAt(s, z.side * 1.18);
+        var wall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 7.5, 6.4), wallMat);
+        wall.position.set(pw.x, pw.y + 2.6, pw.z);
+        wall.rotation.y = Math.atan2(pw.f.x, pw.f.z);
+        scene.add(wall);
+        var cap = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 6.8), roofMat);
+        cap.position.set(pw.x, pw.y + 6.6, pw.z);
+        cap.rotation.y = wall.rotation.y;
+        scene.add(cap);
+      }
+      // Arco de entrada e de saída da passagem.
+      [z.f0, z.f1].forEach(function (f) {
+        var sA = LAP * f;
+        [-0.18, 1.22].forEach(function (edge) {
+          var pp = posAt(sA, z.side * edge);
+          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 8.6, 8), wallMat);
+          pillar.position.set(pp.x, pp.y + 3.4, pp.z);
+          scene.add(pillar);
+        });
+        var mid = posAt(sA, z.side * 0.52);
+        var beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 1.05, 1.5, 2.4), roofMat);
+        beam.position.set(mid.x, mid.y + 7.9, mid.z);
+        beam.rotation.y = Math.atan2(mid.f.x, mid.f.z) + Math.PI / 2;
+        scene.add(beam);
+        var gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.85), accentMat);
+        gem.position.set(mid.x, mid.y + 9.3, mid.z);
+        scene.add(gem);
+      });
+      // Placa com seta antes da entrada, do lado da passagem.
+      var signS = LAP * z.f0 - 26;
+      var sp = posAt(signS, z.side * 1.32);
+      var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 6), lam(0x6a4a2e));
+      pole.position.set(sp.x, sp.y + 1.6, sp.z);
+      scene.add(pole);
+      var signTex = canvasTex(128, 96, function (ctx, w, h) {
+        ctx.fillStyle = "#fff8e6"; ctx.fillRect(0, 0, w, h);
+        ctx.strokeStyle = "#e88a2e"; ctx.lineWidth = 8; ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.fillStyle = "#e88a2e";
+        ctx.beginPath();
+        if (z.side < 0) { ctx.moveTo(w * 0.78, h * 0.28); ctx.lineTo(w * 0.3, h * 0.5); ctx.lineTo(w * 0.78, h * 0.72); }
+        else { ctx.moveTo(w * 0.22, h * 0.28); ctx.lineTo(w * 0.7, h * 0.5); ctx.lineTo(w * 0.22, h * 0.72); }
+        ctx.closePath(); ctx.fill();
+        ctx.fillStyle = "#7c4f2e"; ctx.font = "900 26px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("?", w / 2, h * 0.92);
+      });
+      var board = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.7, 0.22),
+        lam(0xffffff, { map: signTex }));
+      board.position.set(sp.x, sp.y + 4.6, sp.z);
+      board.rotation.y = Math.atan2(sp.f.x, sp.f.z) + Math.PI;
+      scene.add(board);
+      // Rampinha leve na entrada da faixa secreta.
+      var rp = posAt(LAP * z.f0 + 4, z.side * 0.72);
+      var ramp = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.5, 5.5), accentMat);
+      ramp.position.set(rp.x, rp.y + 0.32, rp.z);
+      ramp.rotation.y = Math.atan2(rp.f.x, rp.f.z);
+      ramp.rotation.x = -0.14;
+      scene.add(ramp);
+    });
+    // Ponte com torres e cabos, no tema da pista.
+    [0.392, 0.458].forEach(function (f) {
+      [-0.68, 0.68].forEach(function (lat) {
+        var tp = posAt(LAP * f, lat);
+        var tower = new THREE.Mesh(new THREE.BoxGeometry(1.5, 13, 1.5), wallMat);
+        tower.position.set(tp.x, tp.y + 5.2, tp.z);
+        tower.rotation.y = Math.atan2(tp.f.x, tp.f.z);
+        scene.add(tower);
+        var top = new THREE.Mesh(new THREE.OctahedronGeometry(0.8), accentMat);
+        top.position.set(tp.x, tp.y + 12.3, tp.z);
+        scene.add(top);
+      });
+    });
+    [-0.68, 0.68].forEach(function (lat) {
+      var pts = [];
+      for (var i = 0; i <= 10; i++) {
+        var f = 0.38 + (0.47 - 0.38) * i / 10;
+        var cp = posAt(LAP * f, lat);
+        var sag = Math.sin(i / 10 * Math.PI) * -4.2;
+        pts.push(new THREE.Vector3(cp.x, cp.y + 11.4 + sag, cp.z));
+      }
+      var cable = new THREE.Mesh(
+        new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.13, 6), accentMat);
+      scene.add(cable);
+    });
+  }
   function buildWorld(scene, track) {
     var TH = TRACK_THEMES[track] || TRACK_THEMES.praia;
     // Céu em degradê, sol ou lua, nuvens, névoa de profundidade.
@@ -427,6 +549,7 @@
     }
     addInstances(scene, pillarGeo, lam(0x7c4f2e), pillars);
 
+    buildSecrets(scene, track || "praia");
     var extra = track === "praia" || !track
       ? buildScenery(scene, rnd)
       : buildThemeScenery(scene, rnd, track);
@@ -2710,22 +2833,47 @@
       entry.label.visible = showLabel;
       entry.label.position.set(p.x, p.y + 2.95, p.z);
     }
-    // Item guardado flutuando atrás do kart.
+    // Item guardado: casquinha/banana giram em volta do kart
+    // protegendo (3 na volta); os outros flutuam atras do kart.
     var heldKey = racer.id;
     var held = view.held[heldKey];
+    var orbiting = (racer.item === "banana" || racer.item === "casquinha") && (racer.guard || 0) > 0;
     if (racer.item) {
-      if (!held || held.kind !== racer.item) {
+      if (!held || held.kind !== racer.item || held.orbiting !== orbiting) {
         if (held) view.scene.remove(held.group);
-        held = { kind: racer.item, group: buildHeldItem(racer.item) };
+        var hg = new THREE.Group();
+        if (orbiting) {
+          for (var oi = 0; oi < 3; oi++) {
+            var piece = buildHeldItem(racer.item);
+            piece.scale.setScalar(0.82);
+            piece.userData.a = oi * Math.PI * 2 / 3;
+            hg.add(piece);
+          }
+        } else {
+          hg.add(buildHeldItem(racer.item));
+        }
+        held = { kind: racer.item, orbiting: orbiting, group: hg };
         view.scene.add(held.group);
         view.held[heldKey] = held;
       }
-      var back = 2.7;
       held.group.visible = true;
-      held.group.position.set(
-        p.x - f.x * back, p.y + 1.05 + Math.sin(time * 5) * 0.12, p.z - f.z * back);
-      held.group.rotation.y = time * 3.2;
-      held.group.scale.setScalar(0.95);
+      if (orbiting) {
+        held.group.position.set(p.x, p.y + 0.85, p.z);
+        held.group.rotation.y = Math.atan2(f.x, f.z);
+        held.group.children.forEach(function (piece, pi) {
+          var a = time * 3.4 + piece.userData.a;
+          piece.visible = pi < (racer.guard || 0);
+          piece.position.set(Math.sin(a) * 2.55, Math.sin(time * 6 + pi * 2) * 0.14, Math.cos(a) * 2.55);
+          piece.rotation.y = a + Math.PI / 2;
+        });
+        held.group.scale.setScalar(1);
+      } else {
+        var back = 2.7;
+        held.group.position.set(
+          p.x - f.x * back, p.y + 1.05 + Math.sin(time * 5) * 0.12, p.z - f.z * back);
+        held.group.rotation.y = time * 3.2;
+        held.group.scale.setScalar(0.95);
+      }
     } else if (held) {
       held.group.visible = false;
     }

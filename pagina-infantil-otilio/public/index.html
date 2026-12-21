@@ -1650,6 +1650,8 @@ function sfx(kind) {
   else if (kind === "kr-overtake") seq([79, 86, 91], 0.06, 0.20);
   else if (kind === "kr-final") seq([79, 79, 84, 88, 91], 0.11, 0.26);
   else if (kind === "kr-victory") seq([72, 76, 79, 84, 79, 84, 88, 91, 96], 0.13, 0.26, "triangle");
+  else if (kind === "kr-tunnel") { krNoise(0.7, 420, 0.16); seq([55, 62, 69, 76], 0.11, 0.22, "triangle"); }
+  else if (kind === "kr-secret") seq([84, 91, 96, 103], 0.07, 0.24);
   else if (kind === "kr-lose") seq([72, 69, 65, 60], 0.2, 0.20, "triangle");
 }
 function soundForToast(msg) {
@@ -2852,7 +2854,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-lista-livre-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-passagens-secretas-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2863,8 +2865,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-lista-livre-20261221");
-  await loadScript("/naval3d.js?v=tv-lista-livre-20261221");
+  await loadScript("/kart3d.js?v=tv-passagens-secretas-20261221");
+  await loadScript("/naval3d.js?v=tv-passagens-secretas-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3049,7 +3051,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-lista-livre-20261221</div>
+        <div class="tv-version">tv-passagens-secretas-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3143,7 +3145,7 @@ function tvEventText(ev) {
     case "banana": return "🍌 " + who + (ev.dir === "front" ? " tacou a banana para frente!" : " soltou a banana atrás!");
     case "casquinha": return "🐚 Casquinha de " + who + " vai atrás de " + tvRacerName(ev.target) + "!";
     case "casquinha-miss": return "🐚 A casquinha não achou ninguém.";
-    case "protected": return "⭐ A estrela protegeu o kart!";
+    case "protected": return mine ? "🛡️ O item girando protegeu seu kart!" : "🛡️ " + nameOf(a.target || a.actor) + " foi protegido pelo item girando!";
     case "raio": return "⚡ " + who + " soltou um raio!";
     case "slip": return "🍌 " + who + " escorregou na banana!";
     case "go": return "🏁 Vai! Boa corrida!";
@@ -3712,6 +3714,33 @@ const krCurve = (s) => {
 const krFrac = (s) => (((s % KR_LAP_M) + KR_LAP_M) % KR_LAP_M) / KR_LAP_M;
 const krBridge = (s) => { const f = krFrac(s); return f > 0.38 && f < 0.47; };
 const krShortcut = (s) => { const f = krFrac(s); return f > 0.62 && f < 0.71; };
+// Passagens secretas (21/12/2026): duas por pista, uma de cada lado.
+// Entrar na faixa certa encurta de verdade (avanço maior), mas a faixa
+// é estreita: sair dela perde o ganho, sem travar nem cair da pista.
+const KR_SECRETS = {
+  praia:    ["túnel de pedra 🪨", "atalho da areia atrás das palmeiras 🌴"],
+  cidade:   ["ponte sobre a avenida 🌉", "beco estreito entre os prédios 🏙️"],
+  fazenda:  ["passagem pelo celeiro 🚜", "ponte de madeira sobre o rio 🌉"],
+  floresta: ["atalho da cachoeira 💧", "túnel de troncos 🌳"],
+  neve:     ["ponte suspensa 🌉", "caverna de gelo 🧊"],
+  deserto:  ["túnel na rocha 🪨", "cânion estreito 🏜️"],
+  tesouro:  ["ponte de corda 🌉", "caverna do tesouro 💎"],
+};
+const KR_SECRET_ZONES = [
+  { id: "a", f0: 0.62, f1: 0.71, side: -1, boost: 1.18 },
+  { id: "b", f0: 0.15, f1: 0.23, side: 1, boost: 1.16 },
+];
+const krSecretZone = (s, x) => {
+  const f = krFrac(s);
+  return KR_SECRET_ZONES.find(z => f > z.f0 && f < z.f1 && x * z.side > 0.52) || null;
+};
+const krSecretName = (track, zone) => (KR_SECRETS[track] || KR_SECRETS.praia)[zone.id === "a" ? 0 : 1];
+function krSecretDiscovered(track, zoneId) {
+  try { return localStorage.getItem("kr-secret-" + track + "-" + zoneId) === "1"; } catch { return false; }
+}
+function krSecretMark(track, zoneId) {
+  try { localStorage.setItem("kr-secret-" + track + "-" + zoneId, "1"); } catch {}
+}
 const krBoxAt = (i) => 120 + i * 150; // caixinhas a cada 150 m
 const krBoxLane = (i) => [-0.5, 0.45, 0, -0.45][i % 4];
 function krMe() { return kr && kr.match ? kr.match.racers.find(r => r.id === gameRole()) : null; }
@@ -4239,7 +4268,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-lista-livre-20261221";
+  sc.src = "/kart3d.js?v=tv-passagens-secretas-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4467,7 +4496,7 @@ function krRulesHTML() {
   return `<div class="card">
     <h3 style="margin-top:0">Como pilota 🏎️</h3>
     <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: a traseira do kart escorrega para fora, solta fumaça e faísca que muda de cor e, ao soltar no tempo certo, o kart sai com uma turbinha! Dá para usar vários dedos ao mesmo tempo: segure o acelerador com um dedo e toque no item, vire e derrape com os outros, sem soltar nada. Também dá para virar arrastando o dedo na pista.</p>
-    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Tem um atalho sinalizado depois da ponte: passe bem por dentro dele para cortar caminho!</p>
+    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Cada pista tem duas passagens secretas escondidas: túnel, ponte, beco, caverna… Ache a faixa certa e corte caminho de verdade!</p>
     <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item. Aí você escolhe: toque no botão <b>⬆️ tacar</b> para jogar o item para frente ou no botão <b>⬇️ soltar</b> para deixar o item para trás, sem soltar o acelerador! 🍌 banana tacada voa e cai na pista à frente, e solta cai logo atrás do kart. 🐚 casquinha tacada vai atrás de quem está na frente, e solta vai atrás de quem está colado atrás. 🚀 turbinha, ⭐ estrela e ⚡ raio funcionam igual nos dois botões.</p>
     <p class="muted" style="font-weight:700">Antes de largar, escolha <b>quem vai dirigir</b> — corujinha, gatinho, coelhinha, cachorrinho, passarinho, tartaruguinha, hamster ou <b>você mesma</b>, com a boneca do seu avatar — e uma das <b>quatro pistas</b>: praia, cidade à noite, fazenda e floresta encantada. Trocar é grátis e a escolha fica guardada para a próxima corrida.</p>
     <p class="muted" style="font-weight:700">Dá para correr com o Papai Otílio, cada um no seu celular, ou sozinha contra 9 bichinhos, numa pista bem larga com 10 karts. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
@@ -4754,8 +4783,28 @@ function krStep(dt) {
   // puxa de mansinho de volta. Virando, quem manda e quem joga.
   if (steerRaw === 0 && Math.abs(sim.x) > 1.12 && !spinning)
     sim.x -= Math.sign(sim.x) * Math.min(Math.abs(sim.x) - 1.12, 0.55 * dt);
-  const shortcutBoost = krShortcut(sim.progress) && sim.x < -0.5 ? 1.18 : 1;
+  const secretZone = krSecretZone(sim.progress, sim.x);
+  const shortcutBoost = secretZone ? secretZone.boost : 1;
+  const prevProgress = sim.progress;
   sim.progress = Math.max(-20, Math.min(KR_TOTAL_M, sim.progress + sim.speed * headingFactor * dt * shortcutBoost));
+  if (secretZone && sim.speed > 6) {
+    const trackNow = (m && m.track) || "praia";
+    const lapNow = Math.floor(sim.progress / KR_LAP_M);
+    const key = secretZone.id + "-" + lapNow;
+    if (!sim.secretSeen) sim.secretSeen = {};
+    if (!sim.secretSeen[key]) {
+      sim.secretSeen[key] = 1;
+      const first = !krSecretDiscovered(trackNow, secretZone.id);
+      krSecretMark(trackNow, secretZone.id);
+      if (!tvJoinedCode) sfx(/túnel|caverna|beco|cânion|celeiro/.test(krSecretName(trackNow, secretZone)) ? "kr-tunnel" : "kr-secret");
+      toast((first ? "🤫 Passagem secreta descoberta: " : "🤫 ") + krSecretName(trackNow, secretZone) + "!");
+    }
+    // Caixinha escondida no meio da passagem secreta.
+    const boxAt = (Math.floor(prevProgress / KR_LAP_M) + (secretZone.f0 + secretZone.f1) / 2) * KR_LAP_M;
+    if (prevProgress < boxAt && sim.progress >= boxAt && !me.item && sim.progress < KR_TOTAL_M - 30) {
+      post("/api/kart/pickup", { matchId: m.id }).then(d => { kr = d; kr._fetchedAt = Date.now(); krHud(); }).catch(() => {});
+    }
+  }
   // Caixinha de item: passou por cima, pede o item ao servidor.
   const boxIdx = Math.floor((sim.progress - 120) / 150);
   if (boxIdx > sim.boxSeen && sim.progress >= krBoxAt(boxIdx)) {
@@ -4808,18 +4857,42 @@ function krStepCpus(dt, now, serverNow) {
     if (Math.abs(cpu.x) > 1) target = Math.min(target, 13);
     cpu.speed += Math.max(-18 * dt, Math.min(lvl.accel * ccF * dt, target - cpu.speed));
     cpu.speed = Math.max(0, cpu.speed);
-    const laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + cpu.skill * 4) * 0.16;
+    let laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + cpu.skill * 4) * 0.16;
+    // Bichinhos conhecem as passagens conforme o nível: Difícil usa
+    // algumas, Médio raramente, Fácil quase nunca (ela descobre antes).
+    const cpuFrac = krFrac(cpu.progress);
+    for (const z of KR_SECRET_ZONES) {
+      const before = (z.f0 - cpuFrac + 1) % 1;
+      if (before < 0.055 || (cpuFrac > z.f0 && cpuFrac < z.f1)) {
+        const planKey = z.id + "-" + Math.floor(cpu.progress / KR_LAP_M);
+        if (!cpu.secretPlan) cpu.secretPlan = {};
+        if (!(planKey in cpu.secretPlan)) {
+          const lvlName = (kr.match && kr.match.level) || "facil";
+          const chance = lvlName === "dificil" ? 0.55 : lvlName === "medio" ? 0.18 : 0.03;
+          cpu.secretPlan[planKey] = Math.random() < chance;
+        }
+        if (cpu.secretPlan[planKey]) laneTarget = z.side * 0.74;
+      }
+    }
     cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * 0.8;
     cpu.x += krCurve(cpu.progress) * cpu.speed * dt * 0.0055;
     cpu.x = Math.max(-1.55, Math.min(1.55, cpu.x));
     const prev = cpu.progress;
-    cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt);
+    const cpuZone = krSecretZone(cpu.progress, cpu.x);
+    cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt * (cpuZone ? cpuZone.boost : 1));
     // Banana dela no caminho do bichinho: ele escorrega também.
     for (const b of kr.match.bananas || []) {
       if (b.by === cpu.id && Date.now() < (b.armAt || 0)) continue;
       let crossed = false;
       for (let t = b.progress; t <= KR_TOTAL_M; t += KR_LAP_M) if (prev < t && cpu.progress >= t) crossed = true;
       if (crossed && Math.abs(cpu.x - b.x) < 0.38 && !starred && now >= (cpu.invulnUntil || 0)) {
+        if ((cpu.item === "banana" || cpu.item === "casquinha") && (cpu.guard || 0) > 0) {
+          cpu.guard -= 1;
+          if (cpu.guard <= 0) { cpu.guard = 0; cpu.item = null; }
+          cpu.invulnUntil = now + 1200;
+          sim.eventQueue.push({ id: cpu.id, type: "protected" });
+          continue;
+        }
         cpu.speed = 5;
         cpu.invulnUntil = now + 3400;
         sim.eventQueue.push({ id: cpu.id, type: "slip" });
@@ -4844,8 +4917,9 @@ function krStepCpus(dt, now, serverNow) {
           : raioOk ? [["raio", 8], ["turbo", 47], ["estrela", 30], ["casquinha", 15]]
           : [["turbo", 55], ["estrela", 30], ["casquinha", 15]];
         let roll = Math.random() * 100;
-        cpu.item = "turbo";
+        cpu.item = "turbo"; cpu.guard = 0;
         for (const [it, w] of table) { roll -= w; if (roll <= 0) { cpu.item = it; break; } }
+        cpu.guard = (cpu.item === "banana" || cpu.item === "casquinha") ? 3 : 0;
         if (cpu.item === "raio") sim.raioLap = lap;
         cpu.useAt = now + 4000 + Math.random() * 4000;
       }
@@ -4860,7 +4934,10 @@ function krStepCpus(dt, now, serverNow) {
       } else {
       if (isAttack) sim.lastCpuAttackAt = now;
       const item = cpu.item;
-      cpu.item = null;
+      if ((item === "banana" || item === "casquinha") && (cpu.guard || 0) > 1) {
+        cpu.guard -= 1;
+        cpu.useAt = now + 5000 + Math.random() * 5000;
+      } else { cpu.item = null; cpu.guard = 0; }
       cpu.itemCooldownUntil = now + 14000;
       if (item === "turbo") cpu.turboUntil = now + 2200;
       else if (item === "estrela") cpu.starUntil = now + 6000;
@@ -4889,7 +4966,7 @@ async function krSync() {
   const events = sim.eventQueue.splice(0, sim.eventQueue.length);
   const cpus = sim.cpus.map(c => {
     const ev = events.find(e => e.id === c.id);
-    return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, event: ev ? { type: ev.type, target: ev.target, dir: ev.dir || "front" } : null };
+    return { id: c.id, progress: c.progress, x: c.x, speed: c.speed, item: c.item, guard: c.guard || 0, event: ev ? { type: ev.type, target: ev.target, dir: ev.dir || "front" } : null };
   });
   krSyncBusy = true;
   try {
@@ -4954,7 +5031,7 @@ function krHud() {
   }
   if (banner && m.status === "racing") banner.textContent = krEventText();
   const itemChip = $("#krItemChip");
-  if (itemChip) itemChip.textContent = me && me.item ? KR_ITEM_INFO[me.item].em + " " + KR_ITEM_INFO[me.item].name : "🎁 sem item";
+  if (itemChip) itemChip.textContent = me && me.item ? KR_ITEM_INFO[me.item].em + " " + KR_ITEM_INFO[me.item].name + ((me.guard || 0) > 1 ? " ×" + me.guard + " girando" : "") : "🎁 sem item";
   for (const [sel, arrow, label] of [["#krItemFront", "⬆️", "tacar"], ["#krItemBack", "⬇️", "soltar"]]) {
     const itemBtn = $(sel);
     if (!itemBtn) continue;
@@ -5026,7 +5103,7 @@ function krDraw() {
       spinning: me.spinUntil > now && (me.spinFrom || 0) <= now,
       star: me.starUntil > now,
       turbo: me.turboUntil > now || sim.boostUntil > Date.now(),
-      item: me.item || null,
+      item: me.item || null, guard: me.guard || 0,
     },
     others: m.racers.filter(r => r.id !== gameRole()).map(r => {
       const cpu = sim.cpus.find(c => c.id === r.id);
@@ -5039,7 +5116,7 @@ function krDraw() {
         small: r.slowUntil > now,
         star: r.starUntil > now || (cpu && cpu.starUntil > sim.clock),
         turbo: r.turboUntil > now || (cpu && cpu.turboUntil > sim.clock),
-        item: (cpu ? cpu.item : r.item) || null,
+        item: (cpu ? cpu.item : r.item) || null, guard: (cpu ? cpu.guard : r.guard) || 0,
       };
     }),
     bananas: m.bananas || [],
@@ -5108,6 +5185,20 @@ function krDrawMap(state) {
   ctx.closePath(); ctx.stroke();
   ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineWidth = 2;
   ctx.stroke();
+  // Passagem secreta já descoberta aparece dourada e tracejada no mapa;
+  // a que ela ainda não achou não entrega o segredo de graça.
+  const trackMap = (kr && kr.match && kr.match.track) || "praia";
+  ctx.strokeStyle = "#ffc531"; ctx.lineWidth = 4; ctx.setLineDash([5, 4]);
+  for (const z of KR_SECRET_ZONES) {
+    if (!krSecretDiscovered(trackMap, z.id)) continue;
+    ctx.beginPath();
+    for (let i = 0; i <= 12; i++) {
+      const p = pt((z.f0 + (z.f1 - z.f0) * i / 12) * KR_LAP_M);
+      if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
+    }
+    ctx.stroke();
+  }
+  ctx.setLineDash([]);
   const dot = (progress, color, r) => {
     const p = pt(progress);
     ctx.fillStyle = color;
