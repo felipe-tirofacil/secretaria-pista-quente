@@ -460,7 +460,7 @@
   .kr-fs:active{transform:scale(.96)}
   .kr-stage.kr-force-landscape{width:100dvh;height:100dvw;inset:auto;left:100dvw;top:0;transform:rotate(90deg);transform-origin:top left}
   .kr-quit{pointer-events:auto;margin-left:auto;background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.45);color:#fff;border-radius:999px;padding:6px 13px;font-weight:900;font-size:14px;cursor:pointer}
-  .kr-banner{position:absolute;top:calc(104px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(56%,520px);background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 12px;text-align:center;font-weight:900;font-size:14px;line-height:1.15;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
+  .kr-banner{position:absolute;top:calc(108px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);max-width:min(44%,520px);background:rgba(10,35,66,.72);border:2px solid rgba(255,255,255,.35);color:#fff;border-radius:999px;padding:4px 12px;text-align:center;font-weight:900;font-size:14px;line-height:1.15;pointer-events:none;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;z-index:5}
   body.kr-racing #toast{top:calc(138px + env(safe-area-inset-top));bottom:auto;font-size:15px;padding:8px 14px;max-width:min(56vw,520px)}
   .kr-banner:empty{display:none}
   .kr-offline{position:absolute;top:calc(140px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);width:max-content;max-width:92%;background:#fff3cd;color:#7a5b00;border-radius:16px;padding:10px 14px;font-weight:800;text-align:center;pointer-events:none}
@@ -577,23 +577,23 @@
   .kr-kart-arrows{display:flex;align-items:center;justify-content:center;gap:14px;margin-top:6px;color:#fff;font-weight:900;font-size:14px}
   .kr-kart-arrows button{width:44px;height:44px;border-radius:50%;border:3px solid #ffe45c;background:#f59e0b;color:#fff;font-size:20px;font-weight:900;cursor:pointer;line-height:1}
   /* HUD de corrida: posicao grande, lista lateral, tempo grande, velocimetro */
-  .kr-bigpos{position:absolute;top:calc(46px + env(safe-area-inset-top));left:10px;z-index:29;color:#b6f09c;font-size:64px;font-weight:900;line-height:1;text-shadow:0 4px 0 rgba(10,35,66,.75),0 8px 22px rgba(0,0,0,.5);pointer-events:none}
+  .kr-bigpos{display:none}
   .kr-bigpos small{font-size:30px;color:#e8ffd9}
-  .kr-standings{position:absolute;top:calc(122px + env(safe-area-inset-top));left:10px;z-index:29;display:grid;gap:4px;pointer-events:none}
-  .kr-standings .row{display:flex;align-items:center;gap:6px;background:rgba(10,35,66,.62);border:2px solid rgba(255,255,255,.5);border-radius:12px;padding:2px 9px 2px 5px;color:#fff;font-weight:900;font-size:15px;line-height:1.25}
+  .kr-standings{position:absolute;top:calc(110px + env(safe-area-inset-top));left:10px;z-index:29;display:grid;gap:2px;pointer-events:none}
+  .kr-standings .row{display:flex;align-items:center;gap:4px;background:rgba(10,35,66,.55);border:2px solid rgba(255,255,255,.45);border-radius:999px;padding:0 8px 0 6px;color:#fff;font-weight:900;font-size:12px;line-height:1.55;width:max-content}
   .kr-standings .row.me{border-color:#ffe45c;background:rgba(122,31,31,.72)}
-  .kr-standings .n{color:#ffe45c;font-size:13px}
-  .kr-standings .em{font-size:20px;line-height:1}
-  .kr-standings .nm{max-width:96px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .kr-bigtimer{position:absolute;top:calc(112px + env(safe-area-inset-top));right:12px;z-index:29;color:#fff;font-size:34px;font-weight:900;text-shadow:0 3px 0 rgba(10,35,66,.8),0 6px 18px rgba(0,0,0,.5);pointer-events:none}
-  .kr-bigtimer small{display:block;text-align:right;font-size:13px;color:#ffe45c;letter-spacing:1px}
-  .kr-speedo{position:absolute;right:12px;bottom:calc(118px + env(safe-area-inset-bottom));width:104px;height:104px;z-index:29;pointer-events:none}
+  .kr-standings .n{color:#ffe45c;font-size:11px;min-width:20px}
+  .kr-standings .em{font-size:16px;line-height:1}
+  .kr-bigtimer{position:absolute;top:calc(108px + env(safe-area-inset-top));right:12px;z-index:29;color:#fff;font-size:25px;font-weight:900;line-height:1.05;text-align:right;background:rgba(10,35,66,.55);border:2px solid rgba(255,255,255,.4);border-radius:14px;padding:3px 10px 5px;pointer-events:none}
+  .kr-bigtimer small{display:block;text-align:right;font-size:10px;color:#ffe45c;letter-spacing:1px}
+  .kr-speedo{position:absolute;right:14px;bottom:calc(106px + env(safe-area-inset-bottom));width:78px;height:78px;z-index:29;pointer-events:none}
   .kr-speedo .dial{position:absolute;inset:0;border-radius:50%;background:radial-gradient(circle at 50% 55%,#1d3a6e 0 58%,#0b2350 72%);border:4px solid rgba(255,255,255,.9);box-shadow:0 8px 22px rgba(0,0,0,.45)}
-  .kr-speedo .needle{position:absolute;left:calc(50% - 3px);bottom:50%;width:6px;height:38px;border-radius:4px;background:#ff3b30;transform-origin:50% 100%;transform:rotate(-115deg)}
+  .kr-speedo .needle{position:absolute;left:calc(50% - 2px);bottom:50%;width:5px;height:28px;border-radius:4px;background:#ff3b30;transform-origin:50% 100%;transform:rotate(-115deg)}
   .kr-speedo .hub{position:absolute;left:calc(50% - 8px);top:calc(50% - 8px);width:16px;height:16px;border-radius:50%;background:#fff;border:3px solid #ff3b30}
-  .kr-speedo .kmh{position:absolute;left:0;right:0;bottom:12px;text-align:center;color:#ff6b5e;font-size:21px;font-weight:900;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.6)}
-  .kr-speedo .kmh small{display:block;color:#fff;font-size:10px;letter-spacing:1px}
-  @media (orientation:portrait){.kr-standings{display:none}.kr-bigpos{font-size:46px}.kr-speedo{width:84px;height:84px;bottom:calc(150px + env(safe-area-inset-bottom))}.kr-bigtimer{font-size:26px;top:calc(150px + env(safe-area-inset-top))}}
+  .kr-speedo .kmh{position:absolute;left:0;right:0;bottom:8px;text-align:center;color:#ff6b5e;font-size:17px;font-weight:900;line-height:1;text-shadow:0 2px 0 rgba(0,0,0,.6)}
+  .kr-speedo .kmh small{display:block;color:#fff;font-size:8px;letter-spacing:1px}
+  @media (orientation:portrait){.kr-standings{display:none}.kr-speedo{width:78px;height:78px;bottom:calc(150px + env(safe-area-inset-bottom))}.kr-bigtimer{font-size:23px;top:calc(146px + env(safe-area-inset-top))}.kr-map{top:calc(196px + env(safe-area-inset-top))}}
+  @media (orientation:landscape) and (max-height:400px){.kr-standings{top:calc(104px + env(safe-area-inset-top))}.kr-speedo{width:68px;height:68px;bottom:calc(104px + env(safe-area-inset-bottom))}.kr-map{display:none}.kr-bigtimer{font-size:22px;top:calc(104px + env(safe-area-inset-top))}}
 
   .kr-game-select{background:linear-gradient(165deg,#123a7a,#081c42 75%);border:4px solid #2f6fd0;border-radius:26px;padding:16px 12px;margin:8px -6px;box-shadow:inset 0 0 0 3px rgba(255,255,255,.14),0 14px 34px rgba(8,28,66,.45)}
   .kr-game-select h3{color:#ffe45c;text-shadow:0 3px 0 rgba(0,0,0,.45)}
@@ -607,7 +607,7 @@
   .kr-career-map .cup.lock{opacity:.55}
   .kr-pick-card.locked{opacity:.55;filter:grayscale(.7)}
   .kr-face.locked{opacity:.5;filter:grayscale(.8)}
-  .kr-map{position:absolute;top:calc(192px + env(safe-area-inset-top));right:10px;width:86px;height:66px;border-radius:14px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
+  .kr-map{position:absolute;top:calc(158px + env(safe-area-inset-top));right:12px;width:64px;height:44px;border-radius:12px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
   .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
   .kr-count b{display:block;font-size:118px;line-height:1;color:#fff;text-shadow:0 6px 0 rgba(10,35,66,.45),0 10px 28px rgba(10,35,66,.5)}
   .kr-count span{display:block;font-weight:900;font-size:19px;color:#fff;text-shadow:0 2px 10px rgba(10,35,66,.7);margin-top:10px}
@@ -2636,7 +2636,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-carreira-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-hud-posicao-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2647,8 +2647,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-carreira-20261221");
-  await loadScript("/naval3d.js?v=tv-carreira-20261221");
+  await loadScript("/kart3d.js?v=tv-hud-posicao-20261221");
+  await loadScript("/naval3d.js?v=tv-hud-posicao-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2833,7 +2833,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-carreira-20261221</div>
+        <div class="tv-version">tv-hud-posicao-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3883,7 +3883,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-carreira-20261221";
+  sc.src = "/kart3d.js?v=tv-hud-posicao-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4567,9 +4567,9 @@ function krHud() {
   const standings = $("#krStandings");
   if (standings) {
     const ordered = [...racers].sort((a, b) => b.progress - a.progress);
-    const top = ordered.slice(0, 4);
+    const top = ordered.slice(0, 3);
     if (!top.some(r => r.id === role)) top.push(ordered[rank - 1]);
-    standings.innerHTML = top.map(r => `<div class="row ${r.id === role ? "me" : ""}"><span class="n">${ordered.indexOf(r) + 1}º</span><span class="em">${r.emoji}</span><span class="nm">${esc(r.name)}</span></div>`).join("");
+    standings.innerHTML = top.map(r => `<div class="row ${r.id === role ? "me" : ""}" title="${esc(r.name)}"><span class="n">${ordered.indexOf(r) + 1}º</span><span class="em">${r.emoji}</span></div>`).join("");
   }
   const kmh = Math.round(Math.abs(krSim.speed) * 3.6);
   const kmhEl = $("#krKmh"); if (kmhEl) kmhEl.textContent = kmh;
