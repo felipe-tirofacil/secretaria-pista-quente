@@ -1574,17 +1574,22 @@ function krCurrent(role: string, entry = false): { slot: string; m: any } | null
   const duo = krBucket().duo;
   if (krActive(duo)) return { slot: "duo", m: duo };
   const mine = krBucket()[krSlotOf("solo", role)];
-  // Entrada fresca no kart: corrida terminada nunca volta, nem de segundos
-  // atras. So corrida ativa de verdade; senao, escolha limpa.
-  if (entry) return krActive(mine) ? { slot: krSlotOf("solo", role), m: mine } : null;
+  // Entrada fresca no kart (clicou na Corrida de novo): corrida sozinha
+  // abandonada, encerrada ou terminada nunca volta. Encerra a abandonada
+  // e cai na escolha limpa, sem precisar clicar em Sair. Corrida de pai
+  // e filha ativa continua valendo (outro jogador ou televisao nela).
+  if (entry) {
+    if (krActive(mine)) { krFinish(mine, null, "quit"); try { krSave(); } catch {} }
+    return null;
+  }
   // Pódio da corrida com o pai não some porque existe uma corrida
   // sozinha guardada de antes: ela espera a revanche ou nova chamada.
-  if (duo && duo.status === "finished" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000
+  if (duo && duo.status === "finished" && duo.finishReason !== "quit" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000
       && (!mine || !krActive(mine) || (mine.startAt || 0) < duo.finishedAt))
     return { slot: "duo", m: duo };
   if (krActive(mine)) return { slot: krSlotOf("solo", role), m: mine };
-  if (duo && duo.status === "finished" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000 && (!mine || duo.updatedAt >= mine.updatedAt)) return { slot: "duo", m: duo };
-  if (mine && !(mine.status === "finished" && mine.finishedAt && Date.now() - mine.finishedAt >= 5 * 60 * 1000)) return { slot: krSlotOf("solo", role), m: mine };
+  if (duo && duo.status === "finished" && duo.finishReason !== "quit" && duo.finishedAt && Date.now() - duo.finishedAt < 5 * 60 * 1000 && (!mine || duo.updatedAt >= mine.updatedAt)) return { slot: "duo", m: duo };
+  if (mine && !(mine.status === "finished" && (mine.finishReason === "quit" || (mine.finishedAt && Date.now() - mine.finishedAt >= 5 * 60 * 1000)))) return { slot: krSlotOf("solo", role), m: mine };
   return null;
 }
 function krPlaces(m: any) {
@@ -1886,7 +1891,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-direcao-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-sem-tela-antiga-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
