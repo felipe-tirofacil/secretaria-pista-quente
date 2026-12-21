@@ -2486,6 +2486,16 @@
   // andava sozinha. Agora desenha pista e karts em 2D, nas duas
   // metades, sem travar e sem ceu vazio silencioso.
   var threeFailed = false, threeLoadAt = 0, fallbackCanvas = null;
+  // Modo leve e so para TV Box fraco ou falha real de WebGL.
+  // Computador e celular bons tentam o 3D primeiro, com tempo de sobra.
+  function weakDevice() {
+    var ua = (navigator.userAgent || "").toLowerCase();
+    return /android tv|smarttv|smart-tv|tv box|tvbox|aft[a-z]|bravia|web0s|webos|tizen|netcast|vidaa|crkey|googletv|google tv/.test(ua);
+  }
+  function hideFallback() {
+    if (fallbackCanvas && fallbackCanvas.parentNode) fallbackCanvas.parentNode.removeChild(fallbackCanvas);
+    fallbackCanvas = null;
+  }
   function fallbackCtx(canvas) {
     var ctx = null;
     try { ctx = canvas.getContext("2d"); } catch (e) {}
@@ -2644,9 +2654,10 @@
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
     texAniso = quality === "tv" ? 1 : 4;
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv", powerPreference: "low-power" });
+    var weak = quality === "tv" && weakDevice();
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: !weak, powerPreference: weak ? "low-power" : "high-performance" });
 
-    renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
+    renderer.setPixelRatio(weak ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
     canvas.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); threeFailed = true; view = null; }, { once: true });
     var scene = new THREE.Scene();
@@ -2956,7 +2967,8 @@
       if (!threeFailed) loadThree().catch(function () {});
       // Nao espera ceu vazio: se o motor moderno nao abriu logo,
       // desenha o modo leve e troca para 3D se ele chegar depois.
-      if (threeFailed || (threeLoadAt && Date.now() - threeLoadAt > 1600) || state.quality === "tv")
+      if (threeFailed || (state.quality === "tv" && weakDevice()) ||
+          (threeLoadAt && Date.now() - threeLoadAt > 6000))
         return drawFallback(canvas, state);
       return false;
     }
@@ -3217,6 +3229,7 @@
     }
     try { v.renderer.render(v.scene, v.camera); }
     catch (e) { threeFailed = true; return drawFallback(canvas, state); }
+    hideFallback();
     return true;
   }
 
