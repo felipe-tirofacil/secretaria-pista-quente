@@ -97,7 +97,11 @@
   var texAniso = 4; // televisão usa 1: textura leve no TV Box fraco
   function loadThree() {
     if (THREE) return Promise.resolve(THREE);
-    if (!loading) loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; });
+    if (!loading) {
+      threeLoadAt = Date.now();
+      loading = import("/vendor/three.module.js").then(function (m) { THREE = m; return m; })
+        .catch(function (e) { threeFailed = true; throw e; });
+    }
     return loading;
   }
 
@@ -2195,7 +2199,7 @@
     var ctx = cv.getContext("2d");
     ctx.fillStyle = "rgba(10,35,66,.78)";
     ctx.beginPath();
-    ctx.roundRect(28, 10, 200, 52, 26);
+    ctx.rect(28, 10, 200, 52);
     ctx.fill();
     ctx.strokeStyle = colorHex || "#ffffff";
     ctx.lineWidth = 5;
@@ -2476,6 +2480,108 @@
     return g;
   }
 
+
+  // Modo leve (21/12/2026): TV Box antigo pode nao abrir o Three.js
+  // moderno/WebGL2. Antes o canvas ficava so no fundo azul e a HUD
+  // andava sozinha. Agora desenha pista e karts em 2D, nas duas
+  // metades, sem travar e sem ceu vazio silencioso.
+  var threeFailed = false, threeLoadAt = 0, fallbackCanvas = null;
+  function fallbackCtx(canvas) {
+    var ctx = null;
+    try { ctx = canvas.getContext("2d"); } catch (e) {}
+    if (ctx) return { cv: canvas, ctx: ctx };
+    if (!fallbackCanvas || !fallbackCanvas.parentNode) {
+      fallbackCanvas = document.createElement("canvas");
+      fallbackCanvas.className = "kr-fallback-canvas";
+      fallbackCanvas.style.cssText = "position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none;z-index:2";
+      if (canvas.parentNode) canvas.parentNode.appendChild(fallbackCanvas);
+    }
+    return { cv: fallbackCanvas, ctx: fallbackCanvas.getContext("2d") };
+  }
+  function drawFallback(canvas, state) {
+    var box = fallbackCtx(canvas); if (!box.ctx) return false;
+    var cv = box.cv, ctx = box.ctx;
+    var W = canvas.clientWidth || 960, H = canvas.clientHeight || 540;
+    var scale = state.quality === "tv" ? 0.66 : Math.min(1.25, window.devicePixelRatio || 1);
+    var bw = Math.max(320, Math.round(W * scale)), bh = Math.max(240, Math.round(H * scale));
+    if (cv.width !== bw || cv.height !== bh) { cv.width = bw; cv.height = bh; }
+    var vp = state.viewport || { x: 0, y: 0, w: W, h: H };
+    var x0 = vp.x * scale, y0 = vp.y * scale, w = vp.w * scale, h = vp.h * scale;
+    var me = state.me || {}, time = state.time || 0;
+    ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
+    var sky = ctx.createLinearGradient(0, y0, 0, y0 + h);
+    sky.addColorStop(0, "#35a7ef"); sky.addColorStop(.48, "#9fe0ff"); sky.addColorStop(.52, "#ffe9a8"); sky.addColorStop(1, "#69c86b");
+    ctx.fillStyle = sky; ctx.fillRect(x0, y0, w, h);
+    ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(x0 + w * .82, y0 + h * .14, h * .055, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.92)";
+    for (var ci = 0; ci < 4; ci++) {
+      var cx = x0 + ((ci * .29 + time * .006) % 1.15) * w, cy = y0 + h * (.08 + ci * .055);
+      ctx.beginPath(); ctx.ellipse(cx, cy, w * .07, h * .025, 0, 0, 7); ctx.fill();
+    }
+    // Morros e arvores simples dos dois lados.
+    ctx.fillStyle = "#3da35d";
+    ctx.beginPath(); ctx.ellipse(x0 + w * .08, y0 + h * .54, w * .34, h * .16, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x0 + w * .96, y0 + h * .55, w * .36, h * .18, 0, Math.PI, 0); ctx.fill();
+    var horizon = y0 + h * .43, bottom = y0 + h;
+    function roadAt(t) { // t: 0 horizonte, 1 perto da camera
+      var p = Math.pow(t, 1.65);
+      var curve = Math.sin(((me.progress || 0) + (1 - t) * 190) / 95) * w * .16 * (1 - t);
+      return { y: horizon + (bottom - horizon) * p, cx: x0 + w / 2 + curve - (me.x || 0) * w * .05 * t,
+               half: w * (.035 + .43 * p) };
+    }
+    // Pista em faixas, com zebra e linha central andando.
+    for (var i = 0; i < 42; i++) {
+      var t1 = i / 42, t2 = (i + 1) / 42, a = roadAt(t1), b = roadAt(t2);
+      ctx.fillStyle = i % 2 ? "#f7f7f7" : "#e63950";
+      ctx.beginPath(); ctx.moveTo(a.cx - a.half * 1.13, a.y); ctx.lineTo(a.cx + a.half * 1.13, a.y);
+      ctx.lineTo(b.cx + b.half * 1.13, b.y); ctx.lineTo(b.cx - b.half * 1.13, b.y); ctx.fill();
+      ctx.fillStyle = "#4b5563";
+      ctx.beginPath(); ctx.moveTo(a.cx - a.half, a.y); ctx.lineTo(a.cx + a.half, a.y);
+      ctx.lineTo(b.cx + b.half, b.y); ctx.lineTo(b.cx - b.half, b.y); ctx.fill();
+      if ((Math.floor((me.progress || 0) / 12) + i) % 2 === 0) {
+        ctx.fillStyle = "#ffe66d";
+        ctx.beginPath(); ctx.moveTo(a.cx - a.half * .025, a.y); ctx.lineTo(a.cx + a.half * .025, a.y);
+        ctx.lineTo(b.cx + b.half * .025, b.y); ctx.lineTo(b.cx - b.half * .025, b.y); ctx.fill();
+      }
+    }
+    function kart2d(r, rel, isMe) {
+      var t = isMe ? .88 : Math.max(.08, Math.min(.86, .86 - rel / 170));
+      if (!isMe && (rel < -18 || rel > 150)) return;
+      var rd = roadAt(t), s = h * (.035 + .19 * t) * (r.small ? .72 : 1);
+      var kx = rd.cx + (r.x || 0) * rd.half * .82, ky = rd.y - s * .18;
+      ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(kx, ky + s * .34, s * .72, s * .16, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = "#222"; [-.58, .58].forEach(function (o) {
+        ctx.beginPath(); ctx.ellipse(kx + o * s, ky + s * .25, s * .2, s * .28, 0, 0, 7); ctx.fill(); });
+      ctx.fillStyle = r.color || "#ff5d8f";
+      ctx.fillRect(kx - s * .68, ky - s * .18, s * 1.36, s * .55);
+      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(kx - s * .2, ky + s * .05, s * .4, s * .28);
+      ctx.font = Math.round(s * .95) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(r.emoji || "🏎️", kx, ky - s * .48);
+      if (r.star) { ctx.font = Math.round(s * .7) + "px sans-serif"; ctx.fillText("⭐", kx + s * .65, ky - s * .75); }
+      if (r.spinning) { ctx.font = Math.round(s * .55) + "px sans-serif"; ctx.fillText("💫", kx, ky - s * 1.05); }
+    }
+    (state.bananas || []).forEach(function (b) {
+      var rel = b.progress - (me.progress || 0); if (rel < -5 || rel > 130) return;
+      var t = Math.max(.08, Math.min(.86, .86 - rel / 170)), rd = roadAt(t);
+      ctx.font = Math.round(h * (.025 + .07 * t)) + "px sans-serif"; ctx.textAlign = "center";
+      ctx.fillText("🍌", rd.cx + (b.x || 0) * rd.half * .82, rd.y);
+    });
+    (state.others || []).slice().sort(function (a, b) { return b.progress - a.progress; })
+      .forEach(function (r) { kart2d(r, r.progress - (me.progress || 0), false); });
+    kart2d(me, 0, true);
+    if (state.status === "countdown") {
+      ctx.fillStyle = "rgba(51,36,77,.82)"; ctx.fillRect(x0 + w * .32, y0 + h * .34, w * .36, h * .2, 24);
+      ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(h * .11) + "px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(state.countdownLeft > 0 ? String(state.countdownLeft) : "Vai!", x0 + w / 2, y0 + h * .44);
+    }
+    ctx.fillStyle = "rgba(51,36,77,.78)"; ctx.fillRect(x0 + 10, y0 + h - 42, 178, 30, 15);
+    ctx.fillStyle = "#fff"; ctx.font = "800 15px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
+    ctx.fillText("📺 Modo leve ligado", x0 + 22, y0 + h - 26);
+    ctx.restore();
+    return true;
+  }
+
   // ---------- Cena da corrida ----------
   var view = null;
   function ensureView(canvas, track, quality) {
@@ -2487,9 +2593,11 @@
     // Televisão/TV Box fraco: sem antialias e resolução interna baixa
     // (a imagem estica para preencher); celular mantém o capricho.
     texAniso = quality === "tv" ? 1 : 4;
-    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv" });
+    var renderer = new THREE.WebGLRenderer({ canvas: canvas, antialias: quality !== "tv", powerPreference: "low-power" });
+
     renderer.setPixelRatio(quality === "tv" ? 0.5 : Math.min(1.75, window.devicePixelRatio || 1));
     renderer.outputColorSpace = THREE.SRGBColorSpace;
+    canvas.addEventListener("webglcontextlost", function (ev) { ev.preventDefault(); threeFailed = true; view = null; }, { once: true });
     var scene = new THREE.Scene();
     var TH = TRACK_THEMES[track];
     scene.background = new THREE.Color(TH.bg);
@@ -2793,8 +2901,17 @@
 
   // Desenha um quadro. state: { me, others, bananas, status, time }
   function draw(canvas, state) {
-    if (!THREE) { loadThree(); return false; }
-    var v = ensureView(canvas, state.track, state.quality);
+    if (!THREE || threeFailed) {
+      if (!threeFailed) loadThree().catch(function () {});
+      // Nao espera ceu vazio: se o motor moderno nao abriu logo,
+      // desenha o modo leve e troca para 3D se ele chegar depois.
+      if (threeFailed || (threeLoadAt && Date.now() - threeLoadAt > 1600) || state.quality === "tv")
+        return drawFallback(canvas, state);
+      return false;
+    }
+    var v;
+    try { v = ensureView(canvas, state.track, state.quality); }
+    catch (e) { threeFailed = true; return drawFallback(canvas, state); }
     v.tvLevel = state.tvLevel || (v.quality === "tv" ? 1 : 0);
     if (state.renderScale && Math.abs(v.renderer.getPixelRatio() - state.renderScale) > 0.01)
       v.renderer.setPixelRatio(state.renderScale);
@@ -3047,12 +3164,14 @@
       v.camera.fov = v.fov;
       v.camera.updateProjectionMatrix();
     }
-    v.renderer.render(v.scene, v.camera);
+    try { v.renderer.render(v.scene, v.camera); }
+    catch (e) { threeFailed = true; return drawFallback(canvas, state); }
     return true;
   }
 
   window.KR3D = {
-    ready: function () { return Boolean(THREE); },
+    ready: function () { return Boolean(THREE) && !threeFailed; },
+    fallback: function () { return threeFailed; },
     load: loadThree,
     draw: draw,
     dispose: disposeView,
