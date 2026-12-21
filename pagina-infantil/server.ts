@@ -1768,7 +1768,7 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
       id: r.id, name: r.name, emoji: r.emoji, color: r.color, cpu: r.cpu,
       character: r.character || null, avatar: r.avatar || null,
       progress: Math.round(r.progress * 10) / 10, x: r.x, speed: r.speed,
-      item: r.item, guard: r.guard || 0, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil, invulnUntil: r.invulnUntil || 0,
+      item: r.item, guard: r.guard || 0, jump: r.jump || 0, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil, invulnUntil: r.invulnUntil || 0,
       starUntil: r.starUntil, turboUntil: r.turboUntil,
       finishedAt: r.finishedAt, place: r.place,
     })),
@@ -2024,7 +2024,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-passagens-secretas-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-pulo-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2684,6 +2684,7 @@ const server = Bun.serve({
           me.slip = Math.min(1, Math.max(-1, Number(body.slip) || 0));
           me.driftLevel = Math.min(2, Math.max(0, Number(body.driftLevel) || 0));
           me.boost = Boolean(body.boost);
+          me.jump = Math.min(1, Math.max(0, Number(body.jump) || 0));
           me.lastAt = now;
           krStepServerCpus(m, now);
           // Banana no caminho: escorrega, a não ser com a estrela ligada.
@@ -2692,7 +2693,7 @@ const server = Bun.serve({
             if (b.by === role && now < (b.armAt || 0)) continue;
             let crossed = false;
             for (let t = b.progress; t <= KR_TOTAL; t += KR_LAP) if (prev < t && progress >= t) crossed = true;
-            if (crossed && Math.abs(me.x - b.x) < 0.38) {
+            if (crossed && Math.abs(me.x - b.x) < 0.38 && (me.jump || 0) < 0.35) {
               b.used = true;
               if (me.starUntil > now || (me.invulnUntil || 0) > now || krGuardBlock(me)) {
                 m.lastEvent = { type: "protected", actor: role, at: now };
