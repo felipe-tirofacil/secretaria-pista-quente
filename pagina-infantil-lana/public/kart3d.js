@@ -2201,26 +2201,41 @@
       body.add(m);
       return m;
     }
-    // Chassi, bico, laterais e aerofólio. Frente do kart é +Z.
-    box(1.55, 0.34, 2.5, lam(color.getHex(), { flatShading: true }), 0, 0.42, 0);
-    box(1.15, 0.3, 0.95, lam(light.getHex(), { flatShading: true }), 0, 0.5, 1.45, 0.16);
-    box(0.42, 0.42, 1.25, lam(dark.getHex(), { flatShading: true }), -0.88, 0.46, 0.15);
-    box(0.42, 0.42, 1.25, lam(dark.getHex(), { flatShading: true }), 0.88, 0.46, 0.15);
-    box(0.95, 0.16, 0.6, lam(0xffffff), 0, 0.62, 1.32, 0.16);
-    var stripe = box(0.34, 0.05, 2.2, lam(0xffffff), 0, 0.61, 0.35);
-    stripe.rotation.x = 0.02;
-    box(1.72, 0.11, 0.44, lam(color.getHex(), { flatShading: true }), 0, 1.18, -1.3, -0.18);
-    box(0.09, 0.34, 0.5, lam(dark.getHex(), { flatShading: true }), -0.86, 1.2, -1.3);
-    box(0.09, 0.34, 0.5, lam(dark.getHex(), { flatShading: true }), 0.86, 1.2, -1.3);
-    box(0.13, 0.5, 0.38, lam(0x37474f), -0.58, 0.88, -1.24);
-    box(0.13, 0.5, 0.38, lam(0x37474f), 0.58, 0.88, -1.24);
-    // Banco e encosto.
-    box(1.05, 0.22, 0.95, lam(0x37474f), 0, 0.62, -0.42);
-    box(1.08, 0.82, 0.24, lam(0x455a64, { flatShading: true }), 0, 0.95, -0.92, -0.14);
-    box(0.62, 0.34, 0.18, lam(dark.getHex(), { flatShading: true }), 0, 1.42, -0.98, -0.14);
-    // Para-choques dianteiro e traseiro.
-    box(1.9, 0.22, 0.24, lam(0x37474f, { flatShading: true }), 0, 0.34, 1.86);
-    box(2.0, 0.24, 0.24, lam(0x37474f, { flatShading: true }), 0, 0.36, -1.58);
+    // Corpo arredondado (21/12/2026): elipsoides, nada de caixa.
+    function blob(sx, sy, sz, mat, x, y, z, rx, ry, rz) {
+      var m = new THREE.Mesh(new THREE.SphereGeometry(0.5, 20, 14), mat);
+      m.scale.set(sx * 2, sy * 2, sz * 2); m.position.set(x, y, z);
+      if (rx) m.rotation.x = rx; if (ry) m.rotation.y = ry; if (rz) m.rotation.z = rz;
+      body.add(m); return m;
+    }
+    function tube(r, len, mat, x, y, z, rx) {
+      var m = new THREE.Mesh(new THREE.CylinderGeometry(r, r, len, 14), mat);
+      m.position.set(x, y, z); if (rx) m.rotation.x = rx;
+      body.add(m); return m;
+    }
+    blob(0.82, 0.24, 1.32, lam(color.getHex()), 0, 0.44, 0.05);
+    blob(0.62, 0.2, 0.62, lam(light.getHex()), 0, 0.52, 1.32, 0.18);
+    blob(0.3, 0.26, 0.72, lam(dark.getHex()), -0.82, 0.48, 0.12);
+    blob(0.3, 0.26, 0.72, lam(dark.getHex()), 0.82, 0.48, 0.12);
+    blob(0.5, 0.1, 0.36, lam(0xffffff), 0, 0.66, 1.28, 0.18);
+    blob(0.17, 0.045, 1.12, lam(0xffffff), 0, 0.66, 0.3, 0.03);
+    blob(0.92, 0.07, 0.26, lam(color.getHex()), 0, 1.22, -1.32, -0.2);
+    blob(0.06, 0.2, 0.28, lam(dark.getHex()), -0.88, 1.24, -1.32);
+    blob(0.06, 0.2, 0.28, lam(dark.getHex()), 0.88, 1.24, -1.32);
+    tube(0.07, 0.52, lam(0x37474f), -0.55, 0.92, -1.26, 0.25);
+    tube(0.07, 0.52, lam(0x37474f), 0.55, 0.92, -1.26, 0.25);
+    blob(0.58, 0.16, 0.52, lam(0x37474f), 0, 0.62, -0.42);
+    blob(0.6, 0.48, 0.16, lam(0x455a64), 0, 0.98, -0.92, -0.14);
+    blob(0.36, 0.2, 0.12, lam(dark.getHex()), 0, 1.44, -0.98, -0.14);
+    blob(0.14, 0.34, 0.42, lam(0x546e7a), -0.56, 0.82, -0.62);
+    blob(0.14, 0.34, 0.42, lam(0x546e7a), 0.56, 0.82, -0.62);
+    [-1, 1].forEach(function (sd) {
+      var fb = new THREE.Mesh(new THREE.TorusGeometry(0.72, 0.11, 10, 20, Math.PI), lam(0x37474f));
+      fb.rotation.set(Math.PI / 2, 0, sd > 0 ? 0 : Math.PI);
+      fb.scale.set(1.25, 0.55, 1); fb.position.set(0, 0.36, sd > 0 ? 1.62 : -1.38);
+      body.add(fb);
+    });
+    [-0.42, 0.42].forEach(function (x) { blob(0.13, 0.13, 0.07, lam(0xfff3b0), x, 0.58, 1.82); });
     // Plaquinha traseira com o número do kart.
     var plateTex = canvasTex(128, 128, function (ctx, w, h) {
       ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, w, h);
@@ -2251,11 +2266,16 @@
     body.add(emblem);
     // Para-lamas sobre as rodas traseiras.
     [-1, 1].forEach(function (sd) {
-      box(0.56, 0.14, 1.3, lam(color.getHex(), { flatShading: true }), sd * 0.98, 1.06, -0.92, 0.1);
+      var fen = new THREE.Mesh(new THREE.TorusGeometry(0.58, 0.13, 10, 18, Math.PI), lam(color.getHex()));
+      fen.rotation.y = Math.PI / 2; fen.scale.set(1, 1, 1.9);
+      fen.position.set(sd * 0.98, 0.56, -0.92); body.add(fen);
+      var fenF = new THREE.Mesh(new THREE.TorusGeometry(0.46, 0.11, 10, 18, Math.PI), lam(light.getHex()));
+      fenF.rotation.y = Math.PI / 2; fenF.scale.set(1, 1, 1.7);
+      fenF.position.set(sd * 0.92, 0.44, 1.02); body.add(fenF);
     });
     // Escapamentos.
     [-0.42, 0.42].forEach(function (x) {
-      var ex = new THREE.Mesh(new THREE.CylinderGeometry(0.105, 0.13, 0.55, 10), lam(0x90a4ae));
+      var ex = new THREE.Mesh(new THREE.CylinderGeometry(0.13, 0.17, 0.62, 14), lam(0xb0bec5));
       ex.rotation.x = Math.PI / 2 - 0.12;
       ex.position.set(x, 0.5, -1.42);
       body.add(ex);
@@ -2288,9 +2308,11 @@
       pivot.position.set(x, radius, z);
       var spin = new THREE.Group();
       var tire = new THREE.Mesh(new THREE.CylinderGeometry(radius, radius, width, 16),
-        lam(0x1d232b, { flatShading: true }));
+        lam(0x1d232b));
       tire.rotation.z = Math.PI / 2;
       spin.add(tire);
+      var tread = new THREE.Mesh(new THREE.TorusGeometry(radius - 0.02, width * 0.32, 10, 24), lam(0x262e38));
+      tread.rotation.y = Math.PI / 2; spin.add(tread);
       [-1, 1].forEach(function (sd) {
         var hub = new THREE.Mesh(new THREE.CylinderGeometry(radius * 0.52, radius * 0.52, 0.06, 12),
           lam(light.getHex()));
@@ -2317,7 +2339,7 @@
 
     // Bichinho sentado: corpinho, bracinhos no volante, cabeça grande.
     var driver = new THREE.Group();
-    driver.position.set(0, 0.72, -0.42);
+    driver.position.set(0, 0.66, -0.44);
     body.add(driver);
     var torso = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 12),
       lam(skin.outfit, { flatShading: true }));
@@ -3384,12 +3406,12 @@
     s.spark = true;
     s.sp.material.color.setHex(color);
     s.sp.material.blending = THREE.AdditiveBlending;
-    s.life = 0.5;
+    s.life = 0.75;
     s.sp.visible = true;
     s.sp.position.set(x, y, z);
     s.vx = (Math.random() - 0.5) * 7; s.vy = 2.2 + Math.random() * 3.4;
     s.vz = (Math.random() - 0.5) * 7;
-    s.sp.scale.setScalar(0.55 + Math.random() * 0.4);
+    s.sp.scale.setScalar(0.95 + Math.random() * 0.7);
     s.sp.material.opacity = 0.95;
   }
   function puffSmoke(x, y, z, spread, color) {
@@ -3542,7 +3564,7 @@
     var backX = myPos.x - myPos.f.x * 1.5, backZ = myPos.z - myPos.f.z * 1.5;
     if ((me.drifting && me.speed > 6) || me.spinning) {
       var spark = me.driftLevel >= 2 ? 0xff7b1c : me.driftLevel >= 1 ? 0xffb703 : 0x4dc9ff;
-      for (var spi = 0; spi < 3; spi++) {
+      for (var spi = 0; spi < 5; spi++) {
         puffSpark(backX - myPos.r.x * 0.95, myPos.y + 0.3, backZ - myPos.r.z * 0.95, spark);
         puffSpark(backX + myPos.r.x * 0.95, myPos.y + 0.3, backZ + myPos.r.z * 0.95, spark);
       }
@@ -3577,7 +3599,7 @@
       s.sp.position.x += s.vx * dt;
       s.sp.position.y += s.vy * dt;
       s.sp.position.z += s.vz * dt;
-      var sc = Math.min(s.spark ? 1.5 : 0.95, s.sp.scale.x + dt * (s.spark ? 2.4 : 0.9));
+      var sc = Math.min(s.spark ? 2.3 : 0.95, s.sp.scale.x + dt * (s.spark ? 2.4 : 0.9));
       s.sp.scale.set(sc, sc, 1);
       s.sp.material.opacity = s.spark ? Math.min(0.95, s.life * 2.4)
         : Math.min(0.3, s.life * 0.62);
