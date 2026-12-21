@@ -1888,7 +1888,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-direcao-reta-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-fim-no-jogo-20261220", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2418,8 +2418,7 @@ const server = Bun.serve({
         return json(krView(role, device, m ? m.id : ""));
       }
       if (path === "/api/kart/rematch") {
-        if (krActive(m) && m.rematchOf) tvBroadcast();
-        return json(krView(role, device, m ? m.id : ""));
+        if (krActive(m) && m.rematchOf) { tvBroadcast(); return json(krView(role, device, m ? m.id : "")); }
         if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
         if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
         krSaveChoice(role, body);
@@ -2430,6 +2429,7 @@ const server = Bun.serve({
         kartMatches[found.slot] = next;
         cgClaimSeat(next, role, device);
         krSave();
+        tvBroadcast();
         return json(krView(role, device, next.id));
       }
       if (path === "/api/kart/quit") {

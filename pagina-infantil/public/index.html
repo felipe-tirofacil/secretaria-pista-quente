@@ -499,6 +499,21 @@
   .kr-pick-card.sel::after{content:"✓";position:absolute;top:6px;right:6px;width:22px;height:22px;border-radius:50%;background:#ff5d8f;color:#fff;font-size:14px;font-weight:900;line-height:22px}
   .kr-pick-grid{gap:10px}
   .kr-lobby-btns{position:sticky;bottom:104px;z-index:5;background:rgba(255,255,255,.94);border-radius:24px;padding:10px;box-shadow:0 6px 24px rgba(51,36,77,.16);margin-bottom:118px}
+  .kr-finish{position:relative;overflow:hidden;background:linear-gradient(180deg,#fff7e6,#fff0f5 55%,#efe7ff)}
+  .kr-finish .kr-rank{max-width:520px;margin:14px auto 4px;display:grid;gap:8px}
+  .kr-rank-row{display:flex;align-items:center;gap:12px;background:#fff;border:3px solid #e6defc;border-radius:20px;padding:10px 16px;font-weight:900;color:#4a3a6b;font-size:19px;text-align:left}
+  .kr-rank-row.me{border-color:#2ec4a6;background:#e7f8ef;color:#14532d}
+  .kr-rank-row .medal{font-size:30px;line-height:1}
+  .kr-rank-row .who{flex:1;min-width:0}
+  .kr-rank-row .place{font-size:15px;color:#6f6390}
+  .kr-finish.anim .kr-trophy{animation:krPop .6s cubic-bezier(.2,1.6,.4,1) both}
+  .kr-finish.anim .kr-rank-row{animation:krRankIn .55s cubic-bezier(.2,1.4,.4,1) both}
+  @keyframes krPop{0%{transform:scale(.3) rotate(-8deg);opacity:0}100%{transform:scale(1) rotate(0);opacity:1}}
+  @keyframes krRankIn{0%{transform:translateY(26px) scale(.92);opacity:0}100%{transform:translateY(0) scale(1);opacity:1}}
+  .kr-finish .kr-again{max-width:640px;margin:0 auto}
+  .kr-finish .mode-btns{margin-bottom:14px}
+  .tv-rank{max-width:640px;margin:10px auto;display:grid;gap:8px}
+  .tv-rank-row{display:flex;gap:14px;align-items:center;background:rgba(255,255,255,.92);border-radius:18px;padding:10px 20px;font-weight:900;color:#33244d;font-size:30px;text-align:left}
   .kr-parent-avatar{text-align:left}
   .kr-parent-avatar h3{margin:0 0 4px;font-size:20px}
   .kr-pa-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
@@ -2551,7 +2566,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-direcao-reta-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-fim-no-jogo-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2562,8 +2577,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-direcao-reta-20261220");
-  await loadScript("/naval3d.js?v=tv-direcao-reta-20261220");
+  await loadScript("/kart3d.js?v=tv-fim-no-jogo-20261220");
+  await loadScript("/naval3d.js?v=tv-fim-no-jogo-20261220");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2753,7 +2768,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-direcao-reta-20261220</div>
+        <div class="tv-version">tv-fim-no-jogo-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -2810,7 +2825,9 @@ function tvRender() {
   krRaceMusicStop(); krEngineStop(); krDriftSoundStop();
   if (kart && kart.status === "finished" && kart.winner && tvWinSeen !== kart.id) { tvWinSeen = kart.id; if (tvSoundOn) sfx("kr-victory"); tvSpeak("🏆 " + (kart.winner === "child" ? child : parentCall()) + " ganhou a corrida!", "kart-win-" + kart.id); }
   const winnerText = kart && kart.status === "finished" && kart.winner
-    ? `<p class="tv-big">🏆 ${kart.winner === "child" ? esc(child) : parentCall()} ganhou a corrida! Revanche?</p>` : "";
+    ? `<p class="tv-big">🏆 ${kart.winner === "child" ? esc(child) : parentCall()} ganhou a corrida!</p>
+       <div class="tv-rank">${[...(kart.racers || [])].sort((a, b) => (a.place || 99) - (b.place || 99) || (b.progress || 0) - (a.progress || 0)).map((r, i) => `<div class="tv-rank-row"><span>${["🥇","🥈","🥉","🏁"][i] || "🏁"}</span><span>${r.emoji || "🏎️"} ${esc(r.name || "Piloto")}</span><span style="margin-left:auto">${i + 1}º lugar</span></div>`).join("")}</div>
+       <p class="tv-foot">🏎️ Escolham a pista e o personagem no celular para largar outra corrida, sem sair do jogo!</p>` : "";
   body.innerHTML = `${winnerText}
     <p class="tv-big">Código da sala</p>
     <div class="tv-code">${esc(tvCode)}</div>
@@ -3677,10 +3694,16 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-direcao-reta-20261220";
+  sc.src = "/kart3d.js?v=tv-fim-no-jogo-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
+}
+let krFinishSeenId = "";
+function krExitToSalinha() {
+  krStopRace(); krFinishSeenId = "";
+  salinhaGame = "kart"; krFreshEntry = true;
+  renderApp(); window.scrollTo({ top: 0 });
 }
 function krRender() {
   const el = $("#krArea");
@@ -3732,23 +3755,29 @@ function krRender() {
     const iWon = m.winner === role;
     const childWon = m.winner === "child";
     const winnerRacer = m.racers.find(r => r.id === m.winner);
+    const animate = krFinishSeenId !== m.id;
+    krFinishSeenId = m.id;
     const confetti = childWon ? `<div class="confetti">${Array.from({ length: 36 }, (_, i) =>
       `<i style="left:${(i * 37) % 100}%;background:${["#ff7a59","#ffc531","#2ec4a6","#3aa0ff","#ff5d8f","#9b5de5"][i % 6]};animation-delay:${(i % 12) * 0.28}s"></i>`).join("")}</div>` : "";
     const podium = [...m.racers].sort((a, b) => (a.place || 99) - (b.place || 99) || b.progress - a.progress)
-      .map((r, i) => `<div class="cg-step ${r.id === role ? "ok" : ""}">${["🥇","🥈","🥉","🏁"][i] || "🏁"} ${r.emoji} <b>${esc(r.name)}</b>${r.id === role ? " (você)" : ""}</div>`).join("");
-    el.innerHTML = `<div class="card center" style="position:relative;overflow:hidden">
+      .map((r, i) => `<div class="kr-rank-row ${r.id === role ? "me" : ""}" style="animation-delay:${0.25 + i * 0.22}s"><span class="medal">${["🥇","🥈","🥉","🏁"][i] || "🏁"}</span><span class="who">${r.emoji} ${esc(r.name)}${r.id === role ? " (você)" : ""}</span><span class="place">${i + 1}º lugar</span></div>`).join("");
+    el.innerHTML = `<div class="card center kr-finish ${animate ? "anim" : ""}">
       ${confetti}
-      <div style="font-size:64px;line-height:1">${m.finishReason === "quit" ? "🦉" : "🏆🎉"}</div>
+      <div class="kr-trophy" style="font-size:72px;line-height:1">${m.finishReason === "quit" ? "🦉" : "🏆🎉"}</div>
       <h2>${m.finishReason === "quit" ? krEventText()
         : iWon ? "Você ganhou a corrida! 🏆🎉"
         : childWon ? child + " ganhou a corrida! 🎉"
         : (winnerRacer ? winnerRacer.emoji + " " + esc(winnerRacer.name) + " ganhou desta vez!" : "Corrida terminada!")}</h2>
-      ${podium}
-      <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack()},'open')">🔁 Revanche!</button>
-      <p></p>
-      ${krLobbyButtons()}
-      <p></p>
-      <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+      <div class="kr-rank">${podium}</div>
+      <div class="kr-again">
+        <h3 style="margin:18px 0 2px">🏎️ Jogar outra vez, sem sair do jogo!</h3>
+        <p class="muted" style="font-weight:700;margin:4px 0">Troque o personagem e a pista aqui mesmo e largue outra corrida.</p>
+        ${krPickerHTML(true)}
+        <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack()},'open')">🔁 Revanche agora!</button>
+        <p></p>
+        ${krLobbyButtons().replace(krPickerHTML(true), "")}
+        <button class="btn big soft" onclick="krExitToSalinha()">🚪 Sair para a salinha</button>
+      </div>
     </div>${krScoreHTML()}`;
     return;
   }
