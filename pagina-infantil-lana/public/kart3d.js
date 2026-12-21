@@ -156,6 +156,23 @@
       f: fr.f, r: fr.r, bank: fr.bank,
     };
   }
+  // Mesmo tracado do minimapa da corrida, para a tela de selecao
+  // mostrar exatamente o desenho real de cada pista.
+  function trackOutline(trackId) {
+    if (!TRACK_SHAPE[trackId]) return null;
+    var keep = currentTrack;
+    currentTrack = trackId;
+    var pts = [];
+    for (var i = 0; i < 72; i++) { var c = centerAt(i / 72 * LAP); pts.push([c.x, c.z]); }
+    currentTrack = keep;
+    var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+    pts.forEach(function (p) { minX = Math.min(minX, p[0]); maxX = Math.max(maxX, p[0]); minY = Math.min(minY, p[1]); maxY = Math.max(maxY, p[1]); });
+    var sc = Math.min(84 / Math.max(1, maxX - minX), 64 / Math.max(1, maxY - minY));
+    var ox = 50 - (minX + maxX) / 2 * sc, oy = 40 - (minY + maxY) / 2 * sc;
+    return pts.map(function (p, i) {
+      return (i === 0 ? "M" : "L") + (ox + p[0] * sc).toFixed(1) + " " + (oy + p[1] * sc).toFixed(1);
+    }).join(" ") + " Z";
+  }
   function mapPoint(progress, lateral) {
     if (lateral) { var p = posAt(progress, lateral); return { x: p.x, z: p.z }; }
     var c = centerAt(progress);
@@ -2211,6 +2228,20 @@
       lam(0xffffff, { map: plateTex }));
     plate.position.set(0, 0.82, -1.52);
     body.add(plate);
+    // Adesivo proprio de cada boneco no bico do kart (emoji dele num
+    // selo redondo), para o kart nao ser igualzinho para todos.
+    var emblemTex = canvasTex(128, 128, function (ctx, w, h) {
+      ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(64, 64, 60, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "#" + color.getHexString(); ctx.lineWidth = 10;
+      ctx.beginPath(); ctx.arc(64, 64, 54, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = "64px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(racer.emoji || "🦉", 64, 70);
+    });
+    emblemTex.wrapS = emblemTex.wrapT = THREE.ClampToEdgeWrapping;
+    var emblem = new THREE.Mesh(new THREE.CircleGeometry(0.34, 20),
+      lam(0xffffff, { map: emblemTex, transparent: true }));
+    emblem.position.set(0, 0.78, 1.78); emblem.rotation.x = -0.35;
+    body.add(emblem);
     // Para-lamas sobre as rodas traseiras.
     [-1, 1].forEach(function (sd) {
       box(0.56, 0.14, 1.3, lam(color.getHex(), { flatShading: true }), sd * 0.98, 1.06, -0.92, 0.1);
@@ -3623,8 +3654,8 @@
         built.group.rotation.y = face ? 0.25 : 0.55;
         scene.add(built.group);
         var cam = new THREE.PerspectiveCamera(38, face ? 1 : 1.5, 0.1, 60);
-        if (face) { cam.position.set(0.7, 2.55, 3.4); cam.lookAt(0, 2.05, -0.2); }
-        else { cam.position.set(4.6, 3.1, 5.6); cam.lookAt(0, 1.05, 0); }
+        if (face) { cam.position.set(0.55, 2.45, 2.9); cam.lookAt(0, 2.0, -0.2); }
+        else { cam.position.set(3.7, 2.55, 4.6); cam.lookAt(0, 1.05, 0); }
         portraitRenderer.render(scene, cam);
         var url = portraitRenderer.domElement.toDataURL("image/png");
         portraitCache[key] = url;
@@ -3639,6 +3670,7 @@
     draw: draw,
     dispose: disposeView,
     mapPoint: mapPoint,
+    trackOutline: trackOutline,
     portrait: portrait,
     lap: LAP,
   };

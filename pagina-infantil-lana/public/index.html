@@ -913,6 +913,48 @@
   .kr-stage .kr-canvas,.kr-stage .kr-btn,.kr-controller,.kr-controller .kr-btn,.kr-controller .kr-pad-mid{touch-action:none}
   .cg-hand,.cg-hand .cg-card{touch-action:pan-x}
   body.kr-racing{overscroll-behavior:none}
+
+  /* Falhas vistas jogando (21/12/2026): HUD sem sobreposicao em pe e
+     deitado, selecao com Proximo visivel, recadinho acima da barra */
+  .notice-overlay{position:fixed;inset:0;z-index:220;display:flex;align-items:center;justify-content:center;padding:18px 18px calc(96px + env(safe-area-inset-bottom));background:rgba(20,16,48,.45);box-sizing:border-box}
+  .notice-card{background:#fff;border-radius:28px;padding:22px 20px 18px;max-width:430px;width:100%;max-height:calc(100dvh - 130px);overflow-y:auto;text-align:center;box-shadow:0 18px 44px rgba(0,0,0,.35);box-sizing:border-box}
+  .notice-owl{font-size:54px;line-height:1.1}
+  .notice-card p{font-weight:900;font-size:19px;line-height:1.45;color:#33244d;margin:10px 0 16px}
+  .notice-card .btn{width:100%;min-height:58px}
+  @media (orientation:portrait){.kr-stage{width:100dvh;height:100dvw;inset:auto;left:100dvw;top:0;transform:rotate(90deg);transform-origin:top left}}
+  .kr-hud{top:calc(8px + env(safe-area-inset-top));padding:0 196px 0 46px;flex-wrap:nowrap;z-index:34}
+  .kr-chip{transform:none;font-size:13px;padding:5px 9px}
+  .kr-chip.pos{margin-left:0;font-size:20px;padding:6px 13px}
+  .kr-fs{top:0;right:10px;height:44px;padding:0 16px;font-size:17px}
+  .kr-quit{flex:0 0 auto}
+  .kr-standings{top:calc(64px + env(safe-area-inset-top));left:10px;z-index:33}
+  .kr-banner{top:calc(64px + env(safe-area-inset-top));max-width:min(40%,460px);z-index:32}
+  .kr-bigtimer{top:calc(64px + env(safe-area-inset-top));right:12px;font-size:21px;z-index:33}
+  .kr-map{width:98px;height:74px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:27}
+  .kr-controls{z-index:35}
+  .kr-flow-nav{flex:0 0 auto;position:relative;z-index:6}
+  .kr-flow-body{min-height:0;overflow:hidden}
+  .kr-flow .kr-face .nm{display:block;font-size:9.5px;font-weight:900;line-height:1.1;white-space:normal;overflow-wrap:break-word;margin-top:2px}
+  .kr-flow .kr-preview .ok{display:none}
+  .kr-flow .kr-preview{min-height:168px;display:flex;flex-direction:column;align-items:center;justify-content:center}
+  .kr-flow .kr-preview .kart{max-width:460px;width:100%}
+  .kr-flow .kr-preview .kr-real{height:138px;max-width:460px}
+  .kr-confirm-page .kr-preview .kr-real{height:138px}
+  @media (orientation:portrait),(orientation:landscape) and (max-height:430px){
+    .kr-flow{padding-top:calc(6px + env(safe-area-inset-top));padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+    .kr-flow-head{min-height:34px}
+    .kr-flow-head h2{font-size:19px}
+    .kr-flow-btn{min-height:48px;padding:8px 20px;font-size:17px}
+    .kr-flow .kr-pick-card{padding:5px 3px 4px}
+    .kr-flow .kr-pick-card .em{font-size:22px}
+    .kr-flow .kr-pick-card svg{height:34px}
+    .kr-flow .kr-face .kr-real{width:42px;height:42px}
+    .kr-flow .kr-preview{min-height:132px}
+    .kr-flow .kr-preview .kr-real{height:96px}
+    .kr-confirm-page .kr-preview .kr-real{height:96px}
+    .kr-mode-cards .kr-pick-card{padding:10px 8px}
+    .kr-mode-cards .kr-pick-card .em{font-size:34px}
+  }
 </style>
   .lock-screen{text-align:center;padding:34px 18px 150px}
   .lock-screen .lock-owl{font-size:76px;line-height:1}
@@ -2824,7 +2866,7 @@ function tvJoinHTML() {
       <button class="btn soft" onclick="tvJoinFromPhone(true)">Entrar com código ${role === "parent" ? "sozinho" : "sozinha"}</button>
     </div>
     <p></p>
-    <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvEndFromPhone()">Encerrar partida</button>
+    
   </div>`;
 }
 // ----- Tela da televisão: sala, tela dividida e jogos públicos -----
@@ -2835,7 +2877,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-curvas-suaves-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-falhas-jogo-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2846,8 +2888,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-curvas-suaves-20261221");
-  await loadScript("/naval3d.js?v=tv-curvas-suaves-20261221");
+  await loadScript("/kart3d.js?v=tv-falhas-jogo-20261221");
+  await loadScript("/naval3d.js?v=tv-falhas-jogo-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3032,7 +3074,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-curvas-suaves-20261221</div>
+        <div class="tv-version">tv-falhas-jogo-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3971,7 +4013,7 @@ const KR_CCS = [
 ];
 function krMyCc() {
   const c = kr && kr.choices && kr.choices.cc;
-  return KR_CCS.some(x => x.id === c) ? c : "100";
+  return KR_CCS.some(x => x.id === c) ? c : "50";
 }
 function krMyLevel() {
   const l = kr && kr.choices && kr.choices.level;
@@ -4069,6 +4111,13 @@ function krFillPortraits() {
     KR3D.portrait(racer, img.dataset.krView, url => { if (url && img.isConnected) img.src = url; });
   });
 }
+function krFillTrackMaps() {
+  if (!window.KR3D || !KR3D.trackOutline) { krEnsure3D(); setTimeout(krFillTrackMaps, 350); return; }
+  document.querySelectorAll("path.kr-track-path").forEach(p => {
+    const d = KR3D.trackOutline(p.dataset.track);
+    if (d) p.setAttribute("d", d);
+  });
+}
 function krSelectStageHTML() {
   const mine = krMyCharacter();
   const chars = [...KR_CHARACTERS];
@@ -4076,12 +4125,12 @@ function krSelectStageHTML() {
   chars.push({ id: "pai", emoji: "👩", name: "Mamãe", color: "#3aa0ff" });
   const faces = chars.map((ch, ci) => `
     <button type="button" class="kr-face ${mine === ch.id ? "sel" : ""} ${krCharUnlocked(ci) ? "" : "locked"}" ${krCharUnlocked(ci) ? `onclick="krChoose('character','${ch.id}')"` : `onclick="toast('🔒 Chegue entre os 3 primeiros na Carreira para desbloquear!')"`} aria-pressed="${mine === ch.id}" title="${ch.name}" aria-label="${ch.name}">
-      ${krPortraitImg(ch, "face")}
+      ${krPortraitImg(ch, "face")}<span class="nm">${esc(ch.name)}</span>
     </button>`).join("");
   const me = krCharInfo(mine);
   const opp = kr && kr.match && kr.match.mode === "duo" ? kr.match.racers.find(r => (r.id === "child" || r.id === "parent") && r.id !== role) : null;
   const preview = (info, tag, p2, arrows) => `<div class="kr-preview ${p2 ? "p2" : ""}">
-      <span class="tag">${tag}</span><span class="ok">OK?</span>
+      <span class="tag">${tag}</span>
       <div class="kart" style="grid-column:1/-1">${krPortraitImg(info, "kart", arrows ? KR_KART_COLORS[krKartColorIdx] : (info.color || "#3aa0ff"))}</div>
       <div class="who">${esc(info.name)}</div>
       ${arrows ? `<div class="kr-kart-arrows"><button type="button" onclick="krCycleKartColor(-1)" aria-label="Cor do kart anterior">◀</button><span>trocar a cor do kart</span><button type="button" onclick="krCycleKartColor(1)" aria-label="Próxima cor do kart">▶</button></div>` : ""}
@@ -4170,7 +4219,7 @@ function krFlowGo(dir) {
 function krFlowExit() {
   const ctx = krFlow && krFlow.ctx;
   krFlow = null; sfx("close");
-  if (ctx === "rematch") { krRender(); return; }
+  if (ctx === "rematch") { krExitToSalinha(); return; }
   krExitFullscreen(); krRender(); window.scrollTo({ top: 0 });
 }
 function krFlowLaunch() {
@@ -4187,7 +4236,7 @@ function krFlowTrackCards() {
   return KR_TRACKS.map((t, ti) => `
     <button type="button" class="kr-pick-card ${track === t.id ? "sel" : ""} ${krTrackUnlocked(ti) ? "" : "locked"}" ${krFlow.ctx === "join" ? "disabled" : krTrackUnlocked(ti) ? `onclick="krChoose('track','${t.id}')"` : `onclick="toast('🔒 Pista trancada na Carreira. Chegue entre os 3 primeiros na pista anterior!')"`} aria-pressed="${track === t.id}">
       <span class="em">${krTrackUnlocked(ti) ? t.emoji : "🔒"}</span><span class="nm">${t.name}</span>
-      <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
+      <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path class="kr-track-path" data-track="${t.id}" d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path class="kr-track-path" data-track="${t.id}" d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
     </button>`).join("");
 }
 function krFlowHTML() {
@@ -4212,7 +4261,7 @@ function krFlowHTML() {
   else if (page === 2) body = krSelectStageHTML().replace(/<div class="kr-select-title">[^<]*<\/div>/, "");
   else if (page === 3) body = `<div class="kr-pick-grid tracks">${krFlowTrackCards()}</div>`;
   else body = `<div class="kr-confirm-page">
-      <div class="kr-preview"><span class="tag">VOCÊ</span><span class="ok">OK?</span>
+      <div class="kr-preview"><span class="tag">VOCÊ</span>
         <div class="kart" style="grid-column:1/-1">${krPortraitImg(me, "kart", KR_KART_COLORS[krKartColorIdx])}</div>
         <div class="who">${esc(me.name)}</div></div>
       <div class="kr-summary">
@@ -4222,7 +4271,7 @@ function krFlowHTML() {
         <div><span>Bichinhos</span><b>${(KR_LEVELS.find(x => x.id === level) || KR_LEVELS[0]).name}</b></div>
         <div><span>Modo</span><b>${mode === "carreira" ? "🏆 Carreira" : "🏎️ Livre"} · ${krFlow.play === "duo" || krFlow.ctx === "join" ? "a dois" : "sozinha"}</b></div>
       </div></div>`;
-  setTimeout(krFillPortraits, 30);
+  setTimeout(() => { krFillPortraits(); krFillTrackMaps(); }, 30);
   const last = idx === pages.length - 1;
   const launchLabel = krFlow.ctx === "join" ? "🏎️ Entrar na corrida" : krFlow.ctx === "rematch" ? "🔁 Largar revanche" : krFlow.play === "duo" ? "🏁 Chamar para correr" : "🏁 Largar corrida";
   return `<div class="kr-flow">
@@ -4289,7 +4338,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-curvas-suaves-20261221";
+  sc.src = "/kart3d.js?v=tv-falhas-jogo-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4607,6 +4656,7 @@ function krBindControls() {
       krUseItem(dir);
     });
     itemBtn.addEventListener("contextmenu", (e) => e.preventDefault());
+    itemBtn.addEventListener("click", (e) => { e.preventDefault(); krUseItem(dir); });
   }
   // Virar arrastando o dedo na pista, sem tirar os botões.
   const canvas = $("#krCanvas");
@@ -4653,14 +4703,21 @@ async function krUseItem(dir = "front") {
 }
 document.addEventListener("keydown", (e) => {
   if (!krSim || tab !== "salinha") return;
-  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift", x: "item", X: "item" };
+  if (e.target && /INPUT|TEXTAREA|SELECT/.test(e.target.tagName || "")) return;
+  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift",
+    a: "left", A: "left", d: "right", D: "right", w: "gas", W: "gas", s: "brake", S: "brake", c: "jump", C: "jump" };
   if (e.key === "x" || e.key === "X") { krUseItem("front"); return; }
   if (e.key === "z" || e.key === "Z") { krUseItem("back"); return; }
+  if (e.key === "Enter") {
+    const id = e.target && e.target.id;
+    krUseItem(id === "krItemBack" ? "back" : "front"); e.preventDefault(); return;
+  }
   if (map[e.key]) { krSim.kb[map[e.key]] = true; krHeldUpdate(map[e.key]); e.preventDefault(); }
 });
 document.addEventListener("keyup", (e) => {
   if (!krSim) return;
-  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift" };
+  const map = { ArrowLeft: "left", ArrowRight: "right", ArrowUp: "gas", ArrowDown: "brake", " ": "drift",
+    a: "left", A: "left", d: "right", D: "right", w: "gas", W: "gas", s: "brake", S: "brake", c: "jump", C: "jump" };
   if (map[e.key]) { krSim.kb[map[e.key]] = false; krHeldUpdate(map[e.key]); }
 });
 function krNow() { return Date.now() + ((kr && kr.serverNow) ? (kr.serverNow - kr._fetchedAt) : 0); }
@@ -4805,13 +4862,18 @@ function krStep(dt) {
   sim.x += curvePush * Math.max(0, sim.speed) * dt * (holding || sim.drifting ? 0.0022 : 0.0072) * (onIce ? 1.9 : 1);
   // No gelo, o deslize continua um pouquinho depois de virar.
   if (onIce && !spinning) sim.x += sim.steerSmooth * Math.max(0, sim.speed) * dt * 0.0035;
-  if (Math.abs(sim.x) > 2.02) {
-    sim.x = Math.sign(sim.x) * 2.02;
-    // Bateu na beirada: a frente volta a apontar para dentro da pista,
-    // sem ficar preso empurrando a parede.
-    if (Math.sign(sim.heading) === Math.sign(sim.x)) sim.heading = -Math.sign(sim.x) * 0.15;
+  // Guia empurra de volta: fora da pista so um pouquinho, nunca anda
+  // longe na area de fora nem fica parado encostado na guia.
+  const xLimit = branchNow ? 2.02 : (krBridge(sim.progress) ? 0.72 : 1.22);
+  if (Math.abs(sim.x) > xLimit) {
+    sim.x = Math.sign(sim.x) * xLimit;
+    if (Math.sign(sim.heading) === Math.sign(sim.x)) sim.heading = -Math.sign(sim.x) * 0.22;
     if (sim.speed > 10 && now - sim.bumpAt > 700) { sim.bumpAt = now; sfx("kr-bump"); }
-    sim.speed *= 0.96;
+    sim.speed *= 0.98;
+  }
+  if (!branchNow && Math.abs(sim.x) > 1.02 && !spinning) {
+    sim.x -= Math.sign(sim.x) * Math.min(Math.abs(sim.x) - 1.02, 0.85 * dt);
+    if (sim.gas && sim.speed < 8) sim.speed = Math.min(11, sim.speed + 18 * dt);
   }
   // Assistencia leve para crianca: sem virar e ja fora da pista,
   // puxa de mansinho de volta. Virando, quem manda e quem joga.
@@ -4921,7 +4983,7 @@ function krStepCpus(dt, now, serverNow) {
     cpu.x += krCurve(cpu.progress) * cpu.speed * dt * (cpuIce ? 0.0105 : 0.0055);
     const cpuBranch = krBranchZone(cpu.progress, cpu.x);
     if (cpuBranch) cpu.x = Math.max(cpuBranch.center - 0.38, Math.min(cpuBranch.center + 0.38, cpu.x));
-    cpu.x = Math.max(-2.0, Math.min(2.0, cpu.x));
+    cpu.x = Math.max(cpuBranch ? -2.0 : -1.15, Math.min(cpuBranch ? 2.0 : 1.15, cpu.x));
     const prev = cpu.progress;
     const cpuZone = krBranchZone(cpu.progress, cpu.x);
     cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt * (cpuZone ? (cpuZone.core ? cpuZone.boost : 1.12) : 1));
@@ -5260,8 +5322,23 @@ function krDrawMap(state) {
     ctx.strokeStyle = "#fff"; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(p.x, p.y, r, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
   };
-  for (const r of state.others) dot(r.progress, r.color, 7);
-  dot(state.me.progress, state.me.color, 10);
+  for (const r of state.others) dot(r.progress, r.color, 6);
+  // Jogador destacado: anel amarelo, setinha do rumo e rotulo VOCE.
+  const mp = pt(state.me.progress), ma = pt(state.me.progress + 14), mb = pt(state.me.progress - 14);
+  const ang = Math.atan2(ma.y - mb.y, ma.x - mb.x);
+  ctx.fillStyle = "#ffc531"; ctx.strokeStyle = "#5b3a00"; ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.arc(mp.x, mp.y, 13, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+  dot(state.me.progress, state.me.color, 8);
+  ctx.fillStyle = "#5b3a00";
+  ctx.beginPath();
+  ctx.moveTo(mp.x + Math.cos(ang) * 17, mp.y + Math.sin(ang) * 17);
+  ctx.lineTo(mp.x + Math.cos(ang + 2.5) * 9, mp.y + Math.sin(ang + 2.5) * 9);
+  ctx.lineTo(mp.x + Math.cos(ang - 2.5) * 9, mp.y + Math.sin(ang - 2.5) * 9);
+  ctx.closePath(); ctx.fill();
+  ctx.font = "900 11px sans-serif"; ctx.textAlign = "center";
+  ctx.lineWidth = 3; ctx.strokeStyle = "rgba(255,255,255,.95)";
+  const lx = Math.max(24, Math.min(W - 24, mp.x)), ly = Math.max(13, Math.min(H - 4, mp.y - 17));
+  ctx.strokeText("VOCÊ", lx, ly); ctx.fillText("VOCÊ", lx, ly);
 }
 function krDrawLoading(canvas) {
   // Enquanto o 3D carrega: ceu limpo e recado curto. Nunca a corrida
