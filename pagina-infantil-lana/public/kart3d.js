@@ -34,19 +34,19 @@
   // Formatos redesenhados e aprovados por Felipe em 21/12/2026.
   var currentTrack = "praia";
   var TRACK_SHAPE = {
-    praia:    { r: 156, a1: 28.5, f1: 2, p1: 0.6, a2: 12,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34], tension: 0.4, pts: [[-145,95],[-100,25],[-40,-50],[40,-85],[130,-72],[165,-28],[100,12],[25,52],[-50,88],[-112,108]] },
-    cidade:   { r: 147,  a1: 36, f1: 3, p1: 0.2, a2: 15, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30], tension: 0.08, pts: [[-150,95],[-150,-72],[-72,-72],[-72,8],[18,8],[18,-88],[112,-88],[112,95]] },
-    fazenda:  { r: 159, a1: 24, f1: 2, p1: 2.4, a2: 18, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45], tension: 0.35, pts: [[-152,82],[-82,82],[-18,8,0],[32,-58,7],[96,-86],[156,-36],[132,36],[58,72],[0,18,8],[-58,-44],[-126,-34],[-152,22]] },
-    floresta: { r: 150, a1: 31.5, f1: 3, p1: 1.5, a2: 13.5,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30], tension: 0.32, pts: [[-150,95],[-112,28],[-66,-38],[-22,42],[24,-72],[68,34],[112,-62],[160,-16],[122,68],[42,96],[-52,106]] },
-    neve:     { r: 153, a1: 27, f1: 2, p1: 1.2, a2: 16.5, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36], tension: 0.25, pts: [[-155,95],[-86,36],[-126,-24],[-46,-72],[-6,-6],[44,-82],[84,-12],[134,-56],[156,44],[72,96],[-42,106]] },
-    deserto:  { r: 162, a1: 33, f1: 3, p1: 2.8, a2: 10.5,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32], tension: 0.22, pts: [[-150,82],[-96,12],[-126,-64],[-46,-44],[14,-80],[84,-96],[124,-36],[166,14],[96,76],[0,96],[-86,106]] },
-    tesouro:  { r: 148.5,  a1: 30, f1: 2, p1: 0.1, a2: 19.5, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34], tension: 0.5, pts: [[-146,56],[-116,-44],[-36,-86],[44,-96],[124,-56],[160,24],[96,86],[0,106],[-96,96]] },
+    praia:    { r: 156, a1: 28.5, f1: 2, p1: 0.6, a2: 12,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34], tension: 0.5, pts: [[-150,62],[-108,92],[-38,88],[28,52],[88,8],[140,-28],[162,-78],[108,-102],[32,-92],[-38,-68],[-102,-82],[-152,-48],[-166,8]] },
+    cidade:   { r: 147,  a1: 36, f1: 3, p1: 0.2, a2: 15, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30], tension: 0.5, pts: [[-148,78],[-148,-28],[-126,-66],[-78,-66],[-62,-28],[-62,14],[-34,32],[34,32],[56,8],[56,-52],[78,-82],[132,-82],[154,-52],[154,66],[124,94],[-112,94]] },
+    fazenda:  { r: 159, a1: 24, f1: 2, p1: 2.4, a2: 18, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 2.6, elev: [[0.71, 8, 0.045]], yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45], tension: 0.5, pts: [[-152,78],[-88,82],[-30,34],[18,-30],[72,-72],[140,-72],[162,-22],[132,42],[72,74],[18,34],[-34,-18],[-92,-48],[-146,-28],[-160,28]] },
+    floresta: { r: 150, a1: 31.5, f1: 3, p1: 1.5, a2: 13.5,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30], tension: 0.5, pts: [[-155,70],[-110,100],[-45,82],[10,48],[58,66],[118,92],[158,48],[150,-18],[92,-52],[28,-34],[-28,-66],[-92,-48],[-148,-72],[-166,-8]] },
+    neve:     { r: 153, a1: 27, f1: 2, p1: 1.2, a2: 16.5, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36], tension: 0.5, pts: [[-155,58],[-108,94],[-50,64],[4,92],[58,58],[116,86],[156,36],[142,-36],[84,-68],[26,-42],[-34,-74],[-96,-52],[-152,-76],[-166,-6]] },
+    deserto:  { r: 162, a1: 33, f1: 3, p1: 2.8, a2: 10.5,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32], tension: 0.5, pts: [[-152,54],[-104,92],[-36,74],[28,92],[94,64],[148,76],[164,14],[120,-50],[54,-76],[-6,-48],[-64,-80],[-124,-56],[-158,-4]] },
+    tesouro:  { r: 148.5,  a1: 30, f1: 2, p1: 0.1, a2: 19.5, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34], tension: 0.5, pts: [[-148,44],[-118,-34],[-48,-80],[38,-94],[118,-60],[158,16],[100,82],[4,102],[-88,96],[-142,88]] },
     // Pistas novas (21/12/2026): ladeiras bem mais ingremes que as 7
     // primeiras (y1/y2 maiores = sobe e desce de verdade).
-    vulcao:   { r: 150, a1: 26, f1: 2, p1: 1.7, a2: 14,   f2: 5, p2: 0.6, squash: 0.83, baseY: 7.6, y1: 5.4, yf1: 2, yp1: 0.9, y2: 2.0,  yf2: 5, yp2: 2.1, curve: [2, 0.74, 5, 0.9, 0.38], tension: 0.42, pts: [[156,56],[92,96],[-28,106],[-140,72],[-166,-8],[-96,-80],[34,-96],[124,-56],[132,14],[66,56],[-34,62],[-96,26],[-82,-34],[-2,-62],[68,-36],[76,8],[22,32],[-28,16,6],[60,20,6],[140,34,3]] },
-    gelo:     { r: 152, a1: 32, f1: 3, p1: 2.2, a2: 13,   f2: 6, p2: 1.1, squash: 0.87, baseY: 5.6, y1: 4.0, yf1: 3, yp1: 1.6, y2: 1.6,  yf2: 6, yp2: 0.5, curve: [3, 0.82, 6, 1.2, 0.34], tension: 0.5, pts: [[-150,72],[-116,-34],[-32,-80],[68,-90],[154,-46],[142,44],[56,90],[-54,100],[-130,96]] },
-    dino:     { r: 158, a1: 25, f1: 2, p1: 0.4, a2: 19,   f2: 4, p2: 2.4, squash: 0.80, baseY: 6.2, y1: 4.8, yf1: 2, yp1: 2.8, y2: 1.9,  yf2: 4, yp2: 1.3, curve: [2, 0.64, 4, 1.7, 0.46], tension: 0.28, pts: [[-150,96],[-96,16],[-56,56],[-16,-56],[30,24],[74,-36],[124,-80],[156,34],[96,90],[0,106],[-90,106]] },
-    espaco:   { r: 146, a1: 34, f1: 3, p1: 1.0, a2: 15,   f2: 5, p2: 2.0, squash: 0.89, baseY: 9.0, y1: 3.9, yf1: 3, yp1: 0.2, y2: 2.1,  yf2: 7, yp2: 1.8, curve: [3, 0.78, 7, 0.5, 0.32], tension: 0.5, pts: [[-156,56],[-118,-18],[-52,-38],[-18,-78],[52,-88],[124,-48],[160,30],[98,84],[8,78],[-42,102],[-112,92]] },
+    vulcao:   { r: 150, a1: 26, f1: 2, p1: 1.7, a2: 14,   f2: 5, p2: 0.6, squash: 0.83, baseY: 7.6, y1: 3.4, elev: [[0.945, 9, 0.055]], yf1: 2, yp1: 0.9, y2: 2.0,  yf2: 5, yp2: 2.1, curve: [2, 0.74, 5, 0.9, 0.38], tension: 0.5, pts: [[-158,84],[-138,104],[-70,110],[30,108],[125,78],[162,12],[132,-62],[42,-100],[-70,-96],[-152,-48],[-158,18],[-96,48],[-20,54],[52,34],[82,-10],[48,-52],[-20,-56],[-60,-24],[-66,18],[-96,40],[-135,48],[-152,62]] },
+    gelo:     { r: 152, a1: 32, f1: 3, p1: 2.2, a2: 13,   f2: 6, p2: 1.1, squash: 0.87, baseY: 5.6, y1: 4.0, yf1: 3, yp1: 1.6, y2: 1.6,  yf2: 6, yp2: 0.5, curve: [3, 0.82, 6, 1.2, 0.34], tension: 0.5, pts: [[-150,68],[-114,-32],[-34,-78],[66,-88],[152,-44],[142,42],[58,90],[-52,100],[-128,94]] },
+    dino:     { r: 158, a1: 25, f1: 2, p1: 0.4, a2: 19,   f2: 4, p2: 2.4, squash: 0.80, baseY: 6.2, y1: 4.8, yf1: 2, yp1: 2.8, y2: 1.9,  yf2: 4, yp2: 1.3, curve: [2, 0.64, 4, 1.7, 0.46], tension: 0.5, pts: [[-152,76],[-104,100],[-42,72],[16,94],[74,62],[130,82],[158,24],[124,-46],[62,-70],[2,-42],[-56,-74],[-116,-54],[-158,-4]] },
+    espaco:   { r: 146, a1: 34, f1: 3, p1: 1.0, a2: 15,   f2: 5, p2: 2.0, squash: 0.89, baseY: 9.0, y1: 3.9, yf1: 3, yp1: 0.2, y2: 2.1,  yf2: 7, yp2: 1.8, curve: [3, 0.78, 7, 0.5, 0.32], tension: 0.5, pts: [[-154,52],[-116,-20],[-54,-36],[-20,-76],[50,-86],[122,-48],[158,28],[98,82],[10,76],[-40,100],[-110,90]] },
   };
   function shape() { return TRACK_SHAPE[currentTrack] || TRACK_SHAPE.praia; }
   // Linha central da pista: volta fechada com curvas variadas e sobe e
@@ -58,17 +58,20 @@
   var splineCache = {};
   function splineSamples() {
     if (splineCache[currentTrack]) return splineCache[currentTrack];
-    var sh = shape(), pts = sh.pts, n = pts.length, ten = sh.tension != null ? sh.tension : 0.5;
+    var sh = shape(), pts = sh.pts, n = pts.length;
+    // Curva B-spline cubica fechada: arredonda toda quina (inclusive
+    // os cantos dos quarteiroes da cidade) sem criar laco nem dobra
+    // na fita da pista, mesmo com trechos de tamanhos diferentes.
     var raw = [];
     for (var i = 0; i < n; i++) {
       var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
       for (var j = 0; j < 40; j++) {
         var u = j / 40, u2 = u * u, u3 = u2 * u;
+        var w0 = (1 - u) * (1 - u) * (1 - u), w1 = 3 * u3 - 6 * u2 + 4;
+        var w2 = -3 * u3 + 3 * u2 + 3 * u + 1, w3 = u3;
         var pt = [0, 0, 0];
         for (var k = 0; k < 3; k++) {
-          var a = p0[k] || 0, b = p1[k] || 0, c = p2[k] || 0, d = p3[k] || 0;
-          pt[k] = b + ten * (c - a) * u + (3 * (c - b) - 2 * ten * (c - a) - ten * (d - b)) * u2 +
-            (2 * (b - c) + ten * (c - a) + ten * (d - b)) * u3;
+          pt[k] = (w0 * (p0[k] || 0) + w1 * (p1[k] || 0) + w2 * (p2[k] || 0) + w3 * (p3[k] || 0)) / 6;
         }
         raw.push(pt);
       }
@@ -78,7 +81,9 @@
       var RA = raw[r], RB = raw[(r + 1) % raw.length];
       total0 += Math.hypot(RB[0] - RA[0], RB[1] - RA[1]);
     }
-    var scaleF = Math.sqrt(880 / (total0 || 880));
+    // Escala suave: nao encolhe pista longa (espiral) a ponto de os
+    // trechos vizinhos se encostarem, nem estica pista curta.
+    var scaleF = Math.max(0.92, Math.min(1.08, 880 / (total0 || 880)));
     raw.forEach(function (pt) { pt[0] *= scaleF; pt[1] *= scaleF; });
     var cum = [0];
     for (var q = 1; q <= raw.length; q++) {
@@ -97,8 +102,15 @@
     var A = sp.raw[lo % sp.raw.length], B = sp.raw[(lo + 1) % sp.raw.length];
     var seg = sp.cum[lo + 1] - sp.cum[lo] || 1, u = (target - sp.cum[lo]) / seg;
     var t = frac(s) * Math.PI * 2;
-    var y = sh.baseY + sh.y1 * Math.sin(sh.yf1 * t + sh.yp1) + sh.y2 * Math.sin(sh.yf2 * t + sh.yp2) +
+    var y = sh.baseY + sh.y1 * Math.sin(sh.yf1 * t + sh.yp1) + sh.y2 * 0.6 * Math.sin(sh.yf2 * t + sh.yp2) +
       (A[2] || 0) + ((B[2] || 0) - (A[2] || 0)) * u;
+    // Ponte de verdade nos cruzamentos (laco da fazenda, saida da
+    // espiral do vulcao): um trecho sobe e passa POR CIMA do outro,
+    // com rampa suave, nunca por baixo nem no mesmo nivel.
+    if (sh.elev) sh.elev.forEach(function (e) {
+      var dd = Math.abs(frac(s) - e[0]); dd = Math.min(dd, 1 - dd);
+      y += e[1] * Math.exp(-(dd * dd) / (e[2] * e[2]));
+    });
     if (onBridge(s)) y += 1.6 * Math.sin((frac(s) - 0.38) / 0.09 * Math.PI);
     return { x: A[0] + (B[0] - A[0]) * u, y: y, z: A[1] + (B[1] - A[1]) * u };
   }
@@ -111,12 +123,12 @@
     var rl = Math.hypot(rx, rz) || 1;
     rx /= rl; rz /= rl;
     // Inclinacao lateral conforme a curva real do tracado.
-    var a2 = centerAt(s - 9), b2 = centerAt(s + 9);
+    var a2 = centerAt(s - 14), b2 = centerAt(s + 14);
     var h1 = Math.atan2(c.z - a2.z, c.x - a2.x), h2 = Math.atan2(b2.z - c.z, b2.x - c.x);
     var dh = h2 - h1;
     while (dh > Math.PI) dh -= Math.PI * 2;
     while (dh < -Math.PI) dh += Math.PI * 2;
-    var bank = Math.max(-0.17, Math.min(0.17, dh * 0.55));
+    var bank = Math.max(-0.11, Math.min(0.11, dh * 0.38));
     return { c: c, f: { x: fx, y: fy, z: fz }, r: { x: rx, z: rz }, bank: bank };
   }
   // Posição no mundo de quem está no progresso s, deslocado lateral
@@ -148,6 +160,19 @@
     if (lateral) { var p = posAt(progress, lateral); return { x: p.x, z: p.z }; }
     var c = centerAt(progress);
     return { x: c.x, z: c.z };
+  }
+  // O cenario nao pode nascer em cima de outro trecho da pista
+  // (trechos vizinhos do laco, da espiral e dos quarteiroes).
+  function clearOfTrack(x, z, sNear, margin) {
+    var sp = splineSamples(), raw = sp.raw, total = sp.total;
+    var near = frac(sNear) * total;
+    for (var i = 0; i < raw.length; i += 3) {
+      var arc = Math.abs(sp.cum[i] - near); arc = Math.min(arc, total - arc);
+      if (arc < 80) continue;
+      var dx = raw[i][0] - x, dz = raw[i][1] - z;
+      if (dx * dx + dz * dz < margin * margin) return false;
+    }
+    return true;
   }
 
   var THREE = null, loading = null;
@@ -186,7 +211,7 @@
   // a partir do centro, seguindo a largura da ponte quando pedido).
   function ribbon(latA, latB, opts) {
     opts = opts || {};
-    var step = opts.step || 3;
+    var step = opts.step || 2;
     var s0 = opts.s0 || 0, s1 = opts.s1 != null ? opts.s1 : LAP;
     var closed = s1 - s0 >= LAP - 0.01;
     var n = Math.max(2, Math.round((s1 - s0) / step));
@@ -579,8 +604,8 @@
         followBridge: true, uvScale: 6, yOff: 0.015,
         material: lam(0xffffff, { map: zebraTex }),
       }));
-      var sA = side < 0 ? -(ROAD_HALF + 13) : ROAD_HALF + 1.6;
-      var sB = side < 0 ? -(ROAD_HALF + 1.6) : ROAD_HALF + 13;
+      var sA = side < 0 ? -(ROAD_HALF + 9) : ROAD_HALF + 1.6;
+      var sB = side < 0 ? -(ROAD_HALF + 1.6) : ROAD_HALF + 9;
       scene.add(ribbon(sA, sB, {
         followBridge: true, uvScale: 8, dropToGround: true,
         material: lam(TH.shoulder, { map: sandTex }),
@@ -656,6 +681,18 @@
     }
     addInstances(scene, pillarGeo, lam(0x7c4f2e), pillars);
 
+    // Pilares sob a ponte dos cruzamentos (fazenda e vulcao).
+    if (shape().elev) shape().elev.forEach(function (e) {
+      [-20, 20].forEach(function (ds) {
+        [-0.55, 0.55].forEach(function (lat) {
+          var pp2 = posAt(LAP * e[0] + ds, lat);
+          var hgt = Math.max(2, pp2.y - GROUND_Y);
+          var pil = new THREE.Mesh(new THREE.CylinderGeometry(0.7, 0.9, hgt, 8), lam(TH.rail));
+          pil.position.set(pp2.x, pp2.y - hgt / 2 - 0.2, pp2.z);
+          scene.add(pil);
+        });
+      });
+    });
     buildSecrets(scene, track || "praia");
     var extra = track === "praia" || !track
       ? buildScenery(scene, rnd)
@@ -826,7 +863,12 @@
     function spot(i2, total, latMin, latMax) {
       var sv = (i2 / total) * LAP + rnd() * 7;
       var sd = i2 % 2 ? 1 : -1;
-      return { s: sv, side: sd, p: posAt(sv, sd * (latMin + rnd() * (latMax - latMin))) };
+      for (var tryN = 0; tryN < 9; tryN++) {
+        var p = posAt(sv, sd * (latMin + rnd() * (latMax - latMin)));
+        if (clearOfTrack(p.x, p.z, sv, ROAD_HALF + 9)) return { s: sv, side: sd, p: p, ok: true };
+        sv += 23; sd = -sd;
+      }
+      return { s: sv, side: sd, p: posAt(sv, sd * latMax), ok: false };
     }
     if (track === "cidade") {
       // Estrelas no céu.
@@ -858,6 +900,7 @@
       var roofMat = lam(0x232a45, { flatShading: true });
       for (i = 0; i < 64; i++) {
         var sp = spot(i, 64, 1.85, 3.1);
+        if (!sp.ok) continue;
         if (onBridge(sp.s) && Math.abs(sp.side) < 2) continue;
         var bw = 9 + rnd() * 8, bh = 13 + rnd() * 24, bd = 9 + rnd() * 7;
         var bld = new THREE.Mesh(new THREE.BoxGeometry(bw, bh, bd),
@@ -895,6 +938,7 @@
         ["BRINQUEDOS", "#9b5de5"], ["DOCES", "#ff8a3d"], ["FLORES", "#ff5d8f"]];
       for (i = 0; i < 12; i++) {
         var ssp = spot(i, 12, 1.55, 1.8);
+        if (!ssp.ok) continue;
         var shop = new THREE.Group();
         var sbox = new THREE.Mesh(new THREE.BoxGeometry(8.5, 5.2, 6),
           lam([0x4a4470, 0x5a4a6a, 0x3a5a72][i % 3], { flatShading: true }));
@@ -3138,7 +3182,7 @@
     built.group.quaternion.setFromRotationMatrix(m4);
     // Inclina nas curvas, derrapa de lado, roda quando escorrega.
     var steer = opts.steer || 0;
-    var roll = -steer * 0.1 - p.bank * 1.15;
+    var roll = -steer * 0.1 - p.bank * 0.8;
     // Derrapada de verdade: a frente aponta para dentro da curva e a
     // traseira escorrega para fora (slip), o kart andando de lado.
     // Sem derrapar, yaw do corpo é zero: kart alinhado com a pista,
@@ -3517,9 +3561,10 @@
     var isTv = v.quality === "tv";
     var camDist = isTv ? 7.4 : 8.7, camH = isTv ? 3.0 : 3.45;
     var lat = isTv ? 0.45 : 0.65; // camera nao cancela a direcao: virar aparece na tela
+    var camFloor = Math.max(centerAt(me.progress - camDist).y, centerAt(me.progress).y) + 2.7;
     var desired = new THREE.Vector3(
       myPos.x - f.x * camDist - myPos.r.x * me.x * lat,
-      myPos.y + camH,
+      Math.max(myPos.y + camH, camFloor),
       myPos.z - f.z * camDist - myPos.r.z * me.x * lat);
     var target = new THREE.Vector3(
       myPos.x + f.x * 14.5 + myPos.r.x * ((me.steer || 0) * 2.0 + (isTv ? me.x * 0.9 : 0)),
@@ -3541,7 +3586,7 @@
     v.camera.position.copy(v.camPos);
     v.camera.position.y += shake;
     v.camera.lookAt(v.camTarget);
-    v.camera.rotateZ(-(me.steer || 0) * 0.028 - myPos.bank * 0.32);
+    v.camera.rotateZ(-(me.steer || 0) * 0.028 - myPos.bank * 0.2);
     var targetFov = me.turbo ? 74 : 67;
     if (Math.abs(v.fov - targetFov) > 0.05) {
       v.fov += (targetFov - v.fov) * Math.min(1, dt * 5);
