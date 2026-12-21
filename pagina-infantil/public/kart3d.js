@@ -2211,97 +2211,267 @@
     return sp;
   }
 
-  function buildItemBox() {
-    var g = new THREE.Group();
-    var cube = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.25, 1.25),
-      lam(0xffc531, { transparent: true, opacity: 0.82, emissive: 0x8a5a00, flatShading: true }));
-    g.add(cube);
-    var qTex = canvasTex(128, 128, function (ctx, w, h) {
-      ctx.clearRect(0, 0, w, h);
-      ctx.fillStyle = "#ffffff";
-      ctx.font = "900 92px sans-serif";
-      ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText("?", w / 2, h / 2 + 4);
-    });
-    qTex.wrapS = qTex.wrapT = THREE.ClampToEdgeWrapping;
-    [0, Math.PI / 2, Math.PI, -Math.PI / 2].forEach(function (ry) {
-      var face = new THREE.Mesh(new THREE.PlaneGeometry(1.1, 1.1),
-        new THREE.MeshBasicMaterial({ map: qTex, transparent: true, side: THREE.DoubleSide }));
-      face.position.set(Math.sin(ry) * 0.64, 0, Math.cos(ry) * 0.64);
-      face.rotation.y = ry;
-      g.add(face);
-    });
-    var glowTex = canvasTex(128, 128, function (ctx) {
+  // Itens caprichados (20/12/2026, pedido de Felipe): banana curva de
+  // verdade, casquinha lisa com pintinhas, estrela e raio recortados
+  // com relevo, foguete com chama e caixinha colorida — formas curvas,
+  // brilho e sombra, sem bloco. Arte nossa.
+  function shiny(color, opts) {
+    var o = { color: color, shininess: 75, specular: 0x888888 };
+    if (opts) for (var k in opts) o[k] = opts[k];
+    return new THREE.MeshPhongMaterial(o);
+  }
+  function blobShadow(r, opacity) {
+    var m = new THREE.Mesh(new THREE.CircleGeometry(r, 24),
+      new THREE.MeshBasicMaterial({ color: 0x10233f, transparent: true,
+        opacity: opacity == null ? 0.3 : opacity, depthWrite: false }));
+    m.rotation.x = -Math.PI / 2;
+    m.position.y = 0.03;
+    m.scale.set(1, 0.72, 1);
+    return m;
+  }
+  function glowSprite(rgba, size) {
+    var tex = canvasTex(128, 128, function (ctx) {
       var gr = ctx.createRadialGradient(64, 64, 6, 64, 64, 62);
-      gr.addColorStop(0, "rgba(255,226,120,.85)");
-      gr.addColorStop(1, "rgba(255,197,49,0)");
+      gr.addColorStop(0, rgba);
+      gr.addColorStop(1, "rgba(255,255,255,0)");
       ctx.fillStyle = gr; ctx.fillRect(0, 0, 128, 128);
     });
-    glowTex.wrapS = glowTex.wrapT = THREE.ClampToEdgeWrapping;
-    var glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: glowTex, transparent: true, depthWrite: false }));
-    glow.scale.set(3.4, 3.4, 1);
-    g.add(glow);
+    tex.wrapS = tex.wrapT = THREE.ClampToEdgeWrapping;
+    var sp = new THREE.Sprite(new THREE.SpriteMaterial({
+      map: tex, transparent: true, depthWrite: false }));
+    sp.scale.set(size, size, 1);
+    return sp;
+  }
+  function tubeAlong(points, radius, material, segments) {
+    var curve = new THREE.CatmullRomCurve3(points.map(function (p) {
+      return new THREE.Vector3(p[0], p[1], p[2]);
+    }));
+    return new THREE.Mesh(
+      new THREE.TubeGeometry(curve, segments || 20, radius, 12, false), material);
+  }
+
+  function buildItemBox() {
+    var g = new THREE.Group();
+    var faceTex = canvasTex(256, 256, function (ctx, w, h) {
+      var gr = ctx.createLinearGradient(0, 0, w, h);
+      gr.addColorStop(0, "#ffe259"); gr.addColorStop(0.45, "#ffa751");
+      gr.addColorStop(0.75, "#ff5d8f"); gr.addColorStop(1, "#7c4dff");
+      ctx.fillStyle = gr; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(255,255,255,.28)";
+      ctx.beginPath(); ctx.ellipse(70, 52, 88, 34, -0.5, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = "rgba(255,255,255,.95)"; ctx.lineWidth = 14;
+      ctx.strokeRect(10, 10, w - 20, h - 20);
+      ctx.font = "900 168px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.lineWidth = 20; ctx.strokeStyle = "#5a32c4";
+      ctx.strokeText("?", w / 2, h / 2 + 8);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText("?", w / 2, h / 2 + 8);
+    });
+    var cube = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.3, 1.3),
+      shiny(0xffffff, { map: faceTex, transparent: true, opacity: 0.96,
+        emissive: 0x553300 }));
+    var edges = new THREE.LineSegments(new THREE.EdgesGeometry(cube.geometry),
+      new THREE.LineBasicMaterial({ color: 0xffffff }));
+    cube.add(edges);
+    var band = new THREE.Mesh(new THREE.TorusGeometry(0.94, 0.055, 10, 40),
+      shiny(0xffd93b, { emissive: 0x775500 }));
+    band.rotation.x = Math.PI / 2;
+    cube.add(band);
+    g.add(cube);
+    g.add(glowSprite("rgba(255,214,90,.8)", 3.6));
+    var boxShadow = blobShadow(0.95, 0.22);
+    boxShadow.position.y = -1.16;
+    g.add(boxShadow);
     return { group: g, cube: cube };
   }
 
-  function buildBanana() {
+  function buildBanana(withShadow) {
     var g = new THREE.Group();
-    for (var i = -1; i <= 1; i++) {
-      var peel = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.85, 8),
-        lam(0xffd93b, { flatShading: true }));
-      peel.position.set(i * 0.22, 0.32, 0);
-      peel.rotation.z = i * 0.65;
-      peel.rotation.x = i === 0 ? 0.25 : -0.1;
-      g.add(peel);
+    var peelMat = shiny(0xffc61a);
+    var innerMat = shiny(0xfff3b0);
+    var fruitMat = shiny(0xffd93b);
+    // Quatro cascas curvas abertas, como banana descascada na pista.
+    for (var i = 0; i < 4; i++) {
+      var a = i * Math.PI / 2 + 0.45;
+      var dx = Math.cos(a), dz = Math.sin(a);
+      var strip = tubeAlong([
+        [0, 0.1, 0], [dx * 0.3, 0.4, dz * 0.3],
+        [dx * 0.58, 0.46, dz * 0.58], [dx * 0.82, 0.24, dz * 0.82],
+      ], 0.115, peelMat);
+      strip.scale.y = 0.78;
+      g.add(strip);
+      var inner = tubeAlong([
+        [dx * 0.08, 0.2, dz * 0.08], [dx * 0.34, 0.46, dz * 0.34],
+        [dx * 0.6, 0.5, dz * 0.6], [dx * 0.8, 0.3, dz * 0.8],
+      ], 0.055, innerMat);
+      inner.scale.y = 0.78;
+      g.add(inner);
+      var tip = new THREE.Mesh(new THREE.SphereGeometry(0.07, 10, 8),
+        shiny(0x8a5a2b));
+      tip.position.set(dx * 0.84, 0.2, dz * 0.84);
+      g.add(tip);
     }
-    var center = new THREE.Mesh(new THREE.SphereGeometry(0.2, 10, 8), lam(0xffe66d));
-    center.position.y = 0.14;
-    g.add(center);
-    var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.09, 0.34, 7), lam(0x7c4f2e));
-    stem.position.y = 0.42; stem.rotation.z = 0.3;
+    // A fruta curva no meio, com risquinho claro e pontinha marrom.
+    var fruit = tubeAlong([
+      [-0.05, 0.12, 0], [0.02, 0.46, 0.02],
+      [0.18, 0.74, 0.04], [0.42, 0.9, 0.04],
+    ], 0.155, fruitMat, 24);
+    g.add(fruit);
+    var stripe = tubeAlong([
+      [-0.02, 0.2, 0.13], [0.06, 0.5, 0.15],
+      [0.22, 0.76, 0.16], [0.42, 0.9, 0.14],
+    ], 0.045, innerMat, 24);
+    g.add(stripe);
+    var fruitTip = new THREE.Mesh(new THREE.SphereGeometry(0.085, 10, 8),
+      shiny(0x6b4423));
+    fruitTip.position.set(0.46, 0.92, 0.04);
+    g.add(fruitTip);
+    var stem = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.085, 0.34, 10),
+      shiny(0x7a9a3d));
+    stem.position.set(-0.12, 0.2, 0);
+    stem.rotation.z = 0.55;
     g.add(stem);
-    g.scale.setScalar(1.55);
+    if (withShadow) g.add(blobShadow(0.85));
+    g.scale.setScalar(1.3);
     return g;
   }
 
-  function buildHeldItem(kind) {
+  function starShape(R, r) {
+    var shape = new THREE.Shape();
+    for (var i = 0; i < 10; i++) {
+      var rad = i % 2 === 0 ? R : r;
+      var a = Math.PI / 2 + i * Math.PI / 5;
+      var x = Math.cos(a) * rad, y = Math.sin(a) * rad;
+      if (i === 0) shape.moveTo(x, y); else shape.lineTo(x, y);
+    }
+    shape.closePath();
+    return shape;
+  }
+  function extruded(shape, depth, material) {
+    var geo = new THREE.ExtrudeGeometry(shape, {
+      depth: depth, bevelEnabled: true, bevelThickness: 0.05,
+      bevelSize: 0.045, bevelSegments: 3, curveSegments: 8 });
+    geo.translate(0, 0, -depth / 2);
+    return new THREE.Mesh(geo, material);
+  }
+
+  function buildHeldItem(kind, withShadow) {
     var g = new THREE.Group();
     if (kind === "banana") {
-      var b = buildBanana();
+      var b = buildBanana(false);
       b.scale.setScalar(0.95);
+      b.position.y = -0.35;
       g.add(b);
     } else if (kind === "casquinha") {
-      var shell = new THREE.Mesh(new THREE.SphereGeometry(0.42, 14, 10),
-        lam(0x3aa0ff, { flatShading: true }));
-      shell.scale.set(1, 0.72, 1.15);
-      g.add(shell);
-      var rim = new THREE.Mesh(new THREE.TorusGeometry(0.4, 0.09, 8, 16), lam(0xffffff));
+      var dome = new THREE.Mesh(new THREE.SphereGeometry(0.47, 28, 20),
+        shiny(0x2f9df4));
+      dome.scale.set(1, 0.8, 1.12);
+      dome.position.y = 0.08;
+      g.add(dome);
+      var belly = new THREE.Mesh(new THREE.SphereGeometry(0.42, 24, 16),
+        shiny(0xffffff));
+      belly.scale.set(0.92, 0.5, 1.02);
+      belly.position.y = -0.14;
+      g.add(belly);
+      var rim = new THREE.Mesh(new THREE.TorusGeometry(0.43, 0.075, 12, 32),
+        shiny(0xffffff));
       rim.rotation.x = Math.PI / 2;
-      rim.position.y = -0.18;
+      rim.scale.set(1, 1.12, 1);
+      rim.position.y = -0.16;
       g.add(rim);
-      var tip = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.4, 10), lam(0xffffff));
-      tip.position.y = 0.38;
-      g.add(tip);
+      // Pintinhas brancas lisas sobre a casquinha.
+      [[0.24, 0.34, 0.3], [-0.28, 0.3, 0.26], [0.02, 0.44, -0.28],
+       [-0.34, 0.18, -0.24], [0.36, 0.16, -0.2]].forEach(function (p) {
+        var spot = new THREE.Mesh(new THREE.SphereGeometry(0.11, 14, 10),
+          shiny(0xffffff));
+        spot.scale.set(1, 0.45, 1);
+        spot.position.set(p[0], p[1], p[2]);
+        g.add(spot);
+      });
+      var knob = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12),
+        shiny(0xffffff));
+      knob.position.y = 0.48;
+      g.add(knob);
+      if (withShadow) { var sh = blobShadow(0.62); sh.position.y = -0.5; g.add(sh); }
     } else if (kind === "estrela") {
-      var star = new THREE.Mesh(new THREE.OctahedronGeometry(0.48),
-        lam(0xffd93b, { emissive: 0x997700, flatShading: true }));
-      star.scale.set(1, 1.25, 0.45);
+      var star = extruded(starShape(0.56, 0.27), 0.2,
+        shiny(0xffc61a, { emissive: 0x8a5f00 }));
       g.add(star);
+      var face = extruded(starShape(0.4, 0.2), 0.06,
+        shiny(0xffe66d, { emissive: 0x997700 }));
+      face.position.z = 0.13;
+      g.add(face);
+      [-0.13, 0.13].forEach(function (x) {
+        var eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8),
+          shiny(0x33244d));
+        eye.position.set(x, 0.05, 0.24);
+        g.add(eye);
+      });
+      var smile = new THREE.Mesh(
+        new THREE.TorusGeometry(0.11, 0.022, 8, 20, Math.PI),
+        shiny(0x33244d));
+      smile.rotation.z = Math.PI;
+      smile.position.set(0, -0.04, 0.24);
+      g.add(smile);
+      g.add(glowSprite("rgba(255,220,90,.85)", 2.1));
     } else if (kind === "turbo") {
-      var rocket = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.3, 0.85, 12),
-        lam(0xef476f, { flatShading: true }));
-      rocket.rotation.x = Math.PI / 2;
-      g.add(rocket);
-      var nose = new THREE.Mesh(new THREE.ConeGeometry(0.24, 0.45, 12), lam(0xffffff));
-      nose.rotation.x = Math.PI / 2;
-      nose.position.z = 0.62;
+      var body = new THREE.Mesh(new THREE.CylinderGeometry(0.25, 0.3, 0.82, 24),
+        shiny(0xef476f));
+      body.rotation.x = Math.PI / 2;
+      g.add(body);
+      var nose = new THREE.Mesh(new THREE.SphereGeometry(0.25, 24, 16),
+        shiny(0xffffff));
+      nose.scale.set(1, 1, 1.7);
+      nose.position.z = 0.5;
       g.add(nose);
+      var bandR = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.045, 10, 28),
+        shiny(0xffd93b, { emissive: 0x775500 }));
+      bandR.position.z = -0.28;
+      g.add(bandR);
+      var win = new THREE.Mesh(new THREE.SphereGeometry(0.13, 18, 12),
+        shiny(0x8fd8ff, { emissive: 0x225577 }));
+      win.scale.set(1, 1, 0.45);
+      win.position.set(0, 0.14, 0.3);
+      g.add(win);
+      for (var fi = 0; fi < 3; fi++) {
+        var fa = fi * Math.PI * 2 / 3 + 0.5;
+        var fin = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.44, 12),
+          shiny(0x7c4dff));
+        fin.scale.set(1, 1, 0.4);
+        fin.position.set(Math.cos(fa) * 0.3, Math.sin(fa) * 0.3, -0.42);
+        fin.rotation.z = fa - Math.PI / 2;
+        g.add(fin);
+      }
+      var flame = new THREE.Mesh(new THREE.ConeGeometry(0.2, 0.62, 18),
+        shiny(0xff7b1c, { emissive: 0xaa4400, transparent: true, opacity: 0.92 }));
+      flame.rotation.x = -Math.PI / 2;
+      flame.position.z = -0.72;
+      g.add(flame);
+      var flameIn = new THREE.Mesh(new THREE.ConeGeometry(0.11, 0.42, 14),
+        shiny(0xffe66d, { emissive: 0xaa8800, transparent: true, opacity: 0.95 }));
+      flameIn.rotation.x = -Math.PI / 2;
+      flameIn.position.z = -0.66;
+      g.add(flameIn);
+      g.add(glowSprite("rgba(255,150,70,.55)", 1.7));
     } else if (kind === "raio") {
-      var bolt = new THREE.Mesh(new THREE.ConeGeometry(0.3, 1.0, 4),
-        lam(0xffe66d, { emissive: 0xaa8800, flatShading: true }));
-      bolt.rotation.z = 0.4;
+      var boltShape = new THREE.Shape();
+      boltShape.moveTo(0.16, 0.62);
+      boltShape.lineTo(-0.3, -0.02);
+      boltShape.lineTo(-0.02, -0.02);
+      boltShape.lineTo(-0.18, -0.62);
+      boltShape.lineTo(0.34, 0.1);
+      boltShape.lineTo(0.04, 0.1);
+      boltShape.closePath();
+      var back = extruded(boltShape, 0.1,
+        shiny(0xff7b1c, { emissive: 0x883300 }));
+      back.scale.set(1.18, 1.12, 1);
+      back.position.z = -0.05;
+      g.add(back);
+      var bolt = extruded(boltShape, 0.16,
+        shiny(0xffe14d, { emissive: 0xa37c00 }));
       g.add(bolt);
+      g.add(glowSprite("rgba(255,230,110,.8)", 1.9));
     }
     return g;
   }
@@ -2369,7 +2539,7 @@
       view.boxes.push(row);
     }
     // Casquinha lançada, girando pela pista.
-    view.shell = buildHeldItem("casquinha");
+    view.shell = buildHeldItem("casquinha", true);
     view.shell.visible = false;
     view.shell.scale.setScalar(1.5);
     scene.add(view.shell);
@@ -2378,7 +2548,7 @@
     view.flyBanana.visible = false;
     scene.add(view.flyBanana);
     for (var j = 0; j < 10; j++) {
-      var ban = buildBanana();
+      var ban = buildBanana(true);
       ban.visible = false;
       scene.add(ban);
       view.bananas.push(ban);
