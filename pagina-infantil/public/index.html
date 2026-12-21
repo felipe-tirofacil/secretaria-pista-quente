@@ -959,6 +959,13 @@
     .kr-mode-cards .kr-pick-card{padding:10px 8px}
     .kr-mode-cards .kr-pick-card .em{font-size:34px}
   }
+
+  /* Grafico bom (21/12/2026): botoes inteiros e aviso sem tampar */
+  .kr-pad-landscape{padding-left:calc(22px + env(safe-area-inset-left));padding-right:calc(22px + env(safe-area-inset-right));box-sizing:border-box}
+  .kr-pad-left .kr-btn.arrow{width:min(29vh,36vw,136px)}
+  .kr-pad-right .kr-btn.drift{right:calc(4% + min(36vh,42vw,160px) + 14px)}
+  .kr-banner{top:calc(112px + env(safe-area-inset-top));max-width:min(34%,420px);font-size:13px;z-index:6}
+  body.kr-racing #toast{top:calc(150px + env(safe-area-inset-top));max-width:min(40vw,420px);z-index:6}
 </style>
 </head>
 <body>
@@ -2961,7 +2968,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-grafico-vivo-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-grafico-bom-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2972,8 +2979,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-grafico-vivo-20261221");
-  await loadScript("/naval3d.js?v=tv-grafico-vivo-20261221");
+  await loadScript("/kart3d.js?v=tv-grafico-bom-20261221");
+  await loadScript("/naval3d.js?v=tv-grafico-bom-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3163,7 +3170,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-grafico-vivo-20261221</div>
+        <div class="tv-version">tv-grafico-bom-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4321,8 +4328,8 @@ function krFlowLaunch() {
   if (!krFlow) return;
   const ctx = krFlow.ctx, play = krFlow.play;
   krFlow = null; krTryFullscreen();
-  const body = { character: krMyCharacter(), track: krMyTrack(), level: krMyLevel(), cc: krMyCc() };
-  if (ctx === "join" && kr && kr.match) krPost("/api/kart/join", { matchId: kr.match.id, character: body.character }, "open");
+  const body = { character: krMyCharacter(), track: krMyTrack(), level: krMyLevel(), cc: krMyCc(), color: KR_KART_COLORS[krKartColorIdx] };
+  if (ctx === "join" && kr && kr.match) krPost("/api/kart/join", { matchId: kr.match.id, character: body.character, color: body.color }, "open");
   else if (ctx === "rematch" && kr && kr.match) krPost("/api/kart/rematch", { matchId: kr.match.id, ...body }, "open");
   else krPost("/api/kart/start", { mode: play === "duo" ? "duo" : "solo", ...body }, "open");
 }
@@ -4433,7 +4440,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-grafico-vivo-20261221";
+  sc.src = "/kart3d.js?v=tv-grafico-bom-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);

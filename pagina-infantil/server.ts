@@ -1459,6 +1459,8 @@ function krApplyCharacter(racer: any): any {
   racer.color = KR_CHARACTERS[ch].color;
   racer.avatar = ch === "eu" ? krAvatarSnapshot() : ch === "pai" ? krParentAvatarSnapshot() : null;
   if (ch === "eu" || ch === "pai") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#3aa0ff";
+  const chosen = racer.id === "parent" ? cfg.parentKartColor : cfg.kartColor;
+  if (chosen && /^#[0-9a-f]{6}$/i.test(chosen)) racer.color = chosen;
   return racer;
 }
 function krCpuRacers(humanCharacters: string[], count = 9): any[] {
@@ -1576,6 +1578,9 @@ function krSaveChoice(roleId: string, body: any): void {
   if (body && KR_TRACKS.includes(body.track)) cfg.track = body.track;
   if (body && body.level) cfg.level = krValidLevel(body.level);
   if (body && body.cc) cfg.cc = krValidCc(body.cc);
+  if (body && /^#[0-9a-f]{6}$/i.test(String(body.color || ""))) {
+    if (roleId === "parent") cfg.parentKartColor = body.color; else cfg.kartColor = body.color;
+  }
   save();
 }
 // Três lugares de corrida separados: pai e filha, ela sozinha e ele
@@ -2027,7 +2032,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-grafico-vivo-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-grafico-bom-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
