@@ -3896,17 +3896,19 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
           portraitRenderer.outputColorSpace = THREE.SRGBColorSpace;
         }
         var face = view === "face";
-        portraitRenderer.setSize(face ? 160 : 360, face ? 160 : 240, false);
+        var hero = view === "hero";
+        portraitRenderer.setSize(face ? 160 : hero ? 760 : 360, face ? 160 : hero ? 440 : 240, false);
         var scene = new THREE.Scene();
         scene.add(new THREE.HemisphereLight(0xffffff, 0x8fb8d8, 1.15));
         var sun = new THREE.DirectionalLight(0xffffff, 1.6);
         sun.position.set(4, 7, 5);
         scene.add(sun);
         var built = buildKart(racer);
-        built.group.rotation.y = face ? 0.25 : 0.55;
+        built.group.rotation.y = face ? 0.25 : hero ? 0 : 0.55;
         scene.add(built.group);
-        var cam = new THREE.PerspectiveCamera(42, face ? 1 : 1.5, 0.1, 60);
+        var cam = new THREE.PerspectiveCamera(hero ? 36 : 42, face ? 1 : hero ? 760/440 : 1.5, 0.1, 60);
         if (face) { cam.position.set(0.8, 2.9, 5.4); cam.lookAt(0, 1.55, -0.2); }
+        else if (hero) { cam.position.set(5.6, 2.35, 2.9); cam.lookAt(0, 1.02, 0); }
         else if (racer.vehicle === "moto") { cam.position.set(4.4, 2.9, 5.2); cam.lookAt(0, 1.1, 0); }
         else if (racer.vehicle === "quad") { cam.position.set(4.6, 3.1, 5.4); cam.lookAt(0, 1.05, 0); }
         else { cam.position.set(3.7, 2.7, 4.7); cam.lookAt(0, 1.05, 0); }
