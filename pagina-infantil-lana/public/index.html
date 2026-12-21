@@ -2835,7 +2835,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-4-pistas-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-atalho-real-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2846,8 +2846,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-4-pistas-20261221");
-  await loadScript("/naval3d.js?v=tv-4-pistas-20261221");
+  await loadScript("/kart3d.js?v=tv-atalho-real-20261221");
+  await loadScript("/naval3d.js?v=tv-atalho-real-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3032,7 +3032,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-4-pistas-20261221</div>
+        <div class="tv-version">tv-atalho-real-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3720,13 +3720,32 @@ const KR_SECRETS = {
   espaco:   ["atalho entre planetas 🪐", "túnel de luz ✨"],
 };
 const KR_SECRET_ZONES = [
-  { id: "a", f0: 0.62, f1: 0.71, side: -1, boost: 1.18 },
-  { id: "b", f0: 0.15, f1: 0.23, side: 1, boost: 1.16 },
+  { id: "a", f0: 0.62, f1: 0.71, side: -1, boost: 1.32 },
+  { id: "b", f0: 0.15, f1: 0.23, side: 1, boost: 1.30 },
 ];
-const krSecretZone = (s, x) => {
-  const f = krFrac(s);
-  return KR_SECRET_ZONES.find(z => f > z.f0 && f < z.f1 && x * z.side > 0.52) || null;
+// Atalho de verdade (21/12/2026): o kart SAI da pista principal por
+// uma entrada visivel, anda num caminho proprio estreito fora da
+// pista (tunel/ponte/beco/caverna) e volta mais a frente. O centro
+// do caminho comeca na beira da pista, afasta para fora e retorna.
+const krBranchCenter = (z, f) => {
+  const fork = 0.04, out = 1.58, edge = 0.62;
+  const smooth = (t) => { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); };
+  let k = 1;
+  if (f < z.f0) k = smooth((f - (z.f0 - fork)) / fork);
+  else if (f > z.f1) k = 1 - smooth((f - z.f1) / fork);
+  return z.side * (edge + (out - edge) * k);
 };
+const krBranchZone = (s, x) => {
+  const f = krFrac(s);
+  for (const z of KR_SECRET_ZONES) {
+    if (f < z.f0 - 0.04 || f > z.f1 + 0.04) continue;
+    const center = krBranchCenter(z, f);
+    if (x * z.side > center * z.side - 0.52)
+      return { ...z, center, core: f >= z.f0 && f <= z.f1 };
+  }
+  return null;
+};
+const krSecretZone = (s, x) => { const b = krBranchZone(s, x); return b && b.core ? b : null; };
 const krSecretName = (track, zone) => (KR_SECRETS[track] || KR_SECRETS.praia)[zone.id === "a" ? 0 : 1];
 function krSecretDiscovered(track, zoneId) {
   try { return localStorage.getItem("kr-secret-" + track + "-" + zoneId) === "1"; } catch { return false; }
@@ -4270,7 +4289,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-4-pistas-20261221";
+  sc.src = "/kart3d.js?v=tv-atalho-real-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4500,7 +4519,7 @@ function krRulesHTML() {
   return `<div class="card">
     <h3 style="margin-top:0">Como pilota 🏎️</h3>
     <p class="muted" style="font-weight:700">Segure o botão verde <b>🚀 acelerar</b> e vire com as setinhas ◀ ▶. Na curva, segure <b>💨 derrapar</b> junto com a setinha: a traseira do kart escorrega para fora, solta fumaça e faísca que muda de cor e, ao soltar no tempo certo, o kart sai com uma turbinha! Dá para usar vários dedos ao mesmo tempo: segure o acelerador com um dedo e toque no item, vire e derrape com os outros, sem soltar nada. Também dá para virar arrastando o dedo na pista.</p>
-    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Cada pista tem duas passagens secretas escondidas: túnel, ponte, beco, caverna… Ache a faixa certa e corte caminho de verdade!</p>
+    <p class="muted" style="font-weight:700">São <b>3 voltas</b> na pista larga, com curvas inclinadas: dá para ultrapassar lado a lado! Sair para a areia deixa o kart lentinho, e a ponte é mais estreitinha. Cada pista tem duas passagens secretas escondidas: túnel, ponte, beco, caverna… Ache a entrada com a placa de interrogação, saia da pista e corte caminho de verdade pelo túnel, ponte ou beco!</p>
     <p class="muted" style="font-weight:700">Passe por cima de uma caixinha da fileira 🎁 para pegar um item. Aí você escolhe: toque no botão <b>⬆️ tacar</b> para jogar o item para frente ou no botão <b>⬇️ soltar</b> para deixar o item para trás, sem soltar o acelerador! 🍌 banana tacada voa e cai na pista à frente, e solta cai logo atrás do kart. 🐚 casquinha tacada vai atrás de quem está na frente, e solta vai atrás de quem está colado atrás. 🚀 turbinha, ⭐ estrela e ⚡ raio funcionam igual nos dois botões.</p>
     <p class="muted" style="font-weight:700">Antes de largar, escolha <b>quem vai dirigir</b> — corujinha, gatinho, coelhinha, cachorrinho, passarinho, tartaruguinha, hamster ou <b>você mesma</b>, com a boneca do seu avatar — e uma das <b>quatro pistas</b>: praia, cidade à noite, fazenda e floresta encantada. Trocar é grátis e a escolha fica guardada para a próxima corrida.</p>
     <p class="muted" style="font-weight:700">Dá para correr com a Mamãe, cada um no seu celular, ou sozinha contra 9 bichinhos, numa pista bem larga com 10 karts. Quem cruzar a linha depois da terceira volta primeiro ganha o troféu! 🏆</p>
@@ -4677,7 +4696,8 @@ function krStep(dt) {
   const slowed = me.slowUntil > serverNow;
   const starred = me.starUntil > serverNow;
   const turbo = me.turboUntil > serverNow || sim.boostUntil > now;
-  const offroad = Math.abs(sim.x) > (krBridge(sim.progress) ? 0.58 : 1);
+  const branchNow = krBranchZone(sim.progress, sim.x);
+  const offroad = !branchNow && Math.abs(sim.x) > (krBridge(sim.progress) ? 0.58 : 1);
   // Ajudinha discreta de quem está atrás, para a corrida ficar disputada.
   const leader = Math.max(...m.racers.map(r => r.progress));
   const gap = leader - sim.progress;
@@ -4785,8 +4805,8 @@ function krStep(dt) {
   sim.x += curvePush * Math.max(0, sim.speed) * dt * (holding || sim.drifting ? 0.0022 : 0.0072) * (onIce ? 1.9 : 1);
   // No gelo, o deslize continua um pouquinho depois de virar.
   if (onIce && !spinning) sim.x += sim.steerSmooth * Math.max(0, sim.speed) * dt * 0.0035;
-  if (Math.abs(sim.x) > 1.8) {
-    sim.x = Math.sign(sim.x) * 1.8;
+  if (Math.abs(sim.x) > 2.02) {
+    sim.x = Math.sign(sim.x) * 2.02;
     // Bateu na beirada: a frente volta a apontar para dentro da pista,
     // sem ficar preso empurrando a parede.
     if (Math.sign(sim.heading) === Math.sign(sim.x)) sim.heading = -Math.sign(sim.x) * 0.15;
@@ -4795,10 +4815,18 @@ function krStep(dt) {
   }
   // Assistencia leve para crianca: sem virar e ja fora da pista,
   // puxa de mansinho de volta. Virando, quem manda e quem joga.
-  if (steerRaw === 0 && Math.abs(sim.x) > 1.12 && !spinning)
+  if (steerRaw === 0 && Math.abs(sim.x) > 1.12 && !spinning && !krBranchZone(sim.progress, sim.x))
     sim.x -= Math.sign(sim.x) * Math.min(Math.abs(sim.x) - 1.12, 0.55 * dt);
-  const secretZone = krSecretZone(sim.progress, sim.x);
-  const shortcutBoost = secretZone ? secretZone.boost : 1;
+  const branchZone = krBranchZone(sim.progress, sim.x);
+  if (branchZone) {
+    // Parede do caminho estreito: guia sem travar nem jogar para fora.
+    const lo = branchZone.center - 0.40, hi = branchZone.center + 0.40;
+    if (sim.x < lo) sim.x = lo; else if (sim.x > hi) sim.x = hi;
+    if (!branchZone.core && steerRaw * branchZone.side >= 0)
+      sim.x += (branchZone.center - sim.x) * Math.min(1, dt * 2.2);
+  }
+  const secretZone = branchZone && branchZone.core ? branchZone : null;
+  const shortcutBoost = branchZone ? (branchZone.core ? branchZone.boost : 1.12) : 1;
   const prevProgress = sim.progress;
   sim.progress = Math.max(-20, Math.min(KR_TOTAL_M, sim.progress + sim.speed * headingFactor * dt * shortcutBoost));
   if (secretZone && sim.speed > 6) {
@@ -4868,7 +4896,7 @@ function krStepCpus(dt, now, serverNow) {
     if (now < cpu.mistakeUntil) target = Math.min(target, 15);
     if (slowed) target = Math.min(target, 15);
     if (spinning) target = 6;
-    if (Math.abs(cpu.x) > 1) target = Math.min(target, 13);
+    if (Math.abs(cpu.x) > 1 && !krBranchZone(cpu.progress, cpu.x)) target = Math.min(target, 13);
     cpu.speed += Math.max(-18 * dt, Math.min(lvl.accel * ccF * dt, target - cpu.speed));
     cpu.speed = Math.max(0, cpu.speed);
     let laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + cpu.skill * 4) * 0.16;
@@ -4876,8 +4904,8 @@ function krStepCpus(dt, now, serverNow) {
     // algumas, Médio raramente, Fácil quase nunca (ela descobre antes).
     const cpuFrac = krFrac(cpu.progress);
     for (const z of KR_SECRET_ZONES) {
-      const before = (z.f0 - cpuFrac + 1) % 1;
-      if (before < 0.055 || (cpuFrac > z.f0 && cpuFrac < z.f1)) {
+      const before = (z.f0 - 0.04 - cpuFrac + 1) % 1;
+      if (before < 0.06 || (cpuFrac > z.f0 - 0.04 && cpuFrac < z.f1 + 0.04)) {
         const planKey = z.id + "-" + Math.floor(cpu.progress / KR_LAP_M);
         if (!cpu.secretPlan) cpu.secretPlan = {};
         if (!(planKey in cpu.secretPlan)) {
@@ -4885,16 +4913,18 @@ function krStepCpus(dt, now, serverNow) {
           const chance = lvlName === "dificil" ? 0.55 : lvlName === "medio" ? 0.18 : 0.03;
           cpu.secretPlan[planKey] = Math.random() < chance;
         }
-        if (cpu.secretPlan[planKey]) laneTarget = z.side * 0.74;
+        if (cpu.secretPlan[planKey]) laneTarget = krBranchCenter(z, cpuFrac);
       }
     }
     const cpuIce = (kr.match && kr.match.track) === "gelo";
     cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * (cpuIce ? 0.5 : 0.8);
     cpu.x += krCurve(cpu.progress) * cpu.speed * dt * (cpuIce ? 0.0105 : 0.0055);
-    cpu.x = Math.max(-1.55, Math.min(1.55, cpu.x));
+    const cpuBranch = krBranchZone(cpu.progress, cpu.x);
+    if (cpuBranch) cpu.x = Math.max(cpuBranch.center - 0.38, Math.min(cpuBranch.center + 0.38, cpu.x));
+    cpu.x = Math.max(-2.0, Math.min(2.0, cpu.x));
     const prev = cpu.progress;
-    const cpuZone = krSecretZone(cpu.progress, cpu.x);
-    cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt * (cpuZone ? cpuZone.boost : 1));
+    const cpuZone = krBranchZone(cpu.progress, cpu.x);
+    cpu.progress = Math.min(KR_TOTAL_M, cpu.progress + cpu.speed * dt * (cpuZone ? (cpuZone.core ? cpuZone.boost : 1.12) : 1));
     // Banana dela no caminho do bichinho: ele escorrega também.
     for (const b of kr.match.bananas || []) {
       if (b.by === cpu.id && Date.now() < (b.armAt || 0)) continue;
@@ -5214,8 +5244,11 @@ function krDrawMap(state) {
   for (const z of KR_SECRET_ZONES) {
     if (!krSecretDiscovered(trackMap, z.id)) continue;
     ctx.beginPath();
-    for (let i = 0; i <= 12; i++) {
-      const p = pt((z.f0 + (z.f1 - z.f0) * i / 12) * KR_LAP_M);
+    for (let i = 0; i <= 20; i++) {
+      const f = z.f0 - 0.04 + (z.f1 - z.f0 + 0.08) * i / 20;
+      let p;
+      if (window.KR3D && KR3D.mapPoint) { const q = KR3D.mapPoint(f * KR_LAP_M, krBranchCenter(z, f)); p = { x: ox + q.x * sc, y: oy + q.z * sc }; }
+      else p = pt(f * KR_LAP_M);
       if (i === 0) ctx.moveTo(p.x, p.y); else ctx.lineTo(p.x, p.y);
     }
     ctx.stroke();
