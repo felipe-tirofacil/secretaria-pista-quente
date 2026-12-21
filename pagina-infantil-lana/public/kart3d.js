@@ -31,49 +31,92 @@
   // fazenda com subida e descida fortes e floresta bem ondulada.
   // Ponte e atalho ficam nas mesmas fracoes da volta em todas, para a
   // jogabilidade (caixinhas, banana, estrela) nao mudar. Arte nossa.
+  // Formatos redesenhados e aprovados por Felipe em 21/12/2026.
   var currentTrack = "praia";
   var TRACK_SHAPE = {
-    praia:    { r: 156, a1: 28.5, f1: 2, p1: 0.6, a2: 12,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34] },
-    cidade:   { r: 147,  a1: 36, f1: 3, p1: 0.2, a2: 15, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30] },
-    fazenda:  { r: 159, a1: 24, f1: 2, p1: 2.4, a2: 18, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45] },
-    floresta: { r: 150, a1: 31.5, f1: 3, p1: 1.5, a2: 13.5,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30] },
-    neve:     { r: 153, a1: 27, f1: 2, p1: 1.2, a2: 16.5, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36] },
-    deserto:  { r: 162, a1: 33, f1: 3, p1: 2.8, a2: 10.5,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32] },
-    tesouro:  { r: 148.5,  a1: 30, f1: 2, p1: 0.1, a2: 19.5, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34] },
+    praia:    { r: 156, a1: 28.5, f1: 2, p1: 0.6, a2: 12,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34], tension: 0.4, pts: [[-145,95],[-100,25],[-40,-50],[40,-85],[130,-72],[165,-28],[100,12],[25,52],[-50,88],[-112,108]] },
+    cidade:   { r: 147,  a1: 36, f1: 3, p1: 0.2, a2: 15, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30], tension: 0.08, pts: [[-150,95],[-150,-72],[-72,-72],[-72,8],[18,8],[18,-88],[112,-88],[112,95]] },
+    fazenda:  { r: 159, a1: 24, f1: 2, p1: 2.4, a2: 18, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45], tension: 0.35, pts: [[-152,82],[-82,82],[-18,8,0],[32,-58,7],[96,-86],[156,-36],[132,36],[58,72],[0,18,8],[-58,-44],[-126,-34],[-152,22]] },
+    floresta: { r: 150, a1: 31.5, f1: 3, p1: 1.5, a2: 13.5,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30], tension: 0.32, pts: [[-150,95],[-112,28],[-66,-38],[-22,42],[24,-72],[68,34],[112,-62],[160,-16],[122,68],[42,96],[-52,106]] },
+    neve:     { r: 153, a1: 27, f1: 2, p1: 1.2, a2: 16.5, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36], tension: 0.25, pts: [[-155,95],[-86,36],[-126,-24],[-46,-72],[-6,-6],[44,-82],[84,-12],[134,-56],[156,44],[72,96],[-42,106]] },
+    deserto:  { r: 162, a1: 33, f1: 3, p1: 2.8, a2: 10.5,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32], tension: 0.22, pts: [[-150,82],[-96,12],[-126,-64],[-46,-44],[14,-80],[84,-96],[124,-36],[166,14],[96,76],[0,96],[-86,106]] },
+    tesouro:  { r: 148.5,  a1: 30, f1: 2, p1: 0.1, a2: 19.5, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34], tension: 0.5, pts: [[-146,56],[-116,-44],[-36,-86],[44,-96],[124,-56],[160,24],[96,86],[0,106],[-96,96]] },
     // Pistas novas (21/12/2026): ladeiras bem mais ingremes que as 7
     // primeiras (y1/y2 maiores = sobe e desce de verdade).
-    vulcao:   { r: 150, a1: 26, f1: 2, p1: 1.7, a2: 14,   f2: 5, p2: 0.6, squash: 0.83, baseY: 7.6, y1: 5.4, yf1: 2, yp1: 0.9, y2: 2.0,  yf2: 5, yp2: 2.1, curve: [2, 0.74, 5, 0.9, 0.38] },
-    gelo:     { r: 152, a1: 32, f1: 3, p1: 2.2, a2: 13,   f2: 6, p2: 1.1, squash: 0.87, baseY: 5.6, y1: 4.0, yf1: 3, yp1: 1.6, y2: 1.6,  yf2: 6, yp2: 0.5, curve: [3, 0.82, 6, 1.2, 0.34] },
-    dino:     { r: 158, a1: 25, f1: 2, p1: 0.4, a2: 19,   f2: 4, p2: 2.4, squash: 0.80, baseY: 6.2, y1: 4.8, yf1: 2, yp1: 2.8, y2: 1.9,  yf2: 4, yp2: 1.3, curve: [2, 0.64, 4, 1.7, 0.46] },
-    espaco:   { r: 146, a1: 34, f1: 3, p1: 1.0, a2: 15,   f2: 5, p2: 2.0, squash: 0.89, baseY: 9.0, y1: 3.9, yf1: 3, yp1: 0.2, y2: 2.1,  yf2: 7, yp2: 1.8, curve: [3, 0.78, 7, 0.5, 0.32] },
+    vulcao:   { r: 150, a1: 26, f1: 2, p1: 1.7, a2: 14,   f2: 5, p2: 0.6, squash: 0.83, baseY: 7.6, y1: 5.4, yf1: 2, yp1: 0.9, y2: 2.0,  yf2: 5, yp2: 2.1, curve: [2, 0.74, 5, 0.9, 0.38], tension: 0.42, pts: [[156,56],[92,96],[-28,106],[-140,72],[-166,-8],[-96,-80],[34,-96],[124,-56],[132,14],[66,56],[-34,62],[-96,26],[-82,-34],[-2,-62],[68,-36],[76,8],[22,32],[-28,16,6],[60,20,6],[140,34,3]] },
+    gelo:     { r: 152, a1: 32, f1: 3, p1: 2.2, a2: 13,   f2: 6, p2: 1.1, squash: 0.87, baseY: 5.6, y1: 4.0, yf1: 3, yp1: 1.6, y2: 1.6,  yf2: 6, yp2: 0.5, curve: [3, 0.82, 6, 1.2, 0.34], tension: 0.5, pts: [[-150,72],[-116,-34],[-32,-80],[68,-90],[154,-46],[142,44],[56,90],[-54,100],[-130,96]] },
+    dino:     { r: 158, a1: 25, f1: 2, p1: 0.4, a2: 19,   f2: 4, p2: 2.4, squash: 0.80, baseY: 6.2, y1: 4.8, yf1: 2, yp1: 2.8, y2: 1.9,  yf2: 4, yp2: 1.3, curve: [2, 0.64, 4, 1.7, 0.46], tension: 0.28, pts: [[-150,96],[-96,16],[-56,56],[-16,-56],[30,24],[74,-36],[124,-80],[156,34],[96,90],[0,106],[-90,106]] },
+    espaco:   { r: 146, a1: 34, f1: 3, p1: 1.0, a2: 15,   f2: 5, p2: 2.0, squash: 0.89, baseY: 9.0, y1: 3.9, yf1: 3, yp1: 0.2, y2: 2.1,  yf2: 7, yp2: 1.8, curve: [3, 0.78, 7, 0.5, 0.32], tension: 0.5, pts: [[-156,56],[-118,-18],[-52,-38],[-18,-78],[52,-88],[124,-48],[160,30],[98,84],[8,78],[-42,102],[-112,92]] },
   };
   function shape() { return TRACK_SHAPE[currentTrack] || TRACK_SHAPE.praia; }
   // Linha central da pista: volta fechada com curvas variadas e sobe e
   // desce suaves. s é o progresso em metros (0 a 900 por volta).
+  // Tracado proprio de cada pista (formatos aprovados por Felipe em
+  // 21/12/2026): pontos de controle fechados com curva suave, medidos
+  // pelo comprimento real para o kart andar em ritmo constante e o
+  // minimapa mostrar exatamente o mesmo desenho da pista.
+  var splineCache = {};
+  function splineSamples() {
+    if (splineCache[currentTrack]) return splineCache[currentTrack];
+    var sh = shape(), pts = sh.pts, n = pts.length, ten = sh.tension != null ? sh.tension : 0.5;
+    var raw = [];
+    for (var i = 0; i < n; i++) {
+      var p0 = pts[(i - 1 + n) % n], p1 = pts[i], p2 = pts[(i + 1) % n], p3 = pts[(i + 2) % n];
+      for (var j = 0; j < 40; j++) {
+        var u = j / 40, u2 = u * u, u3 = u2 * u;
+        var pt = [0, 0, 0];
+        for (var k = 0; k < 3; k++) {
+          var a = p0[k] || 0, b = p1[k] || 0, c = p2[k] || 0, d = p3[k] || 0;
+          pt[k] = b + ten * (c - a) * u + (3 * (c - b) - 2 * ten * (c - a) - ten * (d - b)) * u2 +
+            (2 * (b - c) + ten * (c - a) + ten * (d - b)) * u3;
+        }
+        raw.push(pt);
+      }
+    }
+    var total0 = 0;
+    for (var r = 0; r < raw.length; r++) {
+      var RA = raw[r], RB = raw[(r + 1) % raw.length];
+      total0 += Math.hypot(RB[0] - RA[0], RB[1] - RA[1]);
+    }
+    var scaleF = Math.sqrt(880 / (total0 || 880));
+    raw.forEach(function (pt) { pt[0] *= scaleF; pt[1] *= scaleF; });
+    var cum = [0];
+    for (var q = 1; q <= raw.length; q++) {
+      var A = raw[q - 1], B = raw[q % raw.length];
+      cum.push(cum[q - 1] + Math.hypot(B[0] - A[0], B[1] - A[1]));
+    }
+    var out = { raw: raw, cum: cum, total: cum[raw.length] };
+    splineCache[currentTrack] = out;
+    return out;
+  }
   function centerAt(s) {
-    var sh = shape();
+    var sh = shape(), sp = splineSamples();
+    var target = frac(s) * sp.total;
+    var lo = 0, hi = sp.raw.length;
+    while (lo < hi) { var mid = (lo + hi) >> 1; if (sp.cum[mid + 1] < target) lo = mid + 1; else hi = mid; }
+    var A = sp.raw[lo % sp.raw.length], B = sp.raw[(lo + 1) % sp.raw.length];
+    var seg = sp.cum[lo + 1] - sp.cum[lo] || 1, u = (target - sp.cum[lo]) / seg;
     var t = frac(s) * Math.PI * 2;
-    var R = sh.r + sh.a1 * Math.sin(sh.f1 * t + sh.p1) + sh.a2 * Math.sin(sh.f2 * t + sh.p2);
-    var x = Math.cos(t) * R;
-    var z = Math.sin(t) * R * sh.squash;
-    var y = sh.baseY + sh.y1 * Math.sin(sh.yf1 * t + sh.yp1) + sh.y2 * Math.sin(sh.yf2 * t + sh.yp2);
+    var y = sh.baseY + sh.y1 * Math.sin(sh.yf1 * t + sh.yp1) + sh.y2 * Math.sin(sh.yf2 * t + sh.yp2) +
+      (A[2] || 0) + ((B[2] || 0) - (A[2] || 0)) * u;
     if (onBridge(s)) y += 1.6 * Math.sin((frac(s) - 0.38) / 0.09 * Math.PI);
-    return { x: x, y: y, z: z };
+    return { x: A[0] + (B[0] - A[0]) * u, y: y, z: A[1] + (B[1] - A[1]) * u };
   }
   function frameAt(s) {
     var a = centerAt(s - 1.5), b = centerAt(s + 1.5), c = centerAt(s);
     var fx = b.x - a.x, fy = b.y - a.y, fz = b.z - a.z;
     var fl = Math.hypot(fx, fy, fz) || 1;
     fx /= fl; fy /= fl; fz /= fl;
-    // Direita horizontal, perpendicular à direção da pista.
     var rx = -fz, rz = fx;
     var rl = Math.hypot(rx, rz) || 1;
     rx /= rl; rz /= rl;
-    // Inclinação lateral nas curvas (banking leve).
-    var t = frac(s) * Math.PI * 2;
-    var cv = shape().curve;
-    var bank = Math.max(-0.17, Math.min(0.17,
-      (Math.sin(t * cv[0]) * cv[1] + Math.sin(t * cv[2] + cv[3]) * cv[4]) * 0.115));
+    // Inclinacao lateral conforme a curva real do tracado.
+    var a2 = centerAt(s - 9), b2 = centerAt(s + 9);
+    var h1 = Math.atan2(c.z - a2.z, c.x - a2.x), h2 = Math.atan2(b2.z - c.z, b2.x - c.x);
+    var dh = h2 - h1;
+    while (dh > Math.PI) dh -= Math.PI * 2;
+    while (dh < -Math.PI) dh += Math.PI * 2;
+    var bank = Math.max(-0.17, Math.min(0.17, dh * 0.55));
     return { c: c, f: { x: fx, y: fy, z: fz }, r: { x: rx, z: rz }, bank: bank };
   }
   // Posição no mundo de quem está no progresso s, deslocado lateral
