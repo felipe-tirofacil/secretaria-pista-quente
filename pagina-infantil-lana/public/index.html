@@ -971,6 +971,7 @@
   .kr-flow .kr-preview .kr-real{height:min(34dvh,190px);max-width:520px;width:100%}
   .kr-flow .kr-preview .kart{max-width:520px}
   @media (max-height:520px){.kr-flow .kr-face .kr-real{width:38px;height:38px}.kr-flow .kr-preview .kr-real{height:min(30dvh,150px)}}
+.kr-vehicles{display:flex;gap:6px;justify-content:center;margin-top:6px;flex-wrap:wrap}.kr-vehicles button{border:2px solid #fff;border-radius:999px;padding:6px 12px;font:inherit;font-weight:900;font-size:13px;background:rgba(10,35,66,.7);color:#fff;cursor:pointer}.kr-vehicles button.sel{background:linear-gradient(160deg,#ff8a5c,#f4537a);box-shadow:0 0 0 2px #ffe45c}
 </style>
   .lock-screen{text-align:center;padding:34px 18px 150px}
   .lock-screen .lock-owl{font-size:76px;line-height:1}
@@ -2906,7 +2907,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-selecao-inteira-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-veiculos-pistas-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2917,8 +2918,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-selecao-inteira-20261221");
-  await loadScript("/naval3d.js?v=tv-selecao-inteira-20261221");
+  await loadScript("/kart3d.js?v=tv-veiculos-pistas-20261221");
+  await loadScript("/naval3d.js?v=tv-veiculos-pistas-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3103,7 +3104,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-selecao-inteira-20261221</div>
+        <div class="tv-version">tv-veiculos-pistas-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4101,6 +4102,8 @@ function krParentAvatarHTML() {
 
 const KR_KART_COLORS = ["#ff5d5d","#3aa0ff","#2ec4a6","#ffc531","#9b5de5","#ff5d8f","#57b84c","#ff8a3d"];
 let krKartColorIdx = Number(localStorage.getItem("krKartColor") || 0) || 0;
+let krVehicle = ["kart","quad","moto"].includes(localStorage.getItem("krVehicle")) ? localStorage.getItem("krVehicle") : "kart";
+function krSetVehicle(v){ krVehicle=v; try{localStorage.setItem("krVehicle",v);}catch{} sfx("pop"); krRender(); }
 function krKartSVG(color) {
   return `<svg viewBox="0 0 240 96" width="100%" aria-hidden="true">
     <ellipse cx="120" cy="86" rx="104" ry="9" fill="rgba(0,0,0,.35)"/>
@@ -4126,7 +4129,7 @@ function krCharInfo(id) {
 }
 function krRacerFor(info, color) {
   const avatar = info.id === "eu" ? (S && S.avatar3d) : info.id === "pai" ? ((kr && kr.choices && kr.choices.parentAvatar) || {}) : (info.avatar || {});
-  return { character: info.id || info.character, emoji: info.emoji, name: info.name, color: color || info.color, avatar };
+  return { character: info.id || info.character, emoji: info.emoji, name: info.name, color: color || info.color, avatar, vehicle: info.vehicle || krVehicle };
 }
 function krPortraitImg(info, view, color) {
   const data = esc(JSON.stringify(krRacerFor(info, color)));
@@ -4162,7 +4165,8 @@ function krSelectStageHTML() {
       <span class="tag">${tag}</span>
       <div class="kart" style="grid-column:1/-1">${krPortraitImg(info, "kart", arrows ? KR_KART_COLORS[krKartColorIdx] : (info.color || "#3aa0ff"))}</div>
       <div class="who">${esc(info.name)}</div>
-      ${arrows ? `<div class="kr-kart-arrows"><button type="button" onclick="krCycleKartColor(-1)" aria-label="Cor do kart anterior">◀</button><span>trocar a cor do kart</span><button type="button" onclick="krCycleKartColor(1)" aria-label="Próxima cor do kart">▶</button></div>` : ""}
+      ${arrows ? `<div class="kr-kart-arrows"><button type="button" onclick="krCycleKartColor(-1)" aria-label="Cor do kart anterior">◀</button><span>trocar a cor</span><button type="button" onclick="krCycleKartColor(1)" aria-label="Próxima cor do kart">▶</button></div>
+      <div class="kr-vehicles">${[["kart","🏎️ Kart"],["quad","🛞 Quadriciclo"],["moto","🏍️ Moto"]].map(v=>`<button type="button" class="${krVehicle===v[0]?"sel":""}" onclick="krSetVehicle('${v[0]}')">${v[1]}</button>`).join("")}</div>` : ""}
     </div>`;
   return `<div class="kr-select">
     <div class="kr-select-title">⭐ ESCOLHA SEU BONECO! ⭐</div>
@@ -4255,8 +4259,8 @@ function krFlowLaunch() {
   if (!krFlow) return;
   const ctx = krFlow.ctx, play = krFlow.play;
   krFlow = null; krTryFullscreen();
-  const body = { character: krMyCharacter(), track: krMyTrack(), level: krMyLevel(), cc: krMyCc(), color: KR_KART_COLORS[krKartColorIdx] };
-  if (ctx === "join" && kr && kr.match) krPost("/api/kart/join", { matchId: kr.match.id, character: body.character, color: body.color }, "open");
+  const body = { character: krMyCharacter(), track: krMyTrack(), level: krMyLevel(), cc: krMyCc(), color: KR_KART_COLORS[krKartColorIdx], vehicle: krVehicle };
+  if (ctx === "join" && kr && kr.match) krPost("/api/kart/join", { matchId: kr.match.id, character: body.character, color: body.color, vehicle: body.vehicle }, "open");
   else if (ctx === "rematch" && kr && kr.match) krPost("/api/kart/rematch", { matchId: kr.match.id, ...body }, "open");
   else krPost("/api/kart/start", { mode: play === "duo" ? "duo" : "solo", ...body }, "open");
 }
@@ -4294,7 +4298,7 @@ function krFlowHTML() {
         <div class="kart" style="grid-column:1/-1">${krPortraitImg(me, "kart", KR_KART_COLORS[krKartColorIdx])}</div>
         <div class="who">${esc(me.name)}</div></div>
       <div class="kr-summary">
-        <div><span>Boneco</span><b>${esc(me.name)}</b></div>
+        <div><span>Boneco</span><b>${esc(me.name)}</b></div><div><span>Veículo</span><b>${{kart:"🏎️ Kart",quad:"🛞 Quadriciclo",moto:"🏍️ Moto"}[krVehicle]}</b></div>
         <div><span>Pista</span><b>${track.emoji} ${esc(track.name)}</b></div>
         <div><span>Cilindrada</span><b>${cc}cc</b></div>
         <div><span>Bichinhos</span><b>${(KR_LEVELS.find(x => x.id === level) || KR_LEVELS[0]).name}</b></div>
@@ -4367,7 +4371,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-selecao-inteira-20261221";
+  sc.src = "/kart3d.js?v=tv-veiculos-pistas-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
