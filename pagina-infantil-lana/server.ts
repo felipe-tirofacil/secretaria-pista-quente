@@ -1665,7 +1665,7 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
     soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
     starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
-    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track, level: krValidLevel(cfg.level), parentAvatar: krParentAvatar() },
+    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track, level: krValidLevel(cfg.level), cc: krValidCc(cfg.cc), parentAvatar: krParentAvatar() },
     opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
     lapLength: KR_LAP, laps: 3, match: null,
   };
@@ -1948,7 +1948,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-cilindrada-niveis-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-cilindrada-botoes-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
