@@ -2472,38 +2472,38 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
       makeWheel(0, 1.32, 0.62, 0.3, true);
       makeWheel(0, -1.28, 0.62, 0.34, false);
       frontPivots[0].position.set(0, 0.62, 1.32);
-      blob(0.34, 0.34, 0.72, blackTrim, 0, 0.72, -0.15);                 // motor
-      blob(0.4, 0.34, 0.78, paint, 0, 1.12, 0.28, 0.22);                 // tanque
-      blob(0.16, 0.07, 0.6, lam(0xffffff, { roughness: 0.35 }), 0, 1.38, 0.3, 0.22); // faixa do tanque
-      blob(0.34, 0.46, 0.34, paintLight, 0, 1.14, 1.02, 0.42);           // carenagem frontal
-      blob(0.3, 0.3, 0.55, paint, 0, 0.92, -0.78, -0.22);                // rabeta subindo
-      blob(0.3, 0.14, 0.95, seatMat, 0, 1.18, -0.5, -0.08);              // banco
+      blob(0.27, 0.28, 0.62, blackTrim, 0, 0.66, -0.12);                 // motor
+      blob(0.3, 0.26, 0.72, paint, 0, 1.04, 0.3, 0.3);                   // tanque esguio
+      blob(0.11, 0.045, 0.55, lam(0xffffff, { roughness: 0.35 }), 0, 1.27, 0.32, 0.3); // faixa do tanque
+      blob(0.26, 0.38, 0.3, paintLight, 0, 1.08, 1.04, 0.45);            // carenagem frontal
+      blob(0.22, 0.2, 0.55, paint, 0, 1.02, -0.85, -0.3);                // rabeta subindo
+      blob(0.24, 0.11, 0.9, seatMat, 0, 1.1, -0.48, -0.1);              // banco
       [-1, 1].forEach(function (sd) {
-        blob(0.09, 0.3, 0.62, paintDark, sd * 0.36, 0.88, 0.18, 0.15);   // carenagem lateral
+        blob(0.07, 0.24, 0.58, paintDark, sd * 0.3, 0.84, 0.16, 0.18);    // carenagem lateral
         bar(sd * 0.17, 1.52, 0.78, sd * 0.17, 0.62, 1.32, 0.055, chrome); // garfo
         bar(sd * 0.2, 0.72, -0.35, sd * 0.2, 0.62, -1.28, 0.05, blackTrim); // balança
         bar(sd * 0.3, 0.58, -0.28, sd * 0.58, 0.58, -0.28, 0.045, chrome);  // pedaleira
-        bar(sd * 0.42, 1.62, 0.62, sd * 0.66, 1.62, 0.62, 0.075, seatMat);  // manopla
-        bar(sd * 0.34, 1.64, 0.62, sd * 0.52, 1.9, 0.56, 0.03, chrome);
-        blob(0.13, 0.1, 0.04, chrome, sd * 0.56, 1.94, 0.56);           // espelho
+        bar(sd * 0.34, 1.5, 0.66, sd * 0.56, 1.5, 0.66, 0.07, seatMat);    // manopla
+        bar(sd * 0.3, 1.52, 0.66, sd * 0.44, 1.72, 0.6, 0.025, chrome);
+        blob(0.1, 0.07, 0.035, chrome, sd * 0.47, 1.75, 0.6);           // espelho
       });
-      var fenM = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.11, 12, 24, Math.PI * 0.85), paint);
-      fenM.rotation.y = Math.PI / 2; fenM.rotation.x = 0.25; fenM.scale.set(1, 1, 1.5);
+      var fenM = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.07, 12, 24, Math.PI * 0.7), paint);
+      fenM.rotation.y = Math.PI / 2; fenM.rotation.x = 0.35; fenM.scale.set(1, 1, 1.25);
       fenM.position.set(0, 0.68, 1.32); body.add(fenM);
-      var fenMR = new THREE.Mesh(new THREE.TorusGeometry(0.7, 0.1, 12, 24, Math.PI * 0.7), paintDark);
+      var fenMR = new THREE.Mesh(new THREE.TorusGeometry(0.68, 0.06, 12, 24, Math.PI * 0.55), paintDark);
       fenMR.rotation.y = Math.PI / 2; fenMR.rotation.x = -0.5; fenMR.scale.set(1, 1, 1.5);
       fenMR.position.set(0, 0.68, -1.28); body.add(fenMR);
-      headlight(0, 1.28, 1.34, 0.2);
-      var shield = blob(0.3, 0.34, 0.05, lam(0xbfe6ff, { roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.55 }), 0, 1.58, 1.06, 0.42);
-      shield.castShadow = false;
-      bar(-0.66, 1.62, 0.62, 0.66, 1.62, 0.62, 0.05, blackTrim);         // guidão
-      bar(0, 1.34, 0.72, 0, 1.62, 0.62, 0.055, chrome);
-      plateFront(0.94, 1.52);
+      headlight(0, 1.18, 1.3, 0.16);
+      var shield = blob(0.24, 0.28, 0.04, lam(0xbfe6ff, { roughness: 0.1, metalness: 0.1, transparent: true, opacity: 0.55 }), 0, 1.58, 1.06, 0.42);
+      shield.position.set(0, 1.42, 1.08); shield.castShadow = false;
+      bar(-0.56, 1.5, 0.66, 0.56, 1.5, 0.66, 0.045, blackTrim);         // guidão
+      bar(0, 1.26, 0.74, 0, 1.5, 0.66, 0.05, chrome);
+      // sem plaquinha na frente da moto (parecia um rosto)
       var mex = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.17, 1.25, 18), chrome);
       mex.rotation.x = Math.PI / 2 - 0.14; mex.position.set(0.42, 0.62, -0.95); body.add(mex);
       var mexTip = new THREE.Mesh(new THREE.CircleGeometry(0.1, 14), lam(0x1c242c));
       mexTip.position.set(0.42, 0.71, -1.58); mexTip.rotation.y = Math.PI; body.add(mexTip);
-      ledBar(-0.2, 1.42, 1.3, 0.42, 0.5); ledBar(0.2, 1.42, 1.3, 0.42, -0.5);
+      ledBar(-0.16, 1.32, 1.28, 0.34, 0.5); ledBar(0.16, 1.32, 1.28, 0.34, -0.5);
       blob(0.3, 0.16, 0.72, paintDark, 0, 0.48, 0.05, 0.08);
       [-1, 1].forEach(function (sd) { blob(0.04, 0.07, 0.66, paintLight, sd * 0.42, 0.98, 0.12, 0.18); });
       blob(0.26, 0.05, 0.06, lam(0xff2d55, { emissive: 0xaa0033, emissiveIntensity: 1.4 }), 0, 1.16, -1.18, -0.25);
@@ -2512,19 +2512,20 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
 
     // Bichinho sentado: corpinho, bracinhos no volante, cabeça grande.
     var driver = new THREE.Group();
-    driver.position.set(0, vehicle === "quad" ? 1.02 : vehicle === "moto" ? 1.06 : 0.66,
-      vehicle === "moto" ? -0.52 : -0.44);
+    driver.position.set(0, vehicle === "quad" ? 1.0 : vehicle === "moto" ? 0.94 : 0.66,
+      vehicle === "moto" ? -0.48 : -0.44);
+    if (vehicle !== "kart") driver.rotation.x = vehicle === "moto" ? 0.16 : 0.08; // inclinado para o guidão
     body.add(driver);
     var torso = new THREE.Mesh(new THREE.SphereGeometry(0.52, 14, 12),
       lam(skin.outfit, { flatShading: true }));
-    torso.scale.set(1, 1.12, 0.88);
+    torso.scale.set(vehicle === "kart" ? 1 : 0.86, 1.12, 0.88);
     torso.position.y = 0.52;
     driver.add(torso);
     var belly = new THREE.Mesh(new THREE.SphereGeometry(0.4, 12, 10), lam(skin.belly));
-    belly.scale.set(0.85, 1, 0.55);
+    belly.scale.set(vehicle === "kart" ? 0.85 : 0.6, vehicle === "kart" ? 1 : 0.8, 0.45);
     belly.position.set(0, 0.46, 0.34);
     driver.add(belly);
-    if (doll && character === "eu" && av.outfit !== "macacao") {
+    if (doll && character === "eu" && av.outfit !== "macacao" && vehicle === "kart") {
       // Saia do vestido rodando sobre o banco do kart.
       var skirt = new THREE.Mesh(new THREE.ConeGeometry(0.78, 0.85, 16, 1, true),
         lam(skin.outfit, { flatShading: true, side: THREE.DoubleSide }));
@@ -2542,27 +2543,27 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
       var arm = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 0.62, 10),
         lam(skin.outfit, { flatShading: true }));
       arm.position.set(sd * 0.02, -0.04, 0.3);
-      arm.rotation.set(1.28, 0, sd * 0.32);
+      arm.rotation.set(vehicle === "kart" ? 1.28 : 1.05, 0, sd * (vehicle === "kart" ? 0.32 : 0.55));
       armPivot.add(arm);
       driver.add(armPivot);
       arms.push(armPivot);
       var paw = new THREE.Mesh(new THREE.SphereGeometry(0.135, 10, 8), lam(skin.fur));
-      paw.position.set(sd * 0.27, 0.38, 0.8);
+      paw.position.set(sd * (vehicle === "moto" ? 0.45 : vehicle === "quad" ? 0.68 : 0.27), vehicle === "kart" ? 0.38 : 0.56, vehicle === "moto" ? 1.12 : vehicle === "quad" ? 0.72 : 0.8);
       driver.add(paw);
       var leg = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.18, 0.8, 9),
         lam(skin.outfit, { flatShading: true }));
-      leg.position.set(sd * 0.34, 0.08, 0.52);
-      leg.rotation.x = Math.PI / 2 - 0.18;
+      leg.position.set(sd * (vehicle === "kart" ? 0.34 : 0.42), vehicle === "kart" ? 0.08 : -0.12, vehicle === "kart" ? 0.52 : 0.3);
+      leg.rotation.x = vehicle === "kart" ? Math.PI / 2 - 0.18 : 0.55; leg.rotation.z = sd * (vehicle === "kart" ? 0 : 0.28);
       driver.add(leg);
       var shoe = new THREE.Mesh(new THREE.BoxGeometry(0.3, 0.18, 0.46),
         lam(doll ? (DOLL_SHOES[av.shoes] || 0xff5d8f) : 0xffffff, { flatShading: true }));
-      shoe.position.set(sd * 0.34, 0.02, 0.98);
+      shoe.position.set(sd * (vehicle === "kart" ? 0.34 : 0.55), vehicle === "kart" ? 0.02 : -0.38, vehicle === "kart" ? 0.98 : 0.22);
       driver.add(shoe);
     });
     // Cachecol colorido voando atrás do pescoço.
-    var scarf = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.09, 0.95),
+    var scarf = new THREE.Mesh(new THREE.BoxGeometry(0.26, 0.07, vehicle === "kart" ? 0.95 : 0.55),
       lam(skin.outfit === 0xff5d8f ? 0xffc531 : 0xff5d8f, { flatShading: true }));
-    scarf.position.set(0.18, 1.02, -0.72);
+    scarf.position.set(0.14, 1.02, vehicle === "kart" ? -0.72 : -0.55);
     scarf.rotation.x = 0.5;
     driver.add(scarf);
     var head = new THREE.Group();
@@ -3908,8 +3909,8 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
         scene.add(built.group);
         var cam = new THREE.PerspectiveCamera(hero ? 36 : 42, face ? 1 : hero ? 760/440 : 1.5, 0.1, 60);
         if (face) { cam.position.set(0.8, 2.9, 5.4); cam.lookAt(0, 1.55, -0.2); }
-        else if (hero) { cam.position.set(5.6, 2.35, 2.9); cam.lookAt(0, 1.02, 0); }
-        else if (racer.vehicle === "moto") { cam.position.set(4.4, 2.9, 5.2); cam.lookAt(0, 1.1, 0); }
+        else if (hero) { cam.position.set(7.0, 2.9, 3.7); cam.lookAt(0, 1.12, 0); }
+        else if (racer.vehicle === "moto") { cam.position.set(5.2, 3.1, 5.8); cam.lookAt(0, 1.12, 0); }
         else if (racer.vehicle === "quad") { cam.position.set(4.6, 3.1, 5.4); cam.lookAt(0, 1.05, 0); }
         else { cam.position.set(3.7, 2.7, 4.7); cam.lookAt(0, 1.05, 0); }
         portraitRenderer.render(scene, cam);
