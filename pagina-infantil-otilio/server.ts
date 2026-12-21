@@ -1452,29 +1452,106 @@ function krApplyCharacter(racer: any): any {
   if (ch === "eu" || ch === "pai") racer.color = KR_OUTFIT_COLORS[racer.avatar.outfitColor] || "#3aa0ff";
   return racer;
 }
-function krCpuRacers(humanCharacter: string): any[] {
-  // Tico, Lola e Bento continuam, sem repetir o personagem escolhido
-  // por ela quando der para evitar, para ela se reconhecer na pista.
-  const base = [
-    { id: "cpu1", name: "Tico, o gatinho", character: "gato" },
-    { id: "cpu2", name: "Lola, a coelhinha", character: "coelha" },
-    { id: "cpu3", name: "Bento, o cachorrinho", character: "cachorro" },
+function krCpuRacers(humanCharacters: string[], count = 9): any[] {
+  // Grid cheio de kart classico: 10 corredores por corrida. Sozinha
+  // sao 9 bichinhos; a dois, 8 completam pai/mamae e crianca. Nomes,
+  // cores e ritmos proprios nossos, sem repetir o personagem humano
+  // nas primeiras posicoes quando der para evitar.
+  const roster = [
+    { name: "Tico, o gatinho", character: "gato", color: "#3aa0ff" },
+    { name: "Lola, a coelhinha", character: "coelha", color: "#ff5d8f" },
+    { name: "Bento, o cachorrinho", character: "cachorro", color: "#2ec4a6" },
+    { name: "Piu, o passarinho", character: "passarinho", color: "#4da3ff" },
+    { name: "Tuga, a tartaruguinha", character: "tartaruga", color: "#57b84c" },
+    { name: "Nino, o hamster", character: "hamster", color: "#f5a623" },
+    { name: "Mel, a corujinha", character: "coruja", color: "#ff7a59" },
+    { name: "Zeca, o gatinho", character: "gato", color: "#7c4dff" },
+    { name: "Fifi, a coelhinha", character: "coelha", color: "#ff8fab" },
+    { name: "Rex, o cachorrinho", character: "cachorro", color: "#118ab2" },
   ];
-  const spares = [
-    { name: "Piu, o passarinho", character: "passarinho" },
-    { name: "Tuga, a tartaruguinha", character: "tartaruga" },
-    { name: "Nino, o hamster", character: "hamster" },
-  ];
-  const used = new Set([humanCharacter]);
-  return base.map((b) => {
-    let pick: any = b;
-    if (used.has(b.character)) pick = spares.find((sp) => !used.has(sp.character)) || b;
-    used.add(pick.character);
-    const r = krRacer(b.id, pick.name, KR_CHARACTERS[pick.character].emoji, KR_CHARACTERS[pick.character].color, true);
-    r.character = pick.character;
+  const used = new Set(humanCharacters);
+  const picked: any[] = [];
+  for (const b of roster) {
+    if (picked.length >= count) break;
+    if (used.has(b.character) && picked.length < 6) continue;
+    picked.push(b); used.add(b.character);
+  }
+  for (const b of roster) {
+    if (picked.length >= count) break;
+    if (!picked.includes(b)) picked.push(b);
+  }
+  const skills = [1.8, 1.5, 1.2, 0.9, 0.6, 0.3, 0.0, -0.3, -0.6];
+  return picked.slice(0, count).map((b, i) => {
+    const r = krRacer("cpu" + (i + 1), b.name, KR_CHARACTERS[b.character].emoji, b.color, true);
+    r.character = b.character;
     r.avatar = null;
+    r.skill = skills[i] ?? 0;
+    r.lane = [-0.72, -0.36, 0, 0.36, 0.72, -0.54, 0.54, -0.18, 0.18][i] ?? 0;
+    r.lastSimAt = 0;
     return r;
   });
+}
+function krGridSlots(racers: any[], mode: string): void {
+  // Largada organizada em duas fileiras de cinco, sem sobrepor:
+  // pista de 34 m, karts com cerca de 6 m entre centros na fileira.
+  const slots = [
+    { progress: 0, x: -0.72 }, { progress: 0, x: -0.36 }, { progress: 0, x: 0 },
+    { progress: 0, x: 0.36 }, { progress: 0, x: 0.72 },
+    { progress: -8, x: -0.72 }, { progress: -8, x: -0.36 }, { progress: -8, x: 0 },
+    { progress: -8, x: 0.36 }, { progress: -8, x: 0.72 },
+  ];
+  const humans = racers.filter((r: any) => !r.cpu);
+  const cpus = racers.filter((r: any) => r.cpu);
+  const order: any[] = new Array(slots.length).fill(null);
+  if (mode === "solo") order[2] = humans[0];
+  else { order[1] = humans[0]; order[3] = humans[1]; }
+  let ci = 0;
+  for (let i = 0; i < slots.length; i++) if (!order[i]) order[i] = cpus[ci++];
+  order.forEach((r: any, i: number) => {
+    if (!r) return;
+    r.progress = slots[i].progress;
+    r.x = slots[i].x;
+    if (r.cpu) r.lane = slots[i].x;
+  });
+}
+function krStepServerCpus(m: any, now: number): void {
+  // A dois, os bichinhos sao simulados aqui no servidor, no ritmo das
+  // sincronizacoes dos celulares. Recuperacao de quem fica para tras
+  // sem roubar a vitoria: quem lidera nao ganha empurrao.
+  if (m.mode !== "duo" || m.status !== "racing") return;
+  const humans = m.racers.filter((r: any) => !r.cpu);
+  const leader = Math.max(...m.racers.map((r: any) => r.progress));
+  for (const cpu of m.racers.filter((r: any) => r.cpu)) {
+    if (cpu.finishedAt) continue;
+    const dt = cpu.lastSimAt ? Math.min(1, (now - cpu.lastSimAt) / 1000) : 0;
+    cpu.lastSimAt = now;
+    if (!dt) continue;
+    const gap = leader - cpu.progress;
+    let target = 23.4 + (cpu.skill || 0) + (gap > 150 ? 2.4 : gap > 70 ? 1.2 : 0);
+    if (cpu.progress > leader - 5 && humans.every((h: any) => cpu.progress > h.progress + 160)) target -= 2.0;
+    if (cpu.slowUntil > now) target = Math.min(target, 15);
+    if (cpu.spinUntil > now && (cpu.spinFrom || 0) <= now) target = 6;
+    if (cpu.turboUntil > now) target = 34;
+    if (cpu.starUntil > now) target = Math.max(target, 31);
+    cpu.speed = Math.max(0, (cpu.speed || 0) + Math.max(-18 * dt, Math.min(11 * dt, target - (cpu.speed || 0))));
+    const laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + (cpu.skill || 0) * 4) * 0.16;
+    cpu.x += Math.max(-0.55 * dt, Math.min(0.55 * dt, laneTarget - cpu.x));
+    cpu.x = Math.max(-0.92, Math.min(0.92, cpu.x));
+    const prev = cpu.progress;
+    cpu.progress = Math.min(KR_TOTAL, cpu.progress + cpu.speed * dt);
+    for (const b of m.bananas) {
+      if (b.used || b.by === cpu.id) continue;
+      let crossed = false;
+      for (let t = b.progress; t <= KR_TOTAL; t += KR_LAP) if (prev < t && cpu.progress >= t) crossed = true;
+      if (crossed && Math.abs(cpu.x - b.x) < 0.3 && cpu.starUntil <= now) {
+        b.used = true;
+        cpu.spinUntil = now + 1400; cpu.spinFrom = now;
+        m.lastEvent = { type: "slip", actor: cpu.id, at: now };
+      }
+    }
+    cpu.sampleT = now; cpu.lastAt = now;
+    if (cpu.progress >= KR_TOTAL && !cpu.finishedAt) cpu.finishedAt = now;
+  }
 }
 function krSaveChoice(roleId: string, body: any): void {
   const cfg = krEnsureSettings();
@@ -1523,12 +1600,18 @@ function krRacer(id: string, name: string, emoji: string, color: string, cpu = f
 }
 function krNewMatch(mode: string, startedBy: string, status: string, trackChoice?: string): any {
   const childName = (state.childName || PROFILES[currentProfile].name).split(" ")[0];
+  const cfg0 = krEnsureSettings();
+  const humanChars = mode === "solo"
+    ? [krValidCharacter(startedBy, startedBy === "parent" ? cfg0.parentCharacter : cfg0.character)]
+    : [krValidCharacter("child", cfg0.character), krValidCharacter("parent", cfg0.parentCharacter)];
   const racers = mode === "solo"
     ? [startedBy === "child"
         ? krRacer("child", childName, "🦉", "#ff7a59")
-        : krRacer("parent", "Papai Otílio", "🐱", "#3aa0ff"),
-       ...krCpuRacers(krValidCharacter(startedBy, startedBy === "parent" ? krEnsureSettings().parentCharacter : krEnsureSettings().character))]
-    : [krRacer("child", childName, "🦉", "#ff7a59"), krRacer("parent", "Papai Otílio", "🐱", "#3aa0ff")];
+        : krRacer("parent", "Papai", "🐱", "#3aa0ff"),
+       ...krCpuRacers(humanChars, 9)]
+    : [krRacer("child", childName, "🦉", "#ff7a59"), krRacer("parent", "Papai", "🐱", "#3aa0ff"),
+       ...krCpuRacers(humanChars, 8)];
+  krGridSlots(racers, mode);
   const cfg = krEnsureSettings();
   racers.forEach((r: any) => { if (!r.cpu) krApplyCharacter(r); });
   if (mode === "duo" && racers[0].character === racers[1].character && racers[0].character !== "eu") {
@@ -1891,7 +1974,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-curva-sem-freio-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-pista-larga-10-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2524,7 +2607,7 @@ const server = Bun.serve({
         }
         if (m.status === "racing") {
           const prev = me.progress;
-          let progress = Math.min(KR_TOTAL, Math.max(0, Number(body.progress) || 0));
+          let progress = Math.min(KR_TOTAL, Math.max(-20, Number(body.progress) || 0));
           // Sanidade: o kart não teleporta. Queda de conexão pausa o
           // aparelho, então não existe salto grande legítimo.
           const dt = me.lastAt ? Math.min(5, (now - me.lastAt) / 1000) : 1;
@@ -2543,6 +2626,7 @@ const server = Bun.serve({
           me.driftLevel = Math.min(2, Math.max(0, Number(body.driftLevel) || 0));
           me.boost = Boolean(body.boost);
           me.lastAt = now;
+          krStepServerCpus(m, now);
           // Banana no caminho: escorrega, a não ser com a estrela ligada.
           for (const b of m.bananas) {
             if (b.used) continue;
@@ -2563,7 +2647,7 @@ const server = Bun.serve({
           // Modo sozinha: os bichinhos do computador são simulados no
           // aparelho de quem corre e registrados aqui para a chegada.
           if (m.mode === "solo" && Array.isArray(body.cpus)) {
-            for (const c of body.cpus.slice(0, 3)) {
+            for (const c of body.cpus.slice(0, 12)) {
               const cpu = m.racers.find((r: any) => r.id === String(c.id) && r.cpu);
               if (!cpu || cpu.finishedAt) continue;
               cpu.progress = Math.min(KR_TOTAL, Math.max(cpu.progress, Number(c.progress) || 0));
@@ -2598,7 +2682,8 @@ const server = Bun.serve({
           const human = m.racers.find((r: any) => r.id === (m.mode === "solo" ? m.humanRole : gameRole));
           const firstDone = m.racers.filter((r: any) => r.finishedAt)
             .sort((a: any, b: any) => a.finishedAt - b.finishedAt)[0];
-          if (m.mode === "duo" && firstDone) {
+          const firstHumanDone = m.racers.filter((r: any) => !r.cpu && r.finishedAt).sort((a: any, b: any) => a.finishedAt - b.finishedAt)[0];
+          if (m.mode === "duo" && firstHumanDone) {
             m.lastEvent = { type: "won", actor: firstDone.id, at: now };
             krFinish(m, firstDone.id, "won");
           } else if (m.mode === "solo" && human && (human.finishedAt || m.racers.every((r: any) => r.cpu ? r.finishedAt : true))) {
