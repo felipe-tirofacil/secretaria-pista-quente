@@ -1490,8 +1490,12 @@ function krStepServerCpus(m: any, now: number): void {
       for (let t = b.progress; t <= KR_TOTAL; t += KR_LAP) if (prev < t && cpu.progress >= t) crossed = true;
       if (crossed && Math.abs(cpu.x - b.x) < 0.3 && cpu.starUntil <= now && (cpu.invulnUntil || 0) <= now) {
         b.used = true;
-        cpu.spinUntil = now + 900; cpu.spinFrom = now; cpu.invulnUntil = now + 3400;
-        m.lastEvent = { type: "slip", actor: cpu.id, at: now };
+        if (krGuardBlock(cpu)) {
+          m.lastEvent = { type: "protected", actor: cpu.id, at: now };
+        } else {
+          cpu.spinUntil = now + 900; cpu.spinFrom = now; cpu.invulnUntil = now + 3400;
+          m.lastEvent = { type: "slip", actor: cpu.id, at: now };
+        }
       }
     }
     cpu.sampleT = now; cpu.lastAt = now;
@@ -1549,7 +1553,7 @@ function krRacer(id: string, name: string, emoji: string, color: string, cpu = f
   return {
     id, name, emoji, color, cpu,
     progress: 0, x: id === "parent" || id === "cpu2" ? 0.35 : -0.35, speed: 0,
-    item: null, spinUntil: 0, slowUntil: 0, starUntil: 0, turboUntil: 0, invulnUntil: 0, nextPickupAt: 0,
+    item: null, guard: 0, spinUntil: 0, slowUntil: 0, starUntil: 0, turboUntil: 0, invulnUntil: 0, nextPickupAt: 0,
     finishedAt: null, place: null, lastAt: 0,
   };
 }
@@ -1699,7 +1703,7 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
       id: r.id, name: r.name, emoji: r.emoji, color: r.color, cpu: r.cpu,
       character: r.character || null, avatar: r.avatar || null,
       progress: Math.round(r.progress * 10) / 10, x: r.x, speed: r.speed,
-      item: r.item, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil, invulnUntil: r.invulnUntil || 0,
+      item: r.item, guard: r.guard || 0, spinUntil: r.spinUntil, spinFrom: r.spinFrom || 0, slowUntil: r.slowUntil, invulnUntil: r.invulnUntil || 0,
       starUntil: r.starUntil, turboUntil: r.turboUntil,
       finishedAt: r.finishedAt, place: r.place,
     })),
@@ -1708,6 +1712,18 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
     rematchId: m.rematchId, version: m.version, updatedAt: m.updatedAt,
   };
   return base;
+}
+// Casquinhas/bananas guardadas giram em volta do kart protegendo
+// (ideia de Felipe em 21/12/2026): sao 3 na volta; ataque que bate
+// nelas consome uma e nao acerta o kart. Tacar/soltar usa uma de cada vez.
+function krGuardBlock(r: any): boolean {
+  if ((r.item === "banana" || r.item === "casquinha") && (r.guard || 0) > 0) {
+    r.guard -= 1;
+    if (r.guard <= 0) { r.guard = 0; r.item = null; }
+    r.invulnUntil = Math.max(r.invulnUntil || 0, Date.now() + 1200);
+    return true;
+  }
+  return false;
 }
 function krPickItem(m: any, racer: any): string {
   // Balanceamento de kart classico (pedido de Felipe em 20/12/2026):
@@ -1948,7 +1964,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-lista-livre-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-passagens-secretas-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2523,6 +2539,7 @@ const server = Bun.serve({
         if (me.item || (me.nextPickupAt || 0) > Date.now()) { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
         me.nextPickupAt = Date.now() + 10000; // caixinha nao entrega item toda hora
         me.item = krPickItem(m, me);
+        me.guard = (me.item === "banana" || me.item === "casquinha") ? 3 : 0;
         m.lastEvent = { type: "pickup", actor: gameRole, item: me.item, at: Date.now() };
         krTouch(m);
         { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
@@ -2531,7 +2548,8 @@ const server = Bun.serve({
         if (m.status !== "racing") return err("A corrida ainda não largou.", 409);
         const item = me.item;
         if (!item || !KR_ITEMS.includes(item)) return err("Você ainda não pegou um item. Passe por cima de uma caixinha! 🎁", 409);
-        me.item = null;
+        if ((item === "banana" || item === "casquinha") && (me.guard || 0) > 1) me.guard -= 1;
+        else { me.item = null; me.guard = 0; }
         const now = Date.now();
         // Direção escolhida nos botões ⬆️ tacar / ⬇️ soltar. Sem direção
         // (aparelho antigo), vale o jeito de antes: banana atrás,
@@ -2557,7 +2575,7 @@ const server = Bun.serve({
               .sort((a: any, b: any) => a.progress - b.progress)[0];
           if (!ahead) {
             m.lastEvent = { type: "casquinha-miss", actor: gameRole, dir, at: now };
-          } else if (ahead.starUntil > now || (ahead.invulnUntil || 0) > now) {
+          } else if (ahead.starUntil > now || (ahead.invulnUntil || 0) > now || krGuardBlock(ahead)) {
             m.lastEvent = { type: "protected", actor: gameRole, target: ahead.id, dir, at: now };
           } else {
             const delay = Math.min(2500, Math.max(500, Math.abs(ahead.progress - me.progress) / 30 * 1000));
@@ -2570,6 +2588,7 @@ const server = Bun.serve({
           let hitAny = false;
           for (const r of others) {
             if (r.starUntil > now || (r.invulnUntil || 0) > now) continue;
+            if (krGuardBlock(r)) continue;
             r.slowUntil = now + 1800;
             r.invulnUntil = now + 4800;
             hitAny = true;
@@ -2615,7 +2634,7 @@ const server = Bun.serve({
             for (let t = b.progress; t <= KR_TOTAL; t += KR_LAP) if (prev < t && progress >= t) crossed = true;
             if (crossed && Math.abs(me.x - b.x) < 0.38) {
               b.used = true;
-              if (me.starUntil > now || (me.invulnUntil || 0) > now) {
+              if (me.starUntil > now || (me.invulnUntil || 0) > now || krGuardBlock(me)) {
                 m.lastEvent = { type: "protected", actor: gameRole, at: now };
               } else {
                 me.spinUntil = now + 900;
@@ -2636,6 +2655,7 @@ const server = Bun.serve({
               cpu.speed = Math.min(45, Math.max(0, Number(c.speed) || 0));
               cpu.sampleT = Number(body.t) || now; cpu.lastAt = now;
               cpu.item = KR_ITEMS.includes(c.item) ? c.item : null;
+              cpu.guard = Math.min(3, Math.max(0, Number(c.guard) || 0));
               if (c.event && ["turbo", "estrela", "banana", "casquinha", "raio", "slip"].includes(c.event.type)
                   && !( ["banana", "casquinha", "raio"].includes(c.event.type) && now - (m.lastCpuAttackAt || 0) < 6000)) {
                 if (["banana", "casquinha", "raio"].includes(c.event.type)) m.lastCpuAttackAt = now;
@@ -2645,12 +2665,12 @@ const server = Bun.serve({
                   while (m.bananas.filter((b: any) => !b.used).length >= 6) { const old = m.bananas.find((b: any) => !b.used); if (!old) break; old.used = true; }
                   m.bananas.push({ id: "b" + now.toString(36) + randomBytes(2).toString("hex"), progress: evDir === "front" ? Math.min(KR_TOTAL, cpu.progress + 38) : Math.max(0, cpu.progress - 8), x: cpu.x, by: cpu.id, used: false, armAt: now + 2500 });
                 }
-                if (c.event.type === "casquinha" && c.event.target === gameRole && me.starUntil <= now && (me.invulnUntil || 0) <= now) {
+                if (c.event.type === "casquinha" && c.event.target === gameRole && me.starUntil <= now && (me.invulnUntil || 0) <= now && !krGuardBlock(me)) {
                   me.spinUntil = now + 1400;
                   me.spinFrom = now + 500;
                   me.invulnUntil = now + 3900;
                 }
-                if (c.event.type === "raio" && me.starUntil <= now && (me.invulnUntil || 0) <= now) {
+                if (c.event.type === "raio" && me.starUntil <= now && (me.invulnUntil || 0) <= now && !krGuardBlock(me)) {
                   const lap = Math.min(3, Math.floor(Math.max(...m.racers.map((r: any) => r.progress)) / KR_LAP) + 1);
                   if ((m.raioLap || 0) < lap && (!m.startAt || now - m.startAt > 20000)) {
                     m.raioLap = lap;
