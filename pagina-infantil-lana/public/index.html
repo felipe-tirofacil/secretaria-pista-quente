@@ -438,6 +438,10 @@
   .game-choose.three button .em{font-size:32px}
   body.kr-racing{overflow:hidden}
   body.kr-racing nav.bottom{display:none}
+  /* Correndo, nada sobre os controles: atualizar e musica somem
+     so durante a corrida e voltam nas telas normais (20/12/2026,
+     foto do celular da Yana deitado). */
+  body.kr-racing .corner-btns{display:none}
   .kr-stage{position:fixed;inset:0;z-index:40;background:#0e2c52;overflow:hidden;font-family:inherit}
   .kr-canvas{position:absolute;inset:0;width:100%;height:100%;display:block;background:#87ceeb;touch-action:none}
   .kr-hud{position:absolute;top:calc(58px + env(safe-area-inset-top));left:0;right:0;padding:0 10px;display:flex;gap:6px;align-items:center;flex-wrap:wrap;font-weight:900;color:#fff;pointer-events:none;z-index:30}
@@ -524,9 +528,10 @@
   .pp-section.open .pp-acc-body{display:block}
   .pp-section{padding:16px}
   .kr-items{display:flex;gap:8px}
-  .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:64px;height:64px;font-size:25px}
+  .kr-btn.item{background:linear-gradient(160deg,rgba(255,122,89,.95),rgba(239,71,111,.95));width:74px;height:74px;font-size:22px;padding:5px 2px;gap:1px}
   .kr-btn.item.back{background:linear-gradient(160deg,rgba(124,92,255,.95),rgba(72,52,212,.95))}
-  .kr-btn.item small{font-size:9px}
+  .kr-btn.item .kr-item-em{font-size:25px;line-height:1.05;letter-spacing:-3px}
+  .kr-btn.item small{font-size:11.5px;line-height:1.1;margin-top:1px;white-space:nowrap}
   .kr-btn.item:disabled{opacity:.4}
   .kr-map{position:absolute;top:calc(192px + env(safe-area-inset-top));right:10px;width:86px;height:66px;border-radius:14px;background:rgba(255,255,255,.82);border:2px solid rgba(255,255,255,.6);pointer-events:none}
   .kr-count{position:absolute;inset:0;display:grid;place-items:center;pointer-events:none;text-align:center}
@@ -558,6 +563,8 @@
   .tv-split-labels{display:flex;justify-content:space-between;width:100%;font-size:clamp(20px,2.8vw,34px);font-weight:900}
 
   .tv-item{position:absolute;top:76px;z-index:6;background:rgba(38,20,80,.72);color:#fff;border:3px solid rgba(255,255,255,.85);border-radius:22px;padding:10px 18px;font-weight:900;font-size:clamp(22px,3.2vw,44px);line-height:1.1;text-align:center;box-shadow:0 10px 30px rgba(0,0,0,.35)}
+  .tv-item{animation:tvItemPop .45s cubic-bezier(.2,1.6,.4,1) both}
+  @keyframes tvItemPop{0%{transform:scale(.6)}100%{transform:scale(1)}}
   .tv-item small{display:block;font-size:clamp(13px,1.5vw,22px);opacity:.92}
   .tv-item.left{left:auto;right:calc(50% + 16px)}.tv-item.right{right:22px}
   .tv-stage.tv-solo .tv-item.left{right:22px}
@@ -594,6 +601,8 @@
   .kr-pad-right .kr-btn.item.back{right:2%;background:radial-gradient(circle at 35% 28%,#c3a6ff,#7c4dff 72%)}
   .kr-pad-right .kr-btn.drift{right:calc(2% + min(38vh,44vw,168px) + 14px);bottom:4%;width:min(21vh,25vw,94px);background:radial-gradient(circle at 35% 28%,#8fd8ff,#2f7fe0 70%);font-size:clamp(26px,7.5vh,46px)}
   .kr-controller .kr-btn.item:disabled{opacity:.45;filter:grayscale(.4)}
+  .kr-controller .kr-btn.item .kr-item-em{font-size:clamp(26px,7.5vh,46px)}
+  .kr-controller .kr-btn.item small{white-space:nowrap;line-height:1.1}
   .kr-controller .kr-count{z-index:6}
   .tv-kart{width:100%;height:72dvh;border-radius:28px;background:#8fd8f2;box-shadow:0 18px 50px rgba(0,0,0,.35)}
   /* Jogo na televisão/computador: tela cheia de verdade, sem margem roxa */
@@ -2482,7 +2491,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-pista-larga-10-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-itens-reais-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2493,8 +2502,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-pista-larga-10-20261220");
-  await loadScript("/naval3d.js?v=tv-pista-larga-10-20261220");
+  await loadScript("/kart3d.js?v=tv-itens-reais-20261220");
+  await loadScript("/naval3d.js?v=tv-itens-reais-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2679,7 +2688,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-pista-larga-10-20261220</div>
+        <div class="tv-version">tv-itens-reais-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3599,7 +3608,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-pista-larga-10-20261220";
+  sc.src = "/kart3d.js?v=tv-itens-reais-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -3719,8 +3728,8 @@ function krRender() {
           <button type="button" class="kr-pad-mid" onclick="krExitController()">🚪 Sair</button>
         </div>
         <div class="kr-pad-right">
-          <button type="button" class="kr-btn item front" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
-          <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
+          <button type="button" class="kr-btn item front" id="krItemFront" aria-label="Tacar o item para frente" disabled><span class="kr-item-em">🎁⬆️</span><small>tacar</small></button>
+          <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled><span class="kr-item-em">🎁⬇️</span><small>soltar</small></button>
           <button type="button" class="kr-btn drift" data-kr="drift" aria-label="Derrapar, segure na curva">💨<small>derrapar</small></button>
           <button type="button" class="kr-btn gas" data-kr="gas" aria-label="Acelerar, segure o botão">🚀<small>acelerar</small></button>
         </div>
@@ -3753,8 +3762,8 @@ function krRender() {
     <div class="kr-controls">
       <div class="kr-left">
         <div class="kr-items">
-          <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled>🎁⬆️<small>tacar</small></button>
-          <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled>🎁⬇️<small>soltar</small></button>
+          <button type="button" class="kr-btn item" id="krItemFront" aria-label="Tacar o item para frente" disabled><span class="kr-item-em">🎁⬆️</span><small>tacar</small></button>
+          <button type="button" class="kr-btn item back" id="krItemBack" aria-label="Soltar o item para trás" disabled><span class="kr-item-em">🎁⬇️</span><small>soltar</small></button>
         </div>
         <div class="kr-steer">
           <button type="button" class="kr-btn" data-kr="left" aria-label="Virar para a esquerda">◀<small>esquerda</small></button>
@@ -4233,10 +4242,10 @@ function krHud() {
     if (me && me.item) {
       itemBtn.disabled = false;
       const directional = me.item === "banana" || me.item === "casquinha";
-      itemBtn.innerHTML = KR_ITEM_INFO[me.item].em + arrow + "<small>" + (directional ? label : "usar") + "</small>";
+      itemBtn.innerHTML = "<span class=\"kr-item-em\">" + KR_ITEM_INFO[me.item].em + arrow + "</span><small>" + (directional ? label : "usar") + "</small>";
     } else {
       itemBtn.disabled = true;
-      itemBtn.innerHTML = "🎁" + arrow + "<small>item</small>";
+      itemBtn.innerHTML = "<span class=\"kr-item-em\">🎁" + arrow + "</span><small>item</small>";
     }
   }
 }
