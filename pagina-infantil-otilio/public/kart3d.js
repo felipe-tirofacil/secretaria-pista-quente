@@ -3439,7 +3439,8 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
     built.group.quaternion.setFromRotationMatrix(m4);
     // Inclina nas curvas, derrapa de lado, roda quando escorrega.
     var steer = opts.steer || 0;
-    var roll = -steer * 0.1 - p.bank * 0.8;
+    var leanAmt = racer.vehicle === "moto" ? 0.42 : racer.vehicle === "quad" ? 0.16 : 0.1;
+    var roll = steer * leanAmt - p.bank * 0.8; // esquerda inclina esquerda, direita inclina direita (eixo local espelhado)
     // Derrapada de verdade: a frente aponta para dentro da curva e a
     // traseira escorrega para fora (slip), o kart andando de lado.
     // Sem derrapar, yaw do corpo é zero: kart alinhado com a pista,
@@ -3456,10 +3457,10 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
     var bounce = Math.abs(racer.speed || 0) > 2
       ? Math.sin(time * 26 + entry.smoothP) * 0.022 * Math.min(1, racer.speed / 20) : 0;
     built.body.position.y = bounce;
-    built.driver.rotation.z = -steer * (opts.drifting ? 0.38 : 0.22);
+    built.driver.rotation.z = steer * (racer.vehicle === "moto" ? 0.18 : opts.drifting ? 0.38 : 0.22);
     built.driver.rotation.y = steer * 0.3;
     built.head.rotation.y = steer * 0.45 + Math.sin(time * 1.7 + entry.smoothP * 0.05) * 0.08;
-    built.steering.rotation.z = -steer * 0.9;
+    built.steering.rotation.z = steer * 0.9;
     if (built.arms) built.arms.forEach(function (a, ai) {
       a.rotation.y = steer * 0.38;
       a.rotation.x = -steer * (ai === 0 ? 0.22 : -0.22);
@@ -3471,7 +3472,7 @@ var zones = scZones().map(function(z){return {f0:z[0],f1:z[1],side:z[2]};});
     }
     entry.wheelAngle += ((racer.speed || 0) * dt) / 0.46;
     built.wheels.forEach(function (w) { w.spin.rotation.x = entry.wheelAngle * (0.46 / w.radius); });
-    built.frontPivots.forEach(function (pv) { pv.rotation.y = steer * 0.42; });
+    built.frontPivots.forEach(function (pv) { pv.rotation.y = -steer * 0.42; });
     var turbo = Boolean(racer.turbo);
     built.flames.forEach(function (fl, i) {
       fl.visible = turbo;
