@@ -1401,6 +1401,10 @@ const KR_LEVELS: Record<string, { base: number; accel: number; curve: number }> 
   dificil: { base: 28.8, accel: 15, curve: 0.04 },
 };
 const krValidLevel = (v: any) => KR_LEVELS[String(v || "")] ? String(v) : "facil";
+// Cilindrada (21/12/2026): muda a velocidade de TODOS os carrinhos,
+// inclusive do jogador. Habilidade muda so os bichinhos.
+const KR_CC: Record<string, number> = { "50": 0.78, "100": 1, "150": 1.22 };
+const krValidCc = (v: any) => KR_CC[String(v || "")] ? String(v) : "100";
 const KR_CHARACTERS: Record<string, { emoji: string; name: string; color: string }> = {
   coruja: { emoji: "🦉", name: "Corujinha", color: "#ff7a59" },
   gato: { emoji: "🐱", name: "Gatinho", color: "#3aa0ff" },
@@ -1533,13 +1537,13 @@ function krStepServerCpus(m: any, now: number): void {
     if (!dt) continue;
     const gap = leader - cpu.progress;
     const lvl = KR_LEVELS[krValidLevel(m.level)];
-    let target = lvl.base + (cpu.skill || 0) + (gap > 180 ? 3.4 : gap > 80 ? 2.0 : 0);
+    let target = (lvl.base + (cpu.skill || 0)) * KR_CC[krValidCc(m.cc)] + (gap > 180 ? 3.4 : gap > 80 ? 2.0 : 0);
     if (cpu.progress > leader - 5 && humans.every((h: any) => cpu.progress > h.progress + 160)) target -= 2.0;
     if (cpu.slowUntil > now) target = Math.min(target, 15);
     if (cpu.spinUntil > now && (cpu.spinFrom || 0) <= now) target = 6;
     if (cpu.turboUntil > now) target = 34;
     if (cpu.starUntil > now) target = Math.max(target, 31);
-    cpu.speed = Math.max(0, (cpu.speed || 0) + Math.max(-18 * dt, Math.min(lvl.accel * dt, target - (cpu.speed || 0))));
+    cpu.speed = Math.max(0, (cpu.speed || 0) + Math.max(-18 * dt, Math.min(lvl.accel * KR_CC[krValidCc(m.cc)] * dt, target - (cpu.speed || 0))));
     const laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + (cpu.skill || 0) * 4) * 0.16;
     cpu.x += Math.max(-0.55 * dt, Math.min(0.55 * dt, laneTarget - cpu.x));
     cpu.x = Math.max(-0.92, Math.min(0.92, cpu.x));
@@ -1567,6 +1571,7 @@ function krSaveChoice(roleId: string, body: any): void {
   }
   if (body && KR_TRACKS.includes(body.track)) cfg.track = body.track;
   if (body && body.level) cfg.level = krValidLevel(body.level);
+  if (body && body.cc) cfg.cc = krValidCc(body.cc);
   save();
 }
 // Três lugares de corrida separados: pai e filha, ela sozinha e ele
@@ -1585,7 +1590,7 @@ function krSave() {
 }
 function krEnsureSettings() {
   if (!state.kartGame || typeof state.kartGame !== "object")
-    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "", character: "coruja", parentCharacter: "gato", track: "praia", level: "facil" };
+    state.kartGame = { winsChild: 0, winsParent: 0, soloWinsChild: 0, matches: 0, playStars: 5, winStars: 5, soloPlayStars: 3, soloWinStars: 2, lastAwardDate: "", character: "coruja", parentCharacter: "gato", track: "praia", level: "facil", cc: "100" };
   const c = state.kartGame;
   for (const k of ["winsChild", "winsParent", "soloWinsChild", "matches"])
     c[k] = Math.max(0, Math.floor(Number(c[k]) || 0));
@@ -1600,6 +1605,7 @@ function krEnsureSettings() {
   c.parentCharacter = krValidCharacter("parent", c.parentCharacter || "gato");
   if (!KR_TRACKS.includes(c.track)) c.track = "praia";
   c.level = krValidLevel(c.level);
+  c.cc = krValidCc(c.cc);
   return c;
 }
 const krSlotOf = (mode: string, role: string) =>
@@ -1634,7 +1640,7 @@ function krNewMatch(mode: string, startedBy: string, status: string, trackChoice
   }
   return {
     track: KR_TRACKS.includes(trackChoice || "") ? trackChoice : cfg.track,
-    level: krValidLevel(cfg.level),
+    level: krValidLevel(cfg.level), cc: krValidCc(cfg.cc), cc: krValidCc(cfg.cc),
     id: Date.now().toString(36) + randomBytes(4).toString("hex"),
     mode, status, startedBy, humanRole: mode === "solo" ? startedBy : null,
     startAt: status === "countdown" ? Date.now() + 4200 : null,
@@ -1741,7 +1747,7 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
     base.conflict = { role };
     base.match = {
       id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
-      track: m.track || "praia", level: krValidLevel(m.level),
+      track: m.track || "praia", level: krValidLevel(m.level), cc: krValidCc(m.cc),
       startAt: m.startAt, winner: m.winner, finishReason: m.finishReason,
       racers: [], bananas: [], lastEvent: m.lastEvent,
       starsAwarded: m.starsAwarded, rematchId: m.rematchId, version: m.version,
@@ -1751,7 +1757,7 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
   if (device && krActive(m)) cgClaimSeat(m, role, device);
   base.match = {
     id: m.id, mode: m.mode, status: m.status, startedBy: m.startedBy,
-    track: m.track || "praia", level: krValidLevel(m.level),
+    track: m.track || "praia", level: krValidLevel(m.level), cc: krValidCc(m.cc),
     humanRole: m.humanRole, startAt: m.startAt, winner: m.winner,
     finishReason: m.finishReason, finishedAt: m.finishedAt,
     racers: m.racers.map((r: any) => ({
@@ -1973,7 +1979,7 @@ function tvPublicState(room: any): any {
     waitingRole: room.waitingRole || null, lastActionAt: room.lastActionAt || null, childName: state.childName || "Exploradora",
     soundOn: state.soundOn !== false, voiceEnabled: state.voiceEnabled !== false,
     serverNow: Date.now(),
-    kart: kart ? { id: kart.id, updatedAt: kart.updatedAt, mode: kart.mode, humanRole: kart.humanRole || null, status: kart.status, track: kart.track, level: krValidLevel(kart.level), startAt: kart.startAt,
+    kart: kart ? { id: kart.id, updatedAt: kart.updatedAt, mode: kart.mode, humanRole: kart.humanRole || null, status: kart.status, track: kart.track, level: krValidLevel(kart.level), cc: krValidCc(kart.cc), startAt: kart.startAt,
       winner: kart.winner, racers: kart.racers, bananas: kart.bananas || [], lastEvent: kart.lastEvent } : null,
     naval: naval ? { id: naval.id, updatedAt: naval.updatedAt, mode: naval.mode, humanRole: naval.humanRole || null, status: naval.status, turn: naval.turn, winner: naval.winner,
       lastAction: naval.lastAction,
@@ -2002,7 +2008,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-niveis-velocidade-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-cilindrada-niveis-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2520,6 +2526,7 @@ const server = Bun.serve({
           if (racer) krApplyCharacter(racer);
           if (m.startedBy === role && KR_TRACKS.includes(body.track)) m.track = body.track;
           if (m.startedBy === role && body.level) m.level = krValidLevel(body.level);
+          if (m.startedBy === role && body.cc) m.cc = krValidCc(body.cc);
           krTouch(m);
         }
         tvBroadcast();

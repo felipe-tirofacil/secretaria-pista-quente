@@ -2644,7 +2644,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-niveis-velocidade-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-cilindrada-niveis-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2655,8 +2655,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-niveis-velocidade-20261221");
-  await loadScript("/naval3d.js?v=tv-niveis-velocidade-20261221");
+  await loadScript("/kart3d.js?v=tv-cilindrada-niveis-20261221");
+  await loadScript("/naval3d.js?v=tv-cilindrada-niveis-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -2846,7 +2846,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-niveis-velocidade-20261221</div>
+        <div class="tv-version">tv-cilindrada-niveis-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3704,6 +3704,15 @@ const KR_LEVELS = [
   { id: "medio", emoji: "🐰", name: "Médio", sub: "bichinhos rapidinhos" },
   { id: "dificil", emoji: "🚀", name: "Difícil", sub: "bichinhos velozes!" },
 ];
+const KR_CCS = [
+  { id: "50", emoji: "🐢", name: "50cc", sub: "devagarzinho" },
+  { id: "100", emoji: "🏎️", name: "100cc", sub: "normal" },
+  { id: "150", emoji: "🚀", name: "150cc", sub: "bem rápido!" },
+];
+function krMyCc() {
+  const c = kr && kr.choices && kr.choices.cc;
+  return KR_CCS.some(x => x.id === c) ? c : "100";
+}
 function krMyLevel() {
   const l = kr && kr.choices && kr.choices.level;
   return KR_LEVELS.some(x => x.id === l) ? l : "facil";
@@ -3714,7 +3723,7 @@ async function krChoose(kind, value) {
   krChoosing = true;
   sfx("pop");
   try {
-    const body = kind === "track" ? { track: value } : kind === "level" ? { level: value } : { character: value };
+    const body = kind === "track" ? { track: value } : kind === "level" ? { level: value } : kind === "cc" ? { cc: value } : { character: value };
     if (kr && kr.match) body.matchId = kr.match.id;
     kr = await post("/api/kart/choice", body);
     kr._fetchedAt = Date.now();
@@ -3773,13 +3782,20 @@ function krPickerHTML(canPickTrack = true) {
       <span class="em">${t.emoji}</span><span class="nm">${t.name}</span>
       <svg width="100" height="78" viewBox="0 0 100 80" aria-hidden="true"><path d="${t.path}" fill="none" stroke="${t.color}" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/><path d="${t.path}" fill="none" stroke="#fff" stroke-width="2" stroke-dasharray="5 6" stroke-linejoin="round"/></svg>
     </button>`).join("");
+  const cc = canPickTrack ? krMyCc() : ((kr && kr.match && kr.match.cc) || krMyCc());
+  const ccCards = KR_CCS.map(c => `
+    <button type="button" class="kr-pick-card ${cc === c.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('cc','${c.id}')"` : "disabled"} aria-pressed="${cc === c.id}">
+      <span class="em">${c.emoji}</span><span class="nm">${c.name}</span><span class="nm" style="font-weight:700;opacity:.75">${c.sub}</span>
+    </button>`).join("");
   const level = canPickTrack ? krMyLevel() : ((kr && kr.match && kr.match.level) || krMyLevel());
   const levelCards = KR_LEVELS.map(l => `
     <button type="button" class="kr-pick-card ${level === l.id ? "sel" : ""}" ${canPickTrack ? `onclick="krChoose('level','${l.id}')"` : "disabled"} aria-pressed="${level === l.id}">
       <span class="em">${l.emoji}</span><span class="nm">${l.name}</span><span class="nm" style="font-weight:700;opacity:.75">${l.sub}</span>
     </button>`).join("");
   return `<div class="kr-pick">
-    <h3>${canPickTrack ? "Velocidade dos bichinhos?" : "Velocidade dos bichinhos nesta corrida:"} 🏁</h3>
+    <h3>${canPickTrack ? "Cilindrada de todos os carrinhos?" : "Cilindrada desta corrida:"} 🏎️</h3>
+    <div class="kr-pick-grid tracks">${ccCards}</div>
+    <h3>${canPickTrack ? "Habilidade dos bichinhos?" : "Habilidade dos bichinhos nesta corrida:"} 🏁</h3>
     <div class="kr-pick-grid tracks">${levelCards}</div>
     <h3>Quem vai dirigir? 🏎️</h3>
     <div class="kr-pick-grid">${charCards}</div>
@@ -3790,8 +3806,8 @@ function krPickerHTML(canPickTrack = true) {
 function krLobbyButtons() {
   const soloLabel = role === "parent" ? "Jogar sozinho" : "Jogar sozinha";
   return `${krPickerHTML(true)}<div class="mode-btns kr-lobby-btns">
-  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel()},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(childFirstName()) : "Jogar com o Papai"}</button>
-  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel()},'open')">🦉 ${soloLabel}</button>
+  <button class="btn pink" onclick="krPost('/api/kart/start',{mode:'duo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">👨‍👧 ${role === "parent" ? "Jogar com a " + esc(childFirstName()) : "Jogar com o Papai"}</button>
+  <button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${soloLabel}</button>
   </div>`;
 }
 let kr3dScriptLoaded = false;
@@ -3800,7 +3816,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-niveis-velocidade-20261221";
+  sc.src = "/kart3d.js?v=tv-cilindrada-niveis-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -3877,7 +3893,7 @@ function krRender() {
       ${mine ? "" : `<button class="btn big pink" onclick="krPost('/api/kart/join',{matchId:'${m.id}',character:krMyCharacter()},'open')">🏎️ Entrar na corrida</button><p></p>`}
       <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
       <p></p>
-      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
+      <div class="mode-btns"><button class="btn solo" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div>
       ${krStarsHTML()}
     </div>${krScoreHTML()}`;
     return;
@@ -3905,7 +3921,7 @@ function krRender() {
         <h3 style="margin:18px 0 2px">🏎️ Jogar outra vez, sem sair do jogo!</h3>
         <p class="muted" style="font-weight:700;margin:4px 0">Troque o personagem e a pista aqui mesmo e largue outra corrida.</p>
         ${krPickerHTML(true)}
-        <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel()},'open')">🔁 Revanche agora!</button>
+        <button class="btn big pink" onclick="krPost('/api/kart/rematch',{matchId:'${m.id}',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc()},'open')">🔁 Revanche agora!</button>
         <p></p>
         ${krLobbyButtons().replace(krPickerHTML(true), "").replace("mode-btns kr-lobby-btns", "mode-btns kr-finish-btns")}
         <button class="btn big soft" onclick="krExitToSalinha()">🚪 Sair para a salinha</button>
@@ -4188,15 +4204,16 @@ function krStep(dt) {
   const leader = Math.max(...m.racers.map(r => r.progress));
   const gap = leader - sim.progress;
   const catchUp = gap > 180 ? 4 : gap > 90 ? 2 : 0; // quem esta atras recupera ritmo, sem roubar a vitoria
-  let maxSpeed = 29 + catchUp;
-  if (turbo) maxSpeed = 38;
-  else if (starred) maxSpeed = 34;
+  const ccF = { "50": 0.78, "100": 1, "150": 1.22 }[(m && m.cc) || "100"] || 1;
+  let maxSpeed = (29 + catchUp) * ccF;
+  if (turbo) maxSpeed = 38 * ccF;
+  else if (starred) maxSpeed = 34 * ccF;
   if (offroad) maxSpeed = Math.min(maxSpeed, 13);
   if (slowed) maxSpeed = Math.min(maxSpeed, 15);
   if (spinning) maxSpeed = 6;
   // Acelerar segurado; frear segura e, parado, vira ré curtinha.
   if (spinning) sim.speed -= 22 * dt;
-  else if (sim.gas) sim.speed += (turbo ? 20 : 14) * dt;
+  else if (sim.gas) sim.speed += (turbo ? 20 : 14) * ccF * dt;
   else if (sim.brake) sim.speed -= (sim.speed > 0.5 ? 30 : 9) * dt;
   else sim.speed -= 7 * dt;
   sim.speed = Math.max(sim.brake && !sim.gas ? -6 : 0, Math.min(maxSpeed, sim.speed));
@@ -4339,7 +4356,8 @@ function krStepCpus(dt, now, serverNow) {
     }
     const gap = sim.progress - cpu.progress; // positivo: ela está na frente
     const lvl = { facil: { base: 23.2, accel: 11, curve: 0.16 }, medio: { base: 26.2, accel: 13, curve: 0.08 }, dificil: { base: 28.6, accel: 15, curve: 0.04 } }[(kr.match && kr.match.level) || "facil"] || { base: 23.2, accel: 11, curve: 0.16 };
-    let target = lvl.base + cpu.skill + (gap > 180 ? 3.4 : gap > 80 ? 2.0 : gap < -170 ? -2.2 : 0);
+    const ccF = { "50": 0.78, "100": 1, "150": 1.22 }[(kr.match && kr.match.cc) || "100"] || 1;
+    let target = (lvl.base + cpu.skill) * ccF; + (gap > 180 ? 3.4 : gap > 80 ? 2.0 : gap < -170 ? -2.2 : 0);
     target *= 1 - Math.abs(krCurve(cpu.progress)) * lvl.curve;
     if (turbo) target = 34;
     else if (starred) target = 31;
@@ -4347,7 +4365,7 @@ function krStepCpus(dt, now, serverNow) {
     if (slowed) target = Math.min(target, 15);
     if (spinning) target = 6;
     if (Math.abs(cpu.x) > 1) target = Math.min(target, 13);
-    cpu.speed += Math.max(-18 * dt, Math.min(lvl.accel * dt, target - cpu.speed));
+    cpu.speed += Math.max(-18 * dt, Math.min(lvl.accel * ccF * dt, target - cpu.speed));
     cpu.speed = Math.max(0, cpu.speed);
     const laneTarget = (cpu.lane || 0) * 0.82 + Math.sin(cpu.progress / 110 + cpu.skill * 4) * 0.16;
     cpu.x += Math.max(-dt, Math.min(dt, laneTarget - cpu.x)) * 0.8;
