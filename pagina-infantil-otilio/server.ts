@@ -1383,7 +1383,7 @@ function bnView(role: string, device = "", preferId = ""): any {
 // para os dois lados concordarem. No modo sozinha, três bichinhos do
 // computador correm com ela (simulados no aparelho, conferidos aqui no
 // registro da chegada). Só pai e filha, sem chat e sem convite público.
-const KR_LAP = 600;               // metros por volta
+const KR_LAP = 900;               // metros por volta
 const KR_TOTAL = KR_LAP * 3;      // três voltas
 const KR_ITEMS = ["turbo", "casquinha", "banana", "estrela", "raio"];
 const KR_CPUS = [
@@ -1527,7 +1527,7 @@ function krStepServerCpus(m: any, now: number): void {
     cpu.lastSimAt = now;
     if (!dt) continue;
     const gap = leader - cpu.progress;
-    let target = 23.4 + (cpu.skill || 0) + (gap > 150 ? 2.4 : gap > 70 ? 1.2 : 0);
+    let target = 23.4 + (cpu.skill || 0) + (gap > 180 ? 3.4 : gap > 80 ? 2.0 : 0);
     if (cpu.progress > leader - 5 && humans.every((h: any) => cpu.progress > h.progress + 160)) target -= 2.0;
     if (cpu.slowUntil > now) target = Math.min(target, 15);
     if (cpu.spinUntil > now && (cpu.spinFrom || 0) <= now) target = 6;
@@ -1992,7 +1992,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-itens-equilibrados-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-pista-longa-20261220", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
