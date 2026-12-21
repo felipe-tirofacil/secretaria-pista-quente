@@ -1746,7 +1746,9 @@ function krView(role: string, device = "", preferId = "", entry = false): any {
     matches: cfg.matches, playStars: cfg.playStars, winStars: cfg.winStars,
     soloPlayStars: cfg.soloPlayStars, soloWinStars: cfg.soloWinStars,
     starsTodayDone: cfg.lastAwardDate === new Date().toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" }),
-    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track, level: krValidLevel(cfg.level), cc: krValidCc(cfg.cc), parentAvatar: krParentAvatar() },
+    choices: { character: cfg.character, parentCharacter: cfg.parentCharacter, track: cfg.track, level: krValidLevel(cfg.level), cc: krValidCc(cfg.cc), parentAvatar: krParentAvatar(),
+      vehicle: (role === "parent" ? cfg.parentVehicle : cfg.vehicle) || "kart",
+      kartColor: (role === "parent" ? cfg.parentKartColor : cfg.kartColor) || null },
     opponentOnline: Date.now() - (cgSeen[cgOther(role)] || 0) < 7000,
     lapLength: KR_LAP, laps: 3, match: null,
   };
@@ -2036,7 +2038,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-selecao-inteira-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-veiculo-cor-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2540,7 +2542,7 @@ const server = Bun.serve({
         krSaveChoice(role, body);
         const slot = krSlotOf(mode, role);
         const existing = kartMatches[slot];
-        if (krActive(existing)) return json(krView(role, device, existing.id));
+        if (krActive(existing)) { existing.racers.forEach((r: any) => { if (!r.cpu) krApplyCharacter(r); }); krTouch(existing); tvBroadcast(); return json(krView(role, device, existing.id)); }
         // Sozinha larga na hora (contagem); pai e filha espera o outro entrar.
         kartMatches[slot] = krNewMatch(mode, role, mode === "solo" ? "countdown" : "waiting", body.track);
         cgClaimSeat(kartMatches[slot], role, device);
@@ -2549,7 +2551,7 @@ const server = Bun.serve({
       }
       if (path === "/api/kart/choice") {
         krSaveChoice(role, body);
-        if (m && m.status === "waiting") {
+        if (m && (m.status === "waiting" || m.status === "countdown")) {
           const racer = m.racers.find((r: any) => r.id === role);
           if (racer) krApplyCharacter(racer);
           if (m.startedBy === role && KR_TRACKS.includes(body.track)) m.track = body.track;
