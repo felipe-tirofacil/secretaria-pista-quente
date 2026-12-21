@@ -2419,12 +2419,12 @@ async function saveVoiceEnabled(checkbox) {
     wanted ? "Voz dos jogos ligada! 🦉" : "Voz dos jogos desligada. Música e efeitos continuam.");
   if (S) S.voiceEnabled = wanted;
 }
-async function tvJoinFromPhone(solo = false, force = false) {
+async function tvJoinFromPhone(solo = false, force = false, direct = false) {
   const input = document.getElementById("tvCodeInput");
   const code = ((input ? input.value : "") || tvJoinedCode || "").toUpperCase().replace(/[^A-Z0-9]/g, "");
-  if (!code) return toast("Digite o código que aparece na televisão 📺");
+  if (!code && !direct) return toast("Digite o código que aparece na televisão 📺");
   try {
-    const r = await post("/api/tv/join", { code, solo, force });
+    const r = await post("/api/tv/join", direct && !code ? { direct: true, solo, force } : { code, solo, force });
     if (r.conflict) {
       tvConflict = { code: r.code, solo };
       toast(r.message || "Tem uma partida em andamento na televisão.");
@@ -2479,18 +2479,23 @@ function tvJoinHTML() {
   return `<div class="card center tv-join">
     <div style="font-size:44px;line-height:1">📺🏎️</div>
     <h2>Na televisão</h2>
-    <p style="font-weight:900">Digite o código da TV:</p>
+    <p style="font-weight:900">Com a TV aberta no navegador, é só tocar e jogar direto, sem código! 📺</p>
     ${tvConflict ? `<div class="card" style="background:#fff7e6">
       <p style="font-weight:900">Partida em andamento!</p>
       <button class="btn big pink" onclick="tvVoltarAJogar()">▶️ Voltar a jogar</button><p></p>
       <button class="btn big soft" onclick="tvConflict=null;renderApp()">Esperar</button>
     </div>` : ""}
+    <div class="mode-btns">
+      <button class="btn pink" onclick="tvJoinFromPhone(false,false,true)">📺👨‍👧 ${duoLabel} na TV</button>
+      <button class="btn solo" onclick="tvJoinFromPhone(true,false,true)">📺🦉 ${role === "parent" ? "Sozinho" : "Sozinha"} na TV</button>
+    </div>
+    <p class="muted" style="font-size:13px;font-weight:700">Não entrou direto? Digite o código da TV como reserva:</p>
     <input id="tvCodeInput" class="field" maxlength="4" autocomplete="off" placeholder="CÓDIGO"
-      style="text-transform:uppercase;text-align:center;font-size:28px;font-weight:900;letter-spacing:6px;max-width:200px;margin:0 auto">
+      style="text-transform:uppercase;text-align:center;font-size:22px;font-weight:900;letter-spacing:6px;max-width:180px;margin:0 auto">
     <p></p>
     <div class="mode-btns">
-      <button class="btn pink" onclick="tvJoinFromPhone(false)">👨‍👧 ${duoLabel}</button>
-      <button class="btn solo" onclick="tvJoinFromPhone(true)">🦉 ${role === "parent" ? "Sozinho" : "Sozinha"}</button>
+      <button class="btn soft" onclick="tvJoinFromPhone(false)">Entrar com código ${duoLabel}</button>
+      <button class="btn soft" onclick="tvJoinFromPhone(true)">Entrar com código ${role === "parent" ? "sozinho" : "sozinha"}</button>
     </div>
     <p></p>
     <button class="btn soft" style="font-size:14px;padding:8px 14px" onclick="tvEndFromPhone()">Encerrar partida</button>
@@ -2504,7 +2509,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-fim-fica-efeitos-20261220</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-direto-sem-codigo-20261220</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2515,8 +2520,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-fim-fica-efeitos-20261220");
-  await loadScript("/naval3d.js?v=tv-fim-fica-efeitos-20261220");
+  await loadScript("/kart3d.js?v=tv-direto-sem-codigo-20261220");
+  await loadScript("/naval3d.js?v=tv-direto-sem-codigo-20261220");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -2701,7 +2706,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-fim-fica-efeitos-20261220</div>
+        <div class="tv-version">tv-direto-sem-codigo-20261220</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -2762,11 +2767,12 @@ function tvRender() {
        <div class="tv-rank">${[...(kart.racers || [])].sort((a, b) => (a.place || 99) - (b.place || 99) || (b.progress || 0) - (a.progress || 0)).map((r, i) => `<div class="tv-rank-row"><span>${["🥇","🥈","🥉","🏁"][i] || "🏁"}</span><span>${r.emoji || "🏎️"} ${esc(r.name || "Piloto")}</span><span style="margin-left:auto">${i + 1}º lugar</span></div>`).join("")}</div>
        <p class="tv-foot">🏎️ Escolham a pista e o personagem no celular para largar outra corrida, sem sair do jogo!</p>` : "";
   body.innerHTML = `${winnerText}
-    <p class="tv-big">Código da sala</p>
+    <p class="tv-big">Pronto para jogar! 📺</p>
     <div class="tv-code">${esc(tvCode)}</div>
     <p class="tv-steps">1. Abra o aplicativo no celular 📱<br>
     2. Toque em <b>Jogar na televisão</b> na Salinha de jogos 🎮<br>
-    3. Digite o código <b>${esc(tvCode)}</b> — ${parentCall() === "mamãe" ? "mamãe e filha, cada uma" : "pai e filha, cada um"} no seu celular!</p>
+    3. Toque <b>na TV</b> e entra direto, sem código — ${parentCall() === "mamãe" ? "mamãe e filha, cada uma" : "pai e filha, cada um"} no seu celular como controle!</p>
+    <p class="tv-foot">Reserva, se precisar: código <b>${esc(tvCode)}</b></p>
     ${st.soloRole ? `<p class="tv-foot">🎮 ${st.soloRole === "child" ? esc(child) : parentCall()} vai jogar sozinha contra o computador. Escolha o jogo no celular!</p>` : ""}
     ${st.waitingRole ? `<p class="tv-foot">💛 A partida sozinha termina primeiro; a próxima é de vocês dois!</p>` : ""}
     <p class="tv-foot">${st.joined.child ? "✅ " + esc(child) + " entrou!" : "Esperando a criança entrar…"} ·
@@ -3631,7 +3637,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-fim-fica-efeitos-20261220";
+  sc.src = "/kart3d.js?v=tv-direto-sem-codigo-20261220";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
