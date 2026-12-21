@@ -7,7 +7,7 @@
 // que a página manda a cada quadro.
 (function () {
   "use strict";
-  var LAP = 600;
+  var LAP = 900;
   var ROAD_HALF = 17; // pista bem larga: 34 m, cabem 10 karts no grid e ultrapassagem folgada
   var GROUND_Y = -1.7;
   var SEA_Y = -2.6;
@@ -33,17 +33,17 @@
   // jogabilidade (caixinhas, banana, estrela) nao mudar. Arte nossa.
   var currentTrack = "praia";
   var TRACK_SHAPE = {
-    praia:    { r: 104, a1: 19, f1: 2, p1: 0.6, a2: 8,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34] },
-    cidade:   { r: 98,  a1: 24, f1: 3, p1: 0.2, a2: 10, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30] },
-    fazenda:  { r: 106, a1: 16, f1: 2, p1: 2.4, a2: 12, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45] },
-    floresta: { r: 100, a1: 21, f1: 3, p1: 1.5, a2: 9,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30] },
-    neve:     { r: 102, a1: 18, f1: 2, p1: 1.2, a2: 11, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36] },
-    deserto:  { r: 108, a1: 22, f1: 3, p1: 2.8, a2: 7,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32] },
-    tesouro:  { r: 99,  a1: 20, f1: 2, p1: 0.1, a2: 13, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34] },
+    praia:    { r: 156, a1: 28.5, f1: 2, p1: 0.6, a2: 12,  f2: 3, p2: 2.0, squash: 0.82, baseY: 3.1, y1: 2.1, yf1: 2, yp1: 1.1, y2: 1.05, yf2: 4, yp2: 0.3, curve: [2, 0.72, 5, 1.3, 0.34] },
+    cidade:   { r: 147,  a1: 36, f1: 3, p1: 0.2, a2: 15, f2: 5, p2: 1.4, squash: 0.88, baseY: 2.6, y1: 1.1, yf1: 3, yp1: 0.4, y2: 0.55, yf2: 6, yp2: 1.9, curve: [3, 0.85, 6, 0.6, 0.30] },
+    fazenda:  { r: 159, a1: 24, f1: 2, p1: 2.4, a2: 18, f2: 4, p2: 0.5, squash: 0.80, baseY: 4.6, y1: 3.6, yf1: 2, yp1: 2.2, y2: 1.7,  yf2: 5, yp2: 0.8, curve: [2, 0.60, 4, 2.1, 0.45] },
+    floresta: { r: 150, a1: 31.5, f1: 3, p1: 1.5, a2: 13.5,  f2: 6, p2: 2.6, squash: 0.85, baseY: 3.4, y1: 2.4, yf1: 3, yp1: 0.9, y2: 1.15, yf2: 7, yp2: 1.6, curve: [3, 0.70, 7, 1.0, 0.30] },
+    neve:     { r: 153, a1: 27, f1: 2, p1: 1.2, a2: 16.5, f2: 4, p2: 0.8, squash: 0.84, baseY: 4.0, y1: 2.9, yf1: 2, yp1: 0.4, y2: 1.3,  yf2: 5, yp2: 1.4, curve: [2, 0.68, 5, 0.4, 0.36] },
+    deserto:  { r: 162, a1: 33, f1: 3, p1: 2.8, a2: 10.5,  f2: 4, p2: 1.9, squash: 0.79, baseY: 3.6, y1: 2.4, yf1: 3, yp1: 1.8, y2: 0.9,  yf2: 6, yp2: 0.2, curve: [3, 0.78, 6, 1.6, 0.32] },
+    tesouro:  { r: 148.5,  a1: 30, f1: 2, p1: 0.1, a2: 19.5, f2: 5, p2: 2.9, squash: 0.86, baseY: 3.2, y1: 1.9, yf1: 2, yp1: 2.6, y2: 1.25, yf2: 7, yp2: 0.9, curve: [2, 0.66, 7, 0.8, 0.34] },
   };
   function shape() { return TRACK_SHAPE[currentTrack] || TRACK_SHAPE.praia; }
   // Linha central da pista: volta fechada com curvas variadas e sobe e
-  // desce suaves. s é o progresso em metros (0 a 600 por volta).
+  // desce suaves. s é o progresso em metros (0 a 900 por volta).
   function centerAt(s) {
     var sh = shape();
     var t = frac(s) * Math.PI * 2;
