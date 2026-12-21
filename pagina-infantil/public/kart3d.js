@@ -3731,8 +3731,8 @@
         built.group.rotation.y = face ? 0.25 : 0.55;
         scene.add(built.group);
         var cam = new THREE.PerspectiveCamera(38, face ? 1 : 1.5, 0.1, 60);
-        if (face) { cam.position.set(0.55, 2.45, 2.9); cam.lookAt(0, 2.0, -0.2); }
-        else { cam.position.set(3.7, 2.55, 4.6); cam.lookAt(0, 1.05, 0); }
+        if (face) { cam.position.set(0.7, 2.7, 4.4); cam.lookAt(0, 1.7, -0.2); }
+        else { cam.position.set(2.8, 2.0, 3.5); cam.lookAt(0, 0.95, 0); }
         portraitRenderer.render(scene, cam);
         var url = portraitRenderer.domElement.toDataURL("image/png");
         portraitCache[key] = url;
