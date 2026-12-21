@@ -84,7 +84,14 @@
     var lat = lateral * w;
     var y = fr.c.y + lat * fr.bank;
     var over = Math.abs(lat) - w;
-    if (over > 0) {
+    // No caminho do atalho (fora da pista) o kart fica no nivel da
+    // pista, dentro do tunel/ponte, sem descer para o chao.
+    var bf = frac(s), inBranch = false;
+    [[0.62, 0.71, -1], [0.15, 0.23, 1]].forEach(function (z) {
+      if (bf > z[0] - 0.045 && bf < z[1] + 0.045 && lateral * z[2] > 0.55) inBranch = true;
+    });
+    if (inBranch) y = fr.c.y + 0.12;
+    else if (over > 0) {
       // Desce a rampa de areia até o chão da praia.
       var k = Math.min(1, over / 10);
       y = y + (GROUND_Y + 0.05 - y) * (k * k * (3 - 2 * k));
@@ -94,7 +101,8 @@
       f: fr.f, r: fr.r, bank: fr.bank,
     };
   }
-  function mapPoint(progress) {
+  function mapPoint(progress, lateral) {
+    if (lateral) { var p = posAt(progress, lateral); return { x: p.x, z: p.z }; }
     var c = centerAt(progress);
     return { x: c.x, z: c.z };
   }
@@ -257,82 +265,108 @@
       { f0: 0.62, f1: 0.71, side: -1 },
       { f0: 0.15, f1: 0.23, side: 1 },
     ];
-    // Faixa da passagem no chão, na cor do tema.
+    // Atalho de verdade: caminho proprio FORA da pista principal.
+    // Entrada visivel na beira, caminho estreito afastado da pista
+    // (tunel/ponte/beco/caverna) e saida voltando mais a frente.
+    function centerM(z, f) {
+      var fork = 0.04, out = 26.9, edge = 10.5, k = 1;
+      function smooth(t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+      if (f < z.f0) k = smooth((f - (z.f0 - fork)) / fork);
+      else if (f > z.f1) k = 1 - smooth((f - z.f1) / fork);
+      return z.side * (edge + (out - edge) * k);
+    }
     var laneTex = canvasTex(128, 128, function (ctx, w, h) {
-      ctx.fillStyle = "rgba(255,197,49,.9)"; ctx.fillRect(0, 0, w, h);
-      ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = 13; ctx.lineCap = "round";
+      ctx.fillStyle = "#4a4f5e"; ctx.fillRect(0, 0, w, h);
+      ctx.fillStyle = "rgba(255,197,49,.95)";
+      ctx.fillRect(0, 0, 9, h); ctx.fillRect(w - 9, 0, 9, h);
+      ctx.strokeStyle = "#fff3c4"; ctx.lineWidth = 12; ctx.lineCap = "round";
       ctx.beginPath();
-      ctx.moveTo(w * 0.22, h * 0.78); ctx.lineTo(w * 0.5, h * 0.4); ctx.lineTo(w * 0.78, h * 0.78);
+      ctx.moveTo(w * 0.28, h * 0.8); ctx.lineTo(w * 0.5, h * 0.42); ctx.lineTo(w * 0.72, h * 0.8);
       ctx.stroke();
     });
     zones.forEach(function (z) {
-      var a = z.side < 0 ? -ROAD_HALF : ROAD_HALF * 0.42;
-      var b = z.side < 0 ? -ROAD_HALF * 0.42 : ROAD_HALF;
-      scene.add(ribbon(a, b, {
-        s0: LAP * z.f0, s1: LAP * z.f1, step: 2, uvScale: 7, yOff: 0.028,
-        material: lam(st.lane, { map: laneTex, transparent: true, opacity: 0.6 }),
-      }));
-      // Paredes laterais estreitando a passagem (túnel/beco/cânion).
-      for (var s = LAP * z.f0; s < LAP * z.f1; s += 6) {
-        var pw = posAt(s, z.side * 1.18);
-        var wall = new THREE.Mesh(new THREE.BoxGeometry(2.2, 7.5, 6.4), wallMat);
-        wall.position.set(pw.x, pw.y + 2.6, pw.z);
-        wall.rotation.y = Math.atan2(pw.f.x, pw.f.z);
-        scene.add(wall);
-        var cap = new THREE.Mesh(new THREE.BoxGeometry(3.0, 1.1, 6.8), roofMat);
-        cap.position.set(pw.x, pw.y + 6.6, pw.z);
-        cap.rotation.y = wall.rotation.y;
-        scene.add(cap);
+      var s0 = LAP * (z.f0 - 0.04), s1 = LAP * (z.f1 + 0.04), halfW = 5.6;
+      // Chao do caminho estreito, seguindo a curva de saida e volta.
+      var pos = [], uv = [], idx = [], n = 60;
+      for (var i = 0; i <= n; i++) {
+        var s = s0 + (s1 - s0) * i / n, f = s / LAP;
+        var fr = frameAt(s), cM = centerM(z, f);
+        [-halfW, halfW].forEach(function (off, jj) {
+          var L = cM + off;
+          pos.push(fr.c.x + fr.r.x * L, fr.c.y + 0.16, fr.c.z + fr.r.z * L);
+          uv.push(jj, s / 7);
+        });
+        if (i < n) { var a = i * 2; idx.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); }
       }
-      // Arco de entrada e de saída da passagem.
-      [z.f0, z.f1].forEach(function (f) {
-        var sA = LAP * f;
-        [-0.18, 1.22].forEach(function (edge) {
-          var pp = posAt(sA, z.side * edge);
-          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.85, 1.05, 8.6, 8), wallMat);
-          pillar.position.set(pp.x, pp.y + 3.4, pp.z);
+      var g = new THREE.BufferGeometry();
+      g.setAttribute("position", new THREE.Float32BufferAttribute(pos, 3));
+      g.setAttribute("uv", new THREE.Float32BufferAttribute(uv, 2));
+      g.setIndex(idx); g.computeVertexNormals();
+      var lane = new THREE.Mesh(g, lam(0xffffff, { map: laneTex }));
+      lane.matrixAutoUpdate = false; scene.add(lane);
+      // Paredes do caminho: fora alta, dentro baixa, so no trecho
+      // afastado; entrada e saida ficam abertas e visiveis.
+      for (var s2 = LAP * z.f0; s2 < LAP * z.f1; s2 += 6) {
+        var c2 = centerM(z, s2 / LAP);
+        [[c2 + z.side * (halfW + 1.1), 5.2, 2.2], [c2 - z.side * (halfW + 0.8), 1.5, 1.2]].forEach(function (cfg) {
+          var fr2 = frameAt(s2);
+          var wall = new THREE.Mesh(new THREE.BoxGeometry(cfg[2], cfg[1], 6.4), wallMat);
+          wall.position.set(fr2.c.x + fr2.r.x * cfg[0], fr2.c.y + cfg[1] / 2 - 0.4, fr2.c.z + fr2.r.z * cfg[0]);
+          wall.rotation.y = Math.atan2(fr2.f.x, fr2.f.z);
+          scene.add(wall);
+        });
+      }
+      // Vigas do teto do tunel/ponte sobre o caminho, com vao entre
+      // elas para a luz entrar e dar para ver o kart la dentro.
+      for (var s3 = LAP * (z.f0 + 0.008); s3 < LAP * z.f1; s3 += 13) {
+        var c3 = centerM(z, s3 / LAP), fr3 = frameAt(s3);
+        var beam = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 4.5, 1.3, 2.6), roofMat);
+        beam.position.set(fr3.c.x + fr3.r.x * c3, fr3.c.y + 6.4, fr3.c.z + fr3.r.z * c3);
+        beam.rotation.y = Math.atan2(fr3.f.x, fr3.f.z) + Math.PI / 2;
+        scene.add(beam);
+      }
+      // Portal de entrada e de saida sobre o caminho (nao sobre a
+      // pista): pilares dos dois lados, viga e gema brilhando.
+      [z.f0 - 0.028, z.f1 + 0.028].forEach(function (f2) {
+        var sA = LAP * f2, cA = centerM(z, f2), frA = frameAt(sA);
+        [-1, 1].forEach(function (sgn) {
+          var L2 = cA + sgn * (halfW + 0.9);
+          var pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.9, 1.1, 8.4, 8), wallMat);
+          pillar.position.set(frA.c.x + frA.r.x * L2, frA.c.y + 3.6, frA.c.z + frA.r.z * L2);
           scene.add(pillar);
         });
-        var mid = posAt(sA, z.side * 0.52);
-        var beam = new THREE.Mesh(new THREE.BoxGeometry(ROAD_HALF * 1.05, 1.5, 2.4), roofMat);
-        beam.position.set(mid.x, mid.y + 7.9, mid.z);
-        beam.rotation.y = Math.atan2(mid.f.x, mid.f.z) + Math.PI / 2;
-        scene.add(beam);
-        var gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.85), accentMat);
-        gem.position.set(mid.x, mid.y + 9.3, mid.z);
+        var beam2 = new THREE.Mesh(new THREE.BoxGeometry(halfW * 2 + 4.2, 1.6, 2.6), roofMat);
+        beam2.position.set(frA.c.x + frA.r.x * cA, frA.c.y + 7.6, frA.c.z + frA.r.z * cA);
+        beam2.rotation.y = Math.atan2(frA.f.x, frA.f.z) + Math.PI / 2;
+        scene.add(beam2);
+        var gem = new THREE.Mesh(new THREE.OctahedronGeometry(0.95), accentMat);
+        gem.position.set(frA.c.x + frA.r.x * cA, frA.c.y + 9.1, frA.c.z + frA.r.z * cA);
         scene.add(gem);
       });
-      // Placa com seta antes da entrada, do lado da passagem.
-      var signS = LAP * z.f0 - 26;
-      var sp = posAt(signS, z.side * 1.32);
-      var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.14, 4.6, 6), lam(0x6a4a2e));
-      pole.position.set(sp.x, sp.y + 1.6, sp.z);
+      // Placa grande antes da entrada, na beira da pista, com seta
+      // apontando para fora, para a entrada do atalho.
+      var signS = LAP * (z.f0 - 0.055);
+      var sp = posAt(signS, z.side * 1.08);
+      var pole = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.16, 5.2, 6), lam(0x6a4a2e));
+      pole.position.set(sp.x, sp.y + 2.0, sp.z);
       scene.add(pole);
-      var signTex = canvasTex(128, 96, function (ctx, w, h) {
+      var signTex = canvasTex(160, 120, function (ctx, w, h) {
         ctx.fillStyle = "#fff8e6"; ctx.fillRect(0, 0, w, h);
-        ctx.strokeStyle = "#e88a2e"; ctx.lineWidth = 8; ctx.strokeRect(4, 4, w - 8, h - 8);
+        ctx.strokeStyle = "#e88a2e"; ctx.lineWidth = 10; ctx.strokeRect(5, 5, w - 10, h - 10);
         ctx.fillStyle = "#e88a2e";
         ctx.beginPath();
-        if (z.side < 0) { ctx.moveTo(w * 0.78, h * 0.28); ctx.lineTo(w * 0.3, h * 0.5); ctx.lineTo(w * 0.78, h * 0.72); }
-        else { ctx.moveTo(w * 0.22, h * 0.28); ctx.lineTo(w * 0.7, h * 0.5); ctx.lineTo(w * 0.22, h * 0.72); }
+        if (z.side < 0) { ctx.moveTo(w * 0.82, h * 0.22); ctx.lineTo(w * 0.2, h * 0.5); ctx.lineTo(w * 0.82, h * 0.78); }
+        else { ctx.moveTo(w * 0.18, h * 0.22); ctx.lineTo(w * 0.8, h * 0.5); ctx.lineTo(w * 0.18, h * 0.78); }
         ctx.closePath(); ctx.fill();
-        ctx.fillStyle = "#7c4f2e"; ctx.font = "900 26px sans-serif"; ctx.textAlign = "center";
-        ctx.fillText("?", w / 2, h * 0.92);
+        ctx.fillStyle = "#7c4f2e"; ctx.font = "900 34px sans-serif"; ctx.textAlign = "center";
+        ctx.fillText("?", w / 2, h * 0.95);
       });
-      var board = new THREE.Mesh(new THREE.BoxGeometry(3.6, 2.7, 0.22),
-        lam(0xffffff, { map: signTex }));
-      board.position.set(sp.x, sp.y + 4.6, sp.z);
+      var board = new THREE.Mesh(new THREE.BoxGeometry(4.6, 3.4, 0.24), lam(0xffffff, { map: signTex }));
+      board.position.set(sp.x, sp.y + 5.4, sp.z);
       board.rotation.y = Math.atan2(sp.f.x, sp.f.z) + Math.PI;
       scene.add(board);
-      // Rampinha leve na entrada da faixa secreta.
-      var rp = posAt(LAP * z.f0 + 4, z.side * 0.72);
-      var ramp = new THREE.Mesh(new THREE.BoxGeometry(7.5, 0.5, 5.5), accentMat);
-      ramp.position.set(rp.x, rp.y + 0.32, rp.z);
-      ramp.rotation.y = Math.atan2(rp.f.x, rp.f.z);
-      ramp.rotation.x = -0.14;
-      scene.add(ramp);
     });
-    // Ponte com torres e cabos, no tema da pista.
+    // Ponte principal com torres e cabos, no tema da pista.
     [0.392, 0.458].forEach(function (f) {
       [-0.68, 0.68].forEach(function (lat) {
         var tp = posAt(LAP * f, lat);
