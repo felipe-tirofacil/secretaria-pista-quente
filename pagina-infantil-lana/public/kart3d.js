@@ -2508,76 +2508,127 @@
     var vp = state.viewport || { x: 0, y: 0, w: W, h: H };
     var x0 = vp.x * scale, y0 = vp.y * scale, w = vp.w * scale, h = vp.h * scale;
     var me = state.me || {}, time = state.time || 0;
+    function rr(x, y, ww, hh, r) {
+      r = Math.min(r, ww / 2, hh / 2);
+      ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + ww, y, x + ww, y + hh, r);
+      ctx.arcTo(x + ww, y + hh, x, y + hh, r); ctx.arcTo(x, y + hh, x, y, r);
+      ctx.arcTo(x, y, x + ww, y, r); ctx.closePath();
+    }
     ctx.save(); ctx.beginPath(); ctx.rect(x0, y0, w, h); ctx.clip();
     var sky = ctx.createLinearGradient(0, y0, 0, y0 + h);
-    sky.addColorStop(0, "#35a7ef"); sky.addColorStop(.48, "#9fe0ff"); sky.addColorStop(.52, "#ffe9a8"); sky.addColorStop(1, "#69c86b");
+    sky.addColorStop(0, "#2f9be8"); sky.addColorStop(.42, "#a5e3ff"); sky.addColorStop(.5, "#fff0b3"); sky.addColorStop(1, "#5fbf67");
     ctx.fillStyle = sky; ctx.fillRect(x0, y0, w, h);
-    ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(x0 + w * .82, y0 + h * .14, h * .055, 0, 7); ctx.fill();
-    ctx.fillStyle = "rgba(255,255,255,.92)";
+    ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(x0 + w * .86, y0 + h * .13, h * .045, 0, 7); ctx.fill();
+    ctx.fillStyle = "rgba(255,255,255,.94)";
     for (var ci = 0; ci < 4; ci++) {
-      var cx = x0 + ((ci * .29 + time * .006) % 1.15) * w, cy = y0 + h * (.08 + ci * .055);
-      ctx.beginPath(); ctx.ellipse(cx, cy, w * .07, h * .025, 0, 0, 7); ctx.fill();
+      var cx = x0 + ((ci * .29 + time * .005) % 1.15) * w, cy = y0 + h * (.07 + ci * .05);
+      ctx.beginPath(); ctx.ellipse(cx, cy, w * .055, h * .02, 0, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.ellipse(cx + w * .035, cy + h * .008, w * .04, h * .016, 0, 0, 7); ctx.fill();
     }
-    // Morros e arvores simples dos dois lados.
-    ctx.fillStyle = "#3da35d";
-    ctx.beginPath(); ctx.ellipse(x0 + w * .08, y0 + h * .54, w * .34, h * .16, 0, Math.PI, 0); ctx.fill();
-    ctx.beginPath(); ctx.ellipse(x0 + w * .96, y0 + h * .55, w * .36, h * .18, 0, Math.PI, 0); ctx.fill();
-    var horizon = y0 + h * .43, bottom = y0 + h;
-    function roadAt(t) { // t: 0 horizonte, 1 perto da camera
-      var p = Math.pow(t, 1.65);
-      var curve = Math.sin(((me.progress || 0) + (1 - t) * 190) / 95) * w * .16 * (1 - t);
-      return { y: horizon + (bottom - horizon) * p, cx: x0 + w / 2 + curve - (me.x || 0) * w * .05 * t,
-               half: w * (.035 + .43 * p) };
+    var horizon = y0 + h * .40, bottom = y0 + h * 1.02;
+    // Morros baixos e grama, sem invadir a pista.
+    ctx.fillStyle = "#49ad63";
+    ctx.beginPath(); ctx.ellipse(x0 + w * .02, horizon + h * .04, w * .34, h * .15, 0, Math.PI, 0); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(x0 + w * .99, horizon + h * .05, w * .36, h * .17, 0, Math.PI, 0); ctx.fill();
+    ctx.fillStyle = "#63c96f"; ctx.fillRect(x0, horizon, w, h * .62);
+    function roadAt(t) {
+      var p = Math.pow(t, 1.55);
+      var curve = Math.sin(((me.progress || 0) + (1 - t) * 170) / 110) * w * .07 * (1 - t);
+      return { y: horizon + (bottom - horizon) * p,
+               cx: x0 + w / 2 + curve - (me.x || 0) * w * .025 * t,
+               half: w * (.045 + .445 * p) };
     }
-    // Pista em faixas, com zebra e linha central andando.
-    for (var i = 0; i < 42; i++) {
-      var t1 = i / 42, t2 = (i + 1) / 42, a = roadAt(t1), b = roadAt(t2);
-      ctx.fillStyle = i % 2 ? "#f7f7f7" : "#e63950";
-      ctx.beginPath(); ctx.moveTo(a.cx - a.half * 1.13, a.y); ctx.lineTo(a.cx + a.half * 1.13, a.y);
-      ctx.lineTo(b.cx + b.half * 1.13, b.y); ctx.lineTo(b.cx - b.half * 1.13, b.y); ctx.fill();
-      ctx.fillStyle = "#4b5563";
+    // Arvores passando nas laterais.
+    for (var ti = 0; ti < 9; ti++) {
+      var tt = ((ti / 9) + ((me.progress || 0) % 90) / 810) % 1;
+      var tr = roadAt(tt), ts = h * (.025 + .11 * tt);
+      [-1, 1].forEach(function (side) {
+        var tx = tr.cx + side * (tr.half * 1.22 + ts * .7);
+        if (tx < x0 - ts || tx > x0 + w + ts) return;
+        ctx.fillStyle = "#8a5a33"; ctx.fillRect(tx - ts * .07, tr.y - ts * .55, ts * .14, ts * .55);
+        ctx.fillStyle = side < 0 ? "#2f9e57" : "#35b06a";
+        ctx.beginPath(); ctx.arc(tx, tr.y - ts * .78, ts * .42, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(tx - ts * .3, tr.y - ts * .58, ts * .3, 0, 7); ctx.fill();
+        ctx.beginPath(); ctx.arc(tx + ts * .3, tr.y - ts * .58, ts * .3, 0, 7); ctx.fill();
+      });
+    }
+    // Pista larga em faixas, zebra fina e duas linhas de faixa.
+    for (var i = 0; i < 44; i++) {
+      var t1 = i / 44, t2 = (i + 1) / 44, a = roadAt(t1), b = roadAt(t2);
+      ctx.fillStyle = i % 2 ? "#ffffff" : "#e63950";
+      ctx.beginPath(); ctx.moveTo(a.cx - a.half * 1.07, a.y); ctx.lineTo(a.cx + a.half * 1.07, a.y);
+      ctx.lineTo(b.cx + b.half * 1.07, b.y); ctx.lineTo(b.cx - b.half * 1.07, b.y); ctx.fill();
+      ctx.fillStyle = i % 2 ? "#525d6b" : "#48525f";
       ctx.beginPath(); ctx.moveTo(a.cx - a.half, a.y); ctx.lineTo(a.cx + a.half, a.y);
       ctx.lineTo(b.cx + b.half, b.y); ctx.lineTo(b.cx - b.half, b.y); ctx.fill();
-      if ((Math.floor((me.progress || 0) / 12) + i) % 2 === 0) {
-        ctx.fillStyle = "#ffe66d";
-        ctx.beginPath(); ctx.moveTo(a.cx - a.half * .025, a.y); ctx.lineTo(a.cx + a.half * .025, a.y);
-        ctx.lineTo(b.cx + b.half * .025, b.y); ctx.lineTo(b.cx - b.half * .025, b.y); ctx.fill();
+      if ((Math.floor((me.progress || 0) / 14) + i) % 2 === 0) {
+        ctx.fillStyle = "rgba(255,230,109,.92)";
+        [-.34, .34].forEach(function (lane) {
+          ctx.beginPath(); ctx.moveTo(a.cx + a.half * lane - a.half * .018, a.y);
+          ctx.lineTo(a.cx + a.half * lane + a.half * .018, a.y);
+          ctx.lineTo(b.cx + b.half * lane + b.half * .018, b.y);
+          ctx.lineTo(b.cx + b.half * lane - b.half * .018, b.y); ctx.fill();
+        });
       }
     }
     function kart2d(r, rel, isMe) {
-      var t = isMe ? .88 : Math.max(.08, Math.min(.86, .86 - rel / 170));
-      if (!isMe && (rel < -18 || rel > 150)) return;
-      var rd = roadAt(t), s = h * (.035 + .19 * t) * (r.small ? .72 : 1);
-      var kx = rd.cx + (r.x || 0) * rd.half * .82, ky = rd.y - s * .18;
-      ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(kx, ky + s * .34, s * .72, s * .16, 0, 0, 7); ctx.fill();
-      ctx.fillStyle = "#222"; [-.58, .58].forEach(function (o) {
-        ctx.beginPath(); ctx.ellipse(kx + o * s, ky + s * .25, s * .2, s * .28, 0, 0, 7); ctx.fill(); });
-      ctx.fillStyle = r.color || "#ff5d8f";
-      ctx.fillRect(kx - s * .68, ky - s * .18, s * 1.36, s * .55);
-      ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.fillRect(kx - s * .2, ky + s * .05, s * .4, s * .28);
-      ctx.font = Math.round(s * .95) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-      ctx.fillText(r.emoji || "🏎️", kx, ky - s * .48);
-      if (r.star) { ctx.font = Math.round(s * .7) + "px sans-serif"; ctx.fillText("⭐", kx + s * .65, ky - s * .75); }
-      if (r.spinning) { ctx.font = Math.round(s * .55) + "px sans-serif"; ctx.fillText("💫", kx, ky - s * 1.05); }
+      var t = isMe ? .84 : Math.max(.10, Math.min(.82, .82 - rel / 180));
+      if (!isMe && (rel < -16 || rel > 145)) return;
+      var rd = roadAt(t);
+      var s = Math.min(w * .145, h * .155) * (.28 + .72 * t) * (r.small ? .74 : 1);
+      var kx = rd.cx + (r.x || 0) * rd.half * .78;
+      kx = Math.max(x0 + s * .85, Math.min(x0 + w - s * .85, kx));
+      var ky = rd.y - s * .12;
+      ctx.fillStyle = "rgba(0,0,0,.30)"; ctx.beginPath();
+      ctx.ellipse(kx, ky + s * .42, s * .78, s * .17, 0, 0, 7); ctx.fill();
+      // Rodas traseiras e dianteiras.
+      ctx.fillStyle = "#1d2430";
+      [-.62, .62].forEach(function (o) {
+        ctx.beginPath(); ctx.ellipse(kx + o * s, ky + s * .30, s * .19, s * .30, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#d7dee8"; ctx.beginPath(); ctx.ellipse(kx + o * s, ky + s * .30, s * .08, s * .13, 0, 0, 7); ctx.fill();
+        ctx.fillStyle = "#1d2430";
+      });
+      // Corpo do kart com encosto e numero.
+      ctx.fillStyle = r.color || "#ff5d8f"; rr(kx - s * .72, ky - s * .20, s * 1.44, s * .58, s * .18); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.28)"; rr(kx - s * .62, ky - s * .15, s * 1.24, s * .16, s * .08); ctx.fill();
+      ctx.fillStyle = "#33244d"; rr(kx - s * .34, ky - s * .48, s * .68, s * .38, s * .14); ctx.fill();
+      ctx.fillStyle = "#ffffff"; rr(kx - s * .20, ky + s * .03, s * .40, s * .30, s * .06); ctx.fill();
+      ctx.fillStyle = "#33244d"; ctx.font = "900 " + Math.round(s * .24) + "px sans-serif";
+      ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText(String(r.number || r.place || ""), kx, ky + s * .19);
+      // Personagem sentado dentro do kart, em tamanho certo.
+      ctx.font = Math.round(s * .58) + "px sans-serif";
+      ctx.fillText(r.emoji || "🏎️", kx, ky - s * .52);
+      if (r.star) { ctx.font = Math.round(s * .42) + "px sans-serif"; ctx.fillText("⭐", kx + s * .58, ky - s * .72); }
+      if (r.spinning) { ctx.font = Math.round(s * .42) + "px sans-serif"; ctx.fillText("💫", kx, ky - s * .98); }
+      if (!isMe && r.name && t > .38) {
+        ctx.font = "800 " + Math.max(10, Math.round(s * .20)) + "px sans-serif";
+        var label = String(r.name).split(" ")[0], tw = ctx.measureText(label).width + 14;
+        ctx.fillStyle = "rgba(51,36,77,.72)"; rr(kx - tw / 2, ky - s * 1.18, tw, Math.max(16, s * .30), 9); ctx.fill();
+        ctx.fillStyle = "#fff"; ctx.fillText(label, kx, ky - s * 1.18 + Math.max(16, s * .30) / 2 + 1);
+      }
     }
     (state.bananas || []).forEach(function (b) {
       var rel = b.progress - (me.progress || 0); if (rel < -5 || rel > 130) return;
-      var t = Math.max(.08, Math.min(.86, .86 - rel / 170)), rd = roadAt(t);
-      ctx.font = Math.round(h * (.025 + .07 * t)) + "px sans-serif"; ctx.textAlign = "center";
-      ctx.fillText("🍌", rd.cx + (b.x || 0) * rd.half * .82, rd.y);
+      var t = Math.max(.10, Math.min(.82, .82 - rel / 180)), rd = roadAt(t);
+      ctx.font = Math.round(h * (.022 + .055 * t)) + "px sans-serif"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+      ctx.fillText("🍌", rd.cx + (b.x || 0) * rd.half * .78, rd.y - h * .015);
     });
     (state.others || []).slice().sort(function (a, b) { return b.progress - a.progress; })
       .forEach(function (r) { kart2d(r, r.progress - (me.progress || 0), false); });
     kart2d(me, 0, true);
     if (state.status === "countdown") {
-      ctx.fillStyle = "rgba(51,36,77,.82)"; ctx.fillRect(x0 + w * .32, y0 + h * .34, w * .36, h * .2, 24);
+      ctx.fillStyle = "rgba(51,36,77,.84)"; rr(x0 + w * .34, y0 + h * .34, w * .32, h * .20, 24); ctx.fill();
       ctx.fillStyle = "#fff"; ctx.font = "900 " + Math.round(h * .11) + "px sans-serif";
       ctx.textAlign = "center"; ctx.textBaseline = "middle";
       ctx.fillText(state.countdownLeft > 0 ? String(state.countdownLeft) : "Vai!", x0 + w / 2, y0 + h * .44);
     }
-    ctx.fillStyle = "rgba(51,36,77,.78)"; ctx.fillRect(x0 + 10, y0 + h - 42, 178, 30, 15);
-    ctx.fillStyle = "#fff"; ctx.font = "800 15px sans-serif"; ctx.textAlign = "left"; ctx.textBaseline = "middle";
-    ctx.fillText("📺 Modo leve ligado", x0 + 22, y0 + h - 26);
+    // Selo discreto no canto inferior direito de cada metade.
+    ctx.font = "800 13px sans-serif";
+    var badge = "📺 Modo leve", bw2 = ctx.measureText(badge).width + 22;
+    ctx.fillStyle = "rgba(51,36,77,.68)"; rr(x0 + w - bw2 - 10, y0 + h - 38, bw2, 27, 14); ctx.fill();
+    ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillText(badge, x0 + w - bw2 / 2 - 10, y0 + h - 24);
     ctx.restore();
     return true;
   }
