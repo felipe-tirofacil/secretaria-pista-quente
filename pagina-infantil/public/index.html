@@ -966,6 +966,19 @@
   .kr-pad-right .kr-btn.drift{right:calc(4% + min(36vh,42vw,160px) + 14px)}
   .kr-banner{top:calc(112px + env(safe-area-inset-top));max-width:min(34%,420px);font-size:13px;z-index:6}
   body.kr-racing #toast{top:calc(150px + env(safe-area-inset-top));max-width:min(40vw,420px);z-index:6}
+
+  /* Kart redondo, controles inteiros, escolher pista sem corte 21/12/2026 */
+  .kr-controls{padding:0 calc(30px + env(safe-area-inset-right)) 0 calc(30px + env(safe-area-inset-left));box-sizing:border-box}
+  .kr-steer .kr-btn{width:62px;height:62px;flex:none}
+  .kr-offline{top:calc(104px + env(safe-area-inset-top));max-width:min(72%,520px);font-size:13px;padding:7px 12px;z-index:6}
+  .kr-flow{box-sizing:border-box;max-height:100dvh}
+  .kr-flow-body{overflow-y:auto!important;-webkit-overflow-scrolling:touch;padding-bottom:8px}
+  .kr-flow-nav{position:sticky;bottom:0;padding:8px 0 calc(8px + env(safe-area-inset-bottom));z-index:8}
+  .kr-flow .kr-pick-grid.tracks{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .kr-flow .kr-pick-grid.tracks .kr-pick-card{padding:6px 2px 5px;font-size:12px}
+  .kr-flow .kr-pick-grid.tracks .kr-pick-card svg{height:30px}
+  @media (orientation:portrait){.kr-flow .kr-pick-grid.tracks{grid-template-columns:repeat(2,minmax(0,1fr))}}
+  @media (max-height:520px){.kr-flow .kr-pick-grid.tracks .kr-pick-card svg{height:24px}.kr-flow-head h2{font-size:17px}}
 </style>
 </head>
 <body>
@@ -2968,7 +2981,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-grafico-bom-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-kart-redondo-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2979,8 +2992,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-grafico-bom-20261221");
-  await loadScript("/naval3d.js?v=tv-grafico-bom-20261221");
+  await loadScript("/kart3d.js?v=tv-kart-redondo-20261221");
+  await loadScript("/naval3d.js?v=tv-kart-redondo-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3170,7 +3183,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-grafico-bom-20261221</div>
+        <div class="tv-version">tv-kart-redondo-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4440,7 +4453,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-grafico-bom-20261221";
+  sc.src = "/kart3d.js?v=tv-kart-redondo-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4848,7 +4861,7 @@ function krStep(dt) {
     }
     return;
   }
-  if (m.status !== "racing" || sim.offline) return;
+  if (m.status !== "racing") return; // internet nao pausa: simulacao local continua
   if (sim.paused) { sim.speed = Math.max(0, sim.speed - 26 * dt); krHud(); return; }
   if (!tvJoinedCode) krRaceMusicStart(); else { krRaceMusicStop(); krEngineStop(); krDriftSoundStop(); }
   const spinning = me.spinUntil > serverNow && (me.spinFrom || 0) <= serverNow;
@@ -5204,7 +5217,7 @@ async function krSync() {
     if (!sim.offline) {
       sim.offline = true;
       const off = $("#krOffline");
-      if (off) off.innerHTML = `<div class="kr-offline">🦉 A internet tropeçou… espera um pouquinho, a corrida está guardada e continua quando voltar.</div>`;
+      if (off) off.innerHTML = `<div class="kr-offline">🦉 A internet tropeçou… continua correndo, a gente sincroniza quando voltar!</div>`;
     }
   } finally { krSyncBusy = false; }
 }
