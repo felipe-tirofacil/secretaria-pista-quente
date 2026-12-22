@@ -299,6 +299,17 @@ function weekKeySP(now = new Date()): string {
 function dateKeySP(now = new Date()): string {
   return now.toLocaleDateString("en-CA", { timeZone: "America/Sao_Paulo" });
 }
+
+// Resposta das missoes de estudo (21/12/2026): se o estado salvo ou o
+// salvamento do painel apagou o reveal, repoe do catalogo do dia. Sem
+// reveal, as opcoes A/B/C e o botao Visualizar resposta somem da tela.
+function backfillStudyReveal(list: any[], d: number) {
+  for (const m of list) {
+    const t = (STUDY_MISSIONS[d] || []).find((x) => x.id === m.id);
+    if (t && !(typeof m.reveal === "string" && m.reveal.trim())) m.reveal = t.reveal;
+  }
+  return list;
+}
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
   if (!Array.isArray(list) || list.length < 1 || list.length > 17) return null;
   const seen = new Set<string>();
@@ -448,7 +459,7 @@ try {
     state.homeMissions = {};
     for (let d = 1; d <= 28; d++) {
       const clean = cleanHomeMissions(loaded.homeMissions?.[d]);
-      state.homeMissions[d] = clean || JSON.parse(JSON.stringify(HOME_DEFAULTS[d]));
+      state.homeMissions[d] = backfillStudyReveal(clean || JSON.parse(JSON.stringify(HOME_DEFAULTS[d])), d);
       for (const m of state.homeMissions[d]) {
         if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
       }
@@ -2038,7 +2049,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-qualidade-maxima-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-resposta-visivel-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -3262,7 +3273,7 @@ const server = Bun.serve({
         const daysToApply = body.applyAll ? Array.from({length:28},(_,i)=>i+1) : [day];
         if (!body.applyAll && !dayOk) return err("Dia inválido.");
         for (const d of daysToApply) {
-          state.homeMissions[d] = JSON.parse(JSON.stringify(missions));
+          state.homeMissions[d] = backfillStudyReveal(JSON.parse(JSON.stringify(missions)), d);
           for (const m of missions) {
             if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
           }

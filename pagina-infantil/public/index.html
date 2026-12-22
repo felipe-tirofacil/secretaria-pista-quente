@@ -3037,7 +3037,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-qualidade-maxima-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-resposta-visivel-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3048,8 +3048,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-qualidade-maxima-20261221");
-  await loadScript("/naval3d.js?v=tv-qualidade-maxima-20261221");
+  await loadScript("/kart3d.js?v=tv-resposta-visivel-20261221");
+  await loadScript("/naval3d.js?v=tv-resposta-visivel-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3239,7 +3239,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-qualidade-maxima-20261221</div>
+        <div class="tv-version">tv-resposta-visivel-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4518,7 +4518,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-qualidade-maxima-20261221";
+  sc.src = "/kart3d.js?v=tv-resposta-visivel-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -6493,6 +6493,10 @@ function missionCard(m, color, btnStyle) {
     ${STUDY_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta toda semana</span></p>`
       : ROUTINE_IDS.has(m.id) ? `<p style="margin:6px 0"><span class="badge todo">🔁 Volta todo dia</span></p>` : ""}
     ${isStudy ? studyChoicesHtml(m) : ""}
+    ${m.reveal ? (showReveal
+      ? `<p></p><div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>
+         <p></p><button class="btn big soft" onclick="hearStudyMission('${m.id}','reveal')">🔊 Ouvir a resposta</button>`
+      : `<p><button class="btn big soft" onclick="toggleReveal('${m.id}')">👀 Visualizar resposta</button></p>`) : ""}
     ${isStudy ? `<div class="safety" style="background:#f0e6ff;color:#33244d">🦉 <b>Como fazer:</b> primeiro tente do seu jeito — chute, desenhe ou resolva no papel.
       Errar o chute não tira estrela: o que vale é tentar e mandar a foto para o papai ver.</div>
     <p></p>
@@ -6500,10 +6504,6 @@ function missionCard(m, color, btnStyle) {
     <p></p>
     <button class="btn big soft" onclick="toggleStudyHint('${m.id}')">🦉 Preciso de uma dica</button>
     ${hintedStudy.has(studyKey(m.id)) ? `<p></p><div class="safety" style="background:#fff1d9;color:#7a4d03">💡 <b>Dica da corujinha:</b> ${esc(STUDY_HINTS[m.id] || "Tente do seu jeito, sem pressa. Você consegue!")}</div>` : ""}` : ""}
-    ${m.reveal ? (showReveal
-      ? `<p></p><div class="safety" style="background:#f0e6ff">💡 <b>Resposta:</b> ${esc(m.reveal)}</div>
-         <p></p><button class="btn big soft" onclick="hearStudyMission('${m.id}','reveal')">🔊 Ouvir a resposta</button>`
-      : `<p><button class="btn big soft" onclick="toggleReveal('${m.id}')">Já chutei e desenhei — conferir a resposta 💡</button></p>`) : ""}
     ${slot.status !== "pending" ? `<p>${statusBadge(slot.status)}</p>` : ""}
     ${doneToday ? `<p class="muted center" style="font-weight:800">⭐ Você já fez esta tarefinha hoje. Ela volta amanhã cedinho! 🐱</p>` : ""}
     ${slot.status === "approved" && STUDY_IDS.has(m.id) ? `<p class="muted center" style="font-weight:800">🔎 Você já fez nesta semana. Ela volta semana que vem!</p>` : ""}
