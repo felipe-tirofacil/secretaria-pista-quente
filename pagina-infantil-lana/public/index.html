@@ -926,7 +926,9 @@
   .kr-chip{transform:none;font-size:13px;padding:5px 9px}
   .kr-chip.pos{margin-left:0;font-size:20px;padding:6px 13px}
   .kr-fs{top:0;right:10px;height:44px;padding:0 16px;font-size:17px}
-  .kr-quit{flex:0 0 auto}
+  .kr-quit{flex:0 0 auto;position:absolute;top:52px;right:10px;z-index:36;padding:9px 16px;font-size:15px}
+  #krWho{max-width:34vw;overflow:hidden;text-overflow:ellipsis}
+  .kr-confirm{z-index:60}
   .kr-standings{top:calc(64px + env(safe-area-inset-top));left:10px;z-index:33}
   .kr-banner{top:calc(64px + env(safe-area-inset-top));max-width:min(40%,460px);z-index:32}
   .kr-bigtimer{top:calc(64px + env(safe-area-inset-top));right:12px;font-size:21px;z-index:33}
@@ -2953,7 +2955,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-largada-juntos-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-bichinhos-sair-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2964,8 +2966,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-largada-juntos-20261221");
-  await loadScript("/naval3d.js?v=tv-largada-juntos-20261221");
+  await loadScript("/kart3d.js?v=tv-bichinhos-sair-20261221");
+  await loadScript("/naval3d.js?v=tv-bichinhos-sair-20261221");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3150,7 +3152,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-largada-juntos-20261221</div>
+        <div class="tv-version">tv-bichinhos-sair-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -3960,6 +3962,13 @@ async function krLoad(quiet = false) {
     }
   }
 }
+async function krQuitNow(matchId) {
+  krConfirmQuit = false; krBusy = false;
+  try { await post("/api/kart/quit", { matchId }); } catch {}
+  if (matchId) { krExitedFinishId = matchId; krDiscardedId = matchId; }
+  krFinishLatch = null; krFlow = null;
+  krExitToSalinha();
+}
 async function krPost(path, body = {}, sound = null) {
   if (krBusy) return;
   krBusy = true;
@@ -4425,7 +4434,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-largada-juntos-20261221";
+  sc.src = "/kart3d.js?v=tv-bichinhos-sair-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4643,7 +4652,7 @@ function krRender() {
     </div>
     ${krConfirmQuit ? `<div class="kr-confirm"><div class="box">
       <h3>Encerrar a corrida?</h3>
-      <button class="btn big pink" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Sim, encerrar a corrida</button>
+      <button class="btn big pink" onclick="krQuitNow('${m.id}')">Sim, encerrar a corrida</button>
       <p></p>
       <button class="btn soft" style="width:100%" onclick="krConfirmQuit=false;krRender()">Continuar correndo</button>
     </div></div>` : ""}
@@ -5312,10 +5321,11 @@ function krDraw() {
       item: me.item || null, guard: me.guard || 0, jump: krJumpHeight(),
     },
     others: m.racers.filter(r => r.id !== gameRole()).map(r => {
-      const cpu = sim.cpus.find(c => c.id === r.id);
+      const cpu = m.mode === "solo" ? sim.cpus.find(c => c.id === r.id) : null;
+      const serverAge = Math.min(0.3, Math.max(0, (Date.now() - (kr._fetchedAt || Date.now())) / 1000));
       return {
         id: r.id, name: r.name, emoji: r.emoji, color: r.color, character: r.character, avatar: r.avatar, vehicle: r.vehicle || 'kart',
-        progress: cpu ? cpu.progress : r.progress,
+        progress: cpu ? cpu.progress : r.progress + (r.cpu ? (r.speed || 0) * serverAge : 0),
         x: cpu ? cpu.x : r.x,
         speed: cpu ? cpu.speed : (r.speed || 0),
         spinning: r.spinUntil > now && (r.spinFrom || 0) <= now,
