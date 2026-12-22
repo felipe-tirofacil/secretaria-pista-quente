@@ -255,6 +255,17 @@ function homeDefaults(profile: string): Record<number, any[]> {
   }
   return out;
 }
+
+// Resposta das missoes de estudo (21/12/2026): se o estado salvo ou o
+// salvamento do painel apagou o reveal, repoe do catalogo do perfil/dia.
+// Sem reveal, as opcoes A/B/C e o botao Visualizar resposta somem da tela.
+function backfillStudyReveal(list: any[], d: number, profile: string) {
+  for (const m of list) {
+    const t = ((STUDY_MISSIONS[profile] || {})[d] || []).find((x) => x.id === m.id);
+    if (t && !(typeof m.reveal === "string" && m.reveal.trim())) m.reveal = t.reveal;
+  }
+  return list;
+}
 function cleanHomeMissions(list: any): { id: string; icon: string; title: string; desc: string; stars: number }[] | null {
   if (!Array.isArray(list) || list.length < 1 || list.length > 17) return null;
   const seen = new Set<string>();
@@ -401,7 +412,7 @@ function loadProfile(profile: string, loaded: any): any {
     st.days[d].home = { ...base.days[d].home, ...(loaded.days?.[d]?.home || {}) };
     st.games[d] = { ...base.games[d], ...(loaded.games?.[d] || {}) };
     const clean = cleanHomeMissions(loaded.homeMissions?.[d]);
-    st.homeMissions[d] = clean || homeDefaults(profile)[d];
+    st.homeMissions[d] = backfillStudyReveal(clean || homeDefaults(profile)[d], d, profile);
     for (const m of st.homeMissions[d]) if (!st.days[d].home[m.id]) st.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
   }
   st.avatar = { ...base.avatar, ...(loaded.avatar || {}) };
@@ -1978,7 +1989,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-qualidade-maxima-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-resposta-visivel-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -3203,7 +3214,7 @@ const server = Bun.serve({
         const daysToApply = body.applyAll ? Array.from({length:28},(_,i)=>i+1) : [day];
         if (!body.applyAll && !dayOk) return err("Dia inválido.");
         for (const d of daysToApply) {
-          state.homeMissions[d] = JSON.parse(JSON.stringify(missions));
+          state.homeMissions[d] = backfillStudyReveal(JSON.parse(JSON.stringify(missions)), d, currentProfile);
           for (const m of missions) {
             if (!state.days[d].home[m.id]) state.days[d].home[m.id] = { status: "pending", photoId: null, awarded: false, at: null };
           }
