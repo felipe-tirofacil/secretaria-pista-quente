@@ -22,8 +22,9 @@ describe("acesso ao simulado — identificacao do produto no webhook", () => {
     expect(SIMULADO_PRODUCTS.combo.grants).toEqual(["essencial", "avancado", "video"]);
     expect(SIMULADO_PRODUCTS.essencial.grants).toEqual(["essencial"]);
     expect(SIMULADO_PRODUCTS.video.url).toBeNull();
-    expect(SIMULADO_PRODUCTS.essencial.url).toContain("muse.ai");
-    expect(SIMULADO_PRODUCTS.avancado.url).toContain("muse.ai");
+    // Sem link publico: simulado so sai do servidor com token assinado.
+    expect(SIMULADO_PRODUCTS.essencial.url).toBeNull();
+    expect(SIMULADO_PRODUCTS.avancado.url).toBeNull();
   });
 });
 
@@ -42,7 +43,7 @@ describe("acesso ao simulado — codigo por compra", () => {
   });
 });
 
-import { emailFromVideoToken, videoAccessUrl } from "./simulado";
+import { emailFromVideoToken, simuladoAccessUrl, videoAccessUrl } from "./simulado";
 
 describe("video No Dia da Prova — link temporario assinado", () => {
   test("token valido devolve o e-mail; adulterado ou expirado nao", () => {
@@ -54,5 +55,17 @@ describe("video No Dia da Prova — link temporario assinado", () => {
     expect(emailFromVideoToken(token + "x", 1_000_000)).toBeNull();
     expect(emailFromVideoToken(token, 1_000_000 + 3 * 60 * 60 * 1000)).toBeNull();
     expect(emailFromVideoToken("", 1_000_000)).toBeNull();
+  });
+});
+
+describe("simulado pago — link temporario assinado, sem link publico", () => {
+  test("url do simulado e rota do servidor com token valido", () => {
+    process.env.SESSION_SECRET = "segredo-de-teste";
+    const url = simuladoAccessUrl("Aluno@Exemplo.com", "essencial", 1_000_000);
+    expect(url).toStartWith("/api/simulado/produto?k=essencial&t=");
+    expect(url).not.toContain("muse.ai");
+    const token = url!.split("t=")[1]!;
+    expect(emailFromVideoToken(token, 1_000_000)).toBe("aluno@exemplo.com");
+    expect(emailFromVideoToken(token, 1_000_000 + 3 * 60 * 60 * 1000)).toBeNull();
   });
 });

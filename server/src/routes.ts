@@ -34,6 +34,7 @@ import { sendDispatcherPageRegistrationEmail, sendEmail, sendFirstAccessEmail, s
 import {
   checkSimuladoAccess,
   emailFromVideoToken,
+  hasApprovedSimuladoPurchase,
   hasApprovedVideoPurchase,
   identifyKiwifyProduct,
   recordSimuladoPurchase,
@@ -896,6 +897,33 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
     headers["Content-Length"] = String(data.length);
     return new Response(data, { headers });
+  }
+
+  // Simulado pago (Essencial/Avancado): HTML fica no servidor e so
+  // sai com token temporario assinado + compra aprovada conferida de
+  // novo. Sem link publico (vazamento de 22/12/2026).
+  if (path === "/api/simulado/produto" && req.method === "GET") {
+    const key = url.searchParams.get("k") ?? "";
+    const email = emailFromVideoToken(url.searchParams.get("t") ?? "");
+    if (
+      (key !== "essencial" && key !== "avancado") ||
+      !email ||
+      !(await hasApprovedSimuladoPurchase(email, key))
+    ) {
+      return json(
+        { ok: false, message: "Acesso ao simulado expirado. Volte à página de acesso e entre de novo com seu e-mail e código." },
+        403,
+      );
+    }
+    const file = join(import.meta.dir, `../../simulado-page/${key}.html`);
+    if (!existsSync(file)) return json({ ok: false, message: "Simulado indisponível no momento." }, 404);
+    return new Response(readFileSync(file), {
+      headers: {
+        "Content-Type": "text/html; charset=utf-8",
+        "Cache-Control": "private, no-store",
+        "X-Robots-Tag": "noindex, nofollow",
+      },
+    });
   }
 
   if (path === "/api/simulado/reenviar-codigo" && req.method === "POST") {

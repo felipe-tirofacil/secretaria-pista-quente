@@ -10,12 +10,14 @@
 //    quando existir; sem ele, os 8 primeiros caracteres do SHA-256 do
 //    order_id. No banco fica so o SHA-256 do codigo (codeHash) — o
 //    codigo em texto puro nunca e guardado, so vai no e-mail.
-//  - O link direto antigo (tirofacil.com.br/simulado-essencial) NAO
-//    abre mais o simulado: quem abre cai na pagina "Link expirado".
-//    O link direto do muse.ai por tras dele continua existindo (e um
-//    link publico do artefato, nao da para revogar daqui) — por isso
-//    os botoes da pagina de acesso usam o link direto do muse.ai, que
-//    so aparece depois de validar o codigo.
+//  - Os simulados NAO ficam mais em link publico: o HTML de cada um
+//    fica no servidor (simulado-page/essencial.html e avancado.html)
+//    e so sai pela rota /api/simulado/produto com token temporario
+//    assinado, gerado depois de validar e-mail + codigo, conferindo
+//    de novo a compra aprovada (reembolso corta). Link publico antigo
+//    de artefato foi o vazamento de 22/12/2026 (aluno sem compra
+//    estudando pelo link compartilhado): nunca voltar a expor URL
+//    publica do conteudo pago.
 //  - Reembolso/chargeback revoga o acesso (status da compra muda).
 //  - Compras de antes deste sistema (ex.: Edgard, 08/12/2026) nao
 //    tem registro no webhook: o admin cadastra pela rota
@@ -47,14 +49,14 @@ export const SIMULADO_PRODUCTS: Record<SimuladoProductKey, SimuladoProduct> = {
     key: "essencial",
     nome: "Simulado Essencial",
     preco: "R$ 49,97",
-    url: "https://muse.ai/s/simulado-da-prova-teorica-xoxg6xxjxmbjqxlq/6sXavjnkrC8P4-3TzlwA7GjRuGQqbAGQ9r3MvcSZgV0",
+    url: null,
     grants: ["essencial"],
   },
   avancado: {
     key: "avancado",
     nome: "Simulado Avançado",
     preco: "R$ 49,97",
-    url: "https://muse.ai/s/simulado-avancado-250-10133c2e-xvd6xxrxexkxlf2xl/7JcmlFXH_B_oOHqbBvmozy8fwANibaYx77MJMxjt0iQ",
+    url: null,
     grants: ["avancado"],
   },
   video: {
@@ -223,7 +225,7 @@ export async function revokeSimuladoPurchase(
 // direto pelo Asaas nao tem conta la (caso Pedro Lucas, 16/12/2026).
 const VIDEO_TOKEN_TTL_MS = 2 * 60 * 60 * 1000;
 
-export function videoAccessUrl(email: string, now = Date.now()): string | null {
+function signedToken(email: string, now: number): string | null {
   const secret = process.env.SESSION_SECRET ?? "";
   if (!secret) return null;
   const payload = Buffer.from(
@@ -231,7 +233,22 @@ export function videoAccessUrl(email: string, now = Date.now()): string | null {
     "utf8",
   ).toString("base64url");
   const sig = createHmac("sha256", secret).update(payload).digest("base64url");
-  return `/api/simulado/video?t=${payload}.${sig}`;
+  return `${payload}.${sig}`;
+}
+
+export function videoAccessUrl(email: string, now = Date.now()): string | null {
+  const token = signedToken(email, now);
+  return token ? `/api/simulado/video?t=${token}` : null;
+}
+
+/** Link temporario assinado para abrir um simulado pago no servidor. */
+export function simuladoAccessUrl(
+  email: string,
+  key: "essencial" | "avancado",
+  now = Date.now(),
+): string | null {
+  const token = signedToken(email, now);
+  return token ? `/api/simulado/produto?k=${key}&t=${token}` : null;
 }
 
 /** E-mail do token valido, ou null (assinatura errada/expirado). */
@@ -252,8 +269,11 @@ export function emailFromVideoToken(token: string, now = Date.now()): string | n
   }
 }
 
-/** O e-mail tem compra aprovada que libera o video (avulso ou combo)? */
-export async function hasApprovedVideoPurchase(emailRaw: string): Promise<boolean> {
+/** O e-mail tem compra aprovada que libera o produto (avulso ou combo)? */
+export async function hasApprovedSimuladoPurchase(
+  emailRaw: string,
+  key: SimuladoProductKey,
+): Promise<boolean> {
   const email = normalizeEmail(emailRaw ?? "");
   if (!email) return false;
   const db = getDb();
@@ -264,9 +284,13 @@ export async function hasApprovedVideoPurchase(emailRaw: string): Promise<boolea
   return rows.some(
     (r) =>
       r.status === "aprovada" &&
-      (SIMULADO_PRODUCTS[r.productKey as SimuladoProductKey]?.grants.includes("video") ??
+      (SIMULADO_PRODUCTS[r.productKey as SimuladoProductKey]?.grants.includes(key) ??
         false),
   );
+}
+
+export async function hasApprovedVideoPurchase(emailRaw: string): Promise<boolean> {
+  return hasApprovedSimuladoPurchase(emailRaw, "video");
 }
 
 export interface GrantedProduct {
@@ -319,7 +343,7 @@ export async function checkSimuladoAccess(
         key,
         nome: p.nome,
         preco: p.preco,
-        url: key === "video" ? videoAccessUrl(email) : p.url,
+        url: key === "video" ? videoAccessUrl(email) : simuladoAccessUrl(email, key),
       });
     }
   }
