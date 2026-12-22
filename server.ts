@@ -615,6 +615,74 @@ function cadastrarDietaClaudio(): DietaClaudio {
   return resultado;
 }
 const DIETA_CLAUDIO = cadastrarDietaClaudio();
+// Cardápio atualizado enviado por Felipe para o Douglas Freitas em
+// 22/12/2026, com os macros calculados por ele. Entra uma única vez, em
+// cartões por refeição, na guia Minha Alimentação dele e, pela mesma
+// fonte de dados, no painel do Felipe. O marcador impede que reinícios
+// ou publicações futuras dupliquem o cardápio ou reponham cartões que
+// ele ou o Felipe apagarem depois. Cartões diferentes que já existirem
+// são preservados depois dos novos.
+const DIETA_DOUGLAS_FILE = join(DATA_DIR, "mago-dieta-douglas-20261222.json");
+type DietaDouglas = { concluidaEm: string; cartoes: number };
+function cadastrarDietaDouglas(): DietaDouglas {
+  try {
+    if (existsSync(DIETA_DOUGLAS_FILE))
+      return JSON.parse(readFileSync(DIETA_DOUGLAS_FILE, "utf8")) as DietaDouglas;
+  } catch {}
+  const usuario = "douglasfreitas";
+  const dieta: ItemAlim[] = [
+    {
+      id: "dieta-douglas-20261222-macros",
+      horario: "🍽️ CARDÁPIO ATUALIZADO – 22/12",
+      descricao: "Calorias: 4.137 kcal\nProteína: 243 g\nCarboidrato: 537 g\nGordura: 111 g",
+    },
+    {
+      id: "dieta-douglas-20261222-cafe-da-manha",
+      horario: "🍳 CAFÉ DA MANHÃ",
+      descricao: "• 2 fatias de pão de forma\n• 3 ovos\n• 2 claras\n• 150 g de mamão\n• 30 g de aveia\n• 30 g de pasta de amendoim",
+    },
+    {
+      id: "dieta-douglas-20261222-colacao",
+      horario: "🍌 COLAÇÃO",
+      descricao: "• 2 claras de ovo\n• 120 g de banana\n• 30 g de aveia\n• 10 g de pasta de amendoim",
+    },
+    {
+      id: "dieta-douglas-20261222-almoco",
+      horario: "🍗 ALMOÇO",
+      descricao: "• 350 g de arroz\n• 70 g de feijão\n• 200 g de frango ou carne\n• 10 g de azeite\n• Verdura",
+    },
+    {
+      id: "dieta-douglas-20261222-cafe",
+      horario: "☕ CAFÉ – BOLINHO",
+      descricao: "• 2 ovos\n• 15 g de aveia\n• 5 g de Nescau\n• 25 g de pasta de amendoim\n• 120 g de banana",
+    },
+    {
+      id: "dieta-douglas-20261222-pre-treino",
+      horario: "⚡ PRÉ-TREINO",
+      descricao: "• 2 bisnagas\n• 20 g de doce de leite",
+    },
+    {
+      id: "dieta-douglas-20261222-jantar",
+      horario: "🥩 JANTA",
+      descricao: "• 350 g de arroz\n• 200 g de frango ou carne\n• 10 g de azeite\n• Verduras",
+    },
+    {
+      id: "dieta-douglas-20261222-ceia",
+      horario: "🍯 CEIA",
+      descricao: "• 2 bananas (200 g)\n• 50 g de aveia\n• 30 g de mel",
+    },
+  ];
+  const registros = registrosAlimPublicos(usuario);
+  const atual = registros.find((registro) => registro.tipo === "alimentacao");
+  const idsDieta = new Set(dieta.map((item) => item.id));
+  const outros = (atual?.itens ?? []).filter((item) => !idsDieta.has(item.id));
+  salvarAlim(usuario, "alimentacao", "", "felipe", [...dieta, ...outros]);
+  const resultado: DietaDouglas = { concluidaEm: new Date().toISOString(), cartoes: dieta.length };
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(DIETA_DOUGLAS_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const DIETA_DOUGLAS = cadastrarDietaDouglas();
 // Cadastro da Talita Ramos no painel (dados da tela do MFIT enviada por
 // Felipe em 18/12/2026): perfil, plano semestral e financeiro pago até
 // 13/04/2027. Entra uma única vez; o marcador impede duplicar ou
@@ -1563,7 +1631,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leonardo-sem-acesso-20261222", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "douglas-dieta-20261222", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
