@@ -1214,6 +1214,70 @@ function registrarWhatsappLeandroBarriga(): {
 }
 const WHATSAPP_LEANDRO_BARRIGA = registrarWhatsappLeandroBarriga();
 
+// Remoção do acesso do Leonardo Teixeira pedida por Felipe em
+// 22/12/2026. Antes de remover, lê e registra o histórico dele no
+// servidor (aparelhos de login, treinos, observações, pesos,
+// alimentação/suplementos e ajustes), sem apagar página, treino,
+// cadastro nem histórico. Depois sobe a versão da sessão para
+// invalidar qualquer login já aberto no aparelho dele. O bloqueio
+// do login e da página fica na data vencida em ACESSO_VALIDO_ATE.
+// Roda uma única vez; o resumo fica no marcador e no /healthz.
+const REMOCAO_LEONARDO_FILE = join(DATA_DIR, "mago-remocao-leonardo-teixeira-20261222.json");
+type RemocaoLeonardo = {
+  concluidaEm: string;
+  acessouAlgumaVez: boolean;
+  aparelhos: { aparelho: string; primeiroAcesso: string; ultimoAcesso: string }[];
+  loginAtualizadoEm: string | null;
+  senhaDefinida: boolean;
+  treinos: { total: number; finalizados: number; emAndamento: number; primeiroInicio: string | null; ultimoInicio: string | null };
+  observacoes: number;
+  pesos: number;
+  alimentacaoSuplementosDoAluno: number;
+  ajustesAtualizadoEm: string | null;
+  sessoesRevogadas: boolean;
+};
+function removerAcessoLeonardoTeixeira(): RemocaoLeonardo {
+  try {
+    if (existsSync(REMOCAO_LEONARDO_FILE))
+      return JSON.parse(readFileSync(REMOCAO_LEONARDO_FILE, "utf8")) as RemocaoLeonardo;
+  } catch {}
+  const usuario = "leonardoteixeira";
+  const aparelhos = loadGestao()
+    .aparelhos.filter((a) => a.usuario === usuario)
+    .map((a) => ({
+      aparelho: String(a.aparelho ?? ""),
+      primeiroAcesso: String(a.primeiroAcesso ?? ""),
+      ultimoAcesso: String(a.ultimoAcesso ?? ""),
+    }));
+  const treinos = loadTreinos()[usuario] ?? [];
+  const inicios = treinos.map((r) => r.inicio).filter(Boolean).sort();
+  const users = loadUsers();
+  const resultado: RemocaoLeonardo = {
+    concluidaEm: new Date().toISOString(),
+    acessouAlgumaVez: aparelhos.length > 0,
+    aparelhos,
+    loginAtualizadoEm: users[usuario]?.atualizadoEm ?? null,
+    senhaDefinida: Boolean(users[usuario]?.senhaHash),
+    treinos: {
+      total: treinos.length,
+      finalizados: treinos.filter((r) => r.status === "finalizado").length,
+      emAndamento: treinos.filter((r) => r.status === "em_andamento").length,
+      primeiroInicio: inicios[0] ?? null,
+      ultimoInicio: inicios[inicios.length - 1] ?? null,
+    },
+    observacoes: (loadObservacoes()[usuario] ?? []).length,
+    pesos: (loadPesos()[usuario] ?? []).length,
+    alimentacaoSuplementosDoAluno: (loadAlim()[usuario] ?? []).filter((r) => r.autor === "aluno").length,
+    ajustesAtualizadoEm: loadAjustes()[usuario]?.atualizadoEm ?? null,
+    sessoesRevogadas: true,
+  };
+  users[usuario] = { ...users[usuario], sessaoVersao: (users[usuario]?.sessaoVersao ?? 0) + 1 };
+  saveUsers(users);
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(REMOCAO_LEONARDO_FILE, JSON.stringify(resultado, null, 2));
+  return resultado;
+}
+const REMOCAO_LEONARDO = removerAcessoLeonardoTeixeira();
 
 // Limpeza única pedida por Felipe em 18/12/2026, às 23:32: zerar os
 // dados de teste gerados na conta da Vitória naquela noite, quando ele
@@ -1352,11 +1416,11 @@ const ACESSO_VALIDO_ATE: Record<string, number> = {
   ...(process.env.MAGO_ANARANGEL_VALID_UNTIL
     ? { anarangel: Date.parse(process.env.MAGO_ANARANGEL_VALID_UNTIL) }
     : {}),
-  // Leonardo Teixeira: plano e vencimento ainda não informados por
-  // Felipe; sem data, não bloqueia. Financeiro a definir no painel.
-  ...(process.env.MAGO_LEONARDOTEIXEIRA_VALID_UNTIL
-    ? { leonardoteixeira: Date.parse(process.env.MAGO_LEONARDOTEIXEIRA_VALID_UNTIL) }
-    : {}),
+  // Leonardo Teixeira: acesso removido por Felipe em 22/12/2026.
+  // Data vencida fixa (fim de 21/12/2026 em Brasília) bloqueia login,
+  // página e APIs, sem apagar página, treino, cadastro nem histórico.
+  // Para reativar, trocar por uma data futura a pedido de Felipe.
+  leonardoteixeira: Date.parse("2026-12-22T02:59:59.999Z"),
   // Leandro Barriga: plano e vencimento ainda não informados por
   // Felipe; sem data, não bloqueia. Financeiro a definir no painel.
   ...(process.env.MAGO_LEANDROBARRIGA_VALID_UNTIL
@@ -1499,7 +1563,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leandro-capa-sem-frase-20261219", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "leonardo-sem-acesso-20261222", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
