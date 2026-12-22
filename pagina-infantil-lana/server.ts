@@ -1989,7 +1989,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-resposta-visivel-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "tv-largada-juntos-20261221", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2528,7 +2528,7 @@ const server = Bun.serve({
           m.racers[1].color = m.racers[1].color === "#7c4dff" ? "#ffc531" : "#7c4dff";
         cgClaimSeat(m, gameRole, device);
         m.status = "countdown";
-        m.startAt = Date.now() + 4200;
+        m.startAt = Date.now() + 6500; // largada juntos: tempo do outro aparelho entrar na contagem
         m.lastEvent = { type: "countdown", actor: gameRole, at: Date.now() };
         krTouch(m);
         { tvBroadcast(); return json(krView(gameRole, device, m ? m.id : "")); }
@@ -2538,7 +2538,7 @@ const server = Bun.serve({
         if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
         if (m.mode === "solo" && m.humanRole !== gameRole) return err("Esta corrida é do outro piloto.", 409);
         krSaveChoice(gameRole, body);
-        const next = krNewMatch(m.mode, gameRole, "countdown", body.track || m.track);
+        const next = krNewMatch(m.mode, gameRole, m.mode === "solo" ? "countdown" : "waiting", body.track || m.track); // revanche a dois espera o outro entrar, largam juntos
         next.rematchOf = m.id;
         m.rematchId = next.id;
         if (m.seats) next.seats = { ...m.seats };
