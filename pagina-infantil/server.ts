@@ -2049,7 +2049,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-resposta-visivel-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "tv-largada-juntos-20261221", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2583,7 +2583,7 @@ const server = Bun.serve({
           m.racers[1].color = m.racers[1].color === "#7c4dff" ? "#ffc531" : "#7c4dff";
         cgClaimSeat(m, role, device);
         m.status = "countdown";
-        m.startAt = Date.now() + 4200;
+        m.startAt = Date.now() + 6500; // largada juntos: tempo do outro aparelho entrar na contagem
         m.lastEvent = { type: "countdown", actor: role, at: Date.now() };
         krTouch(m);
         tvBroadcast();
@@ -2594,7 +2594,7 @@ const server = Bun.serve({
         if (m.status !== "finished") return err("A corrida ainda não terminou.", 409);
         if (m.mode === "solo" && m.humanRole !== role) return err("Esta corrida é do outro piloto.", 409);
         krSaveChoice(role, body);
-        const next = krNewMatch(m.mode, role, "countdown", body.track || m.track);
+        const next = krNewMatch(m.mode, role, m.mode === "solo" ? "countdown" : "waiting", body.track || m.track); // revanche a dois espera o outro entrar, largam juntos
         next.rematchOf = m.id;
         m.rematchId = next.id;
         if (m.seats) next.seats = { ...m.seats };

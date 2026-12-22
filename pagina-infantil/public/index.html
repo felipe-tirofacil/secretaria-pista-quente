@@ -3037,7 +3037,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-resposta-visivel-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-largada-juntos-20261221</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3048,8 +3048,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-resposta-visivel-20261221");
-  await loadScript("/naval3d.js?v=tv-resposta-visivel-20261221");
+  await loadScript("/kart3d.js?v=tv-largada-juntos-20261221");
+  await loadScript("/naval3d.js?v=tv-largada-juntos-20261221");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3239,7 +3239,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-resposta-visivel-20261221</div>
+        <div class="tv-version">tv-largada-juntos-20261221</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4009,6 +4009,7 @@ async function krLoad(quiet = false) {
   else if (krEntryPending) return;
   const seq = ++krLoadSeq;
   try {
+    const krT0 = Date.now();
     const data = await api("/api/kart", entry ? { headers: { "X-Kr-Entry": "1" } } : {});
     if (data.role && data.role !== role) { role = data.role; refresh().then(() => renderApp()).catch(() => {}); }
     if (seq !== krLoadSeq) return; // resposta antiga fora de ordem nunca desenha tela velha
@@ -4030,14 +4031,14 @@ async function krLoad(quiet = false) {
     if (krFinishLatch && (!data.match || data.match.id === krFinishLatch.id)) {
       if (data.match && data.match.status === "finished") krFinishLatch = data.match;
       kr = { ...data, match: krFinishLatch };
-      kr._fetchedAt = Date.now();
+      kr._fetchedAt = (krT0 + Date.now()) / 2;
       return;
     }
     if (krFinishLatch && data.match && data.match.id !== krFinishLatch.id) krFinishLatch = null;
     const prev = kr;
     kr = data;
     if (typeof krSyncVehicleColor === "function") krSyncVehicleColor(data.choices);
-    kr._fetchedAt = Date.now();
+    kr._fetchedAt = (krT0 + Date.now()) / 2;
     const m = kr.match;
     const racingDom = $("#krCanvas") && m && krSim && krSim.matchId === m.id &&
       ["countdown", "racing"].includes(m.status);
@@ -4058,10 +4059,11 @@ async function krPost(path, body = {}, sound = null) {
   if (krBusy) return;
   krBusy = true;
   try {
+    const krT0 = Date.now();
     kr = await post(path, body);
     if (typeof krSyncVehicleColor === "function") krSyncVehicleColor(kr.choices);
     if (!kr.match || kr.match.status !== "finished") krFinishLatch = null;
-    kr._fetchedAt = Date.now();
+    kr._fetchedAt = (krT0 + Date.now()) / 2;
     krConfirmQuit = false;
     if (sound) sfx(sound);
     if (kr.match && kr.match.status === "finished") {
@@ -4518,7 +4520,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-resposta-visivel-20261221";
+  sc.src = "/kart3d.js?v=tv-largada-juntos-20261221";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -4924,7 +4926,11 @@ function krStep(dt) {
       sfx(left > 0 ? "count" : "go");
       const b = $("#krBanner"); if (b) b.textContent = left > 0 ? "🏁 " + label + "…" : "🏁 Vai! Boa corrida!";
     }
-    return;
+    // Largada sincronizada: os dois aparelhos largam no mesmo instante
+    // combinado (startAt do servidor), sem esperar a resposta da rede
+    // virar "racing" — quem tinha internet mais rapida largava primeiro.
+    if (serverNow < m.startAt) return;
+    m.status = "racing";
   }
   if (m.status !== "racing") return; // internet nao pausa: simulacao local continua
   if (sim.paused) { sim.speed = Math.max(0, sim.speed - 26 * dt); krHud(); return; }
@@ -5257,6 +5263,7 @@ async function krSync() {
   });
   krSyncBusy = true;
   try {
+    const krT0 = Date.now();
     const data = await post("/api/kart/state", {
       matchId: m.id, progress: sim.progress, x: sim.x, speed: sim.speed, cpus,
       steer: sim.steerSmooth || 0, drifting: Boolean(sim.drifting), slip: sim.slip || 0,
@@ -5266,7 +5273,7 @@ async function krSync() {
     const wasOffline = sim.offline;
     sim.offline = false;
     kr = data;
-    kr._fetchedAt = Date.now();
+    kr._fetchedAt = (krT0 + Date.now()) / 2;
     if (wasOffline) toast("🦉 A internet voltou! A corrida continua de onde estava.");
     const off = $("#krOffline");
     if (off) off.innerHTML = "";
