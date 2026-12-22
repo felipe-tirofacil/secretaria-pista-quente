@@ -889,6 +889,21 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 0,
     explicacao: "A entrega espontânea, mediante recibo, presume a boa-fé, gera indenização na forma do regulamento e extingue a punibilidade da eventual posse irregular daquela arma. É o caminho legal, nunca vender ou descartar por conta própria.",
     fonte: "Lei 10.826/2003, art. 32 — questão própria" },
+  { pergunta: "O Certificado de Registro de Arma de Fogo, pela Lei 10.826/2003, autoriza o proprietário a manter a arma:",
+    opcoes: ["Em qualquer lugar, como se fosse porte", "Exclusivamente no interior da residência ou domicílio, ou dependência desses, ou ainda no local de trabalho, se for titular ou responsável legal pelo estabelecimento", "Somente no clube de tiro"],
+    certa: 1,
+    explicacao: "Registro é posse, não porte: o certificado, válido em todo o território nacional e expedido pela Polícia Federal após autorização do Sinarm, só autoriza manter a arma em casa ou, sendo titular ou responsável legal, no local de trabalho.",
+    fonte: "Lei 10.826/2003, art. 5º, caput e § 1º — questão própria" },
+  { pergunta: "As armas de fogo utilizadas pelos vigilantes de empresa de segurança privada, pela Lei 10.826/2003:",
+    opcoes: ["São de propriedade de cada vigilante, que pode levá-las para casa", "Pertencem à empresa, só podem ser usadas em serviço, e o registro e o porte são expedidos em nome dela", "Não precisam de registro nem de porte"],
+    certa: 1,
+    explicacao: "Na segurança privada a arma é da empresa, não do vigilante: uso só em serviço, com registro e porte em nome da empresa. Vigilante fora de serviço com a arma da empresa está fora da autorização legal.",
+    fonte: "Lei 10.826/2003, art. 7º — questão própria" },
+  { pergunta: "O registro e a concessão de porte de trânsito de arma de fogo para colecionadores, atiradores e caçadores competem:",
+    opcoes: ["À Polícia Federal, pelo Sinarm", "Ao Comando do Exército, nos termos do regulamento da lei", "À delegacia do município do interessado"],
+    certa: 1,
+    explicacao: "Para o CAC, registro e porte de trânsito são do Comando do Exército. Já o porte de arma de uso permitido do cidadão comum é competência da Polícia Federal, após autorização do Sinarm.",
+    fonte: "Lei 10.826/2003, arts. 9º e 10 — questão própria" },
 
 ];
 
@@ -1058,6 +1073,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "O Estatuto garante recorrer ou interpor pedido de reconsideração, queixa ou representação, que não podem ser feitos coletivamente. O direito de recorrer na esfera administrativa prescreve em 15 dias corridos para quota compulsória ou quadro de acesso e em 120 dias corridos nos demais casos.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 50 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, as férias do policial-militar são:",
+    opcoes: ["Afastamentos totais do serviço, anual e obrigatoriamente concedidos para descanso, a partir do último mês do ano a que se referem e durante todo o ano seguinte", "Um favor do comandante, que pode negar sem justificativa", "Concedidas só depois de dez anos de serviço"],
+    certa: 0,
+    explicacao: "Férias são afastamento total do serviço, anual e obrigatório, para descanso. A duração é fixada pelo Poder Executivo Estadual e a concessão é regulamentada pelo Comandante-Geral; licença para tratamento de saúde ou punição anterior não prejudica a concessão.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 61 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, o afastamento total do serviço por motivo de núpcias ou de luto é de:",
+    opcoes: ["3 dias", "8 dias", "15 dias"],
+    certa: 1,
+    explicacao: "Núpcias e luto dão 8 dias de afastamento total do serviço. O mesmo artigo prevê instalação de até 10 dias e trânsito de até 15 dias, e esses afastamentos contam como tempo de efetivo serviço.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), arts. 62 e 63 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a licença do policial-militar pode ser:",
+    opcoes: ["Especial, para tratar de interesse particular, para tratamento de saúde de pessoa da família ou para tratamento de saúde própria", "Apenas para tratamento de saúde própria", "Somente especial, depois de 30 anos de serviço"],
+    certa: 0,
+    explicacao: "Licença é a autorização para afastamento total do serviço, em caráter temporário, e o Estatuto lista essas quatro modalidades: especial, interesse particular, saúde de pessoa da família e saúde própria.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 64 — questão própria" },
 
 ];
 
@@ -1173,6 +1203,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 2,
     explicacao: "Ordens legais devem ser prontamente executadas, com inteira responsabilidade da autoridade que as determinar. Se a ordem parecer obscura, cabe ao subordinado pedir esclarecimentos ao recebê-la, e quem exorbitar no cumprimento responde pelo abuso ou excesso.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 10 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, na aplicação das sanções disciplinares serão sempre considerados:",
+    opcoes: ["Apenas a gravidade da falta", "A natureza, a gravidade, os motivos determinantes, os danos causados, a personalidade e os antecedentes do agente, a intensidade do dolo ou o grau da culpa", "Somente os antecedentes do agente"],
+    certa: 1,
+    explicacao: "O julgamento disciplinar paulista não olha só a falta: considera natureza, gravidade, motivos, danos, personalidade, antecedentes e a intensidade do dolo ou o grau da culpa. É o que permite dosar a sanção ao caso concreto.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 33 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, não haverá aplicação de sanção disciplinar quando for reconhecida causa de justificação, como:",
+    opcoes: ["Motivo de força maior ou caso fortuito plenamente comprovados, benefício do serviço ou da ordem pública, legítima defesa ou obediência a ordem superior não manifestamente ilegal", "Alegação de desconhecimento do Regulamento", "Pedido de desculpas ao superior"],
+    certa: 0,
+    explicacao: "São causas de justificação a força maior ou caso fortuito comprovados, o benefício do serviço, da preservação da ordem pública ou do interesse público, a legítima defesa própria ou de outrem e a obediência a ordem superior que não seja manifestamente ilegal.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 34 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a publicação do ato de aplicação da sanção disciplinar:",
+    opcoes: ["É só um aviso interno, sem efeito jurídico", "É a divulgação oficial do ato e dá início aos seus efeitos", "Só vale depois de 30 dias"],
+    certa: 1,
+    explicacao: "A publicação é a divulgação oficial do ato administrativo referente à aplicação da sanção ou à sua justificação, e é ela que dá início aos efeitos do ato. Sem publicação, a sanção não produz efeito.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 39 — questão própria" },
 
 ];
 
@@ -1380,6 +1425,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 0,
     explicacao: "O preso será informado de seus direitos, entre os quais o de permanecer calado, sendo-lhe assegurada a assistência da família e de advogado. A prisão e o local onde ele se encontra também devem ser comunicados imediatamente ao juiz e à família ou pessoa indicada.",
     fonte: "Constituição Federal, art. 5º, LXII e LXIII — questão própria" },
+  { pergunta: "Pela Constituição, aos presos é assegurado:",
+    opcoes: ["Apenas o direito de receber visita", "O respeito à integridade física e moral", "Nenhum direito durante a custódia"],
+    certa: 1,
+    explicacao: "A Constituição assegura aos presos o respeito à integridade física e moral. Custódia não autoriza agressão, humilhação ou tratamento degradante, e a guarnição responde pelo que fizer com quem está sob sua guarda.",
+    fonte: "Constituição Federal, art. 5º, XLIX — questão própria" },
+  { pergunta: "Verificada a ilegalidade de uma prisão, a Constituição determina que ela:",
+    opcoes: ["Seja mantida até o fim do inquérito", "Seja imediatamente relaxada pela autoridade judiciária", "Seja convertida automaticamente em prisão preventiva"],
+    certa: 1,
+    explicacao: "Prisão ilegal é imediatamente relaxada pelo juiz. Por isso o relatório precisa deixar claros o flagrante, a ordem judicial ou a transgressão militar que fundamenta a prisão: sem fundamento, a prisão cai e quem prendeu responde.",
+    fonte: "Constituição Federal, art. 5º, LXV — questão própria" },
 
 ];
 
@@ -1506,6 +1561,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "O CPP manda a descrição prévia, a colocação do suspeito ao lado de pessoas semelhantes, se possível, e auto pormenorizado assinado pela autoridade, por quem reconheceu e por duas testemunhas presenciais. Reconhecimento mal feito pode ser invalidado e derrubar a prova.",
     fonte: "CPP, art. 226 — questão própria" },
+  { pergunta: "A busca pessoal, pelo CPP, independe de mandado quando:",
+    opcoes: ["A guarnição quiser revistar qualquer pessoa na rua", "Houver prisão, fundada suspeita de posse de arma proibida ou de objetos ou papéis que constituam corpo de delito, ou a medida for determinada no curso de busca domiciliar", "A pessoa estiver em local conhecido por ocorrências"],
+    certa: 1,
+    explicacao: "Sem mandado, a busca pessoal exige prisão, fundada suspeita concreta de arma proibida ou corpo de delito, ou determinação no curso de busca domiciliar. No relatório, descreva os elementos objetivos da suspeita, nunca só intuição ou aparência da pessoa.",
+    fonte: "CPP, art. 244 — questão própria" },
+  { pergunta: "O mandado de busca e apreensão, pelo CPP, deve:",
+    opcoes: ["Ser verbal, bastando a ordem do superior", "Indicar precisamente a casa ou o compartimento, mencionar o motivo e os fins da diligência e ser subscrito pelo escrivão e assinado pela autoridade que o fizer expedir", "Valer para qualquer endereço do investigado"],
+    certa: 1,
+    explicacao: "Mandado de busca tem endereço certo, motivo e fins declarados, assinatura do escrivão e da autoridade. Conferir esses dados antes de cumprir e registrar no relatório o que foi encontrado e apreendido protege a diligência de nulidade.",
+    fonte: "CPP, art. 243 — questão própria" },
 
 ];
 
@@ -1612,6 +1677,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 2,
     explicacao: "O CTB exige indicar com antecedência o início da marcha, a manobra de parar, a mudança de direção e a mudança de faixa. Deixar de indicar qualquer dessas manobras é infração grave.",
     fonte: "CTB (Lei 9.503/1997), art. 196 — questão própria" },
+  { pergunta: "Ultrapassar pela direita, fora a exceção do veículo da frente na faixa apropriada sinalizando que vai entrar à esquerda, é infração:",
+    opcoes: ["Leve, com multa", "Média, com multa", "Gravíssima, com multa"],
+    certa: 1,
+    explicacao: "Ultrapassagem é pela esquerda. Pela direita, só quando o veículo da frente estiver na faixa apropriada e der sinal de que vai entrar à esquerda; fora isso, é infração média.",
+    fonte: "CTB (Lei 9.503/1997), art. 199 — questão própria" },
+  { pergunta: "Ultrapassar pela direita veículo de transporte coletivo ou de escolares parado para embarque ou desembarque de passageiros, sem refúgio de segurança para o pedestre, é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 2,
+    explicacao: "Ônibus e escolar parados para embarque e desembarque exigem cuidado redobrado com o pedestre que atravessa. Ultrapassar pela direita nessa situação, salvo havendo refúgio de segurança, é infração gravíssima.",
+    fonte: "CTB (Lei 9.503/1997), art. 200 — questão própria" },
 
 ];
 
@@ -1713,6 +1788,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "A confissão espontânea perante a autoridade é circunstância que sempre atenua a pena, ao lado de outras como ser menor de 21 anos na data do fato ou maior de 70 na data da sentença. Atenuante, porém, não leva a pena abaixo do mínimo legal.",
     fonte: "Código Penal, art. 65, III, d — questão própria" },
+  { pergunta: "Homicídio cometido por motivo fútil é:",
+    opcoes: ["Homicídio simples, de 6 a 20 anos", "Homicídio qualificado, com pena de 12 a 30 anos de reclusão", "Causa de diminuição de pena"],
+    certa: 1,
+    explicacao: "Motivo fútil é qualificadora do homicídio, ao lado de paga ou motivo torpe, veneno, fogo, asfixia, tortura, emboscada e outros meios que dificultem a defesa. Qualificado, a pena sobe para 12 a 30 anos.",
+    fonte: "Código Penal, art. 121, § 2º, II — questão própria" },
+  { pergunta: "Roubo cometido com o concurso de duas ou mais pessoas tem a pena:",
+    opcoes: ["Aumentada de um terço até a metade", "Diminuída de um terço", "Igual à do roubo simples, sem aumento"],
+    certa: 0,
+    explicacao: "O concurso de duas ou mais pessoas é causa de aumento do roubo, de um terço até a metade, assim como a restrição de liberdade da vítima. Com emprego de arma de fogo, o aumento é de dois terços.",
+    fonte: "Código Penal, art. 157, § 2º, II — questão própria" },
 
 ];
 
