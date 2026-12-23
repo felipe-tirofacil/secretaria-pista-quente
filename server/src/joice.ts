@@ -78,12 +78,40 @@ export function cpfValido(cpf: string): boolean {
   return true;
 }
 
+// Rubrica/assinatura desenhada: só imagem base64 pura (jpeg/png/webp).
+// Antes bastava comecar com "data:image/", o que permitia injetar
+// atributo de evento e executar script no painel (auditoria 23/12/2026).
+function rubricaValida(v: unknown): string | null {
+  const img = typeof v === "string" ? v.trim() : "";
+  if (!img || img.length > 400000) return null;
+  return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) ? img : null;
+}
+function dataRealValida(v: string): boolean {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
+  const d = new Date(v + "T12:00:00Z");
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v;
+}
+function horaValida(v: string): boolean {
+  const m = /^(\d{2}):(\d{2})$/.exec(v);
+  return !!m && Number(m[1]) <= 23 && Number(m[2]) <= 59;
+}
+function normalizarNome(v: string): string {
+  return v.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/\s+/g, " ").trim();
+}
+function cpfJaCadastrado(db: any, cpf: string, excetoId = 0): boolean {
+  const d = cpf.replace(/\D/g, "");
+  if (d.length !== 11) return false;
+  return (db.query("SELECT id, cpf FROM joice_pacientes").all() as any[])
+    .some((x) => x.id !== excetoId && String(x.cpf || "").replace(/\D/g, "") === d);
+}
+
 // --- Login do painel (só a Joice) ---------------------------------------
 async function senhaHash(): Promise<string> {
   const db = getSqlite();
   const row = db.query("SELECT valor FROM joice_config WHERE chave='senha_hash'").get() as any;
   if (row?.valor) return row.valor;
-  const inicial = process.env.JOICE_PANEL_PASSWORD || "girassol2026";
+  const inicial = process.env.JOICE_PANEL_PASSWORD || "";
+  if (!inicial) return ""; // sem senha inicial configurada: ninguem entra
   const hash = await Bun.password.hash(inicial, { algorithm: "bcrypt", cost: 10 });
   db.query("INSERT OR REPLACE INTO joice_config (chave, valor) VALUES ('senha_hash', ?)").run(hash);
   return hash;
@@ -348,13 +376,13 @@ function imagemPerfilValida(v: unknown): string | null {
   if (!img) return "";
   return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(img) ? img : null;
 }
-function perfilJoice(): { nome_profissional: string; cidade: string; logo: string; timbrado_relatorio: string; rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; mensagem_aniversario: string; cor_principal: string; cor_destaque: string; cor_barra: string; cor_fundo: string; cor_borda: string; bordas_ativas: boolean } {
+function perfilJoice(): { nome_profissional: string; cidade: string; logo: string; timbrado_relatorio: string; rubrica: string; crefito: string; mensagem_cobranca: string; mensagem_lembrete: string; mensagem_aniversario: string; cor_principal: string; cor_destaque: string; cor_barra: string; cor_fundo: string; cor_borda: string; bordas_ativas: boolean; whatsapp_profissional: string } {
   return {
     nome_profissional: String(configGet("perfil_nome") ?? "").trim() || "Joice Ferreira Silva",
     cidade: String(configGet("perfil_cidade") ?? "").trim() || "Divinópolis – MG",
     logo: imagemPerfilValida(configGet("perfil_logo")) ?? "",
     timbrado_relatorio: imagemPerfilValida(configGet("perfil_timbrado_relatorio")) ?? "",
-    rubrica: String(configGet("perfil_rubrica") ?? ""),
+    rubrica: rubricaValida(configGet("perfil_rubrica")) ?? "",
     crefito: String(configGet("perfil_crefito") ?? ""),
     mensagem_cobranca: String(configGet("perfil_msg_cobranca") ?? ""),
     mensagem_lembrete: String(configGet("perfil_msg_lembrete") ?? ""),
@@ -365,6 +393,7 @@ function perfilJoice(): { nome_profissional: string; cidade: string; logo: strin
     cor_fundo: corValida(configGet("perfil_cor_fundo")) ?? "",
     cor_borda: corValida(configGet("perfil_cor_borda")) ?? "",
     bordas_ativas: configGet("perfil_bordas_ativas") !== "0",
+    whatsapp_profissional: String(configGet("perfil_whatsapp") ?? "").replace(/\D/g, ""),
   };
 }
 function hojeBR(): string {
@@ -390,7 +419,7 @@ function validarLancamento(b: any): { erro?: string; dados?: any } {
   const centavos = valorCentavos(b.valor);
   if (centavos <= 0) return { erro: "Informe um valor maior que zero." };
   const data = s(b.data, 20) || hojeBR();
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(data) || Number.isNaN(Date.parse(data + "T12:00:00")))
+  if (!dataRealValida(data))
     return { erro: "Informe uma data válida." };
   return { dados: { tipo, categoria, descricao: s(b.descricao, 200), valor_centavos: centavos, data } };
 }
@@ -647,7 +676,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     // da paciente abrir nas cores dela. Nenhum dado pessoal.
     if (path === "/api/joice/aparencia" && req.method === "GET") {
       const perfil = perfilJoice();
-      return json({ ok: true, nome_profissional: perfil.nome_profissional, cidade: perfil.cidade, logo: perfil.logo, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra, cor_fundo: perfil.cor_fundo, cor_borda: perfil.cor_borda, bordas_ativas: perfil.bordas_ativas });
+      return json({ ok: true, nome_profissional: perfil.nome_profissional, cidade: perfil.cidade, logo: perfil.logo, cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_barra: perfil.cor_barra, cor_fundo: perfil.cor_fundo, cor_borda: perfil.cor_borda, bordas_ativas: perfil.bordas_ativas, crefito: perfil.crefito, whatsapp_profissional: perfil.whatsapp_profissional });
     }
     // Cadastro público
     if (path === "/api/joice/cadastro" && req.method === "POST") {
@@ -662,11 +691,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!b.aceite) return json({ ok: false, message: "É preciso aceitar o termo de contrato." }, 400);
       const sexo = sexoValido(b.sexo);
       if (!sexo) return json({ ok: false, message: "Informe o sexo (Feminino ou Masculino)." }, 400);
+      if (cpfJaCadastrado(db, cpf))
+        return json({ ok: false, message: "Este CPF já tem cadastro. Se você já é paciente, fale com a profissional pelo WhatsApp em vez de cadastrar de novo." }, 409);
+      const nascimento = s(b.nascimento, 20);
+      if (nascimento && (!dataRealValida(nascimento) || nascimento > hojeBR()))
+        return json({ ok: false, message: "Data de nascimento inválida." }, 400);
       const assinatura = s(b.assinatura, 160);
-      if (assinatura.toLowerCase() !== nome.toLowerCase())
-        return json({ ok: false, message: "A assinatura deve ser o seu nome completo, igual ao cadastro." }, 400);
-      const rubrica = s(b.rubrica, 400000);
-      if (!rubrica.startsWith("data:image/")) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
+      if (normalizarNome(assinatura) !== normalizarNome(nome))
+        return json({ ok: false, message: `A assinatura deve ser o seu nome completo, igual ao cadastro: ${nome}.` }, 400);
+      const rubrica = rubricaValida(b.rubrica);
+      if (!rubrica) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
       const r = db.query(`INSERT INTO joice_pacientes
         (nome,cpf,whatsapp,email,endereco,nascimento,sexo,queixa,observacoes,contrato,assinatura,rubrica,assinado_em,valor,vencimento,pago,criado_em)
         VALUES (?,?,?,?,?,?,?,?,?,1,?,?,?,?,?,0,?)`).run(
@@ -681,7 +715,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (bloqueado)
         return json({ ok: false, message: `Muitas tentativas incorretas. Por segurança, o login foi bloqueado por ${bloqueado} minuto${bloqueado > 1 ? "s" : ""}. Tente de novo depois — o bloqueio expira sozinho.` }, 429);
       const b: any = await req.json().catch(() => ({}));
-      const ok = await Bun.password.verify(s(b.senha, 200), await senhaHash()).catch(() => false);
+      const hashPainel = await senhaHash();
+      const ok = !!hashPainel && await Bun.password.verify(s(b.senha, 200), hashPainel).catch(() => false);
       if (!ok) { registrarFalhaLogin(ip); return json({ ok: false, message: "Senha incorreta." }, 401); }
       db.query("DELETE FROM joice_config WHERE chave=?").run("login_tentativas:" + ip);
       db.query("DELETE FROM joice_sessoes WHERE expira_em<=?").run(now());
@@ -693,7 +728,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     }
     const mComp = /^\/api\/joice\/compartilhado\/([a-f0-9]{32,})$/.exec(path);
     if (mComp && req.method === "GET") {
-      const comp = db.query("SELECT * FROM joice_compartilhamentos WHERE token=? AND revogado=0").get(mComp[1]) as any;
+      const comp = (db.query("SELECT * FROM joice_compartilhamentos WHERE token=? AND revogado=0").get(tokenHash(mComp[1])) as any)
+        || (db.query("SELECT * FROM joice_compartilhamentos WHERE token=? AND revogado=0").get(mComp[1]) as any);
       if (!comp || (comp.expira_em && comp.expira_em < now()))
         return json({ ok: false, message: `Este link não está mais válido. Peça um novo para ${perfilJoice().nome_profissional.split(" ").slice(0, 2).join(" ")}.` }, 404);
       const pac = db.query("SELECT nome FROM joice_pacientes WHERE id=?").get(comp.paciente_id) as any;
@@ -735,20 +771,24 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!cpfValido(cpf)) return json({ ok: false, message: "CPF inválido. Confira os números." }, 400);
       if (whatsapp.replace(/\D/g, "").length < 10) return json({ ok: false, message: "Informe o WhatsApp com DDD." }, 400);
       if (!b.aceite) return json({ ok: false, message: "É preciso aceitar o termo de contrato." }, 400);
+      if (cpfJaCadastrado(db, cpf, pac.id))
+        return json({ ok: false, message: "Este CPF já está em outro cadastro. Fale com a profissional." }, 409);
       const assinatura = s(b.assinatura, 160);
-      if (assinatura.toLowerCase() !== nome.toLowerCase())
-        return json({ ok: false, message: "A assinatura deve ser o seu nome completo, igual ao cadastro." }, 400);
-      const rubrica = s(b.rubrica, 400000);
-      if (!rubrica.startsWith("data:image/")) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
+      if (normalizarNome(assinatura) !== normalizarNome(nome))
+        return json({ ok: false, message: `A assinatura deve ser o seu nome completo, igual ao cadastro: ${nome}.` }, 400);
+      const rubrica = rubricaValida(b.rubrica);
+      if (!rubrica) return json({ ok: false, message: "Faça a rubrica na tela para concluir." }, 400);
       // So dados pessoais conferidos/corrigidos + assinatura. Agenda,
       // plano, modalidade, valor, vencimento e pago ficam intactos.
-      db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
+      const updContrato = db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
         nascimento=?,sexo=?,queixa=?,observacoes=?,contrato=1,assinatura=?,rubrica=?,assinado_em=?
         WHERE id=? AND contrato=0`).run(
         nome, cpf, whatsapp, s(b.email, 160) || pac.email, s(b.endereco, 400) || pac.endereco,
         s(b.nascimento, 20) || pac.nascimento, sexoValido(b.sexo) || pac.sexo || "", s(b.queixa, 600) || pac.queixa,
         b.observacoes === undefined ? pac.observacoes : s(b.observacoes, 1000),
         assinatura, rubrica, now(), pac.id);
+      if (!updContrato.changes)
+        return json({ ok: false, message: "Este contrato já foi assinado. Obrigada!" }, 409);
       db.query("UPDATE joice_contrato_links SET usado_em=? WHERE id=?").run(now(), link.id);
       db.query("UPDATE joice_contrato_links SET revogado=1 WHERE paciente_id=? AND id!=?")
         .run(pac.id, link.id);
@@ -801,7 +841,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const exercicios_casa = listarExerciciosCasa(pac.id);
         return json({ ok: true,
           profissional: { nome: perfil.nome_profissional, crefito: perfil.crefito, logo: perfil.logo,
-            cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_fundo: perfil.cor_fundo },
+            cor_principal: perfil.cor_principal, cor_destaque: perfil.cor_destaque, cor_fundo: perfil.cor_fundo, whatsapp: perfil.whatsapp_profissional },
           paciente: { nome: pac.nome, sexo: pac.sexo || "", plano: pac.plano || "", modalidade: pac.modalidade || "",
             valor: pac.valor || "", vencimento: pac.vencimento || "", dia_vencimento: pac.dia_vencimento || 0,
             pago: !!pac.pago, forma_pagamento: pac.forma_pagamento || "", contrato: !!pac.contrato,
@@ -821,11 +861,18 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const b: any = await req.json().catch(() => ({}));
         const ag = db.query("SELECT * FROM joice_agenda WHERE id=? AND paciente_id=?").get(Number(mAgPac[1]), pac.id) as any;
         if (!ag) return json({ ok: false, message: "Aula não encontrada." }, 404);
-        if (ag.data < hojeBR()) return json({ ok: false, message: "Esta aula já passou." }, 400);
+        if (!["agendado", "confirmado"].includes(ag.status))
+          return json({ ok: false, message: "Esta aula não está mais aguardando confirmação." }, 400);
+        const agoraBR = new Date().toLocaleString("sv-SE", { timeZone: "America/Sao_Paulo" });
+        if (`${ag.data} ${ag.hora}` < agoraBR.slice(0, 16))
+          return json({ ok: false, message: "Esta aula já passou." }, 400);
         if (b.acao === "confirmar")
           db.query("UPDATE joice_agenda SET status='confirmado' WHERE id=?").run(ag.id);
-        else if (b.acao === "avisar_falta")
-          db.query("UPDATE joice_agenda SET status='falta' WHERE id=?").run(ag.id);
+        else if (b.acao === "avisar_falta") {
+          try { db.query("ALTER TABLE joice_agenda ADD COLUMN motivo_falta TEXT DEFAULT ''").run(); } catch {}
+          db.query("UPDATE joice_agenda SET status='falta', motivo_falta=? WHERE id=?")
+            .run(s(b.motivo, 500), ag.id);
+        }
         else return json({ ok: false, message: "Ação inválida." }, 400);
         return json({ ok: true });
       }
@@ -849,7 +896,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         .update(`${mVideoCasa[1]}.${ex?.paciente_id}.${exp}`).digest("hex").slice(0, 40);
       const sigOk = !!sig && sig.length === esperado.length &&
         timingSafeEqual(Buffer.from(sig), Buffer.from(esperado));
-      if (!ex || !ex.video_dados || !exp || exp < now() || !sigOk)
+      const acessoVideo = ex ? db.query("SELECT ativo FROM joice_paciente_acesso WHERE paciente_id=?").get(ex.paciente_id) as any : null;
+      if (!ex || !ex.video_dados || !exp || exp < now() || !sigOk || (acessoVideo && !acessoVideo.ativo))
         return json({ ok: false, message: "Vídeo não encontrado ou link vencido. Atualize a página." }, 404);
       const dados = Buffer.from(ex.video_dados as Uint8Array);
       const headers: Record<string, string> = {
@@ -914,12 +962,19 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (path === "/api/joice/configuracoes" && req.method === "PUT") {
       const b: any = await req.json().catch(() => ({}));
       if (b.rubrica !== undefined) {
-        const rub = s(b.rubrica, 400000);
-        if (rub && !rub.startsWith("data:image/"))
+        const rubBruta = typeof b.rubrica === "string" ? b.rubrica.trim() : "";
+        const rub = rubBruta ? rubricaValida(rubBruta) : "";
+        if (rub === null)
           return json({ ok: false, message: "Rubrica inválida. Desenhe de novo." }, 400);
         configSet("perfil_rubrica", rub);
       }
       if (b.crefito !== undefined) configSet("perfil_crefito", s(b.crefito, 60));
+      if (b.whatsapp_profissional !== undefined) {
+        const w = String(b.whatsapp_profissional ?? "").replace(/\D/g, "");
+        if (w && (w.length < 10 || w.length > 13))
+          return json({ ok: false, message: "WhatsApp da profissional inválido. Informe DDD + número." }, 400);
+        configSet("perfil_whatsapp", w);
+      }
       if (b.nome_profissional !== undefined) {
         const nome = s(b.nome_profissional, 160).trim();
         if (nome.split(/\s+/).length < 2) return json({ ok: false, message: "Informe o nome completo da profissional." }, 400);
@@ -961,6 +1016,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (path === "/api/joice/pacientes" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
       if (!s(b.nome)) return json({ ok: false, message: "Informe o nome." }, 400);
+      if (s(b.cpf, 20) && cpfJaCadastrado(db, s(b.cpf, 20)))
+        return json({ ok: false, message: "Já existe paciente com este CPF. Abra a ficha dela em vez de cadastrar de novo." }, 409);
       const vp = validarPlano(b);
       if (vp.erro) return json({ ok: false, message: vp.erro }, 400);
       const diaV = diaVencimentoDe(b, null);
@@ -1025,7 +1082,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         if (!cpfValido(String(pac.cpf || "")))
           return json({ ok: false, message: "Cadastre um CPF válido da paciente antes de criar o login (o CPF é o usuário dela)." }, 400);
         let senha = s(b.senha, 200);
-        if (!senha) senha = String(Math.floor(100000 + Math.random() * 900000));
+        if (!senha) senha = String(100000 + (randomBytes(3).readUIntBE(0, 3) % 900000));
         if (senha.length < 6) return json({ ok: false, message: "A senha precisa de pelo menos 6 caracteres." }, 400);
         const hash = await Bun.password.hash(senha, { algorithm: "bcrypt", cost: 10 });
         db.query(`INSERT INTO joice_paciente_acesso (paciente_id,senha_hash,ativo,motivo,atualizado_em)
@@ -1081,8 +1138,11 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const diaMudou = diaV && diaV !== Number(atual.dia_vencimento || 0);
       if (diaV && (diaMudou || !venc)) venc = proximaDataDia(diaV, hoje);
       if (!diaV && b.vencimento !== undefined) venc = s(b.vencimento, 20);
+      if (b.cpf !== undefined && s(b.cpf, 20) && cpfJaCadastrado(db, s(b.cpf, 20), atual.id))
+        return json({ ok: false, message: "Já existe outra paciente com este CPF." }, 409);
+      const pagoNovo = b.pago === undefined ? !!atual.pago : !!b.pago;
       let pagoEm = atual.pago_em || "";
-      if (b.pago && !atual.pago) {
+      if (pagoNovo && !atual.pago) {
         // Marcou paga: entra no historico e o proximo vencimento pula
         // um ciclo (mes/trimestre/semestre) a partir do vencimento atual.
         pagoEm = hoje;
@@ -1093,7 +1153,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
           venc = somarMeses(venc || proximaDataDia(diaV, hoje), cicloMeses(vp.plano), diaV);
           while (venc <= hoje) venc = somarMeses(venc, cicloMeses(vp.plano), diaV);
         }
-      } else if (!b.pago && atual.pago) {
+      } else if (!pagoNovo && atual.pago && b.pago !== undefined) {
         // Voltar para pendente na mao e correcao: tira o ultimo
         // pagamento do historico. A virada automatica nao passa aqui.
         pagoEm = "";
@@ -1105,9 +1165,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
         nascimento=?,sexo=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=?,
         plano=?,modalidade=?,forma_pagamento=?,dia_vencimento=? WHERE id=?`).run(
-        s(b.nome, 160) || atual.nome, s(b.cpf, 20), s(b.whatsapp, 30), s(b.email, 160), s(b.endereco, 400),
-        s(b.nascimento, 20), b.sexo === undefined ? (atual.sexo || "") : sexoValido(b.sexo), s(b.queixa, 600), s(b.observacoes, 1000),
-        valor, venc, b.pago ? 1 : 0, pagoEm,
+        s(b.nome, 160) || atual.nome,
+        b.cpf === undefined ? atual.cpf : s(b.cpf, 20),
+        b.whatsapp === undefined ? atual.whatsapp : s(b.whatsapp, 30),
+        b.email === undefined ? atual.email : s(b.email, 160),
+        b.endereco === undefined ? atual.endereco : s(b.endereco, 400),
+        b.nascimento === undefined ? atual.nascimento : s(b.nascimento, 20),
+        b.sexo === undefined ? (atual.sexo || "") : sexoValido(b.sexo),
+        b.queixa === undefined ? atual.queixa : s(b.queixa, 600),
+        b.observacoes === undefined ? atual.observacoes : s(b.observacoes, 1000),
+        valor, venc, pagoNovo ? 1 : 0, pagoEm,
         vp.plano, vp.modalidade, vp.forma, diaV, Number(mPac[1]));
       return json({ ok: true, vencimento: venc, dia_vencimento: diaV });
     }
@@ -1137,7 +1204,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const pac = db.query("SELECT * FROM joice_pacientes WHERE id=?").get(Number(mPlanoAulas[1])) as any;
       if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
       const meses = ({ Mensal: 1, Trimestral: 3, Semestral: 6 } as any)[s(b.plano, 30)];
-      const dias = Array.isArray(b.dias) ? [...new Set(b.dias.map(Number).filter((d: number) => d >= 0 && d <= 6))] : [];
+      const dias: number[] = Array.isArray(b.dias) ? [...new Set<number>(b.dias.map(Number).filter((d: number) => d >= 0 && d <= 6))] : [];
       const hora = s(b.hora, 10);
       // Horario por dia da semana (14/12/2026): {1:"09:00",3:"14:00"}.
       const horarios: Record<string, string> = {};
@@ -1146,15 +1213,23 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!meses) return json({ ok: false, message: "Selecione o plano: Mensal, Trimestral ou Semestral." }, 400);
       if (!dias.length || (!hora && !Object.keys(horarios).length))
         return json({ ok: false, message: "Escolha os dias da semana e o horário de cada dia." }, 400);
-      const dur = Math.max(15, Math.min(480, Number(b.duracao) || 60));
-      const inicio = /^\d{4}-\d{2}-\d{2}$/.test(s(b.inicio, 20)) ? new Date(s(b.inicio, 20) + "T12:00:00Z") : new Date();
-      const fim = new Date(inicio); fim.setUTCMonth(fim.getUTCMonth() + meses);
+      const dur = Math.max(15, Math.min(480, Number(b.duracao) || 50));
+      const inicioTxt = dataRealValida(s(b.inicio, 20)) ? s(b.inicio, 20) : hojeBR();
+      if (inicioTxt < hojeBR())
+        return json({ ok: false, message: "A data de início das aulas não pode ser no passado." }, 400);
+      if (hora && !horaValida(hora)) return json({ ok: false, message: "Horário inválido." }, 400);
+      for (const h of Object.values(horarios)) if (!horaValida(h)) return json({ ok: false, message: "Horário inválido." }, 400);
+      const inicio = new Date(inicioTxt + "T12:00:00Z");
+      const fimTxt = somarMeses(inicioTxt, meses, Number(inicioTxt.slice(8, 10)));
+      const fim = new Date(fimTxt + "T12:00:00Z");
       let criadas = 0; const conflitos: string[] = [];
       for (let d = new Date(inicio); d < fim; d.setUTCDate(d.getUTCDate() + 1)) {
         if (!dias.includes(d.getUTCDay())) continue;
         const horaDia = horarios[d.getUTCDay()] || hora;
         if (!horaDia) continue;
         const data = d.toISOString().slice(0, 10);
+        const jaTem = db.query("SELECT id FROM joice_agenda WHERE paciente_id=? AND data=? AND hora=? AND status!='cancelado'").get(pac.id, data, horaDia) as any;
+        if (jaTem) continue; // salvar o plano de novo nao duplica a aula
         const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
         if (bloq) { conflitos.push(`${data} (dia bloqueado)`); continue; }
         const ini = minutos(horaDia), f = ini + dur;
@@ -1178,8 +1253,11 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     }
     if (path === "/api/joice/agenda" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
-      const data = s(b.data, 20), hora = s(b.hora, 10), dur = Math.max(15, Math.min(480, Number(b.duracao) || 60));
+      const data = s(b.data, 20), hora = s(b.hora, 10), dur = Math.max(15, Math.min(480, Number(b.duracao) || 50));
       if (!s(b.nome) || !data || !hora) return json({ ok: false, message: "Informe nome, dia e hora." }, 400);
+      if (!dataRealValida(data) || !horaValida(hora)) return json({ ok: false, message: "Dia ou horário inválido." }, 400);
+      if (b.paciente_id && !db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(b.paciente_id)))
+        return json({ ok: false, message: "Paciente não encontrada." }, 404);
       const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
       if (bloq) return json({ ok: false, message: `Dia bloqueado (${bloq.motivo || "folga"}). Escolha outro dia.` }, 409);
       const ini = minutos(hora), fim = ini + dur;
@@ -1203,8 +1281,12 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const atual = db.query("SELECT * FROM joice_agenda WHERE id=?").get(Number(mAg[1])) as any;
       if (!atual) return json({ ok: false, message: "Agendamento não encontrado." }, 404);
       const data = s(b.data, 20) || atual.data, hora = s(b.hora, 10) || atual.hora;
+      if (!dataRealValida(data) || !horaValida(hora)) return json({ ok: false, message: "Dia ou horário inválido." }, 400);
+      const STATUS_AGENDA = ["agendado", "confirmado", "falta", "cancelado", "realizado"];
+      if (b.status !== undefined && !STATUS_AGENDA.includes(s(b.status, 20)))
+        return json({ ok: false, message: "Situação do atendimento inválida." }, 400);
       const dur = Math.max(15, Math.min(480, Number(b.duracao) || atual.duracao));
-      if (b.status !== "cancelado" && (data !== atual.data || hora !== atual.hora)) {
+      if (b.status !== "cancelado" && (data !== atual.data || hora !== atual.hora || atual.status === "cancelado")) {
         const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
         if (bloq) return json({ ok: false, message: `Dia bloqueado (${bloq.motivo || "folga"}). Escolha outro dia.` }, 409);
       }
@@ -1216,14 +1298,22 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
           atual.paciente_id ? Number(atual.paciente_id) : null, Number(mAg[1]));
         if (trava) return json({ ok: false, message: trava }, 409);
       }
-      db.query(`UPDATE joice_agenda SET nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=?,justificada=?,reposicao=?,modalidade=? WHERE id=?`)
-        .run(s(b.nome, 160) || atual.nome, s(b.whatsapp, 30), data, hora, dur,
-          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status, b.justificada ? 1 : 0, b.reposicao ? 1 : 0,
+      const pacienteIdNovo = b.paciente_id === undefined ? atual.paciente_id
+        : (b.paciente_id ? Number(b.paciente_id) : null);
+      if (pacienteIdNovo && !db.query("SELECT id FROM joice_pacientes WHERE id=?").get(pacienteIdNovo))
+        return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      db.query(`UPDATE joice_agenda SET paciente_id=?,nome=?,whatsapp=?,data=?,hora=?,duracao=?,tipo=?,status=?,justificada=?,reposicao=?,modalidade=? WHERE id=?`)
+        .run(pacienteIdNovo, s(b.nome, 160) || atual.nome,
+          b.whatsapp === undefined ? atual.whatsapp : s(b.whatsapp, 30), data, hora, dur,
+          s(b.tipo, 80) || atual.tipo, s(b.status, 20) || atual.status,
+          b.justificada === undefined ? (atual.justificada ? 1 : 0) : (b.justificada ? 1 : 0),
+          b.reposicao === undefined ? (atual.reposicao ? 1 : 0) : (b.reposicao ? 1 : 0),
           modalidade, Number(mAg[1]));
       return json({ ok: true });
     }
     if (mAg && req.method === "DELETE") {
-      db.query("DELETE FROM joice_agenda WHERE id=?").run(Number(mAg[1]));
+      const r = db.query("DELETE FROM joice_agenda WHERE id=?").run(Number(mAg[1]));
+      if (!r.changes) return json({ ok: false, message: "Agendamento não encontrado." }, 404);
       return json({ ok: true });
     }
     const mEvo = /^\/api\/joice\/pacientes\/(\d+)\/evolucao$/.exec(path);
@@ -1233,20 +1323,23 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     }
     if (mEvo && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
-      const fotos = Array.isArray(b.fotos) ? b.fotos.filter((f: any) => typeof f === "string" && f.startsWith("data:image/")).slice(0, 8) : [];
+      if (!db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mEvo[1])))
+        return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const fotos = Array.isArray(b.fotos) ? b.fotos.filter((f: any) => typeof f === "string" && f.length <= 1500000 && /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f)).slice(0, 8) : [];
       if (JSON.stringify(fotos).length > 6000000) return json({ ok: false, message: "Fotos muito grandes. Envie menos fotos por vez." }, 400);
       const dor = b.dor === null || b.dor === undefined || b.dor === "" ? null : Math.max(0, Math.min(10, Number(b.dor)));
       const dadosEvo = b.dados && typeof b.dados === "object" ? JSON.stringify(b.dados) : "{}";
       if (dadosEvo.length > 1500000) return json({ ok: false, message: "Ficha muito grande." }, 400);
       const r = db.query(`INSERT INTO joice_evolucao
         (paciente_id,data,dor,observacoes,conduta,proximos,fotos,visivel,fotos_visiveis,criado_em,dados) VALUES (?,?,?,?,?,?,?,?,?,?,?)`)
-        .run(Number(mEvo[1]), s(b.data, 20) || new Date().toISOString().slice(0, 10), dor,
+        .run(Number(mEvo[1]), dataRealValida(s(b.data, 20)) ? s(b.data, 20) : hojeBR(), dor,
           s(b.observacoes, 2000), s(b.conduta, 2000), s(b.proximos, 2000), JSON.stringify(fotos), b.visivel === false ? 0 : 1, b.fotos_visiveis ? 1 : 0, now(), dadosEvo);
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mEvoId = /^\/api\/joice\/evolucao\/(\d+)$/.exec(path);
     if (mEvoId && req.method === "DELETE") {
-      db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      const rDel = db.query("DELETE FROM joice_evolucao WHERE id=?").run(Number(mEvoId[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Registro de evolução não encontrado." }, 404);
       return json({ ok: true });
     }
     // Exercicios para casa: listar, adicionar (com video anexado) e
@@ -1297,7 +1390,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     }
     const mExCasaId = /^\/api\/joice\/exercicios-casa\/(\d+)$/.exec(path);
     if (mExCasaId && req.method === "DELETE") {
-      db.query("DELETE FROM joice_exercicios_casa WHERE id=?").run(Number(mExCasaId[1]));
+      const rDel = db.query("DELETE FROM joice_exercicios_casa WHERE id=?").run(Number(mExCasaId[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Exercício não encontrado." }, 404);
       return json({ ok: true });
     }
     // Fotos posturais novas da evolucao: listar, adicionar e apagar.
@@ -1315,7 +1409,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
       const b: any = await req.json().catch(() => ({}));
       const fotoOk = (v: any) => {
-        const f = s(v, 1200000);
+        const f = typeof v === "string" ? v.trim() : "";
+        if (f.length > 1200000) return "";
         return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : "";
       };
       const anterior = fotoOk(b.anterior), posterior = fotoOk(b.posterior);
@@ -1332,7 +1427,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       } catch { pontos = "{}"; }
       if (!anterior && !lateralDireita && !lateralEsquerda && !posterior)
         return json({ ok: false, message: "Adicione pelo menos uma foto postural." }, 400);
-      const data = /^\d{4}-\d{2}-\d{2}$/.test(s(b.data, 20)) ? s(b.data, 20) : hojeBR();
+      const data = dataRealValida(s(b.data, 20)) ? s(b.data, 20) : hojeBR();
       const r = db.query(`INSERT INTO joice_fotos_posturais
         (paciente_id,data,anterior,lateral,posterior,lateral_direita,lateral_esquerda,pontos,observacao,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?)`)
         .run(Number(mFotosPost[1]), data, anterior, lateral, posterior, lateralDireita, lateralEsquerda, pontos, s(b.observacao, 2000), now());
@@ -1340,7 +1435,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     }
     const mFotoPostId = /^\/api\/joice\/fotos-posturais\/(\d+)$/.exec(path);
     if (mFotoPostId && req.method === "DELETE") {
-      db.query("DELETE FROM joice_fotos_posturais WHERE id=?").run(Number(mFotoPostId[1]));
+      const rDel = db.query("DELETE FROM joice_fotos_posturais WHERE id=?").run(Number(mFotoPostId[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Foto não encontrada." }, 404);
       return json({ ok: true });
     }
     // Avaliacao: resumo para a guia (quantas e a ultima de cada
@@ -1374,7 +1470,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (v.erro) return json({ ok: false, message: v.erro }, 400);
       const r = db.query(`INSERT INTO joice_avaliacoes
         (paciente_id,data,tipo,dados,criado_em,atualizado_em) VALUES (?,?,?,?,?,?)`)
-        .run(Number(mAv[1]), v.data, v.tipo, JSON.stringify(v.dados), now(), now());
+        .run(Number(mAv[1]), v.data!, v.tipo!, JSON.stringify(v.dados), now(), now());
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mAvId = /^\/api\/joice\/avaliacoes\/(\d+)$/.exec(path);
@@ -1385,11 +1481,12 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const v = validarAvaliacao(b);
       if (v.erro) return json({ ok: false, message: v.erro }, 400);
       db.query("UPDATE joice_avaliacoes SET data=?, tipo=?, dados=?, atualizado_em=? WHERE id=?")
-        .run(v.data, v.tipo, JSON.stringify(v.dados), now(), Number(mAvId[1]));
+        .run(v.data!, v.tipo!, JSON.stringify(v.dados), now(), Number(mAvId[1]));
       return json({ ok: true });
     }
     if (mAvId && req.method === "DELETE") {
-      db.query("DELETE FROM joice_avaliacoes WHERE id=?").run(Number(mAvId[1]));
+      const rDel = db.query("DELETE FROM joice_avaliacoes WHERE id=?").run(Number(mAvId[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Avaliação não encontrada." }, 404);
       return json({ ok: true });
     }
     // PDF da ficha: da avaliacao salva (historico) ou da ficha ainda
@@ -1451,13 +1548,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const b: any = await req.json().catch(() => ({}));
       const v = validarRelatorio(b);
       if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      if (!db.query("SELECT id FROM joice_pacientes WHERE id=?").get(v.paciente_id))
+        return json({ ok: false, message: "Paciente não encontrada." }, 404);
       db.query(`UPDATE joice_relatorios SET paciente_id=?, finalidade=?, texto=?,
         cidade=?, data=?, atualizado_em=? WHERE id=?`)
         .run(v.paciente_id, v.finalidade, v.texto, v.cidade, v.data, now(), Number(mRel[1]));
       return json({ ok: true });
     }
     if (mRel && req.method === "DELETE") {
-      db.query("DELETE FROM joice_relatorios WHERE id=?").run(Number(mRel[1]));
+      const rDel = db.query("DELETE FROM joice_relatorios WHERE id=?").run(Number(mRel[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Relatório não encontrado." }, 404);
       return json({ ok: true });
     }
     const mRelPdf = /^\/api\/joice\/relatorios\/(\d+)\/pdf$/.exec(path);
@@ -1483,7 +1583,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const paciente_id = Number(b.paciente_id) || 0;
       const data = s(b.data, 20), ocorrencia = s(b.ocorrencia, 40);
       if (!paciente_id) return { erro: "Selecione a paciente." };
-      if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { erro: "Informe a data da ocorrência." };
+      if (!dataRealValida(data)) return { erro: "Informe a data da ocorrência." };
       if (!OCORRENCIAS.includes(ocorrencia)) return { erro: "Selecione a ocorrência." };
       return { paciente_id, data, ocorrencia, aula: s(b.aula, 80) || "Pilates",
         justificativa: s(b.justificativa, 400), direito: s(b.direito, 40), status: s(b.status, 60) };
@@ -1503,7 +1603,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (path === "/api/joice/controle-aulas/observacoes" && req.method === "PUT") {
       const b: any = await req.json().catch(() => ({}));
       const paciente_id = Number(b.paciente_id) || 0, periodo = s(b.periodo, 10);
-      if (!paciente_id || !/^\d{4}-\d{2}$/.test(periodo))
+      if (!paciente_id || !/^\d{4}-(0[1-9]|1[0-2])$/.test(periodo)
+        || !db.query("SELECT id FROM joice_pacientes WHERE id=?").get(paciente_id))
         return json({ ok: false, message: "Paciente ou período inválido." }, 400);
       db.query(`INSERT INTO joice_controle_obs (paciente_id,periodo,texto,atualizado_em)
         VALUES (?,?,?,?) ON CONFLICT(paciente_id,periodo)
@@ -1518,31 +1619,37 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const b: any = await req.json().catch(() => ({}));
       const v: any = validarOcorrencia(b);
       if (v.erro) return json({ ok: false, message: v.erro }, 400);
+      if (!db.query("SELECT id FROM joice_pacientes WHERE id=?").get(v.paciente_id))
+        return json({ ok: false, message: "Paciente não encontrada." }, 404);
       db.query(`UPDATE joice_controle_aulas SET paciente_id=?,data=?,aula=?,ocorrencia=?,
         justificativa=?,direito=?,status=?,atualizado_em=? WHERE id=?`)
         .run(v.paciente_id, v.data, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), Number(mCa[1]));
       return json({ ok: true });
     }
     if (mCa && req.method === "DELETE") {
-      db.query("DELETE FROM joice_controle_aulas WHERE id=?").run(Number(mCa[1]));
+      const rDel = db.query("DELETE FROM joice_controle_aulas WHERE id=?").run(Number(mCa[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Ocorrência não encontrada." }, 404);
       return json({ ok: true });
     }
     const mShare = /^\/api\/joice\/pacientes\/(\d+)\/compartilhar$/.exec(path);
     if (mShare && req.method === "GET") {
-      const rows = db.query("SELECT id, token, expira_em, revogado, criado_em FROM joice_compartilhamentos WHERE paciente_id=? ORDER BY criado_em DESC").all(Number(mShare[1]));
+      const rows = db.query("SELECT id, expira_em, revogado, criado_em FROM joice_compartilhamentos WHERE paciente_id=? ORDER BY criado_em DESC").all(Number(mShare[1]));
       return json({ ok: true, links: rows });
     }
     if (mShare && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
-      const dias = Number(b.dias) || 0;
+      if (!db.query("SELECT id FROM joice_pacientes WHERE id=?").get(Number(mShare[1])))
+        return json({ ok: false, message: "Paciente não encontrada." }, 404);
+      const dias = Math.max(1, Math.min(90, Number(b.dias) || 30));
       const token = randomBytes(24).toString("hex");
       const r = db.query("INSERT INTO joice_compartilhamentos (paciente_id, token, expira_em, criado_em) VALUES (?,?,?,?)")
-        .run(Number(mShare[1]), token, dias > 0 ? now() + dias * 864e5 : null, now());
+        .run(Number(mShare[1]), tokenHash(token), now() + dias * 864e5, now());
       return json({ ok: true, id: Number(r.lastInsertRowid), token });
     }
     const mRev = /^\/api\/joice\/compartilhar\/(\d+)\/revogar$/.exec(path);
     if (mRev && req.method === "POST") {
-      db.query("UPDATE joice_compartilhamentos SET revogado=1 WHERE id=?").run(Number(mRev[1]));
+      const rRev = db.query("UPDATE joice_compartilhamentos SET revogado=1 WHERE id=?").run(Number(mRev[1]));
+      if (!rRev.changes) return json({ ok: false, message: "Link não encontrado." }, 404);
       return json({ ok: true });
     }
     if (path === "/api/joice/bloqueios" && req.method === "GET") {
@@ -1551,17 +1658,19 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
     if (path === "/api/joice/bloqueios" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));
       const inicio = s(b.inicio, 20), fim = s(b.fim, 20) || inicio;
-      if (!inicio) return json({ ok: false, message: "Informe o dia do bloqueio." }, 400);
+      if (!dataRealValida(inicio) || !dataRealValida(fim))
+        return json({ ok: false, message: "Informe o dia do bloqueio." }, 400);
       const r = db.query("INSERT INTO joice_bloqueios (inicio, fim, motivo, criado_em) VALUES (?,?,?,?)")
         .run(inicio, fim < inicio ? inicio : fim, s(b.motivo, 120), now());
       const afetadas = db.query(
-        "SELECT * FROM joice_agenda WHERE data>=? AND data<=? AND status='agendado' ORDER BY data, hora")
+        "SELECT * FROM joice_agenda WHERE data>=? AND data<=? AND status IN ('agendado','confirmado') ORDER BY data, hora")
         .all(inicio, fim < inicio ? inicio : fim);
       return json({ ok: true, id: Number(r.lastInsertRowid), afetadas });
     }
     const mBloq = /^\/api\/joice\/bloqueios\/(\d+)$/.exec(path);
     if (mBloq && req.method === "DELETE") {
-      db.query("DELETE FROM joice_bloqueios WHERE id=?").run(Number(mBloq[1]));
+      const rDel = db.query("DELETE FROM joice_bloqueios WHERE id=?").run(Number(mBloq[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Bloqueio não encontrado." }, 404);
       return json({ ok: true });
     }
     if (path === "/api/joice/financeiro" && req.method === "GET") {
@@ -1579,7 +1688,7 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       }));
       // A receber: pendentes e vencidas com valor informado.
       const pendentes = db.query(
-        "SELECT nome, valor, vencimento FROM joice_pacientes WHERE pago=0").all() as any[];
+        "SELECT nome, valor, vencimento FROM joice_pacientes WHERE pago=0 AND (plano!='' OR vencimento!='')").all() as any[];
       const hoje = hojeBR();
       let aReceber = 0, vencido = 0;
       for (const p of pendentes) {
@@ -1604,12 +1713,14 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const b: any = await req.json().catch(() => ({}));
       const { erro, dados } = validarLancamento(b);
       if (erro) return json({ ok: false, message: erro }, 400);
-      db.query(`UPDATE joice_financeiro SET tipo=?,categoria=?,descricao=?,valor_centavos=?,data=? WHERE id=?`)
+      const rFin = db.query(`UPDATE joice_financeiro SET tipo=?,categoria=?,descricao=?,valor_centavos=?,data=? WHERE id=?`)
         .run(dados.tipo, dados.categoria, dados.descricao, dados.valor_centavos, dados.data, Number(mFin[1]));
+      if (!rFin.changes) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
       return json({ ok: true });
     }
     if (mFin && req.method === "DELETE") {
-      db.query("DELETE FROM joice_financeiro WHERE id=?").run(Number(mFin[1]));
+      const rDel = db.query("DELETE FROM joice_financeiro WHERE id=?").run(Number(mFin[1]));
+      if (!rDel.changes) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
       return json({ ok: true });
     }
     return json({ ok: false, message: "Rota não encontrada." }, 404);
@@ -1912,8 +2023,7 @@ function validarRelatorio(b: any, soPdf = false): any {
   const texto = String(b?.texto ?? "").trim().slice(0, 12000);
   if (!soPdf && !texto) return { erro: "Escreva o texto do relatório." };
   const cidade = s(b?.cidade, 120) || perfilJoice().cidade;
-  const data = /^\d{4}-\d{2}-\d{2}$/.test(s(b?.data, 20))
-    ? s(b.data, 20) : new Date().toISOString().slice(0, 10);
+  const data = dataRealValida(s(b?.data, 20)) ? s(b.data, 20) : hojeBR();
   return { paciente_id, finalidade, texto, cidade, data };
 }
 export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
@@ -1924,11 +2034,14 @@ export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
   doc.setTitle(`Relatório Fisioterapêutico - ${p.nome || "paciente"}`);
   const perfil = perfilJoice();
   doc.setAuthor(`${perfil.nome_profissional} - Fisioterapia`);
-  const modelo = perfil.timbrado_relatorio
-    ? (perfil.timbrado_relatorio.startsWith("data:image/png")
-      ? await doc.embedPng(Uint8Array.from(Buffer.from(perfil.timbrado_relatorio.split(",")[1] || "", "base64")))
-      : await doc.embedJpg(Uint8Array.from(Buffer.from(perfil.timbrado_relatorio.split(",")[1] || "", "base64"))))
-    : await doc.embedJpg(readFileSync(join(import.meta.dir, "../../joice-page/relatorio-modelo.jpg")));
+  let modelo: any = null;
+  try {
+    modelo = perfil.timbrado_relatorio
+      ? (perfil.timbrado_relatorio.startsWith("data:image/png")
+        ? await doc.embedPng(Uint8Array.from(Buffer.from(perfil.timbrado_relatorio.split(",")[1] || "", "base64")))
+        : await doc.embedJpg(Uint8Array.from(Buffer.from(perfil.timbrado_relatorio.split(",")[1] || "", "base64"))))
+      : await doc.embedJpg(readFileSync(join(import.meta.dir, "../../joice-page/relatorio-modelo.jpg")));
+  } catch { modelo = null; } // sem timbrado/modelo: folha simples abaixo
   const fonte = await doc.embedFont(StandardFonts.TimesRoman);
   const fonteItalica = await doc.embedFont(StandardFonts.TimesRomanItalic);
   const tinta = rgb(0.16, 0.13, 0.11);
@@ -1958,7 +2071,23 @@ export async function relatorioPdf(p: any, r: any): Promise<Uint8Array> {
   const paginas = Math.max(1, Math.ceil(linhasTexto.length / 17));
   for (let pg = 0; pg < paginas; pg++) {
     const pagina = doc.addPage([LARG, ALT]);
-    pagina.drawImage(modelo, { x: 0, y: 0, width: LARG, height: ALT });
+    if (modelo) pagina.drawImage(modelo, { x: 0, y: 0, width: LARG, height: ALT });
+    else {
+      pagina.drawRectangle({ x: 0, y: 0, width: LARG, height: ALT, color: fundo });
+      const nomeTopo = perfil.nome_profissional.toUpperCase();
+      pagina.drawText(nomeTopo, { x: (LARG - fonte.widthOfTextAtSize(nomeTopo, 17)) / 2, y: Y(225), size: 17, font: fonte, color: tinta });
+      pagina.drawText("F I S I O T E R A P I A", { x: (LARG - fonte.widthOfTextAtSize("F I S I O T E R A P I A", 10)) / 2, y: Y(258), size: 10, font: fonte, color: tinta });
+      for (let i = 0; i < 17; i++)
+        pagina.drawLine({ start: { x: X(85), y: Y(561 + i * 37.4) }, end: { x: X(970), y: Y(561 + i * 37.4) }, thickness: 0.5, color: rgb(0.85, 0.8, 0.72) });
+      if (pg === paginas - 1) {
+        // Assinatura so manual no papel: linha em branco + nome/CREFITO.
+        pagina.drawLine({ start: { x: X(330), y: Y(1330) }, end: { x: X(725), y: Y(1330) }, thickness: 0.8, color: tinta });
+        const nomeAss = perfil.nome_profissional;
+        pagina.drawText(nomeAss, { x: (LARG - fonteItalica.widthOfTextAtSize(nomeAss, 14)) / 2, y: Y(1358), size: 14, font: fonteItalica, color: tinta });
+        const rotulo = "FISIOTERAPEUTA" + (perfil.crefito ? " - CREFITO " + perfil.crefito : "");
+        pagina.drawText(rotulo, { x: (LARG - fonte.widthOfTextAtSize(rotulo, 10)) / 2, y: Y(1386), size: 10, font: fonte, color: tinta });
+      }
+    }
     if (!perfil.timbrado_relatorio && perfil.nome_profissional !== "Joice Ferreira Silva") {
       // Modelo padrao traz a marca da Joice impressa: cobre e escreve
       // a profissional configurada, para nao vazar nome de outra.

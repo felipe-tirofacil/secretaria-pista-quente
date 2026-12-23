@@ -43,7 +43,7 @@
         line-height: 1.55;
         padding-bottom: max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
       }
-      button, input, textarea { font: inherit; }
+      button, input, textarea, select { font: inherit; }
       button { cursor: pointer; }
       img { display: block; max-width: 100%; }
 
@@ -194,12 +194,12 @@
       .intro { color: var(--muted); margin: 0.55rem 0 1.6rem; max-width: 34rem; font-size: 0.96rem; }
 
       /* ---------- formulário ---------- */
-      .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 1.05rem; }
+      .grid { display: grid; grid-template-columns: minmax(0,1fr) minmax(0,1fr); gap: 1.05rem; }
       .campo { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
       .campo.largo { grid-column: 1 / -1; }
       label { font-weight: 700; font-size: 0.88rem; color: var(--ink); }
       label .opcional { font-weight: 500; color: var(--muted); font-size: 0.82rem; }
-      input[type="text"], input[type="tel"], input[type="email"], input[type="date"], textarea {
+      input[type="text"], input[type="tel"], input[type="email"], input[type="date"], textarea, select {
         width: 100%; min-height: 52px;
         padding: 0.75rem 0.95rem;
         border: 1px solid var(--line); border-radius: 12px;
@@ -209,12 +209,14 @@
       }
       textarea { min-height: 96px; resize: vertical; }
       input::placeholder, textarea::placeholder { color: #6b6b6b; }
-      input:hover, textarea:hover { border-color: #c3d2c7; }
-      input:focus, textarea:focus {
+      input:hover, textarea:hover, select:hover { border-color: #c3d2c7; }
+      input:focus, textarea:focus, select:focus {
         border-color: var(--ink);
         box-shadow: 0 0 0 3px rgba(23, 104, 92, 0.14);
       }
-      .campo.erro input, .campo.erro textarea { border-color: var(--error); }
+      .campo.erro input, .campo.erro textarea, .campo.erro select { border-color: var(--error); }
+      input[type="date"], select { min-width: 0; max-width: 100%; }
+      .dica:empty { display: none; }
       .dica { font-size: 0.82rem; color: var(--muted); margin: 0; }
       .msg-erro { display: none; font-size: 0.84rem; font-weight: 600; color: var(--error); margin: 0; }
       .campo.erro .msg-erro { display: block; }
@@ -423,9 +425,9 @@
       .steps .num{border:1.5px solid var(--borda-dourada)}
       .steps li.ativo .num,.steps li.feito .num{border-color:color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:0 0 0 2px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
       .progresso span{background:linear-gradient(90deg,var(--ink),var(--gold))}
-      input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea{border:1.5px solid var(--borda-dourada-suave)}
-      input:hover,textarea:hover{border-color:var(--borda-dourada)}
-      input:focus,textarea:focus{border-color:var(--cor-borda);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
+      input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea,select{border:1.5px solid var(--borda-dourada-suave)}
+      input:hover,textarea:hover,select:hover{border-color:var(--borda-dourada)}
+      input:focus,textarea:focus,select:focus{border-color:var(--cor-borda);box-shadow:0 0 0 3px color-mix(in srgb,var(--cor-borda) 24%,transparent)}
       .btn{border:1.5px solid color-mix(in srgb,var(--cor-borda) 72%,#fff);box-shadow:inset 0 1px 0 rgba(255,255,255,.28)}
       .btn-voltar,.btn-limpar{border:1.5px solid var(--borda-dourada)}
       .btn-voltar:hover,.btn-limpar:hover{border-color:var(--cor-borda)}
@@ -453,7 +455,7 @@
       .topbar{background:rgba(255,255,255,.82);backdrop-filter:blur(16px) saturate(1.25);-webkit-backdrop-filter:blur(16px) saturate(1.25)}
       .apresentacao{border-radius:30px;box-shadow:var(--anel-dourado),0 22px 52px rgba(18,63,56,.14)}
       .card{border-radius:32px;background:rgba(255,255,255,.95);backdrop-filter:blur(10px);box-shadow:var(--anel-dourado),0 22px 52px rgba(18,63,56,.12)}
-      input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea{border-radius:17px;background:rgba(255,255,255,.96);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(18,63,56,.04)}
+      input[type="text"],input[type="tel"],input[type="email"],input[type="date"],textarea,select{border-radius:17px;background:rgba(255,255,255,.96);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(18,63,56,.04)}
       .btn{border-radius:19px;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(18,63,56,.22);transition:transform .15s,filter .15s,box-shadow .15s}
       .btn-primario{background:linear-gradient(120deg,var(--deep),var(--button) 55%,var(--teal))}
       .btn-primario:hover{background:linear-gradient(120deg,var(--deep),var(--button) 55%,var(--teal));filter:brightness(1.07)}
@@ -474,7 +476,7 @@
         <div class="marca">
           <img id="logoProfissional" src="/logo-nova.png" alt="Fisioterapia" />
         </div>
-        <span class="area">Área do paciente</span>
+        <a class="area" href="/paciente" style="text-decoration:none;color:inherit">Área da Paciente</a>
       </div>
     </header>
 
@@ -672,7 +674,7 @@
       </div>
 
       <footer>
-        <strong><span class="prof-nome-completo">Joice Ferreira Silva</span> · Fisioterapia</strong><br />
+        <strong><span class="prof-nome-completo">Joice Ferreira Silva</span><span class="prof-crefito"></span> · Fisioterapia</strong><br />
         Em caso de emergência, ligue 192 (SAMU).
       </footer>
     </main>
@@ -711,7 +713,7 @@
       });
       $("nascimento").addEventListener("change", function (e) {
         var idade = calcularIdade(e.target.value);
-        $("idadeDica").textContent = idade === null ? "" : idade + " anos";
+        $("idadeDica").textContent = (idade === null || idade < 0) ? "" : idade + (idade === 1 ? " ano" : " anos");
       });
 
       function calcularIdade(valor) {
@@ -810,13 +812,13 @@
          A validação continua valendo nos botões Continuar / Assinar e concluir. */
       function dadosParaPrevia() {
         return {
-          nome: dados.nome || $("nome").value.trim() || "Nome da paciente (prévia)",
-          cpf: dados.cpf || $("cpf").value.trim() || "000.000.000-00",
-          nascimento: dados.nascimento || $("nascimento").value,
-          telefone: dados.telefone || $("telefone").value.trim() || "(00) 90000-0000",
-          email: dados.email || $("email").value.trim() || "paciente@email.com",
-          queixa: dados.queixa || $("queixa").value.trim() || "Queixa principal informada no cadastro (prévia)",
-          obs: dados.obs || $("obs").value.trim(),
+          nome: $("nome").value.trim() || dados.nome || "Nome da paciente (prévia)",
+          cpf: $("cpf").value.trim() || dados.cpf || "000.000.000-00",
+          nascimento: $("nascimento").value || dados.nascimento,
+          telefone: $("telefone").value.trim() || dados.telefone || "(00) 90000-0000",
+          email: $("email").value.trim() || dados.email || "paciente@email.com",
+          queixa: $("queixa").value.trim() || dados.queixa || "Queixa principal informada no cadastro (prévia)",
+          obs: $("obs").value.trim() || dados.obs,
           assinadoEm: dados.assinadoEm || agoraBR()
         };
       }
@@ -828,9 +830,12 @@
           }
         }
       }
+      var cadastroConcluido = false;
       document.querySelectorAll("[data-ir-para]").forEach(function (btn) {
         btn.addEventListener("click", function () {
+          if (cadastroConcluido) return;
           var passo = parseInt(btn.getAttribute("data-ir-para"), 10);
+          if (passo === 2 && !dados.nome) { $("formCadastro").requestSubmit(); return; }
           prepararPrevia(passo);
           irPara(passo);
         });
@@ -854,7 +859,7 @@
         ok = marcarErro("nascimento", idade === null || idade < 0 || idade > 120) && ok;
         ok = marcarErro("sexo", !$("sexo").value) && ok;
         var tel = soDigitos($("telefone").value);
-        ok = marcarErro("telefone", tel.length < 10 || tel.length > 11) && ok;
+        ok = marcarErro("telefone", tel.length !== 11 || tel[2] !== "9") && ok;
         ok = marcarErro("email", !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test($("email").value.trim())) && ok;
         ok = marcarErro("endereco", $("endereco").value.trim().length < 8) && ok;
         ok = marcarErro("queixa", $("queixa").value.trim().length < 5) && ok;
@@ -886,6 +891,10 @@
         el.addEventListener("input", function () {
           var campo = el.closest("[data-campo]");
           if (campo) campo.classList.remove("erro");
+          if (el.closest("#passo1")) dados = {}; /* corrigiu: precisa revalidar */
+        });
+        el.addEventListener("change", function () {
+          if (el.closest("#passo1")) dados = {};
         });
       });
 
@@ -962,7 +971,7 @@
       $("formTermo").addEventListener("submit", async function (e) {
         e.preventDefault();
         /* chegou ao termo só pela prévia, sem cadastro validado: volta para preencher */
-        if (!dados.nome) { irPara(1); return; }
+        if (!dados.nome) { irPara(1); $("nome").focus(); return; }
         var aceiteOk = $("aceite").checked;
         $("aceiteBox").classList.toggle("erro", !aceiteOk);
         $("aceiteErro").style.display = aceiteOk ? "none" : "block";
@@ -970,6 +979,10 @@
         var assinatura = $("assinatura").value.trim();
         var assinaturaOk = normalizar(assinatura) === normalizar(dados.nome);
         marcarErro("assinatura", !assinaturaOk);
+        if (!assinaturaOk) {
+          var msgAss = document.querySelector("#assinatura").closest("[data-campo]").querySelector(".msg-erro");
+          if (msgAss) msgAss.textContent = "Assine com o nome completo igual ao cadastro: " + dados.nome + ".";
+        }
 
         var rubricaOk = comprimentoRubrica >= 30;
         marcarErro("rubricaCanvas", !rubricaOk);
@@ -990,8 +1003,10 @@
         btnConcluir.textContent = "Enviando...";
         $("envioErro").style.display = "none";
         try {
-          var resp = await fetch(contratoToken ? "/api/joice/contrato/" + contratoToken : "/api/joice/cadastro", {
-            method: "POST",
+          var controlador = new AbortController();
+          var prazo = setTimeout(function () { controlador.abort(); }, 25000);
+          var resp = await fetch(contratoToken ? "/api/joice/contrato/" + encodeURIComponent(contratoToken) : "/api/joice/cadastro", {
+            method: "POST", signal: controlador.signal,
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               nome: dados.nome, cpf: dados.cpf, nascimento: dados.nascimento, sexo: dados.sexo,
@@ -1001,14 +1016,20 @@
               assinatura: dados.assinatura, rubrica: dados.rubrica
             })
           });
+          clearTimeout(prazo);
           var retorno = await resp.json().catch(function () { return {}; });
           if (!resp.ok || retorno.ok === false) {
             throw new Error(retorno.message || "Não foi possível enviar agora. Tente de novo.");
           }
+          cadastroConcluido = true;
           prepararFinal();
           irPara(3);
         } catch (err) {
-          $("envioErro").textContent = err.message || "Não foi possível enviar agora. Tente de novo.";
+          $("envioErro").textContent = (err && err.name === "AbortError")
+            ? "O envio demorou demais. Confira a internet e toque em Assinar e concluir de novo."
+            : (err && /failed to fetch|network/i.test(err.message || "")
+              ? "Sem conexão com o servidor. Confira a internet e tente de novo."
+              : (err.message || "Não foi possível enviar agora. Tente de novo."));
           $("envioErro").style.display = "block";
           $("envioErro").scrollIntoView({ behavior: "smooth", block: "center" });
         } finally {
@@ -1028,7 +1049,9 @@
 
       if (contratoToken) {
         $("btnNovo").style.display = "none";
-        fetch("/api/joice/contrato/" + contratoToken)
+        document.querySelectorAll("#passo1 input, #passo1 textarea, #passo1 select, #passo1 button")
+          .forEach(function (el) { el.disabled = true; });
+        fetch("/api/joice/contrato/" + encodeURIComponent(contratoToken))
           .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
           .then(function (res) {
             if (!res.ok || !res.j.paciente) throw new Error(res.j.message || "Este link não está mais válido. Peça um novo para a profissional.");
@@ -1045,6 +1068,9 @@
             $("endereco").value = pac.endereco || "";
             $("queixa").value = pac.queixa || "";
             $("obs").value = pac.observacoes || "";
+            document.querySelectorAll("#passo1 input, #passo1 textarea, #passo1 select, #passo1 button")
+              .forEach(function (el) { el.disabled = false; });
+            dados = {};
             var intro = document.querySelector("#passo1 .intro, #passo1 p");
             if (intro) intro.textContent = "Seus dados já estão preenchidos. Confira, corrija se precisar e continue para assinar o termo.";
           })
@@ -1059,7 +1085,12 @@
         $("formTermo").reset();
         limparRubrica();
         $("idadeDica").textContent = "";
-        dados = {};
+        dados = {}; cadastroConcluido = false;
+        document.querySelectorAll(".campo.erro").forEach(function (c) { c.classList.remove("erro"); });
+        $("aceiteBox").classList.remove("erro");
+        $("aceiteErro").style.display = "none";
+        $("envioErro").style.display = "none";
+        $("dataAssinatura").textContent = "";
         irPara(1);
       });
 
@@ -1070,7 +1101,8 @@
         function mistura(hex, alvo, peso) { var a = rgbDe(hex), b = rgbDe(alvo); return hexDe(a.map(function (v, i) { return v + (b[i] - v) * peso; })); }
         function luminancia(hex) { var c = rgbDe(hex).map(function (v) { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * c[0] + .7152 * c[1] + .0722 * c[2]; }
         function corLegivel(hex) { var cor = hex; for (var i = 0; i < 40 && 1.05 / (luminancia(cor) + .05) < 4.5; i++) cor = mistura(cor, "#000000", .08); return cor; }
-        fetch("/api/joice/aparencia").then(function(r){return r.json()}).then(function(j){
+        var aparenciaP = fetch("/api/joice/aparencia").then(function(r){return r.json()});
+        aparenciaP.then(function(j){
           if(!j||!j.ok)return;
           var nome=(j.nome_profissional||"Joice Ferreira Silva").trim();
           var curto=nome.split(/\s+/).slice(0,2).join(" ");
@@ -1079,10 +1111,10 @@
           document.querySelectorAll(".prof-primeiro-nome").forEach(function(e){e.textContent=nome.split(/\s+/)[0]});
           var logo=document.querySelector("#logoProfissional");
           if(logo){logo.alt=curto+" Fisioterapia";if(j.logo)logo.src=j.logo}
-          var cartao=document.querySelector("#cartaoApresentacao");
-          if(cartao&&j.logo){cartao.src=j.logo;cartao.alt=curto+" Fisioterapia";cartao.style.objectFit="contain";cartao.style.maxHeight="260px"}
+          window.__whatsProf = (j.whatsapp_profissional || "").replace(/\D/g, "");
+          document.querySelectorAll(".prof-crefito").forEach(function(e){e.textContent=j.crefito?" · CREFITO "+j.crefito:""});
         }).catch(function(){});
-        fetch("/api/joice/aparencia").then(function (r) { return r.json(); }).then(function (j) {
+        aparenciaP.then(function (j) {
           if (!j || !j.ok) return;
           var p = corLegivel(j.cor_principal || "#14594e"), d = corLegivel(j.cor_destaque || "#a97c45");
           var r = document.documentElement.style;

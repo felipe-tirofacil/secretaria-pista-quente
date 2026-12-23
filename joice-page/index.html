@@ -701,8 +701,15 @@ function mascaraCpf(v){v=soDig(v).slice(0,11);return v.replace(/(\d{3})(\d)/,'$1
 function mascaraTel(v){v=soDig(v).slice(0,11);return v.length>10?v.replace(/(\d{2})(\d{5})(\d{0,4})/,'($1) $2-$3'):v.replace(/(\d{2})(\d{4})(\d{0,4})/,'($1) $2-$3')}
 function cpfOk(cpf){const d=soDig(cpf);if(d.length!==11||/^(\d)\1+$/.test(d))return false;
  for(const t of[9,10]){let s=0;for(let i=0;i<t;i++)s+=+d[i]*(t+1-i);if(((s*10)%11)%10!==+d[t])return false}return true}
-async function api(path,opts={}){const r=await fetch(path,{headers:{'Content-Type':'application/json',...(localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{})},...opts});
- const j=await r.json().catch(()=>({ok:false,message:'Sem resposta do servidor.'}));if(!r.ok)throw new Error(j.message||'Erro.');return j}
+async function api(path,opts={}){let r;try{r=await fetch(path,{headers:{'Content-Type':'application/json',...(localStorage.joiceToken?{Authorization:'Bearer '+localStorage.joiceToken}:{})},...opts})}catch(_){const e=new Error('Sem conexão com o servidor. Confira a internet e tente de novo.');e.status=0;throw e}
+ const j=await r.json().catch(()=>({ok:false,message:'Sem resposta do servidor.'}));if(!r.ok){const e=new Error(j.message||'Erro.');e.status=r.status;throw e}return j}
+function parseValorBR(v){let txt=String(v??'').replace(/[^\d.,-]/g,'').trim();if(!txt)return NaN;
+ if(txt.includes(','))txt=txt.replace(/\./g,'').replace(',','.');
+ else if(/^\d{1,3}(\.\d{3})+$/.test(txt))txt=txt.replace(/\./g,'');
+ const n=Number(txt);return Number.isFinite(n)?n:NaN}
+function formAgendaPorId(id){const a=agenda.find(x=>x.id===id);if(a)formAgenda(a)}
+function formPacientePorId(id){const p=pacientes.find(x=>x.id===id);if(p)formPaciente(p)}
+function formLancamentoPorId(id){const m=finLanc.find(x=>x.id===id);if(m)formLancamento(m)}
 /* Envio com arquivo (video do exercicio para casa): multipart, sem
    Content-Type manual para o navegador montar a divisoria sozinho. */
 async function apiForm(path,form){const r=await fetch(path,{method:'POST',
@@ -833,7 +840,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={nome_profissional:'Joice Ferreira Silva',cidade:'Divinópolis – MG',logo:'',timbrado_relatorio:'',rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={nome_profissional:'Joice Ferreira Silva',cidade:'Divinópolis – MG',logo:'',timbrado_relatorio:'',rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true,whatsapp_profissional:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function nomeProf(){return (configJoice.nome_profissional||'Joice Ferreira Silva').trim()}
 function nomeCurtoProf(){return nomeProf().split(/\s+/).slice(0,2).join(' ')}
 function primeiroNomeProf(){return nomeProf().split(/\s+/)[0]}
@@ -918,7 +925,7 @@ function generoPaciente(p){const sx=(p&&p.sexo)||'';
  if(sx==='Feminino')return{area:'Área da Paciente',plano:'Plano da paciente',selecionar:'Selecionar o plano da paciente',criarLogin:'Criar login da paciente',pron:'ela',Pron:'Ela',poss:'dela',este:'esta paciente',salvo:'Paciente salva',sozinho:'sozinha',suaArea:'Sua Área da Paciente'};
  return{area:'Área',plano:'Plano',selecionar:'Selecionar o plano',criarLogin:'Criar login',pron:'',Pron:'',poss:'',este:'este cadastro',salvo:'Cadastro salvo',sozinho:'',suaArea:'Sua Área'};}
 const AJUDA=[
-['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Ajustes</b>: o link fica no primeiro setor, <b>Formulário de cadastro</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo (que inclui as <b>normas de funcionamento das aulas</b>: reposição com aviso de 2 horas, até 2 por mês, avaliação de R$ 120,00, multa e juros por atraso e recesso de fim de ano), aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
+['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Ajustes</b>: o link fica no setor <b>Formulário de cadastro</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo (que inclui as <b>normas de funcionamento das aulas</b>: reposição com aviso de 2 horas, até 2 por mês, avaliação de R$ 120,00, multa e juros por atraso e recesso de fim de ano), aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
 ['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, <b>sexo</b> (Feminino ou Masculino — é ele que faz os textos concordarem: bem-vinda ou bem-vindo, obrigada ou obrigado), WhatsApp, e-mail, endereço, queixa e observações. Quem já estava cadastrado antes desse campo: abra a ficha, toque em <b>Editar</b> e complete o sexo uma vez.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
 ['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
 ['Selecionar o plano','<p>Dentro da ficha, na caixa <b>Plano do paciente</b> (ou <b>Plano da paciente</b>, conforme o sexo cadastrado; sem sexo, só <b>Plano</b>), são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Individual, Dupla, Trio, Quatro ou Cinco (os cinco botões ficam lado a lado, com o nome inteiro aparecendo).</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
@@ -934,18 +941,18 @@ const AJUDA=[
 ['Avaliação da paciente','<ol><li>Abra a guia <b>Avaliação</b> e toque na paciente (ou abra a paciente na lista e toque em <b>Avaliação</b>).</li><li>Toque em <b>+ Nova avaliação</b>: a primeira já entra como <b>Avaliação inicial</b> e as seguintes como <b>Reavaliação</b>, mas você pode trocar a data e o tipo no topo da ficha.</li><li>Preencha os cartões da ficha: <b>objetivo principal</b> e objetivos específicos; <b>acompanhamento médico</b> (diagnóstico, médico, especialidade e medicamentos); <b>indicação</b>; <b>histórico cirúrgico</b>; <b>condições de saúde</b>; <b>queixa principal e dor</b> (local, intensidade de 0 a 10 nos botõezinhos, constante ou intermitente, quando iniciou, o que piora e o que alivia, e se limita as atividades diárias); <b>avaliação postural</b> nas vistas anterior, lateral direita, lateral esquerda e posterior: toque em <b>Adicionar foto</b> sobre o desenho de cada vista para tirar a foto na hora ou escolher da galeria — a foto fica sobre o exemplo com pontinhos e linhas vermelhas sobre o corpo — toque em <b>Ajustar pontos</b> e arraste cada pontinho para o lugar certo; a foto salva junto com a avaliação, aparece no histórico, no PDF da ficha e na <b>Evolução</b> da paciente: a foto da avaliação inicial fica <b>fixa como início do tratamento</b>, e as fotos novas adicionadas na Evolução são comparadas lado a lado com ela; <b>Trocar foto</b> substitui e <b>Remover</b> apaga, e ao lado vai a observação de cada vista; <b>avaliação física e funcional</b>; <b>testes</b> (toque em <b>+ Adicionar teste</b> para mais linhas e no <b>×</b> para remover); <b>observações do fisioterapeuta</b>; e a <b>conduta e planejamento terapêutico</b>, com a frequência semanal recomendada e, se quiser, a data prevista da reavaliação.</li><li>Só o <b>objetivo principal</b> e a <b>queixa principal</b> são obrigatórios — a queixa já vem preenchida do cadastro. O resto você completa quando avaliar, editando depois.</li><li>Toque em <b>Salvar avaliação</b> (ou <b>Voltar</b> para sair sem salvar): fica guardada no sistema, no histórico da paciente, da mais nova para a mais antiga.</li><li>No fim da ficha, <b>assine com o dedo</b> no quadro de assinatura (seu nome e CREFITO saem ao lado): a assinatura fica salva na ficha e sai no PDF; <b>Limpar assinatura</b> apaga para assinar de novo. Assinar é opcional — dá para <b>salvar o PDF sem assinar</b> e assinar no papel depois de imprimir.</li><li><b>Salvar ficha em PDF</b> baixa o PDF da ficha do jeito que ela está na tela, mesmo sem salvar a avaliação, pronto para imprimir. <b>Enviar PDF no WhatsApp</b> compartilha o arquivo: no celular, escolha o WhatsApp e a conversa; se o aparelho não compartilhar arquivo, o PDF baixa e o WhatsApp da paciente abre para você anexar pelo clipe. No histórico, cada avaliação também tem <b>Salvar PDF</b> e <b>Enviar PDF no WhatsApp</b>.</li></ol><p>Em cada avaliação do histórico você pode <b>Editar</b>, <b>Copiar resumo</b> (o texto completo, para colar onde quiser) ou <b>Apagar</b>. Avaliação feita na ficha antiga abre na ficha nova já aproveitando o que dá, e os campos antigos ficam guardados no fim da ficha, em <b>Campos da ficha anterior (preservados)</b> — nada se perde. Na lista da guia, o selo mostra quantas avaliações cada paciente já tem e a data da última. No topo da ficha, <b>Planejamento</b> leva direto ao cartão de conduta e planejamento terapêutico, e <b>Evolução</b> abre a evolução da paciente com o gráfico da dor — salve a avaliação antes de sair dela se tiver preenchido algo.</p>'],
 ['Relatório fisioterapêutico','<ol><li>Abra a guia <b>Relatório</b>.</li><li>Escolha a <b>paciente</b>, escreva a <b>finalidade do relatório</b> e o <b>texto</b> completo.</li><li>Confira a <b>cidade</b> (já vem a cidade dos seus Ajustes, mas você pode trocar) e a <b>data</b>.</li><li>Toque em <b>Salvar relatório</b> para guardar no histórico, ou em <b>Salvar em PDF para imprimir</b>: o PDF sai exatamente no seu papel timbrado, com paciente, finalidade, texto, cidade, data e CREFITO preenchidos — e a linha de assinatura em branco, para você <b>assinar manualmente</b> depois de imprimir. Dá para baixar o PDF mesmo sem salvar o relatório.</li><li>No <b>histórico</b>, cada relatório salvo pode ser <b>editado</b>, baixado em <b>PDF</b> de novo ou <b>apagado</b>.</li></ol>'],
 ['Área do paciente: login próprio','<p>Cada paciente pode ter o <b>login próprio</b> em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro vê só os próprios dados, no <b>mesmo visual do seu painel</b>, em versão mais leve e delicada — fontes menores, pesos suaves, cores, logo no topo, cartões e botões (as cores que você escolher nos <b>Ajustes</b> valem lá também) —, em 5 abas na <b>barra de tarefas flutuante</b> de baixo, igual à do seu painel, com todos os ícones em linha, e a guia em que ela está marcada com uma <b>linha sublinhada</b> (<b>Início, Agenda, Evolução, Em casa e Plano</b>): próxima aula em destaque num <b>cartão compacto com foto padrão suave de Pilates no topo</b> e o horário em destaque (profissional, modalidade e duração em pílulas claras, a situação logo abaixo e os botões Confirmar presença e Não vou poder ir lado a lado), com a duração de <b>50 minutos + 10 de tolerância</b> de atraso, como está no contrato (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda do mês com faltas e reposições, o cartão <b>Aulas por mês</b> (este mês e o mês que vem, com a quebra por dia da semana, para ela entender por que um mês tem mais aulas que o outro) e a lista das aulas do mês que vem, e, <b>dentro da própria lista de aulas</b>, o aviso <b>Precisa faltar ou repor uma aula?</b>, com os botões <b>Avisar que vou faltar</b> e <b>Pedir reposição</b>, gráfico da dor, fotos posturais para comparar arrastando, exercícios para casa com <b>vídeo para assistir</b> (anexado ou do <b>YouTube</b>, embutido na própria página), observação de como fazer e botão para marcar como feito, plano, valor e vencimento, histórico de pagamentos e o contrato em PDF. Tocando na <b>foto de perfil</b> no topo da área dela, ela adiciona ou troca a foto — a mesma foto aparece aqui na <b>lista de pacientes</b> e na <b>ficha</b> dela, onde você também pode trocar ou remover.</p><ol><li>Toque no nome na lista para abrir.</li><li>Toque no botão <b>Área do Paciente</b> (ou <b>Área da Paciente</b>, conforme o sexo cadastrado; sem sexo, só <b>Área</b>), na nuvem de guias da ficha, e depois em <b>Criar login</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp com a mensagem pronta para enviar, com o link da área em linha própria, o CPF e a senha.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: entra com a mesma senha, sem perder nada.</li><li>Se esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário. A ficha da paciente abre como um perfil limpo: foto redonda com uma camerazinha para trocar, nome e situação ao lado, e os dados em linhas simples, sem caixas. As guias da ficha ficam em botões dois a dois, lado a lado e preenchendo a largura, como uma nuvem, cada um com seu ícone e nome, para ela ficar curta: <b>Dados pessoais</b>, <b>Contrato e plano</b>, <b>Plano do paciente/da paciente</b> e <b>Sessões e faltas</b> (quando houver), <b>Área do Paciente/da Paciente</b> e <b>Ações</b> — os nomes concordam com o sexo cadastrado (masculino vê <b>Plano do paciente</b> e <b>Área do Paciente</b>); sem sexo preenchido, ficam só <b>Plano</b> e <b>Área</b>. Toque num botão para abrir o conteúdo embaixo da nuvem (o botão fica verde), toque de novo para esconder. Para tirar a foto, toque no <b>Remover</b> discreto abaixo do nome. No bloco <b>Ações</b>, cada ação é uma linha compacta com ícone à esquerda e setinha à direita — toque na linha para fazer a ação. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha depois de criada, só gerar outra. Se a área abrir em <b>tela em branco</b> no celular, é o navegador segurando a versão antiga: feche a aba e abra de novo o endereço <b>joiceferreirafisio.com.br/paciente</b> — a página não fica guardada em cache e sempre carrega a versão mais nova.</p>'],
-['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30, 90 dias ou sem validade.</li><li>Marque quais <b>sessões e fotos</b> ela pode ver — foto só vai se você marcar.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
+['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30 ou 90 dias. O link só aparece na hora em que é gerado; copie ou envie na hora.</li><li>A paciente vê as sessões marcadas como visíveis e só as fotos que você marcou para compartilhar na Evolução.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
 ['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b>: ela já abre em <b>Todas as pacientes</b>, com os totais e o <b>gráfico geral do mês</b> (previstas, realizadas, faltas e reposições de todo mundo, com a frequência geral). Para ver uma só, escolha a <b>paciente</b> no seletor; o <b>período</b> (mês) vale para as duas visões.</li><li>Logo abaixo, <b>Aulas por mês</b> mostra quantas aulas tem <b>este mês</b> e <b>o mês que vem</b>, com a quebra por dia da semana (ex.: 5 segundas e 4 quartas). É assim que se explica a diferença: mês em que os dias de aula caem <b>5 vezes</b> tem mais aulas que mês em que caem <b>4</b> — a mensalidade cobre as aulas dos dias marcados naquele mês, não um número fixo. A contagem é das aulas <b>já marcadas</b> na agenda; se o mês que vem ainda não foi marcado, ele aparece zerado até as aulas entrarem. A paciente vê o mesmo resumo na <b>Área da Paciente</b>, guia <b>Agenda</b>, com a lista das aulas do mês que vem.</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda (na visão <b>Todas</b>, escolha também de qual paciente é a ocorrência): <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b> (na visão de uma paciente), escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
-['Formulário de cadastro: o link nos Ajustes','<p>O link do cadastro fica guardado na guia <b>Ajustes</b>, no primeiro setor, para você não esquecer e para a barra de guias ficar com espaço:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
+['Formulário de cadastro: o link nos Ajustes','<p>O link do cadastro fica guardado na guia <b>Ajustes</b>, no setor <b>Formulário de cadastro</b>, para você não esquecer e para a barra de guias ficar com espaço:</p><ul><li><b>Copiar link</b> para colar onde quiser.</li><li><b>Enviar pelo WhatsApp</b> com a mensagem pronta.</li><li><b>Abrir formulário</b> para ver como a paciente vê.</li></ul>'],
 ['Ajustes: sua rubrica e seu CREFITO','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, desenhe a sua <b>rubrica</b> com o dedo uma única vez.</li><li>Preencha o seu <b>CREFITO</b> e toque em <b>Salvar configurações</b>.</li></ol><p>A rubrica sai em <b>todos os contratos em PDF</b>, ao lado da rubrica da paciente. O CREFITO aparece no contrato e na mensagem do plano no WhatsApp. Se deixar em branco, nada aparece.</p>'],
 ['Ajustes: seu nome, logo, cidade e timbrado','<p>Na guia <b>Ajustes</b>, no setor <b>Profissional</b>, ficam o seu <b>nome completo</b>, a sua <b>cidade</b>, a sua <b>logo</b> e o <b>papel timbrado do relatório</b>.</p><ol><li>Escreva o nome exatamente como deve sair no <b>contrato</b>, nas <b>assinaturas</b> e nas <b>mensagens do WhatsApp</b>.</li><li>Escolha a <b>logo</b> para ela aparecer no topo do painel e do formulário da paciente.</li><li>Escolha a imagem do <b>timbrado</b> para o PDF do relatório sair no seu papel. Sem timbrado novo, o sistema usa o modelo padrão e troca o nome impresso pelo seu.</li><li>Toque em <b>Salvar configurações</b>.</li></ol>'],
 ['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
 ['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e a guia em que você está fica marcada com uma <b>linha sublinhada</b> embaixo do nome, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
 ['Aparelhos conectados: quem está logado na sua conta','<p>Na guia <b>Ajustes</b>, logo no começo, no setor <b>Conta e segurança</b>, a lista <b>Aparelhos conectados</b> mostra <b>todos os aparelhos logados no seu painel</b>, com o dia em que entraram e o último acesso. É a sua garantia de transparência: <b>ninguém entra na sua conta sem aparecer aqui</b>.</p><ul><li><b>O mesmo aparelho e navegador aparece uma vez só</b>: vários acessos iguais ficam agrupados num cartão só, com o selo de quantos acessos são e o último acesso do grupo. Safari e Chrome no mesmo celular continuam separados, porque são navegadores diferentes.</li><li>Toque em <b>Renomear</b> para dar um nome fácil de reconhecer ao grupo, como “Meu iPhone” ou “Computador da clínica”.</li><li>Grupo que você <b>não reconhece</b>? Toque em <b>Desconectar</b> — todos os acessos daquele grupo caem na hora e só voltam com a sua senha — e depois <b>troque a sua senha</b> no mesmo setor. No grupo do aparelho que você está usando, o botão desconecta só os outros acessos.</li><li>O aparelho marcado <b>Este aparelho</b> é o que você está usando agora; para sair dele, toque em <b>Sair</b>.</li></ul>'],
-['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, logo no começo, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b>.</li><li>Digite a senha atual e a nova.</li></ol><p>Para sair da conta neste aparelho, toque em <b>Sair</b>, no mesmo setor <b>Conta e segurança</b> dos Ajustes.</p><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
+['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, logo no começo, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b>.</li><li>Digite a nova senha (mínimo de 6 caracteres) e confirme.</li></ol><p>Para sair da conta neste aparelho, toque em <b>Sair</b>, no mesmo setor <b>Conta e segurança</b> dos Ajustes.</p><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
 function atualizarAjuda(mostrar=true){
  let b=document.getElementById('btn-ajuda');
@@ -989,7 +996,8 @@ async function carregar(){
 }
 async function telaPainel(){app.style.maxWidth='880px';
  app.innerHTML='<section class="card"><p>Carregando...</p></section>';
- try{await carregar()}catch(e){localStorage.removeItem('joiceToken');return telaLogin()}
+ try{await carregar()}catch(e){if(e.status===401){localStorage.removeItem('joiceToken');return telaLogin()}
+  app.innerHTML='<section class="card"><h2>Não consegui carregar</h2><p>'+esc(e.message)+'</p><p style="color:#5a7264">Seu login continua guardado neste aparelho.</p><button class="btn" onclick="telaPainel()">Tentar de novo</button></section>';return}
  desenharPainel();
 }
 function abasHtml(){atualizarBarraBaixo(true);
@@ -1056,14 +1064,16 @@ async function acaoAcessoPaciente(id,acao,motivo){
  if(acao==='desativar'&&!confirm(motivo==='contrato_encerrado'
    ?'Desativar o acesso'+(g.poss?' '+g.poss:'')+' por contrato encerrado? '+(g.Pron?g.Pron+' cai':'Cai')+' fora na hora.'
    :'Desativar o acesso'+(g.poss?' '+g.poss:'')+' por falta de pagamento? '+(g.Pron?g.Pron+' cai':'Cai')+' fora na hora.'))return;
+ const janela=(acao==='criar'||acao==='redefinir_senha')?window.open('','_blank'):null;
  try{const r=await api('/api/joice/pacientes/'+id+'/acesso',{method:'POST',
    body:JSON.stringify({acao,motivo})});
   if(r.senha_temporaria){const p=pacientes.find(x=>x.id===id)||{};
    const msg='Olá, '+(p.nome||'').split(' ')[0]+'! '+generoPaciente(p).suaArea+' está pronta acesse: \n\n'+location.origin+'/paciente\n\nUsuário (seu CPF): '+(p.cpf||r.login)+'\nSenha inicial: '+r.senha_temporaria+'\n\nLá você vê suas aulas, seu plano e sua evolução. Guarde a senha com carinho. — '+nomeCurtoProf()+' · Fisioterapia 😊';
-   if(p.whatsapp)window.open(waLink(p.whatsapp,msg),'_blank');
-   else alert('Login criado. Senha inicial'+(generoPaciente(p).poss?' '+generoPaciente(p).poss:'')+': '+r.senha_temporaria);}
+   if(p.whatsapp&&janela)janela.location=waLink(p.whatsapp,msg);
+   else{if(janela)janela.close();
+    alert('Login criado. Senha inicial'+(generoPaciente(p).poss?' '+generoPaciente(p).poss:'')+': '+r.senha_temporaria+'\nGuarde ou envie para a paciente agora: ela não aparece de novo.');}}
   await carregarAcessoPaciente(id);
- }catch(e){alert(e.message)}
+ }catch(e){if(typeof janela!=='undefined'&&janela)janela.close();alert(e.message)}
 }
 async function comprimirFotoPerfil(arquivo){const url=URL.createObjectURL(arquivo);
  try{const img=await new Promise((ok,err)=>{const i=new Image();i.onload=()=>ok(i);i.onerror=err;i.src=url});
@@ -1087,7 +1097,7 @@ async function abrirPaciente(id){
  const alvo=document.getElementById('rubrica-'+id);
  if(alvo&&!det.classList.contains('oculto')&&alvo.textContent.includes('carregando')){
   try{const r=await api('/api/joice/pacientes/'+id+'/rubrica');
-   alvo.innerHTML=r.rubrica?'<img src="'+r.rubrica+'">':'—';
+   alvo.innerHTML=/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(r.rubrica||'')?'<img src="'+esc(r.rubrica)+'">':'—';
   }catch(e){alvo.textContent='—'}
  }
 }
@@ -1263,7 +1273,7 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);const g=generoPaciente(p)
    <button type="button" class="acao-linha" onclick="telaEvolucao(${p.id})">${linhaAcao('evolucao','Evolução')}</button>
    <button type="button" class="acao-linha" onclick="abrirAvaliacao(${p.id})">${linhaAcao('avaliacao','Avaliação')}</button>
    <button type="button" class="acao-linha" onclick="marcarPago(${p.id},${p.pago?0:1})">${linhaAcao('pago',p.pago?'Voltar p/ pendente':'Marcar pago')}</button>
-   <button type="button" class="acao-linha" onclick='formPaciente(${JSON.stringify({...p,foto_perfil:""}).replace(/'/g,"&#39;")})'>${linhaAcao('editar','Editar')}</button>
+   <button type="button" class="acao-linha" onclick="formPacientePorId(${p.id})">${linhaAcao('editar','Editar')}</button>
    <button type="button" class="acao-linha perigo" onclick="apagarPaciente(${p.id})">${linhaAcao('apagar','Apagar')}</button>
   </div></div></div></div>`}
 /* ---------- Plano da paciente: periodo + modalidade + preco ---------- */
@@ -1333,7 +1343,7 @@ function dadosPlano(id){
  const dia_vencimento=+document.getElementById('plano-dia-'+id).value||0;
  if(!plano)throw new Error('Selecione o plano: Mensal, Trimestral ou Semestral.');
  if(!modalidade)throw new Error('Selecione a modalidade: Individual, Dupla, Trio, Quatro ou Cinco.');
- const numero=Number(valor.replace(/\./g,'').replace(',','.'));
+ const numero=parseValorBR(valor);
  if(!valor||!(numero>0))throw new Error('Informe o valor a pagar.');
  if(!(dia_vencimento>=1&&dia_vencimento<=31))throw new Error('Informe o dia do vencimento, de 1 a 31. Ex.: todo dia 10.');
  const dias=[...document.querySelectorAll('#op-dias-'+id+' button.sel')].map(x=>+x.dataset.dia);
@@ -1368,10 +1378,13 @@ async function enviarPlanoWhats(id){
  try{
   const resp=await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify(b)});
   if(resp.vencimento)b.vencimento=resp.vencimento;
-  if(b.dias.length&&b.hora)await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
-   body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})}).catch(()=>{});
+  if(b.dias.length&&b.hora){const r=await api('/api/joice/pacientes/'+id+'/plano-aulas',{method:'POST',
+   body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias:b.dias,hora:b.hora,horarios:b.horarios,inicio:b.inicio})});
+   if(r.conflitos&&r.conflitos.length)throw new Error('Plano salvo e '+r.criadas+' aulas marcadas, mas estas não entraram: '
+    +r.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; ')
+    +'. Ajuste na agenda antes de confirmar para a paciente — a mensagem não foi enviada.');}
   const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
-  const valorFmt=Number(b.valor.replace(/\./g,'').replace(',','.'))
+  const valorFmt=parseValorBR(b.valor)
    .toLocaleString('pt-BR',{minimumFractionDigits:2,maximumFractionDigits:2});
   const msg='Olá, '+b.nome.split(' ')[0]+'! Aqui é a ${nomeCurtoProf()}, da fisioterapia. '
    +'Seu cadastro foi recebido e confirmado. 🌻\n\n'
@@ -1412,9 +1425,9 @@ async function baixarContrato(id){const p=pacientes.find(x=>x.id===id);
   document.body.appendChild(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),4000);
  }catch(e){alert(e.message)}}
 async function marcarPago(id,pago){const p=pacientes.find(x=>x.id===id);
- await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify({...p,pago})});telaPainel()}
-async function apagarPaciente(id){const g=generoPaciente(pacientes.find(x=>x.id===id)||{});if(!confirm('Apagar '+g.este+' do painel?'))return;
- await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}
+ try{await api('/api/joice/pacientes/'+id,{method:'PUT',body:JSON.stringify({...p,pago})});telaPainel()}catch(e){alert(e.message)}}
+async function apagarPaciente(id){const g=generoPaciente(pacientes.find(x=>x.id===id)||{});if(!confirm('Apagar '+g.este+' do painel? Isso apaga também agenda, evolução, avaliações e pagamentos.'))return;
+ try{await api('/api/joice/pacientes/'+id,{method:'DELETE'});telaPainel()}catch(e){alert(e.message)}}
 function formPaciente(p={}){const g=generoPaciente(p);
  app.innerHTML=topoInterno('Voltar às pacientes',"naEvolucao=false;aba='pacientes';telaPainel()")+`<section class="card"><h2>${p.id?'Editar':'Adicionar'} paciente</h2>
  <label>Nome completo</label><input id="fp-nome" autocomplete="name" placeholder="Ex.: Maria da Silva Santos" value="${esc(p.nome||'')}">
@@ -1446,7 +1459,8 @@ function formPaciente(p={}){const g=generoPaciente(p);
  <button class="btn" onclick="salvarPaciente(${p.id||0})">Salvar</button>
  <button class="btn btn2" onclick="telaPainel()">Cancelar</button></section>`;
 }
-async function salvarPaciente(id){
+let pacienteCriadoId=0;
+async function salvarPaciente(id){id=id||pacienteCriadoId;
  const b={};for(const k of['nome','cpf','whatsapp','email','endereco','queixa','observacoes','valor','nascimento','sexo','dia_vencimento','plano','modalidade','forma_pagamento'])
   b[k]=$('#fp-'+k).value.trim();
  b.pago=$('#fp-pago').checked?1:0;
@@ -1459,7 +1473,7 @@ async function salvarPaciente(id){
  if(dias.length&&!b.modalidade)return erro('#erro-fp','Selecione a modalidade para marcar as aulas recorrentes.');
  try{
   const r=await api('/api/joice/pacientes'+(id?'/'+id:''),{method:id?'PUT':'POST',body:JSON.stringify(b)});
-  const pid=id||r.id;
+  const pid=id||r.id;pacienteCriadoId=pid;
   if(dias.length){
    const a=await api('/api/joice/pacientes/'+pid+'/plano-aulas',{method:'POST',
     body:JSON.stringify({plano:b.plano,modalidade:b.modalidade,dias,horarios,
@@ -1467,8 +1481,8 @@ async function salvarPaciente(id){
    alert(generoPaciente(b).salvo+' ✓ · '+a.criadas+' aulas marcadas na agenda'
     +(a.conflitos.length?'. Não marcadas: '+a.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; '):''));
   }
-  telaPainel();
- }catch(e){erro('#erro-fp',e.message)}
+  pacienteCriadoId=0;telaPainel();
+ }catch(e){erro('#erro-fp',(pacienteCriadoId&&!id?'Paciente já foi salva; corrigir e tocar em Salvar de novo não duplica. ':'')+e.message)}
 }
 async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 caracteres):');if(!nova)return;
  try{await api('/api/joice/senha',{method:'POST',body:JSON.stringify({nova})});alert('Senha trocada. 🌻')}
@@ -1496,7 +1510,8 @@ function legendaModalidades(){
 }
 function htmlAgenda(){
  const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
- const proximos=agenda.filter(a=>a.data>=hojeStr()&&a.status==='agendado')
+ const agora=new Date();const agoraTxt=hojeStr()+' '+String(agora.getHours()).padStart(2,'0')+':'+String(agora.getMinutes()).padStart(2,'0');
+ const proximos=agenda.filter(a=>(a.data+' '+a.hora)>=agoraTxt&&['agendado','confirmado'].includes(a.status))
   .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora)).slice(0,8);
  return `<div class="abas" style="display:flex"><button class="${modoCal==='dia'?'on':''}" onclick="modoCal='dia';desenharPainel()">Dia</button>
  <button class="${modoCal==='semana'?'on':''}" onclick="modoCal='semana';desenharPainel()">Semana</button>
@@ -1565,10 +1580,12 @@ function gradeDia(doDia){
   const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
   html+=`<button type="button" class="grade-bloco ${(CORES_MOD[modalidadeDe(a)]||[])[1]||''} ${a.status==='cancelado'?'cancelado':''}"
    style="top:${top+2}px;height:${alt}px;left:${esq};width:${larg}"
-   onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>
+   onclick="formAgendaPorId(${a.id})">
    <b>${esc(a.nome)}</b><small>${a.hora}–${fimTxt}${modalidadeDe(a)?' · '+esc(modalidadeDe(a)):''}</small></button>`;
  });
- return html+'</div><p style="color:#5a7264;font-size:12.5px;margin:8px 0 0">Toque num horário livre para agendar nele. Toque num atendimento para editar.</p>';
+ const fora=doDia.filter(a=>{const h=+a.hora.split(':')[0];return h<H0||h>=H1});
+ return html+'</div>'+(fora.length?'<p class="aviso">Fora da grade (antes das 05h ou a partir das 21h): '+fora.map(a=>esc(a.nome)+' às '+a.hora).join(', ')+'. Eles aparecem nos cartões abaixo.</p>':'')
+  +'<p style="color:#5a7264;font-size:12.5px;margin:8px 0 0">Toque num horário livre para agendar nele. Toque num atendimento para editar.</p>';
 }
 function cartaoAgenda(a){
  const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a ${nomeCurtoProf()}, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
@@ -1578,10 +1595,11 @@ function cartaoAgenda(a){
  const ini=a.hora.split(':').map(Number),fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
  const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
  const ic=p=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+ const passado=(a.data+' '+a.hora)<(hojeStr()+' '+String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0'));
  const acoes=[
-  a.whatsapp?`<a class="ag-acao wa" target="_blank" href="${waLink(a.whatsapp,msg)}">${ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.8 8.2c.2-.5.6-.8 1-.8l.9 1.9-.7.8a7.6 7.6 0 0 0 3.4 3.4l.8-.7 1.9.9c0 .4-.3.8-.8 1-2.9.9-7.4-3.6-6.5-6.5z"/>')}<span>Confirmar</span></a>`:'',
-  `<button class="ag-acao ${a.status==='falta'?'ativo-falta':''}" onclick="statusAgenda(${a.id},'${a.status==='falta'?'agendado':'falta'}')">${ic('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')}<span>Falta</span></button>`,
-  `<button class="ag-acao" onclick='formAgenda(${JSON.stringify(a).replace(/'/g,"&#39;")})'>${ic('<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/><path d="m14.5 6.5 3 3"/>')}<span>Editar</span></button>`,
+  a.whatsapp&&!passado&&a.status!=='cancelado'&&a.status!=='falta'?`<a class="ag-acao wa" target="_blank" href="${waLink(a.whatsapp,msg)}">${ic('<path d="M21 11.5a8.5 8.5 0 0 1-12.4 7.5L3 21l2-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.8 8.2c.2-.5.6-.8 1-.8l.9 1.9-.7.8a7.6 7.6 0 0 0 3.4 3.4l.8-.7 1.9.9c0 .4-.3.8-.8 1-2.9.9-7.4-3.6-6.5-6.5z"/>')}<span>Confirmar</span></a>`:'',
+  a.status==='cancelado'?'':`<button class="ag-acao ${a.status==='falta'?'ativo-falta':''}" onclick="statusAgenda(${a.id},'${a.status==='falta'?'agendado':'falta'}')">${ic('<circle cx="12" cy="12" r="9"/><path d="m9 9 6 6M15 9l-6 6"/>')}<span>Falta</span></button>`,
+  `<button class="ag-acao" onclick="formAgendaPorId(${a.id})">${ic('<path d="M16.9 4.1a2.1 2.1 0 0 1 3 3L8 19l-4 1 1-4Z"/><path d="m14.5 6.5 3 3"/>')}<span>Editar</span></button>`,
   a.status==='cancelado'
    ?`<button class="ag-acao" onclick="statusAgenda(${a.id},'agendado')">${ic('<path d="M4 10a8 8 0 1 1 2 6"/><path d="M4 4v6h6"/>')}<span>Reativar</span></button>`
    :`<button class="ag-acao perigo" onclick="statusAgenda(${a.id},'cancelado')">${ic('<circle cx="12" cy="12" r="9"/><path d="M5.8 5.8l12.4 12.4"/>')}<span>Cancelar</span></button>`
@@ -1589,7 +1607,7 @@ function cartaoAgenda(a){
  const extras=a.status==='falta'?[
   `<button onclick="toggleFalta(${a.id},'justificada')">${a.justificada?'Justificada ✓':'Marcar justificada'}</button>`,
   `<button onclick="toggleFalta(${a.id},'reposicao')">${a.reposicao?'Reposição: sim ✓':'Reposição: não'}</button>`,
-  a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,'Olá, '+a.nome.split(' ')[0]+'! Aqui é a ${nomeCurtoProf()}, da fisioterapia. Senti sua falta na sessão de '+fmtData(a.data)+'. Está tudo bem? Vamos remarcar? 🌻')}">Falar com ela</a>`:''
+  a.whatsapp?`<a class="verde" target="_blank" href="${waLink(a.whatsapp,'Olá, '+a.nome.split(' ')[0]+'! Aqui é a ${nomeCurtoProf()}, da fisioterapia. Senti sua falta na sessão de '+fmtData(a.data)+'. Está tudo bem? Vamos remarcar? 🌻')}">Falar no WhatsApp</a>`:''
  ].filter(Boolean):[];
  return `<div class="pac ag-cartao ${(CORES_MOD[mod]||[])[1]||''} ${a.status==='cancelado'?'cancelado':''}">
   <div class="ag-topo">
@@ -1602,18 +1620,19 @@ function cartaoAgenda(a){
   ${extras.length?`<div class="ag-extras" style="grid-template-columns:repeat(${extras.length},1fr)">${extras.join('')}</div>`:''}
  </div>`}
 async function statusAgenda(id,status){const a=agenda.find(x=>x.id===id);
+ if(status==='cancelado'&&!confirm('Cancelar o atendimento de '+a.nome+' em '+fmtData(a.data)+' às '+a.hora+'?'))return;
  try{await api('/api/joice/agenda/'+id,{method:'PUT',body:JSON.stringify({...a,status})});telaPainel()}
  catch(e){alert(e.message)}}
 function formAgenda(a={}){
  app.innerHTML=topoInterno('Voltar à agenda',"aba='agenda';telaPainel()")+`<section class="card"><h2>${a.id?'Editar':'Agendar'} atendimento</h2>
  <label>Paciente cadastrada (opcional)</label>
  <select id="fa-paciente" onchange="preencherPaciente(this.value)"><option value="">— digitar abaixo —</option>
- ${pacientes.map(p=>`<option value="${p.id}">${esc(p.nome)}</option>`).join('')}</select>
+ ${pacientes.map(p=>`<option value="${p.id}" ${a.paciente_id===p.id?'selected':''}>${esc(p.nome)}</option>`).join('')}</select>
  <label>Nome *</label><input id="fa-nome" value="${esc(a.nome||'')}">
  <label>WhatsApp com DDD</label><input id="fa-whatsapp" value="${esc(a.whatsapp||'')}">
  <label>Dia *</label><input id="fa-data" type="date" value="${esc(a.data||diaSel)}">
  <div class="linha"><div><label>Hora *</label><input id="fa-hora" type="time" value="${esc(a.hora||'09:00')}"></div>
- <div><label>Duração</label><select id="fa-duracao">${[30,45,60,90,120].map(d=>`<option value="${d}" ${(a.duracao||60)===d?'selected':''}>${d} min</option>`).join('')}</select></div></div>
+ <div><label>Duração</label><select id="fa-duracao">${[30,45,50,60,90,120].map(d=>`<option value="${d}" ${(a.duracao||50)===d?'selected':''}>${d===50?'50 min + 10 de tolerância':d+' min'}</option>`).join('')}</select></div></div>
  <label>Modalidade</label><select id="fa-modalidade"><option value="">— sem modalidade (horário só dela) —</option>
  ${MODALIDADES.map(o=>`<option ${modalidadeTexto(a.modalidade)===o?'selected':''}>${o}</option>`).join('')}</select>
  <p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Individual não aceita outra paciente no mesmo horário. Dupla aceita até 2, Trio até 3, Quatro até 4 e Cinco até 5.</p>
@@ -2673,28 +2692,31 @@ async function telaCompartilhar(){
  <p style="color:#4c6659">A paciente vê só a evolução dela: gráfico da dor, sessões marcadas como visíveis e as fotos que você escolheu compartilhar.</p>
  <label>Validade do link</label>
  <select id="comp-dias"><option value="7">7 dias</option><option value="30" selected>30 dias</option>
- <option value="90">90 dias</option><option value="0">Sem validade</option></select>
+ <option value="90">90 dias</option></select>
  <button class="btn" onclick="gerarLink()">Gerar link pessoal</button>
  <div id="comp-novo"></div>
  <h3 style="color:#14532d">Links gerados</h3>
- ${links.map(l=>`<div class="pac" style="box-shadow:none">
-  <small style="word-break:break-all">${base}${l.token}</small><br>
-  <span class="selo ${l.revogado?'vencido':'pago'}">${l.revogado?'Revogado':'Ativo'}</span>
-  <small>${l.expira_em?'válido até '+new Date(l.expira_em).toLocaleDateString('pt-BR'):'sem validade'}</small>
-  ${!l.revogado?`<div class="acoes">
-   ${p.whatsapp?`<a class="verde" target="_blank" href="${waLink(p.whatsapp,'Olá, '+p.nome.split(' ')[0]+'! Aqui é a ${nomeCurtoProf()}. Preparei sua evolução para você acompanhar: '+base+l.token+' 🌻')}">Enviar pelo WhatsApp</a>`:''}
-   <button class="claro" onclick="navigator.clipboard&&navigator.clipboard.writeText('${base}${l.token}');this.textContent='Copiado ✓'">Copiar link</button>
-   <button class="vermelho" onclick="revogarLink(${l.id})">Revogar</button></div>`:''}
- </div>`).join('')||'<p style="color:#5a7264">Nenhum link ainda.</p>'}
+ <p style="color:#5a7264;font-size:13px">Por segurança, o link só aparece na hora em que é gerado. Se perder, gere outro e revogue o antigo.</p>
+ ${links.map(l=>{const expirado=l.expira_em&&l.expira_em<Date.now();return `<div class="pac" style="box-shadow:none">
+  <span class="selo ${l.revogado||expirado?'vencido':'pago'}">${l.revogado?'Revogado':expirado?'Expirado':'Ativo'}</span>
+  <small>gerado em ${new Date(l.criado_em).toLocaleDateString('pt-BR')} · ${l.expira_em?'válido até '+new Date(l.expira_em).toLocaleDateString('pt-BR'):'sem validade (link antigo)'}</small>
+  ${!l.revogado&&!expirado?`<div class="acoes"><button class="vermelho" onclick="revogarLink(${l.id})">Revogar</button></div>`:''}
+ </div>`}).join('')||'<p style="color:#5a7264">Nenhum link ainda.</p>'}
  </section>`;
 }
 async function gerarLink(){
- await api('/api/joice/pacientes/'+evoPaciente.id+'/compartilhar',{method:'POST',
+ try{const r=await api('/api/joice/pacientes/'+evoPaciente.id+'/compartilhar',{method:'POST',
   body:JSON.stringify({dias:+$('#comp-dias').value})});
- telaCompartilhar();
+  const link=location.origin+'/evolucao/'+r.token;const p=evoPaciente;
+  $('#comp-novo').innerHTML='<div class="aviso">Link gerado (copie ou envie agora, ele não aparece de novo):<br><small style="word-break:break-all">'+esc(link)+'</small><div class="acoes">'
+   +(p.whatsapp?'<a class="verde" target="_blank" href="'+waLink(p.whatsapp,'Olá, '+p.nome.split(' ')[0]+'! Aqui é a '+nomeCurtoProf()+'. Preparei sua evolução para você acompanhar: '+link+' 🌻')+'">Enviar pelo WhatsApp</a>':'')
+   +'<button class="claro" onclick="copiarTexto(this,\''+link+'\')">Copiar link</button></div></div>';
+ }catch(e){alert(e.message)}
 }
+async function copiarTexto(btn,txt){try{await navigator.clipboard.writeText(txt);btn.textContent='Copiado ✓'}
+ catch(_){alert('Não foi possível copiar neste aparelho. Copie o link da tela.')}}
 async function revogarLink(id){if(!confirm('Revogar este link? A paciente não conseguirá mais abrir.'))return;
- await api('/api/joice/compartilhar/'+id+'/revogar',{method:'POST',body:'{}'});telaCompartilhar()}
+ try{await api('/api/joice/compartilhar/'+id+'/revogar',{method:'POST',body:'{}'});telaCompartilhar()}catch(e){alert(e.message)}}
 
 /* ---------- Página pública da evolução compartilhada ---------- */
 function voltarEvolucao(){if(history.length>1)history.back();else location.href='/'}
@@ -2866,7 +2888,7 @@ function htmlFinancas(){
    <div style="flex:1"><b>${esc(m.descricao||m.categoria)}</b><br>
    <small style="color:var(--suave)">${fmtData(m.data)} · ${esc(m.categoria)}${m.automatico?' · paciente paga':''}</small></div>
    <span class="valor ${m.tipo}">${m.tipo==='entrada'?'+':'−'} ${fmtReais(m.valor_centavos)}</span>
-   ${m.automatico?'':`<button class="limpar" onclick='formLancamento(${JSON.stringify(m).replace(/'/g,"&#39;")})'>editar</button>
+   ${m.automatico?'':`<button class="limpar" onclick="formLancamentoPorId(${m.id})">editar</button>
    <button class="limpar" style="color:#b91c1c" onclick="apagarLancamento(${m.id})">apagar</button>`}
   </div>`).join('')||'<p style="color:#5a7264">Nenhum movimento neste período.</p>'}
  <p style="color:#5a7264;font-size:13.5px;line-height:1.55">Paciente marcada como paga no painel entra sozinha nas entradas, pelo valor informado. Para corrigir uma entrada automática, edite o valor ou o pago na paciente.</p>`;
@@ -2980,11 +3002,15 @@ function htmlConfig(){
   <img id="config-timbrado-previa" alt="" style="display:none;max-width:120px;max-height:160px;object-fit:contain">
   <input type="file" id="config-timbrado" accept="image/png,image/jpeg,image/webp" onchange="escolherImagemConfig('timbrado_relatorio',this)">
   <div class="aj-acoes-linha"><button class="limpar" onclick="removerImagemConfig('timbrado_relatorio')">Voltar ao timbrado padrão</button></div>
+  <label>Seu WhatsApp com DDD (botões da Área da Paciente)</label>
+  <input id="config-whatsapp" inputmode="tel" placeholder="Ex.: (22) 99999-9999" value="${esc(configJoice.whatsapp_profissional||'')}">
+  <p class="aj-dica" style="margin-top:8px">É para este número que vão os botões “Falar com a profissional”, pedir Pix e combinar reposição na Área da Paciente. Sem ele, esses botões ficam escondidos.</p>
   <label>Número de registro de fisioterapeuta (CREFITO)</label>
   <input id="config-crefito" placeholder="Ex.: 123456-F" value="${esc(configJoice.crefito||'')}">
-  <p class="aj-dica" style="margin-top:8px">Aparece no contrato em PDF e na mensagem do plano no WhatsApp. Em branco, nada aparece.</p>
+  ${configJoice.crefito?'':'<p class="aviso">CREFITO ainda não preenchido: ele precisa sair ao lado do seu nome em toda assinatura, contrato e relatório. Preencha e salve.</p>'}
+  <p class="aj-dica" style="margin-top:8px">Aparece ao lado do seu nome no contrato, nas assinaturas, no relatório e nas mensagens.</p>
   <label>Sua rubrica — desenhe com o dedo (${esc(nomeProf())}${configJoice.crefito?' · CREFITO '+esc(configJoice.crefito):''})</label>
-  ${configJoice.rubrica?'<div class="aj-rubrica-salva"><img src="'+configJoice.rubrica+'" alt="Rubrica salva"><span>Rubrica salva ✓<br>Desenhe de novo só se quiser trocar.</span></div>':''}
+  ${configJoice.rubrica?'<div class="aj-rubrica-salva"><img src="'+esc(configJoice.rubrica)+'" alt="Rubrica salva"><span>Rubrica salva ✓<br>Desenhe de novo só se quiser trocar.</span></div>':''}
   <canvas id="config-rubrica" width="640" height="300"></canvas>
   <div class="aj-acoes-linha"><button class="limpar" onclick="limparConfigRubrica()">Limpar desenho</button></div>
   <p class="aj-dica" style="margin:0">A rubrica sai em todos os contratos em PDF, ao lado da rubrica da paciente.</p>
@@ -3174,7 +3200,7 @@ async function voltarCoresPadrao(){
  }catch(e){erro('#erro-config',e.message)}
 }
 async function salvarConfig(){
- const b={nome_profissional:$('#config-nome').value.trim(),cidade:$('#config-cidade').value.trim(),crefito:$('#config-crefito').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim(),mensagem_aniversario:$('#config-msg-aniversario').value.trim(),
+ const b={nome_profissional:$('#config-nome').value.trim(),cidade:$('#config-cidade').value.trim(),crefito:$('#config-crefito').value.trim(),whatsapp_profissional:$('#config-whatsapp').value.trim(),mensagem_cobranca:$('#config-msg-cobranca').value.trim(),mensagem_lembrete:$('#config-msg-lembrete').value.trim(),mensagem_aniversario:$('#config-msg-aniversario').value.trim(),
   cor_principal:$('#config-cor-principal').value,cor_destaque:$('#config-cor-destaque').value,cor_barra:$('#config-cor-barra').value,cor_fundo:$('#config-cor-fundo').value,cor_borda:$('#config-cor-borda').value,bordas_ativas:$('#config-bordas-ativas').checked};
  if(configRubricaFeita)b.rubrica=$('#config-rubrica').toDataURL('image/png');
  if(configLogoNova!==undefined)b.logo=configLogoNova;
