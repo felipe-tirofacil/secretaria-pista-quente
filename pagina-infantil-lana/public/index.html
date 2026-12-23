@@ -2955,7 +2955,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">tv-bichinhos-sair-20261221</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">painel-aprovacao-20261223</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -2966,8 +2966,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=tv-bichinhos-sair-20261221");
-  await loadScript("/naval3d.js?v=tv-bichinhos-sair-20261221");
+  await loadScript("/kart3d.js?v=painel-aprovacao-20261223");
+  await loadScript("/naval3d.js?v=painel-aprovacao-20261223");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3152,7 +3152,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">tv-bichinhos-sair-20261221</div>
+        <div class="tv-version">painel-aprovacao-20261223</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4434,7 +4434,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=tv-bichinhos-sair-20261221";
+  sc.src = "/kart3d.js?v=painel-aprovacao-20261223";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -7272,7 +7272,11 @@ function ppFillAvatar() {
 async function ppLoadParentAvatar() {
   try { const data = await api("/api/kart"); if (data && data.choices) { kr = data; ppFillAvatar(); } } catch (e) {}
 }
-function ppAccordion() {
+function ppOpenSectionIndex() {
+  const secs = [...document.querySelectorAll("#sheetPanel .pp-section, #sheetPanel .pp-about")];
+  return secs.findIndex(sec => sec.classList.contains("open"));
+}
+function ppAccordion(openIndex = -1) {
   const secs = [...document.querySelectorAll("#sheetPanel .pp-section, #sheetPanel .pp-about")];
   secs.forEach((sec, i) => {
     if (sec.dataset.acc) return; sec.dataset.acc = "1";
@@ -7290,11 +7294,12 @@ function ppAccordion() {
       secs.forEach(x => x.classList.remove("open"));
       if (!was) sec.classList.add("open");
     };
-    if (i === 0) sec.classList.add("open");
+    if (i === openIndex) sec.classList.add("open");
   });
 }
 function openParent(keepDraft = false) {
   if (role !== "parent") return openParentLogin();
+  const ppOpenIndex = ppOpenSectionIndex(); // -1 ao abrir o painel: tudo fechado
   if (!keepDraft || !ppDraft) ppInitDraft();
   const areas = { english: "🇬🇧 Inglês", spanish: "🌎 Espanhol", korean: "🇰🇷 Coreano", history: "🇧🇷 História", word: "✨ Palavra do dia", portugues: "📝 Português", ciencias: "🔬 Ciências", cabofrio: "🏡 São Pedro da Aldeia", game: "🎮 Jogos" };
   const pend = pendingApprovals();
@@ -7365,7 +7370,7 @@ function openParent(keepDraft = false) {
   </div>
   </div>
 
-  <div class="pp-section">
+  <div class="pp-section" id="ppApprovalSection">
   <h3>📷 Esperando sua aprovação (${pend.length})</h3>
   ${pend.length ? pend.map(p => `<div class="card" style="margin:10px 0">
       <b style="font-size:17px">${esc(p.title)}</b>
@@ -7567,7 +7572,7 @@ function openParent(keepDraft = false) {
 
   <p></p><button class="btn big soft" onclick="closeModal()">Fechar painel</button>
   <p></p><button class="btn big pink" onclick="closeModal();doLogout()">Sair da página</button>`);
-  ppAccordion(); ppLoadParentAvatar();
+  ppAccordion(ppOpenIndex); ppLoadParentAvatar();
 }
 async function parentAction(btn, path, body, msg, keepDraft = false) {
   const scroll = window.scrollY;
@@ -7591,8 +7596,26 @@ async function parentAction(btn, path, body, msg, keepDraft = false) {
     return false;
   }
 }
-const approveMission = (btn, d, kind, missionId, decision, archiveId) =>
-  parentAction(btn, "/api/parent/approve", { day: d, kind, missionId, decision, archiveId: archiveId || undefined }, decision === "approved" ? "Aprovado! ⭐ Estrelas entregues." : "Marcado para refazer. 🔁 Ela vê o aviso na tarefa e pode mandar uma foto nova.");
+async function approveMission(btn, d, kind, missionId, decision, archiveId) {
+  const cardsBefore = [...document.querySelectorAll("#ppApprovalSection .pp-acc-body .card")];
+  const cardIndex = Math.max(0, cardsBefore.findIndex(c => c.contains(btn)));
+  const ok = await parentAction(btn, "/api/parent/approve", { day: d, kind, missionId, decision, archiveId: archiveId || undefined }, decision === "approved" ? "Aprovado! ⭐ Estrelas entregues." : "Marcado para refazer. 🔁 Ela vê o aviso na tarefa e pode mandar uma foto nova.");
+  if (!ok) return;
+  // Continua na mesma tela para aprovar as proximas: secao aberta e
+  // rolagem na proxima foto pendente, sem voltar para o inicio do painel.
+  requestAnimationFrame(() => {
+    const sec = document.getElementById("ppApprovalSection");
+    if (!sec) return;
+    if (!sec.classList.contains("open")) {
+      document.querySelectorAll("#sheetPanel .pp-section.open, #sheetPanel .pp-about.open").forEach(x => x.classList.remove("open"));
+      sec.classList.add("open");
+    }
+    const cards = [...sec.querySelectorAll(".pp-acc-body .card")];
+    const next = cards[Math.min(cardIndex, cards.length - 1)] || sec;
+    const y = next.getBoundingClientRect().top + window.scrollY - 84;
+    window.scrollTo({ top: Math.max(0, y) });
+  });
+}
 const rewardDecision = (btn, requestId, decision) =>
   parentAction(btn, "/api/parent/reward-decision", { requestId, decision }, decision === "delivered" ? "Recompensa entregue! 🎁 Aproveitem!" : "Pedido cancelado e estrelas devolvidas. ↩️");
 function readRewardDraft() {
