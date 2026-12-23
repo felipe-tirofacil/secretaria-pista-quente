@@ -299,7 +299,12 @@ const MESES3=['JAN','FEV','MAR','ABR','MAI','JUN','JUL','AGO','SET','OUT','NOV',
 const DIAS=['domingo','segunda-feira','terça-feira','quarta-feira','quinta-feira','sexta-feira','sábado'];
 const DIAS3=['DOM','SEG','TER','QUA','QUI','SEX','SÁB'];
 const dataObj=d=>new Date(d+'T12:00:00');
-const fmtData=d=>d?d.slice(8,10)+'/'+d.slice(5,7)+'/'+d.slice(0,4):'';
+/* assinado_em vem como numero (milissegundos); o resto e AAAA-MM-DD.
+   Sem tratar, a tela mostrava "Assinado em 94/26/1798" (23/12/2026). */
+const fmtData=d=>{if(!d)return'';const t=String(d);
+ if(/^\d{12,}$/.test(t)){const dt=new Date(Number(t));
+  return String(dt.getDate()).padStart(2,'0')+'/'+String(dt.getMonth()+1).padStart(2,'0')+'/'+dt.getFullYear();}
+ return t.slice(8,10)+'/'+t.slice(5,7)+'/'+t.slice(0,4)};
 const hojeISO=()=>{const h=new Date();return h.getFullYear()+'-'+String(h.getMonth()+1).padStart(2,'0')+'-'+String(h.getDate()).padStart(2,'0')};
 const primeiroNome=n=>(n||'').trim().split(/\s+/)[0]||'';
 const iniciais=n=>(n||'').trim().split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0].toUpperCase()).join('')||'P';
@@ -424,7 +429,7 @@ function modalPagar(){const p=dados.paciente,nome=primeiroNome(prof.nome);
  <button class="btn wa" onclick="fecharModal();modalWhats('Oi, ${esc(nome)}! ${souPaciente()}${esc(primeiroNome(dados.paciente.nome))}. Quero pagar a mensalidade${dinheiro(p.valor)?' de '+dinheiro(p.valor):''}${p.vencimento?' com vencimento em '+fmtData(p.vencimento):''}. ${(!p.forma_pagamento||p.forma_pagamento==='Pix')?'Pode me passar a chave Pix?':'Como prefere receber?'}')">${(!p.forma_pagamento||p.forma_pagamento==='Pix')?'Pedir Pix no WhatsApp':'Combinar pagamento no WhatsApp'}</button></div>`)}
 function modalContrato(){const p=dados.paciente;
  abrirModal(`<h2>Meu contrato</h2>
- <p class="apoio">${p.contrato?'Contrato assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+'. Você pode baixar a cópia completa em PDF.':'Seu contrato ainda não foi assinado. Fale com a '+esc(primeiroNome(prof.nome))+' para assinar.'}</p>
+ <p class="apoio">${p.contrato?'Contrato assinado'+(p.assinado_em?' em '+fmtData(p.assinado_em):'')+'. Você pode baixar a cópia completa em PDF.':'Seu contrato ainda não foi assinado. Fale com a '+esc(primeiroNome(prof.nome))+' para assinar.'}</p>
  <div class="kv"><span>Paciente</span><b>${esc(p.nome)}</b></div>
  <div class="kv"><span>Plano</span><b>${esc(p.plano||'—')}${p.modalidade?' · '+esc(modalidadeTexto(p.modalidade)):''}</b></div>
  <div class="kv"><span>Mensalidade</span><b>${dinheiro(p.valor)||'—'}${p.dia_vencimento?' · vence dia '+p.dia_vencimento:''}</b></div>
@@ -545,7 +550,7 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
    <button class="btn ghost total" onclick="irAba('agenda')">Ver meu controle de aulas</button></div>
   <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">${icone('contrato')}</div>
    <h3 style="font-size:23px;margin:0">Seu contrato</h3></div>
-   <p class="apoio">${p.contrato?'Assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+(p.plano?' · plano '+esc(p.plano.toLowerCase()):'')+'.':'Contrato ainda não assinado.'}</p>
+   <p class="apoio">${p.contrato?'Assinado'+(p.assinado_em?' em '+fmtData(p.assinado_em):'')+(p.plano?' · plano '+esc(p.plano.toLowerCase()):'')+'.':'Contrato ainda não assinado.'}</p>
    <button class="btn ghost total" onclick="modalContrato()">Resumo e cópia do contrato</button></div>
  </div>
  <button class="btn wa total grande" onclick="modalWhats()">Falar com a ${esc(primeiroNome(prof.nome))} no WhatsApp</button>
@@ -688,7 +693,7 @@ function abaPlano(){const p=dados.paciente,c=contagensMes();
  <div class="grid2">
   <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa">${icone('contrato')}</div>
    <h3 style="font-size:23px;margin:0">Meu contrato</h3></div>
-   <p class="apoio">${p.contrato?'Assinado'+(p.assinado_em?' em '+fmtData(String(p.assinado_em).slice(0,10)):'')+'.':'Contrato ainda não assinado.'}</p>
+   <p class="apoio">${p.contrato?'Assinado'+(p.assinado_em?' em '+fmtData(p.assinado_em):'')+'.':'Contrato ainda não assinado.'}</p>
    <button class="btn ghost total" onclick="modalContrato()">Resumo e cópia do contrato</button></div>
   <div class="card"><div style="display:flex;gap:13px;align-items:center"><div class="icone-caixa verde">${icone('calendario')}</div>
    <h3 style="font-size:23px;margin:0">Faltas e reposições</h3></div>

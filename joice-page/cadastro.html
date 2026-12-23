@@ -891,10 +891,15 @@
         el.addEventListener("input", function () {
           var campo = el.closest("[data-campo]");
           if (campo) campo.classList.remove("erro");
-          if (el.closest("#passo1")) dados = {}; /* corrigiu: precisa revalidar */
+          /* Corrigiu na etapa 1: precisa revalidar. O "change" de
+             saida do ultimo campo pode disparar DEPOIS do Continuar,
+             ja na etapa do termo; esse nao pode apagar os dados
+             validados, senao assinar volta para a etapa 1 em silencio
+             (teste completo 23/12/2026). */
+          if (el.closest("#passo1") && !$("passo1").hidden) dados = {};
         });
         el.addEventListener("change", function () {
-          if (el.closest("#passo1")) dados = {};
+          if (el.closest("#passo1") && !$("passo1").hidden) dados = {};
         });
       });
 
