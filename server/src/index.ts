@@ -198,6 +198,26 @@ const server = Bun.serve({
       if (index) return index;
     }
 
+    // --- Simulado ABERTO so hoje (22/12/2026, ordem do Felipe) ----------
+    // O Amilton paga junto com o laudo; Felipe pediu deixar o link aberto
+    // so hoje e amanha ele pede para fechar. Para fechar, remover este
+    // bloco inteiro: volta a valer so o acesso com e-mail + codigo em
+    // /acesso-simulado (rota protegida /api/simulado/produto).
+    if (
+      path === "/simulado-essencial" || path === "/simulado-essencial/" ||
+      path === "/simulado-avancado" || path === "/simulado-avancado/" ||
+      path === "/simulado-essencial-aberto" || path === "/simulado-essencial-aberto/" ||
+      path === "/simulado-avancado-aberto" || path === "/simulado-avancado-aberto/"
+    ) {
+      const arquivo = path.includes("avancado") ? "avancado.html" : "essencial.html";
+      const index = serveMainPageFile(join(SIMULADO_PAGE_DIR, arquivo), req);
+      if (index) {
+        index.headers.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        index.headers.set("X-Robots-Tag", "noindex, nofollow");
+        return index;
+      }
+    }
+
     // --- Extensão do Chrome "Tiro Fácil — Consulta de Processos" --------
     // O .zip é gerado por ./scripts/build-extensao.sh a partir de
     // extension/ (fonte versionada) e servido aqui para instalar
