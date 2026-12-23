@@ -282,6 +282,9 @@ function garantirFinanceiro() {
     criado_em INTEGER NOT NULL, atualizado_em INTEGER NOT NULL)`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_controle_aulas_paciente
     ON joice_controle_aulas (paciente_id, data, id)`);
+  const colsCa = db.query("PRAGMA table_info(joice_controle_aulas)").all() as { name: string }[];
+  if (colsCa.length && !colsCa.some((c) => c.name === "hora"))
+    db.exec("ALTER TABLE joice_controle_aulas ADD COLUMN hora TEXT NOT NULL DEFAULT ''");
   db.exec(`CREATE TABLE IF NOT EXISTS joice_controle_obs (
     paciente_id INTEGER NOT NULL, periodo TEXT NOT NULL,
     texto TEXT NOT NULL DEFAULT '', atualizado_em INTEGER NOT NULL,
@@ -404,6 +407,7 @@ function valorCentavos(v: unknown): number {
   let txt = String(v ?? "").replace(/[^\d.,-]/g, "").trim();
   if (!txt) return 0;
   if (txt.includes(",")) txt = txt.replace(/\./g, "").replace(",", ".");
+  else if (/^\d{1,3}(\.\d{3})+$/.test(txt)) txt = txt.replace(/\./g, "");
   const n = Number(txt);
   return Number.isFinite(n) ? Math.round(n * 100) : 0;
 }
@@ -1021,6 +1025,8 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const vp = validarPlano(b);
       if (vp.erro) return json({ ok: false, message: vp.erro }, 400);
       const diaV = diaVencimentoDe(b, null);
+      if (b.pago && (valorCentavos(b.valor) <= 0 || !diaV))
+        return json({ ok: false, message: "Para marcar como pago, informe o valor e o dia do vencimento." }, 400);
       let venc = diaV ? proximaDataDia(diaV, hojeBR()) : s(b.vencimento, 20);
       if (b.pago && venc) { venc = somarMeses(venc, cicloMeses(vp.plano), diaV || Number(venc.slice(8, 10))); }
       const r = db.query(`INSERT INTO joice_pacientes
@@ -1136,11 +1142,18 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const valor = b.valor === undefined ? atual.valor : s(b.valor, 30);
       let venc = atual.vencimento || "";
       const diaMudou = diaV && diaV !== Number(atual.dia_vencimento || 0);
-      if (diaV && (diaMudou || !venc)) venc = proximaDataDia(diaV, hoje);
+      if (diaV && (diaMudou || !venc)) {
+        /* Quem ja pagou mantem o fim do ciclo pago: so troca o dia
+           dentro do mesmo mes de vencimento, sem antecipar a virada. */
+        venc = atual.pago && venc ? somarMeses(venc, 0, diaV) : proximaDataDia(diaV, hoje);
+        if (atual.pago && venc <= hoje) venc = somarMeses(venc, cicloMeses(vp.plano), diaV);
+      }
       if (!diaV && b.vencimento !== undefined) venc = s(b.vencimento, 20);
       if (b.cpf !== undefined && s(b.cpf, 20) && cpfJaCadastrado(db, s(b.cpf, 20), atual.id))
         return json({ ok: false, message: "Já existe outra paciente com este CPF." }, 409);
       const pagoNovo = b.pago === undefined ? !!atual.pago : !!b.pago;
+      if (pagoNovo && !atual.pago && (valorCentavos(valor) <= 0 || !diaV))
+        return json({ ok: false, message: "Para marcar o pagamento, informe antes o valor e o dia do vencimento no plano." }, 400);
       let pagoEm = atual.pago_em || "";
       if (pagoNovo && !atual.pago) {
         // Marcou paga: entra no historico e o proximo vencimento pula
@@ -1156,11 +1169,16 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       } else if (!pagoNovo && atual.pago && b.pago !== undefined) {
         // Voltar para pendente na mao e correcao: tira o ultimo
         // pagamento do historico. A virada automatica nao passa aqui.
+        /* So apaga o pagamento desta marcacao (mesma data e valor);
+           pagamento de ciclo anterior fica nas Financas. */
+        const destaMarcacao = db.query(
+          "SELECT id FROM joice_pagamentos WHERE paciente_id=? AND data=? AND valor_centavos=? ORDER BY id DESC")
+          .get(Number(mPac[1]), atual.pago_em || "", valorCentavos(atual.valor)) as any;
+        if (destaMarcacao) db.query("DELETE FROM joice_pagamentos WHERE id=?").run(destaMarcacao.id);
         pagoEm = "";
-        const ultimo = db.query(
-          "SELECT id FROM joice_pagamentos WHERE paciente_id=? ORDER BY id DESC").get(Number(mPac[1])) as any;
-        if (ultimo) db.query("DELETE FROM joice_pagamentos WHERE id=?").run(ultimo.id);
-        if (diaV) venc = proximaDataDia(diaV, hoje);
+        /* Vencimento volta ao ciclo que estava pago, nao pula para o
+           mes que vem escondendo o atraso. */
+        if (diaV) venc = venc ? somarMeses(venc, -cicloMeses(vp.plano), diaV) : proximaDataDia(diaV, hoje);
       }
       db.query(`UPDATE joice_pacientes SET nome=?,cpf=?,whatsapp=?,email=?,endereco=?,
         nascimento=?,sexo=?,queixa=?,observacoes=?,valor=?,vencimento=?,pago=?,pago_em=?,
@@ -1230,6 +1248,10 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const data = d.toISOString().slice(0, 10);
         const jaTem = db.query("SELECT id FROM joice_agenda WHERE paciente_id=? AND data=? AND hora=? AND status!='cancelado'").get(pac.id, data, horaDia) as any;
         if (jaTem) continue; // salvar o plano de novo nao duplica a aula
+        // Recesso do contrato: Natal e Ano Novo nao ganham aula nova.
+        if (data.slice(5) === "12-25" || data.slice(5) === "01-01") {
+          conflitos.push(`${data} (feriado, sem aula)`); continue;
+        }
         const bloq = db.query("SELECT * FROM joice_bloqueios WHERE inicio<=? AND fim>=?").get(data, data) as any;
         if (bloq) { conflitos.push(`${data} (dia bloqueado)`); continue; }
         const ini = minutos(horaDia), f = ini + dur;
@@ -1585,7 +1607,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (!paciente_id) return { erro: "Selecione a paciente." };
       if (!dataRealValida(data)) return { erro: "Informe a data da ocorrência." };
       if (!OCORRENCIAS.includes(ocorrencia)) return { erro: "Selecione a ocorrência." };
-      return { paciente_id, data, ocorrencia, aula: s(b.aula, 80) || "Pilates",
+      const hora = s(b.hora, 10);
+      if (hora && !horaValida(hora)) return { erro: "Horário inválido." };
+      return { paciente_id, data, hora, ocorrencia, aula: s(b.aula, 80) || "Pilates",
         justificativa: s(b.justificativa, 400), direito: s(b.direito, 40), status: s(b.status, 60) };
     };
     if (path === "/api/joice/controle-aulas" && req.method === "POST") {
@@ -1595,9 +1619,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       const pac = db.query("SELECT id FROM joice_pacientes WHERE id=?").get(v.paciente_id) as any;
       if (!pac) return json({ ok: false, message: "Paciente não encontrada." }, 404);
       const r = db.query(`INSERT INTO joice_controle_aulas
-        (paciente_id,data,aula,ocorrencia,justificativa,direito,status,criado_em,atualizado_em)
-        VALUES (?,?,?,?,?,?,?,?,?)`)
-        .run(v.paciente_id, v.data, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), now());
+        (paciente_id,data,hora,aula,ocorrencia,justificativa,direito,status,criado_em,atualizado_em)
+        VALUES (?,?,?,?,?,?,?,?,?,?)`)
+        .run(v.paciente_id, v.data, v.hora, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), now());
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     if (path === "/api/joice/controle-aulas/observacoes" && req.method === "PUT") {
@@ -1621,9 +1645,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
       if (v.erro) return json({ ok: false, message: v.erro }, 400);
       if (!db.query("SELECT id FROM joice_pacientes WHERE id=?").get(v.paciente_id))
         return json({ ok: false, message: "Paciente não encontrada." }, 404);
-      db.query(`UPDATE joice_controle_aulas SET paciente_id=?,data=?,aula=?,ocorrencia=?,
+      db.query(`UPDATE joice_controle_aulas SET paciente_id=?,data=?,hora=?,aula=?,ocorrencia=?,
         justificativa=?,direito=?,status=?,atualizado_em=? WHERE id=?`)
-        .run(v.paciente_id, v.data, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), Number(mCa[1]));
+        .run(v.paciente_id, v.data, v.hora, v.aula, v.ocorrencia, v.justificativa, v.direito, v.status, now(), Number(mCa[1]));
       return json({ ok: true });
     }
     if (mCa && req.method === "DELETE") {
@@ -1686,18 +1710,23 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         id: "pag-" + pg.id, automatico: true, tipo: "entrada", categoria: "Paciente",
         descricao: pg.nome, valor_centavos: pg.valor_centavos, data: pg.data,
       }));
-      // A receber: pendentes e vencidas com valor informado.
+      // A receber: pendente com valor e vencimento combinados (a mesma
+      // definicao do selo Cobrar no painel). Sem valor ou sem
+      // vencimento nao e divida: fica fora da soma e e contado a parte
+      // para a tela explicar a diferenca.
       const pendentes = db.query(
-        "SELECT nome, valor, vencimento FROM joice_pacientes WHERE pago=0 AND (plano!='' OR vencimento!='')").all() as any[];
+        "SELECT nome, valor, vencimento FROM joice_pacientes WHERE pago=0").all() as any[];
       const hoje = hojeBR();
-      let aReceber = 0, vencido = 0;
+      let aReceber = 0, vencido = 0, aReceberQtd = 0, semValorQtd = 0;
       for (const p of pendentes) {
         const v = valorCentavos(p.valor);
-        if (v <= 0) continue;
-        aReceber += v;
-        if (p.vencimento && p.vencimento < hoje) vencido += v;
+        if (v <= 0 || !p.vencimento) { semValorQtd++; continue; }
+        aReceber += v; aReceberQtd++;
+        if (p.vencimento < hoje) vencido += v;
       }
-      return json({ ok: true, lancamentos, automaticas, a_receber_centavos: aReceber, vencido_centavos: vencido });
+      return json({ ok: true, lancamentos, automaticas, a_receber_centavos: aReceber,
+        vencido_centavos: vencido, a_receber_qtd: aReceberQtd,
+        pendentes_sem_valor_qtd: semValorQtd });
     }
     if (path === "/api/joice/financeiro" && req.method === "POST") {
       const b: any = await req.json().catch(() => ({}));

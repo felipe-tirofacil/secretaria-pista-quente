@@ -108,6 +108,7 @@ textarea{min-height:76px;resize:vertical}
 .ag-status{flex:none;display:inline-flex;align-items:center;gap:5px;font-size:11px;font-weight:800;letter-spacing:.02em;color:var(--suave)}
 .ag-status i{width:7px;height:7px;border-radius:50%;background:#b9c9ba}
 .ag-status.falta{color:#b91c1c}.ag-status.falta i{background:#dc2626}
+.ag-status.confirmado{color:#166534}.ag-status.confirmado i{background:#1faa55}
 .ag-status.cancelado{color:#9aa79c}
 .ag-cartao.cancelado .ag-quem b,.ag-cartao.cancelado .ag-hora{color:#8aa393;text-decoration:line-through}
 .ag-acoes{display:grid;border-top:1px solid var(--linha);background:rgba(255,255,255,.55)}
@@ -185,7 +186,8 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .cobrar-mini svg{width:26px;height:26px;display:block}
 .pac .cab{min-width:0}
 .pac .cab>div{min-width:0;overflow:hidden}
-.pac .cab b,.pac .cab small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pac .cab b{display:block;white-space:normal;overflow-wrap:anywhere;line-height:1.25}
+.pac .cab small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .horarios-dia{margin-top:8px;display:grid;gap:6px}
 .horarios-dia .hd{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #dfeade;border-radius:12px;padding:7px 10px}
 .horarios-dia .hd b{color:var(--verde);font-size:13px;min-width:74px}
@@ -203,7 +205,7 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .fin-resumo b{font-size:21px;color:var(--verde);display:block;margin-top:3px}
 .fin-resumo .entrada b{color:#166534}.fin-resumo .saida b{color:#b91c1c}
 .fin-resumo small{color:var(--suave)}
-.fin-mov{display:flex;align-items:center;gap:11px;background:#fff;border:1px solid #edf2ea;border-radius:16px;padding:12px 15px;margin-top:8px}
+.fin-mov{display:flex;flex-wrap:wrap;align-items:center;gap:6px 11px;background:#fff;border:1px solid #edf2ea;border-radius:16px;padding:12px 15px;margin-top:8px}
 .fin-mov .valor{font-weight:800;white-space:nowrap}
 .fin-mov .valor.entrada{color:#166534}.fin-mov .valor.saida{color:#b91c1c}
 .fin-graf{display:flex;align-items:flex-end;gap:4px;height:150px;margin-top:10px}
@@ -324,7 +326,7 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 @media(max-width:520px){.paletas{grid-template-columns:repeat(4,1fr);gap:7px}.paleta span{font-size:10px}}
 
 /* Botao de Ajuda, igual ao da Secretaria (14/12/2026) */
-.btn-ajuda{position:fixed;right:16px;bottom:18px;z-index:60;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:11px 18px;cursor:pointer;box-shadow:0 8px 22px rgba(20,60,40,.28);display:inline-flex;align-items:center;gap:7px}
+.btn-ajuda{position:fixed;right:14px;top:22px;z-index:60;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-family:inherit;font-weight:800;font-size:14px;padding:11px 18px;cursor:pointer;box-shadow:0 8px 22px rgba(20,60,40,.28);display:inline-flex;align-items:center;gap:7px}
 .btn-ajuda svg{width:18px;height:18px}
 .ajuda-fundo{position:fixed;inset:0;z-index:80;background:rgba(11,40,28,.55);display:flex;align-items:flex-end;justify-content:center}
 .ajuda-caixa{background:#fff;width:100%;max-width:640px;max-height:88vh;overflow:auto;border-radius:24px 24px 0 0;padding:22px 20px calc(24px + env(safe-area-inset-bottom))}
@@ -336,7 +338,7 @@ body{touch-action:pan-y pinch-zoom;-webkit-overflow-scrolling:touch}
 .ajuda-item.aberto .resp{display:block}
 .ajuda-item .resp ol,.ajuda-item .resp ul{margin:8px 0;padding-left:20px}
 .ajuda-fechar{width:100%;margin-top:16px}
-@media(max-width:760px){.btn-ajuda{bottom:calc(86px + env(safe-area-inset-bottom));right:14px;padding:10px 15px}}
+@media(max-width:760px){.btn-ajuda{top:20px;right:12px;padding:9px 14px;font-size:13px}}
 @media(min-width:761px){.ajuda-fundo{align-items:center}.ajuda-caixa{border-radius:24px}}
 
 /* Bordas douradas da logo JF (pedido de Felipe, 15/12/2026) */
@@ -411,11 +413,11 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .ajuda-caixa{border-radius:30px 30px 0 0}
 .btn-ajuda{background:linear-gradient(120deg,var(--verde),var(--verde2));backdrop-filter:blur(10px)}
 @media(max-width:760px){
- .wrap{padding:16px 13px 122px}
+ .wrap{padding:16px 13px calc(158px + env(safe-area-inset-bottom))}
  .topo img{height:72px}
  .barra-baixo{left:12px;right:12px;bottom:calc(10px + env(safe-area-inset-bottom));border:1.5px solid var(--borda-dourada-suave);border-radius:26px;padding:7px 6px;background:color-mix(in srgb,var(--barra-fundo,#fff) 88%,transparent);backdrop-filter:blur(18px) saturate(1.3);-webkit-backdrop-filter:blur(18px) saturate(1.3);box-shadow:var(--anel-dourado),0 18px 40px rgba(18,63,46,.20)}
  .barra-baixo button{border-radius:19px;padding:6px 1px}
- .btn-ajuda{bottom:calc(96px + env(safe-area-inset-bottom))}
+ .btn-ajuda{top:20px}
 }
 @media(min-width:761px){
  .wrap{max-width:760px;padding-top:28px}
@@ -694,7 +696,9 @@ const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const modalidadeTexto=m=>m==='Aula individual'?'Individual':(m||'');
 const soDig=s=>String(s||'').replace(/\D/g,'');
-const waLink=(tel,msg)=>'https://wa.me/55'+soDig(tel)+'?text='+encodeURIComponent(msg);
+const waNumero=tel=>{let d=soDig(tel);if(d.length>=12&&d.startsWith('55'))d=d.slice(2);return d};
+const waValido=tel=>{const d=waNumero(tel);return d.length===10||d.length===11};
+const waLink=(tel,msg)=>'https://wa.me/55'+waNumero(tel)+'?text='+encodeURIComponent(msg);
 const fmtData=d=>{if(!d)return'';const[a,m,dd]=d.split('-');return dd+'/'+m+'/'+a};
 const hojeStr=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function mascaraCpf(v){v=soDig(v).slice(0,11);return v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2')}
@@ -840,7 +844,7 @@ async function concluir(){
 }
 
 /* ---------- Painel da Joice ---------- */
-let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,configJoice={nome_profissional:'Joice Ferreira Silva',cidade:'Divinópolis – MG',logo:'',timbrado_relatorio:'',rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true,whatsapp_profissional:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
+let pacientes=[],agenda=[],bloqueios=[],finLanc=[],finAuto=[],finReceber=0,finVencido=0,finReceberQtd=0,finSemValorQtd=0,configJoice={nome_profissional:'Joice Ferreira Silva',cidade:'Divinópolis – MG',logo:'',timbrado_relatorio:'',rubrica:'',crefito:'',mensagem_cobranca:'',mensagem_lembrete:'',mensagem_aniversario:'',cor_principal:'',cor_destaque:'',cor_barra:'',cor_fundo:'',cor_borda:'',bordas_ativas:true,whatsapp_profissional:''},aba='pacientes',diaSel=hojeStr(),mesRef=new Date(),modoCal='semana';
 function nomeProf(){return (configJoice.nome_profissional||'Joice Ferreira Silva').trim()}
 function nomeCurtoProf(){return nomeProf().split(/\s+/).slice(0,2).join(' ')}
 function primeiroNomeProf(){return nomeProf().split(/\s+/)[0]}
@@ -931,9 +935,9 @@ const AJUDA=[
 ['Selecionar o plano','<p>Dentro da ficha, na caixa <b>Plano do paciente</b> (ou <b>Plano da paciente</b>, conforme o sexo cadastrado; sem sexo, só <b>Plano</b>), são 2 etapas:</p><ol><li><b>Etapa 1 — o plano:</b> Mensal, Trimestral ou Semestral.</li><li><b>Etapa 2 — a modalidade:</b> Individual, Dupla, Trio, Quatro ou Cinco (os cinco botões ficam lado a lado, com o nome inteiro aparecendo).</li><li>Confira o <b>valor</b>, o <b>dia do vencimento</b> e se o pagamento é <b>Pix ou Dinheiro</b>.</li><li>Toque em <b>Salvar plano</b> para só guardar, ou em <b>Enviar plano no WhatsApp</b> para salvar e já mandar a confirmação, com plano, modalidade, valor, dias, horário e vencimento.</li></ol>'],
 ['Dias da semana e horário das aulas','<ol><li>Na caixa do plano, toque nos <b>dias da semana</b> em que ela faz aula.</li><li>Em cada dia marcado abre uma caixinha para o <b>horário daquele dia</b> — pode ser horário diferente em cada dia.</li><li>Confira a <b>data de início</b> e salve.</li><li>O sistema marca as aulas de <b>todo o período do plano</b> de uma vez: 1 mês no Mensal, 3 no Trimestral e 6 no Semestral.</li></ol><p>Se algum horário já estiver cheio ou o dia estiver bloqueado, aquela aula é pulada e o sistema avisa quais foram.</p>'],
 ['Agenda: Dia, Semana e Mês','<ul><li><b>Dia:</b> a grade hora a hora, das 05h às 21h, igual à agenda do celular. Toque num <b>horário livre</b> para agendar nele, e toque num <b>bloco</b> para editar aquele atendimento.</li><li><b>Semana:</b> os 7 dias da semana; toque num dia para ver os atendimentos dele.</li><li><b>Mês:</b> o calendário do mês inteiro; dia com atendimento tem uma marquinha embaixo.</li></ul><p>Use as setinhas para andar para frente e para trás. Abaixo da grade fica a lista do dia, onde você só marca <b>falta</b> quando a paciente não vier e confirma pelo WhatsApp. Se não marcar falta, o atendimento que já passou conta como presença sozinho.</p>'],
-['Cores da agenda por modalidade','<ul><li><b>Verde-azulado:</b> Individual, só ela naquele horário.</li><li><b>Roxo:</b> Dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> Trio, até 3 pacientes no horário.</li><li><b>Âmbar:</b> Quatro, até 4 pacientes no horário.</li><li><b>Azul:</b> Cinco, até 5 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda, bem pequena e discreta, só com um pontinho colorido de cada modalidade, para não estragar o layout do cartão. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
+['Cores da agenda por modalidade','<ul><li><b>Verde-azulado:</b> Individual, só uma pessoa naquele horário.</li><li><b>Roxo:</b> Dupla, até 2 pacientes no horário.</li><li><b>Rosa:</b> Trio, até 3 pacientes no horário.</li><li><b>Âmbar:</b> Quatro, até 4 pacientes no horário.</li><li><b>Azul:</b> Cinco, até 5 pacientes no horário.</li></ul><p>A legenda fica no topo da agenda, bem pequena e discreta, só com um pontinho colorido de cada modalidade, para não estragar o layout do cartão. Assim você bate o olho e já sabe quantas pessoas cabem em cada horário.</p>'],
 ['Trava de capacidade do horário','<p>O sistema não deixa passar do limite:</p><ul><li>Horário com paciente <b>individual não aceita outra</b>.</li><li><b>Dupla</b> aceita até 2, <b>Trio</b> até 3, <b>Quatro</b> até 4 e <b>Cinco</b> até 5; a seguinte é recusada.</li><li>Paciente Individual também não entra em horário já ocupado por outra modalidade.</li></ul><p>Quando recusar, o aviso mostra <b>quem já está naquele horário</b>. Vale no agendamento manual, na remarcação e nas aulas automáticas do plano.</p>'],
-['Cobrar uma paciente','<ol><li>Na lista, paciente <b>pendente ou vencida</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome dela, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quando ela pagar, abra a paciente e marque como <b>paga</b>: o valor entra sozinho nas Finanças.</p>'],
+['Cobrar uma paciente','<ol><li>Na lista, quem está <b>pendente ou com vencimento passado</b> mostra o ícone <b>Cobrar</b> ao lado do selo.</li><li>Toque nele: abre o WhatsApp com a mensagem pronta, já com o nome, o valor e o vencimento.</li><li>É só enviar.</li></ol><p>Quem ainda não tem <b>valor ou vencimento</b> combinados aparece com o selo <b>Sem plano</b>: não é dívida, é cadastro para completar no bloco <b>Plano</b> da ficha — por isso não mostra Cobrar nem conta nos pendentes. Quem não assinou aparece com o selo <b>Sem contrato</b> na lista. Quando o pagamento cair, abra a ficha e toque em <b>Marcar pagamento</b>: o valor entra sozinho nas Finanças.</p>'],
 ['Lembrete 3 dias antes do vencimento','<p>Quando faltam <b>3 dias ou menos</b> para vencer, aparece o selo amarelo <b>🔔 Vence em 3 dias</b> (ou amanhã, ou hoje) e um aviso no topo da lista.</p><ol><li>Toque no ícone <b>Lembrar</b> ao lado do Cobrar, ou abra a paciente e toque em <b>Enviar lembrete do vencimento</b>.</li><li>Abre o WhatsApp com um lembrete educado, sem tom de cobrança, dizendo que se já pagou é para desconsiderar.</li></ol><p>Vale também para quem está paga, porque é o próximo vencimento dela.</p>'],
 ['Aniversário da paciente: aviso 7 dias antes','<p>Usando a <b>data de nascimento</b> do cadastro, o sistema avisa <b>uma semana antes</b>: aparece o selo rosa <b>🎂 Aniversário</b> na lista e um aviso no topo com a data e quantos dias faltam.</p><ol><li>Toque no ícone <b>Parabéns</b> ao lado do nome, ou abra a paciente e toque em <b>Enviar parabéns no WhatsApp</b>.</li><li>Abre o WhatsApp com a mensagem de parabéns pronta.</li></ol><p>Quer escrever do seu jeito? Nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, tem o campo da <b>mensagem de aniversário</b>, com <b>{nome}</b> trocado sozinho para cada paciente.</p>'],
 ['Vencimento por dia do mês','<p>Você escolhe só o <b>dia</b> (de 1 a 31), por exemplo dia 10. O sistema calcula a data sozinho:</p><ul><li><b>Mensal:</b> vence todo mês nesse dia.</li><li><b>Trimestral:</b> a cada 3 meses, nesse dia.</li><li><b>Semestral:</b> a cada 6 meses, nesse dia.</li></ul><p>Quando o dia chega, quem estava <b>paga volta para pendente</b> sozinha, com um novo valor a receber. O pagamento anterior continua guardado nas Finanças.</p>'],
@@ -942,7 +946,7 @@ const AJUDA=[
 ['Relatório fisioterapêutico','<ol><li>Abra a guia <b>Relatório</b>.</li><li>Escolha a <b>paciente</b>, escreva a <b>finalidade do relatório</b> e o <b>texto</b> completo.</li><li>Confira a <b>cidade</b> (já vem a cidade dos seus Ajustes, mas você pode trocar) e a <b>data</b>.</li><li>Toque em <b>Salvar relatório</b> para guardar no histórico, ou em <b>Salvar em PDF para imprimir</b>: o PDF sai exatamente no seu papel timbrado, com paciente, finalidade, texto, cidade, data e CREFITO preenchidos — e a linha de assinatura em branco, para você <b>assinar manualmente</b> depois de imprimir. Dá para baixar o PDF mesmo sem salvar o relatório.</li><li>No <b>histórico</b>, cada relatório salvo pode ser <b>editado</b>, baixado em <b>PDF</b> de novo ou <b>apagado</b>.</li></ol>'],
 ['Área do paciente: login próprio','<p>Cada paciente pode ter o <b>login próprio</b> em <b>joiceferreirafisio.com.br/paciente</b>, entrando com o <b>CPF e uma senha</b>. Lá dentro vê só os próprios dados, no <b>mesmo visual do seu painel</b>, em versão mais leve e delicada — fontes menores, pesos suaves, cores, logo no topo, cartões e botões (as cores que você escolher nos <b>Ajustes</b> valem lá também) —, em 5 abas na <b>barra de tarefas flutuante</b> de baixo, igual à do seu painel, com todos os ícones em linha, e a guia em que ela está marcada com uma <b>linha sublinhada</b> (<b>Início, Agenda, Evolução, Em casa e Plano</b>): próxima aula em destaque num <b>cartão compacto com foto padrão suave de Pilates no topo</b> e o horário em destaque (profissional, modalidade e duração em pílulas claras, a situação logo abaixo e os botões Confirmar presença e Não vou poder ir lado a lado), com a duração de <b>50 minutos + 10 de tolerância</b> de atraso, como está no contrato (pode <b>confirmar presença</b> ou <b>avisar falta</b>), agenda do mês com faltas e reposições, o cartão <b>Aulas por mês</b> (este mês e o mês que vem, com a quebra por dia da semana, para ela entender por que um mês tem mais aulas que o outro) e a lista das aulas do mês que vem, e, <b>dentro da própria lista de aulas</b>, o aviso <b>Precisa faltar ou repor uma aula?</b>, com os botões <b>Avisar que vou faltar</b> e <b>Pedir reposição</b>, gráfico da dor, fotos posturais para comparar arrastando, exercícios para casa com <b>vídeo para assistir</b> (anexado ou do <b>YouTube</b>, embutido na própria página), observação de como fazer e botão para marcar como feito, plano, valor e vencimento, histórico de pagamentos e o contrato em PDF. Tocando na <b>foto de perfil</b> no topo da área dela, ela adiciona ou troca a foto — a mesma foto aparece aqui na <b>lista de pacientes</b> e na <b>ficha</b> dela, onde você também pode trocar ou remover.</p><ol><li>Toque no nome na lista para abrir.</li><li>Toque no botão <b>Área do Paciente</b> (ou <b>Área da Paciente</b>, conforme o sexo cadastrado; sem sexo, só <b>Área</b>), na nuvem de guias da ficha, e depois em <b>Criar login</b>. O sistema gera uma <b>senha inicial de 6 números</b> e já abre o WhatsApp com a mensagem pronta para enviar, com o link da área em linha própria, o CPF e a senha.</li><li>Para cortar o acesso, toque em <b>Desativar por falta de pagamento</b> ou <b>Desativar: contrato encerrado</b>. Cai fora na hora e, ao tentar entrar, vê o motivo.</li><li>Para voltar, toque em <b>Reativar acesso</b>: entra com a mesma senha, sem perder nada.</li><li>Se esquecer a senha, toque em <b>Gerar nova senha</b> e envie a nova pelo WhatsApp.</li></ol><p>É preciso o <b>CPF válido</b> cadastrado, porque o CPF é o usuário. A ficha da paciente abre como um perfil limpo: foto redonda com uma camerazinha para trocar, nome e situação ao lado, e os dados em linhas simples, sem caixas. As guias da ficha ficam em botões dois a dois, lado a lado e preenchendo a largura, como uma nuvem, cada um com seu ícone e nome, para ela ficar curta: <b>Dados pessoais</b>, <b>Contrato e plano</b>, <b>Plano do paciente/da paciente</b> e <b>Sessões e faltas</b> (quando houver), <b>Área do Paciente/da Paciente</b> e <b>Ações</b> — os nomes concordam com o sexo cadastrado (masculino vê <b>Plano do paciente</b> e <b>Área do Paciente</b>); sem sexo preenchido, ficam só <b>Plano</b> e <b>Área</b>. Toque num botão para abrir o conteúdo embaixo da nuvem (o botão fica verde), toque de novo para esconder. Para tirar a foto, toque no <b>Remover</b> discreto abaixo do nome. No bloco <b>Ações</b>, cada ação é uma linha compacta com ícone à esquerda e setinha à direita — toque na linha para fazer a ação. A senha fica guardada só como código embaralhado no servidor: ninguém consegue ver a senha depois de criada, só gerar outra. Se a área abrir em <b>tela em branco</b> no celular, é o navegador segurando a versão antiga: feche a aba e abra de novo o endereço <b>joiceferreirafisio.com.br/paciente</b> — a página não fica guardada em cache e sempre carrega a versão mais nova.</p>'],
 ['Compartilhar a evolução com a paciente','<ol><li>Dentro da Evolução, toque em <b>Compartilhar</b>.</li><li>Escolha a validade do link: 7, 30 ou 90 dias. O link só aparece na hora em que é gerado; copie ou envie na hora.</li><li>A paciente vê as sessões marcadas como visíveis e só as fotos que você marcou para compartilhar na Evolução.</li><li>Envie o link pelo WhatsApp ou copie.</li></ol><p>Ela vê só a evolução dela, com o gráfico. Se quiser cortar o acesso, toque em <b>Revogar</b> e o link para de abrir na hora.</p>'],
-['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b>: ela já abre em <b>Todas as pacientes</b>, com os totais e o <b>gráfico geral do mês</b> (previstas, realizadas, faltas e reposições de todo mundo, com a frequência geral). Para ver uma só, escolha a <b>paciente</b> no seletor; o <b>período</b> (mês) vale para as duas visões.</li><li>Logo abaixo, <b>Aulas por mês</b> mostra quantas aulas tem <b>este mês</b> e <b>o mês que vem</b>, com a quebra por dia da semana (ex.: 5 segundas e 4 quartas). É assim que se explica a diferença: mês em que os dias de aula caem <b>5 vezes</b> tem mais aulas que mês em que caem <b>4</b> — a mensalidade cobre as aulas dos dias marcados naquele mês, não um número fixo. A contagem é das aulas <b>já marcadas</b> na agenda; se o mês que vem ainda não foi marcado, ele aparece zerado até as aulas entrarem. A paciente vê o mesmo resumo na <b>Área da Paciente</b>, guia <b>Agenda</b>, com a lista das aulas do mês que vem.</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda (na visão <b>Todas</b>, escolha também de qual paciente é a ocorrência): <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b> (na visão de uma paciente), escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
+['Controle de Aulas: frequência, faltas e reposições','<ol><li>Abra a guia <b>Aulas</b>: ela já abre em <b>Todo mundo</b>, com os totais e o <b>gráfico geral do mês</b> (previstas, realizadas, faltas e reposições de todo mundo, com a frequência geral). Para ver uma só, escolha a <b>paciente</b> no seletor; o <b>período</b> (mês) vale para as duas visões.</li><li>Logo abaixo, <b>Aulas por mês</b> mostra quantas aulas tem <b>este mês</b> e <b>o mês que vem</b>, com a quebra por dia da semana (ex.: 5 segundas e 4 quartas). É assim que se explica a diferença: mês em que os dias de aula caem <b>5 vezes</b> tem mais aulas que mês em que caem <b>4</b> — a mensalidade cobre as aulas dos dias marcados naquele mês, não um número fixo. A contagem é das aulas <b>marcadas na agenda e das ocorrências registradas</b> aqui; se o mês que vem ainda não foi marcado, ele aparece zerado até as aulas entrarem. A paciente vê o mesmo resumo na <b>Área da Paciente</b>, guia <b>Agenda</b>, com a lista das aulas do mês que vem.</li><li>Os cartões mostram <b>aulas previstas, realizadas, faltas, reposições pendentes e realizadas</b>, contados das aulas reais da sua <b>Agenda</b> mais as ocorrências registradas aqui.</li><li>Aula que já passou e não foi marcada como falta conta como <b>presença</b> sozinha. Na tabela, os botõezinhos de cada aula da agenda marcam <b>falta</b>, <b>justificada</b> e <b>direito à reposição</b>.</li><li>Toque em <b>+ Registrar Ocorrência</b> para lançar o que não está na agenda (na visão <b>Todo mundo</b>, escolha também de qual paciente é a ocorrência): <b>falta justificada ou sem justificativa, aviso de viagem, reposição realizada</b> ou presença, com justificativa e direito à reposição. Ocorrência registrada aqui pode ser <b>editada ou apagada</b>.</li><li>Em <b>Saldo de Reposições</b>, o saldo é o direito gerado menos as reposições já realizadas. Em <b>Observações</b> (na visão de uma paciente), escreva o que quiser sobre frequência, viagem ou reposições daquele mês e toque em <b>Salvar observações</b>.</li></ol>'],
 ['Faltas','<p>Dentro da paciente fica o controle: total de sessões, presenças, faltas e a taxa de presença.</p><ul><li>Você <b>não precisa marcar presença</b>: atendimento que já passou e não foi marcado como falta conta como presença sozinho.</li><li>Se ela não vier, toque em <b>Falta</b> no cartão do atendimento, na Agenda. Tocando de novo, a falta é desmarcada e volta a contar como presença.</li><li>Em cada falta você marca se foi <b>justificada</b> e se terá <b>reposição</b>.</li><li>Se ela faltar <b>2 vezes seguidas</b>, aparece um aviso no topo da lista, com botão de WhatsApp para chamar ela.</li></ul>'],
 ['Bloquear dias de folga, feriado ou férias','<ol><li>Na Agenda, toque em <b>Bloquear dia / período (folga)</b>.</li><li>Escolha o início, o fim e o motivo.</li><li>Os dias bloqueados ficam em vermelho e <b>nenhuma aula nova entra neles</b>.</li></ol><p>Se já houver paciente marcada nesses dias, o sistema lista quem foi afetada e sugere <b>horários livres próximos</b>: toque num deles para remarcar e já mandar a mensagem pronta para ela.</p>'],
 ['Finanças','<p>Na guia <b>Finanças</b> você vê <b>Entradas, Saídas, Saldo e A receber</b>, com o vencido destacado.</p><ul><li>Veja <b>por mês, por ano ou por um período</b> que você escolher.</li><li>Paciente marcada como <b>paga entra sozinha</b> nas entradas; se voltar para pendente, sai e volta para o a receber.</li><li>Para o resto, toque em <b>+ Lançamento</b>: entrada (sessão avulsa, pacote, outro) ou saída (aluguel, material, transporte, outro).</li><li>No ano, o gráfico mostra mês a mês o que entrou e o que saiu.</li></ul>'],
@@ -992,7 +996,7 @@ async function entrar(){
 async function carregar(){
  const[a,b,c,f,g]=await Promise.all([api('/api/joice/pacientes'),api('/api/joice/agenda'),api('/api/joice/bloqueios'),api('/api/joice/financeiro'),api('/api/joice/configuracoes')]);
  pacientes=a.pacientes;agenda=b.agenda;bloqueios=c.bloqueios;configJoice=g;aplicarIdentidade();aplicarCoresSalvas();
- finLanc=f.lancamentos;finAuto=f.automaticas;finReceber=f.a_receber_centavos;finVencido=f.vencido_centavos;
+ finLanc=f.lancamentos;finAuto=f.automaticas;finReceber=f.a_receber_centavos;finVencido=f.vencido_centavos;finReceberQtd=f.a_receber_qtd||0;finSemValorQtd=f.pendentes_sem_valor_qtd||0;
 }
 async function telaPainel(){app.style.maxWidth='880px';
  app.innerHTML='<section class="card"><p>Carregando...</p></section>';
@@ -1004,8 +1008,15 @@ function abasHtml(){atualizarBarraBaixo(true);
  return `<div class="abas">${[['pacientes','Pacientes'],['agenda','Agenda'],['aulas','Aulas'],['avaliacao','Avaliação'],['relatorio','Relatório'],['financas','Finanças'],['config','Ajustes']].map(([k,l])=>`<button class="${aba===k?'on':''}" onclick="aba='${k}';telaPainel()">${l}</button>`).join('')}</div>`;
 }
 function topoInterno(rotulo,acao){requestAnimationFrame(()=>window.scrollTo(0,0));return abasHtml()+`<button class="voltar" onclick="${acao}">‹ ${rotulo}</button>`}
-function estadoPag(p){if(p.pago)return['Pago','pago'];if(!p.vencimento)return['Pendente',''];
- if(p.vencimento<hojeStr())return['Vencido','vencido'];if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
+/* Cobravel = pendente com valor e vencimento combinados. Sem valor ou
+   sem vencimento e pendencia de cadastro ("Sem plano"), nao divida:
+   nao mostra Cobrar, nao conta em Pendentes nem no a receber. */
+function cobravel(p){return !p.pago&&parseValorBR(p.valor)>0&&!!p.vencimento}
+function estadoPag(p){const fem=p.sexo==='Feminino';
+ if(p.pago)return[fem?'Paga':'Pago','pago'];
+ if(!cobravel(p))return['Sem plano',''];
+ if(p.vencimento<hojeStr())return[fem?'Vencida':'Vencido','vencido'];
+ if(p.vencimento===hojeStr())return['Vence hoje','hoje'];
  return['Pendente','']}
 function desenharPainel(){atualizarBarraBaixo(true);
  const vencidas=pacientes.filter(p=>estadoPag(p)[1]==='vencido');
@@ -1024,14 +1035,14 @@ function desenharPainel(){atualizarBarraBaixo(true);
  <div class="totais">
   <div><b>${pacientes.length}</b><span>Pacientes</span></div>
   <div><b>${pacientes.filter(p=>p.contrato).length}</b><span>Contratos</span></div>
-  <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Pagos</span></div>
-  <div><b>${pacientes.filter(p=>!p.pago).length}</b><span>Pendentes</span></div></div>
+  <div><b>${pacientes.filter(p=>p.pago).length}</b><span>Em dia</span></div>
+  <div><b>${pacientes.filter(cobravel).length}</b><span>Pendentes</span></div></div>
  ${vencidas.length?`<div class="aviso">${vencidas.length} cobrança(s) vencida(s) aguardando.</div>`:''}
  ${aniversariantes.length?`<div class="aviso">🎂 Aniversário chegando: ${aniversariantes.map(p=>esc(p.nome.split(' ')[0])+' — '+fmtDiaMes(proximoAniversario(p))+' ('+textoAniversario(p).toLowerCase()+')').join(', ')}. Toque em Parabéns para enviar no WhatsApp.</div>`:''}
  ${vencendo.length?`<div class="aviso">🔔 ${vencendo.length} paciente(s) vencendo em até 3 dias: ${vencendo.map(p=>esc(p.nome.split(' ')[0])+' ('+textoDiasVencer(p).toLowerCase()+')').join(', ')}. Toque em Lembrar para enviar o lembrete.</div>`:''}
  ${avisoFaltasSeguidas()}
  <div class="linha"><input id="busca" placeholder="Buscar por nome..." oninput="filtrar()">
- <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Pagas</option><option value="pendente">Pendentes</option></select></div>
+ <select id="filtro" onchange="filtrar()"><option value="">Todas</option><option value="pago">Em dia</option><option value="pendente">Pendentes</option><option value="sem-plano">Sem plano</option></select></div>
  <button class="btn" onclick="formPaciente()">+ Adicionar paciente</button>
  <div id="lista">${ordenadas.map(cartaoPaciente).join('')||'<p style="text-align:center;color:#5a7264">Nenhuma paciente ainda. Envie o link do cadastro para a primeira.</p>'}</div>
 `
@@ -1101,13 +1112,21 @@ async function abrirPaciente(id){
   }catch(e){alvo.textContent='—'}
  }
 }
-function filtrar(){const q=$('#busca').value.toLowerCase(),f=$('#filtro').value;
- const lista=pacientes.filter(p=>p.nome.toLowerCase().includes(q)&&(!f||(f==='pago'?p.pago:!p.pago)));
+function filtrar(){const semAcento=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ const q=semAcento($('#busca').value),f=$('#filtro').value;
+ const lista=[...pacientes].sort((a,b)=>(estadoPag(b)[1]==='vencido')-(estadoPag(a)[1]==='vencido')||b.criado_em-a.criado_em)
+  .filter(p=>semAcento(p.nome).includes(q)&&(!f||(f==='pago'?p.pago:f==='pendente'?cobravel(p):!p.pago&&!cobravel(p))));
  $('#lista').innerHTML=lista.map(cartaoPaciente).join('')||'<p style="text-align:center">Nada encontrado.</p>'}
 /* Mensagem de cobrança: personalizada nos Ajustes ou a padrão do sistema.
    Marcadores trocados sozinhos: {nome} {valor} {vencimento} {plano} */
 function aplicarMarcadores(texto,p){
- return texto
+ /* Mensagem personalizada com nome fixo (ex.: "Ola, Fernanda!") nao pode
+    chamar todo mundo pelo mesmo nome: nome conhecido de outra paciente
+    e trocado pelo primeiro nome de quem vai receber. */
+ let txt=texto;const primeiro=(p.nome||'').split(' ')[0];
+ for(const outra of pacientes){const nome=(outra.nome||'').split(' ')[0];
+  if(nome&&nome!==primeiro)txt=txt.replace(new RegExp('\\b'+nome.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'\\b','g'),primeiro)}
+ return txt
   .replaceAll('{nome}',(p.nome||'').split(' ')[0])
   .replaceAll('{valor}',p.valor?'R$ '+p.valor:'')
   .replaceAll('{vencimento}',p.vencimento?fmtData(p.vencimento):'')
@@ -1118,8 +1137,9 @@ function msgPadraoCobranca(p){
  return `Olá, ${p.nome.split(' ')[0]}! Aqui é a ${nomeCurtoProf()}, da fisioterapia. Passando para lembrar do vencimento${p.valor?' de R$ '+p.valor:''}${p.vencimento?' em '+fmtData(p.vencimento):''}. Qualquer dúvida, estou à disposição. 🌻`;
 }
 function msgCobranca(p){
+ if(!cobravel(p))return 'Olá, '+(p.nome||'').split(' ')[0]+'! Aqui é a '+nomeCurtoProf()+', da fisioterapia. 🌻';
  const personalizada=(configJoice.mensagem_cobranca||'').trim();
- if(personalizada&&!p.pago)return aplicarMarcadores(personalizada,p);
+ if(personalizada)return aplicarMarcadores(personalizada,p);
  return msgPadraoCobranca(p);
 }
 /* Lembrete de vencimento: janela de 3 dias antes (3, 2, 1 e hoje),
@@ -1213,10 +1233,10 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);const g=generoPaciente(p)
   <div class="avatar">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(p.nome.split(/\s+/).slice(0,2).map(x=>x[0]).join('').toUpperCase())}</div>
   <div style="flex:1"><b>${esc(p.nome)}</b>
   <button type="button" class="evo-mini" title="Evolução" aria-label="Evolução de ${esc(p.nome)}" onclick="event.stopPropagation();telaEvolucao(${p.id})"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="6" fill="#e7f1e8"/><path d="M5 16.5 9 11l3.2 3L17.5 7" fill="none" stroke="#14665f" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="9" cy="11" r="1.7" fill="#b98a3e"/><circle cx="17.5" cy="7" r="1.7" fill="#b98a3e"/></svg><span>Evolução</span></button></div>
-  <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}${aniversario?`<span class="selo aniversario">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}</span>`:''}</span>
-  ${aniversario&&p.whatsapp?`<a class="aniversario-mini" target="_blank" title="Enviar parabéns no WhatsApp" aria-label="Enviar parabéns para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgAniversario(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#db2777"/><path fill="#fff" d="M16 6.2c.9 1 1.4 1.7 1.4 2.5 0 .9-.6 1.5-1.4 1.5s-1.4-.6-1.4-1.5c0-.8.5-1.5 1.4-2.5zm-1 5h2v3h-2zm-7.5 3.2c1.2 0 1.6.8 2.8.8s1.6-.8 2.8-.8 1.6.8 2.9.8 1.6-.8 2.8-.8 1.6.8 2.7.8v6.1a2.2 2.2 0 0 1-2.2 2.2H9.7a2.2 2.2 0 0 1-2.2-2.2z"/></svg><span>Parabéns</span></a>`:''}
-  ${lembrar&&p.whatsapp?`<a class="lembrete-mini" target="_blank" title="Enviar lembrete do vencimento" aria-label="Enviar lembrete do vencimento para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgLembrete(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5b921"/><path fill="#fff" d="M16 7a6.5 6.5 0 0 0-6.5 6.5c0 4.5-1.8 6-1.8 6h16.6s-1.8-1.5-1.8-6A6.5 6.5 0 0 0 16 7zm0 16.8a2.6 2.6 0 0 0 2.6-2.6H13.4A2.6 2.6 0 0 0 16 23.8z"/></svg><span>Lembrar</span></a>`:''}
-  ${!p.pago&&p.whatsapp?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
+  <span class="selos"><span class="selo ${cls}">${txt}${cls==='vencido'&&dias>0?' · '+dias+'d':''}</span>${p.contrato?'':'<span class="selo hoje">Sem contrato</span>'}${lembrar?`<span class="selo lembrete">🔔 ${textoDiasVencer(p)}</span>`:''}${aniversario?`<span class="selo aniversario">🎂 ${textoAniversario(p)} · ${fmtDiaMes(proximoAniversario(p))}</span>`:''}</span>
+  ${aniversario&&waValido(p.whatsapp)?`<a class="aniversario-mini" target="_blank" title="Enviar parabéns no WhatsApp" aria-label="Enviar parabéns para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgAniversario(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#db2777"/><path fill="#fff" d="M16 6.2c.9 1 1.4 1.7 1.4 2.5 0 .9-.6 1.5-1.4 1.5s-1.4-.6-1.4-1.5c0-.8.5-1.5 1.4-2.5zm-1 5h2v3h-2zm-7.5 3.2c1.2 0 1.6.8 2.8.8s1.6-.8 2.8-.8 1.6.8 2.9.8 1.6-.8 2.8-.8 1.6.8 2.7.8v6.1a2.2 2.2 0 0 1-2.2 2.2H9.7a2.2 2.2 0 0 1-2.2-2.2z"/></svg><span>Parabéns</span></a>`:''}
+  ${lembrar&&waValido(p.whatsapp)?`<a class="lembrete-mini" target="_blank" title="Enviar lembrete do vencimento" aria-label="Enviar lembrete do vencimento para ${esc(p.nome)}" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msgLembrete(p))}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#f5b921"/><path fill="#fff" d="M16 7a6.5 6.5 0 0 0-6.5 6.5c0 4.5-1.8 6-1.8 6h16.6s-1.8-1.5-1.8-6A6.5 6.5 0 0 0 16 7zm0 16.8a2.6 2.6 0 0 0 2.6-2.6H13.4A2.6 2.6 0 0 0 16 23.8z"/></svg><span>Lembrar</span></a>`:''}
+  ${cobravel(p)&&waValido(p.whatsapp)?`<a class="cobrar-mini" target="_blank" title="Cobrar no WhatsApp" aria-label="Cobrar ${esc(p.nome)} no WhatsApp" onclick="event.stopPropagation()" href="${waLink(p.whatsapp,msg)}"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="16" fill="#25d366"/><path fill="#fff" d="M16.1 6.5c-5.2 0-9.4 4.2-9.4 9.4 0 1.7.4 3.3 1.3 4.7L6.6 25.5l5-1.3c1.4.7 2.9 1.1 4.5 1.1 5.2 0 9.4-4.2 9.4-9.4s-4.2-9.4-9.4-9.4zm4.6 13.3c-.2.6-1.2 1.1-1.7 1.2-.4.1-1 .1-1.6-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4-.1-.2-1.1-1.4-1.1-2.7s.7-1.9.9-2.2c.2-.2.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.9 2.1c.1.2.1.4 0 .6l-.4.6-.4.5c-.1.2-.3.4-.1.7.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.4 2.4 1.5.3.1.5.1.7-.1l1-1.2c.2-.3.4-.2.7-.1l2.1 1c.3.2.5.3.6.4 0 .2 0 .7-.2 1.3z"/></svg><span>Cobrar</span></a>`:''}</div>
  <div class="detalhe oculto" id="det-${p.id}">
   <div class="ficha-topo">
    <div class="ficha-foto-wrap">
@@ -1265,14 +1285,14 @@ function cartaoPaciente(p){const[txt,cls]=estadoPag(p);const g=generoPaciente(p)
   ${faltasHtml?'<div class="ficha-bloco oculto" id="sessoes-faltas-'+p.id+'">'+faltasHtml+'</div>':''}
   <div class="ficha-bloco oculto" id="area-paciente-bloco-${p.id}"><div id="acesso-paciente-${p.id}"></div></div>
   <div class="ficha-bloco oculto" id="acoes-paciente-${p.id}"><div class="acoes-lista">
-   ${p.whatsapp?`<a class="acao-linha destaque" target="_blank" href="${waLink(p.whatsapp,msg)}">${linhaAcao('whatsapp',p.pago?'Conversar no WhatsApp':'Cobrar no WhatsApp')}</a>`:''}
-   ${p.whatsapp&&p.vencimento?`<a class="acao-linha" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">${linhaAcao('sino','Enviar lembrete do vencimento')}</a>`:''}
+   ${waValido(p.whatsapp)?`<a class="acao-linha destaque" target="_blank" href="${waLink(p.whatsapp,msg)}">${linhaAcao('whatsapp',cobravel(p)?'Cobrar no WhatsApp':'Conversar no WhatsApp')}</a>`:''}
+   ${waValido(p.whatsapp)&&naJanelaLembrete(p)?`<a class="acao-linha" target="_blank" href="${waLink(p.whatsapp,msgLembrete(p))}">${linhaAcao('sino','Enviar lembrete do vencimento')}</a>`:''}
    ${aniversario&&p.whatsapp?`<a class="acao-linha destaque" target="_blank" href="${waLink(p.whatsapp,msgAniversario(p))}">${linhaAcao('bolo','Enviar parabéns no WhatsApp')}</a>`:''}
    ${p.contrato?`<button type="button" class="acao-linha" onclick="baixarContrato(${p.id})">${linhaAcao('contrato','Baixar contrato em PDF')}</button>`
     :p.whatsapp?`<button type="button" class="acao-linha destaque" onclick="enviarContratoWhats(${p.id})">${linhaAcao('contrato','Enviar contrato para assinar')}</button>`:''}
    <button type="button" class="acao-linha" onclick="telaEvolucao(${p.id})">${linhaAcao('evolucao','Evolução')}</button>
    <button type="button" class="acao-linha" onclick="abrirAvaliacao(${p.id})">${linhaAcao('avaliacao','Avaliação')}</button>
-   <button type="button" class="acao-linha" onclick="marcarPago(${p.id},${p.pago?0:1})">${linhaAcao('pago',p.pago?'Voltar p/ pendente':'Marcar pago')}</button>
+   <button type="button" class="acao-linha" onclick="marcarPago(${p.id},${p.pago?0:1})">${linhaAcao('pago',p.pago?'Voltar p/ pendente':'Marcar pagamento')}</button>
    <button type="button" class="acao-linha" onclick="formPacientePorId(${p.id})">${linhaAcao('editar','Editar')}</button>
    <button type="button" class="acao-linha perigo" onclick="apagarPaciente(${p.id})">${linhaAcao('apagar','Apagar')}</button>
   </div></div></div></div>`}
@@ -1292,7 +1312,21 @@ function opcaoEscolhida(campo,id){
  const b=document.querySelector('#op-'+campo+'-'+id+' button.sel');
  return b?b.dataset.valor:'';
 }
-function htmlPlano(p){const g=generoPaciente(p);
+function diasHorariosDoPlano(p){
+ /* Dias e horarios nao ficam na ficha: sao derivados das aulas da
+    agenda (futuras primeiro; sem futuras, as mais recentes). Reabrir o
+    plano mostra o combinado em vez de tudo desmarcado, e salvar de
+    novo marca as aulas que faltam (ex.: recorrencia que nao entrou). */
+ const linhas=agenda.filter(a=>a.paciente_id===p.id&&a.status!=='cancelado')
+  .sort((a,b)=>(a.data+a.hora).localeCompare(b.data+b.hora));
+ const futuras=linhas.filter(a=>a.data>=hojeStr());
+ const fonte=futuras.length?futuras:linhas.slice(-12);
+ const mapa={};
+ for(const a of fonte){const wd=new Date(a.data+'T12:00:00').getDay();
+  if(wd>=1&&wd<=6&&!(wd in mapa))mapa[wd]=a.hora}
+ return mapa;
+}
+function htmlPlano(p){const g=generoPaciente(p);const diasPlano=diasHorariosDoPlano(p);
  return `<div class="plano-box">
  <div class="passo">Plano</div>
  ${botoesOpcao('plano',p.id,PLANOS,p.plano||'')}
@@ -1306,9 +1340,10 @@ function htmlPlano(p){const g=generoPaciente(p);
  </div>
  <p style="color:#5a7264;font-size:12.5px;margin:7px 0 0;line-height:1.5">${p.vencimento?'Próximo vencimento: <b>'+fmtData(p.vencimento)+'</b>. ':''}Cobra ${p.plano==='Trimestral'?'a cada 3 meses':p.plano==='Semestral'?'a cada 6 meses':'todo mês'}, sempre nesse dia. Quando o dia chegar, ${g.pron?g.pron+' volta':'volta'} para pendente${g.sozinho?' '+g.sozinho:''}.</p>
  <div class="passo">Dias e horário das aulas</div>
- <div class="opcoes dias" id="op-dias-${p.id}">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" data-dia="${d}" data-nome="${n}" onclick="alternarDiaAula(${p.id},this)">${n}</button>`).join('')}</div>
- <div class="horarios-dia" id="horarios-dia-${p.id}"></div>
- <div class="linha"><div><label>Começa em</label><input id="plano-inicio-${p.id}" type="date"></div></div>
+ <div class="opcoes dias" id="op-dias-${p.id}">${[['Seg',1],['Ter',2],['Qua',3],['Qui',4],['Sex',5],['Sáb',6]].map(([n,d])=>`<button type="button" class="${diasPlano[d]?'sel':''}" data-dia="${d}" data-nome="${n}" onclick="alternarDiaAula(${p.id},this)">${n}</button>`).join('')}</div>
+ <div class="horarios-dia" id="horarios-dia-${p.id}">${Object.keys(diasPlano).map(Number).sort((a,b)=>a-b).map(d=>`<div class="hd" id="hd-${p.id}-${d}"><b>${NOMES_DIA[d]}</b><input type="time" id="hora-dia-${p.id}-${d}" value="${esc(diasPlano[d])}"></div>`).join('')}</div>
+ <div class="linha"><div><label>Começa em</label><input id="plano-inicio-${p.id}" type="date" value="${hojeStr()}"></div></div>
+ ${Object.keys(diasPlano).length?'<p style="color:#5a7264;font-size:12.5px;margin:6px 0 0;line-height:1.5">Dias e horários já combinados vêm marcados. Ao salvar, as aulas que faltam entram na agenda.</p>':''}
  <div class="passo">Pagamento</div>
  ${botoesOpcao('forma',p.id,FORMAS,p.forma_pagamento||'Pix')}
  <div class="acoes">
@@ -1367,9 +1402,17 @@ async function salvarPlano(id){
    aviso+=' · '+r.criadas+' aulas marcadas na agenda';
    if(r.conflitos.length)aviso+='. Não marcadas: '+r.conflitos.map(c=>fmtData(c.slice(0,10))+c.slice(10)).join('; ');
   }
+  /* Recarrega para selo, totais e agenda nao ficarem velhos, e reabre
+     a ficha no bloco do plano com o aviso do que foi marcado. */
+  await telaPainel();abrirPaciente(id);
+  const bloco=document.getElementById('plano-paciente-'+id);
+  if(bloco&&bloco.classList.contains('oculto')){
+   const toggles=document.querySelectorAll('#det-'+id+' .ficha-toggle');
+   if(toggles[2])alternarBlocoFicha('plano-paciente-'+id,toggles[2]);}
   const ok=document.getElementById('plano-ok-'+id);
   if(ok){ok.textContent=aviso;ok.style.display='block'}
-  const p=pacientes.find(x=>x.id===id);Object.assign(p,b);
+  const det=document.getElementById('det-'+id);
+  if(det)det.scrollIntoView({block:'start'});
  }catch(e){alert(e.message)}
 }
 async function enviarPlanoWhats(id){
@@ -1506,7 +1549,7 @@ function seloModalidade(a){
 }
 function legendaModalidades(){
  return `<div class="legenda-mod">${Object.entries(CORES_MOD).map(([m,c])=>
-  `<span><i style="background:${c[2]}"></i>${esc(m)}${m==='Individual'?' (só ela)':' (até '+CAPACIDADE_MOD[m]+')'}</span>`).join('')}</div>`;
+  `<span><i style="background:${c[2]}"></i>${esc(m)}${m==='Individual'?' (só uma pessoa)':' (até '+CAPACIDADE_MOD[m]+')'}</span>`).join('')}</div>`;
 }
 function htmlAgenda(){
  const doDia=agenda.filter(a=>a.data===diaSel).sort((a,b)=>a.hora.localeCompare(b.hora));
@@ -1589,8 +1632,11 @@ function gradeDia(doDia){
 }
 function cartaoAgenda(a){
  const msg=`Olá, ${a.nome.split(' ')[0]}! Aqui é a ${nomeCurtoProf()}, da fisioterapia. Confirmando seu atendimento no dia ${fmtData(a.data)} às ${a.hora}. Posso confirmar? 🌻`;
- const txt=a.status==='falta'?'Faltou':a.status==='cancelado'?'Cancelado':'Agendado';
- const statusClasse=a.status==='falta'?'falta':a.status==='cancelado'?'cancelado':'agendado';
+ const passadoStatus=(a.data+' '+a.hora)<(hojeStr()+' '+String(new Date().getHours()).padStart(2,'0')+':'+String(new Date().getMinutes()).padStart(2,'0'));
+ const txt=a.status==='falta'?'Faltou':a.status==='cancelado'?'Cancelado'
+  :passadoStatus?'Realizada':a.status==='confirmado'?'Confirmado':'Agendado';
+ const statusClasse=a.status==='falta'?'falta':a.status==='cancelado'?'cancelado'
+  :passadoStatus||a.status==='confirmado'?'confirmado':'agendado';
  const mod=modalidadeDe(a),cor=(CORES_MOD[mod]||[])[2]||'#b9c9ba';
  const ini=a.hora.split(':').map(Number),fim=new Date(0,0,0,ini[0],(ini[1]||0)+(a.duracao||60));
  const fimTxt=String(fim.getHours()).padStart(2,'0')+':'+String(fim.getMinutes()).padStart(2,'0');
@@ -2271,7 +2317,7 @@ async function abrirAvaliacao(id){
 function htmlAvaliacaoPaciente(){
  const p=avPaciente;if(!p){avTela='lista';return htmlAvaliacao()}
  const hist=[...avLista].reverse();
- return `<button class="voltar" onclick="avTela='lista';avResumo=null;desenharPainel()">‹ Todas as pacientes</button>
+ return `<button class="voltar" onclick="avTela='lista';avResumo=null;desenharPainel()">‹ Voltar à lista</button>
  <section class="card"><h2 style="color:#14532d;margin:4px 0">Avaliação — ${esc(p.nome)}</h2>
  <div style="color:#5a7264;font-size:14px">${idadeDe(p)?idadeDe(p)+' · ':''}${p.nascimento?'Nascimento: '+fmtData(p.nascimento):''}</div>
  ${p.queixa?`<div class="detalhe"><b>Queixa do cadastro:</b> ${esc(p.queixa)}</div>`:''}
@@ -2861,8 +2907,8 @@ function htmlFinancas(){
  const entradas=movs.filter(m=>m.tipo==='entrada').reduce((s,m)=>s+m.valor_centavos,0);
  const saidas=movs.filter(m=>m.tipo==='saida').reduce((s,m)=>s+m.valor_centavos,0);
  const nomesMes=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
- const rotulo=finModo==='mes'?nomesMes[+finMes.slice(5)-1]+' de '+finMes.slice(0,4)
-  :finModo==='ano'?'Ano de '+finAno:fmtData(finIni)+' a '+fmtData(finFim);
+ const rotulo=finModo==='mes'?(nomesMes[+finMes.slice(5)-1]?nomesMes[+finMes.slice(5)-1]+' de '+finMes.slice(0,4):'mês não escolhido')
+  :finModo==='ano'?'Ano de '+finAno:(finIni&&finFim?fmtData(finIni)+' a '+fmtData(finFim):'período não escolhido');
  return `
  <div class="fin-modos">
   <button class="${finModo==='mes'?'on':''}" onclick="finModo='mes';desenharPainel()">Por mês</button>
@@ -2875,23 +2921,23 @@ function htmlFinancas(){
   <input type="date" value="${finFim}" onchange="finFim=this.value;desenharPainel()"></div>`:''}
  <div class="fin-resumo">
   <div class="entrada"><span>Entradas · ${esc(rotulo)}</span><b>${fmtReais(entradas)}</b>
-   <small>inclui pacientes pagas</small></div>
+   <small>inclui pagamentos marcados</small></div>
   <div class="saida"><span>Saídas · ${esc(rotulo)}</span><b>${fmtReais(saidas)}</b></div>
   <div><span>Saldo do período</span><b style="color:${entradas-saidas<0?'#b91c1c':'var(--verde)'}">${fmtReais(entradas-saidas)}</b></div>
-  <div><span>A receber</span><b>${fmtReais(finReceber)}</b>
-   <small>${finVencido?fmtReais(finVencido)+' vencido':'nada vencido'}</small></div>
+  <div><span>A receber (hoje)</span><b>${fmtReais(finReceber)}</b>
+   <small>${finReceberQtd?finReceberQtd+(finReceberQtd===1?' pendência':' pendências')+' · ':''}${finVencido?fmtReais(finVencido)+' vencido':'nada vencido'}${finSemValorQtd?' · '+finSemValorQtd+' sem valor/vencimento (fora da soma)':''}</small></div>
  </div>
  <button class="btn" style="margin-top:0" onclick="formLancamento()">+ Lançar entrada ou saída</button>
  ${finModo==='ano'?htmlGraficoAno():''}
  <h3 style="color:var(--verde);margin:20px 0 4px">Movimentos — ${esc(rotulo)}</h3>
  ${movs.map(m=>`<div class="fin-mov">
    <div style="flex:1"><b>${esc(m.descricao||m.categoria)}</b><br>
-   <small style="color:var(--suave)">${fmtData(m.data)} · ${esc(m.categoria)}${m.automatico?' · paciente paga':''}</small></div>
+   <small style="color:var(--suave)">${fmtData(m.data)} · ${esc(m.categoria)}${m.automatico?' · pagamento':''}</small></div>
    <span class="valor ${m.tipo}">${m.tipo==='entrada'?'+':'−'} ${fmtReais(m.valor_centavos)}</span>
    ${m.automatico?'':`<button class="limpar" onclick="formLancamentoPorId(${m.id})">editar</button>
    <button class="limpar" style="color:#b91c1c" onclick="apagarLancamento(${m.id})">apagar</button>`}
   </div>`).join('')||'<p style="color:#5a7264">Nenhum movimento neste período.</p>'}
- <p style="color:#5a7264;font-size:13.5px;line-height:1.55">Paciente marcada como paga no painel entra sozinha nas entradas, pelo valor informado. Para corrigir uma entrada automática, edite o valor ou o pago na paciente.</p>`;
+ <p style="color:#5a7264;font-size:13.5px;line-height:1.55">Pagamento marcado no painel entra sozinho nas entradas, pelo valor informado. Para corrigir uma entrada automática, edite o valor ou o pagamento na ficha.</p>`;
 }
 function htmlGraficoAno(){
  const meses=['jan','fev','mar','abr','mai','jun','jul','ago','set','out','nov','dez'];
@@ -3023,7 +3069,7 @@ function htmlConfig(){
    <h4><i style="background:#1faa55"></i>Mensagem de cobrança</h4>
    <p class="aj-dica">Enviada pelo botão <b>Cobrar</b>. Os marcadores <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> são trocados sozinhos pelos dados de cada paciente.</p>
    <textarea id="config-msg-cobranca" maxlength="1000" placeholder="Ex.: Olá, {nome}! Passando para lembrar que seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada! 🌻" oninput="atualizarPreviaCobranca()">${esc(configJoice.mensagem_cobranca||'')}</textarea>
-   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <p class="aj-previa-rotulo">Prévia com dados de exemplo (Maria, R$ 350,00)</p>
    <div id="previa-cobranca" class="aj-previa cobranca"></div>
    <div class="aj-acoes-linha"><button class="limpar" onclick="voltarMsgPadrao()">Voltar à mensagem padrão</button></div>
   </div>
@@ -3031,7 +3077,7 @@ function htmlConfig(){
    <h4><i style="background:#d9a441"></i>Mensagem de lembrete do vencimento</h4>
    <p class="aj-dica">Aparece <b>3 dias antes</b> do vencimento de cada paciente, com botão para enviar. Marcadores trocados sozinhos: <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b>.</p>
    <textarea id="config-msg-lembrete" maxlength="1000" placeholder="Ex.: Olá, {nome}! 🌻 Só um lembrete: seu plano {plano}, de {valor}, vence em {vencimento}. Pode pagar por Pix ou em dinheiro na próxima aula. Obrigada!" oninput="atualizarPreviaLembrete()">${esc(configJoice.mensagem_lembrete||'')}</textarea>
-   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <p class="aj-previa-rotulo">Prévia com dados de exemplo (Maria, R$ 350,00)</p>
    <div id="previa-lembrete" class="aj-previa lembrete"></div>
    <div class="aj-acoes-linha"><button class="limpar" onclick="voltarLembretePadrao()">Voltar à mensagem padrão</button></div>
   </div>
@@ -3039,7 +3085,7 @@ function htmlConfig(){
    <h4><i style="background:#db2777"></i>Mensagem de aniversário</h4>
    <p class="aj-dica">O sistema avisa <b>7 dias antes</b> do aniversário de cada paciente, com selo na lista e botão para enviar os parabéns. O marcador <b>{nome}</b> é trocado sozinho pelo nome de cada paciente.</p>
    <textarea id="config-msg-aniversario" maxlength="1000" placeholder="Ex.: Feliz aniversário, {nome}! 🎂 Que seu novo ano venha com muita saúde e alegria. Um abraço carinhoso! 🌻" oninput="atualizarPreviaAniversario()">${esc(configJoice.mensagem_aniversario||'')}</textarea>
-   <p class="aj-previa-rotulo">Prévia de como a paciente recebe</p>
+   <p class="aj-previa-rotulo">Prévia com dados de exemplo (Maria, R$ 350,00)</p>
    <div id="previa-aniversario" class="aj-previa aniversario"></div>
    <div class="aj-acoes-linha"><button class="limpar" onclick="voltarAniversarioPadrao()">Voltar à mensagem padrão</button></div>
   </div>
@@ -3112,13 +3158,18 @@ async function desconectarGrupoAparelho(i){
   carregarAparelhos();
  }catch(e){alert(e.message)}
 }
+function avisoNomeFixo(texto){
+ if(!texto||texto.includes('{nome}'))return'';
+ const fixo=pacientes.map(x=>(x.nome||'').split(' ')[0]).find(n=>n&&new RegExp('\\b'+n+'\\b').test(texto));
+ return fixo?'\n\n⚠️ Atenção: a mensagem traz o nome "'+fixo+'" escrito. Troque por {nome} para o nome mudar sozinho para cada paciente.':'';
+}
 function atualizarPreviaCobranca(){
  const campo=$('#config-msg-cobranca'),previa=$('#previa-cobranca');
  if(!campo||!previa)return;
  const exemplo={nome:'Maria',valor:'350,00',vencimento:hojeStr(),plano:'Mensal',pago:0};
  const texto=campo.value.trim();
- previa.textContent=texto?aplicarMarcadores(texto,exemplo)
-  :msgPadraoCobranca(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+ previa.textContent=(texto?aplicarMarcadores(texto,exemplo)+avisoNomeFixo(texto)
+  :msgPadraoCobranca(exemplo)+'\n\n(esta é a mensagem padrão do sistema)');
 }
 function exemploLembrete(){
  const d=new Date();d.setDate(d.getDate()+3);
@@ -3128,8 +3179,8 @@ function atualizarPreviaLembrete(){
  const campo=$('#config-msg-lembrete'),previa=$('#previa-lembrete');
  if(!campo||!previa)return;
  const exemplo=exemploLembrete(),texto=campo.value.trim();
- previa.textContent=texto?aplicarMarcadores(texto,exemplo)
-  :msgPadraoLembrete(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+ previa.textContent=(texto?aplicarMarcadores(texto,exemplo)+avisoNomeFixo(texto)
+  :msgPadraoLembrete(exemplo)+'\n\n(esta é a mensagem padrão do sistema)');
 }
 function voltarLembretePadrao(){
  const campo=$('#config-msg-lembrete');if(!campo)return;
@@ -3139,8 +3190,8 @@ function atualizarPreviaAniversario(){
  const campo=$('#config-msg-aniversario'),previa=$('#previa-aniversario');
  if(!campo||!previa)return;
  const exemplo={nome:'Maria'},texto=campo.value.trim();
- previa.textContent=texto?aplicarMarcadores(texto,exemplo)
-  :msgPadraoAniversario(exemplo)+'\n\n(esta é a mensagem padrão do sistema)';
+ previa.textContent=(texto?aplicarMarcadores(texto,exemplo)+avisoNomeFixo(texto)
+  :msgPadraoAniversario(exemplo)+'\n\n(esta é a mensagem padrão do sistema)');
 }
 function voltarAniversarioPadrao(){
  const campo=$('#config-msg-aniversario');if(!campo)return;
@@ -3256,12 +3307,15 @@ function caPeriodos(){const out=[],base=new Date();base.setDate(1);
 /* Aulas por mes (duvida da Joice, 16/12/2026): mes com 5 ocorrencias
    dos dias de aula tem mais aulas que mes com 4. Resumo do mes atual e
    do proximo, contando as aulas ja marcadas (sem canceladas), com a
-   quebra por dia da semana. Na visao Todas, soma todas as pacientes. */
+   quebra por dia da semana. Na visao Todas, soma todo mundo. */
 function caResumoMesAulas(desloc,todas,p){
  const base=new Date(),d=new Date(base.getFullYear(),base.getMonth()+desloc,1);
  const mes=d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0');
  const fonte=todas?agenda:(p?sessoesDaPaciente(p):[]);
- const aulas=fonte.filter(a=>a.data.slice(0,7)===mes&&a.status!=='cancelado');
+ const daAgenda=fonte.filter(a=>a.data.slice(0,7)===mes&&a.status!=='cancelado');
+ const manuais=(caOcorrencias||[]).filter(o=>(todas||(p&&o.paciente_id===p.id))
+  &&o.data.slice(0,7)===mes&&['presenca','falta_justificada','falta_sem_justificativa','reposicao'].includes(o.ocorrencia));
+ const aulas=[...daAgenda,...manuais];
  const nomes=['domingo','segunda','terça','quarta','quinta','sexta','sábado'];
  const porDia={};aulas.forEach(a=>{const wd=new Date(a.data+'T12:00:00').getDay();porDia[wd]=(porDia[wd]||0)+1});
  const detalhe=Object.keys(porDia).map(Number).sort((a,b)=>a-b)
@@ -3272,7 +3326,7 @@ function caHtmlAulasPorMes(todas,p){
  const atual=caResumoMesAulas(0,todas,p),prox=caResumoMesAulas(1,todas,p);
  const linha=(r,rotulo)=>`<div class="ca-saldo-linha"><span>${rotulo} — ${r.nome} de ${r.ano}${r.detalhe?'<br><small>'+esc(r.detalhe)+'</small>':''}</span><b>${r.total} ${r.total===1?'aula':'aulas'}</b></div>`;
  return`<div class="ca-caixa" style="margin-top:12px"><h3>📅 Aulas por mês</h3>
- <p style="color:#6d6250;font-size:13px;margin:0 0 6px">A quantidade muda conforme o calendário: mês em que os dias de aula caem 5 vezes tem mais aulas; quando caem 4, tem menos. Contando as aulas já marcadas na agenda${todas?', somando todas as pacientes':''}.</p>
+ <p style="color:#6d6250;font-size:13px;margin:0 0 6px">A quantidade muda conforme o calendário: mês em que os dias de aula caem 5 vezes tem mais aulas; quando caem 4, tem menos. Contando as aulas marcadas na agenda e as ocorrências registradas${todas?', somando todo mundo':''}.</p>
  ${linha(atual,'Este mês')}${linha(prox,'Mês que vem')}
  ${prox.total?'':'<p style="color:#6d6250;font-size:13px;margin:6px 0 0">As aulas do mês que vem ainda não foram marcadas.</p>'}
  </div>`}
@@ -3291,7 +3345,7 @@ function htmlControleAulas(){
    return{fonte:'agenda',id:a.id,paciente:nomePaciente(a.paciente_id)||a.nome||'',data:a.data,hora:a.hora,aula:(!a.tipo||a.tipo==='Aula de fisioterapia'||a.tipo==='Sessão')?'Pilates':a.tipo,ocor,
     just:'—',direito:a.status==='falta'?(a.reposicao?'Sim':'Não'):'—',
     status:a.status==='cancelado'?'Cancelada':a.status==='falta'?(a.reposicao?'Reposição pendente':'Sem reposição'):passada?'Realizada':'Prevista',a}}),
-  ...man.map(o=>({fonte:'manual',id:o.id,paciente:nomePaciente(o.paciente_id),data:o.data,hora:'',aula:o.aula||'Pilates',ocor:o.ocorrencia,
+  ...man.map(o=>({fonte:'manual',id:o.id,paciente:nomePaciente(o.paciente_id),data:o.data,hora:o.hora||'',aula:o.aula||'Pilates',ocor:o.ocorrencia,
     just:o.justificativa||'—',direito:o.direito||'—',
     status:o.status||(o.ocorrencia==='presenca'||o.ocorrencia==='reposicao'?'Realizada':o.ocorrencia==='aviso_viagem'?'Período ativo':o.direito==='Sim'?'Reposição pendente':'Sem reposição'),o}))
  ].sort((x,y)=>(x.data+x.hora).localeCompare(y.data+y.hora));
@@ -3313,7 +3367,7 @@ function htmlControleAulas(){
  const grafMax=Math.max(1,...grafDados.map(d=>d[1]));
  const frequencia=(realizadas+faltas)?Math.round(realizadas/(realizadas+faltas)*100):null;
  const htmlGrafico=todas?`<div class="ca-grafico"><h3>📊 Gráfico geral do mês</h3>
-  <p>Todas as pacientes${frequencia!==null?' · Frequência geral: <b>'+frequencia+'%</b> das aulas já ocorridas':''}</p>
+  <p>Todo mundo${frequencia!==null?' · Frequência geral: <b>'+frequencia+'%</b> das aulas já ocorridas':''}</p>
   ${grafDados.map(d=>`<div class="ca-graf-linha"><span>${d[0]}</span>
    <div class="ca-graf-trilho"><div class="ca-graf-barra" style="width:${Math.round(d[1]/grafMax*100)}%;background:${d[2]}"></div></div>
    <b>${d[1]}</b></div>`).join('')}</div>`:'';
@@ -3323,9 +3377,9 @@ function htmlControleAulas(){
  <div class="ca-topo"><button class="ca-voltar" onclick="aba='agenda';desenharPainel()">← Voltar</button>
   <div class="ca-titulo"><h2>Controle de Aulas</h2><p>Frequência, faltas e reposições.</p></div>
   <select class="ca-select" onchange="caPaciente=Number(this.value);caForm=false;caEditando=null;desenharPainel()">
-   <option value="-1" ${todas?'selected':''}>Todas as pacientes</option>
+   <option value="-1" ${todas?'selected':''}>Todo mundo</option>
    ${pacientes.map(x=>`<option value="${x.id}" ${x.id===caPaciente?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>
- <div class="ca-paciente"><b>${todas?'👥 Todas as pacientes':'👤 '+esc(p.nome)}</b>
+ <div class="ca-paciente"><b>${todas?'👥 Todo mundo':'👤 '+esc(p.nome)}</b>
   <select class="ca-select" onchange="caPeriodo=this.value;desenharPainel()">
    ${caPeriodos().map(([v,l])=>`<option value="${v}" ${v===caPeriodo?'selected':''}>Período: ${esc(l)}</option>`).join('')}</select></div>
  ${caHtmlAulasPorMes(todas,p)}
@@ -3341,6 +3395,7 @@ function htmlControleAulas(){
   ${todas?`<div><label>Paciente</label><select id="ca-form-paciente">
    ${pacientes.map(x=>`<option value="${x.id}" ${Number(e.paciente_id)===x.id?'selected':''}>${esc(x.nome)}</option>`).join('')}</select></div>`:''}
   <div><label>Data</label><input id="ca-data" type="date" value="${esc(e.data||hojeStr())}"></div>
+  <div><label>Horário</label><input id="ca-hora" type="time" value="${esc(e.hora||'')}"></div>
   <div><label>Aula</label><input id="ca-aula" value="${esc(e.aula||'Pilates')}"></div>
   <div><label>Ocorrência</label><select id="ca-ocor">
    ${[['presenca','Presença'],['falta_justificada','Falta justificada'],['falta_sem_justificativa','Falta sem justificativa'],['aviso_viagem','Aviso de viagem'],['reposicao','Reposição'],['cancelada','Cancelada']]
@@ -3380,7 +3435,7 @@ function htmlControleAulas(){
 }
 async function salvarOcorrenciaAula(btn){
  const b={paciente_id:$('#ca-form-paciente')?Number($('#ca-form-paciente').value):caPaciente,data:$('#ca-data').value,aula:$('#ca-aula').value.trim(),
-  ocorrencia:$('#ca-ocor').value,justificativa:$('#ca-just').value.trim(),direito:$('#ca-direito').value,status:''};
+  ocorrencia:$('#ca-ocor').value,hora:$('#ca-hora')?$('#ca-hora').value:'',justificativa:$('#ca-just').value.trim(),direito:$('#ca-direito').value,status:''};
  if(!b.paciente_id||b.paciente_id<0)return erro('#erro-ca','Escolha a paciente da ocorrência.');
  btn.disabled=true;
  try{
