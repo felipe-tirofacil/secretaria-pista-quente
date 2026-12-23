@@ -1829,7 +1829,8 @@ export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
     for (const [rotulo, v] of cheios) paragrafo(`${rotulo}: ${v}`, fonte, 10.5, cinza, 3);
     y -= 4;
   }
-  const desenharImagem = async (dataUrl: string, rotulo: string, maxW: number, maxH: number) => {
+  const desenharImagem = async (dataUrl: string, rotulo: string, maxW: number, maxH: number,
+    overlay?: { pontos: number[][]; linhas: number[][] }) => {
     if (!dataUrl || !dataUrl.startsWith("data:image/")) return false;
     try {
       const bytes = Uint8Array.from(Buffer.from(dataUrl.split(",")[1] || "", "base64"));
@@ -1841,12 +1842,52 @@ export async function avaliacaoPdf(p: any, a: any): Promise<Uint8Array> {
       if (rotulo) paragrafo(rotulo, fonte, 10.5, cinza, 4);
       novaPaginaSePrecisar(h + 6);
       pagina.drawImage(img, { x: MARG, y: y - h, width: w, height: h });
+      if (overlay) {
+        // Pontinhos e linhas vermelhas sobre a foto, nas mesmas
+        // posições percentuais ajustadas na tela.
+        const vermelho = rgb(0.9, 0.28, 0.3), branco = rgb(1, 1, 1);
+        const px = (pt: number[]) => ({ x: MARG + pt[0] / 100 * w, y: y - pt[1] / 100 * h });
+        for (const [i, j] of overlay.linhas) {
+          if (!overlay.pontos[i] || !overlay.pontos[j]) continue;
+          pagina.drawLine({ start: px(overlay.pontos[i]), end: px(overlay.pontos[j]),
+            thickness: 1.4, color: vermelho });
+        }
+        for (const pt of overlay.pontos) {
+          const c = px(pt);
+          pagina.drawCircle({ x: c.x, y: c.y, size: 4.2, color: branco,
+            borderColor: vermelho, borderWidth: 1.8 });
+        }
+      }
       y -= h + 12;
       return true;
     } catch (e) { console.error("[joice] imagem no PDF da avaliacao:", e); return false; }
   };
-  for (const [vista, rotulo] of [["anterior", "Vista anterior"], ["lateral", "Vista lateral"], ["posterior", "Vista posterior"]] as const)
-    await desenharImagem(String(a["postural_" + vista + "_foto"] || ""), "Foto postural — " + rotulo + ":", 220, 300);
+  // Quatro vistas, com os mesmos pontos padrão da tela quando a
+  // avaliação antiga ainda não tem pontos salvos.
+  const PONTOS_PDF: Record<string, number[][]> = {
+    anterior: [[42,12],[58,12],[36,24],[64,24],[34,38],[66,38],[43,48],[57,48],[44,68],[56,68],[44,90],[56,90]],
+    posterior: [[50,16],[50,27],[50,38],[43,48],[57,48],[44,68],[56,68],[44,90],[56,90]],
+    lateral_direita: [[56,10],[50,18],[48,28],[54,40],[50,50],[50,69],[50,90]],
+    lateral_esquerda: [[44,10],[50,18],[52,28],[46,40],[50,50],[50,69],[50,90]],
+  };
+  const LINHAS_PDF: Record<string, number[][]> = {
+    anterior: [[0,1],[2,3],[2,4],[3,5],[4,6],[5,7],[6,7],[6,8],[7,9],[8,10],[9,11]],
+    posterior: [[0,1],[1,2],[2,3],[2,4],[3,4],[3,5],[4,6],[5,7],[6,8]],
+    lateral_direita: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]],
+    lateral_esquerda: [[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]],
+  };
+  for (const [vista, rotulo] of [["anterior", "Vista anterior"], ["lateral_direita", "Vista lateral direita"],
+      ["lateral_esquerda", "Vista lateral esquerda"], ["posterior", "Vista posterior"]] as const) {
+    const foto = String(a["postural_" + vista + "_foto"] ||
+      (vista === "lateral_direita" ? a.postural_lateral_foto : "") || "");
+    let pontos: number[][] = [];
+    try { pontos = JSON.parse(String(a["postural_" + vista + "_pontos"] || "[]")); } catch { pontos = []; }
+    if (!Array.isArray(pontos) || pontos.length !== PONTOS_PDF[vista].length) pontos = PONTOS_PDF[vista];
+    pontos = pontos.map((pt: any) => [Math.max(0, Math.min(100, Number(pt?.[0]) || 0)),
+      Math.max(0, Math.min(100, Number(pt?.[1]) || 0))]);
+    await desenharImagem(foto, "Foto postural — " + rotulo + ":", 220, 300,
+      { pontos, linhas: LINHAS_PDF[vista] });
+  }
   y -= 8;
   const assinou = await desenharImagem(String(a.assinatura_fisio || ""), "", 260, 110);
   if (!assinou) { novaPaginaSePrecisar(40); y -= 34; }
