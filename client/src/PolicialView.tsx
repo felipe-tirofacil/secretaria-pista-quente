@@ -904,6 +904,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "Para o CAC, registro e porte de trânsito são do Comando do Exército. Já o porte de arma de uso permitido do cidadão comum é competência da Polícia Federal, após autorização do Sinarm.",
     fonte: "Lei 10.826/2003, arts. 9º e 10 — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, os integrantes das Forças Armadas e dos órgãos de segurança pública do art. 144 da Constituição:",
+    opcoes: ["Só podem portar arma fornecida pela corporação e em serviço", "Têm direito de portar arma de fogo de propriedade particular ou fornecida pela corporação, mesmo fora de serviço, com validade em âmbito nacional, nos termos do regulamento", "Precisam de porte comum da Polícia Federal como qualquer cidadão"],
+    certa: 1,
+    explicacao: "O porte funcional dessas categorias alcança arma particular ou da corporação, mesmo fora de serviço, com validade nacional para os incisos previstos. Isso não dispensa registro da arma nem as regras da própria corporação.",
+    fonte: "Lei 10.826/2003, art. 6º, I e II, e § 1º — questão própria" },
+  { pergunta: "Nos crimes de porte ilegal, disparo, posse ou porte de uso restrito, comércio ilegal e tráfico internacional de arma de fogo, a pena é aumentada da metade quando:",
+    opcoes: ["O agente é primário", "O crime é praticado por integrante dos órgãos e empresas de segurança previstos na lei ou o agente é reincidente específico em crimes dessa natureza", "A arma estava descarregada"],
+    certa: 1,
+    explicacao: "Quem tem porte funcional e comete esses crimes responde com aumento de metade, assim como o reincidente específico. A condição de agente de segurança agrava, não protege.",
+    fonte: "Lei 10.826/2003, art. 20 — questão própria" },
 
 ];
 
@@ -1088,6 +1098,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "Licença é a autorização para afastamento total do serviço, em caráter temporário, e o Estatuto lista essas quatro modalidades: especial, interesse particular, saúde de pessoa da família e saúde própria.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 64 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a licença especial do policial-militar:",
+    opcoes: ["É de 6 meses a cada decênio de efetivo serviço, podendo ser parcelada em 2 ou 3 meses quando solicitado e julgado conveniente pelo Comandante-Geral", "É de 30 dias por ano, igual às férias", "Só existe para oficial superior"],
+    certa: 0,
+    explicacao: "A licença especial é relativa a cada decênio de efetivo serviço, dura 6 meses e pode ser parcelada em 2 ou 3 meses. O período não interrompe a contagem do tempo de efetivo serviço e o período não gozado é computado em dobro só para a passagem à inatividade.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 65 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a licença para tratar de interesse particular:",
+    opcoes: ["Pode ser pedida com mais de 5 anos de efetivo serviço, só pode ser requerida a cada 10 anos da primeira concessão e é concedida com prejuízo da remuneração e da contagem do tempo de efetivo serviço", "É remunerada e conta tempo normalmente", "Pode ser pedida no primeiro ano de serviço, sem limite de repetições"],
+    certa: 0,
+    explicacao: "Interesse particular exige mais de 5 anos de efetivo serviço, só volta a ser requerida 10 anos depois da primeira concessão e vem com prejuízo da remuneração e da contagem do tempo, ressalvada a contagem para a quota compulsória.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 66, com redação da Lei 7.714/2017 — questão própria" },
 
 ];
 
@@ -1218,6 +1238,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "A publicação é a divulgação oficial do ato administrativo referente à aplicação da sanção ou à sua justificação, e é ela que dá início aos efeitos do ato. Sem publicação, a sanção não produz efeito.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 39 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a permanência disciplinar pode ser convertida em prestação de serviço extraordinário:",
+    opcoes: ["Automaticamente, sem pedido do punido", "A pedido do transgressor, em até 3 dias da publicação da sanção, a juízo motivado da autoridade que puniu, e o pedido afasta o pedido de reconsideração de ato", "Somente por ordem do Governador"],
+    certa: 1,
+    explicacao: "A conversão é a pedido do transgressor, no prazo de 3 dias da publicação, sem prejuízo da hierarquia e da disciplina. Um dia de serviço extraordinário equivale a um dia de permanência, e pedir a conversão elide a reconsideração de ato.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 18 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a detenção disciplinar:",
+    opcoes: ["Pode ser aplicada por qualquer falta leve", "Retém o militar na OPM sem participar de serviço, instrução ou atividade, e só pode ser aplicada na reincidência em transgressão disciplinar de natureza grave", "É cumprida em casa, em regime de folga"],
+    certa: 1,
+    explicacao: "Detenção não é sanção comum: ela retém o militar na OPM fora de qualquer serviço ou instrução, com perda das vantagens do posto ou graduação nos dias detidos, e só cabe na reincidência em falta grave.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 20 — questão própria" },
 
 ];
 
@@ -1435,6 +1465,21 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Prisão ilegal é imediatamente relaxada pelo juiz. Por isso o relatório precisa deixar claros o flagrante, a ordem judicial ou a transgressão militar que fundamenta a prisão: sem fundamento, a prisão cai e quem prendeu responde.",
     fonte: "Constituição Federal, art. 5º, LXV — questão própria" },
+  { pergunta: "Pela Constituição, são invioláveis:",
+    opcoes: ["A intimidade, a vida privada, a honra e a imagem das pessoas, com direito a indenização pelo dano material ou moral da violação", "Apenas a imagem de autoridade pública", "Somente a vida privada de quem não foi abordado"],
+    certa: 0,
+    explicacao: "Expor abordado, vítima ou conduzido à humilhação, divulgar imagem sem necessidade ou vazar dado pessoal viola intimidade, honra e imagem e gera dever de indenizar, além de responsabilidade do agente.",
+    fonte: "Constituição Federal, art. 5º, X — questão própria" },
+  { pergunta: "Pela Constituição, ninguém será privado da liberdade ou de seus bens:",
+    opcoes: ["Sem ordem verbal do superior", "Sem o devido processo legal", "Antes de confessar o fato"],
+    certa: 1,
+    explicacao: "Liberdade e bens só se restringem pelo devido processo legal. É a garantia que impede punição, apreensão ou prisão fora das hipóteses e dos procedimentos previstos em lei.",
+    fonte: "Constituição Federal, art. 5º, LIV — questão própria" },
+  { pergunta: "Prova obtida por meio ilícito, pela Constituição:",
+    opcoes: ["Vale se confirmar a culpa", "É inadmissível no processo", "Vale apenas no inquérito policial"],
+    certa: 1,
+    explicacao: "Prova ilícita não entra no processo, mesmo que mostre o fato. Busca ilegal, confissão forçada ou interceptação sem autorização contaminam a prova e podem derrubar a ocorrência inteira.",
+    fonte: "Constituição Federal, art. 5º, LVI — questão própria" },
 
 ];
 
@@ -1571,6 +1616,21 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "Mandado de busca tem endereço certo, motivo e fins declarados, assinatura do escrivão e da autoridade. Conferir esses dados antes de cumprir e registrar no relatório o que foi encontrado e apreendido protege a diligência de nulidade.",
     fonte: "CPP, art. 243 — questão própria" },
+  { pergunta: "Ao tomar conhecimento de infração penal, a primeira providência da autoridade policial no local é:",
+    opcoes: ["Liberar o local para o trânsito voltar ao normal", "Dirigir-se ao local e providenciar para que não se alterem o estado e a conservação das coisas até a chegada dos peritos criminais", "Recolher todos os objetos antes de qualquer registro"],
+    certa: 1,
+    explicacao: "Preservar o local até a perícia protege vestígios e a cadeia de custódia. Objeto com relação ao fato só se apreende depois de liberado pelos peritos, e tudo isso deve constar do relatório.",
+    fonte: "CPP, art. 6º, I e II — questão própria" },
+  { pergunta: "A busca domiciliar, pelo CPP, procede-se quando fundadas razões a autorizarem, para, entre outros fins:",
+    opcoes: ["Qualquer averiguação de rotina no bairro", "Prender criminosos, apreender coisas obtidas por meios criminosos, armas e munições e descobrir objetos necessários à prova da infração ou à defesa do réu", "Conferir documentos de todos os moradores da rua"],
+    certa: 1,
+    explicacao: "Busca domiciliar exige fundadas razões e finalidade prevista em lei, como prender, apreender arma, instrumento ou objeto necessário à prova. Sem isso, a diligência é ilegal e a prova cai.",
+    fonte: "CPP, art. 240, § 1º — questão própria" },
+  { pergunta: "O cumprimento de mandado de busca domiciliar, pelo CPP, deve ser:",
+    opcoes: ["À noite, para surpreender o morador, sem mostrar o mandado", "De dia, salvo consentimento do morador para a noite, mostrando e lendo o mandado ao morador ou a quem o represente antes de entrar e intimando-o a abrir a porta", "Sem leitura do mandado, bastando a presença da guarnição"],
+    certa: 1,
+    explicacao: "Busca domiciliar é de dia; à noite, só com consentimento do morador. Antes de entrar, mostra-se e lê-se o mandado e intima-se a abrir a porta. Registrar horário, leitura e quem acompanhou protege a diligência.",
+    fonte: "CPP, art. 245 — questão própria" },
 
 ];
 
@@ -1687,6 +1747,21 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 2,
     explicacao: "Ônibus e escolar parados para embarque e desembarque exigem cuidado redobrado com o pedestre que atravessa. Ultrapassar pela direita nessa situação, salvo havendo refúgio de segurança, é infração gravíssima.",
     fonte: "CTB (Lei 9.503/1997), art. 200 — questão própria" },
+  { pergunta: "Deixar de guardar distância de segurança lateral e frontal do veículo da frente e dos demais, considerando velocidade, clima e condições do local, é infração:",
+    opcoes: ["Leve, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 1,
+    explicacao: "Colar no veículo da frente tira o tempo de reação e é infração grave. A distância segura muda com a velocidade e com pista molhada, neblina ou veículo pesado.",
+    fonte: "CTB (Lei 9.503/1997), art. 192 — questão própria" },
+  { pergunta: "Desobedecer às ordens da autoridade competente de trânsito ou de seus agentes é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Leve, sem multa"],
+    certa: 0,
+    explicacao: "Ordem do agente de trânsito prevalece sobre a sinalização e deve ser obedecida. Desobedecer é infração média, além das consequências de eventual resistência ou desobediência penal conforme o caso concreto.",
+    fonte: "CTB (Lei 9.503/1997), art. 195 — questão própria" },
+  { pergunta: "Executar conversão à direita ou à esquerda em local proibido pela sinalização é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 1,
+    explicacao: "Conversão onde a sinalização proíbe corta o fluxo e surpreende quem vem em sentido contrário: infração grave. Diferente é avançar o sinal vermelho, que é gravíssima.",
+    fonte: "CTB (Lei 9.503/1997), art. 207 — questão própria" },
 
 ];
 
@@ -1798,6 +1873,21 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 0,
     explicacao: "O concurso de duas ou mais pessoas é causa de aumento do roubo, de um terço até a metade, assim como a restrição de liberdade da vítima. Com emprego de arma de fogo, o aumento é de dois terços.",
     fonte: "Código Penal, art. 157, § 2º, II — questão própria" },
+  { pergunta: "Homem quebra o vidro do carro estacionado para subtrair a bolsa que estava no banco. Sem violência contra pessoa, o crime é:",
+    opcoes: ["Furto simples", "Furto qualificado pela destruição ou rompimento de obstáculo à subtração da coisa", "Roubo"],
+    certa: 1,
+    explicacao: "A força foi contra a coisa, não contra a pessoa: é furto, e qualificado pelo rompimento do obstáculo. Roubo exige violência ou grave ameaça contra a pessoa.",
+    fonte: "Código Penal, art. 155, § 4º, I — questão própria" },
+  { pergunta: "Destruir, inutilizar ou deteriorar coisa alheia, sem violência contra pessoa, configura em regra:",
+    opcoes: ["Crime de dano", "Furto", "Apropriação indébita"],
+    certa: 0,
+    explicacao: "Dano é atingir a coisa alheia destruindo, inutilizando ou deteriorando, sem subtrair. Se o bem é patrimônio público ou há violência, o dano é qualificado.",
+    fonte: "Código Penal, art. 163 — questão própria" },
+  { pergunta: "Obter vantagem ilícita induzindo ou mantendo alguém em erro, mediante artifício ou outro meio fraudulento, em prejuízo alheio, é:",
+    opcoes: ["Furto mediante fraude", "Estelionato", "Extorsão"],
+    certa: 1,
+    explicacao: "No estelionato a própria vítima, enganada, entrega o bem ou faz a transferência. Na extorsão há violência ou grave ameaça; no furto mediante fraude, a fraude serve para subtrair sem a vítima perceber.",
+    fonte: "Código Penal, art. 171 — questão própria" },
 
 ];
 
