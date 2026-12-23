@@ -310,6 +310,9 @@ html[data-tema] .ex-feito-btn.done{background:var(--terra)}
 .story-modelos{display:flex;gap:10px;margin-top:14px}
 .story-modelo{flex:1;border:1px solid var(--line);background:var(--card2);color:var(--muted);border-radius:12px;padding:11px 8px;font:inherit;font-size:.92rem;cursor:pointer}
 .story-modelo.ativo{border-color:#c9a227;background:#fffaf0;color:#8a6d12;font-weight:800}
+.story-frase-pack{margin-top:16px;text-align:left}
+.story-frase-pack label{display:block;margin-bottom:8px;color:var(--muted);font-size:.92rem;font-weight:700}
+.story-frase-pack select{display:block;width:100%;min-height:52px;border:1px solid #c9a227;border-radius:12px;background:var(--card);color:var(--ink);padding:12px;font:inherit;font-size:1rem}
 @media (prefers-color-scheme:dark){.story-box{border-color:#5c532f}.story-box::before{color:#e7c65a}.story-lembrete{border-color:#5c532f;background:#2b2a20;color:#f3ead2}.story-lembrete strong{color:#e7c65a}.story-modelo.ativo{background:#2b2a20;color:#e7c65a}}
 
 /* ---------- marcador de treino: flutuante sobre o exercício ---------- */
@@ -622,6 +625,10 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
         <button type="button" class="story-btn secundario" id="storyGaleriaBtn">Escolher foto da galeria</button>
         <input class="hidden" id="storyCameraInput" type="file" accept="image/*" capture="environment">
         <input class="hidden" id="storyGaleriaInput" type="file" accept="image/*">
+        <div class="story-frase-pack">
+          <label for="storyFrasePack">Frase na moldura</label>
+          <select id="storyFrasePack" aria-label="Escolher a frase da moldura"></select>
+        </div>
         <img class="story-preview hidden" id="storyPreview" alt="Prévia da moldura MAGO para o story">
         <button type="button" class="story-btn hidden" id="storyPostarBtn">Postar no Instagram</button>
         <p class="story-lembrete">Ao postar, me marque: <strong>@felipecruzoficial</strong></p>
@@ -1488,6 +1495,51 @@ document.querySelectorAll('[data-goto]').forEach(function(a){
   var nomes={vitoriagomes:'Vitória Gomes Mota',thamyresbaumgratz:'Thamyres Baumgratz',claudiobergami:'Claudio Bergami',talitaramos:'Talita Ramos',douglasfreitas:'Douglas Freitas',anarangel:'Ana Carolina Rangel'};
   var slug=(location.pathname.split('/').filter(Boolean)[0]||'');
   var nome=nomes[slug]||'Aluno TEAM MAGO';
+  /* Pack de frases da moldura aprovado por Felipe em 23/12/2026:
+     frase menor do lado direito da foto, com opcao Sem frase.
+     Genero adaptado por aluno; escolha guardada neste aparelho. */
+  var ALUNAS_PACK=['vitoriagomes','thamyresbaumgratz','thamyresmotta','talitaramos','anacecilia','anarangel'];
+  var FRASES_PACK=[
+    ['treino feito','suada &','feliz'],
+    ['treino feito','cansada &','orgulhosa'],
+    ['hoje foi','na raça &','no foco'],
+    ['sem desculpa','só','disciplina'],
+    ['corpo cansado','mente','leve'],
+    ['mais um dia','mais um','pago'],
+    ['não foi fácil','foi','feito'],
+    ['perna tremendo','missão','cumprida'],
+    ['treino feito','endorfinada &','feliz'],
+    ['suor de hoje','shape de','amanhã'],
+    ['treino feito','disciplina &','resultado'],
+    ['treinei','por','mim'],
+    ['um dia','de cada','vez'],
+    ['sem pressa','sem','pausa'],
+    ['cansada','mas não','vencida'],
+    ['minha','melhor','versão']
+  ];
+  function frasePackAdaptada(f){
+    if(ALUNAS_PACK.indexOf(slug)>=0)return f;
+    var mapa={'suada':'suado','cansada':'cansado','endorfinada':'endorfinado','orgulhosa':'orgulhoso','vencida':'vencido'};
+    return f.map(function(parte){return parte.replace(/suada|cansada|endorfinada|orgulhosa|vencida/g,function(m){return mapa[m];});});
+  }
+  var frasePackAtual=0;
+  try{var salvoPack=parseInt(localStorage.getItem('magoFrasePack:'+(slug||'aluno'))||'0',10);
+    if(salvoPack>=-1&&salvoPack<FRASES_PACK.length)frasePackAtual=salvoPack;}catch(e){}
+  var frasePackSelect=document.getElementById('storyFrasePack');
+  if(frasePackSelect){
+    var opSem=document.createElement('option');opSem.value='-1';opSem.textContent='Sem frase';frasePackSelect.appendChild(opSem);
+    FRASES_PACK.forEach(function(f,i){
+      var a=frasePackAdaptada(f),op=document.createElement('option');
+      op.value=String(i);op.textContent=a[0]+' \u00b7 '+a[1]+' '+a[2];
+      frasePackSelect.appendChild(op);
+    });
+    frasePackSelect.value=String(frasePackAtual);
+    frasePackSelect.addEventListener('change',function(){
+      frasePackAtual=parseInt(frasePackSelect.value,10);
+      try{localStorage.setItem('magoFrasePack:'+(slug||'aluno'),String(frasePackAtual));}catch(e){}
+      if(typeof fotoAtual!=='undefined'&&fotoAtual)gerarArquivo();else gerarModelo();
+    });
+  }
   /* Frases motivacionais autorizadas por Felipe em 2026-12-18 (100 frases).
      A cada treino finalizado de verdade, mostra a proxima da lista, em ordem,
      sem repetir em sequencia; o contador fica salvo por aluno neste aparelho. */
@@ -1702,6 +1754,31 @@ var fotoAtual=null,logoAtual=null;
     ctx.fillText(texto,x,y);
     if('letterSpacing' in ctx)ctx.letterSpacing='0px';
   }
+  function textoDireita(ctx,texto,x,y,fonte,cor,espaco){
+    ctx.font=fonte;ctx.fillStyle=cor;ctx.textAlign='right';
+    if('letterSpacing' in ctx)ctx.letterSpacing=(espaco||0)+'px';
+    ctx.fillText(texto,x,y);
+    if('letterSpacing' in ctx)ctx.letterSpacing='0px';
+  }
+  function fonteQueCabe(ctx,texto,peso,tamanho,familia,larguraMax){
+    var tam=tamanho;
+    while(tam>36){
+      ctx.font=peso+' '+tam+'px '+familia;
+      if(ctx.measureText(texto).width<=larguraMax)break;
+      tam-=4;
+    }
+    return peso+' '+tam+'px '+familia;
+  }
+  function desenharFrasePack(ctx){
+    if(frasePackAtual<0||!FRASES_PACK[frasePackAtual])return;
+    var f=frasePackAdaptada(FRASES_PACK[frasePackAtual]);
+    var direita=996; /* margem direita de 84px, como no exemplo aprovado */
+    textoDireita(ctx,f[0],direita,934,'300 30px Arial, sans-serif','#ffffff',8);
+    textoDireita(ctx,f[1],direita,1012,
+      fonteQueCabe(ctx,f[1],'800',76,'Arial, sans-serif',500),'#ffffff');
+    textoDireita(ctx,f[2],direita,1104,
+      fonteQueCabe(ctx,f[2],'italic',84,"Georgia, 'Times New Roman', serif",420),'#ffffff');
+  }
   function desenhar(img,logo){
     var c=document.createElement('canvas');c.width=1080;c.height=1920;
     var ctx=c.getContext('2d');
@@ -1720,7 +1797,9 @@ var fotoAtual=null,logoAtual=null;
     logoPequena(ctx,logo,88,1718,92,true);
     textoEsquerda(ctx,nome,150,1688,'400 38px Arial, sans-serif','#e7c65a');
     textoEsquerda(ctx,dadosTexto(),150,1740,'300 32px Arial, sans-serif','#ffffff');
-    textoEsquerda(ctx,'@felipecruzoficial',150,1790,'400 35px Arial, sans-serif','#e7c65a');
+    /* Sem o @ dentro da imagem (Felipe, 23/12/2026); o lembrete para
+       marcar continua na tela do aplicativo. */
+    desenharFrasePack(ctx);
     return c;
   }
   function gerarModelo(){
