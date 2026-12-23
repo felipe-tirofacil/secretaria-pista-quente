@@ -198,7 +198,13 @@ function garantirFinanceiro() {
     id INTEGER PRIMARY KEY AUTOINCREMENT, paciente_id INTEGER NOT NULL,
     data TEXT NOT NULL, anterior TEXT NOT NULL DEFAULT '',
     lateral TEXT NOT NULL DEFAULT '', posterior TEXT NOT NULL DEFAULT '',
+    lateral_direita TEXT NOT NULL DEFAULT '', lateral_esquerda TEXT NOT NULL DEFAULT '',
+    pontos TEXT NOT NULL DEFAULT '{}',
     observacao TEXT NOT NULL DEFAULT '', criado_em INTEGER NOT NULL)`);
+  const colsFotos = db.query("PRAGMA table_info(joice_fotos_posturais)").all() as { name: string }[];
+  for (const col of ["lateral_direita", "lateral_esquerda", "pontos"])
+    if (colsFotos.length && !colsFotos.some((c) => c.name === col))
+      db.exec(`ALTER TABLE joice_fotos_posturais ADD COLUMN ${col} TEXT NOT NULL DEFAULT '${col === "pontos" ? "{}" : ""}'`);
   db.exec(`CREATE INDEX IF NOT EXISTS idx_joice_fotos_posturais_paciente
     ON joice_fotos_posturais (paciente_id, data, id)`);
   // Exercicios para casa (16/12/2026): cada exercicio tem titulo,
@@ -438,7 +444,11 @@ const AVALIACAO_CAMPOS = [
   "queixa", "dor_local", "dor_tipo", "dor_inicio", "dor_piora",
   "dor_alivia", "limitacao_diaria",
   "postural_anterior_obs", "postural_lateral_obs", "postural_posterior_obs",
+  "postural_lateral_direita_obs", "postural_lateral_esquerda_obs",
   "postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto",
+  "postural_lateral_direita_foto", "postural_lateral_esquerda_foto",
+  "postural_anterior_pontos", "postural_lateral_direita_pontos",
+  "postural_lateral_esquerda_pontos", "postural_posterior_pontos",
   "avaliacao_fisica", "testes_lista", "observacoes",
   "objetivos_terapeuticos", "frequencia_semanal", "planejamento_inicial",
   "reavaliacao", "assinatura_fisio",
@@ -479,7 +489,7 @@ function validarAvaliacao(b: any, parcial = false): { erro?: string; data?: stri
   if (!AVALIACAO_TIPOS.includes(tipo)) return { erro: "Tipo de avaliação inválido." };
   const dados: Record<string, unknown> = {};
   for (const campo of AVALIACAO_CAMPOS)
-    dados[campo] = s(b[campo], campo.endsWith("_foto") || campo === "assinatura_fisio" ? 1200000 : campo === "testes_lista" ? 12000 : 4000);
+    dados[campo] = s(b[campo], campo.endsWith("_foto") || campo === "assinatura_fisio" ? 1200000 : campo === "testes_lista" || campo.endsWith("_pontos") ? 12000 : 4000);
   if (!parcial && !dados.objetivo_principal)
     return { erro: "Informe o objetivo principal do tratamento." };
   if (!parcial && !dados.queixa) return { erro: "Informe a queixa principal da paciente." };
@@ -505,10 +515,20 @@ function validarAvaliacao(b: any, parcial = false): { erro?: string; data?: stri
     if (dados[campo] && !/^\d{4}-\d{2}-\d{2}$/.test(String(dados[campo])))
       return { erro: "Data inválida na ficha de avaliação." };
   // Fotos posturais: so imagem embutida (jpeg/png/webp), com teto.
-  for (const campo of ["postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto", "assinatura_fisio"]) {
+  for (const campo of ["postural_anterior_foto", "postural_lateral_foto", "postural_posterior_foto", "postural_lateral_direita_foto", "postural_lateral_esquerda_foto", "assinatura_fisio"]) {
     const foto = String(dados[campo] || "");
     dados[campo] = /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(foto) ? foto : "";
   }
+  for (const campo of ["postural_anterior_pontos", "postural_lateral_direita_pontos", "postural_lateral_esquerda_pontos", "postural_posterior_pontos"]) {
+    let lista: unknown = [];
+    try { lista = JSON.parse(String(dados[campo] || "[]")); } catch { lista = []; }
+    dados[campo] = JSON.stringify((Array.isArray(lista) ? lista : []).slice(0, 24)
+      .map((x: any) => [Math.max(0, Math.min(100, Number(x?.[0]) || 0)), Math.max(0, Math.min(100, Number(x?.[1]) || 0))]));
+  }
+  if (!dados.postural_lateral_direita_foto && dados.postural_lateral_foto) dados.postural_lateral_direita_foto = dados.postural_lateral_foto;
+  if (!dados.postural_lateral_direita_obs && dados.postural_lateral_obs) dados.postural_lateral_direita_obs = dados.postural_lateral_obs;
+  dados.postural_lateral_foto = dados.postural_lateral_direita_foto;
+  dados.postural_lateral_obs = dados.postural_lateral_direita_obs;
   dados.dor = b.dor === null || b.dor === undefined || b.dor === ""
     ? null : Math.max(0, Math.min(10, Number(b.dor)));
   if (dados.dor !== null && Number.isNaN(dados.dor as number)) dados.dor = null;
@@ -773,8 +793,9 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const avaliacoes = (db.query("SELECT data,tipo,dados FROM joice_avaliacoes WHERE paciente_id=? ORDER BY data,id").all(pac.id) as any[])
           .map((a) => { let d: any = {}; try { d = JSON.parse(a.dados || "{}"); } catch {}
             return { data: a.data, tipo: a.tipo, dor: d.dor_intensidade ?? d.dor ?? null,
-              fotos: { anterior: d.postural_anterior_foto || "", lateral: d.postural_lateral_foto || "", posterior: d.postural_posterior_foto || "" } }; });
-        const fotosPosturais = db.query("SELECT data,anterior,lateral,posterior,observacao FROM joice_fotos_posturais WHERE paciente_id=? ORDER BY data,id").all(pac.id);
+              fotos: { anterior: d.postural_anterior_foto || "", lateral: d.postural_lateral_foto || "", lateral_direita: d.postural_lateral_direita_foto || d.postural_lateral_foto || "", lateral_esquerda: d.postural_lateral_esquerda_foto || "", posterior: d.postural_posterior_foto || "" },
+              pontos: { anterior: d.postural_anterior_pontos || "[]", lateral_direita: d.postural_lateral_direita_pontos || "[]", lateral_esquerda: d.postural_lateral_esquerda_pontos || "[]", posterior: d.postural_posterior_pontos || "[]" } }; });
+        const fotosPosturais = db.query("SELECT data,anterior,lateral,lateral_direita,lateral_esquerda,posterior,pontos,observacao FROM joice_fotos_posturais WHERE paciente_id=? ORDER BY data,id").all(pac.id);
         const pagamentos = db.query("SELECT valor_centavos,data FROM joice_pagamentos WHERE paciente_id=? ORDER BY data DESC,id DESC").all(pac.id);
         const ocorrencias = db.query("SELECT data,aula,ocorrencia,justificativa,direito,status FROM joice_controle_aulas WHERE paciente_id=? ORDER BY data,id").all(pac.id);
         const exercicios_casa = listarExerciciosCasa(pac.id);
@@ -1297,13 +1318,24 @@ export async function handleJoiceApi(req: Request, url: URL): Promise<Response |
         const f = s(v, 1200000);
         return /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(f) ? f : "";
       };
-      const anterior = fotoOk(b.anterior), lateral = fotoOk(b.lateral), posterior = fotoOk(b.posterior);
-      if (!anterior && !lateral && !posterior)
+      const anterior = fotoOk(b.anterior), posterior = fotoOk(b.posterior);
+      const lateralDireita = fotoOk(b.lateral_direita) || fotoOk(b.lateral);
+      const lateralEsquerda = fotoOk(b.lateral_esquerda);
+      const lateral = lateralDireita;
+      let pontos = "{}";
+      try { const bruto = typeof b.pontos === "string" ? JSON.parse(b.pontos) : b.pontos;
+        const limpo: Record<string, number[][]> = {};
+        for (const vista of ["anterior", "lateral_direita", "lateral_esquerda", "posterior"])
+          limpo[vista] = (Array.isArray(bruto?.[vista]) ? bruto[vista] : []).slice(0, 24)
+            .map((x: any) => [Math.max(0, Math.min(100, Number(x?.[0]) || 0)), Math.max(0, Math.min(100, Number(x?.[1]) || 0))]);
+        pontos = JSON.stringify(limpo);
+      } catch { pontos = "{}"; }
+      if (!anterior && !lateralDireita && !lateralEsquerda && !posterior)
         return json({ ok: false, message: "Adicione pelo menos uma foto postural." }, 400);
       const data = /^\d{4}-\d{2}-\d{2}$/.test(s(b.data, 20)) ? s(b.data, 20) : hojeBR();
       const r = db.query(`INSERT INTO joice_fotos_posturais
-        (paciente_id,data,anterior,lateral,posterior,observacao,criado_em) VALUES (?,?,?,?,?,?,?)`)
-        .run(Number(mFotosPost[1]), data, anterior, lateral, posterior, s(b.observacao, 2000), now());
+        (paciente_id,data,anterior,lateral,posterior,lateral_direita,lateral_esquerda,pontos,observacao,criado_em) VALUES (?,?,?,?,?,?,?,?,?,?)`)
+        .run(Number(mFotosPost[1]), data, anterior, lateral, posterior, lateralDireita, lateralEsquerda, pontos, s(b.observacao, 2000), now());
       return json({ ok: true, id: Number(r.lastInsertRowid) });
     }
     const mFotoPostId = /^\/api\/joice\/fotos-posturais\/(\d+)$/.exec(path);
@@ -1723,7 +1755,8 @@ const AV_PDF_SECOES: [string, [string, string, string?][]][] = [
     ["dor_piora", "O que piora?"], ["dor_alivia", "O que alivia?"],
     ["limitacao_diaria", "Há limitação nas atividades diárias?"]]],
   ["Avaliação postural", [["postural_anterior_obs", "Vista anterior — observações"],
-    ["postural_lateral_obs", "Vista lateral — observações"],
+    ["postural_lateral_direita_obs", "Vista lateral direita — observações"],
+    ["postural_lateral_esquerda_obs", "Vista lateral esquerda — observações"],
     ["postural_posterior_obs", "Vista posterior — observações"]]],
   ["Avaliação física e funcional", [["avaliacao_fisica", "Itens avaliados", "lista"]]],
   ["Testes", [["testes_lista", "Testes", "testes"]]],

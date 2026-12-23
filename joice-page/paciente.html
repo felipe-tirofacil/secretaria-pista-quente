@@ -118,13 +118,16 @@ border-radius:999px;padding:13px 22px;font-weight:900;font-size:14.5px;opacity:0
 .exercicio .youtube{position:relative;width:100%;aspect-ratio:16/9;border-radius:14px;overflow:hidden;margin-top:10px;background:#10241a}
 .exercicio .youtube iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
 .exercicio .obs{color:var(--muted);font-size:14px;line-height:1.55;margin-top:5px;white-space:pre-line}
-.comparador{position:relative;border-radius:18px;overflow:hidden;background:#efe6d0;aspect-ratio:4/3;border:1.5px solid var(--borda)}
+.comparador{position:relative;border-radius:18px;overflow:hidden;background:#17251d;aspect-ratio:3/4;max-height:620px;margin:0 auto;width:min(100%,465px);border:1.5px solid var(--borda)}
 .comparador img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
 .comparador .depois{clip-path:inset(0 0 0 50%)}
 .comparador .divisor{position:absolute;top:0;bottom:0;left:50%;width:3px;background:var(--dourado2);transform:translateX(-50%)}
 .comparador .rotulo-foto{position:absolute;top:12px;background:rgba(23,77,49,.85);color:#fff;border-radius:999px;padding:5px 13px;font-size:12px;font-weight:900;z-index:2}
 .comparador input[type=range]{position:absolute;left:0;right:0;bottom:8px;width:100%;height:34px;opacity:0;cursor:ew-resize;z-index:3;margin:0}
-.vistas{display:flex;gap:9px;margin:14px 0}.vistas button{flex:1}
+.vistas{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin:14px 0}.vistas button{flex:1}
+.postural-linhas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.postural-ponto{position:absolute;z-index:2;width:14px;height:14px;border-radius:50%;background:#fff;border:3px solid #e5484d;transform:translate(-50%,-50%);box-shadow:0 1px 6px rgba(0,0,0,.45);pointer-events:none}
+.camada-depois{position:absolute;inset:0;clip-path:inset(0 0 0 50%)}
 .dor-grande{display:flex;align-items:baseline;gap:14px}
 .dor-grande .de{font-family:"Cormorant Garamond",serif;font-size:38px;color:#9aa39a;font-weight:700}
 .dor-grande .seta{color:var(--dourado);font-size:26px;font-weight:900}
@@ -571,12 +574,21 @@ function graficoDor(pontos){if(!pontos.length)return'<p class="apoio">Seu gráfi
  <text x="${px(i)}" y="${py(p.dor)-16}" text-anchor="middle" font-size="18" font-weight="900" fill="#174d31">${p.dor}</text>
  <text x="${px(i)}" y="${H-10}" text-anchor="middle" font-size="14" fill="#6b766d" font-weight="700">${esc(p.rotulo)}</text>`).join('')}
  </svg><p class="apoio">● Dor registrada a cada sessão · Quanto menor, melhor</p>`}
+const PONTOS_PADRAO={anterior:[[42,12],[58,12],[36,24],[64,24],[34,38],[66,38],[43,48],[57,48],[44,68],[56,68],[44,90],[56,90]],posterior:[[50,16],[50,27],[50,38],[43,48],[57,48],[44,68],[56,68],[44,90],[56,90]],lateral_direita:[[56,10],[50,18],[48,28],[54,40],[50,50],[50,69],[50,90]],lateral_esquerda:[[44,10],[50,18],[52,28],[46,40],[50,50],[50,69],[50,90]]};
+const LINHAS_POSTURAIS={anterior:[[0,1],[2,3],[2,4],[3,5],[4,6],[5,7],[6,7],[6,8],[7,9],[8,10],[9,11]],posterior:[[0,1],[1,2],[2,3],[2,4],[3,4],[3,5],[4,6],[5,7],[6,8]],lateral_direita:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]],lateral_esquerda:[[0,1],[1,2],[2,3],[3,4],[4,5],[5,6]]};
+function overlayPaciente(vista,bruto){let pts=[];try{pts=typeof bruto==='string'?JSON.parse(bruto||'[]'):bruto||[]}catch{pts=[]}
+ if(!Array.isArray(pts)||pts.length!==(PONTOS_PADRAO[vista]||[]).length)pts=PONTOS_PADRAO[vista]||[];
+ return `<svg class="postural-linhas" viewBox="0 0 100 100" preserveAspectRatio="none">${(LINHAS_POSTURAIS[vista]||[]).map(([a,b])=>`<line x1="${pts[a][0]}" y1="${pts[a][1]}" x2="${pts[b][0]}" y2="${pts[b][1]}" stroke="#e5484d" stroke-width="1.6" vector-effect="non-scaling-stroke"/>`).join('')}</svg>`+pts.map(pt=>`<span class="postural-ponto" style="left:${pt[0]}%;top:${pt[1]}%"></span>`).join('')}
 function abaEvolucao(){const pontos=pontosDor();
- const inicial=dados.avaliacoes.find(a=>a.fotos&&(a.fotos.anterior||a.fotos.lateral||a.fotos.posterior));
+ const temFoto=a=>a.fotos&&(a.fotos.anterior||a.fotos.lateral||a.fotos.lateral_direita||a.fotos.lateral_esquerda||a.fotos.posterior);
+ const inicial=dados.avaliacoes.find(temFoto);
  const recentes=[...dados.fotos_posturais].reverse();
- const ultima=recentes.find(f=>f.anterior||f.lateral||f.posterior)||
-   [...dados.avaliacoes].reverse().find(a=>a!==inicial&&a.fotos&&(a.fotos.anterior||a.fotos.lateral||a.fotos.posterior));
- const fotoDe=(fonte,vista)=>fonte?(fonte.fotos?fonte.fotos[vista]:fonte[vista])||'':'';
+ const ultima=recentes.find(f=>f.anterior||f.lateral||f.lateral_direita||f.lateral_esquerda||f.posterior)||
+   [...dados.avaliacoes].reverse().find(a=>a!==inicial&&temFoto(a));
+ const fotoDe=(fonte,vista)=>fonte?((fonte.fotos?fonte.fotos[vista]:fonte[vista])||(vista==='lateral_direita'?((fonte.fotos?fonte.fotos.lateral:fonte.lateral)||'') :'')):'';
+ const pontosDe=(fonte,vista)=>{if(!fonte)return[];
+  if(fonte.pontos&&typeof fonte.pontos==='object')return fonte.pontos[vista]||[];
+  try{return JSON.parse(fonte.pontos||'{}')[vista]||[]}catch{return[]}};
  const antes=fotoDe(inicial,vistaFoto),depois=fotoDe(ultima,vistaFoto);
  const sessoes=[...dados.evolucao].reverse().slice(0,5);
  return`<div class="secao"><h2>Minha evolução</h2>
@@ -590,19 +602,18 @@ function abaEvolucao(){const pontos=pontosDor();
  <h3 style="font-size:24px;margin:0">Fotos posturais</h3><span class="chip gold">Arraste para comparar</span></div>
  <p class="apoio">A foto da avaliação inicial fica fixa como início do tratamento${inicial?' ('+fmtData(inicial.data)+')':''}.</p>
  <div class="vistas">
-  <button class="btn ${vistaFoto==='anterior'?'':'ghost'}" onclick="vistaFoto='anterior';desenhar()">De frente</button>
-  <button class="btn ${vistaFoto==='lateral'?'':'ghost'}" onclick="vistaFoto='lateral';desenhar()">De lado</button>
+  ${[['anterior','Vista anterior'],['lateral_direita','Lateral direita'],['lateral_esquerda','Lateral esquerda'],['posterior','Vista posterior']].map(([v,r])=>`<button class="btn ${vistaFoto===v?'':'ghost'}" onclick="vistaFoto='${v}';desenhar()">${r}</button>`).join('')}
  </div>
  ${antes||depois?`<div class="comparador">
-   ${antes?`<img src="${antes}" alt="Foto do início do tratamento">`:''}
-   ${depois?`<img class="depois" id="fotoDepois" src="${depois}" alt="Foto mais recente">`:''}
+   ${antes?`<img src="${antes}" alt="Foto do início do tratamento">${overlayPaciente(vistaFoto,pontosDe(inicial,vistaFoto))}`:''}
+   ${depois?`<div class="camada-depois" id="fotoDepois"><img src="${depois}" alt="Foto mais recente">${overlayPaciente(vistaFoto,pontosDe(ultima,vistaFoto))}</div>`:''}
    <span class="rotulo-foto" style="left:12px">Início${inicial?' · '+fmtData(inicial.data).slice(3):''}</span>
    <span class="rotulo-foto" style="right:12px">Hoje${ultima?' · '+fmtData(ultima.data).slice(3):''}</span>
    <div class="divisor" id="divisorFoto"></div>
    <input type="range" min="0" max="100" value="50" aria-label="Comparar fotos"
      oninput="const v=this.value;const d=document.getElementById('fotoDepois');if(d)d.style.clipPath='inset(0 0 0 '+v+'%)';document.getElementById('divisorFoto').style.left=v+'%'">
   </div>
-  <p class="apoio">${vistaFoto==='anterior'?'De frente: compare o alinhamento dos ombros e do tronco.':'De lado: compare a cabeça e o alinhamento da coluna.'}</p>`
+  <p class="apoio">Compare os pontinhos e as linhas do início com os de hoje, arrastando a divisória.</p>`
  :'<p class="apoio">Suas fotos posturais aparecem aqui depois da avaliação com a '+esc(primeiroNome(prof.nome))+'.</p>'}
  </div>
  <div class="card"><h3 style="font-size:24px;margin:0 0 6px">Últimas sessões</h3>
