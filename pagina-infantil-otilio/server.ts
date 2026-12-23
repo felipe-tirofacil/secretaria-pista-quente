@@ -311,7 +311,9 @@ function homeDefaults(profile: string): Record<number, any[]> {
 function backfillStudyReveal(list: any[], d: number, profile: string) {
   for (const m of list) {
     const t = ((STUDY_MISSIONS[profile] || {})[d] || []).find((x) => x.id === m.id);
-    if (t && !(typeof m.reveal === "string" && m.reveal.trim())) m.reveal = t.reveal;
+    // Pergunta e resposta andam juntas (alternativas trocadas em 23/12/2026):
+    // sincroniza desc e reveal do catalogo, preservando estrelas e progresso.
+    if (t) { m.desc = t.desc; m.reveal = t.reveal; }
   }
   return list;
 }
@@ -2052,7 +2054,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "painel-aprovacao-20261223", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "perguntas-revisadas-20261223", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
