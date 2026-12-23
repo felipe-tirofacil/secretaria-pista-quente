@@ -2171,10 +2171,21 @@ function studyChoices(m){
   if(!correct) return [];
   let wrong = [];
   if(m.id === "matematica-vida-real"){
-    const bump=(s,n)=>s.replace(/\d+/g,(x)=>String(Math.max(0,parseInt(x,10)+n)));
-    wrong=[bump(correct,2), bump(correct,-1)];
-    if(wrong[0]===correct) wrong[0]=correct+" Mais 2.";
-    if(wrong[1]===correct || wrong[1]===wrong[0]) wrong[1]=correct+" Menos 1.";
+    // Alternativas coerentes com a pergunta: so o resultado muda, sem
+    // inventar conta errada (antes somava em todos os numeros e saia
+    // "29 - 11 = 17" para a pergunta das xicaras, 23/12/2026).
+    const nums=[...correct.matchAll(/\d+/g)];
+    const last=nums[nums.length-1];
+    if(last){
+      const ans=parseInt(last[0],10);
+      const suffix=correct.slice(last.index+last[0].length).trim();
+      const unit=suffix && !/^(reais|estrelas|balas|xicaras|xícaras|centímetros|conchinhas|morangos)/i.test(suffix) ? "" : suffix;
+      const make=(n)=> unit ? `${n} ${unit}` : (!suffix ? `${n}` : correct.slice(0,last.index)+n+correct.slice(last.index+last[0].length));
+      wrong=[make(Math.max(0,ans-1)), make(ans+2)];
+      if(wrong[0]===make(ans)) wrong[0]=make(ans+1);
+    } else {
+      wrong=[correct+" Mais 2.", correct+" Menos 1."];
+    }
   } else if(m.id === "detetive-historia"){
     wrong=["Foi um pirata famoso que chegou de navio e inventou tudo sozinho.","Aconteceu numa cidade bem longe daqui, sem ligação com a pista."];
   } else {
@@ -3039,7 +3050,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">painel-aprovacao-20261223</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">perguntas-revisadas-20261223</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3050,8 +3061,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=painel-aprovacao-20261223");
-  await loadScript("/naval3d.js?v=painel-aprovacao-20261223");
+  await loadScript("/kart3d.js?v=perguntas-revisadas-20261223");
+  await loadScript("/naval3d.js?v=perguntas-revisadas-20261223");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3241,7 +3252,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">painel-aprovacao-20261223</div>
+        <div class="tv-version">perguntas-revisadas-20261223</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4529,7 +4540,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=painel-aprovacao-20261223";
+  sc.src = "/kart3d.js?v=perguntas-revisadas-20261223";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);

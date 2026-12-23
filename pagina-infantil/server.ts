@@ -306,7 +306,11 @@ function dateKeySP(now = new Date()): string {
 function backfillStudyReveal(list: any[], d: number) {
   for (const m of list) {
     const t = (STUDY_MISSIONS[d] || []).find((x) => x.id === m.id);
-    if (t && !(typeof m.reveal === "string" && m.reveal.trim())) m.reveal = t.reveal;
+    // Pergunta e resposta andam juntas: estado salvo antigo podia guardar
+    // a descricao de um dia com o reveal de outro (alternativas trocadas,
+    // visto em 23/12/2026 na pergunta das xicaras). Sincroniza desc e
+    // reveal do catalogo do dia, preservando estrelas editaveis e progresso.
+    if (t) { m.desc = t.desc; m.reveal = t.reveal; }
   }
   return list;
 }
@@ -2049,7 +2053,7 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "painel-aprovacao-20261223", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "perguntas-revisadas-20261223", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
