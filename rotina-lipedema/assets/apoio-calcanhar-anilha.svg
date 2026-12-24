@@ -1,0 +1,35 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 500" role="img" aria-label="Calcanhar apoiado em anilha de 3 kg e ponta do pé no chão">
+<rect width="800" height="500" fill="#101010"/>
+<circle cx="640" cy="90" r="150" fill="#1d1708"/>
+<circle cx="120" cy="430" r="130" fill="#171106"/>
+<text x="400" y="62" text-anchor="middle" font-family="Arial, sans-serif" font-size="34" font-weight="700" fill="#f3d27a">Anilha de 3 kg sob o calcanhar</text>
+<!-- chão -->
+<line x1="70" y1="410" x2="730" y2="410" stroke="#8a6d24" stroke-width="5" stroke-linecap="round"/>
+<g stroke="#8a6d24" stroke-width="4" stroke-linecap="round" opacity=".65">
+<line x1="120" y1="410" x2="95" y2="438"/><line x1="230" y1="410" x2="205" y2="438"/>
+<line x1="340" y1="410" x2="315" y2="438"/><line x1="450" y1="410" x2="425" y2="438"/>
+<line x1="560" y1="410" x2="535" y2="438"/><line x1="670" y1="410" x2="645" y2="438"/>
+</g>
+<!-- perna vista lateral -->
+<path d="M300 105 L345 245 L382 338" fill="none" stroke="#f5efe2" stroke-width="34" stroke-linecap="round" stroke-linejoin="round"/>
+<path d="M300 105 L345 245 L382 338" fill="none" stroke="#c9a227" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" opacity=".8"/>
+<!-- tênis: calcanhar elevado, ponta no chão -->
+<path d="M350 335 Q405 318 455 350 L585 398 Q612 407 600 410 L455 410 Q430 410 420 398 L405 372 Q380 360 350 358 Z" fill="#f5efe2"/>
+<path d="M350 335 Q405 318 455 350 L585 398" fill="none" stroke="#c9a227" stroke-width="6" stroke-linecap="round"/>
+<path d="M420 398 L455 410 L600 410" fill="none" stroke="#111" stroke-width="7" stroke-linecap="round"/>
+<!-- anilha sob o calcanhar -->
+<g>
+<ellipse cx="392" cy="392" rx="72" ry="20" fill="#2a2a2a" stroke="#e8c65a" stroke-width="6"/>
+<ellipse cx="392" cy="392" rx="24" ry="7" fill="#101010" stroke="#e8c65a" stroke-width="4"/>
+<text x="392" y="462" text-anchor="middle" font-family="Arial, sans-serif" font-size="30" font-weight="700" fill="#f3d27a">3 kg</text>
+</g>
+<!-- marcações -->
+<g font-family="Arial, sans-serif" font-size="24" fill="#f5efe2">
+<text x="150" y="300">calcanhar</text><text x="150" y="330">na anilha</text>
+<line x1="285" y1="330" x2="355" y2="365" stroke="#e8c65a" stroke-width="4" stroke-linecap="round"/>
+<circle cx="360" cy="367" r="7" fill="#e8c65a"/>
+<text x="560" y="300">ponta do pé</text><text x="560" y="330">no chão</text>
+<line x1="585" y1="345" x2="585" y2="390" stroke="#e8c65a" stroke-width="4" stroke-linecap="round"/>
+<circle cx="585" cy="397" r="7" fill="#e8c65a"/>
+</g>
+</svg>
