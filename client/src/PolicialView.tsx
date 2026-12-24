@@ -914,6 +914,21 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "Quem tem porte funcional e comete esses crimes responde com aumento de metade, assim como o reincidente específico. A condição de agente de segurança agrava, não protege.",
     fonte: "Lei 10.826/2003, art. 20 — questão própria" },
+  { pergunta: "Empresa de segurança privada tem arma furtada e o diretor responsável não registra ocorrência nem comunica a Polícia Federal nas primeiras 24 horas. Pela Lei 10.826/2003, ele:",
+    opcoes: ["Comete apenas infração administrativa da empresa", "Incorre nas mesmas penas da omissão de cautela, detenção de 1 a 2 anos e multa", "Não responde, porque a arma era da empresa e não dele"],
+    certa: 1,
+    explicacao: "Proprietário ou diretor de empresa de segurança e transporte de valores que deixa de registrar ocorrência e de comunicar à Polícia Federal perda, furto, roubo ou extravio de arma nas primeiras 24 horas responde como na omissão de cautela.",
+    fonte: "Lei 10.826/2003, art. 13, parágrafo único — questão própria" },
+  { pergunta: "Cidadão comum quer autorização de porte de arma de uso permitido. Pela Lei 10.826/2003, ele deve, entre outros requisitos:",
+    opcoes: ["Demonstrar efetiva necessidade por exercício de atividade profissional de risco ou ameaça à integridade física, atender às exigências de aquisição e apresentar documentação de propriedade e registro da arma", "Apenas declarar que gosta de armas e apresentar documento de identidade", "Ser maior de 18 anos e ter residência certa"],
+    certa: 0,
+    explicacao: "Porte de cidadão comum é excepcional: exige efetiva necessidade por atividade de risco ou ameaça à integridade física, os requisitos do art. 4º e a documentação de propriedade e registro da arma. A competência é da Polícia Federal, após autorização do Sinarm.",
+    fonte: "Lei 10.826/2003, art. 10, § 1º — questão própria" },
+  { pergunta: "Morador de área rural, maior de 25 anos, que depende de arma de fogo para prover a subsistência alimentar da família, pode obter da Polícia Federal:",
+    opcoes: ["Porte de qualquer arma de uso restrito", "Porte na categoria caçador para subsistência, de uma arma de uso permitido, de tiro simples, de alma lisa e calibre igual ou inferior a 16, comprovada a efetiva necessidade", "Dispensa de registro para qualquer espingarda"],
+    certa: 1,
+    explicacao: "O porte de caçador para subsistência é estreito: uma só arma de uso permitido, tiro simples, alma lisa, calibre até 16, com residência rural, bons antecedentes e efetiva necessidade comprovada.",
+    fonte: "Lei 10.826/2003, art. 6º, § 5º — questão própria" },
 
 ];
 
@@ -1108,6 +1123,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 0,
     explicacao: "Interesse particular exige mais de 5 anos de efetivo serviço, só volta a ser requerida 10 anos depois da primeira concessão e vem com prejuízo da remuneração e da contagem do tempo, ressalvada a contagem para a quota compulsória.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 66, com redação da Lei 7.714/2017 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, à policial-militar gestante é concedida, mediante inspeção médica:",
+    opcoes: ["Licença para tratamento de saúde própria por 4 meses, sem prejuízo dos vencimentos, em regra a partir do início do oitavo mês de gestação", "Licença especial de 6 meses, com prejuízo da remuneração", "Afastamento de 30 dias, igual às férias"],
+    certa: 0,
+    explicacao: "A licença da gestante é para tratamento de saúde própria, dura 4 meses sem prejuízo dos vencimentos e, salvo prescrição médica em contrário, começa no início do oitavo mês de gestação.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 67 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a licença especial ou a licença para tratar de interesse particular pode ser interrompida:",
+    opcoes: ["Nunca, depois de concedida", "Em caso de mobilização e estado de guerra, de decretação de estado de emergência ou de sítio e de emergente necessidade da segurança pública, entre outras hipóteses previstas", "Somente por vontade do Comandante da unidade, sem motivo previsto"],
+    certa: 1,
+    explicacao: "Licença não é intocável: a lei prevê interrupção em mobilização e guerra, emergência ou sítio, emergente necessidade da segurança pública, cumprimento de sentença ou de punição disciplinar e denúncia ou pronúncia em processo criminal, entre outras hipóteses.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 68 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, agregação é a situação em que o policial-militar da ativa:",
+    opcoes: ["Passa definitivamente para a reserva remunerada", "Deixa de ocupar vaga na escala hierárquica do seu Quadro, nela permanecendo sem número", "É promovido por merecimento fora do quadro de acesso"],
+    certa: 1,
+    explicacao: "Agregado continua policial-militar da ativa, mas sem ocupar vaga nem número na escala hierárquica do Quadro, nas hipóteses previstas em lei, como aguardar transferência ex-officio para a reserva remunerada.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 78 — questão própria" },
 
 ];
 
@@ -1248,6 +1278,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "Detenção não é sanção comum: ela retém o militar na OPM fora de qualquer serviço ou instrução, com perda das vantagens do posto ou graduação nos dias detidos, e só cabe na reincidência em falta grave.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 20 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a reforma administrativa disciplinar pode ser aplicada, mediante processo regular:",
+    opcoes: ["A qualquer militar por falta leve, sem processo", "Ao oficial julgado incompatível ou indigno para o oficialato e à praça que se tornar incompatível com a função ou nociva à disciplina, com remuneração proporcional ao tempo de serviço", "Somente ao Governador do Estado"],
+    certa: 1,
+    explicacao: "Reforma administrativa disciplinar exige processo regular e alcança oficial incompatível ou indigno e praça incompatível com a função ou nociva à disciplina. Quem é reformado assim recebe remuneração proporcional ao tempo de serviço policial-militar.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 22 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a expulsão é aplicada, mediante processo regular:",
+    opcoes: ["Ao oficial por qualquer transgressão grave", "À praça que atentar contra a segurança das instituições nacionais ou praticar atos desonrosos ou ofensivos ao decoro profissional", "Ao inativo que usar uniforme em solenidade militar"],
+    certa: 1,
+    explicacao: "Expulsão é sanção da praça, sempre mediante processo regular, por atentado contra a segurança das instituições nacionais ou ato desonroso ou ofensivo ao decoro profissional. Para o oficial, as sanções exclusórias seguem outras hipóteses.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 24 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o recolhimento disciplinar de transgressor à prisão, sem nota de punição publicada em boletim:",
+    opcoes: ["Pode durar até 30 dias, sem fundamentação", "Pode ocorrer havendo indício de autoria de infração penal necessário às investigações ou para preservar a ordem e a disciplina, com decisão fundamentada, comunicação ao Juiz Corregedor e prazo máximo de 5 dias", "É proibido em qualquer hipótese"],
+    certa: 1,
+    explicacao: "Recolhimento disciplinar é medida excepcional e curta: decisão sempre fundamentada, comunicação ao Juiz Corregedor da polícia judiciária militar e permanência máxima de 5 dias nessa situação.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 26 — questão própria" },
 
 ];
 
@@ -1480,6 +1525,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Prova ilícita não entra no processo, mesmo que mostre o fato. Busca ilegal, confissão forçada ou interceptação sem autorização contaminam a prova e podem derrubar a ocorrência inteira.",
     fonte: "Constituição Federal, art. 5º, LVI — questão própria" },
+  { pergunta: "Pela Constituição, é inviolável o sigilo da correspondência e das comunicações telegráficas, de dados e das comunicações telefônicas, salvo, neste último caso:",
+    opcoes: ["Por ordem do superior hierárquico da guarnição", "Por ordem judicial, nas hipóteses e na forma que a lei estabelecer para fins de investigação criminal ou instrução processual penal", "Quando a pessoa abordada parecer suspeita"],
+    certa: 1,
+    explicacao: "Interceptação telefônica só com ordem judicial e nas hipóteses da lei, para investigação criminal ou instrução processual penal. Sem isso, a prova é ilícita e o agente responde pelo abuso.",
+    fonte: "Constituição Federal, art. 5º, XII — questão própria" },
+  { pergunta: "Pela Constituição, todos podem reunir-se pacificamente, sem armas, em locais abertos ao público, desde que:",
+    opcoes: ["Tenham autorização prévia da Polícia Militar", "Não frustrem outra reunião anteriormente convocada para o mesmo local, sendo apenas exigido prévio aviso à autoridade competente", "Sejam no máximo 50 pessoas"],
+    certa: 1,
+    explicacao: "Reunião pacífica e sem armas não depende de autorização: exige só prévio aviso à autoridade competente e não pode frustrar outra reunião já convocada para o mesmo local. A atuação policial protege o direito e contém o excesso, não impede a reunião lícita.",
+    fonte: "Constituição Federal, art. 5º, XVI — questão própria" },
 
 ];
 
@@ -1631,6 +1686,21 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "Busca domiciliar é de dia; à noite, só com consentimento do morador. Antes de entrar, mostra-se e lê-se o mandado e intima-se a abrir a porta. Registrar horário, leitura e quem acompanhou protege a diligência.",
     fonte: "CPP, art. 245 — questão própria" },
+  { pergunta: "Na busca pessoal em mulher, pelo CPP, a regra é que ela seja feita:",
+    opcoes: ["Por qualquer policial da guarnição, sem cuidado especial", "Por outra mulher, se isso não importar retardamento ou prejuízo da diligência", "Somente na delegacia, nunca na rua"],
+    certa: 1,
+    explicacao: "Busca em mulher deve ser feita por outra mulher, salvo se isso retardar ou prejudicar a diligência. Registrar no relatório quem fez a busca e por quê protege a ocorrência e a pessoa abordada.",
+    fonte: "CPP, art. 249 — questão própria" },
+  { pergunta: "No interrogatório, o acusado que exerce o direito de permanecer em silêncio:",
+    opcoes: ["Confessa tacitamente o crime", "Não tem o silêncio importando confissão, nem podendo ele ser interpretado em prejuízo da defesa", "Perde o direito de apresentar sua versão depois"],
+    certa: 1,
+    explicacao: "Silêncio é direito constitucional e processual: não é confissão e não pode ser usado contra a defesa. No relatório, registre que o direito foi informado e se a pessoa quis ou não falar, sem pressionar por declaração.",
+    fonte: "CPP, art. 186 e parágrafo único — questão própria" },
+  { pergunta: "Ao tomar conhecimento de infração penal, entre as providências da autoridade policial está:",
+    opcoes: ["Ordenar a identificação do indiciado pelo processo datiloscópico, se possível, e fazer juntar aos autos sua folha de antecedentes", "Divulgar foto e nome do indiciado para a imprensa antes de qualquer apuração", "Arquivar o caso se o indiciado não tiver antecedentes"],
+    certa: 0,
+    explicacao: "Identificação datiloscópica e folha de antecedentes fazem parte das providências iniciais do art. 6º do CPP, junto com preservar o local, apreender objetos, colher provas e ouvir ofendido e indiciado.",
+    fonte: "CPP, art. 6º, VIII — questão própria" },
 
 ];
 
@@ -1762,6 +1832,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 1,
     explicacao: "Conversão onde a sinalização proíbe corta o fluxo e surpreende quem vem em sentido contrário: infração grave. Diferente é avançar o sinal vermelho, que é gravíssima.",
     fonte: "CTB (Lei 9.503/1997), art. 207 — questão própria" },
+  { pergunta: "Transpor, sem autorização, bloqueio viário policial é infração:",
+    opcoes: ["Grave, com multa", "Gravíssima, com multa, apreensão do veículo e suspensão do direito de dirigir", "Média, com multa"],
+    certa: 1,
+    explicacao: "Furar bloqueio policial é gravíssima e ainda traz apreensão do veículo e suspensão do direito de dirigir, com remoção do veículo e recolhimento da habilitação. Não confunda com transpor bloqueio viário comum, que é grave.",
+    fonte: "CTB (Lei 9.503/1997), art. 210 — questão própria" },
+  { pergunta: "Deixar de parar o veículo antes de transpor linha férrea é infração:",
+    opcoes: ["Leve, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 2,
+    explicacao: "Antes da linha férrea a parada é obrigatória, mesmo sem trem à vista: deixar de parar é infração gravíssima. O trem não desvia nem freia em curta distância.",
+    fonte: "CTB (Lei 9.503/1997), art. 212 — questão própria" },
 
 ];
 
@@ -1888,6 +1968,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 1,
     explicacao: "No estelionato a própria vítima, enganada, entrega o bem ou faz a transferência. Na extorsão há violência ou grave ameaça; no furto mediante fraude, a fraude serve para subtrair sem a vítima perceber.",
     fonte: "Código Penal, art. 171 — questão própria" },
+  { pergunta: "Homem recebe o celular do vizinho emprestado para uma viagem e, na volta, vende o aparelho e fica com o dinheiro, sem nunca ter subtraído nada. O crime é:",
+    opcoes: ["Furto", "Apropriação indébita", "Estelionato"],
+    certa: 1,
+    explicacao: "Ele já tinha a posse lícita da coisa e passou a agir como dono: apropriação indébita, reclusão de 1 a 4 anos e multa. Furto exige subtrair de quem detém; aqui a entrega foi voluntária.",
+    fonte: "Código Penal, art. 168 — questão própria" },
+  { pergunta: "Funcionário público se apropria de dinheiro público de que tem a posse em razão do cargo, para uso próprio. O crime é:",
+    opcoes: ["Apropriação indébita", "Furto qualificado", "Peculato"],
+    certa: 2,
+    explicacao: "Quando quem se apropria é funcionário público e a posse vem do cargo, o crime é peculato, reclusão de 2 a 12 anos e multa, bem mais grave que a apropriação indébita comum. Desviar o bem em proveito próprio ou alheio também é peculato.",
+    fonte: "Código Penal, art. 312 — questão própria" },
 
 ];
 
