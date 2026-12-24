@@ -1631,7 +1631,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-nome-thamyres-motta-20261223", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "cardapio-pratico-20261223", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2219,6 +2219,23 @@ const server = Bun.serve({
         return new Response(null, { status: 302, headers: { Location: "/painel/" } });
       const painel = serveArquivo(join(ROOT, "painel.html"), "no-store");
       if (painel) return painel;
+    }
+
+    // Cardápio Prático MAGO (produto digital): endereço limpo e público
+    // por decisão de Felipe em 2026-12-23. Pagamento e liberação por
+    // código ainda não ligados; não altera páginas dos alunos.
+    if (path === "/cardapio-pratico" || path.startsWith("/cardapio-pratico/")) {
+      const resto = path.slice("/cardapio-pratico".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/cardapio-pratico/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "cardapio-pratico", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "cardapio-pratico", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
     }
 
     // Comparativo de GIFs para aprovação do Felipe: endereço não listado,
