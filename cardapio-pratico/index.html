@@ -342,7 +342,7 @@ window.alternarSugerida=function(btn){try{btn.classList.toggle('on');var ok=wind
 </div></section>
 
 <div class="aviso"><strong>Advertência final:</strong> cardápio não é dieta. Dieta individualizada só nutricionista pode montar. Este material é educativo e de organização da rotina alimentar.</div>
-<footer>Cardápio Prático MAGO · versão cardapio-pratico-icones-20261223<br>Imagens ilustrativas: atoms.world, assetsdelivery.com, recipejoyful.com, slimmingviolet.com, fitgympoint.top, trainwell.net, arise-app.com, helpingprediabetics.com e foodymeals.com.</footer>
+<footer>Cardápio Prático MAGO · versão cardapio-pratico-modal-fechar-20261224<br>Imagens ilustrativas: atoms.world, assetsdelivery.com, recipejoyful.com, slimmingviolet.com, fitgympoint.top, trainwell.net, arise-app.com, helpingprediabetics.com e foodymeals.com.</footer>
 </div>
 <div class="pager"><button type="button" id="anterior"><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-anterior"/></svg> Anterior</button><button type="button" id="proximo" class="destaque">Próximo <svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-proximo"/></svg></button></div>
 </div>
@@ -544,4 +544,4 @@ document.getElementById('proximo').onclick=function(){var i=ordem.indexOf(atual)
 window.irPara=function(id){mostrar(id);return false};
 mostrar('inicio');
 var bf=document.getElementById('modal-fechar');if(bf)bf.onclick=function(){document.getElementById('modal-copia').classList.remove('on')};
-</script><div id="toast-salvo" role="status" aria-live="polite"></div><div class="modal-copia" id="modal-copia" role="dialog" aria-modal="true"><div class="caixa"><h3 id="modal-titulo">Copie seu texto</h3><p>Toque e segure no texto abaixo, escolha <strong>Selecionar tudo</strong> e depois <strong>Copiar</strong>. Depois é só colar onde quiser.</p><textarea id="modal-texto" readonly></textarea><button class="btn btn-ouro fechar" id="modal-fechar" type="button">Pronto, fechar</button></div></div></body></html>
+</script><div id="toast-salvo" role="status" aria-live="polite"></div><div class="modal-copia" id="modal-copia" role="dialog" aria-modal="true"><div class="caixa"><h3 id="modal-titulo">Copie seu texto</h3><p>Toque e segure no texto abaixo, escolha <strong>Selecionar tudo</strong> e depois <strong>Copiar</strong>. Depois é só colar onde quiser.</p><textarea id="modal-texto" readonly></textarea><button class="btn btn-ouro fechar" id="modal-fechar" type="button" onclick="document.getElementById('modal-copia').classList.remove('on')">Pronto, fechar</button></div></div></body></html>
