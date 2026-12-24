@@ -174,7 +174,7 @@ h2 .mago-ico,h3 .mago-ico{color:#e8c766}
 .selo .mago-ico{width:1.05em;height:1.05em;vertical-align:-.2em}
 .circulo .mago-ico,.sg-check .mago-ico,.check .mago-ico{width:20px;height:20px;vertical-align:middle}
 .aba-ref .mago-ico{margin-right:.35em}
-</style><script>
+/*papel-de-parede-mago-20261224*/body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url('assets/papel-de-parede.webp') center top/cover no-repeat;opacity:.82}body>*{position:relative;z-index:1}</style><script>
 window.alternarAlimento=function(b){try{b.classList.toggle('on');
  var painel=b.closest?b.closest('.painel-ref'):null;
  if(painel){var paineis=document.querySelectorAll('.painel-ref');for(var i=0;i<paineis.length;i++){if(paineis[i]===painel){var badge=document.querySelector('[data-badge="ref-'+i+'"]');var n=painel.querySelectorAll('.opcao-dia.on').length;if(badge){badge.textContent=n;badge.className='badge-ref'+(n>0?' tem':'');}break;}}}
