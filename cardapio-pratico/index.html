@@ -342,7 +342,7 @@ window.alternarSugerida=function(btn){try{btn.classList.toggle('on');var ok=wind
 </div></section>
 
 <div class="aviso"><strong>Advertência final:</strong> cardápio não é dieta. Dieta individualizada só nutricionista pode montar. Este material é educativo e de organização da rotina alimentar.</div>
-<footer>Cardápio Prático MAGO · versão cardapio-pratico-modal-fechar-20261224<br>Imagens ilustrativas: atoms.world, assetsdelivery.com, recipejoyful.com, slimmingviolet.com, fitgympoint.top, trainwell.net, arise-app.com, helpingprediabetics.com e foodymeals.com.</footer>
+<footer>Cardápio Prático MAGO · versão cardapio-pratico-whatsapp-20261224<br>Imagens ilustrativas: atoms.world, assetsdelivery.com, recipejoyful.com, slimmingviolet.com, fitgympoint.top, trainwell.net, arise-app.com, helpingprediabetics.com e foodymeals.com.</footer>
 </div>
 <div class="pager"><button type="button" id="anterior"><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-anterior"/></svg> Anterior</button><button type="button" id="proximo" class="destaque">Próximo <svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-proximo"/></svg></button></div>
 </div>
@@ -370,11 +370,18 @@ function copiarTexto(titulo,texto,avisoId,sucesso){
   navigator.clipboard.writeText(texto).then(function(){mostrarAviso(avisoId,sucesso,false)},manual);
  }else{manual();}
 }
+var EMOJI_GRUPO={'Proteínas':'🥩','Carboidratos':'🍚','Vegetais':'🥦','Frutas':'🍎','Frutas e vegetais':'🥗','Gorduras boas':'🥑','Gorduras, temperos e extras':'🧂','Outros':'📦'};
 function textoLista(){
- var marcados=document.querySelectorAll('#compras .item input:checked');
+ var marcados=document.querySelectorAll('#compras .item:not(.item-auto) input:checked');
  if(!marcados.length)return null;
- var linhas=['Minha lista de compras — Cardápio Prático MAGO',''];
- marcados.forEach(function(i){linhas.push('• '+i.closest('.item').querySelector('span').textContent)});
+ var linhas=['🛒 *MINHA LISTA DE COMPRAS*','_Cardápio Prático MAGO_'],grupoAtual=null;
+ marcados.forEach(function(i){
+  var caixa=i.closest('.compra');var titulo=caixa?caixa.querySelector('h3'):null;
+  var grupo=titulo?titulo.textContent.trim():'Outros';
+  if(grupo!==grupoAtual){grupoAtual=grupo;linhas.push('');linhas.push((EMOJI_GRUPO[grupo]||'📦')+' *'+grupo+'*');}
+  linhas.push('☐ '+i.closest('.item').querySelector('span').textContent.trim());
+ });
+ linhas.push('');linhas.push('———————————');linhas.push('🏆 *MAGO — Treinador Desportivo*');linhas.push('_Organização que vira resultado._');
  return linhas.join('\n');
 }
 document.querySelectorAll('.alternar button').forEach(function(b){
@@ -421,7 +428,7 @@ document.getElementById('whats-lista').onclick=function(){
   function mostrarSalvo(msg,erro){var a=document.getElementById('aviso-salvo-ref');if(!a)return;a.textContent=msg;a.className='aviso-salvo-ref on'+(erro?' erro':'');if(timerSalvo)clearTimeout(timerSalvo);timerSalvo=setTimeout(function(){a.classList.remove('on')},6000);}
   window.__salvarRefeicaoAtual=function(i){var ok=salvar();try{renderDia()}catch(e){}var nome=(REFS[i]||'Refeição').replace(/^[^A-Za-zÀ-ÿ]+/,'');var n=escolhidos().filter(function(b){return b.dataset.refeicao===REFS[i]}).length;if(ok){mostrarSalvo(n?(''+nome+' salvo · '+n+(n===1?' alimento':' alimentos')):(''+nome+' salvo · nenhum alimento escolhido ainda'),false);}else{mostrarSalvo('Suas escolhas ficam nesta tela enquanto você usa. Este aparelho bloqueou salvar para reabrir depois.',true);}return ok;};
   function porRefeicao(){var mapa={};REFS.forEach(function(r){mapa[r]=[]});sugEscolhidas().forEach(function(c){mapa[c.dataset.refeicao].push({dataset:{alimento:c.dataset.nome},querySelector:function(){return c.querySelector('img');}});});escolhidos().forEach(function(b){if(!mapa[b.dataset.refeicao])mapa[b.dataset.refeicao]=[];mapa[b.dataset.refeicao].push(b);});return mapa;}
-  function textoDia(){var mapa=porRefeicao(),linhas=['Meu dia montado — Cardápio Prático MAGO',''],tem=false;REFS.forEach(function(r){if(mapa[r].length){tem=true;linhas.push(r+': '+mapa[r].map(function(b){return b.dataset.alimento}).join(', '));}});return tem?linhas.join('\n'):null;}
+  function textoDia(){var mapa=porRefeicao(),EMOJI_REF={'Café da manhã':'🌅','Almoço':'🍛','Lanche proteico':'🥪','Pré-treino':'⚡','Pós-treino':'💪','Jantar':'🌙'},linhas=['🍽️ *MEU DIA MONTADO*','_Cardápio Prático MAGO_'],tem=false;REFS.forEach(function(r){if(mapa[r].length){tem=true;linhas.push('');linhas.push((EMOJI_REF[r]||'🍽️')+' *'+r+'*');mapa[r].forEach(function(b){linhas.push('• '+b.dataset.alimento);});}});if(!tem)return null;linhas.push('');linhas.push('———————————');linhas.push('🏆 *MAGO — Treinador Desportivo*');linhas.push('_Organização que vira resultado._');return linhas.join('\n');}
   function renderDia(){window.__renderDiaTarde=renderDia;
    var mapa=porRefeicao(),sel=REFS.reduce(function(a,r){return a.concat(mapa[r])},[]),n=REFS.filter(function(r){return mapa[r].length}).length;
    var el=document.getElementById('resumo-dia-texto');
@@ -442,8 +449,15 @@ document.getElementById('whats-lista').onclick=function(){
   function textoAuto(){
    var itens=[].slice.call(document.querySelectorAll('.item-auto input:checked'));
    if(!itens.length)return null;
-   var linhas=['Minha lista de compras — Cardápio Prático MAGO',''];
-   itens.forEach(function(i){linhas.push('• '+i.dataset.nome)});
+   var EMOJI={'Proteínas':'🥩','Carboidratos':'🍚','Vegetais':'🥦','Frutas':'🍎','Gorduras boas':'🥑','Outros':'📦'};
+   var linhas=['🛒 *MINHA LISTA DE COMPRAS*','_Cardápio Prático MAGO_'],grupoAtual=null;
+   itens.forEach(function(i){
+    var caixa=i.closest('.compra');var titulo=caixa?caixa.querySelector('h3'):null;
+    var grupo=titulo?titulo.textContent.trim():'Outros';
+    if(grupo!==grupoAtual){grupoAtual=grupo;linhas.push('');linhas.push((EMOJI[grupo]||'📦')+' *'+grupo+'*');}
+    linhas.push('☐ '+i.dataset.nome);
+   });
+   linhas.push('');linhas.push('———————————');linhas.push('🏆 *MAGO — Treinador Desportivo*');linhas.push('_Organização que vira resultado._');
    return linhas.join('\n');
   }
   if(gerar)gerar.onclick=function(){
