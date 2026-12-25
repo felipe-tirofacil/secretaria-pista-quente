@@ -94,6 +94,30 @@ nav button{background:none;border:0;cursor:pointer;font:inherit;color:#cfc7b4;di
 nav button .ic{width:21px;height:21px;opacity:.75}
 nav button.on{background:rgba(212,175,55,.16);color:#f3d27a}
 nav button.on .ic{opacity:1}
+
+.home-head{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:10px 2px 8px}
+.home-head h2{font-family:Georgia,serif;font-weight:400;font-size:21px;margin:0}
+.home-head span{font-size:11.5px;color:#a99f88}
+.home-wrap{position:relative;margin:0 -18px}
+.home-car{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 18px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
+.home-car::-webkit-scrollbar{display:none}
+.home-card{flex:0 0 calc(100% - 28px);scroll-snap-align:center;background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.022));border:1px solid rgba(212,175,55,.42);border-radius:24px;overflow:hidden;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.home-card .cover img{height:148px}
+.home-body{padding:12px 16px 14px}
+.home-body h3{font-family:Georgia,serif;font-weight:400;font-size:21px;line-height:1.15;margin:0 0 5px;display:flex;align-items:center;gap:8px}
+.home-body p{color:#ddd4bf;font-size:13px;line-height:1.4;margin:0;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.home-row{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:11px}
+.home-price{font-family:Georgia,serif;font-size:22px;color:#f3d27a;white-space:nowrap}
+.home-go{font-size:12.5px;font-weight:800;color:#141005;background:linear-gradient(135deg,#f3d27a,#b8860b);border:0;border-radius:999px;padding:9px 13px;cursor:pointer;font-family:inherit;white-space:nowrap}
+.home-nav{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px}
+.home-nav .arrow{width:34px;height:34px;font-size:17px}
+.mini-consult{width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;font:inherit;color:inherit;background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.38);border-radius:18px;padding:11px 14px}
+.mini-consult .grow{flex:1;min-width:0}
+.mini-consult h3{font-family:Georgia,serif;font-weight:400;font-size:17px;margin:1px 0 1px;line-height:1.15}
+.mini-consult p{font-size:11.5px;color:#cfc7b4;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mini-price{font-family:Georgia,serif;font-size:18px;color:#f3d27a;white-space:nowrap;text-align:right}
+.mini-price small{display:block;font-size:10px;color:#cfc7b4;font-family:-apple-system,sans-serif}
+@media(max-height:760px){.promise{font-size:23px;margin-top:7px}.sub{display:none}.home-card .cover img{height:122px}.home-body p{-webkit-line-clamp:2}main{padding-bottom:92px}}
 @media(max-width:380px){.promise{font-size:21px}.cover img{height:120px}.hero h3{font-size:22px}.hero-price{font-size:22px}.strip-price{font-size:19px}}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo oficial MAGO">
@@ -105,9 +129,10 @@ nav button.on .ic{opacity:1}
 <section class="view on" id="v-inicio">
 <p class="promise">Treino, comida e rotina na ordem certa.</p>
 <p class="sub">Sem dica solta. Sem gastar à toa. Direto ao que funciona.</p>
-<button class="hero" data-go="consultoria"><div class="kicker">O passo completo</div><h3>Consultoria on-line MAGO</h3><p>Eu monto, ajusto e acompanho. Você só executa.</p><div class="hero-row"><span class="hero-price">R$ 250,00<small> /mês</small></span><span class="hero-go">Ver como funciona</span></div></button>
-<div class="sec-title"><h2>Produtos digitais</h2><span>a partir de R$ 37,70</span></div>
-<div class="rail" id="rail"></div><p class="hint">Arraste para o lado e toque no produto para ver por dentro.</p>
+<div class="home-head"><h2>Produtos digitais</h2><span>a partir de R$ 37,70 · arraste</span></div>
+<div class="home-wrap"><div class="home-car" id="homeCar"></div></div>
+<div class="home-nav"><button class="arrow" id="homePrev" aria-label="Produto anterior">‹</button><div class="dots" id="homeDots"></div><span class="count" id="homeCount">1 de 7</span><button class="arrow" id="homeNext" aria-label="Próximo produto">›</button></div>
+<button class="mini-consult" data-go="consultoria"><div class="grow"><div class="kicker">O passo completo</div><h3>Consultoria on-line MAGO</h3><p>Eu monto, ajusto e acompanho. Você só executa.</p></div><span class="mini-price">R$ 250,00<small>por mês · ver como funciona ›</small></span></button>
 </section>
 
 <!-- PRODUTOS -->
@@ -161,6 +186,23 @@ var produtos=[
 {nome:'Rotina para Lipedema',preco:'67,70',img:'assets/capa-lipedema-v5.jpg',icon:'assets/icon-lipedema.svg',texto:'Suas pernas não precisam de treino genérico copiado da internet. Descubra uma estratégia pensada para força, ativação da circulação e evolução no seu ritmo, com refeições e registro do que seu corpo responde.',warn:'Não é tratamento médico e não promete reduzir o lipedema.'},
 {nome:'Receitas Proteicas',preco:'47,70',img:'assets/capa-receitas.jpg',icon:'assets/icon-receitas.svg',texto:'Proteína sem graça ninguém sustenta. Abra receitas práticas, gostosas e rápidas, salve suas favoritas e gere a lista de compras sem pensar duas vezes.',warn:'Sugestões gerais de alimentação, não dieta individualizada. Dieta só nutricionista monta.'}
 ];
+
+var homeCar=document.getElementById('homeCar'),homeDots=document.getElementById('homeDots'),homeCount=document.getElementById('homeCount'),homeAtual=0;
+produtos.forEach(function(p,i){
+  var a=document.createElement('article');a.className='home-card';
+  a.innerHTML='<div class="cover"><img src="'+p.img+'" alt="'+p.nome+'" '+(i?'loading="lazy"':'')+'><span class="price">R$ '+p.preco+'</span></div><div class="home-body"><h3><img class="ic" src="'+p.icon+'" alt="">'+p.nome+'</h3><p>'+p.texto+'</p><div class="home-row"><span class="home-price">R$ '+p.preco+'</span><button class="home-go" type="button">Ver por dentro</button></div></div>';
+  a.querySelector('.home-go').onclick=function(){show('produtos');goTo(i,'auto')};
+  homeCar.appendChild(a);
+  var d=document.createElement('button');d.className='dot'+(i?'':' on');d.setAttribute('aria-label','Ir para '+p.nome);
+  d.onclick=function(){homeGo(i)};homeDots.appendChild(d);
+});
+function homeSync(){homeCount.textContent=(homeAtual+1)+' de '+produtos.length;Array.prototype.forEach.call(homeDots.children,function(d,i){d.classList.toggle('on',i===homeAtual)});document.getElementById('homePrev').disabled=homeAtual===0;document.getElementById('homeNext').disabled=homeAtual===produtos.length-1}
+function homeGo(i){homeAtual=Math.max(0,Math.min(produtos.length-1,i));homeCar.scrollTo({left:homeCar.children[homeAtual].offsetLeft-18,behavior:'smooth'});homeSync()}
+var homeTick=false;
+homeCar.addEventListener('scroll',function(){if(homeTick)return;homeTick=true;requestAnimationFrame(function(){homeTick=false;var centro=homeCar.scrollLeft+homeCar.clientWidth/2,best=0,dist=1e9;Array.prototype.forEach.call(homeCar.children,function(c,i){var d=Math.abs(c.offsetLeft+c.offsetWidth/2-centro);if(d<dist){dist=d;best=i}});if(best!==homeAtual){homeAtual=best;homeSync()}})},{passive:true});
+document.getElementById('homePrev').onclick=function(){homeGo(homeAtual-1)};
+document.getElementById('homeNext').onclick=function(){homeGo(homeAtual+1)};
+homeSync();
 var car=document.getElementById('car'),dots=document.getElementById('dots'),count=document.getElementById('count');
 produtos.forEach(function(p,i){
   var msg=encodeURIComponent('Olá, Felipe! Quero o produto '+p.nome+' por R$ '+p.preco+'. Pode me passar como funciona?');
@@ -171,7 +213,7 @@ produtos.forEach(function(p,i){
   d.onclick=function(){goTo(i)};dots.appendChild(d);
 });
 function thumbHTML(p){var curto=p.nome.replace('Desafio 21 Dias de Emagrecimento','Desafio 21 Dias').replace('Guia Prático para Quem Usa Canetinha','Guia da Canetinha');return '<img src="'+p.img+'" alt="" loading="lazy"><span>'+curto+'</span><b>R$ '+p.preco+'</b>'}
-['rail','rail2'].forEach(function(id){
+['rail2'].forEach(function(id){
   var r=document.getElementById(id);
   produtos.forEach(function(p,i){
     var t=document.createElement('button');t.className='thumb'+(i?'':' sel');t.innerHTML=thumbHTML(p);
@@ -190,7 +232,7 @@ function sync(){
   count.textContent=(atual+1)+' de '+produtos.length;
   Array.prototype.forEach.call(dots.children,function(d,i){d.classList.toggle('on',i===atual)});
   document.querySelectorAll('.thumb').forEach(function(t){t.classList.remove('sel')});
-  ['rail','rail2'].forEach(function(id){var r=document.getElementById(id);if(r.children[atual])r.children[atual].classList.add('sel')});
+  ['rail2'].forEach(function(id){var r=document.getElementById(id);if(r.children[atual])r.children[atual].classList.add('sel')});
   document.getElementById('prev').disabled=atual===0;
   document.getElementById('next').disabled=atual===produtos.length-1;
 }
