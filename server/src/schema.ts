@@ -400,7 +400,7 @@ export const simuladoPurchases = sqliteTable(
     orderId: text("order_id").notNull(),
     orderRef: text("order_ref").notNull().default(""),
     codeHash: text("code_hash").notNull(),
-    status: text("status", { enum: ["aprovada", "reembolsada", "chargeback"] })
+    status: text("status", { enum: ["aprovada", "reembolsada", "chargeback", "cancelada"] })
       .notNull()
       .default("aprovada"),
     // Registro de acesso (16/12/2026): quando o codigo foi enviado

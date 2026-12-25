@@ -39,6 +39,7 @@ import {
   identifyKiwifyProduct,
   recordSimuladoPurchase,
   listSimuladoPurchases,
+  cancelSimuladoAccessByEmail,
   resendSimuladoCode,
 } from "./simulado";
 import { listBackups, runBackup } from "./backup";
@@ -960,6 +961,17 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
     const email = new URL(req.url).searchParams.get("email") ?? "";
     return json({ ok: true, compras: await listSimuladoPurchases(email) });
+  }
+
+  // Cancelar acesso ao simulado de um e-mail (admin): acesso criado
+  // manualmente sem pagamento nao libera mais nenhum produto.
+  if (path === "/api/admin/simulado/revogar" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    if (!email) return json({ ok: false, message: "Informe o e-mail do acesso." }, 400);
+    const revogadas = await cancelSimuladoAccessByEmail(email);
+    return json({ ok: revogadas > 0, revogadas, message: revogadas > 0 ? "Acesso ao simulado cancelado." : "Nenhum acesso aprovado encontrado para esse e-mail." }, revogadas > 0 ? 200 : 404);
   }
 
   // E-mail de parabens pela compra do simulado (admin).

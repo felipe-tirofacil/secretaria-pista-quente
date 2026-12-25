@@ -124,7 +124,7 @@ export function accessCodeFor(orderId: string, orderRef: string): string {
     .toUpperCase();
 }
 
-export type PurchaseStatus = "aprovada" | "reembolsada" | "chargeback";
+export type PurchaseStatus = "aprovada" | "reembolsada" | "chargeback" | "cancelada";
 
 export interface PurchaseInput {
   email: string;
@@ -195,10 +195,10 @@ export async function recordSimuladoPurchase(
   return { created: true, code, emailSent: sent.ok };
 }
 
-/** Marca uma compra como reembolsada/chargeback (acesso revogado). */
+/** Marca uma compra como reembolsada/chargeback/cancelada (acesso revogado). */
 export async function revokeSimuladoPurchase(
   orderId: string,
-  status: "reembolsada" | "chargeback",
+  status: "reembolsada" | "chargeback" | "cancelada",
 ): Promise<boolean> {
   const db = getDb();
   const rows = await db
@@ -212,6 +212,32 @@ export async function revokeSimuladoPurchase(
     .set({ status, updatedAt: new Date() })
     .where(eq(schema.simuladoPurchases.id, rows[0].id));
   return true;
+}
+
+/** Cancela todos os acessos aprovados de um e-mail (ex.: acesso criado
+ *  manualmente sem pagamento, cancelado por ordem do Felipe em
+ *  24/12/2026). Depois disso e-mail + codigo nao liberam nenhum
+ *  produto, e a rota protegida recusa mesmo com token temporario,
+ *  porque ela confere a compra aprovada de novo. Retorna quantos
+ *  registros foram cancelados. */
+export async function cancelSimuladoAccessByEmail(emailRaw: string): Promise<number> {
+  const email = normalizeEmail(emailRaw ?? "");
+  if (!email) return 0;
+  const db = getDb();
+  const rows = await db
+    .select()
+    .from(schema.simuladoPurchases)
+    .where(eq(schema.simuladoPurchases.email, email));
+  let cancelled = 0;
+  for (const row of rows) {
+    if (row.status !== "aprovada") continue;
+    await db
+      .update(schema.simuladoPurchases)
+      .set({ status: "cancelada", updatedAt: new Date() })
+      .where(eq(schema.simuladoPurchases.id, row.id));
+    cancelled += 1;
+  }
+  return cancelled;
 }
 
 // --- Video "No Dia da Prova" ----------------------------------------------

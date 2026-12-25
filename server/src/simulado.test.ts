@@ -69,3 +69,25 @@ describe("simulado pago — link temporario assinado, sem link publico", () => {
     expect(emailFromVideoToken(token, 1_000_000 + 3 * 60 * 60 * 1000)).toBeNull();
   });
 });
+
+describe("cancelamento de acesso ao simulado por e-mail (admin)", () => {
+  test("cancelar corta e-mail+codigo e nao mexe em outro aluno", async () => {
+    const { mkdtempSync } = await import("node:fs");
+    const { tmpdir } = await import("node:os");
+    const { join } = await import("node:path");
+    process.env.DATA_DIR = mkdtempSync(join(tmpdir(), "spq-simulado-cancel-test-"));
+    const { getDb } = await import("./db");
+    const schema = await import("./schema");
+    const { cancelSimuladoAccessByEmail, checkSimuladoAccess } = await import("./simulado");
+    const db = getDb();
+    await db.insert(schema.simuladoPurchases).values([
+      { email: "sem-pagamento@exemplo.com", nome: "Sem Pagamento", productKey: "combo", orderId: "pedido-cancelar", codeHash: hashCode("CODIGO1"), status: "aprovada" },
+      { email: "comprador@exemplo.com", nome: "Comprador", productKey: "combo", orderId: "pedido-comprador", codeHash: hashCode("CODIGO2"), status: "aprovada" },
+    ]);
+    expect((await checkSimuladoAccess("sem-pagamento@exemplo.com", "CODIGO1")).ok).toBe(true);
+    expect(await cancelSimuladoAccessByEmail("Sem-Pagamento@Exemplo.com")).toBe(1);
+    expect((await checkSimuladoAccess("sem-pagamento@exemplo.com", "CODIGO1")).ok).toBe(false);
+    expect((await checkSimuladoAccess("comprador@exemplo.com", "CODIGO2")).ok).toBe(true);
+    expect(await cancelSimuladoAccessByEmail("sem-pagamento@exemplo.com")).toBe(0);
+  });
+});
