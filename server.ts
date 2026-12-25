@@ -1656,6 +1656,24 @@ const GUIAS_PAGOS: Record<string, { nome: string; preco: number; pasta: string; 
   "hormonios-femininos": { nome: "Hormônios Femininos", preco: 97.7, pasta: "hormonios-femininos", assets: "/assets/", pagamento: "/comprar/hormonios-femininos" },
   "diureticos": { nome: "Diuréticos", preco: 77.27, pasta: "diureticos", assets: "/assets/", pagamento: "/comprar/diureticos" },
 };
+// Links abertos temporários de revisão (2026-12-25, pedido de Felipe:
+// "quero que me mande link aberto pra corrigir o que falta de cada
+// produto", porque o guia passou a pedir login). Abrir
+// /<guia>/?revisao=<token> entra direto sem e-mail e código e grava
+// cookie de revisão para as imagens carregarem. Só para ele corrigir:
+// não divulgar para venda, não entra na vitrine. Vence em 02/01/2027;
+// depois disso a trava normal volta a valer também nesses links.
+// Para encerrar antes, trocar o token ou apagar este bloco e publicar.
+const REVISAO_GUIAS_TOKEN = "e7275579770b10d6d7264366";
+const REVISAO_GUIAS_ATE = Date.parse("2027-01-02T23:59:59-03:00");
+function revisaoGuiasValida(req: Request): boolean {
+  if (Date.now() > REVISAO_GUIAS_ATE) return false;
+  try {
+    if (new URL(req.url).searchParams.get("revisao") === REVISAO_GUIAS_TOKEN) return true;
+  } catch {}
+  const cookie = req.headers.get("cookie") ?? "";
+  return new RegExp("(?:^|;\\s*)mago_revisao=" + REVISAO_GUIAS_TOKEN + "(?:;|$)").test(cookie);
+}
 type CompraGuia = {
   pagamentoId: string;
   slug: string;
@@ -1700,6 +1718,7 @@ function compraAprovadaGuia(slug: string, email: string): CompraGuia | null {
 }
 function acessoGuiaValido(req: Request, slug: string): boolean {
   if (usuarioDaSessao(req) === ADMIN_USUARIO) return true;
+  if (revisaoGuiasValida(req)) return true;
   const cookie = req.headers.get("cookie") ?? "";
   const m = new RegExp("(?:^|;\\s*)" + cookieGuiaNome(slug) + "=([^;]+)").exec(cookie);
   if (!m) return false;
@@ -1794,7 +1813,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "pagamento-pix-cartao-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "revisao-aberta-guias-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2590,7 +2609,13 @@ const server = Bun.serve({
       }
       if (resto === "/") {
         const index = serveArquivo(join(ROOT, guia.pasta, "index.html"), "no-store");
-        if (index) return index;
+        if (index) {
+          // Link de revisão aberto: grava o cookie para as imagens do
+          // guia carregarem nas próximas aberturas sem pedir login.
+          if (url.searchParams.get("revisao") === REVISAO_GUIAS_TOKEN && Date.now() <= REVISAO_GUIAS_ATE)
+            index.headers.set("Set-Cookie", "mago_revisao=" + REVISAO_GUIAS_TOKEN + "; Path=/; Max-Age=691200; HttpOnly; Secure; SameSite=Lax");
+          return index;
+        }
       }
       if (resto.startsWith(guia.assets) && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, guia.pasta, resto), "private, max-age=86400");
