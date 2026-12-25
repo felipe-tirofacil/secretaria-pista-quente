@@ -112,6 +112,17 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 .selos .selo{letter-spacing:.06em!important;text-transform:none!important;font-size:12px!important;padding:8px 13px!important}
 .topo .tit div,.topo-meio div{letter-spacing:.02em!important}
 .barra button,.menu button,.menu a{padding-top:6px!important;padding-bottom:6px!important}
+/* MAGO-PADRAO-TODOS-20261225 */
+.btn{border-radius:16px!important;padding:14px 18px!important;min-height:50px}
+.ouro,.btn-ouro,.gold,.btn-compra{background:linear-gradient(180deg,#f6dd8f 0%,#e3bc55 42%,#c9972f 72%,#a97a20 100%)!important;color:#201503!important;border:1px solid #f2d98c!important;box-shadow:inset 0 1px 0 rgba(255,248,220,.85),inset 0 -1px 0 rgba(90,60,5,.45),0 10px 26px rgba(201,151,47,.30),0 4px 10px rgba(0,0,0,.45)!important;font-weight:800!important}
+.mago-fecho{margin:22px 0;padding:20px 0 4px;border-top:1px solid rgba(212,175,55,.28);text-align:left}
+.mago-fecho .kicker{letter-spacing:.24em;font-size:11px;color:#c9a94e;text-transform:uppercase;font-weight:800}
+.mago-fecho h3{font-family:Georgia,serif;font-weight:400;font-size:24px;color:#f3d27a;margin:8px 0}
+.mago-fecho p{color:#e8e0cd;line-height:1.65;font-size:15px}
+.mago-cta-row{display:flex;gap:10px;align-items:stretch;margin:16px 0 6px}
+.mago-cta-row .mago-cta-gold{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:16px;min-height:50px;padding:12px 18px;font-size:15.5px}
+.mago-cta-wa{flex:0 0 50px;width:50px;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(5,5,5,.92);border:1px solid rgba(212,175,55,.55);box-shadow:inset 0 1px 0 rgba(247,231,176,.14),0 8px 20px rgba(0,0,0,.45)}
+.mago-cta-wa img,.mago-cta-wa svg{width:27px;height:27px;display:block}
 </style>
 <script>window.__icoMago=function(n){return '<svg class="mago-ico" aria-hidden="true"><use href="#mago-'+n+'"/></svg>'};function icoMago(n){try{return icoMago(n)}catch(e){return ''}}</script>
 <script>
@@ -243,7 +254,7 @@ function limparDia(){document.querySelectorAll('.cartao[data-momento].sel').forE
 <div class="bloco destaque"><h3>Minha verdade para você</h3><p>O apetite pode voltar mais forte ao parar. Se a sua rotina estiver pronta, você atravessa essa fase. Se não estiver, é aqui que eu entro com você na consultoria, organizando treino, cardápio e suplementos para o seu caso.</p></div></section></div>
 <div class="pagina" data-pagina="final" data-titulo="Final"><section>
 <figure class="capa-pagina"><img src="assets/capa-final.jpg" alt="Morangos frescos para continuar com a MAGO" loading="lazy"></figure><h2>Você viu <em>um pouco</em> do meu trabalho.</h2>
-<p class="sub">Continue com os outros produtos MAGO e, quando quiser tudo organizado para você, fale comigo.</p>
+<p class="sub">Continue com os outros guias MAGO, no mesmo padrão prático e direto.</p>
 <div class="grade">
 <div class="acao"><svg class="mago-ico mago-ico-grande" aria-hidden="true" focusable="false"><use href="#mago-biblioteca"/></svg><b>Biblioteca MAGO</b><span>Rotinas de exercícios testadas por mim.</span></div>
 <div class="acao"><svg class="mago-ico mago-ico-grande" aria-hidden="true" focusable="false"><use href="#mago-refeicoes"/></svg><b>Cardápio Prático MAGO</b><span>Monte seu dia e gere sua lista.</span></div>
@@ -252,10 +263,7 @@ function limparDia(){document.querySelectorAll('.cartao[data-momento].sel').forE
 <div class="acao"><svg class="mago-ico mago-ico-grande" aria-hidden="true" focusable="false"><use href="#mago-lipedema"/></svg><b>Rotina para Lipedema</b><span>Força e circulação com cuidado.</span></div>
 <div class="acao"><svg class="mago-ico mago-ico-grande" aria-hidden="true" focusable="false"><use href="#mago-receitas"/></svg><b>Receitas Proteicas</b><span>Preparo simples, proteína de verdade.</span></div>
 </div>
-<div class="bloco destaque"><span class="selo">O passo completo</span><h3>Consultoria on-line completa MAGO</h3>
-<p>Você viu um pouco da minha experiência com todos os meus produtos testados e aprovados por mim e pelos meus alunos, mas ainda tem dúvida de como organizar tudo isso para você? Na minha consultoria, eu organizo seu treino, os melhores cardápios e os melhores suplementos para o seu objetivo. Você economiza de verdade com quem entende e vive do assunto.</p>
-<p><b>Por apenas R$ 250,00 por mês</b>, você nunca mais precisa se preocupar, apenas executar o que mais de 15 anos de experiência te entrega mastigado, com as técnicas e os atalhos corretos.</p>
-<a class="btn ouro" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe!%20Quero%20saber%20da%20consultoria%20on-line%20completa%20MAGO." target="_blank" rel="noopener"><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-whatsapp"/></svg> Quero minha consultoria no WhatsApp</a></div>
+<div class="mago-fecho"><div class="kicker">Método MAGO</div><h3>Feito por mim. Testado de verdade.</h3><p>Este caminho foi montado manualmente por mim, testado na minha rotina e validado por centenas de alunos ao longo de mais de 15 anos de fitness. Nada genérico, nada copiado para encher página: cada detalhe está aqui porque funciona na vida real.</p><div class="mago-cta-row"><a class="mago-cta-gold ouro" href="/produtos/">Ver os guias MAGO</a><a class="mago-cta-wa" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe!%20Vim%20pelo%20guia%20MAGO%20e%20fiquei%20com%20uma%20d%C3%BAvida." target="_blank" rel="noopener" aria-label="Tirar dúvida no WhatsApp" title="Tirar dúvida no WhatsApp"><svg class="mago-ico" aria-hidden="true"><use href="#mago-whatsapp"/></svg></a></div></div>
 <div class="alerta">Cardápio não é dieta. Dieta individualizada só nutricionista monta. Remédio, dose e acompanhamento da canetinha são com seu médico.</div></section></div>
 
 <div class="nav"><button id="btn-ant" class="btn linha" onclick="anterior()"><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-anterior"/></svg> Anterior</button><button id="btn-prox" class="btn ouro" onclick="proximo()">Próximo <svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-proximo"/></svg></button></div>

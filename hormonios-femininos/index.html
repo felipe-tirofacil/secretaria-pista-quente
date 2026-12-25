@@ -27,7 +27,7 @@ h2 em,h1 em{color:#f3d27a;font-style:normal}
 .alerta{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.55);border-radius:22px;padding:18px;margin:14px 0;text-align:center;font-size:15px}
 .btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:999px;padding:17px 16px;font-size:16px;font-weight:800;margin:12px 0;cursor:pointer;text-decoration:none;font-family:inherit}
 .btn img{width:22px;height:22px}
-.btn-compra{background:#0a0a0a;color:#f5efe2;border:1px solid #d4af37;box-shadow:inset 0 0 0 1px rgba(212,175,55,.25),0 14px 34px rgba(0,0,0,.55);letter-spacing:.02em}
+.btn-compra{background:linear-gradient(180deg,#f6dd8f 0%,#e3bc55 42%,#c9972f 72%,#a97a20 100%);color:#201503;border:1px solid #f2d98c;box-shadow:inset 0 1px 0 rgba(255,248,220,.85),0 10px 26px rgba(201,151,47,.30);letter-spacing:.01em}
 .btn-linha{background:rgba(255,255,255,.03);color:#f3d27a;border:1px solid rgba(212,175,55,.45)}
 .nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
 .capa-pagina{margin-top:12px;border-radius:24px;overflow:hidden;border:1px solid rgba(212,175,55,.4)}
@@ -52,6 +52,17 @@ input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,5
 .barra button img{width:25px;height:25px;display:block;margin:0 auto 4px}
 .barra button.ativo{background:rgba(212,175,55,.16);color:#f3d27a;box-shadow:inset 0 0 0 1px rgba(212,175,55,.5)}
 .rodape{text-align:center;color:#a99f83;font-size:12.5px;margin:22px 0 4px}
+/* MAGO-PADRAO-TODOS-20261225 */
+.btn{border-radius:16px!important;padding:14px 18px!important;min-height:50px}
+.ouro,.btn-ouro,.gold,.btn-compra{background:linear-gradient(180deg,#f6dd8f 0%,#e3bc55 42%,#c9972f 72%,#a97a20 100%)!important;color:#201503!important;border:1px solid #f2d98c!important;box-shadow:inset 0 1px 0 rgba(255,248,220,.85),inset 0 -1px 0 rgba(90,60,5,.45),0 10px 26px rgba(201,151,47,.30),0 4px 10px rgba(0,0,0,.45)!important;font-weight:800!important}
+.mago-fecho{margin:22px 0;padding:20px 0 4px;border-top:1px solid rgba(212,175,55,.28);text-align:left}
+.mago-fecho .kicker{letter-spacing:.24em;font-size:11px;color:#c9a94e;text-transform:uppercase;font-weight:800}
+.mago-fecho h3{font-family:Georgia,serif;font-weight:400;font-size:24px;color:#f3d27a;margin:8px 0}
+.mago-fecho p{color:#e8e0cd;line-height:1.65;font-size:15px}
+.mago-cta-row{display:flex;gap:10px;align-items:stretch;margin:16px 0 6px}
+.mago-cta-row .mago-cta-gold{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:16px;min-height:50px;padding:12px 18px;font-size:15.5px}
+.mago-cta-wa{flex:0 0 50px;width:50px;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(5,5,5,.92);border:1px solid rgba(212,175,55,.55);box-shadow:inset 0 1px 0 rgba(247,231,176,.14),0 8px 20px rgba(0,0,0,.45)}
+.mago-cta-wa img,.mago-cta-wa svg{width:27px;height:27px;display:block}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
 <main>
@@ -265,7 +276,7 @@ input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,5
 <div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">O que fica com você</h3>
 <p>As 9 fichas, a comparação de risco, os sinais que não podem ser ignorados, o que pode não voltar, a lista de exames e o registro salvo no seu aparelho. Método testado por mim, validado por centenas de alunos e montado manualmente — nada genérico.</p></div>
 <div class="alerta">Este guia não substitui médico, não é prescrição e não promete uso seguro. Posologia e prescrição são médicas. Se você já percebeu voz, clitóris, cabelo ou ciclo mudando, o próximo passo é consulta, não mais uma semana de exposição.</div>
-<button class="btn btn-compra" onclick="comprar()">Comprar agora</button>
+<div class="mago-cta-row"><button class="btn btn-compra mago-cta-gold" style="flex:1;margin:0" onclick="comprar()">Comprar agora</button><a class="mago-cta-wa" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe!%20Vim%20pelo%20Horm%C3%B4nios%20Femininos%20MAGO%20e%20fiquei%20com%20uma%20d%C3%BAvida." target="_blank" rel="noopener" aria-label="Tirar dúvida no WhatsApp" title="Tirar dúvida no WhatsApp"><img src="assets/icon-whatsapp.svg" alt="WhatsApp"></a></div>
 <p id="compraMsg" style="text-align:center;color:#f3d27a"></p>
 <div class="rodape">Hormônios Femininos · Método MAGO · @felipecruzoficial</div>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Voltar ao início</button></div>

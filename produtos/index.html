@@ -234,7 +234,7 @@ nav{padding:5px;border-radius:20px}nav button{padding:6px 2px}
 <section class="view" id="v-duvidas">
 <div class="sec-title" style="margin-top:6px"><h2>Dúvidas frequentes</h2></div>
 <div class="faq">
-<details><summary>Como eu compro?</summary><p>Toque no botão do produto ou da consultoria e fale comigo no WhatsApp. Eu te passo como funciona e combino tudo direto com você, sem robô.</p></details>
+<details><summary>Como eu compro?</summary><p>Abra o guia, toque em Comprar agora e siga para o pagamento. Se ficar alguma dúvida antes, toque no logo do WhatsApp ao lado do botão e fale direto comigo, sem robô.</p></details>
 <details><summary>Quanto custa cada produto?</summary><p>Cada produto tem seu preço na página, a partir de R$ 37,70. Você escolhe só o que faz sentido para o seu momento agora.</p></details>
 <details><summary>Produto substitui a consultoria?</summary><p>Não. O produto é direto e prático para você executar sozinho. Na consultoria, eu olho para o seu caso, monto, ajusto e acompanho você mês a mês.</p></details>
 <details><summary>Não sei por onde começar. E agora?</summary><p>Me chama no WhatsApp e me conta seu objetivo. Eu te digo, com sinceridade, qual produto faz sentido agora e qual pode esperar.</p></details>
@@ -388,5 +388,6 @@ function openDetail(i){
 }
 function closeDetail(){detail.classList.remove('on');buybar.classList.remove('on');document.body.style.overflow=''}
 document.getElementById('detailBack').onclick=closeDetail;
+var produtoSlug=new URLSearchParams(location.search).get('produto');var slugs=['cardapio-pratico','biblioteca-mago','desafio-21-dias','guia-de-suplementos','guia-canetinha','rotina-lipedema','receitas-proteicas'];var slugIdx=slugs.indexOf(produtoSlug);if(slugIdx>=0)openDetail(slugIdx);
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDetail()});
 </script></body></html>
