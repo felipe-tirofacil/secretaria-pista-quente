@@ -209,6 +209,14 @@ nav{padding:5px;border-radius:20px}nav button{padding:6px 2px}
 .detail-cover::after{background:linear-gradient(180deg,transparent 60%,rgba(3,3,3,.45) 84%,#030303)}
 .detail-head{margin-top:-38px;padding:0 20px 2px}
 @media(max-height:760px){.detail-cover img{height:min(88vw,380px)}.detail-head h2{font-size:29px}}
+/* ESFUMAÇADO PRETO NO FINAL DA FOTO 20261225: escrita por cima, sem faixa dura */
+.detail-cover::after{background:linear-gradient(180deg,transparent 34%,rgba(3,3,3,.14) 52%,rgba(3,3,3,.52) 68%,rgba(3,3,3,.86) 82%,rgba(3,3,3,.98) 93%,#030303)}
+.detail-inner{background:linear-gradient(180deg,#030303,#030303 620px,rgba(199,154,46,.10) 920px,#030303)}
+.detail-head{margin-top:-104px;padding:0 20px 2px;background:linear-gradient(180deg,transparent,rgba(3,3,3,.88) 42%,#030303 68%)}
+.detail-head .kicker{text-shadow:0 1px 10px rgba(0,0,0,.95),0 0 22px rgba(0,0,0,.85)}
+.detail-head h2{text-shadow:0 2px 16px rgba(0,0,0,.95),0 0 30px rgba(0,0,0,.80)}
+.detail-head .promessa{text-shadow:0 1px 12px rgba(0,0,0,.95)}
+@media(max-height:760px){.detail-head{margin-top:-88px}}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo oficial MAGO">
 <div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div>
@@ -338,7 +346,7 @@ var detail=document.getElementById('detail'),buybar=document.getElementById('buy
 function openDetail(i){
   var p=produtos[i];produtoAberto=p;
   document.getElementById('dtImg').src=p.img;
-  document.getElementById('dtImg').alt=p.nome;document.getElementById('dtImg').style.objectPosition=p.pos||'center 34%';document.getElementById('dtImg').style.objectFit=p.fit||'cover';document.getElementById('dtImg').style.height=p.fit?'auto':'';document.getElementById('dtImg').style.aspectRatio=p.fit?'3/2':'';
+  document.getElementById('dtImg').alt=p.nome;document.getElementById('dtImg').style.objectPosition=p.pos||'center 34%';document.getElementById('dtImg').style.objectFit=p.fit||'cover';document.getElementById('dtImg').style.height=p.fit?'auto':'';document.getElementById('dtImg').style.aspectRatio=p.fit?'3/2':'';document.querySelector('.detail-head').style.marginTop=p.fit?'-58px':'';
   document.getElementById('dtNome').textContent=p.nome;
   document.getElementById('dtPrice').textContent='R$ '+p.preco;
   document.getElementById('dtPromessa').textContent=p.promessa;
