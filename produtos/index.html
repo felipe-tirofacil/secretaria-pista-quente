@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAGO — Consultoria e Produtos Digitais</title><meta name="description" content="Consultoria on-line e produtos digitais MAGO, de Felipe Cruz, treinador desportivo."><style>
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MAGO — Consultoria e Guias</title><meta name="description" content="Consultoria on-line e guias MAGO, de Felipe Cruz, treinador desportivo."><style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;padding:0}
 body{background:#030303;color:#f5efe2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.5;overflow-x:hidden}
@@ -148,6 +148,24 @@ nav button.on .ic{opacity:1}
 .asaas-note.on{display:block}
 .home-card,.card{cursor:pointer}
 @media(max-height:760px){.detail-cover img{height:228px}.detail-head h2{font-size:30px}}
+
+/* LIMPEZA VISUAL 20261225 */
+header{padding:14px 18px 4px} main{padding-bottom:92px}
+.promise{font-size:25px;margin:10px 2px 4px;max-width:320px}.sub{font-size:13px;margin-bottom:10px}
+.home-head{margin:12px 2px 8px}.home-head h2{font-size:20px}
+.home-card{border-radius:22px;box-shadow:0 14px 32px rgba(0,0,0,.38)}
+.home-card .cover img{height:142px}.home-body{padding:14px 16px 15px}.home-body h3{font-size:20px}.home-body p{font-size:13.5px;line-height:1.45}
+.home-card .price{display:none}.home-nav{margin:2px 0 10px}.mini-consult{padding:12px 14px;border-radius:16px}
+nav{padding:5px;border-radius:20px}nav button{padding:6px 2px}
+.detail-inner{padding-bottom:104px}
+.detail-cover img{height:232px}.detail-cover::after{background:linear-gradient(180deg,transparent 55%,rgba(3,3,3,.82))}
+.detail-head{margin-top:0;padding:18px 20px 2px}.detail-head h2{font-size:31px;margin:5px 0 7px}.detail-head .promessa{font-size:16px;line-height:1.5}
+.detail-body{padding:12px 20px 0}.detail-body>p{font-size:15px;line-height:1.6;margin-bottom:14px}
+.detail-body h4{font-size:18px;margin:24px 0 7px}
+.detail-card{background:none;border:0;border-top:1px solid rgba(212,175,55,.28);border-bottom:1px solid rgba(212,175,55,.28);border-radius:0;padding:16px 0 8px;margin-top:18px;box-shadow:none}
+.checks{gap:9px}.checks li{font-size:14.5px;line-height:1.5}
+.buybar{padding:8px;border-radius:18px}.buybar .btn{padding:14px 16px;font-size:15.5px}.buybar .doubt{padding:7px 4px 1px;font-size:12px}
+@media(max-height:760px){.promise{font-size:22px}.home-card .cover img{height:118px}.detail-cover img{height:205px}.detail-head h2{font-size:28px}}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo oficial MAGO">
 <div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div>
@@ -158,15 +176,15 @@ nav button.on .ic{opacity:1}
 <section class="view on" id="v-inicio">
 <p class="promise">Treino, comida e rotina na ordem certa.</p>
 <p class="sub">Sem dica solta. Sem gastar à toa. Direto ao que funciona.</p>
-<div class="home-head"><h2>Produtos digitais</h2><span>a partir de R$ 37,70 · arraste</span></div>
+<div class="home-head"><h2>Guias MAGO</h2><span>a partir de R$ 37,70 · arraste</span></div>
 <div class="home-wrap"><div class="home-car" id="homeCar"></div></div>
 <div class="home-nav"><button class="arrow" id="homePrev" aria-label="Produto anterior">‹</button><div class="dots" id="homeDots"></div><span class="count" id="homeCount">1 de 7</span><button class="arrow" id="homeNext" aria-label="Próximo produto">›</button></div>
-<button class="mini-consult" data-go="consultoria"><div class="grow"><div class="kicker">O passo completo</div><h3>Consultoria on-line MAGO</h3><p>Eu monto, ajusto e acompanho. Você só executa.</p></div><span class="mini-price">R$ 250,00<small>por mês · ver como funciona ›</small></span></button>
+<button class="mini-consult" data-go="consultoria"><div class="grow"><div class="kicker">O passo completo</div><h3>Consultoria on-line MAGO</h3><p>Eu monto, ajusto e acompanho.</p></div><span class="mini-price">R$ 250,00<small>por mês · ver como funciona ›</small></span></button>
 </section>
 
 <!-- PRODUTOS -->
 <section class="view" id="v-produtos">
-<div class="sec-title" style="margin-top:6px"><h2>Produtos digitais</h2><span>a partir de R$ 37,70</span></div>
+<div class="sec-title" style="margin-top:6px"><h2>Guias MAGO</h2><span>a partir de R$ 37,70</span></div>
 <div class="rail" id="rail2"></div>
 <div class="car-wrap"><div class="car" id="car"></div></div>
 <div class="car-nav"><button class="arrow" id="prev" aria-label="Produto anterior">‹</button><div class="dots" id="dots"></div><span class="count" id="count">1 de 7</span><button class="arrow" id="next" aria-label="Próximo produto">›</button></div>
@@ -178,7 +196,7 @@ nav button.on .ic{opacity:1}
 <div class="panel"><div class="kicker">O passo completo</div><h2>Consultoria on-line MAGO</h2>
 <div class="bigprice">R$ 250,00<small> / mês</small></div>
 <p>Cansou de treinar, comer “mais ou menos” e não ver o corpo responder? Na consultoria, eu olho para você, organizo treino, cardápio e suplementos e deixo o caminho mastigado.</p>
-<p>São mais de 15 anos vivendo disso para você parar de gastar com tentativa e erro. Eu monto, ajusto e acompanho. Você só executa.</p>
+<p>São mais de 15 anos vivendo disso para você parar de gastar com tentativa e erro. Eu monto, ajusto e acompanho.</p>
 <ul class="checks"><li><img class="ic" src="assets/icon-check.svg" alt="">Treino montado para o seu objetivo e para a sua rotina.</li><li><img class="ic" src="assets/icon-check.svg" alt="">Cardápio prático e suplementos sem gastar à toa.</li><li><img class="ic" src="assets/icon-check.svg" alt="">Acompanhamento direto comigo, sem robô e sem treino genérico.</li></ul>
 <a class="btn gold" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe%21%20Quero%20saber%20mais%20sobre%20a%20consultoria%20on-line%20completa%20MAGO%20por%20R%24%20250%2C00%20por%20m%C3%AAs." target="_blank" rel="noopener"><img class="ic" src="assets/icon-whatsapp.svg" alt="">Quero minha consultoria</a></div>
 </section>
@@ -193,7 +211,7 @@ nav button.on .ic{opacity:1}
 <details><summary>Não sei por onde começar. E agora?</summary><p>Me chama no WhatsApp e me conta seu objetivo. Eu te digo, com sinceridade, qual produto faz sentido agora e qual pode esperar.</p></details>
 </div>
 <a class="btn gold cta" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe%21%20Vim%20pela%20p%C3%A1gina%20MAGO%20e%20quero%20falar%20com%20voc%C3%AA." target="_blank" rel="noopener"><img class="ic" src="assets/icon-whatsapp.svg" alt="">Falar com o Felipe</a>
-<footer class="foot"><strong>@FELIPECRUZOFICIAL</strong><br>Página em prévia para validação. A compra ainda é combinada comigo no WhatsApp, sem pagamento automático nesta página.</footer>
+<footer class="foot"><strong>@FELIPECRUZOFICIAL</strong></footer>
 </section>
 </main>
 <!-- DETALHE GRANDE -->
@@ -201,7 +219,7 @@ nav button.on .ic{opacity:1}
 <div class="detail-inner">
 <div class="detail-top"><button class="back-btn" id="detailBack" type="button">‹ Voltar</button><span class="dt-brand">MAGO</span><span class="dt-price" id="dtPrice"></span></div>
 <div class="detail-cover"><img id="dtImg" src="" alt=""></div>
-<div class="detail-head"><div class="kicker" id="dtKicker">Produto digital MAGO</div><h2 id="dtNome"></h2><p class="promessa" id="dtPromessa"></p></div>
+<div class="detail-head"><div class="kicker" id="dtKicker">Método MAGO</div><h2 id="dtNome"></h2><p class="promessa" id="dtPromessa"></p></div>
 <div class="detail-body">
 <p id="dtDor"></p>
 <div class="detail-card"><h4>O que você descobre por dentro</h4><ul class="checks" id="dtDentro" style="margin-bottom:2px"></ul></div>
@@ -209,12 +227,12 @@ nav button.on .ic{opacity:1}
 <h4>O que muda na sua rotina</h4><p id="dtMuda"></p>
 <h4>Como funciona no celular</h4><p id="dtComo"></p>
 <p class="warn" id="dtWarn"></p>
-<div class="detail-card"><div class="kicker">O passo completo</div><h4 style="margin-top:6px">Quer tudo organizado para você?</h4><p>Você viu um pouco da minha experiência neste produto. Na consultoria on-line completa, eu organizo seu treino, seus cardápios e seus suplementos, ajusto com você e deixo tudo mastigado para você só executar. Por <b style="color:#f3d27a">R$ 250,00 por mês</b>, você economiza de verdade com quem entende e vive do assunto.</p><button class="btn ghost" id="dtConsult" type="button">Ver a consultoria</button></div>
+
 </div>
 </div>
 </div>
 <div class="buybar" id="buybar">
-<button class="btn gold" id="buyAsaas" type="button">Comprar pelo Asaas</button>
+<button class="btn gold" id="buyAsaas" type="button">Comprar agora</button>
 <div class="asaas-note" id="asaasNote"></div>
 <a class="doubt" id="buyDoubt" href="#" target="_blank" rel="noopener">Ficou alguma dúvida? <b>Falar no WhatsApp</b></a>
 </div>
@@ -230,7 +248,7 @@ nav button.on .ic{opacity:1}
 <script>
 var WA='https://wa.me/5522988388160?text=';
 var produtos=[
-{nome:'Cardápio Prático',preco:'47,77',img:'assets/capa-cardapio.jpg',icon:'assets/icon-refeicoes.svg',texto:'Sabe quando chega a hora de comer e você trava, belisca qualquer coisa e estraga o dia? Aqui você monta suas refeições em minutos, descobre combinações que funcionam e sai com a lista pronta.',warn:'Não é dieta individualizada. Dieta só nutricionista monta.',promessa:"Monte o dia inteiro de refeições em minutos e saia com a lista de compras pronta, sem travar na hora de comer.",dor:"Você sabe que precisa comer melhor, mas na hora da refeição trava, belisca qualquer coisa, pede delivery e sente que estragou o dia de novo. O problema não é falta de vontade. É falta de um caminho simples, montado antes da fome bater.",dentro:["O jeito de montar cada refeição sem decorar regra e sem pesar tudo na balança.", "Refeições sugeridas para café da manhã, almoço, lanche, pré-treino, pós-treino e jantar, que você salva uma por uma.", "Como montar o seu dia do seu jeito, com os alimentos que você tem em casa ou gosta.", "A lista de compras gerada automaticamente a partir das refeições que você montou.", "Substituições que funcionam quando falta um alimento, e como se virar em marmita e restaurante."],paraQuem:"Para quem quer emagrecer ou ganhar massa sem viver de dieta maluca, sem passar horas na cozinha e sem depender de cardápio genérico da internet.",muda:"Você para de decidir tudo na hora da fome. Abre o celular, escolhe, salva o dia e compra só o que precisa. Comer bem vira rotina, não esforço diário.",como:"É um produto digital que abre no seu celular, em páginas simples de tocar. Você monta suas refeições, o seu dia fica salvo no aparelho e a lista pode ser copiada ou enviada para o seu WhatsApp."},
+{nome:'Cardápio Prático',preco:'47,77',img:'assets/capa-cardapio.jpg',icon:'assets/icon-refeicoes.svg',texto:'Sabe quando chega a hora de comer e você trava, belisca qualquer coisa e estraga o dia? Aqui você monta suas refeições em minutos, descobre combinações que funcionam e sai com a lista pronta.',warn:'Não é dieta individualizada. Dieta só nutricionista monta.',promessa:"Monte o dia inteiro de refeições em minutos e saia com a lista de compras pronta, sem travar na hora de comer.",dor:"Você sabe que precisa comer melhor, mas na hora da refeição trava, belisca qualquer coisa, pede delivery e sente que estragou o dia de novo. O problema não é falta de vontade. É falta de um caminho simples, montado antes da fome bater.",dentro:["O jeito de montar cada refeição sem decorar regra e sem pesar tudo na balança.", "Refeições sugeridas para café da manhã, almoço, lanche, pré-treino, pós-treino e jantar, que você salva uma por uma.", "Como montar o seu dia do seu jeito, com os alimentos que você tem em casa ou gosta.", "A lista de compras gerada automaticamente a partir das refeições que você montou.", "Substituições que funcionam quando falta um alimento, e como se virar em marmita e restaurante."],paraQuem:"Para quem quer emagrecer ou ganhar massa sem viver de dieta maluca, sem passar horas na cozinha e sem depender de cardápio genérico da internet.",muda:"Você para de decidir tudo na hora da fome. Abre o celular, escolhe, salva o dia e compra só o que precisa. Comer bem vira rotina, não esforço diário.",como:"Você recebe acesso no celular, em páginas simples de tocar. Você monta suas refeições, o seu dia fica salvo no aparelho e a lista pode ser copiada ou enviada para o seu WhatsApp."},
 {nome:'Biblioteca MAGO',preco:'37,70',img:'assets/capa-biblioteca.jpg',icon:'assets/icon-biblioteca.svg',texto:'Treino sem rumo vira só cansaço. Entre e pegue rotinas prontas para academia, casa e semana corrida, com o jeito MAGO de progredir carga sem ficar andando em círculo.',warn:'Rotinas testadas por mim. Não é aula de personal nem acompanhamento individual.',promessa:"Pegue rotinas prontas para academia, casa e semana corrida, com o jeito MAGO de progredir sem andar em círculo.",dor:"Você treina, sua, cansa, mas o corpo quase não muda. Troca de treino toda semana, não sabe que peso usar, não sabe quando progredir e fica com a sensação de estar andando em círculo.",dentro:["Rotinas separadas para treino feminino e masculino, em casa e na academia.", "O meu método de séries, repetições, descanso e progressão de carga explicado de forma prática.", "Exercício por exercício com imagem do movimento, para você conferir a execução.", "Como montar sua semana com três, quatro ou cinco dias de treino.", "Mobilidade e cardio para fechar a semana sem destruir o corpo."],paraQuem:"Para quem treina sozinho e quer parar de improvisar, seja na academia, em casa ou em semana de viagem.",muda:"Você chega para treinar sabendo exatamente o que fazer, anota o peso usado e progride semana após semana, em vez de repetir o mesmo treino sem rumo.",como:"Abre no celular, você escolhe a rotina do dia, marca o que fez, anota o peso usado e o progresso fica salvo no aparelho para a próxima sessão."},
 {nome:'Desafio 21 Dias de Emagrecimento',preco:'37,70',img:'assets/capa-desafio.jpg',icon:'assets/icon-desafio.svg',texto:'Três semanas para sair do “segunda eu começo” e provar para você mesma do que é capaz, com treino, comida prática e evolução registrada dia após dia.',warn:'Sem promessa de quilos perdidos. Resultado depende de constância e do seu corpo.',promessa:"Três semanas para sair do “segunda eu começo”, com treino, comida prática e evolução registrada dia após dia.",dor:"Você já começou várias vezes e parou no meio. Sem um plano curto, com começo, meio e fim, a motivação some na primeira semana difícil e o “segunda eu começo” volta.",dentro:["Vinte e um dias organizados em três semanas, com a dificuldade subindo semana após semana.", "Treinos focados em mulher, mesclando inferior e superior com ênfase no grupo muscular do dia, na academia ou em casa.", "Sugestão de cardápio para montar o dia e gerar a lista de compras sem pensar duas vezes.", "Meta de água, passos, foto e medidas para você enxergar a evolução acontecendo.", "Um incentivo especial para quem mostrar a evolução de antes e depois ao final do desafio."],paraQuem:"Para a mulher que quer um empurrão curto e organizado para retomar o ritmo e provar para si mesma do que é capaz.",muda:"Em vez de pensar em meses, você pensa no dia de hoje. Marca o dia feito, registra água e passos e vê a sequência crescer, que é o que segura a constância.",como:"Abre no celular, você segue o dia atual, marca o treino feito e o progresso dos vinte e um dias fica salvo no aparelho."},
 {nome:'Guia de Suplementos',preco:'37,70',img:'assets/capa-suplementos.jpg',icon:'assets/icon-suplementos.svg',texto:'Antes de gastar outro real em pote bonito, descubra o que realmente vale a pena, o que é só marketing e quais marcas passaram em laudo verificável.',warn:'Conteúdo educacional, sem prescrição individual.',promessa:"Descubra o que realmente vale o seu dinheiro, o que é só marketing e quais marcas passaram em laudo verificável.",dor:"Cada vídeo indica um pote diferente. Você compra, usa duas semanas, não sente diferença e fica com a prateleira cheia e o bolso vazio, sem saber o que prestava de verdade.",dentro:["Minhas indicações básicas e precisas para a maioria das pessoas, sem encher sua prateleira.", "Mais suplementos explicados um por um: objetivo, para quem pode fazer sentido e o que a ciência realmente comprovou.", "O que é evidência forte, o que é evidência fraca e o que é só promessa de marketing.", "Marcas que passaram em laudo verificável de órgãos de fiscalização, com fonte para você conferir.", "Calculadora de custo por dose para você nunca mais pagar caro por rótulo bonito."],paraQuem:"Para quem já gasta ou pensa em gastar com suplemento e quer decidir com a cabeça, não com a propaganda.",muda:"Você para de comprar por impulso, monta uma lista enxuta do que faz sentido para você e economiza todo mês sem perder resultado.",como:"Abre no celular em páginas curtas de ler, com calculadora, lista de compras marcável e textos prontos para copiar."},
@@ -311,7 +329,7 @@ function show(id){
 }
 document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go)})});
 sync();
-// DETALHE GRANDE + COMPRA PELO ASAAS
+// DETALHE GRANDE + PAGAMENTO
 var detail=document.getElementById('detail'),buybar=document.getElementById('buybar'),asaasNote=document.getElementById('asaasNote'),produtoAberto=null;
 function openDetail(i){
   var p=produtos[i];produtoAberto=p;
@@ -327,9 +345,9 @@ function openDetail(i){
   document.getElementById('dtWarn').textContent=p.warn;
   document.getElementById('dtDentro').innerHTML=p.dentro.map(function(t){return '<li><img class="ic" src="assets/icon-check.svg" alt="">'+t+'</li>'}).join('');
   var buy=document.getElementById('buyAsaas');
-  buy.textContent='Comprar pelo Asaas · R$ '+p.preco;
+  buy.textContent='Comprar agora · R$ '+p.preco;
   if(p.asaas){buy.onclick=function(){window.open(p.asaas,'_blank','noopener')}}
-  else{buy.onclick=function(){asaasNote.textContent='Pagamento pelo Asaas em preparação para este produto. Assim que o link de compra estiver ligado, este botão abre direto o pagamento de R$ '+p.preco+'. Enquanto isso, toque em falar no WhatsApp aqui embaixo e eu te passo como garantir o seu.';asaasNote.classList.add('on')}}
+  else{buy.onclick=function(){asaasNote.textContent='Pagamento em preparação. Assim que estiver ligado, este botão abre direto o pagamento de R$ '+p.preco+'. Enquanto isso, toque em falar no WhatsApp aqui embaixo e eu te passo como garantir o seu.';asaasNote.classList.add('on')}}
   asaasNote.classList.remove('on');asaasNote.textContent='';
   document.getElementById('buyDoubt').href=WA+encodeURIComponent('Olá, Felipe! Vim pela página do produto '+p.nome+' (R$ '+p.preco+') e fiquei com uma dúvida antes de comprar.');
   detail.classList.add('on');buybar.classList.add('on');detail.scrollTop=0;
@@ -337,6 +355,5 @@ function openDetail(i){
 }
 function closeDetail(){detail.classList.remove('on');buybar.classList.remove('on');document.body.style.overflow=''}
 document.getElementById('detailBack').onclick=closeDetail;
-document.getElementById('dtConsult').onclick=function(){closeDetail();show('consultoria')};
 document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDetail()});
 </script></body></html>
