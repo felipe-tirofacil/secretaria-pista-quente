@@ -67,6 +67,29 @@ input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,5
 .mago-cta-row .mago-cta-gold{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:16px;min-height:50px;padding:12px 18px;font-size:15.5px}
 .mago-cta-wa{flex:0 0 50px;width:50px;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(5,5,5,.92);border:1px solid rgba(212,175,55,.55);box-shadow:inset 0 1px 0 rgba(247,231,176,.14),0 8px 20px rgba(0,0,0,.45)}
 .mago-cta-wa img,.mago-cta-wa svg{width:27px;height:27px;display:block}
+
+/* REVISAO-LAYOUT-20261225 */
+body::before{opacity:.05}
+.app{background:radial-gradient(circle at 50% -10%,rgba(212,175,55,.14),transparent 42%),linear-gradient(180deg,#0a0908,#030303 55%)}
+.capa-txt .logo2{width:76px;height:76px;object-fit:cover;border-radius:50%;border:1px solid rgba(212,175,55,.85);background:#000;margin:-56px auto 10px;box-shadow:0 12px 26px rgba(0,0,0,.65)}
+.capa-pagina{position:relative}
+.capa-pagina img{filter:brightness(.84) saturate(.92)}
+.capa-pagina::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(3,3,3,.45));pointer-events:none}
+h2{text-wrap:balance}
+.alerta{text-align:left}
+.card h3{align-items:flex-start}
+.ficha summary{position:relative;padding-right:46px}
+.ficha summary::after{content:"\2304";position:absolute;right:18px;top:50%;transform:translateY(-58%);color:#f3d27a;font-size:24px;line-height:1}
+.ficha[open] summary::after{content:"\2303";transform:translateY(-30%)}
+table{table-layout:fixed;font-size:12px;line-height:1.45}
+th,td{padding:9px 5px;overflow-wrap:break-word}
+th{font-size:9.5px;letter-spacing:.02em}
+th:nth-child(1),td:nth-child(1){width:27%}
+th:nth-child(2),td:nth-child(2){width:28%}
+th:nth-child(3),td:nth-child(3){width:17%}
+th:nth-child(4),td:nth-child(4){width:28%}
+.barra{background:#0b0b0b;box-shadow:0 16px 38px rgba(0,0,0,.7)}
+main{padding-bottom:132px}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
 <main>
@@ -199,7 +222,7 @@ input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,5
 </section>
 
 <section class="view" data-titulo="Exames">
-<div class="capa-pagina"><img src="assets/capa-exames.jpg" alt="Leitura de rótulo e exames"></div>
+<div class="capa-pagina"><img src="assets/capa-exames-v2.jpg" alt="Leitura de rótulo e exames"></div>
 <h2>Exames para levar <em>ao médico</em></h2>
 <p class="sub">Lista para conversar na consulta, não para você se diagnosticar sozinho. Quem pede, interpreta e decide conduta é o médico.</p>
 <div class="card"><h3><img src="assets/icon-lista.svg" alt="">Base do acompanhamento</h3>
@@ -247,7 +270,7 @@ input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,5
 <div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">O que fica com você</h3>
 <p>As 7 fichas, a diferença entre água e gordura, o rebote explicado, a comparação de risco, os sinais de emergência, a lista de exames e o registro salvo no seu aparelho. Método testado por mim, validado por centenas de alunos e montado manualmente — nada genérico.</p></div>
 <div class="alerta">Este guia não substitui médico, não é prescrição e não promete uso seguro. Diurético não emagrece gordura. Se houver desmaio, palpitação, falta de ar, confusão, vômito persistente ou fraqueza importante, o próximo passo é pronto-socorro.</div>
-<div class="compra-linha"><button class="btn btn-compra" onclick="comprar()">Comprar agora</button><a class="btn-whats" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20MAGO.%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20guia%20Diur%C3%A9ticos." target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><img src="assets/icon-whatsapp.svg" alt="WhatsApp"></a></div>
+<div class="mago-cta-row"><button class="btn btn-compra mago-cta-gold" style="flex:1;margin:0" onclick="comprar()">Comprar agora</button><a class="mago-cta-wa" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20MAGO.%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20guia%20Diur%C3%A9ticos." target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><img src="assets/icon-whatsapp.svg" alt="WhatsApp"></a></div>
 <p id="compraMsg" style="text-align:center;color:#f3d27a"></p>
 <div class="rodape">Diuréticos · Método MAGO · @felipecruzoficial</div>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Voltar ao início</button></div>
