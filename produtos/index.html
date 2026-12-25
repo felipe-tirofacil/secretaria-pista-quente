@@ -4,39 +4,46 @@ html,body{margin:0;padding:0}
 body{background:#030303;color:#f5efe2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.5;overflow-x:hidden}
 body::before{content:"";position:fixed;inset:0;background:url('assets/papel-de-parede.webp') center/cover;opacity:.09;pointer-events:none}
 .app{position:relative;max-width:620px;margin:0 auto;min-height:100dvh;display:flex;flex-direction:column;background:radial-gradient(circle at 50% -10%,rgba(199,154,46,.30),transparent 45%),linear-gradient(180deg,#0b0a08,#030303 60%)}
-header{display:flex;align-items:center;gap:12px;padding:14px 18px 10px}
-header .logo{width:52px;height:52px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.75);box-shadow:0 0 0 4px rgba(212,175,55,.10)}
+header{display:flex;align-items:center;gap:10px;padding:12px 18px 6px}
+header .logo{width:42px;height:42px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.75);box-shadow:0 0 0 3px rgba(212,175,55,.10)}
 header .brand{flex:1;min-width:0}
-header .name{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:.30em;line-height:1.1}
-header .tag{letter-spacing:.22em;white-space:nowrap;text-transform:uppercase;font-size:9.5px;color:#d4af37}
-.wa-top{display:flex;align-items:center;gap:7px;text-decoration:none;color:#141005;background:linear-gradient(135deg,#f3d27a,#b8860b);font-weight:800;font-size:13px;border-radius:999px;padding:10px 14px;box-shadow:0 10px 24px rgba(212,175,55,.22)}
+header .name{font-family:Georgia,'Times New Roman',serif;font-size:20px;letter-spacing:.30em;line-height:1.1}
+header .tag{letter-spacing:.20em;white-space:nowrap;text-transform:uppercase;font-size:8.5px;color:#d4af37}
+.wa-top{display:flex;align-items:center;gap:6px;text-decoration:none;color:#f3d27a;background:rgba(212,175,55,.10);border:1px solid rgba(212,175,55,.45);font-weight:700;font-size:12px;border-radius:999px;padding:8px 12px}
+.wa-top .ic{width:16px;height:16px}
 .ic{width:19px;height:19px;flex:0 0 auto}
-main{flex:1;padding:2px 18px 96px}
+main{flex:1;padding:2px 18px 104px}
 .view{display:none;animation:fade .25s ease}
 .view.on{display:block}
 @keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-.promise{font-family:Georgia,serif;font-size:21px;line-height:1.32;margin:10px 2px 6px}
-.sub{color:#cfc7b4;font-size:14px;margin:0 2px 13px}
-.duo{display:grid;grid-template-columns:1fr 1fr;gap:12px}
-.mini{text-align:left;cursor:pointer;font:inherit;color:inherit;background:linear-gradient(160deg,rgba(255,255,255,.08),rgba(255,255,255,.025));border:1px solid rgba(212,175,55,.38);border-radius:22px;padding:14px;box-shadow:0 16px 36px rgba(0,0,0,.42)}
-.mini:active{transform:scale(.985)}
+.promise{font-family:Georgia,serif;font-size:23px;line-height:1.25;margin:12px 2px 5px;max-width:330px}
+.sub{color:#cfc7b4;font-size:13.5px;margin:0 2px 14px}
 .kicker{letter-spacing:.24em;text-transform:uppercase;font-size:9.5px;color:#d4af37}
-.mini h3{font-family:Georgia,serif;font-weight:400;font-size:19px;margin:6px 0 2px;line-height:1.2}
-.mini .mprice{font-family:Georgia,serif;font-size:24px;color:#f3d27a}
-.mini .mprice small{font-size:12px;color:#cfc7b4}
-.mini p{font-size:12.5px;color:#cfc7b4;margin:6px 0 0}
-.mini .go{margin-top:10px;font-size:12.5px;font-weight:800;color:#f3d27a}
-.sec-title{display:flex;align-items:baseline;justify-content:space-between;margin:16px 2px 9px}
-.sec-title h2{font-family:Georgia,serif;font-weight:400;font-size:21px;margin:0}
-.sec-title span{font-size:12px;color:#a99f88}
+.hero{width:100%;text-align:left;cursor:pointer;font:inherit;color:inherit;background:linear-gradient(150deg,rgba(212,175,55,.20),rgba(255,255,255,.035) 55%);border:1px solid rgba(212,175,55,.55);border-radius:24px;padding:16px 18px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.hero:active,.strip:active{transform:scale(.99)}
+.hero h3{font-family:Georgia,serif;font-weight:400;font-size:24px;margin:7px 0 4px;line-height:1.15}
+.hero p{font-size:13.5px;color:#ddd4bf;margin:0;max-width:300px}
+.hero-row{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:12px}
+.hero-price{font-family:Georgia,serif;font-size:25px;color:#f3d27a;white-space:nowrap}
+.hero-price small{font-size:12px;color:#cfc7b4;font-family:-apple-system,sans-serif}
+.hero-go{font-size:13px;font-weight:800;color:#141005;background:linear-gradient(135deg,#f3d27a,#b8860b);border-radius:999px;padding:10px 14px;white-space:nowrap}
+.strip{width:100%;display:flex;align-items:center;gap:12px;text-align:left;cursor:pointer;font:inherit;color:inherit;background:rgba(255,255,255,.04);border:1px solid rgba(212,175,55,.30);border-radius:20px;padding:12px 16px;margin-top:10px}
+.strip .grow{flex:1;min-width:0}
+.strip h3{font-family:Georgia,serif;font-weight:400;font-size:18px;margin:3px 0 2px;line-height:1.2}
+.strip p{font-size:12.5px;color:#cfc7b4;margin:0}
+.strip-price{font-family:Georgia,serif;font-size:21px;color:#f3d27a;white-space:nowrap}
+.strip-arrow{color:#f3d27a;font-size:20px}
+.sec-title{display:flex;align-items:baseline;justify-content:space-between;gap:10px;margin:16px 2px 9px}
+.sec-title h2{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0;white-space:nowrap}
+.sec-title span{font-size:11.5px;color:#a99f88;text-align:right}
 .rail{display:flex;gap:10px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:none;-webkit-overflow-scrolling:touch}
 .rail::-webkit-scrollbar{display:none}
-.thumb{flex:0 0 104px;cursor:pointer;font:inherit;color:inherit;text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(212,175,55,.25);border-radius:16px;padding:0;overflow:hidden}
-.thumb img{width:100%;height:54px;object-fit:cover;display:block}
-.thumb span{display:block;font-size:11px;font-weight:700;line-height:1.25;padding:7px 8px 2px;min-height:32px}
+.thumb{flex:0 0 112px;cursor:pointer;font:inherit;color:inherit;text-align:left;background:rgba(255,255,255,.045);border:1px solid rgba(212,175,55,.25);border-radius:16px;padding:0;overflow:hidden}
+.thumb img{width:100%;height:56px;object-fit:cover;display:block}
+.thumb span{display:block;font-size:11px;font-weight:700;line-height:1.25;padding:7px 8px 2px;min-height:30px}
 .thumb b{display:block;font-size:11px;color:#f3d27a;padding:0 8px 8px}
 .thumb.sel{border-color:#d4af37;box-shadow:0 0 0 1px #d4af37}
-.btn{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-weight:800;border-radius:999px;padding:15px 18px;font-size:15.5px;border:0;cursor:pointer;font-family:inherit;width:100%}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;text-decoration:none;font-weight:800;border-radius:999px;padding:14px 18px;font-size:15px;border:0;cursor:pointer;font-family:inherit;width:100%}
 .gold{background:linear-gradient(135deg,#f3d27a,#b8860b);color:#141005;box-shadow:0 14px 34px rgba(212,175,55,.22)}
 .ghost{background:rgba(212,175,55,.10);color:#f3d27a;border:1px solid rgba(212,175,55,.45)}
 .cta{margin-top:14px}
@@ -55,7 +62,7 @@ main{flex:1;padding:2px 18px 96px}
 .car::-webkit-scrollbar{display:none}
 .card{flex:0 0 calc(100% - 34px);scroll-snap-align:center;background:linear-gradient(160deg,rgba(255,255,255,.07),rgba(255,255,255,.022));border:1px solid rgba(212,175,55,.32);border-radius:26px;overflow:hidden;box-shadow:0 20px 44px rgba(0,0,0,.42);display:flex;flex-direction:column}
 .cover{position:relative}
-.cover img{width:100%;height:132px;object-fit:cover;display:block}
+.cover img{width:100%;height:118px;object-fit:cover;display:block}
 .cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 45%,rgba(3,3,3,.88))}
 .price{position:absolute;right:12px;bottom:10px;z-index:2;background:rgba(5,5,5,.78);border:1px solid rgba(212,175,55,.6);color:#f3d27a;font-weight:800;border-radius:999px;padding:6px 12px;font-size:14px}
 .body{padding:13px 18px 15px;display:flex;flex-direction:column;flex:1}
@@ -87,7 +94,7 @@ nav button{background:none;border:0;cursor:pointer;font:inherit;color:#cfc7b4;di
 nav button .ic{width:21px;height:21px;opacity:.75}
 nav button.on{background:rgba(212,175,55,.16);color:#f3d27a}
 nav button.on .ic{opacity:1}
-@media(max-width:380px){.promise{font-size:20px}.cover img{height:120px}.mini .mprice{font-size:21px}}
+@media(max-width:380px){.promise{font-size:21px}.cover img{height:120px}.hero h3{font-size:22px}.hero-price{font-size:22px}.strip-price{font-size:19px}}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo oficial MAGO">
 <div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div>
@@ -96,15 +103,12 @@ nav button.on .ic{opacity:1}
 <main>
 <!-- INÍCIO -->
 <section class="view on" id="v-inicio">
-<p class="promise">Você não precisa de mais informação solta. Precisa saber o que fazer, na ordem certa, sem perder tempo e dinheiro.</p>
-<p class="sub">Eu sou Felipe Cruz, o MAGO. Reuni o que testo em mim e nos meus alunos em produtos diretos, para você abrir, entender e executar ainda hoje.</p>
-<div class="duo">
-<button class="mini" data-go="consultoria"><div class="kicker">O passo completo</div><h3>Consultoria on-line</h3><div class="mprice">R$ 250,00<small> /mês</small></div><p>Eu monto, ajusto e acompanho. Você só executa.</p><div class="go">Ver como funciona →</div></button>
-<button class="mini" data-go="pacote"><div class="kicker">Pacote completo</div><h3>Todos os produtos</h3><div class="mprice">R$ 147,70</div><p>Meu arsenal completo na palma da mão. Economize R$ 116,20.</p><div class="go">Quero o pacote →</div></button>
-</div>
-<div class="sec-title"><h2>Produtos digitais</h2><span>R$ 37,70 cada · toque para abrir</span></div>
+<p class="promise">Treino, comida e rotina na ordem certa.</p>
+<p class="sub">Sem dica solta. Sem gastar à toa. Direto ao que funciona.</p>
+<button class="hero" data-go="consultoria"><div class="kicker">O passo completo</div><h3>Consultoria on-line MAGO</h3><p>Eu monto, ajusto e acompanho. Você só executa.</p><div class="hero-row"><span class="hero-price">R$ 250,00<small> /mês</small></span><span class="hero-go">Ver como funciona</span></div></button>
+<button class="strip" data-go="pacote"><div class="grow"><div class="kicker">Pacote completo</div><h3>Todos os produtos</h3><p>Economize R$ 116,20 levando tudo junto.</p></div><span class="strip-price">R$ 147,70</span><span class="strip-arrow">›</span></button>
+<div class="sec-title"><h2>Produtos digitais</h2><span>R$ 37,70 cada</span></div>
 <div class="rail" id="rail"></div>
-<button class="btn gold cta" data-go="produtos">Ver os produtos um por um</button>
 </section>
 
 <!-- PRODUTOS -->
@@ -113,7 +117,7 @@ nav button.on .ic{opacity:1}
 <div class="rail" id="rail2"></div>
 <div class="car-wrap"><div class="car" id="car"></div></div>
 <div class="car-nav"><button class="arrow" id="prev" aria-label="Produto anterior">‹</button><div class="dots" id="dots"></div><span class="count" id="count">1 de 7</span><button class="arrow" id="next" aria-label="Próximo produto">›</button></div>
-<p class="hint">Arraste para o lado ou toque nas miniaturas para pular direto ao produto.</p>
+<p class="hint">Arraste para o lado para ver o próximo.</p>
 </section>
 
 <!-- CONSULTORIA -->
@@ -177,12 +181,12 @@ produtos.forEach(function(p,i){
   var d=document.createElement('button');d.className='dot'+(i?'':' on');d.setAttribute('aria-label','Ir para '+p.nome);
   d.onclick=function(){goTo(i)};dots.appendChild(d);
 });
-function thumbHTML(p){return '<img src="'+p.img+'" alt="" loading="lazy"><span>'+p.nome+'</span><b>R$ 37,70</b>'}
+function thumbHTML(p){var curto=p.nome.replace('Desafio 21 Dias de Emagrecimento','Desafio 21 Dias').replace('Guia Prático para Quem Usa Canetinha','Guia da Canetinha');return '<img src="'+p.img+'" alt="" loading="lazy"><span>'+curto+'</span><b>R$ 37,70</b>'}
 ['rail','rail2','rail3'].forEach(function(id){
   var r=document.getElementById(id);
   produtos.forEach(function(p,i){
     var t=document.createElement('button');t.className='thumb'+(i?'':' sel');t.innerHTML=thumbHTML(p);
-    t.onclick=function(){show('produtos');requestAnimationFrame(function(){goTo(i,'auto')})};
+    t.onclick=function(){show('produtos');goTo(i,'auto')};
     r.appendChild(t);
   });
 });
@@ -220,7 +224,6 @@ function show(id){
   document.querySelectorAll('.view').forEach(function(v){v.classList.toggle('on',v.id==='v-'+id)});
   document.querySelectorAll('#nav button').forEach(function(b){b.classList.toggle('on',b.dataset.go===id)});
   window.scrollTo(0,0);
-  if(id==='produtos')requestAnimationFrame(function(){goTo(atual,'auto')});
 }
 document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go)})});
 sync();
