@@ -1655,6 +1655,12 @@ const GUIAS_PAGOS: Record<string, { nome: string; preco: number; pasta: string; 
   "receitas-proteicas": { nome: "Receitas Proteicas", preco: 47.7, pasta: "receitas-proteicas", assets: "/assets/", pagamento: "/comprar/receitas-proteicas" },
   "hormonios-femininos": { nome: "Hormônios Femininos", preco: 97.7, pasta: "hormonios-femininos", assets: "/assets/", pagamento: "/comprar/hormonios-femininos" },
   "diureticos": { nome: "Diuréticos", preco: 77.27, pasta: "diureticos", assets: "/assets/", pagamento: "/comprar/diureticos" },
+  // Shakes Proteicos e Hipercalóricos (2026-12-25): criado para Felipe
+  // aprovar, ainda sem preço definido e fora da vitrine. Preço 0 =
+  // não está à venda: página de entrada sem botão de compra e
+  // /comprar recusado. Quando Felipe definir o preço, trocar aqui e
+  // colocar na vitrine.
+  "shakes-proteicos": { nome: "Shakes Proteicos e Hipercalóricos", preco: 0, pasta: "shakes-proteicos", assets: "/assets/", pagamento: "/comprar/shakes-proteicos" },
 };
 // Links abertos temporários de revisão (2026-12-25, pedido de Felipe:
 // "quero que me mande link aberto pra corrigir o que falta de cada
@@ -1781,7 +1787,7 @@ function paginaAcessoGuia(slug: string): Response {
 <button type="submit">Entrar no guia</button></form>
 <div class="erro" id="erro"></div><div class="ok" id="ok"></div>
 <button class="reenviar" id="reenviar" type="button">Não recebi o código — reenviar para o meu e-mail</button>
-<div class="links">Ainda não comprou?<br><a href="${guia.pagamento}">Comprar agora · R$ ${preco}</a><br><a href="/vitrine/?produto=${slug}">Ver os detalhes do guia</a><br><a href="https://wa.me/5522988388160?text=${encodeURIComponent("Olá, Felipe! Comprei o guia " + guia.nome + " e preciso de ajuda para entrar.")}">Falar com o Felipe no WhatsApp</a></div></main>
+<div class="links">${guia.preco > 0 ? `Ainda não comprou?<br><a href="${guia.pagamento}">Comprar agora · R$ ${preco}</a><br><a href="/vitrine/?produto=${slug}">Ver os detalhes do guia</a><br>` : `Este guia ainda não está à venda.<br>`}<a href="https://wa.me/5522988388160?text=${encodeURIComponent("Olá, Felipe! Comprei o guia " + guia.nome + " e preciso de ajuda para entrar.")}">Falar com o Felipe no WhatsApp</a></div></main>
 <script>
 var slug=${JSON.stringify(slug)},erro=document.getElementById('erro'),ok=document.getElementById('ok');
 function mostra(el,msg){erro.style.display='none';ok.style.display='none';el.textContent=msg;el.style.display='block'}
@@ -1813,7 +1819,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "desafio-treinos-variados-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "shakes-proteicos-hipercaloricos-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1823,7 +1829,7 @@ const server = Bun.serve({
     if (path.startsWith("/comprar/") && req.method === "GET") {
       const slug = decodeURIComponent(path.slice("/comprar/".length)).replace(/\/$/, "");
       const guia = GUIAS_PAGOS[slug];
-      if (!guia) return new Response("Guia não encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      if (!guia || guia.preco <= 0) return new Response("Guia não encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
       if (muitasTentativasGuia("comprar:" + ip))
         return new Response("Muitas tentativas. Aguarde alguns minutos e tente de novo.", { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8" } });

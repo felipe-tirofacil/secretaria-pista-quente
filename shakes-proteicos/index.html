@@ -1,0 +1,343 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Shakes Proteicos e Hipercalóricos — MAGO</title><style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2a2110 0,#0a0a0a 55%);color:#f7f1e3;font-family:Arial,Helvetica,sans-serif}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url('assets/papel-de-parede.webp') center top/cover no-repeat;opacity:.82}
+body>*{position:relative;z-index:1}main{max-width:620px;margin:0 auto;padding:16px 16px 180px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(20,20,20,.95);border:1px solid #7a5f1c;border-radius:24px;padding:10px 14px;margin-bottom:18px;position:sticky;top:10px;z-index:5}
+.topo b{color:#e8c766;letter-spacing:4px}.topo .tit{text-align:center;min-width:0}.topo .tit div{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topo small{color:#cbbd93}
+.pagina{display:none}.pagina.ativa{display:block}
+h1{font-size:clamp(32px,8vw,44px);line-height:1.08;text-align:center;margin:12px 0}
+h2{font-size:clamp(27px,7vw,35px);text-align:center;margin:8px 0 10px}em{color:#e8c766;font-style:normal}
+.sub{color:#ddd0ab;font-size:17px;line-height:1.5;text-align:center;margin:0 auto 18px;max-width:520px}
+p,li{line-height:1.6;font-size:16px}
+.capa{border:1px solid #7a5f1c;border-radius:30px;overflow:hidden;background:#141414;box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.capa>img:first-child{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.capa-txt{padding:8px 22px 24px;text-align:center;background:linear-gradient(180deg,#191510,#111)}
+.logo{width:104px;display:block;margin:-52px auto 6px;position:relative;filter:drop-shadow(0 8px 18px rgba(0,0,0,.65))}
+.selo{display:inline-block;color:#171205;background:linear-gradient(135deg,#f3d67c,#c79a2e);letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:bold;padding:7px 12px;border-radius:99px}
+.selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+.selos span{border:1px solid #7a5f1c;color:#f0d98c;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:bold;background:#1d180b}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-align:center;border:0;border-radius:20px;padding:18px 16px;font-size:17px;font-weight:bold;margin:12px 0;cursor:pointer;text-decoration:none}
+.btn img{width:24px;height:24px}.ouro{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.linha{background:#171717;color:#f0d98c;border:1px solid #7a5f1c}
+.alerta,.card{background:#161616;border:1px solid #7a5f1c;border-radius:24px;padding:20px;margin:16px 0}
+.alerta{background:#1d180b;text-align:center}.card h3{margin:0 0 8px;font-size:21px;display:flex;gap:10px;align-items:center}.card h3 img{width:28px;height:28px}
+.tag{display:inline-block;background:#2a2110;color:#f0d98c;border:1px solid #7a5f1c;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:bold;margin-bottom:8px}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.acao{background:#161616;border:1px solid #7a5f1c;border-radius:22px;padding:18px 12px;text-align:center;color:#f7f1e3;text-decoration:none;font-weight:bold;cursor:pointer}
+.acao img{width:34px;height:34px;display:block;margin:0 auto 8px}.acao span{display:block;color:#cbbd93;font-weight:normal;font-size:14px;margin-top:6px;line-height:1.4}
+.capa-pagina{margin:0 0 18px;border:1px solid #7a5f1c;border-radius:24px;overflow:hidden;background:#111}
+.capa-pagina img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.filtros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}
+.filtros button{background:#171717;color:#f0d98c;border:1px solid #7a5f1c;border-radius:16px;padding:12px 4px;font-weight:bold;font-size:13px;cursor:pointer}
+.filtros button.ativo{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.shake{background:#161616;border:1px solid #7a5f1c;border-radius:26px;padding:22px;margin:18px 0}
+.shake h3{margin:2px 0 6px;font-size:25px;text-align:center}
+.sabor{text-align:center;color:#ddd0ab;margin:0 0 14px}
+.macros{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:14px 0}
+.macros div{background:#1d180b;border:1px solid #7a5f1c;border-radius:16px;padding:12px 4px;text-align:center}
+.macros b{display:block;font-size:19px;color:#e8c766}.macros span{font-size:11px;color:#cbbd93}
+.shake h4{color:#e8c766;margin:16px 0 6px;font-size:17px}.shake ul{margin:6px 0;padding-left:22px}
+.ajuste{background:#111;border:1px dashed #7a5f1c;border-radius:18px;padding:14px 16px;margin:14px 0}
+.feito{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #c79a2e;background:#1d180b;color:#f0d98c;border-radius:99px;padding:13px 14px;font-weight:bold;cursor:pointer;font-size:15px}
+.feito img{width:18px;height:18px}.feito.marcado{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.prog{background:#161616;border:1px solid #7a5f1c;border-radius:20px;padding:16px;margin:14px 0;text-align:center}
+.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(18,18,18,.97);border:1px solid #7a5f1c;border-radius:26px;padding:10px;z-index:9}
+.barra button{background:transparent;border:0;color:#ddd0ab;font-weight:bold;font-size:12px;padding:8px 2px;border-radius:18px;cursor:pointer}
+.barra button img{width:26px;height:26px;display:block;margin:0 auto 5px}
+.barra button.ativo{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.produtos{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.prod{background:#161616;border:1px solid #7a5f1c;border-radius:22px;padding:18px 12px;text-align:center;font-weight:bold;color:#f7f1e3;text-decoration:none}
+.prod img{width:36px;height:36px;display:block;margin:0 auto 8px}
+label{display:block;font-weight:bold;margin:14px 0 6px;color:#f0d98c}
+input,select{width:100%;padding:15px;border-radius:16px;border:1px solid #7a5f1c;background:#0f0f0f;color:#fff;font-size:17px}
+.resultado{background:#1d180b;border:1px solid #c79a2e;border-radius:20px;padding:18px;margin:16px 0;text-align:center;font-size:17px;line-height:1.6}
+textarea{width:100%;min-height:170px;border-radius:16px;background:#0f0f0f;color:#fff;border:1px solid #7a5f1c;padding:14px;display:none}
+.confirma{text-align:center;color:#f0d98c;font-weight:bold;min-height:24px}
+</style></head><body><main>
+<header class="topo"><b>MAGO</b><div class="tit"><div>Shakes Proteicos e Hipercalóricos</div><small>500 a 1.500 kcal no copo</small></div><b>★</b></header>
+
+<section class="pagina ativa" id="pg-inicio">
+ <div class="capa"><img src="assets/capa-inicio-shakes.jpg" alt="Shake de chocolate com banana">
+  <div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO">
+  <span class="selo">Método MAGO</span>
+  <h1>Shakes Proteicos e <em>Hipercalóricos</em></h1>
+  <p class="sub">Para quem treina, come e mesmo assim não bate a meta: 12 shakes gostosos de beber, de 500 a 1.500 kcal, com proteína de verdade em cada copo.</p>
+  <div class="selos"><span>12 shakes</span><span>500–1.500 kcal</span><span>40–97 g de proteína</span><span>3 minutos</span></div>
+  </div></div>
+ <div class="alerta"><p><b>Antes de tudo, do meu jeito:</b> shake não substitui comida de verdade nem cardápio bem montado. Ele entra onde a comida não cabe mais: entre refeições, no pós-treino e nos dias em que o apetite some. E cardápio não é dieta — dieta individualizada só nutricionista monta.</p></div>
+ <h2>O que você precisa hoje?</h2>
+ <button class="btn ouro" data-ir="shakes"><img src="assets/icon-proteina.svg" alt="">Ver os 12 shakes</button>
+ <button class="btn linha" data-ir="meta"><img src="assets/icon-objetivo.svg" alt="">Montar minha meta do dia</button>
+ <div class="acoes">
+  <button class="acao" data-ir="meta"><img src="assets/icon-objetivo.svg" alt="">Minha meta<span>Quanto você precisa comer para subir de peso</span></button>
+  <button class="acao" data-ir="shakes"><img src="assets/icon-proteina.svg" alt="">Os shakes<span>De 500 a 1.500 kcal, um por um</span></button>
+  <button class="acao" data-ir="ajustes"><img src="assets/icon-trocas.svg" alt="">Subir ou baixar<span>Ajuste a caloria sem estragar o gosto</span></button>
+  <button class="acao" data-ir="compras"><img src="assets/icon-compras.svg" alt="">Lista de compras<span>Tudo para a semana, pronta para copiar</span></button>
+ </div>
+ <div class="card"><h3><img src="assets/icon-musculo.svg" alt="">Feito por mim, testado de verdade</h3>
+ <p>Eu montei cada shake do jeito que monto para os meus alunos há mais de 15 anos: ingrediente fácil de achar, gosto de sobremesa e caloria que entra sem a pessoa perceber que está “comendo mais”. Nada de shake aguado de internet que você abandona na segunda semana.</p></div>
+</section>
+
+<section class="pagina" id="pg-meta">
+ <h2>Montar minha <em>meta do dia</em></h2>
+ <p class="sub">Conta simples, sem enrolação: descubra quantas calorias e quanta proteína mirar, e onde o shake entra.</p>
+ <div class="card">
+  <label for="peso">Seu peso (kg)</label><input id="peso" type="number" inputmode="decimal" placeholder="Ex.: 70">
+  <label for="objetivo">Seu objetivo</label>
+  <select id="objetivo"><option value="38">Manter o peso e bater a proteína</option>
+  <option value="42" selected>Subir de peso devagar, com qualidade</option>
+  <option value="46">Subir de peso mais rápido — sou difícil de engordar</option></select>
+  <button class="btn ouro" id="calcular">Calcular minha meta</button>
+  <div class="resultado" id="resultado">Digite seu peso e toque em calcular.</div>
+ </div>
+ <div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Como eu conduzo na prática</h3>
+ <p><b>Proteína primeiro:</b> mire cerca de 2 g por quilo de peso. Um shake deste guia já entrega de 40 a 97 g, então ele resolve boa parte da meta sem você forçar comida.</p>
+ <p><b>Caloria que sobra, não que falta:</b> para subir de peso, o dia precisa fechar acima do gasto. Se a comida sólida não desce mais, o shake entra entre as refeições — é caloria líquida, não tira o apetite da próxima refeição do mesmo jeito que um prato cheio.</p>
+ <p><b>Um shake por dia já muda o jogo:</b> 700 kcal a mais por dia são cerca de 4.900 kcal na semana. Comece com um, pese-se uma vez por semana no mesmo horário e ajuste: subiu rápido demais, baixe a faixa do shake; não subiu nada em 2 semanas, suba a faixa.</p>
+ <p><b>Horário que funciona:</b> pós-treino, lanche da tarde ou ceia. Evite o shake gigante logo antes de treinar — peso no estômago atrapalha o treino.</p></div>
+ <div class="alerta"><p>Valores aproximados, para você se orientar. Cardápio não é dieta: dieta individualizada, com exame e histórico, só nutricionista monta. Se você tem diabetes, problema nos rins ou intolerância à lactose, converse com seu médico ou nutricionista antes de usar shakes hipercalóricos todo dia.</p></div>
+</section>
+
+<section class="pagina" id="pg-shakes">
+ <div class="capa-pagina"><img src="assets/capa-sabores-shakes.jpg" alt="Shakes de morango, chocolate e manga"></div>
+ <h2>Os <em>12 shakes</em></h2>
+ <p class="sub">Do mais leve ao monstro de 1.500 kcal. Escolha pela faixa que falta na sua meta de hoje.</p>
+ <div class="filtros">
+  <button class="ativo" data-filtro="todos">Todos</button>
+  <button data-filtro="500-700">500–700</button>
+  <button data-filtro="700-1000">700–1.000</button>
+  <button data-filtro="1000-1500">1.000+</button>
+ </div>
+ <div class="prog" id="progresso">Você já fez 0 de 12 shakes.</div>
+ 
+<article class="shake" data-kcal="546">
+ <div class="tag">500–700 kcal · Shake 1 de 12</div>
+ <h3>Morango Cremoso da Manhã</h3>
+ <p class="sabor">Morango com iogurte, gosto de vitamina de padaria boa</p>
+ <div class="macros"><div><b>546</b><span>kcal</span></div><div><b>40 g</b><span>proteína</span></div><div><b>68 g</b><span>carboidrato</span></div><div><b>15 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Café da manhã corrido ou lanche da tarde leve.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 250 ml</li><li>Whey de baunilha — 30 g (1 dose)</li><li>Morango congelado — 150 g</li><li>Aveia em flocos — 30 g</li><li>Mel — 1 colher de sopa (20 g)</li><li>Leite em pó integral — 1 colher de sopa (10 g)</li><li>Gelo — 4 pedras</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Bata o leite com a aveia primeiro, por 20 segundos, para não ficar grumo. Junte o morango congelado, o mel e o whey por último, só até misturar. O morango congelado faz o papel do gelo e deixa cremoso.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Troque o leite por leite integral + 2 colheres de leite em pó (+100 kcal) ou junte 1 banana (+90 kcal) sem mudar o sabor.</p><p><b>Para baixar a caloria:</b> Use leite desnatado e tire o mel: cai para perto de 400 kcal e continua gostoso.</p></div>
+ <button class="feito" data-feito="shake-1"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="621">
+ <div class="tag">500–700 kcal · Shake 2 de 12</div>
+ <h3>Manga Tropical Proteico</h3>
+ <p class="sabor">Manga docinha com toque de coco, gosto de verão</p>
+ <div class="macros"><div><b>621</b><span>kcal</span></div><div><b>41 g</b><span>proteína</span></div><div><b>72 g</b><span>carboidrato</span></div><div><b>23 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Lanche da tarde refrescante, dia quente.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 250 ml</li><li>Whey de baunilha — 30 g (1 dose)</li><li>Manga congelada — 200 g</li><li>Iogurte natural integral — 170 g (1 pote)</li><li>Coco ralado sem açúcar — 1 colher de sopa (10 g)</li><li>Mel — 1 colher de sopa (20 g)</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Manga congelada em cubos deixa textura de sorvete. Bata o iogurte com o leite primeiro, depois a manga aos poucos para o liquidificador não travar.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 1 banana (+90 kcal) ou troque o mel por 2 colheres de leite condensado só no dia de comemorar (+120 kcal).</p><p><b>Para baixar a caloria:</b> Tire o coco e o mel e use iogurte desnatado: cai perto de 180 kcal.</p></div>
+ <button class="feito" data-feito="shake-2"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="631">
+ <div class="tag">500–700 kcal · Shake 3 de 12</div>
+ <h3>Café com Leite Turbinado</h3>
+ <p class="sabor">Café gelado cremoso, tipo frappé de cafeteria</p>
+ <div class="macros"><div><b>631</b><span>kcal</span></div><div><b>41 g</b><span>proteína</span></div><div><b>90 g</b><span>carboidrato</span></div><div><b>16 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Pré-treino de manhã ou para acordar com proteína.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 300 ml</li><li>Whey de baunilha ou café — 30 g (1 dose)</li><li>Café coado forte e gelado — 100 ml</li><li>Banana congelada — 1 unidade (100 g)</li><li>Aveia em flocos — 40 g</li><li>Cacau em pó — 1 colher de sopa (10 g)</li><li>Mel — 1 colher de sopa (20 g)</li><li>Canela — 1 pitada</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Faça o café na véspera e deixe na geladeira. Banana congelada dá o creme do frappé sem sorvete. Canela por cima no copo, não batida, para o aroma aparecer.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 1 colher de pasta de amendoim (+95 kcal), o café segura bem o sabor.</p><p><b>Para baixar a caloria:</b> Tire o mel e reduza a aveia pela metade: cai cerca de 140 kcal e o café aparece mais.</p></div>
+ <button class="feito" data-feito="shake-3"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="642">
+ <div class="tag">500–700 kcal · Shake 4 de 12</div>
+ <h3>Chocolate Banana Clássico</h3>
+ <p class="sabor">Chocolate com banana, o shake que ninguém enjoa</p>
+ <div class="macros"><div><b>642</b><span>kcal</span></div><div><b>44 g</b><span>proteína</span></div><div><b>73 g</b><span>carboidrato</span></div><div><b>23 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Pós-treino ou lanche da tarde.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 300 ml</li><li>Whey de chocolate — 30 g (1 dose)</li><li>Banana madura — 1 unidade grande (120 g)</li><li>Aveia em flocos — 30 g</li><li>Cacau em pó — 1 colher de sopa (10 g)</li><li>Pasta de amendoim — 1 colher de sopa (16 g)</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Banana bem madura é o segredo do doce sem açúcar. Bata tudo por 40 segundos e beba na hora: banana oxidada escurece e amarga se esperar.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Dobre a pasta de amendoim (+95 kcal) ou junte 2 colheres de leite em pó (+100 kcal).</p><p><b>Para baixar a caloria:</b> Tire a pasta de amendoim e use leite desnatado: cai cerca de 160 kcal.</p></div>
+ <button class="feito" data-feito="shake-4"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="767">
+ <div class="tag">700–1.000 kcal · Shake 5 de 12</div>
+ <h3>Amendoim com Paçoca</h3>
+ <p class="sabor">Paçoca cremosa de beber, doce na medida</p>
+ <div class="macros"><div><b>767</b><span>kcal</span></div><div><b>48 g</b><span>proteína</span></div><div><b>69 g</b><span>carboidrato</span></div><div><b>36 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Lanche da tarde ou sobremesa depois do almoço.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 300 ml</li><li>Whey de baunilha — 30 g (1 dose)</li><li>Pasta de amendoim — 2 colheres de sopa (32 g)</li><li>Banana — 1 unidade (100 g)</li><li>Paçoca — 1 unidade (20 g)</li><li>Aveia em flocos — 20 g</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Bata tudo menos a paçoca. Desfarele metade da paçoca dentro e bata só 5 segundos; a outra metade vai esfarelada por cima do copo.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Mais 1 paçoca (+110 kcal) ou 2 colheres de leite em pó (+100 kcal).</p><p><b>Para baixar a caloria:</b> Tire a paçoca e use 1 colher de pasta: cai perto de 200 kcal.</p></div>
+ <button class="feito" data-feito="shake-5"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="768">
+ <div class="tag">700–1.000 kcal · Shake 6 de 12</div>
+ <h3>Abacate com Limão e Mel</h3>
+ <p class="sabor">Abacate cremoso com limão, gosto de vitamina da infância</p>
+ <div class="macros"><div><b>768</b><span>kcal</span></div><div><b>41 g</b><span>proteína</span></div><div><b>72 g</b><span>carboidrato</span></div><div><b>39 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Ceia ou lanche da noite, segura a fome por horas.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 300 ml</li><li>Whey de baunilha — 30 g (1 dose)</li><li>Abacate maduro — 1/2 unidade grande (150 g)</li><li>Mel — 2 colheres de sopa (40 g)</li><li>Leite em pó integral — 2 colheres de sopa (20 g)</li><li>Suco de 1/2 limão</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Limão não é enfeite: ele corta o gosto gorduroso do abacate e deixa o shake leve de beber. Bata bem, até sumir qualquer pedaço.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 1 banana (+90 kcal) ou mais 1 colher de mel (+61 kcal).</p><p><b>Para baixar a caloria:</b> Use 1/4 de abacate e 1 colher de mel: cai perto de 180 kcal.</p></div>
+ <button class="feito" data-feito="shake-6"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="808">
+ <div class="tag">700–1.000 kcal · Shake 7 de 12</div>
+ <h3>Prestígio de Chocolate com Coco</h3>
+ <p class="sabor">Chocolate com coco, gosto de bombom</p>
+ <div class="macros"><div><b>808</b><span>kcal</span></div><div><b>41 g</b><span>proteína</span></div><div><b>76 g</b><span>carboidrato</span></div><div><b>46 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Sobremesa proteica ou lanche da tarde.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 300 ml</li><li>Whey de chocolate — 30 g (1 dose)</li><li>Leite de coco — 100 ml</li><li>Banana congelada — 1 unidade (100 g)</li><li>Cacau em pó — 2 colheres de sopa (20 g)</li><li>Coco ralado sem açúcar — 2 colheres de sopa (20 g)</li><li>Mel — 1 colher de sopa (20 g)</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Agite bem o leite de coco antes de abrir, a gordura separa. Coco ralado por cima do copo também, para o primeiro gole já vir com textura.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 30 g de chocolate meio amargo derretido (+160 kcal) e vira sobremesa de verdade.</p><p><b>Para baixar a caloria:</b> Troque o leite de coco por leite comum e tire metade do coco: cai cerca de 190 kcal.</p></div>
+ <button class="feito" data-feito="shake-7"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="829">
+ <div class="tag">700–1.000 kcal · Shake 8 de 12</div>
+ <h3>Açaí com Banana e Granola</h3>
+ <p class="sabor">Açaí de tigela em forma de shake, sustenta de verdade</p>
+ <div class="macros"><div><b>829</b><span>kcal</span></div><div><b>42 g</b><span>proteína</span></div><div><b>106 g</b><span>carboidrato</span></div><div><b>28 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Café da manhã reforçado ou pós-treino de perna.</p>
+ <h4>Ingredientes</h4><ul><li>Açaí batido adoçado — 200 g</li><li>Leite integral — 200 ml</li><li>Whey de baunilha — 30 g (1 dose)</li><li>Banana — 1 unidade (100 g)</li><li>Granola — 40 g (4 colheres de sopa)</li><li>Leite em pó integral — 2 colheres de sopa (20 g)</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Bata o açaí ainda meio congelado com o leite e a banana. Granola entra no fim, pulsando 3 vezes, para continuar crocante no gole.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 1 colher de pasta de amendoim (+95 kcal), combina demais com açaí.</p><p><b>Para baixar a caloria:</b> Use açaí sem xarope e tire a granola: cai cerca de 260 kcal.</p></div>
+ <button class="feito" data-feito="shake-8"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="892">
+ <div class="tag">700–1.000 kcal · Shake 9 de 12</div>
+ <h3>Torta de Maçã com Canela</h3>
+ <p class="sabor">Maçã com canela e aveia, gosto de torta morna em versão gelada</p>
+ <div class="macros"><div><b>892</b><span>kcal</span></div><div><b>49 g</b><span>proteína</span></div><div><b>105 g</b><span>carboidrato</span></div><div><b>35 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Café da manhã ou lanche da tarde diferente.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 300 ml</li><li>Whey de baunilha — 30 g (1 dose)</li><li>Maçã com casca — 1 unidade grande (180 g)</li><li>Aveia em flocos — 40 g</li><li>Iogurte natural integral — 170 g (1 pote)</li><li>Castanha-de-caju — 30 g</li><li>Mel — 1 colher de sopa (20 g)</li><li>Canela — 1 colher de chá</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Maçã com casca e tudo, só tire as sementes. Castanha entra junto e bate até sumir: é ela que dá o corpo de torta. Canela metade batida, metade por cima.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 40 g de granola (+180 kcal) pulsando no fim, vira torta crocante.</p><p><b>Para baixar a caloria:</b> Tire a castanha e use iogurte desnatado: cai perto de 220 kcal.</p></div>
+ <button class="feito" data-feito="shake-9"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="1142">
+ <div class="tag">1.000–1.500 kcal · Shake 10 de 12</div>
+ <h3>Hipercalórico Caseiro do MAGO</h3>
+ <p class="sabor">Chocolate com aveia e amendoim, o clássico de quem precisa subir de peso</p>
+ <div class="macros"><div><b>1.142</b><span>kcal</span></div><div><b>69 g</b><span>proteína</span></div><div><b>124 g</b><span>carboidrato</span></div><div><b>44 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Entre refeições, para quem não consegue comer mais comida sólida.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 400 ml</li><li>Whey de chocolate — 40 g (1 dose e meia)</li><li>Aveia em flocos — 60 g</li><li>Pasta de amendoim — 2 colheres de sopa (32 g)</li><li>Banana — 1 unidade grande (120 g)</li><li>Leite em pó integral — 3 colheres de sopa (30 g)</li><li>Mel — 1 colher de sopa (20 g)</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Bata a aveia com o leite primeiro até virar um creme liso, sem farelo. Depois junte o resto. Beba em 2 tempos se pesar: metade agora, metade em 30 minutos.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Junte 2 colheres de azeite ou óleo de coco (+180 kcal) — some no sabor do chocolate.</p><p><b>Para baixar a caloria:</b> Corte a aveia pela metade e tire o mel: cai cerca de 180 kcal.</p></div>
+ <button class="feito" data-feito="shake-10"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="1270">
+ <div class="tag">1.000–1.500 kcal · Shake 11 de 12</div>
+ <h3>Milk-shake de Creme de Avelã</h3>
+ <p class="sabor">Creme de avelã com banana, o shake de comemoração</p>
+ <div class="macros"><div><b>1.270</b><span>kcal</span></div><div><b>65 g</b><span>proteína</span></div><div><b>131 g</b><span>carboidrato</span></div><div><b>56 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Dia de treino pesado ou quando a meta está longe e o apetite acabou.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 350 ml</li><li>Whey de chocolate — 40 g (1 dose e meia)</li><li>Creme de avelã — 2 colheres de sopa (40 g)</li><li>Banana congelada — 1 unidade grande (120 g)</li><li>Sorvete de creme — 2 bolas (100 g)</li><li>Aveia em flocos — 40 g</li><li>Leite em pó integral — 2 colheres de sopa (20 g)</li><li>Amendoim torrado — 20 g</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Banana congelada + sorvete é o que dá textura de milk-shake de lanchonete. Bata pouco depois do sorvete entrar, para não derreter tudo.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Mais 1 bola de sorvete (+105 kcal) ou 1 colher de creme de avelã (+107 kcal).</p><p><b>Para baixar a caloria:</b> Tire o sorvete e o amendoim: cai cerca de 320 kcal e continua creme de avelã.</p></div>
+ <button class="feito" data-feito="shake-11"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+<article class="shake" data-kcal="1484">
+ <div class="tag">1.000–1.500 kcal · Shake 12 de 12</div>
+ <h3>O Monstro de 1.500 kcal</h3>
+ <p class="sabor">Chocolate, amendoim, banana e tudo que funciona junto — para o dia que a meta é grande</p>
+ <div class="macros"><div><b>1.484</b><span>kcal</span></div><div><b>97 g</b><span>proteína</span></div><div><b>163 g</b><span>carboidrato</span></div><div><b>59 g</b><span>gordura</span></div></div>
+ <p><b>Quando usar:</b> Só para quem tem meta alta de ganho e pouco apetite: divida em 2 copos ao longo do dia se precisar.</p>
+ <h4>Ingredientes</h4><ul><li>Leite integral — 400 ml</li><li>Whey de chocolate — 60 g (2 doses)</li><li>Aveia em flocos — 60 g</li><li>Pasta de amendoim — 3 colheres de sopa (48 g)</li><li>Banana — 2 unidades (200 g)</li><li>Leite em pó integral — 4 colheres de sopa (40 g)</li><li>Mel — 1 colher de sopa (20 g)</li><li>Cacau em pó — 2 colheres de sopa (20 g)</li></ul>
+ <h4>Modo de preparo · 3 minutos</h4><p>Liquidificador grande, aveia com leite primeiro. Esse shake é uma refeição inteira: beba devagar, em 20 a 30 minutos, ou metade de manhã e metade à tarde. Não tome de uma vez antes de treinar.</p>
+ <div class="ajuste"><p><b>Para subir a caloria:</b> Ele já é o teto do guia. Se ainda faltar caloria, some outro shake menor em outro horário, não force neste.</p><p><b>Para baixar a caloria:</b> Faça metade da receita: vira um shake de cerca de 840 kcal com o mesmo gosto.</p></div>
+ <button class="feito" data-feito="shake-12"><img src="assets/icon-check.svg" alt="">Marcar feito</button>
+</article>
+ <div class="alerta"><p>Calorias e macros são aproximados e mudam conforme a marca do whey, o tamanho da fruta e a colher de cada casa. O que importa é a faixa: escolha o shake pela caloria que falta no seu dia.</p></div>
+</section>
+
+<section class="pagina" id="pg-ajustes">
+ <h2>Subir ou baixar <em>sem estragar o gosto</em></h2>
+ <p class="sub">O segredo não é jogar açúcar: é trocar ingrediente por ingrediente mantendo o sabor.</p>
+ <div class="card"><h3><img src="assets/icon-proteina.svg" alt="">Para subir a caloria</h3>
+ <ul><li><b>Leite em pó integral</b> — 2 colheres somam cerca de 100 kcal e deixam mais cremoso.</li>
+ <li><b>Pasta de amendoim</b> — 1 colher, cerca de 95 kcal, some no chocolate e na banana.</li>
+ <li><b>Aveia</b> — 40 g somam cerca de 156 kcal; bata com o leite primeiro para não ficar farelo.</li>
+ <li><b>Mel</b> — 1 colher, cerca de 61 kcal, adoça sem gosto de adoçante.</li>
+ <li><b>Azeite ou óleo de coco</b> — 1 colher, cerca de 90 kcal; em shake de chocolate, ninguém percebe.</li>
+ <li><b>Banana congelada</b> — cerca de 90 kcal e textura de sorvete.</li></ul></div>
+ <div class="card"><h3><img src="assets/icon-trocas.svg" alt="">Para baixar a caloria</h3>
+ <ul><li>Leite integral vira <b>leite desnatado</b>: cai cerca de 20 kcal a cada 100 ml.</li>
+ <li>Tire o mel e use fruta bem madura: o doce continua, a caloria cai.</li>
+ <li>Metade da pasta de amendoim, metade da aveia: o gosto fica, a faixa desce.</li>
+ <li>Mais gelo e morango congelado dão volume sem caloria.</li></ul></div>
+ <div class="card"><h3><img src="assets/icon-trocas.svg" alt="">Substituições que funcionam</h3>
+ <ul><li><b>Sem whey:</b> 3 colheres de leite em pó + 1 pote de iogurte natural seguram a proteína, com menos gramas que o whey.</li>
+ <li><b>Sem lactose:</b> leite sem lactose ou bebida de aveia, whey isolado e iogurte sem lactose.</li>
+ <li><b>Sem banana:</b> manga, mamão ou maçã cozida dão o mesmo corpo.</li>
+ <li><b>Sem amendoim:</b> pasta de castanha, tahine ou abacate entram no lugar da gordura boa.</li>
+ <li><b>Sem liquidificador forte:</b> aveia fina, fruta congelada em pedaços pequenos e leite primeiro.</li></ul></div>
+ <div class="card"><h3><img src="assets/icon-cuidados.svg" alt="">Erros que estragam o shake</h3>
+ <ul><li>Whey batido por muito tempo espuma e fica aguado: whey entra por último, só para misturar.</li>
+ <li>Fruta verde deixa o shake sem doce e você abandona: banana com pintinhas é a certa.</li>
+ <li>Shake gigante de uma vez antes do treino pesa: divida em dois copos.</li>
+ <li>Trocar refeição por shake todo dia: shake completa o dia, não substitui o prato.</li></ul></div>
+</section>
+
+<section class="pagina" id="pg-compras">
+ <h2>Lista de <em>compras</em></h2>
+ <p class="sub">Base para fazer qualquer shake do guia durante a semana.</p>
+ <div class="card"><h3><img src="assets/icon-compras.svg" alt="">Para a semana</h3>
+ <ul><li>Leite integral — 3 a 4 litros</li><li>Whey de chocolate e de baunilha — 1 pote de cada ou o sabor que você mais usa</li>
+ <li>Banana madura — 1 dúzia (congele metade em rodelas)</li><li>Aveia em flocos — 500 g</li>
+ <li>Pasta de amendoim integral — 1 pote</li><li>Leite em pó integral — 400 g</li>
+ <li>Mel — 1 pote pequeno</li><li>Cacau em pó — 200 g</li>
+ <li>Morango e manga congelados — 1 pacote de cada</li><li>Iogurte natural integral — 4 potes</li>
+ <li>Granola, paçoca, coco ralado e castanha-de-caju — um pacote pequeno de cada</li>
+ <li>Açaí batido, abacate, maçã, limão e canela — conforme o shake da semana</li></ul></div>
+ <button class="btn ouro" id="copiar-lista"><img src="assets/icon-copiar.svg" alt="">Copiar a lista</button>
+ <a class="btn linha" id="whats-lista" target="_blank" rel="noopener"><img src="assets/icon-whatsapp.svg" alt="">Enviar a lista para o meu WhatsApp</a>
+ <textarea id="lista-texto" readonly></textarea><div class="confirma" id="confirma"></div>
+</section>
+
+<section class="pagina" id="pg-final">
+ <h2>Você agora tem <em>caloria no copo</em></h2>
+ <p class="sub">Escolha um shake por dia, na faixa que falta na sua meta, e pese-se uma vez por semana. Constância ganha de shake gigante uma vez por mês.</p>
+ <div class="card"><h3><img src="assets/icon-musculo.svg" alt="">Do meu caderno para o seu copo</h3>
+ <p>Esses shakes nasceram do problema real dos meus alunos: treino feito, comida no prato e a meta longe porque o apetite acabou. Método testado por mim e validado por centenas de alunos em mais de 15 anos — ingrediente simples, gosto de sobremesa e número claro em cada copo, sem combinação genérica de internet.</p></div>
+ <button class="btn ouro" data-ir="shakes"><img src="assets/icon-proteina.svg" alt="">Voltar aos shakes</button>
+ <h2>Outros guias MAGO</h2>
+ <div class="produtos"><a class="prod" href="/vitrine/?produto=guia-canetinha"><img src="assets/icon-cuidados.svg" alt="">Guia da Canetinha</a><a class="prod" href="/vitrine/?produto=cardapio-pratico"><img src="assets/icon-refeicoes.svg" alt="">Cardápio Prático</a><a class="prod" href="/vitrine/?produto=biblioteca-mago"><img src="assets/icon-biblioteca.svg" alt="">Biblioteca MAGO</a><a class="prod" href="/vitrine/?produto=desafio-21-dias"><img src="assets/icon-desafio.svg" alt="">Desafio 21 Dias</a><a class="prod" href="/vitrine/?produto=guia-de-suplementos"><img src="assets/icon-suplementos.svg" alt="">Guia de Suplementos</a><a class="prod" href="/vitrine/?produto=rotina-lipedema"><img src="assets/icon-lipedema.svg" alt="">Rotina para Lipedema</a><a class="prod" href="/vitrine/?produto=receitas-proteicas"><img src="assets/icon-receitas.svg" alt="">Receitas Proteicas</a><a class="prod" href="/vitrine/?produto=hormonios-femininos"><img src="assets/icon-hormonios.svg" alt="">Hormônios Femininos</a><a class="prod" href="/vitrine/?produto=diureticos"><img src="assets/icon-diureticos.svg" alt="">Diuréticos</a></div>
+</section>
+</main>
+<nav class="barra">
+ <button class="ativo" data-ir="inicio"><img src="assets/icon-inicio.svg" alt="">Início</button>
+ <button data-ir="meta"><img src="assets/icon-objetivo.svg" alt="">Meta</button>
+ <button data-ir="shakes"><img src="assets/icon-proteina.svg" alt="">Shakes</button>
+ <button data-ir="ajustes"><img src="assets/icon-trocas.svg" alt="">Ajustes</button>
+ <button data-ir="final"><img src="assets/icon-final.svg" alt="">Final</button>
+</nav>
+<script>
+var paginas=['inicio','meta','shakes','ajustes','compras','final'];
+function ir(p){paginas.forEach(function(x){document.getElementById('pg-'+x).classList.toggle('ativa',x===p)});
+document.querySelectorAll('.barra button').forEach(function(b){b.classList.toggle('ativo',b.dataset.ir===p)});
+window.scrollTo(0,0);try{localStorage.setItem('shakes-pagina',p)}catch(e){}}
+document.querySelectorAll('[data-ir]').forEach(function(b){b.addEventListener('click',function(){ir(b.dataset.ir)})});
+document.querySelectorAll('.filtros button').forEach(function(b){b.addEventListener('click',function(){
+document.querySelectorAll('.filtros button').forEach(function(x){x.classList.remove('ativo')});b.classList.add('ativo');
+var f=b.dataset.filtro;document.querySelectorAll('.shake').forEach(function(c){var k=+c.dataset.kcal;
+var mostra=f==='todos'||(f==='500-700'&&k<700)||(f==='700-1000'&&k>=700&&k<1000)||(f==='1000-1500'&&k>=1000);
+c.style.display=mostra?'':'none'})})});
+function progresso(){var feitos=0;document.querySelectorAll('.feito').forEach(function(b){
+var m=false;try{m=localStorage.getItem('shakes-'+b.dataset.feito)==='1'}catch(e){}
+b.classList.toggle('marcado',m);b.innerHTML=m?'<img src="assets/icon-check.svg" alt="">Feito':'<img src="assets/icon-check.svg" alt="">Marcar feito';
+if(m)feitos++});document.getElementById('progresso').textContent='Você já fez '+feitos+' de 12 shakes.'}
+document.querySelectorAll('.feito').forEach(function(b){b.addEventListener('click',function(){
+try{var k='shakes-'+b.dataset.feito;localStorage.setItem(k,localStorage.getItem(k)==='1'?'0':'1')}catch(e){}progresso()})});
+progresso();
+document.getElementById('calcular').addEventListener('click',function(){
+var peso=parseFloat(document.getElementById('peso').value.replace(',','.'));
+var fator=+document.getElementById('objetivo').value;var r=document.getElementById('resultado');
+if(!peso||peso<30||peso>250){r.textContent='Digite um peso válido em quilos para eu calcular.';return}
+var kcal=Math.round(peso*fator/50)*50;var prot=Math.round(peso*2);
+var faixa=kcal>=3200?'um shake de 1.000 a 1.500 kcal, ou dois menores no dia':(kcal>=2600?'um shake de 700 a 1.000 kcal entre as refeições':'um shake de 500 a 700 kcal já resolve');
+r.innerHTML='Sua meta aproximada: <b>'+kcal.toLocaleString('pt-BR')+' kcal</b> e <b>'+prot+' g de proteína</b> por dia.<br>Para fechar essa conta sem forçar comida, mire em '+faixa+'.'});
+var lista='🛒 *Lista de compras — Shakes MAGO*\n\n• Leite integral — 3 a 4 litros\n• Whey de chocolate e de baunilha\n• Banana madura — 1 dúzia\n• Aveia em flocos — 500 g\n• Pasta de amendoim integral — 1 pote\n• Leite em pó integral — 400 g\n• Mel — 1 pote pequeno\n• Cacau em pó — 200 g\n• Morango e manga congelados\n• Iogurte natural integral — 4 potes\n• Granola, paçoca, coco ralado e castanha-de-caju\n• Açaí, abacate, maçã, limão e canela';
+document.getElementById('lista-texto').value=lista;
+document.getElementById('whats-lista').href='https://wa.me/?text='+encodeURIComponent(lista);
+document.getElementById('copiar-lista').addEventListener('click',function(){
+var t=document.getElementById('lista-texto');t.style.display='block';t.select();
+function ok(){document.getElementById('confirma').textContent='Lista copiada. Cole onde quiser.'}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(lista).then(ok).catch(function(){document.execCommand('copy');ok()})}
+else{document.execCommand('copy');ok()}});
+</script></body></html>
