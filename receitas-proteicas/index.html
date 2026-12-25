@@ -108,7 +108,8 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 .crono-acoes{display:grid;grid-template-columns:1fr auto auto;gap:8px}
 .crono-acoes .btn{margin:0;min-height:58px;font-size:17px}
 .crono-acoes .btn.linha{padding-left:18px;padding-right:18px}
-.crono-som{display:block;margin:12px auto 0;background:transparent;border:0;color:#cbbd93;font-size:13.5px;font-weight:700;cursor:pointer;padding:10px 14px;min-height:44px}
+.crono-som{display:block;margin:12px auto 0;background:transparent;border:1px solid rgba(199,154,46,.55);border-radius:999px;color:#f0d48a;font-size:14px;font-weight:800;cursor:pointer;padding:10px 18px;min-height:48px}
+.crono-som-status{text-align:center;color:#cbbd93;font-size:12.5px;line-height:1.35;min-height:17px;margin:6px 8px 0}
 </style></head><body><main>
 <div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Página 1 de 8 · v1</small></div><b>MAGO</b></div>
 <section class="pagina" data-titulo="Início">
@@ -542,6 +543,7 @@ pintarFavs();
 (function(){
 var painel=null,display=null,statusEl=null,progEl=null,nomeEl=null,etapaEl=null,miniEl=null,btnPrincipal=null,inputMin=null,inputSeg=null,definirEl=null;
 var totalSeg=0,restanteSeg=0,fimEm=0,rodando=false,acabou=false,intervalo=null,audioCtx=null,somTimer=null,somParadas=0,wakeLock=null,nomeAtual='',etapaAtual='';
+var alarmeEl=null,alarmePararTimer=null,vibraTimer=null,querSom=false,somTocando=false,btnTestarSom=null,somStatusEl=null,ultimoVezes=0;
 function fmt(s){s=Math.max(0,Math.ceil(s));var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
 function p(n){return (n<10?'0':'')+n;}
 return h>0?h+':'+p(m)+':'+p(ss):p(m)+':'+p(ss);}
@@ -561,12 +563,12 @@ painel.innerHTML='<div class="crono-topo"><img src="assets/icon-cronometro.svg" 
 +'<div class="crono-ajustes"><button type="button" data-ajuste="-60">−1 min</button><button type="button" data-ajuste="-10">−10 s</button><button type="button" data-ajuste="10">+10 s</button><button type="button" data-ajuste="60">+1 min</button></div>'
 +'<div class="crono-definir" id="cronoDefinir"><label>Min <input type="number" id="cronoMin" min="0" max="999" inputmode="numeric"></label><label>Seg <input type="number" id="cronoSeg" min="0" max="59" inputmode="numeric"></label><button type="button" id="cronoDefinirBtn">Definir tempo</button></div>'
 +'<div class="crono-acoes"><button type="button" class="btn ouro" id="cronoPrincipal">Iniciar</button><button type="button" class="btn linha" id="cronoZerar">Zerar</button></div>'
-+'<button type="button" class="crono-som" id="cronoTestarSom">Testar o som do alarme</button></div>';
++'<button type="button" class="crono-som" id="cronoTestarSom">Testar o som do alarme</button><p class="crono-som-status" id="cronoSomStatus"></p></div>';
 document.body.appendChild(painel);
 display=document.getElementById('cronoDisplay');statusEl=document.getElementById('cronoStatus');
 progEl=document.getElementById('cronoProg');nomeEl=document.getElementById('cronoNome');
 etapaEl=document.getElementById('cronoEtapa');miniEl=document.getElementById('cronoMini');
-btnPrincipal=document.getElementById('cronoPrincipal');inputMin=document.getElementById('cronoMin');
+btnPrincipal=document.getElementById('cronoPrincipal');btnTestarSom=document.getElementById('cronoTestarSom');somStatusEl=document.getElementById('cronoSomStatus');inputMin=document.getElementById('cronoMin');
 inputSeg=document.getElementById('cronoSeg');definirEl=document.getElementById('cronoDefinir');
 btnPrincipal.addEventListener('click',principal);
 document.getElementById('cronoZerar').addEventListener('click',zerar);
@@ -575,7 +577,7 @@ document.getElementById('cronoMinimizar').addEventListener('click',function(){
 painel.classList.toggle('minimizado');});
 painel.querySelector('.crono-topo').addEventListener('click',function(e){
 if(painel.classList.contains('minimizado')&&!e.target.closest('button'))painel.classList.remove('minimizado');});
-document.getElementById('cronoTestarSom').addEventListener('click',function(){tocarAlarme(1);});
+btnTestarSom.addEventListener('click',function(){if(somTocando){pararSom();avisoSom('Som parado.');}else tocarAlarme(1);});
 document.getElementById('cronoDefinirBtn').addEventListener('click',function(){
 var m=parseInt(inputMin.value,10)||0,s=parseInt(inputSeg.value,10)||0;
 definir(m*60+Math.min(59,s));});
@@ -583,7 +585,8 @@ var ajustes=painel.querySelectorAll('[data-ajuste]');
 for(var i=0;i<ajustes.length;i++)ajustes[i].addEventListener('click',function(){
 ajustar(parseInt(this.getAttribute('data-ajuste'),10));});
 document.addEventListener('visibilitychange',function(){
-if(document.visibilityState==='visible'&&rodando){pedirWakeLock();atualizar();}});
+if(document.visibilityState==='visible'){if(rodando){pedirWakeLock();atualizar();}
+if(querSom&&alarmeEl&&alarmeEl.paused)tocarElementoAlarme();}});
 restaurar();
 }
 function salvar(){try{if(rodando&&fimEm>0)localStorage.setItem('receitas-cronometro',JSON.stringify({fimEm:fimEm,totalSeg:totalSeg,nome:nomeAtual,etapa:etapaAtual}));
@@ -609,7 +612,7 @@ if(acabou){pararSom();acabou=false;restanteSeg=totalSeg;pintar();return;}
 if(rodando){restanteSeg=Math.max(0,(fimEm-Date.now())/1000);rodando=false;clearInterval(intervalo);
 liberarWakeLock();salvar();pintar();return;}
 if(restanteSeg<=0)restanteSeg=totalSeg;
-prepararAudio();fimEm=Date.now()+restanteSeg*1000;rodando=true;acabou=false;
+destravarAudio();fimEm=Date.now()+restanteSeg*1000;rodando=true;acabou=false;
 ligarIntervalo();pedirWakeLock();salvar();pintar();painel.classList.add('minimizado');}
 function zerar(){pararSom();acabou=false;rodando=false;clearInterval(intervalo);liberarWakeLock();
 restanteSeg=totalSeg;fimEm=0;salvar();pintar();}
@@ -631,24 +634,60 @@ else if(!rodando){inputMin.value=Math.floor(restanteSeg/60);inputSeg.value=Math.
 statusEl.textContent=acabou?'Tempo esgotado! Confira a receita.':
 (rodando?'Contando. A tela fica acesa enquanto o cronômetro roda.':
 (restanteSeg<totalSeg&&restanteSeg>0?'Pausado. Toque em Continuar quando quiser.':'Ajuste o tempo se precisar e toque em Iniciar.'));}
-function prepararAudio(){try{if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;
+function sessaoPlayback(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}}
+function avisoSom(txt){if(somStatusEl)somStatusEl.textContent=txt||'';}
+function criarAlarme(){if(alarmeEl)return alarmeEl;
+alarmeEl=new Audio('assets/alarme-cronometro.wav');
+alarmeEl.preload='auto';alarmeEl.loop=true;alarmeEl.volume=1;
+alarmeEl.setAttribute('playsinline','');alarmeEl.setAttribute('webkit-playsinline','');
+alarmeEl.addEventListener('ended',function(){if(!alarmeEl.loop){somTocando=false;querSom=false;pintarBotaoSom();}});
+return alarmeEl;}
+function pintarBotaoSom(){if(btnTestarSom)btnTestarSom.textContent=somTocando?'Parar o som do alarme':'Testar o som do alarme';}
+function prepararAudio(){sessaoPlayback();try{if(!audioCtx){var AC=window.AudioContext||window.webkitAudioContext;
 if(AC)audioCtx=new AC();}
-if(audioCtx&&audioCtx.state==='suspended')audioCtx.resume();}catch(e){}}
+if(audioCtx&&audioCtx.state!=='running'){var r=audioCtx.resume();if(r&&r.catch)r.catch(function(){});}
+if(audioCtx){var b=audioCtx.createBuffer(1,1,22050),src=audioCtx.createBufferSource();
+src.buffer=b;src.connect(audioCtx.destination);src.start(0);}}catch(e){}}
+function destravarAudio(){sessaoPlayback();prepararAudio();
+try{var el=criarAlarme();if(querSom||somTocando)return;
+el.muted=true;var pr=el.play();
+function aquecer(){if(querSom)return;try{el.pause();el.currentTime=0;}catch(e){}el.muted=false;el.volume=1;}
+if(pr&&pr.then)pr.then(aquecer).catch(function(){el.muted=false;});else aquecer();
+}catch(e){}}
 function apitar(quando){if(!audioCtx)return;var o=audioCtx.createOscillator(),g=audioCtx.createGain();
 o.type='sine';o.frequency.value=880;o.connect(g);g.connect(audioCtx.destination);
-g.gain.setValueAtTime(0.0001,quando);g.gain.exponentialRampToValueAtTime(0.5,quando+0.03);
+g.gain.setValueAtTime(0.0001,quando);g.gain.exponentialRampToValueAtTime(0.9,quando+0.03);
 g.gain.exponentialRampToValueAtTime(0.0001,quando+0.45);o.start(quando);o.stop(quando+0.5);}
-function tocarAlarme(vezes){prepararAudio();if(!audioCtx)return;pararSom();somParadas=0;
+function rajadaWebAudio(vezes){prepararAudio();if(!audioCtx)return;
 function rajada(){var t=audioCtx.currentTime+0.05;apitar(t);apitar(t+0.55);apitar(t+1.1);
-somParadas++;if(vezes&&somParadas>=vezes)return;
+somParadas++;if(vezes&&somParadas>=vezes){somTocando=false;querSom=false;pintarBotaoSom();return;}
 if(somParadas<15)somTimer=setTimeout(rajada,2200);}
 rajada();}
-function pararSom(){if(somTimer){clearTimeout(somTimer);somTimer=null;}}
+function tocarElementoAlarme(){sessaoPlayback();var el=criarAlarme();
+try{el.muted=false;el.volume=1;var pr=el.play();
+if(pr&&pr.then)pr.then(function(){somTocando=true;pintarBotaoSom();}).catch(function(){somTocando=false;pintarBotaoSom();
+avisoSom('O celular bloqueou o som. Toque em Testar o som do alarme e confira o volume.');
+rajadaWebAudio(ultimoVezes);});
+else{somTocando=true;pintarBotaoSom();}
+}catch(e){rajadaWebAudio(0);}}
+function vibrarRepetido(){try{if(navigator.vibrate)navigator.vibrate([400,150,400,150,700]);}catch(e){}}
+function tocarAlarme(vezes){sessaoPlayback();pararSom();somParadas=0;ultimoVezes=vezes;querSom=true;somTocando=true;pintarBotaoSom();
+var el=criarAlarme();el.loop=!vezes;try{el.pause();el.currentTime=0;}catch(e){}
+avisoSom(vezes?'Alarme tocando. Se não ouvir, confira o volume do celular.':'Tempo esgotado! Se não ouvir o alarme, confira o volume do celular.');
+tocarElementoAlarme();vibrarRepetido();
+if(!vezes){vibraTimer=setInterval(vibrarRepetido,2200);
+alarmePararTimer=setTimeout(function(){pararSom();avisoSom('Alarme parado sozinho. Confira a receita.');},30000);}}
+function pararSom(){querSom=false;somTocando=false;
+if(somTimer){clearTimeout(somTimer);somTimer=null;}
+if(alarmePararTimer){clearTimeout(alarmePararTimer);alarmePararTimer=null;}
+if(vibraTimer){clearInterval(vibraTimer);vibraTimer=null;}
+if(alarmeEl){try{alarmeEl.pause();alarmeEl.currentTime=0;alarmeEl.muted=false;}catch(e){}}
+pintarBotaoSom();}
 function pedirWakeLock(){try{if(navigator.wakeLock&&navigator.wakeLock.request&&!wakeLock){
 navigator.wakeLock.request('screen').then(function(w){wakeLock=w;
 w.addEventListener('release',function(){wakeLock=null;});}).catch(function(){});}}catch(e){}}
 function liberarWakeLock(){try{if(wakeLock){wakeLock.release();wakeLock=null;}}catch(e){}}
-function abrirCronometro(nome,etapa,segundos){nomeAtual=nome;etapaAtual=etapa;abrirPainel();
+function abrirCronometro(nome,etapa,segundos){destravarAudio();nomeAtual=nome;etapaAtual=etapa;abrirPainel();
 definir(segundos);painel.scrollIntoView({block:'nearest'});}
 document.addEventListener('click',function(e){
 var b=e.target.closest?e.target.closest('[data-crono-segundos]'):null;if(!b)return;
@@ -656,7 +695,7 @@ abrirCronometro(b.getAttribute('data-crono-nome')||'Cronômetro',
 b.getAttribute('data-crono-etapa')||'',
 parseInt(b.getAttribute('data-crono-segundos'),10)||0);});
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',montar);else montar();
-window.__cronoTeste={estado:function(){return{rodando:rodando,acabou:acabou,restante:restanteSeg,total:totalSeg,nome:nomeAtual,etapa:etapaAtual,audio:audioCtx?audioCtx.state:'sem-audio'};}};
+window.__cronoTeste={estado:function(){return{rodando:rodando,acabou:acabou,restante:restanteSeg,total:totalSeg,nome:nomeAtual,etapa:etapaAtual,audio:audioCtx?audioCtx.state:'sem-audio',alarme:alarmeEl?{pausado:alarmeEl.paused,loop:alarmeEl.loop,mutado:alarmeEl.muted,tempo:alarmeEl.currentTime}:null,somTocando:somTocando,querSom:querSom};}};
 })();
 </script>
 </body></html>
