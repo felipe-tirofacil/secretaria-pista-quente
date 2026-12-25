@@ -1,0 +1,490 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Receitas Proteicas — MAGO</title><style>*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2a2110 0,#0a0a0a 55%);color:#f7f1e3;font-family:Arial,Helvetica,sans-serif}main{max-width:620px;margin:0 auto;padding:16px 16px 180px}.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(20,20,20,.95);border:1px solid #7a5f1c;border-radius:24px;padding:10px 14px;margin-bottom:18px;position:sticky;top:10px;z-index:5}.topo b{color:#e8c766;letter-spacing:4px}.topo .tit{text-align:center;min-width:0}.topo .tit div{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topo small{color:#cbbd93}.pagina{display:none}.pagina.ativa{display:block}h1{font-size:clamp(34px,8vw,46px);line-height:1.05;text-align:center;margin:12px 0}h2{font-size:clamp(28px,7vw,36px);text-align:center;margin:8px 0 10px}em{color:#e8c766;font-style:normal}.sub{color:#ddd0ab;font-size:17px;line-height:1.5;text-align:center;margin:0 auto 18px;max-width:520px}p,li{line-height:1.6;font-size:16px}.capa{border:1px solid #7a5f1c;border-radius:30px;overflow:hidden;background:#141414;box-shadow:0 22px 50px rgba(0,0,0,.5)}.capa>img:first-child{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}.capa-txt{padding:8px 22px 24px;text-align:center;background:linear-gradient(180deg,#191510,#111)}.logo{width:104px;display:block;margin:-52px auto 6px;position:relative;filter:drop-shadow(0 8px 18px rgba(0,0,0,.65))}.selo{display:inline-block;color:#171205;background:linear-gradient(135deg,#f3d67c,#c79a2e);letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:bold;padding:7px 12px;border-radius:99px}.selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}.selos span{border:1px solid #7a5f1c;color:#f0d98c;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:bold;background:#1d180b}.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-align:center;border:0;border-radius:20px;padding:18px 16px;font-size:17px;font-weight:bold;margin:12px 0;cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent}.btn img{width:24px;height:24px}.ouro{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}.linha{background:#171717;color:#f0d98c;border:1px solid #7a5f1c}.alerta,.card{background:#161616;border:1px solid #7a5f1c;border-radius:24px;padding:20px;margin:16px 0}.alerta{background:#1d180b;text-align:center}.card h3{margin:0 0 8px;font-size:21px;display:flex;gap:10px;align-items:center}.card h3 img{width:28px;height:28px}.tag{display:inline-block;background:#2a2110;color:#f0d98c;border:1px solid #7a5f1c;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:bold;margin-bottom:8px}.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px}.acao{background:#161616;border:1px solid #7a5f1c;border-radius:22px;padding:18px 12px;text-align:center;color:#f7f1e3;text-decoration:none;font-weight:bold;cursor:pointer}.acao img{width:34px;height:34px;display:block;margin:0 auto 8px}.acao span{display:block;color:#cbbd93;font-weight:normal;font-size:14px;margin-top:6px;line-height:1.4}.nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:22px}.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(18,18,18,.97);border:1px solid #7a5f1c;border-radius:26px;padding:10px;z-index:9}.barra button{background:transparent;border:0;color:#ddd0ab;font-weight:bold;font-size:12px;padding:8px 2px;border-radius:18px;cursor:pointer}.barra button img{width:26px;height:26px;display:block;margin:0 auto 5px}.barra button.ativo{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}.produtos{display:grid;grid-template-columns:1fr 1fr;gap:12px}.prod{background:#161616;border:1px solid #7a5f1c;border-radius:22px;padding:18px 12px;text-align:center;font-weight:bold}.prod img{width:36px;height:36px;display:block;margin:0 auto 8px}.consultoria{text-align:center;background:linear-gradient(180deg,#241c0d,#141414);border:1px solid #c79a2e;border-radius:28px;padding:26px 20px;margin:20px 0}.preco{font-size:34px;color:#e8c766;font-weight:bold}textarea{width:100%;min-height:150px;border-radius:16px;background:#0f0f0f;color:#fff;border:1px solid #7a5f1c;padding:14px;display:none}.confirma{text-align:center;color:#f0d98c;font-weight:bold;min-height:24px}body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url('assets/papel-de-parede.webp') center top/cover no-repeat;opacity:.82}body>*{position:relative;z-index:1}.capa-pagina{margin:0 0 18px;border:1px solid #7a5f1c;border-radius:24px;overflow:hidden;background:#111;box-shadow:0 16px 36px rgba(0,0,0,.42)}.capa-pagina img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;object-position:center}.ex{display:flex;gap:14px;background:#161616;border:1px solid #7a5f1c;border-radius:22px;padding:14px;margin:12px 0;align-items:center}.ex>img{width:118px;height:118px;object-fit:cover;border-radius:16px;background:#fff;flex:0 0 118px}.ex h4{margin:0 0 6px;font-size:18px}.ex p{margin:0 0 10px;font-size:15px;color:#e9dfc4}.feito{display:inline-flex;align-items:center;gap:8px;border:1px solid #c79a2e;background:#1d180b;color:#f0d98c;border-radius:99px;padding:10px 14px;font-weight:bold;cursor:pointer}.feito img{width:18px;height:18px}.feito.marcado{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}.prog{background:#161616;border:1px solid #7a5f1c;border-radius:20px;padding:16px;margin:14px 0}.prog-barra{height:12px;background:#0f0f0f;border:1px solid #7a5f1c;border-radius:99px;overflow:hidden;margin-top:8px}.prog-barra i{display:block;height:100%;width:0;background:linear-gradient(135deg,#f6dd8a,#c79a2e);transition:width .3s}label{display:block;font-weight:bold;margin:16px 0 6px}select,input[type=text],input[type=number]{width:100%;padding:16px;border-radius:16px;border:1px solid #7a5f1c;background:#0f0f0f;color:#fff;font-size:17px}input[type=range]{width:100%;accent-color:#c79a2e;height:36px}.hist{background:#111;border:1px solid #7a5f1c;border-radius:18px;padding:14px;margin:10px 0;font-size:15px;line-height:1.6}@media(max-width:420px){.ex>img{width:96px;height:96px;flex-basis:96px}}.grupo-ref{margin:18px 0 6px}.grupo-ref b{color:#f0d98c;font-size:15px;letter-spacing:1px;text-transform:uppercase}.opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:10px}.opcao{background:#111;border:1px solid #3a3018;border-radius:18px;padding:8px 6px 10px;color:#f7f1e3;cursor:pointer;font:inherit;font-size:13px;font-weight:bold;line-height:1.3;text-align:center;-webkit-tap-highlight-color:transparent;touch-action:manipulation}.opcao img{width:100%;aspect-ratio:1/1;object-fit:cover;border-radius:12px;display:block;margin-bottom:7px;pointer-events:none}.opcao span{pointer-events:none}.opcao.on{border-color:#f3d27a;background:linear-gradient(160deg,#2a210c,#111);box-shadow:0 8px 22px rgba(201,151,28,.25)}.meudia-card{display:flex;gap:14px;background:#161616;border:1px solid #7a5f1c;border-radius:22px;padding:14px;margin:12px 0;align-items:center}.meudia-card>img{width:104px;height:104px;object-fit:cover;border-radius:16px;flex:0 0 104px}.meudia-card h4{margin:0 0 6px;font-size:18px}.meudia-card p{margin:0;font-size:15px;color:#e9dfc4}.lista-item{display:flex;gap:10px;align-items:center;background:#111;border:1px solid #3a3018;border-radius:16px;padding:12px 14px;margin:8px 0;font-weight:bold;cursor:pointer}.lista-item input{width:22px;height:22px;accent-color:#c79a2e;flex:0 0 auto}.lista-cat{color:#f0d98c;font-weight:bold;margin:16px 0 4px}.dose-box{background:#1d180b;border:1px solid #c79a2e;border-radius:24px;padding:20px;margin:16px 0}.dose-opcoes{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}.dose-opcoes button{border:1px solid #7a5f1c;background:#161616;color:#f7f1e3;border-radius:18px;padding:14px 6px;font-weight:bold;cursor:pointer;font-size:15px}.dose-opcoes button small{display:block;color:#cbbd93;font-weight:normal;margin-top:5px;line-height:1.35}.dose-opcoes button.ativo{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}.dose-opcoes button.ativo small{color:#4a3a10}.dose-var{color:#f0d98c;font-weight:bold}/*layout-refinado-teste-20261224*/
+:root{--ouro-fino:rgba(216,185,106,.38);--ouro-txt:#d8b96a;--vidro:linear-gradient(180deg,rgba(255,255,255,.05),rgba(255,255,255,.015))}
+html{background:#050505}
+body{background:radial-gradient(900px 520px at 50% -12%,#1c170e 0,#050505 58%)!important;color:#f3ecdc!important;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif!important;letter-spacing:.01em}
+body::before{opacity:.26!important}
+main,.wrap{max-width:600px!important;padding-left:18px!important;padding-right:18px!important}
+.layout-teste{text-align:center;color:var(--ouro-txt);font-size:10.5px;letter-spacing:.34em;text-transform:uppercase;margin:14px 0 2px;opacity:.9}
+.topo{background:rgba(10,10,10,.72)!important;border:1px solid var(--ouro-fino)!important;border-radius:999px!important;backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 18px 40px rgba(0,0,0,.45)!important;padding:10px 16px!important}
+.topo b,.topo-logo{color:var(--ouro-txt)!important;font-weight:500!important;letter-spacing:.42em!important}
+.topo small{color:#b7a982!important;letter-spacing:.08em}
+h1,h2{font-family:Georgia,"Times New Roman",serif!important;font-weight:500!important;letter-spacing:.01em;line-height:1.12!important;color:#f7f1e0!important}
+h1{font-size:clamp(36px,9vw,50px)!important;margin:18px 0 12px!important}
+h2{font-size:clamp(29px,7.4vw,38px)!important;margin:14px 0 12px!important}
+h3{font-weight:600!important;letter-spacing:.01em}
+em{color:var(--ouro-txt)!important}
+.sub{color:#d9cdae!important;font-weight:300;line-height:1.65!important}
+p,li{line-height:1.72!important;color:#ece3cb}
+.capa{border:1px solid var(--ouro-fino)!important;border-radius:30px!important;background:#0b0a09!important;box-shadow:0 34px 70px rgba(0,0,0,.62)!important}
+.capa>img:first-child{filter:saturate(.96) contrast(1.03);-webkit-mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.55) 96%,transparent);mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.55) 96%,transparent)}
+.capa-txt{background:linear-gradient(180deg,#100e0b,#080807)!important;padding:10px 26px 30px!important}
+.logo{border:1px solid var(--ouro-fino)!important;border-radius:50%!important;background:#000;box-shadow:0 20px 44px rgba(0,0,0,.66)!important}
+.selo{background:transparent!important;color:var(--ouro-txt)!important;border:1px solid var(--ouro-fino)!important;font-weight:500!important;letter-spacing:.3em!important;font-size:10.5px!important;padding:8px 14px 8px 17px!important}
+.selos{gap:8px!important;margin:18px 0!important}
+.selos span{background:rgba(255,255,255,.03)!important;border:1px solid rgba(216,185,106,.28)!important;color:#e6d5a3!important;font-weight:500!important;font-size:12px!important;letter-spacing:.06em;padding:8px 13px!important}
+.card,.bloco,.alerta,.acao,.cartao,.consultoria,.prod,.ex,.prog,.explica-prato{background:var(--vidro)!important;border:1px solid rgba(216,185,106,.26)!important;border-radius:26px!important;box-shadow:0 22px 48px rgba(0,0,0,.42)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
+.card,.bloco,.alerta,.consultoria{padding:24px 22px!important;margin:18px 0!important}
+.acao{padding:22px 14px!important}
+.btn{border-radius:999px!important;font-weight:600!important;letter-spacing:.03em;padding:18px 20px!important}
+.btn.ouro,.btn-ouro,.ouro{background:linear-gradient(135deg,#e7cf8c,#b8913f)!important;color:#1a1407!important;box-shadow:0 18px 38px rgba(184,145,63,.24)!important}
+.btn.linha,.btn-linha,.linha{background:transparent!important;color:#e6d5a3!important;border:1px solid var(--ouro-fino)!important}
+.topo-inicio{background:transparent!important;color:#e6d5a3!important;border:1px solid var(--ouro-fino);font-weight:600!important}
+.barra,.menu{background:rgba(8,8,8,.78)!important;border:1px solid rgba(216,185,106,.3)!important;border-radius:999px!important;backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);box-shadow:0 24px 50px rgba(0,0,0,.55)!important;padding:8px!important}
+.barra button,.menu button,.menu a{color:#cbbd93!important;font-weight:500!important;letter-spacing:.04em;border-radius:999px!important}
+.barra button.ativo,.menu button.ativo,.menu a.ativo,.barra button.on,.menu .on{background:rgba(216,185,106,.16)!important;color:#f0d98c!important;box-shadow:inset 0 0 0 1px rgba(216,185,106,.35)}
+.capa-pagina{position:relative;border:1px solid rgba(216,185,106,.3)!important;border-radius:28px!important;box-shadow:0 26px 54px rgba(0,0,0,.5)!important;margin-bottom:22px!important}
+.capa-pagina img{filter:saturate(.96) contrast(1.03)}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:44%;background:linear-gradient(180deg,transparent,rgba(5,5,5,.72));pointer-events:none}
+.tag,.evidencia{border-color:rgba(216,185,106,.32)!important;background:rgba(216,185,106,.08)!important;color:#e6d5a3!important;font-weight:500!important;letter-spacing:.08em}
+input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius:18px!important;background:rgba(255,255,255,.03)!important}
+.item{border-color:rgba(216,185,106,.2)!important}
+.selos .selo{letter-spacing:.06em!important;text-transform:none!important;font-size:12px!important;padding:8px 13px!important}
+.topo .tit div,.topo-meio div{letter-spacing:.02em!important}
+.barra button,.menu button,.menu a{padding-top:6px!important;padding-bottom:6px!important}
+
+.receita{background:var(--vidro);border:1px solid rgba(216,185,106,.26);border-radius:26px;overflow:hidden;margin:18px 0;box-shadow:0 22px 48px rgba(0,0,0,.42)}
+.receita-foto{display:block;width:100%;aspect-ratio:16/10;object-fit:cover}
+.receita-corpo{padding:20px 20px 22px}
+.receita-corpo h3{font-size:23px;margin:0 0 8px}
+.detalhe{margin-top:14px;border-top:1px solid rgba(216,185,106,.22);padding-top:12px}
+.detalhe summary{cursor:pointer;font-weight:600;color:#e6d5a3;font-size:16px;padding:8px 0;list-style:none}
+.detalhe summary::-webkit-details-marker{display:none}
+.detalhe summary::after{content:"  +";color:var(--ouro-txt)}
+.detalhe[open ] summary::after{content:"  –"}
+.detalhe ul,.detalhe ol{margin:8px 0 14px;padding-left:22px}
+.nota-proteina{color:#b7a982;font-size:14px}
+.fav-btn{margin-top:4px}
+.fav-btn.marcado{background:linear-gradient(135deg,#e7cf8c,#b8913f);color:#1a1407}
+.busca-box{background:var(--vidro);border:1px solid rgba(216,185,106,.26);border-radius:26px;padding:20px;margin:18px 0}
+.filtros{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.filtros button{border:1px solid rgba(216,185,106,.35);background:transparent;color:#e6d5a3;border-radius:999px;padding:10px 14px;font-weight:600;cursor:pointer;font-size:14px}
+.filtros button.ativo{background:rgba(216,185,106,.18);color:#f0d98c}
+.oculta{display:none!important}
+</style></head><body><main><div class="layout-teste">Layout refinado · teste</div>
+<div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Página 1 de 8 · v1</small></div><b>MAGO</b></div>
+<section class="pagina" data-titulo="Início">
+<div class="capa"><img src="assets/capa-inicio.jpg" alt="Tigela proteica com frango fatiado, ovos e abacate"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO"><span class="selo">Receitas práticas MAGO</span><h1>Receitas <em>Proteicas</em></h1><p class="sub">Eu reuni aqui as receitas que eu realmente ensino: ingredientes, modo de preparo passo a passo, tempo, dificuldade e proteína aproximada, para você bater a proteína do dia com comida gostosa e prática.</p><div class="selos"><span>24 receitas completas</span><span>Frigideira, forno e airfryer</span><span>Favoritos salvos</span><span>Lista automática</span></div></div></div>
+<div class="alerta"><p><strong>Isto não é dieta individualizada.</strong> São receitas e sugestões gerais de alimentação. Dieta montada para você, com quantidades calculadas, só um nutricionista pode fazer.</p></div>
+<div class="busca-box"><h3 style="margin:0 0 6px">Buscar receita</h3><p style="margin:0 0 10px">Digite um ingrediente, como frango, ovo ou atum, ou toque em um filtro de tempo e preparo.</p>
+<input type="text" id="busca" placeholder="Buscar por ingrediente ou receita" oninput="buscarReceitas()">
+<div class="filtros">
+<button type="button" data-filtro="todos" class="ativo" onclick="filtrarTempo(this,'todos')">Todas</button>
+<button type="button" data-filtro="15" onclick="filtrarTempo(this,'15')">Até 15 min</button>
+<button type="button" data-filtro="30" onclick="filtrarTempo(this,'30')">Até 30 min</button>
+<button type="button" data-filtro="airfryer" onclick="filtrarTempo(this,'airfryer')">Airfryer</button>
+<button type="button" data-filtro="forno" onclick="filtrarTempo(this,'forno')">Forno</button>
+<button type="button" data-filtro="frigideira" onclick="filtrarTempo(this,'frigideira')">Frigideira</button>
+</div><p class="confirma" id="buscaResumo"></p></div>
+<div id="resultadosBusca"></div>
+<button class="btn ouro" onclick="irPara(1)"><img src="assets/icon-cafe.svg" alt="">Começar pelo café da manhã</button>
+<div class="acoes">
+<button class="acao" onclick="irPara(2)"><img src="assets/icon-lanche.svg" alt="">Lanches rápidos<span>Para a tarde não virar belisco.</span></button>
+<button class="acao" onclick="irPara(3)"><img src="assets/icon-refeicoes.svg" alt="">Almoço e jantar<span>Prato principal com cara de comida boa.</span></button>
+<button class="acao" onclick="irPara(4)"><img src="assets/icon-pos-treino.svg" alt="">Pós-treino e doces<span>Doce proteico sem exagero.</span></button>
+<button class="acao" onclick="irPara(5)"><img src="assets/icon-marmita.svg" alt="">Marmita da semana<span>Cozinha uma vez, come a semana toda.</span></button></div>
+<div class="card"><span class="tag">Como eu penso</span><h3><img src="assets/icon-proteina.svg" alt="">Proteína sem complicar</h3><p>Eu não acredito em receita difícil para o dia a dia. Aqui cada receita tem poucos ingredientes, preparo direto e uma substituição que funciona, para você adaptar ao que tem em casa. Favorite as que você gostar e a lista de compras se monta sozinha a partir delas.</p></div>
+<div class="nav"><span></span><button class="btn ouro" onclick="irPara(1)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Café da manhã">
+<figure class="capa-pagina"><img src="assets/capa-cafe.jpg" alt="Mesa de café da manhã com panquecas, frutas e ovos" loading="lazy"></figure>
+<h2>Café da manhã <em>proteico</em></h2><p class="sub">Comece o dia com proteína de verdade, sem receita complicada.</p>
+<article class="receita" data-receita="omelete-forno" data-busca="omelete de forno com cottage e espinafre ovos queijo cottage espinafre tomate orégano azeite sal e pimenta forno" data-tempo="30">
+<img class="receita-foto" src="assets/r-omelete-forno.jpg" alt="Omelete de forno com cottage e espinafre" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Fácil</span><span>Forno</span><span>4 porções</span><span>± 22 g de proteína por porção</span></div>
+<h3>Omelete de forno com cottage e espinafre</h3>
+<p>Eu faço no domingo e deixo pronto para a semana: fofinho, proteico e sem ficar preso na frigideira.</p>
+<button type="button" class="feito fav-btn" data-fav="omelete-forno" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>8 ovos</li><li>200 g de queijo cottage</li><li>2 xícaras de espinafre picado</li><li>1 tomate sem sementes em cubos</li><li>1 colher de chá de orégano</li><li>1 fio de azeite para untar</li><li>Sal e pimenta a gosto</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 180 graus e unte uma forma média com o azeite.</li><li>Bata os ovos com o cottage, o sal, a pimenta e o orégano até ficar cremoso.</li><li>Misture o espinafre e o tomate, despeje na forma e alise a superfície.</li><li>Asse por 22 a 25 minutos, até firmar no centro. Espere 5 minutos e corte em 4 pedaços.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o espinafre por couve fatiada bem fina ou abobrinha ralada espremida.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="panqueca-banana" data-busca="panqueca de banana com whey e aveia banana ovos aveia em flocos whey protein canela morango frigideira" data-tempo="15">
+<img class="receita-foto" src="assets/r-panqueca-banana.jpg" alt="Panqueca de banana com whey e aveia" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>15 min</span><span>Fácil</span><span>Frigideira</span><span>2 porções</span><span>± 26 g de proteína por porção</span></div>
+<h3>Panqueca de banana com whey e aveia</h3>
+<p>Doce sem exagero e com proteína de verdade: é a panqueca que eu indico para matar a vontade sem sair da rotina.</p>
+<button type="button" class="feito fav-btn" data-fav="panqueca-banana" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 bananas maduras</li><li>2 ovos</li><li>6 colheres de sopa de aveia em flocos</li><li>1 dose de whey de baunilha ou neutro</li><li>1 colher de chá de canela</li><li>Morangos para servir, se quiser</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Amasse as bananas com um garfo até virar um purê.</li><li>Misture os ovos, a aveia, o whey e a canela. Descanse a massa por 3 minutos para a aveia hidratar.</li><li>Aqueça uma frigideira antiaderente em fogo baixo e faça panquecas pequenas, 2 minutos de cada lado.</li><li>Sirva com morangos por cima. Se a massa ficar grossa demais, pingue 1 colher de água ou leite.</li></ol>
+<p><strong>Substituição que funciona:</strong> Sem whey, use 3 colheres de leite em pó desnatado e um pouco mais de canela.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="mingau-aveia" data-busca="mingau proteico de aveia com claras aveia em flocos leite ovos banana canela pasta de amendoim frigideira" data-tempo="12">
+<img class="receita-foto" src="assets/r-mingau-aveia.jpg" alt="Mingau proteico de aveia com claras" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>12 min</span><span>Fácil</span><span>Frigideira</span><span>1 porção</span><span>± 28 g de proteína por porção</span></div>
+<h3>Mingau proteico de aveia com claras</h3>
+<p>Mingau cremoso de verdade, com as claras cozinhando dentro para a proteína subir sem mudar o sabor.</p>
+<button type="button" class="feito fav-btn" data-fav="mingau-aveia" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>4 colheres de sopa de aveia em flocos</li><li>1 xícara de leite</li><li>3 claras</li><li>Meia banana em rodelas</li><li>Canela a gosto</li><li>1 colher de chá de pasta de amendoim, se quiser</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Cozinhe a aveia com o leite em fogo baixo, mexendo, por 4 minutos, até engrossar.</li><li>Abaixe o fogo ao mínimo e misture as claras aos poucos, mexendo sem parar por 2 minutos, até ficar cremoso e sem cheiro de ovo cru.</li><li>Desligue, coloque a banana e a canela por cima e finalize com a pasta de amendoim.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o leite por bebida vegetal e as claras por meia dose de whey misturada fora do fogo.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="tapioca-frango" data-busca="tapioca rendada de frango com queijo minas goma de tapioca peito de frango queijo minas tomate orégano frigideira" data-tempo="18">
+<img class="receita-foto" src="assets/r-tapioca-frango.jpg" alt="Tapioca rendada de frango com queijo minas" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>18 min</span><span>Fácil</span><span>Frigideira</span><span>1 porção</span><span>± 32 g de proteína por porção</span></div>
+<h3>Tapioca rendada de frango com queijo minas</h3>
+<p>A rendada de queijo na frigideira deixa a tapioca crocante por fora e o frango garante a proteína da manhã.</p>
+<button type="button" class="feito fav-btn" data-fav="tapioca-frango" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>4 colheres de sopa de goma de tapioca</li><li>100 g de frango desfiado já cozido e temperado</li><li>2 fatias de queijo minas</li><li>2 rodelas de tomate</li><li>Orégano a gosto</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Coloque o queijo minas fatiado direto na frigideira fria, cobrindo o fundo, e leve ao fogo médio.</li><li>Quando o queijo começar a dourar nas bordas, peneire a goma de tapioca por cima dele.</li><li>Espalhe o frango desfiado e o tomate em metade da tapioca, com orégano por cima.</li><li>Dobre ao meio com uma espátula, aperte de leve e sirva na hora, com a renda crocante para fora.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o frango por atum escorrido ou ovos mexidos bem sequinhos.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article>
+<div class="nav"><button class="btn linha" onclick="irPara(0)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(2)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Lanches rápidos">
+<figure class="capa-pagina"><img src="assets/capa-lanches.jpg" alt="Sanduíche proteico com ovo e abacate em mesa rústica" loading="lazy"></figure>
+<h2>Lanches <em>rápidos</em></h2><p class="sub">Lanche proteico para a tarde não virar belisco sem fim.</p>
+<article class="receita" data-receita="bolinho-atum" data-busca="bolinho de atum na airfryer atum em lata ovos aveia em flocos cenoura cheiro-verde limão páprica airfryer" data-tempo="20">
+<img class="receita-foto" src="assets/r-bolinho-atum.jpg" alt="Bolinho de atum na airfryer" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>20 min</span><span>Fácil</span><span>Airfryer</span><span>2 porções</span><span>± 24 g de proteína por porção</span></div>
+<h3>Bolinho de atum na airfryer</h3>
+<p>Crocante por fora, macio por dentro e pronto em minutos: lanche proteico que parece fritura, mas não é.</p>
+<button type="button" class="feito fav-btn" data-fav="bolinho-atum" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>1 lata de atum escorrido</li><li>1 ovo</li><li>3 colheres de sopa de aveia em flocos finos</li><li>Meia cenoura ralada fina</li><li>2 colheres de sopa de cheiro-verde</li><li>Suco de meio limão</li><li>1 colher de chá de páprica</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture o atum, o ovo, a aveia, a cenoura, o cheiro-verde, o limão e a páprica até dar liga.</li><li>Modele 6 bolinhos com as mãos úmidas e descanse por 5 minutos para firmar.</li><li>Leve à airfryer a 190 graus por 12 minutos, virando na metade.</li><li>Sirva com limão espremido por cima. Fica ótimo também frio, na marmita.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o atum por frango desfiado bem temperado ou sardinha escorrida.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="wrap-alface" data-busca="wrap de alface com frango e molho de iogurte peito de frango alface americana iogurte natural cenoura pepino limão alho sem fogo" data-tempo="15">
+<img class="receita-foto" src="assets/r-wrap-alface.jpg" alt="Wrap de alface com frango e molho de iogurte" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>15 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 27 g de proteína por porção</span></div>
+<h3>Wrap de alface com frango e molho de iogurte</h3>
+<p>Fresco, crocante e sem massa: eu uso quando quero lanche leve sem abrir mão da proteína.</p>
+<button type="button" class="feito fav-btn" data-fav="wrap-alface" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>200 g de frango desfiado cozido</li><li>6 folhas grandes de alface americana</li><li>1 pote de iogurte natural</li><li>1 cenoura em tiras finas</li><li>Meio pepino em tiras</li><li>Suco de meio limão</li><li>1 dente de alho amassado</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture o iogurte com o limão, o alho e uma pitada de sal. Esse é o molho.</li><li>Tempere o frango desfiado com metade do molho.</li><li>Lave e seque bem as folhas de alface, para não aguar o wrap.</li><li>Recheie cada folha com frango, cenoura e pepino, enrole como um charuto e sirva com o restante do molho.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o frango por atum ou por ovos cozidos picados com o mesmo molho.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="pate-ricota" data-busca="patê de ricota com ervas na torrada integral ricota iogurte natural cheiro-verde limão pão integral azeite sem fogo" data-tempo="10">
+<img class="receita-foto" src="assets/r-pate-ricota.jpg" alt="Patê de ricota com ervas na torrada integral" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Fácil</span><span>Sem fogo</span><span>4 porções</span><span>± 14 g de proteína por porção</span></div>
+<h3>Patê de ricota com ervas na torrada integral</h3>
+<p>Patê que eu deixo pronto na geladeira: resolve o lanche da tarde sem pensar muito.</p>
+<button type="button" class="feito fav-btn" data-fav="pate-ricota" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>300 g de ricota fresca</li><li>3 colheres de sopa de iogurte natural</li><li>3 colheres de sopa de cheiro-verde picado</li><li>Raspas e suco de meio limão</li><li>4 fatias de pão integral</li><li>1 fio de azeite</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Amasse a ricota com um garfo e misture o iogurte até ficar cremoso.</li><li>Junte o cheiro-verde, as raspas e o suco de limão, o azeite e sal a gosto.</li><li>Leve à geladeira por 20 minutos para firmar e apurar o sabor.</li><li>Torre o pão integral e espalhe o patê por cima na hora de comer.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a ricota por cottage batido e o cheiro-verde por manjericão fresco.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="ovos-paprica" data-busca="ovos recheados com cottage e páprica ovos queijo cottage páprica cheiro-verde mostarda sem fogo" data-tempo="20">
+<img class="receita-foto" src="assets/r-ovos-paprica.jpg" alt="Ovos recheados com cottage e páprica" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>20 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 18 g de proteína por porção</span></div>
+<h3>Ovos recheados com cottage e páprica</h3>
+<p>Ovo cozido com graça: recheio cremoso de cottage e páprica por cima, sem maionese.</p>
+<button type="button" class="feito fav-btn" data-fav="ovos-paprica" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>6 ovos</li><li>4 colheres de sopa de queijo cottage</li><li>1 colher de chá de páprica defumada</li><li>Cheiro-verde picado para finalizar</li><li>1 colher de chá de mostarda</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Cozinhe os ovos por 10 minutos em água fervendo e resfrie em água gelada.</li><li>Descasque, corte ao meio e retire as gemas com cuidado.</li><li>Amasse as gemas com o cottage e a mostarda até virar um creme. Acerte o sal.</li><li>Recheie as claras com colherinhas do creme e finalize com páprica e cheiro-verde.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o cottage por iogurte grego bem firme e a páprica por curry em pó.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article>
+<div class="nav"><button class="btn linha" onclick="irPara(1)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(3)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Almoço e jantar">
+<figure class="capa-pagina"><img src="assets/capa-pratos.jpg" alt="Prato com salmão grelhado, legumes e quinoa" loading="lazy"></figure>
+<h2>Almoço e <em>jantar</em></h2><p class="sub">Prato principal com cara de comida boa, não de obrigação.</p>
+<article class="receita" data-receita="frango-crocante" data-busca="frango crocante de airfryer com crosta de aveia peito de frango aveia em flocos ovos páprica alho limão airfryer" data-tempo="35">
+<img class="receita-foto" src="assets/r-frango-crocante.jpg" alt="Frango crocante de airfryer com crosta de aveia" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>35 min</span><span>Média</span><span>Airfryer</span><span>2 porções</span><span>± 42 g de proteína por porção</span></div>
+<h3>Frango crocante de airfryer com crosta de aveia</h3>
+<p>Crosta dourada e frango suculento, sem fritar: é o prato que faz a pessoa esquecer que está de rotina.</p>
+<button type="button" class="feito fav-btn" data-fav="frango-crocante" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 filés de peito de frango, cerca de 300 g</li><li>6 colheres de sopa de aveia em flocos finos</li><li>1 ovo batido</li><li>1 colher de chá de páprica</li><li>2 dentes de alho amassados</li><li>Suco de meio limão</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Tempere o frango com limão, alho, sal e pimenta. Descanse por 15 minutos.</li><li>Passe cada filé no ovo batido e depois na aveia misturada com a páprica, apertando para a crosta grudar.</li><li>Leve à airfryer a 190 graus por 16 a 18 minutos, virando na metade, até dourar.</li><li>Descanse 3 minutos antes de fatiar, para o suco ficar dentro da carne.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a aveia por farinha de rosca integral ou castanha triturada grossa.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="tilapia-castanha" data-busca="tilápia assada com crosta de castanha e limão filé de tilápia castanha-de-caju limão azeite cheiro-verde forno" data-tempo="28">
+<img class="receita-foto" src="assets/r-tilapia-castanha.jpg" alt="Tilápia assada com crosta de castanha e limão" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>28 min</span><span>Fácil</span><span>Forno</span><span>2 porções</span><span>± 38 g de proteína por porção</span></div>
+<h3>Tilápia assada com crosta de castanha e limão</h3>
+<p>Peixe de forno com crosta crocante: jantar leve, elegante e pronto sem sujeira na cozinha.</p>
+<button type="button" class="feito fav-btn" data-fav="tilapia-castanha" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 filés de tilápia, cerca de 300 g</li><li>4 colheres de sopa de castanha-de-caju triturada grossa</li><li>Raspas e suco de 1 limão</li><li>1 colher de sopa de azeite</li><li>2 colheres de sopa de cheiro-verde</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 200 graus e tempere os filés com limão, sal e pimenta.</li><li>Misture a castanha triturada com as raspas de limão, o cheiro-verde e o azeite.</li><li>Cubra cada filé com a crosta, apertando de leve com as costas da colher.</li><li>Asse por 14 a 16 minutos, até o peixe lascar fácil e a crosta dourar.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a tilápia por pescada ou frango fino, ajustando o tempo até cozinhar por dentro.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="escondidinho" data-busca="escondidinho de patinho com mandioca patinho moído mandioca tomate cebola leite queijo minas alho forno" data-tempo="50">
+<img class="receita-foto" src="assets/r-escondidinho.jpg" alt="Escondidinho de patinho com mandioca" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>50 min</span><span>Média</span><span>Forno</span><span>4 porções</span><span>± 34 g de proteína por porção</span></div>
+<h3>Escondidinho de patinho com mandioca</h3>
+<p>Comida de verdade, com cara de domingo: carne bem temperada escondida embaixo do purê de mandioca.</p>
+<button type="button" class="feito fav-btn" data-fav="escondidinho" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de patinho moído</li><li>600 g de mandioca cozida</li><li>2 tomates picados</li><li>1 cebola picada</li><li>Meia xícara de leite morno</li><li>50 g de queijo minas ralado</li><li>2 dentes de alho</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Refogue a cebola e o alho, junte o patinho e doure bem, soltando a carne com a colher.</li><li>Acrescente o tomate, sal e pimenta e cozinhe até o molho encorpar e secar um pouco.</li><li>Amasse a mandioca quente com o leite até virar um purê firme. Acerte o sal.</li><li>Monte em refratário: carne embaixo, purê por cima e queijo minas para gratinar.</li><li>Leve ao forno a 200 graus por 15 minutos, até dourar a superfície.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a mandioca por batata-doce ou abóbora cabotiá bem escorrida.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="strogonoff" data-busca="strogonoff leve de frango com iogurte peito de frango iogurte natural cebola molho de tomate mostarda champignon frigideira" data-tempo="35">
+<img class="receita-foto" src="assets/r-strogonoff.jpg" alt="Strogonoff leve de frango com iogurte" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>35 min</span><span>Fácil</span><span>Frigideira</span><span>4 porções</span><span>± 36 g de proteína por porção</span></div>
+<h3>Strogonoff leve de frango com iogurte</h3>
+<p>O strogonoff que eu ensino: cremoso de verdade, trocando o creme de leite por iogurte sem perder o prazer.</p>
+<button type="button" class="feito fav-btn" data-fav="strogonoff" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de peito de frango em tiras</li><li>1 pote de iogurte natural bem firme</li><li>1 cebola picada</li><li>1 xícara de molho de tomate</li><li>1 colher de sopa de mostarda</li><li>1 xícara de champignon fatiado, se quiser</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Doure o frango em frigideira quente, em duas levas, para não juntar água. Reserve.</li><li>Na mesma frigideira, refogue a cebola e o champignon até murchar.</li><li>Junte o molho de tomate e a mostarda, volte o frango e cozinhe por 5 minutos.</li><li>Desligue o fogo, espere 1 minuto e só então misture o iogurte, para não talhar. Acerte o sal e sirva.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o frango por tiras de patinho e o iogurte por cottage batido com um pouco de leite.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="sardinha-assada" data-busca="sardinha assada com tomate, cebola e limão sardinha fresca tomate cebola limão azeite cheiro-verde forno" data-tempo="32">
+<img class="receita-foto" src="assets/r-sardinha-assada.jpg" alt="Sardinha assada com tomate, cebola e limão" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>32 min</span><span>Fácil</span><span>Forno</span><span>2 porções</span><span>± 33 g de proteína por porção</span></div>
+<h3>Sardinha assada com tomate, cebola e limão</h3>
+<p>Peixe barato, cheio de proteína e ômega 3: assado assim, a sardinha perde o medo de quem nunca fez.</p>
+<button type="button" class="feito fav-btn" data-fav="sardinha-assada" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de sardinha fresca limpa</li><li>2 tomates em rodelas</li><li>1 cebola em rodelas</li><li>1 limão em rodelas e suco de meio limão</li><li>2 colheres de sopa de azeite</li><li>Cheiro-verde a gosto</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 200 graus e tempere as sardinhas com limão, sal e pimenta.</li><li>Forre uma assadeira com metade do tomate e da cebola.</li><li>Acomode as sardinhas por cima, cubra com o restante do tomate, da cebola e as rodelas de limão.</li><li>Regue com o azeite e asse por 18 a 20 minutos. Finalize com cheiro-verde.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a sardinha por cavalinha ou filés de peixe firme, com o mesmo tempero.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="almondegas-frango" data-busca="almôndegas de frango ao molho de tomate peito de frango aveia em flocos ovos molho de tomate cebola alho manjericão forno" data-tempo="40">
+<img class="receita-foto" src="assets/r-almondegas-frango.jpg" alt="Almôndegas de frango ao molho de tomate" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>40 min</span><span>Média</span><span>Forno</span><span>4 porções</span><span>± 35 g de proteína por porção</span></div>
+<h3>Almôndegas de frango ao molho de tomate</h3>
+<p>Almôndega macia, assada antes de ir ao molho: acompanha macarrão, arroz ou só uma salada caprichada.</p>
+<button type="button" class="feito fav-btn" data-fav="almondegas-frango" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de frango moído ou processado</li><li>4 colheres de sopa de aveia em flocos finos</li><li>1 ovo</li><li>2 xícaras de molho de tomate</li><li>Meia cebola ralada</li><li>2 dentes de alho</li><li>Folhas de manjericão para finalizar</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture o frango, a aveia, o ovo, a cebola, o alho, sal e pimenta até dar liga.</li><li>Modele almôndegas do tamanho de uma noz e leve ao forno a 200 graus por 15 minutos.</li><li>Aqueça o molho de tomate em uma panela larga e junte as almôndegas assadas.</li><li>Cozinhe em fogo baixo por 8 minutos, para o molho abraçar a carne. Finalize com manjericão.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o frango por patinho moído e a aveia por farelo de aveia, na mesma medida.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article>
+<div class="nav"><button class="btn linha" onclick="irPara(2)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(4)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Pós-treino e doces">
+<figure class="capa-pagina"><img src="assets/capa-pos-treino.jpg" alt="Tigela de smoothie com morango, banana e granola" loading="lazy"></figure>
+<h2>Pós-treino e <em>doces</em></h2><p class="sub">Doce e pós-treino com proteína, sem exagero e sem culpa.</p>
+<article class="receita" data-receita="shake-morango" data-busca="shake cremoso de morango com whey whey protein morango iogurte natural leite banana sem fogo" data-tempo="8">
+<img class="receita-foto" src="assets/r-shake-morango.jpg" alt="Shake cremoso de morango com whey" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>8 min</span><span>Fácil</span><span>Sem fogo</span><span>1 porção</span><span>± 30 g de proteína por porção</span></div>
+<h3>Shake cremoso de morango com whey</h3>
+<p>Pós-treino de copo cheio: cremoso, gelado e pronto antes de você terminar de guardar a garrafa.</p>
+<button type="button" class="feito fav-btn" data-fav="shake-morango" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>1 dose de whey de baunilha ou morango</li><li>1 xícara de morangos congelados</li><li>Meio pote de iogurte natural</li><li>Meia xícara de leite gelado</li><li>Meia banana congelada</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Coloque o leite, o iogurte e o whey no liquidificador primeiro, para não grudar pó no fundo.</li><li>Junte os morangos e a banana congelados.</li><li>Bata por 1 minuto, até ficar bem cremoso. Se ficar grosso demais, pingue leite aos poucos.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o morango por manga congelada e o whey por leite em pó desnatado.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="sorvete-banana" data-busca="sorvete proteico de banana com pasta de amendoim banana pasta de amendoim whey protein canela sem fogo" data-tempo="10">
+<img class="receita-foto" src="assets/r-sorvete-banana.jpg" alt="Sorvete proteico de banana com pasta de amendoim" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 16 g de proteína por porção</span></div>
+<h3>Sorvete proteico de banana com pasta de amendoim</h3>
+<p>Sorvete de verdade, sem máquina: banana congelada batida vira massa cremosa e a proteína entra no jogo.</p>
+<button type="button" class="feito fav-btn" data-fav="sorvete-banana" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>3 bananas maduras congeladas em rodelas</li><li>2 colheres de sopa de pasta de amendoim</li><li>Meia dose de whey de baunilha</li><li>Canela a gosto</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Tire as bananas do congelador 5 minutos antes, só para o liquidificador aguentar.</li><li>Bata as bananas com a pasta de amendoim, parando para raspar as laterais, até virar um creme liso.</li><li>Misture o whey no final, com o liquidificador desligado, para não esquentar a massa.</li><li>Sirva na hora como sorvete mole ou leve ao congelador por 30 minutos para firmar. Finalize com canela.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a pasta de amendoim por cacau em pó e vira sorvete de chocolate com banana.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="brownie-frigideira" data-busca="brownie de frigideira com cacau e whey banana ovos cacau em pó whey protein aveia em flocos fermento em pó frigideira" data-tempo="14">
+<img class="receita-foto" src="assets/r-brownie-frigideira.jpg" alt="Brownie de frigideira com cacau e whey" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>14 min</span><span>Fácil</span><span>Frigideira</span><span>2 porções</span><span>± 19 g de proteína por porção</span></div>
+<h3>Brownie de frigideira com cacau e whey</h3>
+<p>Brownie quente de frigideira, com casquinha por fora e centro macio: doce proteico sem exagero.</p>
+<button type="button" class="feito fav-btn" data-fav="brownie-frigideira" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>1 banana madura amassada</li><li>1 ovo</li><li>2 colheres de sopa de cacau em pó</li><li>1 dose de whey de chocolate</li><li>2 colheres de sopa de aveia em flocos finos</li><li>Meia colher de chá de fermento em pó</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture a banana, o ovo, o cacau, o whey e a aveia até ficar uma massa homogênea.</li><li>Junte o fermento por último, mexendo de leve.</li><li>Despeje em frigideira pequena untada, tampe e cozinhe em fogo bem baixo por 6 a 8 minutos.</li><li>Desligue com o centro ainda úmido, espere 2 minutos e sirva morno, direto da frigideira.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a banana por meia xícara de abóbora cozida amassada e aumente o cacau um pouco.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="pudim-chia" data-busca="pudim proteico de chia com morango chia leite whey protein morango iogurte natural sem fogo" data-tempo="10">
+<img class="receita-foto" src="assets/r-pudim-chia.jpg" alt="Pudim proteico de chia com morango" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 17 g de proteína por porção</span></div>
+<h3>Pudim proteico de chia com morango</h3>
+<p>Você monta em 5 minutos à noite e acorda com o doce pronto na geladeira, em camadas bonitas.</p>
+<button type="button" class="feito fav-btn" data-fav="pudim-chia" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>4 colheres de sopa de chia</li><li>1 xícara de leite</li><li>Meia dose de whey de baunilha</li><li>1 xícara de morangos picados</li><li>Meio pote de iogurte natural</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture a chia, o leite e o whey em um pote, mexendo bem para não empelotar.</li><li>Descanse 10 minutos e mexa de novo. Leve à geladeira por pelo menos 2 horas, ou de um dia para o outro.</li><li>Monte em copos: pudim de chia, iogurte e morangos por cima, em camadas.</li><li>Sirva gelado. Se ficar firme demais, solte com um pouco de leite na hora de comer.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o morango por manga ou maracujá e o leite por bebida vegetal.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="mousse-cottage" data-busca="mousse de chocolate com cottage queijo cottage cacau em pó mel morango canela sem fogo" data-tempo="12">
+<img class="receita-foto" src="assets/r-mousse-cottage.jpg" alt="Mousse de chocolate com cottage" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>12 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 20 g de proteína por porção</span></div>
+<h3>Mousse de chocolate com cottage</h3>
+<p>Mousse de chocolate que ninguém acredita que leva cottage: textura de sobremesa de restaurante, proteína de lanche.</p>
+<button type="button" class="feito fav-btn" data-fav="mousse-cottage" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>300 g de queijo cottage</li><li>2 colheres de sopa de cacau em pó</li><li>1 colher de sopa de mel, ou adoçante a gosto</li><li>Morangos ou frutas vermelhas para servir</li><li>1 pitada de canela</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Bata o cottage no liquidificador ou processador por 2 minutos, até sumir qualquer grumo.</li><li>Junte o cacau, o mel e a canela e bata mais 30 segundos.</li><li>Prove e ajuste o doce. Leve à geladeira por 30 minutos para firmar.</li><li>Sirva em taças com morangos por cima.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o cottage por iogurte grego bem firme e o mel por tâmaras batidas.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article>
+<div class="nav"><button class="btn linha" onclick="irPara(3)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(5)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Marmita da semana">
+<figure class="capa-pagina"><img src="assets/capa-marmita.jpg" alt="Marmitas de vidro com frango e legumes organizadas" loading="lazy"></figure>
+<h2>Marmita <em>da semana</em></h2><p class="sub">Você cozinha uma vez e a semana anda sozinha.</p>
+<article class="receita" data-receita="marmita-frango-quinoa" data-busca="marmita de frango no limão com quinoa e vagem peito de frango quinoa vagem limão alho azeite forno" data-tempo="40">
+<img class="receita-foto" src="assets/r-marmita-frango-quinoa.jpg" alt="Marmita de frango no limão com quinoa e vagem" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>40 min</span><span>Média</span><span>Forno</span><span>3 porções</span><span>± 40 g de proteína por porção</span></div>
+<h3>Marmita de frango no limão com quinoa e vagem</h3>
+<p>Marmita que não enjoa: frango marinado no limão, quinoa soltinha e vagem crocante para a semana andar sozinha.</p>
+<button type="button" class="feito fav-btn" data-fav="marmita-frango-quinoa" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>600 g de peito de frango em cubos</li><li>1 xícara de quinoa</li><li>300 g de vagem</li><li>Suco e raspas de 1 limão</li><li>2 dentes de alho</li><li>1 colher de sopa de azeite</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Marine o frango no limão, alho, sal e pimenta por 20 minutos.</li><li>Cozinhe a quinoa em 2 xícaras de água com sal por 15 minutos e solte com um garfo.</li><li>Asse o frango a 200 graus por 20 minutos, até dourar as pontinhas.</li><li>Salteie a vagem no azeite por 4 minutos, para ficar verde e crocante.</li><li>Monte 3 marmitas com quinoa embaixo, frango e vagem por cima. Resfrie antes de tampar.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a quinoa por arroz integral e a vagem por brócolis no vapor.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="marmita-carne-batata" data-busca="marmita de carne moída com batata-doce e couve patinho moído batata-doce couve cebola alho páprica forno" data-tempo="45">
+<img class="receita-foto" src="assets/r-marmita-carne-batata.jpg" alt="Marmita de carne moída com batata-doce e couve" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>45 min</span><span>Fácil</span><span>Forno</span><span>3 porções</span><span>± 37 g de proteína por porção</span></div>
+<h3>Marmita de carne moída com batata-doce e couve</h3>
+<p>Clássica que funciona: carne bem temperada, batata-doce assada e couve refogada para fechar a semana.</p>
+<button type="button" class="feito fav-btn" data-fav="marmita-carne-batata" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>600 g de patinho moído</li><li>3 batatas-doces médias em cubos</li><li>1 maço de couve fatiada</li><li>1 cebola picada</li><li>3 dentes de alho</li><li>1 colher de chá de páprica</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Asse a batata-doce com sal, páprica e um fio de azeite a 200 graus por 30 minutos, virando na metade.</li><li>Refogue a cebola e o alho, junte a carne e doure bem, soltando com a colher. Acerte sal e pimenta.</li><li>Refogue a couve rapidinho na mesma panela da carne, só até murchar.</li><li>Monte 3 marmitas com batata, carne e couve. Resfrie antes de tampar e congele se for passar de 3 dias.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque a batata-doce por mandioca cozida e a couve por espinafre refogado.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="marmita-omelete" data-busca="muffins de omelete com legumes para a semana ovos abobrinha cenoura queijo minas cheiro-verde forno" data-tempo="30">
+<img class="receita-foto" src="assets/r-marmita-omelete.jpg" alt="Muffins de omelete com legumes para a semana" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Fácil</span><span>Forno</span><span>4 porções</span><span>± 21 g de proteína por porção</span></div>
+<h3>Muffins de omelete com legumes para a semana</h3>
+<p>Bolinhos de omelete que viajam bem: café da manhã ou lanche pronto, sem precisar cozinhar todo dia.</p>
+<button type="button" class="feito fav-btn" data-fav="marmita-omelete" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>8 ovos</li><li>1 abobrinha ralada e espremida</li><li>1 cenoura ralada</li><li>50 g de queijo minas ralado</li><li>2 colheres de sopa de cheiro-verde</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 180 graus e unte forminhas de muffin.</li><li>Bata os ovos com sal e pimenta e misture a abobrinha, a cenoura, o queijo e o cheiro-verde.</li><li>Distribua nas forminhas até três quartos da altura.</li><li>Asse por 20 minutos, até firmar e dourar de leve. Desenforme morno e guarde na geladeira por até 4 dias.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque os legumes por tomate, espinafre e cogumelos picados, sempre espremendo o excesso de água.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="marmita-atum-macarrao" data-busca="macarrão integral com atum, ervilha e limão macarrão integral atum em lata ervilha congelada limão azeite cheiro-verde frigideira" data-tempo="22">
+<img class="receita-foto" src="assets/r-marmita-atum-macarrao.jpg" alt="Macarrão integral com atum, ervilha e limão" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>22 min</span><span>Fácil</span><span>Frigideira</span><span>3 porções</span><span>± 31 g de proteína por porção</span></div>
+<h3>Macarrão integral com atum, ervilha e limão</h3>
+<p>Macarrão de marmita sem molho pesado: atum, ervilha e limão seguram o sabor mesmo depois de esquentar.</p>
+<button type="button" class="feito fav-btn" data-fav="marmita-atum-macarrao" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>250 g de macarrão integral curto</li><li>2 latas de atum escorrido</li><li>1 xícara de ervilha congelada</li><li>Raspas e suco de 1 limão</li><li>2 colheres de sopa de azeite</li><li>Cheiro-verde a gosto</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Cozinhe o macarrão em água com sal até ficar al dente. Reserve meia xícara da água do cozimento.</li><li>Nos últimos 2 minutos, junte a ervilha na mesma panela para cozinhar junto.</li><li>Escorra e volte para a panela quente com o atum, o azeite, o limão e um pouco da água reservada.</li><li>Misture bem, acerte o sal e finalize com cheiro-verde. Monte 3 marmitas.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o atum por sardinha escorrida ou frango desfiado, e a ervilha por brócolis picado.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article><article class="receita" data-receita="marmita-cuscuz" data-busca="cuscuz de milho com frango desfiado e cenoura flocão de milho peito de frango cenoura cebola cheiro-verde azeite sem fogo" data-tempo="30">
+<img class="receita-foto" src="assets/r-marmita-cuscuz.jpg" alt="Cuscuz de milho com frango desfiado e cenoura" loading="lazy">
+<div class="receita-corpo">
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Fácil</span><span>Sem fogo</span><span>3 porções</span><span>± 35 g de proteína por porção</span></div>
+<h3>Cuscuz de milho com frango desfiado e cenoura</h3>
+<p>Cuscuz soltinho com frango bem temperado: marmita brasileira, barata e cheia de proteína.</p>
+<button type="button" class="feito fav-btn" data-fav="marmita-cuscuz" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button>
+<details class="detalhe"><summary>Ingredientes e modo de preparo</summary>
+<p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 xícaras de flocão de milho</li><li>500 g de frango desfiado cozido e temperado</li><li>2 cenouras raladas</li><li>1 cebola picada</li><li>Cheiro-verde a gosto</li><li>1 colher de sopa de azeite</li></ul>
+<p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Hidrate o flocão com 1 xícara de água e sal por 10 minutos, até ficar úmido e soltinho.</li><li>Cozinhe no vapor, em cuscuzeira ou peneira sobre panela com água, por 10 minutos.</li><li>Refogue a cebola e a cenoura no azeite por 4 minutos e misture ao frango desfiado quente.</li><li>Solte o cuscuz com um garfo, misture o frango com cenoura e finalize com cheiro-verde. Monte 3 marmitas.</li></ol>
+<p><strong>Substituição que funciona:</strong> Troque o frango por ovos mexidos ou atum, e a cenoura por abobrinha ralada refogada.</p>
+<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+</details></div></article>
+<div class="nav"><button class="btn linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(6)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Favoritos e lista">
+<figure class="capa-pagina"><img src="assets/capa-favoritos.jpg" alt="Pessoa escolhendo legumes e ingredientes saudáveis no mercado" loading="lazy"></figure>
+<h2>Favoritos e <em>lista de compras</em></h2><p class="sub">Favorite as receitas nas páginas anteriores e eu monto a sua lista de compras automática, agrupada e sem duplicar item.</p>
+<div class="prog"><strong>Suas receitas favoritas</strong><div class="prog-barra"><i id="favBarra"></i></div><p class="confirma" id="favTexto">Nenhuma receita favoritada ainda</p></div>
+<div id="favLista"></div>
+<div class="card"><span class="tag">Lista automática</span><h3><img src="assets/icon-compras.svg" alt="">O que comprar</h3><p>Desmarque o que você já tem em casa. A lista copiada leva só o que ficou marcado.</p><div id="listaCompras"><p>Favorite uma receita para a lista aparecer aqui.</p></div></div>
+<button class="btn ouro" onclick="copiarLista()"><img src="assets/icon-copiar.svg" alt="">Copiar minha lista de compras</button>
+<button class="btn linha" onclick="whatsLista()"><img src="assets/icon-whatsapp.svg" alt="">Enviar minha lista no WhatsApp</button>
+<button class="btn linha" onclick="copiarFavoritos()"><img src="assets/icon-receitas.svg" alt="">Copiar minhas receitas favoritas</button>
+<p class="confirma" id="confirmaLista"></p><textarea id="manualLista" readonly></textarea>
+<div class="nav"><button class="btn linha" onclick="irPara(5)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(7)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Final">
+<figure class="capa-pagina"><img src="assets/capa-final.jpg" alt="Mulher sorrindo enquanto prepara comida saudável na cozinha" loading="lazy"></figure>
+<h2>Comida boa, <em>proteína em dia</em></h2><p class="sub">Você tem 24 receitas completas, favoritos salvos e lista automática. Agora é escolher, cozinhar e repetir o que funcionar na sua rotina.</p>
+<div class="produtos"><div class="prod"><img src="assets/icon-proteina.svg" alt="">Cardápio Prático</div><div class="prod"><img src="assets/icon-musculo.svg" alt="">Biblioteca MAGO</div><div class="prod"><img src="assets/icon-desafio.svg" alt="">Desafio 21 Dias</div><div class="prod"><img src="assets/icon-objetivo.svg" alt="">Guia das Canetinhas</div><div class="prod"><img src="assets/icon-lista.svg" alt="">Guia de Suplementos</div><div class="prod"><img src="assets/icon-marmita.svg" alt="">Rotina para Lipedema</div></div>
+<div class="consultoria"><span class="selo">O passo completo</span><h2>Consultoria on-line MAGO</h2><p>Você viu um pouco da minha experiência com todos os meus produtos testados e aprovados por mim e pelos meus alunos, mas ainda tem dúvida de como organizar tudo isso para você? Na minha consultoria, eu organizo seu treino, seus melhores cardápios e seus melhores suplementos. Você economiza de verdade com quem entende e vive do assunto, com mais de 15 anos de experiência entregando tudo mastigado, com as técnicas e os atalhos corretos.</p><p class="preco">R$ 250,00 por mês</p><a class="btn ouro" target="_blank" rel="noopener" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe!%20Quero%20saber%20mais%20sobre%20a%20consultoria%20on-line%20MAGO."><img src="assets/icon-whatsapp.svg" alt="">Quero minha consultoria no WhatsApp</a></div>
+<div class="alerta"><p>Estas receitas são sugestões gerais de alimentação, não dieta individualizada. Dieta montada para você só um nutricionista pode fazer. Em caso de alergia, doença ou restrição alimentar, procure orientação profissional antes de seguir qualquer receita.</p></div>
+<div class="nav"><button class="btn linha" onclick="irPara(6)"><img src="assets/icon-anterior.svg" alt="">Anterior</button></div></section></main><nav class="barra"><button data-menu="0" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Início</button><button data-menu="1" onclick="irPara(1)"><img src="assets/icon-cafe.svg" alt="">Café</button><button data-menu="3" onclick="irPara(3)"><img src="assets/icon-refeicoes.svg" alt="">Pratos</button><button data-menu="6" onclick="irPara(6)"><img src="assets/icon-lista.svg" alt="">Favoritos</button><button data-menu="7" onclick="irPara(7)"><img src="assets/icon-final.svg" alt="">Final</button></nav><script>
+var atual=0;
+function irPara(i){try{var p=document.querySelectorAll('.pagina');if(i<0||i>=p.length)return;
+for(var j=0;j<p.length;j++)p[j].classList.toggle('ativa',j===i);atual=i;
+document.getElementById('titulo').textContent=p[i].getAttribute('data-titulo');
+document.getElementById('posicao').textContent='Página '+(i+1)+' de '+p.length+' · v1';
+var m=document.querySelectorAll('[data-menu]');for(var k=0;k<m.length;k++)m[k].classList.toggle('ativo',parseInt(m[k].getAttribute('data-menu'),10)===i);
+window.scrollTo(0,0);}catch(e){}}
+irPara(0);
+</script><script>
+var RECEITAS = {"omelete-forno": {"nome": "Omelete de forno com cottage e espinafre", "foto": "r-omelete-forno.jpg", "tempo": 30, "itens": [["Laticínios e ovos", "Ovos"], ["Laticínios e ovos", "Queijo cottage"], ["Hortifruti", "Espinafre"], ["Hortifruti", "Tomate"], ["Temperos e outros", "Orégano"], ["Despensa", "Azeite"], ["Temperos e outros", "Sal e pimenta"]]}, "panqueca-banana": {"nome": "Panqueca de banana com whey e aveia", "foto": "r-panqueca-banana.jpg", "tempo": 15, "itens": [["Hortifruti", "Banana"], ["Laticínios e ovos", "Ovos"], ["Despensa", "Aveia em flocos"], ["Despensa", "Whey protein"], ["Temperos e outros", "Canela"], ["Hortifruti", "Morango"]]}, "mingau-aveia": {"nome": "Mingau proteico de aveia com claras", "foto": "r-mingau-aveia.jpg", "tempo": 12, "itens": [["Despensa", "Aveia em flocos"], ["Laticínios e ovos", "Leite"], ["Laticínios e ovos", "Ovos"], ["Hortifruti", "Banana"], ["Temperos e outros", "Canela"], ["Despensa", "Pasta de amendoim"]]}, "tapioca-frango": {"nome": "Tapioca rendada de frango com queijo minas", "foto": "r-tapioca-frango.jpg", "tempo": 18, "itens": [["Despensa", "Goma de tapioca"], ["Proteínas", "Peito de frango"], ["Laticínios e ovos", "Queijo minas"], ["Hortifruti", "Tomate"], ["Temperos e outros", "Orégano"]]}, "bolinho-atum": {"nome": "Bolinho de atum na airfryer", "foto": "r-bolinho-atum.jpg", "tempo": 20, "itens": [["Proteínas", "Atum em lata"], ["Laticínios e ovos", "Ovos"], ["Despensa", "Aveia em flocos"], ["Hortifruti", "Cenoura"], ["Hortifruti", "Cheiro-verde"], ["Hortifruti", "Limão"], ["Temperos e outros", "Páprica"]]}, "wrap-alface": {"nome": "Wrap de alface com frango e molho de iogurte", "foto": "r-wrap-alface.jpg", "tempo": 15, "itens": [["Proteínas", "Peito de frango"], ["Hortifruti", "Alface americana"], ["Laticínios e ovos", "Iogurte natural"], ["Hortifruti", "Cenoura"], ["Hortifruti", "Pepino"], ["Hortifruti", "Limão"], ["Temperos e outros", "Alho"]]}, "pate-ricota": {"nome": "Patê de ricota com ervas na torrada integral", "foto": "r-pate-ricota.jpg", "tempo": 10, "itens": [["Laticínios e ovos", "Ricota"], ["Laticínios e ovos", "Iogurte natural"], ["Hortifruti", "Cheiro-verde"], ["Hortifruti", "Limão"], ["Despensa", "Pão integral"], ["Despensa", "Azeite"]]}, "ovos-paprica": {"nome": "Ovos recheados com cottage e páprica", "foto": "r-ovos-paprica.jpg", "tempo": 20, "itens": [["Laticínios e ovos", "Ovos"], ["Laticínios e ovos", "Queijo cottage"], ["Temperos e outros", "Páprica"], ["Hortifruti", "Cheiro-verde"], ["Temperos e outros", "Mostarda"]]}, "frango-crocante": {"nome": "Frango crocante de airfryer com crosta de aveia", "foto": "r-frango-crocante.jpg", "tempo": 35, "itens": [["Proteínas", "Peito de frango"], ["Despensa", "Aveia em flocos"], ["Laticínios e ovos", "Ovos"], ["Temperos e outros", "Páprica"], ["Temperos e outros", "Alho"], ["Hortifruti", "Limão"]]}, "tilapia-castanha": {"nome": "Tilápia assada com crosta de castanha e limão", "foto": "r-tilapia-castanha.jpg", "tempo": 28, "itens": [["Proteínas", "Filé de tilápia"], ["Despensa", "Castanha-de-caju"], ["Hortifruti", "Limão"], ["Despensa", "Azeite"], ["Hortifruti", "Cheiro-verde"]]}, "escondidinho": {"nome": "Escondidinho de patinho com mandioca", "foto": "r-escondidinho.jpg", "tempo": 50, "itens": [["Proteínas", "Patinho moído"], ["Hortifruti", "Mandioca"], ["Hortifruti", "Tomate"], ["Hortifruti", "Cebola"], ["Laticínios e ovos", "Leite"], ["Laticínios e ovos", "Queijo minas"], ["Temperos e outros", "Alho"]]}, "strogonoff": {"nome": "Strogonoff leve de frango com iogurte", "foto": "r-strogonoff.jpg", "tempo": 35, "itens": [["Proteínas", "Peito de frango"], ["Laticínios e ovos", "Iogurte natural"], ["Hortifruti", "Cebola"], ["Despensa", "Molho de tomate"], ["Temperos e outros", "Mostarda"], ["Hortifruti", "Champignon"]]}, "sardinha-assada": {"nome": "Sardinha assada com tomate, cebola e limão", "foto": "r-sardinha-assada.jpg", "tempo": 32, "itens": [["Proteínas", "Sardinha fresca"], ["Hortifruti", "Tomate"], ["Hortifruti", "Cebola"], ["Hortifruti", "Limão"], ["Despensa", "Azeite"], ["Hortifruti", "Cheiro-verde"]]}, "almondegas-frango": {"nome": "Almôndegas de frango ao molho de tomate", "foto": "r-almondegas-frango.jpg", "tempo": 40, "itens": [["Proteínas", "Peito de frango"], ["Despensa", "Aveia em flocos"], ["Laticínios e ovos", "Ovos"], ["Despensa", "Molho de tomate"], ["Hortifruti", "Cebola"], ["Temperos e outros", "Alho"], ["Hortifruti", "Manjericão"]]}, "shake-morango": {"nome": "Shake cremoso de morango com whey", "foto": "r-shake-morango.jpg", "tempo": 8, "itens": [["Despensa", "Whey protein"], ["Hortifruti", "Morango"], ["Laticínios e ovos", "Iogurte natural"], ["Laticínios e ovos", "Leite"], ["Hortifruti", "Banana"]]}, "sorvete-banana": {"nome": "Sorvete proteico de banana com pasta de amendoim", "foto": "r-sorvete-banana.jpg", "tempo": 10, "itens": [["Hortifruti", "Banana"], ["Despensa", "Pasta de amendoim"], ["Despensa", "Whey protein"], ["Temperos e outros", "Canela"]]}, "brownie-frigideira": {"nome": "Brownie de frigideira com cacau e whey", "foto": "r-brownie-frigideira.jpg", "tempo": 14, "itens": [["Hortifruti", "Banana"], ["Laticínios e ovos", "Ovos"], ["Despensa", "Cacau em pó"], ["Despensa", "Whey protein"], ["Despensa", "Aveia em flocos"], ["Temperos e outros", "Fermento em pó"]]}, "pudim-chia": {"nome": "Pudim proteico de chia com morango", "foto": "r-pudim-chia.jpg", "tempo": 10, "itens": [["Despensa", "Chia"], ["Laticínios e ovos", "Leite"], ["Despensa", "Whey protein"], ["Hortifruti", "Morango"], ["Laticínios e ovos", "Iogurte natural"]]}, "mousse-cottage": {"nome": "Mousse de chocolate com cottage", "foto": "r-mousse-cottage.jpg", "tempo": 12, "itens": [["Laticínios e ovos", "Queijo cottage"], ["Despensa", "Cacau em pó"], ["Despensa", "Mel"], ["Hortifruti", "Morango"], ["Temperos e outros", "Canela"]]}, "marmita-frango-quinoa": {"nome": "Marmita de frango no limão com quinoa e vagem", "foto": "r-marmita-frango-quinoa.jpg", "tempo": 40, "itens": [["Proteínas", "Peito de frango"], ["Despensa", "Quinoa"], ["Hortifruti", "Vagem"], ["Hortifruti", "Limão"], ["Temperos e outros", "Alho"], ["Despensa", "Azeite"]]}, "marmita-carne-batata": {"nome": "Marmita de carne moída com batata-doce e couve", "foto": "r-marmita-carne-batata.jpg", "tempo": 45, "itens": [["Proteínas", "Patinho moído"], ["Hortifruti", "Batata-doce"], ["Hortifruti", "Couve"], ["Hortifruti", "Cebola"], ["Temperos e outros", "Alho"], ["Temperos e outros", "Páprica"]]}, "marmita-omelete": {"nome": "Muffins de omelete com legumes para a semana", "foto": "r-marmita-omelete.jpg", "tempo": 30, "itens": [["Laticínios e ovos", "Ovos"], ["Hortifruti", "Abobrinha"], ["Hortifruti", "Cenoura"], ["Laticínios e ovos", "Queijo minas"], ["Hortifruti", "Cheiro-verde"]]}, "marmita-atum-macarrao": {"nome": "Macarrão integral com atum, ervilha e limão", "foto": "r-marmita-atum-macarrao.jpg", "tempo": 22, "itens": [["Despensa", "Macarrão integral"], ["Proteínas", "Atum em lata"], ["Hortifruti", "Ervilha congelada"], ["Hortifruti", "Limão"], ["Despensa", "Azeite"], ["Hortifruti", "Cheiro-verde"]]}, "marmita-cuscuz": {"nome": "Cuscuz de milho com frango desfiado e cenoura", "foto": "r-marmita-cuscuz.jpg", "tempo": 30, "itens": [["Despensa", "Flocão de milho"], ["Proteínas", "Peito de frango"], ["Hortifruti", "Cenoura"], ["Hortifruti", "Cebola"], ["Hortifruti", "Cheiro-verde"], ["Despensa", "Azeite"]]}};
+var filtroAtual='todos';
+function favsSalvos(){try{return JSON.parse(localStorage.getItem('receitas-proteicas-favoritos')||'[]');}catch(e){return[];}}
+function salvarFavs(f){try{localStorage.setItem('receitas-proteicas-favoritos',JSON.stringify(f));}catch(e){}}
+function pintarFavs(){try{var favs=favsSalvos(),btns=document.querySelectorAll('[data-fav]');
+for(var i=0;i<btns.length;i++){var on=favs.indexOf(btns[i].getAttribute('data-fav'))>=0;
+btns[i].classList.toggle('marcado',on);
+btns[i].querySelector('span').textContent=on?'Favorita salva':'Favoritar receita';}
+atualizarFavoritos();}catch(e){}}
+function alternarFav(el){try{var id=el.getAttribute('data-fav'),favs=favsSalvos(),pos=favs.indexOf(id);
+if(pos>=0)favs.splice(pos,1);else favs.push(id);salvarFavs(favs);pintarFavs();}catch(e){}}
+function atualizarFavoritos(){try{var favs=favsSalvos(),total=Object.keys(RECEITAS).length;
+var barra=document.getElementById('favBarra'),texto=document.getElementById('favTexto');
+if(barra)barra.style.width=(total?Math.round(favs.length*100/total):0)+'%';
+if(texto)texto.textContent=favs.length?favs.length+' de '+total+' receitas favoritas, salvas neste aparelho':'Nenhuma receita favoritada ainda';
+var html='';
+for(var i=0;i<favs.length;i++){var r=RECEITAS[favs[i]];if(!r)continue;
+html+='<div class="meudia-card"><img src="assets/'+r.foto+'" alt="" loading="lazy"><div><h4>'+r.nome+'</h4><p>'+r.tempo+' min de preparo</p></div></div>';}
+document.getElementById('favLista').innerHTML=html;
+atualizarLista();}catch(e){}}
+function listaAgrupada(){var favs=favsSalvos(),cats={},ordem=['Proteínas','Laticínios e ovos','Hortifruti','Despensa','Temperos e outros'];
+for(var i=0;i<favs.length;i++){var r=RECEITAS[favs[i]];if(!r)continue;
+for(var j=0;j<r.itens.length;j++){var cat=r.itens[j][0],item=r.itens[j][1];
+if(!cats[cat])cats[cat]=[];if(cats[cat].indexOf(item)<0)cats[cat].push(item);}}
+var ordenado={};for(var k=0;k<ordem.length;k++)if(cats[ordem[k]])ordenado[ordem[k]]=cats[ordem[k]];
+return ordenado;}
+function atualizarLista(){try{var cats=listaAgrupada(),html='',tem=false;
+for(var cat in cats){tem=true;html+='<div class="lista-cat">'+cat+'</div>';
+for(var i=0;i<cats[cat].length;i++)html+='<label class="lista-item"><input type="checkbox" checked data-item-lista="'+cats[cat][i]+'" data-cat-lista="'+cat+'"><span>'+cats[cat][i]+'</span></label>';}
+document.getElementById('listaCompras').innerHTML=tem?html:'<p>Favorite uma receita para a lista aparecer aqui.</p>';}catch(e){}}
+function textoLista(){var els=document.querySelectorAll('[data-item-lista]:checked');if(!els.length)return'';
+var cats={};for(var i=0;i<els.length;i++){var c=els[i].getAttribute('data-cat-lista');
+if(!cats[c])cats[c]=[];cats[c].push(els[i].getAttribute('data-item-lista'));}
+var t='🛒 *MINHA LISTA DE COMPRAS*\n_Receitas Proteicas — MAGO_\n';
+for(var cat in cats){t+='\n*'+cat+'*\n';for(var j=0;j<cats[cat].length;j++)t+='☐ '+cats[cat][j]+'\n';}
+t+='\n———————————\n🏆 *MAGO — Treinador Desportivo*\n_Comida boa, proteína em dia._';return t;}
+function textoFavoritos(){var favs=favsSalvos();if(!favs.length)return'';
+var t='🍳 *MINHAS RECEITAS FAVORITAS*\n_Receitas Proteicas — MAGO_\n';
+for(var i=0;i<favs.length;i++){var r=RECEITAS[favs[i]];if(r)t+='\n✅ *'+r.nome+'* ('+r.tempo+' min)';}
+t+='\n\n———————————\n🏆 *MAGO — Treinador Desportivo*\n_Comida boa, proteína em dia._';return t;}
+function copiarTexto(t,msg,vazio){var c=document.getElementById('confirmaLista');
+if(!t){c.textContent=vazio;return;}
+function manual(){var ta=document.getElementById('manualLista');ta.style.display='block';ta.value=t;ta.select();c.textContent='Copie o texto da caixa abaixo.';}
+try{if(navigator.clipboard&&navigator.clipboard.writeText){
+navigator.clipboard.writeText(t).then(function(){c.textContent=msg;},manual);}else manual();}catch(e){manual();}}
+function copiarLista(){copiarTexto(textoLista(),'Lista copiada. Agora é só colar onde quiser.','Favorite uma receita e deixe itens marcados para copiar a lista.');}
+function copiarFavoritos(){copiarTexto(textoFavoritos(),'Receitas favoritas copiadas. Agora é só colar onde quiser.','Favorite uma receita primeiro, tocando em Favoritar receita.');}
+function whatsLista(){var t=textoLista(),c=document.getElementById('confirmaLista');
+if(!t){c.textContent='Favorite uma receita e deixe itens marcados para enviar a lista.';return;}
+window.open('https://wa.me/?text='+encodeURIComponent(t),'_blank');}
+function normalizar(s){return (s||'').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');}
+function buscarReceitas(){try{var termo=normalizar(document.getElementById('busca').value.trim());
+var receitas=document.querySelectorAll('.receita'),achadas=[];
+for(var i=0;i<receitas.length;i++){var el=receitas[i],busca=normalizar(el.getAttribute('data-busca')),
+tempo=parseInt(el.getAttribute('data-tempo'),10),ok=true;
+if(termo&&busca.indexOf(termo)<0)ok=false;
+if(filtroAtual==='15'&&tempo>15)ok=false;
+if(filtroAtual==='30'&&tempo>30)ok=false;
+if((filtroAtual==='airfryer'||filtroAtual==='forno'||filtroAtual==='frigideira')&&busca.indexOf(filtroAtual)<0)ok=false;
+if(ok&&(termo||filtroAtual!=='todos'))achadas.push(el);}
+var caixa=document.getElementById('resultadosBusca'),resumo=document.getElementById('buscaResumo');
+if(!termo&&filtroAtual==='todos'){caixa.innerHTML='';resumo.textContent='';return;}
+resumo.textContent=achadas.length?achadas.length+(achadas.length===1?' receita encontrada':' receitas encontradas'):'Nenhuma receita com esse termo. Tente frango, ovo, atum ou whey.';
+var html='';for(var j=0;j<achadas.length;j++){
+var clone=achadas[j].cloneNode(true);clone.removeAttribute('data-busca');
+html+=clone.outerHTML;}
+caixa.innerHTML=html;pintarFavs();}catch(e){}}
+function filtrarTempo(el,f){try{filtroAtual=f;var btns=document.querySelectorAll('[data-filtro]');
+for(var i=0;i<btns.length;i++)btns[i].classList.toggle('ativo',btns[i]===el);buscarReceitas();}catch(e){}}
+pintarFavs();
+</script></body></html>
