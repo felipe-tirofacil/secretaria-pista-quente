@@ -1629,8 +1629,12 @@ function serveArquivo(file: string, cache: string): Response | null {
 
 // ---------------------------------------------------------------------------
 // Guias MAGO pagos (2026-12-25, pedido de Felipe: "colocar a página no
-// ar" com pagamento direto). Botão da vitrine abre o link de pagamento
-// (Pix, boleto ou cartão). Pagamento aprovado chega no webhook
+// ar" com pagamento direto; depois: "só Pix e cartão de crédito", sem
+// boleto). Link de pagamento do Asaas só aceita uma forma ou todas,
+// então o botão abre /comprar/<guia>, que cria um Checkout do Asaas
+// com billingTypes Pix + cartão de crédito (sem boleto) e redireciona.
+// Pagamento aprovado chega no webhook (CHECKOUT_PAID; os eventos de
+// pagamento seguem valendo para reembolso/chargeback e links antigos).
 // /webhooks/asaas, a compra fica registrada no volume de dados e o
 // código de acesso vai para o e-mail da compradora. O guia só abre com
 // e-mail da compra + código (cookie assinado depois de entrar), e a
@@ -1642,15 +1646,15 @@ function serveArquivo(file: string, cache: string): Response | null {
 // ---------------------------------------------------------------------------
 const COMPRAS_GUIAS_FILE = join(DATA_DIR, "mago-compras-guias.json");
 const GUIAS_PAGOS: Record<string, { nome: string; preco: number; pasta: string; assets: string; pagamento: string }> = {
-  "cardapio-pratico": { nome: "Cardápio Prático", preco: 47.77, pasta: "cardapio-pratico", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/ajyg2poxldwhq0bf" },
-  "biblioteca-mago": { nome: "Biblioteca MAGO", preco: 37.7, pasta: "biblioteca-mago", assets: "/assets-otimizados/", pagamento: "https://www.asaas.com/000/c/w6ikwwjswkny6irt" },
-  "desafio-21-dias": { nome: "Desafio 21 Dias de Emagrecimento", preco: 37.7, pasta: "desafio-21-dias", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/fc7vlvpqq5owmblt" },
-  "guia-de-suplementos": { nome: "Guia de Suplementos", preco: 37.7, pasta: "guia-de-suplementos", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/v7jez1gjbb0p8zcj" },
-  "guia-canetinha": { nome: "Guia Prático para Quem Usa Canetinha", preco: 57.7, pasta: "guia-canetinha", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/er001ch2ex8s0rmz" },
-  "rotina-lipedema": { nome: "Rotina para Lipedema", preco: 67.7, pasta: "rotina-lipedema", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/g9cgmqemlq8w5dhg" },
-  "receitas-proteicas": { nome: "Receitas Proteicas", preco: 47.7, pasta: "receitas-proteicas", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/yzlk6zikt4tafsiu" },
-  "hormonios-femininos": { nome: "Hormônios Femininos", preco: 97.7, pasta: "hormonios-femininos", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/dmwhrf33w57ynqze" },
-  "diureticos": { nome: "Diuréticos", preco: 77.27, pasta: "diureticos", assets: "/assets/", pagamento: "https://www.asaas.com/000/c/8sa3zbo3iu228oqa" },
+  "cardapio-pratico": { nome: "Cardápio Prático", preco: 47.77, pasta: "cardapio-pratico", assets: "/assets/", pagamento: "/comprar/cardapio-pratico" },
+  "biblioteca-mago": { nome: "Biblioteca MAGO", preco: 37.7, pasta: "biblioteca-mago", assets: "/assets-otimizados/", pagamento: "/comprar/biblioteca-mago" },
+  "desafio-21-dias": { nome: "Desafio 21 Dias de Emagrecimento", preco: 37.7, pasta: "desafio-21-dias", assets: "/assets/", pagamento: "/comprar/desafio-21-dias" },
+  "guia-de-suplementos": { nome: "Guia de Suplementos", preco: 37.7, pasta: "guia-de-suplementos", assets: "/assets/", pagamento: "/comprar/guia-de-suplementos" },
+  "guia-canetinha": { nome: "Guia Prático para Quem Usa Canetinha", preco: 57.7, pasta: "guia-canetinha", assets: "/assets/", pagamento: "/comprar/guia-canetinha" },
+  "rotina-lipedema": { nome: "Rotina para Lipedema", preco: 67.7, pasta: "rotina-lipedema", assets: "/assets/", pagamento: "/comprar/rotina-lipedema" },
+  "receitas-proteicas": { nome: "Receitas Proteicas", preco: 47.7, pasta: "receitas-proteicas", assets: "/assets/", pagamento: "/comprar/receitas-proteicas" },
+  "hormonios-femininos": { nome: "Hormônios Femininos", preco: 97.7, pasta: "hormonios-femininos", assets: "/assets/", pagamento: "/comprar/hormonios-femininos" },
+  "diureticos": { nome: "Diuréticos", preco: 77.27, pasta: "diureticos", assets: "/assets/", pagamento: "/comprar/diureticos" },
 };
 type CompraGuia = {
   pagamentoId: string;
@@ -1790,9 +1794,57 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "pagamento-guias-asaas-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "pagamento-pix-cartao-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+
+    // Comprar guia: cria Checkout só Pix + cartão de crédito (sem
+    // boleto, pedido de Felipe em 2026-12-25) e redireciona.
+    if (path.startsWith("/comprar/") && req.method === "GET") {
+      const slug = decodeURIComponent(path.slice("/comprar/".length)).replace(/\/$/, "");
+      const guia = GUIAS_PAGOS[slug];
+      if (!guia) return new Response("Guia não encontrado.", { status: 404, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
+      if (muitasTentativasGuia("comprar:" + ip))
+        return new Response("Muitas tentativas. Aguarde alguns minutos e tente de novo.", { status: 429, headers: { "Content-Type": "text/plain; charset=utf-8" } });
+      const chave = process.env.ASAAS_API_KEY ?? "";
+      const volta = "https://mago.tirofacil.com.br/vitrine/?produto=" + slug;
+      if (!chave) return new Response(null, { status: 302, headers: { Location: volta } });
+      try {
+        const res = await fetch("https://api.asaas.com/v3/checkouts", {
+          method: "POST",
+          headers: { access_token: chave, "Content-Type": "application/json", "User-Agent": "MAGO/1.0" },
+          body: JSON.stringify({
+            billingTypes: ["PIX", "CREDIT_CARD"],
+            chargeTypes: ["DETACHED"],
+            minutesToExpire: 1440,
+            externalReference: "mago:" + slug,
+            callback: {
+              successUrl: "https://mago.tirofacil.com.br/" + slug + "/",
+              cancelUrl: volta,
+              expiredUrl: volta,
+            },
+            items: [{
+              name: (guia.nome + " MAGO").slice(0, 30),
+              description: "Após o pagamento, o código de acesso chega no seu e-mail.",
+              quantity: 1,
+              value: guia.preco,
+            }],
+          }),
+        });
+        const dados: any = await res.json().catch(() => ({}));
+        const link = String(dados?.link ?? (dados?.id ? "https://www.asaas.com/000/checkoutSession/show/" + dados.id : ""));
+        if (!res.ok || !link) {
+          console.error("[guias] checkout falhou:", res.status, JSON.stringify(dados).slice(0, 300));
+          return new Response(null, { status: 302, headers: { Location: volta } });
+        }
+        return new Response(null, { status: 302, headers: { Location: link, "Cache-Control": "no-store" } });
+      } catch (e) {
+        console.error("[guias] checkout falhou:", e);
+        return new Response(null, { status: 302, headers: { Location: volta } });
+      }
+    }
 
     // Webhook do pagamento dos guias MAGO: aprovação registra a compra
     // e manda o código por e-mail; reembolso/chargeback revoga.
@@ -1803,14 +1855,54 @@ const server = Bun.serve({
       let corpo: any;
       try { corpo = JSON.parse(await req.text()); } catch { return json({ ok: false, message: "Corpo inválido." }, 400); }
       const evento = String(corpo?.event ?? "");
+      // Checkout Pix/cartão aprovado: registra a compra e manda o código.
+      if (evento === "CHECKOUT_PAID") {
+        const checkout = corpo?.checkout ?? {};
+        const refCheckout = String(checkout.externalReference ?? "");
+        const slugCheckout = refCheckout.startsWith("mago:") ? refCheckout.slice(5) : "";
+        if (!slugCheckout || !(slugCheckout in GUIAS_PAGOS))
+          return json({ ok: true, message: "Checkout de outro produto, ignorado." });
+        const checkoutId = String(checkout.id ?? "");
+        if (!checkoutId) return json({ ok: false, message: "Checkout sem id." }, 400);
+        const comprasCheckout = loadComprasGuias();
+        if (comprasCheckout.some((c) => c.pagamentoId === checkoutId && c.status === "aprovada"))
+          return json({ ok: true, message: "Compra já registrada." });
+        const totalItens = (Array.isArray(checkout.items) ? checkout.items : [])
+          .reduce((acc: number, item: any) => acc + Number(item?.value ?? 0) * Number(item?.quantity ?? 1), 0);
+        if (totalItens > 0 && totalItens < GUIAS_PAGOS[slugCheckout].preco - 0.01)
+          return json({ ok: true, message: "Valor abaixo do preço do guia, não liberado." });
+        const chaveCheckout = process.env.ASAAS_API_KEY ?? "";
+        if (!chaveCheckout) return json({ ok: false, message: "Pagamento ainda não configurado no servidor." }, 502);
+        const resClienteCheckout = await fetch("https://api.asaas.com/v3/customers/" + encodeURIComponent(String(checkout.customer ?? "")), {
+          headers: { access_token: chaveCheckout, "User-Agent": "MAGO/1.0" },
+        });
+        if (!resClienteCheckout.ok) return json({ ok: false, message: "Cliente não encontrado." }, 502);
+        const clienteCheckout: any = await resClienteCheckout.json().catch(() => ({}));
+        const emailCheckout = normalizaEmailGuia(String(clienteCheckout.email ?? ""));
+        if (!emailCheckout) return json({ ok: false, message: "Cliente sem e-mail." }, 502);
+        const codigoCheckout = novoCodigoGuia();
+        const agoraCheckout = new Date().toISOString();
+        comprasCheckout.push({
+          pagamentoId: checkoutId, slug: slugCheckout, email: emailCheckout,
+          nome: String(clienteCheckout.name ?? ""),
+          codigoHash: hashCodigoGuia(codigoCheckout),
+          status: "aprovada", criadoEm: agoraCheckout, atualizadoEm: agoraCheckout,
+        });
+        saveComprasGuias(comprasCheckout);
+        const enviadoCheckout = await enviaCodigoGuia(emailCheckout, String(clienteCheckout.name ?? ""), slugCheckout, codigoCheckout);
+        return json({ ok: true, message: enviadoCheckout ? "Compra registrada e código enviado." : "Compra registrada; código pode ser reenviado na página do guia." });
+      }
       const pagamento = corpo?.payment ?? {};
       const ref = String(pagamento.externalReference ?? "");
-      const slug = ref.startsWith("mago:") ? ref.slice(5) : "";
+      const compras = loadComprasGuias();
+      // Reembolso de compra feita pelo Checkout: acha pela sessão.
+      const sessaoCheckout = String(pagamento.checkoutSession ?? "");
+      const existente = compras.find((c) => c.pagamentoId === String(pagamento.id ?? ""))
+        ?? (sessaoCheckout ? compras.find((c) => c.pagamentoId === sessaoCheckout) : undefined);
+      const slug = ref.startsWith("mago:") ? ref.slice(5) : (existente?.slug ?? "");
       if (!slug || !(slug in GUIAS_PAGOS)) return json({ ok: true, message: "Pagamento de outro produto, ignorado." });
       const pagamentoId = String(pagamento.id ?? "");
       if (!pagamentoId) return json({ ok: false, message: "Pagamento sem id." }, 400);
-      const compras = loadComprasGuias();
-      const existente = compras.find((c) => c.pagamentoId === pagamentoId);
       if (evento === "PAYMENT_REFUNDED" || evento === "PAYMENT_CHARGEBACK_REQUESTED") {
         if (existente && existente.status !== "revogada") {
           existente.status = "revogada";
@@ -1821,6 +1913,10 @@ const server = Bun.serve({
       }
       if (evento !== "PAYMENT_CONFIRMED" && evento !== "PAYMENT_RECEIVED")
         return json({ ok: true, message: "Evento ignorado." });
+      // Pagamento vindo do Checkout já é registrado no CHECKOUT_PAID;
+      // não duplicar compra nem mandar segundo código.
+      if (sessaoCheckout)
+        return json({ ok: true, message: "Pagamento do checkout, registrado pelo CHECKOUT_PAID." });
       if (existente?.status === "aprovada") return json({ ok: true, message: "Compra já registrada." });
       if (Number(pagamento.value ?? 0) < GUIAS_PAGOS[slug].preco - 0.01)
         return json({ ok: true, message: "Valor abaixo do preço do guia, não liberado." });
@@ -1857,8 +1953,8 @@ const server = Bun.serve({
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
       if (muitasTentativasGuia(ip + ":" + slug))
         return json({ ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }, 429);
-      const compra = compraAprovadaGuia(slug, email);
-      if (!compra || compra.codigoHash !== hashCodigoGuia(codigo))
+      const compra = loadComprasGuias().find((c) => c.slug === slug && c.email === email && c.status === "aprovada" && c.codigoHash === hashCodigoGuia(codigo));
+      if (!compra)
         return json({ ok: false, message: "E-mail ou código não conferem com uma compra aprovada deste guia. Confira o e-mail usado no pagamento e o código recebido." }, 403);
       return json({ ok: true }, 200, {
         "Set-Cookie": cookieGuiaNome(slug) + "=" + encodeURIComponent(assinaAcessoGuia(slug, email)) + "; Path=/; Max-Age=" + 180 * 24 * 60 * 60 + "; HttpOnly; Secure; SameSite=Lax",
@@ -1881,8 +1977,12 @@ const server = Bun.serve({
       const compra = compras.find((c) => c.slug === slug && c.email === email && c.status === "aprovada");
       if (compra) {
         const codigo = novoCodigoGuia();
-        compra.codigoHash = hashCodigoGuia(codigo);
-        compra.atualizadoEm = new Date().toISOString();
+        for (const c of compras) {
+          if (c.slug === slug && c.email === email && c.status === "aprovada") {
+            c.codigoHash = hashCodigoGuia(codigo);
+            c.atualizadoEm = new Date().toISOString();
+          }
+        }
         saveComprasGuias(compras);
         await enviaCodigoGuia(email, compra.nome, slug, codigo);
       }
