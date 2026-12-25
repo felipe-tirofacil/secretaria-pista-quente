@@ -1,0 +1,270 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Diuréticos — MAGO</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;padding:0}
+body{background:#030303;color:#f5efe2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:url('assets/papel-de-parede.webp') center/cover;opacity:.06;pointer-events:none}
+.app{position:relative;max-width:620px;margin:0 auto;min-height:100dvh;background:radial-gradient(circle at 50% -10%,rgba(212,175,55,.18),transparent 45%),linear-gradient(180deg,#0b0a08,#030303 60%)}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 4px}
+header .logo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.8);box-shadow:0 0 0 3px rgba(212,175,55,.10)}
+.brand{flex:1}.name{font-family:Georgia,serif;font-size:20px;letter-spacing:.30em;line-height:1.1}
+.tag{letter-spacing:.20em;text-transform:uppercase;font-size:8.5px;color:#d4af37}
+main{padding:4px 18px 118px}.view{display:none;animation:fade .25s ease}.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{letter-spacing:.24em;text-transform:uppercase;font-size:9.5px;color:#d4af37}
+.capa{margin-top:10px;border:1px solid rgba(212,175,55,.45);border-radius:26px;overflow:hidden;background:#101010;box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.capa img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.capa-txt{padding:20px 22px 24px;text-align:center;background:linear-gradient(180deg,#17130c,#0d0d0d)}
+.capa-txt .logo2{width:88px;height:88px;object-fit:cover;border-radius:50%;margin:-64px auto 8px;display:block;position:relative;filter:drop-shadow(0 10px 20px rgba(0,0,0,.7))}
+h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(36px,9vw,46px);line-height:1.08;margin:8px 0}
+h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(26px,7vw,34px);line-height:1.12;margin:14px 0 8px;text-align:center}
+h2 em,h1 em{color:#f3d27a;font-style:normal}
+.sub{color:#ddd4bf;font-size:15.5px;text-align:center;margin:0 auto 16px;max-width:480px}
+.selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.selos span{border:1px solid rgba(212,175,55,.45);color:#f3d27a;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;background:rgba(212,175,55,.07)}
+.card{background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.32);border-radius:22px;padding:18px;margin:14px 0}
+.card h3{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 8px;display:flex;gap:10px;align-items:center}
+.card h3 img{width:26px;height:26px}.card p,.card li{font-size:15px;color:#e9e1cd}
+.alerta{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.55);border-radius:22px;padding:18px;margin:14px 0;text-align:center;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:18px;padding:15px 16px;font-size:16px;font-weight:800;margin:12px 0;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn img{width:22px;height:22px}
+.btn-compra{background:linear-gradient(180deg,#f3d27a,#d4af37 55%,#b8912a);color:#241a05;border:1px solid #f3d27a;box-shadow:inset 0 1px 0 rgba(255,255,255,.55),0 12px 30px rgba(212,175,55,.22);letter-spacing:.02em}
+.btn-linha{background:rgba(255,255,255,.03);color:#f3d27a;border:1px solid rgba(212,175,55,.45);border-radius:999px}
+.compra-linha{display:grid;grid-template-columns:1fr 54px;gap:10px;align-items:stretch;margin:12px 0}
+.compra-linha .btn{margin:0}
+.btn-whats{display:flex;align-items:center;justify-content:center;border-radius:18px;background:rgba(255,255,255,.03);border:1px solid rgba(212,175,55,.5);text-decoration:none}
+.btn-whats img{width:26px;height:26px}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.capa-pagina{margin-top:12px;border-radius:24px;overflow:hidden;border:1px solid rgba(212,175,55,.4)}
+.capa-pagina img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.ficha{background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.35);border-radius:20px;margin:12px 0;overflow:hidden}
+.ficha summary{cursor:pointer;padding:17px 18px;list-style:none}
+.ficha summary::-webkit-details-marker{display:none}
+.ficha summary span{font-family:Georgia,serif;font-size:21px;display:block}
+.ficha summary small{color:#cfc7b4;font-size:12.5px}
+.ficha[open] summary{border-bottom:1px solid rgba(212,175,55,.25)}
+.ficha-corpo{padding:6px 18px 16px}.ficha-corpo p{font-size:15px;color:#e9e1cd}
+.ficha-corpo b{color:#f3d27a}
+.leitura{background:rgba(212,175,55,.07);border-left:3px solid #d4af37;border-radius:12px;padding:13px 15px}
+table{width:100%;border-collapse:collapse;font-size:13px;table-layout:fixed}td,th{overflow-wrap:break-word}
+th,td{padding:10px 8px;border-bottom:1px solid rgba(212,175,55,.22);text-align:left;vertical-align:top}
+th{color:#f3d27a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+label{display:block;font-size:13px;color:#cfc7b4;margin:13px 0 6px;font-weight:700}
+input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,55,.4);border-radius:14px;color:#f5efe2;padding:13px;font-size:15px;font-family:inherit}
+.hist{font-size:14px;color:#ddd4bf}.hist div{border-bottom:1px solid rgba(212,175,55,.2);padding:10px 0}
+.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(14,14,14,.97);border:1px solid rgba(212,175,55,.45);border-radius:26px;padding:9px;z-index:9}
+.barra button{background:transparent;border:0;color:#ddd4bf;font-weight:700;font-size:11.5px;padding:8px 2px;border-radius:18px;cursor:pointer;font-family:inherit}
+.barra button img{width:25px;height:25px;display:block;margin:0 auto 4px}
+.barra button.ativo{background:rgba(212,175,55,.16);color:#f3d27a;box-shadow:inset 0 0 0 1px rgba(212,175,55,.5)}
+.rodape{text-align:center;color:#a99f83;font-size:12.5px;margin:22px 0 4px}
+</style></head><body><div class="app">
+<header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
+<main>
+
+<section class="view on" data-titulo="Início">
+<div class="capa"><img src="assets/capa-inicio.jpg" alt="Atleta bebendo água em academia escura premium">
+<div class="capa-txt"><img class="logo2" src="assets/logo-mago.png" alt="">
+<div class="kicker">Método MAGO</div><h1><em>Diuréticos</em></h1>
+<p class="sub">Água não é gordura. O que cada diurético faz no rim, o que ele joga fora junto com a urina, por que o shape “seca” e volta, e quais sinais significam emergência. Sem protocolo de secagem e sem promessa de uso seguro.</p>
+<div class="selos"><span>7 fichas completas</span><span>Eletrólitos</span><span>Água x gordura</span><span>Exames</span></div>
+<button class="btn btn-compra" onclick="irPara(1)">Ver as fichas</button>
+</div></div>
+<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Feito por mim. Testado de verdade.</h3>
+<p>Eu sou o Felipe, o MAGO. São mais de 15 anos de fitness, centenas de alunos acompanhados e muita gente que chegou até mim depois de ouvir que era “só tirar a água”, “só um remedinho de pressão” ou “só um chazinho”. Este guia é o meu método de leitura: o que sai do corpo junto com a água, onde o coração e o rim cobram e quais sinais você não pode ignorar. Nada genérico, nada copiado de tabela solta — foi montado manualmente, do jeito que eu explico para os meus alunos.</p></div>
+<div class="alerta"><b>Leia antes de qualquer decisão.</b><br>Diurético não emagrece gordura. Ele faz o rim jogar água e sais minerais fora — e pode derrubar pressão, potássio, sódio e magnésio a ponto de dar câimbra, tontura, desmaio e arritmia. Este guia é educacional e de redução de danos: não é prescrição, não substitui médico e aqui não tem dose, protocolo de secagem, combinação nem manejo para foto, palco ou pesagem.</div>
+<div class="card"><h3><img src="assets/icon-entenda.svg" alt="">Como usar este guia</h3>
+<p>Comece pelas fichas para separar remédio de verdade, suplemento e mito. Depois veja a diferença entre perder água e perder gordura, o rebote, a comparação de risco e a lista de exames. No final, registre sintomas no seu aparelho para levar à consulta. Informação boa não é a que te convence a secar: é a que te deixa decidir com os olhos abertos.</p></div>
+<div class="nav"><span></span><button class="btn btn-linha" onclick="irPara(1)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Fichas">
+<div class="capa-pagina"><img src="assets/capa-fichas.jpg" alt="Copo de água com luz dourada em academia escura"></div>
+<h2>As <em>fichas</em></h2>
+<p class="sub">Toque em cada nome. Benefício procurado em linguagem de fórum e contra lado a lado: como age, tempo de efeito, o que sai na urina, pressão, rim, coração e a minha leitura prática. Benefício descrito não é recomendação de uso.</p>
+<details class="ficha"><summary><span>Furosemida</span><small>Remédio de verdade · diurético de alça, o mais forte da lista</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age.</b> Bloqueia a reabsorção de sódio, potássio e cloro na alça de Henle, um trecho do rim que normalmente segura muito sal e água. Resultado: o rim perde a capacidade de segurar líquido e a urina vem em volume grande. É remédio de doença séria — insuficiência cardíaca, edema importante, pressão difícil — não de espelho.</p>
+<p><b>Benefício procurado, na língua do fórum.</b> “Acordei com a pele colando”, “o abdômen apareceu do nada”, “desci dois quilos na balança em um dia”, “a vascularização saltou”. É o relato clássico de quem tirou água rápido: o shape parece outro em horas. Só que não saiu gordura nenhuma — saiu água de dentro e de fora da célula, e o músculo costuma ficar murcho junto quando passa do ponto.</p>
+<p><b>Tempo de efeito e tempo no corpo.</b> Por boca, começa em torno de 30 a 60 minutos e o efeito principal dura cerca de 6 a 8 horas. A meia-vida no sangue é curta, em torno de 2 horas em rim saudável, mas pressão e eletrólitos podem continuar alterados depois que a vontade de urinar passa.</p>
+<p><b>O que sai na urina.</b> Água, sódio, potássio, cloro, cálcio e magnésio. É a ficha que mais derruba potássio e magnésio da lista — e potássio baixo com magnésio baixo é combinação clássica para câimbra, fraqueza e arritmia.</p>
+<p><b>Pressão, rim e coração.</b> Pressão pode cair rápido, principalmente ao levantar. Volume de sangue menor força o rim e pode virar lesão renal aguda. No coração, o perigo é elétrico: potássio e magnésio baixos mudam o ritmo. Também pode subir ácido úrico e glicose e, em exposição alta ou misturada com certos antibióticos, mexer na audição.</p>
+<p><b>Sinais precoces.</b> Sede intensa, boca seca, urina demais, tontura ao levantar, câimbra, fraqueza, dor de cabeça, coração acelerado ou “falhando”.</p>
+<p><b>Emergência.</b> Desmaio, palpitação, falta de ar, confusão, vômito que não para, fraqueza importante ou parar de urinar: pronto-socorro, não treino, não sauna, não “esperar passar”.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Furosemida é onde a brincadeira de “tirar a água” vira risco de verdade. Eu já vi gente comemorar o abdômen marcado com a pressão no chão e a câimbra travando a perna. Shape seco com coração descompassado não é shape: é sorte. Se alguém te ofereceu isso como atalho estético, desconfie da pessoa.</p>
+</div></details>
+<details class="ficha"><summary><span>Hidroclorotiazida</span><small>Remédio de verdade · tiazídico, clássico de pressão alta</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age.</b> Bloqueia a reabsorção de sódio e cloro no túbulo distal do rim. É diurese moderada, mais “de fundo” que a furosemida, e por isso muita gente subestima: parece fraquinho porque não faz urinar igual, mas mexe em eletrólito por muito mais tempo.</p>
+<p><b>Benefício procurado, na língua do fórum.</b> “Tirei a retenção sem ficar murcho”, “a cara desinchou”, “a pele afinou e o treino rendeu normal”. É o relato de quem queria secar sem o tranco da furosemida. O problema é que o efeito visual menor vem com conta silenciosa: o exame piora antes de o espelho avisar.</p>
+<p><b>Tempo de efeito e tempo no corpo.</b> Começa em torno de 2 horas, dura de 6 a 12 horas ou mais, com meia-vida de 6 a 15 horas. Ou seja: quando a pessoa acha que “já passou”, o rim ainda está perdendo sal.</p>
+<p><b>O que sai na urina.</b> Água, sódio, potássio, magnésio e cloro. Diferente da furosemida, ela segura cálcio no corpo — cálcio alto também é problema. Sódio baixo é um risco bem conhecido dela, principalmente em mulher mais velha e em quem come pouco sal.</p>
+<p><b>Pressão, rim e coração.</b> Pressão cai de forma mais lenta, mas cai — tontura e queda aparecem. Potássio e magnésio baixos mexem no ritmo do coração. Pode subir ácido úrico e disparar gota, piorar glicose e colesterol, deixar a pele sensível ao sol e, raramente, causar reação grave em quem tem alergia a sulfa.</p>
+<p><b>Sinais precoces.</b> Fraqueza, câimbra, tontura, sede, náusea, dor em articulação (gota), pele queimando fácil no sol, confusão leve em sódio baixo.</p>
+<p><b>Emergência.</b> Desmaio, palpitação, confusão, vômito persistente, fraqueza importante ou falta de ar pedem pronto-socorro.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Hidroclorotiazida é o “remedinho da pressão da mãe” que o pessoal trata como água com açúcar. Não é. Ela seca menos e cobra por mais tempo, e é justamente por parecer leve que a pessoa repete sem exame nenhum. Leve no espelho não significa leve no sangue.</p>
+</div></details>
+<details class="ficha"><summary><span>Espironolactona</span><small>Remédio de verdade · poupador de potássio e antiandrogênico</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age.</b> Bloqueia a aldosterona, hormônio que manda o rim segurar sódio e água e jogar potássio fora. Com ela bloqueada, sai sódio e água e o potássio fica. Também bloqueia receptor de androgênio, por isso aparece em acne e queda de cabelo feminina com prescrição médica — e por isso mexe em ciclo e libido.</p>
+<p><b>Benefício procurado, na língua do fórum.</b> “Desinchei sem câimbra”, “a retenção do ciclo melhorou”, “a pele limpou junto”. É o relato de quem ouviu que ela “não derruba potássio” e achou que era a opção esperta. Esperta ela não é: ela troca o risco de lugar, do potássio baixo para o potássio alto.</p>
+<p><b>Tempo de efeito e tempo no corpo.</b> É lenta: começa em dias e o efeito completo leva de 2 a 3 dias ou mais. Os metabólitos ativos ficam muito tempo no corpo, com meia-vida que pode passar de 16 horas. Nada nela é “tomei e sequei hoje” — quem sente efeito em horas está sentindo outra coisa.</p>
+<p><b>O que sai e o que fica.</b> Sai sódio e água em quantidade modesta. Fica potássio — e potássio alto também para coração. Misturar com suplemento de potássio, sal light (que é cloreto de potássio), remédio de pressão de certas classes ou outro poupador de potássio é receita para hipercalemia.</p>
+<p><b>Pressão, rim e coração.</b> Pressão pode cair, rim pode piorar, principalmente com desidratação ou anti-inflamatório junto. No coração, potássio alto é silencioso até virar arritmia grave. Também pode dar dor ou aumento de mama, irregularidade menstrual, mudança de libido e, em homem, ginecomastia. Gravidez exige conversa médica, pelo efeito antiandrogênico.</p>
+<p><b>Sinais precoces.</b> Fraqueza, cansaço estranho, tontura, mama dolorida, ciclo bagunçando, coração lento ou irregular. O traiçoeiro: potássio alto pode não dar sinal nenhum até dar o pior.</p>
+<p><b>Emergência.</b> Palpitação, desmaio, fraqueza importante, falta de ar ou confusão: pronto-socorro. Potássio alto não se resolve em casa com achismo.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Espironolactona é a que mais engana o pessoal “estudado” de fórum, porque o discurso vem bonito: poupador de potássio, antiandrogênico, ajuda na pele. Na prática, é remédio de coração e pressão com efeito hormonal, lento e acumulativo. Quem usa para retenção estética está mexendo em três sistemas para ganhar foto.</p>
+</div></details>
+<details class="ficha"><summary><span>Acetazolamida</span><small>Remédio de verdade · inibidor da anidrase carbônica, citado em fórum</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age.</b> Bloqueia a anidrase carbônica no rim, fazendo sair bicarbonato, sódio, potássio e água, e deixando o sangue mais ácido. O uso médico clássico é glaucoma, mal de altitude e algumas situações neurológicas — não tem nada a ver com shape, e é justamente por isso que ela aparece em fórum como “segredo”.</p>
+<p><b>Benefício procurado, na língua do fórum.</b> “Seca diferente”, “tira a água de onde os outros não tiram”, “é o que os gringos usam”. Quase sempre é relato copiado, sem exame e sem noção do que ela faz com o equilíbrio ácido do corpo. Segredo de fórum costuma ser só risco com nome difícil.</p>
+<p><b>Tempo de efeito e tempo no corpo.</b> Por boca, começa em torno de 1 a 1,5 hora e dura cerca de 8 a 12 horas. A alteração de bicarbonato e de potássio pode durar além da diurese percebida.</p>
+<p><b>O que sai na urina.</b> Bicarbonato, sódio, potássio e água. O sangue fica mais ácido (acidose metabólica), o potássio cai e a urina alcalina favorece pedra no rim.</p>
+<p><b>Pressão, rim e coração.</b> Tontura, formigamento em mãos e pés, gosto metálico, náusea, cansaço e respiração mais rápida para compensar a acidez. Rim sofre com pedra e com desidratação; coração sofre com potássio baixo. Quem tem alergia a sulfa precisa de cuidado redobrado.</p>
+<p><b>Sinais precoces.</b> Formigamento, gosto estranho na boca, cansaço fora do normal, náusea, urina demais, dor nas costas ou ardência ao urinar.</p>
+<p><b>Emergência.</b> Confusão, respiração difícil, vômito persistente, desmaio, palpitação ou dor forte nas costas com sangue na urina: pronto-socorro.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Acetazolamida para estética, para mim, é o retrato do fórum: nome complicado, relato estrangeiro e zero acompanhamento. Você não está “secando melhor”, está acidificando o sangue e derrubando potássio por um efeito visual que a água e o sódio da dieta já explicam. Não vale o mistério.</p>
+</div></details>
+<details class="ficha"><summary><span>Cafeína e termogênicos</span><small>Suplemento e balcão · efeito diurético leve e com tolerância</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age.</b> Cafeína bloqueia receptores de adenosina, aumenta um pouco a filtração do rim e reduz a reabsorção de sódio. Dá vontade de urinar e tira um pouco de água, mas o efeito é pequeno e o corpo cria tolerância rápido em quem consome todo dia. Termogênico costuma somar cafeína com outras substâncias estimulantes, e aí o problema deixa de ser a urina.</p>
+<p><b>Benefício procurado, na língua do fórum.</b> “Pré-treino me deixa seco e ligado”, “suo igual cavalo e o shape aparece”, “tira a retenção da cara”. Boa parte disso é estímulo, suor e treino rendendo mais — não é gordura derretendo. Quem toma todo dia e acha que está diuresando forte está, na maioria das vezes, só acostumado.</p>
+<p><b>Tempo de efeito e tempo no corpo.</b> Cafeína age em 30 a 60 minutos, com meia-vida média de 3 a 7 horas, muito variável entre pessoas. O efeito de urinar é curto; o de atrapalhar o sono dura bem mais, e sono ruim no dia seguinte vira fome, retenção e treino fraco.</p>
+<p><b>O que sai na urina.</b> Um pouco mais de água e sódio. Não derruba potássio como remédio diurético, mas somada a treino pesado, sauna, pouco líquido e outro diurético, ajuda a montar o cenário de desidratação.</p>
+<p><b>Pressão, rim e coração.</b> Pressão e frequência sobem, ansiedade e tremor aparecem, refluxo piora. Em quem tem arritmia, pressão alta ou usa estimulante junto, o risco é cardíaco. Rim sofre quando a pessoa troca água por cafeína o dia inteiro.</p>
+<p><b>Sinais precoces.</b> Coração acelerado em repouso, tremor, ansiedade, insônia, dor de cabeça, estômago queimando.</p>
+<p><b>Emergência.</b> Dor no peito, palpitação que não passa, falta de ar, desmaio ou confusão pedem pronto-socorro, principalmente se houve mistura com outras substâncias.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Cafeína eu respeito como ferramenta de treino, não como diurético. O erro é o aluno empilhar pré-treino, termogênico, café e energético achando que está “secando”, quando está só acelerando o coração e destruindo o sono. Shape se constrói dormindo também.</p>
+</div></details>
+<details class="ficha"><summary><span>Chás e blends “naturais”</span><small>Balcão e suplemento · hibisco, cavalinha, dente-de-leão, chá verde</small></summary>
+<div class="ficha-corpo">
+<p><b>Como agem.</b> Plantas como hibisco, cavalinha, dente-de-leão e chá verde têm compostos com efeito diurético leve em estudo e em uso tradicional, e o próprio volume de líquido do chá já faz urinar mais. Blend de cápsula mistura várias plantas, às vezes com cafeína, e o rótulo nem sempre conta a história inteira. “Natural” descreve a origem, não a segurança.</p>
+<p><b>Benefício procurado, na língua do fórum.</b> “Chá de hibisco desincha a barriga”, “cavalinha tira a retenção da perna”, “blend seca sem remédio”. O relato costuma misturar três coisas: mais líquido entrando, menos refrigerante e álcool, e a dieta apertando junto. O chá leva o crédito do conjunto inteiro.</p>
+<p><b>Tempo de efeito e tempo no corpo.</b> Efeito leve em poucas horas, muito variável conforme planta, preparo e pessoa. Não existe meia-vida única para blend: cada ingrediente tem a sua, e produto sem padronização muda de lote para lote.</p>
+<p><b>O que sai na urina.</b> Água e um pouco de sódio e potássio, em geral bem menos que remédio diurético. O risco maior não é a planta isolada: é contaminação, mistura escondida com substância forte e interação com remédio de pressão, diabetes ou anticoagulante.</p>
+<p><b>Pressão, rim e coração.</b> Hibisco pode baixar pressão em algumas pessoas; cavalinha em uso prolongado já foi associada a perda de tiamina; dente-de-leão pode interagir com remédios e dar alergia em quem reage a plantas da mesma família. Rim e fígado pagam quando o “natural” vem batizado.</p>
+<p><b>Sinais precoces.</b> Tontura, pressão caindo, náusea, coceira, urina demais, cansaço estranho. Sinal novo depois de começar blend merece atenção, não teimosia.</p>
+<p><b>Emergência.</b> Desmaio, palpitação, falta de ar, inchaço de lábio ou língua, confusão ou vômito persistente: pronto-socorro.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Chá eu não demonizo: hidratar, trocar refrigerante e criar ritual ajuda muita gente. O que eu não aceito é cápsula “seca barriga” vendida como se fosse planta inocente. Se seca igual remédio, desconfie que tem remédio dentro. Rótulo bonito não é exame.</p>
+</div></details>
+<details class="ficha"><summary><span>Mitos de fórum</span><small>Mito · água com limão, sauna, cinta, “seca barriga” e potássio solto</small></summary>
+<div class="ficha-corpo">
+<p><b>Água com limão em jejum.</b> Hidrata e pode ajudar a pessoa a começar o dia bebendo água. Não derrete gordura, não “alcaliniza” o corpo de forma mágica e não substitui déficit calórico. Quem emagreceu com limão emagreceu pelo conjunto.</p>
+<p><b>Sauna e roupa de suar.</b> Tiram água pelo suor e a balança cai na hora. É desidratação, não emagrecimento — e somada a diurético, treino e pouco líquido, é um dos caminhos mais rápidos para pressão cair e eletrólito desandar.</p>
+<p><b>Cinta e faixa abdominal.</b> Apertam, fazem suar local e mudam a foto. Não queimam gordura localizada e podem atrapalhar respiração e treino. Barriga que some com cinta volta quando a cinta sai.</p>
+<p><b>Potássio solto para “compensar”.</b> Esse é o mito perigoso: potássio em suplemento ou sal light, sem exame, pode virar potássio alto, principalmente junto com espironolactona, remédio de pressão de certas classes ou rim já sofrendo. Eletrólito não se corrige no achismo.</p>
+<p><b>“Retenção” que é gordura.</b> Muita gente chama de retenção o que é gordura subcutânea mesmo. Diurético não resolve gordura: ele só deixa a pessoa desidratada por cima do mesmo percentual. Se a pele não cola depois de semanas de dieta, o problema raramente é água.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Fórum adora atalho com nome bonito. A minha leitura é simples: suor não é gordura, cinta não é dieta, limão não é remédio e potássio não é tempero. Quem entende isso para de gastar dinheiro e saúde com truque.</p>
+</div></details>
+<div class="alerta">Tempo de efeito é média de bula e literatura, não relógio do seu corpo. Rim, pressão, idade, outros remédios e estado de hidratação mudam tudo. Nenhuma ficha aqui é recomendação de uso.</div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(2)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Corpo">
+<div class="capa-pagina"><img src="assets/capa-corpo.jpg" alt="Pernas definidas em elevação de panturrilha"></div>
+<h2>Água, gordura e <em>rebote</em></h2>
+<p class="sub">Comparação honesta, sem ranking de seguro. Diurético muda água e sal. Gordura muda com tempo, dieta, treino e sono.</p>
+<div class="card"><h3><img src="assets/icon-entenda.svg" alt="">Perder água não é perder gordura</h3>
+<p>Um litro de água pesa um quilo na balança. Quando o diurético faz urinar esse litro, a balança comemora e o espelho até ajuda, porque a pele cola mais no músculo. Mas a gordura continua exatamente onde estava. O corpo percebe a perda, segura sódio e água com mais força depois, e o peso volta — às vezes acima do ponto de partida, com inchaço maior. Isso é o rebote: não é falta de vergonha, é fisiologia defendendo volume de sangue.</p>
+<p>Músculo também é feito de água. Secar demais murcha o músculo junto, derruba força, piora o pump e deixa o shape plano. O “seco” bonito de foto é equilíbrio fino; o seco de diurético sem critério costuma ser só desidratação com boa iluminação.</p></div>
+<div class="card"><h3><img src="assets/icon-cuidados.svg" alt="">Comparação de risco</h3>
+<table><tr><th>Nome</th><th>Força de diurese</th><th>Potássio</th><th>Ponto crítico</th></tr>
+<tr><td>Furosemida</td><td>Muito forte e rápida</td><td>Derruba, junto com magnésio</td><td>Pressão, rim e arritmia</td></tr>
+<tr><td>Hidroclorotiazida</td><td>Moderada e longa</td><td>Derruba; sódio também</td><td>Conta silenciosa no exame</td></tr>
+<tr><td>Espironolactona</td><td>Leve e lenta</td><td>Segura — risco de subir</td><td>Potássio alto e efeito hormonal</td></tr>
+<tr><td>Acetazolamida</td><td>Moderada</td><td>Derruba</td><td>Sangue ácido e pedra no rim</td></tr>
+<tr><td>Cafeína e termogênicos</td><td>Leve, com tolerância</td><td>Pouco efeito direto</td><td>Coração, pressão e sono</td></tr>
+<tr><td>Chás e blends</td><td>Leve e variável</td><td>Variável</td><td>Contaminação e interação</td></tr></table>
+<p>Não existe o “seguro para secar”. Existe risco rápido, risco silencioso e risco disfarçado de natural.</p></div>
+<div class="card"><h3><img src="assets/icon-check.svg" alt="">Sinais de alerta</h3>
+<p><b>Observar e registrar:</b> sede intensa, boca seca, urina demais, câimbra, fraqueza, dor de cabeça, tontura ao levantar, coração acelerado em repouso.</p>
+<p><b>Parar de ignorar e procurar médico:</b> tontura repetida, palpitação, fraqueza que não passa, inchaço que volta maior, pressão muito abaixo do seu normal, urina diminuindo depois de urinar demais.</p>
+<p><b>Emergência agora:</b> desmaio, palpitação, falta de ar, dor no peito, confusão, vômito persistente, fraqueza importante ou parar de urinar. Isso é pronto-socorro, não é treino.</p></div>
+<div class="card"><h3><img src="assets/icon-musculo.svg" alt="">Combinações que aumentam o risco</h3>
+<p>Diurético com treino pesado, sauna, pouco líquido, álcool, anti-inflamatório ou outro diurético soma perdas e derruba pressão e eletrólitos ao mesmo tempo. Anti-inflamatório ainda reduz a proteção do rim. Álcool desidrata e bagunça julgamento. Estimulante acelera o coração justamente quando potássio e magnésio estão baixos. É assim que “só tirei a água” vira ambulância.</p></div>
+<div class="card"><h3><img src="assets/icon-rotina.svg" alt="">Eletrólitos, sem mistério</h3>
+<p><b>Sódio</b> segura água e pressão; baixo demais dá náusea, confusão e queda. <b>Potássio</b> comanda o ritmo do coração; baixo ou alto, os dois dão arritmia. <b>Magnésio</b> baixo piora câimbra e torna o potássio difícil de corrigir. <b>Cálcio</b> sobe com tiazídico e cai com furosemida. Por isso exame não é burocracia: é o mapa do que a urina levou embora.</p></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(1)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(3)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Exames">
+<div class="capa-pagina"><img src="assets/capa-exames.jpg" alt="Leitura de rótulo e exames"></div>
+<h2>Exames para levar <em>ao médico</em></h2>
+<p class="sub">Lista para conversar na consulta, não para você se diagnosticar sozinho. Quem pede, interpreta e decide conduta é o médico.</p>
+<div class="card"><h3><img src="assets/icon-lista.svg" alt="">Base do acompanhamento</h3>
+<ul><li>Pressão arterial medida corretamente, deitado e em pé quando o médico julgar útil</li>
+<li>Eletrólitos: sódio, potássio, magnésio, cálcio e fósforo</li>
+<li>Bicarbonato ou gasometria quando houver suspeita de alteração ácida</li>
+<li>Rins: creatinina, ureia, taxa de filtração estimada e exame de urina</li>
+<li>Glicose, hemoglobina glicada e ácido úrico</li>
+<li>Hemograma, com hematócrito como pista de desidratação</li></ul></div>
+<div class="card"><h3><img src="assets/icon-musculo.svg" alt="">Coração e contexto</h3>
+<ul><li>Eletrocardiograma se houver palpitação, desmaio ou potássio alterado</li>
+<li>Perfil lipídico e fígado quando o médico julgar útil no conjunto</li>
+<li>Lista completa do que você usa: remédio, suplemento, chá, blend, pré-treino e álcool</li>
+<li>Registro de peso, sede, urina, câimbra, tontura e pressão dos últimos dias</li></ul></div>
+<div class="alerta">Exame normal em um dia não significa uso seguro no outro. Eletrólito muda em horas quando entra treino, sauna, álcool, doença ou outro remédio na história.</div>
+<div class="card"><h3><img src="assets/icon-check.svg" alt="">Perguntas para a consulta</h3>
+<p>“Doutor, eu fui exposto a diurético e quero acompanhamento honesto. Meus eletrólitos, meu rim e minha pressão estão bem? Preciso de eletrocardiograma? O que eu uso junto aumenta o risco? Quais sinais me fazem ir ao pronto-socorro sem esperar?”</p></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(2)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(4)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Meu registro">
+<div class="capa-pagina"><img src="assets/capa-registro.jpg" alt="Registro de medidas e sintomas"></div>
+<h2>Meu <em>registro</em></h2>
+<p class="sub">Registre sinais e evolução para levar ao médico. Fica salvo neste aparelho, sem enviar para ninguém.</p>
+<div class="card"><h3><img src="assets/icon-rotina.svg" alt="">Registrar hoje</h3>
+<label>Data</label><input id="rData" type="text" placeholder="Ex.: 25/12/2026">
+<label>Peso, se pesou</label><input id="rPeso" type="text" placeholder="Ex.: 72,4 kg">
+<label>Sede e urina</label><select id="rUrina"><option>Normais</option><option>Sede intensa</option><option>Urinando demais</option><option>Urinando pouco</option><option>Sede e urina demais</option></select>
+<label>Câimbra e fraqueza</label><select id="rCaibra"><option>Sem câimbra</option><option>Câimbra leve</option><option>Câimbra forte</option><option>Fraqueza importante</option></select>
+<label>Tontura e coração</label><select id="rCoracao"><option>Sem sintomas</option><option>Tontura ao levantar</option><option>Coração acelerado</option><option>Palpitação</option><option>Desmaio ou quase desmaio</option></select>
+<label>Pressão, se mediu corretamente</label><input id="rPressao" type="text" placeholder="Ex.: 120x80">
+<label>Observações</label><textarea id="rObs" rows="3" placeholder="O que você percebeu hoje"></textarea>
+<button class="btn btn-compra" onclick="salvarRegistro()"><img src="assets/icon-salvar.svg" alt="">Salvar registro</button>
+<p id="rMsg" style="text-align:center;color:#f3d27a"></p></div>
+<div class="card"><h3><img src="assets/icon-lista.svg" alt="">Histórico neste aparelho</h3><div class="hist" id="rHist">Nenhum registro ainda.</div>
+<button class="btn btn-linha" onclick="copiarRegistro()"><img src="assets/icon-copiar.svg" alt="">Copiar meu registro</button>
+<a class="btn btn-linha" id="rWhats" href="#" target="_blank" rel="noopener"><img src="assets/icon-whatsapp.svg" alt="">Enviar para o meu WhatsApp</a></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(3)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(5)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Final">
+<div class="capa-pagina"><img src="assets/capa-final.jpg" alt="Atleta forte e confiante em academia escura"></div>
+<h2>Seco de verdade é <em>constância</em></h2>
+<p class="sub">Você não está comprando promessa de corpo rápido. Está comprando leitura, critério e o meu olhar de mais de 15 anos para não trocar pressão, rim e coração por um quilo de água.</p>
+<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">O que fica com você</h3>
+<p>As 7 fichas, a diferença entre água e gordura, o rebote explicado, a comparação de risco, os sinais de emergência, a lista de exames e o registro salvo no seu aparelho. Método testado por mim, validado por centenas de alunos e montado manualmente — nada genérico.</p></div>
+<div class="alerta">Este guia não substitui médico, não é prescrição e não promete uso seguro. Diurético não emagrece gordura. Se houver desmaio, palpitação, falta de ar, confusão, vômito persistente ou fraqueza importante, o próximo passo é pronto-socorro.</div>
+<div class="compra-linha"><button class="btn btn-compra" onclick="comprar()">Comprar agora</button><a class="btn-whats" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20MAGO.%20Tenho%20uma%20d%C3%BAvida%20sobre%20o%20guia%20Diur%C3%A9ticos." target="_blank" rel="noopener" aria-label="Falar no WhatsApp"><img src="assets/icon-whatsapp.svg" alt="WhatsApp"></a></div>
+<p id="compraMsg" style="text-align:center;color:#f3d27a"></p>
+<div class="rodape">Diuréticos · Método MAGO · @felipecruzoficial</div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Voltar ao início</button></div>
+</section>
+</main>
+<nav class="barra">
+<button class="ativo" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Início</button>
+<button onclick="irPara(1)"><img src="assets/icon-biblioteca.svg" alt="">Fichas</button>
+<button onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt="">Corpo</button>
+<button onclick="irPara(3)"><img src="assets/icon-lista.svg" alt="">Exames</button>
+<button onclick="irPara(4)"><img src="assets/icon-rotina.svg" alt="">Registro</button>
+</nav></div>
+<script>
+var views=document.querySelectorAll('.view'),tabs=document.querySelectorAll('.barra button');
+function irPara(i){views.forEach(function(v,j){v.classList.toggle('on',j===i)});tabs.forEach(function(t,j){if(tabs[j])t.classList.toggle('ativo',j===i)});window.scrollTo(0,0)}
+function comprar(){document.getElementById('compraMsg').textContent='Pagamento em preparação nesta prévia. Nada foi cobrado.'}
+var CHAVE='mago-diureticos-registro';
+function ler(){try{return JSON.parse(localStorage.getItem(CHAVE)||'[]')}catch(e){return[]}}
+function esc(s){return String(s||'').replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function textoRegistro(){var r=ler();if(!r.length)return '💧 *Meu registro — Diuréticos MAGO*\n\nNenhum registro ainda.';
+var t='💧 *Meu registro — Diuréticos MAGO*\n';r.forEach(function(x){t+='\n📅 *'+x.data+'*'+(x.peso?'\n⚖️ Peso: '+x.peso:'')+'\n🚰 Sede e urina: '+x.urina+'\n🦵 Câimbra e fraqueza: '+x.caibra+'\n❤️ Tontura e coração: '+x.coracao+(x.pressao?'\n🩺 Pressão: '+x.pressao:'')+(x.obs?'\n📝 '+x.obs:'')+'\n'});return t+'\n— Método MAGO'}
+function mostrar(){var r=ler(),h=document.getElementById('rHist');
+h.innerHTML=r.length?r.map(function(x){return '<div><b>'+esc(x.data)+'</b>'+(x.peso?' · Peso: '+esc(x.peso):'')+' · Sede/urina: '+esc(x.urina)+' · Câimbra: '+esc(x.caibra)+' · Tontura/coração: '+esc(x.coracao)+(x.pressao?' · Pressão: '+esc(x.pressao):'')+(x.obs?'<br>'+esc(x.obs):'')+'</div>'}).join(''):'Nenhum registro ainda.';
+document.getElementById('rWhats').href='https://wa.me/?text='+encodeURIComponent(textoRegistro())}
+function salvarRegistro(){var d=document.getElementById('rData').value.trim()||new Date().toLocaleDateString('pt-BR');
+var r=ler();r.unshift({data:d,peso:document.getElementById('rPeso').value.trim(),urina:document.getElementById('rUrina').value,caibra:document.getElementById('rCaibra').value,coracao:document.getElementById('rCoracao').value,pressao:document.getElementById('rPressao').value.trim(),obs:document.getElementById('rObs').value.trim()});
+try{localStorage.setItem(CHAVE,JSON.stringify(r));document.getElementById('rMsg').textContent='Registro salvo neste aparelho.'}catch(e){document.getElementById('rMsg').textContent='Este navegador bloqueou o salvamento. Copie o registro abaixo.'}
+mostrar()}
+function copiarRegistro(){var t=textoRegistro();
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){document.getElementById('rMsg').textContent='Registro copiado. Agora é só colar onde quiser.'},function(){prompt('Copie seu registro:',t)})}else{prompt('Copie seu registro:',t)}}
+mostrar();
+</script></body></html>
