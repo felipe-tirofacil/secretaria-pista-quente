@@ -80,18 +80,25 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 .crono-etapas{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
 .crono-etapas button{border:1px solid rgba(216,185,106,.4);background:rgba(216,185,106,.08);color:#f0d98c;border-radius:999px;padding:11px 14px;font-weight:700;font-size:13.5px;cursor:pointer;min-height:44px;-webkit-tap-highlight-color:transparent}
 .crono-etapas button:active{background:rgba(216,185,106,.25)}
-.crono-painel{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;width:min(620px,calc(100% - 24px));z-index:20;background:linear-gradient(180deg,#1c170e,#0c0b09);border:1px solid #c79a2e;border-radius:26px;padding:16px 18px 18px;box-shadow:0 30px 70px rgba(0,0,0,.75);display:none}
+/* cronometro-flutuante-receitas-20261225: mesmo padrao da pagina dos alunos */
+.crono-wrap{position:fixed;right:16px;z-index:80;bottom:calc(104px + env(safe-area-inset-bottom,0px));display:none;flex-direction:column;align-items:flex-end;gap:12px}
+.crono-wrap.ativo{display:flex}
+.crono-fab{position:relative;overflow:hidden;border:1px solid #c79a2e;border-radius:999px;min-height:64px;padding:8px 20px 8px 16px;background:linear-gradient(180deg,#241b0c,#0c0b09);color:#f7f1e0;display:flex;align-items:center;gap:11px;text-align:left;cursor:pointer;box-shadow:0 12px 30px rgba(201,151,47,.35),0 2px 8px rgba(0,0,0,.5);-webkit-tap-highlight-color:transparent}
+.crono-fab img{width:27px;height:27px;flex:none}
+.crono-fab-text{display:flex;flex-direction:column;line-height:1.1}
+.crono-fab-text small{font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#cbbd93}
+.crono-fab-text strong{font-size:1.35rem;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:.01em;color:#f3d27a}
+.crono-fab-bar{position:absolute;left:0;bottom:0;height:5px;background:linear-gradient(90deg,#f6dd8a,#c79a2e);width:var(--p,100%);transition:width .25s linear}
+.crono-fab.rodando{background:linear-gradient(180deg,#33260f,#141008)}
+.crono-fab.acabou{animation:cronoFabPulsa 1s ease-in-out 6;border-color:#f3d27a}
+@keyframes cronoFabPulsa{0%,100%{transform:scale(1)}50%{transform:scale(1.06)}}
+.crono-painel{width:min(360px,calc(100vw - 32px));max-height:calc(100dvh - 220px);overflow-y:auto;background:linear-gradient(180deg,#1c170e,#0c0b09);border:1px solid #c79a2e;border-radius:26px;padding:16px 18px 18px;box-shadow:0 30px 70px rgba(0,0,0,.75);display:none;animation:cronoPainelEntra .22s ease-out}
+@keyframes cronoPainelEntra{from{opacity:0;transform:translateY(10px) scale(.98)}to{opacity:1;transform:none}}
 .crono-painel.aberto{display:block}
-.crono-painel.minimizado{padding:10px 14px}
-.crono-painel.minimizado .crono-corpo{display:none}
-.crono-painel.minimizado .crono-nome span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.crono-painel.minimizado .crono-nome small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .crono-topo{display:flex;align-items:center;gap:10px}
 .crono-topo img{width:26px;height:26px;flex:0 0 auto}
 .crono-nome{flex:1;min-width:0;font-weight:700;color:#f7f1e0;font-size:15px;line-height:1.35}
 .crono-nome small{display:block;color:#cbbd93;font-weight:500;font-size:12.5px}
-.crono-mini-tempo{font-size:22px;font-weight:800;color:#f3d27a;font-variant-numeric:tabular-nums;display:none}
-.crono-painel.minimizado .crono-mini-tempo{display:block}
 .crono-fechar{background:transparent;border:1px solid rgba(216,185,106,.4);color:#f0d98c;border-radius:999px;min-width:44px;min-height:44px;font-size:18px;cursor:pointer;flex:0 0 auto}
 .crono-display{text-align:center;font-size:64px;font-weight:800;letter-spacing:.02em;color:#f7f1e0;font-variant-numeric:tabular-nums;line-height:1.1;margin:6px 0 2px}
 .crono-display.acabou{color:#f3d27a;animation:cronoPisca .7s ease-in-out infinite alternate}
@@ -541,7 +548,7 @@ pintarFavs();
 <script>
 /* cronometro-receitas-20261225 */
 (function(){
-var painel=null,display=null,statusEl=null,progEl=null,nomeEl=null,etapaEl=null,miniEl=null,btnPrincipal=null,inputMin=null,inputSeg=null,definirEl=null;
+var painel=null,wrap=null,fab=null,fabLabel=null,fabTime=null,fabBar=null,display=null,statusEl=null,progEl=null,nomeEl=null,etapaEl=null,miniEl=null,btnPrincipal=null,inputMin=null,inputSeg=null,definirEl=null;
 var totalSeg=0,restanteSeg=0,fimEm=0,rodando=false,acabou=false,intervalo=null,audioCtx=null,somTimer=null,somParadas=0,wakeLock=null,nomeAtual='',etapaAtual='';
 var alarmeEl=null,alarmePararTimer=null,vibraTimer=null,querSom=false,somTocando=false,btnTestarSom=null,somStatusEl=null,ultimoVezes=0;
 function fmt(s){s=Math.max(0,Math.ceil(s));var h=Math.floor(s/3600),m=Math.floor((s%3600)/60),ss=s%60;
@@ -550,11 +557,11 @@ return h>0?h+':'+p(m)+':'+p(ss):p(m)+':'+p(ss);}
 function fmtCurto(s){if(s>=3600){var h=s/3600;return (h%1===0?h:h.toFixed(1).replace('.',','))+' h';}
 if(s>=60)return Math.round(s/60)+' min';return s+' s';}
 function montar(){
+wrap=document.createElement('div');wrap.className='crono-wrap';wrap.id='cronoWrap';
 painel=document.createElement('div');painel.className='crono-painel';painel.id='cronoPainel';
 painel.setAttribute('role','timer');painel.setAttribute('aria-label','Cronômetro da receita');
 painel.innerHTML='<div class="crono-topo"><img src="assets/icon-cronometro.svg" alt="">'
 +'<div class="crono-nome"><span id="cronoNome">Cronômetro</span><small id="cronoEtapa"></small></div>'
-+'<div class="crono-mini-tempo" id="cronoMini">00:00</div>'
 +'<button type="button" class="crono-fechar" id="cronoMinimizar" aria-label="Minimizar cronômetro">–</button>'
 +'<button type="button" class="crono-fechar" id="cronoFechar" aria-label="Fechar cronômetro">×</button></div>'
 +'<div class="crono-corpo"><div class="crono-display" id="cronoDisplay">00:00</div>'
@@ -564,19 +571,24 @@ painel.innerHTML='<div class="crono-topo"><img src="assets/icon-cronometro.svg" 
 +'<div class="crono-definir" id="cronoDefinir"><label>Min <input type="number" id="cronoMin" min="0" max="999" inputmode="numeric"></label><label>Seg <input type="number" id="cronoSeg" min="0" max="59" inputmode="numeric"></label><button type="button" id="cronoDefinirBtn">Definir tempo</button></div>'
 +'<div class="crono-acoes"><button type="button" class="btn ouro" id="cronoPrincipal">Iniciar</button><button type="button" class="btn linha" id="cronoZerar">Zerar</button></div>'
 +'<button type="button" class="crono-som" id="cronoTestarSom">Testar o som do alarme</button><p class="crono-som-status" id="cronoSomStatus"></p></div>';
-document.body.appendChild(painel);
+fab=document.createElement('button');fab.type='button';fab.className='crono-fab';fab.id='cronoFab';
+fab.setAttribute('aria-expanded','false');fab.setAttribute('aria-controls','cronoPainel');
+fab.setAttribute('aria-label','Abrir o cronômetro da receita');
+fab.innerHTML='<img src="assets/icon-cronometro.svg" alt=""><span class="crono-fab-text"><small id="cronoFabLabel">Cronômetro</small><strong id="cronoFabTime">00:00</strong></span><span class="crono-fab-bar" id="cronoFabBar"></span>';
+wrap.appendChild(painel);wrap.appendChild(fab);document.body.appendChild(wrap);
 display=document.getElementById('cronoDisplay');statusEl=document.getElementById('cronoStatus');
 progEl=document.getElementById('cronoProg');nomeEl=document.getElementById('cronoNome');
-etapaEl=document.getElementById('cronoEtapa');miniEl=document.getElementById('cronoMini');
+etapaEl=document.getElementById('cronoEtapa');fabLabel=document.getElementById('cronoFabLabel');fabTime=document.getElementById('cronoFabTime');fabBar=document.getElementById('cronoFabBar');
 btnPrincipal=document.getElementById('cronoPrincipal');btnTestarSom=document.getElementById('cronoTestarSom');somStatusEl=document.getElementById('cronoSomStatus');inputMin=document.getElementById('cronoMin');
 inputSeg=document.getElementById('cronoSeg');definirEl=document.getElementById('cronoDefinir');
 btnPrincipal.addEventListener('click',principal);
 document.getElementById('cronoZerar').addEventListener('click',zerar);
 document.getElementById('cronoFechar').addEventListener('click',fechar);
-document.getElementById('cronoMinimizar').addEventListener('click',function(){
-painel.classList.toggle('minimizado');});
-painel.querySelector('.crono-topo').addEventListener('click',function(e){
-if(painel.classList.contains('minimizado')&&!e.target.closest('button'))painel.classList.remove('minimizado');});
+document.getElementById('cronoMinimizar').addEventListener('click',function(){mostrarPainel(false);});
+fab.addEventListener('click',function(){mostrarPainel(!painel.classList.contains('aberto'));});
+document.addEventListener('click',function(e){
+if(painel.classList.contains('aberto')&&wrap&&!wrap.contains(e.target)&&!(e.target.closest&&e.target.closest('[data-crono-segundos]')))mostrarPainel(false);});
+document.addEventListener('keydown',function(e){if(e.key==='Escape')mostrarPainel(false);});
 btnTestarSom.addEventListener('click',function(){if(somTocando){pararSom();avisoSom('Som parado.');}else tocarAlarme(1);});
 document.getElementById('cronoDefinirBtn').addEventListener('click',function(){
 var m=parseInt(inputMin.value,10)||0,s=parseInt(inputSeg.value,10)||0;
@@ -596,10 +608,12 @@ if(!d||!d.fimEm)return;var falta=(d.fimEm-Date.now())/1000;
 if(falta<=0){localStorage.removeItem('receitas-cronometro');return;}
 nomeAtual=d.nome||'Cronômetro';etapaAtual=d.etapa||'';totalSeg=d.totalSeg||Math.ceil(falta);
 restanteSeg=falta;fimEm=d.fimEm;rodando=true;acabou=false;
-abrirPainel();ligarIntervalo();pintar();}catch(e){}}
-function abrirPainel(){painel.classList.add('aberto');painel.classList.remove('minimizado');}
+wrap.classList.add('ativo');mostrarPainel(false);ligarIntervalo();pintar();}catch(e){}}
+function mostrarPainel(abrir){painel.classList.toggle('aberto',!!abrir);
+if(fab)fab.setAttribute('aria-expanded',abrir?'true':'false');}
+function abrirPainel(){wrap.classList.add('ativo');mostrarPainel(true);}
 function fechar(){pararSom();rodando=false;acabou=false;clearInterval(intervalo);liberarWakeLock();salvar();
-painel.classList.remove('aberto');painel.classList.remove('minimizado');}
+mostrarPainel(false);wrap.classList.remove('ativo');}
 function definir(seg){if(seg<=0)return;pararSom();acabou=false;rodando=false;clearInterval(intervalo);
 totalSeg=seg;restanteSeg=seg;fimEm=0;salvar();pintar();}
 function ajustar(delta){pararSom();acabou=false;
@@ -613,7 +627,7 @@ if(rodando){restanteSeg=Math.max(0,(fimEm-Date.now())/1000);rodando=false;clearI
 liberarWakeLock();salvar();pintar();return;}
 if(restanteSeg<=0)restanteSeg=totalSeg;
 destravarAudio();fimEm=Date.now()+restanteSeg*1000;rodando=true;acabou=false;
-ligarIntervalo();pedirWakeLock();salvar();pintar();painel.classList.add('minimizado');}
+ligarIntervalo();pedirWakeLock();salvar();pintar();mostrarPainel(false);}
 function zerar(){pararSom();acabou=false;rodando=false;clearInterval(intervalo);liberarWakeLock();
 restanteSeg=totalSeg;fimEm=0;salvar();pintar();}
 function ligarIntervalo(){clearInterval(intervalo);intervalo=setInterval(atualizar,200);atualizar();}
@@ -622,7 +636,12 @@ if(restanteSeg<=0){terminar();return;}pintar();}
 function terminar(){rodando=false;acabou=true;restanteSeg=0;clearInterval(intervalo);liberarWakeLock();salvar();
 abrirPainel();pintar();tocarAlarme(0);
 try{if(navigator.vibrate)navigator.vibrate([400,150,400,150,700]);}catch(e){}}
-function pintar(){var t=fmt(restanteSeg);display.textContent=t;miniEl.textContent=t;
+function pintar(){var t=fmt(restanteSeg);display.textContent=t;
+if(fabTime)fabTime.textContent=t;
+if(fabLabel)fabLabel.textContent=acabou?'Acabou!':(rodando?'Contando':(restanteSeg<totalSeg&&restanteSeg>0?'Pausado':'Cronômetro'));
+if(fabBar)fabBar.style.width=(totalSeg>0?Math.max(0,Math.min(100,restanteSeg/totalSeg*100)):0)+'%';
+if(fab){fab.classList.toggle('rodando',rodando);fab.classList.toggle('acabou',acabou);
+fab.setAttribute('aria-label',(rodando?'Contando, faltam '+t+'. ':'')+'Abrir o cronômetro da receita');}
 display.classList.toggle('acabou',acabou);
 nomeEl.textContent=nomeAtual||'Cronômetro';
 etapaEl.textContent=etapaAtual||'';
@@ -632,7 +651,7 @@ definirEl.style.display=rodando?'none':'flex';
 if(acabou){inputMin.value=Math.floor(totalSeg/60);inputSeg.value=Math.floor(totalSeg%60);}
 else if(!rodando){inputMin.value=Math.floor(restanteSeg/60);inputSeg.value=Math.floor(restanteSeg%60);}
 statusEl.textContent=acabou?'Tempo esgotado! Confira a receita.':
-(rodando?'Contando. A tela fica acesa enquanto o cronômetro roda.':
+(rodando?'Contando. Pode fechar e rolar a página: o tempo continua no botão do canto.':
 (restanteSeg<totalSeg&&restanteSeg>0?'Pausado. Toque em Continuar quando quiser.':'Ajuste o tempo se precisar e toque em Iniciar.'));}
 function sessaoPlayback(){try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}}
 function avisoSom(txt){if(somStatusEl)somStatusEl.textContent=txt||'';}
@@ -688,7 +707,7 @@ navigator.wakeLock.request('screen').then(function(w){wakeLock=w;
 w.addEventListener('release',function(){wakeLock=null;});}).catch(function(){});}}catch(e){}}
 function liberarWakeLock(){try{if(wakeLock){wakeLock.release();wakeLock=null;}}catch(e){}}
 function abrirCronometro(nome,etapa,segundos){destravarAudio();nomeAtual=nome;etapaAtual=etapa;abrirPainel();
-definir(segundos);painel.scrollIntoView({block:'nearest'});}
+definir(segundos);}
 document.addEventListener('click',function(e){
 var b=e.target.closest?e.target.closest('[data-crono-segundos]'):null;if(!b)return;
 abrirCronometro(b.getAttribute('data-crono-nome')||'Cronômetro',
