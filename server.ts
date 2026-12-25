@@ -1631,7 +1631,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "produtos-mago-v15-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "hormonios-femininos-v1-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2351,6 +2351,23 @@ const server = Bun.serve({
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, "colaterais-hormonais-femininos", resto), "public, max-age=86400");
+        if (file) return file;
+      }
+      return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+    }
+
+    // Hormônios Femininos MAGO: prévia educacional separada para Felipe
+    // testar no Safari em 2026-12-25, fora da vitrine principal.
+    // Sem dose, ciclo ou prescrição. Pagamento e trava ainda não ligados.
+    if (path === "/hormonios-femininos" || path.startsWith("/hormonios-femininos/")) {
+      const resto = path.slice("/hormonios-femininos".length);
+      if (resto === "") return new Response(null, { status: 302, headers: { Location: "/hormonios-femininos/" } });
+      if (resto === "/") {
+        const index = serveArquivo(join(ROOT, "hormonios-femininos", "index.html"), "no-store");
+        if (index) return index;
+      }
+      if (resto.startsWith("/assets/") && !resto.includes("..")) {
+        const file = serveArquivo(join(ROOT, "hormonios-femininos", resto), "public, max-age=86400");
         if (file) return file;
       }
       return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });

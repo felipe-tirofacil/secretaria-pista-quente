@@ -1,0 +1,267 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Hormônios Femininos — MAGO</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;padding:0}
+body{background:#030303;color:#f5efe2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:url('assets/papel-de-parede.webp') center/cover;opacity:.09;pointer-events:none}
+.app{position:relative;max-width:620px;margin:0 auto;min-height:100dvh;background:radial-gradient(circle at 50% -10%,rgba(212,175,55,.28),transparent 45%),linear-gradient(180deg,#0b0a08,#030303 60%)}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 4px}
+header .logo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.8);box-shadow:0 0 0 3px rgba(212,175,55,.10)}
+.brand{flex:1}.name{font-family:Georgia,serif;font-size:20px;letter-spacing:.30em;line-height:1.1}
+.tag{letter-spacing:.20em;text-transform:uppercase;font-size:8.5px;color:#d4af37}
+main{padding:4px 18px 118px}.view{display:none;animation:fade .25s ease}.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{letter-spacing:.24em;text-transform:uppercase;font-size:9.5px;color:#d4af37}
+.capa{margin-top:10px;border:1px solid rgba(212,175,55,.45);border-radius:26px;overflow:hidden;background:#101010;box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.capa img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.capa-txt{padding:20px 22px 24px;text-align:center;background:linear-gradient(180deg,#17130c,#0d0d0d)}
+.capa-txt .logo2{width:88px;margin:-64px auto 8px;display:block;position:relative;filter:drop-shadow(0 10px 20px rgba(0,0,0,.7))}
+h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(32px,8vw,42px);line-height:1.08;margin:8px 0}
+h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(26px,7vw,34px);line-height:1.12;margin:14px 0 8px;text-align:center}
+h2 em,h1 em{color:#f3d27a;font-style:normal}
+.sub{color:#ddd4bf;font-size:15.5px;text-align:center;margin:0 auto 16px;max-width:480px}
+.selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.selos span{border:1px solid rgba(212,175,55,.45);color:#f3d27a;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;background:rgba(212,175,55,.07)}
+.card{background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.32);border-radius:22px;padding:18px;margin:14px 0}
+.card h3{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 8px;display:flex;gap:10px;align-items:center}
+.card h3 img{width:26px;height:26px}.card p,.card li{font-size:15px;color:#e9e1cd}
+.alerta{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.55);border-radius:22px;padding:18px;margin:14px 0;text-align:center;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:999px;padding:17px 16px;font-size:16px;font-weight:800;margin:12px 0;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn img{width:22px;height:22px}
+.btn-compra{background:#0a0a0a;color:#f5efe2;border:1px solid #d4af37;box-shadow:inset 0 0 0 1px rgba(212,175,55,.25),0 14px 34px rgba(0,0,0,.55);letter-spacing:.02em}
+.btn-linha{background:rgba(255,255,255,.03);color:#f3d27a;border:1px solid rgba(212,175,55,.45)}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.capa-pagina{margin-top:12px;border-radius:24px;overflow:hidden;border:1px solid rgba(212,175,55,.4)}
+.capa-pagina img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.ficha{background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.35);border-radius:20px;margin:12px 0;overflow:hidden}
+.ficha summary{cursor:pointer;padding:17px 18px;list-style:none}
+.ficha summary::-webkit-details-marker{display:none}
+.ficha summary span{font-family:Georgia,serif;font-size:21px;display:block}
+.ficha summary small{color:#cfc7b4;font-size:12.5px}
+.ficha[open] summary{border-bottom:1px solid rgba(212,175,55,.25)}
+.ficha-corpo{padding:6px 18px 16px}.ficha-corpo p{font-size:15px;color:#e9e1cd}
+.ficha-corpo b{color:#f3d27a}
+.leitura{background:rgba(212,175,55,.07);border-left:3px solid #d4af37;border-radius:12px;padding:13px 15px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:10px 8px;border-bottom:1px solid rgba(212,175,55,.22);text-align:left;vertical-align:top}
+th{color:#f3d27a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+label{display:block;font-size:13px;color:#cfc7b4;margin:13px 0 6px;font-weight:700}
+input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,55,.4);border-radius:14px;color:#f5efe2;padding:13px;font-size:15px;font-family:inherit}
+.hist{font-size:14px;color:#ddd4bf}.hist div{border-bottom:1px solid rgba(212,175,55,.2);padding:10px 0}
+.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(14,14,14,.97);border:1px solid rgba(212,175,55,.45);border-radius:26px;padding:9px;z-index:9}
+.barra button{background:transparent;border:0;color:#ddd4bf;font-weight:700;font-size:11.5px;padding:8px 2px;border-radius:18px;cursor:pointer;font-family:inherit}
+.barra button img{width:25px;height:25px;display:block;margin:0 auto 4px}
+.barra button.ativo{background:rgba(212,175,55,.16);color:#f3d27a;box-shadow:inset 0 0 0 1px rgba(212,175,55,.5)}
+.rodape{text-align:center;color:#a99f83;font-size:12.5px;margin:22px 0 4px}
+</style></head><body><div class="app">
+<header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
+<main>
+
+<section class="view on" data-titulo="Início">
+<div class="capa"><img src="assets/capa-inicio.jpg" alt="Mulher forte treinando em ambiente escuro premium">
+<div class="capa-txt"><img class="logo2" src="assets/logo-mago.png" alt="">
+<div class="kicker">Método MAGO</div><h1>Hormônios <em>Femininos</em></h1>
+<p class="sub">O que cada substância faz no corpo da mulher, quanto tempo fica, o que pode não voltar e quais exames levar ao médico. Sem achismo de internet e sem promessa de uso seguro.</p>
+<div class="selos"><span>7 fichas completas</span><span>Tempo de vida no corpo</span><span>Androgenicidade</span><span>Exames</span></div>
+<button class="btn btn-compra" onclick="irPara(1)">Ver as fichas</button>
+</div></div>
+<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Feito por mim. Testado de verdade.</h3>
+<p>Eu sou o Felipe, o MAGO. São mais de 15 anos de fitness, centenas de alunos acompanhados e muita mulher que chegou até mim depois de ouvir que “era leve”, “era feminino” e “não dava nada”. Este guia é o meu método de leitura: o que a substância faz, onde ela cobra e quais sinais você não pode ignorar. Nada genérico, nada copiado de tabela solta — foi montado manualmente, do jeito que eu explico para as minhas alunas.</p></div>
+<div class="alerta"><b>Leia antes de qualquer decisão.</b><br>Este guia é educacional e de redução de danos. Ele não é prescrição e não substitui médico. Posologia, dose e prescrição são médicas — aqui não tem dose, ciclo, combinação nem remédio para conter colateral. Alguns efeitos, como voz e clitóris, podem não voltar ao normal mesmo parando.</div>
+<div class="card"><h3><img src="assets/icon-entenda.svg" alt="">Como usar este guia</h3>
+<p>Comece pelas fichas para entender cada substância. Depois veja a comparação de risco, os sinais no corpo e a lista de exames. No final, registre sintomas no seu aparelho para levar à consulta. Informação boa não é a que te convence a usar: é a que te deixa decidir com os olhos abertos.</p></div>
+<div class="nav"><span></span><button class="btn btn-linha" onclick="irPara(1)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Fichas">
+<div class="capa-pagina"><img src="assets/capa-substancias.jpg" alt="Estudo e anotações em ambiente escuro"></div>
+<h2>As <em>fichas</em></h2>
+<p class="sub">Toque em cada substância. Ação anabólica e emagrecimento, tempo de vida no corpo, androgenicidade, colaterais, sinais precoces e a minha leitura prática.</p>
+<details class="ficha"><summary><span>Oxandrolona</span><small>Derivado de DHT, oral, não aromatiza</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> Aumenta retenção de nitrogênio e síntese de proteína no músculo. No emagrecimento, o que ela faz de verdade é ajudar a segurar massa magra enquanto a gordura cai pela dieta e pelo treino — ela não queima gordura sozinha.</p>
+<p><b>Tempo de vida no corpo.</b> Meia-vida curta, em torno de 9 a 10 horas. Sai rápido do sangue, mas o efeito no eixo hormonal e nos exames dura bem mais que isso.</p>
+<p><b>Androgenicidade e virilização.</b> Índice clássico anabólico/androgênico alto no papel (cerca de 322–630 : 24, com testosterona = 100 : 100). Na prática feminina: é das menos virilizantes, mas viriliza — voz, clitóris e cabelo não leem tabela.</p>
+<p><b>Principais colaterais.</b> Queda de HDL e piora do colesterol (mesmo sendo oral “leve”), acne, oleosidade, queda de cabelo em quem tem predisposição, alteração de enzimas do fígado, supressão do ciclo e do eixo hormonal, irritabilidade e, em exposição maior, voz mais grave e aumento do clitóris.</p>
+<p><b>Sinais precoces.</b> Acne nova, pele e cabelo oleosos, voz falhando ou mais grossa ao acordar, menstruação atrasando ou sumindo, libido mudando de forma estranha.</p>
+<p><b>O que pode não voltar.</b> Voz e clitóris podem não voltar. Cabelo perdido por miniaturização também pode não voltar por completo.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> É a que mais aparece em mulher porque vendem como “feminina e segura”. Não existe hormônio feminino: existe exposição menor ou maior ao risco. Quem eu vi se dar mal com oxandrolona quase sempre ignorou o primeiro sinal achando que era normal.</p>
+</div></details>
+<details class="ficha"><summary><span>Primobolan (metenolona)</span><small>Derivado de DHT; existe oral (acetato) e injetável (enantato)</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> Anabólico moderado, com retenção de líquido baixa. Ajuda a preservar músculo em fase de perda de gordura e dá aspecto mais “seco” quando dieta e treino já estão certos.</p>
+<p><b>Tempo de vida no corpo.</b> Oral: meia-vida de poucas horas. Injetável enantato: meia-vida longa, em torno de 10 a 14 dias — fica semanas no corpo depois da última aplicação, e é aí que muita gente se engana achando que “já saiu”.</p>
+<p><b>Androgenicidade e virilização.</b> Índice clássico em torno de 88 : 44–57. Androgenicidade menor que a da testosterona, mas longe de zero para mulher.</p>
+<p><b>Principais colaterais.</b> Acne, queda de cabelo (derivado de DHT pesa aqui), voz, clitóris, supressão do ciclo, piora de colesterol e, no injetável, risco de produto falsificado ou trocado — primobolan é dos mais falsificados do mercado.</p>
+<p><b>Sinais precoces.</b> Queda de cabelo aumentando, voz mudando, ciclo irregular, acne nas costas e no rosto.</p>
+<p><b>O que pode não voltar.</b> Voz, clitóris e cabelo podem não voltar. E o éster longo significa que, se der problema, não adianta “parar hoje”: o corpo continua exposto por semanas.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Na prática, o maior risco do primobolan que eu vejo não é a molécula: é o frasco. Muita mulher acha que está usando primobolan e está usando outra coisa bem mais androgênica. Sem procedência, a ficha não vale nada.</p>
+</div></details>
+<details class="ficha"><summary><span>Stanozolol</span><small>Derivado de DHT, oral ou injetável em suspensão</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> Não aromatiza e reduz retenção de água, por isso dá aspecto duro e seco rápido. Parte desse “resultado” é água saindo, não gordura. Também mexe em força e em síntese de colágeno de um jeito que engana a articulação.</p>
+<p><b>Tempo de vida no corpo.</b> Oral: meia-vida em torno de 9 horas. Injetável em suspensão: liberação irregular, efeito por alguns dias no local. Detecção em exame dura muito mais que o efeito percebido.</p>
+<p><b>Androgenicidade e virilização.</b> Índice clássico em torno de 320 : 30. No papel parece seletivo; na mulher, virilização aparece com frequência, principalmente voz e cabelo.</p>
+<p><b>Principais colaterais.</b> É dos piores para colesterol: derruba HDL com força. Fígado (é 17-alfa-alquilado), articulações secas e doloridas, tendão mais vulnerável, acne, queda de cabelo, voz, clitóris e supressão do ciclo.</p>
+<p><b>Sinais precoces.</b> Dor articular nova, estalo e rigidez, acne, voz grossa, cabelo caindo, exame de colesterol piorando rápido.</p>
+<p><b>O que pode não voltar.</b> Voz e clitóris podem não voltar. Lesão de tendão e articulação pode deixar sequela. Colesterol costuma melhorar ao parar, mas o tempo de exposição conta.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Stanozolol é o clássico do “sequei em duas semanas”. Secou água, destruiu o HDL e deixou a articulação pedindo socorro. Eu já vi aluna comemorar o espelho com exame que assustava. Espelho não é exame.</p>
+</div></details>
+<details class="ficha"><summary><span>Boldenona</span><small>Derivado da testosterona, éster undecilenato, injetável</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> Anabólico moderado, com aumento de apetite e de produção de glóbulos vermelhos. Em mulher, o apetite maior costuma trabalhar contra o emagrecimento, não a favor.</p>
+<p><b>Tempo de vida no corpo.</b> Meia-vida longa, em torno de 14 dias, com detecção por muitos meses. É substância que fica: decisão errada aqui acompanha a pessoa por um bom tempo.</p>
+<p><b>Androgenicidade e virilização.</b> Índice clássico em torno de 100 : 50. Aromatiza pouco, mas androgenicidade suficiente para virilizar mulher.</p>
+<p><b>Principais colaterais.</b> Acne, voz, clitóris, queda de cabelo, aumento de hematócrito (sangue mais espesso), pressão, ansiedade e irritabilidade em parte das pessoas, supressão do ciclo e piora de colesterol.</p>
+<p><b>Sinais precoces.</b> Pressão subindo, dor de cabeça frequente, acne, voz mudando, fome fora de controle, ciclo sumindo.</p>
+<p><b>O que pode não voltar.</b> Voz e clitóris podem não voltar. Hematócrito alto aumenta risco cardiovascular enquanto durar a exposição — e ela dura.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Boldenona em mulher, na minha leitura prática, é escolha ruim quase sempre: éster longo, fome aumentada, sangue espesso e benefício que treino e comida bem feitos entregam sem esse preço. Quem vende como “leve” está olhando só para homem.</p>
+</div></details>
+<details class="ficha"><summary><span>Testosterona</span><small>Hormônio base; ésteres variam (propionato curto, enantato/cipionato longos)</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> É o hormônio anabólico central: músculo, força, libido, disposição. Também aromatiza para estradiol, o que muda retenção, humor e exames. Em mulher, qualquer exposição acima do fisiológico já é território de virilização.</p>
+<p><b>Tempo de vida no corpo.</b> Depende do éster: propionato, cerca de 2 dias de meia-vida; enantato e cipionato, em torno de 7 a 9 dias. O corpo sente por semanas, e o eixo hormonal demora mais para se reorganizar.</p>
+<p><b>Androgenicidade e virilização.</b> É a referência: 100 : 100. Para mulher, é androgênica por definição — não existe dose “feminina” que zere voz, clitóris e cabelo.</p>
+<p><b>Principais colaterais.</b> Voz grave, clitóris aumentado, pelos em padrão masculino, acne, queda de cabelo, retenção, pressão, hematócrito, colesterol, supressão do ciclo e da fertilidade, mudanças de humor e libido.</p>
+<p><b>Sinais precoces.</b> Voz, pelos novos no rosto e no abdômen, acne, ciclo sumindo, libido muito acima do normal dela.</p>
+<p><b>O que pode não voltar.</b> Voz, clitóris e pelos podem não voltar. É onde eu mais vejo arrependimento, porque o começo parece só disposição e libido.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Testosterona em mulher é o ponto onde a conversa muda de “colateral” para “mudança de característica”. Eu não trato isso como detalhe estético: voz e clitóris não têm botão de desfazer. Quem promete controle total disso está vendendo, não cuidando.</p>
+</div></details>
+<details class="ficha"><summary><span>Trembolona</span><small>19-nor potente; ésteres acetato (curto) e enantato (longo)</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> Anabólico e androgênico muito potentes, com efeito forte em força, massa e aspecto seco. Não aromatiza, mas mexe em prolactina, sono, humor e sistema nervoso de um jeito que nenhuma outra da lista mexe.</p>
+<p><b>Tempo de vida no corpo.</b> Acetato: meia-vida em torno de 3 dias. Enantato: em torno de 7 a 10 dias, com efeito e colateral durando semanas. Sair dela não é rápido, principalmente no éster longo.</p>
+<p><b>Androgenicidade e virilização.</b> Índice clássico em torno de 500 : 500 — cinco vezes a testosterona nos dois lados da tabela. Para mulher, é a mais virilizante desta lista.</p>
+<p><b>Principais colaterais.</b> Voz, clitóris, pelos, acne severa, queda de cabelo, insônia, suor noturno, ansiedade, irritabilidade, tosse após aplicação em parte das pessoas, pressão, colesterol destruído, supressão intensa do eixo e do ciclo.</p>
+<p><b>Sinais precoces.</b> Sono quebrado, suor à noite, humor alterado, voz mudando rápido, acne explodindo. Com trembolona, sinal precoce vira problema em pouco tempo.</p>
+<p><b>O que pode não voltar.</b> Voz e clitóris podem não voltar, e a velocidade da mudança é maior. Saúde mental e cardiovascular também pagam a conta.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Trembolona em mulher, para mim, não é “avançado”: é desproporcional. O ganho que ela entrega não compensa o que ela cobra de voz, sono, humor e exame. Se alguém te ofereceu isso como caminho de emagrecimento, desconfie da pessoa, não só da substância.</p>
+</div></details>
+<details class="ficha"><summary><span>Gestrinona</span><small>19-nor com ação anti-progestagênica e androgênica; conhecida pelo uso médico e pelo implante</small></summary>
+<div class="ficha-corpo">
+<p><b>Como age — anabolismo e emagrecimento.</b> Não é anabolizante clássico de academia: ela suprime o eixo, reduz estrogênio e progesterona e tem ação androgênica. O “emagrecimento” associado vem muito de menos retenção, menos ciclo e mudança de composição — junto com colateral androgênico real.</p>
+<p><b>Tempo de vida no corpo.</b> Meia-vida em torno de 27 horas na forma oral estudada; no implante, a liberação é contínua por meses, sem botão de pausa — tirar exige procedimento médico.</p>
+<p><b>Androgenicidade e virilização.</b> Não tem índice anabólico/androgênico clássico comparável. Na prática, viriliza: acne, oleosidade, pelos, voz e queda de cabelo aparecem em parte das mulheres.</p>
+<p><b>Principais colaterais.</b> Acne, seborreia, pelos, voz, queda de cabelo, alteração de colesterol (HDL cai), fígado, supressão do ciclo, mudança de humor e libido. No implante, o problema é a exposição contínua sem controle fino.</p>
+<p><b>Sinais precoces.</b> Acne e oleosidade novas, pelos, voz, ciclo sumindo, exame de colesterol e fígado alterando.</p>
+<p><b>O que pode não voltar.</b> Voz e pelos podem não voltar por completo. E com implante, “parar” não é decisão só sua: depende de retirada médica.</p>
+<p class="leitura"><b>Leitura prática do MAGO.</b> Gestrinona ganhou fama de “chip da beleza”, e nome bonito não muda farmacologia. Eu vejo mulher tratando como estética leve o que é hormônio androgênico contínuo. Beleza que cobra voz e cabelo não é beleza, é troca mal explicada.</p>
+</div></details>
+<div class="alerta">Os índices anabólico/androgênico vêm de ensaios clássicos, em grande parte animais. Eles comparam moléculas, não garantem segurança para mulher nenhuma. Tempo de vida no corpo é meia-vida aproximada e muda com éster, via e organismo; detecção em exame dura muito mais.</div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(2)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Risco e corpo">
+<div class="capa-pagina"><img src="assets/capa-sinais.jpg" alt="Mulher observando sinais do corpo"></div>
+<h2>Risco, sinais e o que <em>não volta</em></h2>
+<p class="sub">Comparação honesta, sem ranking de substância segura. Não existe a “boa para mulher”: existe risco menor, maior e irreversível.</p>
+<div class="card"><h3><img src="assets/icon-cuidados.svg" alt="">Comparação de risco</h3>
+<table><tr><th>Substância</th><th>Virilização</th><th>Tempo no corpo</th><th>Ponto crítico</th></tr>
+<tr><td>Oxandrolona</td><td>Menor, mas real</td><td>Curto</td><td>Colesterol e eixo</td></tr>
+<tr><td>Primobolan</td><td>Moderada</td><td>Longo no injetável</td><td>Falsificação e cabelo</td></tr>
+<tr><td>Stanozolol</td><td>Moderada a alta</td><td>Curto a médio</td><td>HDL, fígado e articulação</td></tr>
+<tr><td>Boldenona</td><td>Moderada</td><td>Muito longo</td><td>Hematócrito e apetite</td></tr>
+<tr><td>Testosterona</td><td>Alta</td><td>Médio a longo</td><td>Voz, clitóris e pelos</td></tr>
+<tr><td>Trembolona</td><td>Muito alta</td><td>Médio a longo</td><td>Sono, humor e coração</td></tr>
+<tr><td>Gestrinona</td><td>Moderada</td><td>Contínuo no implante</td><td>Exposição sem pausa</td></tr></table></div>
+<div class="card"><h3><img src="assets/icon-check.svg" alt="">Sinais de alerta</h3>
+<p><b>Observar e registrar:</b> acne nova, oleosidade, queda de cabelo, libido muito alterada, ciclo atrasando, irritabilidade e sono piorando.</p>
+<p><b>Parar de ignorar e procurar médico:</b> voz engrossando, clitóris aumentando ou mais sensível, pelos em padrão masculino, menstruação sumindo, pressão subindo, palpitação, inchaço importante.</p>
+<p><b>Emergência agora:</b> dor no peito, falta de ar, desmaio, dor de cabeça súbita e forte, fraqueza de um lado do corpo, icterícia com mal-estar. Isso é pronto-socorro, não é treino.</p></div>
+<div class="card"><h3><img src="assets/icon-musculo.svg" alt="">O que pode não voltar</h3>
+<p>Voz mais grave, aumento do clitóris, pelos em padrão masculino e parte da queda de cabelo podem ser permanentes. Ciclo e fertilidade costumam se reorganizar com o tempo, mas sem prazo garantido. Coração, fígado e metabolismo cobram pelo tempo total de exposição, não só pelo último mês.</p></div>
+<div class="card"><h3><img src="assets/icon-rotina.svg" alt="">Ciclo, fertilidade e gravidez</h3>
+<p>Hormônio androgênico suprime o eixo e pode interromper ovulação e menstruação. Isso não é método contraceptivo confiável. Se houver chance de gravidez, teste e procura médica são urgentes, porque exposição hormonal na gestação precisa de avaliação especializada. Amamentação também exige conversa médica.</p></div>
+<div class="card"><h3><img src="assets/icon-cuidados.svg" alt="">Pele, cabelo e voz</h3>
+<p>Acne e oleosidade costumam ser o primeiro aviso. Cabelo cai por miniaturização em quem tem predisposição. A voz muda por alteração da laringe — quando a mulher percebe, parte da mudança já aconteceu. Por isso sinal precoce vale mais que exame bonito.</p></div>
+<div class="card"><h3><img src="assets/icon-musculo.svg" alt="">Coração, fígado, pressão, humor e sono</h3>
+<p>Colesterol piora, hematócrito sobe, pressão pode subir e o fígado sofre principalmente com orais 17-alfa-alquilados. Humor, ansiedade, irritabilidade e sono quebrado também são colateral, não “fraqueza”. Álcool, estimulante e privação de sono pioram tudo isso.</p></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(1)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(3)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Exames">
+<div class="capa-pagina"><img src="assets/capa-exames.jpg" alt="Exames e acompanhamento médico"></div>
+<h2>Exames para levar <em>ao médico</em></h2>
+<p class="sub">Lista para conversar na consulta, não para você se diagnosticar sozinha. Quem pede, interpreta e decide conduta é o médico.</p>
+<div class="card"><h3><img src="assets/icon-lista.svg" alt="">Base do acompanhamento</h3>
+<ul><li>Pressão arterial medida corretamente e registrada</li>
+<li>Hemograma completo, com hematócrito e hemoglobina</li>
+<li>Perfil lipídico: colesterol total, HDL, LDL e triglicerídeos</li>
+<li>Fígado: TGO, TGP, GGT, fosfatase alcalina e bilirrubinas</li>
+<li>Rins: creatinina, ureia e exame de urina quando indicado</li>
+<li>Glicose e hemoglobina glicada</li></ul></div>
+<div class="card"><h3><img src="assets/icon-entenda.svg" alt="">Hormônios e eixo</h3>
+<ul><li>Testosterona total e livre, SHBG e estradiol</li>
+<li>LH, FSH e prolactina</li>
+<li>DHEA-S e androstenediona quando o médico julgar útil</li>
+<li>Progesterona conforme o momento do ciclo, se houver ciclo</li>
+<li>Tireoide: TSH e T4 livre quando indicado</li></ul></div>
+<div class="card"><h3><img src="assets/icon-musculo.svg" alt="">Coração e imagem</h3>
+<ul><li>Eletrocardiograma quando indicado</li>
+<li>Ecocardiograma e teste ergométrico se o médico pedir</li>
+<li>Ultrassom pélvico e de fígado quando indicado</li>
+<li>Avaliação de voz e cabelo com especialista se houver mudança</li></ul></div>
+<div class="alerta">Exame normal não significa uso seguro. Ele mostra uma foto daquele momento — não apaga virilização, não prevê coração daqui a dez anos e não transforma exposição em prescrição.</div>
+<div class="card"><h3><img src="assets/icon-check.svg" alt="">Perguntas para a consulta</h3>
+<p>“Doutor, eu fui exposta a hormônio androgênico e quero acompanhamento honesto. Quais exames o senhor pede hoje? O que precisa repetir e em quanto tempo? Quais sinais me fazem voltar antes? Minha voz, meu ciclo e minha fertilidade precisam de avaliação específica?”</p></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(2)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(4)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Meu registro">
+<div class="capa-pagina"><img src="assets/capa-registro.jpg" alt="Registro organizado de sintomas"></div>
+<h2>Meu <em>registro</em></h2>
+<p class="sub">Registre sinais e evolução para levar ao médico. Fica salvo neste aparelho, sem enviar para ninguém.</p>
+<div class="card"><h3><img src="assets/icon-rotina.svg" alt="">Registrar hoje</h3>
+<label>Data</label><input id="rData" type="text" placeholder="Ex.: 25/12/2026">
+<label>Voz</label><select id="rVoz"><option>Sem mudança</option><option>Falhando</option><option>Mais grossa</option><option>Não sei avaliar</option></select>
+<label>Pele e cabelo</label><select id="rPele"><option>Sem mudança</option><option>Acne ou oleosidade</option><option>Queda de cabelo</option><option>Acne e queda</option></select>
+<label>Ciclo menstrual</label><select id="rCiclo"><option>Normal</option><option>Atrasado</option><option>Sumiu</option><option>Irregular</option></select>
+<label>Humor e sono</label><select id="rHumor"><option>Normal</option><option>Irritabilidade</option><option>Ansiedade</option><option>Sono quebrado</option></select>
+<label>Pressão, se mediu corretamente</label><input id="rPressao" type="text" placeholder="Ex.: 120x80">
+<label>Observações</label><textarea id="rObs" rows="3" placeholder="O que você percebeu hoje"></textarea>
+<button class="btn btn-compra" onclick="salvarRegistro()"><img src="assets/icon-salvar.svg" alt="">Salvar registro</button>
+<p id="rMsg" style="text-align:center;color:#f3d27a"></p></div>
+<div class="card"><h3><img src="assets/icon-lista.svg" alt="">Histórico neste aparelho</h3><div class="hist" id="rHist">Nenhum registro ainda.</div>
+<button class="btn btn-linha" onclick="copiarRegistro()"><img src="assets/icon-copiar.svg" alt="">Copiar meu registro</button>
+<a class="btn btn-linha" id="rWhats" href="#" target="_blank" rel="noopener"><img src="assets/icon-whatsapp.svg" alt="">Enviar para o meu WhatsApp</a></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(3)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(5)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Final">
+<div class="capa-pagina"><img src="assets/capa-final.jpg" alt="Mulher forte e confiante"></div>
+<h2>Decisão com <em>olhos abertos</em></h2>
+<p class="sub">Você não está comprando promessa de corpo rápido. Está comprando leitura, critério e o meu olhar de mais de 15 anos para não trocar voz, cabelo, ciclo e saúde por resultado de foto.</p>
+<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">O que fica com você</h3>
+<p>As 7 fichas, a comparação de risco, os sinais que não podem ser ignorados, o que pode não voltar, a lista de exames e o registro salvo no seu aparelho. Método testado por mim, validado por centenas de alunos e montado manualmente — nada genérico.</p></div>
+<div class="alerta">Este guia não substitui médico, não é prescrição e não promete uso seguro. Posologia e prescrição são médicas. Se você já percebeu voz, clitóris, cabelo ou ciclo mudando, o próximo passo é consulta, não mais uma semana de exposição.</div>
+<button class="btn btn-compra" onclick="comprar()">Comprar agora</button>
+<p id="compraMsg" style="text-align:center;color:#f3d27a"></p>
+<div class="rodape">Hormônios Femininos · Método MAGO · @felipecruzoficial</div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Voltar ao início</button></div>
+</section>
+</main>
+<nav class="barra">
+<button class="ativo" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Início</button>
+<button onclick="irPara(1)"><img src="assets/icon-biblioteca.svg" alt="">Fichas</button>
+<button onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt="">Corpo</button>
+<button onclick="irPara(3)"><img src="assets/icon-lista.svg" alt="">Exames</button>
+<button onclick="irPara(4)"><img src="assets/icon-rotina.svg" alt="">Registro</button>
+</nav></div>
+<script>
+var views=document.querySelectorAll('.view'),tabs=document.querySelectorAll('.barra button');
+function irPara(i){views.forEach(function(v,j){v.classList.toggle('on',j===i)});tabs.forEach(function(t,j){t.classList.toggle('ativo',j===i)});window.scrollTo(0,0)}
+function comprar(){document.getElementById('compraMsg').textContent='Pagamento em preparação nesta prévia. Nada foi cobrado.'}
+var CHAVE='mago-hormonios-femininos-registro';
+function ler(){try{return JSON.parse(localStorage.getItem(CHAVE)||'[]')}catch(e){return[]}}
+function textoRegistro(){var r=ler();if(!r.length)return '🌸 *Meu registro — Hormônios Femininos MAGO*\n\nNenhum registro ainda.';
+var t='🌸 *Meu registro — Hormônios Femininos MAGO*\n';r.forEach(function(x){t+='\n📅 *'+x.data+'*\n🎙️ Voz: '+x.voz+'\n✨ Pele e cabelo: '+x.pele+'\n🔄 Ciclo: '+x.ciclo+'\n😴 Humor e sono: '+x.humor+(x.pressao?'\n❤️ Pressão: '+x.pressao:'')+(x.obs?'\n📝 '+x.obs:'')+'\n'});return t+'\n— Método MAGO'}
+function mostrar(){var r=ler(),h=document.getElementById('rHist');
+h.innerHTML=r.length?r.map(function(x){return '<div><b>'+x.data+'</b> · Voz: '+x.voz+' · Pele/cabelo: '+x.pele+' · Ciclo: '+x.ciclo+' · Humor/sono: '+x.humor+(x.pressao?' · Pressão: '+x.pressao:'')+(x.obs?'<br>'+x.obs:'')+'</div>'}).join(''):'Nenhum registro ainda.';
+document.getElementById('rWhats').href='https://wa.me/?text='+encodeURIComponent(textoRegistro())}
+function salvarRegistro(){var d=document.getElementById('rData').value.trim()||new Date().toLocaleDateString('pt-BR');
+var r=ler();r.unshift({data:d,voz:document.getElementById('rVoz').value,pele:document.getElementById('rPele').value,ciclo:document.getElementById('rCiclo').value,humor:document.getElementById('rHumor').value,pressao:document.getElementById('rPressao').value.trim(),obs:document.getElementById('rObs').value.trim()});
+try{localStorage.setItem(CHAVE,JSON.stringify(r));document.getElementById('rMsg').textContent='Registro salvo neste aparelho.'}catch(e){document.getElementById('rMsg').textContent='Este navegador bloqueou o salvamento. Copie o registro abaixo.'}
+mostrar()}
+function copiarRegistro(){var t=textoRegistro();
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(t).then(function(){document.getElementById('rMsg').textContent='Registro copiado. Agora é só colar onde quiser.'},function(){prompt('Copie seu registro:',t)})}else{prompt('Copie seu registro:',t)}}
+mostrar();
+</script></body></html>
