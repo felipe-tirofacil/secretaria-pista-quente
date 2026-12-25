@@ -119,6 +119,35 @@ nav button.on .ic{opacity:1}
 .mini-price small{display:block;font-size:10px;color:#cfc7b4;font-family:-apple-system,sans-serif}
 @media(max-height:760px){.promise{font-size:23px;margin-top:7px}.sub{display:none}.home-card .cover img{height:122px}.home-body p{-webkit-line-clamp:2}main{padding-bottom:92px}}
 @media(max-width:380px){.promise{font-size:21px}.cover img{height:120px}.hero h3{font-size:22px}.hero-price{font-size:22px}.strip-price{font-size:19px}}
+
+/* DETALHE GRANDE DO PRODUTO */
+.detail{position:fixed;inset:0;z-index:40;background:#050505;overflow-y:auto;-webkit-overflow-scrolling:touch;display:none}
+.detail.on{display:block;animation:fade .25s ease}
+.detail-inner{max-width:620px;margin:0 auto;padding-bottom:118px;background:radial-gradient(circle at 50% -6%,rgba(199,154,46,.28),transparent 42%),linear-gradient(180deg,#0b0a08,#030303 55%)}
+.detail-top{position:sticky;top:0;z-index:5;display:flex;align-items:center;gap:10px;padding:12px 16px;background:rgba(8,7,5,.86);backdrop-filter:blur(14px);border-bottom:1px solid rgba(212,175,55,.22)}
+.back-btn{display:flex;align-items:center;gap:6px;background:rgba(212,175,55,.12);border:1px solid rgba(212,175,55,.5);color:#f3d27a;font:inherit;font-weight:800;font-size:13px;border-radius:999px;padding:9px 14px;cursor:pointer}
+.detail-top .dt-brand{font-family:Georgia,serif;letter-spacing:.26em;font-size:14px}
+.detail-top .dt-price{margin-left:auto;font-family:Georgia,serif;color:#f3d27a;font-size:18px}
+.detail-cover{position:relative}
+.detail-cover img{width:100%;height:272px;object-fit:cover;display:block}
+.detail-cover::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 38%,rgba(3,3,3,.96))}
+.detail-head{position:relative;margin-top:-92px;padding:0 20px;z-index:2}
+.detail-head h2{font-family:Georgia,serif;font-weight:400;font-size:34px;line-height:1.12;margin:6px 0 8px}
+.detail-head .promessa{font-size:16.5px;color:#f0e7d2;margin:0}
+.detail-body{padding:16px 20px 0}
+.detail-body h4{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:22px 0 8px;color:#f3d27a}
+.detail-body p{color:#e8e0cd;font-size:15px;margin:0 0 10px}
+.detail-card{background:linear-gradient(160deg,rgba(255,255,255,.075),rgba(255,255,255,.025));border:1px solid rgba(212,175,55,.32);border-radius:20px;padding:16px 18px;margin-top:12px}
+.detail-card h4{margin-top:0}
+.buybar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));z-index:45;width:min(596px,calc(100% - 20px));background:rgba(12,11,9,.92);backdrop-filter:blur(14px);border:1px solid rgba(212,175,55,.45);border-radius:22px;padding:10px;box-shadow:0 18px 44px rgba(0,0,0,.6);display:none}
+.buybar.on{display:block}
+.buybar .btn{padding:15px 16px;font-size:16px}
+.buybar .doubt{display:block;text-align:center;color:#cfc7b4;font-size:12.5px;font-weight:700;text-decoration:none;padding:9px 4px 2px}
+.buybar .doubt b{color:#f3d27a}
+.asaas-note{display:none;margin-top:10px;background:rgba(212,175,55,.10);border:1px solid rgba(212,175,55,.45);border-radius:14px;padding:11px 13px;color:#f0e7d2;font-size:13px;line-height:1.45}
+.asaas-note.on{display:block}
+.home-card,.card{cursor:pointer}
+@media(max-height:760px){.detail-cover img{height:228px}.detail-head h2{font-size:30px}}
 </style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo oficial MAGO">
 <div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div>
@@ -167,6 +196,29 @@ nav button.on .ic{opacity:1}
 <footer class="foot"><strong>@FELIPECRUZOFICIAL</strong><br>Página em prévia para validação. A compra ainda é combinada comigo no WhatsApp, sem pagamento automático nesta página.</footer>
 </section>
 </main>
+<!-- DETALHE GRANDE -->
+<div class="detail" id="detail" role="dialog" aria-modal="true">
+<div class="detail-inner">
+<div class="detail-top"><button class="back-btn" id="detailBack" type="button">‹ Voltar</button><span class="dt-brand">MAGO</span><span class="dt-price" id="dtPrice"></span></div>
+<div class="detail-cover"><img id="dtImg" src="" alt=""></div>
+<div class="detail-head"><div class="kicker" id="dtKicker">Produto digital MAGO</div><h2 id="dtNome"></h2><p class="promessa" id="dtPromessa"></p></div>
+<div class="detail-body">
+<p id="dtDor"></p>
+<div class="detail-card"><h4>O que você descobre por dentro</h4><ul class="checks" id="dtDentro" style="margin-bottom:2px"></ul></div>
+<h4>Para quem é</h4><p id="dtParaQuem"></p>
+<h4>O que muda na sua rotina</h4><p id="dtMuda"></p>
+<h4>Como funciona no celular</h4><p id="dtComo"></p>
+<p class="warn" id="dtWarn"></p>
+<div class="detail-card"><div class="kicker">O passo completo</div><h4 style="margin-top:6px">Quer tudo organizado para você?</h4><p>Você viu um pouco da minha experiência neste produto. Na consultoria on-line completa, eu organizo seu treino, seus cardápios e seus suplementos, ajusto com você e deixo tudo mastigado para você só executar. Por <b style="color:#f3d27a">R$ 250,00 por mês</b>, você economiza de verdade com quem entende e vive do assunto.</p><button class="btn ghost" id="dtConsult" type="button">Ver a consultoria</button></div>
+</div>
+</div>
+</div>
+<div class="buybar" id="buybar">
+<button class="btn gold" id="buyAsaas" type="button">Comprar pelo Asaas</button>
+<div class="asaas-note" id="asaasNote"></div>
+<a class="doubt" id="buyDoubt" href="#" target="_blank" rel="noopener">Ficou alguma dúvida? <b>Falar no WhatsApp</b></a>
+</div>
+
 
 <nav id="nav">
 <button data-go="inicio" class="on"><img class="ic" src="assets/icon-musculo.svg" alt="">Início</button>
@@ -178,20 +230,20 @@ nav button.on .ic{opacity:1}
 <script>
 var WA='https://wa.me/5522988388160?text=';
 var produtos=[
-{nome:'Cardápio Prático',preco:'47,77',img:'assets/capa-cardapio.jpg',icon:'assets/icon-refeicoes.svg',texto:'Sabe quando chega a hora de comer e você trava, belisca qualquer coisa e estraga o dia? Aqui você monta suas refeições em minutos, descobre combinações que funcionam e sai com a lista pronta.',warn:'Não é dieta individualizada. Dieta só nutricionista monta.'},
-{nome:'Biblioteca MAGO',preco:'37,70',img:'assets/capa-biblioteca.jpg',icon:'assets/icon-biblioteca.svg',texto:'Treino sem rumo vira só cansaço. Entre e pegue rotinas prontas para academia, casa e semana corrida, com o jeito MAGO de progredir carga sem ficar andando em círculo.',warn:'Rotinas testadas por mim. Não é aula de personal nem acompanhamento individual.'},
-{nome:'Desafio 21 Dias de Emagrecimento',preco:'37,70',img:'assets/capa-desafio.jpg',icon:'assets/icon-desafio.svg',texto:'Três semanas para sair do “segunda eu começo” e provar para você mesma do que é capaz, com treino, comida prática e evolução registrada dia após dia.',warn:'Sem promessa de quilos perdidos. Resultado depende de constância e do seu corpo.'},
-{nome:'Guia de Suplementos',preco:'37,70',img:'assets/capa-suplementos.jpg',icon:'assets/icon-suplementos.svg',texto:'Antes de gastar outro real em pote bonito, descubra o que realmente vale a pena, o que é só marketing e quais marcas passaram em laudo verificável.',warn:'Conteúdo educacional, sem prescrição individual.'},
-{nome:'Guia Prático para Quem Usa Canetinha',preco:'57,70',img:'assets/capa-canetinha-v6.jpg',icon:'assets/icon-proteina.svg',texto:'Emagrecer perdendo músculo, cabelo e força não é vitória. Descubra como se alimentar, treinar e se organizar para proteger seu corpo durante o processo e depois dele.',warn:'Não indica remédio nem dose e não substitui médico ou nutricionista.'},
-{nome:'Rotina para Lipedema',preco:'67,70',img:'assets/capa-lipedema-v5.jpg',icon:'assets/icon-lipedema.svg',texto:'Suas pernas não precisam de treino genérico copiado da internet. Descubra uma estratégia pensada para força, ativação da circulação e evolução no seu ritmo, com refeições e registro do que seu corpo responde.',warn:'Não é tratamento médico e não promete reduzir o lipedema.'},
-{nome:'Receitas Proteicas',preco:'47,70',img:'assets/capa-receitas.jpg',icon:'assets/icon-receitas.svg',texto:'Proteína sem graça ninguém sustenta. Abra receitas práticas, gostosas e rápidas, salve suas favoritas e gere a lista de compras sem pensar duas vezes.',warn:'Sugestões gerais de alimentação, não dieta individualizada. Dieta só nutricionista monta.'}
+{nome:'Cardápio Prático',preco:'47,77',img:'assets/capa-cardapio.jpg',icon:'assets/icon-refeicoes.svg',texto:'Sabe quando chega a hora de comer e você trava, belisca qualquer coisa e estraga o dia? Aqui você monta suas refeições em minutos, descobre combinações que funcionam e sai com a lista pronta.',warn:'Não é dieta individualizada. Dieta só nutricionista monta.',promessa:"Monte o dia inteiro de refeições em minutos e saia com a lista de compras pronta, sem travar na hora de comer.",dor:"Você sabe que precisa comer melhor, mas na hora da refeição trava, belisca qualquer coisa, pede delivery e sente que estragou o dia de novo. O problema não é falta de vontade. É falta de um caminho simples, montado antes da fome bater.",dentro:["O jeito de montar cada refeição sem decorar regra e sem pesar tudo na balança.", "Refeições sugeridas para café da manhã, almoço, lanche, pré-treino, pós-treino e jantar, que você salva uma por uma.", "Como montar o seu dia do seu jeito, com os alimentos que você tem em casa ou gosta.", "A lista de compras gerada automaticamente a partir das refeições que você montou.", "Substituições que funcionam quando falta um alimento, e como se virar em marmita e restaurante."],paraQuem:"Para quem quer emagrecer ou ganhar massa sem viver de dieta maluca, sem passar horas na cozinha e sem depender de cardápio genérico da internet.",muda:"Você para de decidir tudo na hora da fome. Abre o celular, escolhe, salva o dia e compra só o que precisa. Comer bem vira rotina, não esforço diário.",como:"É um produto digital que abre no seu celular, em páginas simples de tocar. Você monta suas refeições, o seu dia fica salvo no aparelho e a lista pode ser copiada ou enviada para o seu WhatsApp."},
+{nome:'Biblioteca MAGO',preco:'37,70',img:'assets/capa-biblioteca.jpg',icon:'assets/icon-biblioteca.svg',texto:'Treino sem rumo vira só cansaço. Entre e pegue rotinas prontas para academia, casa e semana corrida, com o jeito MAGO de progredir carga sem ficar andando em círculo.',warn:'Rotinas testadas por mim. Não é aula de personal nem acompanhamento individual.',promessa:"Pegue rotinas prontas para academia, casa e semana corrida, com o jeito MAGO de progredir sem andar em círculo.",dor:"Você treina, sua, cansa, mas o corpo quase não muda. Troca de treino toda semana, não sabe que peso usar, não sabe quando progredir e fica com a sensação de estar andando em círculo.",dentro:["Rotinas separadas para treino feminino e masculino, em casa e na academia.", "O meu método de séries, repetições, descanso e progressão de carga explicado de forma prática.", "Exercício por exercício com imagem do movimento, para você conferir a execução.", "Como montar sua semana com três, quatro ou cinco dias de treino.", "Mobilidade e cardio para fechar a semana sem destruir o corpo."],paraQuem:"Para quem treina sozinho e quer parar de improvisar, seja na academia, em casa ou em semana de viagem.",muda:"Você chega para treinar sabendo exatamente o que fazer, anota o peso usado e progride semana após semana, em vez de repetir o mesmo treino sem rumo.",como:"Abre no celular, você escolhe a rotina do dia, marca o que fez, anota o peso usado e o progresso fica salvo no aparelho para a próxima sessão."},
+{nome:'Desafio 21 Dias de Emagrecimento',preco:'37,70',img:'assets/capa-desafio.jpg',icon:'assets/icon-desafio.svg',texto:'Três semanas para sair do “segunda eu começo” e provar para você mesma do que é capaz, com treino, comida prática e evolução registrada dia após dia.',warn:'Sem promessa de quilos perdidos. Resultado depende de constância e do seu corpo.',promessa:"Três semanas para sair do “segunda eu começo”, com treino, comida prática e evolução registrada dia após dia.",dor:"Você já começou várias vezes e parou no meio. Sem um plano curto, com começo, meio e fim, a motivação some na primeira semana difícil e o “segunda eu começo” volta.",dentro:["Vinte e um dias organizados em três semanas, com a dificuldade subindo semana após semana.", "Treinos focados em mulher, mesclando inferior e superior com ênfase no grupo muscular do dia, na academia ou em casa.", "Sugestão de cardápio para montar o dia e gerar a lista de compras sem pensar duas vezes.", "Meta de água, passos, foto e medidas para você enxergar a evolução acontecendo.", "Um incentivo especial para quem mostrar a evolução de antes e depois ao final do desafio."],paraQuem:"Para a mulher que quer um empurrão curto e organizado para retomar o ritmo e provar para si mesma do que é capaz.",muda:"Em vez de pensar em meses, você pensa no dia de hoje. Marca o dia feito, registra água e passos e vê a sequência crescer, que é o que segura a constância.",como:"Abre no celular, você segue o dia atual, marca o treino feito e o progresso dos vinte e um dias fica salvo no aparelho."},
+{nome:'Guia de Suplementos',preco:'37,70',img:'assets/capa-suplementos.jpg',icon:'assets/icon-suplementos.svg',texto:'Antes de gastar outro real em pote bonito, descubra o que realmente vale a pena, o que é só marketing e quais marcas passaram em laudo verificável.',warn:'Conteúdo educacional, sem prescrição individual.',promessa:"Descubra o que realmente vale o seu dinheiro, o que é só marketing e quais marcas passaram em laudo verificável.",dor:"Cada vídeo indica um pote diferente. Você compra, usa duas semanas, não sente diferença e fica com a prateleira cheia e o bolso vazio, sem saber o que prestava de verdade.",dentro:["Minhas indicações básicas e precisas para a maioria das pessoas, sem encher sua prateleira.", "Mais suplementos explicados um por um: objetivo, para quem pode fazer sentido e o que a ciência realmente comprovou.", "O que é evidência forte, o que é evidência fraca e o que é só promessa de marketing.", "Marcas que passaram em laudo verificável de órgãos de fiscalização, com fonte para você conferir.", "Calculadora de custo por dose para você nunca mais pagar caro por rótulo bonito."],paraQuem:"Para quem já gasta ou pensa em gastar com suplemento e quer decidir com a cabeça, não com a propaganda.",muda:"Você para de comprar por impulso, monta uma lista enxuta do que faz sentido para você e economiza todo mês sem perder resultado.",como:"Abre no celular em páginas curtas de ler, com calculadora, lista de compras marcável e textos prontos para copiar."},
+{nome:'Guia Prático para Quem Usa Canetinha',preco:'57,70',img:'assets/capa-canetinha-v6.jpg',icon:'assets/icon-proteina.svg',texto:'Emagrecer perdendo músculo, cabelo e força não é vitória. Descubra como se alimentar, treinar e se organizar para proteger seu corpo durante o processo e depois dele.',warn:'Não indica remédio nem dose e não substitui médico ou nutricionista.',promessa:"Proteja músculo, cabelo e força enquanto emagrece, e saiba se organizar para não recuperar tudo depois.",dor:"A balança desce, mas junto vão embora força, disposição e massa muscular. Você come pouco, enjoa fácil, não sabe o que priorizar e ainda fica com medo de recuperar tudo quando parar.",dentro:["Como proteger seu músculo durante o processo, mesmo comendo pouco.", "Refeições pequenas e proteicas pensadas para dias de pouco apetite e enjoo.", "O que fazer nos dias difíceis, quando quase nada desce.", "Treino de força para segurar o corpo firme enquanto o peso cai.", "Como se organizar na manutenção, para o resultado ficar depois que o processo terminar."],paraQuem:"Para quem usa canetinha e quer emagrecer com o corpo protegido, sem perder força e sem viver com medo do depois.",muda:"Você para de só ver o peso cair e passa a cuidar do que fica: músculo, força, cabelo e rotina. Cada refeição pequena passa a trabalhar a seu favor.",como:"Abre no celular, você monta o seu dia com refeições sugeridas, gera a lista de compras e consulta os dias difíceis quando precisar."},
+{nome:'Rotina para Lipedema',preco:'67,70',img:'assets/capa-lipedema-v5.jpg',icon:'assets/icon-lipedema.svg',texto:'Suas pernas não precisam de treino genérico copiado da internet. Descubra uma estratégia pensada para força, ativação da circulação e evolução no seu ritmo, com refeições e registro do que seu corpo responde.',warn:'Não é tratamento médico e não promete reduzir o lipedema.',promessa:"Uma estratégia de treino com ativação da circulação, refeições próprias e registro do que o seu corpo responde, no seu ritmo.",dor:"Suas pernas doem, incham, pesam no fim do dia e nenhum treino genérico da internet parece feito para você. Você tenta, piora no dia seguinte e desiste achando que o problema é você.",dentro:["Treinos com nome e propósito próprios, pensados para força e ativação da circulação.", "Um ritual diário curto para as pernas, que muda conforme o seu dia.", "Como ajustar a dose do treino em dia leve, dia firme e dia forte, sem parecer prescrição engessada.", "Refeições próprias para montar o seu dia e gerar a lista de compras.", "Registro de dor, inchaço, hematomas e evolução, para você enxergar o que o seu corpo responde."],paraQuem:"Para a mulher com lipedema que quer treinar com estratégia e respeito ao próprio corpo, sem copiar treino de quem não vive o que ela vive.",muda:"Você para de forçar em dia ruim e de se poupar em dia bom. Aprende a ler o seu corpo, ajusta a dose e evolui com constância, sem pagar o preço no dia seguinte.",como:"Abre no celular, você escolhe como está hoje, a dose dos exercícios se ajusta, marca o que fez e o registro fica salvo no aparelho."},
+{nome:'Receitas Proteicas',preco:'47,70',img:'assets/capa-receitas.jpg',icon:'assets/icon-receitas.svg',texto:'Proteína sem graça ninguém sustenta. Abra receitas práticas, gostosas e rápidas, salve suas favoritas e gere a lista de compras sem pensar duas vezes.',warn:'Sugestões gerais de alimentação, não dieta individualizada. Dieta só nutricionista monta.',promessa:"Receitas práticas, gostosas e rápidas para bater proteína sem viver de frango seco e ovo cozido.",dor:"Você sabe que precisa de proteína, mas enjoou das mesmas comidas sem graça. Aí pula refeição, belisca qualquer coisa e o resultado não vem, mesmo treinando certo.",dentro:["Receitas completas de café da manhã, lanches rápidos, almoço, jantar, pós-treino e doces.", "Busca por ingrediente e filtro por tempo e preparo, para achar receita com o que tem em casa.", "Foto, tempo, dificuldade, ingredientes e modo de preparo passo a passo em cada receita.", "Favoritos salvos e lista de compras automática a partir das receitas que você escolheu.", "Substituições que funcionam quando falta um ingrediente, sem estragar a receita."],paraQuem:"Para quem quer comer gostoso, bater proteína e não passar a semana inteira repetindo o mesmo prato sem graça.",muda:"Você abre o celular, escolhe a receita pelo que tem na geladeira, salva as favoritas e compra só o que falta. Proteína vira prazer, não obrigação.",como:"Abre no celular, você busca, filtra, salva favoritos e gera a lista de compras para copiar ou enviar para o seu WhatsApp."}
 ];
 
 var homeCar=document.getElementById('homeCar'),homeDots=document.getElementById('homeDots'),homeCount=document.getElementById('homeCount'),homeAtual=0;
 produtos.forEach(function(p,i){
   var a=document.createElement('article');a.className='home-card';
   a.innerHTML='<div class="cover"><img src="'+p.img+'" alt="'+p.nome+'" '+(i?'loading="lazy"':'')+'><span class="price">R$ '+p.preco+'</span></div><div class="home-body"><h3><img class="ic" src="'+p.icon+'" alt="">'+p.nome+'</h3><p>'+p.texto+'</p><div class="home-row"><span class="home-price">R$ '+p.preco+'</span><button class="home-go" type="button">Ver por dentro</button></div></div>';
-  a.querySelector('.home-go').onclick=function(){show('produtos');goTo(i,'auto')};
+  a.onclick=function(){openDetail(i)};
   homeCar.appendChild(a);
   var d=document.createElement('button');d.className='dot'+(i?'':' on');d.setAttribute('aria-label','Ir para '+p.nome);
   d.onclick=function(){homeGo(i)};homeDots.appendChild(d);
@@ -207,7 +259,8 @@ var car=document.getElementById('car'),dots=document.getElementById('dots'),coun
 produtos.forEach(function(p,i){
   var msg=encodeURIComponent('Olá, Felipe! Quero o produto '+p.nome+' por R$ '+p.preco+'. Pode me passar como funciona?');
   var a=document.createElement('article');a.className='card';
-  a.innerHTML='<div class="cover"><img src="'+p.img+'" alt="'+p.nome+'" '+(i?'loading="lazy"':'')+'><span class="price">R$ '+p.preco+'</span></div><div class="body"><h3><img class="ic" src="'+p.icon+'" alt="">'+p.nome+'</h3><p>'+p.texto+'</p><p class="warn">'+p.warn+'</p><a class="btn ghost" href="'+WA+msg+'" target="_blank" rel="noopener"><img class="ic" src="assets/icon-whatsapp.svg" alt="">Quero este produto</a></div>';
+  a.innerHTML='<div class="cover"><img src="'+p.img+'" alt="'+p.nome+'" '+(i?'loading="lazy"':'')+'><span class="price">R$ '+p.preco+'</span></div><div class="body"><h3><img class="ic" src="'+p.icon+'" alt="">'+p.nome+'</h3><p>'+p.texto+'</p><p class="warn">'+p.warn+'</p><button class="btn ghost" type="button">Ver por dentro</button></div>';
+  a.onclick=function(){openDetail(i)};
   car.appendChild(a);
   var d=document.createElement('button');d.className='dot'+(i?'':' on');d.setAttribute('aria-label','Ir para '+p.nome);
   d.onclick=function(){goTo(i)};dots.appendChild(d);
@@ -217,7 +270,7 @@ function thumbHTML(p){var curto=p.nome.replace('Desafio 21 Dias de Emagrecimento
   var r=document.getElementById(id);
   produtos.forEach(function(p,i){
     var t=document.createElement('button');t.className='thumb'+(i?'':' sel');t.innerHTML=thumbHTML(p);
-    t.onclick=function(){show('produtos');goTo(i,'auto')};
+    t.onclick=function(){openDetail(i)};
     r.appendChild(t);
   });
 });
@@ -258,4 +311,32 @@ function show(id){
 }
 document.querySelectorAll('[data-go]').forEach(function(b){b.addEventListener('click',function(){show(b.dataset.go)})});
 sync();
+// DETALHE GRANDE + COMPRA PELO ASAAS
+var detail=document.getElementById('detail'),buybar=document.getElementById('buybar'),asaasNote=document.getElementById('asaasNote'),produtoAberto=null;
+function openDetail(i){
+  var p=produtos[i];produtoAberto=p;
+  document.getElementById('dtImg').src=p.img;
+  document.getElementById('dtImg').alt=p.nome;
+  document.getElementById('dtNome').textContent=p.nome;
+  document.getElementById('dtPrice').textContent='R$ '+p.preco;
+  document.getElementById('dtPromessa').textContent=p.promessa;
+  document.getElementById('dtDor').textContent=p.dor;
+  document.getElementById('dtParaQuem').textContent=p.paraQuem;
+  document.getElementById('dtMuda').textContent=p.muda;
+  document.getElementById('dtComo').textContent=p.como;
+  document.getElementById('dtWarn').textContent=p.warn;
+  document.getElementById('dtDentro').innerHTML=p.dentro.map(function(t){return '<li><img class="ic" src="assets/icon-check.svg" alt="">'+t+'</li>'}).join('');
+  var buy=document.getElementById('buyAsaas');
+  buy.textContent='Comprar pelo Asaas · R$ '+p.preco;
+  if(p.asaas){buy.onclick=function(){window.open(p.asaas,'_blank','noopener')}}
+  else{buy.onclick=function(){asaasNote.textContent='Pagamento pelo Asaas em preparação para este produto. Assim que o link de compra estiver ligado, este botão abre direto o pagamento de R$ '+p.preco+'. Enquanto isso, toque em falar no WhatsApp aqui embaixo e eu te passo como garantir o seu.';asaasNote.classList.add('on')}}
+  asaasNote.classList.remove('on');asaasNote.textContent='';
+  document.getElementById('buyDoubt').href=WA+encodeURIComponent('Olá, Felipe! Vim pela página do produto '+p.nome+' (R$ '+p.preco+') e fiquei com uma dúvida antes de comprar.');
+  detail.classList.add('on');buybar.classList.add('on');detail.scrollTop=0;
+  document.body.style.overflow='hidden';
+}
+function closeDetail(){detail.classList.remove('on');buybar.classList.remove('on');document.body.style.overflow=''}
+document.getElementById('detailBack').onclick=closeDetail;
+document.getElementById('dtConsult').onclick=function(){closeDetail();show('consultoria')};
+document.addEventListener('keydown',function(e){if(e.key==='Escape')closeDetail()});
 </script></body></html>
