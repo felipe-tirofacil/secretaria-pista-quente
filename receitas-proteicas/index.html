@@ -117,12 +117,37 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 .crono-acoes .btn.linha{padding-left:18px;padding-right:18px}
 .crono-som{display:block;margin:12px auto 0;background:transparent;border:1px solid rgba(199,154,46,.55);border-radius:999px;color:#f0d48a;font-size:14px;font-weight:800;cursor:pointer;padding:10px 18px;min-height:48px}
 .crono-som-status{text-align:center;color:#cbbd93;font-size:12.5px;line-height:1.35;min-height:17px;margin:6px 8px 0}
+
+/* CARTOES-SUCINTOS-20261225 */
+.card,.bloco,.alerta,.consultoria{padding:16px 18px!important;margin:12px 0!important}
+.tag{padding:3px 9px!important;margin-bottom:6px!important;font-size:11.5px!important}
+.card h3{margin:0 0 6px!important;font-size:20px!important}
+p{line-height:1.55!important}
+.sub{line-height:1.5!important;margin-bottom:12px!important}
+.selos{gap:6px!important;margin:12px 0 2px!important}
+.selos span{padding:6px 10px!important;font-size:11.5px!important}
+.capa-txt{padding:10px 22px 20px!important}
+.acao{padding:16px 12px!important}
+.acoes{gap:10px!important}
+.receita{margin:14px 0!important}
+.receita-corpo{padding:16px 18px 18px!important}
+.receita-corpo h3{font-size:21px!important;margin:0 0 6px!important}
+.busca-box{padding:16px 18px!important;margin:14px 0!important}
+.filtros{gap:6px!important;margin-top:10px!important}
+.filtros button{padding:8px 12px!important;font-size:13px!important}
+.feito{padding:9px 14px!important}
+.crono-box{margin-top:8px!important}
+.crono-etapas{gap:6px!important;margin-top:8px!important}
+.crono-etapas button{padding:8px 12px!important;min-height:38px!important}
+.detalhe{margin-top:10px!important;padding-top:8px!important}
+.detalhe summary{padding:6px 0!important}
+.grupo-ref{margin:12px 0 4px!important}
 </style></head><body><main>
 <div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Página 1 de 8 · v1</small></div><b>MAGO</b></div>
 <section class="pagina" data-titulo="Início">
-<div class="capa"><img src="assets/capa-inicio-neuro.jpg" alt="Tigela proteica com frango fatiado, ovos e abacate"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO"><span class="selo">Receitas práticas MAGO</span><h1>Receitas <em>Proteicas</em></h1><p class="sub">Eu reuni aqui as receitas que eu realmente ensino: ingredientes, modo de preparo passo a passo, tempo, dificuldade e proteína aproximada, para você bater a proteína do dia com comida gostosa e prática.</p><div class="selos"><span>24 receitas completas</span><span>Frigideira, forno e airfryer</span><span>Favoritos salvos</span><span>Lista automática</span><span>Cronômetro com som</span></div></div></div>
-<div class="alerta"><p><strong>Isto não é dieta individualizada.</strong> São receitas e sugestões gerais de alimentação. Dieta montada para você, com quantidades calculadas, só um nutricionista pode fazer.</p></div>
-<div class="busca-box"><h3 style="margin:0 0 6px">Buscar receita</h3><p style="margin:0 0 10px">Digite um ingrediente, como frango, ovo ou atum, ou toque em um filtro de tempo e preparo.</p>
+<div class="capa"><img src="assets/capa-inicio-neuro.jpg" alt="Tigela proteica com frango fatiado, ovos e abacate"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO"><span class="selo">Receitas práticas MAGO</span><h1>Receitas <em>Proteicas</em></h1><p class="sub">As receitas que eu realmente ensino, passo a passo, para você bater a proteína do dia com comida gostosa e prática.</p><div class="selos"><span>24 receitas completas</span><span>Favoritos e lista automática</span><span>Cronômetro com som</span></div></div></div>
+<div class="alerta"><p><strong>Não é dieta individualizada.</strong> São sugestões gerais; dieta com quantidades calculadas só um nutricionista monta.</p></div>
+<div class="busca-box"><h3 style="margin:0 0 6px">Buscar receita</h3>
 <input type="text" id="busca" placeholder="Buscar por ingrediente ou receita" oninput="buscarReceitas()">
 <div class="filtros">
 <button type="button" data-filtro="todos" class="ativo" onclick="filtrarTempo(this,'todos')">Todas</button>
@@ -139,14 +164,14 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <button class="acao" onclick="irPara(3)"><img src="assets/icon-refeicoes.svg" alt="">Almoço e jantar<span>Prato principal com cara de comida boa.</span></button>
 <button class="acao" onclick="irPara(4)"><img src="assets/icon-pos-treino.svg" alt="">Pós-treino e doces<span>Doce proteico sem exagero.</span></button>
 <button class="acao" onclick="irPara(5)"><img src="assets/icon-marmita.svg" alt="">Marmita da semana<span>Cozinha uma vez, come a semana toda.</span></button></div>
-<div class="card"><span class="tag">Como eu penso</span><h3><img src="assets/icon-proteina.svg" alt="">Proteína sem complicar</h3><p>Eu não acredito em receita difícil para o dia a dia. Aqui cada receita tem poucos ingredientes, preparo direto e uma substituição que funciona, para você adaptar ao que tem em casa. Favorite as que você gostar e a lista de compras se monta sozinha a partir delas.</p></div>
+<div class="card"><span class="tag">Como eu penso</span><h3><img src="assets/icon-proteina.svg" alt="">Proteína sem complicar</h3><p>Poucos ingredientes, preparo direto e uma substituição que funciona em cada receita. A proteína é aproximada e varia com marca, corte e preparo. Favorite as suas: a lista de compras se monta sozinha.</p></div>
 <div class="nav"><span></span><button class="btn ouro" onclick="irPara(1)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Café da manhã">
 <figure class="capa-pagina"><img src="assets/capa-cafe-neuro.jpg" alt="Mesa de café da manhã com panquecas, frutas e ovos" loading="lazy"></figure>
 <h2>Café da manhã <em>proteico</em></h2><p class="sub">Comece o dia com proteína de verdade, sem receita complicada.</p>
 <article class="receita" data-receita="omelete-forno" data-busca="omelete de forno com cottage e espinafre ovos queijo cottage espinafre tomate orégano azeite sal e pimenta forno" data-tempo="30">
 <img class="receita-foto" src="assets/r-omelete-forno.jpg" alt="Omelete de forno com cottage e espinafre" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Fácil</span><span>Forno</span><span>4 porções</span><span>± 22 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Forno</span><span>4 porções</span><span>±22 g de proteína/porção</span></div>
 <h3>Omelete de forno com cottage e espinafre</h3>
 <p>Eu faço no domingo e deixo pronto para a semana: fofinho, proteico e sem ficar preso na frigideira.</p>
 <button type="button" class="feito fav-btn" data-fav="omelete-forno" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1500" data-crono-nome="Omelete de forno com cottage e espinafre" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 25 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="1500" data-crono-nome="Omelete de forno com cottage e espinafre" data-crono-etapa="Passo 4 · 22–25 min">Passo 4 · 22–25 min</button><button type="button" data-crono-segundos="300" data-crono-nome="Omelete de forno com cottage e espinafre" data-crono-etapa="Passo 4 · 5 min">Passo 4 · 5 min</button></div></div>
@@ -154,11 +179,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>8 ovos</li><li>200 g de queijo cottage</li><li>2 xícaras de espinafre picado</li><li>1 tomate sem sementes em cubos</li><li>1 colher de chá de orégano</li><li>1 fio de azeite para untar</li><li>Sal e pimenta a gosto</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 180 graus e unte uma forma média com o azeite.</li><li>Bata os ovos com o cottage, o sal, a pimenta e o orégano até ficar cremoso.</li><li>Misture o espinafre e o tomate, despeje na forma e alise a superfície.</li><li>Asse por 22 a 25 minutos, até firmar no centro. Espere 5 minutos e corte em 4 pedaços.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o espinafre por couve fatiada bem fina ou abobrinha ralada espremida.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="panqueca-banana" data-busca="panqueca de banana com whey e aveia banana ovos aveia em flocos whey protein canela morango frigideira" data-tempo="15">
 <img class="receita-foto" src="assets/r-panqueca-banana.jpg" alt="Panqueca de banana com whey e aveia" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>15 min</span><span>Fácil</span><span>Frigideira</span><span>2 porções</span><span>± 26 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>15 min</span><span>Frigideira</span><span>2 porções</span><span>±26 g de proteína/porção</span></div>
 <h3>Panqueca de banana com whey e aveia</h3>
 <p>Doce sem exagero e com proteína de verdade: é a panqueca que eu indico para matar a vontade sem sair da rotina.</p>
 <button type="button" class="feito fav-btn" data-fav="panqueca-banana" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="180" data-crono-nome="Panqueca de banana com whey e aveia" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 3 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="180" data-crono-nome="Panqueca de banana com whey e aveia" data-crono-etapa="Passo 2 · 3 min">Passo 2 · 3 min</button><button type="button" data-crono-segundos="120" data-crono-nome="Panqueca de banana com whey e aveia" data-crono-etapa="Passo 3 · 2 min">Passo 3 · 2 min</button></div></div>
@@ -166,11 +191,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 bananas maduras</li><li>2 ovos</li><li>6 colheres de sopa de aveia em flocos</li><li>1 dose de whey de baunilha ou neutro</li><li>1 colher de chá de canela</li><li>Morangos para servir, se quiser</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Amasse as bananas com um garfo até virar um purê.</li><li>Misture os ovos, a aveia, o whey e a canela. Descanse a massa por 3 minutos para a aveia hidratar.</li><li>Aqueça uma frigideira antiaderente em fogo baixo e faça panquecas pequenas, 2 minutos de cada lado.</li><li>Sirva com morangos por cima. Se a massa ficar grossa demais, pingue 1 colher de água ou leite.</li></ol>
 <p><strong>Substituição que funciona:</strong> Sem whey, use 3 colheres de leite em pó desnatado e um pouco mais de canela.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="mingau-aveia" data-busca="mingau proteico de aveia com claras aveia em flocos leite ovos banana canela pasta de amendoim frigideira" data-tempo="12">
 <img class="receita-foto" src="assets/r-mingau-aveia.jpg" alt="Mingau proteico de aveia com claras" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>12 min</span><span>Fácil</span><span>Frigideira</span><span>1 porção</span><span>± 28 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>12 min</span><span>Frigideira</span><span>1 porção</span><span>±28 g de proteína/porção</span></div>
 <h3>Mingau proteico de aveia com claras</h3>
 <p>Mingau cremoso de verdade, com as claras cozinhando dentro para a proteína subir sem mudar o sabor.</p>
 <button type="button" class="feito fav-btn" data-fav="mingau-aveia" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="240" data-crono-nome="Mingau proteico de aveia com claras" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 4 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="240" data-crono-nome="Mingau proteico de aveia com claras" data-crono-etapa="Passo 1 · 4 min">Passo 1 · 4 min</button><button type="button" data-crono-segundos="120" data-crono-nome="Mingau proteico de aveia com claras" data-crono-etapa="Passo 2 · 2 min">Passo 2 · 2 min</button></div></div>
@@ -178,11 +203,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>4 colheres de sopa de aveia em flocos</li><li>1 xícara de leite</li><li>3 claras</li><li>Meia banana em rodelas</li><li>Canela a gosto</li><li>1 colher de chá de pasta de amendoim, se quiser</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Cozinhe a aveia com o leite em fogo baixo, mexendo, por 4 minutos, até engrossar.</li><li>Abaixe o fogo ao mínimo e misture as claras aos poucos, mexendo sem parar por 2 minutos, até ficar cremoso e sem cheiro de ovo cru.</li><li>Desligue, coloque a banana e a canela por cima e finalize com a pasta de amendoim.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o leite por bebida vegetal e as claras por meia dose de whey misturada fora do fogo.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="tapioca-frango" data-busca="tapioca rendada de frango com queijo minas goma de tapioca peito de frango queijo minas tomate orégano frigideira" data-tempo="18">
 <img class="receita-foto" src="assets/r-tapioca-frango.jpg" alt="Tapioca rendada de frango com queijo minas" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>18 min</span><span>Fácil</span><span>Frigideira</span><span>1 porção</span><span>± 32 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>18 min</span><span>Frigideira</span><span>1 porção</span><span>±32 g de proteína/porção</span></div>
 <h3>Tapioca rendada de frango com queijo minas</h3>
 <p>A rendada de queijo na frigideira deixa a tapioca crocante por fora e o frango garante a proteína da manhã.</p>
 <button type="button" class="feito fav-btn" data-fav="tapioca-frango" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1080" data-crono-nome="Tapioca rendada de frango com queijo minas" data-crono-etapa="Tempo total da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 18 min</span></button></div>
@@ -190,7 +215,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>4 colheres de sopa de goma de tapioca</li><li>100 g de frango desfiado já cozido e temperado</li><li>2 fatias de queijo minas</li><li>2 rodelas de tomate</li><li>Orégano a gosto</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Coloque o queijo minas fatiado direto na frigideira fria, cobrindo o fundo, e leve ao fogo médio.</li><li>Quando o queijo começar a dourar nas bordas, peneire a goma de tapioca por cima dele.</li><li>Espalhe o frango desfiado e o tomate em metade da tapioca, com orégano por cima.</li><li>Dobre ao meio com uma espátula, aperte de leve e sirva na hora, com a renda crocante para fora.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o frango por atum escorrido ou ovos mexidos bem sequinhos.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article>
 <div class="nav"><button class="btn linha" onclick="irPara(0)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(2)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Lanches rápidos">
 <figure class="capa-pagina"><img src="assets/capa-lanches-neuro.jpg" alt="Sanduíche proteico com ovo e abacate em mesa rústica" loading="lazy"></figure>
@@ -198,7 +223,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <article class="receita" data-receita="bolinho-atum" data-busca="bolinho de atum na airfryer atum em lata ovos aveia em flocos cenoura cheiro-verde limão páprica airfryer" data-tempo="20">
 <img class="receita-foto" src="assets/r-bolinho-atum.jpg" alt="Bolinho de atum na airfryer" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>20 min</span><span>Fácil</span><span>Airfryer</span><span>2 porções</span><span>± 24 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>20 min</span><span>Airfryer</span><span>2 porções</span><span>±24 g de proteína/porção</span></div>
 <h3>Bolinho de atum na airfryer</h3>
 <p>Crocante por fora, macio por dentro e pronto em minutos: lanche proteico que parece fritura, mas não é.</p>
 <button type="button" class="feito fav-btn" data-fav="bolinho-atum" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="720" data-crono-nome="Bolinho de atum na airfryer" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 12 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="300" data-crono-nome="Bolinho de atum na airfryer" data-crono-etapa="Passo 2 · 5 min">Passo 2 · 5 min</button><button type="button" data-crono-segundos="720" data-crono-nome="Bolinho de atum na airfryer" data-crono-etapa="Passo 3 · 12 min">Passo 3 · 12 min</button></div></div>
@@ -206,11 +231,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>1 lata de atum escorrido</li><li>1 ovo</li><li>3 colheres de sopa de aveia em flocos finos</li><li>Meia cenoura ralada fina</li><li>2 colheres de sopa de cheiro-verde</li><li>Suco de meio limão</li><li>1 colher de chá de páprica</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture o atum, o ovo, a aveia, a cenoura, o cheiro-verde, o limão e a páprica até dar liga.</li><li>Modele 6 bolinhos com as mãos úmidas e descanse por 5 minutos para firmar.</li><li>Leve à airfryer a 190 graus por 12 minutos, virando na metade.</li><li>Sirva com limão espremido por cima. Fica ótimo também frio, na marmita.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o atum por frango desfiado bem temperado ou sardinha escorrida.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="wrap-alface" data-busca="wrap de alface com frango e molho de iogurte peito de frango alface americana iogurte natural cenoura pepino limão alho sem fogo" data-tempo="15">
 <img class="receita-foto" src="assets/r-wrap-alface.jpg" alt="Wrap de alface com frango e molho de iogurte" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>15 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 27 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>15 min</span><span>Sem fogo</span><span>2 porções</span><span>±27 g de proteína/porção</span></div>
 <h3>Wrap de alface com frango e molho de iogurte</h3>
 <p>Fresco, crocante e sem massa: eu uso quando quero lanche leve sem abrir mão da proteína.</p>
 <button type="button" class="feito fav-btn" data-fav="wrap-alface" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="900" data-crono-nome="Wrap de alface com frango e molho de iogurte" data-crono-etapa="Tempo total da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 15 min</span></button></div>
@@ -218,11 +243,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>200 g de frango desfiado cozido</li><li>6 folhas grandes de alface americana</li><li>1 pote de iogurte natural</li><li>1 cenoura em tiras finas</li><li>Meio pepino em tiras</li><li>Suco de meio limão</li><li>1 dente de alho amassado</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture o iogurte com o limão, o alho e uma pitada de sal. Esse é o molho.</li><li>Tempere o frango desfiado com metade do molho.</li><li>Lave e seque bem as folhas de alface, para não aguar o wrap.</li><li>Recheie cada folha com frango, cenoura e pepino, enrole como um charuto e sirva com o restante do molho.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o frango por atum ou por ovos cozidos picados com o mesmo molho.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="pate-ricota" data-busca="patê de ricota com ervas na torrada integral ricota iogurte natural cheiro-verde limão pão integral azeite sem fogo" data-tempo="10">
 <img class="receita-foto" src="assets/r-pate-ricota.jpg" alt="Patê de ricota com ervas na torrada integral" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Fácil</span><span>Sem fogo</span><span>4 porções</span><span>± 14 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Sem fogo</span><span>4 porções</span><span>±14 g de proteína/porção</span></div>
 <h3>Patê de ricota com ervas na torrada integral</h3>
 <p>Patê que eu deixo pronto na geladeira: resolve o lanche da tarde sem pensar muito.</p>
 <button type="button" class="feito fav-btn" data-fav="pate-ricota" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1200" data-crono-nome="Patê de ricota com ervas na torrada integral" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 20 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="1200" data-crono-nome="Patê de ricota com ervas na torrada integral" data-crono-etapa="Passo 3 · 20 min">Passo 3 · 20 min</button></div></div>
@@ -230,11 +255,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>300 g de ricota fresca</li><li>3 colheres de sopa de iogurte natural</li><li>3 colheres de sopa de cheiro-verde picado</li><li>Raspas e suco de meio limão</li><li>4 fatias de pão integral</li><li>1 fio de azeite</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Amasse a ricota com um garfo e misture o iogurte até ficar cremoso.</li><li>Junte o cheiro-verde, as raspas e o suco de limão, o azeite e sal a gosto.</li><li>Leve à geladeira por 20 minutos para firmar e apurar o sabor.</li><li>Torre o pão integral e espalhe o patê por cima na hora de comer.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a ricota por cottage batido e o cheiro-verde por manjericão fresco.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="ovos-paprica" data-busca="ovos recheados com cottage e páprica ovos queijo cottage páprica cheiro-verde mostarda sem fogo" data-tempo="20">
 <img class="receita-foto" src="assets/r-ovos-paprica.jpg" alt="Ovos recheados com cottage e páprica" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>20 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 18 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>20 min</span><span>Sem fogo</span><span>2 porções</span><span>±18 g de proteína/porção</span></div>
 <h3>Ovos recheados com cottage e páprica</h3>
 <p>Ovo cozido com graça: recheio cremoso de cottage e páprica por cima, sem maionese.</p>
 <button type="button" class="feito fav-btn" data-fav="ovos-paprica" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="600" data-crono-nome="Ovos recheados com cottage e páprica" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 10 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="600" data-crono-nome="Ovos recheados com cottage e páprica" data-crono-etapa="Passo 1 · 10 min">Passo 1 · 10 min</button></div></div>
@@ -242,7 +267,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>6 ovos</li><li>4 colheres de sopa de queijo cottage</li><li>1 colher de chá de páprica defumada</li><li>Cheiro-verde picado para finalizar</li><li>1 colher de chá de mostarda</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Cozinhe os ovos por 10 minutos em água fervendo e resfrie em água gelada.</li><li>Descasque, corte ao meio e retire as gemas com cuidado.</li><li>Amasse as gemas com o cottage e a mostarda até virar um creme. Acerte o sal.</li><li>Recheie as claras com colherinhas do creme e finalize com páprica e cheiro-verde.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o cottage por iogurte grego bem firme e a páprica por curry em pó.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article>
 <div class="nav"><button class="btn linha" onclick="irPara(1)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(3)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Almoço e jantar">
 <figure class="capa-pagina"><img src="assets/capa-pratos-neuro.jpg" alt="Prato com salmão grelhado, legumes e quinoa" loading="lazy"></figure>
@@ -250,7 +275,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <article class="receita" data-receita="frango-crocante" data-busca="frango crocante de airfryer com crosta de aveia peito de frango aveia em flocos ovos páprica alho limão airfryer" data-tempo="35">
 <img class="receita-foto" src="assets/r-frango-crocante.jpg" alt="Frango crocante de airfryer com crosta de aveia" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>35 min</span><span>Média</span><span>Airfryer</span><span>2 porções</span><span>± 42 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>35 min</span><span>Média</span><span>Airfryer</span><span>2 porções</span><span>±42 g de proteína/porção</span></div>
 <h3>Frango crocante de airfryer com crosta de aveia</h3>
 <p>Crosta dourada e frango suculento, sem fritar: é o prato que faz a pessoa esquecer que está de rotina.</p>
 <button type="button" class="feito fav-btn" data-fav="frango-crocante" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1080" data-crono-nome="Frango crocante de airfryer com crosta de aveia" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 18 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="900" data-crono-nome="Frango crocante de airfryer com crosta de aveia" data-crono-etapa="Passo 1 · 15 min">Passo 1 · 15 min</button><button type="button" data-crono-segundos="1080" data-crono-nome="Frango crocante de airfryer com crosta de aveia" data-crono-etapa="Passo 3 · 16–18 min">Passo 3 · 16–18 min</button><button type="button" data-crono-segundos="180" data-crono-nome="Frango crocante de airfryer com crosta de aveia" data-crono-etapa="Passo 4 · 3 min">Passo 4 · 3 min</button></div></div>
@@ -258,11 +283,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 filés de peito de frango, cerca de 300 g</li><li>6 colheres de sopa de aveia em flocos finos</li><li>1 ovo batido</li><li>1 colher de chá de páprica</li><li>2 dentes de alho amassados</li><li>Suco de meio limão</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Tempere o frango com limão, alho, sal e pimenta. Descanse por 15 minutos.</li><li>Passe cada filé no ovo batido e depois na aveia misturada com a páprica, apertando para a crosta grudar.</li><li>Leve à airfryer a 190 graus por 16 a 18 minutos, virando na metade, até dourar.</li><li>Descanse 3 minutos antes de fatiar, para o suco ficar dentro da carne.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a aveia por farinha de rosca integral ou castanha triturada grossa.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="tilapia-castanha" data-busca="tilápia assada com crosta de castanha e limão filé de tilápia castanha-de-caju limão azeite cheiro-verde forno" data-tempo="28">
 <img class="receita-foto" src="assets/r-tilapia-castanha.jpg" alt="Tilápia assada com crosta de castanha e limão" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>28 min</span><span>Fácil</span><span>Forno</span><span>2 porções</span><span>± 38 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>28 min</span><span>Forno</span><span>2 porções</span><span>±38 g de proteína/porção</span></div>
 <h3>Tilápia assada com crosta de castanha e limão</h3>
 <p>Peixe de forno com crosta crocante: jantar leve, elegante e pronto sem sujeira na cozinha.</p>
 <button type="button" class="feito fav-btn" data-fav="tilapia-castanha" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="960" data-crono-nome="Tilápia assada com crosta de castanha e limão" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 16 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="960" data-crono-nome="Tilápia assada com crosta de castanha e limão" data-crono-etapa="Passo 4 · 14–16 min">Passo 4 · 14–16 min</button></div></div>
@@ -270,11 +295,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 filés de tilápia, cerca de 300 g</li><li>4 colheres de sopa de castanha-de-caju triturada grossa</li><li>Raspas e suco de 1 limão</li><li>1 colher de sopa de azeite</li><li>2 colheres de sopa de cheiro-verde</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 200 graus e tempere os filés com limão, sal e pimenta.</li><li>Misture a castanha triturada com as raspas de limão, o cheiro-verde e o azeite.</li><li>Cubra cada filé com a crosta, apertando de leve com as costas da colher.</li><li>Asse por 14 a 16 minutos, até o peixe lascar fácil e a crosta dourar.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a tilápia por pescada ou frango fino, ajustando o tempo até cozinhar por dentro.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="escondidinho" data-busca="escondidinho de patinho com mandioca patinho moído mandioca tomate cebola leite queijo minas alho forno" data-tempo="50">
 <img class="receita-foto" src="assets/r-escondidinho.jpg" alt="Escondidinho de patinho com mandioca" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>50 min</span><span>Média</span><span>Forno</span><span>4 porções</span><span>± 34 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>50 min</span><span>Média</span><span>Forno</span><span>4 porções</span><span>±34 g de proteína/porção</span></div>
 <h3>Escondidinho de patinho com mandioca</h3>
 <p>Comida de verdade, com cara de domingo: carne bem temperada escondida embaixo do purê de mandioca.</p>
 <button type="button" class="feito fav-btn" data-fav="escondidinho" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="900" data-crono-nome="Escondidinho de patinho com mandioca" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 15 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="900" data-crono-nome="Escondidinho de patinho com mandioca" data-crono-etapa="Passo 5 · 15 min">Passo 5 · 15 min</button></div></div>
@@ -282,11 +307,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de patinho moído</li><li>600 g de mandioca cozida</li><li>2 tomates picados</li><li>1 cebola picada</li><li>Meia xícara de leite morno</li><li>50 g de queijo minas ralado</li><li>2 dentes de alho</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Refogue a cebola e o alho, junte o patinho e doure bem, soltando a carne com a colher.</li><li>Acrescente o tomate, sal e pimenta e cozinhe até o molho encorpar e secar um pouco.</li><li>Amasse a mandioca quente com o leite até virar um purê firme. Acerte o sal.</li><li>Monte em refratário: carne embaixo, purê por cima e queijo minas para gratinar.</li><li>Leve ao forno a 200 graus por 15 minutos, até dourar a superfície.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a mandioca por batata-doce ou abóbora cabotiá bem escorrida.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="strogonoff" data-busca="strogonoff leve de frango com iogurte peito de frango iogurte natural cebola molho de tomate mostarda champignon frigideira" data-tempo="35">
 <img class="receita-foto" src="assets/r-strogonoff.jpg" alt="Strogonoff leve de frango com iogurte" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>35 min</span><span>Fácil</span><span>Frigideira</span><span>4 porções</span><span>± 36 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>35 min</span><span>Frigideira</span><span>4 porções</span><span>±36 g de proteína/porção</span></div>
 <h3>Strogonoff leve de frango com iogurte</h3>
 <p>O strogonoff que eu ensino: cremoso de verdade, trocando o creme de leite por iogurte sem perder o prazer.</p>
 <button type="button" class="feito fav-btn" data-fav="strogonoff" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="300" data-crono-nome="Strogonoff leve de frango com iogurte" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 5 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="300" data-crono-nome="Strogonoff leve de frango com iogurte" data-crono-etapa="Passo 3 · 5 min">Passo 3 · 5 min</button><button type="button" data-crono-segundos="60" data-crono-nome="Strogonoff leve de frango com iogurte" data-crono-etapa="Passo 4 · 1 min">Passo 4 · 1 min</button></div></div>
@@ -294,11 +319,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de peito de frango em tiras</li><li>1 pote de iogurte natural bem firme</li><li>1 cebola picada</li><li>1 xícara de molho de tomate</li><li>1 colher de sopa de mostarda</li><li>1 xícara de champignon fatiado, se quiser</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Doure o frango em frigideira quente, em duas levas, para não juntar água. Reserve.</li><li>Na mesma frigideira, refogue a cebola e o champignon até murchar.</li><li>Junte o molho de tomate e a mostarda, volte o frango e cozinhe por 5 minutos.</li><li>Desligue o fogo, espere 1 minuto e só então misture o iogurte, para não talhar. Acerte o sal e sirva.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o frango por tiras de patinho e o iogurte por cottage batido com um pouco de leite.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="sardinha-assada" data-busca="sardinha assada com tomate, cebola e limão sardinha fresca tomate cebola limão azeite cheiro-verde forno" data-tempo="32">
 <img class="receita-foto" src="assets/r-sardinha-assada.jpg" alt="Sardinha assada com tomate, cebola e limão" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>32 min</span><span>Fácil</span><span>Forno</span><span>2 porções</span><span>± 33 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>32 min</span><span>Forno</span><span>2 porções</span><span>±33 g de proteína/porção</span></div>
 <h3>Sardinha assada com tomate, cebola e limão</h3>
 <p>Peixe barato, cheio de proteína e ômega 3: assado assim, a sardinha perde o medo de quem nunca fez.</p>
 <button type="button" class="feito fav-btn" data-fav="sardinha-assada" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1200" data-crono-nome="Sardinha assada com tomate, cebola e limão" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 20 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="1200" data-crono-nome="Sardinha assada com tomate, cebola e limão" data-crono-etapa="Passo 4 · 18–20 min">Passo 4 · 18–20 min</button></div></div>
@@ -306,11 +331,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de sardinha fresca limpa</li><li>2 tomates em rodelas</li><li>1 cebola em rodelas</li><li>1 limão em rodelas e suco de meio limão</li><li>2 colheres de sopa de azeite</li><li>Cheiro-verde a gosto</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 200 graus e tempere as sardinhas com limão, sal e pimenta.</li><li>Forre uma assadeira com metade do tomate e da cebola.</li><li>Acomode as sardinhas por cima, cubra com o restante do tomate, da cebola e as rodelas de limão.</li><li>Regue com o azeite e asse por 18 a 20 minutos. Finalize com cheiro-verde.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a sardinha por cavalinha ou filés de peixe firme, com o mesmo tempero.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="almondegas-frango" data-busca="almôndegas de frango ao molho de tomate peito de frango aveia em flocos ovos molho de tomate cebola alho manjericão forno" data-tempo="40">
 <img class="receita-foto" src="assets/r-almondegas-frango.jpg" alt="Almôndegas de frango ao molho de tomate" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>40 min</span><span>Média</span><span>Forno</span><span>4 porções</span><span>± 35 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>40 min</span><span>Média</span><span>Forno</span><span>4 porções</span><span>±35 g de proteína/porção</span></div>
 <h3>Almôndegas de frango ao molho de tomate</h3>
 <p>Almôndega macia, assada antes de ir ao molho: acompanha macarrão, arroz ou só uma salada caprichada.</p>
 <button type="button" class="feito fav-btn" data-fav="almondegas-frango" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="900" data-crono-nome="Almôndegas de frango ao molho de tomate" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 15 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="900" data-crono-nome="Almôndegas de frango ao molho de tomate" data-crono-etapa="Passo 2 · 15 min">Passo 2 · 15 min</button><button type="button" data-crono-segundos="480" data-crono-nome="Almôndegas de frango ao molho de tomate" data-crono-etapa="Passo 4 · 8 min">Passo 4 · 8 min</button></div></div>
@@ -318,7 +343,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>500 g de frango moído ou processado</li><li>4 colheres de sopa de aveia em flocos finos</li><li>1 ovo</li><li>2 xícaras de molho de tomate</li><li>Meia cebola ralada</li><li>2 dentes de alho</li><li>Folhas de manjericão para finalizar</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture o frango, a aveia, o ovo, a cebola, o alho, sal e pimenta até dar liga.</li><li>Modele almôndegas do tamanho de uma noz e leve ao forno a 200 graus por 15 minutos.</li><li>Aqueça o molho de tomate em uma panela larga e junte as almôndegas assadas.</li><li>Cozinhe em fogo baixo por 8 minutos, para o molho abraçar a carne. Finalize com manjericão.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o frango por patinho moído e a aveia por farelo de aveia, na mesma medida.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article>
 <div class="nav"><button class="btn linha" onclick="irPara(2)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(4)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Pós-treino e doces">
 <figure class="capa-pagina"><img src="assets/capa-pos-treino-neuro.jpg" alt="Tigela de smoothie com morango, banana e granola" loading="lazy"></figure>
@@ -326,7 +351,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <article class="receita" data-receita="shake-morango" data-busca="shake cremoso de morango com whey whey protein morango iogurte natural leite banana sem fogo" data-tempo="8">
 <img class="receita-foto" src="assets/r-shake-morango.jpg" alt="Shake cremoso de morango com whey" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>8 min</span><span>Fácil</span><span>Sem fogo</span><span>1 porção</span><span>± 30 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>8 min</span><span>Sem fogo</span><span>1 porção</span><span>±30 g de proteína/porção</span></div>
 <h3>Shake cremoso de morango com whey</h3>
 <p>Pós-treino de copo cheio: cremoso, gelado e pronto antes de você terminar de guardar a garrafa.</p>
 <button type="button" class="feito fav-btn" data-fav="shake-morango" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="60" data-crono-nome="Shake cremoso de morango com whey" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 1 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="60" data-crono-nome="Shake cremoso de morango com whey" data-crono-etapa="Passo 3 · 1 min">Passo 3 · 1 min</button></div></div>
@@ -334,11 +359,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>1 dose de whey de baunilha ou morango</li><li>1 xícara de morangos congelados</li><li>Meio pote de iogurte natural</li><li>Meia xícara de leite gelado</li><li>Meia banana congelada</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Coloque o leite, o iogurte e o whey no liquidificador primeiro, para não grudar pó no fundo.</li><li>Junte os morangos e a banana congelados.</li><li>Bata por 1 minuto, até ficar bem cremoso. Se ficar grosso demais, pingue leite aos poucos.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o morango por manga congelada e o whey por leite em pó desnatado.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="sorvete-banana" data-busca="sorvete proteico de banana com pasta de amendoim banana pasta de amendoim whey protein canela sem fogo" data-tempo="10">
 <img class="receita-foto" src="assets/r-sorvete-banana.jpg" alt="Sorvete proteico de banana com pasta de amendoim" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 16 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Sem fogo</span><span>2 porções</span><span>±16 g de proteína/porção</span></div>
 <h3>Sorvete proteico de banana com pasta de amendoim</h3>
 <p>Sorvete de verdade, sem máquina: banana congelada batida vira massa cremosa e a proteína entra no jogo.</p>
 <button type="button" class="feito fav-btn" data-fav="sorvete-banana" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1800" data-crono-nome="Sorvete proteico de banana com pasta de amendoim" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 30 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="300" data-crono-nome="Sorvete proteico de banana com pasta de amendoim" data-crono-etapa="Passo 1 · 5 min">Passo 1 · 5 min</button><button type="button" data-crono-segundos="1800" data-crono-nome="Sorvete proteico de banana com pasta de amendoim" data-crono-etapa="Passo 4 · 30 min">Passo 4 · 30 min</button></div></div>
@@ -346,11 +371,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>3 bananas maduras congeladas em rodelas</li><li>2 colheres de sopa de pasta de amendoim</li><li>Meia dose de whey de baunilha</li><li>Canela a gosto</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Tire as bananas do congelador 5 minutos antes, só para o liquidificador aguentar.</li><li>Bata as bananas com a pasta de amendoim, parando para raspar as laterais, até virar um creme liso.</li><li>Misture o whey no final, com o liquidificador desligado, para não esquentar a massa.</li><li>Sirva na hora como sorvete mole ou leve ao congelador por 30 minutos para firmar. Finalize com canela.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a pasta de amendoim por cacau em pó e vira sorvete de chocolate com banana.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="brownie-frigideira" data-busca="brownie de frigideira com cacau e whey banana ovos cacau em pó whey protein aveia em flocos fermento em pó frigideira" data-tempo="14">
 <img class="receita-foto" src="assets/r-brownie-frigideira.jpg" alt="Brownie de frigideira com cacau e whey" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>14 min</span><span>Fácil</span><span>Frigideira</span><span>2 porções</span><span>± 19 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>14 min</span><span>Frigideira</span><span>2 porções</span><span>±19 g de proteína/porção</span></div>
 <h3>Brownie de frigideira com cacau e whey</h3>
 <p>Brownie quente de frigideira, com casquinha por fora e centro macio: doce proteico sem exagero.</p>
 <button type="button" class="feito fav-btn" data-fav="brownie-frigideira" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="480" data-crono-nome="Brownie de frigideira com cacau e whey" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 8 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="480" data-crono-nome="Brownie de frigideira com cacau e whey" data-crono-etapa="Passo 3 · 6–8 min">Passo 3 · 6–8 min</button><button type="button" data-crono-segundos="120" data-crono-nome="Brownie de frigideira com cacau e whey" data-crono-etapa="Passo 4 · 2 min">Passo 4 · 2 min</button></div></div>
@@ -358,11 +383,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>1 banana madura amassada</li><li>1 ovo</li><li>2 colheres de sopa de cacau em pó</li><li>1 dose de whey de chocolate</li><li>2 colheres de sopa de aveia em flocos finos</li><li>Meia colher de chá de fermento em pó</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture a banana, o ovo, o cacau, o whey e a aveia até ficar uma massa homogênea.</li><li>Junte o fermento por último, mexendo de leve.</li><li>Despeje em frigideira pequena untada, tampe e cozinhe em fogo bem baixo por 6 a 8 minutos.</li><li>Desligue com o centro ainda úmido, espere 2 minutos e sirva morno, direto da frigideira.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a banana por meia xícara de abóbora cozida amassada e aumente o cacau um pouco.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="pudim-chia" data-busca="pudim proteico de chia com morango chia leite whey protein morango iogurte natural sem fogo" data-tempo="10">
 <img class="receita-foto" src="assets/r-pudim-chia.jpg" alt="Pudim proteico de chia com morango" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 17 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>10 min</span><span>Sem fogo</span><span>2 porções</span><span>±17 g de proteína/porção</span></div>
 <h3>Pudim proteico de chia com morango</h3>
 <p>Você monta em 5 minutos à noite e acorda com o doce pronto na geladeira, em camadas bonitas.</p>
 <button type="button" class="feito fav-btn" data-fav="pudim-chia" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="7200" data-crono-nome="Pudim proteico de chia com morango" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 2 h</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="600" data-crono-nome="Pudim proteico de chia com morango" data-crono-etapa="Passo 2 · 10 min">Passo 2 · 10 min</button><button type="button" data-crono-segundos="7200" data-crono-nome="Pudim proteico de chia com morango" data-crono-etapa="Passo 2 · 2 h">Passo 2 · 2 h</button></div></div>
@@ -370,11 +395,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>4 colheres de sopa de chia</li><li>1 xícara de leite</li><li>Meia dose de whey de baunilha</li><li>1 xícara de morangos picados</li><li>Meio pote de iogurte natural</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Misture a chia, o leite e o whey em um pote, mexendo bem para não empelotar.</li><li>Descanse 10 minutos e mexa de novo. Leve à geladeira por pelo menos 2 horas, ou de um dia para o outro.</li><li>Monte em copos: pudim de chia, iogurte e morangos por cima, em camadas.</li><li>Sirva gelado. Se ficar firme demais, solte com um pouco de leite na hora de comer.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o morango por manga ou maracujá e o leite por bebida vegetal.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="mousse-cottage" data-busca="mousse de chocolate com cottage queijo cottage cacau em pó mel morango canela sem fogo" data-tempo="12">
 <img class="receita-foto" src="assets/r-mousse-cottage.jpg" alt="Mousse de chocolate com cottage" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>12 min</span><span>Fácil</span><span>Sem fogo</span><span>2 porções</span><span>± 20 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>12 min</span><span>Sem fogo</span><span>2 porções</span><span>±20 g de proteína/porção</span></div>
 <h3>Mousse de chocolate com cottage</h3>
 <p>Mousse de chocolate que ninguém acredita que leva cottage: textura de sobremesa de restaurante, proteína de lanche.</p>
 <button type="button" class="feito fav-btn" data-fav="mousse-cottage" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1800" data-crono-nome="Mousse de chocolate com cottage" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 30 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="120" data-crono-nome="Mousse de chocolate com cottage" data-crono-etapa="Passo 1 · 2 min">Passo 1 · 2 min</button><button type="button" data-crono-segundos="30" data-crono-nome="Mousse de chocolate com cottage" data-crono-etapa="Passo 2 · 30 s">Passo 2 · 30 s</button><button type="button" data-crono-segundos="1800" data-crono-nome="Mousse de chocolate com cottage" data-crono-etapa="Passo 3 · 30 min">Passo 3 · 30 min</button></div></div>
@@ -382,7 +407,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>300 g de queijo cottage</li><li>2 colheres de sopa de cacau em pó</li><li>1 colher de sopa de mel, ou adoçante a gosto</li><li>Morangos ou frutas vermelhas para servir</li><li>1 pitada de canela</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Bata o cottage no liquidificador ou processador por 2 minutos, até sumir qualquer grumo.</li><li>Junte o cacau, o mel e a canela e bata mais 30 segundos.</li><li>Prove e ajuste o doce. Leve à geladeira por 30 minutos para firmar.</li><li>Sirva em taças com morangos por cima.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o cottage por iogurte grego bem firme e o mel por tâmaras batidas.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article>
 <div class="nav"><button class="btn linha" onclick="irPara(3)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(5)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Marmita da semana">
 <figure class="capa-pagina"><img src="assets/capa-marmita-neuro.jpg" alt="Marmitas de vidro com frango e legumes organizadas" loading="lazy"></figure>
@@ -390,7 +415,7 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <article class="receita" data-receita="marmita-frango-quinoa" data-busca="marmita de frango no limão com quinoa e vagem peito de frango quinoa vagem limão alho azeite forno" data-tempo="40">
 <img class="receita-foto" src="assets/r-marmita-frango-quinoa.jpg" alt="Marmita de frango no limão com quinoa e vagem" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>40 min</span><span>Média</span><span>Forno</span><span>3 porções</span><span>± 40 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>40 min</span><span>Média</span><span>Forno</span><span>3 porções</span><span>±40 g de proteína/porção</span></div>
 <h3>Marmita de frango no limão com quinoa e vagem</h3>
 <p>Marmita que não enjoa: frango marinado no limão, quinoa soltinha e vagem crocante para a semana andar sozinha.</p>
 <button type="button" class="feito fav-btn" data-fav="marmita-frango-quinoa" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1200" data-crono-nome="Marmita de frango no limão com quinoa e vagem" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 20 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="1200" data-crono-nome="Marmita de frango no limão com quinoa e vagem" data-crono-etapa="Passo 1 · 20 min">Passo 1 · 20 min</button><button type="button" data-crono-segundos="900" data-crono-nome="Marmita de frango no limão com quinoa e vagem" data-crono-etapa="Passo 2 · 15 min">Passo 2 · 15 min</button><button type="button" data-crono-segundos="1200" data-crono-nome="Marmita de frango no limão com quinoa e vagem" data-crono-etapa="Passo 3 · 20 min">Passo 3 · 20 min</button><button type="button" data-crono-segundos="240" data-crono-nome="Marmita de frango no limão com quinoa e vagem" data-crono-etapa="Passo 4 · 4 min">Passo 4 · 4 min</button></div></div>
@@ -398,11 +423,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>600 g de peito de frango em cubos</li><li>1 xícara de quinoa</li><li>300 g de vagem</li><li>Suco e raspas de 1 limão</li><li>2 dentes de alho</li><li>1 colher de sopa de azeite</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Marine o frango no limão, alho, sal e pimenta por 20 minutos.</li><li>Cozinhe a quinoa em 2 xícaras de água com sal por 15 minutos e solte com um garfo.</li><li>Asse o frango a 200 graus por 20 minutos, até dourar as pontinhas.</li><li>Salteie a vagem no azeite por 4 minutos, para ficar verde e crocante.</li><li>Monte 3 marmitas com quinoa embaixo, frango e vagem por cima. Resfrie antes de tampar.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a quinoa por arroz integral e a vagem por brócolis no vapor.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="marmita-carne-batata" data-busca="marmita de carne moída com batata-doce e couve patinho moído batata-doce couve cebola alho páprica forno" data-tempo="45">
 <img class="receita-foto" src="assets/r-marmita-carne-batata.jpg" alt="Marmita de carne moída com batata-doce e couve" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>45 min</span><span>Fácil</span><span>Forno</span><span>3 porções</span><span>± 37 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>45 min</span><span>Forno</span><span>3 porções</span><span>±37 g de proteína/porção</span></div>
 <h3>Marmita de carne moída com batata-doce e couve</h3>
 <p>Clássica que funciona: carne bem temperada, batata-doce assada e couve refogada para fechar a semana.</p>
 <button type="button" class="feito fav-btn" data-fav="marmita-carne-batata" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1800" data-crono-nome="Marmita de carne moída com batata-doce e couve" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 30 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="1800" data-crono-nome="Marmita de carne moída com batata-doce e couve" data-crono-etapa="Passo 1 · 30 min">Passo 1 · 30 min</button></div></div>
@@ -410,11 +435,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>600 g de patinho moído</li><li>3 batatas-doces médias em cubos</li><li>1 maço de couve fatiada</li><li>1 cebola picada</li><li>3 dentes de alho</li><li>1 colher de chá de páprica</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Asse a batata-doce com sal, páprica e um fio de azeite a 200 graus por 30 minutos, virando na metade.</li><li>Refogue a cebola e o alho, junte a carne e doure bem, soltando com a colher. Acerte sal e pimenta.</li><li>Refogue a couve rapidinho na mesma panela da carne, só até murchar.</li><li>Monte 3 marmitas com batata, carne e couve. Resfrie antes de tampar e congele se for passar de 3 dias.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque a batata-doce por mandioca cozida e a couve por espinafre refogado.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="marmita-omelete" data-busca="muffins de omelete com legumes para a semana ovos abobrinha cenoura queijo minas cheiro-verde forno" data-tempo="30">
 <img class="receita-foto" src="assets/r-marmita-omelete.jpg" alt="Muffins de omelete com legumes para a semana" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Fácil</span><span>Forno</span><span>4 porções</span><span>± 21 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Forno</span><span>4 porções</span><span>±21 g de proteína/porção</span></div>
 <h3>Muffins de omelete com legumes para a semana</h3>
 <p>Bolinhos de omelete que viajam bem: café da manhã ou lanche pronto, sem precisar cozinhar todo dia.</p>
 <button type="button" class="feito fav-btn" data-fav="marmita-omelete" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="1200" data-crono-nome="Muffins de omelete com legumes para a semana" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 20 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="1200" data-crono-nome="Muffins de omelete com legumes para a semana" data-crono-etapa="Passo 4 · 20 min">Passo 4 · 20 min</button></div></div>
@@ -422,11 +447,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>8 ovos</li><li>1 abobrinha ralada e espremida</li><li>1 cenoura ralada</li><li>50 g de queijo minas ralado</li><li>2 colheres de sopa de cheiro-verde</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Aqueça o forno a 180 graus e unte forminhas de muffin.</li><li>Bata os ovos com sal e pimenta e misture a abobrinha, a cenoura, o queijo e o cheiro-verde.</li><li>Distribua nas forminhas até três quartos da altura.</li><li>Asse por 20 minutos, até firmar e dourar de leve. Desenforme morno e guarde na geladeira por até 4 dias.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque os legumes por tomate, espinafre e cogumelos picados, sempre espremendo o excesso de água.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="marmita-atum-macarrao" data-busca="macarrão integral com atum, ervilha e limão macarrão integral atum em lata ervilha congelada limão azeite cheiro-verde frigideira" data-tempo="22">
 <img class="receita-foto" src="assets/r-marmita-atum-macarrao.jpg" alt="Macarrão integral com atum, ervilha e limão" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>22 min</span><span>Fácil</span><span>Frigideira</span><span>3 porções</span><span>± 31 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>22 min</span><span>Frigideira</span><span>3 porções</span><span>±31 g de proteína/porção</span></div>
 <h3>Macarrão integral com atum, ervilha e limão</h3>
 <p>Macarrão de marmita sem molho pesado: atum, ervilha e limão seguram o sabor mesmo depois de esquentar.</p>
 <button type="button" class="feito fav-btn" data-fav="marmita-atum-macarrao" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="120" data-crono-nome="Macarrão integral com atum, ervilha e limão" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 2 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="120" data-crono-nome="Macarrão integral com atum, ervilha e limão" data-crono-etapa="Passo 2 · 2 min">Passo 2 · 2 min</button></div></div>
@@ -434,11 +459,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>250 g de macarrão integral curto</li><li>2 latas de atum escorrido</li><li>1 xícara de ervilha congelada</li><li>Raspas e suco de 1 limão</li><li>2 colheres de sopa de azeite</li><li>Cheiro-verde a gosto</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Cozinhe o macarrão em água com sal até ficar al dente. Reserve meia xícara da água do cozimento.</li><li>Nos últimos 2 minutos, junte a ervilha na mesma panela para cozinhar junto.</li><li>Escorra e volte para a panela quente com o atum, o azeite, o limão e um pouco da água reservada.</li><li>Misture bem, acerte o sal e finalize com cheiro-verde. Monte 3 marmitas.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o atum por sardinha escorrida ou frango desfiado, e a ervilha por brócolis picado.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article><article class="receita" data-receita="marmita-cuscuz" data-busca="cuscuz de milho com frango desfiado e cenoura flocão de milho peito de frango cenoura cebola cheiro-verde azeite sem fogo" data-tempo="30">
 <img class="receita-foto" src="assets/r-marmita-cuscuz.jpg" alt="Cuscuz de milho com frango desfiado e cenoura" loading="lazy">
 <div class="receita-corpo">
-<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Fácil</span><span>Sem fogo</span><span>3 porções</span><span>± 35 g de proteína por porção</span></div>
+<div class="selos" style="justify-content:flex-start;margin:0 0 10px"><span>30 min</span><span>Sem fogo</span><span>3 porções</span><span>±35 g de proteína/porção</span></div>
 <h3>Cuscuz de milho com frango desfiado e cenoura</h3>
 <p>Cuscuz soltinho com frango bem temperado: marmita brasileira, barata e cheia de proteína.</p>
 <button type="button" class="feito fav-btn" data-fav="marmita-cuscuz" onclick="alternarFav(this)"><img src="assets/icon-salvar.svg" alt=""><span>Favoritar receita</span></button><div class="crono-box"><button type="button" class="feito crono-btn" data-crono-segundos="600" data-crono-nome="Cuscuz de milho com frango desfiado e cenoura" data-crono-etapa="Tempo da etapa mais longa da receita"><img src="assets/icon-cronometro.svg" alt=""><span>Cronômetro com som · 10 min</span></button><div class="crono-etapas"><button type="button" data-crono-segundos="600" data-crono-nome="Cuscuz de milho com frango desfiado e cenoura" data-crono-etapa="Passo 1 · 10 min">Passo 1 · 10 min</button><button type="button" data-crono-segundos="600" data-crono-nome="Cuscuz de milho com frango desfiado e cenoura" data-crono-etapa="Passo 2 · 10 min">Passo 2 · 10 min</button><button type="button" data-crono-segundos="240" data-crono-nome="Cuscuz de milho com frango desfiado e cenoura" data-crono-etapa="Passo 3 · 4 min">Passo 3 · 4 min</button></div></div>
@@ -446,11 +471,11 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="grupo-ref"><b>Ingredientes</b></p><ul><li>2 xícaras de flocão de milho</li><li>500 g de frango desfiado cozido e temperado</li><li>2 cenouras raladas</li><li>1 cebola picada</li><li>Cheiro-verde a gosto</li><li>1 colher de sopa de azeite</li></ul>
 <p class="grupo-ref"><b>Modo de preparo</b></p><ol><li>Hidrate o flocão com 1 xícara de água e sal por 10 minutos, até ficar úmido e soltinho.</li><li>Cozinhe no vapor, em cuscuzeira ou peneira sobre panela com água, por 10 minutos.</li><li>Refogue a cebola e a cenoura no azeite por 4 minutos e misture ao frango desfiado quente.</li><li>Solte o cuscuz com um garfo, misture o frango com cenoura e finalize com cheiro-verde. Monte 3 marmitas.</li></ol>
 <p><strong>Substituição que funciona:</strong> Troque o frango por ovos mexidos ou atum, e a cenoura por abobrinha ralada refogada.</p>
-<p class="nota-proteina">Proteína aproximada por porção, calculada pelos ingredientes principais. Varia conforme marca, corte e preparo.</p>
+
 </details></div></article>
 <div class="nav"><button class="btn linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(6)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Favoritos e lista">
 <figure class="capa-pagina"><img src="assets/capa-favoritos-neuro.jpg" alt="Pessoa escolhendo legumes e ingredientes saudáveis no mercado" loading="lazy"></figure>
-<h2>Favoritos e <em>lista de compras</em></h2><p class="sub">Favorite as receitas nas páginas anteriores e eu monto a sua lista de compras automática, agrupada e sem duplicar item.</p>
+<h2>Favoritos e <em>lista de compras</em></h2><p class="sub">Favorite nas páginas anteriores e eu monto a lista, agrupada e sem duplicar.</p>
 <div class="prog"><strong>Suas receitas favoritas</strong><div class="prog-barra"><i id="favBarra"></i></div><p class="confirma" id="favTexto">Nenhuma receita favoritada ainda</p></div>
 <div id="favLista"></div>
 <div class="card"><span class="tag">Lista automática</span><h3><img src="assets/icon-compras.svg" alt="">O que comprar</h3><p>Desmarque o que você já tem em casa. A lista copiada leva só o que ficou marcado.</p><div id="listaCompras"><p>Favorite uma receita para a lista aparecer aqui.</p></div></div>
@@ -460,10 +485,10 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 <p class="confirma" id="confirmaLista"></p><textarea id="manualLista" readonly></textarea>
 <div class="nav"><button class="btn linha" onclick="irPara(5)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn ouro" onclick="irPara(7)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div></section><section class="pagina" data-titulo="Final">
 <figure class="capa-pagina"><img src="assets/capa-final-neuro-m2.jpg" alt="Mulher sorrindo enquanto prepara comida saudável na cozinha" loading="lazy"></figure>
-<h2>Comida boa, <em>proteína em dia</em></h2><p class="sub">Você tem 24 receitas completas, favoritos salvos e lista automática. Agora é escolher, cozinhar e repetir o que funcionar na sua rotina.</p>
+<h2>Comida boa, <em>proteína em dia</em></h2><p class="sub">24 receitas, favoritos e lista automática. Agora é escolher, cozinhar e repetir o que funcionar.</p>
 <div class="produtos"><div class="prod"><img src="assets/icon-proteina.svg" alt="">Cardápio Prático</div><div class="prod"><img src="assets/icon-musculo.svg" alt="">Biblioteca MAGO</div><div class="prod"><img src="assets/icon-desafio.svg" alt="">Desafio 21 Dias</div><div class="prod"><img src="assets/icon-objetivo.svg" alt="">Guia das Canetinhas</div><div class="prod"><img src="assets/icon-lista.svg" alt="">Guia de Suplementos</div><div class="prod"><img src="assets/icon-marmita.svg" alt="">Rotina para Lipedema</div></div>
-<div class="mago-fecho"><div class="kicker">Método MAGO</div><h3>Comida gostosa também é estratégia</h3><p>Eu escolhi cada receita pensando em quem enjoou de comer sem graça e quase desistiu por isso. Testei combinações, ajustei tempero e tempo de preparo, e só deixei o que eu serviria para os meus próprios alunos. Proteína com prazer é o que faz a rotina durar — aprendi isso em mais de quinze anos de acompanhamento.</p><div class="mago-cta-row"><a class="mago-cta-gold ouro" href="/produtos/">Ver os guias MAGO</a><a class="mago-cta-wa" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe!%20Vim%20pelo%20guia%20MAGO%20e%20fiquei%20com%20uma%20d%C3%BAvida." target="_blank" rel="noopener" aria-label="Tirar dúvida no WhatsApp" title="Tirar dúvida no WhatsApp"><img src="assets/icon-whatsapp.svg" alt="WhatsApp"></a></div></div>
-<div class="alerta"><p>Estas receitas são sugestões gerais de alimentação, não dieta individualizada. Dieta montada para você só um nutricionista pode fazer. Em caso de alergia, doença ou restrição alimentar, procure orientação profissional antes de seguir qualquer receita.</p></div>
+<div class="mago-fecho"><div class="kicker">Método MAGO</div><h3>Comida gostosa também é estratégia</h3><p>Escolhi cada receita pensando em quem enjoou de comer sem graça. Testei combinações, tempero e tempo, e só deixei o que eu serviria aos meus alunos. Proteína com prazer faz a rotina durar — quinze anos de acompanhamento me ensinaram isso.</p><div class="mago-cta-row"><a class="mago-cta-gold ouro" href="/produtos/">Ver os guias MAGO</a><a class="mago-cta-wa" href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe!%20Vim%20pelo%20guia%20MAGO%20e%20fiquei%20com%20uma%20d%C3%BAvida." target="_blank" rel="noopener" aria-label="Tirar dúvida no WhatsApp" title="Tirar dúvida no WhatsApp"><img src="assets/icon-whatsapp.svg" alt="WhatsApp"></a></div></div>
+<div class="alerta"><p>Sugestões gerais, não dieta individualizada — dieta só com nutricionista. Alergia, doença ou restrição: procure orientação profissional antes de seguir.</p></div>
 <div class="nav"><button class="btn linha" onclick="irPara(6)"><img src="assets/icon-anterior.svg" alt="">Anterior</button></div></section></main><nav class="barra"><button data-menu="0" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Início</button><button data-menu="1" onclick="irPara(1)"><img src="assets/icon-cafe.svg" alt="">Café</button><button data-menu="3" onclick="irPara(3)"><img src="assets/icon-refeicoes.svg" alt="">Pratos</button><button data-menu="6" onclick="irPara(6)"><img src="assets/icon-lista.svg" alt="">Favoritos</button><button data-menu="7" onclick="irPara(7)"><img src="assets/icon-final.svg" alt="">Final</button></nav><script>
 var atual=0;
 function irPara(i){try{var p=document.querySelectorAll('.pagina');if(i<0||i>=p.length)return;
