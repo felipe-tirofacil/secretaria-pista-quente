@@ -929,6 +929,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "O porte de caçador para subsistência é estreito: uma só arma de uso permitido, tiro simples, alma lisa, calibre até 16, com residência rural, bons antecedentes e efetiva necessidade comprovada.",
     fonte: "Lei 10.826/2003, art. 6º, § 5º — questão própria" },
+  { pergunta: "Policial militar é condenado por porte ilegal de arma de fogo de uso permitido. Pela Lei 10.826/2003, a pena:",
+    opcoes: ["É a mesma de qualquer cidadão, sem aumento", "É aumentada da metade, porque o crime foi praticado por integrante de órgão de segurança pública", "É reduzida da metade em razão da função"],
+    certa: 1,
+    explicacao: "Nos crimes dos arts. 14, 15, 16, 17 e 18, a pena aumenta da metade quando o autor é integrante dos órgãos e empresas dos arts. 6º, 7º e 8º, como o policial militar, ou quando é reincidente específico em crimes dessa natureza.",
+    fonte: "Lei 10.826/2003, art. 20 — questão própria" },
+  { pergunta: "No comércio ilegal e no tráfico internacional de arma de fogo, se a arma, o acessório ou a munição forem de uso proibido ou restrito, a pena:",
+    opcoes: ["Não muda", "É aumentada de um terço", "É aumentada da metade"],
+    certa: 2,
+    explicacao: "Comércio ilegal e tráfico internacional já são crimes graves; com arma, acessório ou munição de uso proibido ou restrito, a pena ainda aumenta da metade.",
+    fonte: "Lei 10.826/2003, art. 19 — questão própria" },
 
 ];
 
@@ -1138,6 +1148,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "Agregado continua policial-militar da ativa, mas sem ocupar vaga nem número na escala hierárquica do Quadro, nas hipóteses previstas em lei, como aguardar transferência ex-officio para a reserva remunerada.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 78 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, reversão é o ato pelo qual o policial-militar agregado:",
+    opcoes: ["Passa para a reserva remunerada a pedido", "Retorna ao respectivo Quadro tão logo cesse o motivo que determinou a sua agregação, voltando a ocupar o lugar que lhe competir na escala numérica, na primeira vaga que ocorrer", "É excluído do serviço ativo a bem da disciplina"],
+    certa: 1,
+    explicacao: "Cessou o motivo da agregação, o policial-militar reverte ao Quadro e volta à escala numérica na primeira vaga. A reversão é feita por ato do Governador, para oficiais, ou do Comandante-Geral, para praças.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), arts. 84 e 85 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, o policial-militar na situação de excedente:",
+    opcoes: ["Fica fora do serviço ativo e não concorre à promoção", "Perde a antiguidade enquanto aguarda vaga", "É considerado em efetivo serviço para todos os efeitos e concorre, respeitados os requisitos legais, a qualquer cargo policial-militar e à promoção"],
+    certa: 2,
+    explicacao: "Excedente é situação transitória de quem aguarda vaga no Quadro com efetivo completo, como o promovido por bravura sem vaga. Ele continua em efetivo serviço para todos os efeitos e concorre a cargo e promoção em igualdade de condições.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 86 — questão própria" },
 
 ];
 
@@ -1293,6 +1313,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "Recolhimento disciplinar é medida excepcional e curta: decisão sempre fundamentada, comunicação ao Juiz Corregedor da polícia judiciária militar e permanência máxima de 5 dias nessa situação.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 26 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o comportamento da praça é classificado como excelente quando:",
+    opcoes: ["No período de 10 anos, não lhe tenha sido aplicada qualquer sanção disciplinar", "No período de 2 anos, lhe tenham sido aplicadas até 2 permanências disciplinares", "Ao ser admitida na Polícia Militar"],
+    certa: 0,
+    explicacao: "Excelente exige 10 anos sem nenhuma sanção disciplinar. Ao ser admitida, a praça começa no comportamento bom, e a classificação também passa por ótimo, regular e mau, conforme as sanções e os prazos do regulamento.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), arts. 54 e 55 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, são recompensas policiais-militares:",
+    opcoes: ["Dispensa do serviço e licença especial", "Elogio e cancelamento de sanções", "Advertência e repreensão"],
+    certa: 1,
+    explicacao: "Recompensa é reconhecimento de bons serviços: elogio e cancelamento de sanções. A dispensa do serviço não é recompensa e só cabe por motivo de força maior, a juízo do Comandante da Unidade, até 6 dias por ano.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), arts. 67 a 69 — questão própria" },
 
 ];
 
@@ -1535,6 +1565,21 @@ const QUESTOES_DH: Questao[] = [
     certa: 1,
     explicacao: "Reunião pacífica e sem armas não depende de autorização: exige só prévio aviso à autoridade competente e não pode frustrar outra reunião já convocada para o mesmo local. A atuação policial protege o direito e contém o excesso, não impede a reunião lícita.",
     fonte: "Constituição Federal, art. 5º, XVI — questão própria" },
+  { pergunta: "Pela Constituição, sobre a liberdade de associação, é correto afirmar que:",
+    opcoes: ["Toda associação depende de autorização do Estado para ser criada", "É plena a liberdade de associação para fins lícitos, vedada a de caráter paramilitar, e ninguém pode ser compelido a associar-se ou a permanecer associado", "Associação pode ser dissolvida por ordem da autoridade policial"],
+    certa: 1,
+    explicacao: "Associação para fim lícito é livre e a criação independe de autorização, sem interferência estatal no funcionamento. Só decisão judicial dissolve compulsoriamente, com trânsito em julgado, ou suspende as atividades.",
+    fonte: "Constituição Federal, art. 5º, XVII a XX — questão própria" },
+  { pergunta: "Pela Constituição, o direito de propriedade:",
+    opcoes: ["É garantido, mas a propriedade deve atender à sua função social", "É absoluto e não admite nenhuma limitação", "Só existe para imóvel rural trabalhado pela família"],
+    certa: 0,
+    explicacao: "A Constituição garante a propriedade e, ao mesmo tempo, exige que ela atenda à sua função social. Desapropriação por necessidade ou utilidade pública, ou por interesse social, exige justa e prévia indenização em dinheiro, ressalvados os casos previstos na própria Constituição.",
+    fonte: "Constituição Federal, art. 5º, XXII a XXIV — questão própria" },
+  { pergunta: "Em enchente com iminente perigo público, a autoridade competente usa o barco de um morador para resgatar famílias e o barco volta danificado. Pela Constituição:",
+    opcoes: ["O morador não tem direito a nada, porque o uso foi em emergência", "O uso só seria válido com desapropriação prévia do barco", "O uso é permitido, assegurada ao proprietário indenização ulterior pelo dano"],
+    certa: 2,
+    explicacao: "No iminente perigo público, a autoridade competente pode usar propriedade particular sem desapropriar. Se houver dano, o proprietário tem direito a indenização depois, e é importante registrar no relatório o uso, o dono e o estado do bem.",
+    fonte: "Constituição Federal, art. 5º, XXV — questão própria" },
 
 ];
 
@@ -1701,6 +1746,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 0,
     explicacao: "Identificação datiloscópica e folha de antecedentes fazem parte das providências iniciais do art. 6º do CPP, junto com preservar o local, apreender objetos, colher provas e ouvir ofendido e indiciado.",
     fonte: "CPP, art. 6º, VIII — questão própria" },
+  { pergunta: "Pelo CPP, o inquérito policial deve terminar no prazo de:",
+    opcoes: ["30 dias em qualquer caso", "10 dias, se o indiciado estiver preso em flagrante ou preventivamente, ou 30 dias, quando estiver solto, mediante fiança ou sem ela", "5 dias, se o indiciado estiver preso, e 15 dias, se estiver solto"],
+    certa: 1,
+    explicacao: "Preso, o prazo é de 10 dias; solto, de 30 dias. Ao final, a autoridade faz minucioso relatório do que foi apurado e envia os autos ao juiz competente, podendo indicar testemunhas ainda não ouvidas e onde encontrá-las.",
+    fonte: "CPP, art. 10 — questão própria" },
+  { pergunta: "Durante o inquérito, o ofendido pede à autoridade policial que ouça uma testemunha que presenciou o fato. Pelo CPP:",
+    opcoes: ["O pedido é proibido, porque no inquérito ninguém pode pedir diligência", "A autoridade é obrigada a realizar qualquer diligência pedida", "O ofendido, seu representante legal e o indiciado podem requerer qualquer diligência, que será realizada ou não, a juízo da autoridade"],
+    certa: 2,
+    explicacao: "Pedir diligência é direito do ofendido, do representante legal e do indiciado, mas quem decide se ela será feita é a autoridade policial. Registrar o pedido e a decisão protege a apuração e quem conduziu a ocorrência.",
+    fonte: "CPP, art. 14 — questão própria" },
 
 ];
 
@@ -1842,6 +1897,21 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 2,
     explicacao: "Antes da linha férrea a parada é obrigatória, mesmo sem trem à vista: deixar de parar é infração gravíssima. O trem não desvia nem freia em curta distância.",
     fonte: "CTB (Lei 9.503/1997), art. 212 — questão própria" },
+  { pergunta: "Deixar de dar passagem a ambulância em serviço de urgência, devidamente identificada por alarme sonoro e iluminação intermitente, é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 2,
+    explicacao: "Veículo de socorro, polícia, fiscalização de trânsito e ambulância em urgência têm prioridade: não dar passagem é infração gravíssima. O mesmo vale para veículo precedido de batedores.",
+    fonte: "CTB (Lei 9.503/1997), art. 189 — questão própria" },
+  { pergunta: "Deixar de dar passagem pela esquerda, quando solicitado por quem vem atrás querendo ultrapassar, é infração:",
+    opcoes: ["Leve, com multa", "Média, com multa", "Gravíssima, com multa e suspensão do direito de dirigir"],
+    certa: 1,
+    explicacao: "A faixa da esquerda é para ultrapassagem e veículos mais rápidos: segurar o fluxo e não dar passagem quando solicitado é infração média, mesmo circulando no limite de velocidade da via.",
+    fonte: "CTB (Lei 9.503/1997), art. 198 — questão própria" },
+  { pergunta: "Ao passar ou ultrapassar bicicleta, o condutor deve guardar distância lateral mínima de:",
+    opcoes: ["Um metro e cinquenta centímetros, sob pena de infração média com multa", "Cinquenta centímetros, sem infração prevista", "Três metros, sob pena de infração gravíssima"],
+    certa: 0,
+    explicacao: "A distância lateral mínima ao passar ou ultrapassar bicicleta é de um metro e cinquenta centímetros. Não guardar essa distância é infração média, com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 201 — questão própria" },
 
 ];
 
@@ -1978,6 +2048,21 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 2,
     explicacao: "Quando quem se apropria é funcionário público e a posse vem do cargo, o crime é peculato, reclusão de 2 a 12 anos e multa, bem mais grave que a apropriação indébita comum. Desviar o bem em proveito próprio ou alheio também é peculato.",
     fonte: "Código Penal, art. 312 — questão própria" },
+  { pergunta: "Homem mata a ex-companheira em contexto de violência doméstica e familiar. Hoje, o enquadramento é:",
+    opcoes: ["Homicídio simples, com pena de 6 a 20 anos", "Feminicídio, crime autônomo com pena de reclusão de 20 a 40 anos", "Lesão corporal seguida de morte"],
+    certa: 1,
+    explicacao: "Desde a Lei 14.994/2024, matar mulher por razões da condição do sexo feminino, como na violência doméstica e familiar ou por menosprezo ou discriminação à condição de mulher, é feminicídio, crime autônomo com a pena de 20 a 40 anos de reclusão.",
+    fonte: "Código Penal, art. 121-A (Lei 14.994/2024) — questão própria" },
+  { pergunta: "Mulher espalha na vizinhança, sabendo que é mentira, que o vizinho furtou a bicicleta de uma criança. O crime é:",
+    opcoes: ["Difamação", "Injúria", "Calúnia"],
+    certa: 2,
+    explicacao: "Imputar falsamente a alguém fato definido como crime é calúnia, com detenção de 6 meses a 2 anos e multa. Quem propala ou divulga a imputação sabendo que ela é falsa responde na mesma pena.",
+    fonte: "Código Penal, art. 138 — questão própria" },
+  { pergunta: "Homem entra, contra a vontade do morador, no quintal da casa dele e permanece lá se recusando a sair, sem violência. O crime é:",
+    opcoes: ["Violação de domicílio, com detenção de 1 a 3 meses ou multa", "Furto tentado", "Nenhum, porque quintal não é casa"],
+    certa: 0,
+    explicacao: "Entrar ou permanecer em casa alheia ou em suas dependências, contra a vontade expressa ou tácita de quem de direito, é violação de domicílio. Se for durante a noite, em lugar ermo, com violência ou arma, ou por duas ou mais pessoas, a pena sobe para detenção de 6 meses a 2 anos.",
+    fonte: "Código Penal, art. 150 — questão própria" },
 
 ];
 
