@@ -1661,6 +1661,9 @@ const GUIAS_PAGOS: Record<string, { nome: string; preco: number; pasta: string; 
   // /comprar recusado. Quando Felipe definir o preço, trocar aqui e
   // colocar na vitrine.
   "shakes-proteicos": { nome: "Shakes Proteicos e Hipercalóricos", preco: 27.77, pasta: "shakes-proteicos", assets: "/assets/", pagamento: "/comprar/shakes-proteicos" },
+  "depois-da-caneta": { nome: "Depois da Caneta: Firme e Forte", preco: 67.7, pasta: "depois-da-caneta", assets: "/assets/", pagamento: "/comprar/depois-da-caneta" },
+  "mulher-40-mais-forte": { nome: "Mulher 40+ Forte", preco: 77.7, pasta: "mulher-40-mais-forte", assets: "/assets/", pagamento: "/comprar/mulher-40-mais-forte" },
+  "rotina-sop": { nome: "Rotina SOP", preco: 57.7, pasta: "rotina-sop", assets: "/assets/", pagamento: "/comprar/rotina-sop" },
 };
 // Links abertos temporários de revisão (2026-12-25, pedido de Felipe:
 // "quero que me mande link aberto pra corrigir o que falta de cada
@@ -1928,7 +1931,8 @@ function suporteGuiaHtml(slug: string, emailPreenchido: string): string {
 #mago-suporte-cartao h2{margin:0 0 6px;font-size:22px}
 #mago-suporte-cartao p{margin:0 0 8px;color:#d8c9a3;line-height:1.5;font-size:14px}
 #mago-suporte-cartao label{display:block;font-size:13px;color:#d8c9a3;margin:13px 0 6px}
-#mago-suporte-cartao input,#mago-suporte-cartao select,#mago-suporte-cartao textarea{width:100%;box-sizing:border-box;padding:13px;border-radius:13px;border:1px solid #6b551f;background:#1a1a1a;color:#fff;font-size:16px;font-family:inherit}
+#mago-suporte-cartao input,#mago-suporte-cartao select,#mago-suporte-cartao textarea{display:block;width:100%;box-sizing:border-box;padding:13px;border-radius:13px;border:1px solid #6b551f;background:#1a1a1a;color:#fff;font-size:16px;font-family:inherit}
+#mago-suporte-cartao textarea{min-height:120px}
 #mago-suporte-enviar{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}
 #mago-suporte-fechar{width:100%;margin-top:10px;padding:11px;border:0;background:none;color:#d8c9a3;font-size:15px;cursor:pointer}
 #mago-suporte-aviso{display:none;margin-top:14px;font-size:14px;line-height:1.5}
@@ -1985,6 +1989,8 @@ const APP_GUIAS: Record<string, string> = {
   "guia-canetinha": "Canetinha MAGO", "rotina-lipedema": "Lipedema MAGO",
   "receitas-proteicas": "Receitas MAGO", "hormonios-femininos": "Hormônios MAGO",
   "diureticos": "Diuréticos MAGO", "shakes-proteicos": "Shakes MAGO",
+  "depois-da-caneta": "Firme e Forte", "mulher-40-mais-forte": "40+ Forte",
+  "rotina-sop": "Rotina SOP",
 };
 function instalarGuiaHead(slug: string): string {
   const curto = APP_GUIAS[slug] ?? "MAGO";

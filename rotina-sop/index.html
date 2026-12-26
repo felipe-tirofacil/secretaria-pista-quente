@@ -1,0 +1,658 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Rotina SOP — MAGO</title>
+<meta name="description" content="Rotina, prato que sustenta, força e caminhada para a mulher com SOP que se sente travada. Método MAGO, sem promessa milagrosa.">
+<meta name="theme-color" content="#070707">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<style>
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(900px 500px at 50% -10%,#2a2110 0,#0a0a0a 55%);color:#f7f1e3;font-family:Arial,Helvetica,sans-serif;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;z-index:0;pointer-events:none;background:url('assets/papel-de-parede.webp') center top/cover no-repeat;opacity:.26}
+body>*{position:relative;z-index:1}main{max-width:620px;margin:0 auto;padding:16px 16px 180px}
+.topo{display:flex;align-items:center;justify-content:space-between;gap:10px;background:rgba(20,20,20,.95);border:1px solid #7a5f1c;border-radius:24px;padding:10px 14px;margin-bottom:18px;position:sticky;top:10px;z-index:5}
+.topo b{color:#e8c766;letter-spacing:4px}.topo .tit{text-align:center;min-width:0}.topo .tit div{font-weight:bold;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.topo small{color:#cbbd93}
+.pagina{display:none}.pagina.ativa{display:block;animation:entra .28s ease}@keyframes entra{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+h1{font-size:clamp(34px,8.4vw,46px);line-height:1.06;text-align:center;margin:12px 0}
+h2{font-size:clamp(27px,7vw,35px);line-height:1.12;text-align:center;margin:8px 0 10px}em{color:#e8c766;font-style:normal}
+.sub{color:#ddd0ab;font-size:17px;line-height:1.5;text-align:center;margin:0 auto 18px;max-width:520px}
+p,li{line-height:1.62;font-size:16px}
+.capa{position:relative;border:1px solid #7a5f1c;border-radius:30px;overflow:hidden;background:#030303;box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.capa>img:first-child{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%);mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)}
+.capa-txt{position:relative;margin-top:-118px;padding:118px 22px 24px;text-align:center;background:linear-gradient(180deg,transparent 0,rgba(3,3,3,.55) 34%,rgba(3,3,3,.92) 58%,#030303 76%)}
+.logo{width:104px;display:block;margin:-52px auto 6px;position:relative;filter:drop-shadow(0 8px 18px rgba(0,0,0,.65))}
+.selo{display:inline-block;color:#171205;background:linear-gradient(135deg,#f3d67c,#c79a2e);letter-spacing:2px;text-transform:uppercase;font-size:11px;font-weight:bold;padding:7px 12px;border-radius:99px}
+.selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:16px 0}
+.selos span{border:1px solid #7a5f1c;color:#f0d98c;border-radius:99px;padding:8px 12px;font-size:13px;font-weight:bold;background:#1d180b}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;text-align:center;border:0;border-radius:20px;padding:18px 16px;font-size:17px;font-weight:bold;margin:12px 0;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn img{width:24px;height:24px}.ouro{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.linha{background:#171717;color:#f0d98c;border:1px solid #7a5f1c}
+.alerta,.card{background:rgba(22,22,22,.94);border:1px solid #7a5f1c;border-radius:24px;padding:20px;margin:16px 0}
+.alerta{background:#1d180b}.alerta p{margin:6px 0}
+.card h3{margin:0 0 8px;font-size:21px;line-height:1.3;display:flex;gap:10px;align-items:center}.card h3 img{width:28px;height:28px;flex:0 0 auto}
+.card ul{margin:8px 0;padding-left:22px}.card p{margin:8px 0}
+.tag{display:inline-block;background:#2a2110;color:#f0d98c;border:1px solid #7a5f1c;border-radius:99px;padding:4px 10px;font-size:12px;font-weight:bold;margin-bottom:8px}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.acao{background:rgba(22,22,22,.94);border:1px solid #7a5f1c;border-radius:22px;padding:18px 12px;text-align:center;color:#f7f1e3;font-weight:bold;cursor:pointer;font-family:inherit;font-size:16px}
+.acao img{width:34px;height:34px;display:block;margin:0 auto 8px}.acao span{display:block;color:#cbbd93;font-weight:normal;font-size:14px;margin-top:6px;line-height:1.4}
+.capa-pagina{position:relative;margin:0 0 18px;border:1px solid #7a5f1c;border-radius:24px;overflow:hidden;background:#030303}
+.capa-pagina img{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%);mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
+.comidas{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+.comidas figure{margin:0;background:#161616;border:1px solid #7a5f1c;border-radius:18px;overflow:hidden;text-align:center}
+.comidas img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block}
+.comidas figcaption{padding:8px 4px;font-size:13px;font-weight:bold;color:#f0d98c}
+.semana{display:grid;gap:10px;margin:16px 0}
+.dia-semana{display:grid;grid-template-columns:86px 1fr;gap:12px;align-items:center;background:rgba(22,22,22,.94);border:1px solid #7a5f1c;border-radius:20px;padding:14px 16px}
+.dia-semana b{color:#e8c766}.dia-semana span{line-height:1.5}
+.treino-botoes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin:16px 0}
+.treino-botoes button{background:#171717;color:#f0d98c;border:1px solid #7a5f1c;border-radius:20px;padding:16px 6px;font-weight:bold;font-size:17px;cursor:pointer;font-family:inherit;line-height:1.3}
+.treino-botoes button small{display:block;font-size:12px;font-weight:normal;color:#cbbd93;margin-top:5px;line-height:1.35}
+.treino-botoes button.ativo{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.treino-botoes button.ativo small{color:#4a3a10}
+.rotina-treino{display:none}.rotina-treino.ativo{display:block}
+.rotina-treino>h3{text-align:center;font-size:25px;margin:14px 0 6px}
+.obj{text-align:center;color:#ddd0ab;margin:0 auto 16px;max-width:500px;line-height:1.55}
+.ex{background:rgba(22,22,22,.96);border:1px solid #7a5f1c;border-radius:26px;overflow:hidden;margin:18px 0;box-shadow:0 18px 40px rgba(0,0,0,.4)}
+.ex>img{width:100%;aspect-ratio:1/1;object-fit:cover;display:block;background:#fff}
+.ex>img.larga{aspect-ratio:16/9}
+.ex-txt{padding:20px}
+.ex h4{margin:2px 0 10px;font-size:23px;line-height:1.25;text-align:center}
+.dose{display:block;background:#1d180b;border:1px solid #c79a2e;border-radius:16px;padding:13px 15px;color:#f0d98c;font-weight:bold;line-height:1.55;text-align:center;margin:12px 0}
+.ex p{margin:10px 0}.ex .erro{color:#ddd0ab}
+.peso-treino{display:block;margin:14px 0 4px}.peso-treino span{display:block;font-weight:bold;color:#f0d98c;margin-bottom:6px}
+.peso-treino input{width:100%;padding:14px;border-radius:16px;border:1px solid #7a5f1c;background:#0f0f0f;color:#fff;font-size:17px;font-family:inherit}
+.feito{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;border:1px solid #c79a2e;background:#1d180b;color:#f0d98c;border-radius:99px;padding:14px;font-weight:bold;cursor:pointer;font-size:15px;font-family:inherit;margin-top:14px}
+.feito img{width:18px;height:18px}.feito.marcado{background:linear-gradient(135deg,#f6dd8a,#c79a2e);color:#171205}
+.prog{background:rgba(22,22,22,.94);border:1px solid #7a5f1c;border-radius:20px;padding:16px;margin:14px 0;text-align:center;font-weight:bold}
+.trilho{height:12px;background:#0f0f0f;border:1px solid #7a5f1c;border-radius:99px;overflow:hidden;margin-top:12px}
+.trilho i{display:block;height:100%;width:0;background:linear-gradient(90deg,#c79a2e,#f6dd8a);border-radius:99px;transition:width .3s ease}
+.check-dia{background:rgba(22,22,22,.96);border:1px solid #7a5f1c;border-radius:24px;padding:18px;margin:14px 0}
+.check-dia h3{margin:0 0 4px;font-size:20px}.check-dia .foco{color:#ddd0ab;margin:0 0 12px;line-height:1.55}
+.check-item{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:#111;border:1px solid #7a5f1c;color:#f7f1e3;border-radius:16px;padding:14px;margin:8px 0;cursor:pointer;font-family:inherit;font-size:15px;line-height:1.45}
+.check-item .caixa{flex:0 0 auto;width:26px;height:26px;border:2px solid #c79a2e;border-radius:8px;display:flex;align-items:center;justify-content:center;color:#171205;font-weight:bold}
+.check-item.marcado{background:#1d180b;color:#f0d98c}.check-item.marcado .caixa{background:linear-gradient(135deg,#f6dd8a,#c79a2e)}
+textarea{width:100%;min-height:200px;border-radius:16px;background:#0f0f0f;color:#fff;border:1px solid #7a5f1c;padding:14px;display:none;font-family:inherit;font-size:15px;line-height:1.55}
+.confirma{text-align:center;color:#f0d98c;font-weight:bold;min-height:24px}
+.rodape-sistema{margin:22px 0 6px;padding:18px 16px;text-align:center;border:1px solid rgba(216,185,106,.28);border-radius:22px;background:linear-gradient(180deg,rgba(24,24,24,.92),rgba(14,14,14,.94));box-sizing:border-box}.rodape-sistema p{margin:0 auto 14px;max-width:520px;color:#cfc3a0;font-size:13px;line-height:1.55;font-weight:300}.rodape-sistema a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;background:linear-gradient(180deg,#f0d98c,#c9a84c);color:#241a05;text-decoration:none;font-size:15px;font-weight:700;box-sizing:border-box}.rodape-sistema a img{width:20px;height:20px;display:block}
+nav.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom));width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:4px;background:#0b0b0b;border:1px solid rgba(216,185,106,.45);border-radius:999px;padding:8px;z-index:60;box-shadow:0 18px 44px rgba(0,0,0,.6)}
+nav.barra button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-width:0;background:transparent;border:0;color:#cbbd93;font-size:min(10.5px,2.25vw);font-weight:600;line-height:1.15;padding:6px 1px;border-radius:999px;cursor:pointer;text-align:center;white-space:nowrap;font-family:inherit}
+nav.barra button img{width:24px;height:24px;display:block;margin:0 auto}
+nav.barra button.ativo{background:rgba(216,185,106,.16);color:#f0d98c;box-shadow:inset 0 0 0 1px rgba(216,185,106,.4)}
+.final-padrao{margin:0 0 18px}
+.final-padrao h2{font-family:Georgia,"Times New Roman",serif;font-weight:500;font-size:clamp(29px,7.4vw,38px);line-height:1.12;color:#f7f1e0;text-align:center;margin:14px 0 12px}
+.final-padrao h2 em{color:#e8c766;font-style:italic}
+.final-padrao-sub{color:#ddd0ab;font-size:17px;font-weight:300;line-height:1.5;text-align:center;margin:0 auto 18px;max-width:520px}
+.final-padrao-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.final-padrao-card{display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(24,24,24,.92),rgba(18,18,18,.92));border:1px solid rgba(216,185,106,.26);border-radius:26px;box-shadow:0 22px 48px rgba(0,0,0,.42);padding:20px 12px;min-height:150px;box-sizing:border-box}
+.final-padrao-card img{width:36px;height:36px;display:block;margin:0 auto}
+.final-padrao-card b{display:block;color:#f0d98c;font-size:17px;line-height:1.25;margin:12px 0 8px}
+.final-padrao-card span{color:#ddd0ab;font-size:13.5px;line-height:1.45}
+</style>
+</head><body><main>
+<header class="topo"><b>MAGO</b><div class="tit"><div>Rotina SOP</div><small>Rotina, prato e força sem culpa</small></div><b>★</b></header>
+
+<section class="pagina ativa" id="pg-inicio">
+ <div class="capa"><img src="assets/capa-inicio.jpg" style="object-position:center 12%" alt="Mulher forte com halteres em academia escura">
+  <div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO">
+  <span class="selo">Método MAGO</span>
+  <h1>Rotina <em>SOP</em></h1>
+  <p class="sub">Para a mulher que faz tudo “certo” e mesmo assim se sente travada: eu organizei sono, prato, força e caminhada numa rotina possível de verdade, sem culpa e sem promessa milagrosa.</p>
+  <div class="selos"><span>Treino A · B · C</span><span>Prato que sustenta</span><span>Checklist de 21 dias</span><span>Semana organizada</span></div>
+  </div></div>
+ <div class="alerta"><p><b>Antes de tudo, do meu jeito e sem rodeio:</b> este guia não diagnostica, não trata e não cura SOP, e não substitui seu médico nem sua nutricionista. Eu não indico medicamento nem suplemento aqui, e não prometo regular ciclo, fertilidade, acne nem emagrecimento. O que eu faço — e faço bem há mais de 15 anos — é organizar a sua rotina: dormir melhor, montar um prato que sustenta, treinar força com desafio e caminhar com constância. Cardápio não é dieta: dieta individualizada só nutricionista monta.</p></div>
+ <h2>Por onde você quer começar hoje?</h2>
+ <button class="btn ouro" data-ir="treino"><img src="assets/icon-treino.svg" alt="">Ver o treino de força A · B · C</button>
+ <button class="btn linha" data-ir="checklist"><img src="assets/icon-checklist.svg" alt="">Abrir meu checklist de 21 dias</button>
+ <h2>O mapa do seu guia</h2>
+ <div class="acoes">
+  <button class="acao" data-ir="entenda"><img src="assets/icon-entenda.svg" alt="">Por que parece travar<span>Fome, cansaço, sono e balança sem se culpar</span></button>
+  <button class="acao" data-ir="rotina"><img src="assets/icon-rotina.svg" alt="">Rotina e sono<span>Horário, estresse e a noite que prepara o dia</span></button>
+  <button class="acao" data-ir="prato"><img src="assets/icon-prato.svg" alt="">Prato que sustenta<span>Proteína e fibra sem passar fome</span></button>
+  <button class="acao" data-ir="inchaco"><img src="assets/icon-inchaco.svg" alt="">Inchaço<span>Água retida não é gordura nova</span></button>
+  <button class="acao" data-ir="semana"><img src="assets/icon-semana.svg" alt="">Semana organizada<span>Treino, caminhada, mercado e descanso no lugar</span></button>
+  <button class="acao" data-ir="treino"><img src="assets/icon-treino.svg" alt="">Treino de força<span>A, B e C desafiadores, com GIF em cada exercício</span></button>
+  <button class="acao" data-ir="caminhada"><img src="assets/icon-caminhada.svg" alt="">Caminhada<span>O cardio que cabe na sua vida real</span></button>
+  <button class="acao" data-ir="checklist"><img src="assets/icon-checklist.svg" alt="">Checklist 21 dias<span>Um foco por dia, salvo no seu aparelho</span></button>
+  <button class="acao" data-ir="medico"><img src="assets/icon-medico.svg" alt="">Médico e exames<span>Perguntas para levar e sinais de alerta</span></button>
+  <button class="acao" data-ir="final"><img src="assets/icon-final.svg" alt="">Final<span>Como seguir depois dos 21 dias</span></button>
+ </div>
+ <div class="card"><h3><img src="assets/icon-inicio.svg" alt="">Meu método para a mulher travada</h3>
+ <p>Eu cansei de ver aluna minha se culpando porque “come pouco e não sai do lugar”, dormindo mal, beliscando à noite de cansaço e treinando leve com medo de errar. Meu método aqui é o contrário da pressa: <b>primeiro eu arrumo a base</b> — sono com horário, prato com proteína e fibra que segura a fome, força de verdade três vezes na semana e caminhada nos outros dias. Nada de castigo, nada de cortar tudo. É rotina montada à mão, do jeito que eu monto para as minhas alunas há mais de 15 anos, validada por centenas de mulheres que precisavam de constância, não de mais uma regra impossível.</p>
+ <p>Você não precisa fazer tudo perfeito amanhã. Precisa repetir o básico bem feito por 21 dias e olhar para o conjunto: energia, fome, sono, força e roupa. A balança sozinha mente demais para ser sua única juíza.</p></div>
+</section>
+
+<section class="pagina" id="pg-entenda">
+ <div class="capa-pagina"><img src="assets/capa-entenda.jpg" alt="Mulher confiante de braços cruzados em academia escura"></div>
+ <h2>Por que parece <em>travar</em></h2>
+ <p class="sub">Sem diagnosticar você: eu vou te mostrar as peças que mais pesam na sensação de esforço sem retorno — e quais delas estão nas suas mãos.</p>
+ <div class="card"><h3><img src="assets/icon-entenda.svg" alt="">A sensação de travar tem explicação prática</h3>
+ <p>Quem convive com SOP costuma me contar a mesma história: come “direitinho” de dia, chega à noite exausta e com uma fome que não combina com o que comeu; dorme picado, acorda cansada, treina sem força e a balança oscila de um dia para o outro sem mudar nada. Aí vem a culpa — e a culpa faz a pessoa apertar ainda mais: pula refeição, corta o carboidrato todo, treina até cair. No meu acompanhamento, esse aperto quase sempre piora o ciclo: mais fome à noite, mais belisco, menos sono, menos força.</p>
+ <p>Eu não vou te dizer o que o seu corpo tem — isso é papel do seu médico, com exame e histórico. O que eu vejo na prática, aluna após aluna, são quatro peças mexendo juntas: <b>sono curto ou picado, prato fraco em proteína e fibra, estresse alto o dia inteiro e treino leve demais para construir músculo</b>. Quando essas quatro peças se arrumam, a mulher volta a sentir o corpo respondendo: fome mais previsível, energia mais estável e força subindo. Isso não é promessa de resultado na balança; é a base que faz qualquer resultado ser possível e sustentável.</p></div>
+ <div class="card"><h3><img src="assets/icon-rotina.svg" alt="">Sono ruim cobra no dia seguinte</h3>
+ <p>Uma noite mal dormida costuma vir acompanhada de mais vontade de doce e de comida rápida no dia seguinte, menos disposição para treinar e mais irritação com tudo. Não é falta de força de vontade: é cansaço pedindo energia do jeito mais rápido. Por isso, no meu método, sono não é “dica de bem-estar”: é a primeira alavanca. Você vai arrumar isso na página Rotina, com horário de deitar e de acordar que caibam na sua vida.</p></div>
+ <div class="card"><h3><img src="assets/icon-prato.svg" alt="">Prato fraco, fome forte à noite</h3>
+ <p>Almoço só de salada com um filé pequeno, lanche esquecido e, às 21h, a geladeira vira o jantar inteiro. Eu vejo isso toda semana. Proteína e fibra são o que seguram a saciedade por horas; sem elas, a fome volta rápido e volta grande. Na página Prato eu te ensino a montar a refeição que sustenta sem transformar sua vida numa conta — e sem dieta individualizada, que é trabalho de nutricionista.</p></div>
+ <div class="card"><h3><img src="assets/icon-treino.svg" alt="">Músculo é o seu aliado silencioso</h3>
+ <p>Treinar força de verdade — carga desafiadora, técnica limpa, progressão anotada — constrói e protege músculo. Músculo ajuda seu corpo a usar melhor a energia do dia, melhora postura, disposição e a sensação de firmeza na roupa. É por isso que o treino deste guia é A, B e C com desafio, e não um circuito leve para “suar um pouco”. Suar não é o objetivo; ficar forte é.</p></div>
+ <div class="card"><h3><img src="assets/icon-inchaco.svg" alt="">A balança oscila — e isso não é fracasso</h3>
+ <ul>
+ <li><b>Água retida</b> depois de um dia com mais sal, menos sono ou mais estresse pode subir o peso de um dia para o outro sem ser gordura.</li>
+ <li><b>Intestino preso</b> e refeição maior na véspera também aparecem no número.</li>
+ <li><b>Treino novo de força</b> pode reter líquido no músculo nos primeiros dias enquanto ele se adapta.</li>
+ </ul>
+ <p>Meu jeito de acompanhar: pese-se no máximo uma ou duas vezes por semana, no mesmo horário, e olhe a média de semanas — junto com foto, medida da cintura uma vez por mês, força nos exercícios e como a roupa veste. Um número isolado não manda em você.</p></div>
+ <div class="alerta"><p><b>Guardando o limite com carinho:</b> se a sua menstruação some por meses, se o sangramento é muito intenso, se surgem pelos grossos em pouco tempo ou qualquer sinal novo e forte, isso não se resolve com rotina — se resolve com médico. Na página Médico e exames eu deixei as perguntas para você levar e os sinais que pedem atenção sem esperar.</p></div>
+ <button class="btn ouro" data-ir="rotina"><img src="assets/icon-rotina.svg" alt="">Começar pela rotina e pelo sono</button>
+</section>
+
+<section class="pagina" id="pg-rotina">
+ <div class="capa-pagina"><img src="assets/capa-rotina.jpg" alt="Mulher descansando no sofá em sala escura e aconchegante"></div>
+ <h2>Rotina, sono <em>e estresse</em></h2>
+ <p class="sub">A noite prepara o dia seguinte: fome, humor e força para treinar nascem aqui.</p>
+ <div class="card"><h3><img src="assets/icon-rotina.svg" alt="">Horário de deitar é compromisso, não sobra</h3>
+ <p>Eu peço para as minhas alunas escolherem dois horários e defenderem os dois: <b>hora de acordar</b> e <b>hora de deitar</b>, com variação pequena também no fim de semana. Não precisa ser o horário “perfeito” de internet; precisa ser o seu, repetível. Se hoje você deita à 1h, não tente deitar às 22h amanhã: antecipe 20 a 30 minutos a cada três ou quatro dias até chegar onde quer. Constância ganha de heroísmo.</p>
+ <ul>
+ <li><b>Uma hora antes:</b> diminua a luz da casa, tome banho, prepare a roupa e a bolsa do dia seguinte.</li>
+ <li><b>Celular longe da cama:</b> carregando fora do quarto ou no modo não perturbe. Rolagem infinita é o maior ladrão de sono que eu conheço.</li>
+ <li><b>Cafeína com hora para acabar:</b> café, energético e chá forte só até o começo da tarde; depois disso, eles cobram à noite mesmo que você “durma fácil”.</li>
+ <li><b>Jantar que sustenta, sem pesar:</b> prato com proteína e fibra, terminando umas duas horas antes de deitar quando der.</li>
+ <li><b>Quarto fresco, escuro e silencioso:</b> cortina, ventilador ou ar, e o que mais a sua casa permitir.</li>
+ </ul></div>
+ <div class="card"><h3><img src="assets/icon-inicio.svg" alt="">A manhã que acorda o corpo</h3>
+ <p>Acordou, levante e pegue luz do dia nos primeiros minutos: janela aberta, varanda ou uma volta curta na rua já contam. Um copo de água, um café da manhã com proteína — ovo, iogurte, queijo, frango desfiado no pão, o que couber na sua manhã — e o dia começa com fome sob controle, não com belisco às 10h. Quem começa o dia só com café e pressa costuma pagar a conta à noite.</p></div>
+ <div class="card"><h3><img src="assets/icon-medico.svg" alt="">Estresse: baixar o volume, não fingir que ele não existe</h3>
+ <p>Eu não vou te mandar “relaxar” como se fosse simples. O que funciona na prática das minhas alunas é <b>pausa curta e marcada</b>: cinco minutos de respiração lenta entre uma tarefa e outra, caminhada de 10 minutos depois do almoço, banho sem celular, uma conversa boa no fim do dia. Estresse alto o tempo todo piora sono, fome e vontade de doce; pausa marcada é treino de sistema nervoso, não luxo.</p>
+ <p>E um combinado meu com você: dia ruim não apaga a semana. Comeu além do planejado, perdeu o treino, dormiu mal? No dia seguinte, volte ao básico sem castigo — sem pular refeição para “compensar” e sem treino dobrado. Quem compensa entra no ciclo; quem retoma constrói rotina.</p></div>
+ <div class="card"><h3><img src="assets/icon-checklist.svg" alt="">Seu ritual de 7 noites</h3>
+ <ul>
+ <li>Noites 1 e 2: só o horário de deitar, sem mexer em mais nada.</li>
+ <li>Noites 3 e 4: some o celular longe da cama e a luz baixa uma hora antes.</li>
+ <li>Noites 5 a 7: some o jantar com proteína e fibra e a cafeína só até o começo da tarde.</li>
+ </ul>
+ <p>Anote no checklist como acordou: energia de 1 a 5 e fome da noite de 1 a 5. Em uma semana você já enxerga o padrão com os seus próprios olhos — e padrão enxergado é padrão que dá para ajustar.</p></div>
+ <button class="btn ouro" data-ir="prato"><img src="assets/icon-prato.svg" alt="">Agora o prato que sustenta</button>
+</section>
+
+<section class="pagina" id="pg-prato">
+ <div class="capa-pagina"><img src="assets/capa-prato.jpg" alt="Mulher sorrindo com uma tigela grande de salada colorida"></div>
+ <h2>O prato <em>que sustenta</em></h2>
+ <p class="sub">Proteína e fibra em toda refeição principal, carboidrato sem medo e gordura boa na medida: é assim que a fome fica previsível.</p>
+ <div class="alerta"><p><b>Combinado claro:</b> isto é orientação geral de cardápio, não é dieta. Cardápio não é dieta — dieta individualizada, com exame, histórico e quantidade calculada para você, só nutricionista monta. Aqui eu te ensino a montar o prato e a organizar o dia; se você tem diabetes, problema nos rins ou qualquer condição acompanhada, leve este guia para o seu médico ou nutricionista ajustar com você.</p></div>
+ <div class="comidas">
+  <figure><img src="assets/comida-ovo.jpg" alt="Ovos" loading="lazy"><figcaption>Ovo</figcaption></figure>
+  <figure><img src="assets/comida-frango-desfiado.jpg" alt="Frango desfiado" loading="lazy"><figcaption>Frango</figcaption></figure>
+  <figure><img src="assets/comida-feijao.jpg" alt="Feijão cozido" loading="lazy"><figcaption>Feijão</figcaption></figure>
+  <figure><img src="assets/comida-salada.jpg" alt="Salada colorida" loading="lazy"><figcaption>Salada</figcaption></figure>
+  <figure><img src="assets/comida-iogurte.jpg" alt="Iogurte natural" loading="lazy"><figcaption>Iogurte</figcaption></figure>
+  <figure><img src="assets/comida-abacate.jpg" alt="Abacate" loading="lazy"><figcaption>Abacate</figcaption></figure>
+ </div>
+ <div class="card"><h3><img src="assets/icon-prato.svg" alt="">A fórmula do prato MAGO</h3>
+ <p>Monte o almoço e o jantar assim, olhando para o prato e não para a balança de cozinha:</p>
+ <ul>
+ <li><b>Metade do prato de vegetais e salada</b> — o volume que enche, com fibra e cor. Tempere com azeite, limão e ervas para dar prazer, não castigo.</li>
+ <li><b>Um quarto de proteína de verdade</b> — frango, peixe, carne, ovo, atum, sardinha ou tofu, numa porção generosa, mais ou menos do tamanho e da grossura da sua palma. Proteína é o que segura a fome por horas e protege seu músculo.</li>
+ <li><b>Um quarto de carboidrato com fibra</b> — arroz com feijão, batata-doce, mandioca, cuscuz, aveia, pão integral. Carboidrato não é vilão: é energia para treinar e para o cérebro não pedir doce o dia todo. Prefira os que vêm com fibra e coma junto com a proteína, não sozinho beliscando.</li>
+ <li><b>Uma gordura boa pequena</b> — fio de azeite, abacate, castanhas ou pasta de amendoim. Pouco, porque é calórica, mas presente, porque dá saciedade e gosto.</li>
+ </ul>
+ <p>Feijão, lentilha, grão-de-bico e ervilha merecem destaque no seu prato: juntam fibra e proteína vegetal, seguram a fome e são baratos. Se o intestino estranhar no começo, aumente aos poucos e beba água ao longo do dia.</p></div>
+ <div class="card"><h3><img src="assets/icon-inicio.svg" alt="">Café da manhã que segura a manhã</h3>
+ <ul>
+ <li>Ovos mexidos ou cozidos + fruta + pão integral ou cuscuz.</li>
+ <li>Iogurte natural + aveia + banana ou morango + uma colher de pasta de amendoim.</li>
+ <li>Tapioca ou pão com frango desfiado ou queijo minas + mamão.</li>
+ <li>Vitamina de leite ou bebida vegetal com aveia, banana e cacau — e um ovo cozido ao lado para a proteína não ficar fraca.</li>
+ </ul>
+ <p>Só café com bolacha é o café da manhã que eu mais vejo sabotar o dia: duas horas depois a fome volta grande e a pessoa belisca até o almoço. Proteína logo cedo muda o tom do dia inteiro.</p></div>
+ <div class="card"><h3><img src="assets/icon-semana.svg" alt="">Lanche planejado vence belisco</h3>
+ <p>Se o intervalo entre almoço e jantar passa de quatro ou cinco horas, planeje um lanche com proteína e fibra em vez de esperar a fome virar urgência: iogurte com aveia, ovo cozido com fruta, sanduíche pequeno de frango, castanhas com uma maçã, queijo minas com tomate. Lanche planejado não é fraqueza; é estratégia de quem se conhece.</p>
+ <p>À noite, se a vontade de doce aparece todo dia no mesmo horário, olhe primeiro para o dia: almoço fraco, lanche esquecido e sono curto explicam a maioria dessas vontades. Ajuste o dia antes de brigar com a noite. E quando quiser o doce, coma sentada, devagar, uma porção que você escolheu — não em pé na frente da geladeira com culpa. Prazer escolhido não vira compulsão do mesmo jeito que proibição absoluta.</p></div>
+ <div class="card"><h3><img src="assets/icon-inchaco.svg" alt="">Água, sal e o básico bem feito</h3>
+ <ul>
+ <li><b>Água ao longo do dia:</b> garrafa visível na mesa e no treino. Sede confundida com fome é clássico que eu vejo toda semana.</li>
+ <li><b>Sal sem exagero:</b> embutidos, molhos prontos e comida muito salgada seguram água e aumentam o inchaço do dia seguinte.</li>
+ <li><b>Bebida açucarada e álcool:</b> entram fácil, não sustentam e ainda atrapalham o sono. Guarde para ocasião, não para rotina.</li>
+ <li><b>Coma devagar e sentada:</b> o sinal de saciedade demora; quem come correndo e no celular passa do ponto sem perceber.</li>
+ </ul></div>
+ <button class="btn ouro" data-ir="inchaco"><img src="assets/icon-inchaco.svg" alt="">Entender o inchaço</button>
+</section>
+
+<section class="pagina" id="pg-inchaco">
+ <div class="capa-pagina"><img src="assets/capa-inchaco.jpg" alt="Mulher bebendo água durante o treino"></div>
+ <h2>Inchaço: água <em>não é gordura</em></h2>
+ <p class="sub">A calça que aperta à noite e folga de manhã está contando uma história de líquido, intestino e rotina — não de fracasso.</p>
+ <div class="card"><h3><img src="assets/icon-inchaco.svg" alt="">O que mais incha no dia a dia</h3>
+ <ul>
+ <li><b>Sal e comida ultraprocessada</b> na véspera: o corpo segura água para equilibrar.</li>
+ <li><b>Pouca água durante o dia</b> e muita de uma vez à noite.</li>
+ <li><b>Intestino preso:</b> pouca fibra, pouca água e pouco movimento travam tudo — e a barriga estufa.</li>
+ <li><b>Sono curto e estresse alto:</b> no dia seguinte o corpo amanhece mais “pesado” e a balança sobe.</li>
+ <li><b>Muito tempo sentada</b> sem levantar: perna pesada e tornozelo marcado no fim do dia.</li>
+ <li><b>Treino novo ou mais pesado:</b> o músculo em adaptação retém líquido por alguns dias.</li>
+ </ul>
+ <p>Perceba: nada disso é gordura nova criada em 24 horas. Gordura se constrói ou se perde em semanas de padrão, não em um jantar. Quando você entende isso, para de se punir no dia seguinte — e é a punição, com pular refeição e cortar água, que costuma piorar o inchaço.</p></div>
+ <div class="card"><h3><img src="assets/icon-caminhada.svg" alt="">O que eu mando fazer no dia inchado</h3>
+ <ul>
+ <li>Água normal ao longo do dia, sem exagero e sem cortar.</li>
+ <li>Prato com proteína, fibra e vegetais — comida de verdade, não “detox”.</li>
+ <li>Caminhada leve de 20 a 40 minutos: movimento é o melhor amigo da circulação e do intestino.</li>
+ <li>Levantar a cada hora se o trabalho é sentada; panturrilha trabalhando é bomba de circulação.</li>
+ <li>Dormir no horário: a noite boa desincha mais que qualquer chá milagroso.</li>
+ </ul>
+ <p>Eu não indico diurético nem chá “para desinchar” neste guia: mexer com líquido do corpo por conta própria pode mascarar sinal importante e bagunçar exame. Inchaço que não cede, que vem com dor, falta de ar, uma perna só muito mais inchada que a outra ou ganho rápido de peso em poucos dias é assunto de médico sem esperar — está na página de sinais de alerta.</p></div>
+ <button class="btn ouro" data-ir="semana"><img src="assets/icon-semana.svg" alt="">Montar minha semana</button>
+</section>
+
+<section class="pagina" id="pg-semana">
+ <div class="capa-pagina"><img src="assets/capa-semana.jpg" alt="Mulher sorrindo treinando em casa"></div>
+ <h2>Sua semana <em>organizada</em></h2>
+ <p class="sub">Três dias de força, caminhada nos outros, mercado pensado e descanso protegido: a semana que se repete é a que funciona.</p>
+ <div class="semana">
+  <div class="dia-semana"><b>Segunda</b><span><b>Treino A</b> — glúteo e posterior. Caminhada leve de 10 minutos depois do almoço, se der.</span></div>
+  <div class="dia-semana"><b>Terça</b><span><b>Caminhada</b> de 30 a 45 minutos em ritmo que acelera a respiração, mas ainda deixa conversar.</span></div>
+  <div class="dia-semana"><b>Quarta</b><span><b>Treino B</b> — costas, peito, ombro e braços. Lanche planejado no fim da tarde.</span></div>
+  <div class="dia-semana"><b>Quinta</b><span><b>Caminhada</b> de 30 a 45 minutos ou mobilidade leve em casa. Dia de conferir a geladeira.</span></div>
+  <div class="dia-semana"><b>Sexta</b><span><b>Treino C</b> — quadríceps e corpo inteiro. Feche a semana de força com carga anotada.</span></div>
+  <div class="dia-semana"><b>Sábado</b><span><b>Caminhada mais longa</b> e gostosa, mercado da semana e adiantar o que der do cardápio.</span></div>
+  <div class="dia-semana"><b>Domingo</b><span><b>Descanso de verdade.</b> Passeio leve se quiser, horário de deitar defendido para a segunda começar bem.</span></div>
+ </div>
+ <div class="card"><h3><img src="assets/icon-semana.svg" alt="">Como adaptar sem quebrar</h3>
+ <ul>
+ <li><b>Só tem dois dias de academia?</b> Faça A e B numa semana e C e A na outra, girando. Melhor dois treinos fortes toda semana do que três só na semana perfeita.</li>
+ <li><b>Semana corrida no trabalho?</b> Mantenha os três treinos mais curtos e a caminhada de 10 minutos depois das refeições. O que não pode é zerar tudo e esperar a segunda-feira ideal.</li>
+ <li><b>Cólica, cansaço ou dia difícil?</b> Troque o treino pesado por caminhada leve e retome no dia seguinte. Ouvir o corpo um dia é inteligência; abandonar o mês é outra história.</li>
+ <li><b>Mercado uma vez, cabeça livre:</b> proteína para a semana, ovos, iogurte, feijão, arroz ou batata, aveia, frutas, salada e vegetais que você realmente come. Geladeira pensada é metade do cardápio cumprido.</li>
+ </ul></div>
+ <div class="card"><h3><img src="assets/icon-checklist.svg" alt="">O domingo que salva a semana</h3>
+ <p>Separe 40 minutos no fim de semana: lave a salada, cozinhe o feijão, desfie o frango, deixe ovos cozidos e monte as porções que o seu dia pede. Eu chamo isso de “pagar adiantado”: quem paga no domingo não negocia com a fome e o cansaço na quarta à noite. Não precisa ser marmita perfeita de foto; precisa ser comida pronta esperando você.</p></div>
+ <button class="btn ouro" data-ir="treino"><img src="assets/icon-treino.svg" alt="">Ver os treinos A, B e C</button>
+</section>
+
+<section class="pagina" id="pg-treino">
+ <div class="capa-pagina"><img src="assets/capa-treino.jpg" alt="Mulher agachando com halter em academia escura"></div>
+ <h2>Treino de força <em>A · B · C</em></h2>
+ <p class="sub">Três treinos desafiadores por semana, com GIF em cada exercício. Carga que desafia, técnica que protege e progressão anotada.</p>
+ <div class="card"><h3><img src="assets/icon-treino.svg" alt="">Como eu quero você treinando</h3>
+ <ul>
+ <li><b>Aqueça 5 minutos</b> de caminhada rápida ou bicicleta e faça uma série leve do primeiro exercício antes da carga de verdade.</li>
+ <li><b>Última série desafiadora:</b> as últimas repetições difíceis, com a técnica ainda limpa. Se sobrou fácil, suba a carga na próxima semana; se a técnica quebrou, a carga passou.</li>
+ <li><b>Anote a carga</b> em cada exercício aqui no guia: fica salvo no seu aparelho. Progressão sem anotação é achismo.</li>
+ <li><b>Dor articular não é desafio:</b> queimação muscular é esperado; dor aguda, pontada ou dor que piora a cada série é sinal para parar aquele exercício e, se persistir, procurar avaliação.</li>
+ <li><b>Descanse entre os treinos:</b> força se constrói no treino e se consolida no descanso e no sono.</li>
+ </ul></div>
+ <div class="treino-botoes" role="tablist" aria-label="Escolher treino">
+  <button type="button" class="ativo" data-treino-btn="a">Treino A<small>Glúteo e posterior</small></button>
+  <button type="button" data-treino-btn="b">Treino B<small>Superiores e costas</small></button>
+  <button type="button" data-treino-btn="c">Treino C<small>Quadríceps e corpo inteiro</small></button>
+ </div>
+ <div class="rotina-treino ativo" data-treino-id="a">
+  <h3>Treino A — <em>Glúteo e posterior</em></h3>
+  <p class="obj">O treino que constrói a parte de trás: glúteo forte, posterior trabalhando e abdômen firme para fechar.</p>
+<article class="ex"><img class="larga" src="assets/elevacao-quadril-maquina.webp" alt="Elevação de quadril na máquina" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 1 de 7</span>
+<h4>Elevação de quadril na máquina</h4>
+<span class="dose">Aquecimento leve + 4 séries de 8 a 10 repetições válidas, carga subindo a cada série e última série desafiadora. Descanso de 90 a 120 segundos entre as séries.</span>
+<p><b>Técnica:</b> Empurre pelo calcanhar, suba o quadril até alinhar com o tronco e segure 1 segundo apertando o glúteo no topo. Desça devagar, sem deixar o peso bater.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Subir com a lombar e jogar a cabeça para trás. Se a lombar manda, a carga passou do ponto.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-1" aria-label="Carga usada em Elevação de quadril na máquina"></label>
+<button type="button" class="feito" data-feito="sop-a-1"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/terra-sumo.webp" alt="Terra sumô com halter ou barra" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 2 de 7</span>
+<h4>Terra sumô com halter ou barra</h4>
+<span class="dose">4 séries de 6 a 8 repetições pesadas com técnica limpa. Descanso de 2 minutos entre as séries.</span>
+<p><b>Técnica:</b> Pés mais abertos que o quadril, pontas levemente para fora, peito aberto e quadril descendo entre as pernas. Empurre o chão com os pés inteiros para subir.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Arredondar as costas para puxar o peso. Costas firmes do começo ao fim, sem exceção.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-2" aria-label="Carga usada em Terra sumô com halter ou barra"></label>
+<button type="button" class="feito" data-feito="sop-a-2"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/cadeira-flexora.webp" alt="Cadeira flexora" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 3 de 7</span>
+<h4>Cadeira flexora</h4>
+<span class="dose">3 séries de 10 a 12 repetições, última série difícil sem roubar. Descanso de 60 a 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Ajuste o encosto para o joelho ficar alinhado com o eixo da máquina. Dobre levando o calcanhar para trás e volte devagar, segurando a descida.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Soltar o peso na volta e deixar a lombar arquear. Posterior trabalha na ida e na volta.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-3" aria-label="Carga usada em Cadeira flexora"></label>
+<button type="button" class="feito" data-feito="sop-a-3"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/afundo-reverso-halteres.webp" alt="Afundo reverso com halteres" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 4 de 7</span>
+<h4>Afundo reverso com halteres</h4>
+<span class="dose">3 séries de 8 repetições em cada perna, alternando ou terminando uma perna de cada vez. Descanso de 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Dê o passo para trás, desça com o tronco firme e empurre pelo pé da frente para voltar. Joelho da frente acompanha a ponta do pé.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Balançar o tronco e empurrar com a perna de trás. Quem manda é a perna da frente.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-4" aria-label="Carga usada em Afundo reverso com halteres"></label>
+<button type="button" class="feito" data-feito="sop-a-4"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/abducao-maquina.webp" alt="Abdução de quadril na máquina" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 5 de 7</span>
+<h4>Abdução de quadril na máquina</h4>
+<span class="dose">3 séries de 12 a 15 repetições com pausa de 1 segundo na abertura. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Abra as pernas empurrando com o lado do glúteo, sem jogar o tronco para trás. Feche devagar, sem deixar as placas baterem.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Usar impulso e abrir só metade do caminho. Amplitude completa, com controle.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-5" aria-label="Carga usada em Abdução de quadril na máquina"></label>
+<button type="button" class="feito" data-feito="sop-a-5"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/panturrilha-em-pe-maquina.webp" alt="Panturrilha em pé na máquina" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 6 de 7</span>
+<h4>Panturrilha em pé na máquina</h4>
+<span class="dose">4 séries de 10 a 12 repetições com pausa de 1 segundo no topo. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Suba na ponta dos pés o mais alto que der, segure, e desça até alongar bem. Joelho esticado sem travar com força.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Quicar rápido sem amplitude. Panturrilha forte ajuda circulação e tornozelo firme.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-6" aria-label="Carga usada em Panturrilha em pé na máquina"></label>
+<button type="button" class="feito" data-feito="sop-a-6"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/dead-bug.webp" alt="Dead bug — abdômen com respiração" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino a · Exercício 7 de 7</span>
+<h4>Dead bug — abdômen com respiração</h4>
+<span class="dose">3 séries de 8 repetições de cada lado, devagar. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Deitada, lombar colada no chão, estenda braço e perna contrários soltando o ar. Volte e troque o lado sem deixar a barriga estufar.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Arquear a lombar e prender a respiração. Se a lombar sai do chão, diminua a amplitude.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-a-7" aria-label="Carga usada em Dead bug — abdômen com respiração"></label>
+<button type="button" class="feito" data-feito="sop-a-7"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+ </div>
+ <div class="rotina-treino" data-treino-id="b">
+  <h3>Treino B — <em>Superiores e costas</em></h3>
+  <p class="obj">Costas fortes para a postura, peito e ombro firmes e braços trabalhando sem roubar.</p>
+<article class="ex"><img src="assets/puxada-triangulo.webp" alt="Puxada com triângulo" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 1 de 7</span>
+<h4>Puxada com triângulo</h4>
+<span class="dose">Aquecimento leve + 4 séries de 8 a 10 repetições válidas, última série desafiadora. Descanso de 90 a 120 segundos entre as séries.</span>
+<p><b>Técnica:</b> Peito aberto, puxe o triângulo até a altura do peito levando os cotovelos para baixo e para trás. Suba devagar até alongar as costas.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Puxar com o tronco balançando e encolher os ombros. Costas puxam, braço só acompanha.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-1" aria-label="Carga usada em Puxada com triângulo"></label>
+<button type="button" class="feito" data-feito="sop-b-1"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/remada-baixa-triangulo.webp" alt="Remada baixa com triângulo" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 2 de 7</span>
+<h4>Remada baixa com triângulo</h4>
+<span class="dose">4 séries de 8 a 10 repetições com pausa de 1 segundo junto ao corpo. Descanso de 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Tronco firme, puxe o triângulo até a barriga apertando as escápulas. Volte alongando sem arredondar as costas.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Deitar o tronco para trás a cada repetição. Tronco parado, costas trabalhando.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-2" aria-label="Carga usada em Remada baixa com triângulo"></label>
+<button type="button" class="feito" data-feito="sop-b-2"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/supinoMaquina.webp" alt="Supino na máquina" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 3 de 7</span>
+<h4>Supino na máquina</h4>
+<span class="dose">3 séries de 8 a 10 repetições, última série difícil sem perder a técnica. Descanso de 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Ajuste o banco para as alças ficarem na altura do peito. Empurre até quase esticar os cotovelos e volte devagar.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Deixar os ombros subirem para as orelhas. Ombro para baixo, peito mandando no movimento.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-3" aria-label="Carga usada em Supino na máquina"></label>
+<button type="button" class="feito" data-feito="sop-b-3"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/desenvolvimento-halteres.webp" alt="Desenvolvimento com halteres" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 4 de 7</span>
+<h4>Desenvolvimento com halteres</h4>
+<span class="dose">3 séries de 8 a 10 repetições com controle total. Descanso de 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Sentada com as costas apoiadas, empurre os halteres para cima sem bater um no outro. Desça até a altura das orelhas.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Arquear a lombar para empurrar. Se a lombar arqueia, a carga está pesada demais.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-4" aria-label="Carga usada em Desenvolvimento com halteres"></label>
+<button type="button" class="feito" data-feito="sop-b-4"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/elevacao-lateral.webp" alt="Elevação lateral" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 5 de 7</span>
+<h4>Elevação lateral</h4>
+<span class="dose">3 séries de 12 a 15 repetições, última série queimando com técnica. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Cotovelos levemente dobrados, suba os halteres até a altura dos ombros liderando pelo cotovelo. Desça devagar.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Balançar o corpo e subir com impulso. Ombro lateral gosta de controle, não de tranco.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-5" aria-label="Carga usada em Elevação lateral"></label>
+<button type="button" class="feito" data-feito="sop-b-5"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/rosca-martelo.webp" alt="Rosca martelo" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 6 de 7</span>
+<h4>Rosca martelo</h4>
+<span class="dose">3 séries de 10 a 12 repetições. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Palmas uma de frente para a outra, cotovelos colados no corpo. Suba sem balançar e desça segurando.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Jogar os cotovelos para frente e usar o ombro. Bíceps e antebraço fazendo o trabalho.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-6" aria-label="Carga usada em Rosca martelo"></label>
+<button type="button" class="feito" data-feito="sop-b-6"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/triceps-corda.webp" alt="Tríceps na corda" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino b · Exercício 7 de 7</span>
+<h4>Tríceps na corda</h4>
+<span class="dose">3 séries de 10 a 12 repetições com pausa de 1 segundo embaixo. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Cotovelos colados no corpo, empurre a corda para baixo abrindo as pontas no final. Volte devagar até o antebraço subir bem.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Abrir os cotovelos e empurrar com o tronco. Só o antebraço se mexe.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-b-7" aria-label="Carga usada em Tríceps na corda"></label>
+<button type="button" class="feito" data-feito="sop-b-7"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+ </div>
+ <div class="rotina-treino" data-treino-id="c">
+  <h3>Treino C — <em>Quadríceps e corpo inteiro</em></h3>
+  <p class="obj">Perna completa e desafiadora, com posterior, postura e prancha para fechar a semana forte.</p>
+<article class="ex"><img src="assets/agachamento-smith.webp" alt="Agachamento no Smith" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino c · Exercício 1 de 6</span>
+<h4>Agachamento no Smith</h4>
+<span class="dose">Aquecimento leve + 4 séries de 6 a 8 repetições pesadas com técnica limpa. Descanso de 2 minutos entre as séries.</span>
+<p><b>Técnica:</b> Pés um pouco à frente da barra, desça com o tronco firme até onde sua mobilidade deixa sem arredondar a lombar. Suba empurrando o chão com os pés inteiros.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Joelhos caindo para dentro e calcanhar saindo do chão. Pés firmes, joelhos acompanhando as pontas dos pés.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-c-1" aria-label="Carga usada em Agachamento no Smith"></label>
+<button type="button" class="feito" data-feito="sop-c-1"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/leg-press-45.webp" alt="Leg press 45" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino c · Exercício 2 de 6</span>
+<h4>Leg press 45</h4>
+<span class="dose">4 séries de 8 a 10 repetições, última série desafiadora. Descanso de 90 a 120 segundos entre as séries.</span>
+<p><b>Técnica:</b> Pés inteiros na plataforma, desça controlado sem tirar o quadril do banco e empurre sem travar o joelho no final.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Descer pouco com carga enorme. Amplitude com controle vale mais que placa para foto.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-c-2" aria-label="Carga usada em Leg press 45"></label>
+<button type="button" class="feito" data-feito="sop-c-2"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/cadeira-extensora.webp" alt="Cadeira extensora" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino c · Exercício 3 de 6</span>
+<h4>Cadeira extensora</h4>
+<span class="dose">3 séries de 10 a 12 repetições com pausa de 1 segundo no topo. Descanso de 60 a 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Ajuste o encosto e o rolo acima do tornozelo. Estenda apertando a coxa no topo e volte devagar.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Chutar o peso e soltar na descida. Quadríceps trabalhando o tempo todo.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-c-3" aria-label="Carga usada em Cadeira extensora"></label>
+<button type="button" class="feito" data-feito="sop-c-3"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/stiff-halteres.webp" alt="Stiff com halteres" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino c · Exercício 4 de 6</span>
+<h4>Stiff com halteres</h4>
+<span class="dose">3 séries de 8 a 10 repetições com alongamento forte atrás da coxa. Descanso de 90 segundos entre as séries.</span>
+<p><b>Técnica:</b> Joelhos levemente dobrados, quadril indo para trás e halteres deslizando colados na perna. Suba apertando o glúteo.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Arredondar as costas para descer mais. Desça só até onde as costas ficam firmes.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-c-4" aria-label="Carga usada em Stiff com halteres"></label>
+<button type="button" class="feito" data-feito="sop-c-4"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/face-pull.webp" alt="Face pull na polia" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino c · Exercício 5 de 6</span>
+<h4>Face pull na polia</h4>
+<span class="dose">3 séries de 12 a 15 repetições com pausa de 1 segundo junto ao rosto. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Puxe a corda em direção ao rosto abrindo os cotovelos para os lados e apertando as escápulas. Volte devagar.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Puxar com o tronco e encolher os ombros. Postura forte é parte do treino, não enfeite.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-c-5" aria-label="Carga usada em Face pull na polia"></label>
+<button type="button" class="feito" data-feito="sop-c-5"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+<article class="ex"><img src="assets/prancha.webp" alt="Prancha" loading="lazy"><div class="ex-txt">
+<span class="tag">Treino c · Exercício 6 de 6</span>
+<h4>Prancha</h4>
+<span class="dose">3 séries de 30 a 45 segundos com o corpo firme. Descanso de 60 segundos entre as séries.</span>
+<p><b>Técnica:</b> Antebraços no chão, corpo em linha reta da cabeça ao calcanhar, glúteo e abdômen apertados respirando sem prender o ar.</p>
+<p class="erro"><b>Erro que eu corrijo toda semana:</b> Quadril caindo ou subindo demais. Se a forma quebra, encerre a série e anote o tempo.</p>
+<label class="peso-treino"><span>Carga usada hoje</span><input type="text" inputmode="decimal" placeholder="Ex.: 40 kg" data-peso="sop-c-6" aria-label="Carga usada em Prancha"></label>
+<button type="button" class="feito" data-feito="sop-c-6"><img src="assets/icon-check.svg" alt=""><span>Marcar feito</span></button>
+</div></article>
+ </div>
+ <div class="alerta"><p><b>Progressão do meu jeito:</b> quando você fechar todas as séries no topo das repetições com técnica limpa, suba um pouco a carga na semana seguinte — o menor aumento que a academia permitir. Força sobe em degrau pequeno e constante, não em salto com técnica quebrada.</p></div>
+ <button class="btn ouro" data-ir="caminhada"><img src="assets/icon-caminhada.svg" alt="">Somar a caminhada da semana</button>
+</section>
+
+<section class="pagina" id="pg-caminhada">
+ <div class="capa-pagina"><img src="assets/capa-caminhada.jpg" alt="Mulher caminhando em academia escura"></div>
+ <h2>Caminhada: o cardio <em>que cabe na vida</em></h2>
+ <p class="sub">Sem castigo e sem corrida obrigatória: caminhar bem, quase todo dia, é a peça que amarra a semana.</p>
+ <div class="card"><h3><img src="assets/icon-caminhada.svg" alt="">Como caminhar do meu jeito</h3>
+ <ul>
+ <li><b>Ritmo:</b> respiração acelerada, corpo aquecido, mas ainda conseguindo conversar em frases curtas. Passeio arrastado não conta como treino; ofegante sem falar é exagero para este guia.</li>
+ <li><b>Tempo:</b> comece com 20 a 30 minutos nos dias sem força e suba aos poucos até 30 a 45 minutos, conforme sua rotina e seu condicionamento.</li>
+ <li><b>Depois das refeições:</b> 10 minutos de caminhada leve depois do almoço ou do jantar ajudam a digestão e tiram você do sofá no horário em que o belisco ataca.</li>
+ <li><b>Postura:</b> olhar para frente, ombros soltos, braços balançando e passo firme. Tênis confortável e roupa que não aperte: conforto é o que faz repetir amanhã.</li>
+ <li><b>Na esteira:</b> inclinação leve deixa a caminhada mais desafiadora sem precisar correr. Segure nas laterais só se precisar de equilíbrio.</li>
+ </ul>
+ <p>Eu prefiro a mulher que caminha 30 minutos quase todo dia à que faz um cardio destruidor no sábado e passa a semana sedentária. Constância moderada ganha de intensidade rara — no corpo, no humor e no sono da noite seguinte.</p></div>
+ <div class="card"><h3><img src="assets/icon-semana.svg" alt="">Passos no dia comum também contam</h3>
+ <p>Subir escada, descer um ponto antes, levantar a cada hora no trabalho, resolver coisa a pé no bairro: esse movimento espalhado pelo dia pesa tanto quanto o treino marcado. Se você usa relógio ou celular para contar passos, olhe a média da semana e tente subir um pouco a cada semana, sem transformar número em obsessão.</p></div>
+ <button class="btn ouro" data-ir="checklist"><img src="assets/icon-checklist.svg" alt="">Começar o checklist de 21 dias</button>
+</section>
+
+<section class="pagina" id="pg-checklist">
+ <div class="capa-pagina"><img src="assets/capa-checklist.jpg" alt="Mulher em pé com halteres em academia escura"></div>
+ <h2>Checklist <em>de 21 dias</em></h2>
+ <p class="sub">Um foco por dia, três marcas simples por dia. Fica salvo no seu aparelho: feche e volte quando quiser.</p>
+ <div class="prog"><span id="check-progresso">Você marcou 0 de 63 itens.</span><div class="trilho"><i id="check-barra"></i></div></div>
+ <div class="alerta"><p><b>Regra da casa:</b> dia incompleto não zera nada. Marcou um item de três? Foi um dia de base mantida. O objetivo dos 21 dias é enxergar o seu padrão e criar o hábito, não gabaritar prova.</p></div>
+ <div id="check-dias"></div>
+ <button class="btn linha" id="check-copiar"><img src="assets/icon-copiar.svg" alt="">Copiar meu resumo dos 21 dias</button>
+ <textarea id="check-texto" readonly aria-label="Resumo dos 21 dias"></textarea>
+ <div class="confirma" id="check-confirma"></div>
+ <button class="btn linha" id="check-reiniciar">Reiniciar o checklist</button>
+ <button class="btn ouro" data-ir="medico"><img src="assets/icon-medico.svg" alt="">Perguntas para o médico</button>
+</section>
+
+<section class="pagina" id="pg-medico">
+ <div class="capa-pagina"><img src="assets/capa-medico.jpg" alt="Mulher se alongando em casa com luz quente"></div>
+ <h2>Médico, exames <em>e sinais de alerta</em></h2>
+ <p class="sub">Rotina forte anda junto com acompanhamento de verdade. Leve estas perguntas na próxima consulta.</p>
+ <div class="alerta"><p><b>Meu limite, dito com respeito:</b> eu sou treinador. Não diagnostico, não trato e não curo SOP, não peço exame como prescrição e não indico medicamento nem suplemento. Quem cuida disso é o seu médico — ginecologista, endocrinologista ou clínico que te acompanha — e a sua nutricionista para a dieta individualizada. Meu trabalho é a rotina que sustenta o tratamento que eles conduzirem.</p></div>
+ <div class="card"><h3><img src="assets/icon-medico.svg" alt="">Perguntas para levar na consulta</h3>
+ <ul>
+ <li>Meu diagnóstico está fechado ou ainda estamos investigando? O que falta para confirmar?</li>
+ <li>Como estão minha pressão arterial, minha glicemia e meu perfil de colesterol? Preciso acompanhar com que frequência?</li>
+ <li>Vale avaliar minha tireoide, meu ferro e minhas vitaminas diante dos meus sintomas?</li>
+ <li>Meu sono é picado e acordo cansada: pode haver apneia do sono para investigar?</li>
+ <li>Meu ciclo está muito espaçado ou ausente há meses: o que o senhor ou a senhora quer acompanhar e em quanto tempo devo voltar se não mudar?</li>
+ <li>Estou treinando força três vezes por semana e caminhando nos outros dias: alguma restrição para o meu caso?</li>
+ <li>Minha alimentação está organizada com proteína e fibra: vale encaminhar para nutricionista montar a parte individualizada?</li>
+ <li>Meu humor e minha ansiedade têm pesado: que caminho de cuidado o senhor ou a senhora recomenda?</li>
+ </ul>
+ <p>Leve anotado: datas da menstruação dos últimos meses, medicamentos que usa, sintomas que mais incomodam, como está seu sono e o resumo do checklist de 21 dias deste guia. Consulta boa é consulta com informação na mão.</p></div>
+ <div class="card"><h3><img src="assets/icon-entenda.svg" alt="">Sinais para não esperar a próxima consulta</h3>
+ <ul>
+ <li>Dor pélvica ou abdominal forte, súbita ou que piora.</li>
+ <li>Sangramento muito intenso, com coágulos grandes, tontura ou fraqueza.</li>
+ <li>Ausência de menstruação por vários meses, principalmente se for algo novo para você.</li>
+ <li>Saída de leite pela mama fora da amamentação, crescimento rápido de pelos grossos ou mudança rápida de voz.</li>
+ <li>Sede e urina muito aumentadas, perda de peso sem explicação ou cansaço extremo novo.</li>
+ <li>Inchaço importante em uma perna só, com dor, ou falta de ar e dor no peito — procure atendimento urgente.</li>
+ <li>Tristeza profunda, ansiedade que trava a vida ou pensamento de se machucar: procure ajuda profissional e rede de apoio sem esperar.</li>
+ </ul>
+ <p>Na dúvida entre esperar e procurar, procure. Rotina nenhuma substitui avaliação quando o corpo grita.</p></div>
+ <button class="btn ouro" data-ir="final"><img src="assets/icon-final.svg" alt="">Fechar o guia</button>
+</section>
+
+<section class="pagina" id="pg-final">
+ <div class="capa-pagina"><img src="assets/capa-final.jpg" alt="Mulher sorrindo segurando halteres"></div>
+ <h2>Você não está travada: <em>estava sem mapa</em></h2>
+ <p class="sub">Sono com horário, prato que sustenta, força três vezes na semana, caminhada nos outros dias e médico acompanhando. Repita o mapa e olhe o conjunto.</p>
+ <div class="card"><h3><img src="assets/icon-inicio.svg" alt="">Do meu caderno para a sua rotina</h3>
+ <p>Este guia nasceu das alunas que chegavam para mim achando que o problema era falta de esforço, quando o problema era esforço sem organização: dormindo pouco, comendo fraco de dia e forte à noite, treinando leve com medo. Meu método, testado por mim e validado por centenas de alunas em mais de 15 anos, arruma a base primeiro e cobra constância, não perfeição. Termine os 21 dias, repita o ciclo ajustando o que a sua vida pedir e mantenha seu acompanhamento médico em dia — é assim que a mulher travada volta a sentir o corpo do lado dela.</p></div>
+ <button class="btn ouro" data-ir="checklist"><img src="assets/icon-checklist.svg" alt="">Voltar ao meu checklist</button>
+ <button class="btn linha" data-ir="treino"><img src="assets/icon-treino.svg" alt="">Voltar ao treino A · B · C</button>
+ <div class="final-padrao"><h2>Você viu <em>um pouco</em> do meu trabalho.</h2><p class="final-padrao-sub">Outros guias MAGO, no mesmo padrão prático.</p><div class="final-padrao-grade"><a class="final-padrao-card" href="/produtos/?produto=guia-canetinha"><img src="assets/icon-cuidados.svg" alt="" loading="lazy"><b>Guia da Canetinha</b><span>Proteína, força e manutenção.</span></a><a class="final-padrao-card" href="/produtos/?produto=depois-da-caneta"><img src="assets/icon-musculo.svg" alt="" loading="lazy"><b>Depois da Caneta</b><span>Firme e forte, sem perder músculo.</span></a><a class="final-padrao-card" href="/produtos/?produto=mulher-40-mais-forte"><img src="assets/icon-musculo.svg" alt="" loading="lazy"><b>Mulher 40+ Forte</b><span>Força, sono e músculo na nova fase.</span></a><a class="final-padrao-card" href="/produtos/?produto=cardapio-pratico"><img src="assets/icon-refeicoes.svg" alt="" loading="lazy"><b>Cardápio Prático</b><span>Monte o dia e gere a lista automática.</span></a><a class="final-padrao-card" href="/produtos/?produto=biblioteca-mago"><img src="assets/icon-biblioteca.svg" alt="" loading="lazy"><b>Biblioteca MAGO</b><span>Academia e casa, GIF em cada exercício.</span></a><a class="final-padrao-card" href="/produtos/?produto=desafio-21-dias"><img src="assets/icon-desafio.svg" alt="" loading="lazy"><b>Desafio 21 Dias</b><span>21 dias guiados, com progresso salvo.</span></a><a class="final-padrao-card" href="/produtos/?produto=guia-de-suplementos"><img src="assets/icon-suplementos.svg" alt="" loading="lazy"><b>Guia de Suplementos</b><span>Rótulo, custo por dose e cuidados.</span></a><a class="final-padrao-card" href="/produtos/?produto=rotina-lipedema"><img src="assets/icon-lipedema.svg" alt="" loading="lazy"><b>Rotina para Lipedema</b><span>Força e cardio, com cuidado.</span></a><a class="final-padrao-card" href="/produtos/?produto=receitas-proteicas"><img src="assets/icon-receitas.svg" alt="" loading="lazy"><b>Receitas Proteicas</b><span>Preparo simples, proteína de verdade.</span></a><a class="final-padrao-card" href="/produtos/?produto=hormonios-femininos"><img src="assets/icon-hormonios.svg" alt="" loading="lazy"><b>Hormônios Femininos</b><span>Benefício x colaterais, sem enrolação.</span></a><a class="final-padrao-card" href="/produtos/?produto=diureticos"><img src="assets/icon-diureticos.svg" alt="" loading="lazy"><b>Diuréticos</b><span>Água não é gordura: efeito, risco e exames.</span></a><a class="final-padrao-card" href="/produtos/?produto=shakes-proteicos"><img src="assets/icon-proteina.svg" alt="" loading="lazy"><b>Shakes Proteicos</b><span>Meta fechada bebendo, sem empurrar comida.</span></a></div></div>
+<div class="rodape-sistema"><p>Sistema desenvolvido por Felipe Cruz. Quer um sistema assim para fisioterapeuta, personal, médico ou outro profissional que atende sozinho? Chame no WhatsApp do Felipe Cruz.</p><a href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe%21%20Vi%20seu%20sistema%20nos%20guias%20MAGO%20e%20quero%20um%20sistema%20assim%20para%20o%20meu%20trabalho.%20Pode%20me%20explicar%20como%20funciona%3F" target="_blank" rel="noopener"><img src="assets/icon-whatsapp.svg" alt="">Chamar no WhatsApp</a></div>
+</section>
+</main>
+<nav class="barra">
+ <button class="ativo" data-ir="inicio"><img src="assets/icon-inicio.svg" alt="">Início</button>
+ <button data-ir="rotina"><img src="assets/icon-rotina.svg" alt="">Rotina</button>
+ <button data-ir="prato"><img src="assets/icon-prato.svg" alt="">Prato</button>
+ <button data-ir="treino"><img src="assets/icon-treino.svg" alt="">Treino</button>
+ <button data-ir="final"><img src="assets/icon-final.svg" alt="">Final</button>
+</nav>
+<script>
+var paginas=['inicio','entenda','rotina','prato','inchaco','semana','treino','caminhada','checklist','medico','final'];
+function ir(p){if(paginas.indexOf(p)<0)p='inicio';
+paginas.forEach(function(x){document.getElementById('pg-'+x).classList.toggle('ativa',x===p)});
+document.querySelectorAll('nav.barra button').forEach(function(b){b.classList.toggle('ativo',b.dataset.ir===p)});
+window.scrollTo(0,0);
+try{localStorage.setItem('rotina-sop-pagina',p);history.replaceState(null,'','#'+p)}catch(e){}}
+document.querySelectorAll('[data-ir]').forEach(function(b){b.addEventListener('click',function(){ir(b.dataset.ir)})});
+function escolherTreino(t){
+document.querySelectorAll('[data-treino-btn]').forEach(function(b){b.classList.toggle('ativo',b.dataset.treinoBtn===t)});
+document.querySelectorAll('[data-treino-id]').forEach(function(s){s.classList.toggle('ativo',s.dataset.treinoId===t)});
+try{localStorage.setItem('rotina-sop-treino',t)}catch(e){}}
+document.querySelectorAll('[data-treino-btn]').forEach(function(b){b.addEventListener('click',function(){escolherTreino(b.dataset.treinoBtn)})});
+function guardar(chave,valor){try{localStorage.setItem(chave,valor)}catch(e){}}
+function ler(chave){try{return localStorage.getItem(chave)}catch(e){return null}}
+document.querySelectorAll('.feito').forEach(function(b){
+function pintar(){var m=ler('rotina-sop-feito-'+b.dataset.feito)==='1';
+b.classList.toggle('marcado',m);
+b.querySelector('span').textContent=m?'Feito':'Marcar feito';}
+b.addEventListener('click',function(){
+guardar('rotina-sop-feito-'+b.dataset.feito,ler('rotina-sop-feito-'+b.dataset.feito)==='1'?'0':'1');pintar();});
+pintar();});
+document.querySelectorAll('[data-peso]').forEach(function(inp){
+var salvo=ler('rotina-sop-peso-'+inp.dataset.peso);if(salvo)inp.value=salvo;
+inp.addEventListener('input',function(){guardar('rotina-sop-peso-'+inp.dataset.peso,inp.value)});});
+var focos=[
+'Escolha sua hora de deitar e de acordar e defenda as duas hoje.',
+'Café da manhã com proteína de verdade, sem começar o dia só no café.',
+'Primeiro treino de força da semana: Treino A, com carga anotada.',
+'Caminhada de 20 a 30 minutos em ritmo firme, sem celular na mão.',
+'Prato do almoço na fórmula MAGO: metade vegetais, proteína generosa, carboidrato com fibra.',
+'Cafeína só até o começo da tarde e luz baixa uma hora antes de deitar.',
+'Treino B com última série desafiadora e técnica limpa.',
+'Lanche planejado no fim da tarde para a noite não virar urgência.',
+'Caminhada de 10 minutos depois do almoço e do jantar.',
+'Treino C fechando a semana de força. Compare as cargas com a semana passada.',
+'Mercado pensado: proteína, ovos, feijão, salada, fruta e aveia na geladeira.',
+'Domingo de descanso de verdade e horário de deitar defendido.',
+'Segunda semana: suba um pouco a carga onde a técnica ficou limpa.',
+'Jantar com proteína e fibra terminando umas duas horas antes de deitar.',
+'Caminhada mais longa e gostosa, de preferência com luz do dia.',
+'Observe seu padrão: em que horário a vontade de doce aparece e o que aconteceu antes?',
+'Treino de força completo, sem pular o exercício que você menos gosta.',
+'Pausa marcada de estresse: respiração lenta, banho sem celular ou conversa boa.',
+'Adiante o cardápio: frango desfiado, feijão cozido e salada lavada esperando você.',
+'Foto, medida da cintura e como a roupa veste: olhe o conjunto, não só a balança.',
+'Feche o ciclo: releia seus 21 dias, escolha o que fica na rotina e agende seu acompanhamento médico se estiver vencido.'];
+var itens=['Sono e rotina cuidados hoje','Prato com proteína e fibra hoje','Força ou caminhada feita hoje'];
+var caixa=document.getElementById('check-dias');
+focos.forEach(function(foco,i){
+var dia=i+1;var semana=dia<=7?'Semana 1 · Base':(dia<=14?'Semana 2 · Força e prato':'Semana 3 · Consolidar');
+var art=document.createElement('article');art.className='check-dia';
+var botoes=itens.map(function(txt,j){
+return '<button type="button" class="check-item" data-check="dia'+dia+'-'+j+'" aria-pressed="false"><span class="caixa"></span><span>'+txt+'</span></button>'}).join('');
+art.innerHTML='<span class="tag">'+semana+'</span><h3>Dia '+dia+'</h3><p class="foco">'+foco+'</p>'+botoes;
+caixa.appendChild(art);});
+function progressoCheck(){
+var total=0,feitos=0;
+document.querySelectorAll('.check-item').forEach(function(b){total++;
+var m=ler('rotina-sop-check-'+b.dataset.check)==='1';
+b.classList.toggle('marcado',m);b.setAttribute('aria-pressed',m?'true':'false');
+b.querySelector('.caixa').textContent=m?'✓':'';if(m)feitos++;});
+document.getElementById('check-progresso').textContent='Você marcou '+feitos+' de '+total+' itens dos 21 dias.';
+document.getElementById('check-barra').style.width=(total?Math.round(feitos*100/total):0)+'%';
+return feitos;}
+document.querySelectorAll('.check-item').forEach(function(b){
+b.addEventListener('click',function(){
+guardar('rotina-sop-check-'+b.dataset.check,ler('rotina-sop-check-'+b.dataset.check)==='1'?'0':'1');
+progressoCheck();});});
+progressoCheck();
+document.getElementById('check-copiar').addEventListener('click',function(){
+var linhas=['*Meu checklist Rotina SOP — 21 dias*',''];
+focos.forEach(function(foco,i){var dia=i+1;var marcas=itens.map(function(txt,j){
+return (ler('rotina-sop-check-dia'+dia+'-'+j)==='1'?'✓ ':'○ ')+txt}).join(' · ');
+linhas.push('Dia '+dia+': '+foco);linhas.push(marcas);linhas.push('');});
+var texto=linhas.join('\n');
+var t=document.getElementById('check-texto');t.value=texto;t.style.display='block';t.select();
+function ok(){document.getElementById('check-confirma').textContent='Resumo copiado. Cole onde quiser, inclusive para levar ao médico.'}
+if(navigator.clipboard&&navigator.clipboard.writeText){navigator.clipboard.writeText(texto).then(ok).catch(function(){document.execCommand('copy');ok()})}
+else{document.execCommand('copy');ok()}});
+document.getElementById('check-reiniciar').addEventListener('click',function(){
+if(!confirm('Reiniciar o checklist de 21 dias? Suas marcas serão apagadas deste aparelho.'))return;
+document.querySelectorAll('.check-item').forEach(function(b){guardar('rotina-sop-check-'+b.dataset.check,'0')});
+progressoCheck();
+document.getElementById('check-confirma').textContent='Checklist reiniciado. Comece pelo Dia 1, sem culpa.';});
+(function(){
+var hash=(location.hash||'').replace('#','');
+if(hash.indexOf('treino-')===0){escolherTreino(hash.slice(7));ir('treino');return}
+var salvo=ler('rotina-sop-treino');if(salvo)escolherTreino(salvo);
+if(paginas.indexOf(hash)>=0){ir(hash);return}
+var paginaSalva=ler('rotina-sop-pagina');
+if(paginaSalva&&paginas.indexOf(paginaSalva)>=0&&paginaSalva!=='inicio')ir(paginaSalva);
+})();
+</script></body></html>

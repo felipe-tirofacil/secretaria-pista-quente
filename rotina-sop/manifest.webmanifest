@@ -1,0 +1,24 @@
+{
+  "name": "Rotina SOP",
+  "short_name": "Rotina SOP",
+  "start_url": "/rotina-sop/",
+  "scope": "/rotina-sop/",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/rotina-sop/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/rotina-sop/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
