@@ -1869,6 +1869,113 @@ async function avisaComprasVencidasGuias(): Promise<void> {
 setInterval(() => { void avisaComprasVencidasGuias(); }, 60 * 60 * 1000);
 setTimeout(() => { void avisaComprasVencidasGuias(); }, 30 * 1000);
 
+
+// Suporte de dúvidas e sugestões dentro de cada guia (pedido de
+// Felipe em 2026-12-25): botão discreto injetado pelo servidor ao
+// servir o guia, formulário simples e envio para o e-mail do SAC
+// suporte@tirofacil.com.br. Sem WhatsApp pessoal, sem preço e sem
+// consultoria dentro do guia. Só quem tem acesso válido ao guia
+// (compra vigente, Felipe logado ou link de revisão) consegue enviar.
+function escHtmlGuia(v: string): string {
+  return v.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+}
+async function enviaSuporteGuia(slug: string, nome: string, email: string, tipo: string, mensagem: string): Promise<boolean> {
+  const guia = GUIAS_PAGOS[slug];
+  const chave = process.env.RESEND_API_KEY ?? "";
+  if (!chave || !guia) return false;
+  const rotulo = tipo === "sugestao" ? "Sugestão" : "Dúvida";
+  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1c1c1c;line-height:1.6">
+    <p><strong>${rotulo} — ${escHtmlGuia(guia.nome)} MAGO</strong></p>
+    <p>Nome: ${escHtmlGuia(nome)}<br>E-mail: ${escHtmlGuia(email)}<br>Guia: ${escHtmlGuia(guia.nome)}</p>
+    <p style="white-space:pre-wrap">${escHtmlGuia(mensagem)}</p></div>`;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + chave, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "MAGO <suporte@tirofacil.com.br>",
+        to: ["suporte@tirofacil.com.br"],
+        reply_to: email,
+        subject: "[Suporte MAGO] " + rotulo + " — " + guia.nome,
+        html,
+        text: rotulo + " — " + guia.nome + " MAGO\nNome: " + nome + "\nE-mail: " + email + "\nGuia: " + guia.nome + "\n\n" + mensagem,
+      }),
+    });
+    if (!res.ok) console.error("[guias] e-mail de suporte falhou:", res.status, (await res.text()).slice(0, 300));
+    return res.ok;
+  } catch (e) {
+    console.error("[guias] e-mail de suporte falhou:", e);
+    return false;
+  }
+}
+const enviosSuporteGuia = new Map<string, number[]>();
+function muitosEnviosSuporte(chave: string): boolean {
+  const agora = Date.now();
+  const lista = (enviosSuporteGuia.get(chave) ?? []).filter((t) => agora - t < 60 * 60 * 1000);
+  lista.push(agora);
+  enviosSuporteGuia.set(chave, lista);
+  return lista.length > 5;
+}
+function suporteGuiaHtml(slug: string, emailPreenchido: string): string {
+  const guia = GUIAS_PAGOS[slug];
+  return `<style>
+#mago-suporte-botao{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 14px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-suporte-botao span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-weight:900}
+#mago-suporte-fundo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);padding:18px;overflow:auto}
+#mago-suporte-cartao{max-width:430px;margin:6vh auto;background:#121212;border:1px solid #6b551f;border-radius:24px;padding:24px 20px;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
+#mago-suporte-cartao h2{margin:0 0 6px;font-size:22px}
+#mago-suporte-cartao p{margin:0 0 8px;color:#d8c9a3;line-height:1.5;font-size:14px}
+#mago-suporte-cartao label{display:block;font-size:13px;color:#d8c9a3;margin:13px 0 6px}
+#mago-suporte-cartao input,#mago-suporte-cartao select,#mago-suporte-cartao textarea{width:100%;box-sizing:border-box;padding:13px;border-radius:13px;border:1px solid #6b551f;background:#1a1a1a;color:#fff;font-size:16px;font-family:inherit}
+#mago-suporte-enviar{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}
+#mago-suporte-fechar{width:100%;margin-top:10px;padding:11px;border:0;background:none;color:#d8c9a3;font-size:15px;cursor:pointer}
+#mago-suporte-aviso{display:none;margin-top:14px;font-size:14px;line-height:1.5}
+</style>
+<button id="mago-suporte-botao" type="button" aria-label="Suporte: dúvidas e sugestões"><span>?</span>Suporte</button>
+<div id="mago-suporte-fundo" role="dialog" aria-modal="true" aria-label="Suporte MAGO">
+<div id="mago-suporte-cartao">
+<h2>Dúvidas e sugestões</h2>
+<p>Escreva para o nosso suporte. Respondemos pelo e-mail que você informar aqui.</p>
+<form id="mago-suporte-form">
+<label for="mago-suporte-nome">Seu nome</label>
+<input id="mago-suporte-nome" autocomplete="name" required maxlength="80" placeholder="Seu nome">
+<label for="mago-suporte-email">Seu e-mail</label>
+<input id="mago-suporte-email" type="email" autocomplete="email" required maxlength="120" placeholder="voce@email.com" value="${escHtmlGuia(emailPreenchido)}">
+<label for="mago-suporte-guia">Guia</label>
+<input id="mago-suporte-guia" readonly value="${escHtmlGuia(guia.nome)}">
+<label for="mago-suporte-tipo">É uma dúvida ou uma sugestão?</label>
+<select id="mago-suporte-tipo"><option value="duvida">Dúvida</option><option value="sugestao">Sugestão</option></select>
+<label for="mago-suporte-mensagem">Mensagem</label>
+<textarea id="mago-suporte-mensagem" required minlength="5" maxlength="2000" rows="5" placeholder="Escreva aqui a sua dúvida ou sugestão"></textarea>
+<button id="mago-suporte-enviar" type="submit">Enviar para o suporte</button>
+<div id="mago-suporte-aviso"></div>
+<button id="mago-suporte-fechar" type="button">Fechar</button>
+</form>
+</div>
+</div>
+<script>
+(function(){
+var slug=${JSON.stringify(slug)};
+var fundo=document.getElementById('mago-suporte-fundo');
+var aviso=document.getElementById('mago-suporte-aviso');
+var enviar=document.getElementById('mago-suporte-enviar');
+function mostra(msg,cor){aviso.textContent=msg;aviso.style.color=cor;aviso.style.display='block'}
+document.getElementById('mago-suporte-botao').addEventListener('click',function(){fundo.style.display='block'});
+document.getElementById('mago-suporte-fechar').addEventListener('click',function(){fundo.style.display='none'});
+fundo.addEventListener('click',function(ev){if(ev.target===fundo)fundo.style.display='none'});
+document.getElementById('mago-suporte-form').addEventListener('submit',function(ev){
+ev.preventDefault();enviar.disabled=true;enviar.textContent='Enviando...';
+fetch('/api/guias/suporte',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug,nome:document.getElementById('mago-suporte-nome').value,email:document.getElementById('mago-suporte-email').value,tipo:document.getElementById('mago-suporte-tipo').value,mensagem:document.getElementById('mago-suporte-mensagem').value})})
+.then(function(r){return r.json().then(function(d){return{status:r.status,d:d}})})
+.then(function(x){enviar.disabled=false;enviar.textContent='Enviar para o suporte';
+if(x.d.ok){mostra(x.d.message||'Mensagem enviada para o suporte. Obrigado!','#9fe8b1');document.getElementById('mago-suporte-mensagem').value=''}
+else{mostra(x.d.message||'Não consegui enviar agora. Tente de novo em instantes.','#ff9d8a')}})
+.catch(function(){enviar.disabled=false;enviar.textContent='Enviar para o suporte';mostra('Sem conexão agora. Tente de novo em instantes.','#ff9d8a')});
+});
+})();
+</script>`;
+}
+
 function paginaAcessoGuia(slug: string, encerrado = false): Response {
   const guia = GUIAS_PAGOS[slug];
   const preco = guia.preco.toFixed(2).replace(".", ",");
@@ -1913,7 +2020,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "acesso-guias-6-meses-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "suporte-guias-sac-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2115,6 +2222,31 @@ const server = Bun.serve({
         await enviaCodigoGuia(email, compra.nome, slug, codigo);
       }
       return json({ ok: true, message: "Se este e-mail comprou o guia, um código novo acabou de ser enviado para ele. Confira também o spam." });
+    }
+
+    // Suporte de dúvidas e sugestões de dentro do guia: envia para
+    // o e-mail do SAC. Só com acesso válido ao guia, com limite de
+    // envios por hora para não virar caixa de spam.
+    if (path === "/api/guias/suporte" && req.method === "POST") {
+      const corpo: any = await req.json().catch(() => ({}));
+      const slug = String(corpo.slug ?? "");
+      const nome = String(corpo.nome ?? "").trim().slice(0, 80);
+      const email = normalizaEmailGuia(String(corpo.email ?? "")).slice(0, 120);
+      const tipo = String(corpo.tipo ?? "duvida");
+      const mensagem = String(corpo.mensagem ?? "").trim().slice(0, 2000);
+      if (!(slug in GUIAS_PAGOS))
+        return json({ ok: false, message: "Guia não encontrado." }, 400);
+      if (!acessoGuiaValido(req, slug))
+        return json({ ok: false, message: "Entre no guia com o e-mail da compra e o código para falar com o suporte." }, 403);
+      if (nome.length < 2 || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email) || (tipo !== "duvida" && tipo !== "sugestao") || mensagem.length < 5)
+        return json({ ok: false, message: "Preencha nome, e-mail válido e a mensagem." }, 400);
+      const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
+      if (muitosEnviosSuporte("suporte:" + ip + ":" + slug))
+        return json({ ok: false, message: "Você já enviou algumas mensagens. Aguarde um pouco e tente de novo." }, 429);
+      const enviado = await enviaSuporteGuia(slug, nome, email, tipo, mensagem);
+      if (!enviado)
+        return json({ ok: false, message: "Não consegui enviar agora. Tente de novo em instantes." }, 502);
+      return json({ ok: true, message: "Mensagem enviada para o suporte. Obrigado! Respondemos pelo seu e-mail." });
     }
 
     if (path === "/sair") {
@@ -2729,8 +2861,17 @@ const server = Bun.serve({
         return new Response("Acesso restrito a quem comprou o guia.", { status: 403, headers: SEGURANCA });
       }
       if (resto === "/") {
-        const index = serveArquivo(join(ROOT, guia.pasta, "index.html"), "no-store");
-        if (index) {
+        const arquivoIndex = join(ROOT, guia.pasta, "index.html");
+        if (existsSync(arquivoIndex)) {
+          // Botão de suporte de dúvidas e sugestões injetado aqui,
+          // igual nos 10 guias, sem mexer no conteúdo de cada um.
+          let htmlGuia = readFileSync(arquivoIndex, "utf8");
+          const suporte = suporteGuiaHtml(slugGuia, emailDoCookieGuia(req, slugGuia) ?? "");
+          const posBody = htmlGuia.toLowerCase().lastIndexOf("</body>");
+          htmlGuia = posBody >= 0 ? htmlGuia.slice(0, posBody) + suporte + htmlGuia.slice(posBody) : htmlGuia + suporte;
+          const index = new Response(htmlGuia, {
+            headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SEGURANCA },
+          });
           // Link de revisão aberto: grava o cookie para as imagens do
           // guia carregarem nas próximas aberturas sem pedir login.
           if (url.searchParams.get("revisao") === REVISAO_GUIAS_TOKEN && Date.now() <= REVISAO_GUIAS_ATE)
