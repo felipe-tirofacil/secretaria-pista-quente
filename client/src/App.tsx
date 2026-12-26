@@ -14,6 +14,7 @@ import { ContatosUnidade, ControleFinanceiro, PolicialView, PrimeirosSocorros } 
 import { NewsTicker } from "./NewsTicker";
 import { DocumentosAlertaCard, DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
+import { ChaFraldasView } from "./ChaFraldasView";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
 import { PublicResultadoCampanhaView } from "./PublicResultadoCampanhaView";
@@ -15351,7 +15352,7 @@ function ClubeView() {
   // só com o menu das 3 ferramentas — Termo de Curso, Competições e
   // Página de despachante. Tocar numa ferramenta abre só ela; as outras
   // ficam recolhidas no menu. Nenhuma ferramenta fica solta na tela.
-  type ClubeTool = "termo" | "competicoes" | "despachante" | "whatsapp";
+  type ClubeTool = "termo" | "cha-fraldas" | "competicoes" | "despachante" | "whatsapp";
   const [activeTool, setActiveTool] = useState<ClubeTool | null>(null);
   const termoOpen = activeTool === "termo";
   function toggleTool(tool: ClubeTool) {
@@ -15762,6 +15763,12 @@ function ClubeView() {
       titulo: "Termo de Curso de Fundamentos Práticos",
       descricao: "O cliente preenche o formulário que vai pro WhatsApp dele e você só baixa e imprime.",
       Icon: FileText,
+    },
+    {
+      id: "cha-fraldas",
+      titulo: "Prova Interna Chá de Fraldas",
+      descricao: "Nome, tempo e pontuação — ranking automático.",
+      Icon: Trophy,
     },
     {
       id: "competicoes",
@@ -16581,6 +16588,13 @@ function ClubeView() {
         </div>
         )}
       </section>)}
+
+      <div hidden={activeTool !== "cha-fraldas"}>
+        <ChaFraldasView
+          open={activeTool === "cha-fraldas"}
+          onToggle={() => toggleTool("cha-fraldas")}
+        />
+      </div>
 
       <div hidden={activeTool !== "competicoes"}>
         <CompeticoesSection
@@ -18067,7 +18081,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Clube de Tiro",
     comoUsar:
-      "Ferramentas do clube: Termo de Curso de Fundamentos Práticos, acervo e competições, página de despachante e o Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nNas competições, a inscrição é por link (nome, CR, modelo da arma e calibre) e a pontuação com foto do alvo entra depois, por link pessoal; o ranking só conta após a aprovação do instrutor.",
+      "Ferramentas do clube: Termo de Curso de Fundamentos Práticos, acervo e competições, página de despachante e o Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nNa Prova Interna Chá de Fraldas, lance o nome do inscrito, o tempo (por exemplo 1:23,45 ou só os segundos, 83,45) e a pontuação, e toque em Adicionar ao ranking: maior pontuação fica na frente e, no empate, ganha o menor tempo. Dá para editar, excluir, enviar ou copiar o ranking pelo WhatsApp e limpar a prova para zerar. Os lançamentos ficam guardados na sua conta.\n\nNas competições, a inscrição é por link (nome, CR, modelo da arma e calibre) e a pontuação com foto do alvo entra depois, por link pessoal; o ranking só conta após a aprovação do instrutor.",
   },
   {
     guia: "Despachante",

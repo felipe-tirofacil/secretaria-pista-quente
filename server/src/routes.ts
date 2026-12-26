@@ -134,6 +134,13 @@ import {
   type NovaCampanhaInput,
 } from "./campanhas";
 import {
+  criarChaFraldas,
+  editarChaFraldas,
+  excluirChaFraldas,
+  limparChaFraldas,
+  listarChaFraldas,
+} from "./provaChaFraldas";
+import {
   acknowledgeUpdateCheck,
   listUpdateChecks,
   runDailyUpdates,
@@ -2936,6 +2943,58 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       clubeCr: s?.clubeCr ?? "",
       submittedAt: row.submittedAt ? row.submittedAt.toISOString() : "",
     });
+  }
+
+  // --- Prova Interna Chá de Fraldas (guia Clube de Tiro, 26/12/2026)
+  // Ranking interno lançado pelo IAT/clube logado; cada conta vê só os
+  // próprios lançamentos. Separado da campanha mensal.
+  if (path === "/api/clube/prova-cha-fraldas" && req.method === "GET") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    return json({ ok: true, lancamentos: await listarChaFraldas(getDb(), auth.email) });
+  }
+  if (path === "/api/clube/prova-cha-fraldas" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const b = await bodyJson(req);
+    try {
+      const lancamento = await criarChaFraldas(getDb(), auth.email, {
+        nome: String(b.nome ?? ""), tempo: String(b.tempo ?? ""), pontuacao: String(b.pontuacao ?? ""),
+      });
+      return json({ ok: true, lancamento });
+    } catch (e) {
+      return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível adicionar ao ranking." }, 400);
+    }
+  }
+  if (path === "/api/clube/prova-cha-fraldas/limpar" && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    return json({ ok: true, removidos: await limparChaFraldas(getDb(), auth.email) });
+  }
+  if (path.startsWith("/api/clube/prova-cha-fraldas/") && req.method === "POST") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/clube/prova-cha-fraldas/".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
+    const b = await bodyJson(req);
+    try {
+      const lancamento = await editarChaFraldas(getDb(), auth.email, id, {
+        nome: String(b.nome ?? ""), tempo: String(b.tempo ?? ""), pontuacao: String(b.pontuacao ?? ""),
+      });
+      if (!lancamento) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
+      return json({ ok: true, lancamento });
+    } catch (e) {
+      return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível salvar a edição." }, 400);
+    }
+  }
+  if (path.startsWith("/api/clube/prova-cha-fraldas/") && req.method === "DELETE") {
+    const auth = await requireAuth(req);
+    if (auth instanceof Response) return auth;
+    const id = Number(path.slice("/api/clube/prova-cha-fraldas/".length));
+    if (!Number.isInteger(id) || id <= 0) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
+    const ok = await excluirChaFraldas(getDb(), auth.email, id);
+    if (!ok) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
+    return json({ ok: true });
   }
 
   // --- Campanha mensal de competição (guia Clube de Tiro > Competições)

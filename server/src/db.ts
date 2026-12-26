@@ -318,6 +318,11 @@ CREATE TABLE IF NOT EXISTS campanha_calibres (
   created_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS campanha_calibres_assinante_calibre_contexto_unique ON campanha_calibres (subscriber_email, calibre, contexto);
 
+CREATE TABLE IF NOT EXISTS prova_cha_fraldas_lancamentos (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
+  nome TEXT NOT NULL, tempo_ms INTEGER NOT NULL, pontuacao REAL NOT NULL,
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS prova_cha_fraldas_assinante_idx ON prova_cha_fraldas_lancamentos (subscriber_email);
 CREATE TABLE IF NOT EXISTS joice_pacientes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL,
   cpf TEXT NOT NULL DEFAULT '', whatsapp TEXT NOT NULL DEFAULT '',

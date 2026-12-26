@@ -1,4 +1,4 @@
-import { index, integer, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
+import { index, integer, real, sqliteTable, text, uniqueIndex } from "drizzle-orm/sqlite-core";
 
 // ---------------------------------------------------------------------------
 // Esquema adaptado de ~/workspace/ts-spaces/assistente-iat/server/src/schema.ts
@@ -1060,4 +1060,22 @@ export const campanhaCalibres = sqliteTable(
       t.contexto,
     ),
   ],
+);
+
+// Prova Interna Chá de Fraldas (26/12/2026): lançamentos do ranking
+// interno, por conta do assinante/IAT. Tempo em milissegundos e
+// pontuação decimal para ordenar maior pontuação e, no empate,
+// menor tempo.
+export const provaChaFraldasLancamentos = sqliteTable(
+  "prova_cha_fraldas_lancamentos",
+  {
+    id: integer("id").primaryKey({ autoIncrement: true }),
+    subscriberEmail: text("subscriber_email").notNull(),
+    nome: text("nome").notNull(),
+    tempoMs: integer("tempo_ms").notNull(),
+    pontuacao: real("pontuacao").notNull(),
+    createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+    updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  },
+  (t) => [index("prova_cha_fraldas_assinante_idx").on(t.subscriberEmail)],
 );
