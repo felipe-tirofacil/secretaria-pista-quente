@@ -1991,7 +1991,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "perguntas-revisadas-20261223", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "ultima-carta-sozinha-20261226", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2259,13 +2259,13 @@ const server = Bun.serve({
         if (current && current.status === "playing" && current.rematchOf === m.id)
           return json(cgView(gameRole, device, current.id));
         const firstTurn = mode === "solo" ? gameRole : (m.winner ? cgOther(m.winner) : cgOther(gameRole));
-        const next = cgNewMatch(gameRole, "playing", firstTurn, mode);
+        const next = cgNewMatch(gameRole, mode === "solo" ? "playing" : "waiting", firstTurn, mode);
         next.rematchOf = m.id;
         m.rematchId = next.id;
         cardMatches[slot] = next;
         if (m.seats) next.seats = { ...m.seats };
         cgClaimSeat(next, gameRole, device);
-        cgDeal(next);
+        if (mode === "solo") cgDeal(next);
         cgSave();
         return json(cgView(gameRole, device, next.id));
       }
