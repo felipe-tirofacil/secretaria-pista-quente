@@ -1661,6 +1661,7 @@ const GUIAS_PAGOS: Record<string, { nome: string; preco: number; pasta: string; 
   // /comprar recusado. Quando Felipe definir o preço, trocar aqui e
   // colocar na vitrine.
   "shakes-proteicos": { nome: "Shakes Proteicos e Hipercalóricos", preco: 27.77, pasta: "shakes-proteicos", assets: "/assets/", pagamento: "/comprar/shakes-proteicos" },
+  "peptideos-underground": { nome: "Guia Peptídeos UNDERGROUND", preco: 97.7, pasta: "peptideos-underground", assets: "/assets/", pagamento: "/comprar/peptideos-underground" },
 };
 // Links abertos temporários de revisão (2026-12-25, pedido de Felipe:
 // "quero que me mande link aberto pra corrigir o que falta de cada
@@ -1985,7 +1986,7 @@ const APP_GUIAS: Record<string, string> = {
   "desafio-21-dias": "Desafio MAGO", "guia-de-suplementos": "Suplementos MAGO",
   "guia-canetinha": "Canetinha MAGO", "rotina-lipedema": "Lipedema MAGO",
   "receitas-proteicas": "Receitas MAGO", "hormonios-femininos": "Hormônios MAGO",
-  "diureticos": "Diuréticos MAGO", "shakes-proteicos": "Shakes MAGO",
+  "diureticos": "Diuréticos MAGO", "shakes-proteicos": "Shakes MAGO", "peptideos-underground": "Peptídeos MAGO",
 };
 function instalarGuiaHead(slug: string): string {
   const curto = APP_GUIAS[slug] ?? "MAGO";
@@ -2075,7 +2076,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "papel-parede-padrao-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "peptideos-underground-20261226", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 

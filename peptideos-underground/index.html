@@ -1,0 +1,371 @@
+<!DOCTYPE html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Guia Peptídeos UNDERGROUND — MAGO</title><style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}html,body{margin:0;padding:0}
+body{background:#030303;color:#f5efe2;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;line-height:1.55;overflow-x:hidden}
+body::before{content:"";position:fixed;inset:0;background:url('assets/papel-de-parede.webp') center/cover;opacity:.09;pointer-events:none}
+.app{position:relative;max-width:620px;margin:0 auto;min-height:100dvh;background:radial-gradient(circle at 50% -10%,rgba(212,175,55,.28),transparent 45%),linear-gradient(180deg,#0b0a08,#030303 60%)}
+header{display:flex;align-items:center;gap:10px;padding:14px 18px 4px}
+header .logo{width:44px;height:44px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.8);box-shadow:0 0 0 3px rgba(212,175,55,.10)}
+.brand{flex:1}.name{font-family:Georgia,serif;font-size:20px;letter-spacing:.30em;line-height:1.1}
+.tag{letter-spacing:.20em;text-transform:uppercase;font-size:8.5px;color:#d4af37}
+main{padding:4px 18px 118px}.view{display:none;animation:fade .25s ease}.view.on{display:block}
+@keyframes fade{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+.kicker{letter-spacing:.24em;text-transform:uppercase;font-size:9.5px;color:#d4af37}
+.capa{margin-top:10px;border:1px solid rgba(212,175,55,.45);border-radius:26px;overflow:hidden;background:#101010;box-shadow:0 22px 50px rgba(0,0,0,.5)}
+.capa img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block}
+.capa-txt{padding:20px 22px 24px;text-align:center;background:linear-gradient(180deg,#17130c,#0d0d0d)}
+.capa-txt .logo2{width:88px;margin:-64px auto 8px;display:block;position:relative;filter:drop-shadow(0 10px 20px rgba(0,0,0,.7))}
+h1{font-family:Georgia,serif;font-weight:400;font-size:clamp(32px,8vw,42px);line-height:1.08;margin:8px 0}
+h2{font-family:Georgia,serif;font-weight:400;font-size:clamp(26px,7vw,34px);line-height:1.12;margin:14px 0 8px;text-align:center}
+h2 em,h1 em{color:#f3d27a;font-style:normal}
+.sub{color:#ddd4bf;font-size:15.5px;text-align:center;margin:0 auto 16px;max-width:480px}
+.selos{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin:14px 0}
+.selos span{border:1px solid rgba(212,175,55,.45);color:#f3d27a;border-radius:999px;padding:7px 12px;font-size:12px;font-weight:700;background:rgba(212,175,55,.07)}
+.card{background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.32);border-radius:22px;padding:18px;margin:14px 0}
+.card h3{font-family:Georgia,serif;font-weight:400;font-size:20px;margin:0 0 8px;display:flex;gap:10px;align-items:center}
+.card h3 img{width:26px;height:26px}.card p,.card li{font-size:15px;color:#e9e1cd}
+.alerta{background:rgba(212,175,55,.08);border:1px solid rgba(212,175,55,.55);border-radius:22px;padding:18px;margin:14px 0;text-align:center;font-size:15px}
+.btn{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;border-radius:999px;padding:17px 16px;font-size:16px;font-weight:800;margin:12px 0;cursor:pointer;text-decoration:none;font-family:inherit}
+.btn img{width:22px;height:22px}
+.btn-compra{background:linear-gradient(180deg,#f6dd8f 0%,#e3bc55 42%,#c9972f 72%,#a97a20 100%);color:#201503;border:1px solid #f2d98c;box-shadow:inset 0 1px 0 rgba(255,248,220,.85),0 10px 26px rgba(201,151,47,.30);letter-spacing:.01em}
+.btn-linha{background:rgba(255,255,255,.03);color:#f3d27a;border:1px solid rgba(212,175,55,.45)}
+.nav{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:20px}
+.capa-pagina{margin-top:12px;border-radius:24px;overflow:hidden;border:1px solid rgba(212,175,55,.4)}
+.capa-pagina img{width:100%;aspect-ratio:16/9;object-fit:cover;display:block}
+.ficha{background:rgba(255,255,255,.035);border:1px solid rgba(212,175,55,.35);border-radius:20px;margin:12px 0;overflow:hidden}
+.ficha summary{cursor:pointer;padding:17px 18px;list-style:none}
+.ficha summary::-webkit-details-marker{display:none}
+.ficha summary span{font-family:Georgia,serif;font-size:21px;display:block}
+.ficha summary small{color:#cfc7b4;font-size:12.5px}
+.ficha[open] summary{border-bottom:1px solid rgba(212,175,55,.25)}
+.ficha-corpo{padding:6px 18px 16px}.ficha-corpo p{font-size:15px;color:#e9e1cd}
+.ficha-corpo b{color:#f3d27a}
+.leitura{background:rgba(212,175,55,.07);border-left:3px solid #d4af37;border-radius:12px;padding:13px 15px}
+table{width:100%;border-collapse:collapse;font-size:13.5px}
+th,td{padding:10px 8px;border-bottom:1px solid rgba(212,175,55,.22);text-align:left;vertical-align:top}
+th{color:#f3d27a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
+label{display:block;font-size:13px;color:#cfc7b4;margin:13px 0 6px;font-weight:700}
+input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,55,.4);border-radius:14px;color:#f5efe2;padding:13px;font-size:15px;font-family:inherit}
+.hist{font-size:14px;color:#ddd4bf}.hist div{border-bottom:1px solid rgba(212,175,55,.2);padding:10px 0}
+.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:rgba(14,14,14,.97);border:1px solid rgba(212,175,55,.45);border-radius:26px;padding:9px;z-index:9}
+.barra button{background:transparent;border:0;color:#ddd4bf;font-weight:700;font-size:11.5px;padding:8px 2px;border-radius:18px;cursor:pointer;font-family:inherit}
+.barra button img{width:25px;height:25px;display:block;margin:0 auto 4px}
+.barra button.ativo{background:rgba(212,175,55,.16);color:#f3d27a;box-shadow:inset 0 0 0 1px rgba(212,175,55,.5)}
+.rodape{text-align:center;color:#a99f83;font-size:12.5px;margin:22px 0 4px}
+/* MAGO-PADRAO-TODOS-20261225 */
+.btn{border-radius:16px!important;padding:14px 18px!important;min-height:50px}
+.ouro,.btn-ouro,.gold,.btn-compra{background:linear-gradient(180deg,#f6dd8f 0%,#e3bc55 42%,#c9972f 72%,#a97a20 100%)!important;color:#201503!important;border:1px solid #f2d98c!important;box-shadow:inset 0 1px 0 rgba(255,248,220,.85),inset 0 -1px 0 rgba(90,60,5,.45),0 10px 26px rgba(201,151,47,.30),0 4px 10px rgba(0,0,0,.45)!important;font-weight:800!important}
+.mago-fecho{margin:22px 0;padding:20px 0 4px;border-top:1px solid rgba(212,175,55,.28);text-align:left}
+.mago-fecho .kicker{letter-spacing:.24em;font-size:11px;color:#c9a94e;text-transform:uppercase;font-weight:800}
+.mago-fecho h3{font-family:Georgia,serif;font-weight:400;font-size:24px;color:#f3d27a;margin:8px 0}
+.mago-fecho p{color:#e8e0cd;line-height:1.65;font-size:15px}
+.mago-cta-row{display:flex;gap:10px;align-items:stretch;margin:16px 0 6px}
+.mago-cta-row .mago-cta-gold{flex:1;display:flex;align-items:center;justify-content:center;text-decoration:none;border-radius:16px;min-height:50px;padding:12px 18px;font-size:15.5px}
+.mago-cta-wa{flex:0 0 50px;width:50px;min-height:50px;display:flex;align-items:center;justify-content:center;border-radius:16px;background:rgba(5,5,5,.92);border:1px solid rgba(212,175,55,.55);box-shadow:inset 0 1px 0 rgba(247,231,176,.14),0 8px 20px rgba(0,0,0,.45)}
+.mago-cta-wa img,.mago-cta-wa svg{width:27px;height:27px;display:block}
+
+/* REVISAO-LAYOUT-20261225 */
+body::before{opacity:.05}
+.app{background:radial-gradient(circle at 50% -10%,rgba(212,175,55,.14),transparent 42%),linear-gradient(180deg,#0a0908,#030303 55%)}
+.capa-txt .logo2{width:76px;height:76px;object-fit:cover;border-radius:50%;border:1px solid rgba(212,175,55,.85);background:#000;margin:-56px auto 10px;box-shadow:0 12px 26px rgba(0,0,0,.65)}
+.capa-pagina{position:relative}
+.capa-pagina img{filter:brightness(.84) saturate(.92)}
+.capa-pagina::after{content:"";position:absolute;inset:0;background:linear-gradient(180deg,transparent 55%,rgba(3,3,3,.45));pointer-events:none}
+h2{text-wrap:balance}
+.alerta{text-align:left}
+.card h3{align-items:flex-start}
+.ficha summary{position:relative;padding-right:46px}
+.ficha summary::after{content:"\2304";position:absolute;right:18px;top:50%;transform:translateY(-58%);color:#f3d27a;font-size:24px;line-height:1}
+.ficha[open] summary::after{content:"\2303";transform:translateY(-30%)}
+table{table-layout:fixed;font-size:12px;line-height:1.45}
+th,td{padding:9px 5px;overflow-wrap:break-word}
+th{font-size:9.5px;letter-spacing:.02em}
+th:nth-child(1),td:nth-child(1){width:27%}
+th:nth-child(2),td:nth-child(2){width:28%}
+th:nth-child(3),td:nth-child(3){width:17%}
+th:nth-child(4),td:nth-child(4){width:28%}
+.barra{background:#0b0b0b;box-shadow:0 16px 38px rgba(0,0,0,.7)}
+main{padding-bottom:132px}
+
+/* CARTOES-SUCINTOS-20261225 */
+.card,.alerta{padding:15px 16px;margin:10px 0}
+.card h3{margin-bottom:6px}
+.sub{margin-bottom:12px}
+.selos{gap:6px;margin:10px 0}
+.selos span{padding:5px 10px}
+.ficha{margin:9px 0}
+.ficha summary{padding:13px 16px;padding-right:42px}
+.ficha-corpo{padding:2px 16px 12px}
+.leitura{padding:10px 12px}
+th,td{padding:7px 5px}
+
+/* esfumacado-capas-20261225: padrao unico vitrine/guias */
+.capa{position:relative!important;background:#030303!important}
+.capa>img:first-child{-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important}
+.capa-txt{position:relative!important;margin-top:-118px!important;padding-top:118px!important;background:linear-gradient(180deg,transparent 0,rgba(3,3,3,.55) 34%,rgba(3,3,3,.92) 58%,#030303 76%)!important}
+.capa-pagina{position:relative!important;background:#030303!important}
+.capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.acao{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:20px;border:1px solid rgba(216,185,106,.3);background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:left;cursor:pointer}.acao img{width:26px;height:26px}.acao span{font-size:13px;opacity:.85;line-height:1.4}.rodape-sistema{margin:22px 0 6px;padding:18px 16px;text-align:center;border:1px solid rgba(216,185,106,.28);border-radius:22px;background:linear-gradient(180deg,rgba(24,24,24,.92),rgba(14,14,14,.94));box-sizing:border-box}.rodape-sistema p{margin:0 auto 14px;max-width:520px;color:#cfc3a0;font-size:13px;line-height:1.55;font-weight:300}.rodape-sistema a{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 18px;border-radius:999px;background:linear-gradient(180deg,#f0d98c,#c9a84c);color:#241a05;text-decoration:none;font-size:15px;font-weight:700;box-sizing:border-box}.rodape-sistema a img{width:20px;height:20px;display:block}/*papel-parede-padrao-20261225*/body::before{opacity:.26!important;z-index:0!important}body>*{position:relative;z-index:1}.app{background:radial-gradient(circle at 50% -10%,rgba(212,175,55,.14),transparent 42%)!important}</style><style id="barra-padrao-mago">
+/* BARRA-PADRAO-MAGO-20261225: mesmo padrao nos 10 guias */
+nav.menu,nav.barra,body>nav{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:min(620px,calc(100% - 24px))!important;display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;gap:4px!important;background:#0b0b0b!important;border:1px solid rgba(216,185,106,.45)!important;border-radius:999px!important;padding:8px!important;z-index:60!important;box-shadow:0 18px 44px rgba(0,0,0,.6)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;margin:0!important}
+nav.menu button,nav.barra button,body>nav a{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;background:transparent!important;border:0!important;color:#cbbd93!important;font-size:min(10.5px,2.25vw)!important;font-weight:600!important;letter-spacing:0!important;line-height:1.15!important;padding:6px 1px!important;border-radius:999px!important;cursor:pointer!important;text-decoration:none!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important}
+nav.menu button i,nav.barra button i,body>nav a i{display:block!important;font-style:normal!important;line-height:0!important;margin:0!important}
+nav.menu button img,nav.barra button img,body>nav a img,nav.menu .mago-ico,nav.barra .mago-ico,body>nav .mago-ico{width:24px!important;height:24px!important;display:block!important;margin:0 auto!important}
+nav.menu button.ativo,nav.barra button.ativo,nav.menu button.on,nav.barra button.on,body>nav a.on,body>nav a.ativo{background:rgba(216,185,106,.16)!important;color:#f0d98c!important;box-shadow:inset 0 0 0 1px rgba(216,185,106,.4)!important}
+main,.wrap{padding-bottom:150px!important}
+</style>
+<style id="final-padrao-css">
+.final-padrao{margin:0 0 18px}
+.final-padrao h2{font-family:Georgia,"Times New Roman",serif!important;font-weight:500!important;font-size:clamp(29px,7.4vw,38px)!important;line-height:1.12!important;letter-spacing:.01em;color:#f7f1e0!important;text-align:center!important;margin:14px 0 12px!important}
+.final-padrao h2 em{color:#e8c766;font-style:italic}
+.final-padrao-sub{color:#ddd0ab;font-size:17px;font-weight:300;line-height:1.5;text-align:center;margin:0 auto 18px;max-width:520px}
+.final-padrao-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}
+.final-padrao-card{display:flex;flex-direction:column;align-items:center;text-align:center;text-decoration:none;color:inherit;background:linear-gradient(180deg,rgba(24,24,24,.92),rgba(18,18,18,.92));border:1px solid rgba(216,185,106,.26);border-radius:26px;box-shadow:0 22px 48px rgba(0,0,0,.42);padding:20px 12px;min-height:150px;box-sizing:border-box;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.final-padrao-card img,.final-padrao-card .mago-ico{width:36px;height:36px;display:block;margin:0 auto;color:#e8c766}
+.final-padrao-card b{display:block;color:#f0d98c;font-size:17px;line-height:1.25;margin:12px 0 8px}
+.final-padrao-card span{color:#ddd0ab;font-size:13.5px;line-height:1.45}
+</style>
+<style>.selo-nota{display:inline-block;border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;color:#f3d27a}.rank{display:grid;gap:10px}.rank .card{margin:0}.acoes .acao:last-child{grid-column:1/-1}</style></head><body><div class="app">
+<header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
+<main>
+<section class="view on" data-titulo="Início">
+<div class="capa"><img style="aspect-ratio:2/1" src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados Tirzepatida, Retatrutida, BPC-157, TB-500, GHK-Cu e MOTS-c em academia escura preto e dourado">
+<div class="capa-txt"><img class="logo2" src="assets/logo-mago.png" alt="">
+<div class="kicker">Método MAGO</div><h1>Guia Peptídeos <em>UNDERGROUND</em></h1>
+<p class="sub">Entenda o que funciona, seus colaterais e minha validação sobre cada um.</p>
+<div class="selos"><span>20 fichas completas</span><span>Selo e nota MAGO</span><span>Ranking por objetivo</span></div>
+<button class="btn btn-compra" onclick="irPara(1)">Começar pelo emagrecimento</button>
+</div></div>
+<h2>Por onde você quer começar?</h2>
+<div class="acoes">
+<button class="acao" onclick="irPara(1)"><img src="assets/icon-musculo.svg" alt=""><b>Emagrecimento</b><span>Tirzepatida, semaglutida, retatrutida e AOD-9604.</span></button>
+<button class="acao" onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt=""><b>Recuperação</b><span>BPC-157, TB-500, GHK-Cu e KPV.</span></button>
+<button class="acao" onclick="irPara(3)"><img src="assets/icon-rotina.svg" alt=""><b>GH e sono</b><span>CJC-1295, ipamorelina, tesamorelina e os antigos.</span></button>
+<button class="acao" onclick="irPara(4)"><img src="assets/icon-objetivo.svg" alt=""><b>Energia e cabeça</b><span>MOTS-c, SS-31, libido, bronzeado, foco e calma.</span></button>
+<button class="acao" onclick="irPara(5)"><img src="assets/icon-lista.svg" alt=""><b>Ranking MAGO</b><span>Onde eu colocaria dinheiro e onde não colocaria.</span></button>
+<button class="acao" onclick="irPara(6)"><img src="assets/icon-check.svg" alt=""><b>Exames e perguntas</b><span>O que levar ao médico antes de decidir.</span></button>
+<button class="acao" onclick="irPara(7)"><img src="assets/icon-final.svg" alt=""><b>Final</b><span>Outros guias MAGO.</span></button>
+</div>
+<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Minha leitura, sem conto de fórum</h3>
+<p>Eu sou o Felipe, o MAGO. Há mais de quinze anos eu ouço no particular a dúvida que a pessoa não faz no fórum gringo. Aqui eu cruzei o que o underground relata no MESO-Rx, no Professional Muscle, no EliteFitness e no Reddit com o que tem prova em gente. Relato não é garantia, e minha validação é curadoria e leitura prática, não promessa de que eu testei cada frasco.</p></div>
+<div class="alerta"><b>Leia antes de qualquer decisão.</b><br>Este guia é educacional e de redução de danos. Não é prescrição, não substitui médico e não promete uso seguro. Aqui não tem dose, ciclo, combinação, horário, via de aplicação, fonte de compra nem remédio para conter colateral. Produto cinza pode vir abaixo do rótulo, trocado ou contaminado. Atleta testado: vários nomes daqui caem em antidoping.</div>
+<div class="nav"><span></span><button class="btn btn-linha" onclick="irPara(1)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Emagrecimento">
+<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura"></div>
+<h2>Emagrecimento: <em>onde o efeito aparece</em></h2>
+<p class="sub">Aqui o underground não precisa imaginar: fome cai, peso desce e o espelho responde. O custo aparece em enjoo, treino, massa magra e exame.</p>
+<details class="ficha"><summary><span>Tirzepatida</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 9,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Cutting sem sofrer fome e controle da compulsão. Nos fóruns gringos ela virou ferramenta até de quem treina pesado e quer segurar o apetite sem perder a rotina.</p>
+<p><b>O que o povo relata.</b> Comida perde a graça, a compulsão cai e o peso desce mesmo quando a dieta não está perfeita. É o relato mais consistente de todos.</p>
+<p><b>O que funciona de verdade.</b> Tem estudo forte em gente e resultado visível. Parte do peso perdido pode ser massa magra quando proteína e treino não acompanham; não é a molécula comendo músculo, é déficit grande sem estrutura.</p>
+<p><b>Colaterais e sinais de alerta.</b> Enjoo, refluxo, constipação ou diarreia, treino fraco, perda de massa magra, vesícula e pâncreas entram no radar médico. Dor abdominal forte não é colateral para aguentar calado.</p>
+<p><b>Onde decepciona.</b> Quem espera comer igual, treinar igual e só ver gordura sair se decepciona. Sem proteína e força, o shape murcha junto.</p>
+<p class="leitura"><b>Minha validação.</b> É o peptídeo com efeito real mais óbvio hoje. Minha validação: vale a conversa médica, com treino de força e proteína tratados como parte do processo, não como detalhe.</p>
+</div></details><details class="ficha"><summary><span>Semaglutida</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 8,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Emagrecer com menos fome. Foi a primeira a dominar a conversa, mas nos fóruns perdeu prestígio para a tirzepatida.</p>
+<p><b>O que o povo relata.</b> Fome some, peso desce, mas muita gente relata mais enjoo, cara de murcha e menos vontade de treinar.</p>
+<p><b>O que funciona de verdade.</b> Funciona e tem estudo forte. O problema prático é tolerância e massa magra quando a pessoa come pouco demais e abandona o treino.</p>
+<p><b>Colaterais e sinais de alerta.</b> Enjoo, vômito, refluxo, constipação, fraqueza, vesícula e pâncreas no radar. Desidratação por vômito ou diarreia é sinal de procurar atendimento.</p>
+<p><b>Onde decepciona.</b> A decepção clássica é perder peso e não gostar do espelho: menos gordura, mas também menos músculo e menos energia.</p>
+<p class="leitura"><b>Minha validação.</b> Funciona, mas hoje eu colocaria a conversa primeiro na tirzepatida. Semaglutida não é fraca; ela só perdeu o posto de queridinha do underground.</p>
+</div></details><details class="ficha"><summary><span>Retatrutida</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 8,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Cutting extremo e a promessa de perder gordura mantendo performance. É a queridinha nova dos fóruns de fisiculturismo.</p>
+<p><b>O que o povo relata.</b> Peso desce rápido, mas o relato muda: fome estranha, cansaço, energia, insônia e coração acelerado aparecem junto do enjoo.</p>
+<p><b>O que funciona de verdade.</b> Potência em estudo clínico é real, mas ainda não é remédio aprovado. Fora de estudo, o que circula é mercado cinza, sem garantia do que tem no frasco.</p>
+<p><b>Colaterais e sinais de alerta.</b> Enjoo, refluxo, diarreia ou constipação, frequência cardíaca alta, sono ruim, ansiedade, perda rápida de massa magra e risco gastrointestinal. Coração acelerado persistente é sinal de alerta.</p>
+<p><b>Onde decepciona.</b> Quem compra pela promessa de secar sem custo descobre custo em sono, coração e treino. Potência sem aprovação não é sinônimo de segurança.</p>
+<p class="leitura"><b>Minha validação.</b> Minha validação é fria: potente, mas aposta cinza. Eu não vendo isso como seguro nem como próximo passo natural de quem só quer emagrecer.</p>
+</div></details><details class="ficha"><summary><span>AOD-9604</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 3,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> A promessa de queimar gordura localizada sem efeito de GH. Vende pelo nome técnico e pela ideia de atalho limpo.</p>
+<p><b>O que o povo relata.</b> Relato típico é quase nada percebido. Pouca gente volta ao fórum para dizer que o espelho mudou.</p>
+<p><b>O que funciona de verdade.</b> Evidência humana fraca para o que é prometido. Colateral leve não salva produto que não entrega efeito visível.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e enjoo leve aparecem nos relatos. O maior risco é financeiro e de adiar o que funciona.</p>
+<p><b>Onde decepciona.</b> É um dos que mais decepciona: promessa grande, resultado pequeno, dinheiro gasto esperando gordura localizada sumir.</p>
+<p class="leitura"><b>Minha validação.</b> Eu não colocaria meu dinheiro. Se a promessa precisa de lupa para aparecer, não é atalho, é enfeite caro.</p>
+</div></details>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(2)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Recuperação">
+<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 65%"></div>
+<h2>Recuperação: <em>dor, pele e inflamação</em></h2>
+<p class="sub">Dor é desespero, e desespero compra promessa. Separei relato forte de prova fraca para você não confundir alívio com tecido reconstruído.</p>
+<details class="ficha"><summary><span>BPC-157</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Tendão, ligamento, ombro, intestino e dor que não passa. É a porta de entrada de muita gente no mundo dos peptídeos.</p>
+<p><b>O que o povo relata.</b> No MESO-Rx, o relato positivo se concentra em lesão e pós-operatório: a dor que incomodava todo dia um dia para de incomodar. Também aparece intestino melhor e menos dor muscular tardia.</p>
+<p><b>O que funciona de verdade.</b> Relato forte, ciência humana fraca. Animal e laboratório não provam que funciona igual em gente, e lesão estrutural continua precisando de diagnóstico e reabilitação.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e tontura aparecem. Segurança de longo prazo em gente não está estabelecida, e produto cinza pode vir abaixo do rótulo ou contaminado.</p>
+<p><b>Onde decepciona.</b> Quando a lesão é grave, o treino continua errado ou a causa não foi tratada, não faz milagre. Dor sumir sem força voltar é armadilha.</p>
+<p class="leitura"><b>Minha validação.</b> Minha validação: só entra na conversa de lesão, com diagnóstico e fisioterapia. Como suplemento de rotina para quem está bem, eu não compraria.</p>
+</div></details><details class="ficha"><summary><span>TB-500</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Recuperação sistêmica, menos inflamação e volta mais rápida ao treino. Anda colado no BPC-157 na conversa underground.</p>
+<p><b>O que o povo relata.</b> Dor crônica some aos poucos, não de um dia para outro. Quem relata bem fala de ombro, quadril e tecido conjuntivo respondendo melhor à reabilitação.</p>
+<p><b>O que funciona de verdade.</b> Prova humana direta é fraca e há confusão de identidade: frasco vendido como TB-500 pode ser timosina beta-4 completa ou outra coisa.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação local e dor de cabeça aparecem. Risco maior é produto sem controle, antidoping e mascarar lesão que precisava de exame.</p>
+<p><b>Onde decepciona.</b> Esperar regeneração rápida sem carga progressiva e sem corrigir técnica decepciona. Tecido não volta forte só porque a dor calou.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez, na conversa de lesão e com reabilitação séria. Fora disso, é dinheiro em promessa de recuperação que o treino bem feito já entrega.</p>
+</div></details><details class="ficha"><summary><span>GHK-Cu</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Pele, cabelo, unha, cicatrização e o famoso glow. É o peptídeo estético que mais aparece em fórum e clínica.</p>
+<p><b>O que o povo relata.</b> Rosto mais saudável, pele com brilho e inflamação menor aparecem nos relatos. O efeito é lento e foto antes e depois manda mais que sensação.</p>
+<p><b>O que funciona de verdade.</b> Uso tópico tem mais base. Injetável é território cinza, sem prova boa em gente para as promessas grandes que vendem.</p>
+<p><b>Colaterais e sinais de alerta.</b> Irritação local e reação de pele aparecem. Excesso de cobre e produto sem controle entram no radar quando o uso sai do cosmético.</p>
+<p><b>Onde decepciona.</b> Quem espera rejuvenescimento rápido se decepciona. Pele muda em semanas e meses, não em fim de semana.</p>
+<p class="leitura"><b>Minha validação.</b> Vale a conversa para estética, principalmente pele. Para performance e músculo, eu não compraria esperando milagre.</p>
+</div></details><details class="ficha"><summary><span>KPV</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Inflamação e intestino. É nome novo nos fóruns, aparecendo onde BPC-157 já não resolveu a conversa.</p>
+<p><b>O que o povo relata.</b> No Professional Muscle, há relato de inflamação melhorando em poucos dias e sensação de corpo mais leve.</p>
+<p><b>O que funciona de verdade.</b> Promissor no relato, fino na prova humana. Intestino inflamado tem causa que precisa ser investigada, não só abafada.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação local e desconforto gastrointestinal aparecem. Segurança de longo prazo não está fechada.</p>
+<p><b>Onde decepciona.</b> Quem trata sintoma sem investigar alimentação, sono, remédio e doença intestinal pode só empurrar o problema.</p>
+<p class="leitura"><b>Minha validação.</b> Nome para ficar de olho. Minha validação é talvez: interessante para inflamação, longe de ser certeza.</p>
+</div></details>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(1)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(3)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="GH e sono">
+<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 35%"></div>
+<h2>GH e sono: <em>exame não é shape</em></h2>
+<p class="sub">Sono profundo vende. IGF-1 subindo impressiona. Mas eu quero saber o que muda no corpo, no treino e no exame que cobra depois.</p>
+<details class="ficha"><summary><span>CJC-1295</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Estimular GH sem comprar GH, com promessa de sono, recuperação e composição corporal.</p>
+<p><b>O que o povo relata.</b> Rubor no rosto, cabeça quente, sono profundo e sonho vívido são os relatos clássicos. Mudança corporal visível aparece bem menos.</p>
+<p><b>O que funciona de verdade.</b> Ele mexe no eixo do GH, mas exame subindo não é shape mudando. Nos fóruns, fica bem abaixo de retatrutida e da dupla de recuperação em relato positivo.</p>
+<p><b>Colaterais e sinais de alerta.</b> Rubor, dor de cabeça, retenção, formigamento, glicose subindo e reação alérgica entram no radar da classe.</p>
+<p><b>Onde decepciona.</b> Muita gente conclui que, pelo preço e esforço, GH de verdade entrega mais previsível. Sono vende; músculo nem tanto.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para sono e recuperação subjetiva, com exame acompanhado. Para hipertrofia, eu não colocaria como prioridade.</p>
+</div></details><details class="ficha"><summary><span>Ipamorelina</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> GH com fama de limpa: menos fome, cortisol e prolactina que os secretagogos antigos.</p>
+<p><b>O que o povo relata.</b> Sono melhor e recuperação subjetiva são o relato típico. Fome aparece menos que nos GHRP antigos.</p>
+<p><b>O que funciona de verdade.</b> Mecanismo faz sentido, prova de resultado corporal em gente é limitada. IGF-1 pode subir sem o físico mudar na mesma proporção.</p>
+<p><b>Colaterais e sinais de alerta.</b> Dor de cabeça, rubor, retenção e fome leve aparecem. Segurança longa para uso estético não está estabelecida.</p>
+<p><b>Onde decepciona.</b> Quem espera efeito de GH cheio se decepciona. É empurrão no eixo, não reposição direta.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para quem já está no jogo e acompanha exame. Para aluno comum, treino, sono e proteína entregam mais por real gasto.</p>
+</div></details><details class="ficha"><summary><span>Tesamorelina</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Gordura visceral e IGF-1, com fama de ser a opção mais séria do eixo GH.</p>
+<p><b>O que o povo relata.</b> Relatos de fórum mostram resposta de IGF-1 maior que CJC com ipamorelina em alguns usuários, junto de cintura respondendo.</p>
+<p><b>O que funciona de verdade.</b> É aprovada para uso médico específico, não estética geral. Seriedade no papel não apaga colateral nem transforma em produto livre.</p>
+<p><b>Colaterais e sinais de alerta.</b> Retenção, dor articular, formigamento, glicose e resistência à insulina entram no radar, além de reação alérgica da classe.</p>
+<p><b>Onde decepciona.</b> Quem ignora exame descobre o custo em glicose e retenção. Cintura menor com exame pior não é vitória completa.</p>
+<p class="leitura"><b>Minha validação.</b> É mais séria que CJC, mas cobra em exame e colateral. Vale conversa médica, não compra por impulso.</p>
+</div></details><details class="ficha"><summary><span>Sermorelina</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Sono e anti-aging suave. É a velha guarda das clínicas e dos fóruns antigos.</p>
+<p><b>O que o povo relata.</b> Dorme melhor e acorda menos quebrado. Efeito corporal pequeno perto do marketing.</p>
+<p><b>O que funciona de verdade.</b> Histórico maior, potência menor. Para físico, a entrega costuma ser modesta.</p>
+<p><b>Colaterais e sinais de alerta.</b> Rubor, reação local, dor de cabeça e retenção leve aparecem. Glicose entra no acompanhamento quando o eixo GH é mexido.</p>
+<p><b>Onde decepciona.</b> Quem compra esperando rejuvenescimento visível se decepciona. O espelho muda pouco.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para sono. Para shape, eu não colocaria na frente de treino, proteína e sono de verdade.</p>
+</div></details><details class="ficha"><summary><span>GHRP-2 e GHRP-6</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 5,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Fome e GH. O GHRP-6 ficou famoso por abrir apetite; o GHRP-2, por ser mais forte e mais sujo.</p>
+<p><b>O que o povo relata.</b> Fome de verdade aparece, principalmente no GHRP-6. Junto vêm retenção e sensação de eixo mexido sem controle fino.</p>
+<p><b>O que funciona de verdade.</b> Ferramenta velha. Hoje perderam espaço para opções com relato mais limpo e para GH quando a conversa é séria.</p>
+<p><b>Colaterais e sinais de alerta.</b> Fome descontrolada, retenção, cortisol e prolactina entram no radar. Para quem luta contra compulsão, abrir apetite é andar para trás.</p>
+<p><b>Onde decepciona.</b> Quem quer secar e cai nessa conversa se sabota. Quem quer ganhar peso pode só ganhar gordura e retenção.</p>
+<p class="leitura"><b>Minha validação.</b> Eu não compraria hoje, salvo conversa muito específica de apetite com acompanhamento. No geral, é passado do underground.</p>
+</div></details>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(2)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(4)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Energia">
+<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 80%"></div>
+<h2>Energia, libido e cabeça: <em>sensação também vende</em></h2>
+<p class="sub">Aqui mora o hype novo: mitocôndria, longevidade, desejo, bronzeado, foco e calma. Sensação forte não é prova forte.</p>
+<details class="ficha"><summary><span>MOTS-c</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Energia, metabolismo, cardio e performance. É o hype mitocondrial do momento.</p>
+<p><b>O que o povo relata.</b> Treino com mais gás, cardio mais fácil e sensação de motor ligado são os relatos que vendem. Melhora clara de exame aparece bem menos.</p>
+<p><b>O que funciona de verdade.</b> Sensação forte, prova humana fraca. Energia percebida não prova melhora metabólica nem segurança longa.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação forte no local, vermelhidão, coceira, nódulo, cansaço passageiro e queda de glicose aparecem nos relatos.</p>
+<p><b>Onde decepciona.</b> Quem espera exame e composição corporal mudando só pela sensação pode gastar caro em placebo com colateral local.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para quem entende que é aposta. Minha validação: sensação vende, ciência ainda não acompanha.</p>
+</div></details><details class="ficha"><summary><span>SS-31</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Mitocôndria, energia, coração, recuperação e longevidade. Conversa de biohacker, não de aluno comum.</p>
+<p><b>O que o povo relata.</b> Relato típico é discreto: sente-se melhor, sem número para provar. Menos dramático que MOTS-c.</p>
+<p><b>O que funciona de verdade.</b> Interesse científico existe em contexto médico específico; para estética e performance, a prova é fina.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e tontura aparecem. Segurança para uso estético prolongado não está fechada.</p>
+<p><b>Onde decepciona.</b> Quem espera performance mensurável se decepciona. É produto de crença e sensação, não de cronômetro.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para biohacker consciente. Para quem treina e quer resultado, eu colocaria dinheiro antes em sono, comida e treino.</p>
+</div></details><details class="ficha"><summary><span>Epitalon</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 4,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Sono, melatonina e longevidade. Vende a ideia de relógio biológico mais jovem.</p>
+<p><b>O que o povo relata.</b> Sono mais profundo e sonho vívido são os relatos. Ninguém prova rejuvenescimento no espelho.</p>
+<p><b>O que funciona de verdade.</b> Prova humana de longevidade não existe. Dormir melhor pode vir de rotina, expectativa e dezenas de variáveis juntas.</p>
+<p><b>Colaterais e sinais de alerta.</b> Sonolência, cansaço, sonho vívido e reação local aparecem. Longo prazo em gente não está estabelecido.</p>
+<p><b>Onde decepciona.</b> Quem compra esperando voltar no tempo se decepciona. Produto de crença não vira resultado porque o nome é bonito.</p>
+<p class="leitura"><b>Minha validação.</b> Eu não compraria esperando físico nem juventude. Sono se constrói com rotina antes de frasco caro.</p>
+</div></details><details class="ficha"><summary><span>PT-141</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Libido e desejo, não só fluxo sanguíneo. É o peptídeo sexual que o underground respeita porque o efeito aparece.</p>
+<p><b>O que o povo relata.</b> Vontade aumenta, ereção espontânea aparece e enjoo vem junto em muita gente. Não é efeito discreto quando bate.</p>
+<p><b>O que funciona de verdade.</b> Tem uso médico específico e efeito real. Isso não transforma em brinquedo nem em solução para causa hormonal, vascular ou psicológica não investigada.</p>
+<p><b>Colaterais e sinais de alerta.</b> Enjoo, rubor, pressão subindo, dor de cabeça e ereção prolongada são sinais de alerta. Ereção que não baixa é emergência.</p>
+<p><b>Onde decepciona.</b> Quem espera controle fino se decepciona: desejo e enjoo podem vir na hora errada e fortes demais.</p>
+<p class="leitura"><b>Minha validação.</b> Vale conversa médica pontual. Minha validação: efeito real, respeito obrigatório.</p>
+</div></details><details class="ficha"><summary><span>Melanotan II</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 4,0</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Bronzeado rápido, libido e até menos fome. Circula em prep, praia e estética.</p>
+<p><b>O que o povo relata.</b> Cor sobe, pinta escurece, enjoo aparece no começo e libido fica forte. Funciona para cor, e é aí que mora o perigo.</p>
+<p><b>O que funciona de verdade.</b> Bronzeado é real; segurança não. Pinta mudando e mancha nova dificultam leitura da pele, com caso relatado de melanoma em usuário.</p>
+<p><b>Colaterais e sinais de alerta.</b> Enjoo, rubor, cansaço, pinta escurecendo, mancha nova, pressão e ereção prolongada entram no radar. Pinta mudando pede dermatologista.</p>
+<p><b>Onde decepciona.</b> Quem compra pela cor descobre que pinta também responde. Estética que bagunça vigilância de câncer de pele cobra caro.</p>
+<p class="leitura"><b>Minha validação.</b> Eu não compraria. É um dos mais sujos da lista: entrega cor e entrega risco junto.</p>
+</div></details><details class="ficha"><summary><span>Semax</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Foco, clareza e começar tarefa. É o nootrópico que o underground usa para cabeça, não para músculo.</p>
+<p><b>O que o povo relata.</b> Foco é o benefício mais citado nos relatos analisados, seguido de alerta e motivação. Efeito costuma ser sutil.</p>
+<p><b>O que funciona de verdade.</b> Estudo em gente saudável para cognição é fino. Muita variável junta: cafeína, sono, remédio e expectativa.</p>
+<p><b>Colaterais e sinais de alerta.</b> Ansiedade, irritabilidade, insônia, dor de cabeça e irritação nasal aparecem. Quem já é ansioso pode piorar.</p>
+<p><b>Onde decepciona.</b> Muita gente sente nada. Quem espera efeito de estimulante forte se decepciona ou fica acelerado demais.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para foco, com expectativa baixa. Não trata transtorno e não substitui sono.</p>
+</div></details><details class="ficha"><summary><span>Selank</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
+<p><b>Por que o underground procura.</b> Ansiedade e calma social sem sedação. É o par calmo do Semax na conversa underground.</p>
+<p><b>O que o povo relata.</b> Menos ansiedade é o benefício mais citado nos relatos. A sensação descrita é tirar a borda da tensão sem apagar a pessoa.</p>
+<p><b>O que funciona de verdade.</b> Prova humana para uso geral é limitada. Calma percebida não prova tratamento de transtorno de ansiedade.</p>
+<p><b>Colaterais e sinais de alerta.</b> Ansiedade ou irritabilidade paradoxal, cansaço, sonolência, insônia e irritação nasal aparecem.</p>
+<p><b>Onde decepciona.</b> Para alguns, aumenta ansiedade em vez de baixar. Quem espera ansiolítico garantido se decepciona.</p>
+<p class="leitura"><b>Minha validação.</b> Talvez para calma, com pé no chão. Ansiedade de verdade pede avaliação, não só frasco da moda.</p>
+</div></details>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(3)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(5)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Ranking">
+<h2>Ranking <em>MAGO</em> por objetivo</h2>
+<p class="sub">Minha curadoria para você não gastar no escuro. Ranking não é recomendação individual de uso.</p>
+<div class="rank">
+<div class="card"><h3>Emagrecimento</h3><p><b>1. Tirzepatida</b> — efeito real mais óbvio.<br><b>2. Semaglutida</b> — funciona, perdeu o posto.<br><b>3. Retatrutida</b> — potente, aposta cinza.<br><b>Fora:</b> AOD-9604, promessa sem espelho.</p></div>
+<div class="card"><h3>Recuperação e estética</h3><p><b>1. GHK-Cu</b> — pele e glow com mais lógica.<br><b>2. BPC-157</b> — relato forte em lesão, prova fraca.<br><b>3. TB-500 e KPV</b> — talvez, com reabilitação e causa investigada.</p></div>
+<div class="card"><h3>GH, sono e cintura</h3><p><b>1. Tesamorelina</b> — mais séria, cobra em exame.<br><b>2. CJC-1295 e ipamorelina</b> — sono vende, músculo nem tanto.<br><b>3. Sermorelina</b> — suave demais para shape.<br><b>Fora:</b> GHRP-2 e GHRP-6 no uso comum.</p></div>
+<div class="card"><h3>Energia, libido e cabeça</h3><p><b>1. PT-141</b> — efeito real, respeito obrigatório.<br><b>2. MOTS-c</b> — sensação de energia, prova fina.<br><b>3. Semax e Selank</b> — foco e calma sutis.<br><b>Fora:</b> melanotan II e epitalon esperando milagre.</p></div>
+<div class="card"><h3>Onde eu colocaria a conversa</h3><p>Tirzepatida para emagrecimento com acompanhamento, GHK-Cu para pele, tesamorelina só com exame e médico, PT-141 só pontual e médico. O resto é talvez consciente ou dinheiro fora.</p></div>
+<div class="card"><h3>Onde eu não colocaria meu dinheiro</h3><p>AOD-9604 pelo hype, melanotan II pela cor, epitalon por juventude, GHRP antigo por rotina e qualquer frasco cinza sem identidade confiável. Rótulo bonito não é conteúdo garantido.</p></div>
+</div>
+<div class="alerta"><b>Qualidade do frasco muda tudo.</b><br>Teste laboratorial postado em fórum gringo já mostrou BPC-157 e mistura de GH abaixo do rótulo, e TB-500 identificado como outra molécula. Metade do “não senti nada” pode ser produto ruim. A outra metade pode ser promessa ruim.</div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(6)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Exames">
+<h2>Exames e <em>perguntas</em> para o médico</h2>
+<p class="sub">Leve nome, objetivo, remédios que usa, histórico e exame recente. Médico bom não decide por relato de fórum.</p>
+<div class="card"><h3>O que acompanhar conforme o objetivo</h3><p>Pressão arterial, frequência cardíaca, glicose e hemoglobina glicada, insulina quando fizer sentido, lipídios, função do fígado e dos rins, hemograma, IGF-1 quando o eixo GH entra na conversa, tireoide quando houver sintoma e avaliação de pele quando pinta ou mancha muda.</p></div>
+<div class="card"><h3>Perguntas certas</h3><p>Isso tem aprovação para o meu caso ou é uso fora da indicação? Que exame mostra benefício e que exame mostra dano? Que sinal manda parar e procurar atendimento? Interage com meu remédio, minha pressão, minha glicose ou meu histórico? Se eu compito, cai em antidoping?</p></div>
+<div class="alerta"><b>Sinal de emergência não espera fórum responder.</b><br>Dor abdominal forte, vômito persistente, desidratação, coração acelerado que não baixa, falta de ar, inchaço de rosto ou garganta, ereção que não baixa, pinta mudando rápido ou reação alérgica pedem atendimento imediato.</div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(5)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(7)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
+</section>
+
+<section class="view" data-titulo="Final">
+<div class="alerta">Não substitui médico, não é prescrição e não promete uso seguro. Se o nome está na moda, a pergunta certa não é onde comprar. É se vale, o que cobra e quem acompanha.</div>
+<div class="final-padrao"><h2>Você viu <em>um pouco</em> do meu trabalho.</h2><p class="final-padrao-sub">Outros guias MAGO, no mesmo padrão prático.</p><div class="final-padrao-grade"><a class="final-padrao-card" href="/produtos/?produto=guia-canetinha"><img src="assets/icon-cuidados.svg" alt="" loading="lazy"><b>Guia da Canetinha</b><span>Proteína, força e manutenção.</span></a><a class="final-padrao-card" href="/produtos/?produto=cardapio-pratico"><img src="assets/icon-refeicoes.svg" alt="" loading="lazy"><b>Cardápio Prático</b><span>Monte o dia e gere a lista automática.</span></a><a class="final-padrao-card" href="/produtos/?produto=biblioteca-mago"><img src="assets/icon-biblioteca.svg" alt="" loading="lazy"><b>Biblioteca MAGO</b><span>Academia e casa, GIF em cada exercício.</span></a><a class="final-padrao-card" href="/produtos/?produto=desafio-21-dias"><img src="assets/icon-desafio.svg" alt="" loading="lazy"><b>Desafio 21 Dias</b><span>21 dias guiados, com progresso salvo.</span></a><a class="final-padrao-card" href="/produtos/?produto=guia-de-suplementos"><img src="assets/icon-suplementos.svg" alt="" loading="lazy"><b>Guia de Suplementos</b><span>Rótulo, custo por dose e cuidados.</span></a><a class="final-padrao-card" href="/produtos/?produto=rotina-lipedema"><img src="assets/icon-lipedema.svg" alt="" loading="lazy"><b>Rotina para Lipedema</b><span>Força e cardio, com cuidado.</span></a><a class="final-padrao-card" href="/produtos/?produto=receitas-proteicas"><img src="assets/icon-receitas.svg" alt="" loading="lazy"><b>Receitas Proteicas</b><span>Preparo simples, proteína de verdade.</span></a><a class="final-padrao-card" href="/produtos/?produto=hormonios-femininos"><img src="assets/icon-hormonios.svg" alt="" loading="lazy"><b>Hormônios Femininos</b><span>Benefício, colateral e exames.</span></a><a class="final-padrao-card" href="/produtos/?produto=diureticos"><img src="assets/icon-diureticos.svg" alt="" loading="lazy"><b>Diuréticos</b><span>Água não é gordura: efeito, risco e exames.</span></a><a class="final-padrao-card" href="/produtos/?produto=shakes-proteicos"><img src="assets/icon-proteina.svg" alt="" loading="lazy"><b>Shakes Proteicos e Hipercalóricos</b><span>De 500 a 1.500 kcal para fechar a meta bebendo.</span></a></div></div>
+<div class="rodape-sistema"><p>Sistema desenvolvido por Felipe Cruz. Quer um sistema assim para fisioterapeuta, personal, médico ou outro profissional que atende sozinho? Chame no WhatsApp do Felipe Cruz.</p><a href="https://wa.me/5522988388160?text=Ol%C3%A1%2C%20Felipe%21%20Vi%20seu%20sistema%20nos%20guias%20MAGO%20e%20quero%20um%20sistema%20assim%20para%20o%20meu%20trabalho.%20Pode%20me%20explicar%20como%20funciona%3F" target="_blank" rel="noopener"><img src="assets/icon-whatsapp.svg" alt="">Chamar no WhatsApp</a></div>
+<div class="nav"><button class="btn btn-linha" onclick="irPara(6)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Voltar ao início</button></div>
+</section>
+</main>
+<nav class="barra">
+<button class="ativo" onclick="irPara(0)"><img src="assets/icon-inicio.svg" alt="">Início</button>
+<button onclick="irPara(1)"><img src="assets/icon-musculo.svg" alt="">Secar</button>
+<button onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt="">Recuperar</button>
+<button onclick="irPara(3)"><img src="assets/icon-rotina.svg" alt="">GH</button>
+<button onclick="irPara(4)"><img src="assets/icon-objetivo.svg" alt="">Energia</button>
+<button onclick="irPara(5)"><img src="assets/icon-lista.svg" alt="">Ranking</button>
+<button onclick="irPara(6)"><img src="assets/icon-check.svg" alt="">Exames</button>
+<button onclick="irPara(7)"><img src="assets/icon-final.svg" alt="">Final</button>
+</nav></div>
+<script>
+function irPara(i){var vs=document.querySelectorAll('.view');vs.forEach(function(v,j){v.classList.toggle('on',i===j)});document.querySelectorAll('.barra button').forEach(function(b,j){b.classList.toggle('ativo',i===j)});window.scrollTo(0,0)}
+</script></body></html>
