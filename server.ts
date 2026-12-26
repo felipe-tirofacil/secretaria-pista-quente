@@ -1689,6 +1689,13 @@ type CompraGuia = {
   status: "aprovada" | "revogada";
   criadoEm: string;
   atualizadoEm: string;
+  // Acesso liberado só por 6 meses a partir da compra (pedido de
+  // Felipe em 2026-12-25, sem informar na vitrine nem no guia
+  // enquanto estiver ativo). Compras antigas sem expiraEm vencem
+  // 6 meses depois de criadoEm. E-mail de encerramento: uma vez
+  // por compra vencida, marcado em emailVencimentoEnviadoEm.
+  expiraEm?: string;
+  emailVencimentoEnviadoEm?: string;
 };
 function loadComprasGuias(): CompraGuia[] {
   try {
@@ -1714,34 +1721,62 @@ function hashCodigoGuia(codigo: string): string {
 function cookieGuiaNome(slug: string): string {
   return "mago_guia_" + slug.replace(/-/g, "_");
 }
-function assinaAcessoGuia(slug: string, email: string): string {
-  const payload = Buffer.from(JSON.stringify({ slug, email, exp: Date.now() + 180 * 24 * 60 * 60 * 1000 })).toString("base64url");
+function somaSeisMeses(iso: string): string {
+  const d = new Date(iso);
+  const dia = d.getUTCDate();
+  d.setUTCDate(1);
+  d.setUTCMonth(d.getUTCMonth() + 6);
+  const ultimoDia = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+  d.setUTCDate(Math.min(dia, ultimoDia));
+  return d.toISOString();
+}
+function vencimentoCompraGuia(c: CompraGuia): number {
+  return Date.parse(c.expiraEm ?? somaSeisMeses(c.criadoEm));
+}
+function compraGuiaVigente(c: CompraGuia): boolean {
+  return c.status === "aprovada" && vencimentoCompraGuia(c) > Date.now();
+}
+function assinaAcessoGuia(slug: string, email: string, expMs: number): string {
+  const payload = Buffer.from(JSON.stringify({ slug, email, exp: expMs })).toString("base64url");
   const sig = createHmac("sha256", SECRET).update("acesso-guia:" + payload).digest("hex");
   return payload + "." + sig;
 }
 function compraAprovadaGuia(slug: string, email: string): CompraGuia | null {
-  return loadComprasGuias().find((c) => c.slug === slug && c.email === email && c.status === "aprovada") ?? null;
+  // Só compra vigente: reembolso revoga e, passados 6 meses da
+  // compra, o acesso encerra mesmo com cookie antigo. Compra nova
+  // do mesmo guia/e-mail (renovação) volta a liberar.
+  return loadComprasGuias().find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c)) ?? null;
+}
+function compraEncerradaGuia(slug: string, email: string): CompraGuia | null {
+  if (compraAprovadaGuia(slug, email)) return null;
+  return loadComprasGuias().find((c) => c.slug === slug && c.email === email && c.status === "aprovada" && vencimentoCompraGuia(c) <= Date.now()) ?? null;
+}
+function emailDoCookieGuia(req: Request, slug: string): string | null {
+  const cookie = req.headers.get("cookie") ?? "";
+  const m = new RegExp("(?:^|;\\s*)" + cookieGuiaNome(slug) + "=([^;]+)").exec(cookie);
+  if (!m) return null;
+  const [payload, sig] = decodeURIComponent(m[1]).split(".");
+  if (!payload || !sig) return null;
+  const esperado = createHmac("sha256", SECRET).update("acesso-guia:" + payload).digest("hex");
+  const a = Buffer.from(sig);
+  const b = Buffer.from(esperado);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
+  try {
+    const dados = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
+    if (dados.slug !== slug || !dados.email) return null;
+    return String(dados.email);
+  } catch {
+    return null;
+  }
 }
 function acessoGuiaValido(req: Request, slug: string): boolean {
   if (usuarioDaSessao(req) === ADMIN_USUARIO) return true;
   if (revisaoGuiasValida(req)) return true;
-  const cookie = req.headers.get("cookie") ?? "";
-  const m = new RegExp("(?:^|;\\s*)" + cookieGuiaNome(slug) + "=([^;]+)").exec(cookie);
-  if (!m) return false;
-  const [payload, sig] = decodeURIComponent(m[1]).split(".");
-  if (!payload || !sig) return false;
-  const esperado = createHmac("sha256", SECRET).update("acesso-guia:" + payload).digest("hex");
-  const a = Buffer.from(sig);
-  const b = Buffer.from(esperado);
-  if (a.length !== b.length || !timingSafeEqual(a, b)) return false;
-  try {
-    const dados = JSON.parse(Buffer.from(payload, "base64url").toString("utf8"));
-    if (dados.slug !== slug || !dados.email || Number(dados.exp) < Date.now()) return false;
-    // Reembolso corta mesmo com cookie antigo: confere a compra de novo.
-    return !!compraAprovadaGuia(slug, String(dados.email));
-  } catch {
-    return false;
-  }
+  const email = emailDoCookieGuia(req, slug);
+  if (!email) return false;
+  // Reembolso e fim dos 6 meses cortam mesmo com cookie antigo:
+  // confere a compra de novo a cada abertura.
+  return !!compraAprovadaGuia(slug, email);
 }
 async function enviaCodigoGuia(email: string, nome: string, slug: string, codigo: string): Promise<boolean> {
   const guia = GUIAS_PAGOS[slug];
@@ -1775,13 +1810,72 @@ async function enviaCodigoGuia(email: string, nome: string, slug: string, codigo
     return false;
   }
 }
-function paginaAcessoGuia(slug: string): Response {
+async function enviaEmailAcessoEncerrado(c: CompraGuia): Promise<boolean> {
+  const guia = GUIAS_PAGOS[c.slug];
+  const chave = process.env.RESEND_API_KEY ?? "";
+  if (!chave || !guia) return false;
+  const link = "https://mago.tirofacil.com.br/vitrine/?produto=" + c.slug;
+  const primeiroNome = c.nome.trim().split(/\s+/)[0] ?? "";
+  const html = `<div style="font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#1c1c1c;line-height:1.6">
+    <p>Olá${primeiroNome ? ", " + primeiroNome : ""}!</p>
+    <p>Seu acesso de 6 meses ao <strong>${guia.nome} — MAGO</strong> foi encerrado.</p>
+    <p>Para continuar usando o guia, libere seu acesso novamente por mais 6 meses:</p>
+    <p><a href="${link}">${link}</a></p>
+    <p>Depois da compra, um código novo chega neste e-mail.</p>
+    <p>— Felipe Cruz, MAGO Treinador Desportivo</p></div>`;
+  try {
+    const res = await fetch("https://api.resend.com/emails", {
+      method: "POST",
+      headers: { Authorization: "Bearer " + chave, "Content-Type": "application/json" },
+      body: JSON.stringify({
+        from: "MAGO <suporte@tirofacil.com.br>",
+        to: [c.email],
+        subject: "Seu acesso de 6 meses foi encerrado — " + guia.nome + " MAGO",
+        html,
+      }),
+    });
+    if (!res.ok) console.error("[guias] e-mail de encerramento falhou:", res.status, (await res.text()).slice(0, 300));
+    return res.ok;
+  } catch (e) {
+    console.error("[guias] e-mail de encerramento falhou:", e);
+    return false;
+  }
+}
+// Uma vez por compra vencida: marca emailVencimentoEnviadoEm só
+// depois do envio confirmado; se falhar, tenta de novo na próxima
+// varredura. Não repete todo dia.
+const enviandoEmailVencimento = new Set<string>();
+async function avisaComprasVencidasGuias(): Promise<void> {
+  const compras = loadComprasGuias();
+  let mudou = false;
+  for (const c of compras) {
+    if (c.status !== "aprovada" || c.emailVencimentoEnviadoEm) continue;
+    if (vencimentoCompraGuia(c) > Date.now()) continue;
+    // Renovou com compra nova vigente do mesmo guia: não avisa.
+    if (compras.some((o) => o !== c && o.slug === c.slug && o.email === c.email && compraGuiaVigente(o))) continue;
+    if (enviandoEmailVencimento.has(c.pagamentoId)) continue;
+    enviandoEmailVencimento.add(c.pagamentoId);
+    try {
+      if (await enviaEmailAcessoEncerrado(c)) {
+        c.emailVencimentoEnviadoEm = new Date().toISOString();
+        mudou = true;
+      }
+    } finally {
+      enviandoEmailVencimento.delete(c.pagamentoId);
+    }
+  }
+  if (mudou) saveComprasGuias(compras);
+}
+setInterval(() => { void avisaComprasVencidasGuias(); }, 60 * 60 * 1000);
+setTimeout(() => { void avisaComprasVencidasGuias(); }, 30 * 1000);
+
+function paginaAcessoGuia(slug: string, encerrado = false): Response {
   const guia = GUIAS_PAGOS[slug];
   const preco = guia.preco.toFixed(2).replace(".", ",");
   const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${guia.nome} — MAGO</title>
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070707;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:22px}.cartao{width:100%;max-width:430px;background:#121212;border:1px solid #6b551f;border-radius:26px;padding:30px 24px;text-align:center}.selo{color:#d4af37;letter-spacing:4px;font-size:12px;font-weight:800}h1{margin:10px 0 8px;font-size:27px;line-height:1.2}p{color:#d8c9a3;line-height:1.55;margin:0 0 18px}label{display:block;text-align:left;font-size:13px;color:#d8c9a3;margin:14px 0 6px}input{width:100%;padding:14px;border-radius:14px;border:1px solid #6b551f;background:#1a1a1a;color:#fff;font-size:16px}input#codigo{text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:800}button{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}.erro{display:none;margin-top:14px;color:#ff9d8a;font-size:14px}.ok{display:none;margin-top:14px;color:#9fe8b1;font-size:14px}.links{margin-top:20px;font-size:14px;line-height:2}.links a{color:#d4af37}.reenviar{background:none;color:#d8c9a3;text-decoration:underline;font-weight:600;font-size:14px;margin-top:10px;padding:6px}</style></head>
 <body><main class="cartao"><div class="selo">M A G O</div><h1>${guia.nome}</h1>
-<p>Já comprou? Digite o e-mail da compra e o código que chegou no seu e-mail.</p>
+${encerrado ? `<p><strong>Seu acesso de 6 meses foi encerrado.</strong><br>Libere seu acesso novamente por mais 6 meses para continuar usando o guia.</p><a href="${guia.pagamento}" style="display:block;padding:15px;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;text-decoration:none;margin:0 0 18px">Liberar meu acesso · R$ ${preco}</a><p>Já liberou de novo? Digite o e-mail da compra e o código novo que chegou no seu e-mail.</p>` : `<p>Já comprou? Digite o e-mail da compra e o código que chegou no seu e-mail.</p>`}
 <form id="form"><label for="email">E-mail da compra</label><input id="email" type="email" autocomplete="email" required placeholder="voce@email.com">
 <label for="codigo">Código de acesso</label><input id="codigo" autocomplete="one-time-code" required maxlength="12" placeholder="CÓDIGO">
 <button type="submit">Entrar no guia</button></form>
@@ -1794,7 +1888,7 @@ function mostra(el,msg){erro.style.display='none';ok.style.display='none';el.tex
 document.getElementById('form').addEventListener('submit',function(ev){ev.preventDefault();
 fetch('/api/guias/acesso',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({slug:slug,email:document.getElementById('email').value,codigo:document.getElementById('codigo').value})})
 .then(function(r){return r.json().then(function(d){return{status:r.status,d:d}})})
-.then(function(x){if(x.d.ok){location.reload()}else{mostra(erro,x.d.message||'Não consegui entrar. Confira o e-mail e o código.')}})
+.then(function(x){if(x.d.ok){location.reload()}else if(x.d.encerrado){location.href=location.pathname+'?acesso=encerrado'}else{mostra(erro,x.d.message||'Não consegui entrar. Confira o e-mail e o código.')}})
 .catch(function(){mostra(erro,'Sem conexão agora. Tente de novo em instantes.')})});
 document.getElementById('reenviar').addEventListener('click',function(){
 var email=document.getElementById('email').value;if(!email){mostra(erro,'Digite o e-mail da compra primeiro.');return}
@@ -1819,7 +1913,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "shakes-vitrine-2777-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "acesso-guias-6-meses-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -1911,7 +2005,7 @@ const server = Bun.serve({
           pagamentoId: checkoutId, slug: slugCheckout, email: emailCheckout,
           nome: String(clienteCheckout.name ?? ""),
           codigoHash: hashCodigoGuia(codigoCheckout),
-          status: "aprovada", criadoEm: agoraCheckout, atualizadoEm: agoraCheckout,
+          status: "aprovada", criadoEm: agoraCheckout, atualizadoEm: agoraCheckout, expiraEm: somaSeisMeses(agoraCheckout),
         });
         saveComprasGuias(comprasCheckout);
         const enviadoCheckout = await enviaCodigoGuia(emailCheckout, String(clienteCheckout.name ?? ""), slugCheckout, codigoCheckout);
@@ -1960,7 +2054,7 @@ const server = Bun.serve({
         pagamentoId, slug, email,
         nome: String(cliente.name ?? ""),
         codigoHash: hashCodigoGuia(codigo),
-        status: "aprovada", criadoEm: agora, atualizadoEm: agora,
+        status: "aprovada", criadoEm: agora, atualizadoEm: agora, expiraEm: somaSeisMeses(agora),
       });
       saveComprasGuias(compras);
       const enviado = await enviaCodigoGuia(email, String(cliente.name ?? ""), slug, codigo);
@@ -1978,11 +2072,20 @@ const server = Bun.serve({
       const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
       if (muitasTentativasGuia(ip + ":" + slug))
         return json({ ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }, 429);
-      const compra = loadComprasGuias().find((c) => c.slug === slug && c.email === email && c.status === "aprovada" && c.codigoHash === hashCodigoGuia(codigo));
-      if (!compra)
+      const comprasLogin = loadComprasGuias().filter((c) => c.slug === slug && c.email === email && c.status === "aprovada" && c.codigoHash === hashCodigoGuia(codigo));
+      const compra = comprasLogin.find((c) => compraGuiaVigente(c));
+      if (!compra) {
+        if (comprasLogin.length > 0) {
+          void avisaComprasVencidasGuias();
+          return json({ ok: false, encerrado: true, message: "Seu acesso de 6 meses foi encerrado. Libere seu acesso novamente por mais 6 meses." }, 403, {
+            "Set-Cookie": cookieGuiaNome(slug) + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
+          });
+        }
         return json({ ok: false, message: "E-mail ou código não conferem com uma compra aprovada deste guia. Confira o e-mail usado no pagamento e o código recebido." }, 403);
+      }
+      const expiraMs = vencimentoCompraGuia(compra);
       return json({ ok: true }, 200, {
-        "Set-Cookie": cookieGuiaNome(slug) + "=" + encodeURIComponent(assinaAcessoGuia(slug, email)) + "; Path=/; Max-Age=" + 180 * 24 * 60 * 60 + "; HttpOnly; Secure; SameSite=Lax",
+        "Set-Cookie": cookieGuiaNome(slug) + "=" + encodeURIComponent(assinaAcessoGuia(slug, email, expiraMs)) + "; Path=/; Max-Age=" + Math.max(0, Math.floor((expiraMs - Date.now()) / 1000)) + "; HttpOnly; Secure; SameSite=Lax",
       });
     }
 
@@ -1999,11 +2102,11 @@ const server = Bun.serve({
       if (muitasTentativasGuia("reenviar:" + ip + ":" + slug))
         return json({ ok: false, message: "Muitos reenvios. Aguarde alguns minutos." }, 429);
       const compras = loadComprasGuias();
-      const compra = compras.find((c) => c.slug === slug && c.email === email && c.status === "aprovada");
+      const compra = compras.find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c));
       if (compra) {
         const codigo = novoCodigoGuia();
         for (const c of compras) {
-          if (c.slug === slug && c.email === email && c.status === "aprovada") {
+          if (c.slug === slug && c.email === email && compraGuiaVigente(c)) {
             c.codigoHash = hashCodigoGuia(codigo);
             c.atualizadoEm = new Date().toISOString();
           }
@@ -2610,7 +2713,19 @@ const server = Bun.serve({
       const resto = path.slice(slugGuia.length + 1);
       if (resto === "") return new Response(null, { status: 302, headers: { Location: "/" + slugGuia + "/" + url.search } });
       if (!acessoGuiaValido(req, slugGuia)) {
-        if (resto === "/") return paginaAcessoGuia(slugGuia);
+        if (resto === "/") {
+          // Bateu 6 meses: desloga (apaga o cookie do guia), mostra
+          // a tela de acesso encerrado e avisa por e-mail uma vez.
+          const emailCookie = emailDoCookieGuia(req, slugGuia);
+          const encerrado = url.searchParams.get("acesso") === "encerrado" || !!(emailCookie && compraEncerradaGuia(slugGuia, emailCookie));
+          if (encerrado) {
+            void avisaComprasVencidasGuias();
+            const pagina = paginaAcessoGuia(slugGuia, true);
+            pagina.headers.set("Set-Cookie", cookieGuiaNome(slugGuia) + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax");
+            return pagina;
+          }
+          return paginaAcessoGuia(slugGuia);
+        }
         return new Response("Acesso restrito a quem comprou o guia.", { status: 403, headers: SEGURANCA });
       }
       if (resto === "/") {
