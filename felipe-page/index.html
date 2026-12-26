@@ -484,9 +484,9 @@
             <h4 class="block-h">Prepare-se ainda melhor</h4>
             <div class="offer">
               <p class="offer-q">Quer se preparar para a prova teórica?</p>
-              <p class="offer-sub">Materiais digitais no padrão da IN 111, para estudar no seu ritmo antes do dia do laudo. Toque em um produto para abrir o checkout seguro da Kiwify em outra aba — esta página continua aberta — você pode enviar a ficha quando quiser, ou voltar depois só para comprar.</p>
+              <p class="offer-sub">Materiais digitais no padrão da IN 111, para estudar no seu ritmo antes do dia do laudo. Toque em um produto para abrir a compra segura em outra aba — esta página continua aberta — você pode enviar a ficha quando quiser, ou voltar depois só para comprar.</p>
               <div class="prod-list">
-                <a class="prod-card" href="https://pay.kiwify.com.br/GXoQADC" target="_blank" rel="noopener" data-prod="essencial" data-label="Simulado Essencial — 250 questões (R$ 49,97)">
+                <a class="prod-card" href="https://tirofacil.com.br/simulado" target="_blank" rel="noopener" data-prod="essencial" data-label="Simulado Essencial — 250 questões (R$ 49,97)">
                   <span class="prod-check" aria-hidden="true">✓</span>
                   <span class="prod-top"><span class="prod-name">Simulado Essencial</span><span class="prod-price">R$ 49,97</span></span>
                   <span class="prod-desc"><b>250 questões</b> no padrão da prova teórica da IN 111, em blocos de 20 — estude um bloco por vez, no seu ritmo.</span>
@@ -497,7 +497,7 @@
                   </ul>
                   <span class="prod-cta">Quero este — ir ao checkout →</span>
                 </a>
-                <a class="prod-card" href="https://pay.kiwify.com.br/kbCeZsX" target="_blank" rel="noopener" data-prod="avancado" data-label="Simulado Avançado — 250 questões difíceis (R$ 49,97)">
+                <a class="prod-card" href="https://tirofacil.com.br/simulado" target="_blank" rel="noopener" data-prod="avancado" data-label="Simulado Avançado — 250 questões difíceis (R$ 49,97)">
                   <span class="prod-check" aria-hidden="true">✓</span>
                   <span class="prod-top"><span class="prod-name">Simulado Avançado</span><span class="prod-price">R$ 49,97</span></span>
                   <span class="prod-desc"><b>Mais 250 questões em nível difícil</b>, diferentes das do Essencial, com foco em legislação e nas pegadinhas de segurança.</span>
@@ -507,7 +507,7 @@
                   </ul>
                   <span class="prod-cta">Quero este — ir ao checkout →</span>
                 </a>
-                <a class="prod-card" href="https://pay.kiwify.com.br/VX1sM6k" target="_blank" rel="noopener" data-prod="video" data-label="Passo a passo do que fazer no dia da prova - Vídeo didático (R$ 49,97)">
+                <a class="prod-card" href="https://tirofacil.com.br/simulado" target="_blank" rel="noopener" data-prod="video" data-label="Passo a passo do que fazer no dia da prova - Vídeo didático (R$ 49,97)">
                   <span class="prod-check" aria-hidden="true">✓</span>
                   <span class="prod-top"><span class="prod-name">Passo a passo do que fazer no dia da prova - Vídeo didático</span><span class="prod-price">R$ 49,97</span></span>
                   <span class="prod-desc">Vídeo didático com o passo a passo do dia da prova: chegada ao clube, documentos, prova teórica e prática no estande — e os erros que mais reprovam, para você evitá-los.</span>
@@ -517,7 +517,7 @@
                   </ul>
                   <span class="prod-cta">Quero este — ir ao checkout →</span>
                 </a>
-                <a class="prod-card combo" href="https://pay.kiwify.com.br/AsA5kxZ" target="_blank" rel="noopener" data-prod="combo" data-label="Combo completo — Essencial + Avançado + Vídeo (R$ 87,97)">
+                <a class="prod-card combo" href="https://tirofacil.com.br/simulado" target="_blank" rel="noopener" data-prod="combo" data-label="Combo completo — Essencial + Avançado + Vídeo (R$ 87,97)">
                   <span class="prod-badge">Melhor custo-benefício</span>
                   <span class="prod-check" aria-hidden="true">✓</span>
                   <span class="prod-top"><span class="prod-name">Combo completo</span><span class="prod-price"><s>R$ 149,91</s>R$ 87,97</span></span>
@@ -532,7 +532,7 @@
                 </a>
               </div>
               <p class="offer-chosen hidden" id="prodChosen"></p>
-              <p class="fine">O pagamento é feito na Kiwify e, depois de confirmado, o material fica disponível na área de membros. Sua escolha também vai registrada na ficha. Se não quiser nenhum produto, é só enviar a ficha na seção “Revisão e envio”, logo abaixo — a compra é opcional.</p>
+              <p class="fine">O pagamento é feito no checkout seguro e, depois de confirmado, o código de acesso chega no e-mail da compra. Sua escolha também vai registrada na ficha. Se não quiser nenhum produto, é só enviar a ficha na seção “Revisão e envio”, logo abaixo — a compra é opcional.</p>
             </div>
 
         </section>
@@ -918,7 +918,7 @@
             video: "Passo a passo do que fazer no dia da prova - Vídeo didático (R$ 49,97)",
             combo: "Combo completo — Essencial + Avançado + Vídeo (R$ 87,97)"
           };
-          if (PROD_LABELS[state.simulado]) L.push("", "📚 *Preparação escolhida:* " + PROD_LABELS[state.simulado] + " — vou finalizar o pagamento no checkout da Kiwify.");
+          if (PROD_LABELS[state.simulado]) L.push("", "📚 *Preparação escolhida:* " + PROD_LABELS[state.simulado] + " — vou finalizar o pagamento no checkout seguro.");
           return L.join("\n");
         }
 
@@ -1017,7 +1017,7 @@
         function selectProd(card) {
           state.simulado = card.getAttribute("data-prod");
           prodCards.forEach(function (c) { c.classList.toggle("selected", c === card); });
-          prodChosen.innerHTML = "✓ Você escolheu: <b></b>. O checkout da Kiwify abriu em outra aba — finalize o pagamento para garantir seu acesso. Sua escolha vai registrada na ficha.";
+          prodChosen.innerHTML = "✓ Você escolheu: <b></b>. A compra segura abriu em outra aba — finalize o pagamento para garantir seu acesso. Sua escolha vai registrada na ficha.";
           prodChosen.querySelector("b").textContent = card.getAttribute("data-label");
           prodChosen.classList.remove("hidden");
           refreshFinal();
