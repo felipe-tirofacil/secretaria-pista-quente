@@ -126,15 +126,22 @@ main,.wrap{padding-bottom:150px!important}
 .final-padrao-card b{display:block;color:#f0d98c;font-size:17px;line-height:1.25;margin:12px 0 8px}
 .final-padrao-card span{color:#ddd0ab;font-size:13.5px;line-height:1.45}
 </style>
-<style>.selo-nota{display:inline-block;border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;color:#f3d27a}.rank{display:grid;gap:10px}.rank .card{margin:0}.acoes .acao:last-child{grid-column:1/-1}</style></head><body><div class="app">
+<style>.selo-nota{display:inline-block;border:1px solid rgba(212,175,55,.5);border-radius:999px;padding:4px 10px;font-size:12px;font-weight:800;color:#f3d27a}.rank{display:grid;gap:10px}.rank .card{margin:0}.acoes .acao:last-child{grid-column:1/-1}</style><style>
+.validacao-destaque{border:1px solid rgba(232,199,102,.65);background:linear-gradient(180deg,rgba(212,175,55,.16),rgba(212,175,55,.06));border-radius:18px;padding:15px 16px;margin:0 0 14px;color:#fff7df!important}
+.validacao-destaque b:first-child{color:#f3d27a;text-transform:uppercase;letter-spacing:.04em}
+.dois-jogos{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:12px 0 16px}
+.jogo{border:1px solid rgba(212,175,55,.32);border-radius:18px;padding:13px;background:rgba(255,255,255,.035)}
+.jogo b{display:block;color:#f3d27a;margin-bottom:6px}.jogo .nota-jogo{display:block;color:#fff;font-weight:900;margin-bottom:7px}.jogo p{margin:0!important;font-size:14px;line-height:1.5}
+@media(max-width:520px){.dois-jogos{grid-template-columns:1fr}.ficha summary small{line-height:1.45}}
+</style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
 <main>
 <section class="view on" data-titulo="Início">
-<div class="capa"><img style="aspect-ratio:2/1" src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados Tirzepatida, Retatrutida, BPC-157, TB-500, GHK-Cu e MOTS-c em academia escura preto e dourado">
+<div class="capa"><img style="aspect-ratio:2/1" src="assets/capa-peptideos-mercado cinza.jpg" alt="Frascos nomeados Tirzepatida, Retatrutida, BPC-157, TB-500, GHK-Cu e MOTS-c em academia escura preto e dourado">
 <div class="capa-txt"><img class="logo2" src="assets/logo-mago.png" alt="">
 <div class="kicker">Método MAGO</div><h1>Guia Peptídeos <em>UNDERGROUND</em></h1>
 <p class="sub">Entenda o que funciona, seus colaterais e minha validação sobre cada um.</p>
-<div class="selos"><span>20 fichas completas</span><span>Selo e nota MAGO</span><span>Ranking por objetivo</span></div>
+<div class="selos"><span>20 fichas completas</span><span>Minha opinião em tudo</span><span>Atleta x pessoa comum</span></div>
 <button class="btn btn-compra" onclick="irPara(1)">Começar pelo emagrecimento</button>
 </div></div>
 <h2>Por onde você quer começar?</h2>
@@ -143,214 +150,220 @@ main,.wrap{padding-bottom:150px!important}
 <button class="acao" onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt=""><b>Recuperação</b><span>BPC-157, TB-500, GHK-Cu e KPV.</span></button>
 <button class="acao" onclick="irPara(3)"><img src="assets/icon-rotina.svg" alt=""><b>GH e sono</b><span>CJC-1295, ipamorelina, tesamorelina e os antigos.</span></button>
 <button class="acao" onclick="irPara(4)"><img src="assets/icon-objetivo.svg" alt=""><b>Energia e cabeça</b><span>MOTS-c, SS-31, libido, bronzeado, foco e calma.</span></button>
-<button class="acao" onclick="irPara(5)"><img src="assets/icon-lista.svg" alt=""><b>Ranking MAGO</b><span>Onde eu colocaria dinheiro e onde não colocaria.</span></button>
+<button class="acao" onclick="irPara(5)"><img src="assets/icon-lista.svg" alt=""><b>Ranking MAGO</b><span>Ranking do atleta, da pessoa comum e onde eu não colocaria dinheiro.</span></button>
 <button class="acao" onclick="irPara(6)"><img src="assets/icon-check.svg" alt=""><b>Exames e perguntas</b><span>O que levar ao médico antes de decidir.</span></button>
 <button class="acao" onclick="irPara(7)"><img src="assets/icon-final.svg" alt=""><b>Final</b><span>Outros guias MAGO.</span></button>
 </div>
-<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Minha leitura, sem conto de fórum</h3>
-<p>Eu sou o Felipe, o MAGO. Há mais de quinze anos eu ouço no particular a dúvida que a pessoa não faz no fórum gringo. Aqui eu cruzei o que o underground relata no MESO-Rx, no Professional Muscle, no EliteFitness e no Reddit com o que tem prova em gente. Relato não é garantia, e minha validação é curadoria e leitura prática, não promessa de que eu testei cada frasco.</p></div>
+<div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Minha opinião é a base deste guia</h3>
+<p>Eu sou o Felipe, o MAGO. Este guia não foi montado em cima do que os outros falam. A base aqui é a minha leitura, construída em mais de quinze anos de treino, alimentação e acompanhamento de centenas de alunos. Eu separo o que entrega, o que só dá sensação, o que cobra em colateral e o que não vale o seu dinheiro.</p>
+<p>Minha validação entra em cada ficha, logo no começo. Isso não significa que eu usei ou testei pessoalmente cada nome da lista. Significa que eu assumo um critério e digo, sem rodeio, onde eu colocaria a conversa e onde eu não colocaria meu dinheiro.</p></div>
+<div class="card"><h3><img src="assets/icon-musculo.svg" alt="">São dois jogos diferentes</h3>
+<div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><p>Quem compete vive com compromisso total com macros, treino, sono, exame, calendário e detalhe. Nesse jogo, uma vantagem pequena pode fazer sentido, mas o custo também entra na conta.</p></div><div class="jogo"><b>Pessoa comum</b><p>Quem só quer um corpo bonito precisa de constância, saúde, energia para viver e resultado que caiba na rotina. Nesse jogo, vários nomes caros, cinzas ou trabalhosos simplesmente não valem a pena.</p></div></div>
+<p>Por isso cada ficha traz selo e nota separados para atleta e pessoa comum. O mesmo peptídeo pode entrar numa conversa de competição e não fazer o menor sentido para quem treina por estética e qualidade de vida.</p></div>
 <div class="alerta"><b>Leia antes de qualquer decisão.</b><br>Este guia é educacional e de redução de danos. Não é prescrição, não substitui médico e não promete uso seguro. Aqui não tem dose, ciclo, combinação, horário, via de aplicação, fonte de compra nem remédio para conter colateral. Produto cinza pode vir abaixo do rótulo, trocado ou contaminado. Atleta testado: vários nomes daqui caem em antidoping.</div>
 <div class="nav"><span></span><button class="btn btn-linha" onclick="irPara(1)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
 <section class="view" data-titulo="Emagrecimento">
-<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura"></div>
+<div class="capa-pagina"><img src="assets/capa-peptideos-mercado cinza.jpg" alt="Frascos nomeados de peptídeos em academia escura"></div>
 <h2>Emagrecimento: <em>onde o efeito aparece</em></h2>
-<p class="sub">Aqui o underground não precisa imaginar: fome cai, peso desce e o espelho responde. O custo aparece em enjoo, treino, massa magra e exame.</p>
-<details class="ficha"><summary><span>Tirzepatida</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 9,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Cutting sem sofrer fome e controle da compulsão. Nos fóruns gringos ela virou ferramenta até de quem treina pesado e quer segurar o apetite sem perder a rotina.</p>
-<p><b>O que o povo relata.</b> Comida perde a graça, a compulsão cai e o peso desce mesmo quando a dieta não está perfeita. É o relato mais consistente de todos.</p>
+<p class="sub">Na minha leitura, aqui o efeito aparece no espelho: fome cai, peso desce e a cintura responde. O custo aparece em enjoo, treino, massa magra e exame.</p>
+<details class="ficha"><summary><span>Tirzepatida</span><small>Atleta <b style="color:#9fe8b1">Vale a conversa</b> · 9,0<br>Pessoa comum <b style="color:#9fe8b1">Vale a conversa</b> · 9,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> É o peptídeo com efeito real mais óbvio hoje. Minha validação: vale a conversa médica, com treino de força e proteína tratados como parte do processo, não como detalhe.</p><p class="validacao-destaque"><b>Tirzepatida ou retatrutida, na minha leitura.</b> A tirzepatida é o freio de mão puxado com força: ela bate na fome como um martelo, o peso cai rápido, mas pode levar massa magra e colateral junto. A retatrutida, na minha observação, parece tirar o pé do acelerador e mexer no motor ao mesmo tempo. Para perder peso rápido e a qualquer custo, a tirzepatida fica na frente. Para perder de forma mais controlada, sem pressa e melhorando o metabolismo, eu coloco a retatrutida na frente da conversa. Os dois podem reduzir massa magra, e cada pessoa reage de um jeito.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#9fe8b1">Vale a conversa · nota 9,0</span><p>No cutting de atleta, controlar fome sem perder a cabeça pode ajudar, mas treino fraco e massa magra indo embora cobram caro no palco.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#9fe8b1">Vale a conversa · nota 9,5</span><p>Para a pessoa comum, é onde o efeito fica mais óbvio. Ainda assim, sem proteína e força, ela perde peso e murcha junto.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Cutting sem sofrer fome e controle da compulsão. Na minha leitura, ela virou ferramenta até de quem treina pesado e quer segurar o apetite sem perder a rotina.</p>
+<p><b>O que eu observo na prática.</b> Comida perde a graça, a compulsão cai e o peso desce mesmo quando o cardápio não está perfeito. Para mim, é o efeito mais consistente de todos.</p>
 <p><b>O que funciona de verdade.</b> Tem estudo forte em gente e resultado visível. Parte do peso perdido pode ser massa magra quando proteína e treino não acompanham; não é a molécula comendo músculo, é déficit grande sem estrutura.</p>
 <p><b>Colaterais e sinais de alerta.</b> Enjoo, refluxo, constipação ou diarreia, treino fraco, perda de massa magra, vesícula e pâncreas entram no radar médico. Dor abdominal forte não é colateral para aguentar calado.</p>
 <p><b>Onde decepciona.</b> Quem espera comer igual, treinar igual e só ver gordura sair se decepciona. Sem proteína e força, o shape murcha junto.</p>
-<p class="leitura"><b>Minha validação.</b> É o peptídeo com efeito real mais óbvio hoje. Minha validação: vale a conversa médica, com treino de força e proteína tratados como parte do processo, não como detalhe.</p>
-<p class="leitura"><b>Tirzepatida ou retatrutida, na minha leitura.</b> A tirzepatida é o freio de mão puxado com força: ela bate na fome como um martelo, o peso cai rápido, mas pode levar massa magra e colateral junto. A retatrutida, na minha observação, parece tirar o pé do acelerador e mexer no motor ao mesmo tempo. Para perder peso rápido e a qualquer custo, a tirzepatida fica na frente. Para perder de forma mais controlada, sem pressa e melhorando o metabolismo, eu coloco a retatrutida na frente da conversa. Os dois podem reduzir massa magra, e cada pessoa reage de um jeito.</p>
-</div></details><details class="ficha"><summary><span>Semaglutida</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 8,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Emagrecer com menos fome. Foi a primeira a dominar a conversa, mas nos fóruns perdeu prestígio para a tirzepatida.</p>
-<p><b>O que o povo relata.</b> Fome some, peso desce, mas muita gente relata mais enjoo, cara de murcha e menos vontade de treinar.</p>
+
+
+</div></details><details class="ficha"><summary><span>Semaglutida</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,5<br>Pessoa comum <b style="color:#9fe8b1">Vale a conversa</b> · 8,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Funciona, mas hoje eu colocaria a conversa primeiro na tirzepatida. Semaglutida não é fraca; ela só perdeu o posto de queridinha da conversa.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,5</span><p>Para atleta, enjoo e queda de vontade de treinar pesam mais porque cada sessão conta.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#9fe8b1">Vale a conversa · nota 8,5</span><p>Para a pessoa comum, funciona. Hoje eu só colocaria a conversa primeiro na tirzepatida.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Emagrecer com menos fome. Foi a primeira a dominar a conversa, mas na minha leitura perdeu o posto para a tirzepatida.</p>
+<p><b>O que eu observo na prática.</b> Fome some e peso desce, mas eu vejo mais enjoo, cara de murcha e menos vontade de treinar do que eu gostaria.</p>
 <p><b>O que funciona de verdade.</b> Funciona e tem estudo forte. O problema prático é tolerância e massa magra quando a pessoa come pouco demais e abandona o treino.</p>
 <p><b>Colaterais e sinais de alerta.</b> Enjoo, vômito, refluxo, constipação, fraqueza, vesícula e pâncreas no radar. Desidratação por vômito ou diarreia é sinal de procurar atendimento.</p>
 <p><b>Onde decepciona.</b> A decepção clássica é perder peso e não gostar do espelho: menos gordura, mas também menos músculo e menos energia.</p>
-<p class="leitura"><b>Minha validação.</b> Funciona, mas hoje eu colocaria a conversa primeiro na tirzepatida. Semaglutida não é fraca; ela só perdeu o posto de queridinha do underground.</p>
-</div></details><details class="ficha"><summary><span>Retatrutida</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 8,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Cutting extremo e a promessa de perder gordura mantendo performance. É a queridinha nova dos fóruns de fisiculturismo.</p>
-<p><b>O que o povo relata.</b> Peso desce rápido, mas o relato muda: fome estranha, cansaço, energia, insônia e coração acelerado aparecem junto do enjoo.</p>
+
+</div></details><details class="ficha"><summary><span>Retatrutida</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 8,5<br>Pessoa comum <b style="color:#f3d27a">Talvez</b> · 7,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha observação na prática.</b> Na prática, eu observei a queima de gordura começando pela parte abdominal, com a cintura respondendo primeiro, em comparação com os outros peptídeos de emagrecimento que eu acompanhei. Os colaterais também me pareceram menos fortes do que os da tirzepatida. Mesmo ainda não sendo um peptídeo aprovado, ela demonstrou, na minha leitura, uma redução de gordura melhor em relação à massa magra. Tanto a tirzepatida quanto a retatrutida podem reduzir massa magra, mas a retatrutida segurou bem mais.</p><p class="validacao-destaque"><b>A analogia que eu uso.</b> A tirzepatida é o freio de mão puxado com força, um martelo na fome: o peso cai rápido, mas pode levar massa magra e colateral junto. A retatrutida é tirar o pé do acelerador e mexer no motor ao mesmo tempo: o corpo gasta melhor, a cintura respondeu primeiro na minha observação e a perda veio mais controlada, segurando mais massa magra. Para quem quer perder peso de forma controlada, sem pressa e melhorando o metabolismo, a retatrutida é melhor na minha leitura. Para quem quer somente perder peso rápido e a qualquer custo, a tirzepatida fica na frente.</p><p class="validacao-destaque"><b>Minha validação.</b> Minha validação é fria: potente, mas aposta cinza. Eu não vendo isso como seguro nem como próximo passo natural de quem só quer emagrecer.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 8,5</span><p>Para quem compete e vive de macros, a minha observação de cintura respondendo e massa magra mais protegida chama atenção. Não aprovada e mercado cinza continuam sendo o freio.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>Para a pessoa comum, a perda controlada me agrada, mas produto não aprovado não vira atalho simples para ter um corpo bonito.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Cutting forte e a promessa de perder gordura mantendo performance. É o nome novo que mais chama atenção de quem compete.</p>
+<p><b>O que eu observo na prática.</b> O peso pode descer rápido, mas a sensação muda: fome estranha, cansaço, energia, insônia e coração acelerado podem aparecer junto do enjoo.</p>
 <p><b>O que funciona de verdade.</b> Potência em estudo clínico é real, mas ainda não é remédio aprovado. Fora de estudo, o que circula é mercado cinza, sem garantia do que tem no frasco.</p>
 <p><b>Colaterais e sinais de alerta.</b> Enjoo, refluxo, diarreia ou constipação, frequência cardíaca alta, sono ruim, ansiedade, perda rápida de massa magra e risco gastrointestinal. Coração acelerado persistente é sinal de alerta.</p>
 <p><b>Onde decepciona.</b> Quem compra pela promessa de secar sem custo descobre custo em sono, coração e treino. Potência sem aprovação não é sinônimo de segurança.</p>
-<p class="leitura"><b>Minha observação na prática.</b> Na prática, eu observei a queima de gordura começando pela parte abdominal, com a cintura respondendo primeiro, em comparação com os outros peptídeos de emagrecimento que eu acompanhei. Os colaterais também me pareceram menos fortes do que os da tirzepatida. Mesmo ainda não sendo um peptídeo aprovado, ela demonstrou, na minha leitura, uma redução de gordura melhor em relação à massa magra. Tanto a tirzepatida quanto a retatrutida podem reduzir massa magra, mas a retatrutida segurou bem mais.</p>
-<p class="leitura"><b>A analogia que eu uso.</b> A tirzepatida é o freio de mão puxado com força, um martelo na fome: o peso cai rápido, mas pode levar massa magra e colateral junto. A retatrutida é tirar o pé do acelerador e mexer no motor ao mesmo tempo: o corpo gasta melhor, a cintura respondeu primeiro na minha observação e a perda veio mais controlada, segurando mais massa magra. Para quem quer perder peso de forma controlada, sem pressa e melhorando o metabolismo, a retatrutida é melhor na minha leitura. Para quem quer somente perder peso rápido e a qualquer custo, a tirzepatida fica na frente.</p>
+
+
 <p><b>O limite da minha observação.</b> Isso é observação pessoal, não prova de que ela queime só a barriga nem de que preserve massa magra para todo mundo. Ela ainda não é aprovada, cada pessoa reage diferente aos medicamentos e treino de força, proteína e acompanhamento médico continuam importando.</p>
-<p class="leitura"><b>Minha validação.</b> Minha validação é fria: potente, mas aposta cinza. Eu não vendo isso como seguro nem como próximo passo natural de quem só quer emagrecer.</p>
-</div></details><details class="ficha"><summary><span>AOD-9604</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 3,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> A promessa de queimar gordura localizada sem efeito de GH. Vende pelo nome técnico e pela ideia de atalho limpo.</p>
-<p><b>O que o povo relata.</b> Relato típico é quase nada percebido. Pouca gente volta ao fórum para dizer que o espelho mudou.</p>
+
+</div></details><details class="ficha"><summary><span>AOD-9604</span><small>Atleta <b style="color:#ff9d8a">Não compraria</b> · 3,0<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 3,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Eu não colocaria meu dinheiro. Se a promessa precisa de lupa para aparecer, não é atalho, é enfeite caro.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 3,0</span><p>Atleta não ganha palco com promessa que precisa de lupa.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 3,5</span><p>Pessoa comum só perde dinheiro e tempo esperando gordura localizada sumir.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> A promessa de queimar gordura localizada sem efeito de GH. Vende pelo nome técnico e pela ideia de atalho limpo.</p>
+<p><b>O que eu observo na prática.</b> Na prática, eu vejo quase nada percebido. Pouca mudança de espelho para tanta promessa.</p>
 <p><b>O que funciona de verdade.</b> Evidência humana fraca para o que é prometido. Colateral leve não salva produto que não entrega efeito visível.</p>
-<p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e enjoo leve aparecem nos relatos. O maior risco é financeiro e de adiar o que funciona.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e enjoo leve podem aparecer. O maior risco é financeiro e de adiar o que funciona.</p>
 <p><b>Onde decepciona.</b> É um dos que mais decepciona: promessa grande, resultado pequeno, dinheiro gasto esperando gordura localizada sumir.</p>
-<p class="leitura"><b>Minha validação.</b> Eu não colocaria meu dinheiro. Se a promessa precisa de lupa para aparecer, não é atalho, é enfeite caro.</p>
+
 </div></details>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(0)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(2)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
 <section class="view" data-titulo="Recuperação">
-<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 65%"></div>
+<div class="capa-pagina"><img src="assets/capa-peptideos-mercado cinza.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 65%"></div>
 <h2>Recuperação: <em>dor, pele e inflamação</em></h2>
-<p class="sub">Dor é desespero, e desespero compra promessa. Separei relato forte de prova fraca para você não confundir alívio com tecido reconstruído.</p>
-<details class="ficha"><summary><span>BPC-157</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Tendão, ligamento, ombro, intestino e dor que não passa. É a porta de entrada de muita gente no mundo dos peptídeos.</p>
-<p><b>O que o povo relata.</b> No MESO-Rx, o relato positivo se concentra em lesão e pós-operatório: a dor que incomodava todo dia um dia para de incomodar. Também aparece intestino melhor e menos dor muscular tardia.</p>
-<p><b>O que funciona de verdade.</b> Relato forte, ciência humana fraca. Animal e laboratório não provam que funciona igual em gente, e lesão estrutural continua precisando de diagnóstico e reabilitação.</p>
+<p class="sub">Dor é desespero, e desespero compra promessa. Eu separo alívio percebido de prova em gente para você não confundir dor calada com tecido reconstruído.</p>
+<details class="ficha"><summary><span>BPC-157</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 8,0<br>Pessoa comum <b style="color:#f3d27a">Talvez</b> · 6,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Minha validação: só entra na conversa de lesão, com diagnóstico e fisioterapia. Como suplemento de rotina para quem está bem, eu não compraria.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 8,0</span><p>Em lesão, quando o calendário aperta, a conversa aparece. Sem diagnóstico e reabilitação, eu não compro a promessa.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,0</span><p>Para quem está bem e só quer rotina, não vale. Só entra na conversa de lesão de verdade.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Tendão, ligamento, ombro, intestino e dor que não passa. É a porta de entrada de muita gente no mundo dos peptídeos.</p>
+<p><b>O que eu observo na prática.</b> Na conversa de lesão e pós-operatório, o que mais chama atenção é a dor que incomodava todo dia começar a calar. Também aparece intestino melhor e menos dor muscular tardia.</p>
+<p><b>O que funciona de verdade.</b> Percepção forte, ciência humana fraca. Animal e laboratório não provam que funciona igual em gente, e lesão estrutural continua precisando de diagnóstico e reabilitação.</p>
 <p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e tontura aparecem. Segurança de longo prazo em gente não está estabelecida, e produto cinza pode vir abaixo do rótulo ou contaminado.</p>
 <p><b>Onde decepciona.</b> Quando a lesão é grave, o treino continua errado ou a causa não foi tratada, não faz milagre. Dor sumir sem força voltar é armadilha.</p>
-<p class="leitura"><b>Minha validação.</b> Minha validação: só entra na conversa de lesão, com diagnóstico e fisioterapia. Como suplemento de rotina para quem está bem, eu não compraria.</p>
-</div></details><details class="ficha"><summary><span>TB-500</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Recuperação sistêmica, menos inflamação e volta mais rápida ao treino. Anda colado no BPC-157 na conversa underground.</p>
-<p><b>O que o povo relata.</b> Dor crônica some aos poucos, não de um dia para outro. Quem relata bem fala de ombro, quadril e tecido conjuntivo respondendo melhor à reabilitação.</p>
+
+</div></details><details class="ficha"><summary><span>TB-500</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,5<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 5,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez, na conversa de lesão e com reabilitação séria. Fora disso, é dinheiro em promessa de recuperação que o treino bem feito já entrega.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,5</span><p>Na recuperação de atleta, pode entrar na conversa de lesão, mas identidade do frasco e antidoping pesam.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 5,5</span><p>Para a pessoa comum, é dinheiro demais em promessa de recuperação que treino bem feito e fisioterapia já entregam melhor.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Recuperação sistêmica, menos inflamação e volta mais rápida ao treino. Anda colado no BPC-157 na conversa mercado cinza.</p>
+<p><b>O que eu observo na prática.</b> A dor crônica, quando responde, costuma calar aos poucos, não de um dia para outro. Ombro, quadril e tecido conjuntivo precisam responder junto com a reabilitação.</p>
 <p><b>O que funciona de verdade.</b> Prova humana direta é fraca e há confusão de identidade: frasco vendido como TB-500 pode ser timosina beta-4 completa ou outra coisa.</p>
 <p><b>Colaterais e sinais de alerta.</b> Reação local e dor de cabeça aparecem. Risco maior é produto sem controle, antidoping e mascarar lesão que precisava de exame.</p>
 <p><b>Onde decepciona.</b> Esperar regeneração rápida sem carga progressiva e sem corrigir técnica decepciona. Tecido não volta forte só porque a dor calou.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez, na conversa de lesão e com reabilitação séria. Fora disso, é dinheiro em promessa de recuperação que o treino bem feito já entrega.</p>
-</div></details><details class="ficha"><summary><span>GHK-Cu</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Pele, cabelo, unha, cicatrização e o famoso glow. É o peptídeo estético que mais aparece em fórum e clínica.</p>
-<p><b>O que o povo relata.</b> Rosto mais saudável, pele com brilho e inflamação menor aparecem nos relatos. O efeito é lento e foto antes e depois manda mais que sensação.</p>
+
+</div></details><details class="ficha"><summary><span>GHK-Cu</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,0<br>Pessoa comum <b style="color:#9fe8b1">Vale a conversa</b> · 7,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Vale a conversa para estética, principalmente pele. Para performance e músculo, eu não compraria esperando milagre.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>Para atleta, faz mais sentido em pele e apresentação do que em performance.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#9fe8b1">Vale a conversa · nota 7,5</span><p>Para a pessoa comum, pele e glow são o uso com mais lógica. Para músculo, eu não compraria.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Pele, cabelo, unha, cicatrização e o famoso glow. Para mim, é o nome estético com mais lógica da lista.</p>
+<p><b>O que eu observo na prática.</b> Rosto mais saudável, pele com brilho e inflamação menor são o que eu espero ver quando funciona. O efeito é lento e foto antes e depois manda mais que sensação.</p>
 <p><b>O que funciona de verdade.</b> Uso tópico tem mais base. Injetável é território cinza, sem prova boa em gente para as promessas grandes que vendem.</p>
 <p><b>Colaterais e sinais de alerta.</b> Irritação local e reação de pele aparecem. Excesso de cobre e produto sem controle entram no radar quando o uso sai do cosmético.</p>
 <p><b>Onde decepciona.</b> Quem espera rejuvenescimento rápido se decepciona. Pele muda em semanas e meses, não em fim de semana.</p>
-<p class="leitura"><b>Minha validação.</b> Vale a conversa para estética, principalmente pele. Para performance e músculo, eu não compraria esperando milagre.</p>
-</div></details><details class="ficha"><summary><span>KPV</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Inflamação e intestino. É nome novo nos fóruns, aparecendo onde BPC-157 já não resolveu a conversa.</p>
-<p><b>O que o povo relata.</b> No Professional Muscle, há relato de inflamação melhorando em poucos dias e sensação de corpo mais leve.</p>
-<p><b>O que funciona de verdade.</b> Promissor no relato, fino na prova humana. Intestino inflamado tem causa que precisa ser investigada, não só abafada.</p>
+
+</div></details><details class="ficha"><summary><span>KPV</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,0<br>Pessoa comum <b style="color:#f3d27a">Talvez</b> · 6,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Nome para ficar de olho. Minha validação é talvez: interessante para inflamação, longe de ser certeza.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>Atleta inflamado e com intestino ruim sente no treino, mas causa precisa ser investigada.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,0</span><p>Para a pessoa comum, é nome para observar, não certeza para gastar sem investigar a causa.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Inflamação e intestino. É um nome novo, que aparece onde BPC-157 já não resolveu a conversa.</p>
+<p><b>O que eu observo na prática.</b> O que chama atenção é inflamação melhorando e sensação de corpo mais leve. Eu ainda trato isso como sinal, não como certeza.</p>
+<p><b>O que funciona de verdade.</b> Promissor na percepção, fino na prova humana. Intestino inflamado tem causa que precisa ser investigada, não só abafada.</p>
 <p><b>Colaterais e sinais de alerta.</b> Reação local e desconforto gastrointestinal aparecem. Segurança de longo prazo não está fechada.</p>
 <p><b>Onde decepciona.</b> Quem trata sintoma sem investigar alimentação, sono, remédio e doença intestinal pode só empurrar o problema.</p>
-<p class="leitura"><b>Minha validação.</b> Nome para ficar de olho. Minha validação é talvez: interessante para inflamação, longe de ser certeza.</p>
+
 </div></details>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(1)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(3)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
 <section class="view" data-titulo="GH e sono">
-<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 35%"></div>
+<div class="capa-pagina"><img src="assets/capa-peptideos-mercado cinza.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 35%"></div>
 <h2>GH e sono: <em>exame não é shape</em></h2>
 <p class="sub">Sono profundo vende. IGF-1 subindo impressiona. Mas eu quero saber o que muda no corpo, no treino e no exame que cobra depois.</p>
-<details class="ficha"><summary><span>CJC-1295</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Estimular GH sem comprar GH, com promessa de sono, recuperação e composição corporal.</p>
-<p><b>O que o povo relata.</b> Rubor no rosto, cabeça quente, sono profundo e sonho vívido são os relatos clássicos. Mudança corporal visível aparece bem menos.</p>
-<p><b>O que funciona de verdade.</b> Ele mexe no eixo do GH, mas exame subindo não é shape mudando. Nos fóruns, fica bem abaixo de retatrutida e da dupla de recuperação em relato positivo.</p>
+<details class="ficha"><summary><span>CJC-1295</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,0<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 5,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para sono e recuperação subjetiva, com exame acompanhado. Para hipertrofia, eu não colocaria como prioridade.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>Atleta pode valorizar sono e recuperação subjetiva, mas exame subindo não é shape mudando.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 5,5</span><p>Para a pessoa comum, sono, proteína e treino entregam mais por real gasto.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Estimular GH sem comprar GH, com promessa de sono, recuperação e composição corporal.</p>
+<p><b>O que eu observo na prática.</b> Rubor no rosto, cabeça quente, sono profundo e sonho vívido são os sinais clássicos. Mudança corporal visível aparece bem menos.</p>
+<p><b>O que funciona de verdade.</b> Ele mexe no eixo do GH, mas exame subindo não é shape mudando. Na minha leitura, fica bem abaixo dos nomes que mudam o espelho ou a dor de forma óbvia.</p>
 <p><b>Colaterais e sinais de alerta.</b> Rubor, dor de cabeça, retenção, formigamento, glicose subindo e reação alérgica entram no radar da classe.</p>
 <p><b>Onde decepciona.</b> Muita gente conclui que, pelo preço e esforço, GH de verdade entrega mais previsível. Sono vende; músculo nem tanto.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para sono e recuperação subjetiva, com exame acompanhado. Para hipertrofia, eu não colocaria como prioridade.</p>
-</div></details><details class="ficha"><summary><span>Ipamorelina</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> GH com fama de limpa: menos fome, cortisol e prolactina que os secretagogos antigos.</p>
-<p><b>O que o povo relata.</b> Sono melhor e recuperação subjetiva são o relato típico. Fome aparece menos que nos GHRP antigos.</p>
+
+</div></details><details class="ficha"><summary><span>Ipamorelina</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,0<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 5,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para quem já está no jogo e acompanha exame. Para aluno comum, treino, sono e proteína entregam mais por real gasto.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>No jogo do atleta, sono e recuperação podem entrar na conversa com exame acompanhado.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 5,5</span><p>Para aluno comum, eu não colocaria dinheiro aqui antes do básico bem feito.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> GH com fama de limpa: menos fome, cortisol e prolactina que os secretagogos antigos.</p>
+<p><b>O que eu observo na prática.</b> Sono melhor e recuperação subjetiva são o que mais aparece. Fome aparece menos que nos GHRP antigos.</p>
 <p><b>O que funciona de verdade.</b> Mecanismo faz sentido, prova de resultado corporal em gente é limitada. IGF-1 pode subir sem o físico mudar na mesma proporção.</p>
 <p><b>Colaterais e sinais de alerta.</b> Dor de cabeça, rubor, retenção e fome leve aparecem. Segurança longa para uso estético não está estabelecida.</p>
 <p><b>Onde decepciona.</b> Quem espera efeito de GH cheio se decepciona. É empurrão no eixo, não reposição direta.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para quem já está no jogo e acompanha exame. Para aluno comum, treino, sono e proteína entregam mais por real gasto.</p>
-</div></details><details class="ficha"><summary><span>Tesamorelina</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Gordura visceral e IGF-1, com fama de ser a opção mais séria do eixo GH.</p>
-<p><b>O que o povo relata.</b> Relatos de fórum mostram resposta de IGF-1 maior que CJC com ipamorelina em alguns usuários, junto de cintura respondendo.</p>
+
+</div></details><details class="ficha"><summary><span>Tesamorelina</span><small>Atleta <b style="color:#9fe8b1">Vale a conversa</b> · 7,5<br>Pessoa comum <b style="color:#f3d27a">Talvez</b> · 6,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> É mais séria que CJC, mas cobra em exame e colateral. Vale conversa médica, não compra por impulso.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#9fe8b1">Vale a conversa · nota 7,5</span><p>Para atleta, cintura e IGF-1 chamam atenção, mas glicose, retenção e antidoping entram na conta.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,5</span><p>Para a pessoa comum, só conversa médica e exame. Não é compra por impulso para secar a barriga.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Gordura visceral e IGF-1, com fama de ser a opção mais séria do eixo GH.</p>
+<p><b>O que eu observo na prática.</b> Na minha leitura, a resposta de IGF-1 e de cintura é mais séria que a de CJC e ipamorelina, mas o exame cobra junto.</p>
 <p><b>O que funciona de verdade.</b> É aprovada para uso médico específico, não estética geral. Seriedade no papel não apaga colateral nem transforma em produto livre.</p>
 <p><b>Colaterais e sinais de alerta.</b> Retenção, dor articular, formigamento, glicose e resistência à insulina entram no radar, além de reação alérgica da classe.</p>
 <p><b>Onde decepciona.</b> Quem ignora exame descobre o custo em glicose e retenção. Cintura menor com exame pior não é vitória completa.</p>
-<p class="leitura"><b>Minha validação.</b> É mais séria que CJC, mas cobra em exame e colateral. Vale conversa médica, não compra por impulso.</p>
-</div></details><details class="ficha"><summary><span>Sermorelina</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Sono e anti-aging suave. É a velha guarda das clínicas e dos fóruns antigos.</p>
-<p><b>O que o povo relata.</b> Dorme melhor e acorda menos quebrado. Efeito corporal pequeno perto do marketing.</p>
+
+</div></details><details class="ficha"><summary><span>Sermorelina</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 6,0<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 5,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para sono. Para shape, eu não colocaria na frente de treino, proteína e sono de verdade.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,0</span><p>Atleta pode sentir sono, mas entrega pouco para quem busca detalhe de palco.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 5,0</span><p>Para a pessoa comum, rotina de sono entrega mais que frasco suave e caro.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Sono e anti-aging suave. É a velha guarda das clínicas.</p>
+<p><b>O que eu observo na prática.</b> Dorme melhor e acorda menos quebrado. Efeito corporal pequeno perto do marketing.</p>
 <p><b>O que funciona de verdade.</b> Histórico maior, potência menor. Para físico, a entrega costuma ser modesta.</p>
 <p><b>Colaterais e sinais de alerta.</b> Rubor, reação local, dor de cabeça e retenção leve aparecem. Glicose entra no acompanhamento quando o eixo GH é mexido.</p>
 <p><b>Onde decepciona.</b> Quem compra esperando rejuvenescimento visível se decepciona. O espelho muda pouco.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para sono. Para shape, eu não colocaria na frente de treino, proteína e sono de verdade.</p>
-</div></details><details class="ficha"><summary><span>GHRP-2 e GHRP-6</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 5,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Fome e GH. O GHRP-6 ficou famoso por abrir apetite; o GHRP-2, por ser mais forte e mais sujo.</p>
-<p><b>O que o povo relata.</b> Fome de verdade aparece, principalmente no GHRP-6. Junto vêm retenção e sensação de eixo mexido sem controle fino.</p>
-<p><b>O que funciona de verdade.</b> Ferramenta velha. Hoje perderam espaço para opções com relato mais limpo e para GH quando a conversa é séria.</p>
+
+</div></details><details class="ficha"><summary><span>GHRP-2 e GHRP-6</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 5,5<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 4,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>GHRP-6 e a fome, na minha leitura.</b> O GHRP-6 atua muito aumentando a fome. Na prática, esse é o efeito que mais chama atenção nele: a vontade de comer sobe forte. Isso pode ajudar quem luta para comer e bater as calorias do dia, mas atrapalha quem está em déficit ou já perde o controle com comida. Não é recomendação individual; é o ponto que separa conversa de apetite de sabotagem no cutting.</p><p class="validacao-destaque"><b>Minha validação.</b> Eu não compraria hoje para uso comum. O GHRP-6 só entra numa conversa muito específica de apetite, com acompanhamento. Para quem quer secar, a fome que ele abre trabalha contra. No geral, para mim é passado.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 5,5</span><p>Em off-season, a fome do GHRP-6 pode entrar numa conversa muito específica de quem não consegue comer. Em cutting, trabalha contra.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 4,5</span><p>Para a pessoa comum, abrir fome costuma virar gordura, retenção e perda de controle.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Fome e GH. O GHRP-6 ficou famoso por abrir apetite; o GHRP-2, por ser mais forte e mais sujo.</p>
+<p><b>O que eu observo na prática.</b> Fome de verdade aparece, principalmente no GHRP-6. Junto vêm retenção e sensação de eixo mexido sem controle fino.</p>
+<p><b>O que funciona de verdade.</b> Ferramenta velha. Hoje perderam espaço para opções mais limpas e para GH quando a conversa é séria.</p>
 <p><b>Colaterais e sinais de alerta.</b> Fome descontrolada, retenção, cortisol e prolactina entram no radar. Para quem luta contra compulsão, abrir apetite é andar para trás.</p>
 <p><b>Onde decepciona.</b> Quem quer secar e cai nessa conversa se sabota. Quem quer ganhar peso pode só ganhar gordura e retenção.</p>
-<p class="leitura"><b>GHRP-6 e a fome, na minha leitura.</b> O GHRP-6 atua muito aumentando a fome. Na prática, esse é o efeito que mais chama atenção nele: a vontade de comer sobe forte. Isso pode ajudar quem luta para comer e bater as calorias do dia, mas atrapalha quem está em déficit ou já perde o controle com comida. Não é recomendação individual; é o ponto que separa conversa de apetite de sabotagem no cutting.</p>
-<p class="leitura"><b>Minha validação.</b> Eu não compraria hoje para uso comum. O GHRP-6 só entra numa conversa muito específica de apetite, com acompanhamento. Para quem quer secar, a fome que ele abre trabalha contra. No geral, é passado do underground.</p>
+
+
 </div></details>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(2)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(4)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
 <section class="view" data-titulo="Energia">
-<div class="capa-pagina"><img src="assets/capa-peptideos-underground.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 80%"></div>
+<div class="capa-pagina"><img src="assets/capa-peptideos-mercado cinza.jpg" alt="Frascos nomeados de peptídeos em academia escura" style="object-position:center 80%"></div>
 <h2>Energia, libido e cabeça: <em>sensação também vende</em></h2>
-<p class="sub">Aqui mora o hype novo: mitocôndria, longevidade, desejo, bronzeado, foco e calma. Sensação forte não é prova forte.</p>
-<details class="ficha"><summary><span>MOTS-c</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 7,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Energia, metabolismo, cardio e performance. É o hype mitocondrial do momento.</p>
-<p><b>O que o povo relata.</b> Treino com mais gás, cardio mais fácil e sensação de motor ligado são os relatos que vendem. Melhora clara de exame aparece bem menos.</p>
+<p class="sub">Na minha leitura, aqui mora muito hype: mitocôndria, longevidade, desejo, bronzeado, foco e calma. Sensação forte não é prova forte.</p>
+<details class="ficha"><summary><span>MOTS-c</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,5<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 5,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para quem entende que é aposta. Minha validação: sensação vende, ciência ainda não acompanha.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,5</span><p>Atleta sente sensação de motor ligado e pode valorizar isso, mas prova e frasco continuam fracos.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 5,5</span><p>Para a pessoa comum, sensação cara não substitui sono, comida e treino.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Energia, metabolismo, cardio e performance. É o hype mitocondrial do momento.</p>
+<p><b>O que eu observo na prática.</b> Treino com mais gás, cardio mais fácil e sensação de motor ligado são o que vende. Melhora clara de exame aparece bem menos.</p>
 <p><b>O que funciona de verdade.</b> Sensação forte, prova humana fraca. Energia percebida não prova melhora metabólica nem segurança longa.</p>
-<p><b>Colaterais e sinais de alerta.</b> Reação forte no local, vermelhidão, coceira, nódulo, cansaço passageiro e queda de glicose aparecem nos relatos.</p>
+<p><b>Colaterais e sinais de alerta.</b> Reação forte no local, vermelhidão, coceira, nódulo, cansaço passageiro e queda de glicose podem aparecer.</p>
 <p><b>Onde decepciona.</b> Quem espera exame e composição corporal mudando só pela sensação pode gastar caro em placebo com colateral local.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para quem entende que é aposta. Minha validação: sensação vende, ciência ainda não acompanha.</p>
-</div></details><details class="ficha"><summary><span>SS-31</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Mitocôndria, energia, coração, recuperação e longevidade. Conversa de biohacker, não de aluno comum.</p>
-<p><b>O que o povo relata.</b> Relato típico é discreto: sente-se melhor, sem número para provar. Menos dramático que MOTS-c.</p>
+
+</div></details><details class="ficha"><summary><span>SS-31</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 6,5<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 5,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para biohacker consciente. Para quem treina e quer resultado, eu colocaria dinheiro antes em sono, comida e treino.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,5</span><p>Atleta e biohacker podem olhar pela mitocôndria, mas eu não vejo entrega mensurável para palco.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 5,0</span><p>Para a pessoa comum, é crença cara. Eu colocaria dinheiro antes no básico.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Mitocôndria, energia, coração, recuperação e longevidade. Conversa de biohacker, não de aluno comum.</p>
+<p><b>O que eu observo na prática.</b> A sensação costuma ser discreta: sente-se melhor, sem número para provar. Menos dramático que MOTS-c.</p>
 <p><b>O que funciona de verdade.</b> Interesse científico existe em contexto médico específico; para estética e performance, a prova é fina.</p>
 <p><b>Colaterais e sinais de alerta.</b> Reação local, dor de cabeça e tontura aparecem. Segurança para uso estético prolongado não está fechada.</p>
 <p><b>Onde decepciona.</b> Quem espera performance mensurável se decepciona. É produto de crença e sensação, não de cronômetro.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para biohacker consciente. Para quem treina e quer resultado, eu colocaria dinheiro antes em sono, comida e treino.</p>
-</div></details><details class="ficha"><summary><span>Epitalon</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 4,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Sono, melatonina e longevidade. Vende a ideia de relógio biológico mais jovem.</p>
-<p><b>O que o povo relata.</b> Sono mais profundo e sonho vívido são os relatos. Ninguém prova rejuvenescimento no espelho.</p>
+
+</div></details><details class="ficha"><summary><span>Epitalon</span><small>Atleta <b style="color:#ff9d8a">Não compraria</b> · 4,5<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 4,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Eu não compraria esperando físico nem juventude. Sono se constrói com rotina antes de frasco caro.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 4,5</span><p>Atleta não sobe no palco com promessa de juventude sem prova.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 4,5</span><p>Pessoa comum também não. Sono se constrói com rotina.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Sono, melatonina e longevidade. Vende a ideia de relógio biológico mais jovem.</p>
+<p><b>O que eu observo na prática.</b> Sono mais profundo e sonho vívido são o que aparece. Ninguém prova rejuvenescimento no espelho.</p>
 <p><b>O que funciona de verdade.</b> Prova humana de longevidade não existe. Dormir melhor pode vir de rotina, expectativa e dezenas de variáveis juntas.</p>
 <p><b>Colaterais e sinais de alerta.</b> Sonolência, cansaço, sonho vívido e reação local aparecem. Longo prazo em gente não está estabelecido.</p>
 <p><b>Onde decepciona.</b> Quem compra esperando voltar no tempo se decepciona. Produto de crença não vira resultado porque o nome é bonito.</p>
-<p class="leitura"><b>Minha validação.</b> Eu não compraria esperando físico nem juventude. Sono se constrói com rotina antes de frasco caro.</p>
-</div></details><details class="ficha"><summary><span>PT-141</span><small><b style="color:#9fe8b1">Vale a conversa</b> · nota MAGO 7,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Libido e desejo, não só fluxo sanguíneo. É o peptídeo sexual que o underground respeita porque o efeito aparece.</p>
-<p><b>O que o povo relata.</b> Vontade aumenta, ereção espontânea aparece e enjoo vem junto em muita gente. Não é efeito discreto quando bate.</p>
+
+</div></details><details class="ficha"><summary><span>PT-141</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,0<br>Pessoa comum <b style="color:#9fe8b1">Vale a conversa</b> · 7,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Vale conversa médica pontual. Minha validação: efeito real, respeito obrigatório.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>Não é ferramenta de performance. Efeito real, mas enjoo e pressão podem atrapalhar a rotina.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#9fe8b1">Vale a conversa · nota 7,5</span><p>Para a pessoa comum, só conversa médica pontual, com respeito pelo colateral.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Libido e desejo, não só fluxo sanguíneo. É o peptídeo sexual que o mercado cinza respeita porque o efeito aparece.</p>
+<p><b>O que eu observo na prática.</b> Vontade aumenta, ereção espontânea aparece e enjoo vem junto em muita gente. Não é efeito discreto quando bate.</p>
 <p><b>O que funciona de verdade.</b> Tem uso médico específico e efeito real. Isso não transforma em brinquedo nem em solução para causa hormonal, vascular ou psicológica não investigada.</p>
 <p><b>Colaterais e sinais de alerta.</b> Enjoo, rubor, pressão subindo, dor de cabeça e ereção prolongada são sinais de alerta. Ereção que não baixa é emergência.</p>
 <p><b>Onde decepciona.</b> Quem espera controle fino se decepciona: desejo e enjoo podem vir na hora errada e fortes demais.</p>
-<p class="leitura"><b>Minha validação.</b> Vale conversa médica pontual. Minha validação: efeito real, respeito obrigatório.</p>
-</div></details><details class="ficha"><summary><span>Melanotan II</span><small><b style="color:#ff9d8a">Não compraria</b> · nota MAGO 4,0</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Bronzeado rápido, libido e até menos fome. Circula em prep, praia e estética.</p>
-<p><b>O que o povo relata.</b> Cor sobe, pinta escurece, enjoo aparece no começo e libido fica forte. Funciona para cor, e é aí que mora o perigo.</p>
+
+</div></details><details class="ficha"><summary><span>Melanotan II</span><small>Atleta <b style="color:#ff9d8a">Não compraria</b> · 4,0<br>Pessoa comum <b style="color:#ff9d8a">Não compraria</b> · 3,5</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Eu não compraria. É um dos mais sujos da lista: entrega cor e entrega risco junto.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 4,0</span><p>Mesmo em prep, cor não compensa bagunçar pinta e vigilância da pele.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#ff9d8a">Não compraria · nota 3,5</span><p>Para a pessoa comum, bronzeado com risco de pele é conta ruim.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Bronzeado rápido, libido e até menos fome. Circula em prep, praia e estética.</p>
+<p><b>O que eu observo na prática.</b> Cor sobe, pinta escurece, enjoo aparece no começo e libido fica forte. Funciona para cor, e é aí que mora o perigo.</p>
 <p><b>O que funciona de verdade.</b> Bronzeado é real; segurança não. Pinta mudando e mancha nova dificultam leitura da pele, com caso relatado de melanoma em usuário.</p>
 <p><b>Colaterais e sinais de alerta.</b> Enjoo, rubor, cansaço, pinta escurecendo, mancha nova, pressão e ereção prolongada entram no radar. Pinta mudando pede dermatologista.</p>
 <p><b>Onde decepciona.</b> Quem compra pela cor descobre que pinta também responde. Estética que bagunça vigilância de câncer de pele cobra caro.</p>
-<p class="leitura"><b>Minha validação.</b> Eu não compraria. É um dos mais sujos da lista: entrega cor e entrega risco junto.</p>
-</div></details><details class="ficha"><summary><span>Semax</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Foco, clareza e começar tarefa. É o nootrópico que o underground usa para cabeça, não para músculo.</p>
-<p><b>O que o povo relata.</b> Foco é o benefício mais citado nos relatos analisados, seguido de alerta e motivação. Efeito costuma ser sutil.</p>
+
+</div></details><details class="ficha"><summary><span>Semax</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 7,0<br>Pessoa comum <b style="color:#f3d27a">Talvez</b> · 6,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para foco, com expectativa baixa. Não trata transtorno e não substitui sono.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 7,0</span><p>Em prep, foco pode parecer vantagem, mas ansiedade e insônia cobram no treino e no sono.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,0</span><p>Para a pessoa comum, expectativa baixa. Não substitui sono nem trata transtorno.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Foco, clareza e começar tarefa. É o nootrópico que o mercado cinza usa para cabeça, não para músculo.</p>
+<p><b>O que eu observo na prática.</b> Foco é o benefício que mais chama atenção, seguido de alerta e motivação. O efeito costuma ser sutil.</p>
 <p><b>O que funciona de verdade.</b> Estudo em gente saudável para cognição é fino. Muita variável junta: cafeína, sono, remédio e expectativa.</p>
 <p><b>Colaterais e sinais de alerta.</b> Ansiedade, irritabilidade, insônia, dor de cabeça e irritação nasal aparecem. Quem já é ansioso pode piorar.</p>
 <p><b>Onde decepciona.</b> Muita gente sente nada. Quem espera efeito de estimulante forte se decepciona ou fica acelerado demais.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para foco, com expectativa baixa. Não trata transtorno e não substitui sono.</p>
-</div></details><details class="ficha"><summary><span>Selank</span><small><b style="color:#f3d27a">Talvez</b> · nota MAGO 6,5</small></summary><div class="ficha-corpo">
-<p><b>Por que o underground procura.</b> Ansiedade e calma social sem sedação. É o par calmo do Semax na conversa underground.</p>
-<p><b>O que o povo relata.</b> Menos ansiedade é o benefício mais citado nos relatos. A sensação descrita é tirar a borda da tensão sem apagar a pessoa.</p>
+
+</div></details><details class="ficha"><summary><span>Selank</span><small>Atleta <b style="color:#f3d27a">Talvez</b> · 6,5<br>Pessoa comum <b style="color:#f3d27a">Talvez</b> · 6,0</small></summary><div class="ficha-corpo"><p class="validacao-destaque"><b>Minha validação.</b> Talvez para calma, com pé no chão. Ansiedade de verdade pede avaliação, não só frasco da moda.</p><div class="dois-jogos"><div class="jogo"><b>Atleta competindo</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,5</span><p>Atleta ansioso pode buscar calma, mas efeito é sutil e pode virar o contrário.</p></div><div class="jogo"><b>Pessoa comum</b><span class="nota-jogo" style="color:#f3d27a">Talvez · nota 6,0</span><p>Para a pessoa comum, calma percebida não é tratamento de ansiedade.</p></div></div>
+<p><b>Por que esse nome chega até mim.</b> Ansiedade e calma social sem sedação. É o par calmo do Semax na conversa mercado cinza.</p>
+<p><b>O que eu observo na prática.</b> Menos ansiedade é o benefício que mais chama atenção. A sensação é tirar a borda da tensão sem apagar a pessoa.</p>
 <p><b>O que funciona de verdade.</b> Prova humana para uso geral é limitada. Calma percebida não prova tratamento de transtorno de ansiedade.</p>
 <p><b>Colaterais e sinais de alerta.</b> Ansiedade ou irritabilidade paradoxal, cansaço, sonolência, insônia e irritação nasal aparecem.</p>
 <p><b>Onde decepciona.</b> Para alguns, aumenta ansiedade em vez de baixar. Quem espera ansiolítico garantido se decepciona.</p>
-<p class="leitura"><b>Minha validação.</b> Talvez para calma, com pé no chão. Ansiedade de verdade pede avaliação, não só frasco da moda.</p>
+
 </div></details>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(3)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(5)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
 <section class="view" data-titulo="Ranking">
-<h2>Ranking <em>MAGO</em> por objetivo</h2>
-<p class="sub">Minha curadoria para você não gastar no escuro. Ranking não é recomendação individual de uso.</p>
+<h2>Ranking <em>MAGO</em>: dois jogos</h2>
+<p class="sub">Minha opinião como base. Atleta competindo e pessoa comum não devem olhar para a mesma lista do mesmo jeito. Ranking não é recomendação individual de uso.</p>
 <div class="rank">
+<div class="card"><h3>Ranking do atleta competindo</h3><p><b>1. Tirzepatida e retatrutida</b> — tirzepatida para fome e peso rápido; retatrutida, na minha observação, para perda controlada, cintura e massa magra mais protegida, lembrando que ainda não é aprovada.<br><b>2. BPC-157 e TB-500</b> — só na conversa de lesão, com diagnóstico, reabilitação e antidoping na conta.<br><b>3. Tesamorelina</b> — cintura e IGF-1, cobrando em exame.<br><b>4. MOTS-c, CJC-1295 e ipamorelina</b> — sensação, sono e recuperação subjetiva, sem confundir com shape.<br><b>Conversa específica:</b> GHRP-6 quando o problema é não conseguir comer; em cutting, a fome dele trabalha contra.</p></div>
+<div class="card"><h3>Ranking da pessoa comum</h3><p><b>1. Tirzepatida</b> — efeito mais óbvio, com acompanhamento, proteína e força.<br><b>2. Semaglutida</b> — funciona, mas hoje fica atrás na minha leitura.<br><b>3. GHK-Cu</b> — pele e glow com mais lógica.<br><b>4. PT-141</b> — só pontual e médico.<br><b>Talvez com critério:</b> retatrutida pela minha observação de perda controlada, mas ainda não aprovada; BPC-157 e KPV só com causa e lesão investigadas.<br><b>Não vale para corpo bonito:</b> GH secretagogo por rotina, MOTS-c e SS-31 por sensação, epitalon por juventude e melanotan II por bronzeado.</p></div>
+<div class="card"><h3>Onde eu não colocaria meu dinheiro</h3><p>AOD-9604 pelo hype, melanotan II pela cor, epitalon por juventude, GHRP antigo por rotina, SS-31 por crença e qualquer frasco cinza sem identidade confiável. Rótulo bonito não é conteúdo garantido.</p></div>
 <div class="card"><h3>Emagrecimento</h3><p><b>1. Tirzepatida</b> — efeito real mais óbvio.<br><b>2. Semaglutida</b> — funciona, perdeu o posto.<br><b>3. Retatrutida</b> — potente, aposta cinza.<br><b>Fora:</b> AOD-9604, promessa sem espelho.</p><p><b>Minha observação na prática:</b> a tirzepatida é o martelo na fome, para quem quer peso rápido e a qualquer custo. A retatrutida, ainda não aprovada, foi a que eu observei responder primeiro na cintura, com perda mais controlada e segurando mais massa magra. Para emagrecer sem pressa e melhorando o metabolismo, ela fica na frente na minha leitura. Os dois podem reduzir massa magra e cada pessoa reage diferente.</p></div>
-<div class="card"><h3>Recuperação e estética</h3><p><b>1. GHK-Cu</b> — pele e glow com mais lógica.<br><b>2. BPC-157</b> — relato forte em lesão, prova fraca.<br><b>3. TB-500 e KPV</b> — talvez, com reabilitação e causa investigada.</p></div>
+<div class="card"><h3>Recuperação e estética</h3><p><b>1. GHK-Cu</b> — pele e glow com mais lógica.<br><b>2. BPC-157</b> — percepção forte em lesão, prova fraca.<br><b>3. TB-500 e KPV</b> — talvez, com reabilitação e causa investigada.</p></div>
 <div class="card"><h3>GH, sono e cintura</h3><p><b>1. Tesamorelina</b> — mais séria, cobra em exame.<br><b>2. CJC-1295 e ipamorelina</b> — sono vende, músculo nem tanto.<br><b>3. Sermorelina</b> — suave demais para shape.<br><b>Fora:</b> GHRP-2 e GHRP-6 no uso comum. O GHRP-6 aumenta muito a fome: conversa específica para quem luta para comer, problema para quem está em déficit.</p></div>
 <div class="card"><h3>Energia, libido e cabeça</h3><p><b>1. PT-141</b> — efeito real, respeito obrigatório.<br><b>2. MOTS-c</b> — sensação de energia, prova fina.<br><b>3. Semax e Selank</b> — foco e calma sutis.<br><b>Fora:</b> melanotan II e epitalon esperando milagre.</p></div>
-<div class="card"><h3>Onde eu colocaria a conversa</h3><p>Tirzepatida para emagrecimento com acompanhamento, GHK-Cu para pele, tesamorelina só com exame e médico, PT-141 só pontual e médico. O resto é talvez consciente ou dinheiro fora.</p></div>
 <div class="card"><h3>Onde eu não colocaria meu dinheiro</h3><p>AOD-9604 pelo hype, melanotan II pela cor, epitalon por juventude, GHRP antigo por rotina e qualquer frasco cinza sem identidade confiável. Rótulo bonito não é conteúdo garantido.</p></div>
 </div>
-<div class="alerta"><b>Qualidade do frasco muda tudo.</b><br>Teste laboratorial postado em fórum gringo já mostrou BPC-157 e mistura de GH abaixo do rótulo, e TB-500 identificado como outra molécula. Metade do “não senti nada” pode ser produto ruim. A outra metade pode ser promessa ruim.</div>
+<div class="alerta"><b>Qualidade do frasco muda tudo.</b><br>Teste laboratorial de produto cinza já mostrou BPC-157 e mistura de GH abaixo do rótulo, e TB-500 identificado como outra molécula. Metade do “não senti nada” pode ser produto ruim. A outra metade pode ser promessa ruim.</div>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(4)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(6)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
 <section class="view" data-titulo="Exames">
 <h2>Exames e <em>perguntas</em> para o médico</h2>
-<p class="sub">Leve nome, objetivo, remédios que usa, histórico e exame recente. Médico bom não decide por relato de fórum.</p>
+<p class="sub">Leve nome, objetivo, remédios que usa, histórico e exame recente. Médico bom decide pelo seu caso, não pela moda.</p>
 <div class="card"><h3>O que acompanhar conforme o objetivo</h3><p>Pressão arterial, frequência cardíaca, glicose e hemoglobina glicada, insulina quando fizer sentido, lipídios, função do fígado e dos rins, hemograma, IGF-1 quando o eixo GH entra na conversa, tireoide quando houver sintoma e avaliação de pele quando pinta ou mancha muda.</p></div>
 <div class="card"><h3>Perguntas certas</h3><p>Isso tem aprovação para o meu caso ou é uso fora da indicação? Que exame mostra benefício e que exame mostra dano? Que sinal manda parar e procurar atendimento? Interage com meu remédio, minha pressão, minha glicose ou meu histórico? Se eu compito, cai em antidoping?</p></div>
-<div class="alerta"><b>Sinal de emergência não espera fórum responder.</b><br>Dor abdominal forte, vômito persistente, desidratação, coração acelerado que não baixa, falta de ar, inchaço de rosto ou garganta, ereção que não baixa, pinta mudando rápido ou reação alérgica pedem atendimento imediato.</div>
+<div class="alerta"><b>Sinal de emergência não espera.</b><br>Dor abdominal forte, vômito persistente, desidratação, coração acelerado que não baixa, falta de ar, inchaço de rosto ou garganta, ereção que não baixa, pinta mudando rápido ou reação alérgica pedem atendimento imediato.</div>
 <div class="nav"><button class="btn btn-linha" onclick="irPara(5)"><img src="assets/icon-anterior.svg" alt="">Anterior</button><button class="btn btn-linha" onclick="irPara(7)">Próximo<img src="assets/icon-proximo.svg" alt=""></button></div>
 </section>
 
