@@ -110,6 +110,14 @@ p{line-height:1.55!important}
 .ex .ex-acoes{display:block!important;margin-top:0!important}
 .ex .ex-acoes .peso{display:flex;margin-top:10px}
 @media(max-width:420px){.ex{padding:12px!important}.ex h4,.ex b{font-size:19px!important}}
+
+/* esfumacado-capas-20261225: padrao unico vitrine/guias */
+.capa{position:relative!important;background:#030303!important}
+.capa>img:first-child{-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important}
+.capa-txt{position:relative!important;margin-top:-118px!important;padding-top:118px!important;background:linear-gradient(180deg,transparent 0,rgba(3,3,3,.55) 34%,rgba(3,3,3,.92) 58%,#030303 76%)!important}
+.capa-pagina{position:relative!important;background:#030303!important}
+.capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
 </style></head><body><main>
 <div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Rotina para Lipedema · v14</small></div><b>MAGO</b></div>
 <section class="pagina" data-titulo="Início" data-passo="1" data-grupo="Começar"><div class="capa"><img style="object-position:center 8%" src="assets/capa-inicio-neuro-sem-m.jpg" alt="Mulher de roupa preta treinando em academia escura com luz dourada, pernas em destaque"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO"><span class="selo">Rotina prática MAGO</span><h1>Rotina para <em>Lipedema</em></h1><p class="sub">Força com postura e panturrilha cuidando da circulação todos os dias, no seu ritmo.</p><div class="selos"><span>Treino guiado</span><span>Panturrilha diária</span><span>Refeição montada</span><span>Registro simples</span></div></div></div><p class="aviso-curto">Não é tratamento médico e não promete curar o lipedema. Com piora da dor ou do inchaço, procure atendimento.</p>

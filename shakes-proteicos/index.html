@@ -54,6 +54,14 @@ input,select{width:100%;padding:15px;border-radius:16px;border:1px solid #7a5f1c
 .resultado{background:#1d180b;border:1px solid #c79a2e;border-radius:20px;padding:18px;margin:16px 0;text-align:center;font-size:17px;line-height:1.6}
 textarea{width:100%;min-height:170px;border-radius:16px;background:#0f0f0f;color:#fff;border:1px solid #7a5f1c;padding:14px;display:none}
 .confirma{text-align:center;color:#f0d98c;font-weight:bold;min-height:24px}
+
+/* esfumacado-capas-20261225: padrao unico vitrine/guias */
+.capa{position:relative!important;background:#030303!important}
+.capa>img:first-child{-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important}
+.capa-txt{position:relative!important;margin-top:-118px!important;padding-top:118px!important;background:linear-gradient(180deg,transparent 0,rgba(3,3,3,.55) 34%,rgba(3,3,3,.92) 58%,#030303 76%)!important}
+.capa-pagina{position:relative!important;background:#030303!important}
+.capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
 </style></head><body><main>
 <header class="topo"><b>MAGO</b><div class="tit"><div>Shakes Proteicos e Hipercalóricos</div><small>500 a 1.500 kcal no copo</small></div><b>★</b></header>
 

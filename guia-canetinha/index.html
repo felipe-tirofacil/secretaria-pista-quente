@@ -184,6 +184,14 @@ p,li{line-height:1.5!important}li{margin:4px 0}ul{margin:6px 0}
 .rotina-treino .peso-treino span{white-space:nowrap}
 .rotina-treino .peso-treino input{flex:1;min-width:0;background:#0d0d0d;color:#f7f1e3;border:1px solid #7a5f1c;border-radius:14px;padding:12px 14px;font:inherit;font-size:16px}
 .rotina-treino .peso-treino input:focus{outline:2px solid #c79a2e;outline-offset:1px}
+
+/* esfumacado-capas-20261225: padrao unico vitrine/guias */
+.capa{position:relative!important;background:#030303!important}
+.capa>img:first-child{-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important}
+.capa-txt{position:relative!important;margin-top:-118px!important;padding-top:118px!important;background:linear-gradient(180deg,transparent 0,rgba(3,3,3,.55) 34%,rgba(3,3,3,.92) 58%,#030303 76%)!important}
+.capa-pagina{position:relative!important;background:#030303!important}
+.capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
 </style>
 <script>window.__icoMago=function(n){return '<svg class="mago-ico" aria-hidden="true"><use href="#mago-'+n+'"/></svg>'};function icoMago(n){try{return icoMago(n)}catch(e){return ''}}</script>
 <script>

@@ -201,6 +201,14 @@ p,li{line-height:1.5!important}li{margin:4px 0}ul{margin:6px 0}
 .bloco.dia[data-semana-dia].ativo{display:block}
 .rotina-treino{display:none}
 .rotina-treino.ativo{display:block}
+
+/* esfumacado-capas-20261225: padrao unico vitrine/guias */
+.capa{position:relative!important;background:#030303!important}
+.capa>img:first-child{-webkit-mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 62%,rgba(0,0,0,.72) 84%,transparent 100%)!important}
+.capa-txt{position:relative!important;margin-top:-118px!important;padding-top:118px!important;background:linear-gradient(180deg,transparent 0,rgba(3,3,3,.55) 34%,rgba(3,3,3,.92) 58%,#030303 76%)!important}
+.capa-pagina{position:relative!important;background:#030303!important}
+.capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
+.capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
 </style></head><body><main><div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara('inicio')">Início</button><div class="tit"><div id="titTopo">Início</div><small id="posTopo">Página 1 de 8</small></div><b>MAGO</b><small class="versao">v3</small></div><section class="pagina ativa" data-pagina="inicio" data-titulo="Início">
 <div class="capa"><img src="assets/capa-desafio-neuro-sem-m.jpg" loading="lazy" alt="Mulher medindo a cintura para acompanhar a evolução"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" loading="lazy" alt="MAGO"><span class="selo">Desafio MAGO</span><h1>Desafio 21 Dias de <em>Emagrecimento</em></h1><p class="sub">21 dias de treino, comida organizada e acompanhamento simples, sem promessa milagrosa.</p>
 <div class="selos"><span>21 dias guiados</span><span>Academia ou casa</span><span>Progresso salvo</span></div></div></div>
