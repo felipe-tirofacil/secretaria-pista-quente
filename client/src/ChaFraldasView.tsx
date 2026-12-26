@@ -4,8 +4,10 @@
 // Lançamentos ficam na conta do assinante, não só neste aparelho.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { ChevronDown, Pencil, Trash2, Trophy } from "lucide-react";
+import { ChevronDown, FileDown, Pencil, Trash2, Trophy } from "lucide-react";
 import { api } from "./api";
+import { baixarArquivo } from "./icpSign";
+import { gerarPdfRankingChaFraldas, nomeArquivoRankingChaFraldas } from "./rankingChaFraldasPdf";
 
 const cardCls =
   "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]";
@@ -58,6 +60,7 @@ export function ChaFraldasView({
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
   const [copiado, setCopiado] = useState(false);
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   const lista = useQuery({
     queryKey: ["prova-cha-fraldas"],
@@ -128,6 +131,25 @@ export function ChaFraldasView({
     setPontuacao(String(l.pontuacao).replace(".", ","));
     setErro("");
     setAviso("Editando lançamento — confira e toque em Salvar edição.");
+  }
+  async function gerarPdf() {
+    if (linhas.length === 0) {
+      setErro("Lance pelo menos um inscrito antes de gerar o PDF do ranking.");
+      setAviso("");
+      return;
+    }
+    setGerandoPdf(true);
+    setErro("");
+    try {
+      const agora = new Date();
+      const bytes = await gerarPdfRankingChaFraldas(linhas, agora);
+      baixarArquivo(bytes, nomeArquivoRankingChaFraldas(agora), "application/pdf");
+      setAviso("PDF do ranking gerado com abrangência estadual.");
+    } catch {
+      setErro("Não foi possível gerar o PDF neste aparelho. Tente de novo.");
+    } finally {
+      setGerandoPdf(false);
+    }
   }
   async function copiar() {
     try {
@@ -203,6 +225,18 @@ export function ChaFraldasView({
           <h3 className="mt-6 text-center font-[family-name:var(--font-display)] text-base font-extrabold">
             Ranking {linhas.length > 0 ? `(${linhas.length})` : ""}
           </h3>
+          <button
+            type="button"
+            onClick={gerarPdf}
+            disabled={gerandoPdf || lista.isLoading}
+            className={`${btnPrimaryCls} mt-3`}
+          >
+            <FileDown aria-hidden="true" className="h-4 w-4" />
+            {gerandoPdf ? "Gerando PDF…" : "Gerar PDF do ranking"}
+          </button>
+          <p className="mt-1.5 text-center text-xs text-[var(--dim)]">
+            PDF com o nome da prova e abrangência estadual.
+          </p>
           {lista.isLoading ? (
             <p className="mt-2 text-center text-sm text-[var(--dim)]">Carregando ranking…</p>
           ) : linhas.length === 0 ? (

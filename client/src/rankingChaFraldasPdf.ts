@@ -1,0 +1,198 @@
+// PDF do ranking da Prova Interna Chá de Fraldas (pedido do Felipe,
+// 26/12/2026): arquivo real gerado com pdf-lib, abre/baixa no iPhone
+// e no computador. Abrangência estadual, padrão azul-marinho Tiro Fácil.
+export type RankingPdfLinha = {
+  nome: string;
+  tempo: string;
+  pontuacao: number;
+};
+
+function fmtPontos(n: number): string {
+  return n.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
+}
+
+function textoSeguro(texto: string): string {
+  // Helvetica (WinAnsi) não tem alguns símbolos; troca por equivalentes
+  // para um nome com emoji não derrubar a geração do PDF.
+  return texto
+    .replace(/[\u2018\u2019]/g, "'")
+    .replace(/[\u201C\u201D]/g, '"')
+    .replace(/[\u2013\u2014]/g, "-")
+    .replace(/[^\u0020-\u00FF]/g, "")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+export async function gerarPdfRankingChaFraldas(
+  linhas: RankingPdfLinha[],
+  geradoEm = new Date(),
+): Promise<Uint8Array> {
+  const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
+  const doc = await PDFDocument.create();
+  doc.setTitle("Prova Interna Chá de Fraldas — Ranking");
+  doc.setAuthor("Secretaria Pista Quente — tirofacil.com.br");
+  doc.setSubject("Ranking da Prova Interna Chá de Fraldas. Abrangência: Estadual.");
+  const regular = await doc.embedFont(StandardFonts.Helvetica);
+  const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+
+  const largura = 595.28; // A4
+  const altura = 841.89;
+  const margem = 42;
+  const larguraUtil = largura - margem * 2;
+  const marinho = rgb(11 / 255, 34 / 255, 57 / 255);
+  const laranja = rgb(1, 122 / 255, 26 / 255);
+  const branco = rgb(1, 1, 1);
+  const cinza = rgb(0.38, 0.42, 0.47);
+  const fundoLinha = rgb(0.965, 0.975, 0.99);
+  const destaque = rgb(1, 0.94, 0.88);
+
+  const data = new Intl.DateTimeFormat("pt-BR", {
+    timeZone: "America/Sao_Paulo",
+    day: "2-digit",
+    month: "2-digit",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).format(geradoEm);
+
+  const colunas = [
+    { titulo: "Posição", x: margem, largura: 62, alinhamento: "centro" },
+    { titulo: "Nome do inscrito", x: margem + 62, largura: 265, alinhamento: "esquerda" },
+    { titulo: "Pontuação", x: margem + 327, largura: 92, alinhamento: "centro" },
+    { titulo: "Tempo", x: margem + 419, largura: larguraUtil - 419, alinhamento: "centro" },
+  ] as const;
+
+  let pagina: any;
+  let y = 0;
+  let numeroPagina = 0;
+
+  const textoCentrado = (texto: string, centroX: number, yTexto: number, tamanho: number, fonte: any, cor: any) => {
+    const larguraTexto = fonte.widthOfTextAtSize(texto, tamanho);
+    pagina.drawText(texto, { x: centroX - larguraTexto / 2, y: yTexto, size: tamanho, font: fonte, color: cor });
+  };
+
+  const desenharCabecalhoTabela = () => {
+    pagina.drawRectangle({ x: margem, y: y - 28, width: larguraUtil, height: 28, color: marinho });
+    for (const coluna of colunas) {
+      const centro = coluna.x + coluna.largura / 2;
+      const x = coluna.alinhamento === "esquerda" ? coluna.x + 10 : centro - bold.widthOfTextAtSize(coluna.titulo, 9.5) / 2;
+      pagina.drawText(coluna.titulo, { x, y: y - 18, size: 9.5, font: bold, color: branco });
+    }
+    y -= 28;
+  };
+
+  const novaPagina = (primeira = false) => {
+    pagina = doc.addPage([largura, altura]);
+    numeroPagina += 1;
+
+    pagina.drawRectangle({ x: 0, y: altura - 126, width: largura, height: 126, color: marinho });
+    pagina.drawRectangle({ x: 0, y: altura - 132, width: largura, height: 6, color: laranja });
+    textoCentrado("TIRO FÁCIL", largura / 2, altura - 38, 10, bold, laranja);
+    textoCentrado("Prova Interna Chá de Fraldas", largura / 2, altura - 68, 22, bold, branco);
+    textoCentrado("Ranking", largura / 2, altura - 91, 13, bold, branco);
+    textoCentrado("Abrangência: Estadual", largura / 2, altura - 111, 10.5, regular, branco);
+
+    y = altura - 158;
+    pagina.drawText(`Gerado em ${data}`, { x: margem, y, size: 9, font: regular, color: cinza });
+    const total = `${linhas.length} ${linhas.length === 1 ? "inscrito" : "inscritos"}`;
+    pagina.drawText(total, {
+      x: largura - margem - regular.widthOfTextAtSize(total, 9),
+      y,
+      size: 9,
+      font: regular,
+      color: cinza,
+    });
+    y -= 16;
+    if (!primeira) {
+      pagina.drawText("Continuação do ranking", { x: margem, y, size: 9, font: bold, color: marinho });
+      y -= 14;
+    }
+    desenharCabecalhoTabela();
+
+    pagina.drawLine({
+      start: { x: margem, y: 42 },
+      end: { x: largura - margem, y: 42 },
+      thickness: 0.7,
+      color: rgb(0.82, 0.85, 0.88),
+    });
+    textoCentrado("Secretaria Pista Quente  |  tirofacil.com.br", largura / 2, 29, 8, regular, cinza);
+    pagina.drawText(`Página ${numeroPagina}`, {
+      x: largura - margem - regular.widthOfTextAtSize(`Página ${numeroPagina}`, 8),
+      y: 17,
+      size: 8,
+      font: regular,
+      color: cinza,
+    });
+  };
+
+  const quebrarNome = (nome: string): string[] => {
+    const palavras = textoSeguro(nome).split(" ").filter(Boolean);
+    const linhasNome: string[] = [];
+    let atual = "";
+    for (const palavra of palavras) {
+      const teste = atual ? `${atual} ${palavra}` : palavra;
+      if (regular.widthOfTextAtSize(teste, 10) <= 245 || !atual) atual = teste;
+      else {
+        linhasNome.push(atual);
+        atual = palavra;
+      }
+    }
+    if (atual) linhasNome.push(atual);
+    return linhasNome.slice(0, 2);
+  };
+
+  novaPagina(true);
+  linhas.forEach((linha, indice) => {
+    const nomeLinhas = quebrarNome(linha.nome);
+    const alturaLinha = Math.max(30, 18 + nomeLinhas.length * 12);
+    if (y - alturaLinha < 58) novaPagina();
+
+    if (indice < 3 || indice % 2 === 1) {
+      pagina.drawRectangle({
+        x: margem,
+        y: y - alturaLinha,
+        width: larguraUtil,
+        height: alturaLinha,
+        color: indice < 3 ? destaque : fundoLinha,
+      });
+    }
+    pagina.drawLine({
+      start: { x: margem, y: y - alturaLinha },
+      end: { x: largura - margem, y: y - alturaLinha },
+      thickness: 0.5,
+      color: rgb(0.86, 0.88, 0.9),
+    });
+
+    const centroY = y - alturaLinha / 2 - 3.5;
+    textoCentrado(`${indice + 1}º`, colunas[0].x + colunas[0].largura / 2, centroY, 11, bold, marinho);
+    const inicioNomeY = y - (alturaLinha - nomeLinhas.length * 12) / 2 - 9;
+    nomeLinhas.forEach((parte, i) => {
+      pagina.drawText(parte, { x: colunas[1].x + 10, y: inicioNomeY - i * 12, size: 10, font: indice < 3 ? bold : regular, color: marinho });
+    });
+    textoCentrado(fmtPontos(linha.pontuacao), colunas[2].x + colunas[2].largura / 2, centroY, 10.5, bold, marinho);
+    textoCentrado(textoSeguro(linha.tempo), colunas[3].x + colunas[3].largura / 2, centroY, 10.5, regular, marinho);
+    y -= alturaLinha;
+  });
+
+  y -= 22;
+  if (y < 70) novaPagina();
+  pagina.drawText("Critério: maior pontuação primeiro; no empate, menor tempo primeiro.", {
+    x: margem,
+    y,
+    size: 8.5,
+    font: regular,
+    color: cinza,
+  });
+
+  return doc.save();
+}
+
+export function nomeArquivoRankingChaFraldas(geradoEm = new Date()): string {
+  const partes = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(geradoEm);
+  return `ranking-prova-interna-cha-de-fraldas-estadual-${partes}.pdf`;
+}
