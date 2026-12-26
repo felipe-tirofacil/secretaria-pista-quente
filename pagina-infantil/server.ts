@@ -1,6 +1,6 @@
 // Página infantil privada — servidor Bun sem dependências externas.
 // Autenticação por cookie HttpOnly assinado; estado e fotos em DATA_DIR.
-import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, readdirSync } from "node:fs";
 import { join, extname } from "node:path";
 
@@ -670,79 +670,6 @@ function storedHash(role: string): string | undefined {
   return authOverrides.parent || process.env.PARENT_PIN_HASH;
 }
 
-// Redefinição da senha do pai pedida por Felipe em 2026-12-26: link de uso
-// único, só nesta cópia (Yana). No código fica só o hash do token e o prazo;
-// o token em si vai apenas no link entregue a ele. Ao usar, o marcador em
-// auth.json invalida o link para sempre, sem tocar em código da criança,
-// progresso, fotos, avatar nem estrelas.
-const PARENT_RESET_TOKEN_HASH = "501d5a9e5ebc198336b76fbce077b9dfa04f42d1b8328f73c663e377ee165304";
-const PARENT_RESET_EXPIRES_AT = 1798266817649; // 2026-12-26 03:33 America/Sao_Paulo
-function parentResetTokenValid(token: string): boolean {
-  if (!token || Date.now() > PARENT_RESET_EXPIRES_AT) return false;
-  if (authOverrides.parentResetUsed === PARENT_RESET_TOKEN_HASH) return false;
-  const actual = Buffer.from(createHash("sha256").update(token).digest("hex"));
-  const expected = Buffer.from(PARENT_RESET_TOKEN_HASH);
-  return actual.length === expected.length && timingSafeEqual(actual, expected);
-}
-function parentResetPage(valid: boolean): Response {
-  const body = valid ? `
-    <h1>🔑 Nova senha do pai</h1>
-    <p>Digite a nova senha do painel do pai duas vezes. Use só números, de 4 a 12 dígitos, para entrar fácil no celular.</p>
-    <p class="note">Este link vale uma única vez e expira às 03:33 de hoje. O progresso, as fotos e as estrelas da Yana não mudam.</p>
-    <form id="f">
-      <label>Nova senha<input id="a" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label>
-      <label>Digite de novo<input id="b" type="password" inputmode="numeric" autocomplete="new-password" maxlength="12" required></label>
-      <button id="btn" type="submit">Salvar nova senha</button>
-      <p id="msg" role="status"></p>
-    </form>
-    <script>
-      const token = new URLSearchParams(location.search).get("token") || "";
-      history.replaceState(null, "", location.pathname);
-      document.getElementById("f").addEventListener("submit", async (ev) => {
-        ev.preventDefault();
-        const a = document.getElementById("a").value, b = document.getElementById("b").value;
-        const msg = document.getElementById("msg"), btn = document.getElementById("btn");
-        if (!/^\d{4,12}$/.test(a)) { msg.textContent = "Use só números, de 4 a 12 dígitos."; return; }
-        if (a !== b) { msg.textContent = "As duas senhas não são iguais. Confira e tente de novo."; return; }
-        btn.disabled = true; btn.textContent = "Salvando…"; msg.textContent = "";
-        try {
-          const r = await fetch("/api/parent-password-reset", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ token, newCode: a, confirmCode: b }) });
-          const data = await r.json().catch(() => ({}));
-          if (!r.ok) throw new Error(data.error || "Não consegui salvar.");
-          document.querySelector("main").innerHTML = "<h1>✅ Senha trocada!</h1><p>Sua nova senha do painel do pai já está valendo. Este link não funciona mais.</p><p><a class=\"go\" href=\"/\">Abrir o Minhas Aventuras</a></p>";
-        } catch (e) {
-          msg.textContent = e.message || "Não consegui salvar. Tente de novo.";
-          btn.disabled = false; btn.textContent = "Salvar nova senha";
-        }
-      });
-    </script>` : `
-    <h1>🔑 Link expirado</h1>
-    <p>Este link de redefinição já foi usado ou passou do prazo. Peça um link novo para trocar a senha do painel do pai.</p>
-    <p><a class="go" href="/">Abrir o Minhas Aventuras</a></p>`;
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<meta name="robots" content="noindex, nofollow, noarchive">
-<title>Nova senha do pai — Minhas Aventuras</title>
-<style>
-  * { box-sizing: border-box; }
-  body { margin:0; min-height:100vh; display:flex; align-items:center; justify-content:center; padding:20px;
-    font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif; color:#2b2140;
-    background:linear-gradient(160deg,#fff3d6,#ffe3ef 55%,#e3f2ff); }
-  main { width:min(430px,100%); background:#fff; border-radius:24px; padding:28px 24px;
-    box-shadow:0 18px 50px rgba(80,50,140,.18); }
-  h1 { margin:0 0 12px; font-size:28px; text-align:center; }
-  p { line-height:1.5; text-align:center; }
-  .note { font-size:14px; color:#6b5f85; }
-  label { display:block; font-weight:700; margin:16px 0 6px; }
-  input { width:100%; font-size:22px; text-align:center; letter-spacing:4px; padding:14px;
-    border:2px solid #d9cfee; border-radius:14px; }
-  button,.go { display:block; width:100%; margin-top:20px; padding:16px; border:0; border-radius:14px;
-    background:#7c4dff; color:#fff; font-size:18px; font-weight:800; text-align:center; text-decoration:none; cursor:pointer; }
-  button:disabled { opacity:.6; }
-  #msg { color:#b3261e; font-weight:700; min-height:24px; }
-</style></head><body><main>${body}</main></body></html>`;
-  return new Response(html, { status: valid ? 200 : 410, headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
-}
 function sign(payload: string): string {
   return createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
 }
@@ -2127,11 +2054,8 @@ const server = Bun.serve({
     rolloverRoutineWeek();
     applyUnlockSchedule();
 
-    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "redefinicao-senha-pai-20261226", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
+    if (path === "/health") return json({ ok: true, configured: Boolean(SESSION_SECRET && storedHash("child") && storedHash("parent")), versao: "ultima-carta-sozinha-20261226", semanaRotina: state.routineWeek, rotinaHoje: state.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
-    if (path === "/redefinir-senha-pai" && method === "GET") {
-      return parentResetPage(parentResetTokenValid(url.searchParams.get("token") || ""));
-    }
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
     }
@@ -2189,25 +2113,6 @@ const server = Bun.serve({
       if (text) { try { body = JSON.parse(text); } catch { return err("JSON inválido."); } }
     }
 
-    // --- Redefinição de uso único da senha do pai (só Yana) ---
-    if (path === "/api/parent-password-reset" && method === "POST") {
-      const ip = srv.requestIP(req)?.address || req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "desconhecido";
-      if (loginBlocked(ip)) return err("Muitas tentativas. Espere 15 minutos e tente de novo.", 429);
-      if (!parentResetTokenValid(String(body.token || ""))) {
-        recordLoginFail(ip);
-        await Bun.sleep(600);
-        return err("Este link já foi usado ou expirou. Peça um link novo.", 410);
-      }
-      const code = String(body.newCode || "");
-      if (!/^\d{4,12}$/.test(code)) return err("Use só números, de 4 a 12 dígitos.");
-      if (code !== String(body.confirmCode || "")) return err("As duas senhas não são iguais. Confira e tente de novo.");
-      authOverrides.parent = hashCode(code);
-      authOverrides.parentResetUsed = PARENT_RESET_TOKEN_HASH;
-      authOverrides.parentResetUsedAt = new Date().toISOString();
-      saveAuth();
-      loginFails.delete(ip);
-      return json({ ok: true, role: "parent" }, 200, { "Set-Cookie": `sessao=${encodeURIComponent(makeSession("parent"))}; ${cookieAttrs}` });
-    }
     // --- Login / logout / sessão ---
     if (path === "/api/login" && method === "POST") {
       if (!SESSION_SECRET || !storedHash("child") || !storedHash("parent"))
@@ -2412,13 +2317,13 @@ const server = Bun.serve({
         if (current && current.status === "playing" && current.rematchOf === m.id)
           return json(cgView(role, device, current.id));
         const firstTurn = mode === "solo" ? role : (m.winner ? cgOther(m.winner) : cgOther(role));
-        const next = cgNewMatch(role, "playing", firstTurn, mode);
+        const next = cgNewMatch(role, mode === "solo" ? "playing" : "waiting", firstTurn, mode);
         next.rematchOf = m.id;
         m.rematchId = next.id;
         cardMatches[slot] = next;
         if (m.seats) next.seats = { ...m.seats };
         cgClaimSeat(next, role, device);
-        cgDeal(next);
+        if (mode === "solo") cgDeal(next);
         cgSave();
         return json(cgView(role, device, next.id));
       }
