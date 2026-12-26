@@ -1,0 +1,24 @@
+{
+  "name": "Diuréticos MAGO",
+  "short_name": "Diuréticos MAGO",
+  "start_url": "/diureticos/",
+  "scope": "/diureticos/",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/diureticos/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/diureticos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

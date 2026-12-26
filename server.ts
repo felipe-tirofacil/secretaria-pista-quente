@@ -1976,6 +1976,57 @@ else{mostra(x.d.message||'Não consegui enviar agora. Tente de novo em instantes
 </script>`;
 }
 
+const APP_GUIAS: Record<string, string> = {
+  "cardapio-pratico": "Cardápio MAGO", "biblioteca-mago": "Biblioteca MAGO",
+  "desafio-21-dias": "Desafio MAGO", "guia-de-suplementos": "Suplementos MAGO",
+  "guia-canetinha": "Canetinha MAGO", "rotina-lipedema": "Lipedema MAGO",
+  "receitas-proteicas": "Receitas MAGO", "hormonios-femininos": "Hormônios MAGO",
+  "diureticos": "Diuréticos MAGO", "shakes-proteicos": "Shakes MAGO",
+};
+function instalarGuiaHead(slug: string): string {
+  const curto = APP_GUIAS[slug] ?? "MAGO";
+  return `<link rel="manifest" href="/${slug}/manifest.webmanifest"><link rel="apple-touch-icon" href="/${slug}/icon-180.png"><link rel="icon" type="image/png" href="/${slug}/icon-192.png"><meta name="theme-color" content="#070707"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="${curto}">`;
+}
+function instalarGuiaHtml(slug: string): string {
+  const curto = APP_GUIAS[slug] ?? "MAGO";
+  return `<style>
+#mago-instalar-botao{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 14px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-instalar-botao img{width:22px;height:22px;border-radius:6px}
+#mago-instalar-fundo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);padding:18px;overflow:auto}
+#mago-instalar-cartao{max-width:430px;margin:6vh auto;background:#121212;border:1px solid #6b551f;border-radius:24px;padding:24px 20px;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center}
+#mago-instalar-cartao img{width:84px;height:84px;border-radius:20px;border:1px solid #6b551f}
+#mago-instalar-cartao h2{margin:12px 0 6px;font-size:22px}
+#mago-instalar-cartao p,#mago-instalar-cartao li{color:#d8c9a3;line-height:1.55;font-size:15px;text-align:left}
+#mago-instalar-cartao ol{margin:8px 0 14px;padding-left:22px}
+#mago-instalar-direto{display:none;width:100%;margin-top:14px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}
+#mago-instalar-fechar{width:100%;margin-top:10px;padding:11px;border:0;background:none;color:#d8c9a3;font-size:15px;cursor:pointer}
+</style>
+<button id="mago-instalar-botao" type="button" aria-label="Instalar no celular"><img src="/${slug}/icon-192.png" alt="">Instalar</button>
+<div id="mago-instalar-fundo" role="dialog" aria-modal="true" aria-label="Instalar no celular">
+<div id="mago-instalar-cartao">
+<img src="/${slug}/icon-192.png" alt="Logo ${curto}">
+<h2>Instalar no celular</h2>
+<p>Deixe o <strong>${curto}</strong> na sua tela inicial, como um aplicativo, e abra direto sem procurar o link.</p>
+<p><strong>iPhone (Safari):</strong></p>
+<ol><li>Toque no botão de compartilhar do Safari.</li><li>Toque em “Adicionar à Tela de Início”.</li><li>Toque em “Adicionar”. Pronto: o ícone ${curto} aparece na tela inicial.</li></ol>
+<p><strong>Android (Chrome):</strong></p>
+<ol><li>Toque no botão abaixo, se ele aparecer.</li><li>Se não aparecer, toque nos três pontinhos do Chrome e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</li><li>Confirme. Pronto: o ícone ${curto} aparece na tela inicial.</li></ol>
+<button id="mago-instalar-direto" type="button">Instalar agora</button>
+<button id="mago-instalar-fechar" type="button">Fechar</button>
+</div></div>
+<script>
+(function(){
+if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){var b=document.getElementById('mago-instalar-botao');if(b)b.style.display='none';return;}
+var fundo=document.getElementById('mago-instalar-fundo');var direto=document.getElementById('mago-instalar-direto');var promptInstalar=null;
+window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();promptInstalar=ev;direto.style.display='block';});
+document.getElementById('mago-instalar-botao').addEventListener('click',function(){fundo.style.display='block'});
+document.getElementById('mago-instalar-fechar').addEventListener('click',function(){fundo.style.display='none'});
+fundo.addEventListener('click',function(ev){if(ev.target===fundo)fundo.style.display='none'});
+direto.addEventListener('click',function(){if(!promptInstalar)return;promptInstalar.prompt();promptInstalar.userChoice.then(function(){promptInstalar=null;direto.style.display='none';fundo.style.display='none';});});
+})();
+</script>`;
+}
+
 function paginaAcessoGuia(slug: string, encerrado = false): Response {
   const guia = GUIAS_PAGOS[slug];
   const preco = guia.preco.toFixed(2).replace(".", ",");
@@ -2020,7 +2071,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "suporte-guias-sac-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "instalar-guias-tela-inicial-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2844,6 +2895,10 @@ const server = Bun.serve({
       const guia = GUIAS_PAGOS[slugGuia];
       const resto = path.slice(slugGuia.length + 1);
       if (resto === "") return new Response(null, { status: 302, headers: { Location: "/" + slugGuia + "/" + url.search } });
+      if (["/manifest.webmanifest", "/icon-180.png", "/icon-192.png", "/icon-512.png"].includes(resto)) {
+        const arqApp = serveArquivo(join(ROOT, guia.pasta, resto), "public, max-age=86400");
+        if (arqApp) return arqApp;
+      }
       if (!acessoGuiaValido(req, slugGuia)) {
         if (resto === "/") {
           // Bateu 6 meses: desloga (apaga o cookie do guia), mostra
@@ -2867,8 +2922,11 @@ const server = Bun.serve({
           // igual nos 10 guias, sem mexer no conteúdo de cada um.
           let htmlGuia = readFileSync(arquivoIndex, "utf8");
           const suporte = suporteGuiaHtml(slugGuia, emailDoCookieGuia(req, slugGuia) ?? "");
+          const posHead = htmlGuia.toLowerCase().indexOf("</head>");
+          if (posHead >= 0) htmlGuia = htmlGuia.slice(0, posHead) + instalarGuiaHead(slugGuia) + htmlGuia.slice(posHead);
           const posBody = htmlGuia.toLowerCase().lastIndexOf("</body>");
-          htmlGuia = posBody >= 0 ? htmlGuia.slice(0, posBody) + suporte + htmlGuia.slice(posBody) : htmlGuia + suporte;
+          const extras = instalarGuiaHtml(slugGuia) + suporte;
+          htmlGuia = posBody >= 0 ? htmlGuia.slice(0, posBody) + extras + htmlGuia.slice(posBody) : htmlGuia + extras;
           const index = new Response(htmlGuia, {
             headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SEGURANCA },
           });

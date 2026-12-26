@@ -1,0 +1,24 @@
+{
+  "name": "Cardápio Prático MAGO",
+  "short_name": "Cardápio MAGO",
+  "start_url": "/cardapio-pratico/",
+  "scope": "/cardapio-pratico/",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/cardapio-pratico/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/cardapio-pratico/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

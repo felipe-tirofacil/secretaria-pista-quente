@@ -1,0 +1,24 @@
+{
+  "name": "Shakes Proteicos e Hipercalóricos MAGO",
+  "short_name": "Shakes MAGO",
+  "start_url": "/shakes-proteicos/",
+  "scope": "/shakes-proteicos/",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/shakes-proteicos/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/shakes-proteicos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

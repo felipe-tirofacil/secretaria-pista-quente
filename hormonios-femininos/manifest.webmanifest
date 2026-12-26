@@ -1,0 +1,24 @@
+{
+  "name": "Hormônios Femininos MAGO",
+  "short_name": "Hormônios MAGO",
+  "start_url": "/hormonios-femininos/",
+  "scope": "/hormonios-femininos/",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/hormonios-femininos/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/hormonios-femininos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}

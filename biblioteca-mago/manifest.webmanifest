@@ -1,0 +1,24 @@
+{
+  "name": "Biblioteca MAGO",
+  "short_name": "Biblioteca MAGO",
+  "start_url": "/biblioteca-mago/",
+  "scope": "/biblioteca-mago/",
+  "display": "standalone",
+  "background_color": "#070707",
+  "theme_color": "#070707",
+  "lang": "pt-BR",
+  "icons": [
+    {
+      "src": "/biblioteca-mago/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/biblioteca-mago/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
+}
