@@ -106,7 +106,16 @@ th,td{padding:7px 5px}
 .capa-pagina{position:relative!important;background:#030303!important}
 .capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
 .capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
-.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.acao{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:20px;border:1px solid rgba(216,185,106,.3);background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:left;cursor:pointer}.acao img{width:26px;height:26px}.acao span{font-size:13px;opacity:.85;line-height:1.4}</style></head><body><div class="app">
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.acao{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:20px;border:1px solid rgba(216,185,106,.3);background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:left;cursor:pointer}.acao img{width:26px;height:26px}.acao span{font-size:13px;opacity:.85;line-height:1.4}</style><style id="barra-padrao-mago">
+/* BARRA-PADRAO-MAGO-20261225: mesmo padrao nos 10 guias */
+nav.menu,nav.barra,body>nav{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:min(620px,calc(100% - 24px))!important;display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;gap:4px!important;background:#0b0b0b!important;border:1px solid rgba(216,185,106,.45)!important;border-radius:999px!important;padding:8px!important;z-index:60!important;box-shadow:0 18px 44px rgba(0,0,0,.6)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;margin:0!important}
+nav.menu button,nav.barra button,body>nav a{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;background:transparent!important;border:0!important;color:#cbbd93!important;font-size:min(10.5px,2.25vw)!important;font-weight:600!important;letter-spacing:0!important;line-height:1.15!important;padding:6px 1px!important;border-radius:999px!important;cursor:pointer!important;text-decoration:none!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important}
+nav.menu button i,nav.barra button i,body>nav a i{display:block!important;font-style:normal!important;line-height:0!important;margin:0!important}
+nav.menu button img,nav.barra button img,body>nav a img,nav.menu .mago-ico,nav.barra .mago-ico,body>nav .mago-ico{width:24px!important;height:24px!important;display:block!important;margin:0 auto!important}
+nav.menu button.ativo,nav.barra button.ativo,nav.menu button.on,nav.barra button.on,body>nav a.on,body>nav a.ativo{background:rgba(216,185,106,.16)!important;color:#f0d98c!important;box-shadow:inset 0 0 0 1px rgba(216,185,106,.4)!important}
+main,.wrap{padding-bottom:150px!important}
+</style>
+</head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
 <main>
 

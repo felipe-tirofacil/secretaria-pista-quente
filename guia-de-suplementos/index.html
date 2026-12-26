@@ -18,7 +18,7 @@ p,li{line-height:1.72!important;color:#ece3cb}
 .capa>img:first-child{filter:saturate(.96) contrast(1.03);-webkit-mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.55) 96%,transparent);mask-image:linear-gradient(180deg,#000 78%,rgba(0,0,0,.55) 96%,transparent)}
 .capa-txt{background:linear-gradient(180deg,#100e0b,#080807)!important;padding:10px 26px 30px!important}
 .logo{border:1px solid var(--ouro-fino)!important;border-radius:50%!important;background:#000;box-shadow:0 20px 44px rgba(0,0,0,.66)!important}
-.selo{background:transparent!important;color:var(--ouro-txt)!important;border:1px solid var(--ouro-fino)!important;font-weight:500!important;letter-spacing:.3em!important;font-size:10.5px!important;padding:8px 14px 8px 17px!important}
+.selo{background:transparent!important;color:var(--ouro-txt)!important;border:1px solid var(--ouro-fino)!important;font-weight:500!important;letter-spacing:.3em!important;font-size:min(10.5px,2.25vw)!important;padding:8px 14px 8px 17px!important}
 .selos{gap:8px!important;margin:18px 0!important}
 .selos span{background:rgba(255,255,255,.03)!important;border:1px solid rgba(216,185,106,.28)!important;color:#e6d5a3!important;font-weight:500!important;font-size:12px!important;letter-spacing:.06em;padding:8px 13px!important}
 .card,.bloco,.alerta,.acao,.cartao,.consultoria,.prod,.ex,.prog,.explica-prato{background:var(--vidro)!important;border:1px solid rgba(216,185,106,.26)!important;border-radius:26px!important;box-shadow:0 22px 48px rgba(0,0,0,.42)!important;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px)}
@@ -38,7 +38,7 @@ p,li{line-height:1.72!important;color:#ece3cb}
 input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius:18px!important;background:rgba(255,255,255,.03)!important}
 .item{border-color:rgba(216,185,106,.2)!important}
 .selos .selo{letter-spacing:.06em!important;text-transform:none!important;font-size:12px!important;padding:8px 13px!important}
-.topo .tit div,.topo-meio div{letter-spacing:.02em!important}
+.topo .tit div,.topo-meio div{letter-spacing:0!important}
 .barra button,.menu button,.menu a{padding-top:6px!important;padding-bottom:6px!important}
 /* MAGO-PADRAO-TODOS-20261225 */
 .btn{border-radius:16px!important;padding:14px 18px!important;min-height:50px}
@@ -81,7 +81,16 @@ input,select,textarea{border-color:rgba(216,185,106,.32)!important;border-radius
 .capa-pagina{position:relative!important;background:#030303!important}
 .capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
 .capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
-</style></head><body><main>
+</style><style id="barra-padrao-mago">
+/* BARRA-PADRAO-MAGO-20261225: mesmo padrao nos 10 guias */
+nav.menu,nav.barra,body>nav{position:fixed!important;left:50%!important;right:auto!important;transform:translateX(-50%)!important;bottom:calc(12px + env(safe-area-inset-bottom))!important;width:min(620px,calc(100% - 24px))!important;display:grid!important;grid-auto-flow:column!important;grid-auto-columns:1fr!important;gap:4px!important;background:#0b0b0b!important;border:1px solid rgba(216,185,106,.45)!important;border-radius:999px!important;padding:8px!important;z-index:60!important;box-shadow:0 18px 44px rgba(0,0,0,.6)!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;margin:0!important}
+nav.menu button,nav.barra button,body>nav a{display:flex!important;flex-direction:column!important;align-items:center!important;justify-content:center!important;gap:3px!important;min-width:0!important;background:transparent!important;border:0!important;color:#cbbd93!important;font-size:min(10.5px,2.25vw)!important;font-weight:600!important;letter-spacing:0!important;line-height:1.15!important;padding:6px 1px!important;border-radius:999px!important;cursor:pointer!important;text-decoration:none!important;text-align:center!important;white-space:nowrap!important;overflow:visible!important}
+nav.menu button i,nav.barra button i,body>nav a i{display:block!important;font-style:normal!important;line-height:0!important;margin:0!important}
+nav.menu button img,nav.barra button img,body>nav a img,nav.menu .mago-ico,nav.barra .mago-ico,body>nav .mago-ico{width:24px!important;height:24px!important;display:block!important;margin:0 auto!important}
+nav.menu button.ativo,nav.barra button.ativo,nav.menu button.on,nav.barra button.on,body>nav a.on,body>nav a.ativo{background:rgba(216,185,106,.16)!important;color:#f0d98c!important;box-shadow:inset 0 0 0 1px rgba(216,185,106,.4)!important}
+main,.wrap{padding-bottom:150px!important}
+</style>
+</head><body><main>
 <div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Página 1 de 7</small></div><b>MAGO</b></div>
 <section class="pagina" data-titulo="Início">
 <div class="capa"><img src="assets/capa-suplementos-neuro.jpg" alt="Pote de suplemento com colher medidora e pó"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO"><span class="selo">Guia prático MAGO</span><h1>Guia de <em>Suplementos</em></h1><p class="sub">Eu montei este guia para você parar de gastar dinheiro no escuro e comprar só o que faz sentido para a sua rotina.</p><div class="selos"><span>O que vale a pena</span><span>Custo por dose</span></div></div></div>
