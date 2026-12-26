@@ -2076,7 +2076,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "peptideos-underground-20261226", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "vitrine-peptideos-instagram-20261226", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -3124,16 +3124,28 @@ const server = Bun.serve({
     // pagamento e trava por código ainda não ligados.
     // Endereço curto para a bio (2026-12-25): /vitrine é o principal
     // pedido por Felipe, /guias e /g continuam funcionando; todos
-    // servem a mesma vitrine de /produtos/, sem parâmetro de versão.
+    // servem a mesma vitrine de /produtos/. O redirect versionado
+    // abaixo força o webview do Instagram a buscar a vitrine atual
+    // (2026-12-26: Felipe não via o Guia Peptídeos UNDERGROUND pelo
+    // link da bio), preservando produto e demais parâmetros.
     // A raiz continua sendo o login dos alunos.
     const prefixoVitrine = ["/produtos", "/vitrine", "/guias", "/g"].find(
       (p) => path === p || path.startsWith(p + "/"),
     );
     if (prefixoVitrine) {
       const resto = path.slice(prefixoVitrine.length);
-      if (resto === "") return new Response(null, { status: 302, headers: { Location: prefixoVitrine + "/" + url.search } });
-      if (resto === "/") {
-        const index = serveArquivo(join(ROOT, "produtos", "index.html"), "no-store");
+      if (resto === "" || resto === "/") {
+        const versaoVitrine = "vitrine-peptideos-20261226";
+        if (url.searchParams.get("v") !== versaoVitrine) {
+          const destino = new URL(url);
+          destino.pathname = prefixoVitrine + "/";
+          destino.searchParams.set("v", versaoVitrine);
+          return new Response(null, {
+            status: 302,
+            headers: { Location: destino.pathname + destino.search, "Cache-Control": "no-store" },
+          });
+        }
+        const index = serveArquivo(join(ROOT, "produtos", "index.html"), "no-store, no-cache, must-revalidate");
         if (index) return index;
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
