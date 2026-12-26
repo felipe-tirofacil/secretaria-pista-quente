@@ -151,7 +151,7 @@ p{line-height:1.55!important}
 .capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
 .capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
 </style></head><body><main>
-<div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Página 1 de 8 · v1</small></div><b>MAGO</b></div>
+<div class="topo"><button class="btn linha" style="width:auto;margin:0;padding:10px 16px" onclick="irPara(0)">Início</button><div class="tit"><div id="titulo">Início</div><small id="posicao">Página 1 de 8</small></div><b>MAGO</b></div>
 <section class="pagina" data-titulo="Início">
 <div class="capa"><img src="assets/capa-inicio-neuro.jpg" alt="Tigela proteica com frango fatiado, ovos e abacate"><div class="capa-txt"><img class="logo" src="assets/logo-mago.png" alt="MAGO"><span class="selo">Receitas práticas MAGO</span><h1>Receitas <em>Proteicas</em></h1><p class="sub">As receitas que eu realmente ensino, passo a passo, para você bater a proteína do dia com comida gostosa e prática.</p><div class="selos"><span>24 receitas completas</span><span>Favoritos e lista automática</span><span>Cronômetro com som</span></div></div></div>
 <div class="alerta"><p><strong>Não é dieta individualizada.</strong> São sugestões gerais; dieta com quantidades calculadas só um nutricionista monta.</p></div>
@@ -501,7 +501,7 @@ var atual=0;
 function irPara(i){try{var p=document.querySelectorAll('.pagina');if(i<0||i>=p.length)return;
 for(var j=0;j<p.length;j++)p[j].classList.toggle('ativa',j===i);atual=i;
 document.getElementById('titulo').textContent=p[i].getAttribute('data-titulo');
-document.getElementById('posicao').textContent='Página '+(i+1)+' de '+p.length+' · v1';
+document.getElementById('posicao').textContent='Página '+(i+1)+' de '+p.length+'';
 var m=document.querySelectorAll('[data-menu]');for(var k=0;k<m.length;k++)m[k].classList.toggle('ativo',parseInt(m[k].getAttribute('data-menu'),10)===i);
 window.scrollTo(0,0);}catch(e){}}
 irPara(0);

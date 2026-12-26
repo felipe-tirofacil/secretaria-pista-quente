@@ -427,7 +427,7 @@ window.alternarSugerida=function(btn){try{btn.classList.toggle('on');var ok=wind
 </div>
 <nav>
 <a href="#inicio" onclick="return irPara('inicio')" class="on"><i><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-inicio"/></svg></i>Início</a>
-<a href="#objetivo" onclick="return irPara('objetivo')"><i><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-objetivo"/></svg></i>Objetivo</a>
+<a href="#final" onclick="return irPara('final')"><i><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-final"/></svg></i>Final</a>
 <a href="#refeicoes" onclick="return irPara('refeicoes')"><i><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-refeicoes"/></svg></i>Sugeridas</a>
 <a href="#compras" onclick="return irPara('compras')"><i><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-meu-dia"/></svg></i>Meu dia</a>
 <a href="#meu-dia" onclick="return irPara('meu-dia')"><i><svg class="mago-ico " aria-hidden="true" focusable="false"><use href="#mago-manual"/></svg></i>Manual</a>
@@ -616,7 +616,7 @@ document.getElementById('whats-lista').onclick=function(){
 }catch(e){}})();
 </script><script>
 var ordem=['inicio','objetivo','refeicoes','cafe','almoco','lanche','pre-treino','pos-treino','jantar','compras','meu-dia','trocas','rotina','final'];
-var grupoNav={inicio:'inicio',refeicoes:'refeicoes',cafe:'refeicoes',almoco:'refeicoes',lanche:'refeicoes','pre-treino':'refeicoes','pos-treino':'refeicoes',jantar:'refeicoes',compras:'compras','meu-dia':'meu-dia',objetivo:'objetivo',trocas:'trocas',rotina:'trocas',final:'trocas'};
+var grupoNav={inicio:'inicio',objetivo:'inicio',refeicoes:'refeicoes',cafe:'refeicoes',almoco:'refeicoes',lanche:'refeicoes','pre-treino':'refeicoes','pos-treino':'refeicoes',jantar:'refeicoes',compras:'compras','meu-dia':'meu-dia',trocas:'trocas',rotina:'trocas',final:'final'};
 var atual='inicio';
 function mostrar(id){
  if(id==='marmita'||id==='rua')id='rotina';if(id==='montar')id='meu-dia';if(id==='gerar-dia')id='compras';
@@ -627,8 +627,8 @@ function mostrar(id){
  document.getElementById('titulo-pagina').textContent=pag?pag.dataset.titulo:'Início';
  document.getElementById('posicao-pagina').textContent='Página '+(ordem.indexOf(id)+1)+' de '+ordem.length;
  var ant=document.getElementById('anterior'),prox=document.getElementById('proximo');
- ant.disabled=ordem.indexOf(id)===0;
- prox.disabled=ordem.indexOf(id)===ordem.length-1;
+ ant.disabled=ordem.indexOf(id)===0;ant.style.visibility=ordem.indexOf(id)===0?'hidden':'visible';
+ prox.disabled=ordem.indexOf(id)===ordem.length-1;prox.style.visibility=ordem.indexOf(id)===ordem.length-1?'hidden':'visible';
  var rotulos={inicio:'Começar pelo meu objetivo →',objetivo:'Escolher refeições sugeridas →',refeicoes:'Começar pelo café da manhã →',cafe:'Salvar café da manhã e ir para o almoço →',almoco:'Salvar almoço e ir para o lanche →',lanche:'Salvar lanche e ir para o pré-treino →','pre-treino':'Salvar pré-treino e ir para o pós-treino →','pos-treino':'Salvar pós-treino e ir para o jantar →',jantar:'Salvar jantar e ver meu dia completo →',compras:'Montar do meu jeito →','meu-dia':'Ver substituições →',trocas:'Ver rotina e marmita →',rotina:'Ver o final →',final:'Fim'};
  prox.innerHTML=(rotulos[id]||'Próximo').replace(/\s*→$/,'')+' '+window.__icoMago('proximo'); if(window.__progressoDia)window.__progressoDia();
  document.querySelectorAll('nav a').forEach(function(a){a.classList.toggle('on',a.getAttribute('href')==='#'+grupoNav[id])});

@@ -93,7 +93,7 @@ textarea{width:100%;min-height:170px;border-radius:16px;background:#0f0f0f;color
  <div class="card">
   <label for="peso">Seu peso (kg)</label><input id="peso" type="number" inputmode="decimal" placeholder="Ex.: 70">
   <label for="objetivo">Seu objetivo</label>
-  <select id="objetivo"><option value="38">Manter o peso e bater a proteína</option>
+  <select id="objetivo"><option value="33">Manter o peso e bater a proteína</option>
   <option value="42" selected>Subir de peso devagar, com qualidade</option>
   <option value="46">Subir de peso mais rápido — sou difícil de engordar</option></select>
   <button class="btn ouro" id="calcular">Calcular minha meta</button>
@@ -305,7 +305,7 @@ textarea{width:100%;min-height:170px;border-radius:16px;background:#0f0f0f;color
  <p>Esses shakes nasceram do problema real dos meus alunos: treino feito, comida no prato e a meta longe porque o apetite acabou. Método testado por mim e validado por centenas de alunos em mais de 15 anos — ingrediente simples, gosto de sobremesa e número claro em cada copo, sem combinação genérica de internet.</p></div>
  <button class="btn ouro" data-ir="shakes"><img src="assets/icon-proteina.svg" alt="">Voltar aos shakes</button>
  <h2>Outros guias MAGO</h2>
- <div class="produtos"><a class="prod" href="/vitrine/?produto=guia-canetinha"><img src="assets/icon-cuidados.svg" alt="">Guia da Canetinha</a><a class="prod" href="/vitrine/?produto=cardapio-pratico"><img src="assets/icon-refeicoes.svg" alt="">Cardápio Prático</a><a class="prod" href="/vitrine/?produto=biblioteca-mago"><img src="assets/icon-biblioteca.svg" alt="">Biblioteca MAGO</a><a class="prod" href="/vitrine/?produto=desafio-21-dias"><img src="assets/icon-desafio.svg" alt="">Desafio 21 Dias</a><a class="prod" href="/vitrine/?produto=guia-de-suplementos"><img src="assets/icon-suplementos.svg" alt="">Guia de Suplementos</a><a class="prod" href="/vitrine/?produto=rotina-lipedema"><img src="assets/icon-lipedema.svg" alt="">Rotina para Lipedema</a><a class="prod" href="/vitrine/?produto=receitas-proteicas"><img src="assets/icon-receitas.svg" alt="">Receitas Proteicas</a><a class="prod" href="/vitrine/?produto=hormonios-femininos"><img src="assets/icon-hormonios.svg" alt="">Hormônios Femininos</a><a class="prod" href="/vitrine/?produto=diureticos"><img src="assets/icon-diureticos.svg" alt="">Diuréticos</a></div>
+ <div class="produtos"><a class="prod" href="/produtos/?produto=guia-canetinha"><img src="assets/icon-cuidados.svg" alt="">Guia da Canetinha</a><a class="prod" href="/produtos/?produto=cardapio-pratico"><img src="assets/icon-refeicoes.svg" alt="">Cardápio Prático</a><a class="prod" href="/produtos/?produto=biblioteca-mago"><img src="assets/icon-biblioteca.svg" alt="">Biblioteca MAGO</a><a class="prod" href="/produtos/?produto=desafio-21-dias"><img src="assets/icon-desafio.svg" alt="">Desafio 21 Dias</a><a class="prod" href="/produtos/?produto=guia-de-suplementos"><img src="assets/icon-suplementos.svg" alt="">Guia de Suplementos</a><a class="prod" href="/produtos/?produto=rotina-lipedema"><img src="assets/icon-lipedema.svg" alt="">Rotina para Lipedema</a><a class="prod" href="/produtos/?produto=receitas-proteicas"><img src="assets/icon-receitas.svg" alt="">Receitas Proteicas</a><a class="prod" href="/produtos/?produto=hormonios-femininos"><img src="assets/icon-hormonios.svg" alt="">Hormônios Femininos</a><a class="prod" href="/produtos/?produto=diureticos"><img src="assets/icon-diureticos.svg" alt="">Diuréticos</a></div>
 </section>
 </main>
 <nav class="barra">
@@ -338,7 +338,7 @@ var peso=parseFloat(document.getElementById('peso').value.replace(',','.'));
 var fator=+document.getElementById('objetivo').value;var r=document.getElementById('resultado');
 if(!peso||peso<30||peso>250){r.textContent='Digite um peso válido em quilos para eu calcular.';return}
 var kcal=Math.round(peso*fator/50)*50;var prot=Math.round(peso*2);
-var faixa=kcal>=3200?'um shake de 1.000 a 1.500 kcal, ou dois menores no dia':(kcal>=2600?'um shake de 700 a 1.000 kcal entre as refeições':'um shake de 500 a 700 kcal já resolve');
+var faixa=fator<=33?'um shake menor, de 500 a 700 kcal, só para fechar a proteína sem passar da meta — para manter o peso, ele substitui um lanche, não entra por cima de tudo':(kcal>=3200?'um shake de 1.000 a 1.500 kcal, ou dois menores no dia':(kcal>=2600?'um shake de 700 a 1.000 kcal entre as refeições':'um shake de 500 a 700 kcal já resolve'));
 r.innerHTML='Sua meta aproximada: <b>'+kcal.toLocaleString('pt-BR')+' kcal</b> e <b>'+prot+' g de proteína</b> por dia.<br>Para fechar essa conta sem forçar comida, mire em '+faixa+'.'});
 var lista='🛒 *Lista de compras — Shakes MAGO*\n\n• Leite integral — 3 a 4 litros\n• Whey de chocolate e de baunilha\n• Banana madura — 1 dúzia\n• Aveia em flocos — 500 g\n• Pasta de amendoim integral — 1 pote\n• Leite em pó integral — 400 g\n• Mel — 1 pote pequeno\n• Cacau em pó — 200 g\n• Morango e manga congelados\n• Iogurte natural integral — 4 potes\n• Granola, paçoca, coco ralado e castanha-de-caju\n• Açaí, abacate, maçã, limão e canela';
 document.getElementById('lista-texto').value=lista;

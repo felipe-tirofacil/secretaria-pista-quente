@@ -47,7 +47,7 @@ th{color:#f3d27a;font-size:11px;letter-spacing:.08em;text-transform:uppercase}
 label{display:block;font-size:13px;color:#cfc7b4;margin:13px 0 6px;font-weight:700}
 input,textarea,select{width:100%;background:#111;border:1px solid rgba(212,175,55,.4);border-radius:14px;color:#f5efe2;padding:13px;font-size:15px;font-family:inherit}
 .hist{font-size:14px;color:#ddd4bf}.hist div{border-bottom:1px solid rgba(212,175,55,.2);padding:10px 0}
-.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(5,1fr);gap:6px;background:rgba(14,14,14,.97);border:1px solid rgba(212,175,55,.45);border-radius:26px;padding:9px;z-index:9}
+.barra{position:fixed;left:50%;transform:translateX(-50%);bottom:12px;width:min(620px,calc(100% - 24px));display:grid;grid-template-columns:repeat(6,1fr);gap:6px;background:rgba(14,14,14,.97);border:1px solid rgba(212,175,55,.45);border-radius:26px;padding:9px;z-index:9}
 .barra button{background:transparent;border:0;color:#ddd4bf;font-weight:700;font-size:11.5px;padding:8px 2px;border-radius:18px;cursor:pointer;font-family:inherit}
 .barra button img{width:25px;height:25px;display:block;margin:0 auto 4px}
 .barra button.ativo{background:rgba(212,175,55,.16);color:#f3d27a;box-shadow:inset 0 0 0 1px rgba(212,175,55,.5)}
@@ -106,7 +106,7 @@ th,td{padding:7px 5px}
 .capa-pagina{position:relative!important;background:#030303!important}
 .capa-pagina img{-webkit-mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important;mask-image:linear-gradient(180deg,#000 66%,rgba(0,0,0,.7) 88%,transparent 100%)!important}
 .capa-pagina::after{content:"";position:absolute;inset:auto 0 0 0;height:46%;background:linear-gradient(180deg,transparent,rgba(3,3,3,.86) 72%,#030303);pointer-events:none}
-</style></head><body><div class="app">
+.acoes{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:16px 0}.acao{display:flex;flex-direction:column;align-items:flex-start;gap:6px;padding:16px;border-radius:20px;border:1px solid rgba(216,185,106,.3);background:rgba(255,255,255,.04);color:inherit;font:inherit;text-align:left;cursor:pointer}.acao img{width:26px;height:26px}.acao span{font-size:13px;opacity:.85;line-height:1.4}</style></head><body><div class="app">
 <header><img class="logo" src="assets/logo-mago.png" alt="Logo MAGO"><div class="brand"><div class="name">MAGO</div><div class="tag">Treinador Desportivo</div></div></header>
 <main>
 
@@ -118,6 +118,8 @@ th,td{padding:7px 5px}
 <div class="selos"><span>9 fichas completas</span><span>Exames para o médico</span></div>
 <button class="btn btn-compra" onclick="irPara(1)">Ver as fichas</button>
 </div></div>
+<h2>O que você precisa hoje?</h2><div class="acoes"><button class="acao" onclick="irPara(1)"><img src="assets/icon-biblioteca.svg" alt=""><b>Fichas</b><span>As 9 fichas, uma por uma.</span></button><button class="acao" onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt=""><b>Risco e corpo</b><span>Sinais precoces e o que pode não voltar.</span></button><button class="acao" onclick="irPara(3)"><img src="assets/icon-lista.svg" alt=""><b>Exames</b><span>O que levar ao médico.</span></button><button class="acao" onclick="irPara(4)"><img src="assets/icon-rotina.svg" alt=""><b>Meu registro</b><span>Voz, pele, ciclo, humor e sono.</span></button><button class="acao" onclick="irPara(5)"><img src="assets/icon-final.svg" alt=""><b>Final</b><span>Outros guias MAGO.</span></button></div>
+
 <div class="card"><h3><img src="assets/icon-objetivo.svg" alt="">Explicado por quem vive esse meio</h3>
 <p>Eu sou o Felipe, o MAGO. Há mais de quinze anos eu ouço, no particular, a dúvida que a mulher não tem coragem de fazer no fórum. Aqui está a leitura que faço com as minhas alunas: onde cada substância cobra e quais sinais pedem atenção imediata. Comece pelas fichas; depois veja risco, sinais, exames e o seu registro.</p></div>
 <div class="alerta"><b>Leia antes de qualquer decisão.</b><br>Este guia é educacional e de redução de danos. Ele não é prescrição e não substitui médico. Posologia, dose e prescrição são médicas — aqui não tem dose, ciclo, combinação nem remédio para conter colateral. Alguns efeitos, como voz e clitóris, podem não voltar ao normal mesmo parando.</div>
@@ -329,6 +331,7 @@ th,td{padding:7px 5px}
 <button onclick="irPara(2)"><img src="assets/icon-cuidados.svg" alt="">Corpo</button>
 <button onclick="irPara(3)"><img src="assets/icon-lista.svg" alt="">Exames</button>
 <button onclick="irPara(4)"><img src="assets/icon-rotina.svg" alt="">Registro</button>
+<button onclick="irPara(5)"><img src="assets/icon-final.svg" alt="">Final</button>
 </nav></div>
 <script>
 var views=document.querySelectorAll('.view'),tabs=document.querySelectorAll('.barra button');
