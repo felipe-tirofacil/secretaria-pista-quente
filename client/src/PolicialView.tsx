@@ -939,6 +939,21 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 2,
     explicacao: "Comércio ilegal e tráfico internacional já são crimes graves; com arma, acessório ou munição de uso proibido ou restrito, a pena ainda aumenta da metade.",
     fonte: "Lei 10.826/2003, art. 19 — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, para o cumprimento do disposto nela, o Ministério da Justiça:",
+    opcoes: ["Poderá celebrar convênios com os Estados e o Distrito Federal", "Não pode atuar com os Estados, porque a matéria é só federal", "Deve delegar todo o registro de armas aos municípios"],
+    certa: 0,
+    explicacao: "A lei prevê expressamente convênios do Ministério da Justiça com Estados e Distrito Federal para o seu cumprimento, sem retirar as competências do Sinarm e do Comando do Exército previstas nos demais artigos.",
+    fonte: "Lei 10.826/2003, art. 22 — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, a classificação legal, técnica e geral das armas de fogo e demais produtos controlados, de uso proibido, restrito, permitido ou obsoleto e de valor histórico, será disciplinada:",
+    opcoes: ["Por portaria de cada secretaria estadual de segurança", "Em ato do chefe do Poder Executivo Federal, mediante proposta do Comando do Exército", "Por resolução do Conselho Nacional de Trânsito"],
+    certa: 1,
+    explicacao: "Quem define, no ato federal, o que é uso permitido, restrito ou proibido é o chefe do Poder Executivo Federal, a partir de proposta do Comando do Exército. É por isso que calibre sozinho não classifica a arma: vale o ato de classificação.",
+    fonte: "Lei 10.826/2003, art. 23 — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, sobre a munição comercializada no País:",
+    opcoes: ["Pode ser vendida solta, sem embalagem identificada", "Só precisa de embalagem quando for de uso restrito", "Todas as munições comercializadas deverão estar acondicionadas em embalagens com sistema de código de barras gravado na caixa, para identificar fabricante e adquirente, entre outras informações do regulamento"],
+    certa: 2,
+    explicacao: "O código de barras na caixa é exigência legal para toda munição comercializada no País, justamente para rastrear fabricante e adquirente. Munição fora dessa embalagem identificada é sinal de irregularidade na abordagem.",
+    fonte: "Lei 10.826/2003, art. 23, § 1º — questão própria" },
 
 ];
 
@@ -1158,6 +1173,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 2,
     explicacao: "Excedente é situação transitória de quem aguarda vaga no Quadro com efetivo completo, como o promovido por bravura sem vaga. Ele continua em efetivo serviço para todos os efeitos e concorre a cargo e promoção em igualdade de condições.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 86 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, é considerado ausente o policial-militar que, por mais de 24 horas consecutivas:",
+    opcoes: ["Deixar de comparecer à sua Organização Policial-Militar sem comunicar qualquer motivo de impedimento, ou se ausentar sem licença do local onde serve ou deve permanecer", "Estiver em licença para tratamento de saúde própria", "Estiver agregado aguardando transferência para a reserva"],
+    certa: 0,
+    explicacao: "Ausência é falta sem comunicação ou afastamento sem licença por mais de 24 horas consecutivas. Decorrido esse prazo, observam-se as formalidades da legislação específica, e o desertor é definido pela legislação penal militar.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), arts. 81 e 82 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, é considerado desaparecido o policial-militar da ativa que:",
+    opcoes: ["Faltar a um serviço e não atender o telefone no mesmo dia", "No desempenho de qualquer serviço, em viagem, em operações policiais-militares ou em calamidade pública, tiver paradeiro ignorado por mais de 8 dias, sem indício de deserção", "For transferido de Quadro e ainda não tiver se apresentado"],
+    certa: 1,
+    explicacao: "Desaparecido exige paradeiro ignorado por mais de 8 dias em serviço, viagem, operação ou calamidade pública, e só se considera essa situação quando não houver indício de deserção.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 83 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, o policial-militar desaparecido que permanecer nessa situação por mais de 30 dias:",
+    opcoes: ["É automaticamente excluído a bem da disciplina", "Passa para a reserva remunerada", "Será oficialmente considerado extraviado"],
+    certa: 2,
+    explicacao: "Passados mais de 30 dias de desaparecimento, a situação muda oficialmente para extraviado. O extravio é também uma das causas de desligamento ou exclusão do serviço ativo previstas no Estatuto.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), arts. 84 e 85 — questão própria" },
 
 ];
 
@@ -1323,6 +1353,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "Recompensa é reconhecimento de bons serviços: elogio e cancelamento de sanções. A dispensa do serviço não é recompensa e só cabe por motivo de força maior, a juízo do Comandante da Unidade, até 6 dias por ano.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), arts. 67 a 69 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o cancelamento de sanções disciplinares:",
+    opcoes: ["É ato do Comandante Geral, a pedido do interessado, depois de 10 anos de efetivo serviço sem qualquer outra sanção, contados da última pena imposta, e não tem efeito retroativo", "Apaga a sanção desde a data em que ela foi aplicada e obriga a revisar todos os atos dela decorrentes", "É automático depois de 2 anos sem punição"],
+    certa: 0,
+    explicacao: "Cancelar é retirar os registros das penas dos assentamentos individuais. Exige pedido, bons serviços comprovados e 10 anos de efetivo serviço sem outra sanção desde a última pena, sem efeito retroativo nem revisão dos atos decorrentes.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 70 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o processo regular é:",
+    opcoes: ["Sempre o Conselho de Justificação, para oficiais e praças", "Conselho de Justificação para oficiais, Conselho de Disciplina para praças com 10 ou mais anos de serviço e Processo Administrativo Disciplinar para praças com menos de 10 anos", "Processo Administrativo Disciplinar para oficiais e Conselho de Justificação para praças"],
+    certa: 1,
+    explicacao: "O tipo de processo regular acompanha posto e tempo de serviço: oficial vai ao Conselho de Justificação; praça com 10 anos ou mais, ao Conselho de Disciplina; praça com menos de 10 anos, ao Processo Administrativo Disciplinar.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 71 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o militar submetido a processo regular, havendo possibilidade de prejuízo para a hierarquia, a disciplina ou a apuração do fato:",
+    opcoes: ["Deve ser expulso de imediato, antes do julgamento", "Continua obrigatoriamente na mesma função e com o mesmo uniforme", "Será designado para o exercício de outras funções enquanto durar o processo, podendo a autoridade instauradora proibir-lhe o uso do uniforme como medida cautelar"],
+    certa: 2,
+    explicacao: "Afastar de função e proibir o uniforme são medidas cautelares durante o processo regular, para proteger hierarquia, disciplina e apuração. Não são punição antecipada: a sanção só vem ao final, se for o caso.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 72 — questão própria" },
 
 ];
 
@@ -1580,6 +1625,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 2,
     explicacao: "No iminente perigo público, a autoridade competente pode usar propriedade particular sem desapropriar. Se houver dano, o proprietário tem direito a indenização depois, e é importante registrar no relatório o uso, o dono e o estado do bem.",
     fonte: "Constituição Federal, art. 5º, XXV — questão própria" },
+  { pergunta: "Pela Constituição, a pequena propriedade rural, assim definida em lei e trabalhada pela família:",
+    opcoes: ["Pode ser penhorada livremente para qualquer débito", "Não será objeto de penhora para pagamento de débitos decorrentes de sua atividade produtiva, cabendo à lei dispor sobre os meios de financiar o seu desenvolvimento", "Só pode ser vendida para o Estado"],
+    certa: 1,
+    explicacao: "A proteção é específica: pequena propriedade rural trabalhada pela família não responde com penhora pelos débitos da própria atividade produtiva. Não é imunidade geral para qualquer dívida, e a lei deve cuidar do financiamento do seu desenvolvimento.",
+    fonte: "Constituição Federal, art. 5º, XXVI — questão própria" },
+  { pergunta: "Pela Constituição, sobre os direitos do autor de uma obra:",
+    opcoes: ["Aos autores pertence o direito exclusivo de utilização, publicação ou reprodução de suas obras, transmissível aos herdeiros pelo tempo que a lei fixar", "Qualquer pessoa pode reproduzir a obra, desde que cite o autor", "O direito do autor acaba com a primeira publicação"],
+    certa: 0,
+    explicacao: "Utilizar, publicar ou reproduzir a obra é direito exclusivo do autor, e esse direito passa aos herdeiros pelo prazo que a lei fixar. Citar a fonte não substitui a autorização quando ela é exigida.",
+    fonte: "Constituição Federal, art. 5º, XXVII — questão própria" },
 
 ];
 
@@ -1756,6 +1811,21 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 2,
     explicacao: "Pedir diligência é direito do ofendido, do representante legal e do indiciado, mas quem decide se ela será feita é a autoridade policial. Registrar o pedido e a decisão protege a apuração e quem conduziu a ocorrência.",
     fonte: "CPP, art. 14 — questão própria" },
+  { pergunta: "Pelo CPP, o Ministério Público só pode requerer a devolução do inquérito à autoridade policial:",
+    opcoes: ["Para qualquer nova diligência que entender conveniente", "Para novas diligências imprescindíveis ao oferecimento da denúncia", "Para arquivar o inquérito na delegacia"],
+    certa: 1,
+    explicacao: "A devolução do inquérito não é para diligência qualquer: só para a imprescindível ao oferecimento da denúncia. Registrar no relatório o que já foi apurado e o que falta ajuda a mostrar o que é realmente imprescindível.",
+    fonte: "CPP, art. 16 — questão própria" },
+  { pergunta: "A autoridade policial conclui que não há prova suficiente e quer encerrar o caso por conta própria. Pelo CPP:",
+    opcoes: ["Pode mandar arquivar os autos do inquérito", "Pode arquivar, desde que avise o Ministério Público depois", "Não poderá mandar arquivar autos de inquérito"],
+    certa: 2,
+    explicacao: "Arquivar inquérito não é ato da autoridade policial. Concluída a apuração, os autos seguem para o juízo e para o Ministério Público, a quem cabe avaliar denúncia ou arquivamento na forma da lei.",
+    fonte: "CPP, art. 17 — questão própria" },
+  { pergunta: "Inquérito arquivado por falta de base para a denúncia e, meses depois, surge notícia de outras provas. Pelo CPP:",
+    opcoes: ["A autoridade policial poderá proceder a novas pesquisas, se de outras provas tiver notícia", "Nada mais pode ser feito, porque o arquivamento encerra o caso para sempre", "Só o juiz pode fazer novas pesquisas"],
+    certa: 0,
+    explicacao: "O arquivamento por falta de base não impede novas pesquisas quando aparecem outras provas. No relatório da nova diligência, vale citar o inquérito arquivado e qual é a prova nova que motivou a retomada.",
+    fonte: "CPP, art. 18 — questão própria" },
 
 ];
 
@@ -1912,6 +1982,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 0,
     explicacao: "A distância lateral mínima ao passar ou ultrapassar bicicleta é de um metro e cinquenta centímetros. Não guardar essa distância é infração média, com multa.",
     fonte: "CTB (Lei 9.503/1997), art. 201 — questão própria" },
+  { pergunta: "Ultrapassar outro veículo pelo acostamento, ou em interseções e passagens de nível, é infração:",
+    opcoes: ["Grave, com multa simples", "Gravíssima, com multa multiplicada por cinco vezes", "Média, com multa"],
+    certa: 1,
+    explicacao: "Ultrapassar pelo acostamento é diferente de só transitar por ele: aqui a infração é gravíssima com multa de cinco vezes, o mesmo tratamento da ultrapassagem em interseção e passagem de nível.",
+    fonte: "CTB (Lei 9.503/1997), art. 202 — questão própria" },
+  { pergunta: "Ultrapassar pela contramão onde houver linha dupla contínua ou simples contínua amarela é infração:",
+    opcoes: ["Gravíssima, com multa multiplicada por cinco vezes, aplicada em dobro em caso de reincidência em até 12 meses", "Grave, com multa simples", "Gravíssima, mas sem multa, só com retenção do veículo"],
+    certa: 0,
+    explicacao: "A ultrapassagem pela contramão em linha contínua amarela, curva sem visibilidade, faixa de pedestre, ponte, viaduto, túnel ou fila parada é gravíssima com multa de cinco vezes, e dobra na reincidência em até 12 meses.",
+    fonte: "CTB (Lei 9.503/1997), art. 203 — questão própria" },
 
 ];
 
@@ -2063,6 +2143,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 0,
     explicacao: "Entrar ou permanecer em casa alheia ou em suas dependências, contra a vontade expressa ou tácita de quem de direito, é violação de domicílio. Se for durante a noite, em lugar ermo, com violência ou arma, ou por duas ou mais pessoas, a pena sobe para detenção de 6 meses a 2 anos.",
     fonte: "Código Penal, art. 150 — questão própria" },
+  { pergunta: "Homem, com grave ameaça, obriga o vizinho a apagar um vídeo que a lei permitia gravar. O crime é:",
+    opcoes: ["Ameaça simples", "Constrangimento ilegal, com detenção de 3 meses a 1 ano ou multa", "Desacato"],
+    certa: 1,
+    explicacao: "Constranger alguém, mediante violência ou grave ameaça, ou depois de reduzir sua capacidade de resistência, a não fazer o que a lei permite ou a fazer o que ela não manda é constrangimento ilegal. Se houver violência, as penas correspondentes se somam.",
+    fonte: "Código Penal, art. 146 — questão própria" },
+  { pergunta: "Homem tranca a companheira em casa por dois dias, impedindo que ela saia, sem pedir resgate. O crime é:",
+    opcoes: ["Sequestro e cárcere privado, com reclusão de 1 a 3 anos, e a pena sobe para 2 a 5 anos porque a vítima é companheira do agente", "Extorsão mediante sequestro", "Violação de domicílio"],
+    certa: 0,
+    explicacao: "Privar alguém da liberdade mediante sequestro ou cárcere privado, sem finalidade de resgate, é o crime do art. 148. A pena é de 2 a 5 anos quando a vítima é ascendente, descendente, cônjuge ou companheiro do agente ou maior de 60 anos, entre outras hipóteses. Com pedido de resgate, o enquadramento muda para extorsão mediante sequestro.",
+    fonte: "Código Penal, art. 148 — questão própria" },
 
 ];
 
