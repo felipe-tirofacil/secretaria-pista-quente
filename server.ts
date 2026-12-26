@@ -1919,7 +1919,7 @@ function muitosEnviosSuporte(chave: string): boolean {
 function suporteGuiaHtml(slug: string, emailPreenchido: string): string {
   const guia = GUIAS_PAGOS[slug];
   return `<style>
-#mago-suporte-botao{position:fixed;right:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 14px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-suporte-botao{position:fixed;right:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 12.5px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
 #mago-suporte-botao span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-weight:900}
 #mago-suporte-fundo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);padding:18px;overflow:auto}
 #mago-suporte-cartao{max-width:430px;margin:6vh auto;background:#121212;border:1px solid #6b551f;border-radius:24px;padding:24px 20px;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
@@ -1990,7 +1990,7 @@ function instalarGuiaHead(slug: string): string {
 function instalarGuiaHtml(slug: string): string {
   const curto = APP_GUIAS[slug] ?? "MAGO";
   return `<style>
-#mago-instalar-botao{position:fixed;left:14px;bottom:calc(92px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:7px;padding:10px 16px;border-radius:999px;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 14px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-instalar-botao{position:fixed;left:14px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:999px;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 12.5px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
 #mago-instalar-botao img{width:22px;height:22px;border-radius:6px}
 #mago-instalar-fundo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);padding:18px;overflow:auto}
 #mago-instalar-cartao{max-width:430px;margin:6vh auto;background:#121212;border:1px solid #6b551f;border-radius:24px;padding:24px 20px;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center}
@@ -2071,7 +2071,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "instalar-guias-tela-inicial-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "capas-todos-produtos-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
