@@ -1919,7 +1919,9 @@ function muitosEnviosSuporte(chave: string): boolean {
 function suporteGuiaHtml(slug: string, emailPreenchido: string): string {
   const guia = GUIAS_PAGOS[slug];
   return `<style>
-#mago-suporte-botao{position:fixed;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 12.5px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-suporte-botao{position:fixed;right:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 12.5px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-suporte-botao,#mago-instalar-botao{transition:transform .25s ease,opacity .25s ease}
+.mago-flutuante-oculto{transform:translateY(90px);opacity:0;pointer-events:none!important}
 #mago-suporte-botao span{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-weight:900}
 #mago-suporte-fundo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);padding:18px;overflow:auto}
 #mago-suporte-cartao{max-width:430px;margin:6vh auto;background:#121212;border:1px solid #6b551f;border-radius:24px;padding:24px 20px;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif}
@@ -1960,6 +1962,7 @@ var fundo=document.getElementById('mago-suporte-fundo');
 var aviso=document.getElementById('mago-suporte-aviso');
 var enviar=document.getElementById('mago-suporte-enviar');
 function mostra(msg,cor){aviso.textContent=msg;aviso.style.color=cor;aviso.style.display='block'}
+(function(){var ultimo=window.scrollY||0;function ajusta(){var y=window.scrollY||0;var pertoFim=(window.innerHeight+y)>=(document.documentElement.scrollHeight-160);var oculta=(y>140&&y>ultimo+4&&!pertoFim);['mago-suporte-botao','mago-instalar-botao'].forEach(function(id){var el=document.getElementById(id);if(el)el.classList.toggle('mago-flutuante-oculto',oculta);});ultimo=y;}window.addEventListener('scroll',ajusta,{passive:true});})();
 document.getElementById('mago-suporte-botao').addEventListener('click',function(){fundo.style.display='block'});
 document.getElementById('mago-suporte-fechar').addEventListener('click',function(){fundo.style.display='none'});
 fundo.addEventListener('click',function(ev){if(ev.target===fundo)fundo.style.display='none'});
@@ -1990,8 +1993,8 @@ function instalarGuiaHead(slug: string): string {
 function instalarGuiaHtml(slug: string): string {
   const curto = APP_GUIAS[slug] ?? "MAGO";
   return `<style>
-#mago-instalar-botao{position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;justify-content:center;width:44px;height:44px;padding:0;border-radius:50%;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 12.5px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
-#mago-instalar-botao img{width:30px;height:30px;border-radius:50%}
+#mago-instalar-botao{position:fixed;left:12px;bottom:calc(88px + env(safe-area-inset-bottom));z-index:9998;display:flex;align-items:center;justify-content:center;width:38px;height:38px;padding:0;border-radius:50%;border:1px solid #b98a1e;background:rgba(10,10,10,.92);color:#e8c766;font:700 12.5px system-ui,-apple-system,Segoe UI,sans-serif;cursor:pointer;box-shadow:0 6px 22px rgba(0,0,0,.55)}
+#mago-instalar-botao img{width:26px;height:26px;border-radius:50%}
 #mago-instalar-fundo{display:none;position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.72);padding:18px;overflow:auto}
 #mago-instalar-cartao{max-width:430px;margin:6vh auto;background:#121212;border:1px solid #6b551f;border-radius:24px;padding:24px 20px;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;text-align:center}
 #mago-instalar-cartao img{width:84px;height:84px;border-radius:20px;border:1px solid #6b551f}
@@ -2071,7 +2074,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "barra-padrao-todos-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "revisao-agencia-20261225", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
