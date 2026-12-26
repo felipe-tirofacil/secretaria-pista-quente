@@ -2577,8 +2577,8 @@ const cgOppNameOf = (r) => {
 };
 function modeButtonsHTML(postFn, duoLabel, soloLabel) {
   return `<div class="mode-btns">
-    <button class="btn pink" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'duo'},'open')">👨‍👧 ${duoLabel}</button>
     <button class="btn solo" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'solo'},'open')">🦉 ${soloLabel}</button>
+    <button class="btn pink" onclick="${postFn}('/api/${postFn === "cgPost" ? "game" : "naval"}/start',{mode:'duo'},'open')">👨‍👧 ${duoLabel}</button>
   </div>`;
 }
 let salinhaGame = "cartas";
@@ -2602,6 +2602,7 @@ function viewSalinha() {
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Conferindo a pista… 🦉🏎️</p></div></div>
   ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">ultima-carta-sozinha-20261226</p>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -2708,31 +2709,18 @@ function cgRender() {
     return;
   }
   if (m.status === "waiting") {
-    krStopRace();
-    const mine = m.startedBy === role;
-    if (!mine && krFlow && krFlow.ctx === "join") { el.innerHTML = krFlowHTML(); return; }
-    if (mine) {
-      const trackW = KR_TRACKS.find(t => t.id === m.track) || KR_TRACKS[0];
-      el.innerHTML = `<div class="kr-flow"><div class="kr-flow-head"><span style="width:118px"></span><h2>⏳ Esperando ${role === "parent" ? "a " + child : "o Papai"} entrar…</h2>
-        <button type="button" class="kr-select-exit" onclick="krTryFullscreen()">⛶ Tela cheia</button></div>
-        <div class="kr-flow-body"><div class="kr-summary" style="max-width:520px;margin:0 auto;width:100%">
-          <div><span>Pista</span><b>${trackW.emoji} ${esc(trackW.name)}</b></div>
-          <div><span>Cilindrada</span><b>${m.cc || krMyCc()}cc</b></div>
-          <div><span>Boneco</span><b>${esc(krCharInfo(krMyCharacter()).name)}</b></div>
-        </div><p class="kr-fs-hint">Quando ${role === "parent" ? "ela" : "ele"} entrar, a corrida larga sozinha 🏁</p></div>
-        <div class="kr-flow-nav"><button type="button" class="kr-flow-btn" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">✖ Cancelar a chamada</button><span class="sp"></span>
-        <button type="button" class="kr-flow-btn next" onclick="krPost('/api/kart/start',{mode:'solo',character:krMyCharacter(),track:krMyTrack(),level:krMyLevel(),cc:krMyCc(),color:KR_KART_COLORS[krKartColorIdx],vehicle:krVehicle},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button></div></div>`;
-      return;
-    }
+    const gr = typeof gameRole === "function" ? gameRole() : role;
+    const mine = m.startedBy === gr;
     el.innerHTML = `<div class="card center">
-      <div style="font-size:34px;line-height:1">🦉🏁</div>
-      <h2>${role === "parent" ? child + " chamou você para correr!" : "O Papai chamou você para correr!"}</h2>
-      <p class="muted" style="font-weight:800">Escolha seu boneco dentro do jogo e entre na corrida 🏎️</p>
-      <div class="kr-entry-btns"><button class="btn pink" onclick="krFlowStart('duo','join',2)">🏎️ Escolher meu boneco</button></div>
+      <div style="font-size:64px;line-height:1">🦉🃏</div>
+      <h2>${mine ? "Esperando " + esc(cgOppName()) + "…" : esc(cgOppName()) + " chamou você!"}</h2>
+      ${mine ? "" : `<button class="btn big pink" onclick="cgPost('/api/game/join',{},'open')">🃏 Entrar na partida</button><p></p>`}
+      <button class="btn big solo" onclick="cgPost('/api/game/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button>
       <p></p>
-      <button class="btn soft" onclick="krPost('/api/kart/quit',{matchId:'${m.id}'},'close')">Cancelar a chamada</button>
-      ${krStarsHTML()}
-    </div>${krScoreHTML()}`;
+      <button class="btn big soft" onclick="cgPost('/api/game/quit',{},'close')">Cancelar a chamada</button>
+      <p></p>
+      <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
+    </div>${score}`;
     return;
   }
   if (m.status === "finished") {
@@ -2749,7 +2737,7 @@ function cgRender() {
           ? (role !== "parent" ? "Você ganhou! Parabéns! 🎉" : esc(childDisplayName()) + " ganhou! 🎉")
           : m.mode === "solo" ? "A Corujinha ganhou desta vez! 🦉"
           : (role === "parent" ? "Você ganhou, Papai Otílio! 🏆" : "O Papai Otílio ganhou desta vez!")}</h2>
-      <button class="btn big pink" onclick="cgPost('/api/game/rematch',{},'card')">🔁 Revanche! Jogar de novo</button>
+      ${m.mode === "solo" ? `<button class="btn big pink" onclick="cgPost('/api/game/rematch',{},'card')">🔁 Revanche!</button>` : ""}
       ${modeButtonsHTML("cgPost", role === "parent" ? "Jogar com a " + esc(childDisplayName()) : "Jogar com o Papai", role === "parent" ? "Jogar sozinho" : "Jogar sozinha")}
       <p></p>
       <button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
@@ -2803,6 +2791,7 @@ function cgRender() {
       return cgCardHTML(c, { cls: can ? "can" : "cant", click: can ? `cgPlay('${c.id}')` : null });
     }).join("")}</div>
     ${m.pendingDrawCardId ? `<button class="btn big soft" onclick="cgPost('/api/game/pass',{},'draw')">Passar a vez</button><p></p>` : ""}
+    ${m.mode !== "solo" ? `<button class="btn big solo" onclick="cgPost('/api/game/start',{mode:'solo'},'open')">🦉 ${role === "parent" ? "Jogar sozinho" : "Jogar sozinha"}</button><p></p>` : ""}
     ${cgConfirmQuit
       ? `<div class="row"><button class="btn pink" onclick="cgPost('/api/game/quit',{},'close')">Sim, encerrar a partida</button>
          <button class="btn soft" onclick="cgConfirmQuit=false;cgRender()">Continuar jogando</button></div>`
@@ -2989,7 +2978,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">perguntas-revisadas-20261223</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">ultima-carta-sozinha-20261226</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3000,8 +2989,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=perguntas-revisadas-20261223");
-  await loadScript("/naval3d.js?v=perguntas-revisadas-20261223");
+  await loadScript("/kart3d.js?v=ultima-carta-sozinha-20261226");
+  await loadScript("/naval3d.js?v=ultima-carta-sozinha-20261226");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3186,7 +3175,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">perguntas-revisadas-20261223</div>
+        <div class="tv-version">ultima-carta-sozinha-20261226</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4466,7 +4455,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=perguntas-revisadas-20261223";
+  sc.src = "/kart3d.js?v=ultima-carta-sozinha-20261226";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
