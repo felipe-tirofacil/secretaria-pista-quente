@@ -78,6 +78,9 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .album-grid figcaption{font-size:12px;padding:7px;color:var(--muted);font-weight:700}
 .album-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;font-family:inherit}
 .album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
+.album-delete{display:block;width:calc(100% - 14px);margin:0 7px 8px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:12px;padding:9px 8px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.album-delete:active,.lightbox-delete:active{transform:scale(.98)}
+.album-delete:disabled,.lightbox-delete:disabled{opacity:.55}
 .lightbox{position:fixed;inset:0;z-index:50;background:#12050c;color:#fff;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));overscroll-behavior:contain}
 .lightbox.hidden{display:none!important}
 .lightbox-top{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -93,6 +96,7 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .lightbox-caption b{display:block;font-size:17px;line-height:1.3}
 .lightbox-caption span{display:block;margin-top:3px;font-size:13px;color:#ffd9e4;font-weight:700}
 .lightbox-hint{text-align:center;font-size:12px;color:rgba(255,255,255,.72);font-weight:700;padding-top:5px}
+.lightbox-delete{display:block;margin:9px auto 0;border:2px solid rgba(255,255,255,.55);background:rgba(180,35,58,.92);color:#fff;border-radius:999px;padding:11px 18px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer}
 .coupon{border:2px dashed var(--rose2);background:linear-gradient(135deg,#fff7fa,#ffe9f0);border-radius:18px;padding:14px;margin-top:10px;text-align:left;display:flex;gap:12px;align-items:center}
 .coupon .emo{font-size:34px}
 .coupon b{font-size:15px}
@@ -599,12 +603,14 @@ function ensureLightbox(){
     <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Próxima foto">›</button>
   </div>
   <div class="lightbox-caption"><b id="lightboxCaption"></b><span id="lightboxMeta"></span></div>
+  <button type="button" class="lightbox-delete" id="lightboxDelete">🗑️ Apagar foto</button>
   <div class="lightbox-hint">Deslize para trocar de foto</div>`;
   document.body.appendChild(box);
   const stage=$("#lightboxStage"),img=$("#lightboxImg");
   $("#lightboxClose").onclick=e=>{e.stopPropagation();closeLightbox()};
   $("#lightboxPrev").onclick=e=>{e.stopPropagation();moveLightbox(-1)};
   $("#lightboxNext").onclick=e=>{e.stopPropagation();moveLightbox(1)};
+  $("#lightboxDelete").onclick=e=>{e.stopPropagation();deleteAlbumPhoto(S.album[lightboxIndex],true)};
   box.addEventListener("pointerdown",e=>{
     if(e.target.closest("button"))return;
     try{stage.setPointerCapture?.(e.pointerId)}catch(err){}
@@ -708,6 +714,28 @@ function closeLightbox(){
   lightboxIndex=-1;lightboxPointers.clear();lightboxGesture=null;
   document.body.style.overflow="";
 }
+async function deleteAlbumPhoto(photo,fromLightbox=false){
+  if(!photo)return;
+  const caption=photo.caption||"Momento de vocês";
+  if(!confirm(`Apagar a foto "${caption}" do álbum?\n\nEla também sai do jogo da memória e não dá para desfazer.`))return;
+  const oldIndex=lightboxIndex;
+  document.querySelectorAll("[data-delete-photo],#lightboxDelete").forEach(b=>b.disabled=true);
+  try{
+    const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"DELETE"});
+    S=r.state;
+    if(typeof mem!=="undefined"&&mem&&mem.cards.some(c=>c.f==="photo:"+photo.id))mem=null;
+    if(fromLightbox){
+      if(!S.album.length)closeLightbox();
+      else{lightboxIndex=Math.min(oldIndex,S.album.length-1);updateLightbox()}
+    }
+    toast("Foto apagada do álbum 🗑️");
+    render();
+    if(fromLightbox&&S.album.length)updateLightbox();
+  }catch(err){
+    document.querySelectorAll("[data-delete-photo],#lightboxDelete").forEach(b=>b.disabled=false);
+    toast(err.message);
+  }
+}
 function viewAlbum(){
   const cd=countdown();
   shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos dos encontros, só para vocês dois. Elas também entram no jogo da memória.</p>
@@ -716,13 +744,14 @@ function viewAlbum(){
   <label>Data</label><input id="pdate" type="date" value="${todayKey()}">
   <input id="photoFile" type="file" accept="image/*" class="hidden">
   <button class="bigbtn" id="addPhoto">Enviar foto 📸</button>
-  <div class="album-grid">${S.album.map((a,i)=>`<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir foto grande: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.id)}" alt="${esc(a.caption||"Momento de vocês")}"></button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(formatAlbumDate(a.date))} · por ${esc(S.settings.names[a.from]||"")}</figcaption></figure>`).join("")}</div>
+  <div class="album-grid">${S.album.map((a,i)=>`<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir foto grande: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.id)}" alt="${esc(a.caption||"Momento de vocês")}"></button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(formatAlbumDate(a.date))} · por ${esc(S.settings.names[a.from]||"")}</figcaption><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar foto: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar foto</button></figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ainda. Enviem a primeira foto de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
   ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
   </div>`);
   document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
+  document.querySelectorAll("[data-delete-photo]").forEach(b=>b.onclick=()=>deleteAlbumPhoto(S.album.find(a=>a.id===b.dataset.deletePhoto)));
   $("#addPhoto").onclick=()=>$("#photoFile").click();
   $("#photoFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;

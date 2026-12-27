@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-encontros-personalizados-20261227";
+const VERSION = "nosso-cantinho-apagar-foto-20261227";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -58,6 +58,7 @@ const DEFAULT_STATE: any = {
   customMissionDone: {} as Record<string, any>,
   notes: [] as any[],
   album: [] as any[],
+  deletedAlbumPhotoIds: [] as string[],
   coupons: [] as any[],
   customCoupons: [] as any[],
   votes: {} as Record<string, string[]>,
@@ -141,8 +142,16 @@ function cleanCustomDate(body: any) {
   if (!title) return null;
   return { title, desc, emoji, date };
 }
+function ensureDeletedAlbumPhotoIds() {
+  if (!Array.isArray(state.deletedAlbumPhotoIds)) state.deletedAlbumPhotoIds = [];
+  state.deletedAlbumPhotoIds = [...new Set(state.deletedAlbumPhotoIds.filter((id: any) => typeof id === "string" && id))].slice(-1000);
+  return state.deletedAlbumPhotoIds as string[];
+}
 function publicState(me: Profile) {
   const clean = structuredClone(state);
+  const deleted = new Set(ensureDeletedAlbumPhotoIds());
+  if (Array.isArray(clean.album)) clean.album = clean.album.filter((photo: any) => !deleted.has(photo?.id));
+  delete clean.deletedAlbumPhotoIds;
   clean.cinemaNights = ensureCinema().map((night: any) => publicCinemaNight(night, me));
   clean.customDates = structuredClone(ensureCustomDates());
   return clean;
@@ -230,11 +239,16 @@ const server = Bun.serve({
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
         // O casal compartilha o mesmo estado; configurações só pelo painel do Felipe.
-        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, ...rest } = body;
+        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, ...rest } = body;
         const cinemaNights = ensureCinema();
         const customDates = ensureCustomDates();
         const customDatesSeeded = state.customDatesSeeded;
-        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded };
+        const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
+        if (Array.isArray(rest.album)) {
+          const deleted = new Set(deletedAlbumPhotoIds);
+          rest.album = rest.album.filter((photo: any) => !deleted.has(photo?.id));
+        }
+        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, deletedAlbumPhotoIds };
         if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
         saveState();
         return json({ ok: true, state: publicState(me) });
@@ -400,6 +414,24 @@ const server = Bun.serve({
           return json({ ok: true, state: publicState(me) });
         }
         return json({ error: "Método não permitido." }, 405);
+      }
+      if (path.startsWith("/api/album/") && req.method === "DELETE") {
+        const id = decodeURIComponent(path.slice("/api/album/".length));
+        if (!/^[a-zA-Z0-9]+\.(jpg|png|webp)$/.test(id)) return json({ error: "Foto inválida." }, 400);
+        if (!Array.isArray(state.album)) state.album = [];
+        const idx = state.album.findIndex((photo: any) => photo?.id === id);
+        if (idx < 0) return json({ error: "Foto não encontrada no álbum." }, 404);
+        // O álbum é do casal: Felipe e Joice, já autenticados, podem apagar.
+        state.album = state.album.filter((photo: any) => photo?.id !== id);
+        const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
+        if (!deletedAlbumPhotoIds.includes(id)) deletedAlbumPhotoIds.push(id);
+        state.deletedAlbumPhotoIds = deletedAlbumPhotoIds.slice(-1000);
+        const stillUsed = state.settings?.couplePhoto === id;
+        if (!stillUsed) {
+          try { unlinkSync(join(PHOTO_DIR, id)); } catch {}
+        }
+        saveState();
+        return json({ ok: true, state: publicState(me) });
       }
       if (path === "/api/photo" && req.method === "POST") {
         const body = await req.json().catch(() => ({}));
