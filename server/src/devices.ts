@@ -258,29 +258,64 @@ export async function checkAndRegisterDevice(
   }
   const hash = hashDeviceId(deviceId);
   const tipo = detectDeviceTipo(userAgent, tipoHint);
-  const existentes = await db
-    .select()
-    .from(schema.subscriberDevices)
-    .where(
-      and(
-        eq(schema.subscriberDevices.subscriberId, sub.id),
-        eq(schema.subscriberDevices.deviceHash, hash),
-        eq(schema.subscriberDevices.revogado, 0),
-      ),
-    )
-    .limit(1);
   const agora = new Date();
-  if (existentes[0]) {
-    await db
+  const userAgentAtual = (userAgent ?? "").slice(0, 500);
+
+  // O índice único é (assinante, aparelho), sem separar revogados.
+  // Por isso a busca precisa enxergar também um aparelho desconectado:
+  // se ele voltar e houver vaga, a mesma linha é reativada. Antes, a
+  // busca só via ativos e o INSERT batia no índice único, derrubando
+  // o login com erro genérico de internet (visto em 27/12/2026).
+  const buscarExistente = async () =>
+    (
+      await db
+        .select()
+        .from(schema.subscriberDevices)
+        .where(
+          and(
+            eq(schema.subscriberDevices.subscriberId, sub.id),
+            eq(schema.subscriberDevices.deviceHash, hash),
+          ),
+        )
+        .limit(1)
+    )[0];
+
+  const reativarOuAtualizar = async (existente: DeviceRow) => {
+    const nomeAtual = existente.nome || defaultDeviceName(tipo);
+    const nome =
+      nomeAtual === defaultDeviceName("computador") ||
+      nomeAtual === defaultDeviceName("celular")
+        ? defaultDeviceName(tipo)
+        : nomeAtual;
+    const [device] = await db
       .update(schema.subscriberDevices)
-      .set({ ultimoAcesso: agora, userAgent: (userAgent ?? "").slice(0, 500) })
-      .where(eq(schema.subscriberDevices.id, existentes[0].id));
-    return { allowed: true, device: existentes[0], isNew: false };
+      .set({
+        email: sub.email,
+        tipo,
+        nome,
+        userAgent: userAgentAtual,
+        revogado: 0,
+        ultimoAcesso: agora,
+      })
+      .where(eq(schema.subscriberDevices.id, existente.id))
+      .returning();
+    return device!;
+  };
+
+  const existente = await buscarExistente();
+  if (existente && existente.revogado === 0 && existente.tipo === tipo) {
+    const device = await reativarOuAtualizar(existente);
+    return { allowed: true, device, isNew: false };
   }
+
   const limites = await effectiveLimits(sub.id);
   const limite = limites[tipo];
   const ativos = await listSubscriberDevices(sub.id);
-  const usados = ativos.filter((d) => d.tipo === tipo).length;
+  // Se o aparelho já estava ativo, mas classificado no outro tipo, ele
+  // não ocupa vaga no tipo corrigido; os demais ativos continuam contando.
+  const usados = ativos.filter(
+    (d) => d.tipo === tipo && d.id !== existente?.id,
+  ).length;
   if (!isContaDono(sub.email) && usados >= limite) {
     return {
       allowed: false,
@@ -288,21 +323,38 @@ export async function checkAndRegisterDevice(
       dispositivos: ativos.map((d) => toPublicDevice(d, hash)),
     };
   }
-  const [device] = await db
-    .insert(schema.subscriberDevices)
-    .values({
-      subscriberId: sub.id,
-      email: sub.email,
-      deviceHash: hash,
-      tipo,
-      nome: defaultDeviceName(tipo),
-      userAgent: (userAgent ?? "").slice(0, 500),
-      revogado: 0,
-      criadoEm: agora,
-      ultimoAcesso: agora,
-    })
-    .returning();
-  return { allowed: true, device: device!, isNew: true };
+
+  if (existente) {
+    const device = await reativarOuAtualizar(existente);
+    return { allowed: true, device, isNew: false };
+  }
+
+  try {
+    const [device] = await db
+      .insert(schema.subscriberDevices)
+      .values({
+        subscriberId: sub.id,
+        email: sub.email,
+        deviceHash: hash,
+        tipo,
+        nome: defaultDeviceName(tipo),
+        userAgent: userAgentAtual,
+        revogado: 0,
+        criadoEm: agora,
+        ultimoAcesso: agora,
+      })
+      .returning();
+    return { allowed: true, device: device!, isNew: true };
+  } catch (e) {
+    // Dois toques simultâneos no Entrar podem disputar o mesmo INSERT.
+    // Quem perdeu a corrida reaproveita/reativa a linha já criada.
+    const mensagem = e instanceof Error ? e.message : String(e);
+    if (!mensagem.includes("UNIQUE constraint failed")) throw e;
+    const concorrente = await buscarExistente();
+    if (!concorrente) throw e;
+    const device = await reativarOuAtualizar(concorrente);
+    return { allowed: true, device, isNew: false };
+  }
 }
 
 /** Renomeia um aparelho do assinante ("PC do escritorio", etc.). */

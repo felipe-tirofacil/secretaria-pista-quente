@@ -141,6 +141,54 @@ describe("limite de dispositivos — registro e bloqueio", () => {
     expect((await listSubscriberDevices(sub.id)).length).toBe(LIMITE_COMPUTADORES);
   });
 
+  test("aparelho desconectado volta reativando a mesma linha, sem erro unico", async () => {
+    const sub = await novoAssinante("reativa@exemplo.com");
+    const primeiro = await checkAndRegisterDevice(sub, "cel-reativa", UA_CEL);
+    expect(primeiro.allowed).toBe(true);
+    const lista = await listSubscriberDevices(sub.id);
+    expect((await revokeDevice(sub.id, lista[0]!.id)).ok).toBe(true);
+    expect((await listSubscriberDevices(sub.id)).length).toBe(0);
+
+    const voltou = await checkAndRegisterDevice(sub, "cel-reativa", UA_CEL);
+    expect(voltou.allowed).toBe(true);
+    if (voltou.allowed) {
+      expect(voltou.isNew).toBe(false);
+      expect(voltou.device.id).toBe(lista[0]!.id);
+      expect(voltou.device.tipo).toBe("celular");
+      expect(voltou.device.revogado).toBe(0);
+    }
+    expect((await listSubscriberDevices(sub.id)).length).toBe(1);
+  });
+
+  test("aparelho desconectado nao volta se as vagas do tipo lotaram", async () => {
+    const sub = await novoAssinante("reativa-sem-vaga@exemplo.com");
+    await checkAndRegisterDevice(sub, "cel-antigo", UA_CEL);
+    const antigo = (await listSubscriberDevices(sub.id))[0]!;
+    await revokeDevice(sub.id, antigo.id);
+    for (let i = 1; i <= LIMITE_CELULARES; i++) {
+      expect((await checkAndRegisterDevice(sub, `cel-novo-${i}`, UA_CEL)).allowed).toBe(true);
+    }
+    const bloqueado = await checkAndRegisterDevice(sub, "cel-antigo", UA_CEL);
+    expect(bloqueado.allowed).toBe(false);
+    if (!bloqueado.allowed) expect(bloqueado.tipo).toBe("celular");
+    expect((await listSubscriberDevices(sub.id)).length).toBe(LIMITE_CELULARES);
+  });
+
+  test("reativacao corrige celular classificado como computador", async () => {
+    const sub = await novoAssinante("reativa-tipo@exemplo.com");
+    await checkAndRegisterDevice(sub, "aparelho-tipo", UA_PC, "computador");
+    const antigo = (await listSubscriberDevices(sub.id))[0]!;
+    expect(antigo.tipo).toBe("computador");
+    await revokeDevice(sub.id, antigo.id);
+    const voltou = await checkAndRegisterDevice(sub, "aparelho-tipo", UA_CEL, "celular");
+    expect(voltou.allowed).toBe(true);
+    if (voltou.allowed) {
+      expect(voltou.device.id).toBe(antigo.id);
+      expect(voltou.device.tipo).toBe("celular");
+      expect(voltou.device.nome).toBe("Celular");
+    }
+  });
+
   test("desconectar aparelho de outro assinante nao funciona", async () => {
     const a = await novoAssinante("dono@exemplo.com");
     const b = await novoAssinante("outro@exemplo.com");

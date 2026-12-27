@@ -447,8 +447,23 @@ const server = Bun.serve({
         const file = serveFile(uploadPath(rel));
         return file ?? new Response("Not found", { status: 404 });
       }
-      const res = await handleApi(req, url);
-      if (res) return res;
+      try {
+        const res = await handleApi(req, url);
+        if (res) return res;
+      } catch (e) {
+        // Erro inesperado da API precisa voltar em JSON. Sem isto, o
+        // navegador recebia resposta não-JSON e a tela de login dizia
+        // apenas para conferir a internet, escondendo a causa real.
+        console.error(`[api] erro inesperado em ${req.method} ${path}:`, e);
+        return json(
+          {
+            ok: false,
+            message:
+              "Não foi possível concluir agora. Tente de novo em instantes.",
+          },
+          500,
+        );
+      }
       return json({ ok: false, message: "Rota não encontrada." }, 404);
     }
 
