@@ -116,7 +116,7 @@ export async function listSubscriberDevices(subscriberId: number): Promise<Devic
     .orderBy(desc(schema.subscriberDevices.ultimoAcesso));
 }
 
-/** Vagas extras compradas e aprovadas (upgrade Asaas) por tipo. */
+/** Vagas extras aprovadas por tipo (upgrade Asaas ou liberação manual do dono). */
 export async function extraSlots(subscriberId: number, tipo: DeviceTipo): Promise<number> {
   const db = getDb();
   const rows = await db
@@ -137,6 +137,80 @@ export async function effectiveLimits(subscriberId: number): Promise<Record<Devi
     computador: LIMITE_BASE.computador + (await extraSlots(subscriberId, "computador")),
     celular: LIMITE_BASE.celular + (await extraSlots(subscriberId, "celular")),
   };
+}
+
+
+/** Estado completo para administração interna. Nunca usar em tela do
+ *  assinante: a regra do limite invisível continua valendo para ele. */
+export async function adminDeviceStatus(sub: SubscriberRow) {
+  const db = getDb();
+  const ativos = await listSubscriberDevices(sub.id);
+  const upgrades = await db
+    .select()
+    .from(schema.deviceUpgrades)
+    .where(eq(schema.deviceUpgrades.subscriberId, sub.id))
+    .orderBy(asc(schema.deviceUpgrades.createdAt));
+  const extras = {
+    computador: await extraSlots(sub.id, "computador"),
+    celular: await extraSlots(sub.id, "celular"),
+  };
+  return {
+    assinante: { id: sub.id, email: sub.email, nome: sub.nome || "", status: sub.status },
+    base: { ...LIMITE_BASE },
+    extras,
+    limites: await effectiveLimits(sub.id),
+    usados: {
+      computador: ativos.filter((d) => d.tipo === "computador").length,
+      celular: ativos.filter((d) => d.tipo === "celular").length,
+    },
+    dispositivos: ativos.map((d) => toPublicDevice(d, null)),
+    upgrades: upgrades.map((u) => ({
+      id: u.id,
+      tipo: u.tipo,
+      quantidade: u.quantidade,
+      precoMensalCentavos: u.precoMensalCentavos,
+      status: u.status,
+      referencia: u.asaasPaymentId,
+      criadoEm: u.createdAt.toISOString(),
+    })),
+  };
+}
+
+/** Libera uma vaga extra por ordem manual do dono, sem cobrança.
+ *  A referência torna a operação idempotente: repetir a mesma ordem
+ *  não soma outra vaga. */
+export async function grantManualExtraSlot(
+  sub: SubscriberRow,
+  tipo: DeviceTipo,
+  referencia: string,
+): Promise<{ ok: boolean; created: boolean; message: string }> {
+  const ref = referencia.trim();
+  if (!/^[a-z0-9][a-z0-9_-]{7,79}$/i.test(ref)) {
+    return { ok: false, created: false, message: "Referência inválida para a liberação manual." };
+  }
+  const paymentRef = `manual:${ref}`;
+  const db = getDb();
+  const existentes = await db
+    .select()
+    .from(schema.deviceUpgrades)
+    .where(eq(schema.deviceUpgrades.asaasPaymentId, paymentRef))
+    .limit(1);
+  if (existentes[0]) {
+    if (existentes[0].subscriberId === sub.id && existentes[0].tipo === tipo) {
+      return { ok: true, created: false, message: "Esta vaga extra já estava liberada." };
+    }
+    return { ok: false, created: false, message: "Referência já usada em outra liberação." };
+  }
+  await db.insert(schema.deviceUpgrades).values({
+    subscriberId: sub.id,
+    email: sub.email,
+    tipo,
+    quantidade: 1,
+    precoMensalCentavos: 0,
+    status: "aprovada",
+    asaasPaymentId: paymentRef,
+  });
+  return { ok: true, created: true, message: "Vaga extra liberada manualmente, sem cobrança." };
 }
 
 export type DeviceGateResult =

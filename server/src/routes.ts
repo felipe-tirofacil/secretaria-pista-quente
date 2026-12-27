@@ -89,7 +89,9 @@ import {
   LIMITE_ACESSOS_MSG,
   UPGRADE_PRECO_MENSAL,
   checkAndRegisterDevice,
+  adminDeviceStatus,
   deviceSummary,
+  grantManualExtraSlot,
   hashDeviceId,
   renameDevice,
   revokeDevice,
@@ -799,6 +801,36 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       upgradePrecoMensal: UPGRADE_PRECO_MENSAL,
       asaasConfigured: asaasConfigured(),
     });
+  }
+
+
+  // Administração interna de vagas extras (somente token do servidor):
+  // consultar a conta e liberar uma vaga manual por ordem do dono,
+  // sem cobrança e sem expor limite em tela do assinante.
+  if (path === "/api/admin/devices" && req.method === "GET") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const email = normalizeEmail(url.searchParams.get("email") ?? "");
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Assinante não encontrado." }, 404);
+    return json({ ok: true, ...(await adminDeviceStatus(rows[0])) });
+  }
+  if (path === "/api/admin/devices/extra" && req.method === "POST") {
+    if (!isAdminToken(req.headers.get("x-admin-token"))) return json({ ok: false, message: "Não autorizado." }, 401);
+    const b = await bodyJson(req);
+    const email = normalizeEmail(String(b.email ?? ""));
+    const tipo = String(b.tipo ?? "");
+    if (tipo !== "celular" && tipo !== "computador") {
+      return json({ ok: false, message: "Tipo de aparelho inválido." }, 400);
+    }
+    const db = getDb();
+    const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
+    if (!rows[0]) return json({ ok: false, message: "Assinante não encontrado." }, 404);
+    const res = await grantManualExtraSlot(rows[0], tipo, String(b.referencia ?? ""));
+    return json(
+      { ok: res.ok, created: res.created, message: res.message, ...(res.ok ? await adminDeviceStatus(rows[0]) : {}) },
+      res.ok ? 200 : 400,
+    );
   }
 
   // Renomear um aparelho ("PC do escritorio", "Celular pessoal").

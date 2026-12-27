@@ -16,8 +16,10 @@ const {
   checkAndRegisterDevice,
   defaultDeviceName,
   detectDeviceTipo,
+  adminDeviceStatus,
   deviceSummary,
   effectiveLimits,
+  grantManualExtraSlot,
   hashDeviceId,
   listSubscriberDevices,
   renameDevice,
@@ -199,5 +201,32 @@ describe("limite de dispositivos — painel (renomear, sem mostrar o limite)", (
     expect(resumo.dispositivos[0]).toHaveProperty("nome");
     expect(resumo.dispositivos[0]).toHaveProperty("ultimoAcesso");
     expect(resumo.dispositivos[0]).toHaveProperty("tipo");
+  });
+});
+
+describe("limite de dispositivos — liberação manual do dono", () => {
+  test("soma uma vaga de celular sem cobrança e sem repetir a mesma ordem", async () => {
+    const sub = await novoAssinante("manual-celular@exemplo.com");
+    const antes = await adminDeviceStatus(sub);
+    expect(antes.limites.celular).toBe(LIMITE_CELULARES);
+    expect(antes.limites.computador).toBe(LIMITE_COMPUTADORES);
+
+    const primeira = await grantManualExtraSlot(sub, "celular", "ordem-teste-20261227");
+    expect(primeira).toMatchObject({ ok: true, created: true });
+    const repetida = await grantManualExtraSlot(sub, "celular", "ordem-teste-20261227");
+    expect(repetida).toMatchObject({ ok: true, created: false });
+
+    const depois = await adminDeviceStatus(sub);
+    expect(depois.extras.celular).toBe(1);
+    expect(depois.limites.celular).toBe(LIMITE_CELULARES + 1);
+    expect(depois.limites.computador).toBe(LIMITE_COMPUTADORES);
+    expect(depois.upgrades).toHaveLength(1);
+    expect(depois.upgrades[0]).toMatchObject({
+      tipo: "celular",
+      quantidade: 1,
+      precoMensalCentavos: 0,
+      status: "aprovada",
+      referencia: "manual:ordem-teste-20261227",
+    });
   });
 });
