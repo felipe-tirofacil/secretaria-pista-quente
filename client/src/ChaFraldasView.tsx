@@ -81,9 +81,17 @@ function linhaTextoRanking(l: Lancamento, i: number): string {
 }
 
 function textoRanking(linhas: Lancamento[], organizacao: Lancamento[], filtro: Filtro): string {
-  const corpo = linhas.length > 0
-    ? linhas.map(linhaTextoRanking).join("\n")
-    : "Nenhum inscrito no ranking oficial ainda.";
+  const corpo = filtro === "geral"
+    ? CATEGORIAS.map((categoria) => {
+        const daCategoria = linhas.filter((l) => (l.categoria || "pistola") === categoria.valor);
+        const lista = daCategoria.length > 0
+          ? daCategoria.map(linhaTextoRanking).join("\n")
+          : "Nenhum inscrito nesta categoria ainda.";
+        return `📌 ${categoria.rotulo}\n${lista}`;
+      }).join("\n\n")
+    : linhas.length > 0
+      ? `📌 ${rotuloFiltro(filtro)}\n${linhas.map(linhaTextoRanking).join("\n")}`
+      : `📌 ${rotuloFiltro(filtro)}\nNenhum inscrito nesta categoria ainda.`;
   const blocoOrganizacao = organizacao.length > 0
     ? `\n\n🔴 Organização (fora do ranking oficial)\n${organizacao.map(linhaTextoRanking).join("\n")}`
     : "";
@@ -130,6 +138,13 @@ export function ChaFraldasView({
       ? oficiais
       : oficiais.filter((l) => (l.categoria || "pistola") === filtro),
     [oficiais, filtro],
+  );
+  const secoesOficiais = useMemo(
+    () => CATEGORIAS.map((categoria) => ({
+      ...categoria,
+      linhas: oficiais.filter((l) => (l.categoria || "pistola") === categoria.valor),
+    })),
+    [oficiais],
   );
 
   function invalidar() {
@@ -300,6 +315,7 @@ export function ChaFraldasView({
         <div className="mt-4">
           <p className="text-center text-sm leading-relaxed text-[var(--dim)]">
             Lance cada inscrito depois da prova e escolha a categoria.
+            Pistola, Revólver e Carabina/Fuzil têm rankings separados.
             A penalidade tira pontos da pontuação. Maior pontuação final
             fica na frente; empatou, ganha quem fez em menor tempo.
             Felipe Cruz, Leonardo Teixeira e Marcelo Pinto são da
@@ -396,11 +412,28 @@ export function ChaFraldasView({
           </p>
           {lista.isLoading ? (
             <p className="mt-2 text-center text-sm text-[var(--dim)]">Carregando ranking…</p>
+          ) : filtro === "geral" ? (
+            <div className="mt-3 flex flex-col gap-6">
+              {secoesOficiais.map((secao) => (
+                <div key={secao.valor}>
+                  <h4 className="text-center font-[family-name:var(--font-display)] text-base font-extrabold">
+                    {secao.rotulo} {secao.linhas.length > 0 ? `(${secao.linhas.length})` : ""}
+                  </h4>
+                  {secao.linhas.length === 0 ? (
+                    <p className="mt-2 text-center text-sm text-[var(--dim)]">
+                      Nenhum inscrito nesta categoria ainda.
+                    </p>
+                  ) : (
+                    <ol className="mt-3 flex flex-col gap-2">
+                      {secao.linhas.map((l, i) => renderLancamento(l, i))}
+                    </ol>
+                  )}
+                </div>
+              ))}
+            </div>
           ) : linhas.length === 0 ? (
             <p className="mt-2 text-center text-sm text-[var(--dim)]">
-              {todas.length === 0
-                ? "Nenhum inscrito lançado ainda. O primeiro nome entra no formulário acima."
-                : `Nenhum inscrito no ranking ${rotuloFiltro(filtro)} ainda.`}
+              Nenhum inscrito no ranking {rotuloFiltro(filtro)} ainda.
             </p>
           ) : (
             <ol className="mt-3 flex flex-col gap-2">{linhas.map((l, i) => renderLancamento(l, i))}</ol>

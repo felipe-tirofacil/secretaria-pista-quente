@@ -97,7 +97,7 @@ export async function gerarPdfRankingChaFraldas(
     y -= 28;
   };
 
-  const novaPagina = (primeira = false) => {
+  const novaPagina = (primeira = false, comTabela = true) => {
     pagina = doc.addPage([largura, altura]);
     numeroPagina += 1;
 
@@ -124,7 +124,7 @@ export async function gerarPdfRankingChaFraldas(
       pagina.drawText("Continuação do ranking", { x: margem, y, size: 9, font: bold, color: marinho });
       y -= 14;
     }
-    desenharCabecalhoTabela();
+    if (comTabela) desenharCabecalhoTabela();
 
     pagina.drawLine({
       start: { x: margem, y: 42 },
@@ -193,11 +193,40 @@ export async function gerarPdfRankingChaFraldas(
     y -= alturaLinha;
     };
 
-  novaPagina(true);
-  linhas.forEach((linha, indice) => desenharLinha(linha, indice));
+  const desenharSecao = (titulo: string, linhasSecao: RankingPdfLinha[]) => {
+    y -= 24;
+    if (y < 110) novaPagina(false, false);
+    pagina.drawText(titulo, { x: margem, y, size: 13, font: bold, color: marinho });
+    y -= 10;
+    desenharCabecalhoTabela();
+    if (linhasSecao.length === 0) {
+      y -= 22;
+      pagina.drawText("Nenhum inscrito nesta categoria ainda.", {
+        x: margem,
+        y,
+        size: 9,
+        font: regular,
+        color: cinza,
+      });
+      return;
+    }
+    linhasSecao.forEach((linha, indice) => desenharLinha(linha, indice));
+  };
+
+  novaPagina(true, false);
+  if (filtroRotulo === "Geral") {
+    for (const [categoria, rotulo] of Object.entries(ROTULOS_CATEGORIA)) {
+      desenharSecao(
+        rotulo,
+        linhas.filter((linha) => (linha.categoria || "pistola") === categoria),
+      );
+    }
+  } else {
+    desenharSecao(filtroRotulo, linhas);
+  }
   if (organizacao.length > 0) {
     y -= 24;
-    if (y < 110) novaPagina();
+    if (y < 110) novaPagina(false, false);
     pagina.drawText("Organização — fora do ranking oficial", { x: margem, y, size: 13, font: bold, color: vermelho });
     y -= 10;
     desenharCabecalhoTabela(vermelho);
@@ -205,9 +234,16 @@ export async function gerarPdfRankingChaFraldas(
   }
   y -= 22;
   if (y < 70) novaPagina();
-  pagina.drawText("Critério: pontuação final = pontuação - penalidade; maior final primeiro; no empate, menor tempo primeiro. Organização fora do ranking oficial.", {
+  pagina.drawText("Critério por categoria: pontuação final = pontuação - penalidade; maior final primeiro;", {
     x: margem,
     y,
+    size: 8.5,
+    font: regular,
+    color: cinza,
+  });
+  pagina.drawText("no empate, menor tempo primeiro. Organização fora do ranking oficial.", {
+    x: margem,
+    y: y - 12,
     size: 8.5,
     font: regular,
     color: cinza,
