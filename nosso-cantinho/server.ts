@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-topo-seguro-20261227";
+const VERSION = "nosso-cantinho-foto-grande-20261227";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
