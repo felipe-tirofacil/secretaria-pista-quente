@@ -139,16 +139,15 @@ export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect
     escopo: c.escopo, grupoInterclube: c.grupoInterclube,
     regrasVideoUrl: c.regrasVideoUrl || (c.regrasVideoPath ? `/api/competicoes/${c.id}/regras-video` : ""),
     regrasVideoNome: c.regrasVideoNome, temRegrasVideoUpload: !!c.regrasVideoPath,
-    iatResponsavelNome: c.iatResponsavelNome, iatResponsavelCredencial: c.iatResponsavelCredencial,
+    iatResponsavelNome: c.iatResponsavelNome, iatResponsavelPortaria: c.iatResponsavelPortaria,
     valorCentavos: c.valorCentavos, vagas: c.vagas,
   };
 }
 // Entre clubes (27/12/2026): prova só vale com código do grupo, vídeo
-// das regras (link ou upload) e IAT responsável pela prova nomeado.
-// Credencial é registro opcional, sem texto comparativo.
+// das regras (link ou upload), IAT e Portaria obrigatórios.
 export function validarInterclubes(input: {
   grupoInterclube?: unknown; regrasVideoUrl?: unknown; temRegrasVideoUpload?: boolean;
-  iatResponsavelNome?: unknown; iatResponsavelCredencial?: unknown;
+  iatResponsavelNome?: unknown; iatResponsavelPortaria?: unknown;
 }): string | null {
   if (String(input.grupoInterclube ?? "").trim().length < 3)
     return "Informe o código do grupo entre clubes.";
@@ -158,7 +157,9 @@ export function validarInterclubes(input: {
   if (!url && !input.temRegrasVideoUpload)
     return "Adicione o vídeo das regras da prova: cole o link ou envie o arquivo.";
   if (String(input.iatResponsavelNome ?? "").trim().length < 3)
-    return "Informe o nome do IAT responsável pela prova.";
+    return "Informe o IAT.";
+  if (String(input.iatResponsavelPortaria ?? "").trim().length < 3)
+    return "Informe a Portaria.";
   return null;
 }
 export function resultadoInterclubeFinalizavel(input: { temFotoAlvo: boolean }): string | null {

@@ -27,7 +27,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [cats, setCats] = useState<string[]>(["pistola"]); const [publicar, setPublicar] = useState(true);
   const [interclubes, setInterclubes] = useState(false); const [grupo, setGrupo] = useState("");
   const [regrasVideoUrl, setRegrasVideoUrl] = useState(""); const [regrasVideoFile, setRegrasVideoFile] = useState<File | null>(null);
-  const [iatNome, setIatNome] = useState(""); const [iatCredencial, setIatCredencial] = useState("");
+  const [iatNome, setIatNome] = useState(""); const [iatPortaria, setIatPortaria] = useState("");
   const [editInter, setEditInter] = useState<Record<number, any>>({});
   const [fotosAlvo, setFotosAlvo] = useState<Record<number, File | null>>({});
   const [valor, setValor] = useState(""); const [vagas, setVagas] = useState("");
@@ -51,16 +51,16 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const criar = useMutation({
     mutationFn: async () => {
       const video = interclubes ? await fileBase64(regrasVideoFile) : null;
-      return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelCredencial: iatCredencial, valorCentavos: Math.round(Number(valor.replace(",", ".")) * 100) || 0, vagas: Number(vagas) || 0 });
+      return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelPortaria: iatPortaria, valorCentavos: Math.round(Number(valor.replace(",", ".")) * 100) || 0, vagas: Number(vagas) || 0 });
     },
     onSuccess: (res: any) => { tratar(res, publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho."); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); } },
   });
   const salvarInter = useMutation({
     mutationFn: async ({ id, draft }: any) => {
       const video = await fileBase64(draft.file ?? null);
-      return api.clubeCompeticaoInterclubes(id, { grupoInterclube: draft.grupo, regrasVideoUrl: draft.regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: draft.iatNome, iatResponsavelCredencial: draft.iatCredencial });
+      return api.clubeCompeticaoInterclubes(id, { grupoInterclube: draft.grupo, regrasVideoUrl: draft.regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: draft.iatNome, iatResponsavelPortaria: draft.iatPortaria });
     },
-    onSuccess: (r: any) => tratar(r, "Dados entre clubes salvos: vídeo das regras e IAT responsável pela prova."),
+    onSuccess: (r: any) => tratar(r, "Dados entre clubes salvos: vídeo das regras e IAT."),
   });
   const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any) => tratar(r, "Competição atualizada.") });
   const inscreverHora = useMutation({
@@ -124,8 +124,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           <label className="block text-sm font-semibold">Código do grupo entre clubes<input className={inputCls} value={grupo} onChange={(e) => setGrupo(e.target.value)} placeholder="Ex.: estadual-2027-etapa-1" /><span className="text-xs font-normal text-[var(--dim)]">Cada clube cadastra sua prova local com o mesmo código; o ranking conjunto só conta resultado finalizado com foto do alvo.</span></label>
           <label className="block text-sm font-semibold">Vídeo das regras da prova — link<input className={inputCls} value={regrasVideoUrl} onChange={(e) => setRegrasVideoUrl(e.target.value)} placeholder="https://youtube.com/..." /></label>
           <label className="block text-sm font-semibold">Ou envie o vídeo das regras<input type="file" accept="video/mp4,video/quicktime,video/webm" className={inputCls} onChange={(e) => setRegrasVideoFile(e.target.files?.[0] ?? null)} /><span className="text-xs font-normal text-[var(--dim)]">MP4, MOV ou WebM, até 100 MB. Cole o link ou envie o arquivo.</span></label>
-          <label className="block text-sm font-semibold">IAT responsável pela prova<input className={inputCls} value={iatNome} onChange={(e) => setIatNome(e.target.value)} placeholder="Nome completo do IAT responsável" /></label>
-          <label className="block text-sm font-semibold">Credencial do IAT (opcional)<input className={inputCls} value={iatCredencial} onChange={(e) => setIatCredencial(e.target.value)} placeholder="Registro da credencial, se quiser informar" /></label>
+          <label className="block text-sm font-semibold">IAT<input className={inputCls} required value={iatNome} onChange={(e) => setIatNome(e.target.value)} placeholder="IAT" /></label>
+          <label className="block text-sm font-semibold">Portaria<input className={inputCls} required value={iatPortaria} onChange={(e) => setIatPortaria(e.target.value)} placeholder="Portaria" /></label>
         </div>}
         <label className="flex items-center gap-2 text-sm font-semibold"><input type="checkbox" checked={publicar} onChange={(e) => setPublicar(e.target.checked)} /> Publicar agora no aplicativo dos atletas</label>
         <button className={btnCls} disabled={criar.isPending}>{criar.isPending ? "Salvando…" : "Salvar competição"}</button>
@@ -143,18 +143,18 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
 
       {comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
         <h3 className="font-extrabold">{comp.nome}</h3>
-        {comp.escopo === "interclubes" && (() => { const d = editInter[comp.id] ?? { grupo: comp.grupoInterclube ?? "", regrasVideoUrl: comp.temRegrasVideoUpload ? "" : (comp.regrasVideoUrl ?? ""), iatNome: comp.iatResponsavelNome ?? "", iatCredencial: comp.iatResponsavelCredencial ?? "", file: null };
+        {comp.escopo === "interclubes" && (() => { const d = editInter[comp.id] ?? { grupo: comp.grupoInterclube ?? "", regrasVideoUrl: comp.temRegrasVideoUpload ? "" : (comp.regrasVideoUrl ?? ""), iatNome: comp.iatResponsavelNome ?? "", iatPortaria: comp.iatResponsavelPortaria ?? "", file: null };
           const setD = (patch: any) => setEditInter({ ...editInter, [comp.id]: { ...d, ...patch } });
           return <div className="mt-3 space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
-            <p className="text-sm font-extrabold">Entre clubes — vídeo das regras e IAT responsável pela prova</p>
+            <p className="text-sm font-extrabold">Entre clubes — vídeo das regras e IAT</p>
             {comp.regrasVideoUrl && <a className="block text-sm font-bold underline" href={comp.regrasVideoUrl} target="_blank" rel="noreferrer">Assistir ao vídeo das regras</a>}
-            {comp.iatResponsavelNome && <p className="text-sm">IAT responsável pela prova: <strong>{comp.iatResponsavelNome}</strong> · {comp.iatResponsavelCredencial ? ` · ${comp.iatResponsavelCredencial}` : ""}</p>}
+            {comp.iatResponsavelNome && <p className="text-sm">IAT: <strong>{comp.iatResponsavelNome}</strong>{comp.iatResponsavelPortaria ? ` · Portaria: ${comp.iatResponsavelPortaria}` : ""}</p>}
             <label className="block text-sm font-semibold">Código do grupo<input className={inputCls} value={d.grupo} onChange={(e) => setD({ grupo: e.target.value })} /></label>
             <label className="block text-sm font-semibold">Link do vídeo das regras<input className={inputCls} value={d.regrasVideoUrl} onChange={(e) => setD({ regrasVideoUrl: e.target.value })} placeholder="https://..." /></label>
             <label className="block text-sm font-semibold">Ou troque o vídeo enviado<input type="file" accept="video/mp4,video/quicktime,video/webm" className={inputCls} onChange={(e) => setD({ file: e.target.files?.[0] ?? null })} /></label>
-            <label className="block text-sm font-semibold">IAT responsável pela prova<input className={inputCls} value={d.iatNome} onChange={(e) => setD({ iatNome: e.target.value })} /></label>
-            <label className="block text-sm font-semibold">Credencial do IAT (opcional)<input className={inputCls} value={d.iatCredencial} onChange={(e) => setD({ iatCredencial: e.target.value })} /></label>
-            <button className={btnCls} disabled={salvarInter.isPending} onClick={() => salvarInter.mutate({ id: comp.id, draft: d })}>Salvar vídeo e IAT responsável pela prova</button>
+            <label className="block text-sm font-semibold">IAT<input className={inputCls} required value={d.iatNome} onChange={(e) => setD({ iatNome: e.target.value })} /></label>
+            <label className="block text-sm font-semibold">Portaria<input className={inputCls} required value={d.iatPortaria} onChange={(e) => setD({ iatPortaria: e.target.value })} /></label>
+            <button className={btnCls} disabled={salvarInter.isPending} onClick={() => salvarInter.mutate({ id: comp.id, draft: d })}>Salvar vídeo e IAT</button>
           </div>; })()}
         <div className="mt-3 grid grid-cols-2 gap-2">
           {comp.status !== "publicada" && <button className={btnCls} onClick={() => acaoComp.mutate({ id: comp.id, acao: "publicar" })}>Publicar</button>}

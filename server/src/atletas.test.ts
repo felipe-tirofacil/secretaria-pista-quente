@@ -22,11 +22,11 @@ describe("aplicativo do atleta", () => {
     ]);
     expect(rows.map((r) => r.nome)).toEqual(["A", "B"]);
   });
-  test("entre clubes exige grupo, vídeo das regras e IAT responsável; credencial opcional", () => {
-    expect(validarInterclubes({ grupoInterclube: "estadual-1", regrasVideoUrl: "https://youtube.com/watch?v=x", iatResponsavelNome: "Felipe Cruz" })).toBeNull();
-    expect(validarInterclubes({ grupoInterclube: "estadual-1", temRegrasVideoUpload: true, iatResponsavelNome: "Felipe Cruz", iatResponsavelCredencial: "" })).toBeNull();
-    expect(validarInterclubes({ grupoInterclube: "estadual-1", iatResponsavelNome: "Felipe Cruz" })).toContain("vídeo das regras");
-    expect(validarInterclubes({ grupoInterclube: "estadual-1", regrasVideoUrl: "https://x.test/v", iatResponsavelNome: "" })).toContain("IAT responsável pela prova");
+  test("entre clubes exige grupo, vídeo das regras, IAT e Portaria", () => {
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", regrasVideoUrl: "https://youtube.com/watch?v=x", iatResponsavelNome: "Felipe Cruz", iatResponsavelPortaria: "164/2026" })).toBeNull();
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", temRegrasVideoUpload: true, iatResponsavelNome: "Felipe Cruz", iatResponsavelPortaria: "" })).toContain("Portaria");
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", iatResponsavelNome: "Felipe Cruz", iatResponsavelPortaria: "164/2026" })).toContain("vídeo das regras");
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", regrasVideoUrl: "https://x.test/v", iatResponsavelNome: "", iatResponsavelPortaria: "164/2026" })).toContain("IAT");
   });
   test("ranking conjunto só finalizados com foto do alvo", () => {
     expect(resultadoInterclubeFinalizavel({ temFotoAlvo: false })).toContain("foto do alvo");

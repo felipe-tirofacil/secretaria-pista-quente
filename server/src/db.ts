@@ -358,7 +358,7 @@ CREATE TABLE IF NOT EXISTS club_competitions (
   data TEXT NOT NULL DEFAULT '', hora TEXT NOT NULL DEFAULT '', local TEXT NOT NULL DEFAULT '',
   descricao TEXT NOT NULL DEFAULT '', categorias TEXT NOT NULL DEFAULT '[]',
   status TEXT NOT NULL DEFAULT 'rascunho', escopo TEXT NOT NULL DEFAULT 'clube',
-  grupo_interclube TEXT NOT NULL DEFAULT '', regras_video_url TEXT NOT NULL DEFAULT '', regras_video_path TEXT NOT NULL DEFAULT '', regras_video_nome TEXT NOT NULL DEFAULT '', regras_video_tipo TEXT NOT NULL DEFAULT '', iat_responsavel_nome TEXT NOT NULL DEFAULT '', iat_responsavel_credencial TEXT NOT NULL DEFAULT '', valor_centavos INTEGER NOT NULL DEFAULT 0,
+  grupo_interclube TEXT NOT NULL DEFAULT '', regras_video_url TEXT NOT NULL DEFAULT '', regras_video_path TEXT NOT NULL DEFAULT '', regras_video_nome TEXT NOT NULL DEFAULT '', regras_video_tipo TEXT NOT NULL DEFAULT '', iat_responsavel_nome TEXT NOT NULL DEFAULT '', iat_responsavel_portaria TEXT NOT NULL DEFAULT '', valor_centavos INTEGER NOT NULL DEFAULT 0,
   vagas INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS club_competitions_subscriber_idx ON club_competitions (subscriber_email);
 CREATE INDEX IF NOT EXISTS club_competitions_interclube_idx ON club_competitions (grupo_interclube);
@@ -615,14 +615,16 @@ function migrate(sqliteDb: Database) {
   // com penalidade 0, preservados; final = pontuação - penalidade.
   if (chaCols.length > 0 && !chaCols.some((c) => c.name === "penalidade"))
     sqliteDb.exec("ALTER TABLE prova_cha_fraldas_lancamentos ADD COLUMN penalidade REAL NOT NULL DEFAULT 0;");
-  // Entre clubes (27/12/2026): vídeo das regras + IAT responsável na
+  // Entre clubes (27/12/2026): vídeo das regras + IAT e Portaria na
   // prova e foto do alvo obrigatória para finalizar o resultado.
   // Colunas novas com ALTER guardado; dados existentes preservados.
   const compCols = sqliteDb.query("PRAGMA table_info(club_competitions)").all() as { name: string }[];
   const compNames = new Set(compCols.map((c) => c.name));
   if (compNames.size > 0) {
-    for (const col of ["regras_video_url", "regras_video_path", "regras_video_nome", "regras_video_tipo", "iat_responsavel_nome", "iat_responsavel_credencial"])
+    for (const col of ["regras_video_url", "regras_video_path", "regras_video_nome", "regras_video_tipo", "iat_responsavel_nome", "iat_responsavel_portaria"])
       if (!compNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competitions ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
+    if (compNames.has("iat_responsavel_credencial"))
+      sqliteDb.exec("UPDATE club_competitions SET iat_responsavel_portaria = iat_responsavel_credencial WHERE iat_responsavel_portaria = '' AND iat_responsavel_credencial <> '';");
   }
   const regCols = sqliteDb.query("PRAGMA table_info(club_competition_registrations)").all() as { name: string }[];
   const regNames = new Set(regCols.map((c) => c.name));

@@ -3210,7 +3210,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         grupoInterclube: String(b.grupoInterclube ?? "").trim().toLowerCase(),
         regrasVideoUrl: String(b.regrasVideoUrl ?? "").trim(), temRegrasVideoUpload: !!regrasVideoPath,
         iatResponsavelNome: String(b.iatResponsavelNome ?? "").trim(),
-        iatResponsavelCredencial: String(b.iatResponsavelCredencial ?? "").trim(),
+        iatResponsavelPortaria: String(b.iatResponsavelPortaria ?? "").trim(),
       };
       if (escopo === "interclubes") {
         const erro = validarInterclubes(inter);
@@ -3222,7 +3222,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         status: b.publicar ? "publicada" : "rascunho", escopo,
         grupoInterclube: escopo === "interclubes" ? inter.grupoInterclube : "",
         regrasVideoUrl: inter.regrasVideoUrl, regrasVideoPath, regrasVideoNome, regrasVideoTipo,
-        iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelCredencial: inter.iatResponsavelCredencial,
+        iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelPortaria: inter.iatResponsavelPortaria,
         valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
       }).returning();
       return json({ ok: true, competicao: publicCompetition(row!) });
@@ -3246,14 +3246,14 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         grupoInterclube: String(b.grupoInterclube ?? comp.grupoInterclube).trim().toLowerCase(),
         regrasVideoUrl: String(b.regrasVideoUrl ?? comp.regrasVideoUrl).trim(), temRegrasVideoUpload: !!regrasVideoPath,
         iatResponsavelNome: String(b.iatResponsavelNome ?? comp.iatResponsavelNome).trim(),
-        iatResponsavelCredencial: String(b.iatResponsavelCredencial ?? comp.iatResponsavelCredencial).trim(),
+        iatResponsavelPortaria: String(b.iatResponsavelPortaria ?? comp.iatResponsavelPortaria).trim(),
       };
       const erro = validarInterclubes(inter);
       if (erro) { if (novoVideoPath) { try { unlinkSync(uploadPath(novoVideoPath)); } catch {} } return json({ ok: false, message: erro }, 400); }
       await db.update(schema.clubCompetitions).set({
         escopo: "interclubes", grupoInterclube: inter.grupoInterclube, regrasVideoUrl: inter.regrasVideoUrl,
         regrasVideoPath, regrasVideoNome, regrasVideoTipo,
-        iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelCredencial: inter.iatResponsavelCredencial,
+        iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelPortaria: inter.iatResponsavelPortaria,
         updatedAt: new Date(),
       }).where(eq(schema.clubCompetitions.id, id));
       if (novoVideoPath && comp.regrasVideoPath && comp.regrasVideoPath !== novoVideoPath) { try { unlinkSync(uploadPath(comp.regrasVideoPath)); } catch {} }

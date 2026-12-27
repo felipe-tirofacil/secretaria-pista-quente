@@ -145,7 +145,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             {c.descricao && <p className="mt-2 whitespace-pre-line text-sm">{c.descricao}</p>}
             {c.escopo === "interclubes" && <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
               {c.regrasVideoUrl && <a className="font-bold text-[#0b2239] underline" href={c.regrasVideoUrl} target="_blank" rel="noreferrer">Assistir ao vídeo das regras da prova</a>}
-              {c.iatResponsavelNome && <p className="mt-1">IAT responsável pela prova: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelCredencial ? ` · ${c.iatResponsavelCredencial}` : ""}</p>}
+              {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
               <p className="mt-1 text-slate-600">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
             </div>}
             {mine.map((r: any) => <p key={r.id} className="mt-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Inscrito em {r.categoriaLabel} · {r.armaEspecificacao} · código de check-in {r.id}</p>)}

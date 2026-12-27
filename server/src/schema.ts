@@ -1159,7 +1159,7 @@ export const clubCompetitions = sqliteTable("club_competitions", {
   regrasVideoNome: text("regras_video_nome").notNull().default(""),
   regrasVideoTipo: text("regras_video_tipo").notNull().default(""),
   iatResponsavelNome: text("iat_responsavel_nome").notNull().default(""),
-  iatResponsavelCredencial: text("iat_responsavel_credencial").notNull().default(""),
+  iatResponsavelPortaria: text("iat_responsavel_portaria").notNull().default(""),
   valorCentavos: integer("valor_centavos").notNull().default(0),
   vagas: integer("vagas").notNull().default(0),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
