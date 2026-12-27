@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import { alertaDocumento, isCategoria, ordenarResultados, parseTempoMs } from "./atletas";
+import { alertaDocumento, isCategoria, ordenarResultados, parseTempoMs, resultadoInterclubeFinalizavel, validarInterclubes } from "./atletas";
 
 describe("aplicativo do atleta", () => {
   test("categorias aprovadas incluem espingarda", () => {
@@ -21,5 +21,20 @@ describe("aplicativo do atleta", () => {
       { nome: "C", pontuacaoFinal: null, tempoMs: 1 },
     ]);
     expect(rows.map((r) => r.nome)).toEqual(["A", "B"]);
+  });
+  test("entre clubes exige grupo, vídeo das regras e IAT responsável; credencial opcional", () => {
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", regrasVideoUrl: "https://youtube.com/watch?v=x", iatResponsavelNome: "Felipe Cruz" })).toBeNull();
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", temRegrasVideoUpload: true, iatResponsavelNome: "Felipe Cruz", iatResponsavelCredencial: "" })).toBeNull();
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", iatResponsavelNome: "Felipe Cruz" })).toContain("vídeo das regras");
+    expect(validarInterclubes({ grupoInterclube: "estadual-1", regrasVideoUrl: "https://x.test/v", iatResponsavelNome: "" })).toContain("IAT responsável pela prova");
+  });
+  test("ranking conjunto só finalizados com foto do alvo", () => {
+    expect(resultadoInterclubeFinalizavel({ temFotoAlvo: false })).toContain("foto do alvo");
+    expect(resultadoInterclubeFinalizavel({ temFotoAlvo: true })).toBeNull();
+    const rows = ordenarResultados([
+      { nome: "Sem foto", pontuacaoFinal: 100, tempoMs: 1, finalizado: false },
+      { nome: "Finalizado", pontuacaoFinal: 90, tempoMs: 2, finalizado: true },
+    ], true);
+    expect(rows.map((r) => r.nome)).toEqual(["Finalizado"]);
   });
 });

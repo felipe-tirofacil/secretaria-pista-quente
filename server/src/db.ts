@@ -358,7 +358,7 @@ CREATE TABLE IF NOT EXISTS club_competitions (
   data TEXT NOT NULL DEFAULT '', hora TEXT NOT NULL DEFAULT '', local TEXT NOT NULL DEFAULT '',
   descricao TEXT NOT NULL DEFAULT '', categorias TEXT NOT NULL DEFAULT '[]',
   status TEXT NOT NULL DEFAULT 'rascunho', escopo TEXT NOT NULL DEFAULT 'clube',
-  grupo_interclube TEXT NOT NULL DEFAULT '', valor_centavos INTEGER NOT NULL DEFAULT 0,
+  grupo_interclube TEXT NOT NULL DEFAULT '', regras_video_url TEXT NOT NULL DEFAULT '', regras_video_path TEXT NOT NULL DEFAULT '', regras_video_nome TEXT NOT NULL DEFAULT '', regras_video_tipo TEXT NOT NULL DEFAULT '', iat_responsavel_nome TEXT NOT NULL DEFAULT '', iat_responsavel_credencial TEXT NOT NULL DEFAULT '', valor_centavos INTEGER NOT NULL DEFAULT 0,
   vagas INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS club_competitions_subscriber_idx ON club_competitions (subscriber_email);
 CREATE INDEX IF NOT EXISTS club_competitions_interclube_idx ON club_competitions (grupo_interclube);
@@ -369,7 +369,7 @@ CREATE TABLE IF NOT EXISTS club_competition_registrations (
   origem_arma TEXT NOT NULL DEFAULT 'clube', weapon_id INTEGER,
   arma_especificacao TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'inscrito',
   checkin_at INTEGER, tempo_ms INTEGER, pontuacao REAL, penalidade REAL NOT NULL DEFAULT 0,
-  resultado_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+  resultado_at INTEGER, foto_alvo_path TEXT NOT NULL DEFAULT '', foto_alvo_nome TEXT NOT NULL DEFAULT '', foto_alvo_tipo TEXT NOT NULL DEFAULT '', resultado_finalizado_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS club_registrations_competition_idx ON club_competition_registrations (competition_id);
 CREATE INDEX IF NOT EXISTS club_registrations_athlete_idx ON club_competition_registrations (athlete_id);
 CREATE INDEX IF NOT EXISTS club_registrations_subscriber_idx ON club_competition_registrations (subscriber_email);
@@ -615,6 +615,23 @@ function migrate(sqliteDb: Database) {
   // com penalidade 0, preservados; final = pontuação - penalidade.
   if (chaCols.length > 0 && !chaCols.some((c) => c.name === "penalidade"))
     sqliteDb.exec("ALTER TABLE prova_cha_fraldas_lancamentos ADD COLUMN penalidade REAL NOT NULL DEFAULT 0;");
+  // Entre clubes (27/12/2026): vídeo das regras + IAT responsável na
+  // prova e foto do alvo obrigatória para finalizar o resultado.
+  // Colunas novas com ALTER guardado; dados existentes preservados.
+  const compCols = sqliteDb.query("PRAGMA table_info(club_competitions)").all() as { name: string }[];
+  const compNames = new Set(compCols.map((c) => c.name));
+  if (compNames.size > 0) {
+    for (const col of ["regras_video_url", "regras_video_path", "regras_video_nome", "regras_video_tipo", "iat_responsavel_nome", "iat_responsavel_credencial"])
+      if (!compNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competitions ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
+  }
+  const regCols = sqliteDb.query("PRAGMA table_info(club_competition_registrations)").all() as { name: string }[];
+  const regNames = new Set(regCols.map((c) => c.name));
+  if (regNames.size > 0) {
+    for (const col of ["foto_alvo_path", "foto_alvo_nome", "foto_alvo_tipo"])
+      if (!regNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competition_registrations ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
+    if (!regNames.has("resultado_finalizado_at"))
+      sqliteDb.exec("ALTER TABLE club_competition_registrations ADD COLUMN resultado_finalizado_at INTEGER;");
+  }
   // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
   const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (evoCols.length > 0) {

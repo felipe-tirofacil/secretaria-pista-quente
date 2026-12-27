@@ -143,6 +143,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <h2 className="text-lg font-extrabold">{c.nome}</h2>
             <p className="text-sm text-slate-600">{c.data} {c.hora} · {c.local || c.clubeNome} · {c.categorias.map(labelCat).join(", ")}{c.escopo === "interclubes" ? " · entre clubes" : ""}</p>
             {c.descricao && <p className="mt-2 whitespace-pre-line text-sm">{c.descricao}</p>}
+            {c.escopo === "interclubes" && <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
+              {c.regrasVideoUrl && <a className="font-bold text-[#0b2239] underline" href={c.regrasVideoUrl} target="_blank" rel="noreferrer">Assistir ao vídeo das regras da prova</a>}
+              {c.iatResponsavelNome && <p className="mt-1">IAT responsável pela prova: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelCredencial ? ` · ${c.iatResponsavelCredencial}` : ""}</p>}
+              <p className="mt-1 text-slate-600">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
+            </div>}
             {mine.map((r: any) => <p key={r.id} className="mt-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Inscrito em {r.categoriaLabel} · {r.armaEspecificacao} · código de check-in {r.id}</p>)}
             {c.status === "publicada" && <div className="mt-4 space-y-3">
               <label className="block text-sm font-semibold">Arma<select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}><option value="clube">Arma cedida pelo clube</option><option value="propria">Minha arma cadastrada</option></select></label>
@@ -151,7 +156,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <button className={btnCls} onClick={() => mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null }, "Inscrição feita.")}>Inscrever-se</button>
             </div>}
             <button className="mt-3 w-full rounded-xl border px-4 py-3 text-sm font-bold" onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>Ver ranking</button>
-            {ranking?.competition?.id === c.id && <div className="mt-3">{CATS.map(([cat, label]) => { const rows = ranking.ranking.filter((r: any) => r.categoria === cat); return rows.length ? <div key={cat} className="mt-2"><p className="font-bold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="text-sm">{i + 1}º {r.nome} — {r.pontuacaoFinal} pts — {r.tempo}</p>)}</div> : null; })}</div>}
+            {ranking?.competition?.id === c.id && <div className="mt-3">{CATS.map(([cat, label]) => { const rows = ranking.ranking.filter((r: any) => r.categoria === cat); return rows.length ? <div key={cat} className="mt-2"><p className="font-bold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="text-sm">{i + 1}º {r.nome} — {r.pontuacaoFinal} pts — {r.tempo}{r.fotoAlvoUrl ? <> · <a className="font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">foto do alvo</a></> : ""}</p>)}</div> : null; })}</div>}
           </div>); })}
         {competitions.length === 0 && <div className={cardCls}>Nenhuma competição publicada pelo clube ainda.</div>}
       </section>}
@@ -160,7 +165,8 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         {registrations.map((r: any) => { const c = compById.get(r.competitionId); return <div key={r.id} className={cardCls}>
           <p className="font-extrabold">{c?.nome ?? "Competição"}</p>
           <p className="text-sm text-slate-600">{c?.data} · {r.categoriaLabel} · {r.armaEspecificacao}</p>
-          <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}` : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito"}</p>
+          <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito"}</p>
+          {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
         </div>; })}
         {registrations.length === 0 && <div className={cardCls}>Você ainda não participou de competições pelo aplicativo.</div>}
       </section>}

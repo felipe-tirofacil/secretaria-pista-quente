@@ -133,7 +133,36 @@ export function parseCategorias(raw: string): string[] {
   try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter(isCategoria) : []; } catch { return []; }
 }
 export function publicCompetition(c: typeof schema.clubCompetitions.$inferSelect, clubeNome = "") {
-  return { id: c.id, subscriberEmail: c.subscriberEmail, clubeNome, nome: c.nome, data: c.data, hora: c.hora, local: c.local, descricao: c.descricao, categorias: parseCategorias(c.categorias), status: c.status, escopo: c.escopo, grupoInterclube: c.grupoInterclube, valorCentavos: c.valorCentavos, vagas: c.vagas };
+  return {
+    id: c.id, subscriberEmail: c.subscriberEmail, clubeNome, nome: c.nome, data: c.data, hora: c.hora,
+    local: c.local, descricao: c.descricao, categorias: parseCategorias(c.categorias), status: c.status,
+    escopo: c.escopo, grupoInterclube: c.grupoInterclube,
+    regrasVideoUrl: c.regrasVideoUrl || (c.regrasVideoPath ? `/api/competicoes/${c.id}/regras-video` : ""),
+    regrasVideoNome: c.regrasVideoNome, temRegrasVideoUpload: !!c.regrasVideoPath,
+    iatResponsavelNome: c.iatResponsavelNome, iatResponsavelCredencial: c.iatResponsavelCredencial,
+    valorCentavos: c.valorCentavos, vagas: c.vagas,
+  };
+}
+// Entre clubes (27/12/2026): prova só vale com código do grupo, vídeo
+// das regras (link ou upload) e IAT responsável pela prova nomeado.
+// Credencial é registro opcional, sem texto comparativo.
+export function validarInterclubes(input: {
+  grupoInterclube?: unknown; regrasVideoUrl?: unknown; temRegrasVideoUpload?: boolean;
+  iatResponsavelNome?: unknown; iatResponsavelCredencial?: unknown;
+}): string | null {
+  if (String(input.grupoInterclube ?? "").trim().length < 3)
+    return "Informe o código do grupo entre clubes.";
+  const url = String(input.regrasVideoUrl ?? "").trim();
+  if (url && !/^https?:\/\/[^\s]+$/i.test(url))
+    return "O link do vídeo das regras precisa começar com http:// ou https://.";
+  if (!url && !input.temRegrasVideoUpload)
+    return "Adicione o vídeo das regras da prova: cole o link ou envie o arquivo.";
+  if (String(input.iatResponsavelNome ?? "").trim().length < 3)
+    return "Informe o nome do IAT responsável pela prova.";
+  return null;
+}
+export function resultadoInterclubeFinalizavel(input: { temFotoAlvo: boolean }): string | null {
+  return input.temFotoAlvo ? null : "Envie a foto do alvo para finalizar o resultado entre clubes.";
 }
 export function fmtTempoMs(ms: number | null) {
   if (ms === null) return "";
@@ -142,10 +171,10 @@ export function fmtTempoMs(ms: number | null) {
 }
 export function publicRegistration(r: typeof schema.clubCompetitionRegistrations.$inferSelect) {
   const final = r.pontuacao === null ? null : r.pontuacao - r.penalidade;
-  return { id: r.id, competitionId: r.competitionId, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null };
+  return { id: r.id, competitionId: r.competitionId, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null };
 }
-export function ordenarResultados<T extends { pontuacaoFinal: number | null; tempoMs: number | null; nome: string }>(rows: T[]) {
-  return [...rows].filter((r) => r.pontuacaoFinal !== null).sort((a, b) => (b.pontuacaoFinal! - a.pontuacaoFinal!) || ((a.tempoMs ?? Infinity) - (b.tempoMs ?? Infinity)) || a.nome.localeCompare(b.nome, "pt-BR"));
+export function ordenarResultados<T extends { pontuacaoFinal: number | null; tempoMs: number | null; nome: string; finalizado?: boolean }>(rows: T[], somenteFinalizados = false) {
+  return [...rows].filter((r) => r.pontuacaoFinal !== null && (!somenteFinalizados || r.finalizado)).sort((a, b) => (b.pontuacaoFinal! - a.pontuacaoFinal!) || ((a.tempoMs ?? Infinity) - (b.tempoMs ?? Infinity)) || a.nome.localeCompare(b.nome, "pt-BR"));
 }
 export function parseTempoMs(raw: string): number | null {
   const s = raw.trim().replace(",", "."); if (!s) return null;

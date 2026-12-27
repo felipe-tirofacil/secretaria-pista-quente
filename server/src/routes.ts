@@ -147,7 +147,7 @@ import {
   createAthleteSession, destroyAthleteSession, ensureClubInvite, getAthleteSession,
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
   parseNumero, parseTempoMs, publicAthlete, publicCompetition, publicRegistration,
-  registerAthlete,
+  registerAthlete, resultadoInterclubeFinalizavel, validarInterclubes,
 } from "./atletas";
 import {
   acknowledgeUpdateCheck,
@@ -261,6 +261,50 @@ function parseArmas(raw: unknown): { nome: string; fotoBlobKey: string }[] {
   }
   if (Array.isArray(raw)) return raw.map((a) => ({ nome: String(a?.nome ?? ""), fotoBlobKey: String(a?.fotoBlobKey ?? a?.fotoPath ?? "") }));
   return [];
+}
+
+
+// Vídeo das regras / foto do alvo (entre clubes, 27/12/2026): arquivo
+// nunca público; abre para o clube dono, clube participante do grupo
+// ou atleta vinculado a um clube do grupo (foto: também o próprio).
+function detectVideo(bytes: Uint8Array): { ext: string; contentType: string } | null {
+  const head = Buffer.from(bytes.subarray(0, 16)).toString("latin1");
+  if (head.slice(4, 8) === "ftyp") {
+    const brand = head.slice(8, 12);
+    return brand.startsWith("qt") ? { ext: "mov", contentType: "video/quicktime" } : { ext: "mp4", contentType: "video/mp4" };
+  }
+  if (bytes.length >= 4 && bytes[0] === 0x1a && bytes[1] === 0x45 && bytes[2] === 0xdf && bytes[3] === 0xa3)
+    return { ext: "webm", contentType: "video/webm" };
+  return null;
+}
+async function competicaoAcessivel(req: Request, comp: typeof schema.clubCompetitions.$inferSelect): Promise<boolean> {
+  const db = getDb();
+  const sub = await getSessionSubscriber(req);
+  if (sub && isAccessActive(sub)) {
+    if (sub.email === comp.subscriberEmail) return true;
+    if (comp.escopo === "interclubes" && comp.grupoInterclube) {
+      const own = await db.select().from(schema.clubCompetitions)
+        .where(and(eq(schema.clubCompetitions.subscriberEmail, sub.email), eq(schema.clubCompetitions.grupoInterclube, comp.grupoInterclube))).limit(1);
+      if (own[0]) return true;
+    }
+  }
+  const athlete = await getAthleteSession(req);
+  if (athlete) {
+    const emails = [comp.subscriberEmail];
+    if (comp.escopo === "interclubes" && comp.grupoInterclube) {
+      const group = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.grupoInterclube, comp.grupoInterclube));
+      emails.push(...group.map((c) => c.subscriberEmail));
+    }
+    const member = await db.select().from(schema.athleteClubMemberships)
+      .where(and(eq(schema.athleteClubMemberships.athleteId, athlete.id), inArray(schema.athleteClubMemberships.subscriberEmail, [...new Set(emails)]))).limit(1);
+    if (member[0]) return true;
+  }
+  return false;
+}
+function arquivoResposta(rel: string, contentType: string, nome: string) {
+  const file = uploadPath(rel);
+  if (!rel || !existsSync(file)) return json({ ok: false, message: "Arquivo não encontrado." }, 404);
+  return new Response(readFileSync(file), { headers: { "Content-Type": contentType || "application/octet-stream", "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="${(nome || "arquivo").replace(/"/g, "")}"` } });
 }
 
 export async function handleApi(req: Request, url: URL): Promise<Response | null> {
@@ -2991,6 +3035,25 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // --- Aplicativo do atleta + Competições do clube (27/12/2026) -------
   // Cadastro é para entrar no aplicativo, não inscrição em competição.
   // Conta global; vínculo e provas isolados por clube/assinante.
+  const regrasVideoFile = path.match(/^\/api\/competicoes\/(\d+)\/regras-video$/);
+  if (regrasVideoFile && req.method === "GET") {
+    const comps = await getDb().select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, Number(regrasVideoFile[1]))).limit(1);
+    if (!comps[0]?.regrasVideoPath) return json({ ok: false, message: "Vídeo das regras não encontrado." }, 404);
+    if (!(await competicaoAcessivel(req, comps[0]))) return json({ ok: false, message: "Sem acesso a este vídeo." }, 403);
+    return arquivoResposta(comps[0].regrasVideoPath, comps[0].regrasVideoTipo, comps[0].regrasVideoNome || "regras.mp4");
+  }
+  const fotoAlvoFile = path.match(/^\/api\/competicoes\/inscricoes\/(\d+)\/foto-alvo$/);
+  if (fotoAlvoFile && req.method === "GET") {
+    const db = getDb();
+    const regs = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.id, Number(fotoAlvoFile[1]))).limit(1);
+    if (!regs[0]?.fotoAlvoPath) return json({ ok: false, message: "Foto do alvo não encontrada." }, 404);
+    const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, regs[0].competitionId)).limit(1);
+    const athlete = await getAthleteSession(req);
+    const own = !!athlete && regs[0].athleteId === athlete.id;
+    if (!own && (!comps[0] || !(await competicaoAcessivel(req, comps[0])))) return json({ ok: false, message: "Sem acesso a esta foto." }, 403);
+    return arquivoResposta(regs[0].fotoAlvoPath, regs[0].fotoAlvoTipo, regs[0].fotoAlvoNome || "alvo.jpg");
+  }
+
   if (path.startsWith("/api/public/atleta-clube/") && req.method === "GET") {
     const token = decodeURIComponent(path.slice("/api/public/atleta-clube/".length));
     const club = await clubByInvite(token);
@@ -3103,7 +3166,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         compIds = group.map((c) => c.id);
       }
       const regs = await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, compIds));
-      return json({ ok: true, competition: publicCompetition(comp), ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration)) });
+      return json({ ok: true, competition: publicCompetition(comp), ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration), comp.escopo === "interclubes") });
     }
     return json({ ok: false, message: "Rota do atleta não encontrada." }, 404);
   }
@@ -3125,20 +3188,76 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (path === "/api/clube/competicoes" && req.method === "GET") {
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));
       const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
-      return json({ ok: true, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration)) })) });
+      return json({ ok: true, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "POST") {
       const b = await bodyJson(req);
       const categorias = Array.isArray(b.categorias) ? b.categorias.filter(isCategoria) : [];
       if (String(b.nome ?? "").trim().length < 3) return json({ ok: false, message: "Informe o nome da competição." }, 400);
       if (!categorias.length) return json({ ok: false, message: "Escolha pelo menos uma categoria." }, 400);
+      const escopo = b.escopo === "interclubes" ? "interclubes" : "clube";
+      let regrasVideoPath = "", regrasVideoNome = "", regrasVideoTipo = "";
+      if (b.regrasVideoDataBase64) {
+        const bytes = Buffer.from(String(b.regrasVideoDataBase64), "base64");
+        if (!bytes.length || bytes.length > 100 * 1024 * 1024) return json({ ok: false, message: "Envie o vídeo das regras com até 100 MB ou cole o link." }, 400);
+        const video = detectVideo(bytes);
+        if (!video) return json({ ok: false, message: "O vídeo das regras precisa ser MP4, MOV ou WebM." }, 400);
+        regrasVideoPath = saveUpload("competicoes-regras-video", bytes, video.ext);
+        regrasVideoNome = String(b.regrasVideoNome ?? `regras.${video.ext}`);
+        regrasVideoTipo = video.contentType;
+      }
+      const inter = {
+        grupoInterclube: String(b.grupoInterclube ?? "").trim().toLowerCase(),
+        regrasVideoUrl: String(b.regrasVideoUrl ?? "").trim(), temRegrasVideoUpload: !!regrasVideoPath,
+        iatResponsavelNome: String(b.iatResponsavelNome ?? "").trim(),
+        iatResponsavelCredencial: String(b.iatResponsavelCredencial ?? "").trim(),
+      };
+      if (escopo === "interclubes") {
+        const erro = validarInterclubes(inter);
+        if (erro) { if (regrasVideoPath) { try { unlinkSync(uploadPath(regrasVideoPath)); } catch {} } return json({ ok: false, message: erro }, 400); }
+      }
       const [row] = await db.insert(schema.clubCompetitions).values({
         subscriberEmail: auth.email, nome: String(b.nome).trim(), data: String(b.data ?? ""), hora: String(b.hora ?? ""),
         local: String(b.local ?? "").trim(), descricao: String(b.descricao ?? "").trim(), categorias: JSON.stringify(categorias),
-        status: b.publicar ? "publicada" : "rascunho", escopo: b.escopo === "interclubes" ? "interclubes" : "clube",
-        grupoInterclube: String(b.grupoInterclube ?? "").trim().toLowerCase(), valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
+        status: b.publicar ? "publicada" : "rascunho", escopo,
+        grupoInterclube: escopo === "interclubes" ? inter.grupoInterclube : "",
+        regrasVideoUrl: inter.regrasVideoUrl, regrasVideoPath, regrasVideoNome, regrasVideoTipo,
+        iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelCredencial: inter.iatResponsavelCredencial,
+        valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
       }).returning();
       return json({ ok: true, competicao: publicCompetition(row!) });
+    }
+    const compInter = path.match(/^\/api\/clube\/competicoes\/(\d+)\/interclubes$/);
+    if (compInter && req.method === "POST") {
+      const id = Number(compInter[1]); const b = await bodyJson(req);
+      const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.id, id), eq(schema.clubCompetitions.subscriberEmail, auth.email))).limit(1);
+      const comp = comps[0]; if (!comp) return json({ ok: false, message: "Competição não encontrada neste clube." }, 404);
+      let regrasVideoPath = comp.regrasVideoPath, regrasVideoNome = comp.regrasVideoNome, regrasVideoTipo = comp.regrasVideoTipo;
+      let novoVideoPath = "";
+      if (b.regrasVideoDataBase64) {
+        const bytes = Buffer.from(String(b.regrasVideoDataBase64), "base64");
+        if (!bytes.length || bytes.length > 100 * 1024 * 1024) return json({ ok: false, message: "Envie o vídeo das regras com até 100 MB ou cole o link." }, 400);
+        const video = detectVideo(bytes);
+        if (!video) return json({ ok: false, message: "O vídeo das regras precisa ser MP4, MOV ou WebM." }, 400);
+        novoVideoPath = saveUpload("competicoes-regras-video", bytes, video.ext);
+        regrasVideoPath = novoVideoPath; regrasVideoNome = String(b.regrasVideoNome ?? `regras.${video.ext}`); regrasVideoTipo = video.contentType;
+      }
+      const inter = {
+        grupoInterclube: String(b.grupoInterclube ?? comp.grupoInterclube).trim().toLowerCase(),
+        regrasVideoUrl: String(b.regrasVideoUrl ?? comp.regrasVideoUrl).trim(), temRegrasVideoUpload: !!regrasVideoPath,
+        iatResponsavelNome: String(b.iatResponsavelNome ?? comp.iatResponsavelNome).trim(),
+        iatResponsavelCredencial: String(b.iatResponsavelCredencial ?? comp.iatResponsavelCredencial).trim(),
+      };
+      const erro = validarInterclubes(inter);
+      if (erro) { if (novoVideoPath) { try { unlinkSync(uploadPath(novoVideoPath)); } catch {} } return json({ ok: false, message: erro }, 400); }
+      await db.update(schema.clubCompetitions).set({
+        escopo: "interclubes", grupoInterclube: inter.grupoInterclube, regrasVideoUrl: inter.regrasVideoUrl,
+        regrasVideoPath, regrasVideoNome, regrasVideoTipo,
+        iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelCredencial: inter.iatResponsavelCredencial,
+        updatedAt: new Date(),
+      }).where(eq(schema.clubCompetitions.id, id));
+      if (novoVideoPath && comp.regrasVideoPath && comp.regrasVideoPath !== novoVideoPath) { try { unlinkSync(uploadPath(comp.regrasVideoPath)); } catch {} }
+      return json({ ok: true });
     }
     const compAction = path.match(/^\/api\/clube\/competicoes\/(\d+)\/(publicar|encerrar|inscrever-na-hora)$/);
     if (compAction && req.method === "POST") {
@@ -3146,6 +3265,10 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.id, id), eq(schema.clubCompetitions.subscriberEmail, auth.email))).limit(1);
       const comp = comps[0]; if (!comp) return json({ ok: false, message: "Competição não encontrada neste clube." }, 404);
       if (action !== "inscrever-na-hora") {
+        if (action === "publicar" && comp.escopo === "interclubes") {
+          const erro = validarInterclubes({ ...comp, temRegrasVideoUpload: !!comp.regrasVideoPath });
+          if (erro) return json({ ok: false, message: erro }, 400);
+        }
         await db.update(schema.clubCompetitions).set({ status: action === "publicar" ? "publicada" : "encerrada", updatedAt: new Date() }).where(eq(schema.clubCompetitions.id, id));
         return json({ ok: true });
       }
@@ -3173,7 +3296,33 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       else {
         const tempoMs = parseTempoMs(String(b.tempo ?? "")); const pontuacao = parseNumero(b.pontuacao); const penalidade = parseNumero(b.penalidade ?? 0);
         if (tempoMs === null || pontuacao === null || penalidade === null || penalidade < 0) return json({ ok: false, message: "Confira tempo, pontuação e penalidade." }, 400);
-        await db.update(schema.clubCompetitionRegistrations).set({ status: "checkin", checkinAt: regs[0].checkinAt ?? new Date(), tempoMs, pontuacao, penalidade, resultadoAt: new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+        const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, regs[0].competitionId)).limit(1);
+        const comp = comps[0];
+        let fotoAlvoPath = regs[0].fotoAlvoPath, fotoAlvoNome = regs[0].fotoAlvoNome, fotoAlvoTipo = regs[0].fotoAlvoTipo;
+        let novaFotoPath = "";
+        if (b.fotoAlvoDataBase64) {
+          const bytes = Buffer.from(String(b.fotoAlvoDataBase64), "base64");
+          if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie a foto do alvo com até 12 MB." }, 400);
+          const image = detectImage(bytes);
+          if (!image) return json({ ok: false, message: "A foto do alvo precisa ser JPG, PNG ou WebP." }, 400);
+          novaFotoPath = saveUpload("competicoes-foto-alvo", bytes, image.ext);
+          fotoAlvoPath = novaFotoPath; fotoAlvoNome = String(b.fotoAlvoNome ?? `alvo.${image.ext}`); fotoAlvoTipo = image.contentType;
+        }
+        const interclubes = comp?.escopo === "interclubes";
+        if (interclubes) {
+          const erroComp = validarInterclubes({ ...comp, temRegrasVideoUpload: !!comp.regrasVideoPath });
+          const erroFoto = resultadoInterclubeFinalizavel({ temFotoAlvo: !!fotoAlvoPath });
+          if (erroComp || erroFoto) {
+            if (novaFotoPath) { try { unlinkSync(uploadPath(novaFotoPath)); } catch {} }
+            return json({ ok: false, message: erroComp || erroFoto }, 400);
+          }
+        }
+        await db.update(schema.clubCompetitionRegistrations).set({
+          status: interclubes ? "finalizado" : "checkin", checkinAt: regs[0].checkinAt ?? new Date(),
+          tempoMs, pontuacao, penalidade, resultadoAt: new Date(), fotoAlvoPath, fotoAlvoNome, fotoAlvoTipo,
+          resultadoFinalizadoAt: interclubes ? new Date() : regs[0].resultadoFinalizadoAt, updatedAt: new Date(),
+        }).where(eq(schema.clubCompetitionRegistrations.id, id));
+        if (novaFotoPath && regs[0].fotoAlvoPath && regs[0].fotoAlvoPath !== novaFotoPath) { try { unlinkSync(uploadPath(regs[0].fotoAlvoPath)); } catch {} }
       }
       return json({ ok: true });
     }
@@ -3184,7 +3333,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (!own[0]) return json({ ok: false, message: "Este clube não participa deste grupo entre clubes." }, 403);
       const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.grupoInterclube, grupo), inArray(schema.clubCompetitions.status, ["publicada", "encerrada"])));
       const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
-      return json({ ok: true, grupo, ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration)) });
+      return json({ ok: true, grupo, ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration), true) });
     }
     return json({ ok: false, message: "Rota de competições não encontrada." }, 404);
   }
