@@ -443,7 +443,7 @@ const server = Bun.serve({
         if (rel.startsWith("circulares/")) return new Response("Not found", { status: 404 });
         // Documentos do instrutor (CRAF, guias) nunca são públicos:
         // só saem pela rota autenticada /api/documentos/:id/arquivo.
-        if (rel.startsWith("documentos/")) return new Response("Not found", { status: 404 });
+        if (rel.startsWith("documentos/") || rel.startsWith("atleta-documentos/")) return new Response("Not found", { status: 404 });
         const file = serveFile(uploadPath(rel));
         return file ?? new Response("Not found", { status: 404 });
       }

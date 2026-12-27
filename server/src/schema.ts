@@ -458,6 +458,8 @@ export const clubSettings = sqliteTable(
     // automaticamente no termo impresso/PDF, na linha do instrutor,
     // junto da assinatura do aluno.
     assinaturaInstrutorPath: text("assinatura_instrutor_path").notNull().default(""),
+    // Link único de cadastro do atleta deste clube (27/12/2026).
+    atletaInviteToken: text("atleta_invite_token").notNull().default(""),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" })
       .notNull()
       .$defaultFn(() => new Date()),
@@ -1081,3 +1083,104 @@ export const provaChaFraldasLancamentos = sqliteTable(
   },
   (t) => [index("prova_cha_fraldas_assinante_idx").on(t.subscriberEmail)],
 );
+
+
+// ---------------------------------------------------------------------------
+// Aplicativo do atleta + Competições do clube (aprovado por Felipe,
+// 27/12/2026). Conta do atleta é global (uma só para vários clubes);
+// vínculo, competições e inscrições são isolados por subscriber_email
+// (tenant = conta Secretaria do clube). Documentos são privados do
+// atleta: o clube vê validade/status, nunca o arquivo nesta fase.
+// ---------------------------------------------------------------------------
+export const athletes = sqliteTable("athletes", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  email: text("email").notNull().unique(),
+  nome: text("nome").notNull().default(""),
+  whatsapp: text("whatsapp").notNull().default(""),
+  senhaHash: text("senha_hash").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athletes_email_unique").on(t.email)]);
+
+export const athleteSessions = sqliteTable("athlete_sessions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  tokenHash: text("token_hash").notNull().unique(),
+  athleteId: integer("athlete_id").notNull(),
+  expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athlete_sessions_token_unique").on(t.tokenHash), index("athlete_sessions_athlete_idx").on(t.athleteId)]);
+
+export const athleteClubMemberships = sqliteTable("athlete_club_memberships", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  subscriberEmail: text("subscriber_email").notNull(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athlete_club_membership_unique").on(t.athleteId, t.subscriberEmail), index("athlete_club_subscriber_idx").on(t.subscriberEmail)]);
+
+export const athleteWeapons = sqliteTable("athlete_weapons", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  categoria: text("categoria").notNull(),
+  especificacao: text("especificacao").notNull().default(""),
+  calibre: text("calibre").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [index("athlete_weapons_athlete_idx").on(t.athleteId)]);
+
+export const athleteDocuments = sqliteTable("athlete_documents", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  weaponId: integer("weapon_id"),
+  tipo: text("tipo", { enum: ["cr", "craf", "guia_transito"] }).notNull(),
+  titulo: text("titulo").notNull().default(""),
+  arquivoPath: text("arquivo_path").notNull(),
+  arquivoNome: text("arquivo_nome").notNull().default(""),
+  contentType: text("content_type").notNull().default("application/pdf"),
+  validade: text("validade").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [index("athlete_documents_athlete_idx").on(t.athleteId), index("athlete_documents_weapon_idx").on(t.weaponId)]);
+
+export const clubCompetitions = sqliteTable("club_competitions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  subscriberEmail: text("subscriber_email").notNull(),
+  nome: text("nome").notNull(),
+  data: text("data").notNull().default(""),
+  hora: text("hora").notNull().default(""),
+  local: text("local").notNull().default(""),
+  descricao: text("descricao").notNull().default(""),
+  categorias: text("categorias").notNull().default("[]"),
+  status: text("status", { enum: ["rascunho", "publicada", "encerrada"] }).notNull().default("rascunho"),
+  // Arquitetura entre clubes: competições locais de clubes diferentes
+  // com o mesmo grupo_interclube alimentam um ranking conjunto.
+  escopo: text("escopo", { enum: ["clube", "interclubes"] }).notNull().default("clube"),
+  grupoInterclube: text("grupo_interclube").notNull().default(""),
+  valorCentavos: integer("valor_centavos").notNull().default(0),
+  vagas: integer("vagas").notNull().default(0),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [index("club_competitions_subscriber_idx").on(t.subscriberEmail), index("club_competitions_interclube_idx").on(t.grupoInterclube)]);
+
+export const clubCompetitionRegistrations = sqliteTable("club_competition_registrations", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  competitionId: integer("competition_id").notNull(),
+  subscriberEmail: text("subscriber_email").notNull(),
+  athleteId: integer("athlete_id"),
+  nome: text("nome").notNull(),
+  whatsapp: text("whatsapp").notNull().default(""),
+  categoria: text("categoria").notNull(),
+  origemArma: text("origem_arma", { enum: ["propria", "clube"] }).notNull().default("clube"),
+  weaponId: integer("weapon_id"),
+  armaEspecificacao: text("arma_especificacao").notNull().default(""),
+  status: text("status", { enum: ["inscrito", "checkin", "cancelado"] }).notNull().default("inscrito"),
+  checkinAt: integer("checkin_at", { mode: "timestamp_ms" }),
+  tempoMs: integer("tempo_ms"),
+  pontuacao: real("pontuacao"),
+  penalidade: real("penalidade").notNull().default(0),
+  resultadoAt: integer("resultado_at", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [
+  index("club_registrations_competition_idx").on(t.competitionId),
+  index("club_registrations_athlete_idx").on(t.athleteId),
+  index("club_registrations_subscriber_idx").on(t.subscriberEmail),
+]);

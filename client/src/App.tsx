@@ -15,6 +15,8 @@ import { NewsTicker } from "./NewsTicker";
 import { DocumentosAlertaCard, DocumentosView } from "./DocumentosView";
 import { CampanhasClubeView } from "./CampanhasClubeView";
 import { ChaFraldasView } from "./ChaFraldasView";
+import { ClubeCompeticoesView } from "./ClubeCompeticoesView";
+import { AtletaApp } from "./AtletaApp";
 import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
 import { PublicResultadoCampanhaView } from "./PublicResultadoCampanhaView";
@@ -15352,7 +15354,7 @@ function ClubeView() {
   // só com o menu das 3 ferramentas — Termo de Curso, Competições e
   // Página de despachante. Tocar numa ferramenta abre só ela; as outras
   // ficam recolhidas no menu. Nenhuma ferramenta fica solta na tela.
-  type ClubeTool = "termo" | "cha-fraldas" | "competicoes" | "despachante" | "whatsapp";
+  type ClubeTool = "termo" | "cha-fraldas" | "atleta-competicoes" | "competicoes" | "despachante" | "whatsapp";
   const [activeTool, setActiveTool] = useState<ClubeTool | null>(null);
   const termoOpen = activeTool === "termo";
   function toggleTool(tool: ClubeTool) {
@@ -15771,8 +15773,14 @@ function ClubeView() {
       Icon: Trophy,
     },
     {
+      id: "atleta-competicoes",
+      titulo: "Competições e aplicativo do atleta",
+      descricao: "Cadastre provas, publique para os atletas e lance resultados.",
+      Icon: Trophy,
+    },
+    {
       id: "competicoes",
-      titulo: "Acervo de competições — provas regionais do clube",
+      titulo: "Campanha mensal — acervo de competições",
       Icon: Trophy,
     },
     {
@@ -16593,6 +16601,13 @@ function ClubeView() {
         <ChaFraldasView
           open={activeTool === "cha-fraldas"}
           onToggle={() => toggleTool("cha-fraldas")}
+        />
+      </div>
+
+      <div hidden={activeTool !== "atleta-competicoes"}>
+        <ClubeCompeticoesView
+          open={activeTool === "atleta-competicoes"}
+          onToggle={() => toggleTool("atleta-competicoes")}
         />
       </div>
 
@@ -18081,7 +18096,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Clube de Tiro",
     comoUsar:
-      "Ferramentas do clube: Termo de Curso de Fundamentos Práticos, acervo e competições, página de despachante e o Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nNa Prova Interna Chá de Fraldas, lance o nome do inscrito, escolha a categoria (Pistola, Revólver ou Carabina/Fuzil), informe o tempo (por exemplo 1:23,45 ou só os segundos, 83,45), a pontuação e a penalidade em pontos (começa em 0), e toque em Adicionar ao ranking: a penalidade tira pontos da pontuação, a maior pontuação final fica na frente e, no empate, ganha o menor tempo. No ranking Geral, Pistola, Revólver e Carabina/Fuzil aparecem em seções separadas, cada categoria com suas próprias posições; use os botões Pistola, Revólver e Carabina/Fuzil para ver uma categoria só; Felipe Cruz, Leonardo Teixeira e Marcelo Pinto são da organização: aparecem em vermelho numa seção separada no final, fora do ranking Geral e das categorias, ordenados entre eles. PDF, WhatsApp e copiar também separam as categorias, incluem a organização no final e mostram pontuação, penalidade e final quando há penalidade. Dá para editar categoria e penalidade, excluir e limpar a prova para zerar. Os inscritos lançados antes das categorias foram colocados em Pistola, com penalidade 0, e continuam editáveis. Os lançamentos ficam guardados na sua conta.\n\nNas competições, a inscrição é por link (nome, CR, modelo da arma e calibre) e a pontuação com foto do alvo entra depois, por link pessoal; o ranking só conta após a aprovação do instrutor.",
+      "Ferramentas do clube: Termo de Curso de Fundamentos Práticos, acervo e competições, página de despachante e o Gerenciador Tiro Fácil WhatsApp (atendimento por setor). Os dados do clube ficam atrás do botão \"Editar dados do clube\".\n\nNo Termo de Curso, informe só o WhatsApp do cliente e crie o termo: ele recebe um link, preenche nome e CPF, anexa o documento com foto e o termo preenchido volta para o painel, pronto para imprimir e assinar.\n\nNa Prova Interna Chá de Fraldas, lance o nome do inscrito, escolha a categoria (Pistola, Revólver ou Carabina/Fuzil), informe o tempo (por exemplo 1:23,45 ou só os segundos, 83,45), a pontuação e a penalidade em pontos (começa em 0), e toque em Adicionar ao ranking: a penalidade tira pontos da pontuação, a maior pontuação final fica na frente e, no empate, ganha o menor tempo. No ranking Geral, Pistola, Revólver e Carabina/Fuzil aparecem em seções separadas, cada categoria com suas próprias posições; use os botões Pistola, Revólver e Carabina/Fuzil para ver uma categoria só; Felipe Cruz, Leonardo Teixeira e Marcelo Pinto são da organização: aparecem em vermelho numa seção separada no final, fora do ranking Geral e das categorias, ordenados entre eles. PDF, WhatsApp e copiar também separam as categorias, incluem a organização no final e mostram pontuação, penalidade e final quando há penalidade. Dá para editar categoria e penalidade, excluir e limpar a prova para zerar. Os inscritos lançados antes das categorias foram colocados em Pistola, com penalidade 0, e continuam editáveis. Os lançamentos ficam guardados na sua conta.\n\nEm Competições e aplicativo do atleta, copie o link único de cadastro e envie aos atletas ou deixe na recepção: cada atleta se cadastra uma vez com nome, WhatsApp e e-mail, cria a senha dele e entra no aplicativo. Lá ele guarda CR, armas, CRAF e guia de trânsito de cada arma em foto ou PDF, com alertas faltando 30, 15 e 7 dias e documento vencido; os arquivos são privados e só o atleta abre. Para criar uma prova, cadastre nome, data, hora, local, descrição, categorias (Pistola, Revólver, Carabina/Fuzil e Espingarda), valor e vagas e publique: ela aparece no aplicativo dos atletas vinculados ao seu clube. O atleta se inscreve com arma própria cadastrada ou arma cedida pelo clube escolhendo a categoria. No dia, selecione o atleta já cadastrado ou inscreva na hora pelo nome, faça check-in e lance tempo, pontuação e penalidade; o resultado entra no ranking e no histórico dele. Cada clube assinante tem link, atletas, provas e rankings isolados. Para competição entre clubes, cada clube cadastra sua prova local marcando Competição entre clubes com o mesmo código de grupo; os resultados alimentam o ranking conjunto.\n\nNa campanha mensal, a inscrição é por link (nome, CR, modelo da arma e calibre) e a pontuação com foto do alvo entra depois, por link pessoal; o ranking só conta após a aprovação do instrutor.",
   },
   {
     guia: "Despachante",
@@ -18794,6 +18809,19 @@ export function App() {
       <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
         <SafeAreaTopScrim backgroundColor="var(--bg)" />
         <DispatcherClientView slug="ricardo-almeida" />
+      </div>
+    );
+  }
+
+  // Link único de cadastro do atleta (?atleta=<token>): aplicativo do
+  // atleta do clube, sem login da Secretaria. Cadastro é para entrar
+  // no aplicativo; inscrição em competição é feita depois, lá dentro.
+  const atletaToken = new URLSearchParams(window.location.search).get("atleta") ?? "";
+  if (atletaToken) {
+    return (
+      <div className="tf-app-root bg-[var(--bg)] text-[var(--text)]">
+        <SafeAreaTopScrim backgroundColor="var(--bg)" />
+        <AtletaApp inviteToken={atletaToken} />
       </div>
     );
   }

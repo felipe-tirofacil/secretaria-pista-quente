@@ -325,6 +325,54 @@ CREATE TABLE IF NOT EXISTS prova_cha_fraldas_lancamentos (
   penalidade REAL NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS prova_cha_fraldas_assinante_idx ON prova_cha_fraldas_lancamentos (subscriber_email);
+
+CREATE TABLE IF NOT EXISTS athletes (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, email TEXT NOT NULL UNIQUE,
+  nome TEXT NOT NULL DEFAULT '', whatsapp TEXT NOT NULL DEFAULT '',
+  senha_hash TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athletes_email_unique ON athletes (email);
+CREATE TABLE IF NOT EXISTS athlete_sessions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL UNIQUE,
+  athlete_id INTEGER NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athlete_sessions_token_unique ON athlete_sessions (token_hash);
+CREATE INDEX IF NOT EXISTS athlete_sessions_athlete_idx ON athlete_sessions (athlete_id);
+CREATE TABLE IF NOT EXISTS athlete_club_memberships (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  subscriber_email TEXT NOT NULL, created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athlete_club_membership_unique ON athlete_club_memberships (athlete_id, subscriber_email);
+CREATE INDEX IF NOT EXISTS athlete_club_subscriber_idx ON athlete_club_memberships (subscriber_email);
+CREATE TABLE IF NOT EXISTS athlete_weapons (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  categoria TEXT NOT NULL, especificacao TEXT NOT NULL DEFAULT '', calibre TEXT NOT NULL DEFAULT '',
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS athlete_weapons_athlete_idx ON athlete_weapons (athlete_id);
+CREATE TABLE IF NOT EXISTS athlete_documents (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL, weapon_id INTEGER,
+  tipo TEXT NOT NULL, titulo TEXT NOT NULL DEFAULT '', arquivo_path TEXT NOT NULL,
+  arquivo_nome TEXT NOT NULL DEFAULT '', content_type TEXT NOT NULL DEFAULT 'application/pdf',
+  validade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS athlete_documents_athlete_idx ON athlete_documents (athlete_id);
+CREATE INDEX IF NOT EXISTS athlete_documents_weapon_idx ON athlete_documents (weapon_id);
+CREATE TABLE IF NOT EXISTS club_competitions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL, nome TEXT NOT NULL,
+  data TEXT NOT NULL DEFAULT '', hora TEXT NOT NULL DEFAULT '', local TEXT NOT NULL DEFAULT '',
+  descricao TEXT NOT NULL DEFAULT '', categorias TEXT NOT NULL DEFAULT '[]',
+  status TEXT NOT NULL DEFAULT 'rascunho', escopo TEXT NOT NULL DEFAULT 'clube',
+  grupo_interclube TEXT NOT NULL DEFAULT '', valor_centavos INTEGER NOT NULL DEFAULT 0,
+  vagas INTEGER NOT NULL DEFAULT 0, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS club_competitions_subscriber_idx ON club_competitions (subscriber_email);
+CREATE INDEX IF NOT EXISTS club_competitions_interclube_idx ON club_competitions (grupo_interclube);
+CREATE TABLE IF NOT EXISTS club_competition_registrations (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, competition_id INTEGER NOT NULL,
+  subscriber_email TEXT NOT NULL, athlete_id INTEGER, nome TEXT NOT NULL,
+  whatsapp TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL,
+  origem_arma TEXT NOT NULL DEFAULT 'clube', weapon_id INTEGER,
+  arma_especificacao TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'inscrito',
+  checkin_at INTEGER, tempo_ms INTEGER, pontuacao REAL, penalidade REAL NOT NULL DEFAULT 0,
+  resultado_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE INDEX IF NOT EXISTS club_registrations_competition_idx ON club_competition_registrations (competition_id);
+CREATE INDEX IF NOT EXISTS club_registrations_athlete_idx ON club_competition_registrations (athlete_id);
+CREATE INDEX IF NOT EXISTS club_registrations_subscriber_idx ON club_competition_registrations (subscriber_email);
 CREATE TABLE IF NOT EXISTS joice_pacientes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL,
   cpf TEXT NOT NULL DEFAULT '', whatsapp TEXT NOT NULL DEFAULT '',
@@ -362,6 +410,9 @@ CREATE TABLE IF NOT EXISTS joice_sessoes (
 
 function migrate(sqliteDb: Database) {
   sqliteDb.exec(MIGRATION_SQL);
+  const clubAtletaCols = sqliteDb.query("PRAGMA table_info(club_settings)").all() as { name: string }[];
+  if (clubAtletaCols.length > 0 && !clubAtletaCols.some((c) => c.name === "atleta_invite_token"))
+    sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN atleta_invite_token TEXT NOT NULL DEFAULT ''");
   // Registro de acesso ao simulado em bancos antigos (16/12/2026):
   const simCols = sqliteDb
     .query("PRAGMA table_info(simulado_purchases)")

@@ -8,7 +8,7 @@
 //   reportPageCreationOutcome (admin/interno)
 //   + POST /webhooks/kiwify (em kiwify.ts, montado no index.ts)
 // ---------------------------------------------------------------------------
-import { and, asc, desc, eq } from "drizzle-orm";
+import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { appendFileSync, mkdirSync } from "node:fs";
 import { join } from "node:path";
@@ -142,6 +142,13 @@ import {
   limparChaFraldas,
   listarChaFraldas,
 } from "./provaChaFraldas";
+import {
+  atletaCookieHeader, athleteDashboard, clearAtletaCookieHeader, clubByInvite,
+  createAthleteSession, destroyAthleteSession, ensureClubInvite, getAthleteSession,
+  isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
+  parseNumero, parseTempoMs, publicAthlete, publicCompetition, publicRegistration,
+  registerAthlete,
+} from "./atletas";
 import {
   acknowledgeUpdateCheck,
   listUpdateChecks,
@@ -2980,6 +2987,208 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // --- Prova Interna Chá de Fraldas (guia Clube de Tiro, 26/12/2026)
   // Ranking interno lançado pelo IAT/clube logado; cada conta vê só os
   // próprios lançamentos. Separado da campanha mensal.
+
+  // --- Aplicativo do atleta + Competições do clube (27/12/2026) -------
+  // Cadastro é para entrar no aplicativo, não inscrição em competição.
+  // Conta global; vínculo e provas isolados por clube/assinante.
+  if (path.startsWith("/api/public/atleta-clube/") && req.method === "GET") {
+    const token = decodeURIComponent(path.slice("/api/public/atleta-clube/".length));
+    const club = await clubByInvite(token);
+    if (!club) return json({ ok: false, message: "Link do clube não encontrado. Peça o link atualizado ao clube." }, 404);
+    return json({ ok: true, clube: { nome: club.clubeNome || "Clube de Tiro" } });
+  }
+  if ((path === "/api/atleta/cadastro" || path === "/api/atleta/login") && req.method === "POST") {
+    const b = await bodyJson(req);
+    const club = await clubByInvite(String(b.inviteToken ?? ""));
+    if (!club) return json({ ok: false, message: "Link do clube inválido. Abra o link enviado pelo clube." }, 404);
+    try {
+      const athlete = path.endsWith("cadastro")
+        ? await registerAthlete({ nome: String(b.nome ?? ""), whatsapp: String(b.whatsapp ?? ""), email: String(b.email ?? ""), password: String(b.password ?? "") })
+        : await loginAthlete(String(b.email ?? ""), String(b.password ?? ""));
+      await joinClub(athlete.id, club.subscriberEmail);
+      const session = await createAthleteSession(athlete.id);
+      return json({ ok: true, athlete: publicAthlete(athlete), clube: { nome: club.clubeNome || "Clube de Tiro" } }, 200, { "Set-Cookie": atletaCookieHeader(session.token, session.expiresAt) });
+    } catch (e) { return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível entrar." }, 400); }
+  }
+  if (path === "/api/atleta/logout" && req.method === "POST") {
+    await destroyAthleteSession(req);
+    return json({ ok: true }, 200, { "Set-Cookie": clearAtletaCookieHeader() });
+  }
+  if (path.startsWith("/api/atleta/")) {
+    const athlete = await getAthleteSession(req);
+    if (!athlete) return json({ ok: false, message: "Sessão do atleta expirada. Entre de novo." }, 401);
+    const db = getDb();
+    if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    if (path === "/api/atleta/armas" && req.method === "POST") {
+      const b = await bodyJson(req);
+      if (!isCategoria(b.categoria)) return json({ ok: false, message: "Escolha a categoria da arma." }, 400);
+      if (String(b.especificacao ?? "").trim().length < 2) return json({ ok: false, message: "Informe a especificação da arma." }, 400);
+      await db.insert(schema.athleteWeapons).values({ athleteId: athlete.id, categoria: b.categoria, especificacao: String(b.especificacao).trim(), calibre: String(b.calibre ?? "").trim() });
+      return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    }
+    const armaExcluir = path.match(/^\/api\/atleta\/armas\/(\d+)$/);
+    if (armaExcluir && req.method === "DELETE") {
+      await db.delete(schema.athleteWeapons).where(and(eq(schema.athleteWeapons.id, Number(armaExcluir[1])), eq(schema.athleteWeapons.athleteId, athlete.id)));
+      return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    }
+    if (path === "/api/atleta/documentos" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const tipo = String(b.tipo ?? "");
+      if (!["cr", "craf", "guia_transito"].includes(tipo)) return json({ ok: false, message: "Escolha CR, CRAF ou guia de trânsito." }, 400);
+      const weaponId = b.weaponId ? Number(b.weaponId) : null;
+      if (tipo !== "cr") {
+        if (!weaponId) return json({ ok: false, message: "Selecione a arma deste documento." }, 400);
+        const weapon = await db.select().from(schema.athleteWeapons).where(and(eq(schema.athleteWeapons.id, weaponId), eq(schema.athleteWeapons.athleteId, athlete.id))).limit(1);
+        if (!weapon[0]) return json({ ok: false, message: "Arma não encontrada no seu cadastro." }, 404);
+      }
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(String(b.validade ?? ""))) return json({ ok: false, message: "Informe a validade do documento." }, 400);
+      const bytes = Buffer.from(String(b.dataBase64 ?? ""), "base64");
+      if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie foto ou PDF de até 12 MB." }, 400);
+      const image = detectImage(bytes); const pdf = isPdf(bytes);
+      if (!image && !pdf) return json({ ok: false, message: "O documento precisa ser foto JPG/PNG/WebP ou PDF." }, 400);
+      const ext = pdf ? "pdf" : image!.ext; const contentType = pdf ? "application/pdf" : image!.contentType;
+      const rel = saveUpload("atleta-documentos", bytes, ext);
+      await db.insert(schema.athleteDocuments).values({ athleteId: athlete.id, weaponId: tipo === "cr" ? null : weaponId, tipo: tipo as any, titulo: String(b.titulo ?? "").trim(), arquivoPath: rel, arquivoNome: String(b.arquivoNome ?? `documento.${ext}`), contentType, validade: String(b.validade) });
+      return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    }
+    const docArquivo = path.match(/^\/api\/atleta\/documentos\/(\d+)\/arquivo$/);
+    if (docArquivo && req.method === "GET") {
+      const rows = await db.select().from(schema.athleteDocuments).where(and(eq(schema.athleteDocuments.id, Number(docArquivo[1])), eq(schema.athleteDocuments.athleteId, athlete.id))).limit(1);
+      if (!rows[0]) return json({ ok: false, message: "Documento não encontrado." }, 404);
+      const file = uploadPath(rows[0].arquivoPath);
+      if (!existsSync(file)) return json({ ok: false, message: "Arquivo não encontrado." }, 404);
+      return new Response(readFileSync(file), { headers: { "Content-Type": rows[0].contentType, "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="${rows[0].arquivoNome.replace(/"/g, "")}"` } });
+    }
+    const docExcluir = path.match(/^\/api\/atleta\/documentos\/(\d+)$/);
+    if (docExcluir && req.method === "DELETE") {
+      const rows = await db.delete(schema.athleteDocuments).where(and(eq(schema.athleteDocuments.id, Number(docExcluir[1])), eq(schema.athleteDocuments.athleteId, athlete.id))).returning();
+      if (rows[0]) { try { unlinkSync(uploadPath(rows[0].arquivoPath)); } catch {} }
+      return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    }
+    const inscricao = path.match(/^\/api\/atleta\/competicoes\/(\d+)\/inscrever$/);
+    if (inscricao && req.method === "POST") {
+      const b = await bodyJson(req); const competitionId = Number(inscricao[1]);
+      const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, competitionId)).limit(1);
+      const comp = comps[0];
+      if (!comp || comp.status !== "publicada") return json({ ok: false, message: "Competição não está aberta para inscrição." }, 404);
+      const member = await db.select().from(schema.athleteClubMemberships).where(and(eq(schema.athleteClubMemberships.athleteId, athlete.id), eq(schema.athleteClubMemberships.subscriberEmail, comp.subscriberEmail))).limit(1);
+      if (!member[0]) return json({ ok: false, message: "Você ainda não está vinculado a este clube." }, 403);
+      const origemArma = b.origemArma === "propria" ? "propria" : "clube";
+      let categoria = String(b.categoria ?? ""); let weaponId: number | null = null; let especificacao = "";
+      if (origemArma === "propria") {
+        weaponId = Number(b.weaponId);
+        const weapons = await db.select().from(schema.athleteWeapons).where(and(eq(schema.athleteWeapons.id, weaponId), eq(schema.athleteWeapons.athleteId, athlete.id))).limit(1);
+        if (!weapons[0]) return json({ ok: false, message: "Selecione uma arma cadastrada sua." }, 400);
+        categoria = weapons[0].categoria; especificacao = [weapons[0].especificacao, weapons[0].calibre].filter(Boolean).join(" · ");
+      } else especificacao = "Arma cedida pelo clube";
+      if (!isCategoria(categoria) || !parseCategorias(comp.categorias).includes(categoria)) return json({ ok: false, message: "Categoria não disponível nesta competição." }, 400);
+      const existing = await db.select().from(schema.clubCompetitionRegistrations).where(and(eq(schema.clubCompetitionRegistrations.competitionId, competitionId), eq(schema.clubCompetitionRegistrations.athleteId, athlete.id), eq(schema.clubCompetitionRegistrations.categoria, categoria))).limit(1);
+      if (existing[0] && existing[0].status !== "cancelado") return json({ ok: false, message: "Você já está inscrito nesta categoria." }, 409);
+      if (comp.vagas > 0) {
+        const all = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.competitionId, competitionId));
+        if (all.filter((r) => r.status !== "cancelado").length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
+      }
+      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome, whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao });
+      return json({ ok: true, message: "Inscrição feita. No dia, apresente seu nome ou QR Code para check-in.", ...(await athleteDashboard(athlete)) });
+    }
+    const ranking = path.match(/^\/api\/atleta\/competicoes\/(\d+)\/ranking$/);
+    if (ranking && req.method === "GET") {
+      const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.id, Number(ranking[1]))).limit(1);
+      const comp = comps[0]; if (!comp) return json({ ok: false, message: "Competição não encontrada." }, 404);
+      const member = await db.select().from(schema.athleteClubMemberships).where(and(eq(schema.athleteClubMemberships.athleteId, athlete.id), eq(schema.athleteClubMemberships.subscriberEmail, comp.subscriberEmail))).limit(1);
+      if (!member[0]) return json({ ok: false, message: "Sem acesso a esta competição." }, 403);
+      let compIds = [comp.id];
+      if (comp.escopo === "interclubes" && comp.grupoInterclube) {
+        const group = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.grupoInterclube, comp.grupoInterclube), inArray(schema.clubCompetitions.status, ["publicada", "encerrada"])));
+        compIds = group.map((c) => c.id);
+      }
+      const regs = await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, compIds));
+      return json({ ok: true, competition: publicCompetition(comp), ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration)) });
+    }
+    return json({ ok: false, message: "Rota do atleta não encontrada." }, 404);
+  }
+
+  if (path.startsWith("/api/clube/atletas") || path.startsWith("/api/clube/competicoes")) {
+    const auth = await requireAuth(req); if (auth instanceof Response) return auth;
+    const db = getDb();
+    if (path === "/api/clube/atletas/link" && req.method === "GET") {
+      const club = await ensureClubInvite(auth.email, auth.nome);
+      return json({ ok: true, clubeNome: club.clubeNome || auth.nome || "Clube de Tiro", inviteToken: club.atletaInviteToken, path: `/?atleta=${club.atletaInviteToken}` });
+    }
+    if (path === "/api/clube/atletas" && req.method === "GET") {
+      const members = await db.select().from(schema.athleteClubMemberships).where(eq(schema.athleteClubMemberships.subscriberEmail, auth.email));
+      const ids = members.map((m) => m.athleteId);
+      const athletes = ids.length ? await db.select().from(schema.athletes).where(inArray(schema.athletes.id, ids)) : [];
+      const docs = ids.length ? await db.select().from(schema.athleteDocuments).where(inArray(schema.athleteDocuments.athleteId, ids)) : [];
+      return json({ ok: true, atletas: athletes.map((a) => ({ ...publicAthlete(a), documentos: docs.filter((d) => d.athleteId === a.id).map((d) => ({ tipo: d.tipo, validade: d.validade })) })) });
+    }
+    if (path === "/api/clube/competicoes" && req.method === "GET") {
+      const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));
+      const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
+      return json({ ok: true, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration)) })) });
+    }
+    if (path === "/api/clube/competicoes" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const categorias = Array.isArray(b.categorias) ? b.categorias.filter(isCategoria) : [];
+      if (String(b.nome ?? "").trim().length < 3) return json({ ok: false, message: "Informe o nome da competição." }, 400);
+      if (!categorias.length) return json({ ok: false, message: "Escolha pelo menos uma categoria." }, 400);
+      const [row] = await db.insert(schema.clubCompetitions).values({
+        subscriberEmail: auth.email, nome: String(b.nome).trim(), data: String(b.data ?? ""), hora: String(b.hora ?? ""),
+        local: String(b.local ?? "").trim(), descricao: String(b.descricao ?? "").trim(), categorias: JSON.stringify(categorias),
+        status: b.publicar ? "publicada" : "rascunho", escopo: b.escopo === "interclubes" ? "interclubes" : "clube",
+        grupoInterclube: String(b.grupoInterclube ?? "").trim().toLowerCase(), valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
+      }).returning();
+      return json({ ok: true, competicao: publicCompetition(row!) });
+    }
+    const compAction = path.match(/^\/api\/clube\/competicoes\/(\d+)\/(publicar|encerrar|inscrever-na-hora)$/);
+    if (compAction && req.method === "POST") {
+      const id = Number(compAction[1]); const action = compAction[2];
+      const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.id, id), eq(schema.clubCompetitions.subscriberEmail, auth.email))).limit(1);
+      const comp = comps[0]; if (!comp) return json({ ok: false, message: "Competição não encontrada neste clube." }, 404);
+      if (action !== "inscrever-na-hora") {
+        await db.update(schema.clubCompetitions).set({ status: action === "publicar" ? "publicada" : "encerrada", updatedAt: new Date() }).where(eq(schema.clubCompetitions.id, id));
+        return json({ ok: true });
+      }
+      const b = await bodyJson(req);
+      const athleteId = b.athleteId ? Number(b.athleteId) : null;
+      let nome = String(b.nome ?? "").trim(); let whatsapp = String(b.whatsapp ?? "").replace(/\D/g, "");
+      if (athleteId) {
+        const member = await db.select().from(schema.athleteClubMemberships).where(and(eq(schema.athleteClubMemberships.athleteId, athleteId), eq(schema.athleteClubMemberships.subscriberEmail, auth.email))).limit(1);
+        const athletes = await db.select().from(schema.athletes).where(eq(schema.athletes.id, athleteId)).limit(1);
+        if (!member[0] || !athletes[0]) return json({ ok: false, message: "Atleta não vinculado a este clube." }, 404);
+        nome = athletes[0].nome; whatsapp = athletes[0].whatsapp;
+      }
+      if (nome.length < 2 || !isCategoria(b.categoria) || !parseCategorias(comp.categorias).includes(b.categoria)) return json({ ok: false, message: "Informe nome e categoria disponível." }, 400);
+      const origemArma = b.origemArma === "propria" ? "propria" : "clube";
+      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao: String(b.armaEspecificacao ?? (origemArma === "clube" ? "Arma cedida pelo clube" : "")).trim(), status: "checkin", checkinAt: new Date() });
+      return json({ ok: true });
+    }
+    const regAction = path.match(/^\/api\/clube\/competicoes\/inscricoes\/(\d+)\/(checkin|resultado|cancelar)$/);
+    if (regAction && req.method === "POST") {
+      const id = Number(regAction[1]); const action = regAction[2]; const b = await bodyJson(req);
+      const regs = await db.select().from(schema.clubCompetitionRegistrations).where(and(eq(schema.clubCompetitionRegistrations.id, id), eq(schema.clubCompetitionRegistrations.subscriberEmail, auth.email))).limit(1);
+      if (!regs[0]) return json({ ok: false, message: "Inscrição não encontrada neste clube." }, 404);
+      if (action === "checkin") await db.update(schema.clubCompetitionRegistrations).set({ status: "checkin", checkinAt: new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      else if (action === "cancelar") await db.update(schema.clubCompetitionRegistrations).set({ status: "cancelado", updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      else {
+        const tempoMs = parseTempoMs(String(b.tempo ?? "")); const pontuacao = parseNumero(b.pontuacao); const penalidade = parseNumero(b.penalidade ?? 0);
+        if (tempoMs === null || pontuacao === null || penalidade === null || penalidade < 0) return json({ ok: false, message: "Confira tempo, pontuação e penalidade." }, 400);
+        await db.update(schema.clubCompetitionRegistrations).set({ status: "checkin", checkinAt: regs[0].checkinAt ?? new Date(), tempoMs, pontuacao, penalidade, resultadoAt: new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      }
+      return json({ ok: true });
+    }
+    const interclube = path.match(/^\/api\/clube\/competicoes\/interclubes\/(.+)\/ranking$/);
+    if (interclube && req.method === "GET") {
+      const grupo = decodeURIComponent(interclube[1]).toLowerCase();
+      const own = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.subscriberEmail, auth.email), eq(schema.clubCompetitions.grupoInterclube, grupo))).limit(1);
+      if (!own[0]) return json({ ok: false, message: "Este clube não participa deste grupo entre clubes." }, 403);
+      const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.grupoInterclube, grupo), inArray(schema.clubCompetitions.status, ["publicada", "encerrada"])));
+      const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
+      return json({ ok: true, grupo, ranking: ordenarResultados(regs.filter((r) => r.status !== "cancelado").map(publicRegistration)) });
+    }
+    return json({ ok: false, message: "Rota de competições não encontrada." }, 404);
+  }
+
   if (path === "/api/clube/prova-cha-fraldas" && req.method === "GET") {
     const auth = await requireAuth(req);
     if (auth instanceof Response) return auth;
