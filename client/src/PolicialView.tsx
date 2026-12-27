@@ -954,6 +954,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 2,
     explicacao: "O código de barras na caixa é exigência legal para toda munição comercializada no País, justamente para rastrear fabricante e adquirente. Munição fora dessa embalagem identificada é sinal de irregularidade na abordagem.",
     fonte: "Lei 10.826/2003, art. 23, § 1º — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, excetuadas as atribuições do Sinarm, compete ao Comando do Exército:",
+    opcoes: ["Autorizar e fiscalizar a produção, a exportação, a importação, o desembaraço alfandegário e o comércio de armas de fogo e demais produtos controlados, inclusive o registro e o porte de trânsito de colecionadores, atiradores e caçadores", "Conceder o porte de arma de uso permitido ao cidadão comum", "Registrar todas as armas de posse do cidadão"],
+    certa: 0,
+    explicacao: "Produção, comércio e produtos controlados são fiscalização do Comando do Exército, assim como o registro e o porte de trânsito do CAC. O porte de uso permitido do cidadão e o registro da posse seguem as regras do Sinarm e da Polícia Federal previstas na lei.",
+    fonte: "Lei 10.826/2003, art. 24 — questão própria" },
+  { pergunta: "Arma de fogo apreendida, com laudo pericial juntado aos autos e sem mais interesse para a persecução penal. Pela Lei 10.826/2003, ela:",
+    opcoes: ["Fica guardada na delegacia por tempo indeterminado", "É devolvida a quem a portava, se ele pedir", "Será encaminhada pelo juiz competente ao Comando do Exército, no prazo de até 48 horas, para destruição ou doação aos órgãos de segurança pública ou às Forças Armadas, na forma do regulamento"],
+    certa: 2,
+    explicacao: "Encerrado o interesse para a persecução penal e com o laudo nos autos, o destino é o Comando do Exército em até 48 horas, para destruição ou doação. Registrar a apreensão e o laudo no relatório é o que permite esse encaminhamento.",
+    fonte: "Lei 10.826/2003, art. 25 — questão própria" },
 
 ];
 
@@ -1188,6 +1198,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 2,
     explicacao: "Passados mais de 30 dias de desaparecimento, a situação muda oficialmente para extraviado. O extravio é também uma das causas de desligamento ou exclusão do serviço ativo previstas no Estatuto.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), arts. 84 e 85 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a exclusão do serviço ativo e o desligamento da organização a que o policial-militar está vinculado decorrem, entre outros motivos, de:",
+    opcoes: ["Transferência para a reserva remunerada, reforma, demissão, perda de posto e patente, licenciamento, exclusão a bem da disciplina, deserção, falecimento e extravio", "Apenas de punição disciplinar grave", "Somente de pedido do próprio policial-militar"],
+    certa: 0,
+    explicacao: "O Estatuto lista nove motivos de exclusão do serviço ativo, da reserva remunerada ao extravio. A exclusão é processada depois do ato do Governador, quando oficial, ou do Comandante Geral, quando praça.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 91 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a passagem à inatividade mediante transferência para a reserva remunerada se efetua:",
+    opcoes: ["Somente a pedido do policial-militar", "A pedido ou ex-officio", "Automaticamente ao completar 10 anos de serviço"],
+    certa: 1,
+    explicacao: "São duas as formas previstas: a pedido, por requerimento de quem preenche os requisitos, e ex-officio, nos casos que a lei enumera. Não há passagem automática com 10 anos.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 93 — questão própria" },
 
 ];
 
@@ -1368,6 +1388,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 2,
     explicacao: "Afastar de função e proibir o uniforme são medidas cautelares durante o processo regular, para proteger hierarquia, disciplina e apuração. Não são punição antecipada: a sanção só vem ao final, se for o caso.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 72 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o Conselho de Justificação destina-se a:",
+    opcoes: ["Aplicar advertência a praças", "Apurar, na forma da legislação específica, a incapacidade do oficial para permanecer no serviço ativo da Polícia Militar, e também se aplica ao oficial inativo presumivelmente incapaz de permanecer na inatividade", "Julgar crimes militares de oficiais e praças"],
+    certa: 1,
+    explicacao: "O Conselho de Justificação é o processo regular do oficial e discute a permanência dele no serviço ativo ou, sendo inativo, na inatividade. Crime militar é matéria da Justiça Militar, não do Conselho.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 73 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o Conselho de Disciplina destina-se a:",
+    opcoes: ["Declarar a incapacidade moral da praça para permanecer no serviço ativo da Polícia Militar, sendo instaurado por portaria do Comandante da Unidade do acusado ou por ato de autoridade superior, inclusive durante o cumprimento de sanção disciplinar", "Aplicar sanções leves a oficiais", "Conceder recompensas a praças"],
+    certa: 0,
+    explicacao: "O Conselho de Disciplina é o processo regular da praça com 10 ou mais anos de serviço e o que está em jogo é a permanência dela na Corporação. A instauração pode ocorrer mesmo enquanto ela cumpre sanção disciplinar.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 76 — questão própria" },
 
 ];
 
@@ -1635,6 +1665,21 @@ const QUESTOES_DH: Questao[] = [
     certa: 0,
     explicacao: "Utilizar, publicar ou reproduzir a obra é direito exclusivo do autor, e esse direito passa aos herdeiros pelo prazo que a lei fixar. Citar a fonte não substitui a autorização quando ela é exigida.",
     fonte: "Constituição Federal, art. 5º, XXVII — questão própria" },
+  { pergunta: "Pela Constituição, são assegurados, nos termos da lei:",
+    opcoes: ["A proteção às participações individuais em obras coletivas e à reprodução da imagem e voz humanas, inclusive nas atividades desportivas, e o direito de fiscalização do aproveitamento econômico das obras pelos criadores, intérpretes e suas representações sindicais e associativas", "O uso livre da imagem de qualquer pessoa em propaganda", "A reprodução de obra coletiva sem pagar quem participou dela"],
+    certa: 0,
+    explicacao: "Participação em obra coletiva, imagem e voz humanas têm proteção constitucional, e criador e intérprete podem fiscalizar o aproveitamento econômico da obra. Usar imagem de pessoa em divulgação exige observar essa proteção e a lei.",
+    fonte: "Constituição Federal, art. 5º, XXVIII — questão própria" },
+  { pergunta: "Pela Constituição, sobre inventos industriais, marcas e nomes de empresas:",
+    opcoes: ["Qualquer pessoa pode usar marca alheia livremente", "A lei assegurará aos autores de inventos industriais privilégio temporário para sua utilização, bem como proteção às criações industriais, à propriedade das marcas, aos nomes de empresas e a outros signos distintivos, tendo em vista o interesse social e o desenvolvimento tecnológico e econômico do País", "Inventos industriais não têm proteção legal"],
+    certa: 1,
+    explicacao: "O privilégio do inventor é temporário e a proteção de marca, nome de empresa e outros signos distintivos é assegurada pela lei, sempre olhando o interesse social e o desenvolvimento tecnológico e econômico do País.",
+    fonte: "Constituição Federal, art. 5º, XXIX — questão própria" },
+  { pergunta: "Pela Constituição, sobre a herança:",
+    opcoes: ["É garantido o direito de herança", "Herança só existe se houver testamento", "O Estado fica com todos os bens de quem morre sem testamento, mesmo havendo filhos"],
+    certa: 0,
+    explicacao: "O direito de herança é garantia constitucional expressa. Testamento é uma das formas de dispor dos bens, mas a sucessão também ocorre na forma da lei quando não há testamento.",
+    fonte: "Constituição Federal, art. 5º, XXX — questão própria" },
 
 ];
 
@@ -1826,6 +1871,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 0,
     explicacao: "O arquivamento por falta de base não impede novas pesquisas quando aparecem outras provas. No relatório da nova diligência, vale citar o inquérito arquivado e qual é a prova nova que motivou a retomada.",
     fonte: "CPP, art. 18 — questão própria" },
+  { pergunta: "Nos crimes em que não couber ação pública, concluído o inquérito, pelo CPP os autos:",
+    opcoes: ["São arquivados na delegacia", "Serão remetidos ao juízo competente, onde aguardarão a iniciativa do ofendido ou de seu representante legal, ou serão entregues ao requerente, se ele pedir, mediante traslado", "Vão direto para o Ministério Público oferecer denúncia"],
+    certa: 1,
+    explicacao: "Sem ação pública, quem decide seguir é o ofendido ou seu representante. Por isso os autos vão ao juízo competente para aguardar essa iniciativa, ou são entregues ao requerente mediante traslado, se ele pedir.",
+    fonte: "CPP, art. 19 — questão própria" },
+  { pergunta: "Pelo CPP, sobre o sigilo do inquérito policial:",
+    opcoes: ["O inquérito é sempre público, sem exceção", "A autoridade assegurará no inquérito o sigilo necessário à elucidação do fato ou exigido pelo interesse da sociedade, e nos atestados de antecedentes não poderá mencionar anotações referentes à instauração de inquérito contra o requerente", "Sigilo só existe depois da denúncia"],
+    certa: 1,
+    explicacao: "O sigilo do inquérito protege a elucidação do fato e o interesse da sociedade, e a simples instauração de inquérito não pode aparecer em atestado de antecedentes do requerente. No relatório, separar o que é fato apurado do que ainda é investigação ajuda a respeitar esse sigilo.",
+    fonte: "CPP, art. 20 — questão própria" },
 
 ];
 
@@ -1992,6 +2047,21 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 0,
     explicacao: "A ultrapassagem pela contramão em linha contínua amarela, curva sem visibilidade, faixa de pedestre, ponte, viaduto, túnel ou fila parada é gravíssima com multa de cinco vezes, e dobra na reincidência em até 12 meses.",
     fonte: "CTB (Lei 9.503/1997), art. 203 — questão própria" },
+  { pergunta: "Deixar de parar o veículo no acostamento à direita para aguardar a oportunidade de cruzar a pista ou entrar à esquerda, onde não houver local apropriado para retorno, é infração:",
+    opcoes: ["Leve, com multa", "Grave, com multa", "Gravíssima, com multa multiplicada por cinco vezes"],
+    certa: 1,
+    explicacao: "Sem local apropriado de retorno, a manobra de cruzar a pista ou entrar à esquerda exige parar antes no acostamento à direita. Não fazer isso é infração grave com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 204 — questão própria" },
+  { pergunta: "Ultrapassar veículo em movimento que integre cortejo, préstito, desfile ou formação militar, sem autorização da autoridade de trânsito ou de seus agentes, é infração:",
+    opcoes: ["Leve, com multa", "Grave, com multa", "Gravíssima, com suspensão do direito de dirigir"],
+    certa: 0,
+    explicacao: "Ultrapassar cortejo, préstito, desfile ou formação militar em movimento só com autorização da autoridade de trânsito ou de seus agentes. Sem autorização, a infração é leve com multa, diferente de interceptar a marcha do agrupamento.",
+    fonte: "CTB (Lei 9.503/1997), art. 205 — questão própria" },
+  { pergunta: "Executar operação de retorno em curva, ponte ou túnel, ou passando por cima de calçada e canteiro, é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 2,
+    explicacao: "Retorno em local proibido pela sinalização, em curva, aclive, declive, ponte, viaduto ou túnel, sobre calçada, canteiro ou faixa, entrando na contramão da via transversal ou com prejuízo da circulação e da segurança é infração gravíssima com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 206 — questão própria" },
 
 ];
 
@@ -2153,6 +2223,21 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 0,
     explicacao: "Privar alguém da liberdade mediante sequestro ou cárcere privado, sem finalidade de resgate, é o crime do art. 148. A pena é de 2 a 5 anos quando a vítima é ascendente, descendente, cônjuge ou companheiro do agente ou maior de 60 anos, entre outras hipóteses. Com pedido de resgate, o enquadramento muda para extorsão mediante sequestro.",
     fonte: "Código Penal, art. 148 — questão própria" },
+  { pergunta: "Empregado de fazenda é submetido a jornada exaustiva e condições degradantes, sem poder sair por dívida com o empregador. O crime é:",
+    opcoes: ["Redução a condição análoga à de escravo, com reclusão de 2 a 8 anos e multa, além da pena correspondente à violência", "Constrangimento ilegal simples", "Apenas infração trabalhista, sem crime"],
+    certa: 0,
+    explicacao: "Trabalhos forçados, jornada exaustiva, condições degradantes ou restrição de locomoção por dívida com o empregador ou preposto configuram redução a condição análoga à de escravo. Na ocorrência, registrar jornada, alojamento, dívida e impedimento de sair ajuda a provar o tipo.",
+    fonte: "Código Penal, art. 149 — questão própria" },
+  { pergunta: "Vizinho abre e lê carta fechada endereçada a outra pessoa, sem autorização. O crime é:",
+    opcoes: ["Violação de domicílio", "Violação de correspondência, com detenção de 1 a 6 meses ou multa", "Divulgação de segredo profissional"],
+    certa: 1,
+    explicacao: "Devassar indevidamente o conteúdo de correspondência fechada dirigida a outrem é violação de correspondência. A Constituição também protege o sigilo da correspondência, e a pena aumenta se houver dano para outrem.",
+    fonte: "Código Penal, art. 151 — questão própria" },
+  { pergunta: "Pessoa que recebeu carta confidencial divulga o conteúdo, sem justa causa, podendo causar dano a terceiro. O crime é:",
+    opcoes: ["Difamação", "Violação de correspondência", "Divulgação de segredo, com detenção de 1 a 6 meses ou multa"],
+    certa: 2,
+    explicacao: "Quem é destinatário ou detentor de documento particular ou correspondência confidencial e divulga o conteúdo sem justa causa, com possibilidade de dano a outrem, comete divulgação de segredo. É diferente de abrir correspondência alheia fechada, que é o art. 151.",
+    fonte: "Código Penal, art. 153 — questão própria" },
 
 ];
 
