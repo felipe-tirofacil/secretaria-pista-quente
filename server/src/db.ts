@@ -322,6 +322,7 @@ CREATE TABLE IF NOT EXISTS prova_cha_fraldas_lancamentos (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
   nome TEXT NOT NULL, categoria TEXT NOT NULL DEFAULT '',
   tempo_ms INTEGER NOT NULL, pontuacao REAL NOT NULL,
+  penalidade REAL NOT NULL DEFAULT 0,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS prova_cha_fraldas_assinante_idx ON prova_cha_fraldas_lancamentos (subscriber_email);
 CREATE TABLE IF NOT EXISTS joice_pacientes (
@@ -559,6 +560,10 @@ function migrate(sqliteDb: Database) {
     sqliteDb.exec("ALTER TABLE prova_cha_fraldas_lancamentos ADD COLUMN categoria TEXT NOT NULL DEFAULT '';");
   if (chaCols.length > 0)
     sqliteDb.exec("UPDATE prova_cha_fraldas_lancamentos SET categoria = 'pistola' WHERE categoria = '';");
+  // Penalidade em pontos (27/12/2026): lançamentos existentes ficam
+  // com penalidade 0, preservados; final = pontuação - penalidade.
+  if (chaCols.length > 0 && !chaCols.some((c) => c.name === "penalidade"))
+    sqliteDb.exec("ALTER TABLE prova_cha_fraldas_lancamentos ADD COLUMN penalidade REAL NOT NULL DEFAULT 0;");
   // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
   const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (evoCols.length > 0) {

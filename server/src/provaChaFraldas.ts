@@ -16,6 +16,8 @@ export type LancamentoChaFraldas = {
   tempoMs: number;
   tempo: string;
   pontuacao: number;
+  penalidade: number;
+  pontuacaoFinal: number;
   criadoEm: string;
   atualizadoEm: string;
 };
@@ -25,6 +27,7 @@ export type EntradaChaFraldas = {
   categoria: string;
   tempo: string;
   pontuacao: string | number;
+  penalidade?: string | number;
 };
 
 // Aceita "1:23", "1:23,45", "83", "83,45" e "83.45" (segundos).
@@ -68,32 +71,42 @@ export function parsePontuacao(valor: string | number): number | null {
   return Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null;
 }
 
-export function validarEntrada(input: EntradaChaFraldas): { erro: string; nome: string; categoria: CategoriaChaFraldas | ""; tempoMs: number; pontuacao: number } {
+export function validarEntrada(input: EntradaChaFraldas): { erro: string; nome: string; categoria: CategoriaChaFraldas | ""; tempoMs: number; pontuacao: number; penalidade: number } {
   const nome = String(input.nome ?? "").trim().replace(/\s+/g, " ");
   const categoriaBruta = String(input.categoria ?? "").trim().toLowerCase();
   const categoria = (CATEGORIAS_CHA_FRALDAS as readonly string[]).includes(categoriaBruta)
     ? (categoriaBruta as CategoriaChaFraldas)
     : "";
   if (nome.length < 2 || nome.length > 120) {
-    return { erro: "Informe o nome do inscrito.", nome, categoria, tempoMs: 0, pontuacao: 0 };
+    return { erro: "Informe o nome do inscrito.", nome, categoria, tempoMs: 0, pontuacao: 0, penalidade: 0 };
   }
   if (!categoria) {
-    return { erro: "Escolha a categoria: Pistola, Revólver ou Carabina/Fuzil.", nome, categoria, tempoMs: 0, pontuacao: 0 };
+    return { erro: "Escolha a categoria: Pistola, Revólver ou Carabina/Fuzil.", nome, categoria, tempoMs: 0, pontuacao: 0, penalidade: 0 };
   }
   const tempoMs = parseTempoMs(String(input.tempo ?? ""));
   if (tempoMs === null) {
-    return { erro: "Informe o tempo como 1:23, 1:23,45 ou só os segundos, como 83,45.", nome, categoria, tempoMs: 0, pontuacao: 0 };
+    return { erro: "Informe o tempo como 1:23, 1:23,45 ou só os segundos, como 83,45.", nome, categoria, tempoMs: 0, pontuacao: 0, penalidade: 0 };
   }
   const pontuacao = parsePontuacao(input.pontuacao);
   if (pontuacao === null) {
-    return { erro: "Informe a pontuação, por exemplo 95 ou 95,5.", nome, categoria, tempoMs, pontuacao: 0 };
+    return { erro: "Informe a pontuação, por exemplo 95 ou 95,5.", nome, categoria, tempoMs, pontuacao: 0, penalidade: 0 };
   }
-  return { erro: "", nome, categoria, tempoMs, pontuacao };
+  const penalidadeBruta = String(input.penalidade ?? "").trim();
+  const penalidade = penalidadeBruta === "" ? 0 : parsePontuacao(penalidadeBruta);
+  if (penalidade === null) {
+    return { erro: "Informe a penalidade em pontos, por exemplo 0, 5 ou 2,5.", nome, categoria, tempoMs, pontuacao, penalidade: 0 };
+  }
+  return { erro: "", nome, categoria, tempoMs, pontuacao, penalidade };
 }
 
-export function ordenarRanking<T extends { pontuacao: number; tempoMs: number; nome: string }>(linhas: T[]): T[] {
+export function pontuacaoFinalDe(l: { pontuacao: number; penalidade?: number; pontuacaoFinal?: number }): number {
+  const final = typeof l.pontuacaoFinal === "number" ? l.pontuacaoFinal : l.pontuacao - (l.penalidade ?? 0);
+  return Math.round(final * 1000) / 1000;
+}
+
+export function ordenarRanking<T extends { pontuacao: number; penalidade?: number; pontuacaoFinal?: number; tempoMs: number; nome: string }>(linhas: T[]): T[] {
   return [...linhas].sort((a, b) =>
-    b.pontuacao - a.pontuacao || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, "pt-BR"),
+    pontuacaoFinalDe(b) - pontuacaoFinalDe(a) || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, "pt-BR"),
   );
 }
 
@@ -109,6 +122,8 @@ function paraLancamento(row: typeof schema.provaChaFraldasLancamentos.$inferSele
     tempoMs: row.tempoMs,
     tempo: formatarTempoMs(row.tempoMs),
     pontuacao: row.pontuacao,
+    penalidade: row.penalidade ?? 0,
+    pontuacaoFinal: pontuacaoFinalDe({ pontuacao: row.pontuacao, penalidade: row.penalidade ?? 0 }),
     criadoEm: row.createdAt.toISOString(),
     atualizadoEm: row.updatedAt.toISOString(),
   };
@@ -130,6 +145,7 @@ export async function criarChaFraldas(db: DB, email: string, input: EntradaChaFr
     categoria: v.categoria,
     tempoMs: v.tempoMs,
     pontuacao: v.pontuacao,
+    penalidade: v.penalidade,
   }).returning();
   return paraLancamento(row!);
 }
@@ -138,7 +154,7 @@ export async function editarChaFraldas(db: DB, email: string, id: number, input:
   const v = validarEntrada(input);
   if (v.erro) throw new Error(v.erro);
   const [row] = await db.update(schema.provaChaFraldasLancamentos)
-    .set({ nome: v.nome, categoria: v.categoria, tempoMs: v.tempoMs, pontuacao: v.pontuacao, updatedAt: new Date() })
+    .set({ nome: v.nome, categoria: v.categoria, tempoMs: v.tempoMs, pontuacao: v.pontuacao, penalidade: v.penalidade, updatedAt: new Date() })
     .where(and(eq(schema.provaChaFraldasLancamentos.id, id), eq(schema.provaChaFraldasLancamentos.subscriberEmail, email)))
     .returning();
   return row ? paraLancamento(row) : null;

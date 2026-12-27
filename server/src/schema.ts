@@ -1075,6 +1075,7 @@ export const provaChaFraldasLancamentos = sqliteTable(
     categoria: text("categoria").notNull().default(""),
     tempoMs: integer("tempo_ms").notNull(),
     pontuacao: real("pontuacao").notNull(),
+    penalidade: real("penalidade").notNull().default(0),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
     updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   },

@@ -1,6 +1,7 @@
 // Prova Interna Chá de Fraldas (guia Clube de Tiro, pedido do Felipe,
 // 26/12/2026): o IAT lança nome, tempo e pontuação e o ranking monta
-// sozinho — maior pontuação primeiro; no empate, menor tempo primeiro.
+// sozinho — maior pontuação final (pontuação - penalidade) primeiro;
+// no empate, menor tempo primeiro.
 // Lançamentos ficam na conta do assinante, não só neste aparelho.
 import { useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
@@ -45,15 +46,27 @@ type Lancamento = {
   tempoMs: number;
   tempo: string;
   pontuacao: number;
+  penalidade?: number;
+  pontuacaoFinal?: number;
 };
 
 function fmtPontos(n: number): string {
   return n.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 }
 
+function finalDe(l: Lancamento): number {
+  return typeof l.pontuacaoFinal === "number" ? l.pontuacaoFinal : l.pontuacao - (l.penalidade ?? 0);
+}
+
 function textoRanking(linhas: Lancamento[], filtro: Filtro): string {
   const corpo = linhas
-    .map((l, i) => `${i + 1}º ${l.nome} — ${rotuloCategoria(l.categoria)} — ${fmtPontos(l.pontuacao)} pts — ${l.tempo}`)
+    .map((l, i) => {
+      const penalidade = l.penalidade ?? 0;
+      const pontos = penalidade > 0
+        ? `${fmtPontos(l.pontuacao)} pts - ${fmtPontos(penalidade)} penalidade = ${fmtPontos(finalDe(l))} pts finais`
+        : `${fmtPontos(finalDe(l))} pts`;
+      return `${i + 1}º ${l.nome} — ${rotuloCategoria(l.categoria)} — ${pontos} — ${l.tempo}`;
+    })
     .join("\n");
   return `🏆 Prova Interna Chá de Fraldas\nRanking ${rotuloFiltro(filtro)}\n\n${corpo}\n\n— Mensagem emitida por tirofacil.com.br`;
 }
@@ -73,6 +86,7 @@ export function ChaFraldasView({
   const [filtro, setFiltro] = useState<Filtro>("geral");
   const [tempo, setTempo] = useState("");
   const [pontuacao, setPontuacao] = useState("");
+  const [penalidade, setPenalidade] = useState("0");
   const [editandoId, setEditandoId] = useState<number | null>(null);
   const [erro, setErro] = useState("");
   const [aviso, setAviso] = useState("");
@@ -87,7 +101,7 @@ export function ChaFraldasView({
   const todas: Lancamento[] = useMemo(() => {
     const arr = (lista.data?.lancamentos ?? []) as Lancamento[];
     return [...arr].sort(
-      (a, b) => b.pontuacao - a.pontuacao || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, "pt-BR"),
+      (a, b) => finalDe(b) - finalDe(a) || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, "pt-BR"),
     );
   }, [lista.data]);
   const linhas = useMemo(
@@ -105,16 +119,17 @@ export function ChaFraldasView({
     setCategoria("");
     setTempo("");
     setPontuacao("");
+    setPenalidade("0");
     setEditandoId(null);
   }
   const salvar = useMutation({
     mutationFn: async () =>
       editandoId
-        ? api.updateChaFraldas({ id: editandoId, nome, categoria, tempo, pontuacao })
-        : api.createChaFraldas({ nome, categoria, tempo, pontuacao }),
+        ? api.updateChaFraldas({ id: editandoId, nome, categoria, tempo, pontuacao, penalidade })
+        : api.createChaFraldas({ nome, categoria, tempo, pontuacao, penalidade }),
     onSuccess: (res: any) => {
       if (!res?.ok) {
-        setErro(res?.message || "Não foi possível salvar. Confira nome, categoria, tempo e pontuação.");
+        setErro(res?.message || "Não foi possível salvar. Confira nome, categoria, tempo, pontuação e penalidade.");
         return;
       }
       setErro("");
@@ -145,6 +160,7 @@ export function ChaFraldasView({
     if (!categoria) return setErro("Escolha a categoria: Pistola, Revólver ou Carabina/Fuzil.");
     if (!tempo.trim()) return setErro("Informe o tempo, por exemplo 1:23,45 ou 83,45.");
     if (!pontuacao.trim()) return setErro("Informe a pontuação, por exemplo 95 ou 95,5.");
+    if (!/^\d+(?:[,.]\d{1,3})?$/.test(penalidade.trim())) return setErro("Informe a penalidade em pontos, por exemplo 0, 5 ou 2,5.");
     setErro("");
     setAviso("");
     salvar.mutate();
@@ -155,6 +171,7 @@ export function ChaFraldasView({
     setCategoria(l.categoria || "pistola");
     setTempo(l.tempo);
     setPontuacao(String(l.pontuacao).replace(".", ","));
+    setPenalidade(String(l.penalidade ?? 0).replace(".", ","));
     setErro("");
     setAviso("Editando lançamento — confira e toque em Salvar edição.");
   }
@@ -204,7 +221,7 @@ export function ChaFraldasView({
             Prova Interna Chá de Fraldas
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-            Nome, categoria, tempo e pontuação — o ranking monta sozinho
+            Nome, categoria, tempo, pontuação e penalidade — o ranking monta sozinho
           </span>
         </span>
         <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`} />
@@ -214,8 +231,8 @@ export function ChaFraldasView({
         <div className="mt-4">
           <p className="text-center text-sm leading-relaxed text-[var(--dim)]">
             Lance cada inscrito depois da prova e escolha a categoria.
-            Maior pontuação fica na frente; empatou na pontuação, ganha
-            quem fez em menor tempo. Os lançamentos ficam na sua conta.
+            A penalidade tira pontos da pontuação. Maior pontuação final
+            fica na frente; empatou, ganha quem fez em menor tempo.
           </p>
 
           <div className="mt-4 flex flex-col gap-3">
@@ -244,7 +261,7 @@ export function ChaFraldasView({
                 ))}
               </div>
             </fieldset>
-            <div className="grid grid-cols-2 gap-3">
+            <div className="grid grid-cols-3 gap-3">
               <div>
                 <label htmlFor="cha-tempo" className="block text-center text-sm font-bold">Tempo</label>
                 <input id="cha-tempo" value={tempo} onChange={(e) => setTempo(e.target.value)} placeholder="1:23,45" inputMode="decimal" autoComplete="off" className={inputCls} />
@@ -253,9 +270,13 @@ export function ChaFraldasView({
                 <label htmlFor="cha-pontuacao" className="block text-center text-sm font-bold">Pontuação</label>
                 <input id="cha-pontuacao" value={pontuacao} onChange={(e) => setPontuacao(e.target.value)} placeholder="95,5" inputMode="decimal" autoComplete="off" className={inputCls} />
               </div>
+              <div>
+                <label htmlFor="cha-penalidade" className="block text-center text-sm font-bold">Penalidade (pontos)</label>
+                <input id="cha-penalidade" value={penalidade} onChange={(e) => setPenalidade(e.target.value)} placeholder="0" inputMode="decimal" autoComplete="off" className={inputCls} />
+              </div>
             </div>
             <p className="-mt-1 text-center text-xs text-[var(--dim)]">
-              Tempo também aceita só os segundos, por exemplo 83,45.
+              Tempo também aceita só os segundos, por exemplo 83,45. Penalidade começa em 0.
             </p>
             <button type="button" onClick={enviar} disabled={salvar.isPending} className={btnPrimaryCls}>
               {salvar.isPending ? "Salvando…" : editandoId ? "Salvar edição" : "Adicionar ao ranking"}
@@ -328,8 +349,13 @@ export function ChaFraldasView({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold">{l.nome}</span>
                       <span className="block text-xs text-[var(--dim)]">{rotuloCategoria(l.categoria)} · Tempo {l.tempo}</span>
+                      {(l.penalidade ?? 0) > 0 && (
+                        <span className="block text-xs text-[var(--dim)]">
+                          Pontuação {fmtPontos(l.pontuacao)} · Penalidade -{fmtPontos(l.penalidade ?? 0)} · Final {fmtPontos(finalDe(l))}
+                        </span>
+                      )}
                     </span>
-                    <span className="shrink-0 text-sm font-extrabold">{fmtPontos(l.pontuacao)} pts</span>
+                    <span className="shrink-0 text-sm font-extrabold">{fmtPontos(finalDe(l))} pts</span>
                   </div>
                   <div className="mt-2.5 flex gap-2">
                     <button type="button" onClick={() => editar(l)} className={`${btnSmSecCls} flex-1`}>

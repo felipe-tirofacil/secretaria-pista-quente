@@ -6,6 +6,8 @@ export type RankingPdfLinha = {
   categoria?: string;
   tempo: string;
   pontuacao: number;
+  penalidade?: number;
+  pontuacaoFinal?: number;
 };
 
 function fmtPontos(n: number): string {
@@ -64,11 +66,13 @@ export async function gerarPdfRankingChaFraldas(
   }).format(geradoEm);
 
   const colunas = [
-    { titulo: "Posição", x: margem, largura: 56, alinhamento: "centro" },
-    { titulo: "Nome do inscrito", x: margem + 56, largura: 205, alinhamento: "esquerda" },
-    { titulo: "Categoria", x: margem + 261, largura: 104, alinhamento: "centro" },
-    { titulo: "Pontuação", x: margem + 365, largura: 76, alinhamento: "centro" },
-    { titulo: "Tempo", x: margem + 441, largura: larguraUtil - 441, alinhamento: "centro" },
+    { titulo: "Posição", x: margem, largura: 48, alinhamento: "centro" },
+    { titulo: "Nome do inscrito", x: margem + 48, largura: 150, alinhamento: "esquerda" },
+    { titulo: "Categoria", x: margem + 198, largura: 88, alinhamento: "centro" },
+    { titulo: "Pontuação", x: margem + 286, largura: 58, alinhamento: "centro" },
+    { titulo: "Penalidade", x: margem + 344, largura: 58, alinhamento: "centro" },
+    { titulo: "Final", x: margem + 402, largura: 58, alinhamento: "centro" },
+    { titulo: "Tempo", x: margem + 460, largura: larguraUtil - 460, alinhamento: "centro" },
   ] as const;
 
   let pagina: any;
@@ -84,8 +88,8 @@ export async function gerarPdfRankingChaFraldas(
     pagina.drawRectangle({ x: margem, y: y - 28, width: larguraUtil, height: 28, color: marinho });
     for (const coluna of colunas) {
       const centro = coluna.x + coluna.largura / 2;
-      const x = coluna.alinhamento === "esquerda" ? coluna.x + 10 : centro - bold.widthOfTextAtSize(coluna.titulo, 9.5) / 2;
-      pagina.drawText(coluna.titulo, { x, y: y - 18, size: 9.5, font: bold, color: branco });
+      const x = coluna.alinhamento === "esquerda" ? coluna.x + 8 : centro - bold.widthOfTextAtSize(coluna.titulo, 8.5) / 2;
+      pagina.drawText(coluna.titulo, { x, y: y - 18, size: 8.5, font: bold, color: branco });
     }
     y -= 28;
   };
@@ -140,7 +144,7 @@ export async function gerarPdfRankingChaFraldas(
     let atual = "";
     for (const palavra of palavras) {
       const teste = atual ? `${atual} ${palavra}` : palavra;
-      if (regular.widthOfTextAtSize(teste, 10) <= 185 || !atual) atual = teste;
+      if (regular.widthOfTextAtSize(teste, 10) <= 132 || !atual) atual = teste;
       else {
         linhasNome.push(atual);
         atual = palavra;
@@ -176,17 +180,19 @@ export async function gerarPdfRankingChaFraldas(
     textoCentrado(`${indice + 1}º`, colunas[0].x + colunas[0].largura / 2, centroY, 11, bold, marinho);
     const inicioNomeY = y - (alturaLinha - nomeLinhas.length * 12) / 2 - 9;
     nomeLinhas.forEach((parte, i) => {
-      pagina.drawText(parte, { x: colunas[1].x + 10, y: inicioNomeY - i * 12, size: 10, font: indice < 3 ? bold : regular, color: marinho });
+      pagina.drawText(parte, { x: colunas[1].x + 8, y: inicioNomeY - i * 12, size: 10, font: indice < 3 ? bold : regular, color: marinho });
     });
-    textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Pistola", colunas[2].x + colunas[2].largura / 2, centroY, 9.5, regular, marinho);
-    textoCentrado(fmtPontos(linha.pontuacao), colunas[3].x + colunas[3].largura / 2, centroY, 10.5, bold, marinho);
-    textoCentrado(textoSeguro(linha.tempo), colunas[4].x + colunas[4].largura / 2, centroY, 10.5, regular, marinho);
+    textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Pistola", colunas[2].x + colunas[2].largura / 2, centroY, 9, regular, marinho);
+    textoCentrado(fmtPontos(linha.pontuacao), colunas[3].x + colunas[3].largura / 2, centroY, 10, regular, marinho);
+    textoCentrado(fmtPontos(linha.penalidade ?? 0), colunas[4].x + colunas[4].largura / 2, centroY, 10, regular, marinho);
+    textoCentrado(fmtPontos(linha.pontuacaoFinal ?? linha.pontuacao - (linha.penalidade ?? 0)), colunas[5].x + colunas[5].largura / 2, centroY, 10.5, bold, marinho);
+    textoCentrado(textoSeguro(linha.tempo), colunas[6].x + colunas[6].largura / 2, centroY, 10, regular, marinho);
     y -= alturaLinha;
   });
 
   y -= 22;
   if (y < 70) novaPagina();
-  pagina.drawText("Critério: maior pontuação primeiro; no empate, menor tempo primeiro.", {
+  pagina.drawText("Critério: pontuação final = pontuação - penalidade; maior final primeiro; no empate, menor tempo primeiro.", {
     x: margem,
     y,
     size: 8.5,
