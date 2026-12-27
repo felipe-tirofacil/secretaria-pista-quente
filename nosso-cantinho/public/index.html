@@ -410,7 +410,7 @@ function viewInicio(){
     <button class="tile" data-go="jogos"><span class="emo">🎲</span><b>Jogos</b><span>para dois e sozinho</span></button>
     <button class="tile" data-go="album"><span class="emo">📸</span><b>Álbum</b><span>fotos e recadinhos</span></button>
     <button class="tile" data-go="cupons"><span class="emo">🎟️</span><b>Cupons</b><span>vales de amor</span></button>
-    <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema, Banho Juntinho e ideias</span></button>
+    <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema e ideias de encontro</span></button>
   </div>
   <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
@@ -899,16 +899,18 @@ function customDateHtml(d){
   return `<div class="custom-date ${d.id==="banho-juntinho"?"featured":""}"><div class="custom-date-head"><div class="emo">${esc(d.emoji||"🌹")}</div><h3>${esc(d.title)}</h3><button class="vote ${mine?"on":""}" data-date-vote="${esc(d.id)}">${mine?"💖 Quero":"Quero"}</button></div>${d.desc?`<p style="margin-top:9px">${esc(d.desc)}</p>`:""}<div class="who"><span class="chip">📅 ${esc(d.date?cinemaDate(d.date):"sem data marcada")}</span><span class="chip">💌 ideia de ${esc(creator)}</span>${votes.length?`<span class="chip ok">💕 ${votes.map(v=>esc(S.settings.names[v]||v)).join(" e ")}</span>`:""}</div>
   ${d.createdBy===me?`<div class="panel-actions" style="justify-content:flex-start"><button class="smallbtn" data-edit-date="${esc(d.id)}">Editar</button><button class="smallbtn danger" data-delete-date="${esc(d.id)}">Excluir</button></div>`:""}</div>`;
 }
+function sortedCustomDates(){
+  return [...customDates()].sort((a,b)=>(a.id==="banho-juntinho"?-1:b.id==="banho-juntinho"?1:0));
+}
 function customDatesHtml(){
-  const dates=[...customDates()].sort((a,b)=>(a.id==="banho-juntinho"?-1:b.id==="banho-juntinho"?1:0));
+  const dates=sortedCustomDates();
   const editing=editingDateId?dates.find(d=>d.id===editingDateId):null;
   const show=showDateForm||Boolean(editing);
-  return `<div class="card"><h2>💕 Encontros de vocês</h2><p class="muted">Ideias cadastradas por vocês dois. Qualquer um pode adicionar um encontro novo quando quiser.</p>
-  ${dates.length?dates.map(customDateHtml).join(""):'<p class="muted">Nenhum encontro cadastrado ainda.</p>'}
+  return `<div class="card"><h2>➕ Adicionar encontro</h2><p class="muted">Crie uma ideia nova para vocês. Ela aparece aqui embaixo, em Ideias de encontro, para os dois votarem.</p>
   ${show?`<div class="date-form" id="customDateForm"><h3>${editing?"✏️ Editar encontro":"🌹 Novo encontro"}</h3>
     <label>Emoji</label><input id="dateEmoji" maxlength="8" placeholder="🌹" value="${esc(editing?.emoji||"🌹")}">
     <div class="emoji-suggestions">${["🛁","🌹","🍿","🍽️","🏖️","💆","🚗","🎲","☕","🌙"].map(e=>`<button type="button" data-date-emoji="${e}">${e}</button>`).join("")}</div>
-    <label>Título do encontro</label><input id="dateTitle" maxlength="80" placeholder="Ex.: Banho Juntinho" value="${esc(editing?.title||"")}">
+    <label>Título do encontro</label><input id="dateTitle" maxlength="80" placeholder="Ex.: Piquenique ao pôr do sol" value="${esc(editing?.title||"")}">
     <label>Descrição</label><textarea id="dateDesc" rows="3" maxlength="300" placeholder="Como vocês imaginam esse encontro?">${esc(editing?.desc||"")}</textarea>
     <label>Data (opcional)</label><input id="dateDate" type="date" value="${esc(editing?.date||"")}">
     <button class="bigbtn gold" id="saveCustomDate">${editing?"Salvar encontro 💕":"Adicionar encontro 💕"}</button>
@@ -928,7 +930,7 @@ function bindCustomDates(){
     if(!payload.title)return toast("Dê um título para o encontro 🌹");
     try{
       const d=await api(editingDateId?"/api/custom-dates/"+encodeURIComponent(editingDateId):"/api/custom-dates",{method:editingDateId?"PUT":"POST",body:JSON.stringify(payload)});
-      S=d.state;showDateForm=false;editingDateId=null;sound("heart");toast(payload.title+" guardado nos encontros de vocês 💕");render();
+      S=d.state;showDateForm=false;editingDateId=null;sound("heart");toast(payload.title+" guardado em Ideias de encontro 💕");render();
     }catch(e){toast(e.message)}
   };
   document.querySelectorAll("[data-edit-date]").forEach(b=>b.onclick=()=>{editingDateId=b.dataset.editDate;showDateForm=true;render();setTimeout(()=>$("#customDateForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)});
@@ -948,6 +950,7 @@ function bindCustomDates(){
 }
 function viewEncontros(){
   shell(`${cinemaHtml()}${customDatesHtml()}<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
+  ${sortedCustomDates().map(customDateHtml).join("")}
   ${IDEAS.map((idea,i)=>{
     const votes=S.votes[i]||[];const mine=votes.includes(me);
     return `<div class="idea"><div class="emo">${idea[0]}</div><div><b>${esc(idea[1])}</b><p>${esc(idea[2])}</p><p>${idea[3]==="casa"?"🏠 em casa":"🌆 na rua"} · ${idea[4]==="barato"?"💚 barato":"✨ especial"}${votes.length?` · 💕 ${votes.map(v=>esc(S.settings.names[v])).join(" e ")}`:""}</p></div>
