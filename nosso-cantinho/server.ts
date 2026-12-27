@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-foto-grande-20261227";
+const VERSION = "nosso-cantinho-encontros-personalizados-20261227";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -65,6 +65,8 @@ const DEFAULT_STATE: any = {
   scores: { felipe: 0, joice: 0 },
   gameLog: [] as any[],
   cinemaNights: [] as any[],
+  customDates: [] as any[],
+  customDatesSeeded: false,
 };
 
 function loadState(): any {
@@ -110,9 +112,39 @@ function publicCinemaNight(night: any, me: Profile) {
   clean.ratingNotes = night.ratingNotes || {};
   return clean;
 }
+function ensureCustomDates() {
+  if (!Array.isArray(state.customDates)) state.customDates = [];
+  if (!state.customDatesSeeded) {
+    const exists = state.customDates.some((d: any) => String(d?.title || "").trim().toLowerCase() === "banho juntinho");
+    if (!exists) {
+      state.customDates.unshift({
+        id: "banho-juntinho",
+        emoji: "🛁",
+        title: "Banho Juntinho",
+        desc: "Um banho juntinhos, sem pressa, só para aproveitar a companhia um do outro. 💕",
+        date: "",
+        createdBy: "joice",
+        createdAt: new Date().toISOString(),
+        votes: ["joice"],
+      });
+    }
+    state.customDatesSeeded = true;
+    saveState();
+  }
+  return state.customDates;
+}
+function cleanCustomDate(body: any) {
+  const title = String(body?.title || "").trim().slice(0, 80);
+  const desc = String(body?.desc || "").trim().slice(0, 300);
+  const emoji = String(body?.emoji || "🌹").trim().slice(0, 8) || "🌹";
+  const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body?.date || "")) ? String(body.date) : "";
+  if (!title) return null;
+  return { title, desc, emoji, date };
+}
 function publicState(me: Profile) {
   const clean = structuredClone(state);
   clean.cinemaNights = ensureCinema().map((night: any) => publicCinemaNight(night, me));
+  clean.customDates = structuredClone(ensureCustomDates());
   return clean;
 }
 function cleanCinemaItems(value: any) {
@@ -198,9 +230,11 @@ const server = Bun.serve({
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
         // O casal compartilha o mesmo estado; configurações só pelo painel do Felipe.
-        const { settings, cinemaNights: _cinemaIgnorado, ...rest } = body;
+        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, ...rest } = body;
         const cinemaNights = ensureCinema();
-        state = { ...state, ...rest, cinemaNights };
+        const customDates = ensureCustomDates();
+        const customDatesSeeded = state.customDatesSeeded;
+        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded };
         if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
         saveState();
         return json({ ok: true, state: publicState(me) });
@@ -242,6 +276,46 @@ const server = Bun.serve({
         if (req.method === "DELETE") {
           state.customMissions.splice(idx, 1);
           delete state.customMissionDone[id];
+          saveState();
+          return json({ ok: true, state: publicState(me) });
+        }
+        return json({ error: "Método não permitido." }, 405);
+      }
+      if (path === "/api/custom-dates" || path.startsWith("/api/custom-dates/")) {
+        const dates = ensureCustomDates();
+        if (path === "/api/custom-dates" && req.method === "POST") {
+          const body = await req.json().catch(() => ({}));
+          const clean = cleanCustomDate(body);
+          if (!clean) return json({ error: "Dê um título para o encontro." }, 400);
+          const date = { id: Date.now().toString(36) + randomBytes(4).toString("hex"), ...clean, createdBy: me, createdAt: new Date().toISOString(), votes: [me] };
+          dates.unshift(date);
+          saveState();
+          return json({ ok: true, date, state: publicState(me) });
+        }
+        const parts = path.split("/").filter(Boolean);
+        const id = decodeURIComponent(parts[2] || "");
+        const action = parts[3] || "";
+        const idx = dates.findIndex((d: any) => d.id === id);
+        if (idx < 0) return json({ error: "Encontro não encontrado." }, 404);
+        const item = dates[idx];
+        if (!Array.isArray(item.votes)) item.votes = [];
+        if (action === "vote" && req.method === "POST") {
+          item.votes = item.votes.includes(me) ? item.votes.filter((v: string) => v !== me) : [...item.votes, me];
+          item.updatedAt = new Date().toISOString();
+          saveState();
+          return json({ ok: true, date: item, state: publicState(me) });
+        }
+        if (item.createdBy !== me) return json({ error: "Só quem criou pode editar ou excluir este encontro." }, 403);
+        if (!action && req.method === "PUT") {
+          const body = await req.json().catch(() => ({}));
+          const clean = cleanCustomDate(body);
+          if (!clean) return json({ error: "Dê um título para o encontro." }, 400);
+          dates[idx] = { ...item, ...clean, updatedAt: new Date().toISOString() };
+          saveState();
+          return json({ ok: true, date: dates[idx], state: publicState(me) });
+        }
+        if (!action && req.method === "DELETE") {
+          dates.splice(idx, 1);
           saveState();
           return json({ ok: true, state: publicState(me) });
         }

@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
 <title>Nosso Cantinho</title>
 <link rel="manifest" href="/manifest.webmanifest?v=logo-tela-inicial-20261226">
 <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=logo-tela-inicial-20261226">
@@ -15,7 +15,7 @@
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--rose:#e8436f;--rose2:#ff7a9e;--plum:#2b1020;--gold:#f5b942;--cream:#fff6f0;--ink:#40202e;--muted:#9a6b7c;--card:rgba(255,255,255,.92)}
-html,body{margin:0;padding:0}
+html,body{margin:0;padding:0;touch-action:manipulation;-webkit-text-size-adjust:100%}
 body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#2b1020 0%,#571c36 34%,#a12a50 68%,#e8436f 100%);min-height:100dvh;overflow-x:clip}
 .hearts-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
 .hearts-bg span{position:absolute;bottom:-40px;opacity:.35;animation:floatUp linear infinite}
@@ -130,6 +130,7 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .vote{margin-left:auto;flex-shrink:0;border:2px solid #ffc2d1;background:#fff;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer}
 .vote.on{background:var(--rose);color:#fff;border-color:var(--rose)}
 .topactions{display:flex;gap:7px;align-items:center;flex-shrink:0}.updatebtn{height:42px;white-space:nowrap;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.96);color:#a12a50;border-radius:999px;padding:0 11px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(43,16,32,.25)}.updatebtn:active{transform:scale(.97)}.cinema-hero{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}.cinema-hero .muted{color:#ffd9e4}.cinema-night{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:12px}.cinema-night h3{text-align:center}.cinema-meta{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}.secretbox{background:#2b1020;color:#fff;border-radius:16px;padding:13px;margin-top:11px}.secretbox .muted{color:#ffd9e4}.cinema-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 42px;gap:7px;align-items:end;margin-top:8px}.cinema-row input{margin-top:0;padding:11px}.cinema-remove{height:46px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:13px;font-weight:900;cursor:pointer}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.suggestions button{border:2px solid #ffd3df;background:#fff;color:#a12a50;border-radius:999px;padding:7px 10px;font-family:inherit;font-weight:800;cursor:pointer}.reveal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}.reveal-list{background:#fff;border:2px solid #ffe0e9;border-radius:16px;padding:12px}.reveal-list ul{margin:8px 0 0;padding-left:20px}.rating-hearts{display:flex;justify-content:center;gap:4px;margin-top:8px}.rating-hearts button{border:0;background:none;font-size:31px;cursor:pointer;padding:2px}.rating-hearts button.off{filter:grayscale(1);opacity:.35}.smallbtn{border:2px solid #ffd3df;background:#fff;color:var(--rose);border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer;font-family:inherit}.smallbtn.danger{color:#b4233a}.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.hidden{display:none!important}
+.custom-date{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}.custom-date.featured{background:linear-gradient(145deg,#fff7fa,#ffe9f0);border-color:#ffb3c8;box-shadow:0 8px 22px rgba(232,67,111,.18)}.custom-date .emo{font-size:42px;line-height:1}.custom-date h3{margin:0 0 4px}.custom-date p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}.custom-date-head{display:flex;gap:12px;align-items:center}.custom-date-head h3{flex:1;min-width:0}.custom-date .who{justify-content:flex-start;flex-wrap:wrap}.custom-date .chip{white-space:nowrap}.date-form{margin-top:12px;text-align:left}.emoji-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.emoji-suggestions button{border:2px solid #ffd3df;background:#fff;border-radius:999px;padding:7px 10px;font-size:18px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -139,12 +140,19 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={};
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null;
 async function refreshApp(){
   try{sessionStorage.setItem("cantinho-view",view)}catch(e){}
   try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
   const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
 }
+
+// Sem zoom por duplo toque, pinça ou gesto do Safari: evita a tela travar ampliada.
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});
+document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false});
 
 const MISSIONS=[
 ["💌","Elogio de verdade","Mande um elogio sincero para o outro, daqueles que aquecem o coração."],
@@ -398,7 +406,7 @@ function viewInicio(){
     <button class="tile" data-go="jogos"><span class="emo">🎲</span><b>Jogos</b><span>para dois e sozinho</span></button>
     <button class="tile" data-go="album"><span class="emo">📸</span><b>Álbum</b><span>fotos e recadinhos</span></button>
     <button class="tile" data-go="cupons"><span class="emo">🎟️</span><b>Cupons</b><span>vales de amor</span></button>
-    <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema às Cegas e ideias</span></button>
+    <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema, Banho Juntinho e ideias</span></button>
   </div>
   <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
@@ -591,7 +599,7 @@ function ensureLightbox(){
     <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Próxima foto">›</button>
   </div>
   <div class="lightbox-caption"><b id="lightboxCaption"></b><span id="lightboxMeta"></span></div>
-  <div class="lightbox-hint">Deslize para trocar · pinça ou toque duas vezes para ampliar</div>`;
+  <div class="lightbox-hint">Deslize para trocar de foto</div>`;
   document.body.appendChild(box);
   const stage=$("#lightboxStage"),img=$("#lightboxImg");
   $("#lightboxClose").onclick=e=>{e.stopPropagation();closeLightbox()};
@@ -603,7 +611,7 @@ function ensureLightbox(){
     lightboxPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const pts=[...lightboxPointers.values()];
     if(pts.length===2){
-      lightboxGesture={type:"pinch",distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),centerX:(pts[0].x+pts[1].x)/2,centerY:(pts[0].y+pts[1].y)/2,scale:lightboxScale,x:lightboxX,y:lightboxY};
+      lightboxGesture={type:"blocked"};
     }else{
       lightboxGesture={type:"single",startX:e.clientX,startY:e.clientY,x:lightboxX,y:lightboxY,target:e.target,moved:false,time:Date.now()};
     }
@@ -614,15 +622,7 @@ function ensureLightbox(){
     lightboxPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const pts=[...lightboxPointers.values()];
     if(pts.length>=2){
-      if(lightboxGesture.type!=="pinch"){
-        lightboxGesture={type:"pinch",distance:Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y),centerX:(pts[0].x+pts[1].x)/2,centerY:(pts[0].y+pts[1].y)/2,scale:lightboxScale,x:lightboxX,y:lightboxY};
-      }
-      const distance=Math.hypot(pts[0].x-pts[1].x,pts[0].y-pts[1].y);
-      const centerX=(pts[0].x+pts[1].x)/2,centerY=(pts[0].y+pts[1].y)/2;
-      lightboxScale=Math.min(4,Math.max(1,lightboxGesture.scale*distance/Math.max(1,lightboxGesture.distance)));
-      lightboxX=lightboxGesture.x+(centerX-lightboxGesture.centerX);
-      lightboxY=lightboxGesture.y+(centerY-lightboxGesture.centerY);
-      applyLightboxTransform();
+      lightboxGesture={type:"blocked"};lightboxScale=1;lightboxX=0;lightboxY=0;applyLightboxTransform();
     }else if(lightboxGesture.type==="single"){
       const dx=e.clientX-lightboxGesture.startX,dy=e.clientY-lightboxGesture.startY;
       if(Math.hypot(dx,dy)>8)lightboxGesture.moved=true;
@@ -633,7 +633,7 @@ function ensureLightbox(){
   });
   const finishPointer=e=>{
     if(!lightboxPointers.has(e.pointerId))return;
-    const wasPinch=lightboxGesture&&lightboxGesture.type==="pinch";
+    const wasPinch=lightboxGesture&&lightboxGesture.type==="blocked";
     lightboxPointers.delete(e.pointerId);
     if(lightboxPointers.size===1){
       const p=[...lightboxPointers.values()][0];
@@ -654,29 +654,13 @@ function ensureLightbox(){
     }
     if(g.moved){applyLightboxTransform();return}
     if(g.target===box||g.target===stage){closeLightbox();return}
-    if(g.target===img){
-      const now=Date.now();
-      if(now-lastPhotoTap.time<320&&Math.hypot(e.clientX-lastPhotoTap.x,e.clientY-lastPhotoTap.y)<45){
-        lastPhotoTap={time:0,x:0,y:0};
-        if(lightboxScale>1){lightboxScale=1;lightboxX=0;lightboxY=0}
-        else{
-          lightboxScale=2.25;
-          const r=stage.getBoundingClientRect();
-          lightboxX=(r.left+r.width/2-e.clientX)*(lightboxScale-1)/lightboxScale;
-          lightboxY=(r.top+r.height/2-e.clientY)*(lightboxScale-1)/lightboxScale;
-        }
-        applyLightboxTransform();
-      }else lastPhotoTap={time:now,x:e.clientX,y:e.clientY};
-    }
+    // Toque na foto não amplia: só deslizar troca e tocar fora fecha.
   };
   box.addEventListener("pointerup",finishPointer);
   box.addEventListener("pointercancel",finishPointer);
   stage.addEventListener("wheel",e=>{
     if(!e.ctrlKey&&!e.metaKey)return;
-    e.preventDefault();img.classList.add("animate");
-    lightboxScale=Math.min(4,Math.max(1,lightboxScale*(e.deltaY<0?1.12:.89)));
-    if(lightboxScale===1){lightboxX=0;lightboxY=0}
-    applyLightboxTransform();
+    e.preventDefault();lightboxScale=1;lightboxX=0;lightboxY=0;applyLightboxTransform();
   },{passive:false});
   document.addEventListener("keydown",e=>{
     if(lightboxIndex<0)return;
@@ -878,8 +862,63 @@ function bindCinema(){
     try{await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaCancel),{method:"DELETE"},"Encontro cancelado 💕")}catch(e){toast(e.message)}
   });
 }
+function customDates(){return Array.isArray(S.customDates)?S.customDates:[]}
+function customDateHtml(d){
+  const votes=Array.isArray(d.votes)?d.votes:[];
+  const mine=votes.includes(me);
+  const creator=S.settings.names[d.createdBy]||"vocês";
+  return `<div class="custom-date ${d.id==="banho-juntinho"?"featured":""}"><div class="custom-date-head"><div class="emo">${esc(d.emoji||"🌹")}</div><h3>${esc(d.title)}</h3><button class="vote ${mine?"on":""}" data-date-vote="${esc(d.id)}">${mine?"💖 Quero":"Quero"}</button></div>${d.desc?`<p style="margin-top:9px">${esc(d.desc)}</p>`:""}<div class="who"><span class="chip">📅 ${esc(d.date?cinemaDate(d.date):"sem data marcada")}</span><span class="chip">💌 ideia de ${esc(creator)}</span>${votes.length?`<span class="chip ok">💕 ${votes.map(v=>esc(S.settings.names[v]||v)).join(" e ")}</span>`:""}</div>
+  ${d.createdBy===me?`<div class="panel-actions" style="justify-content:flex-start"><button class="smallbtn" data-edit-date="${esc(d.id)}">Editar</button><button class="smallbtn danger" data-delete-date="${esc(d.id)}">Excluir</button></div>`:""}</div>`;
+}
+function customDatesHtml(){
+  const dates=[...customDates()].sort((a,b)=>(a.id==="banho-juntinho"?-1:b.id==="banho-juntinho"?1:0));
+  const editing=editingDateId?dates.find(d=>d.id===editingDateId):null;
+  const show=showDateForm||Boolean(editing);
+  return `<div class="card"><h2>💕 Encontros de vocês</h2><p class="muted">Ideias cadastradas por vocês dois. Qualquer um pode adicionar um encontro novo quando quiser.</p>
+  ${dates.length?dates.map(customDateHtml).join(""):'<p class="muted">Nenhum encontro cadastrado ainda.</p>'}
+  ${show?`<div class="date-form" id="customDateForm"><h3>${editing?"✏️ Editar encontro":"🌹 Novo encontro"}</h3>
+    <label>Emoji</label><input id="dateEmoji" maxlength="8" placeholder="🌹" value="${esc(editing?.emoji||"🌹")}">
+    <div class="emoji-suggestions">${["🛁","🌹","🍿","🍽️","🏖️","💆","🚗","🎲","☕","🌙"].map(e=>`<button type="button" data-date-emoji="${e}">${e}</button>`).join("")}</div>
+    <label>Título do encontro</label><input id="dateTitle" maxlength="80" placeholder="Ex.: Banho Juntinho" value="${esc(editing?.title||"")}">
+    <label>Descrição</label><textarea id="dateDesc" rows="3" maxlength="300" placeholder="Como vocês imaginam esse encontro?">${esc(editing?.desc||"")}</textarea>
+    <label>Data (opcional)</label><input id="dateDate" type="date" value="${esc(editing?.date||"")}">
+    <button class="bigbtn gold" id="saveCustomDate">${editing?"Salvar encontro 💕":"Adicionar encontro 💕"}</button>
+    <button class="bigbtn soft" id="cancelCustomDate">Cancelar</button></div>`
+  :`<button class="bigbtn gold" id="addCustomDate">➕ Adicionar encontro</button>`}
+  </div>`;
+}
+function bindCustomDates(){
+  const add=$("#addCustomDate");
+  if(add)add.onclick=()=>{showDateForm=true;editingDateId=null;render();setTimeout(()=>$("#customDateForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)};
+  document.querySelectorAll("[data-date-emoji]").forEach(b=>b.onclick=()=>{$("#dateEmoji").value=b.dataset.dateEmoji});
+  const cancel=$("#cancelCustomDate");
+  if(cancel)cancel.onclick=()=>{showDateForm=false;editingDateId=null;render()};
+  const saveBtn=$("#saveCustomDate");
+  if(saveBtn)saveBtn.onclick=async()=>{
+    const payload={emoji:$("#dateEmoji").value.trim()||"🌹",title:$("#dateTitle").value.trim(),desc:$("#dateDesc").value.trim(),date:$("#dateDate").value};
+    if(!payload.title)return toast("Dê um título para o encontro 🌹");
+    try{
+      const d=await api(editingDateId?"/api/custom-dates/"+encodeURIComponent(editingDateId):"/api/custom-dates",{method:editingDateId?"PUT":"POST",body:JSON.stringify(payload)});
+      S=d.state;showDateForm=false;editingDateId=null;sound("heart");toast(payload.title+" guardado nos encontros de vocês 💕");render();
+    }catch(e){toast(e.message)}
+  };
+  document.querySelectorAll("[data-edit-date]").forEach(b=>b.onclick=()=>{editingDateId=b.dataset.editDate;showDateForm=true;render();setTimeout(()=>$("#customDateForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)});
+  document.querySelectorAll("[data-delete-date]").forEach(b=>b.onclick=async()=>{
+    const d=customDates().find(x=>x.id===b.dataset.deleteDate);
+    if(!confirm(`Excluir o encontro "${d?.title||""}"?`))return;
+    try{const r=await api("/api/custom-dates/"+encodeURIComponent(b.dataset.deleteDate),{method:"DELETE"});S=r.state;if(editingDateId===b.dataset.deleteDate){editingDateId=null;showDateForm=false}toast("Encontro excluído 💕");render()}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-date-vote]").forEach(b=>b.onclick=async()=>{
+    try{
+      const r=await api("/api/custom-dates/"+encodeURIComponent(b.dataset.dateVote)+"/vote",{method:"POST",body:"{}"});
+      S=r.state;const d=customDates().find(x=>x.id===b.dataset.dateVote);
+      if(d?.votes?.includes(me)){sound("heart");toast(d.votes.length===2?"Vocês dois querem: "+d.title+" 💕":"Você quer: "+d.title+" 💕")}
+      render();
+    }catch(e){toast(e.message)}
+  });
+}
 function viewEncontros(){
-  shell(`${cinemaHtml()}<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
+  shell(`${cinemaHtml()}${customDatesHtml()}<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
   ${IDEAS.map((idea,i)=>{
     const votes=S.votes[i]||[];const mine=votes.includes(me);
     return `<div class="idea"><div class="emo">${idea[0]}</div><div><b>${esc(idea[1])}</b><p>${esc(idea[2])}</p><p>${idea[3]==="casa"?"🏠 em casa":"🌆 na rua"} · ${idea[4]==="barato"?"💚 barato":"✨ especial"}${votes.length?` · 💕 ${votes.map(v=>esc(S.settings.names[v])).join(" e ")}`:""}</p></div>
@@ -892,7 +931,7 @@ function viewEncontros(){
     save();render();
   });
   $("#goRoulette").onclick=()=>{view="jogo-roleta";render()};
-  bindCinema();
+  bindCinema();bindCustomDates();
 }
 function viewPainel(){
   if(me!=="felipe"){view="inicio";return render()}
