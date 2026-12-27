@@ -39,6 +39,20 @@ function rotuloFiltro(filtro: Filtro): string {
   return filtro === "geral" ? "Geral" : rotuloCategoria(filtro);
 }
 
+// Organização da prova (pedido do Felipe, 27/12/2026): estes três nomes
+// aparecem em vermelho, fora do ranking oficial (Geral e categorias), numa
+// seção separada no final, ordenada entre eles pelo mesmo critério.
+const NOMES_ORGANIZACAO = new Set(["felipe cruz", "leonardo teixeira", "marcelo pinto"]);
+function ehOrganizacao(nome: string): boolean {
+  const normalizado = nome
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/\s+/g, " ")
+    .trim();
+  return NOMES_ORGANIZACAO.has(normalizado);
+}
+
 type Lancamento = {
   id: number;
   nome: string;
@@ -58,17 +72,22 @@ function finalDe(l: Lancamento): number {
   return typeof l.pontuacaoFinal === "number" ? l.pontuacaoFinal : l.pontuacao - (l.penalidade ?? 0);
 }
 
-function textoRanking(linhas: Lancamento[], filtro: Filtro): string {
-  const corpo = linhas
-    .map((l, i) => {
-      const penalidade = l.penalidade ?? 0;
-      const pontos = penalidade > 0
-        ? `${fmtPontos(l.pontuacao)} pts - ${fmtPontos(penalidade)} penalidade = ${fmtPontos(finalDe(l))} pts finais`
-        : `${fmtPontos(finalDe(l))} pts`;
-      return `${i + 1}º ${l.nome} — ${rotuloCategoria(l.categoria)} — ${pontos} — ${l.tempo}`;
-    })
-    .join("\n");
-  return `🏆 Prova Interna Chá de Fraldas\nRanking ${rotuloFiltro(filtro)}\n\n${corpo}\n\n— Mensagem emitida por tirofacil.com.br`;
+function linhaTextoRanking(l: Lancamento, i: number): string {
+  const penalidade = l.penalidade ?? 0;
+  const pontos = penalidade > 0
+    ? `${fmtPontos(l.pontuacao)} pts - ${fmtPontos(penalidade)} penalidade = ${fmtPontos(finalDe(l))} pts finais`
+    : `${fmtPontos(finalDe(l))} pts`;
+  return `${i + 1}º ${l.nome} — ${rotuloCategoria(l.categoria)} — ${pontos} — ${l.tempo}`;
+}
+
+function textoRanking(linhas: Lancamento[], organizacao: Lancamento[], filtro: Filtro): string {
+  const corpo = linhas.length > 0
+    ? linhas.map(linhaTextoRanking).join("\n")
+    : "Nenhum inscrito no ranking oficial ainda.";
+  const blocoOrganizacao = organizacao.length > 0
+    ? `\n\n🔴 Organização (fora do ranking oficial)\n${organizacao.map(linhaTextoRanking).join("\n")}`
+    : "";
+  return `🏆 Prova Interna Chá de Fraldas\nRanking ${rotuloFiltro(filtro)}\n\n${corpo}${blocoOrganizacao}\n\n— Mensagem emitida por tirofacil.com.br`;
 }
 
 export function ChaFraldasView({
@@ -104,11 +123,13 @@ export function ChaFraldasView({
       (a, b) => finalDe(b) - finalDe(a) || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, "pt-BR"),
     );
   }, [lista.data]);
+  const organizacao = useMemo(() => todas.filter((l) => ehOrganizacao(l.nome)), [todas]);
+  const oficiais = useMemo(() => todas.filter((l) => !ehOrganizacao(l.nome)), [todas]);
   const linhas = useMemo(
     () => filtro === "geral"
-      ? todas
-      : todas.filter((l) => (l.categoria || "pistola") === filtro),
-    [todas, filtro],
+      ? oficiais
+      : oficiais.filter((l) => (l.categoria || "pistola") === filtro),
+    [oficiais, filtro],
   );
 
   function invalidar() {
@@ -176,7 +197,7 @@ export function ChaFraldasView({
     setAviso("Editando lançamento — confira e toque em Salvar edição.");
   }
   async function gerarPdf() {
-    if (linhas.length === 0) {
+    if (linhas.length === 0 && organizacao.length === 0) {
       setErro(`Não há inscrito no ranking ${rotuloFiltro(filtro)} para gerar o PDF.`);
       setAviso("");
       return;
@@ -185,7 +206,7 @@ export function ChaFraldasView({
     setErro("");
     try {
       const agora = new Date();
-      const bytes = await gerarPdfRankingChaFraldas(linhas, agora, rotuloFiltro(filtro));
+      const bytes = await gerarPdfRankingChaFraldas(linhas, agora, rotuloFiltro(filtro), organizacao);
       baixarArquivo(bytes, nomeArquivoRankingChaFraldas(agora, filtro), "application/pdf");
       setAviso(`PDF do ranking ${rotuloFiltro(filtro)} gerado com abrangência estadual.`);
     } catch {
@@ -196,12 +217,60 @@ export function ChaFraldasView({
   }
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(textoRanking(linhas, filtro));
+      await navigator.clipboard.writeText(textoRanking(linhas, organizacao, filtro));
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2500);
     } catch {
       setErro("Não foi possível copiar neste aparelho. Use o botão do WhatsApp.");
     }
+  }
+
+  function renderLancamento(l: Lancamento, i: number, daOrganizacao = false) {
+    return (
+      <li
+        key={l.id}
+        className={`rounded-2xl border px-3.5 py-3 shadow-sm ${
+          daOrganizacao
+            ? "border-red-400 bg-red-50 dark:border-red-700 dark:bg-red-950/30"
+            : i < 3
+              ? "border-[var(--brand-orange)]/60 bg-[var(--brand-orange)]/10"
+              : "border-[var(--border)] bg-[var(--surface)]"
+        }`}
+      >
+        <div className="flex items-center gap-3">
+          <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-[family-name:var(--font-display)] text-sm font-extrabold ${daOrganizacao ? "bg-red-600 text-white" : i === 0 ? "bg-[var(--brand-orange)] text-[#0b2239]" : "bg-[#0b2239] text-white dark:bg-[var(--bg)] dark:text-[var(--text)]"}`}>
+            {i + 1}º
+          </span>
+          <span className="min-w-0 flex-1">
+            <span className={`block truncate text-sm font-bold ${daOrganizacao ? "text-red-700 dark:text-red-300" : ""}`}>
+              {l.nome}{daOrganizacao ? " · Organização" : ""}
+            </span>
+            <span className="block text-xs text-[var(--dim)]">{rotuloCategoria(l.categoria)} · Tempo {l.tempo}</span>
+            {(l.penalidade ?? 0) > 0 && (
+              <span className="block text-xs text-[var(--dim)]">
+                Pontuação {fmtPontos(l.pontuacao)} · Penalidade -{fmtPontos(l.penalidade ?? 0)} · Final {fmtPontos(finalDe(l))}
+              </span>
+            )}
+          </span>
+          <span className={`shrink-0 text-sm font-extrabold ${daOrganizacao ? "text-red-700 dark:text-red-300" : ""}`}>{fmtPontos(finalDe(l))} pts</span>
+        </div>
+        <div className="mt-2.5 flex gap-2">
+          <button type="button" onClick={() => editar(l)} className={`${btnSmSecCls} flex-1`}>
+            <Pencil aria-hidden="true" className="h-3.5 w-3.5" /> Editar
+          </button>
+          <button
+            type="button"
+            disabled={excluir.isPending}
+            onClick={() => {
+              if (window.confirm(`Excluir ${l.nome} do ranking?`)) excluir.mutate(l.id);
+            }}
+            className={`${btnSmSecCls} flex-1`}
+          >
+            <Trash2 aria-hidden="true" className="h-3.5 w-3.5" /> Excluir
+          </button>
+        </div>
+      </li>
+    );
   }
 
   return (
@@ -233,6 +302,8 @@ export function ChaFraldasView({
             Lance cada inscrito depois da prova e escolha a categoria.
             A penalidade tira pontos da pontuação. Maior pontuação final
             fica na frente; empatou, ganha quem fez em menor tempo.
+            Felipe Cruz, Leonardo Teixeira e Marcelo Pinto são da
+            organização: aparecem em vermelho no final, fora do ranking oficial.
           </p>
 
           <div className="mt-4 flex flex-col gap-3">
@@ -332,62 +403,34 @@ export function ChaFraldasView({
                 : `Nenhum inscrito no ranking ${rotuloFiltro(filtro)} ainda.`}
             </p>
           ) : (
-            <ol className="mt-3 flex flex-col gap-2">
-              {linhas.map((l, i) => (
-                <li
-                  key={l.id}
-                  className={`rounded-2xl border px-3.5 py-3 shadow-sm ${
-                    i < 3
-                      ? "border-[var(--brand-orange)]/60 bg-[var(--brand-orange)]/10"
-                      : "border-[var(--border)] bg-[var(--surface)]"
-                  }`}
-                >
-                  <div className="flex items-center gap-3">
-                    <span aria-hidden="true" className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full font-[family-name:var(--font-display)] text-sm font-extrabold ${i === 0 ? "bg-[var(--brand-orange)] text-[#0b2239]" : "bg-[#0b2239] text-white dark:bg-[var(--bg)] dark:text-[var(--text)]"}`}>
-                      {i + 1}º
-                    </span>
-                    <span className="min-w-0 flex-1">
-                      <span className="block truncate text-sm font-bold">{l.nome}</span>
-                      <span className="block text-xs text-[var(--dim)]">{rotuloCategoria(l.categoria)} · Tempo {l.tempo}</span>
-                      {(l.penalidade ?? 0) > 0 && (
-                        <span className="block text-xs text-[var(--dim)]">
-                          Pontuação {fmtPontos(l.pontuacao)} · Penalidade -{fmtPontos(l.penalidade ?? 0)} · Final {fmtPontos(finalDe(l))}
-                        </span>
-                      )}
-                    </span>
-                    <span className="shrink-0 text-sm font-extrabold">{fmtPontos(finalDe(l))} pts</span>
-                  </div>
-                  <div className="mt-2.5 flex gap-2">
-                    <button type="button" onClick={() => editar(l)} className={`${btnSmSecCls} flex-1`}>
-                      <Pencil aria-hidden="true" className="h-3.5 w-3.5" /> Editar
-                    </button>
-                    <button
-                      type="button"
-                      disabled={excluir.isPending}
-                      onClick={() => {
-                        if (window.confirm(`Excluir ${l.nome} do ranking?`)) excluir.mutate(l.id);
-                      }}
-                      className={`${btnSmSecCls} flex-1`}
-                    >
-                      <Trash2 aria-hidden="true" className="h-3.5 w-3.5" /> Excluir
-                    </button>
-                  </div>
-                </li>
-              ))}
-            </ol>
+            <ol className="mt-3 flex flex-col gap-2">{linhas.map((l, i) => renderLancamento(l, i))}</ol>
+          )}
+
+          {!lista.isLoading && organizacao.length > 0 && (
+            <div className="mt-6">
+              <h4 className="text-center font-[family-name:var(--font-display)] text-base font-extrabold text-red-700 dark:text-red-300">
+                Organização ({organizacao.length})
+              </h4>
+              <p className="mt-1 text-center text-xs text-red-700 dark:text-red-300">
+                Fora do ranking oficial — pontuação separada, ordenada entre a organização.
+              </p>
+              <ol className="mt-3 flex flex-col gap-2">
+                {organizacao.map((l, i) => renderLancamento(l, i, true))}
+              </ol>
+            </div>
           )}
 
           {todas.length > 0 && (
             <div className="mt-4 flex flex-col gap-2">
-              {linhas.length > 0 && <a
-                href={`https://wa.me/?text=${encodeURIComponent(textoRanking(linhas, filtro))}`}
+              {(linhas.length > 0 || organizacao.length > 0) && <a
+                href={`https://wa.me/?text=${encodeURIComponent(textoRanking(linhas, organizacao, filtro))}`}
                 target="_blank"
                 rel="noreferrer"
                 className={btnWhatsCls}
               >
                 Enviar ranking {rotuloFiltro(filtro)} no WhatsApp
               </a>}
-              {linhas.length > 0 && <button type="button" onClick={copiar} className={btnSecondaryCls}>
+              {(linhas.length > 0 || organizacao.length > 0) && <button type="button" onClick={copiar} className={btnSecondaryCls}>
                 {copiado ? "Ranking copiado" : `Copiar ranking ${rotuloFiltro(filtro)}`}
               </button>}
               <button
