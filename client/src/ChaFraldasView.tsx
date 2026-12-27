@@ -25,14 +25,14 @@ const btnSmSecCls =
   "flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-[var(--text)] disabled:opacity-60";
 
 type Categoria = "pistola" | "revolver" | "carabina-fuzil";
-type Filtro = "geral" | Categoria | "sem-categoria";
+type Filtro = "geral" | Categoria;
 const CATEGORIAS: { valor: Categoria; rotulo: string }[] = [
   { valor: "pistola", rotulo: "Pistola" },
   { valor: "revolver", rotulo: "Revólver" },
   { valor: "carabina-fuzil", rotulo: "Carabina/Fuzil" },
 ];
 function rotuloCategoria(categoria?: string): string {
-  return CATEGORIAS.find((c) => c.valor === categoria)?.rotulo ?? "Sem categoria";
+  return CATEGORIAS.find((c) => c.valor === categoria)?.rotulo ?? "Pistola";
 }
 function rotuloFiltro(filtro: Filtro): string {
   return filtro === "geral" ? "Geral" : rotuloCategoria(filtro);
@@ -93,10 +93,9 @@ export function ChaFraldasView({
   const linhas = useMemo(
     () => filtro === "geral"
       ? todas
-      : todas.filter((l) => filtro === "sem-categoria" ? !l.categoria : l.categoria === filtro),
+      : todas.filter((l) => (l.categoria || "pistola") === filtro),
     [todas, filtro],
   );
-  const temSemCategoria = todas.some((l) => !l.categoria);
 
   function invalidar() {
     queryClient.invalidateQueries({ queryKey: ["prova-cha-fraldas"] });
@@ -153,7 +152,7 @@ export function ChaFraldasView({
   function editar(l: Lancamento) {
     setEditandoId(l.id);
     setNome(l.nome);
-    setCategoria(l.categoria ?? "");
+    setCategoria(l.categoria || "pistola");
     setTempo(l.tempo);
     setPontuacao(String(l.pontuacao).replace(".", ","));
     setErro("");
@@ -274,7 +273,7 @@ export function ChaFraldasView({
             Ranking {rotuloFiltro(filtro)} {linhas.length > 0 ? `(${linhas.length})` : ""}
           </h3>
           <div className="mt-3 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Filtrar ranking por categoria">
-            {(["geral", "pistola", "revolver", "carabina-fuzil", ...(temSemCategoria ? ["sem-categoria" as const] : [])] as Filtro[]).map((f) => (
+            {(["geral", "pistola", "revolver", "carabina-fuzil"] as Filtro[]).map((f) => (
               <button
                 key={f}
                 type="button"

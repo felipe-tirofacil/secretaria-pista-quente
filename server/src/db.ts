@@ -552,10 +552,13 @@ function migrate(sqliteDb: Database) {
   }
   // Categorias da Prova Chá de Fraldas (27/12/2026): bancos criados
   // ontem não têm a coluna; lançamentos antigos ficam com '' =
-  // "Sem categoria", preservados e editáveis.
+  // Felipe confirmou em 27/12/2026: os inscritos atuais foram de
+  // pistola; preservados e migrados para Pistola, sem apagar.
   const chaCols = sqliteDb.query("PRAGMA table_info(prova_cha_fraldas_lancamentos)").all() as { name: string }[];
   if (chaCols.length > 0 && !chaCols.some((c) => c.name === "categoria"))
     sqliteDb.exec("ALTER TABLE prova_cha_fraldas_lancamentos ADD COLUMN categoria TEXT NOT NULL DEFAULT '';");
+  if (chaCols.length > 0)
+    sqliteDb.exec("UPDATE prova_cha_fraldas_lancamentos SET categoria = 'pistola' WHERE categoria = '';");
   // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
   const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (evoCols.length > 0) {

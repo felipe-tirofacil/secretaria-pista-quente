@@ -12,7 +12,7 @@ export type CategoriaChaFraldas = (typeof CATEGORIAS_CHA_FRALDAS)[number];
 export type LancamentoChaFraldas = {
   id: number;
   nome: string;
-  categoria: CategoriaChaFraldas | "";
+  categoria: CategoriaChaFraldas;
   tempoMs: number;
   tempo: string;
   pontuacao: number;
@@ -101,9 +101,11 @@ function paraLancamento(row: typeof schema.provaChaFraldasLancamentos.$inferSele
   return {
     id: row.id,
     nome: row.nome,
+    // Lançamentos anteriores às categorias foram de pistola
+    // (confirmado por Felipe em 27/12/2026).
     categoria: (CATEGORIAS_CHA_FRALDAS as readonly string[]).includes(row.categoria)
       ? (row.categoria as CategoriaChaFraldas)
-      : "",
+      : "pistola",
     tempoMs: row.tempoMs,
     tempo: formatarTempoMs(row.tempoMs),
     pontuacao: row.pontuacao,

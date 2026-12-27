@@ -178,7 +178,7 @@ export async function gerarPdfRankingChaFraldas(
     nomeLinhas.forEach((parte, i) => {
       pagina.drawText(parte, { x: colunas[1].x + 10, y: inicioNomeY - i * 12, size: 10, font: indice < 3 ? bold : regular, color: marinho });
     });
-    textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Sem categoria", colunas[2].x + colunas[2].largura / 2, centroY, 9.5, regular, marinho);
+    textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Pistola", colunas[2].x + colunas[2].largura / 2, centroY, 9.5, regular, marinho);
     textoCentrado(fmtPontos(linha.pontuacao), colunas[3].x + colunas[3].largura / 2, centroY, 10.5, bold, marinho);
     textoCentrado(textoSeguro(linha.tempo), colunas[4].x + colunas[4].largura / 2, centroY, 10.5, regular, marinho);
     y -= alturaLinha;
