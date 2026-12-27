@@ -756,34 +756,66 @@ function ensureWeekFields() {
   if (coreDone(28) && state.releasedWeeks <= 4) state.blocked = true;
   if (typeof state.blocked !== "boolean") state.blocked = false;
 }
+function scheduleNextUnlock(day: number, completedAt = new Date()): boolean {
+  if (day < 1 || day >= 28 || !coreDone(day)) return false;
+  const next = day + 1;
+  if (state.maxUnlockedDay >= next) return false;
+  const when = nextSixAmSP(completedAt);
+  if (state.pendingDay === next && state.nextUnlockAt === when) return false;
+  // Um agendamento antigo, já liberado ou de outro dia não pode impedir
+  // o agendamento do dia atual. Antes, qualquer pendingDay existente
+  // fazia maybeUnlockNext desistir e o próximo dia atrasava um dia.
+  state.pendingDay = next;
+  state.nextUnlockAt = when;
+  return true;
+}
+function reconcileUnlockSchedule(): boolean {
+  ensureWeekFields();
+  if (state.blocked) return false;
+  let changed = false;
+  if (state.pendingDay && state.pendingDay <= state.unlockedDay) {
+    state.pendingDay = null; state.nextUnlockAt = null; changed = true;
+  }
+  const current = state.unlockedDay;
+  if (current >= 1 && current < 28 && coreDone(current)) {
+    const stamp = state.days[current]?.coreCompletedAt;
+    const completedAt = stamp && !Number.isNaN(Date.parse(stamp)) ? new Date(stamp) : null;
+    // Sem carimbo antigo, só cria agendamento se ele estiver faltando ou
+    // apontando para o dia errado; não empurra um agendamento válido.
+    if (!state.pendingDay || state.pendingDay !== current + 1 || completedAt)
+      changed = scheduleNextUnlock(current, completedAt || new Date()) || changed;
+  }
+  return changed;
+}
 function applyUnlockSchedule(): boolean {
   ensureWeekFields();
   if (state.blocked) return false;
+  let changed = reconcileUnlockSchedule();
   if (state.pendingDay && state.nextUnlockAt && Date.now() >= Date.parse(state.nextUnlockAt)) {
     state.unlockedDay = Math.max(state.unlockedDay, state.pendingDay);
     state.maxUnlockedDay = Math.max(state.maxUnlockedDay, state.unlockedDay);
     state.lastUnlockedDay = state.pendingDay;
     state.lastUnlockedAt = new Date().toISOString();
     state.pendingDay = null; state.nextUnlockAt = null;
-    save();
-    return true;
+    changed = true;
+    // Se o dia recém-liberado já estava concluído, agenda o seguinte a
+    // partir da data real da conclusão, sem esperar outra ação da criança.
+    changed = reconcileUnlockSchedule() || changed;
   }
-  return false;
+  if (changed) save();
+  return changed;
 }
 
 function maybeUnlockNext(day: number) {
   ensureWeekFields();
   if (!coreDone(day)) return;
+  if (!state.days[day].coreCompletedAt)
+    state.days[day].coreCompletedAt = new Date().toISOString();
   if (day >= 28) {
     if (state.releasedWeeks <= 4 && !state.blocked) { state.blocked = true; state.blockedAt = new Date().toISOString(); }
     return;
   }
-  const next = day + 1;
-  if (state.maxUnlockedDay >= next) return;
-  if (!state.pendingDay) {
-    state.pendingDay = next;
-    state.nextUnlockAt = nextSixAmSP();
-  }
+  scheduleNextUnlock(day, new Date(state.days[day].coreCompletedAt));
   applyUnlockSchedule();
 }
 const norm = (s: any) => String(s || "").trim().toLowerCase().replace(/[.!?]+$/g, "").replace(/\s+/g, " ");
@@ -2054,7 +2086,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "auditoria-conteudo-20261227", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "liberacao-dia-20261227", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
