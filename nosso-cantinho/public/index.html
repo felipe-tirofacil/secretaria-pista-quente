@@ -110,7 +110,7 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .idea p{margin:2px 0 0;font-size:12px;color:var(--muted)}
 .vote{margin-left:auto;flex-shrink:0;border:2px solid #ffc2d1;background:#fff;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer}
 .vote.on{background:var(--rose);color:#fff;border-color:var(--rose)}
-.hidden{display:none!important}
+.topactions{display:flex;gap:7px;align-items:center;flex-shrink:0}.updatebtn{height:44px;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.96);color:#a12a50;border-radius:999px;padding:0 13px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(43,16,32,.25)}.updatebtn:active{transform:scale(.97)}.cinema-hero{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}.cinema-hero .muted{color:#ffd9e4}.cinema-night{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:12px}.cinema-night h3{text-align:center}.cinema-meta{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}.secretbox{background:#2b1020;color:#fff;border-radius:16px;padding:13px;margin-top:11px}.secretbox .muted{color:#ffd9e4}.cinema-row{display:grid;grid-template-columns:1fr 92px 42px;gap:7px;align-items:end;margin-top:8px}.cinema-row input{margin-top:0;padding:11px}.cinema-remove{height:46px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:13px;font-weight:900;cursor:pointer}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.suggestions button{border:2px solid #ffd3df;background:#fff;color:#a12a50;border-radius:999px;padding:7px 10px;font-family:inherit;font-weight:800;cursor:pointer}.reveal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}.reveal-list{background:#fff;border:2px solid #ffe0e9;border-radius:16px;padding:12px}.reveal-list ul{margin:8px 0 0;padding-left:20px}.rating-hearts{display:flex;justify-content:center;gap:4px;margin-top:8px}.rating-hearts button{border:0;background:none;font-size:31px;cursor:pointer;padding:2px}.rating-hearts button.off{filter:grayscale(1);opacity:.35}.smallbtn{border:2px solid #ffd3df;background:#fff;color:var(--rose);border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer;font-family:inherit}.smallbtn.danger{color:#b4233a}.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.hidden{display:none!important}
 </style>
 </head>
 <body>
@@ -120,7 +120,12 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view="inicio",loginProfile="felipe",saveTimer=null;
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={};
+async function refreshApp(){
+  try{sessionStorage.setItem("cantinho-view",view)}catch(e){}
+  try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
+  const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
+}
 
 const MISSIONS=[
 ["💌","Elogio de verdade","Mande um elogio sincero para o outro, daqueles que aquecem o coração."],
@@ -260,7 +265,7 @@ function renderLogin(msg=""){
     <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código">
     ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
     <button class="bigbtn" id="enter">Entrar no nosso cantinho 💖</button>
-    <p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p>
+    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p>
   </div></div>`;
   $("#pickFelipe").onclick=()=>{loginProfile="felipe";renderLogin()};
   $("#pickJoice").onclick=()=>{loginProfile="joice";renderLogin()};
@@ -268,7 +273,7 @@ function renderLogin(msg=""){
     try{await api("/api/login",{method:"POST",body:JSON.stringify({profile:loginProfile,code:$("#code").value})});sound("heart");load()}
     catch(e){renderLogin(e.message)}
   };
-  $("#enter").onclick=enter;
+  $("#enter").onclick=enter;$("#btnUpdateLogin").onclick=refreshApp;
   $("#code").onkeydown=e=>{if(e.key==="Enter")enter()};
 }
 function nav(){
@@ -280,11 +285,11 @@ function shell(inner){
   heartsBg();
   $("#app").innerHTML=`<div class="wrap">
     <div class="topbar"><div class="logo"><img src="/icon-192.png?v=logo-tela-inicial-20261226" alt="" style="width:38px;height:38px;border-radius:10px;vertical-align:-10px;margin-right:7px;object-fit:cover">Nosso Cantinho<small>Olá, ${esc(myName())} · só você e ${esc(otherName())}</small></div>
-    <div><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
-    <button class="iconbtn" id="btnRefresh" title="Atualizar">↻</button></div></div>
+    <div class="topactions"><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
+    <button class="updatebtn" id="btnRefresh" title="Atualizar sem perder o login">↻ Atualizar</button></div></div>
     ${inner}</div>${nav()}`;
   document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;sound("pop");render()});
-  $("#btnRefresh").onclick=()=>location.reload();
+  $("#btnRefresh").onclick=refreshApp;
   $("#btnSound").onclick=()=>{S.settings.sound=S.settings.sound===false?true:false;save();render();if(S.settings.sound)sound("heart")};
 }
 function missionState(){
@@ -319,6 +324,30 @@ function bindMissions(){
     save();render();
   });
 }
+
+function customMissions(){return Array.isArray(S.customMissions)?S.customMissions:[]}
+function customMissionDone(id){S.customMissionDone=S.customMissionDone||{};S.customMissionDone[id]=S.customMissionDone[id]||{};return S.customMissionDone[id]}
+function targetLabel(t){return t==="felipe"?`Para ${S.settings.names.felipe}`:t==="joice"?`Para ${S.settings.names.joice}`:"Para os dois"}
+function canDoMission(m){return !m.target||m.target==="ambos"||m.target===me}
+function customMissionsHtml(){
+  const list=customMissions();
+  if(!list.length)return "";
+  return `<h3 style="margin-top:18px">💝 Missões criadas no painel</h3>`+list.map(m=>{
+    const done=customMissionDone(m.id),mine=done[me]!==undefined,theirs=done[other()]!==undefined,can=canDoMission(m);
+    return `<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p>
+    <div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span>${m.target==="ambos"||m.target==="felipe"?`<span class="chip ${done.felipe!==undefined?"ok":""}">${done.felipe!==undefined?"✓":"○"} ${esc(S.settings.names.felipe)}</span>`:""}${m.target==="ambos"||m.target==="joice"?`<span class="chip ${done.joice!==undefined?"ok":""}">${done.joice!==undefined?"✓":"○"} ${esc(S.settings.names.joice)}</span>`:""}</div></div>
+    <div class="acts"><button class="check ${mine?"done":""}" data-custom-mission="${esc(m.id)}" ${can?"":"disabled style=\"opacity:.45\""} title="${can?"Marcar como feito":"Missão do outro"}">${mine?"✓":"💗"}</button></div></div>`;
+  }).join("");
+}
+function bindCustomMissions(){
+  document.querySelectorAll("[data-custom-mission]").forEach(b=>b.onclick=()=>{
+    const m=customMissions().find(x=>x.id===b.dataset.customMission);if(!m||!canDoMission(m))return;
+    const done=customMissionDone(m.id);
+    if(done[me]!==undefined){S.hearts=Math.max(0,S.hearts-(Number(done[me])||0));delete done[me];toast("Missão desmarcada 💕")}
+    else{const hearts=Number(m.hearts)||10;done[me]=hearts;S.hearts+=hearts;sound("heart");toast(`Missão feita! +${hearts} corações 💕`)}
+    save();render();
+  });
+}
 function checkBonus(){
   const st=missionState();
   if(!st.bonus&&st.done.felipe.length>=3&&st.done.joice.length>=3){
@@ -345,19 +374,19 @@ function viewInicio(){
       </div>
     </div>
   </div>
-  <div class="card"><h2>💌 Missões de casal de hoje</h2><p class="muted">Cada um faz as suas. Completando os dois, ganham bônus e um cupom de amor.</p>${missionsHtml()}</div>
+  <div class="card"><h2>💌 Missões de casal de hoje</h2><p class="muted">Cada um faz as suas. Completando os dois, ganham bônus e um cupom de amor.</p>${missionsHtml()}${customMissionsHtml()}</div>
   <div class="grid">
     <button class="tile" data-go="jogos"><span class="emo">🎲</span><b>Jogos</b><span>para dois e sozinho</span></button>
     <button class="tile" data-go="album"><span class="emo">📸</span><b>Álbum</b><span>fotos e recadinhos</span></button>
     <button class="tile" data-go="cupons"><span class="emo">🎟️</span><b>Cupons</b><span>vales de amor</span></button>
-    <button class="tile" data-go="encontros"><span class="emo">🌹</span><b>Encontros</b><span>ideias e roleta</span></button>
+    <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema às Cegas e ideias</span></button>
   </div>
   <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
     <button class="bigbtn" id="sendNote">Enviar recadinho 💌</button>
     ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join("")}
   </div>`);
-  bindMissions();
+  bindMissions();bindCustomMissions();
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
   $("#sendNote").onclick=()=>{
     const t=$("#noteText").value.trim();if(!t)return toast("Escreva o recadinho primeiro 💌");
@@ -365,10 +394,10 @@ function viewInicio(){
   };
 }
 function viewMissoes(){
-  shell(`<div class="card"><h2>💌 Missões de casal</h2><p class="muted">Três missões novas por dia, sem repetir igual toda semana. Marque as suas, reaja com coração nas de ${esc(otherName())} e completem juntos para ganhar bônus e cupom.</p>${missionsHtml()}
+  shell(`<div class="card"><h2>💌 Missões de casal</h2><p class="muted">Três missões novas por dia, sem repetir igual toda semana. Marque as suas, reaja com coração nas de ${esc(otherName())} e completem juntos para ganhar bônus e cupom.</p>${missionsHtml()}${customMissionsHtml()}
   <button class="bigbtn gold" id="surprise">🎁 Missão surpresa</button><p id="surpriseText" style="font-weight:800"></p></div>
   <div class="card"><h3>💗 Corações do casal: ${S.hearts}</h3><p class="muted">Cada missão vale ${S.settings.missionHearts||10} corações. Completar os dois no mesmo dia rende bônus de ${S.settings.bonusHearts||20} e um cupom de amor.</p></div>`);
-  bindMissions();
+  bindMissions();bindCustomMissions();
   $("#surprise").onclick=()=>{const m=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];$("#surpriseText").textContent=m[0]+" "+m[1]+": "+m[2];sound("spin")};
 }
 
@@ -570,8 +599,115 @@ function viewCupons(){
     save();sound("heart");toast("Cupom criado 🎟️");render();
   };
 }
+
+function cinemaNights(){return Array.isArray(S.cinemaNights)?S.cinemaNights:[]}
+function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function cinemaDate(v){return v?new Date(v+"T12:00:00").toLocaleDateString("pt-BR"):"sem data marcada"}
+function cinemaDraft(n){
+  if(!cinemaDrafts[n.id])cinemaDrafts[n.id]=(n.myList&&n.myList.length?n.myList:[{name:"",price:""}]).map(x=>({name:x.name||"",price:x.price??""}));
+  return cinemaDrafts[n.id];
+}
+function collectCinemaDraft(id){
+  const rows=[...document.querySelectorAll(`[data-cinema-row="${CSS.escape(id)}"]`)];
+  if(rows.length)cinemaDrafts[id]=rows.map(row=>({name:row.querySelector("[data-cinema-name]").value,price:row.querySelector("[data-cinema-price]").value}));
+  return (cinemaDrafts[id]||[]).map(x=>({name:String(x.name||"").trim(),price:x.price===""?null:Number(String(x.price).replace(",","."))})).filter(x=>x.name);
+}
+function cinemaListHtml(list){
+  return list&&list.length?`<ul>${list.map(x=>`<li><b>${esc(x.name)}</b>${x.price?` · ${money(x.price)}`:""}${x.note?`<br><small>${esc(x.note)}</small>`:""}</li>`).join("")}</ul>`:'<p class="muted">Nada por aqui.</p>';
+}
+function cinemaNightHtml(n){
+  const revealed=Boolean(n.revealedAt),completed=Boolean(n.completedAt);
+  const draft=cinemaDraft(n);
+  const total=draft.reduce((sum,x)=>sum+(Number(String(x.price||"").replace(",","."))||0),0);
+  const bothReady=n.myReady&&n.otherReady;
+  const myRating=cinemaRatings[n.id]||n.ratings?.[me]||0;
+  let body="";
+  if(!revealed){
+    body=`<div class="secretbox"><b>🤫 Sua lista secreta</b><p class="muted">Só você vê esta lista. ${esc(otherName())} não recebe os itens antes da revelação.</p>
+      ${draft.map((x,i)=>`<div class="cinema-row" data-cinema-row="${esc(n.id)}"><input data-cinema-name maxlength="80" placeholder="Ex.: pipoca" value="${esc(x.name)}"><input data-cinema-price inputmode="decimal" placeholder="R$ 0,00" value="${esc(x.price)}"><button class="cinema-remove" data-cinema-remove="${esc(n.id)}" data-index="${i}" title="Tirar item">×</button></div>`).join("")}
+      <div class="suggestions">${["🍿 Pipoca","🍫 Chocolate","🥤 Bebida","🍬 Doce","🧀 Queijo","🍓 Fruta"].map(x=>`<button data-cinema-suggest="${esc(n.id)}" data-item="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+      <button class="bigbtn soft" data-cinema-add="${esc(n.id)}">+ Adicionar acompanhamento</button>
+      <p class="muted" style="text-align:center">Total da sua lista: <b>${money(total)}</b>${n.budget?` · limite de cada um: <b>${money(n.budget)}</b>${total>n.budget?' · <b style="color:#ffb3c8">passou do combinado</b>':""}`:""}</p>
+      <button class="bigbtn soft" data-cinema-save="${esc(n.id)}">Guardar minha lista secreta 🤫</button>
+      <button class="bigbtn ${n.myReady?"soft":"gold"}" data-cinema-ready="${esc(n.id)}">${n.myReady?"Voltar a mexer na minha lista":"Terminei de comprar ✓"}</button>
+    </div>
+    <div class="who"><span class="chip ${n.myReady?"ok":""}">${n.myReady?"✓":"○"} ${esc(myName())} ${n.myReady?"pronto":"comprando"}</span><span class="chip ${n.otherReady?"ok":""}">${n.otherReady?"✓":"○"} ${esc(otherName())} ${n.otherReady?"pronto":"comprando"}</span></div>
+    <button class="bigbtn" data-cinema-reveal="${esc(n.id)}" ${bothReady?"":"disabled"}>🎬 Revelar as surpresas</button>
+    ${bothReady?'<p class="muted" style="text-align:center">Os dois terminaram. Chegou a hora de revelar! 💕</p>':'<p class="muted" style="text-align:center">A revelação libera quando os dois marcarem que terminaram.</p>'}
+    ${(n.createdBy===me||me==="felipe")?`<button class="smallbtn danger" data-cinema-cancel="${esc(n.id)}">Cancelar encontro</button>`:""}`;
+  }else{
+    body=`<div class="reveal-grid">
+      <div class="reveal-list"><b>💝 Surpresas de ${esc(S.settings.names.felipe)}</b>${cinemaListHtml(n.lists?.felipe)}</div>
+      <div class="reveal-list"><b>💝 Surpresas de ${esc(S.settings.names.joice)}</b>${cinemaListHtml(n.lists?.joice)}</div>
+    </div>
+    <div class="who"><span class="chip">${esc(S.settings.names.felipe)}: ${n.ratings?.felipe?"💗".repeat(n.ratings.felipe):"ainda não avaliou"}</span><span class="chip">${esc(S.settings.names.joice)}: ${n.ratings?.joice?"💗".repeat(n.ratings.joice):"ainda não avaliou"}</span></div>
+    ${n.ratingNotes?.felipe?`<div class="note">${esc(n.ratingNotes.felipe)}<br><small>${esc(S.settings.names.felipe)}</small></div>`:""}
+    ${n.ratingNotes?.joice?`<div class="note">${esc(n.ratingNotes.joice)}<br><small>${esc(S.settings.names.joice)}</small></div>`:""}
+    ${completed?'<p style="text-align:center;font-weight:900">✓ Noite concluída e guardada no histórico 💕</p>':`<label>Sua avaliação da noite</label><div class="rating-hearts">${[1,2,3,4,5].map(v=>`<button class="${v<=myRating?"":"off"}" data-cinema-rating="${esc(n.id)}" data-value="${v}" title="${v} corações">💗</button>`).join("")}</div>
+    <textarea id="cinemaNote-${esc(n.id)}" rows="2" maxlength="300" placeholder="O que você mais gostou nesta noite?">${esc(n.ratingNotes?.[me]||"")}</textarea>
+    <button class="bigbtn" data-cinema-complete="${esc(n.id)}">Concluir e guardar nossa noite 💕</button>`}`;
+  }
+  return `<div class="cinema-night"><h3>🎬 ${esc(n.film)}</h3>
+    <div class="cinema-meta"><span class="chip">📅 ${esc(cinemaDate(n.date))}</span>${n.budget?`<span class="chip">💰 até ${money(n.budget)} para cada um</span>`:""}<span class="chip ${completed?"ok":""}">${completed?"✓ concluído":revealed?"✨ revelado":"🤫 em segredo"}</span></div>
+    ${body}</div>`;
+}
+function cinemaHtml(){
+  const nights=cinemaNights();
+  const active=nights.filter(n=>!n.completedAt);
+  const history=nights.filter(n=>n.completedAt);
+  return `<div class="card cinema-hero"><div style="font-size:54px">🎬🍿</div><h2>Cinema às Cegas</h2>
+  <p class="muted">Escolham o filme, combinem o valor e comprem os acompanhamentos em segredo. Cada um pensa no que o outro vai gostar. Depois, revelem tudo e aproveitem juntos. 💕</p></div>
+  <div class="card"><h3>🌹 Criar nosso encontro</h3>
+    <label>Filme</label><input id="cinemaFilm" maxlength="120" placeholder="Qual filme vocês vão assistir?">
+    <label>Data (opcional)</label><input id="cinemaDate" type="date">
+    <label>Valor máximo para cada um</label><input id="cinemaBudget" inputmode="decimal" placeholder="Ex.: 30,00">
+    <button class="bigbtn gold" id="createCinema">Criar Cinema às Cegas 🎬</button>
+    ${active.length?active.map(cinemaNightHtml).join(""):'<p class="muted">Nenhum Cinema às Cegas aberto agora. Criem o primeiro encontro de vocês 🍿</p>'}
+  </div>
+  ${history.length?`<div class="card"><h3>💕 Histórico das nossas noites</h3>${history.map(cinemaNightHtml).join("")}</div>`:""}`;
+}
+async function cinemaAction(path,opts={},msg=""){
+  const d=await api(path,opts);S=d.state;cinemaDrafts={};if(msg)toast(msg);render();return d;
+}
+function bindCinema(){
+  const create=$("#createCinema");if(!create)return;
+  create.onclick=async()=>{
+    const film=$("#cinemaFilm").value.trim();if(!film)return toast("Escolham o filme primeiro 🎬");
+    try{sound("heart");await cinemaAction("/api/cinema",{method:"POST",body:JSON.stringify({film,date:$("#cinemaDate").value,budget:$("#cinemaBudget").value})},"Cinema às Cegas criado! Agora monte sua lista secreta 🤫")}catch(e){toast(e.message)}
+  };
+  document.querySelectorAll("[data-cinema-add]").forEach(b=>b.onclick=()=>{collectCinemaDraft(b.dataset.cinemaAdd);cinemaDrafts[b.dataset.cinemaAdd].push({name:"",price:""});render()});
+  document.querySelectorAll("[data-cinema-remove]").forEach(b=>b.onclick=()=>{collectCinemaDraft(b.dataset.cinemaRemove);cinemaDrafts[b.dataset.cinemaRemove].splice(Number(b.dataset.index),1);if(!cinemaDrafts[b.dataset.cinemaRemove].length)cinemaDrafts[b.dataset.cinemaRemove]=[{name:"",price:""}];render()});
+  document.querySelectorAll("[data-cinema-suggest]").forEach(b=>b.onclick=()=>{collectCinemaDraft(b.dataset.cinemaSuggest);const d=cinemaDrafts[b.dataset.cinemaSuggest];const empty=d.find(x=>!String(x.name||"").trim());if(empty)empty.name=b.dataset.item;else d.push({name:b.dataset.item,price:""});render()});
+  document.querySelectorAll("[data-cinema-save]").forEach(b=>b.onclick=async()=>{
+    const items=collectCinemaDraft(b.dataset.cinemaSave);if(!items.length)return toast("Coloque pelo menos um acompanhamento 🍿");
+    try{await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaSave)+"/list",{method:"PUT",body:JSON.stringify({items})},"Sua lista secreta ficou guardada 🤫")}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-ready]").forEach(b=>b.onclick=async()=>{
+    const n=cinemaNights().find(x=>x.id===b.dataset.cinemaReady);
+    try{
+      if(!n.myReady){
+        const items=collectCinemaDraft(n.id);if(!items.length)return toast("Monte sua lista secreta primeiro 🍿");
+        await api("/api/cinema/"+encodeURIComponent(n.id)+"/list",{method:"PUT",body:JSON.stringify({items})});
+      }
+      sound("heart");await cinemaAction("/api/cinema/"+encodeURIComponent(n.id)+"/ready",{method:"POST",body:JSON.stringify({ready:!n.myReady})},n.myReady?"Você pode mexer na lista de novo 💕":"Pronto! Agora é esperar "+otherName()+" 💕");
+    }catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-reveal]").forEach(b=>b.onclick=async()=>{
+    try{sound("win");await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaReveal)+"/reveal",{method:"POST",body:"{}"},"Surpresas reveladas! Aproveitem o filme 🎬💕")}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-rating]").forEach(b=>b.onclick=()=>{cinemaRatings[b.dataset.cinemaRating]=Number(b.dataset.value);sound("heart");render()});
+  document.querySelectorAll("[data-cinema-complete]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.cinemaComplete,rating=cinemaRatings[id]||cinemaNights().find(x=>x.id===id)?.ratings?.[me]||0;
+    if(!rating)return toast("Escolha de 1 a 5 corações 💗");
+    try{sound("win");await cinemaAction("/api/cinema/"+encodeURIComponent(id)+"/complete",{method:"POST",body:JSON.stringify({rating,note:document.getElementById("cinemaNote-"+id)?.value||""})},"Noite guardada no histórico de vocês 💕")}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-cancel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Cancelar este Cinema às Cegas?"))return;
+    try{await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaCancel),{method:"DELETE"},"Encontro cancelado 💕")}catch(e){toast(e.message)}
+  });
+}
 function viewEncontros(){
-  shell(`<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
+  shell(`${cinemaHtml()}<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
   ${IDEAS.map((idea,i)=>{
     const votes=S.votes[i]||[];const mine=votes.includes(me);
     return `<div class="idea"><div class="emo">${idea[0]}</div><div><b>${esc(idea[1])}</b><p>${esc(idea[2])}</p><p>${idea[3]==="casa"?"🏠 em casa":"🌆 na rua"} · ${idea[4]==="barato"?"💚 barato":"✨ especial"}${votes.length?` · 💕 ${votes.map(v=>esc(S.settings.names[v])).join(" e ")}`:""}</p></div>
@@ -584,6 +720,7 @@ function viewEncontros(){
     save();render();
   });
   $("#goRoulette").onclick=()=>{view="jogo-roleta";render()};
+  bindCinema();
 }
 function viewPainel(){
   if(me!=="felipe"){view="inicio";return render()}
@@ -599,6 +736,16 @@ function viewPainel(){
   <input id="coupleFile" type="file" accept="image/*" class="hidden">
   <button class="bigbtn soft" id="couplePhotoBtn">📸 Foto do casal na tela inicial</button>
   <button class="bigbtn" id="saveSettings">Salvar ajustes 💕</button></div>
+
+  <div class="card"><h3>💌 Adicionar missão</h3><p class="muted">Crie uma missão para aparecer na tela inicial e na guia Missões.</p>
+  <label>Emoji</label><input id="missionEmoji" maxlength="8" placeholder="💌" value="💌">
+  <label>Título da missão</label><input id="missionTitle" maxlength="80" placeholder="Ex.: Jantar sem celular">
+  <label>Descrição</label><textarea id="missionDesc" rows="2" maxlength="240" placeholder="Explique rapidinho como fazer"></textarea>
+  <label>Para quem</label><select id="missionTarget"><option value="ambos">Para os dois</option><option value="felipe">Só para ${esc(st.names.felipe)}</option><option value="joice">Só para ${esc(st.names.joice)}</option></select>
+  <label>Corações ao completar</label><input id="missionHearts" type="number" min="1" max="100" value="10">
+  <button class="bigbtn" id="saveMission">Adicionar missão 💌</button>
+  <button class="bigbtn soft hidden" id="cancelMissionEdit">Cancelar edição</button>
+  <div id="panelMissionList">${customMissions().length?customMissions().map(m=>`<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p><div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span></div></div><div class="acts"><button class="smallbtn" data-edit-mission="${esc(m.id)}">Editar</button><br><br><button class="smallbtn danger" data-delete-mission="${esc(m.id)}">Excluir</button></div></div>`).join(""):'<p class="muted">Nenhuma missão criada no painel ainda.</p>'}</div></div>
   <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">Troque o seu código ou o da Joice. Cada um entra com o seu.</p>
   <label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe">
   <button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button>
@@ -622,6 +769,30 @@ function viewPainel(){
   };
   $("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
   $("#saveCodeJoice").onclick=()=>changeCode("joice","#codeJoice");
+
+  const fillMissionForm=m=>{
+    editingMissionId=m?m.id:null;
+    $("#missionEmoji").value=m?.emoji||"💌";$("#missionTitle").value=m?.title||"";$("#missionDesc").value=m?.desc||"";
+    $("#missionTarget").value=m?.target||"ambos";$("#missionHearts").value=m?.hearts||10;
+    $("#saveMission").textContent=m?"Salvar missão 💌":"Adicionar missão 💌";
+    $("#cancelMissionEdit").classList.toggle("hidden",!m);
+    if(m)$("#missionTitle").focus();
+  };
+  $("#cancelMissionEdit").onclick=()=>fillMissionForm(null);
+  $("#saveMission").onclick=async()=>{
+    const payload={emoji:$("#missionEmoji").value.trim()||"💌",title:$("#missionTitle").value.trim(),desc:$("#missionDesc").value.trim(),target:$("#missionTarget").value,hearts:Number($("#missionHearts").value)||10};
+    if(!payload.title)return toast("Dê um título para a missão 💌");
+    try{
+      const d=await api(editingMissionId?"/api/custom-missions/"+encodeURIComponent(editingMissionId):"/api/custom-missions",{method:editingMissionId?"PUT":"POST",body:JSON.stringify(payload)});
+      S=d.state;editingMissionId=null;sound("heart");toast(payload.title+" guardada nas missões 💕");render();
+    }catch(e){toast(e.message)}
+  };
+  document.querySelectorAll("[data-edit-mission]").forEach(b=>b.onclick=()=>fillMissionForm(customMissions().find(m=>m.id===b.dataset.editMission)));
+  document.querySelectorAll("[data-delete-mission]").forEach(b=>b.onclick=async()=>{
+    const m=customMissions().find(x=>x.id===b.dataset.deleteMission);
+    if(!confirm(`Excluir a missão "${m?.title||""}"?`))return;
+    try{const d=await api("/api/custom-missions/"+encodeURIComponent(b.dataset.deleteMission),{method:"DELETE"});S=d.state;if(editingMissionId===b.dataset.deleteMission)editingMissionId=null;toast("Missão excluída 💕");render()}catch(e){toast(e.message)}
+  });
   $("#logout").onclick=async()=>{await api("/api/logout",{method:"POST"});me=null;S=null;renderLogin()};
 }
 function render(){
@@ -631,7 +802,7 @@ function render(){
       "jogo-memoria":viewMemoria,"jogo-quiz":viewQuiz,"jogo-verdade":viewVerdade,"jogo-roleta":viewRoleta,"jogo-batalha":viewBatalha,"jogo-cartas":viewCartas}[view]||viewInicio)();
     window.scrollTo(0,0);
   }catch(e){
-    document.getElementById("app").innerHTML=`<div class="login"><div class="card"><div style="font-size:56px">💕</div><h2>Nosso Cantinho</h2><p class="muted">Algo travou aqui, mas está tudo guardado.</p><button class="bigbtn" onclick="location.reload()">Atualizar e voltar</button></div></div>`;
+    document.getElementById("app").innerHTML=`<div class="login"><div class="card"><div style="font-size:56px">💕</div><h2>Nosso Cantinho</h2><p class="muted">Algo travou aqui, mas está tudo guardado.</p><button class="bigbtn" onclick="refreshApp()">Atualizar e voltar</button></div></div>`;
   }
 }
 window.addEventListener("error",()=>{});

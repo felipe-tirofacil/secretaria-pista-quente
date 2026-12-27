@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-logo-tela-inicial-20261226";
+const VERSION = "nosso-cantinho-cinema-cegas-20261227";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -54,6 +54,8 @@ const DEFAULT_STATE: any = {
   streak: { days: [] as string[], lastBoth: "" },
   seen: {} as Record<string, string[]>,
   missions: {} as Record<string, any>,
+  customMissions: [] as any[],
+  customMissionDone: {} as Record<string, any>,
   notes: [] as any[],
   album: [] as any[],
   coupons: [] as any[],
@@ -62,6 +64,7 @@ const DEFAULT_STATE: any = {
   quiz: {} as Record<string, any>,
   scores: { felipe: 0, joice: 0 },
   gameLog: [] as any[],
+  cinemaNights: [] as any[],
 };
 
 function loadState(): any {
@@ -78,6 +81,50 @@ function saveState() {
   const tmp = STATE_FILE + ".tmp";
   writeFileSync(tmp, JSON.stringify(state));
   renameSync(tmp, STATE_FILE);
+}
+
+
+function ensureCinema() {
+  if (!Array.isArray(state.cinemaNights)) state.cinemaNights = [];
+  return state.cinemaNights;
+}
+function publicCinemaNight(night: any, me: Profile) {
+  const other: Profile = me === "felipe" ? "joice" : "felipe";
+  const revealed = Boolean(night.revealedAt);
+  const clean = structuredClone(night);
+  clean.myList = Array.isArray(night.lists?.[me]) ? night.lists[me] : [];
+  clean.myReady = Boolean(night.ready?.[me]);
+  clean.otherReady = Boolean(night.ready?.[other]);
+  clean.otherName = state.settings?.names?.[other] || (other === "felipe" ? "Felipe" : "Joice");
+  if (revealed) {
+    clean.lists = {
+      felipe: Array.isArray(night.lists?.felipe) ? night.lists.felipe : [],
+      joice: Array.isArray(night.lists?.joice) ? night.lists.joice : [],
+    };
+  } else {
+    // Privacidade de verdade: a lista do outro não sai do servidor antes da revelação.
+    delete clean.lists;
+  }
+  clean.ready = { felipe: Boolean(night.ready?.felipe), joice: Boolean(night.ready?.joice) };
+  clean.ratings = night.ratings || {};
+  clean.ratingNotes = night.ratingNotes || {};
+  return clean;
+}
+function publicState(me: Profile) {
+  const clean = structuredClone(state);
+  clean.cinemaNights = ensureCinema().map((night: any) => publicCinemaNight(night, me));
+  return clean;
+}
+function cleanCinemaItems(value: any) {
+  if (!Array.isArray(value)) return null;
+  const items = value.slice(0, 20).map((item: any) => {
+    const name = String(item?.name ?? item ?? "").trim().slice(0, 80);
+    const note = String(item?.note || "").trim().slice(0, 120);
+    const rawPrice = Number(String(item?.price ?? "").replace(",", "."));
+    const price = Number.isFinite(rawPrice) && rawPrice > 0 ? Math.min(100000, Math.round(rawPrice * 100) / 100) : null;
+    return name ? { name, note, price } : null;
+  }).filter(Boolean);
+  return items;
 }
 
 function sign(profile: string) {
@@ -146,16 +193,139 @@ const server = Bun.serve({
       const me = session(req);
       if (!me) return json({ error: "Entre com seu código para abrir o Nosso Cantinho." }, 401);
 
-      if (path === "/api/state" && req.method === "GET") return json({ me, state });
+      if (path === "/api/state" && req.method === "GET") return json({ me, state: publicState(me) });
       if (path === "/api/state" && req.method === "POST") {
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
         // O casal compartilha o mesmo estado; configurações só pelo painel do Felipe.
-        const { settings, ...rest } = body;
-        state = { ...state, ...rest };
+        const { settings, cinemaNights: _cinemaIgnorado, ...rest } = body;
+        const cinemaNights = ensureCinema();
+        state = { ...state, ...rest, cinemaNights };
         if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
         saveState();
-        return json({ ok: true, state });
+        return json({ ok: true, state: publicState(me) });
+      }
+
+      if (path === "/api/custom-missions" || path.startsWith("/api/custom-missions/")) {
+        if (me !== "felipe") return json({ error: "Só o Felipe adiciona missões pelo painel." }, 403);
+        if (!Array.isArray(state.customMissions)) state.customMissions = [];
+        if (!state.customMissionDone || typeof state.customMissionDone !== "object") state.customMissionDone = {};
+        const cleanMission = (body: any) => {
+          const title = String(body?.title || "").trim().slice(0, 80);
+          const desc = String(body?.desc || "").trim().slice(0, 240);
+          const emoji = String(body?.emoji || "💌").trim().slice(0, 8) || "💌";
+          const target = ["ambos", "felipe", "joice"].includes(body?.target) ? body.target : "ambos";
+          const hearts = Math.max(1, Math.min(100, Math.round(Number(body?.hearts) || 10)));
+          if (!title) return null;
+          return { title, desc, emoji, target, hearts };
+        };
+        if (path === "/api/custom-missions" && req.method === "POST") {
+          const body = await req.json().catch(() => ({}));
+          const clean = cleanMission(body);
+          if (!clean) return json({ error: "Dê um título para a missão." }, 400);
+          const mission = { id: Date.now().toString(36) + randomBytes(4).toString("hex"), ...clean, createdBy: me, createdAt: new Date().toISOString() };
+          state.customMissions.unshift(mission);
+          saveState();
+          return json({ ok: true, mission, state: publicState(me) });
+        }
+        const id = decodeURIComponent(path.slice("/api/custom-missions/".length));
+        const idx = state.customMissions.findIndex((m: any) => m.id === id);
+        if (idx < 0) return json({ error: "Missão não encontrada." }, 404);
+        if (req.method === "PUT") {
+          const body = await req.json().catch(() => ({}));
+          const clean = cleanMission(body);
+          if (!clean) return json({ error: "Dê um título para a missão." }, 400);
+          state.customMissions[idx] = { ...state.customMissions[idx], ...clean, updatedAt: new Date().toISOString() };
+          saveState();
+          return json({ ok: true, mission: state.customMissions[idx], state: publicState(me) });
+        }
+        if (req.method === "DELETE") {
+          state.customMissions.splice(idx, 1);
+          delete state.customMissionDone[id];
+          saveState();
+          return json({ ok: true, state: publicState(me) });
+        }
+        return json({ error: "Método não permitido." }, 405);
+      }
+      if (path === "/api/cinema" || path.startsWith("/api/cinema/")) {
+        const nights = ensureCinema();
+        if (path === "/api/cinema" && req.method === "POST") {
+          const body = await req.json().catch(() => ({}));
+          const film = String(body.film || "").trim().slice(0, 120);
+          const date = /^\d{4}-\d{2}-\d{2}$/.test(String(body.date || "")) ? String(body.date) : "";
+          const rawBudget = Number(String(body.budget ?? "").replace(",", "."));
+          const budget = Number.isFinite(rawBudget) && rawBudget >= 0 ? Math.min(100000, Math.round(rawBudget * 100) / 100) : 0;
+          if (!film) return json({ error: "Escolham o filme primeiro." }, 400);
+          const night = {
+            id: Date.now().toString(36) + randomBytes(4).toString("hex"),
+            film, date, budget,
+            createdBy: me, createdAt: new Date().toISOString(),
+            lists: { felipe: [], joice: [] },
+            ready: { felipe: false, joice: false },
+            revealedAt: "", completedAt: "", cancelledAt: "",
+            ratings: {}, ratingNotes: {},
+          };
+          nights.unshift(night);
+          saveState();
+          return json({ ok: true, night: publicCinemaNight(night, me), state: publicState(me) });
+        }
+        const parts = path.split("/").filter(Boolean); // api, cinema, id, action?
+        const id = decodeURIComponent(parts[2] || "");
+        const action = parts[3] || "";
+        const idx = nights.findIndex((n: any) => n.id === id);
+        if (idx < 0) return json({ error: "Encontro não encontrado." }, 404);
+        const night = nights[idx];
+        night.lists = night.lists || { felipe: [], joice: [] };
+        night.ready = night.ready || { felipe: false, joice: false };
+        night.ratings = night.ratings || {};
+        night.ratingNotes = night.ratingNotes || {};
+        if (action === "list" && req.method === "PUT") {
+          if (night.revealedAt || night.completedAt || night.cancelledAt) return json({ error: "Este encontro já foi revelado e a lista não muda mais." }, 409);
+          const body = await req.json().catch(() => ({}));
+          const items = cleanCinemaItems(body.items);
+          if (!items) return json({ error: "Lista inválida." }, 400);
+          night.lists[me] = items;
+          night.ready[me] = false;
+          night.updatedAt = new Date().toISOString();
+          saveState();
+          return json({ ok: true, night: publicCinemaNight(night, me), state: publicState(me) });
+        }
+        if (action === "ready" && req.method === "POST") {
+          if (night.revealedAt || night.completedAt || night.cancelledAt) return json({ error: "Este encontro já foi revelado." }, 409);
+          const body = await req.json().catch(() => ({}));
+          const ready = body.ready !== false;
+          if (ready && !(night.lists[me] || []).length) return json({ error: "Monte sua lista secreta antes de marcar que terminou." }, 400);
+          night.ready[me] = ready;
+          night.updatedAt = new Date().toISOString();
+          saveState();
+          return json({ ok: true, night: publicCinemaNight(night, me), state: publicState(me) });
+        }
+        if (action === "reveal" && req.method === "POST") {
+          if (night.cancelledAt) return json({ error: "Este encontro foi cancelado." }, 409);
+          if (!night.ready.felipe || !night.ready.joice) return json({ error: "Os dois precisam marcar que terminaram de comprar." }, 409);
+          if (!night.revealedAt) night.revealedAt = new Date().toISOString();
+          saveState();
+          return json({ ok: true, night: publicCinemaNight(night, me), state: publicState(me) });
+        }
+        if (action === "complete" && req.method === "POST") {
+          if (!night.revealedAt) return json({ error: "Revelem as surpresas antes de avaliar a noite." }, 409);
+          const body = await req.json().catch(() => ({}));
+          const rating = Math.max(1, Math.min(5, Math.round(Number(body.rating) || 0)));
+          if (!rating) return json({ error: "Escolha de 1 a 5 corações." }, 400);
+          night.ratings[me] = rating;
+          night.ratingNotes[me] = String(body.note || "").trim().slice(0, 300);
+          if (night.ratings.felipe && night.ratings.joice && !night.completedAt) night.completedAt = new Date().toISOString();
+          saveState();
+          return json({ ok: true, night: publicCinemaNight(night, me), state: publicState(me) });
+        }
+        if (!action && req.method === "DELETE") {
+          if (night.revealedAt || night.completedAt) return json({ error: "Encontro revelado fica guardado no histórico." }, 409);
+          if (night.createdBy !== me && me !== "felipe") return json({ error: "Só quem criou pode cancelar este encontro." }, 403);
+          nights.splice(idx, 1);
+          saveState();
+          return json({ ok: true, state: publicState(me) });
+        }
+        return json({ error: "Método não permitido." }, 405);
       }
       if (path === "/api/photo" && req.method === "POST") {
         const body = await req.json().catch(() => ({}));
