@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-20261220";
+const VERSION = "nosso-cantinho-logo-tela-inicial-20261226";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -116,10 +116,20 @@ const server = Bun.serve({
         return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
       }
       if (path === "/manifest.webmanifest") {
-        return json({ name: "Nosso Cantinho", short_name: "Nosso Cantinho", display: "standalone", start_url: "/", background_color: "#2b1020", theme_color: "#e8436f", icons: [{ src: "/icon.svg", sizes: "any", type: "image/svg+xml" }] });
+        return new Response(JSON.stringify({ name: "Nosso Cantinho", short_name: "Nosso Cantinho", display: "standalone", start_url: "/", scope: "/", background_color: "#5b1026", theme_color: "#5b1026", icons: [
+          { src: "/icon-192.png?v=logo-tela-inicial-20261226", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "maskable" }
+        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-cache" } });
       }
-      if (path === "/icon.svg") {
-        return new Response(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" rx="22" fill="#e8436f"/><path d="M50 82C20 60 12 42 22 29c8-10 24-7 28 5 4-12 20-15 28-5 10 13 2 31-28 53z" fill="#fff"/></svg>`, { headers: { "Content-Type": "image/svg+xml", "Cache-Control": "public, max-age=86400" } });
+      if (["/icon-180.png", "/icon-192.png", "/icon-512.png", "/favicon-32.png", "/logo-nosso-cantinho.png"].includes(path)) {
+        const file = join(import.meta.dir, "public", path.slice(1));
+        if (!existsSync(file)) return json({ error: "Ícone não encontrado." }, 404);
+        return new Response(readFileSync(file), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
+      }
+      if (path === "/apple-touch-icon.png" || path === "/apple-touch-icon-precomposed.png") {
+        const file = join(import.meta.dir, "public", "icon-180.png");
+        return new Response(readFileSync(file), { headers: { "Content-Type": "image/png", "Cache-Control": "public, max-age=86400" } });
       }
 
       if (path === "/api/login" && req.method === "POST") {

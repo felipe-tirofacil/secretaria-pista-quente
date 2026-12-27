@@ -3,10 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Nosso Cantinho 💕</title>
-<link rel="manifest" href="/manifest.webmanifest">
-<link rel="icon" href="/icon.svg">
-<meta name="theme-color" content="#e8436f">
+<title>Nosso Cantinho</title>
+<link rel="manifest" href="/manifest.webmanifest?v=logo-tela-inicial-20261226">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=logo-tela-inicial-20261226">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=logo-tela-inicial-20261226">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nosso Cantinho">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b1026">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 :root{--rose:#e8436f;--rose2:#ff7a9e;--plum:#2b1020;--gold:#f5b942;--cream:#fff6f0;--ink:#40202e;--muted:#9a6b7c;--card:rgba(255,255,255,.92)}
@@ -245,8 +250,7 @@ function heartsBg(){
 function renderLogin(msg=""){
   heartsBg();
   $("#app").innerHTML=`<div class="login"><div class="card">
-    <div style="font-size:64px">💕</div>
-    <h2 style="font-size:28px">Nosso Cantinho</h2>
+    <img src="/logo-nosso-cantinho.png?v=logo-tela-inicial-20261226" alt="Nosso Cantinho — Felipe e Joice" style="width:min(210px,72vw);aspect-ratio:1;object-fit:cover;border-radius:28px;display:block;margin:0 auto 10px;box-shadow:0 12px 30px rgba(91,16,38,.28)">
     <p class="muted">O lugarzinho só do Felipe e da Joice, com missões, jogos, fotos e cupons de amor. Ninguém de fora vê nada daqui.</p>
     <div class="profilepick">
       <button id="pickFelipe" class="${loginProfile==="felipe"?"sel":""}"><span class="emo">🧔</span><b>Felipe</b></button>
@@ -275,7 +279,7 @@ function nav(){
 function shell(inner){
   heartsBg();
   $("#app").innerHTML=`<div class="wrap">
-    <div class="topbar"><div class="logo">💕 Nosso Cantinho<small>Olá, ${esc(myName())} · só você e ${esc(otherName())}</small></div>
+    <div class="topbar"><div class="logo"><img src="/icon-192.png?v=logo-tela-inicial-20261226" alt="" style="width:38px;height:38px;border-radius:10px;vertical-align:-10px;margin-right:7px;object-fit:cover">Nosso Cantinho<small>Olá, ${esc(myName())} · só você e ${esc(otherName())}</small></div>
     <div><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
     <button class="iconbtn" id="btnRefresh" title="Atualizar">↻</button></div></div>
     ${inner}</div>${nav()}`;
