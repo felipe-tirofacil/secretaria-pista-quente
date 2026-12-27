@@ -1072,6 +1072,7 @@ export const provaChaFraldasLancamentos = sqliteTable(
     id: integer("id").primaryKey({ autoIncrement: true }),
     subscriberEmail: text("subscriber_email").notNull(),
     nome: text("nome").notNull(),
+    categoria: text("categoria").notNull().default(""),
     tempoMs: integer("tempo_ms").notNull(),
     pontuacao: real("pontuacao").notNull(),
     createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),

@@ -3,6 +3,7 @@
 // e no computador. Abrangência estadual, padrão azul-marinho Tiro Fácil.
 export type RankingPdfLinha = {
   nome: string;
+  categoria?: string;
   tempo: string;
   pontuacao: number;
 };
@@ -23,15 +24,22 @@ function textoSeguro(texto: string): string {
     .trim();
 }
 
+const ROTULOS_CATEGORIA: Record<string, string> = {
+  pistola: "Pistola",
+  revolver: "Revólver",
+  "carabina-fuzil": "Carabina/Fuzil",
+};
+
 export async function gerarPdfRankingChaFraldas(
   linhas: RankingPdfLinha[],
   geradoEm = new Date(),
+  filtroRotulo = "Geral",
 ): Promise<Uint8Array> {
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
-  doc.setTitle("Prova Interna Chá de Fraldas — Ranking");
+  doc.setTitle(`Prova Interna Chá de Fraldas — Ranking ${filtroRotulo}`);
   doc.setAuthor("Secretaria Pista Quente — tirofacil.com.br");
-  doc.setSubject("Ranking da Prova Interna Chá de Fraldas. Abrangência: Estadual.");
+  doc.setSubject(`Ranking ${filtroRotulo} da Prova Interna Chá de Fraldas. Abrangência: Estadual.`);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 
@@ -56,10 +64,11 @@ export async function gerarPdfRankingChaFraldas(
   }).format(geradoEm);
 
   const colunas = [
-    { titulo: "Posição", x: margem, largura: 62, alinhamento: "centro" },
-    { titulo: "Nome do inscrito", x: margem + 62, largura: 265, alinhamento: "esquerda" },
-    { titulo: "Pontuação", x: margem + 327, largura: 92, alinhamento: "centro" },
-    { titulo: "Tempo", x: margem + 419, largura: larguraUtil - 419, alinhamento: "centro" },
+    { titulo: "Posição", x: margem, largura: 56, alinhamento: "centro" },
+    { titulo: "Nome do inscrito", x: margem + 56, largura: 205, alinhamento: "esquerda" },
+    { titulo: "Categoria", x: margem + 261, largura: 104, alinhamento: "centro" },
+    { titulo: "Pontuação", x: margem + 365, largura: 76, alinhamento: "centro" },
+    { titulo: "Tempo", x: margem + 441, largura: larguraUtil - 441, alinhamento: "centro" },
   ] as const;
 
   let pagina: any;
@@ -89,7 +98,7 @@ export async function gerarPdfRankingChaFraldas(
     pagina.drawRectangle({ x: 0, y: altura - 132, width: largura, height: 6, color: laranja });
     textoCentrado("TIRO FÁCIL", largura / 2, altura - 38, 10, bold, laranja);
     textoCentrado("Prova Interna Chá de Fraldas", largura / 2, altura - 68, 22, bold, branco);
-    textoCentrado("Ranking", largura / 2, altura - 91, 13, bold, branco);
+    textoCentrado(`Ranking ${filtroRotulo}`, largura / 2, altura - 91, 13, bold, branco);
     textoCentrado("Abrangência: Estadual", largura / 2, altura - 111, 10.5, regular, branco);
 
     y = altura - 158;
@@ -131,7 +140,7 @@ export async function gerarPdfRankingChaFraldas(
     let atual = "";
     for (const palavra of palavras) {
       const teste = atual ? `${atual} ${palavra}` : palavra;
-      if (regular.widthOfTextAtSize(teste, 10) <= 245 || !atual) atual = teste;
+      if (regular.widthOfTextAtSize(teste, 10) <= 185 || !atual) atual = teste;
       else {
         linhasNome.push(atual);
         atual = palavra;
@@ -169,8 +178,9 @@ export async function gerarPdfRankingChaFraldas(
     nomeLinhas.forEach((parte, i) => {
       pagina.drawText(parte, { x: colunas[1].x + 10, y: inicioNomeY - i * 12, size: 10, font: indice < 3 ? bold : regular, color: marinho });
     });
-    textoCentrado(fmtPontos(linha.pontuacao), colunas[2].x + colunas[2].largura / 2, centroY, 10.5, bold, marinho);
-    textoCentrado(textoSeguro(linha.tempo), colunas[3].x + colunas[3].largura / 2, centroY, 10.5, regular, marinho);
+    textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Sem categoria", colunas[2].x + colunas[2].largura / 2, centroY, 9.5, regular, marinho);
+    textoCentrado(fmtPontos(linha.pontuacao), colunas[3].x + colunas[3].largura / 2, centroY, 10.5, bold, marinho);
+    textoCentrado(textoSeguro(linha.tempo), colunas[4].x + colunas[4].largura / 2, centroY, 10.5, regular, marinho);
     y -= alturaLinha;
   });
 
@@ -187,12 +197,12 @@ export async function gerarPdfRankingChaFraldas(
   return doc.save();
 }
 
-export function nomeArquivoRankingChaFraldas(geradoEm = new Date()): string {
+export function nomeArquivoRankingChaFraldas(geradoEm = new Date(), filtro = "geral"): string {
   const partes = new Intl.DateTimeFormat("en-CA", {
     timeZone: "America/Sao_Paulo",
     year: "numeric",
     month: "2-digit",
     day: "2-digit",
   }).format(geradoEm);
-  return `ranking-prova-interna-cha-de-fraldas-estadual-${partes}.pdf`;
+  return `ranking-prova-interna-cha-de-fraldas-${filtro}-estadual-${partes}.pdf`;
 }

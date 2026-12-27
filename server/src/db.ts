@@ -320,7 +320,8 @@ CREATE UNIQUE INDEX IF NOT EXISTS campanha_calibres_assinante_calibre_contexto_u
 
 CREATE TABLE IF NOT EXISTS prova_cha_fraldas_lancamentos (
   id INTEGER PRIMARY KEY AUTOINCREMENT, subscriber_email TEXT NOT NULL,
-  nome TEXT NOT NULL, tempo_ms INTEGER NOT NULL, pontuacao REAL NOT NULL,
+  nome TEXT NOT NULL, categoria TEXT NOT NULL DEFAULT '',
+  tempo_ms INTEGER NOT NULL, pontuacao REAL NOT NULL,
   created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS prova_cha_fraldas_assinante_idx ON prova_cha_fraldas_lancamentos (subscriber_email);
 CREATE TABLE IF NOT EXISTS joice_pacientes (
@@ -549,6 +550,12 @@ function migrate(sqliteDb: Database) {
       sqliteDb.exec("ALTER TABLE campanha_inscricoes ADD COLUMN resultado_token TEXT NOT NULL DEFAULT '';");
     sqliteDb.exec("CREATE INDEX IF NOT EXISTS campanha_inscricoes_resultado_token_idx ON campanha_inscricoes (resultado_token);");
   }
+  // Categorias da Prova Chá de Fraldas (27/12/2026): bancos criados
+  // ontem não têm a coluna; lançamentos antigos ficam com '' =
+  // "Sem categoria", preservados e editáveis.
+  const chaCols = sqliteDb.query("PRAGMA table_info(prova_cha_fraldas_lancamentos)").all() as { name: string }[];
+  if (chaCols.length > 0 && !chaCols.some((c) => c.name === "categoria"))
+    sqliteDb.exec("ALTER TABLE prova_cha_fraldas_lancamentos ADD COLUMN categoria TEXT NOT NULL DEFAULT '';");
   // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
   const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (evoCols.length > 0) {

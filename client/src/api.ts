@@ -500,9 +500,9 @@ export const api = {
   },
   // --- Clube de Tiro — Prova Interna Chá de Fraldas (26/12/2026) -----
   listChaFraldas: async (_args?: Record<string, unknown>) => get("/api/clube/prova-cha-fraldas"),
-  createChaFraldas: (args: { nome: string; tempo: string; pontuacao: string }) =>
+  createChaFraldas: (args: { nome: string; categoria: string; tempo: string; pontuacao: string }) =>
     post("/api/clube/prova-cha-fraldas", args),
-  updateChaFraldas: (args: { id: number; nome: string; tempo: string; pontuacao: string }) =>
+  updateChaFraldas: (args: { id: number; nome: string; categoria: string; tempo: string; pontuacao: string }) =>
     post(`/api/clube/prova-cha-fraldas/${args.id}`, args),
   deleteChaFraldas: (args: { id: number }) => del(`/api/clube/prova-cha-fraldas/${args.id}`),
   clearChaFraldas: async (_args?: Record<string, unknown>) => post("/api/clube/prova-cha-fraldas/limpar", {}),

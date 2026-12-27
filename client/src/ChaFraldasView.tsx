@@ -24,9 +24,24 @@ const btnSmCls =
 const btnSmSecCls =
   "flex items-center justify-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-2 font-[family-name:var(--font-display)] text-xs font-bold text-[var(--text)] disabled:opacity-60";
 
+type Categoria = "pistola" | "revolver" | "carabina-fuzil";
+type Filtro = "geral" | Categoria | "sem-categoria";
+const CATEGORIAS: { valor: Categoria; rotulo: string }[] = [
+  { valor: "pistola", rotulo: "Pistola" },
+  { valor: "revolver", rotulo: "Revólver" },
+  { valor: "carabina-fuzil", rotulo: "Carabina/Fuzil" },
+];
+function rotuloCategoria(categoria?: string): string {
+  return CATEGORIAS.find((c) => c.valor === categoria)?.rotulo ?? "Sem categoria";
+}
+function rotuloFiltro(filtro: Filtro): string {
+  return filtro === "geral" ? "Geral" : rotuloCategoria(filtro);
+}
+
 type Lancamento = {
   id: number;
   nome: string;
+  categoria?: Categoria | "";
   tempoMs: number;
   tempo: string;
   pontuacao: number;
@@ -36,11 +51,11 @@ function fmtPontos(n: number): string {
   return n.toLocaleString("pt-BR", { maximumFractionDigits: 3 });
 }
 
-function textoRanking(linhas: Lancamento[]): string {
+function textoRanking(linhas: Lancamento[], filtro: Filtro): string {
   const corpo = linhas
-    .map((l, i) => `${i + 1}º ${l.nome} — ${fmtPontos(l.pontuacao)} pts — ${l.tempo}`)
+    .map((l, i) => `${i + 1}º ${l.nome} — ${rotuloCategoria(l.categoria)} — ${fmtPontos(l.pontuacao)} pts — ${l.tempo}`)
     .join("\n");
-  return `🏆 Prova Interna Chá de Fraldas\nRanking\n\n${corpo}\n\n— Mensagem emitida por tirofacil.com.br`;
+  return `🏆 Prova Interna Chá de Fraldas\nRanking ${rotuloFiltro(filtro)}\n\n${corpo}\n\n— Mensagem emitida por tirofacil.com.br`;
 }
 
 export function ChaFraldasView({
@@ -54,6 +69,8 @@ export function ChaFraldasView({
   const [internalOpen, setInternalOpen] = useState(false);
   const sectionOpen = open ?? internalOpen;
   const [nome, setNome] = useState("");
+  const [categoria, setCategoria] = useState<Categoria | "">("");
+  const [filtro, setFiltro] = useState<Filtro>("geral");
   const [tempo, setTempo] = useState("");
   const [pontuacao, setPontuacao] = useState("");
   const [editandoId, setEditandoId] = useState<number | null>(null);
@@ -67,18 +84,26 @@ export function ChaFraldasView({
     queryFn: () => api.listChaFraldas({}),
     enabled: sectionOpen,
   });
-  const linhas: Lancamento[] = useMemo(() => {
+  const todas: Lancamento[] = useMemo(() => {
     const arr = (lista.data?.lancamentos ?? []) as Lancamento[];
     return [...arr].sort(
       (a, b) => b.pontuacao - a.pontuacao || a.tempoMs - b.tempoMs || a.nome.localeCompare(b.nome, "pt-BR"),
     );
   }, [lista.data]);
+  const linhas = useMemo(
+    () => filtro === "geral"
+      ? todas
+      : todas.filter((l) => filtro === "sem-categoria" ? !l.categoria : l.categoria === filtro),
+    [todas, filtro],
+  );
+  const temSemCategoria = todas.some((l) => !l.categoria);
 
   function invalidar() {
     queryClient.invalidateQueries({ queryKey: ["prova-cha-fraldas"] });
   }
   function limparFormulario() {
     setNome("");
+    setCategoria("");
     setTempo("");
     setPontuacao("");
     setEditandoId(null);
@@ -86,11 +111,11 @@ export function ChaFraldasView({
   const salvar = useMutation({
     mutationFn: async () =>
       editandoId
-        ? api.updateChaFraldas({ id: editandoId, nome, tempo, pontuacao })
-        : api.createChaFraldas({ nome, tempo, pontuacao }),
+        ? api.updateChaFraldas({ id: editandoId, nome, categoria, tempo, pontuacao })
+        : api.createChaFraldas({ nome, categoria, tempo, pontuacao }),
     onSuccess: (res: any) => {
       if (!res?.ok) {
-        setErro(res?.message || "Não foi possível salvar. Confira nome, tempo e pontuação.");
+        setErro(res?.message || "Não foi possível salvar. Confira nome, categoria, tempo e pontuação.");
         return;
       }
       setErro("");
@@ -118,6 +143,7 @@ export function ChaFraldasView({
 
   function enviar() {
     if (nome.trim().length < 2) return setErro("Informe o nome do inscrito.");
+    if (!categoria) return setErro("Escolha a categoria: Pistola, Revólver ou Carabina/Fuzil.");
     if (!tempo.trim()) return setErro("Informe o tempo, por exemplo 1:23,45 ou 83,45.");
     if (!pontuacao.trim()) return setErro("Informe a pontuação, por exemplo 95 ou 95,5.");
     setErro("");
@@ -127,6 +153,7 @@ export function ChaFraldasView({
   function editar(l: Lancamento) {
     setEditandoId(l.id);
     setNome(l.nome);
+    setCategoria(l.categoria ?? "");
     setTempo(l.tempo);
     setPontuacao(String(l.pontuacao).replace(".", ","));
     setErro("");
@@ -134,7 +161,7 @@ export function ChaFraldasView({
   }
   async function gerarPdf() {
     if (linhas.length === 0) {
-      setErro("Lance pelo menos um inscrito antes de gerar o PDF do ranking.");
+      setErro(`Não há inscrito no ranking ${rotuloFiltro(filtro)} para gerar o PDF.`);
       setAviso("");
       return;
     }
@@ -142,9 +169,9 @@ export function ChaFraldasView({
     setErro("");
     try {
       const agora = new Date();
-      const bytes = await gerarPdfRankingChaFraldas(linhas, agora);
-      baixarArquivo(bytes, nomeArquivoRankingChaFraldas(agora), "application/pdf");
-      setAviso("PDF do ranking gerado com abrangência estadual.");
+      const bytes = await gerarPdfRankingChaFraldas(linhas, agora, rotuloFiltro(filtro));
+      baixarArquivo(bytes, nomeArquivoRankingChaFraldas(agora, filtro), "application/pdf");
+      setAviso(`PDF do ranking ${rotuloFiltro(filtro)} gerado com abrangência estadual.`);
     } catch {
       setErro("Não foi possível gerar o PDF neste aparelho. Tente de novo.");
     } finally {
@@ -153,7 +180,7 @@ export function ChaFraldasView({
   }
   async function copiar() {
     try {
-      await navigator.clipboard.writeText(textoRanking(linhas));
+      await navigator.clipboard.writeText(textoRanking(linhas, filtro));
       setCopiado(true);
       window.setTimeout(() => setCopiado(false), 2500);
     } catch {
@@ -178,7 +205,7 @@ export function ChaFraldasView({
             Prova Interna Chá de Fraldas
           </span>
           <span className="mt-0.5 block text-xs leading-relaxed text-[var(--dim)]">
-            Nome, tempo e pontuação — o ranking monta sozinho
+            Nome, categoria, tempo e pontuação — o ranking monta sozinho
           </span>
         </span>
         <ChevronDown aria-hidden="true" className={`h-5 w-5 shrink-0 text-[var(--dim)] transition-transform ${sectionOpen ? "rotate-180" : ""}`} />
@@ -187,9 +214,9 @@ export function ChaFraldasView({
       {sectionOpen && (
         <div className="mt-4">
           <p className="text-center text-sm leading-relaxed text-[var(--dim)]">
-            Lance cada inscrito depois da prova. Maior pontuação fica na
-            frente; empatou na pontuação, ganha quem fez em menor tempo.
-            Os lançamentos ficam guardados na sua conta.
+            Lance cada inscrito depois da prova e escolha a categoria.
+            Maior pontuação fica na frente; empatou na pontuação, ganha
+            quem fez em menor tempo. Os lançamentos ficam na sua conta.
           </p>
 
           <div className="mt-4 flex flex-col gap-3">
@@ -197,6 +224,27 @@ export function ChaFraldasView({
               <label htmlFor="cha-nome" className="block text-center text-sm font-bold">Nome do inscrito</label>
               <input id="cha-nome" value={nome} onChange={(e) => setNome(e.target.value)} placeholder="Nome do inscrito" autoComplete="off" className={inputCls} />
             </div>
+            <fieldset>
+              <legend className="block w-full text-center text-sm font-bold">Categoria</legend>
+              <div className="mt-1 grid grid-cols-3 gap-2" role="radiogroup" aria-label="Categoria">
+                {CATEGORIAS.map((c) => (
+                  <button
+                    key={c.valor}
+                    type="button"
+                    role="radio"
+                    aria-checked={categoria === c.valor}
+                    onClick={() => setCategoria(c.valor)}
+                    className={`rounded-xl border px-2 py-3 text-center text-sm font-bold transition-colors ${
+                      categoria === c.valor
+                        ? "border-[#0b2239] bg-[#0b2239] text-white dark:border-[var(--brand-orange)] dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                        : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                    }`}
+                  >
+                    {c.rotulo}
+                  </button>
+                ))}
+              </div>
+            </fieldset>
             <div className="grid grid-cols-2 gap-3">
               <div>
                 <label htmlFor="cha-tempo" className="block text-center text-sm font-bold">Tempo</label>
@@ -223,8 +271,26 @@ export function ChaFraldasView({
           </div>
 
           <h3 className="mt-6 text-center font-[family-name:var(--font-display)] text-base font-extrabold">
-            Ranking {linhas.length > 0 ? `(${linhas.length})` : ""}
+            Ranking {rotuloFiltro(filtro)} {linhas.length > 0 ? `(${linhas.length})` : ""}
           </h3>
+          <div className="mt-3 flex flex-wrap justify-center gap-2" role="tablist" aria-label="Filtrar ranking por categoria">
+            {(["geral", "pistola", "revolver", "carabina-fuzil", ...(temSemCategoria ? ["sem-categoria" as const] : [])] as Filtro[]).map((f) => (
+              <button
+                key={f}
+                type="button"
+                role="tab"
+                aria-selected={filtro === f}
+                onClick={() => setFiltro(f)}
+                className={`rounded-full border px-3.5 py-2 text-sm font-bold ${
+                  filtro === f
+                    ? "border-[#0b2239] bg-[#0b2239] text-white dark:border-[var(--brand-orange)] dark:bg-[var(--brand-orange)] dark:text-[#0b2239]"
+                    : "border-[var(--border)] bg-[var(--surface)] text-[var(--text)]"
+                }`}
+              >
+                {rotuloFiltro(f)}
+              </button>
+            ))}
+          </div>
           <button
             type="button"
             onClick={gerarPdf}
@@ -235,13 +301,15 @@ export function ChaFraldasView({
             {gerandoPdf ? "Gerando PDF…" : "Gerar PDF do ranking"}
           </button>
           <p className="mt-1.5 text-center text-xs text-[var(--dim)]">
-            PDF com o nome da prova e abrangência estadual.
+            PDF do ranking escolhido acima, com abrangência estadual.
           </p>
           {lista.isLoading ? (
             <p className="mt-2 text-center text-sm text-[var(--dim)]">Carregando ranking…</p>
           ) : linhas.length === 0 ? (
             <p className="mt-2 text-center text-sm text-[var(--dim)]">
-              Nenhum inscrito lançado ainda. O primeiro nome entra no formulário acima.
+              {todas.length === 0
+                ? "Nenhum inscrito lançado ainda. O primeiro nome entra no formulário acima."
+                : `Nenhum inscrito no ranking ${rotuloFiltro(filtro)} ainda.`}
             </p>
           ) : (
             <ol className="mt-3 flex flex-col gap-2">
@@ -260,7 +328,7 @@ export function ChaFraldasView({
                     </span>
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-bold">{l.nome}</span>
-                      <span className="block text-xs text-[var(--dim)]">Tempo {l.tempo}</span>
+                      <span className="block text-xs text-[var(--dim)]">{rotuloCategoria(l.categoria)} · Tempo {l.tempo}</span>
                     </span>
                     <span className="shrink-0 text-sm font-extrabold">{fmtPontos(l.pontuacao)} pts</span>
                   </div>
@@ -284,19 +352,19 @@ export function ChaFraldasView({
             </ol>
           )}
 
-          {linhas.length > 0 && (
+          {todas.length > 0 && (
             <div className="mt-4 flex flex-col gap-2">
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(textoRanking(linhas))}`}
+              {linhas.length > 0 && <a
+                href={`https://wa.me/?text=${encodeURIComponent(textoRanking(linhas, filtro))}`}
                 target="_blank"
                 rel="noreferrer"
                 className={btnWhatsCls}
               >
-                Enviar ranking no WhatsApp
-              </a>
-              <button type="button" onClick={copiar} className={btnSecondaryCls}>
-                {copiado ? "Ranking copiado" : "Copiar ranking"}
-              </button>
+                Enviar ranking {rotuloFiltro(filtro)} no WhatsApp
+              </a>}
+              {linhas.length > 0 && <button type="button" onClick={copiar} className={btnSecondaryCls}>
+                {copiado ? "Ranking copiado" : `Copiar ranking ${rotuloFiltro(filtro)}`}
+              </button>}
               <button
                 type="button"
                 disabled={limpar.isPending}

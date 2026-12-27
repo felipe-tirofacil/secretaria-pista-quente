@@ -2959,7 +2959,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const b = await bodyJson(req);
     try {
       const lancamento = await criarChaFraldas(getDb(), auth.email, {
-        nome: String(b.nome ?? ""), tempo: String(b.tempo ?? ""), pontuacao: String(b.pontuacao ?? ""),
+        nome: String(b.nome ?? ""), categoria: String(b.categoria ?? ""), tempo: String(b.tempo ?? ""), pontuacao: String(b.pontuacao ?? ""),
       });
       return json({ ok: true, lancamento });
     } catch (e) {
@@ -2979,7 +2979,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const b = await bodyJson(req);
     try {
       const lancamento = await editarChaFraldas(getDb(), auth.email, id, {
-        nome: String(b.nome ?? ""), tempo: String(b.tempo ?? ""), pontuacao: String(b.pontuacao ?? ""),
+        nome: String(b.nome ?? ""), categoria: String(b.categoria ?? ""), tempo: String(b.tempo ?? ""), pontuacao: String(b.pontuacao ?? ""),
       });
       if (!lancamento) return json({ ok: false, message: "Lançamento não encontrado." }, 404);
       return json({ ok: true, lancamento });

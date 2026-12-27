@@ -6,9 +6,13 @@ import { and, asc, desc, eq } from "drizzle-orm";
 import type { DB } from "./db";
 import * as schema from "./schema";
 
+export const CATEGORIAS_CHA_FRALDAS = ["pistola", "revolver", "carabina-fuzil"] as const;
+export type CategoriaChaFraldas = (typeof CATEGORIAS_CHA_FRALDAS)[number];
+
 export type LancamentoChaFraldas = {
   id: number;
   nome: string;
+  categoria: CategoriaChaFraldas | "";
   tempoMs: number;
   tempo: string;
   pontuacao: number;
@@ -18,6 +22,7 @@ export type LancamentoChaFraldas = {
 
 export type EntradaChaFraldas = {
   nome: string;
+  categoria: string;
   tempo: string;
   pontuacao: string | number;
 };
@@ -63,20 +68,27 @@ export function parsePontuacao(valor: string | number): number | null {
   return Number.isFinite(n) && n >= 0 && n <= 100000 ? n : null;
 }
 
-export function validarEntrada(input: EntradaChaFraldas): { erro: string; nome: string; tempoMs: number; pontuacao: number } {
+export function validarEntrada(input: EntradaChaFraldas): { erro: string; nome: string; categoria: CategoriaChaFraldas | ""; tempoMs: number; pontuacao: number } {
   const nome = String(input.nome ?? "").trim().replace(/\s+/g, " ");
+  const categoriaBruta = String(input.categoria ?? "").trim().toLowerCase();
+  const categoria = (CATEGORIAS_CHA_FRALDAS as readonly string[]).includes(categoriaBruta)
+    ? (categoriaBruta as CategoriaChaFraldas)
+    : "";
   if (nome.length < 2 || nome.length > 120) {
-    return { erro: "Informe o nome do inscrito.", nome, tempoMs: 0, pontuacao: 0 };
+    return { erro: "Informe o nome do inscrito.", nome, categoria, tempoMs: 0, pontuacao: 0 };
+  }
+  if (!categoria) {
+    return { erro: "Escolha a categoria: Pistola, Revólver ou Carabina/Fuzil.", nome, categoria, tempoMs: 0, pontuacao: 0 };
   }
   const tempoMs = parseTempoMs(String(input.tempo ?? ""));
   if (tempoMs === null) {
-    return { erro: "Informe o tempo como 1:23, 1:23,45 ou só os segundos, como 83,45.", nome, tempoMs: 0, pontuacao: 0 };
+    return { erro: "Informe o tempo como 1:23, 1:23,45 ou só os segundos, como 83,45.", nome, categoria, tempoMs: 0, pontuacao: 0 };
   }
   const pontuacao = parsePontuacao(input.pontuacao);
   if (pontuacao === null) {
-    return { erro: "Informe a pontuação, por exemplo 95 ou 95,5.", nome, tempoMs, pontuacao: 0 };
+    return { erro: "Informe a pontuação, por exemplo 95 ou 95,5.", nome, categoria, tempoMs, pontuacao: 0 };
   }
-  return { erro: "", nome, tempoMs, pontuacao };
+  return { erro: "", nome, categoria, tempoMs, pontuacao };
 }
 
 export function ordenarRanking<T extends { pontuacao: number; tempoMs: number; nome: string }>(linhas: T[]): T[] {
@@ -89,6 +101,9 @@ function paraLancamento(row: typeof schema.provaChaFraldasLancamentos.$inferSele
   return {
     id: row.id,
     nome: row.nome,
+    categoria: (CATEGORIAS_CHA_FRALDAS as readonly string[]).includes(row.categoria)
+      ? (row.categoria as CategoriaChaFraldas)
+      : "",
     tempoMs: row.tempoMs,
     tempo: formatarTempoMs(row.tempoMs),
     pontuacao: row.pontuacao,
@@ -110,6 +125,7 @@ export async function criarChaFraldas(db: DB, email: string, input: EntradaChaFr
   const [row] = await db.insert(schema.provaChaFraldasLancamentos).values({
     subscriberEmail: email,
     nome: v.nome,
+    categoria: v.categoria,
     tempoMs: v.tempoMs,
     pontuacao: v.pontuacao,
   }).returning();
@@ -120,7 +136,7 @@ export async function editarChaFraldas(db: DB, email: string, id: number, input:
   const v = validarEntrada(input);
   if (v.erro) throw new Error(v.erro);
   const [row] = await db.update(schema.provaChaFraldasLancamentos)
-    .set({ nome: v.nome, tempoMs: v.tempoMs, pontuacao: v.pontuacao, updatedAt: new Date() })
+    .set({ nome: v.nome, categoria: v.categoria, tempoMs: v.tempoMs, pontuacao: v.pontuacao, updatedAt: new Date() })
     .where(and(eq(schema.provaChaFraldasLancamentos.id, id), eq(schema.provaChaFraldasLancamentos.subscriberEmail, email)))
     .returning();
   return row ? paraLancamento(row) : null;

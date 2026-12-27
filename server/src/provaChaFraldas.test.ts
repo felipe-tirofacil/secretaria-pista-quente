@@ -37,11 +37,12 @@ describe("Prova Interna Chá de Fraldas", () => {
 
   test("conta só vê os próprios lançamentos; edita, exclui e limpa", async () => {
     const db = getDb();
-    const a = await criarChaFraldas(db, "clube-a@exemplo.com", { nome: "Ana", tempo: "1:10", pontuacao: "90" });
-    await criarChaFraldas(db, "clube-b@exemplo.com", { nome: "Beto", tempo: "50", pontuacao: "99" });
+    const a = await criarChaFraldas(db, "clube-a@exemplo.com", { nome: "Ana", categoria: "pistola", tempo: "1:10", pontuacao: "90" });
+    await criarChaFraldas(db, "clube-b@exemplo.com", { nome: "Beto", categoria: "revolver", tempo: "50", pontuacao: "99" });
     expect((await listarChaFraldas(db, "clube-a@exemplo.com")).map((x) => x.nome)).toEqual(["Ana"]);
-    const editado = await editarChaFraldas(db, "clube-a@exemplo.com", a.id, { nome: "Ana Maria", tempo: "65,5", pontuacao: "91,5" });
+    const editado = await editarChaFraldas(db, "clube-a@exemplo.com", a.id, { nome: "Ana Maria", categoria: "carabina-fuzil", tempo: "65,5", pontuacao: "91,5" });
     expect(editado?.nome).toBe("Ana Maria");
+    expect(editado?.categoria).toBe("carabina-fuzil");
     expect(editado?.tempo).toBe("1:05,50");
     expect(await excluirChaFraldas(db, "clube-b@exemplo.com", a.id)).toBe(false);
     expect(await excluirChaFraldas(db, "clube-a@exemplo.com", a.id)).toBe(true);
