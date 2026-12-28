@@ -18030,6 +18030,11 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
       "Entre com o mesmo e-mail da compra e a senha que você criou no primeiro acesso.\n\nA conta do dono da plataforma também aceita o usuário felipecruz no lugar do e-mail, com a mesma senha da conta. Esse usuário só vale para a conta do dono: os demais assinantes entram sempre com o e-mail da compra.",
   },
   {
+    guia: "Instalar no celular (tela inicial)",
+    comoUsar:
+      "Você já está na página certa: com a Secretaria aberta no navegador do celular, dá para deixar o ícone Secretaria na tela inicial e abrir como aplicativo, sem caçar o link toda vez.\n\nNo iPhone (Safari): toque em Compartilhar (o quadrado com a seta para cima, na barra de baixo do Safari), role a lista e toque em Adicionar à Tela de Início, confira o ícone e o nome Secretaria e toque em Adicionar, no canto superior direito.\n\nNo Android (Chrome): se o botão Instalar aplicativo aparecer aqui na Ajuda, toque nele e confirme. Se não aparecer, toque nos três pontinhos do Chrome, no canto superior direito, depois em Instalar aplicativo ou Adicionar à tela inicial, confira o ícone e o nome Secretaria e confirme em Instalar ou Adicionar.\n\nSó se você abriu a Secretaria pelo WhatsApp ou pelo Instagram e não vê o botão Compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, e aí repita os passos acima.\n\nDepois de instalado, abra pelo ícone Secretaria na tela inicial e entre com o mesmo e-mail e a mesma senha. Instalar não apaga nada: documentos, clientes e lançamentos continuam na sua conta. Se na primeira entrada pelo aplicativo aparecer a janela de limite de acessos, desconecte um aparelho antigo em Configurações para liberar a vaga, porque o aplicativo instalado pode contar como um aparelho novo.",
+  },
+  {
     guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
     comoUsar:
       "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os quatro grupos: Instrutor, Clube de Tiro, Despachante e Policial. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. No Policial ficam Policial, Finanças, Contatos, News e Socorros. A guia News é a mesma em todos os grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
@@ -18124,6 +18129,40 @@ const SAC_TIPOS: { value: TipoSac; label: string }[] = [
 
 function AjudaButton() {
   const [aberto, setAberto] = useState(false);
+  const promptInstalarRef = useRef<any>(null);
+  const [podeInstalar, setPodeInstalar] = useState(false);
+  const [jaInstalado, setJaInstalado] = useState(false);
+  useEffect(() => {
+    const standalone =
+      window.matchMedia("(display-mode: standalone)").matches ||
+      (navigator as any).standalone === true;
+    setJaInstalado(standalone);
+    const aoPrompt = (e: Event) => {
+      e.preventDefault();
+      promptInstalarRef.current = e;
+      setPodeInstalar(true);
+    };
+    const aoInstalar = () => {
+      setJaInstalado(true);
+      setPodeInstalar(false);
+      promptInstalarRef.current = null;
+    };
+    window.addEventListener("beforeinstallprompt", aoPrompt);
+    window.addEventListener("appinstalled", aoInstalar);
+    return () => {
+      window.removeEventListener("beforeinstallprompt", aoPrompt);
+      window.removeEventListener("appinstalled", aoInstalar);
+    };
+  }, []);
+  async function instalarSecretaria() {
+    const prompt = promptInstalarRef.current;
+    if (!prompt) return;
+    await prompt.prompt();
+    const escolha = await prompt.userChoice.catch(() => null);
+    if (escolha?.outcome === "accepted") setJaInstalado(true);
+    promptInstalarRef.current = null;
+    setPodeInstalar(false);
+  }
   const [guiaAberta, setGuiaAberta] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoSac>("bug");
   const [mensagem, setMensagem] = useState("");
@@ -18203,6 +18242,21 @@ function AjudaButton() {
                 <X aria-hidden="true" className="h-5 w-5" />
               </button>
             </div>
+
+            {jaInstalado ? (
+              <p className="mt-4 rounded-2xl border border-[var(--border)] px-4 py-3 text-sm font-bold">
+                Você já está usando a Secretaria instalada neste aparelho.
+              </p>
+            ) : podeInstalar ? (
+              <button
+                type="button"
+                onClick={() => void instalarSecretaria()}
+                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-white"
+              >
+                <Download aria-hidden="true" className="h-5 w-5" />
+                Instalar aplicativo neste aparelho
+              </button>
+            ) : null}
 
             <h3 className="mt-5 font-[family-name:var(--font-display)] text-base font-bold">
               Como usar cada ferramenta

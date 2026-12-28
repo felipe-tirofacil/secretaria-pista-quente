@@ -41,4 +41,12 @@ for t in "Ajuda" "Falar com o SAC" "Enviar ao SAC"; do
   grep -q "$t" "$BUNDLE" || { echo "FALHOU: '$t' ausente no bundle"; exit 1; }
 done
 
-echo "OK: botão flutuante de Ajuda com como usar cada ferramenta e formulário do SAC"
+# 5. Instalação na tela inicial (auditoria 28/12/2026): item na Ajuda a
+# partir da página aberta, botão direto do Android e manifesto completo.
+for t in "Instalar no celular (tela inicial)" "Adicionar à Tela de Início" "Instalar aplicativo neste aparelho" "beforeinstallprompt"; do
+  grep -q "$t" "$SRC" || { echo "FALHOU: '$t' ausente na Ajuda"; exit 1; }
+done
+grep -q '"short_name": "Secretaria"' client/public/manifest.webmanifest || { echo "FALHOU: manifesto sem short_name Secretaria"; exit 1; }
+grep -q '"start_url": "/"' client/public/manifest.webmanifest || { echo "FALHOU: manifesto sem start_url"; exit 1; }
+
+echo "OK: botão flutuante de Ajuda com como usar cada ferramenta, instalação na tela inicial e formulário do SAC"
