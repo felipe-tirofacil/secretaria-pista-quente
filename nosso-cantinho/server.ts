@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-album-por-data-20261227";
+const VERSION = "nosso-cantinho-contagem-regressiva-20261228";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -181,6 +181,8 @@ const DEFAULT_STATE: any = {
   cinemaNights: [] as any[],
   customDates: [] as any[],
   customDatesSeeded: false,
+  countdownEvents: [] as any[],
+  countdownSeeded: false,
 };
 
 function loadState(): any {
@@ -255,6 +257,41 @@ function cleanCustomDate(body: any) {
   if (!title) return null;
   return { title, desc, emoji, date };
 }
+function ensureCountdownEvents() {
+  if (!Array.isArray(state.countdownEvents)) state.countdownEvents = [];
+  if (!state.countdownSeeded) {
+    const special = state.settings?.nextSpecial;
+    if (special && /^\d{4}-\d{2}-\d{2}$/.test(String(special.date || ""))) {
+      const exists = state.countdownEvents.some((e: any) => e?.date === special.date && String(e?.title || "").trim().toLowerCase() === String(special.label || "Data especial").trim().toLowerCase());
+      if (!exists) {
+        state.countdownEvents.push({
+          id: "data-especial-anterior",
+          emoji: "💖",
+          title: String(special.label || "Data especial").trim().slice(0, 80) || "Data especial",
+          date: String(special.date),
+          time: "",
+          createdBy: "felipe",
+          createdAt: new Date().toISOString(),
+        });
+      }
+    }
+    state.countdownSeeded = true;
+    saveState();
+  }
+  return state.countdownEvents;
+}
+function cleanCountdownEvent(body: any) {
+  const title = String(body?.title || "").trim().slice(0, 80);
+  const emoji = String(body?.emoji || "⏳").trim().slice(0, 8) || "⏳";
+  const date = String(body?.date || "");
+  const time = String(body?.time || "");
+  if (!title) return null;
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) return null;
+  const parsed = new Date(date + "T12:00:00Z");
+  if (Number.isNaN(parsed.getTime()) || parsed.toISOString().slice(0, 10) !== date) return null;
+  if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
+  return { title, emoji, date, time };
+}
 function ensureDeletedAlbumPhotoIds() {
   if (!Array.isArray(state.deletedAlbumPhotoIds)) state.deletedAlbumPhotoIds = [];
   state.deletedAlbumPhotoIds = [...new Set(state.deletedAlbumPhotoIds.filter((id: any) => typeof id === "string" && id))].slice(-1000);
@@ -303,6 +340,7 @@ function publicState(me: Profile) {
   delete clean.deletedAlbumPhotoIds;
   clean.cinemaNights = ensureCinema().map((night: any) => publicCinemaNight(night, me));
   clean.customDates = structuredClone(ensureCustomDates());
+  clean.countdownEvents = structuredClone(ensureCountdownEvents());
   return clean;
 }
 function cleanCinemaItems(value: any) {
@@ -541,13 +579,15 @@ const server = Bun.serve({
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
         // O casal compartilha o mesmo estado; configurações só pelo painel do Felipe.
-        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, ...rest } = body;
+        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, countdownEvents: _contagemIgnorada, countdownSeeded: _contagemSeedIgnorada, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, ...rest } = body;
         const cinemaNights = ensureCinema();
         const customDates = ensureCustomDates();
         const customDatesSeeded = state.customDatesSeeded;
+        const countdownEvents = ensureCountdownEvents();
+        const countdownSeeded = state.countdownSeeded;
         const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
         if (Array.isArray(rest.album)) rest.album = mergeAlbumFromClient(rest.album);
-        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, deletedAlbumPhotoIds };
+        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds };
         if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
         saveState();
         return json({ ok: true, state: publicState(me) });
@@ -589,6 +629,37 @@ const server = Bun.serve({
         if (req.method === "DELETE") {
           state.customMissions.splice(idx, 1);
           delete state.customMissionDone[id];
+          saveState();
+          return json({ ok: true, state: publicState(me) });
+        }
+        return json({ error: "Método não permitido." }, 405);
+      }
+      if (path === "/api/countdown-events" || path.startsWith("/api/countdown-events/")) {
+        const events = ensureCountdownEvents();
+        if (path === "/api/countdown-events" && req.method === "POST") {
+          const body = await req.json().catch(() => ({}));
+          const clean = cleanCountdownEvent(body);
+          if (!clean) return json({ error: "Dê um título e escolha uma data válida para a contagem." }, 400);
+          const event = { id: Date.now().toString(36) + randomBytes(4).toString("hex"), ...clean, createdBy: me, createdAt: new Date().toISOString() };
+          events.push(event);
+          saveState();
+          return json({ ok: true, event, state: publicState(me) });
+        }
+        const id = decodeURIComponent(path.slice("/api/countdown-events/".length));
+        const idx = events.findIndex((e: any) => e.id === id);
+        if (idx < 0) return json({ error: "Evento não encontrado." }, 404);
+        // A contagem é do casal: Felipe e Joice, já autenticados, podem
+        // editar ou excluir qualquer evento, sem depender de quem criou.
+        if (req.method === "PUT") {
+          const body = await req.json().catch(() => ({}));
+          const clean = cleanCountdownEvent(body);
+          if (!clean) return json({ error: "Dê um título e escolha uma data válida para a contagem." }, 400);
+          events[idx] = { ...events[idx], ...clean, updatedBy: me, updatedAt: new Date().toISOString() };
+          saveState();
+          return json({ ok: true, event: events[idx], state: publicState(me) });
+        }
+        if (req.method === "DELETE") {
+          events.splice(idx, 1);
           saveState();
           return json({ ok: true, state: publicState(me) });
         }
