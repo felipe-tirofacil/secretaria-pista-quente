@@ -812,48 +812,48 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
       <p>Só se você abriu a sua página dentro do WhatsApp ou do Instagram e não vê o botão de compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, entre na sua página e repita os passos acima.</p>
     </div>
     <style>
-.inst-guia{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147483000;max-width:430px;margin:0 auto;max-height:calc(100dvh - 132px);overflow-y:auto;background:#101418;color:#fff;border:2px solid #b98a1e;border-radius:20px;padding:14px 16px 12px;box-shadow:0 18px 44px rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left;box-sizing:border-box}
-.inst-guia h3{margin:0 34px 6px 0;font-size:17px;line-height:1.25;color:#fff}
-.inst-guia ol{margin:8px 0 0;padding-left:22px}
-.inst-passo{position:relative;margin:17px 0 11px}
-.inst-num{position:absolute;left:-2px;top:-13px;z-index:2;width:32px;height:32px;border:2px solid #101418;border-radius:50%;background:#b98a1e;color:#fff;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.4);box-sizing:border-box}
+.inst-guia{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147483000;max-width:430px;margin:0 auto;max-height:calc(100dvh - 132px);overflow-y:auto;background:#101418;color:#fff;border:2px solid #b98a1e;border-radius:16px;padding:10px 12px;box-shadow:0 18px 44px rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left;box-sizing:border-box}
+.inst-guia h3{margin:0 30px 2px 0;font-size:15px;line-height:1.25;color:#fff}
+.inst-guia ol{margin:4px 0 0;padding-left:20px}
+.inst-passo{position:relative;margin:11px 0 5px}
+.inst-num{position:absolute;left:-2px;top:-10px;z-index:2;width:25px;height:25px;border:2px solid #101418;border-radius:50%;background:#b98a1e;color:#fff;font-size:14px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.4);box-sizing:border-box}
 .inst-visual{min-width:0}
-.inst-linha{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;box-sizing:border-box}
-.inst-linha-texto{flex:1 1 auto;min-width:0;font-size:16.5px;font-weight:700;line-height:1.25;color:#fff}
-.inst-alvo{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:2px solid #e8c766;background:rgba(185,138,30,.25);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box;animation:inst-pulso 1.1s ease-in-out infinite}
-.inst-alvo svg{width:30px;height:30px}
+.inst-linha{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:6px 10px;box-sizing:border-box}
+.inst-linha-texto{flex:1 1 auto;min-width:0;font-size:14.5px;font-weight:700;line-height:1.25;color:#fff}
+.inst-alvo{flex:0 0 35px;width:35px;height:35px;border-radius:50%;border:2px solid #e8c766;background:rgba(185,138,30,.25);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box;animation:inst-pulso 1.1s ease-in-out infinite}
+.inst-alvo svg{width:22px;height:22px}
 .inst-seta-lado{flex:0 0 auto;color:#e8c766;line-height:0;animation:inst-avanca .7s ease-in-out infinite alternate}
-.inst-seta-lado svg{width:24px;height:24px}
+.inst-seta-lado svg{width:17px;height:17px}
 @keyframes inst-avanca{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
-.inst-topo-mock{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;box-sizing:border-box}
-.inst-cancelar{flex:1 1 auto;color:rgba(255,255,255,.65);font-size:15px}
-.inst-adicionar{flex:0 0 auto;border:2px solid #e8c766;background:rgba(185,138,30,.3);color:#fff;font-size:16.5px;font-weight:900;border-radius:999px;padding:9px 16px;animation:inst-pulso 1.1s ease-in-out infinite}
-.inst-guia li{margin:6px 0;font-size:15px;line-height:1.42;color:#fff}
-.inst-guia .inst-pequeno{margin:8px 0 0;font-size:12px;line-height:1.4;opacity:.8}
-.inst-guia .inst-fechar{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
-.inst-guia .inst-entendi{display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#b98a1e;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.inst-topo-mock{display:flex;align-items:center;gap:8px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:11px;padding:6px 10px;box-sizing:border-box}
+.inst-cancelar{flex:1 1 auto;color:rgba(255,255,255,.65);font-size:13px}
+.inst-adicionar{flex:0 0 auto;border:2px solid #e8c766;background:rgba(185,138,30,.3);color:#fff;font-size:14.5px;font-weight:900;border-radius:999px;padding:6px 13px;animation:inst-pulso 1.1s ease-in-out infinite}
+.inst-guia li{margin:4px 0;font-size:13.5px;line-height:1.35;color:#fff}
+.inst-guia .inst-pequeno{margin:6px 0 0;font-size:11px;line-height:1.35;opacity:.8}
+.inst-guia .inst-fechar{position:absolute;top:6px;right:6px;width:28px;height:28px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:15px;cursor:pointer}
+.inst-guia .inst-entendi{display:block;width:100%;margin-top:8px;padding:9px;border:0;border-radius:999px;background:#b98a1e;color:#fff;font-size:14.5px;font-weight:900;cursor:pointer}
 .inst-guia.inst-topo{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
 .inst-seta-topo{position:fixed;top:8px;right:24px;z-index:2147483000;font-size:22px;line-height:1;color:#b98a1e;text-shadow:0 2px 10px rgba(0,0,0,.65);pointer-events:none;animation:inst-pula-topo .8s ease-in-out infinite alternate}
 @keyframes inst-pula-topo{from{margin-top:8px}to{margin-top:0}}
-.inst-icone{display:inline-block;vertical-align:-7px;width:27px;height:27px;color:#e8c766}
-.inst-icone-pequeno{display:inline-block;vertical-align:-3px;width:15px;height:15px;color:#e8c766}
-.inst-menu-simbolo{color:#e8c766;font-weight:900;font-size:17px}
+.inst-icone{display:inline-block;vertical-align:-5px;width:20px;height:20px;color:#e8c766}
+.inst-icone-pequeno{display:inline-block;vertical-align:-3px;width:13px;height:13px;color:#e8c766}
+.inst-menu-simbolo{color:#e8c766;font-weight:900;font-size:15px}
 /* Mini barra do Safari: voltar circular, capsula de endereco com o menu na
    esquerda interna, atualizar, abas circular. A seta curta fica dentro da
    mini barra, sobre o menu, nunca no centro da tela. */
-.inst-safari{position:relative;display:flex;align-items:center;gap:8px;margin:0;padding:28px 8px 8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-sizing:border-box}
-.inst-sf-btn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box}
-.inst-sf-btn svg{width:20px;height:20px}
-.inst-sf-endereco{flex:1 1 auto;min-width:0;height:46px;border-radius:999px;background:rgba(255,255,255,.18);display:flex;align-items:center;gap:6px;padding:0 12px 0 6px;box-sizing:border-box}
-.inst-sf-menu{position:relative;flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:2px solid #e8c766;background:rgba(185,138,30,.28);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box;animation:inst-pulso 1.1s ease-in-out infinite}
-.inst-sf-menu>svg{width:18px;height:18px}
+.inst-safari{position:relative;display:flex;align-items:center;gap:6px;margin:0;padding:19px 6px 6px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:14px;box-sizing:border-box}
+.inst-sf-btn{flex:0 0 33px;width:33px;height:33px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box}
+.inst-sf-btn svg{width:16px;height:16px}
+.inst-sf-endereco{flex:1 1 auto;min-width:0;height:37px;border-radius:999px;background:rgba(255,255,255,.18);display:flex;align-items:center;gap:5px;padding:0 9px 0 5px;box-sizing:border-box}
+.inst-sf-menu{position:relative;flex:0 0 29px;width:29px;height:29px;border-radius:50%;border:2px solid #e8c766;background:rgba(185,138,30,.28);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box;animation:inst-pulso 1.1s ease-in-out infinite}
+.inst-sf-menu>svg{width:15px;height:15px}
 @keyframes inst-pulso{0%,100%{box-shadow:0 0 0 0 rgba(232,199,102,.55)}50%{box-shadow:0 0 0 7px rgba(232,199,102,0)}}
-.inst-sf-seta{position:absolute;left:50%;top:-27px;transform:translateX(-50%);color:#e8c766;line-height:0;animation:inst-desce .7s ease-in-out infinite alternate;pointer-events:none}
-.inst-sf-seta svg{width:20px;height:20px}
+.inst-sf-seta{position:absolute;left:50%;top:-18px;transform:translateX(-50%);color:#e8c766;line-height:0;animation:inst-desce .7s ease-in-out infinite alternate;pointer-events:none}
+.inst-sf-seta svg{width:15px;height:15px}
 @keyframes inst-desce{from{transform:translateX(-50%) translateY(-4px)}to{transform:translateX(-50%) translateY(2px)}}
-.inst-sf-dominio{flex:1 1 auto;min-width:0;text-align:center;font-size:12px;font-weight:600;letter-spacing:-.2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inst-sf-dominio{flex:1 1 auto;min-width:0;text-align:center;font-size:11px;font-weight:600;letter-spacing:-.2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .inst-sf-atualizar{flex:0 0 auto;display:flex;color:rgba(255,255,255,.85)}
-.inst-sf-atualizar svg{width:16px;height:16px}
+.inst-sf-atualizar svg{width:13px;height:13px}
 </style>
 <script>
 /* Instalar no iPhone (28/12/2026): navigator.share NAO mostra a opcao
@@ -889,7 +889,7 @@ function __instGuia(titulo,conteudo,pequeno,modo){
  var caixa=document.createElement('div');caixa.id='inst-guia-caixa';
  caixa.className='inst-guia'+(modo==='topo'?' inst-topo':'');caixa.setAttribute('role','dialog');caixa.setAttribute('aria-label',titulo);
  var html='<button type="button" class="inst-fechar" aria-label="Fechar">×</button><h3>'+titulo+'</h3>'+conteudo;
- html+=(pequeno?'<p class="inst-pequeno">'+pequeno+'</p>':'')+'<button type="button" class="inst-entendi">Entendi, vou tocar lá</button>';
+ html+=(pequeno?'<p class="inst-pequeno">'+pequeno+'</p>':'')+'<button type="button" class="inst-entendi">Entendi</button>';
  caixa.innerHTML=html;document.body.appendChild(caixa);
  var seta=null;
  if(modo==='topo'){
@@ -919,9 +919,9 @@ function mostrarInstrucaoInstalarIOS(){
   conteudo=__instPasso(1,__instMiniSafari())
    +__instPasso(2,compartilhar)+__instPasso(3,telaInicio)+__instPasso(4,adicionar);
  }
- __instGuia('Toque aqui, nesta ordem:',conteudo,
+ __instGuia('Toque nesta ordem:',conteudo,
   ipad?'O Compartilhar '+iconePequeno+' fica no canto superior direito do Safari.'
-      :'Se o Compartilhar '+iconePequeno+' já aparece direto na barra do seu Safari, toque nele e siga do passo 3. No Safari mais novo, esse menu pode ser <b>⋯</b>.',
+      :'Compartilhar '+iconePequeno+' direto na barra? Toque nele e siga do 3. O menu pode ser <b>⋯</b>.',
   ipad?'topo':'ios');
 }
 function mostrarInstrucaoInstalarAndroid(){
