@@ -2171,7 +2171,9 @@ if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instala
 
 // Atualizar uma vez (28/12/2026, pedido de Felipe): botão Atualizar no
 // topo da vitrine, dos 11 guias e das páginas dos 11 alunos mostra a
-// animação MAGO (logo M dourado sobre preto) por no mínimo 2,5s enquanto
+// animação MAGO (logo M dourado, anel e barra dourados sobre fundo
+// transparente: página visível atrás, leve escurecimento e desfoque)
+// por no mínimo 2,5s enquanto
 // a atualização real acontece (service worker, caches e busca nova da
 // página), grava a flag em sessionStorage antes do reload e, ao voltar,
 // consome a flag e mostra o conteúdo direto, sem repetir a animação.
@@ -2280,14 +2282,15 @@ function atualizarUmaVezHtml(): string {
 #mago-atualizar-botao:active{transform:scale(.94)}
 .topo .tit small{white-space:nowrap}
 #mago-atualizar-botao.mago-atualizar-fixo{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:9997;margin-left:0}
-#mago-atualizar-fundo{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,rgba(212,175,55,.22),transparent 55%),#030303;color:#f5ead2;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+#mago-atualizar-fundo{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,rgba(212,175,55,.18),transparent 55%),rgba(3,3,3,.55);-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);color:#f5ead2;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#mago-atualizar-fundo{background:radial-gradient(circle at 50% 38%,rgba(212,175,55,.18),transparent 55%),rgba(3,3,3,.74)}}
 .mago-atualizar-anel{position:relative;width:132px;height:132px;display:grid;place-items:center}
 .mago-atualizar-anel::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid rgba(212,175,55,.18);border-top-color:#e8c766;border-right-color:#b98a1e;animation:mago-atualizar-girar 1.1s linear infinite}
 .mago-atualizar-anel img{width:104px;height:104px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.85);box-shadow:0 0 34px rgba(212,175,55,.35);animation:mago-atualizar-pulsar 1.25s ease-in-out infinite}
 @keyframes mago-atualizar-girar{to{transform:rotate(360deg)}}
 @keyframes mago-atualizar-pulsar{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
-.mago-atualizar-nome{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:.42em;text-indent:.42em;color:#e8c766;line-height:1}
-.mago-atualizar-texto{font-size:15px;color:#d8c9a3;margin-top:-8px}
+.mago-atualizar-nome{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:.42em;text-indent:.42em;color:#e8c766;line-height:1;text-shadow:0 2px 14px rgba(0,0,0,.85),0 0 4px rgba(0,0,0,.7)}
+.mago-atualizar-texto{font-size:15px;color:#f0e2bd;margin-top:-8px;text-shadow:0 1px 10px rgba(0,0,0,.9),0 0 4px rgba(0,0,0,.7)}
 .mago-atualizar-barra{width:min(220px,60vw);height:5px;border-radius:99px;background:rgba(212,175,55,.18);overflow:hidden}
 .mago-atualizar-barra i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#b98a1e,#f3d27a);animation:mago-atualizar-encher 2.5s linear forwards}
 @keyframes mago-atualizar-encher{to{width:100%}}
