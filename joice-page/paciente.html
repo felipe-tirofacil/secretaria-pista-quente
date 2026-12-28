@@ -339,6 +339,19 @@ function telaLogin(){dados=null;$('barra').classList.add('oculto');
  <div style="height:16px"></div>
  <button class="btn total grande" onclick="entrar()">Entrar</button>
  <button class="link-btn" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome)||'profissional')}! Esqueci minha senha da Área da Paciente. Pode gerar uma nova para mim?')">Esqueci minha senha</button>
+ <details class="aviso" style="text-align:left"><summary style="cursor:pointer;font-weight:700">📲 Instalar o aplicativo no celular</summary>
+ <p>Você já está na página certa: a instalação começa daqui, sem abrir outro link.</p>
+ <p><b>iPhone (Safari):</b></p><ol style="margin:6px 0;padding-left:22px">
+ <li>Toque em <b>Compartilhar</b> (quadrado com seta para cima), na barra de baixo do Safari.</li>
+ <li>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</li>
+ <li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li>
+ <li>Toque em <b>Adicionar</b>, no canto superior direito. Pronto: abra pelo ícone na tela inicial e entre com seu CPF e senha.</li></ol>
+ <p><b>Android (Chrome):</b></p><ol style="margin:6px 0;padding-left:22px">
+ <li>Toque nos <b>três pontinhos</b> do navegador, no canto superior direito.</li>
+ <li>Toque em <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</li>
+ <li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li>
+ <li>Confirme em <b>Instalar</b> ou <b>Adicionar</b>. Pronto: abra pelo ícone na tela inicial e entre com seu CPF e senha.</li></ol>
+ <p style="font-size:13px">Só se você abriu pelo WhatsApp ou Instagram e não vê o botão Compartilhar nem o menu do navegador: toque nos três pontinhos e escolha abrir no Safari ou no navegador, e repita a partir do passo 1.</p></details>
  <div class="aviso">Cada paciente tem o seu próprio login e só enxerga os dados dela. O acesso é criado e pode ser desativado pela ${esc(primeiroNome(prof.nome)||'profissional')} no painel dela.</div></div>`;
  $('cpf').addEventListener('input',e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);
   v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');e.target.value=v});
