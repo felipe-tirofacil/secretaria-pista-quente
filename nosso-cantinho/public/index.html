@@ -1,0 +1,1907 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>Nosso Cantinho</title>
+<link rel="manifest" href="/manifest.webmanifest?v=logo-tela-inicial-20261226">
+<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png?v=logo-tela-inicial-20261226">
+<link rel="apple-touch-icon" sizes="180x180" href="/icon-180.png?v=logo-tela-inicial-20261226">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Nosso Cantinho">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#5b1026">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+:root{--rose:#e8436f;--rose2:#ff7a9e;--plum:#2b1020;--gold:#f5b942;--cream:#fff6f0;--ink:#40202e;--muted:#9a6b7c;--card:rgba(255,255,255,.92)}
+html,body{margin:0;padding:0;touch-action:manipulation;-webkit-text-size-adjust:100%}
+body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;color:var(--ink);background:linear-gradient(160deg,#2b1020 0%,#571c36 34%,#a12a50 68%,#e8436f 100%);min-height:100dvh;overflow-x:clip}
+.hearts-bg{position:fixed;inset:0;overflow:hidden;pointer-events:none;z-index:0}
+.hearts-bg span{position:absolute;bottom:-40px;opacity:.35;animation:floatUp linear infinite}
+@keyframes floatUp{to{transform:translateY(-115dvh) rotate(40deg)}}
+@keyframes pop{0%{transform:scale(.7)}60%{transform:scale(1.15)}100%{transform:scale(1)}}
+@keyframes pulse{0%,100%{transform:scale(1)}50%{transform:scale(1.12)}}
+@keyframes wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+.wrap{position:relative;z-index:1;max-width:520px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top)) calc(14px + env(safe-area-inset-right)) 110px calc(14px + env(safe-area-inset-left))}
+.topbar{display:flex;align-items:flex-start;justify-content:space-between;gap:8px;margin-bottom:14px}
+.logo{color:#fff;font-weight:900;font-size:18px;white-space:nowrap;line-height:1.15;text-shadow:0 2px 12px rgba(0,0,0,.35);flex:1;min-width:0;padding-top:2px}
+.logo small{display:block;white-space:normal;font-size:12px;font-weight:600;opacity:.95;margin-top:4px;line-height:1.3}
+.iconbtn{width:42px;height:42px;flex-shrink:0;border-radius:50%;border:2px solid rgba(255,255,255,.65);background:rgba(91,16,38,.55);color:#fff;font-size:19px;cursor:pointer}
+.card{min-width:0;background:var(--card);border-radius:24px;padding:18px;margin-bottom:14px;box-shadow:0 10px 30px rgba(43,16,32,.35);text-align:center}
+.card h2{margin:0 0 6px;font-size:21px}
+.card h3{margin:0 0 8px;font-size:17px}
+.muted{color:var(--muted);font-size:14px}
+.hero{padding:0;overflow:hidden}
+.hero-img{height:190px;background:linear-gradient(140deg,#ff9eb5,#e8436f 55%,#8e2450);display:flex;align-items:center;justify-content:center;font-size:84px;position:relative}
+.hero-img img{width:100%;height:100%;object-fit:cover;display:block}
+.hero-body{padding:16px 18px 18px}
+.names{font-size:27px;font-weight:900;margin:0}
+.days{font-size:15px;color:var(--rose);font-weight:800;margin-top:4px}
+.stats{display:flex;gap:10px;margin-top:14px}
+.stat{flex:1;background:#fff0f4;border:2px solid #ffd3df;border-radius:18px;padding:10px 4px}
+.stat b{display:block;font-size:21px}
+.stat span{font-size:12px;color:var(--muted);font-weight:700}
+.bigbtn{display:block;width:100%;border:0;border-radius:18px;padding:16px;font-size:17px;font-weight:900;cursor:pointer;background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;box-shadow:0 6px 18px rgba(232,67,111,.45);margin-top:10px}
+.bigbtn:active{transform:scale(.98)}
+.bigbtn.gold{background:linear-gradient(135deg,#ffc95e,#f0932b);box-shadow:0 6px 18px rgba(240,147,43,.45)}
+.bigbtn.soft{background:#fff0f4;color:var(--rose);box-shadow:none;border:2px solid #ffd3df}
+.bigbtn:disabled{opacity:.55}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.tile{background:var(--card);border:0;border-radius:22px;padding:18px 8px;cursor:pointer;box-shadow:0 8px 22px rgba(43,16,32,.3);font-family:inherit}
+.tile .emo{font-size:40px;display:block;animation:wiggle 3s ease-in-out infinite}
+.tile b{display:block;font-size:16px;margin-top:6px;color:var(--ink)}
+.tile span{font-size:12px;color:var(--muted);font-weight:600}
+.mission{text-align:left;display:flex;gap:12px;align-items:flex-start;background:#fff7fa;border:2px solid #ffe0e9;border-radius:18px;padding:13px;margin-top:10px}
+.mission .emo{font-size:30px}
+.mission b{font-size:15px}
+.mission p{margin:3px 0 0;font-size:13px;color:var(--muted)}
+.mission .acts{margin-left:auto;text-align:center;flex-shrink:0}
+.check{width:46px;height:46px;border-radius:50%;border:3px solid #ffc2d1;background:#fff;font-size:20px;cursor:pointer}
+.check.done{background:#2fbf71;border-color:#2fbf71;color:#fff;animation:pop .35s}
+.react{background:none;border:0;font-size:22px;cursor:pointer;padding:2px}
+.react.off{filter:grayscale(1);opacity:.45}
+.who{display:flex;gap:8px;justify-content:center;margin-top:8px}
+.chip{font-size:12px;font-weight:800;border-radius:999px;padding:4px 10px;background:#ffe6ee;color:#b02a52}
+.chip.ok{background:#d9f7e7;color:#177a45}
+input,textarea,select{display:block;width:100%;max-width:100%;min-width:0;box-sizing:border-box;border:2px solid #ffd3df;border-radius:14px;padding:13px;font-size:16px;font-family:inherit;margin-top:8px;background:#fff;color:var(--ink)}
+input[type="date"]{-webkit-appearance:none;appearance:none;min-height:52px;text-align:left}
+input[type="date"]::-webkit-date-and-time-value{text-align:left}
+label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align:left;margin-top:12px}
+.nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 16px));background:rgba(255,255,255,.96);border-radius:24px;display:flex;padding:7px;box-shadow:0 12px 34px rgba(43,16,32,.45);z-index:5}
+.nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
+.nav button .emo{display:block;font-size:21px}
+.nav button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
+.album-order{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;text-align:left}
+.album-order b{font-size:15px;color:#8f2446}
+.album-order-buttons{display:flex;background:#fff0f4;border:2px solid #ffd3df;border-radius:999px;padding:3px;gap:3px}
+.album-order-buttons button{border:0;background:transparent;color:#b02a52;font-family:inherit;font-size:12px;font-weight:900;border-radius:999px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.album-order-buttons button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;box-shadow:0 4px 12px rgba(176,42,82,.25)}
+.album-month{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 0;text-align:left}
+.album-month:first-child{margin-top:4px}
+.album-month span{font-size:17px;font-weight:900;color:#8f2446;text-transform:capitalize}
+.album-month small{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.album-month:after{content:"";height:2px;background:#ffd3df;border-radius:99px;flex:1;order:2}
+.album-month small{order:3}
+@media(max-width:420px){.album-order{align-items:flex-start;flex-direction:column}.album-order-buttons{width:100%}.album-order-buttons button{flex:1}}
+.album-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
+.album-grid figure{margin:0;background:#fff7fa;border-radius:16px;overflow:hidden;border:2px solid #ffe0e9}
+.album-grid img{width:100%;height:130px;object-fit:cover;display:block}
+.album-grid figcaption{font-size:12px;padding:7px;color:var(--muted);font-weight:700}
+.album-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;font-family:inherit;position:relative}
+.video-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(43,16,32,.78);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;padding-left:4px;border:2px solid rgba(255,255,255,.85)}
+.video-duration{position:absolute;right:7px;bottom:7px;background:rgba(43,16,32,.82);color:#fff;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:900}
+.album-video-thumb{width:100%;height:130px;object-fit:cover;display:block;background:#2b1020}
+.lightbox-video{max-width:100%;max-height:100%;display:block;border-radius:12px;background:#000}
+.lightbox-video.hidden{display:none!important}
+video.photo-preview{max-height:340px;background:#000}
+.album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
+.upload-progress{display:none;margin-top:12px;text-align:left;background:#fff7fa;border:2px solid #ffd3df;border-radius:16px;padding:12px}.upload-progress.show{display:block}.upload-progress b{display:block;color:#8f2446;font-size:14px}.upload-progress span{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-top:3px}.upload-track{height:12px;background:#ffe0e9;border-radius:999px;overflow:hidden;margin-top:9px}.upload-bar{height:100%;width:0;background:linear-gradient(90deg,var(--rose2),var(--rose));border-radius:999px;transition:width .25s ease}
+.album-actions{display:grid;grid-template-columns:1fr;gap:7px;margin:0 7px 8px}
+.album-edit,.album-delete{display:block;width:100%;border:2px solid #ffd3df;background:#fff;border-radius:12px;padding:9px 8px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.album-edit{color:#b02a52}.album-delete{color:#b4233a}
+.album-edit:active,.album-delete:active,.lightbox-edit:active,.lightbox-delete:active{transform:scale(.98)}
+.album-edit:disabled,.album-delete:disabled,.lightbox-edit:disabled,.lightbox-delete:disabled{opacity:.55}
+.photo-preview{display:none;width:100%;max-height:280px;object-fit:cover;border-radius:18px;margin-top:12px;border:2px solid #ffd3df}
+.photo-preview.show{display:block}
+.photo-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-meta-grid label{margin-top:10px}
+.exif-note{display:none;text-align:left;background:#fff0f4;border:2px solid #ffd3df;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:800;color:#b02a52}
+.exif-note.show{display:block}
+.caption-editor{margin:0 7px 8px;text-align:left}
+.caption-editor label{font-size:11px;margin-top:8px}
+.caption-editor input{padding:10px;font-size:16px}
+.caption-editor textarea{margin-top:0;min-height:76px;resize:vertical}
+.caption-editor-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+.caption-editor-actions button{border:0;border-radius:12px;padding:10px 6px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.caption-save{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
+.caption-cancel{background:#fff0f4;color:var(--rose);border:2px solid #ffd3df!important}
+.caption-editor-actions button:disabled{opacity:.55}
+.lightbox{position:fixed;inset:0;z-index:50;background:#12050c;color:#fff;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));overscroll-behavior:contain}
+.lightbox.hidden{display:none!important}
+.lightbox-top{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.lightbox-count{font-size:14px;font-weight:900;color:#ffd9e4}
+.lightbox-close{width:48px;height:48px;border-radius:50%;border:2px solid rgba(255,255,255,.55);background:rgba(255,255,255,.12);color:#fff;font-size:28px;line-height:1;cursor:pointer}
+.lightbox-stage{position:relative;flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;border-radius:18px}
+.lightbox-img{max-width:100%;max-height:100%;object-fit:contain;display:block;border-radius:12px;user-select:none;-webkit-user-select:none;-webkit-user-drag:none;transform-origin:center;will-change:transform}
+.lightbox-img.animate{transition:transform .22s ease}
+.lightbox-nav{position:absolute;top:50%;transform:translateY(-50%);width:50px;height:64px;border-radius:999px;border:2px solid rgba(255,255,255,.5);background:rgba(43,16,32,.72);color:#fff;font-size:38px;line-height:1;cursor:pointer;z-index:2}
+.lightbox-prev{left:8px}.lightbox-next{right:8px}
+.lightbox-nav:disabled{opacity:.25}
+.lightbox-caption{text-align:center;padding:10px 8px 2px}
+.lightbox-caption b{display:block;font-size:17px;line-height:1.3}
+.lightbox-caption span{display:block;margin-top:3px;font-size:13px;color:#ffd9e4;font-weight:700}
+.lightbox-hint{text-align:center;font-size:12px;color:rgba(255,255,255,.72);font-weight:700;padding-top:5px}
+.lightbox-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:9px}
+.lightbox-edit,.lightbox-delete{display:block;border:2px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;padding:11px 18px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer}
+.lightbox-edit{background:rgba(232,67,111,.95)}
+.lightbox-delete{background:rgba(180,35,58,.92)}
+.lightbox-caption-editor{width:min(520px,100%);margin:10px auto 0;text-align:left}
+.lightbox-caption-editor.hidden{display:none!important}
+.lightbox-caption-editor textarea{margin-top:0;min-height:76px;resize:vertical}
+.lightbox-caption-editor label{color:#ffd9e4;font-size:12px;margin-top:9px}
+.lightbox-caption-editor input{padding:10px}
+.lightbox-caption-editor .caption-editor-actions{grid-template-columns:1fr 1fr}
+.coupon{border:2px dashed var(--rose2);background:linear-gradient(135deg,#fff7fa,#ffe9f0);border-radius:18px;padding:14px;margin-top:10px;text-align:left;display:flex;gap:12px;align-items:center}
+.coupon .emo{font-size:34px}
+.coupon b{font-size:15px}
+.coupon p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.coupon button{margin-left:auto;flex-shrink:0;border:0;border-radius:14px;padding:11px 14px;background:var(--rose);color:#fff;font-weight:900;cursor:pointer}
+.coupon.used{opacity:.55}
+.memgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:9px;margin-top:12px}
+.memcard{aspect-ratio:.82;border:0;border-radius:16px;font-size:34px;cursor:pointer;background:linear-gradient(145deg,#ff8fab,#e8436f);color:#fff;box-shadow:0 5px 14px rgba(232,67,111,.4)}
+.memcard.open{background:#fff0f4;animation:pop .3s}
+.memcard.matched{background:#d9f7e7}
+.opt{display:block;width:100%;text-align:left;border:2px solid #ffd3df;background:#fff;border-radius:16px;padding:14px;font-size:16px;font-weight:700;margin-top:9px;cursor:pointer;font-family:inherit;color:var(--ink)}
+.opt.sel{border-color:var(--rose);background:#ffe6ee}
+.opt.right{border-color:#2fbf71;background:#d9f7e7}
+.roulette{font-size:64px;animation:pulse 1.2s infinite}
+.battle{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
+.bcell{aspect-ratio:1;border:0;border-radius:12px;background:linear-gradient(145deg,#ffd9e4,#ffb3c8);font-size:20px;cursor:pointer}
+.bcell.hit{background:#e8436f}
+.bcell.miss{background:#e8eef7}
+.playcard{width:118px;height:164px;margin:12px auto;border-radius:16px;background:#fff;border:3px solid #ffd3df;display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:44px;box-shadow:0 10px 24px rgba(43,16,32,.25)}
+.playcard small{font-size:15px;font-weight:900}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:104px;background:#2b1020;color:#fff;font-weight:800;border-radius:999px;padding:12px 20px;z-index:9;box-shadow:0 10px 26px rgba(0,0,0,.4);max-width:92%;text-align:center}
+.login{min-height:100dvh;display:flex;align-items:center;justify-content:center;padding:calc(22px + env(safe-area-inset-top)) calc(18px + env(safe-area-inset-right)) calc(22px + env(safe-area-inset-bottom)) calc(18px + env(safe-area-inset-left));position:relative;z-index:1}
+.login .card{width:min(430px,100%)}
+.profilepick{display:flex;gap:12px;margin-top:14px}
+.profilepick button{flex:1;border:3px solid #ffd3df;background:#fff7fa;border-radius:20px;padding:16px 6px;font-family:inherit;cursor:pointer}
+.profilepick button.sel{border-color:var(--rose);background:#ffe6ee}
+.profilepick .emo{font-size:42px;display:block}
+.profilepick b{font-size:17px}
+.note{text-align:left;background:#fff7fa;border-left:5px solid var(--rose2);border-radius:12px;padding:11px 13px;margin-top:9px;font-size:14px}
+.note small{color:var(--muted);font-weight:700}
+.idea{text-align:left;display:flex;gap:11px;align-items:center;background:#fff7fa;border:2px solid #ffe0e9;border-radius:16px;padding:12px;margin-top:9px}
+.idea .emo{font-size:28px}
+.idea b{font-size:14px}
+.idea p{margin:2px 0 0;font-size:12px;color:var(--muted)}
+.vote{margin-left:auto;flex-shrink:0;border:2px solid #ffc2d1;background:#fff;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer}
+.vote.on{background:var(--rose);color:#fff;border-color:var(--rose)}
+.topactions{display:flex;gap:7px;align-items:center;flex-shrink:0}.updatebtn{height:42px;white-space:nowrap;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.96);color:#a12a50;border-radius:999px;padding:0 11px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(43,16,32,.25)}.updatebtn:active{transform:scale(.97)}.cinema-hero{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}.cinema-hero .muted{color:#ffd9e4}.cinema-night{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:12px}.cinema-night h3{text-align:center}.cinema-meta{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}.secretbox{background:#2b1020;color:#fff;border-radius:16px;padding:13px;margin-top:11px}.secretbox .muted{color:#ffd9e4}.cinema-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 42px;gap:7px;align-items:end;margin-top:8px}.cinema-row input{margin-top:0;padding:11px}.cinema-remove{height:46px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:13px;font-weight:900;cursor:pointer}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.suggestions button{border:2px solid #ffd3df;background:#fff;color:#a12a50;border-radius:999px;padding:7px 10px;font-family:inherit;font-weight:800;cursor:pointer}.reveal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}.reveal-list{background:#fff;border:2px solid #ffe0e9;border-radius:16px;padding:12px}.reveal-list ul{margin:8px 0 0;padding-left:20px}.rating-hearts{display:flex;justify-content:center;gap:4px;margin-top:8px}.rating-hearts button{border:0;background:none;font-size:31px;cursor:pointer;padding:2px}.rating-hearts button.off{filter:grayscale(1);opacity:.35}.smallbtn{border:2px solid #ffd3df;background:#fff;color:var(--rose);border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer;font-family:inherit}.smallbtn.danger{color:#b4233a}.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.hidden{display:none!important}
+@media(max-width:430px){.logo{font-size:15px}.iconbtn{width:38px;height:38px}.updatebtn{padding:0 8px;font-size:11.5px}}.lockpin{font-size:28px!important;letter-spacing:10px;text-align:center;font-weight:900}.security-status{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:16px;padding:13px;margin-top:11px}.security-status p{margin:5px 0}.custom-date{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}.custom-date.featured{background:linear-gradient(145deg,#fff7fa,#ffe9f0);border-color:#ffb3c8;box-shadow:0 8px 22px rgba(232,67,111,.18)}.custom-date .emo{font-size:42px;line-height:1}.custom-date h3{margin:0 0 4px}.custom-date p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}.custom-date-head{display:flex;gap:12px;align-items:center}.custom-date-head h3{flex:1;min-width:0}.custom-date .who{justify-content:flex-start;flex-wrap:wrap}.custom-date .chip{white-space:nowrap}.date-form{margin-top:12px;text-align:left}.emoji-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.emoji-suggestions button{border:2px solid #ffd3df;background:#fff;border-radius:999px;padding:7px 10px;font-size:18px;cursor:pointer}
+.countdown-card{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}
+.countdown-card .muted{color:#ffd9e4}.countdown-emoji{font-size:52px;line-height:1;animation:pulse 1.6s infinite}
+.countdown-title{font-size:24px;font-weight:900;margin:8px 0 2px;overflow-wrap:anywhere}
+.countdown-when{font-weight:800;color:#ffd9e4}
+.countdown-units{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:15px}
+.countdown-unit{background:rgba(255,255,255,.13);border:2px solid rgba(255,255,255,.28);border-radius:17px;padding:11px 2px}
+.countdown-unit b{display:block;font-size:27px;line-height:1;font-variant-numeric:tabular-nums}
+.countdown-unit span{display:block;margin-top:5px;font-size:11px;font-weight:900;text-transform:uppercase;letter-spacing:.04em;color:#ffd9e4}
+.countdown-today{font-size:24px;font-weight:900;margin-top:14px;color:#ffc95e}
+.countdown-event{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}
+.countdown-event.past{opacity:.72}.countdown-event-head{display:flex;gap:12px;align-items:center}
+.countdown-event .emo{font-size:40px;line-height:1}.countdown-event h3{margin:0;flex:1;min-width:0;overflow-wrap:anywhere}
+.countdown-event p{margin:7px 0 0;color:var(--muted);font-size:14px;line-height:1.4}
+.countdown-live{margin-top:11px;background:#fff0f4;border:2px solid #ffd3df;border-radius:15px;padding:10px;text-align:center;font-weight:900;color:#b02a52;font-variant-numeric:tabular-nums}
+.countdown-section{margin-top:20px;text-align:left}.countdown-section:first-of-type{margin-top:8px}
+@media(max-width:360px){.countdown-units{gap:5px}.countdown-unit b{font-size:22px}.countdown-unit span{font-size:9px}}
+
+  /* Guia de instalacao na tela inicial (2026-12-28): some quando ja esta instalado */
+  @media (display-mode: standalone){.install-guide{display:none!important}}
+  .install-guide{margin-top:14px;text-align:left}
+  .install-guide summary{cursor:pointer;font-weight:900;list-style:none}
+  .install-guide summary::-webkit-details-marker{display:none}
+  .install-guide ol{margin:6px 0 10px;padding-left:24px}
+  .install-guide li{margin:6px 0}
+</style>
+<script>/* Instalar agora: Android usa o prompt direto; iPhone abre o Compartilhar */
+window.__promptInstalar=null;window.__appInstalado=false;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__promptInstalar=e;atualizarBotaoInstalar()});
+window.addEventListener('appinstalled',function(){window.__promptInstalar=null;window.__appInstalado=true;atualizarBotaoInstalar()});
+function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function atualizarBotaoInstalar(){var b=document.getElementById('btn-instalar-agora');if(!b)return;var d=document.getElementById('dica-instalar');
+ if(appJaInstalado()){b.textContent='✅ Já instalado neste aparelho';b.disabled=true;if(d)d.textContent='Abra pelo ícone na tela inicial do celular.'}
+ else{b.textContent='📲 Instalar agora';b.disabled=false}}
+async function instalarAgora(){var d=document.getElementById('dica-instalar');
+ if(appJaInstalado()){atualizarBotaoInstalar();return}
+ if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else if(d)d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o menu do navegador.'}catch(e){}return}
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&navigator.share){if(d)d.textContent='Na tela Compartilhar que abrir, toque em Adicionar à Tela de Início e depois em Adicionar.';
+  try{await navigator.share({title:'Nosso Cantinho',url:location.href})}catch(e){}return}
+ var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
+ if(d)d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'}
+document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
+</script></head>
+<body>
+<div class="hearts-bg" id="heartsBg"></div>
+<div id="app"></div>
+<script>
+"use strict";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null;
+function deviceId(){
+  let id="";
+  try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
+  if(!/^[a-zA-Z0-9-]{16,80}$/.test(id)){
+    id=(crypto.randomUUID?crypto.randomUUID():"device-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+    try{localStorage.setItem("cantinho-device-id",id)}catch(e){}
+  }
+  return id;
+}
+function launchUnlocked(){try{return sessionStorage.getItem("cantinho-launch-unlocked")==="1"}catch(e){return false}}
+function setLaunchUnlocked(v){try{v?sessionStorage.setItem("cantinho-launch-unlocked","1"):sessionStorage.removeItem("cantinho-launch-unlocked")}catch(e){}}
+function b64urlToBytes(value){
+  const base64=String(value).replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(String(value).length/4)*4,"=");
+  const raw=atob(base64),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+function bytesToB64url(buffer){
+  const bytes=new Uint8Array(buffer);let raw="";
+  bytes.forEach(b=>raw+=String.fromCharCode(b));
+  return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function passkeyAvailable(){return Boolean(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&navigator.credentials.get)}
+async function registerPasskey(){
+  if(!passkeyAvailable())throw new Error("Este navegador não oferece Face ID/passkey aqui. Use o PIN.");
+  const d=await api("/api/security/passkey/register/options",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
+  const opts=d.publicKey;
+  opts.challenge=b64urlToBytes(opts.challenge);
+  opts.user.id=b64urlToBytes(opts.user.id);
+  opts.excludeCredentials=(opts.excludeCredentials||[]).map(c=>({...c,id:b64urlToBytes(c.id)}));
+  const cred=await navigator.credentials.create({publicKey:opts});
+  if(!cred)throw new Error("Cadastro cancelado.");
+  const response={clientDataJSON:bytesToB64url(cred.response.clientDataJSON),attestationObject:bytesToB64url(cred.response.attestationObject),transports:cred.response.getTransports?cred.response.getTransports():["internal"]};
+  securityStatus=await api("/api/security/passkey/register/verify",{method:"POST",body:JSON.stringify({deviceId:deviceId(),credential:{id:cred.id,type:cred.type,response}})});
+  return securityStatus;
+}
+async function unlockWithPasskey(){
+  if(!passkeyAvailable())throw new Error("Este navegador não oferece Face ID/passkey aqui. Use o PIN.");
+  const d=await api("/api/security/unlock/passkey/options",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
+  const opts=d.publicKey;
+  opts.challenge=b64urlToBytes(opts.challenge);
+  opts.allowCredentials=(opts.allowCredentials||[]).map(c=>({...c,id:b64urlToBytes(c.id)}));
+  const cred=await navigator.credentials.get({publicKey:opts});
+  if(!cred)throw new Error("Desbloqueio cancelado.");
+  const response={clientDataJSON:bytesToB64url(cred.response.clientDataJSON),authenticatorData:bytesToB64url(cred.response.authenticatorData),signature:bytesToB64url(cred.response.signature),userHandle:cred.response.userHandle?bytesToB64url(cred.response.userHandle):null};
+  securityStatus=await api("/api/security/unlock/passkey/verify",{method:"POST",body:JSON.stringify({deviceId:deviceId(),credential:{id:cred.id,type:cred.type,response}})});
+  setLaunchUnlocked(true);
+  return securityStatus;
+}
+async function engageLock(){
+  try{securityStatus=await api("/api/security/lock",{method:"POST",body:JSON.stringify({deviceId:deviceId()})})}catch(e){}
+  setLaunchUnlocked(false);
+  if(securityStatus?.enabled){lockProfile=securityStatus.profile||me||lockProfile;S=null;renderLock()}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    hiddenAt=Date.now();
+    if(me&&securityStatus?.enabled&&!albumUploading)engageLock();
+  }
+});
+window.addEventListener("pagehide",()=>{
+  if(me&&securityStatus?.enabled&&!albumUploading){
+    setLaunchUnlocked(false);
+    try{fetch("/api/security/lock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:deviceId()}),keepalive:true})}catch(e){}
+  }
+});
+async function refreshApp(){
+  try{sessionStorage.setItem("cantinho-view","inicio")}catch(e){}
+  try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
+  const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
+}
+
+// Sem zoom por duplo toque, pinça ou gesto do Safari: evita a tela travar ampliada.
+document.addEventListener("dblclick",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturestart",e=>e.preventDefault(),{passive:false});
+document.addEventListener("gesturechange",e=>e.preventDefault(),{passive:false});
+document.addEventListener("touchmove",e=>{if(e.touches.length>1)e.preventDefault()},{passive:false});
+document.addEventListener("wheel",e=>{if(e.ctrlKey||e.metaKey)e.preventDefault()},{passive:false});
+
+const MISSIONS=[
+["💌","Elogio de verdade","Mande um elogio sincero para o outro, daqueles que aquecem o coração."],
+["📸","Foto do dia","Tire uma foto do seu dia e guarde no álbum de vocês."],
+["🌅","Lembrança boa","Conte uma lembrança de vocês que sempre faz você sorrir."],
+["❓","Perguntinha do coração","Pergunte algo que você ainda não sabe sobre o outro e ouça com carinho."],
+["🤗","Abraço demorado","Dê um abraço de pelo menos 20 segundos, sem pressa."],
+["🎵","Música de vocês","Mande uma música que lembra o outro e diga o porquê."],
+["☕","Café com carinho","Prepare uma bebida ou um lanchinho para o outro."],
+["💬","Recadinho surpresa","Esconda um bilhetinho ou mande um recado surpresa no aplicativo."],
+["🌹","Pequena gentileza","Faça uma gentileza que o outro nem pediu."],
+["😂","Fazer rir","Conte algo engraçado até o outro rir de verdade."],
+["🙏","Obrigado de hoje","Agradeça por algo que o outro fez por você."],
+["👀","Olho no olho","Conversem 5 minutos sem celular, só vocês dois."],
+["💃","Dancinha a dois","Coloque uma música e dancem juntos, nem que seja na cozinha."],
+["🍓","Docinho compartilhado","Compartilhem um docinho ou uma fruta bem gostosa."],
+["⭐","Sonho juntos","Conte um sonho que você quer viver ao lado do outro."],
+["🧸","Cuidado de hoje","Pergunte como o outro está de verdade e cuide dele um pouquinho."],
+["📖","História de vocês","Relembrem como se conheceram, contando um detalhe novo."],
+["🌙","Boa noite especial","Antes de dormir, diga uma coisa boa do dia de vocês."],
+["💋","Beijo de cinema","Um beijo caprichado, como nos filmes."],
+["🎁","Surpresinha","Prepare uma surpresinha simples, vale desenho, flor ou recado."],
+["🚶","Voltinha de mãos dadas","Deem uma voltinha juntos, de mãos dadas."],
+["🍳","Cozinhar juntos","Preparem algo juntos, mesmo que seja um lanche simples."],
+["💭","Se eu pudesse","Conte um lugar para onde você levaria o outro amanhã, se pudesse."],
+["🫶","Declaração curtinha","Diga em uma frase por que você escolhe o outro todos os dias."],
+];
+const QUIZ=[
+["Qual é a comida que mais combina com um encontro de vocês?",["Pizza","Sushi","Churrasco","Um docinho"]],
+["Qual programa vocês escolheriam num sábado livre?",["Praia","Cinema","Ficar em casa agarradinhos","Passear sem rumo"]],
+["O que mais faz o coração bater forte?",["Um abraço demorado","Um elogio sincero","Um beijo surpresa","Rir juntos"]],
+["Qual viagem é a cara de vocês?",["Praia tranquila","Cidade grande","Montanha e friozinho","Estrada sem destino"]],
+["Qual é o melhor horário para vocês dois?",["Café da manhã juntos","Tarde de preguiça","Pôr do sol","Noite de filme"]],
+["O que não pode faltar no cantinho de vocês?",["Música boa","Comidinha gostosa","Cobertor e filme","Fotos de vocês"]],
+["Qual superpoder o casal teria?",["Teletransporte para viajar","Ler pensamentos um do outro","Parar o tempo no abraço","Fazer comida aparecer"]],
+["Qual é a frase mais a cara de vocês?",["A gente se entende no olhar","Rir é o nosso esporte","Juntos é sempre melhor","Meu lugar é com você"]],
+];
+const VERDADES=["Qual foi o momento em que você pensou: é essa pessoa?","O que você mais admira no outro e nunca disse em voz alta?","Qual lembrança de vocês você guardaria para sempre?","O que o outro faz que sempre te deixa bobo de amor?","Se pudesse reviver um dia de vocês, qual seria?","Qual é o seu maior sonho ao lado do outro?","Quando você se sente mais amado?","Qual detalhe do outro você acha irresistível?"];
+const DESAFIOS=["Dê um beijo demorado agora.","Faça uma massagem de 2 minutos no outro.","Dance uma música abraçado com o outro.","Diga 3 elogios seguidos olhando nos olhos.","Prepare uma bebida para o outro com carinho.","Imite o outro com carinho até ele rir.","Escreva um bilhetinho e esconda para o outro achar.","Faça um cafuné caprichado por 1 minuto."];
+const IDEAS=[
+["🏖️","Pôr do sol na praia","Levar um lanchinho e ver o sol se pôr juntinhos.","rua","barato"],
+["🍿","Cinema em casa","Filme escolhido a dois, pipoca e cobertor.","casa","barato"],
+["🍽️","Jantar especial","Um restaurante gostoso para comemorar vocês.","rua","especial"],
+["🧺","Piquenique","Cesta com comidinhas num lugar bonito.","rua","barato"],
+["💆","Noite de massagem","Um cuida do outro, com música calma.","casa","barato"],
+["🚗","Passeio sem rumo","Entrar no carro e descobrir um lugar novo.","rua","especial"],
+["🍳","Cozinhar juntos","Escolher uma receita nova e fazer a quatro mãos.","casa","barato"],
+["🌃","Noite romântica","Jantar à luz de velas em casa, só vocês.","casa","especial"],
+["📸","Ensaio de fotos","Tirar fotos bonitas de vocês pela cidade.","rua","barato"],
+["🎲","Noite de jogos","Jogos, risadas e um docinho de prêmio.","casa","barato"],
+["🌊","Dia de praia","Mar, areia e o dia inteiro juntinhos.","rua","especial"],
+["☕","Café da manhã caprichado","Acordar sem pressa e tomar café juntos.","casa","barato"],
+];
+const COUPON_TYPES=[
+["🍽️","Vale um jantar","Um jantar gostoso, escolhido por quem usar."],
+["💆","Vale uma massagem","Massagem caprichada, sem pressa."],
+["🎬","Vale escolher o filme","Quem usar escolhe o filme da noite."],
+["🎁","Vale um passeio surpresa","Um passeio surpresa preparado com carinho."],
+["☕","Vale café na cama","Café da manhã servido com amor."],
+["🤗","Vale abraço demorado","Abraço longo, daqueles que curam tudo."],
+["🍓","Vale um docinho","O docinho favorito de quem usar."],
+["💋","Vale beijo de cinema","Beijo caprichado, como nos filmes."],
+];
+
+function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function daySeed(){const t=todayKey();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
+function dailyMissions(){const s=daySeed();return [0,1,2].map(i=>MISSIONS[(s+i*7)%MISSIONS.length])}
+function dailyQuiz(){const s=daySeed();return [0,1,2].map(i=>QUIZ[(s+i*3)%QUIZ.length])}
+function other(){return me==="felipe"?"joice":"felipe"}
+function myName(){return S.settings.names[me]}
+function otherName(){return S.settings.names[other()]}
+function toast(msg){const t=document.createElement("div");t.className="toast";t.textContent=msg;document.body.appendChild(t);setTimeout(()=>t.remove(),3200)}
+let audioCtx=null;
+function sound(kind="pop"){
+  if(S&&S.settings.sound===false)return;
+  try{
+    audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+    const notes={pop:[660,880],win:[523,659,784,1046],heart:[784,988],spin:[440,554,659,880]}[kind]||[660];
+    notes.forEach((f,i)=>{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type="sine";o.frequency.value=f;g.gain.setValueAtTime(.12,audioCtx.currentTime+i*.11);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+i*.11+.35);o.connect(g).connect(audioCtx.destination);o.start(audioCtx.currentTime+i*.11);o.stop(audioCtx.currentTime+i*.11+.4)});
+  }catch(e){}
+}
+async function api(path,opts={}){
+  const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
+  const data=await r.json().catch(()=>({}));
+  if(!r.ok){const err=new Error(data.error||"Algo deu errado.");err.status=r.status;err.data=data;throw err}
+  return data;
+}
+function save(){
+  clearTimeout(saveTimer);
+  saveTimer=setTimeout(()=>{api("/api/state",{method:"POST",body:JSON.stringify(S)}).catch(()=>toast("Não consegui salvar agora. Confira a internet."))},250);
+}
+async function load(){
+  try{
+    securityStatus=await api("/api/security/status?deviceId="+encodeURIComponent(deviceId()));
+    me=securityStatus.profile;lockProfile=me;
+    if(securityStatus.enabled&&!launchUnlocked()){
+      securityStatus=await api("/api/security/lock",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
+    }
+    if(securityStatus.locked){S=null;renderLock();return}
+    const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();
+  }catch(e){
+    if(e.status===423){lockProfile=e.data?.profile||lockProfile;S=null;renderLock(e.message)}
+    else renderLogin();
+  }
+}
+function renderLock(msg=""){
+  heartsBg();
+  const name=lockProfile==="joice"?"Joice":"Felipe";
+  const hasPasskey=Boolean(securityStatus?.hasPasskey);
+  $("#app").innerHTML=`<div class="login"><div class="card">
+    <img src="/logo-nosso-cantinho.png?v=logo-tela-inicial-20261226" alt="Nosso Cantinho — Felipe e Joice" style="width:min(170px,62vw);aspect-ratio:1;object-fit:cover;border-radius:28px;display:block;margin:0 auto 10px;box-shadow:0 12px 30px rgba(91,16,38,.28)">
+    <div style="font-size:44px">🔒</div>
+    <h2>Nosso Cantinho protegido</h2>
+    <p class="muted">Olá, ${esc(name)}. Desbloqueie neste aparelho para continuar.</p>
+    ${hasPasskey?`<button class="bigbtn" id="unlockFace">Desbloquear com Face ID</button>`:""}
+    <label>PIN deste aparelho</label>
+    <input id="lockPin" class="lockpin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••">
+    ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
+    <button class="bigbtn ${hasPasskey?"soft":""}" id="unlockPin">Desbloquear com PIN</button>
+    <button class="bigbtn soft" id="unlockCode">Entrar com o código do aplicativo</button>
+    <button class="bigbtn soft" id="btnUpdateLock">↻ Atualizar aplicativo</button>
+  </div></div>`;
+  const face=$("#unlockFace");
+  if(face)face.onclick=async()=>{
+    face.disabled=true;face.textContent="Confirmando no aparelho…";
+    try{await unlockWithPasskey();sound("heart");load()}
+    catch(e){renderLock(e.name==="NotAllowedError"?"Face ID cancelado ou não confirmado. Use o PIN se precisar.":e.message)}
+  };
+  const unlockPin=async()=>{
+    try{
+      securityStatus=await api("/api/security/unlock/pin",{method:"POST",body:JSON.stringify({deviceId:deviceId(),pin:$("#lockPin").value})});
+      setLaunchUnlocked(true);sound("heart");load();
+    }catch(e){renderLock(e.message)}
+  };
+  $("#unlockPin").onclick=unlockPin;
+  $("#lockPin").onkeydown=e=>{if(e.key==="Enter")unlockPin()};
+  $("#unlockCode").onclick=async()=>{try{await api("/api/logout",{method:"POST"})}catch(e){} me=null;S=null;securityStatus=null;setLaunchUnlocked(false);renderLogin()};
+  $("#btnUpdateLock").onclick=refreshApp;
+}
+function markSeen(){
+  const t=todayKey();S.seen[t]=S.seen[t]||[];
+  if(!S.seen[t].includes(me)){S.seen[t].push(me);save()}
+}
+function streakCount(){
+  let n=0;const d=new Date();
+  for(let i=0;i<365;i++){
+    const k=todayKey(d);const seen=S.seen[k]||[];
+    if(seen.includes("felipe")&&seen.includes("joice"))n++;
+    else if(i>0)break;
+    d.setDate(d.getDate()-1);
+  }
+  return n;
+}
+function daysTogether(){
+  if(!S.settings.startDate)return null;
+  const a=new Date(S.settings.startDate+"T12:00:00"),b=new Date();
+  return Math.max(0,Math.floor((b-a)/86400000));
+}
+function countdownEvents(){return Array.isArray(S.countdownEvents)?S.countdownEvents:[]}
+function countdownTarget(event){
+  if(!event||!/^\d{4}-\d{2}-\d{2}$/.test(String(event.date||"")))return null;
+  const time=/^([01]\d|2[0-3]):[0-5]\d$/.test(String(event.time||""))?event.time:"00:00";
+  const target=new Date(event.date+"T"+time+":00");
+  return Number.isNaN(target.getTime())?null:target;
+}
+function countdownEnd(event){
+  const target=countdownTarget(event);if(!target)return null;
+  if(event.time)return target;
+  const end=new Date(event.date+"T23:59:59.999");
+  return Number.isNaN(end.getTime())?target:end;
+}
+function sortedCountdownEvents(){
+  const now=Date.now();
+  const valid=countdownEvents().filter(e=>countdownTarget(e));
+  const future=valid.filter(e=>countdownEnd(e).getTime()>=now).sort((a,b)=>countdownTarget(a)-countdownTarget(b));
+  const past=valid.filter(e=>countdownEnd(e).getTime()<now).sort((a,b)=>countdownTarget(b)-countdownTarget(a));
+  return {future,past,next:future[0]||null};
+}
+function countdownParts(event,now=new Date()){
+  const target=countdownTarget(event);if(!target)return null;
+  const diff=target.getTime()-now.getTime();
+  if(diff<=0)return {days:0,hours:0,minutes:0,seconds:0,arrived:true};
+  const totalSeconds=Math.floor(diff/1000);
+  return {
+    days:Math.floor(totalSeconds/86400),
+    hours:Math.floor(totalSeconds%86400/3600),
+    minutes:Math.floor(totalSeconds%3600/60),
+    seconds:totalSeconds%60,
+    arrived:false,
+  };
+}
+function countdownDateLabel(event){
+  const target=countdownTarget(event);if(!target)return "";
+  const date=target.toLocaleDateString("pt-BR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  return date+(event.time?" · às "+event.time:"");
+}
+function countdownLiveText(event,now=new Date()){
+  const parts=countdownParts(event,now);if(!parts)return "";
+  if(parts.arrived)return event.time?"🎉 Chegou a hora!":"🎉 É hoje!";
+  const bits=[];
+  if(parts.days)bits.push(parts.days+(parts.days===1?" dia":" dias"));
+  bits.push(parts.hours+(parts.hours===1?" hora":" horas"));
+  bits.push(parts.minutes+(parts.minutes===1?" minuto":" minutos"));
+  bits.push(parts.seconds+(parts.seconds===1?" segundo":" segundos"));
+  return "⏳ Faltam "+bits.join(", ");
+}
+function startCountdownTicker(){
+  clearInterval(countdownTimer);
+  const tick=()=>{
+    const now=new Date();
+    document.querySelectorAll("[data-countdown-live]").forEach(el=>{
+      const event=countdownEvents().find(e=>e.id===el.dataset.countdownLive);
+      if(event)el.textContent=countdownLiveText(event,now);
+    });
+    document.querySelectorAll("[data-countdown-unit]").forEach(el=>{
+      const event=countdownEvents().find(e=>e.id===el.dataset.countdownEvent);
+      const parts=event?countdownParts(event,now):null;
+      if(parts)el.textContent=String(parts[el.dataset.countdownUnit]).padStart(2,"0");
+    });
+    document.querySelectorAll("[data-countdown-arrived]").forEach(el=>{
+      const event=countdownEvents().find(e=>e.id===el.dataset.countdownArrived);
+      if(event)el.classList.toggle("hidden",!countdownParts(event,now)?.arrived);
+    });
+    document.querySelectorAll("[data-countdown-units]").forEach(el=>{
+      const event=countdownEvents().find(e=>e.id===el.dataset.countdownUnits);
+      if(event)el.classList.toggle("hidden",Boolean(countdownParts(event,now)?.arrived));
+    });
+  };
+  tick();
+  countdownTimer=setInterval(tick,1000);
+}
+function countdownCardHtml(){
+  const {next}=sortedCountdownEvents();
+  if(!next){
+    return `<div class="card countdown-card"><div class="countdown-emoji">⏳</div><h2>Contagem regressiva</h2>
+    <p class="muted">Cadastrem o próximo encontro, viagem ou data especial e vejam o tempo passando juntinhos.</p>
+    <button class="bigbtn gold" data-go-countdown="1">➕ Adicionar contagem</button></div>`;
+  }
+  const parts=countdownParts(next);
+  return `<div class="card countdown-card"><div class="countdown-emoji">${esc(next.emoji||"⏳")}</div>
+  <p class="muted" style="font-weight:900;margin:4px 0 0">⏳ Próxima contagem</p>
+  <div class="countdown-title">${esc(next.title)}</div>
+  <div class="countdown-when">${esc(countdownDateLabel(next))}</div>
+  <div class="countdown-units ${parts.arrived?"hidden":""}" data-countdown-units="${esc(next.id)}">
+    ${[["days","dias"],["hours","horas"],["minutes","minutos"],["seconds","segundos"]].map(([unit,label])=>`<div class="countdown-unit"><b data-countdown-event="${esc(next.id)}" data-countdown-unit="${unit}">${String(parts[unit]).padStart(2,"0")}</b><span>${label}</span></div>`).join("")}
+  </div>
+  <div class="countdown-today ${parts.arrived?"":"hidden"}" data-countdown-arrived="${esc(next.id)}">${next.time?"🎉 Chegou a hora!":"🎉 É hoje!"}</div>
+  <button class="bigbtn gold" data-go-countdown="1">Ver todas as contagens</button></div>`;
+}
+function bindCountdownCard(){
+  document.querySelectorAll("[data-go-countdown]").forEach(b=>b.onclick=()=>{view="contagem";sound("pop");render()});
+  startCountdownTicker();
+}
+
+function heartsBg(){
+  const bg=$("#heartsBg");if(!bg||bg.children.length)return;
+  const em=["💕","💖","💗","✨","🌸"];
+  for(let i=0;i<16;i++){const s=document.createElement("span");s.textContent=em[i%em.length];s.style.left=(Math.random()*96)+"%";s.style.fontSize=(14+Math.random()*22)+"px";s.style.animationDuration=(9+Math.random()*10)+"s";s.style.animationDelay=(-Math.random()*12)+"s";bg.appendChild(s)}
+}
+function renderLogin(msg=""){
+  heartsBg();
+  $("#app").innerHTML=`<div class="login"><div class="card">
+    <img src="/logo-nosso-cantinho.png?v=logo-tela-inicial-20261226" alt="Nosso Cantinho — Felipe e Joice" style="width:min(210px,72vw);aspect-ratio:1;object-fit:cover;border-radius:28px;display:block;margin:0 auto 10px;box-shadow:0 12px 30px rgba(91,16,38,.28)">
+    <p class="muted">O lugarzinho só do Felipe e da Joice, com missões, jogos, fotos e cupons de amor. Ninguém de fora vê nada daqui.</p>
+    <div class="profilepick">
+      <button id="pickFelipe" class="${loginProfile==="felipe"?"sel":""}"><span class="emo">🧔</span><b>Felipe</b></button>
+      <button id="pickJoice" class="${loginProfile==="joice"?"sel":""}"><span class="emo">👩</span><b>Joice</b></button>
+    </div>
+    <label>Seu código</label>
+    <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código">
+    ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
+    <button class="bigbtn" id="enter">Entrar no nosso cantinho 💖</button>
+    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p><button class="bigbtn gold" id="btn-instalar-agora" type="button" onclick="instalarAgora()">📲 Instalar agora</button><p class="muted" id="dica-instalar" style="font-size:13px;margin:8px 0 0">Você já está na página certa. No iPhone, o botão abre o Compartilhar: toque em Adicionar à Tela de Início e depois em Adicionar. Confira o ícone do coração vinho com F &amp; J e o nome Nosso Cantinho.</p><details class="install-guide ">
+      <summary>📱 Colocar na tela inicial do celular</summary>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+        <img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="Ícone do aplicativo Nosso Cantinho" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
+        <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Nosso Cantinho”</b>, junto dos outros aplicativos do celular.</p>
+      </div>
+      <p style="margin:14px 0 0"><b>🍎 iPhone</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque em <b>Compartilhar</b> ⬆️, o quadradinho com a setinha para cima.</li>
+        <li>Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</li>
+        <li>Toque em <b>“Adicionar”</b> no canto de cima. Pronto! 🎉</li>
+      </ol>
+      <p style="margin:0"><b>🤖 Android</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque no <b>menu ⋮</b>, os três pontinhos no canto de cima.</li>
+        <li>Toque em <b>“Instalar aplicativo”</b> ou em <b>“Adicionar à tela inicial”</b>.</li>
+        <li>Confirme em <b>“Instalar”</b> ou em <b>“Adicionar”</b>. Pronto! 🎉</li>
+      </ol>
+      <p class="muted" style="font-size:13px;margin:0">Só se você abriu pelo WhatsApp ou Instagram e a opção não apareceu: toque nos três pontinhos dentro do aplicativo, abra a página no Safari (iPhone) ou no Chrome (Android) e repita os passos acima.</p>
+    </details>
+  </div></div>`;
+  $("#pickFelipe").onclick=()=>{loginProfile="felipe";renderLogin()};
+  $("#pickJoice").onclick=()=>{loginProfile="joice";renderLogin()};
+  const enter=async()=>{
+    try{const d=await api("/api/login",{method:"POST",body:JSON.stringify({profile:loginProfile,code:$("#code").value,deviceId:deviceId()})});securityStatus=d.security;setLaunchUnlocked(true);sound("heart");load()}
+    catch(e){renderLogin(e.message)}
+  };
+  $("#enter").onclick=enter;$("#btnUpdateLogin").onclick=refreshApp;
+  $("#code").onkeydown=e=>{if(e.key==="Enter")enter()};atualizarBotaoInstalar();
+}
+function nav(){
+  const items=[["inicio","🏠","Início"],["missoes","💌","Missões"],["jogos","🎲","Jogos"],["album","📸","Álbum"],["cupons","🎟️","Cupons"],["encontros","🌹","Encontros"]];
+  if(me==="felipe")items.push(["painel","⚙️","Painel"]);
+  return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}</button>`).join("")}</nav>`;
+}
+function shell(inner){
+  heartsBg();
+  $("#app").innerHTML=`<div class="wrap">
+    <div class="topbar"><div class="logo"><img src="/icon-192.png?v=logo-tela-inicial-20261226" alt="" style="width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-right:6px;object-fit:cover">Nosso Cantinho<small>Olá, ${esc(myName())} · só você e ${esc(otherName())}</small></div>
+    <div class="topactions"><button class="iconbtn" id="btnSecurity" title="Segurança e Face ID">🔒</button><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
+    <button class="updatebtn" id="btnRefresh" title="Atualizar sem perder o login">↻ Atualizar</button></div></div>
+    ${inner}</div>${nav()}`;
+  document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;sound("pop");render()});
+  $("#btnRefresh").onclick=refreshApp;
+  $("#btnSecurity").onclick=()=>{view="seguranca";sound("pop");render()};
+  $("#btnSound").onclick=()=>{S.settings.sound=S.settings.sound===false?true:false;save();render();if(S.settings.sound)sound("heart")};
+}
+function missionState(){
+  const t=todayKey();S.missions[t]=S.missions[t]||{done:{felipe:[],joice:[]},react:{},bonus:false};
+  return S.missions[t];
+}
+function missionsHtml(compact=false){
+  const ms=dailyMissions(),st=missionState();
+  return ms.map((m,i)=>{
+    const mine=st.done[me].includes(i),theirs=st.done[other()].includes(i);
+    const reacted=(st.react[i]||[]).includes(me);
+    return `<div class="mission"><div class="emo">${m[0]}</div><div><b>${esc(m[1])}</b><p>${esc(m[2])}</p>
+    <div class="who"><span class="chip ${mine?"ok":""}">${mine?"✓":"○"} ${esc(myName())}</span><span class="chip ${theirs?"ok":""}">${theirs?"✓":"○"} ${esc(otherName())}</span></div></div>
+    <div class="acts"><button class="check ${mine?"done":""}" data-mission="${i}" title="Marcar como feito">${mine?"✓":"💗"}</button>
+    ${theirs?`<br><button class="react ${reacted?"":"off"}" data-react="${i}" title="Reagir com coração">❤️</button>`:""}</div></div>`;
+  }).join("");
+}
+function bindMissions(){
+  document.querySelectorAll("[data-mission]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.mission),st=missionState();
+    if(st.done[me].includes(i)){st.done[me]=st.done[me].filter(x=>x!==i)}
+    else{
+      st.done[me].push(i);S.hearts+=S.settings.missionHearts||10;sound("heart");
+      toast(`Missão feita! +${S.settings.missionHearts||10} corações 💕`);
+      checkBonus();
+    }
+    save();render();
+  });
+  document.querySelectorAll("[data-react]").forEach(b=>b.onclick=()=>{
+    const i=b.dataset.react,st=missionState();st.react[i]=st.react[i]||[];
+    if(st.react[i].includes(me))st.react[i]=st.react[i].filter(x=>x!==me);else{st.react[i].push(me);sound("heart")}
+    save();render();
+  });
+}
+
+function customMissions(){return Array.isArray(S.customMissions)?S.customMissions:[]}
+function customMissionDone(id){S.customMissionDone=S.customMissionDone||{};S.customMissionDone[id]=S.customMissionDone[id]||{};return S.customMissionDone[id]}
+function targetLabel(t){return t==="felipe"?`Para ${S.settings.names.felipe}`:t==="joice"?`Para ${S.settings.names.joice}`:"Para os dois"}
+function canDoMission(m){return !m.target||m.target==="ambos"||m.target===me}
+function customMissionsHtml(){
+  const list=customMissions();
+  if(!list.length)return "";
+  return `<h3 style="margin-top:18px">💝 Missões criadas no painel</h3>`+list.map(m=>{
+    const done=customMissionDone(m.id),mine=done[me]!==undefined,theirs=done[other()]!==undefined,can=canDoMission(m);
+    return `<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p>
+    <div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span>${m.target==="ambos"||m.target==="felipe"?`<span class="chip ${done.felipe!==undefined?"ok":""}">${done.felipe!==undefined?"✓":"○"} ${esc(S.settings.names.felipe)}</span>`:""}${m.target==="ambos"||m.target==="joice"?`<span class="chip ${done.joice!==undefined?"ok":""}">${done.joice!==undefined?"✓":"○"} ${esc(S.settings.names.joice)}</span>`:""}</div></div>
+    <div class="acts"><button class="check ${mine?"done":""}" data-custom-mission="${esc(m.id)}" ${can?"":"disabled style=\"opacity:.45\""} title="${can?"Marcar como feito":"Missão do outro"}">${mine?"✓":"💗"}</button></div></div>`;
+  }).join("");
+}
+function bindCustomMissions(){
+  document.querySelectorAll("[data-custom-mission]").forEach(b=>b.onclick=()=>{
+    const m=customMissions().find(x=>x.id===b.dataset.customMission);if(!m||!canDoMission(m))return;
+    const done=customMissionDone(m.id);
+    if(done[me]!==undefined){S.hearts=Math.max(0,S.hearts-(Number(done[me])||0));delete done[me];toast("Missão desmarcada 💕")}
+    else{const hearts=Number(m.hearts)||10;done[me]=hearts;S.hearts+=hearts;sound("heart");toast(`Missão feita! +${hearts} corações 💕`)}
+    save();render();
+  });
+}
+function checkBonus(){
+  const st=missionState();
+  if(!st.bonus&&st.done.felipe.length>=3&&st.done.joice.length>=3){
+    st.bonus=true;S.hearts+=S.settings.bonusHearts||20;
+    const c=COUPON_TYPES[Math.floor(Math.random()*COUPON_TYPES.length)];
+    S.coupons.unshift({id:Date.now()+"",emo:c[0],title:c[1],desc:c[2],owner:"casal",used:false,pendingUse:null,from:"Missões do dia completas"});
+    setTimeout(()=>{sound("win");toast(`Vocês completaram juntos! Bônus de corações e um cupom: ${c[1]} 🎟️`)},350);
+  }
+}
+function viewInicio(){
+  const days=daysTogether(),st=missionState();
+  const doneCount=st.done[me].length+st.done[other()].length;
+  shell(`
+  ${countdownCardHtml()}
+  <div class="card hero">
+    <div class="hero-img">${S.settings.couplePhoto?`<img src="/api/photo/${esc(S.settings.couplePhoto)}" alt="Foto do casal">`:"💑"}</div>
+    <div class="hero-body">
+      <p class="names">${esc(S.settings.names.felipe)} ❤️ ${esc(S.settings.names.joice)}</p>
+      ${days!==null?`<div class="days">💖 ${days} dias juntos e contando</div>`:`<div class="days">💖 Coloquem a data do namoro no painel para contar os dias</div>`}
+      <div class="stats">
+        <div class="stat"><b>💗 ${S.hearts}</b><span>corações</span></div>
+        <div class="stat"><b>🔥 ${streakCount()}</b><span>dias seguidos</span></div>
+        <div class="stat"><b>💌 ${doneCount}/6</b><span>missões de hoje</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="card"><h2>💌 Missões de casal de hoje</h2><p class="muted">Cada um faz as suas. Completando os dois, ganham bônus e um cupom de amor.</p>${missionsHtml()}${customMissionsHtml()}</div>
+  <div class="grid">
+    <button class="tile" data-go="jogos"><span class="emo">🎲</span><b>Jogos</b><span>para dois e sozinho</span></button>
+    <button class="tile" data-go="album"><span class="emo">📸</span><b>Álbum</b><span>fotos e recadinhos</span></button>
+    <button class="tile" data-go="cupons"><span class="emo">🎟️</span><b>Cupons</b><span>vales de amor</span></button>
+    <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema e ideias de encontro</span></button>
+    <button class="tile" data-go-countdown="1"><span class="emo">⏳</span><b>Contagem</b><span>datas especiais de vocês</span></button>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
+    <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
+    <button class="bigbtn" id="sendNote">Enviar recadinho 💌</button>
+    ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join("")}
+  </div>`);
+  bindMissions();bindCustomMissions();bindCountdownCard();
+  document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
+  $("#sendNote").onclick=()=>{
+    const t=$("#noteText").value.trim();if(!t)return toast("Escreva o recadinho primeiro 💌");
+    S.notes.unshift({from:me,text:t,when:new Date().toLocaleDateString("pt-BR")});save();sound("heart");toast("Recadinho guardado para "+otherName()+" 💕");render();
+  };
+}
+function viewMissoes(){
+  shell(`<div class="card"><h2>💌 Missões de casal</h2><p class="muted">Três missões novas por dia, sem repetir igual toda semana. Marque as suas, reaja com coração nas de ${esc(otherName())} e completem juntos para ganhar bônus e cupom.</p>${missionsHtml()}${customMissionsHtml()}
+  <button class="bigbtn gold" id="surprise">🎁 Missão surpresa</button><p id="surpriseText" style="font-weight:800"></p></div>
+  <div class="card"><h3>💗 Corações do casal: ${S.hearts}</h3><p class="muted">Cada missão vale ${S.settings.missionHearts||10} corações. Completar os dois no mesmo dia rende bônus de ${S.settings.bonusHearts||20} e um cupom de amor.</p></div>`);
+  bindMissions();bindCustomMissions();
+  $("#surprise").onclick=()=>{const m=MISSIONS[Math.floor(Math.random()*MISSIONS.length)];$("#surpriseText").textContent=m[0]+" "+m[1]+": "+m[2];sound("spin")};
+}
+
+function viewJogos(){
+  shell(`<div class="card"><h2>🎲 Jogos do casal</h2><p class="muted">Placar de vocês: ${esc(S.settings.names.felipe)} <b>${S.scores.felipe}</b> × <b>${S.scores.joice}</b> ${esc(S.settings.names.joice)}. Dá para jogar sozinho quando o outro não estiver e comparar depois.</p></div>
+  <div class="grid">
+    <button class="tile" data-game="jogo-memoria"><span class="emo">💖</span><b>Memória do amor</b><span>ache os pares</span></button>
+    <button class="tile" data-game="jogo-quiz"><span class="emo">❓</span><b>Quiz do casal</b><span>vocês se conhecem?</span></button>
+    <button class="tile" data-game="jogo-verdade"><span class="emo">🔥</span><b>Verdade ou desafio</b><span>leve e romântico</span></button>
+    <button class="tile" data-game="jogo-roleta"><span class="emo">🎡</span><b>Roleta do encontro</b><span>gire e decidam</span></button>
+    <button class="tile" data-game="jogo-batalha"><span class="emo">💘</span><b>Batalha de corações</b><span>acerte os corações</span></button>
+    <button class="tile" data-game="jogo-cartas"><span class="emo">🃏</span><b>Carta do amor</b><span>a maior carta vence</span></button>
+  </div>
+  <div class="card" style="margin-top:14px"><h3>🏆 Últimos jogos</h3>${S.gameLog.length?S.gameLog.slice(0,5).map(g=>`<div class="note">${esc(g)}</div>`).join(""):'<p class="muted">Nenhum jogo ainda. Comecem pela Memória do amor 💖</p>'}</div>`);
+  document.querySelectorAll("[data-game]").forEach(b=>b.onclick=()=>{view=b.dataset.game;render()});
+}
+function winGame(label,hearts=5){
+  S.scores[me]++;S.hearts+=hearts;
+  S.gameLog.unshift(`${myName()} venceu em ${label} · ${new Date().toLocaleDateString("pt-BR")}`);
+  S.gameLog=S.gameLog.slice(0,20);save();sound("win");
+}
+function backBtn(){return `<button class="bigbtn soft" id="backGames">← Voltar aos jogos</button>`}
+function bindBack(){$("#backGames").onclick=()=>{view="jogos";render()}}
+
+let mem=null;
+function viewMemoria(){
+  if(!mem||mem.done){
+    const em=["💖","🌹","💋","🧸","🍓","💍","🌙","🎵"];
+    const photos=S.album.filter(a=>a.kind!=="video").slice(0,4).map(a=>"photo:"+a.id);
+    const faces=[...photos,...em.slice(0,8-photos.length)];
+    mem={cards:[...faces,...faces].sort(()=>Math.random()-.5).map(f=>({f,open:false,matched:false})),open:[],moves:0,done:false,lock:false};
+  }
+  shell(`<div class="card"><h2>💖 Memória do amor</h2><p class="muted">Ache os pares. Jogadas: <b>${mem.moves}</b>${S.album.some(a=>a.kind!=="video")?" · com fotos de vocês no jogo 📸":""}</p>
+  <div class="memgrid">${mem.cards.map((c,i)=>`<button class="memcard ${c.open||c.matched?"open":""} ${c.matched?"matched":""}" data-card="${i}">${c.open||c.matched?(c.f.startsWith("photo:")?`<img src="/api/photo/${esc(c.f.slice(6))}" style="width:100%;height:100%;object-fit:cover;border-radius:14px">`:c.f):"💕"}</button>`).join("")}</div>
+  ${mem.done?`<p style="font-weight:900;font-size:18px">🎉 Você achou todos os pares em ${mem.moves} jogadas!</p><button class="bigbtn gold" id="again">Jogar de novo</button>`:""}
+  ${backBtn()}</div>`);
+  bindBack();
+  const again=$("#again");if(again)again.onclick=()=>{mem=null;render()};
+  document.querySelectorAll("[data-card]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.card),c=mem.cards[i];
+    if(mem.lock||c.open||c.matched)return;
+    c.open=true;mem.open.push(i);sound("pop");
+    if(mem.open.length===2){
+      mem.moves++;const[a,b2]=mem.open;
+      if(mem.cards[a].f===mem.cards[b2].f){mem.cards[a].matched=mem.cards[b2].matched=true;mem.open=[];sound("heart");
+        if(mem.cards.every(x=>x.matched)){mem.done=true;winGame("Memória do amor");toast("Todos os pares! +5 corações 💖")}}
+      else{mem.lock=true;setTimeout(()=>{mem.cards[a].open=mem.cards[b2].open=false;mem.open=[];mem.lock=false;render()},750)}
+    }
+    render();
+  });
+}
+function viewQuiz(){
+  const qs=dailyQuiz(),t=todayKey();
+  S.quiz[t]=S.quiz[t]||{};const mine=S.quiz[t][me]||[],theirs=S.quiz[t][other()]||[];
+  shell(`<div class="card"><h2>❓ Quiz do casal de hoje</h2><p class="muted">Responda pensando em vocês dois. Quando ${esc(otherName())} responder também, vocês comparam e veem quantas combinam.</p>
+  ${qs.map((q,qi)=>`<h3 style="margin-top:18px;text-align:left">${qi+1}. ${esc(q[0])}</h3>${q[1].map((o,oi)=>{
+    const sel=mine[qi]===oi,match=theirs[qi]===oi&&mine[qi]===oi;
+    return `<button class="opt ${match?"right":sel?"sel":""}" data-q="${qi}" data-o="${oi}">${esc(o)}${theirs[qi]===oi?" 💕":""}</button>`}).join("")}`).join("")}
+  ${mine.length>=3&&theirs.length>=3?`<p style="font-weight:900;font-size:18px;margin-top:16px">💖 Vocês combinaram em ${qs.filter((_,i)=>mine[i]===theirs[i]).length} de 3 respostas!</p>`:`<p class="muted" style="margin-top:14px">${mine.length>=3?`Você já respondeu. Falta ${esc(otherName())} responder para comparar.`:"Responda as 3 perguntinhas de hoje."}</p>`}
+  ${backBtn()}</div>`);
+  bindBack();
+  document.querySelectorAll("[data-q]").forEach(b=>b.onclick=()=>{
+    const qi=Number(b.dataset.q);S.quiz[t][me]=S.quiz[t][me]||[];S.quiz[t][me][qi]=Number(b.dataset.o);
+    if(S.quiz[t][me].filter(x=>x!==undefined).length===3&&!S.quiz[t][me+"_done"]){S.quiz[t][me+"_done"]=true;S.hearts+=5;toast("Quiz respondido! +5 corações 💗")}
+    save();sound("pop");render();
+  });
+}
+let vd=null;
+function viewVerdade(){
+  shell(`<div class="card"><h2>🔥 Verdade ou desafio</h2><p class="muted">Leve, romântico e divertido. Escolha e faça com carinho.</p>
+  <div style="font-size:70px">${vd?vd.emo:"💕"}</div>
+  <p style="font-size:19px;font-weight:800;min-height:56px">${vd?esc(vd.text):"Quem vai começar?"}</p>
+  <button class="bigbtn" id="truth">💬 Verdade</button>
+  <button class="bigbtn gold" id="dare">🔥 Desafio</button>
+  <button class="bigbtn soft" id="doneVd">Fizemos! +3 corações 💗</button>
+  ${backBtn()}</div>`);
+  bindBack();
+  $("#truth").onclick=()=>{vd={emo:"💬",text:VERDADES[Math.floor(Math.random()*VERDADES.length)]};sound("spin");render()};
+  $("#dare").onclick=()=>{vd={emo:"🔥",text:DESAFIOS[Math.floor(Math.random()*DESAFIOS.length)]};sound("spin");render()};
+  $("#doneVd").onclick=()=>{if(!vd)return toast("Escolha verdade ou desafio primeiro 💕");S.hearts+=3;vd=null;save();sound("heart");toast("+3 corações para o casal 💗");render()};
+}
+let roulette=null,spinning=false;
+function viewRoleta(){
+  shell(`<div class="card"><h2>🎡 Roleta do encontro</h2><p class="muted">Não sabem o que fazer juntos? Girem a roleta e o destino decide.</p>
+  <div class="roulette">${roulette?roulette[0]:"🎡"}</div>
+  <p style="font-size:20px;font-weight:900;min-height:30px">${roulette?esc(roulette[1]):"Prontos para girar?"}</p>
+  <p class="muted">${roulette?esc(roulette[2]):""}</p>
+  <button class="bigbtn gold" id="spin" ${spinning?"disabled":""}>${spinning?"Girando...":"Girar a roleta 🎡"}</button>
+  ${roulette&&!spinning?`<button class="bigbtn" id="accept">Vamos fazer isso! 💕</button>`:""}
+  ${backBtn()}</div>`);
+  bindBack();
+  $("#spin").onclick=()=>{
+    spinning=true;sound("spin");let n=0;
+    const iv=setInterval(()=>{roulette=IDEAS[Math.floor(Math.random()*IDEAS.length)];n++;
+      const el=document.querySelector(".roulette");if(el)el.textContent=roulette[0];
+      if(n>14){clearInterval(iv);spinning=false;sound("win");render()}},110);
+    render();
+  };
+  const acc=$("#accept");if(acc)acc.onclick=()=>{S.gameLog.unshift(`Roleta decidiu: ${roulette[1]} · ${new Date().toLocaleDateString("pt-BR")}`);save();toast("Encontro decidido: "+roulette[1]+" 💕")};
+}
+let battle=null;
+function viewBatalha(){
+  if(!battle||battle.over){
+    const targets=new Set();while(targets.size<5)targets.add(Math.floor(Math.random()*36));
+    battle={targets,shots:new Set(),hits:0,over:false};
+  }
+  shell(`<div class="card"><h2>💘 Batalha de corações</h2><p class="muted">Há 5 corações escondidos. Toque nos quadradinhos para achar todos. Acertos: <b>${battle.hits}/5</b> · Tiros: <b>${battle.shots.size}</b></p>
+  <div class="battle">${Array.from({length:36},(_,i)=>{
+    const shot=battle.shots.has(i),hit=battle.targets.has(i);
+    return `<button class="bcell ${shot?(hit?"hit":"miss"):""}" data-cell="${i}">${shot?(hit?"💖":"💨"):""}</button>`}).join("")}</div>
+  ${battle.over?`<p style="font-weight:900;font-size:18px">🎉 Você achou todos os corações em ${battle.shots.size} tiros!</p><button class="bigbtn gold" id="again">Jogar de novo</button>`:""}
+  ${backBtn()}</div>`);
+  bindBack();
+  const again=$("#again");if(again)again.onclick=()=>{battle=null;render()};
+  document.querySelectorAll("[data-cell]").forEach(b=>b.onclick=()=>{
+    const i=Number(b.dataset.cell);if(battle.shots.has(i)||battle.over)return;
+    battle.shots.add(i);
+    if(battle.targets.has(i)){battle.hits++;sound("heart");
+      if(battle.hits===5){battle.over=true;winGame("Batalha de corações");toast("Todos os corações achados! +5 💖")}}
+    else sound("pop");
+    render();
+  });
+}
+let cards=null;
+function viewCartas(){
+  const suits=["💖","🌹","💋","⭐"];
+  const draw=()=>({n:2+Math.floor(Math.random()*13),s:suits[Math.floor(Math.random()*4)]});
+  const label=n=>n===11?"J":n===12?"Q":n===13?"K":n===14?"A":n;
+  shell(`<div class="card"><h2>🃏 Carta do amor</h2><p class="muted">Cada um tira uma carta. A maior vence e ganha corações para o casal.</p>
+  <div style="display:flex;gap:14px;justify-content:center">
+    <div><b>${esc(myName())}</b><div class="playcard">${cards?cards.mine.s:"💕"}<small>${cards?label(cards.mine.n):"?"}</small></div></div>
+    <div><b>${esc(otherName())} (computador)</b><div class="playcard">${cards?cards.theirs.s:"💕"}<small>${cards?label(cards.theirs.n):"?"}</small></div></div>
+  </div>
+  <p style="font-weight:900;font-size:18px;min-height:28px">${cards?esc(cards.msg):""}</p>
+  <button class="bigbtn gold" id="draw">Tirar cartas 🃏</button>
+  ${backBtn()}</div>`);
+  bindBack();
+  $("#draw").onclick=()=>{
+    const mine=draw(),theirs=draw();let msg;
+    if(mine.n>theirs.n){msg=`🎉 ${myName()} venceu essa rodada!`;winGame("Carta do amor",3)}
+    else if(mine.n<theirs.n){msg=`💕 ${otherName()} venceu essa. Revanche?`;S.scores[other()]++;save();sound("pop")}
+    else{msg="💖 Empate de amor! Tirem de novo.";sound("heart")}
+    cards={mine,theirs,msg};render();
+  };
+}
+
+function findExifTiff(buffer){
+  const view=new DataView(buffer),bytes=new Uint8Array(buffer);
+  const text=(start,len)=>String.fromCharCode(...bytes.slice(start,start+len));
+  if(bytes.length>4&&bytes[0]===0xff&&bytes[1]===0xd8){ // JPEG
+    let offset=2;
+    while(offset+4<=bytes.length){
+      if(bytes[offset]!==0xff)break;
+      const marker=bytes[offset+1],len=view.getUint16(offset+2,false);
+      if(len<2||offset+2+len>bytes.length)break;
+      if(marker===0xe1&&len>=8&&text(offset+4,6)==="Exif\0\0")return offset+10;
+      if(marker===0xda)break;
+      offset+=2+len;
+    }
+  }
+  if(bytes.length>8&&text(1,3)==="PNG"){ // PNG eXIf
+    let offset=8;
+    while(offset+12<=bytes.length){
+      const len=view.getUint32(offset,false),type=text(offset+4,4);
+      if(type==="eXIf")return offset+8;
+      offset+=12+len;
+    }
+  }
+  if(bytes.length>12&&text(0,4)==="RIFF"&&text(8,4)==="WEBP"){ // WebP EXIF
+    let offset=12;
+    while(offset+8<=bytes.length){
+      const type=text(offset,4),len=view.getUint32(offset+4,true);
+      if(type==="EXIF")return offset+8;
+      offset+=8+len+(len%2);
+    }
+  }
+  return -1;
+}
+async function readPhotoExif(file){
+  try{
+    const buffer=await file.arrayBuffer(),view=new DataView(buffer),tiff=findExifTiff(buffer);
+    if(tiff<0)return null;
+    const endian=String.fromCharCode(view.getUint8(tiff),view.getUint8(tiff+1));
+    const little=endian==="II";
+    if(!little&&endian!=="MM")return null;
+    if(view.getUint16(tiff+2,little)!==42)return null;
+    const sizes={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
+    const readIFD=relative=>{
+      const start=tiff+relative,entries=new Map();
+      if(relative<=0||start+2>view.byteLength)return entries;
+      const count=view.getUint16(start,little);
+      for(let i=0;i<count;i++){
+        const at=start+2+i*12;if(at+12>view.byteLength)break;
+        entries.set(view.getUint16(at,little),{type:view.getUint16(at+2,little),count:view.getUint32(at+4,little),at});
+      }
+      return entries;
+    };
+    const valueAt=entry=>{
+      const total=(sizes[entry.type]||1)*entry.count;
+      return total<=4?entry.at+8:tiff+view.getUint32(entry.at+8,little);
+    };
+    const ascii=entry=>{
+      if(!entry)return "";
+      const at=valueAt(entry),len=Math.min(entry.count,view.byteLength-at);
+      let out="";for(let i=0;i<len;i++){const c=view.getUint8(at+i);if(!c)break;out+=String.fromCharCode(c)}
+      return out.trim();
+    };
+    const number=entry=>{
+      if(!entry)return 0;const at=valueAt(entry);
+      if(entry.type===3)return view.getUint16(at,little);
+      if(entry.type===4)return view.getUint32(at,little);
+      if(entry.type===9)return view.getInt32(at,little);
+      return view.getUint8(at);
+    };
+    const rationals=entry=>{
+      if(!entry)return[];const at=valueAt(entry),out=[];
+      for(let i=0;i<entry.count;i++){
+        const pos=at+i*8;if(pos+8>view.byteLength)break;
+        const den=view.getUint32(pos+4,little);
+        out.push(den?view.getUint32(pos,little)/den:0);
+      }
+      return out;
+    };
+    const ifd0=readIFD(view.getUint32(tiff+4,little));
+    const exif=readIFD(number(ifd0.get(0x8769)));
+    const gps=readIFD(number(ifd0.get(0x8825)));
+    const rawDate=ascii(exif.get(0x9003))||ascii(exif.get(0x9004))||ascii(ifd0.get(0x0132));
+    const dm=rawDate.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
+    let lat=null,lon=null;
+    const latParts=rationals(gps.get(2)),lonParts=rationals(gps.get(4));
+    if(latParts.length>=3&&lonParts.length>=3){
+      lat=latParts[0]+latParts[1]/60+latParts[2]/3600;
+      lon=lonParts[0]+lonParts[1]/60+lonParts[2]/3600;
+      if(ascii(gps.get(1)).toUpperCase()==="S")lat=-lat;
+      if(ascii(gps.get(3)).toUpperCase()==="W")lon=-lon;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){lat=null;lon=null}
+    }
+    if(!dm&&lat===null)return null;
+    return {date:dm?`${dm[1]}-${dm[2]}-${dm[3]}`:"",time:dm?`${dm[4]}:${dm[5]}`:"",lat,lon};
+  }catch(err){return null}
+}
+async function reverseGeocode(lat,lon){
+  try{const r=await api("/api/reverse-geocode",{method:"POST",body:JSON.stringify({lat,lon})});return r.location||""}
+  catch(err){return ""}
+}
+function albumMetaText(a){
+  return [formatAlbumDate(a.date),a.time||"",a.location||"",S.settings.names[a.from]?`por ${S.settings.names[a.from]}`:""].filter(Boolean).join(" · ");
+}
+function validAlbumDate(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false;
+  const [y,m,d]=v.split("-").map(Number),date=new Date(Date.UTC(y,m-1,d));
+  return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;
+}
+function albumDateKey(a){return validAlbumDate(a.date)?`${a.date} ${/^\d{2}:\d{2}$/.test(a.time||"")?a.time:"00:00"}`:""}
+function sortAlbumItems(items,order){
+  return items.map((item,index)=>({item,index})).sort((x,y)=>{
+    const a=albumDateKey(x.item),b=albumDateKey(y.item);
+    if(!a&&!b)return x.index-y.index;
+    if(!a)return 1;
+    if(!b)return -1;
+    const byDate=order==="antigas"?a.localeCompare(b):b.localeCompare(a);
+    return byDate||x.index-y.index;
+  }).map(x=>x.item);
+}
+function albumMonthLabel(a){
+  if(!validAlbumDate(a.date))return "Sem data";
+  const d=new Date(a.date+"T12:00:00");
+  const label=d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  return label.charAt(0).toUpperCase()+label.slice(1);
+}
+function albumGroupStarts(items){
+  const starts={};
+  items.forEach((item,index)=>{
+    const label=albumMonthLabel(item);
+    if(index===0||albumMonthLabel(items[index-1])!==label)starts[index]={label,count:items.filter(other=>albumMonthLabel(other)===label).length};
+  });
+  return starts;
+}
+
+function isVideoFile(file){return /^video\//.test(file?.type||"")||/\.(mp4|mov|m4v|webm)$/i.test(file?.name||"")}
+function formatDuration(sec){
+  sec=Math.max(0,Math.round(Number(sec)||0));if(!sec)return "";
+  const m=Math.floor(sec/60),r=sec%60;return `${m}:${String(r).padStart(2,"0")}`;
+}
+async function readVideoMetadataPart(file,start,end){
+  try{
+    const buffer=await file.slice(start,end).arrayBuffer();
+    const view=new DataView(buffer),bytes=new Uint8Array(buffer);
+    const typeAt=at=>String.fromCharCode(bytes[at],bytes[at+1],bytes[at+2],bytes[at+3]);
+    let date="",time="",lat=null,lon=null;
+    const walk=(start,end,depth)=>{
+      let at=start;
+      while(at+8<=end&&at+8<=bytes.length){
+        let size=view.getUint32(at,false),header=8;
+        const type=typeAt(at+4);
+        if(size===1){size=Number(view.getBigUint64(at+8,false));header=16}
+        else if(size===0)size=end-at;
+        if(size<header||at+size>end+8)break;
+        const body=at+header,boxEnd=Math.min(at+size,end);
+        if(type==="mvhd"&&body+20<=bytes.length){
+          const version=view.getUint8(body);
+          const created=version===1?Number(view.getBigUint64(body+4,false)):view.getUint32(body+4,false);
+          if(created>2082844800){
+            const d=new Date((created-2082844800)*1000);
+            if(!Number.isNaN(d.getTime())&&d.getFullYear()>=1990){
+              date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+              time=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+            }
+          }
+        }
+        if(((bytes[at+4]===0xa9&&type.slice(1)==="xyz")||type==="loci")&&body<boxEnd){
+          let txt="";for(let i=body;i<boxEnd;i++){const c=bytes[i];if(c>=32&&c<127)txt+=String.fromCharCode(c)}
+          const m=txt.match(/([+-]\d{1,2}\.\d+)([+-]\d{1,3}\.\d+)/);
+          if(m){lat=Number(m[1]);lon=Number(m[2])}
+          if(type==="loci"&&lat===null){
+            // QuickTime loci: versão/flags, idioma, nome terminado em zero,
+            // papel, longitude e latitude em ponto fixo 16.16.
+            let pos=body+6;
+            while(pos<boxEnd&&bytes[pos]!==0)pos++;
+            pos+=2; // zero do nome + papel
+            if(pos+8<=boxEnd){
+              lon=view.getInt32(pos,false)/65536;
+              lat=view.getInt32(pos+4,false)/65536;
+            }
+          }
+        }
+        if(["moov","trak","mdia","udta","meta","ilst"].includes(type)&&depth<6){
+          walk(body+(type==="meta"?4:0),boxEnd,depth+1);
+        }
+        at+=size;
+      }
+    };
+    walk(0,bytes.length,0);
+    if(!date&&lat===null)return null;
+    return {date,time,lat,lon};
+  }catch(err){return null}
+}
+async function readVideoMetadata(file){
+  const part=8*1024*1024;
+  const head=await readVideoMetadataPart(file,0,Math.min(file.size,part));
+  if(head?.date&&(head.lat!==null&&head.lon!==null))return head;
+  if(file.size<=part)return head;
+  // MOV de iPhone muitas vezes guarda o índice no fim do arquivo.
+  const tail=await readVideoMetadataPart(file,Math.max(0,file.size-part),file.size);
+  if(!head)return tail;
+  if(!tail)return head;
+  return {date:head.date||tail.date,time:head.time||tail.time,lat:head.lat??tail.lat,lon:head.lon??tail.lon};
+}
+async function makeVideoPoster(file){
+  const url=URL.createObjectURL(file);
+  try{
+    const video=document.createElement("video");
+    video.muted=true;video.playsInline=true;video.preload="metadata";video.src=url;
+    await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject;setTimeout(reject,8000)});
+    const duration=Number.isFinite(video.duration)?video.duration:0;
+    await new Promise(resolve=>{
+      video.onseeked=resolve;video.onerror=resolve;
+      try{video.currentTime=Math.min(1,Math.max(0,duration/2))}catch(err){resolve()}
+      setTimeout(resolve,4000);
+    });
+    const canvas=document.createElement("canvas");
+    const w=video.videoWidth||640,h=video.videoHeight||360,scale=Math.min(1,640/Math.max(w,h));
+    canvas.width=Math.max(2,Math.round(w*scale));canvas.height=Math.max(2,Math.round(h*scale));
+    const ctx=canvas.getContext("2d");
+    if(video.videoWidth)ctx.drawImage(video,0,0,canvas.width,canvas.height);
+    else{ctx.fillStyle="#571c36";ctx.fillRect(0,0,canvas.width,canvas.height);ctx.fillStyle="#fff";ctx.font="900 72px sans-serif";ctx.textAlign="center";ctx.fillText("▶",canvas.width/2,canvas.height/2+24)}
+    const data=canvas.toDataURL("image/jpeg",.82);
+    const r=await api("/api/photo",{method:"POST",body:JSON.stringify({data})});
+    return {posterId:r.id,duration};
+  }catch(err){
+    const canvas=document.createElement("canvas");canvas.width=640;canvas.height=360;
+    const ctx=canvas.getContext("2d");ctx.fillStyle="#571c36";ctx.fillRect(0,0,640,360);
+    ctx.fillStyle="#fff";ctx.font="900 72px sans-serif";ctx.textAlign="center";ctx.fillText("▶",320,204);
+    const r=await api("/api/photo",{method:"POST",body:JSON.stringify({data:canvas.toDataURL("image/jpeg",.82)})});
+    return {posterId:r.id,duration:0};
+  }finally{URL.revokeObjectURL(url)}
+}
+function formatBytes(bytes){
+  if(bytes>=1024*1024)return `${(bytes/1024/1024).toFixed(bytes>=100*1024*1024?0:1).replace(".",",")} MB`;
+  return `${Math.max(1,Math.round(bytes/1024))} KB`;
+}
+function setUploadProgress(percent,title,detail){
+  const box=$("#uploadProgress");if(!box)return;
+  box.classList.add("show");
+  $("#uploadProgressTitle").textContent=title;
+  $("#uploadProgressDetail").textContent=detail||"";
+  $("#uploadProgressBar").style.width=`${Math.max(0,Math.min(100,percent))}%`;
+}
+function uploadChunk(url,blob,onProgress){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open("PUT",url,true);
+    xhr.timeout=180000;
+    xhr.setRequestHeader("Content-Type","application/octet-stream");
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded)};
+    xhr.onload=()=>{
+      let data={};try{data=JSON.parse(xhr.responseText||"{}")}catch(err){}
+      if(xhr.status>=200&&xhr.status<300)resolve(data);
+      else reject(new Error(data.error||`O envio falhou (${xhr.status}). Confira a internet e toque em guardar de novo.`));
+    };
+    xhr.onerror=()=>reject(new Error("A internet caiu durante o envio. Toque em guardar de novo que continuo de onde parou."));
+    xhr.ontimeout=()=>reject(new Error("O envio demorou demais nesta parte. Toque em guardar de novo que continuo de onde parou."));
+    xhr.send(blob);
+  });
+}
+async function uploadVideo(file,draft){
+  const max=500*1024*1024;
+  if(file.size>max)throw new Error(`Este vídeo tem ${formatBytes(file.size)} e passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria.`);
+  const key=`${file.name}|${file.size}|${file.lastModified||0}`;
+  let uploadId=lastVideoUpload?.key===key?lastVideoUpload.uploadId:"";
+  let status=null;
+  if(uploadId){
+    try{status=await api(`/api/video/uploads/${uploadId}`)}catch(err){uploadId="";status=null}
+  }
+  if(!uploadId){
+    const started=await api("/api/video/uploads",{method:"POST",body:JSON.stringify({name:file.name,type:file.type,size:file.size})});
+    uploadId=started.uploadId;
+    lastVideoUpload={key,uploadId};
+    status=await api(`/api/video/uploads/${uploadId}`);
+  }
+  if(status.status==="done"&&status.state)return status;
+  const chunkSize=status.chunkSize||4*1024*1024,totalChunks=status.totalChunks||Math.ceil(file.size/chunkSize);
+  const received=new Set(status.received||[]);
+  let sentBytes=[...received].reduce((sum,i)=>sum+Math.min(chunkSize,file.size-i*chunkSize),0);
+  const show=(extra=0)=>{
+    const done=Math.min(file.size,sentBytes+extra),percent=file.size?done/file.size*100:100;
+    setUploadProgress(percent,`Enviando vídeo... ${Math.floor(percent)}%`,`${formatBytes(done)} de ${formatBytes(file.size)} · pode deixar esta tela aberta`);
+    const btn=$("#savePhoto");if(btn)btn.textContent=`Enviando vídeo... ${Math.floor(percent)}% 🎬`;
+  };
+  show();
+  for(let i=0;i<totalChunks;i++){
+    if(received.has(i))continue;
+    const blob=file.slice(i*chunkSize,Math.min(file.size,(i+1)*chunkSize));
+    let lastError=null;
+    for(let attempt=1;attempt<=4;attempt++){
+      try{
+        await uploadChunk(`/api/video/uploads/${uploadId}/chunks/${i}`,blob,loaded=>show(loaded));
+        lastError=null;break;
+      }catch(err){
+        lastError=err;
+        if(attempt<4){
+          setUploadProgress(file.size?sentBytes/file.size*100:0,"Internet oscilou. Tentando de novo...",`Parte ${i+1} de ${totalChunks} · tentativa ${attempt+1} de 4`);
+          await new Promise(r=>setTimeout(r,attempt*1500));
+        }
+      }
+    }
+    if(lastError)throw lastError;
+    sentBytes+=blob.size;received.add(i);show();
+  }
+  setUploadProgress(100,"Vídeo enviado. Preparando para abrir no iPhone e no Android...","Se for MOV ou muito grande, converto aqui sem vocês precisarem fazer nada.");
+  const btn=$("#savePhoto");if(btn)btn.textContent="Preparando vídeo... 🎬";
+  await api(`/api/video/uploads/${uploadId}/complete`,{method:"POST",body:JSON.stringify({caption:draft.caption,date:draft.date,time:draft.time,location:draft.location})});
+  const startedAt=Date.now();
+  while(Date.now()-startedAt<30*60*1000){
+    await new Promise(r=>setTimeout(r,2000));
+    const current=await api(`/api/video/uploads/${uploadId}`);
+    if(current.status==="done"&&current.state){lastVideoUpload=null;return current}
+    if(current.status==="error")throw new Error(current.error||"Não consegui preparar o vídeo. Toque em guardar de novo.");
+    setUploadProgress(100,"Preparando vídeo...","Convertendo e criando a capa. Não feche o aplicativo.");
+  }
+  throw new Error("A preparação está demorando. Feche e abra o álbum daqui a pouco; se não aparecer, toque em guardar de novo.");
+}
+
+async function uploadPhoto(file){
+  const img=await createImageBitmap(file);
+  const scale=Math.min(1,1100/Math.max(img.width,img.height));
+  const c=document.createElement("canvas");c.width=Math.round(img.width*scale);c.height=Math.round(img.height*scale);
+  c.getContext("2d").drawImage(img,0,0,c.width,c.height);
+  const data=c.toDataURL("image/jpeg",.82);
+  const r=await api("/api/photo",{method:"POST",body:JSON.stringify({data})});
+  return r.id;
+}
+
+let lightboxIndex=-1,lightboxScale=1,lightboxX=0,lightboxY=0,lightboxPointers=new Map(),lightboxGesture=null,lastPhotoTap={time:0,x:0,y:0};
+function formatAlbumDate(v){
+  if(!v)return "";
+  const d=new Date(v+"T12:00:00");
+  return Number.isNaN(d.getTime())?v:d.toLocaleDateString("pt-BR",{day:"2-digit",month:"long",year:"numeric"});
+}
+function ensureLightbox(){
+  let box=$("#photoLightbox");
+  if(box)return box;
+  box=document.createElement("div");
+  box.id="photoLightbox";box.className="lightbox hidden";box.setAttribute("role","dialog");box.setAttribute("aria-modal","true");box.setAttribute("aria-label","Foto grande do álbum");
+  box.innerHTML=`<div class="lightbox-top"><div class="lightbox-count" id="lightboxCount"></div><button type="button" class="lightbox-close" id="lightboxClose" aria-label="Fechar foto">×</button></div>
+  <div class="lightbox-stage" id="lightboxStage">
+    <button type="button" class="lightbox-nav lightbox-prev" id="lightboxPrev" aria-label="Foto anterior">‹</button>
+    <img class="lightbox-img" id="lightboxImg" alt=""><video class="lightbox-video hidden" id="lightboxVideo" controls playsinline preload="metadata"></video>
+    <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Próxima foto">›</button>
+  </div>
+  <div class="lightbox-caption"><b id="lightboxCaption"></b><span id="lightboxMeta"></span></div>
+  <div class="lightbox-caption-editor hidden" id="lightboxCaptionEditor">
+    <textarea id="lightboxCaptionInput" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto"></textarea>
+    <div class="photo-meta-grid"><div><label>Data</label><input id="lightboxDateInput" type="date"></div><div><label>Hora</label><input id="lightboxTimeInput" type="time"></div></div>
+    <label>Localização (bairro e cidade)</label><input id="lightboxLocationInput" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ">
+    <div class="caption-editor-actions"><button type="button" class="caption-save" id="lightboxCaptionSave">Salvar descrição</button><button type="button" class="caption-cancel" id="lightboxCaptionCancel">Cancelar</button></div>
+  </div>
+  <div class="lightbox-actions"><button type="button" class="lightbox-edit" id="lightboxEdit">✏️ Editar descrição</button><button type="button" class="lightbox-delete" id="lightboxDelete">🗑️ Apagar foto</button></div>
+  <div class="lightbox-hint">Deslize para trocar de lembrança</div>`;
+  document.body.appendChild(box);
+  const stage=$("#lightboxStage"),img=$("#lightboxImg");
+  $("#lightboxClose").onclick=e=>{e.stopPropagation();closeLightbox()};
+  $("#lightboxPrev").onclick=e=>{e.stopPropagation();moveLightbox(-1)};
+  $("#lightboxNext").onclick=e=>{e.stopPropagation();moveLightbox(1)};
+  $("#lightboxDelete").onclick=e=>{e.stopPropagation();deleteAlbumPhoto(S.album[lightboxIndex],true)};
+  $("#lightboxEdit").onclick=e=>{e.stopPropagation();startLightboxCaptionEdit()};
+  $("#lightboxCaptionCancel").onclick=e=>{e.stopPropagation();cancelLightboxCaptionEdit()};
+  $("#lightboxCaptionSave").onclick=e=>{e.stopPropagation();saveAlbumPhoto(S.album[lightboxIndex],{caption:$("#lightboxCaptionInput").value,date:$("#lightboxDateInput").value,time:$("#lightboxTimeInput").value,location:$("#lightboxLocationInput").value},true)};
+  $("#lightboxCaptionInput").addEventListener("pointerdown",e=>e.stopPropagation());
+  $("#lightboxCaptionInput").addEventListener("keydown",e=>e.stopPropagation());
+  box.addEventListener("pointerdown",e=>{
+    if(e.target.closest("button,textarea,input,video"))return;
+    try{stage.setPointerCapture?.(e.pointerId)}catch(err){}
+    lightboxPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const pts=[...lightboxPointers.values()];
+    if(pts.length===2){
+      lightboxGesture={type:"blocked"};
+    }else{
+      lightboxGesture={type:"single",startX:e.clientX,startY:e.clientY,x:lightboxX,y:lightboxY,target:e.target,moved:false,time:Date.now()};
+    }
+    img.classList.remove("animate");
+  });
+  box.addEventListener("pointermove",e=>{
+    if(!lightboxPointers.has(e.pointerId)||!lightboxGesture)return;
+    lightboxPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const pts=[...lightboxPointers.values()];
+    if(pts.length>=2){
+      lightboxGesture={type:"blocked"};lightboxScale=1;lightboxX=0;lightboxY=0;applyLightboxTransform();
+    }else if(lightboxGesture.type==="single"){
+      const dx=e.clientX-lightboxGesture.startX,dy=e.clientY-lightboxGesture.startY;
+      if(Math.hypot(dx,dy)>8)lightboxGesture.moved=true;
+      if(lightboxScale>1){
+        lightboxX=lightboxGesture.x+dx;lightboxY=lightboxGesture.y+dy;applyLightboxTransform();
+      }
+    }
+  });
+  const finishPointer=e=>{
+    if(!lightboxPointers.has(e.pointerId))return;
+    const wasPinch=lightboxGesture&&lightboxGesture.type==="blocked";
+    lightboxPointers.delete(e.pointerId);
+    if(lightboxPointers.size===1){
+      const p=[...lightboxPointers.values()][0];
+      lightboxGesture={type:"single",startX:p.x,startY:p.y,x:lightboxX,y:lightboxY,target:img,moved:true,time:Date.now()};
+      return;
+    }
+    if(lightboxPointers.size>0)return;
+    const g=lightboxGesture;lightboxGesture=null;
+    img.classList.add("animate");
+    if(wasPinch){
+      if(lightboxScale<1.03){lightboxScale=1;lightboxX=0;lightboxY=0}
+      applyLightboxTransform();return;
+    }
+    if(!g)return;
+    const dx=e.clientX-g.startX,dy=e.clientY-g.startY;
+    if(lightboxScale===1&&Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.25){
+      moveLightbox(dx<0?1:-1);return;
+    }
+    if(g.moved){applyLightboxTransform();return}
+    if(g.target===box||g.target===stage){closeLightbox();return}
+    // Toque na foto não amplia: só deslizar troca e tocar fora fecha.
+  };
+  box.addEventListener("pointerup",finishPointer);
+  box.addEventListener("pointercancel",finishPointer);
+  stage.addEventListener("wheel",e=>{
+    if(!e.ctrlKey&&!e.metaKey)return;
+    e.preventDefault();lightboxScale=1;lightboxX=0;lightboxY=0;applyLightboxTransform();
+  },{passive:false});
+  document.addEventListener("keydown",e=>{
+    if(lightboxIndex<0)return;
+    if(e.key==="Escape")closeLightbox();
+    else if(e.key==="ArrowLeft")moveLightbox(-1);
+    else if(e.key==="ArrowRight")moveLightbox(1);
+  });
+  return box;
+}
+function applyLightboxTransform(){
+  const stage=$("#lightboxStage"),img=$("#lightboxImg");if(!stage||!img)return;
+  const maxX=Math.max(0,(img.clientWidth*lightboxScale-stage.clientWidth)/2);
+  const maxY=Math.max(0,(img.clientHeight*lightboxScale-stage.clientHeight)/2);
+  lightboxX=Math.min(maxX,Math.max(-maxX,lightboxX));
+  lightboxY=Math.min(maxY,Math.max(-maxY,lightboxY));
+  img.style.transform=`translate(${lightboxX}px,${lightboxY}px) scale(${lightboxScale})`;
+}
+function updateLightbox(){
+  const a=S.album[lightboxIndex];if(!a)return closeLightbox();
+  const img=$("#lightboxImg");
+  lightboxScale=1;lightboxX=0;lightboxY=0;lightboxPointers.clear();lightboxGesture=null;
+  img.classList.remove("animate");img.style.transform="translate(0,0) scale(1)";
+  const video=$("#lightboxVideo"),isVideo=a.kind==="video";
+  img.classList.toggle("hidden",isVideo);
+  if(video){
+    video.classList.toggle("hidden",!isVideo);
+    if(isVideo){
+      if(video.dataset.id!==a.id){video.src="/api/video/"+encodeURIComponent(a.id);video.dataset.id=a.id;video.poster=a.posterId?"/api/photo/"+encodeURIComponent(a.posterId):""}
+    }else{video.pause();video.removeAttribute("src");video.dataset.id="";video.load()}
+  }
+  if(!isVideo)img.src="/api/photo/"+encodeURIComponent(a.id);
+  img.alt=a.caption||"Momento de vocês";
+  $("#lightboxCount").textContent=`${lightboxIndex+1} de ${S.album.length}`;
+  $("#lightboxCaption").textContent=a.caption||"Momento de vocês";
+  $("#lightboxMeta").textContent=albumMetaText(a);
+  $("#lightboxPrev").disabled=lightboxIndex<=0;
+  $("#lightboxNext").disabled=lightboxIndex>=S.album.length-1;
+  const editor=$("#lightboxCaptionEditor"),editBtn=$("#lightboxEdit");
+  const deleteBtn=$("#lightboxDelete");if(deleteBtn)deleteBtn.textContent=a.kind==="video"?"🗑️ Apagar vídeo":"🗑️ Apagar foto";
+  if(editor)editor.classList.toggle("hidden",!lightboxEditingCaption);
+  if(editBtn)editBtn.classList.toggle("hidden",lightboxEditingCaption);
+  if(lightboxEditingCaption&&$("#lightboxCaptionInput")){
+    $("#lightboxCaptionInput").value=a.caption||"";
+    $("#lightboxDateInput").value=a.date||"";$("#lightboxTimeInput").value=a.time||"";$("#lightboxLocationInput").value=a.location||"";
+  }
+}
+function openLightbox(index){
+  if(!S.album[index])return;
+  ensureLightbox();lightboxIndex=index;
+  $("#photoLightbox").classList.remove("hidden");
+  document.body.style.overflow="hidden";
+  updateLightbox();sound("pop");
+}
+function moveLightbox(delta){
+  if(lightboxEditingCaption)return;
+  const next=lightboxIndex+delta;
+  if(next<0||next>=S.album.length)return;
+  lightboxIndex=next;updateLightbox();sound("pop");
+}
+function closeLightbox(){
+  lightboxEditingCaption=false;
+  const video=$("#lightboxVideo");if(video)video.pause();
+  const box=$("#photoLightbox");if(box)box.classList.add("hidden");
+  lightboxIndex=-1;lightboxPointers.clear();lightboxGesture=null;
+  document.body.style.overflow="";
+}
+function startLightboxCaptionEdit(){
+  const photo=S.album[lightboxIndex];if(!photo)return;
+  lightboxEditingCaption=true;updateLightbox();
+  setTimeout(()=>{const input=$("#lightboxCaptionInput");input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30);
+}
+function cancelLightboxCaptionEdit(){
+  lightboxEditingCaption=false;updateLightbox();
+}
+async function saveAlbumPhoto(photo,values,fromLightbox=false){
+  if(!photo)return;
+  const buttons=document.querySelectorAll("[data-save-caption],[data-cancel-caption],[data-edit-caption],#lightboxCaptionSave,#lightboxCaptionCancel,#lightboxEdit");
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const payload={caption:String(values?.caption||"").trim().slice(0,200),date:values?.date||"",time:values?.time||"",location:String(values?.location||"").trim().slice(0,120)};
+    const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"PATCH",body:JSON.stringify(payload)});
+    S=r.state;S.album=sortAlbumItems(S.album||[],albumOrder);if(fromLightbox)lightboxIndex=Math.max(0,S.album.findIndex(a=>a.id===photo.id));editingCaptionId=null;lightboxEditingCaption=false;
+    toast("Foto atualizada 💕");sound("heart");render();
+    if(fromLightbox&&S.album.length)updateLightbox();
+  }catch(err){
+    buttons.forEach(b=>b.disabled=false);toast(err.message);
+  }
+}
+async function deleteAlbumPhoto(photo,fromLightbox=false){
+  if(!photo)return;
+  const caption=photo.caption||"Momento de vocês";
+  if(!confirm(`Apagar ${photo.kind==="video"?"o vídeo":"a foto"} "${caption}" do álbum?\n\n${photo.kind==="video"?"":"Ela também sai do jogo da memória e "}Não dá para desfazer.`))return;
+  const oldIndex=lightboxIndex;
+  document.querySelectorAll("[data-delete-photo],#lightboxDelete").forEach(b=>b.disabled=true);
+  try{
+    const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"DELETE"});
+    S=r.state;
+    if(typeof mem!=="undefined"&&mem&&mem.cards.some(c=>c.f==="photo:"+photo.id))mem=null;
+    if(fromLightbox){
+      if(!S.album.length)closeLightbox();
+      else{lightboxIndex=Math.min(oldIndex,S.album.length-1);updateLightbox()}
+    }
+    toast(photo.kind==="video"?"Vídeo apagado do álbum 🗑️":"Foto apagada do álbum 🗑️");
+    render();
+    if(fromLightbox&&S.album.length)updateLightbox();
+  }catch(err){
+    document.querySelectorAll("[data-delete-photo],#lightboxDelete").forEach(b=>b.disabled=false);
+    toast(err.message);
+  }
+}
+function viewAlbum(){
+  const cd=sortedCountdownEvents().next;
+  S.album=sortAlbumItems(S.album||[],albumOrder);
+  const groupStarts=albumGroupStarts(S.album);
+  shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos e vídeos dos encontros, só para vocês dois. As fotos também entram no jogo da memória.</p>
+  ${cd?`<p style="font-weight:900">${esc(countdownLiveText(cd))} para ${esc(cd.title)}</p>`:""}
+  <label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
+  <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?.date||todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
+  <label>Localização (bairro e cidade)</label><input id="plocation" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ" value="${esc(albumDraft?.location||"")}">
+  <div class="exif-note ${albumDraft?.note?"show":""}" id="exifNote">${esc(albumDraft?.note||"")}</div>
+  ${pendingPhotoFile&&albumDraft?.kind==="video"?`<video id="photoPreview" class="photo-preview show" src="${esc(pendingPhotoPreviewUrl)}" controls playsinline preload="metadata"></video>`:`<img id="photoPreview" class="photo-preview ${pendingPhotoPreviewUrl?"show":""}" src="${esc(pendingPhotoPreviewUrl)}" alt="Prévia da foto escolhida">`}
+  <input id="photoFile" type="file" accept="image/*,video/*,.mov,.m4v,.mp4,.webm" class="hidden">
+  ${pendingPhotoFile?`<div class="upload-progress" id="uploadProgress" aria-live="polite"><b id="uploadProgressTitle">Preparando envio...</b><span id="uploadProgressDetail"></span><div class="upload-track"><div class="upload-bar" id="uploadProgressBar"></div></div></div><button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
+  <p class="muted">Vídeos de até <b>500 MB</b>, inclusive MOV do iPhone. Envio em partes com progresso; se for grande ou MOV/HEVC, converto automaticamente para abrir no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
+  ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
+  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(albumMetaText(a))}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><label>Data</label><input data-date-input="${esc(a.id)}" type="date" value="${esc(a.date||"")}"><label>Hora</label><input data-time-input="${esc(a.id)}" type="time" value="${esc(a.time||"")}"><label>Localização</label><input data-location-input="${esc(a.id)}" maxlength="120" placeholder="Bairro, cidade - UF" value="${esc(a.location||"")}"><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição: ${esc(a.caption||"Momento de vocês")}">✏️ Editar descrição</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar ${a.kind==="video"?"vídeo":"foto"}</button></div>`}</figure>`).join("")}</div>
+  ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
+  </div>
+  <div class="card"><h3>💬 Recadinhos guardados</h3>
+  ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
+  </div>`);
+  document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
+  document.querySelectorAll("[data-album-order]").forEach(b=>b.onclick=()=>{albumOrder=b.dataset.albumOrder;localStorage.setItem("cantinho-album-order",albumOrder);render()});
+  document.querySelectorAll("[data-delete-photo]").forEach(b=>b.onclick=()=>deleteAlbumPhoto(S.album.find(a=>a.id===b.dataset.deletePhoto)));
+  document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
+  document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
+  document.querySelectorAll("[data-save-caption]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveCaption;const photo=S.album.find(a=>a.id===id);const q=sel=>document.querySelector(`[data-${sel}-input="${CSS.escape(id)}"]`)?.value||"";saveAlbumPhoto(photo,{caption:q("caption"),date:q("date"),time:q("time"),location:q("location")})});
+  const syncDraft=()=>{albumDraft={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value,note:albumDraft?.note||"",kind:albumDraft?.kind||"photo"};return albumDraft};
+  ["cap","pdate","ptime","plocation"].forEach(id=>$("#"+id).oninput=syncDraft);
+  if($("#addPhoto"))$("#addPhoto").onclick=()=>{syncDraft();$("#photoFile").click()};
+  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;render()};
+  if($("#savePhoto"))$("#savePhoto").onclick=async()=>{
+    if(!pendingPhotoFile)return;
+    const draft=syncDraft(),btn=$("#savePhoto"),isVideo=draft.kind==="video";btn.disabled=true;btn.textContent=isVideo?"Preparando envio... 🎬":"Guardando foto... 📸";
+    albumUploading=true;
+    try{
+      if(isVideo){
+        const result=await uploadVideo(pendingPhotoFile,draft);
+        S=result.state;S.album=sortAlbumItems(S.album||[],albumOrder);
+      }else{
+        const id=await uploadPhoto(pendingPhotoFile);
+        S.album.unshift({id,kind:"photo",posterId:"",duration:0,caption:draft.caption.trim().slice(0,200),date:draft.date,time:draft.time,location:draft.location.trim().slice(0,120),from:me});
+        S.album=sortAlbumItems(S.album,albumOrder);
+        await api("/api/state",{method:"POST",body:JSON.stringify(S)});
+      }
+      pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;
+      sound("heart");toast(isVideo?"Vídeo guardado no álbum 💕":"Foto guardada no álbum 💕");render();
+    }catch(err){
+      btn.disabled=false;btn.textContent=isVideo?"Continuar envio do vídeo 💕":"Guardar foto no álbum 💕";
+      setUploadProgress(0,"Não consegui terminar",err.message);
+      toast(err.message);
+    }finally{albumUploading=false}
+  };
+  $("#photoFile").onchange=async e=>{
+    const f=e.target.files[0];if(!f)return;
+    if(isVideoFile(f)&&f.size>500*1024*1024)return toast(`Este vídeo tem ${formatBytes(f.size)} e passa de 500 MB. Escolha um trecho menor.`);
+    syncDraft();albumDraft.kind=isVideoFile(f)?"video":"photo";pendingPhotoFile=f;
+    if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);
+    pendingPhotoPreviewUrl=URL.createObjectURL(f);
+    albumDraft.note=albumDraft.kind==="video"?`Vídeo de ${formatBytes(f.size)}. Lendo data e localização do original...`:"Lendo data e localização da foto original...";
+    render();
+    const exif=albumDraft.kind==="video"?await readVideoMetadata(f):await readPhotoExif(f);
+    if(pendingPhotoFile!==f)return;
+    if(exif){
+      if(exif.date)albumDraft.date=exif.date;
+      if(exif.time)albumDraft.time=exif.time;
+      const found=[];
+      if(exif.date)found.push("data e hora");
+      if(exif.lat!==null&&exif.lon!==null){
+        albumDraft.note="Achei a localização da foto. Convertendo para bairro e cidade...";render();
+        const location=await reverseGeocode(exif.lat,exif.lon);
+        if(pendingPhotoFile!==f)return;
+        if(location){albumDraft.location=location;found.push("localização")}
+      }
+      albumDraft.note=found.length?`Preenchi ${found.join(" e ")} pelo arquivo original. Confiram e ajustem se quiserem.`:"A foto tinha informações, mas não consegui converter a localização. Preencham na mão se quiserem.";
+    }else{
+      albumDraft.note="Este arquivo veio sem data/localização, como acontece com WhatsApp e print. Preencham na mão se quiserem.";
+    }
+    render();
+  };
+}
+function viewCupons(){
+  const all=[...S.coupons];
+  shell(`<div class="card"><h2>🎟️ Cupons de amor</h2><p class="muted">Ganhem cupons completando as missões do dia juntos. Quem usar pede, o outro confirma e cumpre com carinho.</p>
+  ${all.length?all.map(c=>`<div class="coupon ${c.used?"used":""}"><div class="emo">${c.emo}</div><div><b>${esc(c.title)}</b><p>${esc(c.desc)}</p><p>${c.used?"✓ Já usado":c.pendingUse?`⏳ ${esc(S.settings.names[c.pendingUse])} quer usar, esperando confirmação`:`Ganho: ${esc(c.from||"do casal")}`}</p></div>
+    ${!c.used&&!c.pendingUse?`<button data-use="${c.id}">Usar</button>`:""}
+    ${c.pendingUse&&c.pendingUse!==me?`<button data-confirm="${c.id}">Confirmar 💕</button>`:""}
+    ${c.pendingUse===me?`<button data-cancel="${c.id}">Cancelar</button>`:""}
+  </div>`).join(""):'<p class="muted">Nenhum cupom ainda. Completem as missões de hoje juntos para ganhar o primeiro 🎟️</p>'}
+  </div>
+  <div class="card"><h3>✏️ Criar cupom de vocês</h3>
+    <label>Nome do vale</label><input id="cTitle" placeholder="Ex.: Vale escolher o restaurante">
+    <label>Descrição</label><input id="cDesc" placeholder="Como funciona esse vale">
+    <button class="bigbtn gold" id="createCoupon">Criar cupom 🎟️</button>
+  </div>`);
+  document.querySelectorAll("[data-use]").forEach(b=>b.onclick=()=>{const c=S.coupons.find(x=>x.id===b.dataset.use);c.pendingUse=me;save();sound("pop");toast("Pedido enviado para "+otherName()+" confirmar 💕");render()});
+  document.querySelectorAll("[data-confirm]").forEach(b=>b.onclick=()=>{const c=S.coupons.find(x=>x.id===b.dataset.confirm);c.used=true;c.pendingUse=null;save();sound("win");toast("Cupom confirmado! Agora é cumprir com amor 💖");render()});
+  document.querySelectorAll("[data-cancel]").forEach(b=>b.onclick=()=>{const c=S.coupons.find(x=>x.id===b.dataset.cancel);c.pendingUse=null;save();render()});
+  $("#createCoupon").onclick=()=>{
+    const t=$("#cTitle").value.trim();if(!t)return toast("Dê um nome ao vale 🎟️");
+    S.coupons.unshift({id:Date.now()+"",emo:"💝",title:t,desc:$("#cDesc").value.trim()||"Um vale criado por vocês.",owner:"casal",used:false,pendingUse:null,from:"criado por "+myName()});
+    save();sound("heart");toast("Cupom criado 🎟️");render();
+  };
+}
+
+function cinemaNights(){return Array.isArray(S.cinemaNights)?S.cinemaNights:[]}
+function money(v){return Number(v||0).toLocaleString("pt-BR",{style:"currency",currency:"BRL"})}
+function cinemaDate(v){return v?new Date(v+"T12:00:00").toLocaleDateString("pt-BR"):"sem data marcada"}
+function cinemaDraft(n){
+  if(!cinemaDrafts[n.id])cinemaDrafts[n.id]=(n.myList&&n.myList.length?n.myList:[{name:"",price:""}]).map(x=>({name:x.name||"",price:x.price??""}));
+  return cinemaDrafts[n.id];
+}
+function collectCinemaDraft(id){
+  const rows=[...document.querySelectorAll(`[data-cinema-row="${CSS.escape(id)}"]`)];
+  if(rows.length)cinemaDrafts[id]=rows.map(row=>({name:row.querySelector("[data-cinema-name]").value,price:row.querySelector("[data-cinema-price]").value}));
+  return (cinemaDrafts[id]||[]).map(x=>({name:String(x.name||"").trim(),price:x.price===""?null:Number(String(x.price).replace(",","."))})).filter(x=>x.name);
+}
+function cinemaListHtml(list){
+  return list&&list.length?`<ul>${list.map(x=>`<li><b>${esc(x.name)}</b>${x.price?` · ${money(x.price)}`:""}${x.note?`<br><small>${esc(x.note)}</small>`:""}</li>`).join("")}</ul>`:'<p class="muted">Nada por aqui.</p>';
+}
+function cinemaNightHtml(n){
+  const revealed=Boolean(n.revealedAt),completed=Boolean(n.completedAt);
+  const draft=cinemaDraft(n);
+  const total=draft.reduce((sum,x)=>sum+(Number(String(x.price||"").replace(",","."))||0),0);
+  const bothReady=n.myReady&&n.otherReady;
+  const myRating=cinemaRatings[n.id]||n.ratings?.[me]||0;
+  let body="";
+  if(!revealed){
+    body=`<div class="secretbox"><b>🤫 Sua lista secreta</b><p class="muted">Só você vê esta lista. ${esc(otherName())} não recebe os itens antes da revelação.</p>
+      ${draft.map((x,i)=>`<div class="cinema-row" data-cinema-row="${esc(n.id)}"><input data-cinema-name maxlength="80" placeholder="Ex.: pipoca" value="${esc(x.name)}"><input data-cinema-price inputmode="decimal" placeholder="R$ 0,00" value="${esc(x.price)}"><button class="cinema-remove" data-cinema-remove="${esc(n.id)}" data-index="${i}" title="Tirar item">×</button></div>`).join("")}
+      <div class="suggestions">${["🍿 Pipoca","🍫 Chocolate","🥤 Bebida","🍬 Doce","🧀 Queijo","🍓 Fruta"].map(x=>`<button data-cinema-suggest="${esc(n.id)}" data-item="${esc(x)}">${esc(x)}</button>`).join("")}</div>
+      <button class="bigbtn soft" data-cinema-add="${esc(n.id)}">+ Adicionar acompanhamento</button>
+      <p class="muted" style="text-align:center">Total da sua lista: <b>${money(total)}</b>${n.budget?` · limite de cada um: <b>${money(n.budget)}</b>${total>n.budget?' · <b style="color:#ffb3c8">passou do combinado</b>':""}`:""}</p>
+      <button class="bigbtn soft" data-cinema-save="${esc(n.id)}">Guardar minha lista secreta 🤫</button>
+      <button class="bigbtn ${n.myReady?"soft":"gold"}" data-cinema-ready="${esc(n.id)}">${n.myReady?"Voltar a mexer na minha lista":"Terminei de comprar ✓"}</button>
+    </div>
+    <div class="who"><span class="chip ${n.myReady?"ok":""}">${n.myReady?"✓":"○"} ${esc(myName())} ${n.myReady?"pronto":"comprando"}</span><span class="chip ${n.otherReady?"ok":""}">${n.otherReady?"✓":"○"} ${esc(otherName())} ${n.otherReady?"pronto":"comprando"}</span></div>
+    <button class="bigbtn" data-cinema-reveal="${esc(n.id)}" ${bothReady?"":"disabled"}>🎬 Revelar as surpresas</button>
+    ${bothReady?'<p class="muted" style="text-align:center">Os dois terminaram. Chegou a hora de revelar! 💕</p>':'<p class="muted" style="text-align:center">A revelação libera quando os dois marcarem que terminaram.</p>'}
+    ${(n.createdBy===me||me==="felipe")?`<button class="smallbtn danger" data-cinema-cancel="${esc(n.id)}">Cancelar encontro</button>`:""}`;
+  }else{
+    body=`<div class="reveal-grid">
+      <div class="reveal-list"><b>💝 Surpresas de ${esc(S.settings.names.felipe)}</b>${cinemaListHtml(n.lists?.felipe)}</div>
+      <div class="reveal-list"><b>💝 Surpresas de ${esc(S.settings.names.joice)}</b>${cinemaListHtml(n.lists?.joice)}</div>
+    </div>
+    <div class="who"><span class="chip">${esc(S.settings.names.felipe)}: ${n.ratings?.felipe?"💗".repeat(n.ratings.felipe):"ainda não avaliou"}</span><span class="chip">${esc(S.settings.names.joice)}: ${n.ratings?.joice?"💗".repeat(n.ratings.joice):"ainda não avaliou"}</span></div>
+    ${n.ratingNotes?.felipe?`<div class="note">${esc(n.ratingNotes.felipe)}<br><small>${esc(S.settings.names.felipe)}</small></div>`:""}
+    ${n.ratingNotes?.joice?`<div class="note">${esc(n.ratingNotes.joice)}<br><small>${esc(S.settings.names.joice)}</small></div>`:""}
+    ${completed?'<p style="text-align:center;font-weight:900">✓ Noite concluída e guardada no histórico 💕</p>':`<label>Sua avaliação da noite</label><div class="rating-hearts">${[1,2,3,4,5].map(v=>`<button class="${v<=myRating?"":"off"}" data-cinema-rating="${esc(n.id)}" data-value="${v}" title="${v} corações">💗</button>`).join("")}</div>
+    <textarea id="cinemaNote-${esc(n.id)}" rows="2" maxlength="300" placeholder="O que você mais gostou nesta noite?">${esc(n.ratingNotes?.[me]||"")}</textarea>
+    <button class="bigbtn" data-cinema-complete="${esc(n.id)}">Concluir e guardar nossa noite 💕</button>`}`;
+  }
+  return `<div class="cinema-night"><h3>🎬 ${esc(n.film)}</h3>
+    <div class="cinema-meta"><span class="chip">📅 ${esc(cinemaDate(n.date))}</span>${n.budget?`<span class="chip">💰 até ${money(n.budget)} para cada um</span>`:""}<span class="chip ${completed?"ok":""}">${completed?"✓ concluído":revealed?"✨ revelado":"🤫 em segredo"}</span></div>
+    ${body}</div>`;
+}
+function cinemaHtml(){
+  const nights=cinemaNights();
+  const active=nights.filter(n=>!n.completedAt);
+  const history=nights.filter(n=>n.completedAt);
+  return `<div class="card cinema-hero"><div style="font-size:54px">🎬🍿</div><h2>Cinema às Cegas</h2>
+  <p class="muted">Escolham o filme, combinem o valor e comprem os acompanhamentos em segredo. Cada um pensa no que o outro vai gostar. Depois, revelem tudo e aproveitem juntos. 💕</p></div>
+  <div class="card"><h3>🌹 Criar nosso encontro</h3>
+    <label>Filme</label><input id="cinemaFilm" maxlength="120" placeholder="Qual filme vocês vão assistir?">
+    <label>Data (opcional)</label><input id="cinemaDate" type="date">
+    <label>Valor máximo para cada um</label><input id="cinemaBudget" inputmode="decimal" placeholder="Ex.: 30,00">
+    <button class="bigbtn gold" id="createCinema">Criar Cinema às Cegas 🎬</button>
+    ${active.length?active.map(cinemaNightHtml).join(""):'<p class="muted">Nenhum Cinema às Cegas aberto agora. Criem o primeiro encontro de vocês 🍿</p>'}
+  </div>
+  ${history.length?`<div class="card"><h3>💕 Histórico das nossas noites</h3>${history.map(cinemaNightHtml).join("")}</div>`:""}`;
+}
+async function cinemaAction(path,opts={},msg=""){
+  const d=await api(path,opts);S=d.state;cinemaDrafts={};if(msg)toast(msg);render();return d;
+}
+function bindCinema(){
+  const create=$("#createCinema");if(!create)return;
+  create.onclick=async()=>{
+    const film=$("#cinemaFilm").value.trim();if(!film)return toast("Escolham o filme primeiro 🎬");
+    try{sound("heart");await cinemaAction("/api/cinema",{method:"POST",body:JSON.stringify({film,date:$("#cinemaDate").value,budget:$("#cinemaBudget").value})},"Cinema às Cegas criado! Agora monte sua lista secreta 🤫")}catch(e){toast(e.message)}
+  };
+  document.querySelectorAll("[data-cinema-add]").forEach(b=>b.onclick=()=>{collectCinemaDraft(b.dataset.cinemaAdd);cinemaDrafts[b.dataset.cinemaAdd].push({name:"",price:""});render()});
+  document.querySelectorAll("[data-cinema-remove]").forEach(b=>b.onclick=()=>{collectCinemaDraft(b.dataset.cinemaRemove);cinemaDrafts[b.dataset.cinemaRemove].splice(Number(b.dataset.index),1);if(!cinemaDrafts[b.dataset.cinemaRemove].length)cinemaDrafts[b.dataset.cinemaRemove]=[{name:"",price:""}];render()});
+  document.querySelectorAll("[data-cinema-suggest]").forEach(b=>b.onclick=()=>{collectCinemaDraft(b.dataset.cinemaSuggest);const d=cinemaDrafts[b.dataset.cinemaSuggest];const empty=d.find(x=>!String(x.name||"").trim());if(empty)empty.name=b.dataset.item;else d.push({name:b.dataset.item,price:""});render()});
+  document.querySelectorAll("[data-cinema-save]").forEach(b=>b.onclick=async()=>{
+    const items=collectCinemaDraft(b.dataset.cinemaSave);if(!items.length)return toast("Coloque pelo menos um acompanhamento 🍿");
+    try{await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaSave)+"/list",{method:"PUT",body:JSON.stringify({items})},"Sua lista secreta ficou guardada 🤫")}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-ready]").forEach(b=>b.onclick=async()=>{
+    const n=cinemaNights().find(x=>x.id===b.dataset.cinemaReady);
+    try{
+      if(!n.myReady){
+        const items=collectCinemaDraft(n.id);if(!items.length)return toast("Monte sua lista secreta primeiro 🍿");
+        await api("/api/cinema/"+encodeURIComponent(n.id)+"/list",{method:"PUT",body:JSON.stringify({items})});
+      }
+      sound("heart");await cinemaAction("/api/cinema/"+encodeURIComponent(n.id)+"/ready",{method:"POST",body:JSON.stringify({ready:!n.myReady})},n.myReady?"Você pode mexer na lista de novo 💕":"Pronto! Agora é esperar "+otherName()+" 💕");
+    }catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-reveal]").forEach(b=>b.onclick=async()=>{
+    try{sound("win");await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaReveal)+"/reveal",{method:"POST",body:"{}"},"Surpresas reveladas! Aproveitem o filme 🎬💕")}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-rating]").forEach(b=>b.onclick=()=>{cinemaRatings[b.dataset.cinemaRating]=Number(b.dataset.value);sound("heart");render()});
+  document.querySelectorAll("[data-cinema-complete]").forEach(b=>b.onclick=async()=>{
+    const id=b.dataset.cinemaComplete,rating=cinemaRatings[id]||cinemaNights().find(x=>x.id===id)?.ratings?.[me]||0;
+    if(!rating)return toast("Escolha de 1 a 5 corações 💗");
+    try{sound("win");await cinemaAction("/api/cinema/"+encodeURIComponent(id)+"/complete",{method:"POST",body:JSON.stringify({rating,note:document.getElementById("cinemaNote-"+id)?.value||""})},"Noite guardada no histórico de vocês 💕")}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-cinema-cancel]").forEach(b=>b.onclick=async()=>{
+    if(!confirm("Cancelar este Cinema às Cegas?"))return;
+    try{await cinemaAction("/api/cinema/"+encodeURIComponent(b.dataset.cinemaCancel),{method:"DELETE"},"Encontro cancelado 💕")}catch(e){toast(e.message)}
+  });
+}
+function customDates(){return Array.isArray(S.customDates)?S.customDates:[]}
+function customDateHtml(d){
+  const votes=Array.isArray(d.votes)?d.votes:[];
+  const mine=votes.includes(me);
+  const creator=S.settings.names[d.createdBy]||"vocês";
+  return `<div class="custom-date ${d.id==="banho-juntinho"?"featured":""}"><div class="custom-date-head"><div class="emo">${esc(d.emoji||"🌹")}</div><h3>${esc(d.title)}</h3><button class="vote ${mine?"on":""}" data-date-vote="${esc(d.id)}">${mine?"💖 Quero":"Quero"}</button></div>${d.desc?`<p style="margin-top:9px">${esc(d.desc)}</p>`:""}<div class="who"><span class="chip">📅 ${esc(d.date?cinemaDate(d.date):"sem data marcada")}</span><span class="chip">💌 ideia de ${esc(creator)}</span>${votes.length?`<span class="chip ok">💕 ${votes.map(v=>esc(S.settings.names[v]||v)).join(" e ")}</span>`:""}</div>
+  ${d.createdBy===me?`<div class="panel-actions" style="justify-content:flex-start"><button class="smallbtn" data-edit-date="${esc(d.id)}">Editar</button><button class="smallbtn danger" data-delete-date="${esc(d.id)}">Excluir</button></div>`:""}</div>`;
+}
+function sortedCustomDates(){
+  return [...customDates()].sort((a,b)=>(a.id==="banho-juntinho"?-1:b.id==="banho-juntinho"?1:0));
+}
+function customDatesHtml(){
+  const dates=sortedCustomDates();
+  const editing=editingDateId?dates.find(d=>d.id===editingDateId):null;
+  const show=showDateForm||Boolean(editing);
+  return `<div class="card"><h2>➕ Adicionar encontro</h2><p class="muted">Crie uma ideia nova para vocês. Ela aparece aqui embaixo, em Ideias de encontro, para os dois votarem.</p>
+  ${show?`<div class="date-form" id="customDateForm"><h3>${editing?"✏️ Editar encontro":"🌹 Novo encontro"}</h3>
+    <label>Emoji</label><input id="dateEmoji" maxlength="8" placeholder="🌹" value="${esc(editing?.emoji||"🌹")}">
+    <div class="emoji-suggestions">${["🛁","🌹","🍿","🍽️","🏖️","💆","🚗","🎲","☕","🌙"].map(e=>`<button type="button" data-date-emoji="${e}">${e}</button>`).join("")}</div>
+    <label>Título do encontro</label><input id="dateTitle" maxlength="80" placeholder="Ex.: Piquenique ao pôr do sol" value="${esc(editing?.title||"")}">
+    <label>Descrição</label><textarea id="dateDesc" rows="3" maxlength="300" placeholder="Como vocês imaginam esse encontro?">${esc(editing?.desc||"")}</textarea>
+    <label>Data (opcional)</label><input id="dateDate" type="date" value="${esc(editing?.date||"")}">
+    <button class="bigbtn gold" id="saveCustomDate">${editing?"Salvar encontro 💕":"Adicionar encontro 💕"}</button>
+    <button class="bigbtn soft" id="cancelCustomDate">Cancelar</button></div>`
+  :`<button class="bigbtn gold" id="addCustomDate">➕ Adicionar encontro</button>`}
+  </div>`;
+}
+function bindCustomDates(){
+  const add=$("#addCustomDate");
+  if(add)add.onclick=()=>{showDateForm=true;editingDateId=null;render();setTimeout(()=>$("#customDateForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)};
+  document.querySelectorAll("[data-date-emoji]").forEach(b=>b.onclick=()=>{$("#dateEmoji").value=b.dataset.dateEmoji});
+  const cancel=$("#cancelCustomDate");
+  if(cancel)cancel.onclick=()=>{showDateForm=false;editingDateId=null;render()};
+  const saveBtn=$("#saveCustomDate");
+  if(saveBtn)saveBtn.onclick=async()=>{
+    const payload={emoji:$("#dateEmoji").value.trim()||"🌹",title:$("#dateTitle").value.trim(),desc:$("#dateDesc").value.trim(),date:$("#dateDate").value};
+    if(!payload.title)return toast("Dê um título para o encontro 🌹");
+    try{
+      const d=await api(editingDateId?"/api/custom-dates/"+encodeURIComponent(editingDateId):"/api/custom-dates",{method:editingDateId?"PUT":"POST",body:JSON.stringify(payload)});
+      S=d.state;showDateForm=false;editingDateId=null;sound("heart");toast(payload.title+" guardado em Ideias de encontro 💕");render();
+    }catch(e){toast(e.message)}
+  };
+  document.querySelectorAll("[data-edit-date]").forEach(b=>b.onclick=()=>{editingDateId=b.dataset.editDate;showDateForm=true;render();setTimeout(()=>$("#customDateForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)});
+  document.querySelectorAll("[data-delete-date]").forEach(b=>b.onclick=async()=>{
+    const d=customDates().find(x=>x.id===b.dataset.deleteDate);
+    if(!confirm(`Excluir o encontro "${d?.title||""}"?`))return;
+    try{const r=await api("/api/custom-dates/"+encodeURIComponent(b.dataset.deleteDate),{method:"DELETE"});S=r.state;if(editingDateId===b.dataset.deleteDate){editingDateId=null;showDateForm=false}toast("Encontro excluído 💕");render()}catch(e){toast(e.message)}
+  });
+  document.querySelectorAll("[data-date-vote]").forEach(b=>b.onclick=async()=>{
+    try{
+      const r=await api("/api/custom-dates/"+encodeURIComponent(b.dataset.dateVote)+"/vote",{method:"POST",body:"{}"});
+      S=r.state;const d=customDates().find(x=>x.id===b.dataset.dateVote);
+      if(d?.votes?.includes(me)){sound("heart");toast(d.votes.length===2?"Vocês dois querem: "+d.title+" 💕":"Você quer: "+d.title+" 💕")}
+      render();
+    }catch(e){toast(e.message)}
+  });
+}
+function countdownEventHtml(event,past=false){
+  const creator=S.settings.names[event.createdBy]||"vocês";
+  return `<div class="countdown-event ${past?"past":""}">
+    <div class="countdown-event-head"><div class="emo">${esc(event.emoji||"⏳")}</div><h3>${esc(event.title)}</h3></div>
+    <p>📅 ${esc(countdownDateLabel(event))}</p>
+    <p>💌 Cadastrado por ${esc(creator)}</p>
+    ${past?`<div class="countdown-live">💕 Já aconteceu</div>`:`<div class="countdown-live" data-countdown-live="${esc(event.id)}">${esc(countdownLiveText(event))}</div>`}
+    <div class="panel-actions" style="justify-content:flex-start">
+      <button class="smallbtn" data-edit-countdown="${esc(event.id)}">Editar</button>
+      <button class="smallbtn danger" data-delete-countdown="${esc(event.id)}">Excluir</button>
+    </div>
+  </div>`;
+}
+function viewContagem(){
+  const {future,past}=sortedCountdownEvents();
+  const editing=editingCountdownId?countdownEvents().find(e=>e.id===editingCountdownId):null;
+  const show=showCountdownForm||Boolean(editing);
+  shell(`<div class="card"><h2>⏳ Contagem regressiva</h2>
+  <p class="muted">Próximo encontro, viagem, aniversário de namoro ou qualquer data especial de vocês. Felipe e Joice podem adicionar, editar e excluir.</p>
+  ${show?`<div class="date-form" id="countdownForm"><h3>${editing?"✏️ Editar contagem":"➕ Nova contagem"}</h3>
+    <label>Emoji</label><input id="countdownEmoji" maxlength="8" placeholder="⏳" value="${esc(editing?.emoji||"⏳")}">
+    <div class="emoji-suggestions">${["⏳","💖","✈️","🏖️","🍽️","🎬","🎂","💍","🌹","🎉"].map(e=>`<button type="button" data-countdown-emoji="${e}">${e}</button>`).join("")}</div>
+    <label>Título</label><input id="countdownTitle" maxlength="80" placeholder="Ex.: Nossa viagem" value="${esc(editing?.title||"")}">
+    <label>Data</label><input id="countdownDate" type="date" value="${esc(editing?.date||"")}">
+    <label>Hora (opcional)</label><input id="countdownTime" type="time" value="${esc(editing?.time||"")}">
+    <button class="bigbtn gold" id="saveCountdown">${editing?"Salvar contagem 💕":"Adicionar contagem 💕"}</button>
+    <button class="bigbtn soft" id="cancelCountdown">Cancelar</button></div>`
+  :`<button class="bigbtn gold" id="addCountdown">➕ Adicionar contagem</button>`}
+  <h3 class="countdown-section">💕 Próximos eventos</h3>
+  ${future.length?future.map(e=>countdownEventHtml(e)).join(""):'<p class="muted">Nenhum evento futuro ainda. Adicionem a próxima data especial de vocês.</p>'}
+  <h3 class="countdown-section">📖 Histórico</h3>
+  ${past.length?past.map(e=>countdownEventHtml(e,true)).join(""):'<p class="muted">Os eventos que já acontecerem ficam guardados aqui.</p>'}
+  <button class="bigbtn soft" id="backHomeCountdown">← Voltar ao início</button></div>`);
+  $("#backHomeCountdown").onclick=()=>{view="inicio";render()};
+  const add=$("#addCountdown");
+  if(add)add.onclick=()=>{showCountdownForm=true;editingCountdownId=null;render();setTimeout(()=>$("#countdownForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)};
+  document.querySelectorAll("[data-countdown-emoji]").forEach(b=>b.onclick=()=>{$("#countdownEmoji").value=b.dataset.countdownEmoji});
+  const cancel=$("#cancelCountdown");
+  if(cancel)cancel.onclick=()=>{showCountdownForm=false;editingCountdownId=null;render()};
+  const saveBtn=$("#saveCountdown");
+  if(saveBtn)saveBtn.onclick=async()=>{
+    const payload={emoji:$("#countdownEmoji").value.trim()||"⏳",title:$("#countdownTitle").value.trim(),date:$("#countdownDate").value,time:$("#countdownTime").value};
+    if(!payload.title)return toast("Dê um título para a contagem ⏳");
+    if(!payload.date)return toast("Escolha a data da contagem 📅");
+    saveBtn.disabled=true;
+    try{
+      const d=await api(editingCountdownId?"/api/countdown-events/"+encodeURIComponent(editingCountdownId):"/api/countdown-events",{method:editingCountdownId?"PUT":"POST",body:JSON.stringify(payload)});
+      S=d.state;showCountdownForm=false;editingCountdownId=null;sound("heart");toast(payload.title+" guardado na contagem regressiva 💕");render();
+    }catch(e){saveBtn.disabled=false;toast(e.message)}
+  };
+  document.querySelectorAll("[data-edit-countdown]").forEach(b=>b.onclick=()=>{editingCountdownId=b.dataset.editCountdown;showCountdownForm=true;render();setTimeout(()=>$("#countdownForm")?.scrollIntoView({behavior:"smooth",block:"start"}),30)});
+  document.querySelectorAll("[data-delete-countdown]").forEach(b=>b.onclick=async()=>{
+    const event=countdownEvents().find(e=>e.id===b.dataset.deleteCountdown);
+    if(!confirm(`Excluir a contagem "${event?.title||""}"?`))return;
+    try{
+      const d=await api("/api/countdown-events/"+encodeURIComponent(b.dataset.deleteCountdown),{method:"DELETE"});
+      S=d.state;if(editingCountdownId===b.dataset.deleteCountdown){editingCountdownId=null;showCountdownForm=false}
+      toast("Contagem excluída 💕");render();
+    }catch(e){toast(e.message)}
+  });
+  startCountdownTicker();
+}
+function viewEncontros(){
+  shell(`${cinemaHtml()}${customDatesHtml()}<div class="card"><h2>🌹 Ideias de encontro</h2><p class="muted">Votem nas ideias que vocês querem fazer. Se empatar, a roleta decide.</p>
+  ${sortedCustomDates().map(customDateHtml).join("")}
+  ${IDEAS.map((idea,i)=>{
+    const votes=S.votes[i]||[];const mine=votes.includes(me);
+    return `<div class="idea"><div class="emo">${idea[0]}</div><div><b>${esc(idea[1])}</b><p>${esc(idea[2])}</p><p>${idea[3]==="casa"?"🏠 em casa":"🌆 na rua"} · ${idea[4]==="barato"?"💚 barato":"✨ especial"}${votes.length?` · 💕 ${votes.map(v=>esc(S.settings.names[v])).join(" e ")}`:""}</p></div>
+    <button class="vote ${mine?"on":""}" data-vote="${i}">${mine?"💖 Quero":"Quero"}</button></div>`}).join("")}
+  <button class="bigbtn gold" id="goRoulette">🎡 Desempatar na roleta</button></div>`);
+  document.querySelectorAll("[data-vote]").forEach(b=>b.onclick=()=>{
+    const i=b.dataset.vote;S.votes[i]=S.votes[i]||[];
+    if(S.votes[i].includes(me))S.votes[i]=S.votes[i].filter(x=>x!==me);else{S.votes[i].push(me);sound("heart");
+      if(S.votes[i].length===2)toast("Vocês dois querem: "+IDEAS[i][1]+" 💕")}
+    save();render();
+  });
+  $("#goRoulette").onclick=()=>{view="jogo-roleta";render()};
+  bindCinema();bindCustomDates();
+}
+
+async function viewSeguranca(){
+  shell(`<div class="card"><h2>🔒 Segurança neste aparelho</h2><p class="muted">Carregando a trava deste celular…</p></div>`);
+  let st;
+  try{st=await api("/api/security/status?deviceId="+encodeURIComponent(deviceId()));securityStatus=st}
+  catch(e){shell(`<div class="card"><h2>🔒 Segurança neste aparelho</h2><p style="color:#c22;font-weight:800">${esc(e.message)}</p><button class="bigbtn" onclick="refreshApp()">Atualizar aplicativo</button></div>`);return}
+  if(view!=="seguranca")return;
+  const enabled=Boolean(st.enabled),hasPasskey=Boolean(st.hasPasskey);
+  shell(`<div class="card"><h2>🔒 Segurança neste aparelho</h2>
+  <p class="muted">O iPhone não oferece “Exigir Face ID” para atalho de site na Tela de Início. Por isso a trava fica dentro do Nosso Cantinho: ao abrir ou voltar para ele, pede Face ID/passkey ou PIN antes de mostrar as fotos e os recados.</p>
+  <div class="security-status">
+    <p><b>Trava:</b> ${enabled?"ativada neste aparelho ✅":"desativada neste aparelho"}</p>
+    <p><b>Face ID/passkey:</b> ${hasPasskey?"cadastrado neste aparelho ✅":"ainda não cadastrado"}</p>
+    <p><b>PIN alternativo:</b> ${st.hasPin?"criado ✅":"ainda não criado"}</p>
+    <p class="muted">Cada celular tem a própria trava. A Joice ativa no celular dela do mesmo jeito.</p>
+  </div>
+  ${enabled?`
+    <button class="bigbtn" id="registerFace">${hasPasskey?"Cadastrar Face ID de novo":"Cadastrar Face ID neste aparelho"}</button>
+    <label>PIN atual</label><input id="currentPin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN atual">
+    <label>Novo PIN de 4 a 6 números</label><input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="Novo PIN">
+    <button class="bigbtn soft" id="changePin">Trocar PIN</button>
+    <button class="bigbtn gold" id="lockNow">Bloquear agora</button>
+    <button class="bigbtn soft" id="disableLock">Desativar trava neste aparelho</button>
+  `:`
+    <label>Crie um PIN de 4 a 6 números</label><input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN">
+    <label>Repita o PIN</label><input id="newPin2" type="password" inputmode="numeric" maxlength="6" placeholder="Repita o PIN">
+    <button class="bigbtn" id="enableLock">Ativar trava com PIN</button>
+    <p class="muted">Depois de ativar, cadastre o Face ID. O PIN continua como alternativa se o Face ID falhar.</p>
+  `}
+  </div>`);
+  const enable=async(currentPin="")=>{
+    const pin=$("#newPin").value.trim();
+    const pin2=$("#newPin2")?$("#newPin2").value.trim():pin;
+    if(!/^\d{4,6}$/.test(pin))return toast("Crie um PIN de 4 a 6 números.");
+    if(pin!==pin2)return toast("Os dois PINs não são iguais.");
+    securityStatus=await api("/api/security/enable",{method:"POST",body:JSON.stringify({deviceId:deviceId(),pin,currentPin})});
+    setLaunchUnlocked(true);
+  };
+  if(!enabled){
+    $("#enableLock").onclick=async()=>{try{await enable();sound("heart");toast("Trava ativada neste aparelho 🔒");render()}catch(e){toast(e.message)}};
+  }else{
+    $("#registerFace").onclick=async()=>{
+      const btn=$("#registerFace");btn.disabled=true;btn.textContent="Confirmando no aparelho…";
+      try{await registerPasskey();sound("heart");toast("Face ID cadastrado neste aparelho ✅");render()}
+      catch(e){toast(e.name==="NotAllowedError"?"Cadastro cancelado ou Face ID não confirmado.":e.message);render()}
+    };
+    $("#changePin").onclick=async()=>{try{await enable($("#currentPin").value.trim());toast("PIN trocado 🔒");render()}catch(e){toast(e.message)}};
+    $("#lockNow").onclick=()=>engageLock();
+    $("#disableLock").onclick=async()=>{
+      const pin=$("#currentPin").value.trim();
+      if(!/^\d{4,6}$/.test(pin))return toast("Digite o PIN atual para desativar.");
+      if(!confirm("Desativar a trava neste aparelho?"))return;
+      try{securityStatus=await api("/api/security/disable",{method:"POST",body:JSON.stringify({deviceId:deviceId(),pin})});toast("Trava desativada neste aparelho.");render()}
+      catch(e){toast(e.message)}
+    };
+  }
+}
+function viewPainel(){
+  if(me!=="felipe"){view="inicio";return render()}
+  const st=S.settings;
+  shell(`<div class="card"><h2>⚙️ Painel do Felipe</h2><p class="muted">Ajuste o cantinho de vocês sem mexer em código.</p>
+  <label>Seu nome</label><input id="nFelipe" value="${esc(st.names.felipe)}">
+  <label>Nome dela</label><input id="nJoice" value="${esc(st.names.joice)}">
+  <label>Data de início do namoro</label><input id="startDate" type="date" value="${esc(st.startDate)}">
+  <label>Próxima data especial</label><input id="specialLabel" placeholder="Ex.: nosso aniversário de namoro" value="${esc(st.nextSpecial.label)}">
+  <label>Data</label><input id="specialDate" type="date" value="${esc(st.nextSpecial.date)}">
+  <label>Corações por missão</label><input id="missionHearts" type="number" min="1" max="100" value="${st.missionHearts||10}">
+  <label>Bônus por completar juntos</label><input id="bonusHearts" type="number" min="1" max="200" value="${st.bonusHearts||20}">
+  <input id="coupleFile" type="file" accept="image/*" class="hidden">
+  <button class="bigbtn soft" id="couplePhotoBtn">📸 Foto do casal na tela inicial</button>
+  <button class="bigbtn" id="saveSettings">Salvar ajustes 💕</button></div>
+
+  <div class="card"><h3>💌 Adicionar missão</h3><p class="muted">Crie uma missão para aparecer na tela inicial e na guia Missões.</p>
+  <label>Emoji</label><input id="missionEmoji" maxlength="8" placeholder="💌" value="💌">
+  <label>Título da missão</label><input id="missionTitle" maxlength="80" placeholder="Ex.: Jantar sem celular">
+  <label>Descrição</label><textarea id="missionDesc" rows="2" maxlength="240" placeholder="Explique rapidinho como fazer"></textarea>
+  <label>Para quem</label><select id="missionTarget"><option value="ambos">Para os dois</option><option value="felipe">Só para ${esc(st.names.felipe)}</option><option value="joice">Só para ${esc(st.names.joice)}</option></select>
+  <label>Corações ao completar</label><input id="missionHearts" type="number" min="1" max="100" value="10">
+  <button class="bigbtn" id="saveMission">Adicionar missão 💌</button>
+  <button class="bigbtn soft hidden" id="cancelMissionEdit">Cancelar edição</button>
+  <div id="panelMissionList">${customMissions().length?customMissions().map(m=>`<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p><div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span></div></div><div class="acts"><button class="smallbtn" data-edit-mission="${esc(m.id)}">Editar</button><br><br><button class="smallbtn danger" data-delete-mission="${esc(m.id)}">Excluir</button></div></div>`).join(""):'<p class="muted">Nenhuma missão criada no painel ainda.</p>'}</div></div>
+  <div class="card"><h3>🔒 Segurança e Face ID</h3><p class="muted">Ative a trava neste celular com Face ID/passkey e PIN alternativo.</p><button class="bigbtn" id="goSecurity">Abrir segurança</button></div>
+  <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">Troque o seu código ou o da Joice. Cada um entra com o seu.</p>
+  <label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe">
+  <button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button>
+  <label>Código novo da Joice</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice">
+  <button class="bigbtn soft" id="saveCodeJoice">Trocar código da Joice</button></div>
+  <div class="card"><button class="bigbtn soft" id="logout">Sair do aplicativo</button></div>`);
+  $("#couplePhotoBtn").onclick=()=>$("#coupleFile").click();
+  $("#coupleFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
+    try{const id=await uploadPhoto(f);S.settings.couplePhoto=id;save();toast("Foto do casal atualizada 💑");render()}catch(err){toast(err.message)}};
+  $("#saveSettings").onclick=()=>{
+    S.settings.names={felipe:$("#nFelipe").value.trim()||"Felipe",joice:$("#nJoice").value.trim()||"Joice"};
+    S.settings.startDate=$("#startDate").value;
+    S.settings.nextSpecial={label:$("#specialLabel").value.trim(),date:$("#specialDate").value};
+    S.settings.missionHearts=Math.max(1,Number($("#missionHearts").value)||10);
+    S.settings.bonusHearts=Math.max(1,Number($("#bonusHearts").value)||20);
+    save();sound("heart");toast("Ajustes salvos 💕");render();
+  };
+  const changeCode=async(profile,input)=>{
+    const code=$(input).value.trim();if(code.length<4)return toast("O código precisa de pelo menos 4 caracteres.");
+    try{await api("/api/code",{method:"POST",body:JSON.stringify({profile,code})});toast("Código trocado 🔑")}catch(e){toast(e.message)}
+  };
+  $("#goSecurity").onclick=()=>{view="seguranca";render()};
+  $("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
+  $("#saveCodeJoice").onclick=()=>changeCode("joice","#codeJoice");
+
+  const fillMissionForm=m=>{
+    editingMissionId=m?m.id:null;
+    $("#missionEmoji").value=m?.emoji||"💌";$("#missionTitle").value=m?.title||"";$("#missionDesc").value=m?.desc||"";
+    $("#missionTarget").value=m?.target||"ambos";$("#missionHearts").value=m?.hearts||10;
+    $("#saveMission").textContent=m?"Salvar missão 💌":"Adicionar missão 💌";
+    $("#cancelMissionEdit").classList.toggle("hidden",!m);
+    if(m)$("#missionTitle").focus();
+  };
+  $("#cancelMissionEdit").onclick=()=>fillMissionForm(null);
+  $("#saveMission").onclick=async()=>{
+    const payload={emoji:$("#missionEmoji").value.trim()||"💌",title:$("#missionTitle").value.trim(),desc:$("#missionDesc").value.trim(),target:$("#missionTarget").value,hearts:Number($("#missionHearts").value)||10};
+    if(!payload.title)return toast("Dê um título para a missão 💌");
+    try{
+      const d=await api(editingMissionId?"/api/custom-missions/"+encodeURIComponent(editingMissionId):"/api/custom-missions",{method:editingMissionId?"PUT":"POST",body:JSON.stringify(payload)});
+      S=d.state;editingMissionId=null;sound("heart");toast(payload.title+" guardada nas missões 💕");render();
+    }catch(e){toast(e.message)}
+  };
+  document.querySelectorAll("[data-edit-mission]").forEach(b=>b.onclick=()=>fillMissionForm(customMissions().find(m=>m.id===b.dataset.editMission)));
+  document.querySelectorAll("[data-delete-mission]").forEach(b=>b.onclick=async()=>{
+    const m=customMissions().find(x=>x.id===b.dataset.deleteMission);
+    if(!confirm(`Excluir a missão "${m?.title||""}"?`))return;
+    try{const d=await api("/api/custom-missions/"+encodeURIComponent(b.dataset.deleteMission),{method:"DELETE"});S=d.state;if(editingMissionId===b.dataset.deleteMission)editingMissionId=null;toast("Missão excluída 💕");render()}catch(e){toast(e.message)}
+  });
+  $("#logout").onclick=async()=>{await api("/api/logout",{method:"POST"});me=null;S=null;securityStatus=null;setLaunchUnlocked(false);renderLogin()};
+}
+function render(){
+  try{
+    clearInterval(countdownTimer);
+    if(!me||!S)return renderLogin();
+    ({inicio:viewInicio,contagem:viewContagem,missoes:viewMissoes,jogos:viewJogos,album:viewAlbum,cupons:viewCupons,encontros:viewEncontros,painel:viewPainel,seguranca:viewSeguranca,
+      "jogo-memoria":viewMemoria,"jogo-quiz":viewQuiz,"jogo-verdade":viewVerdade,"jogo-roleta":viewRoleta,"jogo-batalha":viewBatalha,"jogo-cartas":viewCartas}[view]||viewInicio)();
+    window.scrollTo(0,0);
+  }catch(e){
+    document.getElementById("app").innerHTML=`<div class="login"><div class="card"><div style="font-size:56px">💕</div><h2>Nosso Cantinho</h2><p class="muted">Algo travou aqui, mas está tudo guardado.</p><button class="bigbtn" onclick="refreshApp()">Atualizar e voltar</button></div></div>`;
+  }
+}
+window.addEventListener("error",()=>{});
+heartsBg();load();
+</script>
+</body>
+</html>
