@@ -802,7 +802,10 @@ function MiniaturaDoc({ d, altura = "h-20" }: { d: any; altura?: string }) {
 // que é um só, fica fixo no centro, um pouco mais largo e nada grande;
 // CRAF e GT vêm abaixo em cartões do mesmo desenho, dois por linha no
 // celular, com título em até duas linhas, validade sempre numa linha só
-// e Abrir/Excluir alinhados no pé de todos os cartões da linha.
+// e Abrir/Excluir alinhados no pé de todos os cartões da linha. Altura
+// conforme o conteúdo (28/12/2026): nada de altura mínima reservada no
+// título nem espaço branco entre título e validade; a linha só iguala
+// a altura pelo cartão mais alto dela, sem esticar além do conteúdo.
 function statusDocCurto(d: any): { texto: string; classe: string } {
   const st = statusDoc(d);
   if (d?.alerta?.nivel === "vencido") return { texto: `Vencido em ${fmtData(d.validade)}`, classe: st.classe };
@@ -823,20 +826,20 @@ function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir }: {
   // A arma já vem no título do CRAF/GT: repetir embaixo só quando falta.
   const mostrarArma = Boolean(especificacao) && !titulo.toLowerCase().includes(especificacao.toLowerCase());
   return (
-    <article className={`tf-card flex h-full flex-col overflow-hidden rounded-2xl border bg-[var(--surface)] p-2.5 ${destaque ? "w-[216px] max-w-[78%] border-amber-400/70 shadow-sm" : "border-[var(--border)]"}`}>
+    <article className={`tf-card flex h-full flex-col overflow-hidden rounded-2xl border bg-[var(--surface)] p-2 ${destaque ? "w-[216px] max-w-[78%] border-amber-400/70 shadow-sm" : "border-[var(--border)]"}`}>
       <button type="button" className="block w-full text-left" onClick={aoAbrir}>
-        <MiniaturaDoc d={d} altura={destaque ? "h-16" : "h-14"} />
-        <span className={`mt-2 block truncate text-[11px] font-extrabold uppercase tracking-wide ${visualTipoDoc(d).rotulo}`}>
+        <MiniaturaDoc d={d} altura={destaque ? "h-14" : "h-12"} />
+        <span className={`mt-1.5 block truncate text-[11px] font-extrabold uppercase tracking-wide ${visualTipoDoc(d).rotulo}`}>
           {d.tipo === "cr" ? "Certificado de Registro" : `${rotuloTipoDoc(d)}${arma ? ` · ${arma.categoriaLabel}` : ""}`}
         </span>
-        <strong className="mt-0.5 line-clamp-3 min-h-[54px] break-words text-[13px] font-[family-name:var(--font-display)] leading-snug">
+        <strong className="mt-0.5 line-clamp-2 break-words text-[13px] font-[family-name:var(--font-display)] leading-snug">
           {titulo}
         </strong>
         {mostrarArma && (
-          <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-[var(--dim)]">{especificacao}</span>
+          <span className="mt-0.5 line-clamp-1 break-words text-xs leading-snug text-[var(--dim)]">{especificacao}</span>
         )}
       </button>
-      <div className="mt-auto pt-2">
+      <div className="mt-auto pt-1.5">
         <span className={`block whitespace-nowrap rounded-full px-2 py-1 text-center text-[11px] font-bold leading-tight tracking-tight ${st.classe}`}>
           {st.texto}
         </span>
