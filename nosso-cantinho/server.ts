@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-instalar-agora-20261228";
+const VERSION = "nosso-cantinho-autoatualiza-20261228";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -563,31 +563,68 @@ function sessionCookie(req: Request, profile: Profile, opts: { deviceId?: string
   return `cantinho=${sign(profile, opts)}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 90}; SameSite=Lax${secure}`;
 }
 
+const UPDATE_HINT = "Toque em Atualizar (↻) no topo do aplicativo para pegar a versão nova, que envia o vídeo em partes e continua de onde parou. Depois escolha o vídeo de novo.";
+function isConnectionAbort(e: any) {
+  const m = String(e?.message || e || "");
+  return e?.name === "AbortError" || /connection was closed|connection closed|aborted|socket.*closed|ECONNRESET|EPIPE/i.test(m);
+}
+// Grava o corpo da requisição direto no disco, sem carregar o vídeo na
+// memória: a rota antiga aceita até 500 MB mesmo em aparelho velho.
+async function streamBodyToFile(req: Request, file: string, maxBytes: number) {
+  if (!req.body) return 0;
+  const out = createWriteStream(file);
+  let total = 0;
+  try {
+    for await (const chunk of req.body as any) {
+      const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      total += buf.length;
+      if (total > maxBytes) {
+        const err: any = new Error("Este vídeo passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria e tente de novo.");
+        err.status = 413;
+        throw err;
+      }
+      if (!out.write(buf)) await new Promise<void>(resolve => out.once("drain", () => resolve()));
+    }
+    await new Promise<void>((resolve, reject) => { out.end(() => resolve()); out.on("error", reject); });
+  } catch (e) {
+    try { out.destroy(); } catch {}
+    throw e;
+  }
+  return total;
+}
 function json(data: any, status = 200, extra: Record<string, string> = {}) {
-  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
+  return new Response(JSON.stringify(data), { status, headers: { "Content-Type": "application/json", "Cache-Control": "no-store", "X-Nosso-Cantinho-Version": VERSION, ...extra } });
 }
 
 const server = Bun.serve({
   port: PORT,
+  // Vídeo antigo em envio único pode ter até 500 MB e demorar no 4G:
+  // sem isto o padrão do Bun cortaria o corpo e a conexão ociosa.
+  maxRequestBodySize: 1024 * 1024 * 1024, // acima de 500 MB quem recusa é o handler, com erro claro
+  idleTimeout: 255,
   async fetch(req) {
     const url = new URL(req.url);
     const path = url.pathname;
     try {
       if (path === "/health") return json({ ok: true, version: VERSION });
+      if (path === "/api/version" && req.method === "GET") {
+        const clientVersion = String(url.searchParams.get("v") || req.headers.get("x-nosso-cantinho-version") || "");
+        return json({ ok: true, version: VERSION, clientVersion, updateAvailable: Boolean(clientVersion && clientVersion !== VERSION) });
+      }
       if (path === "/" || path === "/index.html") {
-        return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
+        return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate", "X-Nosso-Cantinho-Version": VERSION } });
       }
       if (path === "/sw.js") {
         const file = join(import.meta.dir, "public", "sw.js");
         if (!existsSync(file)) return json({ error: "Não encontrado." }, 404);
-        return new Response(readFileSync(file), { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" } });
+        return new Response(readFileSync(file), { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate", "Service-Worker-Allowed": "/", "X-Nosso-Cantinho-Version": VERSION } });
       }
       if (path === "/manifest.webmanifest") {
         return new Response(JSON.stringify({ name: "Nosso Cantinho", short_name: "Nosso Cantinho", display: "standalone", start_url: "/", scope: "/", background_color: "#5b1026", theme_color: "#5b1026", icons: [
           { src: "/icon-192.png?v=logo-tela-inicial-20261226", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "maskable" }
-        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
+        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate", "X-Nosso-Cantinho-Version": VERSION } });
       }
       if (["/icon-180.png", "/icon-192.png", "/icon-512.png", "/favicon-32.png", "/logo-nosso-cantinho.png"].includes(path)) {
         const file = join(import.meta.dir, "public", path.slice(1));
@@ -1077,11 +1114,24 @@ const server = Bun.serve({
           const expected = index === meta.totalChunks - 1 ? meta.size - index * meta.chunkSize : meta.chunkSize;
           const declared = Number(req.headers.get("content-length") || 0);
           if (declared && declared !== expected) return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
-          const buf = Buffer.from(await req.arrayBuffer());
-          if (buf.length !== expected) return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
           const file = join(uploadDir(meta.id), `chunk-${index}`);
           const tmp = file + ".tmp-" + randomBytes(3).toString("hex");
-          writeFileSync(tmp, buf);
+          let receivedBytes = 0;
+          try {
+            receivedBytes = await streamBodyToFile(req, tmp, expected);
+          } catch (e: any) {
+            try { unlinkSync(tmp); } catch {}
+            if (isConnectionAbort(e)) {
+              console.warn(`[video] parte ${index + 1}/${meta.totalChunks} interrompida pela conexão; o aparelho tenta de novo`);
+              return json({ error: "A internet caiu no meio desta parte. Vou tentar de novo e continuo de onde parou." }, 400);
+            }
+            if (e?.status === 413) return json({ error: "Uma parte do vídeo chegou maior que o esperado. Vou tentar de novo." }, 400);
+            throw e;
+          }
+          if (receivedBytes !== expected) {
+            try { unlinkSync(tmp); } catch {}
+            return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
+          }
           renameSync(tmp, file);
           meta.updatedAt = new Date().toISOString();
           if (meta.status === "error") { meta.status = "uploading"; meta.error = ""; }
@@ -1108,20 +1158,40 @@ const server = Bun.serve({
       }
       if (path === "/api/video" && req.method === "POST") {
         // Rota antiga, mantida só para aparelho com versão velha aberta.
+        // Aceita até 500 MB gravando direto no disco (sem estourar a
+        // memória) e avisa, na resposta que o cliente velho já lê, que
+        // existe versão nova com envio em partes e retomada.
         const ext = videoExtension(req.headers.get("content-type"), req.headers.get("x-file-name"));
-        if (!ext) return json({ error: "Formato de vídeo não aceito. Atualize o aplicativo e escolha MP4 ou MOV." }, 400);
+        if (!ext) return json({ error: `Formato de vídeo não aceito. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
         const declared = Number(req.headers.get("content-length") || 0);
-        if (declared > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB. Atualize o aplicativo para enviar em partes." }, 413);
+        if (declared > MAX_VIDEO_BYTES) return json({ error: `Este vídeo passa de 500 MB. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 413);
         const source = join(UPLOAD_DIR, `legado-${randomBytes(8).toString("hex")}.${ext}`);
-        const buf = Buffer.from(await req.arrayBuffer());
-        if (!buf.length) return json({ error: "Vídeo vazio." }, 400);
-        if (buf.length > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB." }, 413);
-        writeFileSync(source, buf);
+        let receivedBytes = 0;
+        try {
+          receivedBytes = await streamBodyToFile(req, source, MAX_VIDEO_BYTES);
+        } catch (e: any) {
+          try { unlinkSync(source); } catch {}
+          if (isConnectionAbort(e)) {
+            console.warn(`[video-legado] envio único interrompido pela conexão ext=${ext} declarado=${Math.round(declared / 1048576)}MB`);
+            return json({ error: `A internet caiu no meio do envio e o vídeo não chegou inteiro. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
+          }
+          if (e?.status === 413) return json({ error: `${e.message} ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 413);
+          throw e;
+        }
+        if (!receivedBytes) { try { unlinkSync(source); } catch {} return json({ error: `Vídeo vazio. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400); }
+        if (declared && receivedBytes !== declared) {
+          try { unlinkSync(source); } catch {}
+          console.warn(`[video-legado] envio único incompleto ext=${ext} recebido=${Math.round(receivedBytes / 1048576)}MB declarado=${Math.round(declared / 1048576)}MB`);
+          return json({ error: `O vídeo chegou incompleto porque a conexão caiu. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
+        }
         try {
           const processed = await processVideoFile(source, ext);
-          return json({ ok: true, ...processed });
+          return json({ ok: true, ...processed, updateAvailable: true, appVersion: VERSION, updateMessage: UPDATE_HINT });
+        } catch (e: any) {
+          return json({ error: `${e instanceof Error ? e.message : "Não consegui preparar o vídeo."} ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 422);
         } finally {
           try { unlinkSync(source); } catch {}
+          try { unlinkSync(source + ".convertido.mp4"); } catch {}
         }
       }
       if (path.startsWith("/api/video/") && req.method === "GET") {
@@ -1182,7 +1252,11 @@ const server = Bun.serve({
         return json({ ok: true });
       }
       return json({ error: "Não encontrado." }, 404);
-    } catch (e) {
+    } catch (e: any) {
+      if (isConnectionAbort(e)) {
+        console.warn(`[conexao] pedido interrompido ${req.method} ${path}`);
+        return json({ error: `A internet caiu no meio do caminho. ${UPDATE_HINT}`, updateAvailable: true, appVersion: VERSION }, 400);
+      }
       console.error(e);
       return json({ error: "Algo deu errado. Tente de novo." }, 500);
     }

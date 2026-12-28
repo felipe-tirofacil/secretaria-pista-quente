@@ -220,7 +220,61 @@ async function instalarAgora(){
  var det=document.querySelector('details.install-guide');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
  document.querySelectorAll('.dica-instalar').forEach(function(d){d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'})}
 document.addEventListener('DOMContentLoaded',function(){atualizarBotaoInstalar();new MutationObserver(atualizarBotaoInstalar).observe(document.body,{childList:true,subtree:true})});
-if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
+/* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
+   servidor e se atualiza sozinho, sem perder login (cookie) nem dados
+   (ficam no servidor). Nunca recarrega no meio de um envio de video. */
+var APP_VERSION='nosso-cantinho-autoatualiza-20261228';
+window.__cantinhoUploading=false;
+var __versaoNova=null,__atualizando=false;
+function __registrarSW(){
+ if(!('serviceWorker' in navigator))return;
+ navigator.serviceWorker.register('/sw.js',{updateViaCache:'none'}).then(function(reg){try{reg.update()}catch(e){}}).catch(function(){});
+}
+async function __tentarAtualizar(){
+ if(!__versaoNova||__atualizando)return;
+ if(window.__cantinhoUploading){setTimeout(__tentarAtualizar,5000);return}
+ var ativo=document.activeElement;
+ if(ativo&&(ativo.tagName==='INPUT'||ativo.tagName==='TEXTAREA')&&ativo.value){setTimeout(__tentarAtualizar,20000);return}
+ try{
+  var rec=JSON.parse(sessionStorage.getItem('cantinho-autoupdate')||'{}');
+  if(rec.version===__versaoNova&&Date.now()-rec.at<10*60*1000)return;
+  sessionStorage.setItem('cantinho-autoupdate',JSON.stringify({version:__versaoNova,at:Date.now()}));
+ }catch(e){}
+ __atualizando=true;
+ try{
+  if(window.__cantinhoSalvarPendente){
+   await Promise.race([window.__cantinhoSalvarPendente(),new Promise(function(r){setTimeout(r,4000)})]);
+  }
+ }catch(e){}
+ try{
+  if('caches' in window){var ks=await caches.keys();await Promise.all(ks.map(function(k){return caches.delete(k)}))}
+ }catch(e){}
+ try{
+  if('serviceWorker' in navigator){
+   var regs=await navigator.serviceWorker.getRegistrations();
+   await Promise.all(regs.map(function(r){return r.update().catch(function(){})}));
+  }
+ }catch(e){}
+ var u=new URL(location.href);u.searchParams.set('atualizar',__versaoNova);location.replace(u.toString());
+}
+window.__cantinhoNovaVersao=function(v){if(v&&v!==APP_VERSION){__versaoNova=v;__tentarAtualizar()}};
+async function __checarVersao(){
+ if(__atualizando||document.hidden)return;
+ try{
+  var r=await fetch('/api/version?v='+encodeURIComponent(APP_VERSION),{cache:'no-store',headers:{'Cache-Control':'no-cache'}});
+  if(!r.ok)return;
+  var d=await r.json().catch(function(){return{}});
+  if(d.version&&d.version!==APP_VERSION)window.__cantinhoNovaVersao(d.version);
+ }catch(e){}
+}
+__registrarSW();
+document.addEventListener('DOMContentLoaded',function(){setTimeout(__checarVersao,1200)});
+window.addEventListener('load',function(){__registrarSW();setTimeout(__checarVersao,1500)});
+window.addEventListener('pageshow',function(){__checarVersao()});
+window.addEventListener('focus',function(){__checarVersao()});
+window.addEventListener('online',function(){__checarVersao()});
+document.addEventListener('visibilitychange',function(){if(!document.hidden){__registrarSW();__checarVersao()}});
+setInterval(__checarVersao,60000);
 </script>
 </head>
 <body>
@@ -231,6 +285,7 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null;
+try{const _draft=JSON.parse(localStorage.getItem("cantinho-album-draft")||"null");if(_draft&&(Date.now()-(_draft.at||0)<7*24*60*60*1000))albumDraft={caption:String(_draft.caption||"").slice(0,200),date:String(_draft.date||""),time:String(_draft.time||""),location:String(_draft.location||"").slice(0,120),note:"",kind:_draft.kind==="video"?"video":"photo"}}catch(e){}
 function deviceId(){
   let id="";
   try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
@@ -300,6 +355,8 @@ window.addEventListener("pagehide",()=>{
 async function refreshApp(){
   try{sessionStorage.setItem("cantinho-view","inicio")}catch(e){}
   try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
+  try{if("caches" in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
+  try{if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}}catch(e){}
   const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
 }
 
@@ -392,10 +449,16 @@ function sound(kind="pop"){
 }
 async function api(path,opts={}){
   const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
+  const sv=r.headers.get("X-Nosso-Cantinho-Version");
+  if(sv&&window.APP_VERSION&&sv!==window.APP_VERSION&&window.__cantinhoNovaVersao)window.__cantinhoNovaVersao(sv);
   const data=await r.json().catch(()=>({}));
   if(!r.ok){const err=new Error(data.error||"Algo deu errado.");err.status=r.status;err.data=data;throw err}
   return data;
 }
+window.__cantinhoSalvarPendente=async()=>{
+  clearTimeout(saveTimer);
+  if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)});
+};
 function save(){
   clearTimeout(saveTimer);
   saveTimer=setTimeout(()=>{api("/api/state",{method:"POST",body:JSON.stringify(S)}).catch(()=>toast("Não consegui salvar agora. Confira a internet."))},250);
@@ -1140,10 +1203,24 @@ function uploadChunk(url,blob,onProgress){
     xhr.send(blob);
   });
 }
+function lembrarUploadVideo(key,uploadId){
+  lastVideoUpload={key,uploadId};
+  try{localStorage.setItem("cantinho-video-upload",JSON.stringify({key,uploadId,at:Date.now()}))}catch(e){}
+}
+function esquecerUploadVideo(){
+  lastVideoUpload=null;
+  try{localStorage.removeItem("cantinho-video-upload")}catch(e){}
+}
 async function uploadVideo(file,draft){
   const max=500*1024*1024;
   if(file.size>max)throw new Error(`Este vídeo tem ${formatBytes(file.size)} e passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria.`);
   const key=`${file.name}|${file.size}|${file.lastModified||0}`;
+  if(!lastVideoUpload){
+    try{
+      const saved=JSON.parse(localStorage.getItem("cantinho-video-upload")||"null");
+      if(saved&&saved.key===key&&saved.uploadId&&Date.now()-(saved.at||0)<7*24*60*60*1000)lastVideoUpload=saved;
+    }catch(e){}
+  }
   let uploadId=lastVideoUpload?.key===key?lastVideoUpload.uploadId:"";
   let status=null;
   if(uploadId){
@@ -1152,10 +1229,11 @@ async function uploadVideo(file,draft){
   if(!uploadId){
     const started=await api("/api/video/uploads",{method:"POST",body:JSON.stringify({name:file.name,type:file.type,size:file.size})});
     uploadId=started.uploadId;
-    lastVideoUpload={key,uploadId};
+    lembrarUploadVideo(key,uploadId);
     status=await api(`/api/video/uploads/${uploadId}`);
   }
-  if(status.status==="done"&&status.state)return status;
+  lembrarUploadVideo(key,uploadId);
+  if(status.status==="done"&&status.state){esquecerUploadVideo();return status}
   const chunkSize=status.chunkSize||4*1024*1024,totalChunks=status.totalChunks||Math.ceil(file.size/chunkSize);
   const received=new Set(status.received||[]);
   let sentBytes=[...received].reduce((sum,i)=>sum+Math.min(chunkSize,file.size-i*chunkSize),0);
@@ -1191,7 +1269,7 @@ async function uploadVideo(file,draft){
   while(Date.now()-startedAt<30*60*1000){
     await new Promise(r=>setTimeout(r,2000));
     const current=await api(`/api/video/uploads/${uploadId}`);
-    if(current.status==="done"&&current.state){lastVideoUpload=null;return current}
+    if(current.status==="done"&&current.state){esquecerUploadVideo();return current}
     if(current.status==="error")throw new Error(current.error||"Não consegui preparar o vídeo. Toque em guardar de novo.");
     setUploadProgress(100,"Preparando vídeo...","Convertendo e criando a capa. Não feche o aplicativo.");
   }
@@ -1438,14 +1516,14 @@ function viewAlbum(){
   document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
   document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
   document.querySelectorAll("[data-save-caption]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveCaption;const photo=S.album.find(a=>a.id===id);const q=sel=>document.querySelector(`[data-${sel}-input="${CSS.escape(id)}"]`)?.value||"";saveAlbumPhoto(photo,{caption:q("caption"),date:q("date"),time:q("time"),location:q("location")})});
-  const syncDraft=()=>{albumDraft={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value,note:albumDraft?.note||"",kind:albumDraft?.kind||"photo"};return albumDraft};
+  const syncDraft=()=>{albumDraft={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value,note:albumDraft?.note||"",kind:albumDraft?.kind||"photo"};try{localStorage.setItem("cantinho-album-draft",JSON.stringify({caption:albumDraft.caption,date:albumDraft.date,time:albumDraft.time,location:albumDraft.location,kind:albumDraft.kind,at:Date.now()}))}catch(e){}return albumDraft};
   ["cap","pdate","ptime","plocation"].forEach(id=>$("#"+id).oninput=syncDraft);
   if($("#addPhoto"))$("#addPhoto").onclick=()=>{syncDraft();$("#photoFile").click()};
-  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;render()};
+  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;try{localStorage.removeItem("cantinho-album-draft")}catch(e){}render()};
   if($("#savePhoto"))$("#savePhoto").onclick=async()=>{
     if(!pendingPhotoFile)return;
     const draft=syncDraft(),btn=$("#savePhoto"),isVideo=draft.kind==="video";btn.disabled=true;btn.textContent=isVideo?"Preparando envio... 🎬":"Guardando foto... 📸";
-    albumUploading=true;
+    albumUploading=true;window.__cantinhoUploading=true;
     try{
       if(isVideo){
         const result=await uploadVideo(pendingPhotoFile,draft);
@@ -1456,13 +1534,13 @@ function viewAlbum(){
         S.album=sortAlbumItems(S.album,albumOrder);
         await api("/api/state",{method:"POST",body:JSON.stringify(S)});
       }
-      pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;
+      pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;try{localStorage.removeItem("cantinho-album-draft")}catch(e){}
       sound("heart");toast(isVideo?"Vídeo guardado no álbum 💕":"Foto guardada no álbum 💕");render();
     }catch(err){
       btn.disabled=false;btn.textContent=isVideo?"Continuar envio do vídeo 💕":"Guardar foto no álbum 💕";
       setUploadProgress(0,"Não consegui terminar",err.message);
       toast(err.message);
-    }finally{albumUploading=false}
+    }finally{albumUploading=false;window.__cantinhoUploading=false}
   };
   $("#photoFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
