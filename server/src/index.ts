@@ -136,17 +136,19 @@ const server = Bun.serve({
     if (path === "/healthz") return json({ ok: true, service: "secretaria-pista-quente" });
 
     // Manifesto do aplicativo do atleta (28/12/2026): instalar na tela
-    // inicial abre de volta o link do clube (?atleta=<token>), não a
-    // Secretaria. O token é o mesmo link de cadastro enviado ao atleta.
+    // inicial abre de volta o link do clube (/atleta?atleta=<token>), não
+    // a Secretaria. O token é o mesmo link de cadastro enviado ao atleta;
+    // o link antigo /?atleta=<token> continua funcionando (abaixo).
     if (path === "/atleta.webmanifest") {
       const token = url.searchParams.get("atleta") ?? "";
-      const start = token.length >= 20 ? `/?atleta=${encodeURIComponent(token)}` : "/";
+      const start = token.length >= 20 ? `/atleta?atleta=${encodeURIComponent(token)}` : "/atleta";
       return new Response(JSON.stringify({
         name: "Atleta Tiro Fácil",
         short_name: "Atleta",
+        id: "/atleta",
         description: "Documentos, armas, competições e histórico do atleta.",
         start_url: start,
-        scope: "/",
+        scope: "/atleta",
         display: "standalone",
         background_color: "#0a1628",
         theme_color: "#0a1628",
@@ -156,6 +158,31 @@ const server = Bun.serve({
           { src: "/atleta-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
         ],
       }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" } });
+    }
+
+    // HTML inicial do Atleta (28/12/2026, foto do Felipe: icone Atleta com
+    // nome "Secretaria"): o Safari le titulo/apple-mobile-web-app-title/
+    // manifesto do HTML que chega, antes de qualquer script trocar. Por
+    // isso /atleta e o link antigo /?atleta=<token> recebem a casca ja com
+    // titulo, nome, manifesto e icone do Atleta, sem depender de troca
+    // dinamica depois do carregamento. Token, login, sessao e trava
+    // PIN/Face ID seguem os mesmos (o aplicativo le ?atleta= da URL).
+    if ((path === "/atleta" || path === "/atleta/" || (path === "/" && url.searchParams.has("atleta"))) && existsSync(join(CLIENT_DIST, "index.html"))) {
+      const token = url.searchParams.get("atleta") ?? "";
+      const manifesto = token ? `/atleta.webmanifest?atleta=${encodeURIComponent(token)}` : "/atleta.webmanifest";
+      let html = readFileSync(join(CLIENT_DIST, "index.html"), "utf8");
+      html = html
+        .replace(/<title>[^<]*<\/title>/, "<title>Atleta</title>")
+        .replace(/<meta name="apple-mobile-web-app-title" content="[^"]*" \/>/,
+          '<meta name="apple-mobile-web-app-title" content="Atleta" />\n    <meta name="application-name" content="Atleta" />')
+        .replace(/<link rel="manifest" href="[^"]*" \/>/, `<link rel="manifest" href="${manifesto}" />`)
+        .replace(/<link rel="apple-touch-icon" sizes="180x180" href="[^"]*" \/>/,
+          '<link rel="apple-touch-icon" sizes="180x180" href="/atleta-icon-180.png" />')
+        .replace(/<link rel="icon" type="image\/png" sizes="192x192" href="[^"]*" \/>/,
+          '<link rel="icon" type="image/png" sizes="192x192" href="/atleta-icon-192.png" />');
+      return new Response(html, {
+        headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store" },
+      });
     }
 
     // --- Joice Ferreira Fisioterapia ------------------------------------

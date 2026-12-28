@@ -3416,7 +3416,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const db = getDb();
     if (path === "/api/clube/atletas/link" && req.method === "GET") {
       const club = await ensureClubInvite(auth.email, auth.nome);
-      return json({ ok: true, clubeNome: club.clubeNome || auth.nome || "Clube de Tiro", inviteToken: club.atletaInviteToken, path: `/?atleta=${club.atletaInviteToken}` });
+      return json({ ok: true, clubeNome: club.clubeNome || auth.nome || "Clube de Tiro", inviteToken: club.atletaInviteToken, path: `/atleta?atleta=${club.atletaInviteToken}` });
     }
     if (path === "/api/clube/atletas" && req.method === "GET") {
       const members = await db.select().from(schema.athleteClubMemberships).where(eq(schema.athleteClubMemberships.subscriberEmail, auth.email));

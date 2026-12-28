@@ -13,6 +13,7 @@ import {
   Trophy, Upload, X,
 } from "lucide-react";
 import iconeAtletaUrl from "./assets/icone-atleta.png";
+import { CartaoInstalarIos, IconeCompartilharIos } from "./GuiaInstalarIos";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
@@ -134,7 +135,7 @@ function useAtletaPwa(inviteToken: string) {
     // Sem zoom de pinça/clique duplo no aplicativo do atleta; a rolagem
     // continua normal e os campos usam fonte de 16px (sem zoom no foco).
     viewport?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
-    document.title = "Atleta Tiro Fácil";
+    document.title = "Atleta";
 
     const ehStandalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
     setInstalado(ehStandalone);
@@ -274,16 +275,7 @@ function GuiaInstalar({ instalado, aoInstalar }: {
   );
   return (
     <section className={cardCls}>
-      {setaIos && (
-        <div className="fixed inset-0 z-[99999] flex flex-col items-center justify-end bg-black/45 px-4 pb-5" role="dialog" aria-label="Instalar no iPhone pelo Safari">
-          <div className="w-full max-w-[420px] rounded-[20px] bg-white p-5 text-center text-slate-900 shadow-2xl">
-            <p className="text-lg font-black">📱 No iPhone é pelo botão do Safari</p>
-            <p className="mt-2 text-[15px] leading-relaxed">Toque em <strong>Compartilhar ⬆️</strong> aqui embaixo, na <strong>barra inferior do Safari</strong> (o quadradinho com a setinha para cima).<br />Depois toque em <strong>Adicionar à Tela de Início ➕</strong> e em <strong>Adicionar</strong>.</p>
-            <button type="button" onClick={() => setSetaIos(false)} className="mt-4 rounded-[14px] bg-slate-200 px-6 py-3 text-[15px] font-black">Entendi</button>
-          </div>
-          <div aria-hidden="true" className="animate-bounce text-[56px] leading-none drop-shadow-lg">⬇️</div>
-        </div>
-      )}
+      {setaIos && <CartaoInstalarIos nomeApp="Atleta" aoFechar={() => setSetaIos(false)} />}
 
       <div className="flex items-start gap-4">
         <figure className="shrink-0 text-center">
@@ -311,17 +303,17 @@ function GuiaInstalar({ instalado, aoInstalar }: {
             <Download className="h-6 w-6" />Instalar agora
           </button>
           <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-            Android: abre a confirmação de instalação. iPhone: toque e siga a seta até o <strong>Compartilhar</strong> do Safari, na barra inferior — depois <strong>Adicionar à Tela de Início</strong> e <strong>Adicionar</strong>.
+            Android: abre a confirmação de instalação. iPhone: toque e siga as imagens — <strong>≡</strong> à esquerda do endereço, <strong>Compartilhar</strong>, <strong>Adicionar à Tela de Início</strong> e <strong>Adicionar</strong>.
           </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div className={`rounded-2xl border p-4 ${ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
               <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Share className="h-5 w-5 text-amber-600" />iPhone — Safari</p>
               <ol className="mt-3 space-y-3">
-                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima e siga a seta até o <strong>Compartilhar</strong> do Safari, na barra inferior (quadradinho com seta para cima).</>)}
-                {passo(2, <>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</>)}
-                {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
+                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima e siga as imagens: toque no <strong>≡</strong> à esquerda do endereço, na barra de baixo do Safari.</>)}
+                {passo(2, <>Toque em <strong>Compartilhar</strong> <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={21} /></span> (quadrado com seta para cima).</>)}
+                {passo(3, <>Toque em <strong>Adicionar à Tela de Início</strong> e confira o ícone e o nome <strong>Atleta</strong>.</>)}
                 {passo(4, <>Toque em <strong>Adicionar</strong>, no canto superior direito. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
-                <li className="pl-10 text-xs leading-relaxed text-[var(--dim)]">Só se você abriu pelo WhatsApp ou Instagram e não vê o botão Compartilhar do Safari: toque nos três pontinhos e escolha <strong>Abrir no Safari</strong>.</li>
+                <li className="pl-10 text-xs leading-relaxed text-[var(--dim)]">Se o seu Safari mostrar Compartilhar direto na barra, ou ⋯ ao lado do endereço, toque nele e vá ao passo 2. Só se você abriu pelo WhatsApp ou Instagram e não vê a barra do Safari: toque nos três pontinhos e escolha <strong>Abrir no Safari</strong>.</li>
               </ol>
             </div>
             <div className={`rounded-2xl border p-4 ${!ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
@@ -820,7 +812,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [clube, setClube] = useState("Clube de Tiro");
   const [dash, setDash] = useState<any>(null);
   const [tab, setTab] = useState<Guia>("inicio");
-  const [mode, setMode] = useState<"cadastro" | "login">("cadastro");
+  const [mode, setMode] = useState<"cadastro" | "login">(inviteToken ? "cadastro" : "login");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);
   const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string }>>({});
@@ -839,8 +831,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [pinAtual, setPinAtual] = useState("");
 
   async function load() {
-    const club = await req(`/api/public/atleta-clube/${encodeURIComponent(inviteToken)}`);
-    if (club.data?.ok) setClube(club.data.clube.nome); else setErro(club.data?.message || "Link inválido.");
+    if (inviteToken) {
+      const club = await req(`/api/public/atleta-clube/${encodeURIComponent(inviteToken)}`);
+      if (club.data?.ok) setClube(club.data.clube.nome); else setErro(club.data?.message || "Link inválido.");
+    }
     const st = await req(`/api/atleta/seguranca/status?deviceId=${encodeURIComponent(aparelhoId())}`);
     if (st.data?.ok) {
       setSecurity(st.data);
