@@ -2180,8 +2180,101 @@ if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instala
 // Nos alunos o botão já existe no topo da capa (#btnAtualizarPagina) e
 // o clique deles chama window.magoAtualizarUmaVez depois de guardar o
 // estado do treino; onde falta botão (vitrine e guias), ele é criado aqui.
-function atualizarUmaVezHtml(): string {
+// Olho mostrar/ocultar senha e codigo (28/12/2026, pedido de Felipe:
+// "colocar um olho pra visualizar as senhas digitadas em todas").
+// Um trecho so, injetado pelo servidor: vitrine, 11 guias (trava de
+// e-mail + codigo e guia aberto) e paginas dos 11 alunos recebem pelo
+// trecho do Atualizar; login (senha, codigo de primeiro acesso e
+// senha nova) e painel (senha do aluno, campo dinamico) recebem pelo
+// serveHtmlComOlho. Campo que ja nascia visivel (codigo do guia,
+// codigo de primeiro acesso, senha que o Felipe vai enviar no painel)
+// continua visivel e o olho oculta; senha mascarada continua
+// mascarada e o olho mostra. Valor, foco e cursor sao preservados.
+function olhoSenhaHtml(): string {
   return `<style>
+.mago-olho-wrap{display:block;position:relative;width:100%}
+.mago-olho-wrap>input{padding-right:54px!important;box-sizing:border-box}
+.mago-olho-btn{position:absolute;right:4px;top:50%;transform:translateY(-50%);z-index:2;display:flex;align-items:center;justify-content:center;width:44px;height:44px;margin:0;padding:0;border:0;border-radius:50%;background:transparent;color:#c9a227;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.mago-olho-btn svg{width:24px;height:24px;pointer-events:none}
+.mago-olho-btn:active{transform:translateY(-50%) scale(.92)}
+.mago-olho-btn:focus-visible{outline:2px solid #d4af37;outline-offset:2px}
+</style>
+<script>
+(function(){
+if(window.__magoOlhoSenha)return;window.__magoOlhoSenha=true;
+var OLHO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
+var OLHO_CORTADO='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/><path d="M4 4l16 16"/></svg>';
+var SELETOR='input[type="password"],input[autocomplete="one-time-code"],input[autocomplete="current-password"],input[autocomplete="new-password"],input[name="senha"],input[name="codigo"]';
+function nomeDoCampo(input){
+  var pista=((input.id||'')+' '+(input.name||'')+' '+(input.getAttribute('autocomplete')||'')).toLowerCase();
+  return /codigo|one-time/.test(pista)?'código':'senha';
+}
+function atualiza(input,btn){
+  var visivel=input.type!=='password';
+  var nome=nomeDoCampo(input);
+  btn.innerHTML=visivel?OLHO_CORTADO:OLHO;
+  btn.setAttribute('aria-label',(visivel?'Ocultar ':'Mostrar ')+nome);
+  btn.title=(visivel?'Ocultar ':'Mostrar ')+nome;
+  btn.setAttribute('aria-pressed',visivel?'true':'false');
+}
+function instala(input){
+  if(!input||input.dataset.magoOlho||!input.parentNode)return;
+  input.dataset.magoOlho='1';
+  var wrap=document.createElement('span');
+  wrap.className='mago-olho-wrap';
+  input.parentNode.insertBefore(wrap,input);
+  wrap.appendChild(input);
+  var btn=document.createElement('button');
+  btn.type='button';
+  btn.className='mago-olho-btn';
+  wrap.appendChild(btn);
+  var estavaNoCampo=false;
+  btn.addEventListener('pointerdown',function(){estavaNoCampo=document.activeElement===input;});
+  btn.addEventListener('mousedown',function(ev){if(estavaNoCampo)ev.preventDefault();});
+  btn.addEventListener('click',function(){
+    var inicio=null,fim=null;
+    try{inicio=input.selectionStart;fim=input.selectionEnd;}catch(e){}
+    input.type=input.type==='password'?'text':'password';
+    atualiza(input,btn);
+    if(estavaNoCampo){
+      try{input.focus({preventScroll:true});}catch(e){input.focus();}
+      try{if(inicio!==null)input.setSelectionRange(inicio,fim);}catch(e){}
+    }
+    estavaNoCampo=false;
+  });
+  atualiza(input,btn);
+}
+function varre(){
+  var campos=document.querySelectorAll(SELETOR);
+  for(var i=0;i<campos.length;i++)instala(campos[i]);
+}
+var agendado=false;
+function agenda(){
+  if(agendado)return;agendado=true;
+  requestAnimationFrame(function(){agendado=false;varre();});
+}
+varre();
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',varre);
+try{
+  new MutationObserver(agenda).observe(document.documentElement,{childList:true,subtree:true});
+}catch(e){}
+})();
+</script>`;
+}
+function injetarOlho(html: string): string {
+  if (html.includes("__magoOlhoSenha")) return html;
+  const pos = html.toLowerCase().lastIndexOf("</body>");
+  const extra = olhoSenhaHtml();
+  return pos >= 0 ? html.slice(0, pos) + extra + html.slice(pos) : html + extra;
+}
+function serveHtmlComOlho(file: string, cache: string): Response | null {
+  if (!existsSync(file)) return null;
+  return new Response(injetarOlho(readFileSync(file, "utf8")), {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, ...SEGURANCA },
+  });
+}
+function atualizarUmaVezHtml(): string {
+  return olhoSenhaHtml() + `<style>
 #mago-atualizar-botao{flex:0 0 auto;margin-left:0;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(212,175,55,.65);background:rgba(10,10,10,.88);color:#e8c766;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #mago-atualizar-botao svg{width:17px;height:17px}
 #mago-atualizar-botao:active{transform:scale(.94)}
@@ -3136,7 +3229,7 @@ const server = Bun.serve({
       const usuario = usuarioDaSessao(req);
       if (usuario && acessoVencido(usuario)) return paginaAcessoVencido();
       if (usuario) return new Response(null, { status: 302, headers: { Location: destinoDoUsuario(usuario) } });
-      const login = serveArquivo(join(ROOT, "login.html"), "no-store");
+      const login = serveHtmlComOlho(join(ROOT, "login.html"), "no-store");
       if (login) return login;
     }
 
@@ -3146,7 +3239,7 @@ const server = Bun.serve({
         return new Response(null, { status: 302, headers: { Location: "/" } });
       if (path === "/painel")
         return new Response(null, { status: 302, headers: { Location: "/painel/" } });
-      const painel = serveArquivo(join(ROOT, "painel.html"), "no-store");
+      const painel = serveHtmlComOlho(join(ROOT, "painel.html"), "no-store");
       if (painel) return painel;
     }
 
