@@ -2005,7 +2005,7 @@ function instalarGuiaHtml(slug: string): string {
 #mago-instalar-cartao h2{margin:12px 0 6px;font-size:22px}
 #mago-instalar-cartao p,#mago-instalar-cartao li{color:#d8c9a3;line-height:1.55;font-size:15px;text-align:left}
 #mago-instalar-cartao ol{margin:8px 0 14px;padding-left:22px}
-#mago-instalar-direto{display:none;width:100%;margin-top:14px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}
+#mago-instalar-direto{display:block;width:100%;margin-top:14px;padding:17px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}
 #mago-instalar-fechar{width:100%;margin-top:10px;padding:11px;border:0;background:none;color:#d8c9a3;font-size:15px;cursor:pointer}
 </style>
 <button id="mago-instalar-botao" type="button" aria-label="Instalar no celular" title="Instalar no celular"><img src="/${slug}/icon-192.png${versaoIcone}" alt=""></button>
@@ -2013,24 +2013,31 @@ function instalarGuiaHtml(slug: string): string {
 <div id="mago-instalar-cartao">
 <img src="/${slug}/icon-192.png${versaoIcone}" alt="Logo ${curto}">
 <h2>Instalar no celular</h2>
-<p>Você já está na página certa. Deixe o <strong>${curto}</strong> na sua tela inicial, como um aplicativo, e abra direto sem procurar o link. Depois de instalado, entre com o mesmo e-mail da compra e o mesmo código.</p>
-<p><strong>iPhone (Safari):</strong></p>
-<ol><li>Você já está na página certa. Toque no botão de compartilhar do Safari (quadrado com seta para cima).</li><li>Role a lista e toque em “Adicionar à Tela de Início”.</li><li>Confira o ícone e o nome ${curto}.</li><li>Toque em “Adicionar”, no canto superior direito. Pronto: abra pelo ícone ${curto} na tela inicial.</li></ol>
-<p><strong>Android (Chrome):</strong></p>
-<ol><li>Você já está na página certa. Toque no botão abaixo, se ele aparecer. Se não aparecer, toque nos três pontinhos do Chrome, no canto superior direito.</li><li>Toque em “Instalar aplicativo” ou “Adicionar à tela inicial”.</li><li>Confira o ícone e o nome ${curto} e confirme em “Instalar” ou “Adicionar”.</li></ol>
-<p>Só se você abriu o guia pelo WhatsApp ou pelo Instagram e não vê o botão de compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, e repita os passos acima.</p>
+<p>Você já está na página certa. Toque no botão grande <strong>Instalar agora</strong> aqui embaixo e deixe o <strong>${curto}</strong> na tela inicial, como um aplicativo. Depois, abra pelo ícone e entre com o mesmo e-mail da compra e o mesmo código.</p>
+<p><strong>iPhone:</strong> o botão abre o Compartilhar do Safari — toque em “Adicionar à Tela de Início”, confira o ícone e o nome ${curto} e toque em “Adicionar”.</p>
+<p><strong>Android:</strong> o botão abre a confirmação — toque em “Instalar”. Se não abrir nada, toque nos três pontinhos do Chrome e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
+<p>Só se você abriu o guia pelo WhatsApp ou pelo Instagram e não vê essas opções: abra no Safari ou no navegador pelos três pontinhos dentro desse aplicativo e repita.</p>
 <button id="mago-instalar-direto" type="button">Instalar agora</button>
+<p id="mago-instalar-dica" style="text-align:center">Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em “Adicionar à Tela de Início” e depois em “Adicionar”.</p>
 <button id="mago-instalar-fechar" type="button">Fechar</button>
 </div></div>
 <script>
 (function(){
-if(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches||window.navigator.standalone){var b=document.getElementById('mago-instalar-botao');if(b)b.style.display='none';return;}
-var fundo=document.getElementById('mago-instalar-fundo');var direto=document.getElementById('mago-instalar-direto');var promptInstalar=null;
-window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();promptInstalar=ev;direto.style.display='block';});
+var fundo=document.getElementById('mago-instalar-fundo');var direto=document.getElementById('mago-instalar-direto');var dica=document.getElementById('mago-instalar-dica');var promptInstalar=null;
+var jaInstalado=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+function marcaInstalado(){jaInstalado=true;direto.textContent='✓ Já instalado neste aparelho';direto.disabled=true;direto.style.opacity='.75';if(dica)dica.textContent='Você já está usando o aplicativo instalado neste aparelho.';}
+if(jaInstalado)marcaInstalado();
+window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();promptInstalar=ev;});
+window.addEventListener('appinstalled',function(){marcaInstalado();});
 document.getElementById('mago-instalar-botao').addEventListener('click',function(){fundo.style.display='block'});
 document.getElementById('mago-instalar-fechar').addEventListener('click',function(){fundo.style.display='none'});
 fundo.addEventListener('click',function(ev){if(ev.target===fundo)fundo.style.display='none'});
-direto.addEventListener('click',function(){if(!promptInstalar)return;promptInstalar.prompt();promptInstalar.userChoice.then(function(){promptInstalar=null;direto.style.display='none';fundo.style.display='none';});});
+direto.addEventListener('click',function(){
+if(jaInstalado)return;
+if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(function(escolha){if(escolha&&escolha.outcome==='accepted')marcaInstalado();promptInstalar=null;});return;}
+if(typeof navigator.share==='function'){if(dica)dica.textContent='Na folha que abrir, toque em “Adicionar à Tela de Início” e depois em “Adicionar”.';navigator.share({title:document.title,url:window.location.href}).catch(function(){});return;}
+if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instalar aplicativo” ou “Adicionar à tela inicial”.';
+});
 })();
 </script>`;
 }
@@ -3138,7 +3145,7 @@ const server = Bun.serve({
     if (prefixoVitrine) {
       const resto = path.slice(prefixoVitrine.length);
       if (resto === "" || resto === "/") {
-        const versaoVitrine = "vitrine-instalar-20261228";
+        const versaoVitrine = "vitrine-instalar-agora-20261228";
         if (url.searchParams.get("v") !== versaoVitrine) {
           const destino = new URL(url);
           destino.pathname = prefixoVitrine + "/";

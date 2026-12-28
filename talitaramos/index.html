@@ -790,7 +790,7 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
     <div class="ajustes-card">
       <h3>No iPhone — Safari</h3>
       <ol class="instalar-passos">
-        <li>Você já está na página certa. Toque no botão de compartilhar do Safari, o quadradinho com a seta para cima.</li>
+        <li>Você já está na página certa. Toque no botão grande <strong>“Instalar agora”</strong> aqui embaixo: ele abre o Compartilhar do Safari.</li>
         <li>Role a lista e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>
         <li>Confira o ícone e o nome <strong>MAGO</strong>.</li>
         <li>Toque em <strong>“Adicionar”</strong>, no canto superior direito. Pronto: abra pelo ícone MAGO na tela inicial e entre com o seu login e a sua senha.</li>
@@ -799,18 +799,19 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
     <div class="ajustes-card">
       <h3>No Android — Chrome</h3>
       <ol class="instalar-passos">
-        <li>Você já está na página certa. Se aparecer o botão <strong>“Instalar aplicativo”</strong> aqui embaixo, toque nele. Se não aparecer, toque nos <strong>três pontinhos</strong> do Chrome, no canto superior direito.</li>
+        <li>Você já está na página certa. Toque no botão grande <strong>“Instalar agora”</strong> aqui embaixo e confirme. Se não abrir nada, toque nos <strong>três pontinhos</strong> do Chrome, no canto superior direito.</li>
         <li>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>.</li>
         <li>Confira o ícone e o nome <strong>MAGO</strong> e confirme em <strong>“Instalar”</strong> ou <strong>“Adicionar”</strong>.</li>
       </ol>
-      <button type="button" id="mago-instalar-direto-aluno" style="display:none;width:100%;margin-top:12px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer">Instalar aplicativo neste aparelho</button>
+      <button type="button" id="mago-instalar-direto-aluno" style="display:block;width:100%;margin-top:12px;padding:17px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:18px;font-weight:900;cursor:pointer">Instalar agora</button>
+      <p id="mago-instalar-dica-aluno" style="text-align:center;margin-top:10px">Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em “Adicionar à Tela de Início” e depois em “Adicionar”.</p>
     </div>
     <div class="ajustes-card">
       <h3>Abriu pelo WhatsApp ou pelo Instagram?</h3>
       <p>Só se você abriu a sua página dentro do WhatsApp ou do Instagram e não vê o botão de compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, entre na sua página e repita os passos acima.</p>
     </div>
     <script>
-    (function(){var direto=document.getElementById('mago-instalar-direto-aluno');if(!direto)return;var promptInstalar=null;window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();promptInstalar=ev;direto.style.display='block';});direto.addEventListener('click',function(){if(!promptInstalar)return;promptInstalar.prompt();promptInstalar.userChoice.then(function(){promptInstalar=null;direto.style.display='none';});});})();
+    (function(){var direto=document.getElementById('mago-instalar-direto-aluno');if(!direto)return;var dica=document.getElementById('mago-instalar-dica-aluno');var promptInstalar=null;var jaInstalado=(window.matchMedia&&window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;function marcaInstalado(){jaInstalado=true;direto.textContent='✓ Já instalado neste aparelho';direto.disabled=true;direto.style.opacity='.75';if(dica)dica.textContent='Você já está usando o aplicativo instalado neste aparelho.';}if(jaInstalado)marcaInstalado();window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();promptInstalar=ev;});window.addEventListener('appinstalled',marcaInstalado);direto.addEventListener('click',function(){if(jaInstalado)return;if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(function(escolha){if(escolha&&escolha.outcome==='accepted')marcaInstalado();promptInstalar=null;});return;}if(typeof navigator.share==='function'){if(dica)dica.textContent='Na folha que abrir, toque em “Adicionar à Tela de Início” e depois em “Adicionar”.';navigator.share({title:'MAGO',url:window.location.href}).catch(function(){});return;}if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instalar aplicativo” ou “Adicionar à tela inicial”.';});})();
     </script>
     <div class="ajustes-card">
       <h3>Depois de instalado</h3>
