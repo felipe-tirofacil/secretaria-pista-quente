@@ -948,7 +948,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [mode, setMode] = useState<"cadastro" | "login">(inviteToken ? "cadastro" : "login");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);
-  const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string }>>({});
+  const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string; armaEspecificacao?: string }>>({});
   const [ranking, setRanking] = useState<any>(null);
   const [editandoArma, setEditandoArma] = useState<number | null>(null);
   const [armaAberta, setArmaAberta] = useState<number | null>(null);
@@ -1559,9 +1559,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                   </select>
                 </Campo>
                 {choice.origemArma === "clube"
-                  ? <Campo rotulo="Categoria"><select className={inputCls} value={choice.categoria} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, categoria: e.target.value } })}>{c.categorias.map((cat: string) => <option key={cat} value={cat}>{labelCat(cat)}</option>)}</select></Campo>
+                  ? <><Campo rotulo="Categoria"><select className={inputCls} value={choice.categoria} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, categoria: e.target.value } })}>{c.categorias.map((cat: string) => <option key={cat} value={cat}>{labelCat(cat)}</option>)}</select></Campo>
+                    <Campo rotulo="Arma do clube (modelo, se souber)"><input className={inputCls} value={choice.armaEspecificacao ?? ""} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, armaEspecificacao: e.target.value } })} placeholder="Ex.: pistola do clube" /></Campo></>
                   : <Campo rotulo="Minha arma"><select className={inputCls} value={choice.weaponId} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, weaponId: e.target.value } })}><option value="">Selecione</option>{dash.weapons.filter((w: any) => c.categorias.includes(w.categoria)).map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao} {w.calibre}</option>)}</select></Campo>}
-                <button className={btnCls} onClick={() => void mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null }, "Inscrição feita.")}>
+                <button className={btnCls} onClick={() => void mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null, armaEspecificacao: choice.armaEspecificacao ?? "" }, "Inscrição feita.")}>
                   <Trophy className="h-5 w-5" />Inscrever-se
                 </button>
               </div>}
@@ -1584,9 +1585,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <div className="flex items-start gap-3">
                 <Icone tom="verde"><History className="h-5 w-5" /></Icone>
                 <div className="min-w-0">
-                  <p className="font-[family-name:var(--font-display)] font-extrabold">{c?.nome ?? "Competição"}</p>
-                  <p className="text-sm text-[var(--dim)]">{c ? fmtData(c.data) : ""} · {r.categoriaLabel} · {r.armaEspecificacao}</p>
-                  <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito"}</p>
+                  <p className="font-[family-name:var(--font-display)] font-extrabold">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
+                  <p className="text-sm text-[var(--dim)]">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel} · {r.armaEspecificacao}</p>
+                  <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : r.status === "finalizado" ? "Resultado finalizado" : "Inscrito, aguardando check-in"}</p>
                   {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
                 </div>
               </div>

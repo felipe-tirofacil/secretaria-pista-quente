@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Trophy } from "lucide-react";
 import { api } from "./api";
@@ -11,6 +11,8 @@ const CATS = [
   ["pistola", "Pistola"], ["revolver", "Revólver"], ["carabina-fuzil", "Carabina/Fuzil"], ["espingarda", "Espingarda"],
 ] as const;
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
+const labelStatus = (s: string) => ({ inscrito: "Inscrito", checkin: "Check-in feito", cancelado: "Cancelado", finalizado: "Resultado finalizado" } as Record<string, string>)[s] ?? s;
+const fmtQuando = (iso?: string | null) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 async function fileBase64(file: File | null): Promise<{ dataBase64: string; nome: string } | null> {
   if (!file) return null;
   const bytes = new Uint8Array(await file.arrayBuffer());
@@ -32,7 +34,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [fotosAlvo, setFotosAlvo] = useState<Record<number, File | null>>({});
   const [valor, setValor] = useState(""); const [vagas, setVagas] = useState("");
   const [selected, setSelected] = useState<number | null>(null);
-  const [walkNome, setWalkNome] = useState(""); const [walkAthlete, setWalkAthlete] = useState("");
+  const [walkNome, setWalkNome] = useState(""); const [walkWhatsapp, setWalkWhatsapp] = useState(""); const [walkAthlete, setWalkAthlete] = useState("");
   const [walkCat, setWalkCat] = useState("pistola"); const [walkOrigem, setWalkOrigem] = useState("clube");
   const [walkArma, setWalkArma] = useState("");
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
@@ -42,6 +44,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
   const comp = useMemo(() => competicoes.find((c) => c.id === selected) ?? competicoes[0], [competicoes, selected]);
+  useEffect(() => { if (comp?.categorias?.length && !comp.categorias.includes(walkCat)) setWalkCat(comp.categorias[0]); }, [comp?.id, comp?.categorias?.join(","), walkCat]);
   const inviteUrl = linkQ.data?.path ? `${window.location.origin}${linkQ.data.path}` : "";
   function invalidar() { qc.invalidateQueries({ queryKey: ["clube-competicoes"] }); qc.invalidateQueries({ queryKey: ["clube-atletas"] }); }
   function tratar(res: any, okMsg: string) {
@@ -64,8 +67,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   });
   const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any) => tratar(r, "Competição atualizada.") });
   const inscreverHora = useMutation({
-    mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, categoria: walkCat, origemArma: walkOrigem, armaEspecificacao: walkArma }),
-    onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) setWalkNome(""); },
+    mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, whatsapp: walkWhatsapp, categoria: walkCat, origemArma: walkOrigem, armaEspecificacao: walkArma }),
+    onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) { setWalkNome(""); setWalkWhatsapp(""); setWalkArma(""); } },
   });
   const acaoReg = useMutation({
     mutationFn: async ({ id, acao, body }: any) => {
@@ -166,12 +169,15 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
             <option value="">Não cadastrado / digitar nome</option>
             {(atletasQ.data?.atletas ?? []).map((a: any) => <option key={a.id} value={a.id}>{a.nome} — {a.whatsapp}</option>)}
           </select></label>
-        {!walkAthlete && <label className="mt-2 block text-sm font-semibold">Nome<input className={inputCls} value={walkNome} onChange={(e) => setWalkNome(e.target.value)} /></label>}
+        {!walkAthlete && <div className="mt-2 grid gap-2 sm:grid-cols-2">
+          <label className="block text-sm font-semibold">Nome<input className={inputCls} value={walkNome} onChange={(e) => setWalkNome(e.target.value)} /></label>
+          <label className="block text-sm font-semibold">WhatsApp<input className={inputCls} inputMode="tel" value={walkWhatsapp} onChange={(e) => setWalkWhatsapp(e.target.value)} placeholder="(22) 99999-9999" /></label>
+        </div>}
         <div className="mt-2 grid grid-cols-2 gap-2">
           <label className="text-sm font-semibold">Categoria<select className={inputCls} value={walkCat} onChange={(e) => setWalkCat(e.target.value)}>{comp.categorias.map((c: string) => <option key={c} value={c}>{labelCat(c)}</option>)}</select></label>
           <label className="text-sm font-semibold">Arma<select className={inputCls} value={walkOrigem} onChange={(e) => setWalkOrigem(e.target.value)}><option value="clube">Cedida pelo clube</option><option value="propria">Própria</option></select></label>
         </div>
-        <label className="mt-2 block text-sm font-semibold">Especificação da arma<input className={inputCls} value={walkArma} onChange={(e) => setWalkArma(e.target.value)} placeholder={walkOrigem === "clube" ? "Arma cedida pelo clube" : "Modelo e calibre"} /></label>
+        <label className="mt-2 block text-sm font-semibold">Especificação da arma<input className={inputCls} value={walkArma} onChange={(e) => setWalkArma(e.target.value)} placeholder={walkOrigem === "clube" ? "Modelo da arma do clube (se souber)" : "Modelo e calibre"} /></label>
         <button className={`${btnCls} mt-3`} disabled={inscreverHora.isPending} onClick={() => inscreverHora.mutate()}>Inscrever e fazer check-in</button>
 
         <h4 className="mt-6 font-bold">Inscritos, check-in e resultados</h4>
@@ -179,21 +185,24 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           const draft = resultados[r.id] ?? { tempo: r.tempo || "", pontuacao: r.pontuacao ?? "", penalidade: r.penalidade ?? 0 };
           return <div key={r.id} className="rounded-2xl bg-[var(--bg)] p-3">
             <p className="font-bold">{r.nome}</p>
-            <p className="text-xs text-[var(--dim)]">{r.categoriaLabel} · {r.origemArma === "propria" ? "arma própria" : "arma do clube"} · {r.armaEspecificacao} · {r.status}{r.pontuacaoFinal !== null ? ` · final ${r.pontuacaoFinal} pts · ${r.tempo}` : ""}</p>
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              <input aria-label="Tempo" className={inputCls} placeholder="Tempo" value={draft.tempo} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, tempo: e.target.value } })} />
-              <input aria-label="Pontuação" className={inputCls} placeholder="Pontos" value={draft.pontuacao} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, pontuacao: e.target.value } })} />
-              <input aria-label="Penalidade" className={inputCls} placeholder="Penalidade" value={draft.penalidade} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, penalidade: e.target.value } })} />
+            <p className="mt-1 text-sm text-[var(--dim)]">{r.categoriaLabel} · {r.origemArma === "propria" ? "arma própria" : "arma cedida pelo clube"}{r.armaEspecificacao && r.armaEspecificacao !== "Arma cedida pelo clube" ? ` · ${r.armaEspecificacao}` : ""}</p>
+            <p className="mt-1 text-xs font-semibold text-[var(--dim)]">{labelStatus(r.status)} · código de check-in {r.id}{r.createdAt ? ` · inscrito em ${fmtQuando(r.createdAt)}` : ""}{r.checkinAt ? ` · check-in em ${fmtQuando(r.checkinAt)}` : ""}</p>
+            {r.whatsapp && <p className="mt-1 text-xs text-[var(--dim)]">WhatsApp: <a className="font-bold underline" target="_blank" rel="noreferrer" href={`https://wa.me/55${String(r.whatsapp).replace(/\D/g, "").replace(/^55/, "")}`}>{r.whatsapp}</a>{r.athleteId ? " · pelo aplicativo do atleta" : " · inscrito na hora"}</p>}
+            {r.pontuacaoFinal !== null && <p className="mt-2 rounded-xl bg-[var(--surface)] p-2 text-sm font-bold">Resultado: {r.pontuacao} pts − penalidade {r.penalidade} = {r.pontuacaoFinal} pts finais · tempo {r.tempo}</p>}
+            <div className="mt-3 grid grid-cols-3 gap-2">
+              <label className="min-w-0 text-xs font-bold">Tempo<input aria-label="Tempo" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0:00" value={draft.tempo} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, tempo: e.target.value } })} /></label>
+              <label className="min-w-0 text-xs font-bold">Pontos<input aria-label="Pontuação" inputMode="decimal" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0" value={draft.pontuacao} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, pontuacao: e.target.value } })} /></label>
+              <label className="min-w-0 text-xs font-bold">Penalidade<input aria-label="Penalidade" inputMode="decimal" className={`${inputCls} min-w-0 px-2 text-center`} placeholder="0" value={draft.penalidade} onChange={(e) => setResultados({ ...resultados, [r.id]: { ...draft, penalidade: e.target.value } })} /></label>
             </div>
             {comp.escopo === "interclubes" && <div className="mt-2">
               <label className="block text-sm font-semibold">Foto do alvo (obrigatória para finalizar)<input type="file" accept="image/jpeg,image/png,image/webp" capture="environment" className={inputCls} onChange={(e) => setFotosAlvo({ ...fotosAlvo, [r.id]: e.target.files?.[0] ?? null })} /></label>
               {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo já enviada</a>}
               <p className="mt-1 text-xs text-[var(--dim)]">{r.finalizado ? "Resultado finalizado e contado no ranking entre clubes." : "Sem foto do alvo, o resultado não finaliza nem entra no ranking conjunto."}</p>
             </div>}
-            <div className="mt-2 grid grid-cols-3 gap-2">
-              <button className={btnSecCls} onClick={() => acaoReg.mutate({ id: r.id, acao: "checkin", body: {} })}>Check-in</button>
-              <button className={btnCls} onClick={() => acaoReg.mutate({ id: r.id, acao: "resultado", body: draft })}>{comp.escopo === "interclubes" ? "Finalizar resultado" : "Lançar resultado"}</button>
-              <button className={btnSecCls} onClick={() => acaoReg.mutate({ id: r.id, acao: "cancelar", body: {} })}>Cancelar</button>
+            <div className="mt-3 grid grid-cols-2 gap-2">
+              <button className={`${btnSecCls} px-1 text-[13px] leading-tight`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => acaoReg.mutate({ id: r.id, acao: "checkin", body: {} })}>{r.checkinAt ? "Check-in feito" : "Fazer check-in"}</button>
+              <button className={`${btnSecCls} px-1 text-[13px] leading-tight`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => { if (window.confirm(`Cancelar a inscrição de ${r.nome}?`)) acaoReg.mutate({ id: r.id, acao: "cancelar", body: {} }); }}>Cancelar inscrição</button>
+              <button className={`${btnCls} col-span-2 whitespace-nowrap`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => acaoReg.mutate({ id: r.id, acao: "resultado", body: draft })}>{comp.escopo === "interclubes" ? "Finalizar resultado" : r.pontuacaoFinal !== null ? "Atualizar resultado" : "Lançar resultado"}</button>
             </div>
           </div>;
         })}</div>

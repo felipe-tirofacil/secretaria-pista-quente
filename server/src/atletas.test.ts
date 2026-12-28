@@ -1,7 +1,7 @@
 import { describe, expect, test } from "bun:test";
 import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido } from "./atletaSeguranca";
 import { gruposContasDuplicadas, normalizarWhatsappAtleta } from "./atletaIdentidade";
-import { alertaDocumento, isCategoria, normalizarDadosArmaCraf, ordenarResultados, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
+import { alertaDocumento, isCategoria, normalizarDadosArmaCraf, ordenarResultados, parseNumero, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
 
 describe("aplicativo do atleta", () => {
   test("categorias aprovadas incluem espingarda", () => {
@@ -14,6 +14,12 @@ describe("aplicativo do atleta", () => {
     expect(alertaDocumento("2027-01-11", hoje).nivel).toBe("15");
     expect(alertaDocumento("2027-01-03", hoje).nivel).toBe("7");
     expect(alertaDocumento("2026-12-26", hoje).nivel).toBe("vencido");
+  });
+  test("número vazio não vira zero no resultado", () => {
+    expect(parseNumero("")).toBeNull();
+    expect(parseNumero("  ")).toBeNull();
+    expect(parseNumero("0")).toBe(0);
+    expect(parseNumero("95,5")).toBe(95.5);
   });
   test("ranking final e tempo", () => {
     expect(parseTempoMs("1:23,45")).toBe(83450);

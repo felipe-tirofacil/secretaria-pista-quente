@@ -148,7 +148,7 @@ export async function athleteDashboard(athlete: AthleteRow) {
     documents: documents.map(publicDocument),
     alerts: documents.map(publicDocument).filter((d) => d.alerta.nivel),
     competitions: competitions.map((c) => publicCompetition(c, clubs.find((x) => x.subscriberEmail === c.subscriberEmail)?.nome)),
-    registrations: registrations.map((r) => ({ ...publicRegistration(r), clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "" })),
+    registrations: registrations.map((r) => { const c = competitions.find((x) => x.id === r.competitionId); return { ...publicRegistration(r), clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "", competicaoNome: c?.nome ?? "Competição", competicaoData: c?.data ?? "", competicaoHora: c?.hora ?? "" }; }),
   };
 }
 export function publicWeapon(w: typeof schema.athleteWeapons.$inferSelect) {
@@ -241,7 +241,7 @@ export function fmtTempoMs(ms: number | null) {
 }
 export function publicRegistration(r: typeof schema.clubCompetitionRegistrations.$inferSelect) {
   const final = r.pontuacao === null ? null : r.pontuacao - r.penalidade;
-  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null };
+  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null, createdAt: r.createdAt?.toISOString() ?? null, checkinAt: r.checkinAt?.toISOString() ?? null, updatedAt: r.updatedAt?.toISOString() ?? null };
 }
 export function ordenarResultados<T extends { pontuacaoFinal: number | null; tempoMs: number | null; nome: string; finalizado?: boolean }>(rows: T[], somenteFinalizados = false) {
   return [...rows].filter((r) => r.pontuacaoFinal !== null && (!somenteFinalizados || r.finalizado)).sort((a, b) => (b.pontuacaoFinal! - a.pontuacaoFinal!) || ((a.tempoMs ?? Infinity) - (b.tempoMs ?? Infinity)) || a.nome.localeCompare(b.nome, "pt-BR"));
@@ -253,5 +253,7 @@ export function parseTempoMs(raw: string): number | null {
   return Number.isFinite(sec) && sec >= 0 ? Math.round(sec * 1000) : null;
 }
 export function parseNumero(raw: unknown): number | null {
-  const n = Number(String(raw ?? "").trim().replace(",", ".")); return Number.isFinite(n) ? n : null;
+  const texto = String(raw ?? "").trim().replace(",", ".");
+  if (!texto) return null;
+  const n = Number(texto); return Number.isFinite(n) ? n : null;
 }
