@@ -2014,62 +2014,137 @@ function instalarGuiaHtml(slug: string): string {
 <img src="/${slug}/icon-192.png${versaoIcone}" alt="Logo ${curto}">
 <h2>Instalar no celular</h2>
 <p>Você já está na página certa. Toque no botão grande <strong>Instalar agora</strong> aqui embaixo e deixe o <strong>${curto}</strong> na tela inicial, como um aplicativo. Depois, abra pelo ícone e entre com o mesmo e-mail da compra e o mesmo código.</p>
-<p><strong>iPhone:</strong> o botão mostra onde tocar, com uma seta — toque no Compartilhar, na barra de baixo do Safari, depois em “Adicionar à Tela de Início”, confira o ícone e o nome ${curto} e toque em “Adicionar”.</p>
+<p><strong>iPhone:</strong> o botão mostra onde tocar, com uma seta — toque no ≡ à esquerda do endereço, na barra de baixo do Safari, depois em Compartilhar, em “Adicionar à Tela de Início”, confira o ícone e o nome ${curto} e toque em “Adicionar”.</p>
 <p><strong>Android:</strong> o botão abre a confirmação — toque em “Instalar”. Se não abrir nada, toque nos três pontinhos do Chrome e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
 <p>Só se você abriu o guia pelo WhatsApp ou pelo Instagram e não vê essas opções: abra no Safari ou no navegador pelos três pontinhos dentro desse aplicativo e repita.</p>
 <button id="mago-instalar-direto" type="button">Instalar agora</button>
 <style>
-.inst-guia{position:fixed;left:12px;right:12px;bottom:64px;z-index:2147483000;max-width:430px;margin:0 auto;background:#101418;color:#fff;border:2px solid #b98a1e;border-radius:20px;padding:16px 18px 14px;box-shadow:0 18px 44px rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}
-.inst-guia h3{margin:0 34px 8px 0;font-size:18px;line-height:1.25;color:#fff}
-.inst-guia ol{margin:0;padding-left:22px}
-.inst-guia li{margin:7px 0;font-size:15.5px;line-height:1.45;color:#fff}
-.inst-guia .inst-pequeno{margin:9px 0 0;font-size:12.5px;line-height:1.4;opacity:.78}
+.inst-guia{position:fixed;left:12px;right:12px;bottom:calc(92px + env(safe-area-inset-bottom,0px));z-index:2147483000;max-width:430px;margin:0 auto;max-height:calc(100dvh - 132px);overflow-y:auto;background:#101418;color:#fff;border:2px solid #b98a1e;border-radius:20px;padding:14px 16px 12px;box-shadow:0 18px 44px rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left;box-sizing:border-box}
+.inst-guia h3{margin:0 34px 6px 0;font-size:17px;line-height:1.25;color:#fff}
+.inst-guia ol{margin:8px 0 0;padding-left:22px}
+.inst-passo{position:relative;margin:17px 0 11px}
+.inst-num{position:absolute;left:-2px;top:-13px;z-index:2;width:32px;height:32px;border:2px solid #101418;border-radius:50%;background:#b98a1e;color:#fff;font-size:18px;font-weight:900;display:flex;align-items:center;justify-content:center;box-shadow:0 3px 10px rgba(0,0,0,.4);box-sizing:border-box}
+.inst-visual{min-width:0}
+.inst-linha{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;box-sizing:border-box}
+.inst-linha-texto{flex:1 1 auto;min-width:0;font-size:16.5px;font-weight:700;line-height:1.25;color:#fff}
+.inst-alvo{flex:0 0 46px;width:46px;height:46px;border-radius:50%;border:2px solid #e8c766;background:rgba(185,138,30,.25);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box;animation:inst-pulso 1.1s ease-in-out infinite}
+.inst-alvo svg{width:30px;height:30px}
+.inst-seta-lado{flex:0 0 auto;color:#e8c766;line-height:0;animation:inst-avanca .7s ease-in-out infinite alternate}
+.inst-seta-lado svg{width:24px;height:24px}
+@keyframes inst-avanca{from{transform:translateX(-3px)}to{transform:translateX(3px)}}
+.inst-topo-mock{display:flex;align-items:center;gap:10px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.16);border-radius:14px;padding:10px 12px;box-sizing:border-box}
+.inst-cancelar{flex:1 1 auto;color:rgba(255,255,255,.65);font-size:15px}
+.inst-adicionar{flex:0 0 auto;border:2px solid #e8c766;background:rgba(185,138,30,.3);color:#fff;font-size:16.5px;font-weight:900;border-radius:999px;padding:9px 16px;animation:inst-pulso 1.1s ease-in-out infinite}
+.inst-guia li{margin:6px 0;font-size:15px;line-height:1.42;color:#fff}
+.inst-guia .inst-pequeno{margin:8px 0 0;font-size:12px;line-height:1.4;opacity:.8}
 .inst-guia .inst-fechar{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
-.inst-guia .inst-entendi{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:999px;background:#b98a1e;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
-.inst-seta{position:fixed;left:50%;bottom:2px;z-index:2147483000;transform:translateX(-50%);font-size:46px;line-height:1;color:#b98a1e;text-shadow:0 2px 10px rgba(0,0,0,.65);pointer-events:none;animation:inst-pula .8s ease-in-out infinite alternate}
-.inst-guia.inst-topo{bottom:auto;top:64px}
-.inst-seta.inst-topo{bottom:auto;top:2px;left:auto;right:22px;transform:none}
-@keyframes inst-pula{from{margin-bottom:10px}to{margin-bottom:0}}
-.inst-icone{display:inline-block;vertical-align:-4px;width:20px;height:20px;color:#b98a1e}
+.inst-guia .inst-entendi{display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:999px;background:#b98a1e;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.inst-guia.inst-topo{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}
+.inst-seta-topo{position:fixed;top:8px;right:24px;z-index:2147483000;font-size:22px;line-height:1;color:#b98a1e;text-shadow:0 2px 10px rgba(0,0,0,.65);pointer-events:none;animation:inst-pula-topo .8s ease-in-out infinite alternate}
+@keyframes inst-pula-topo{from{margin-top:8px}to{margin-top:0}}
+.inst-icone{display:inline-block;vertical-align:-7px;width:27px;height:27px;color:#e8c766}
+.inst-icone-pequeno{display:inline-block;vertical-align:-3px;width:15px;height:15px;color:#e8c766}
+.inst-menu-simbolo{color:#e8c766;font-weight:900;font-size:17px}
+/* Mini barra do Safari: voltar circular, capsula de endereco com o menu na
+   esquerda interna, atualizar, abas circular. A seta curta fica dentro da
+   mini barra, sobre o menu, nunca no centro da tela. */
+.inst-safari{position:relative;display:flex;align-items:center;gap:8px;margin:0;padding:28px 8px 8px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.14);border-radius:18px;box-sizing:border-box}
+.inst-sf-btn{flex:0 0 42px;width:42px;height:42px;border-radius:50%;background:rgba(255,255,255,.16);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box}
+.inst-sf-btn svg{width:20px;height:20px}
+.inst-sf-endereco{flex:1 1 auto;min-width:0;height:46px;border-radius:999px;background:rgba(255,255,255,.18);display:flex;align-items:center;gap:6px;padding:0 12px 0 6px;box-sizing:border-box}
+.inst-sf-menu{position:relative;flex:0 0 36px;width:36px;height:36px;border-radius:50%;border:2px solid #e8c766;background:rgba(185,138,30,.28);display:flex;align-items:center;justify-content:center;color:#fff;box-sizing:border-box;animation:inst-pulso 1.1s ease-in-out infinite}
+.inst-sf-menu>svg{width:18px;height:18px}
+@keyframes inst-pulso{0%,100%{box-shadow:0 0 0 0 rgba(232,199,102,.55)}50%{box-shadow:0 0 0 7px rgba(232,199,102,0)}}
+.inst-sf-seta{position:absolute;left:50%;top:-27px;transform:translateX(-50%);color:#e8c766;line-height:0;animation:inst-desce .7s ease-in-out infinite alternate;pointer-events:none}
+.inst-sf-seta svg{width:20px;height:20px}
+@keyframes inst-desce{from{transform:translateX(-50%) translateY(-4px)}to{transform:translateX(-50%) translateY(2px)}}
+.inst-sf-dominio{flex:1 1 auto;min-width:0;text-align:center;font-size:12px;font-weight:600;letter-spacing:-.2px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.inst-sf-atualizar{flex:0 0 auto;display:flex;color:rgba(255,255,255,.85)}
+.inst-sf-atualizar svg{width:16px;height:16px}
 </style>
 <script>
 /* Instalar no iPhone (28/12/2026): navigator.share NAO mostra a opcao
-   Adicionar a Tela de Inicio (foto do Felipe). O botao mostra a instrucao
-   visual e a seta aponta para o Compartilhar nativo da barra do Safari. */
-function __instGuia(titulo,passos,pequeno,topo){
+   Adicionar a Tela de Inicio (foto do Felipe). No Safari atual dele o
+   Compartilhar fica dentro do menu de tres linhas, na esquerda interna da
+   capsula de endereco da barra de baixo. Cada etapa tem imagem fiel grande do que tocar, numero e seta,
+   com pouca palavra (pensado para quem le pouco). Nada de seta grande
+   no centro da tela nem cartao cobrindo a navegacao de baixo. */
+function __instIconeCompartilhar(classe){
+ return '<svg class="'+classe+'" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15.2V3.6"/><path d="M7.9 7.7 12 3.6l4.1 4.1"/><path d="M9.4 9.6H6.3a1.8 1.8 0 0 0-1.8 1.8v7a1.8 1.8 0 0 0 1.8 1.8h11.4a1.8 1.8 0 0 0 1.8-1.8v-7a1.8 1.8 0 0 0-1.8-1.8h-3.1"/></svg>';
+}
+function __instMiniSafari(){
+ return '<div class="inst-safari" aria-hidden="true">'
+ +'<span class="inst-sf-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 5 8 12l6.5 7"/></svg></span>'
+ +'<span class="inst-sf-endereco">'
+ +'<span class="inst-sf-menu"><span class="inst-sf-seta"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 20 4.5 9.5h15z"/></svg></span>'
+ +'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M4.5 7h15"/><path d="M4.5 12h15"/><path d="M4.5 17h15"/></svg></span>'
+ +'<span class="inst-sf-dominio">mago.tirofacil.com.br</span>'
+ +'<span class="inst-sf-atualizar"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.6"/><path d="M20 3.8v4h-4"/></svg></span>'
+ +'</span>'
+ +'<span class="inst-sf-btn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg></span>'
+ +'</div>';
+}
+function __instSetaLado(){
+ return '<span class="inst-seta-lado"><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M20 12 9.5 4.5v15z"/></svg></span>';
+}
+function __instPasso(num,visual){
+ return '<div class="inst-passo"><span class="inst-num">'+num+'</span><div class="inst-visual">'+visual+'</div></div>';
+}
+function __instGuia(titulo,conteudo,pequeno,modo){
  var velho=document.getElementById('inst-guia-caixa');if(velho)velho.remove();
+ var velhaSeta=document.getElementById('inst-guia-seta');if(velhaSeta)velhaSeta.remove();
  var caixa=document.createElement('div');caixa.id='inst-guia-caixa';
- caixa.className='inst-guia'+(topo?' inst-topo':'');caixa.setAttribute('role','dialog');caixa.setAttribute('aria-label',titulo);
- var html='<button type="button" class="inst-fechar" aria-label="Fechar">\u00d7</button><h3>'+titulo+'</h3><ol>';
- passos.forEach(function(p){html+='<li>'+p+'</li>'});
- html+='</ol>'+(pequeno?'<p class="inst-pequeno">'+pequeno+'</p>':'')+'<button type="button" class="inst-entendi">Entendi, vou tocar l\u00e1</button>';
+ caixa.className='inst-guia'+(modo==='topo'?' inst-topo':'');caixa.setAttribute('role','dialog');caixa.setAttribute('aria-label',titulo);
+ var html='<button type="button" class="inst-fechar" aria-label="Fechar">×</button><h3>'+titulo+'</h3>'+conteudo;
+ html+=(pequeno?'<p class="inst-pequeno">'+pequeno+'</p>':'')+'<button type="button" class="inst-entendi">Entendi, vou tocar lá</button>';
  caixa.innerHTML=html;document.body.appendChild(caixa);
- var seta=document.createElement('div');seta.id='inst-guia-seta';
- seta.className='inst-seta'+(topo?' inst-topo':'');seta.textContent=topo?'\u25b2':'\u25bc';seta.setAttribute('aria-hidden','true');
- document.body.appendChild(seta);
- function fechar(){caixa.remove();seta.remove()}
+ var seta=null;
+ if(modo==='topo'){
+  seta=document.createElement('div');seta.id='inst-guia-seta';
+  seta.className='inst-seta-topo';seta.textContent='▲';seta.setAttribute('aria-hidden','true');
+  document.body.appendChild(seta);
+ }
+ function fechar(){caixa.remove();if(seta)seta.remove()}
  caixa.querySelector('.inst-fechar').addEventListener('click',fechar);
  caixa.querySelector('.inst-entendi').addEventListener('click',fechar);
 }
 function mostrarInstrucaoInstalarIOS(){
  var ipad=/ipad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
- var icone='<svg class="inst-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
- __instGuia('\ud83d\udcf2 Falta um toque no Safari',[
-  'Toque no <b>Compartilhar</b> '+icone+' '+(ipad?'no canto superior direito do Safari.':'na <b>barra de baixo do Safari</b> \u2014 siga a seta aqui embaixo.'),
-  'Role a lista e toque em <b>Adicionar \u00e0 Tela de In\u00edcio</b>.',
-  'Toque em <b>Adicionar</b>, no canto superior direito. O \u00edcone \u201c${curto}\u201d fica na tela inicial, igual aos outros aplicativos.'],
-  'Se voc\u00ea abriu pelo WhatsApp ou pelo Instagram e n\u00e3o v\u00ea a barra do Safari: abra esta p\u00e1gina no Safari e repita.',ipad);
+ var iconePequeno=__instIconeCompartilhar('inst-icone-pequeno');
+ var compartilhar='<div class="inst-linha"><span class="inst-linha-texto">Compartilhar</span>'+__instSetaLado()
+  +'<span class="inst-alvo">'+__instIconeCompartilhar('')+'</span></div>';
+ var telaInicio='<div class="inst-linha"><span class="inst-linha-texto">Adicionar à Tela de Início</span>'+__instSetaLado()
+  +'<span class="inst-alvo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="4.5"/><path d="M12 8.5v7"/><path d="M8.5 12h7"/></svg></span></div>';
+ var adicionar='<div class="inst-topo-mock"><span class="inst-cancelar">Cancelar</span>'+__instSetaLado()
+  +'<span class="inst-adicionar">Adicionar</span></div>';
+ var conteudo;
+ if(ipad){
+  conteudo=__instPasso(1,'<div class="inst-topo-mock"><span class="inst-cancelar">Safari</span>'+__instSetaLado()
+   +'<span class="inst-alvo">'+__instIconeCompartilhar('')+'</span></div>')
+   +__instPasso(2,telaInicio)+__instPasso(3,adicionar);
+ }else{
+  conteudo=__instPasso(1,__instMiniSafari())
+   +__instPasso(2,compartilhar)+__instPasso(3,telaInicio)+__instPasso(4,adicionar);
+ }
+ __instGuia('Toque aqui, nesta ordem:',conteudo,
+  ipad?'O Compartilhar '+iconePequeno+' fica no canto superior direito do Safari.'
+      :'Se o Compartilhar '+iconePequeno+' já aparece direto na barra do seu Safari, toque nele e siga do passo 3. No Safari mais novo, esse menu pode ser <b>⋯</b>.',
+  ipad?'topo':'ios');
 }
 function mostrarInstrucaoInstalarAndroid(){
- __instGuia('\ud83d\udcf2 Instalar pelo menu do navegador',[
-  'Toque nos <b>tr\u00eas pontinhos \u22ee</b>, no canto superior direito do navegador \u2014 siga a seta aqui em cima.',
-  'Toque em <b>Instalar aplicativo</b> ou <b>Adicionar \u00e0 tela inicial</b>.',
-  'Confirme em <b>Instalar</b> ou <b>Adicionar</b>. O \u00edcone \u201c${curto}\u201d fica na tela inicial.'],
-  'Se voc\u00ea abriu pelo WhatsApp ou pelo Instagram e n\u00e3o v\u00ea o menu: abra esta p\u00e1gina no Chrome e repita.',true);
+ var passos=[
+  'Toque nos <b>três pontinhos ⋮</b>, no canto superior direito do navegador.',
+  'Toque em <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.',
+  'Confirme em <b>Instalar</b> ou <b>Adicionar</b>. O ícone “${curto}” fica na tela inicial.'];
+ var conteudo='<ol>';
+ passos.forEach(function(p){conteudo+='<li>'+p+'</li>'});
+ conteudo+='</ol>';
+ __instGuia('Instalar pelo menu do navegador',conteudo,
+  'Se não aparecer “Instalar aplicativo”, procure “Adicionar à tela inicial” no mesmo menu ⋮.','topo');
 }
 </script>
 
-<p id="mago-instalar-dica" style="text-align:center">Android: abre a confirmação de instalação. iPhone: mostra onde tocar — Compartilhar na barra de baixo do Safari, depois “Adicionar à Tela de Início” e “Adicionar”.</p>
+<p id="mago-instalar-dica" style="text-align:center">Android: abre a confirmação de instalação. iPhone: mostra onde tocar — ≡ à esquerda do endereço, na barra de baixo do Safari, depois Compartilhar, “Adicionar à Tela de Início” e “Adicionar”.</p>
 <button id="mago-instalar-fechar" type="button">Fechar</button>
 </div></div>
 <script>
@@ -2086,7 +2161,7 @@ fundo.addEventListener('click',function(ev){if(ev.target===fundo)fundo.style.dis
 direto.addEventListener('click',function(){
 if(jaInstalado)return;
 if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(function(escolha){if(escolha&&escolha.outcome==='accepted')marcaInstalado();promptInstalar=null;});return;}
-if(/iphone|ipad|ipod/i.test(navigator.userAgent)){if(dica)dica.textContent='Toque no Compartilhar, na barra de baixo do Safari, depois em “Adicionar à Tela de Início” e em “Adicionar”.';mostrarInstrucaoInstalarIOS();return;}
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){if(dica)dica.textContent='Toque no ≡ à esquerda do endereço, na barra de baixo do Safari, depois em Compartilhar, em “Adicionar à Tela de Início” e em “Adicionar”.';mostrarInstrucaoInstalarIOS();return;}
 if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instalar aplicativo” ou “Adicionar à tela inicial”.';mostrarInstrucaoInstalarAndroid();
 });
 })();
@@ -2989,7 +3064,7 @@ const server = Bun.serve({
           let htmlGuia = readFileSync(arquivoIndex, "utf8");
           const suporte = suporteGuiaHtml(slugGuia, emailDoCookieGuia(req, slugGuia) ?? "");
           const posHead = htmlGuia.toLowerCase().indexOf("</head>");
-          if (posHead >= 0) htmlGuia = htmlGuia.slice(0, posHead) + instalarGuiaHead(slugGuia) + htmlGuia.slice(posHead);
+          if (posHead >= 0 && !htmlGuia.includes("apple-mobile-web-app-title")) htmlGuia = htmlGuia.slice(0, posHead) + instalarGuiaHead(slugGuia) + htmlGuia.slice(posHead);
           const posBody = htmlGuia.toLowerCase().lastIndexOf("</body>");
           const extras = instalarGuiaHtml(slugGuia) + suporte;
           htmlGuia = posBody >= 0 ? htmlGuia.slice(0, posBody) + extras + htmlGuia.slice(posBody) : htmlGuia + extras;
