@@ -91,10 +91,12 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .album-month:after{content:"";height:2px;background:#ffd3df;border-radius:99px;flex:1;order:2}
 .album-month small{order:3}
 @media(max-width:420px){.album-order{align-items:flex-start;flex-direction:column}.album-order-buttons{width:100%}.album-order-buttons button{flex:1}}
-.album-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
-.album-grid figure{margin:0;background:#fff7fa;border-radius:16px;overflow:hidden;border:2px solid #ffe0e9}
-.album-grid img{width:100%;height:130px;object-fit:cover;display:block}
-.album-grid figcaption{font-size:12px;padding:7px;color:var(--muted);font-weight:700}
+.album-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:12px;align-items:stretch}
+.album-grid figure{margin:0;background:linear-gradient(180deg,#fff,#fff7fa);border-radius:20px;overflow:hidden;border:1px solid #ffd9e4;box-shadow:0 10px 26px rgba(143,36,70,.10);display:flex;flex-direction:column;min-width:0;height:100%}
+.album-grid img{width:100%;aspect-ratio:4/3;height:auto;object-fit:cover;display:block}
+.album-grid figcaption{padding:11px 12px 4px;text-align:left;flex:1}
+.album-caption{display:block;color:#5b1026;font-size:13.5px;line-height:1.35;font-weight:900;letter-spacing:-.01em;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;min-height:2.7em}
+.album-meta{display:block;margin-top:5px;color:#9a7282;font-size:11.5px;line-height:1.45;font-weight:750;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
 .album-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;font-family:inherit;position:relative}
 .video-badge{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:54px;height:54px;border-radius:50%;background:rgba(43,16,32,.78);color:#fff;display:flex;align-items:center;justify-content:center;font-size:24px;padding-left:4px;border:2px solid rgba(255,255,255,.85)}
 .video-duration{position:absolute;right:7px;bottom:7px;background:rgba(43,16,32,.82);color:#fff;border-radius:999px;padding:3px 8px;font-size:11px;font-weight:900}
@@ -104,9 +106,13 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 video.photo-preview{max-height:340px;background:#000}
 .album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
 .upload-progress{display:none;margin-top:12px;text-align:left;background:#fff7fa;border:2px solid #ffd3df;border-radius:16px;padding:12px}.upload-progress.show{display:block}.upload-progress b{display:block;color:#8f2446;font-size:14px}.upload-progress span{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-top:3px}.upload-track{height:12px;background:#ffe0e9;border-radius:999px;overflow:hidden;margin-top:9px}.upload-bar{height:100%;width:0;background:linear-gradient(90deg,var(--rose2),var(--rose));border-radius:999px;transition:width .25s ease}
-.album-actions{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:0 7px 8px}
-.album-edit,.album-delete{display:flex;align-items:center;justify-content:center;gap:4px;width:100%;min-width:0;box-sizing:border-box;min-height:40px;border:2px solid #ffd3df;background:#fff;border-radius:11px;padding:7px 4px;font-family:inherit;font-size:12px;font-weight:900;cursor:pointer;white-space:nowrap}.album-edit:focus-visible,.album-delete:focus-visible,.lightbox-edit:focus-visible,.lightbox-delete:focus-visible{outline:3px solid var(--rose);outline-offset:2px}
-.album-edit{color:#b02a52}.album-delete{color:#b4233a}
+.album-actions{display:flex;justify-content:flex-end;gap:8px;margin:auto 10px 10px;padding-top:8px}
+.album-edit,.album-delete,.lightbox-edit,.lightbox-delete{width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s ease,background .16s ease,box-shadow .16s ease}
+.album-edit,.album-delete{border:1px solid #ffd3df;background:rgba(255,255,255,.94);box-shadow:0 5px 14px rgba(143,36,70,.10)}
+.album-edit svg,.album-delete svg,.lightbox-edit svg,.lightbox-delete svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+.album-edit{color:#b02a52}.album-delete{color:#c22b45}
+.album-edit:hover,.album-delete:hover{transform:translateY(-1px);box-shadow:0 8px 18px rgba(143,36,70,.16)}
+.album-edit:focus-visible,.album-delete:focus-visible,.lightbox-edit:focus-visible,.lightbox-delete:focus-visible{outline:3px solid rgba(232,67,111,.45);outline-offset:2px}
 .album-edit:active,.album-delete:active,.lightbox-edit:active,.lightbox-delete:active{transform:scale(.98)}
 .album-edit:disabled,.album-delete:disabled,.lightbox-edit:disabled,.lightbox-delete:disabled{opacity:.55}
 .photo-preview{display:none;width:100%;max-height:280px;object-fit:cover;border-radius:18px;margin-top:12px;border:2px solid #ffd3df}
@@ -139,16 +145,37 @@ video.photo-preview{max-height:340px;background:#000}
 .lightbox-caption b{display:block;font-size:17px;line-height:1.3}
 .lightbox-caption span{display:block;margin-top:3px;font-size:13px;color:#ffd9e4;font-weight:700}
 .lightbox-hint{text-align:center;font-size:12px;color:rgba(255,255,255,.72);font-weight:700;padding-top:5px}
-.lightbox-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:9px}
-.lightbox-edit,.lightbox-delete{display:flex;align-items:center;justify-content:center;gap:5px;min-height:42px;border:2px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;padding:8px 15px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer;white-space:nowrap}
-.lightbox-edit{background:rgba(232,67,111,.95)}
-.lightbox-delete{background:rgba(180,35,58,.92)}
+.lightbox-actions{display:flex;justify-content:center;gap:10px;margin-top:10px}
+.lightbox-edit,.lightbox-delete{border:1px solid rgba(255,255,255,.42);color:#fff;backdrop-filter:blur(10px)}
+.lightbox-edit{background:rgba(232,67,111,.92)}
+.lightbox-delete{background:rgba(180,35,58,.88)}
 .lightbox-caption-editor{width:min(520px,100%);margin:10px auto 0;text-align:left}
 .lightbox-caption-editor.hidden{display:none!important}
 .lightbox-caption-editor textarea{margin-top:0;min-height:76px;resize:vertical}
 .lightbox-caption-editor label{color:#ffd9e4;font-size:12px;margin-top:9px}
 .lightbox-caption-editor input{padding:10px}
 .lightbox-caption-editor .caption-editor-actions{grid-template-columns:1fr 1fr}
+
+.album-editor-backdrop{position:fixed;inset:0;z-index:80;background:rgba(43,16,32,.58);backdrop-filter:blur(8px);display:flex;align-items:flex-end;justify-content:center;padding:14px;padding-bottom:calc(14px + env(safe-area-inset-bottom))}
+.album-editor-backdrop.hidden{display:none!important}
+.album-editor-sheet{width:min(520px,100%);max-height:min(92dvh,760px);overflow:auto;background:linear-gradient(180deg,#fff,#fff7fa);border:1px solid #ffd9e4;border-radius:28px;box-shadow:0 24px 70px rgba(43,16,32,.38);padding:18px;text-align:left;animation:albumSheet .24s ease both}
+@keyframes albumSheet{from{opacity:0;transform:translateY(18px) scale(.985)}to{opacity:1;transform:none}}
+.album-editor-head{display:flex;align-items:center;gap:12px;margin-bottom:12px}
+.album-editor-thumb{width:58px;height:58px;border-radius:16px;object-fit:cover;border:2px solid #ffd9e4;flex:0 0 auto;background:#2b1020}
+.album-editor-head h3{margin:0;color:#5b1026;font-size:20px;line-height:1.15}
+.album-editor-head p{margin:3px 0 0;color:#9a7282;font-size:12.5px;font-weight:750}
+.album-editor-close{margin-left:auto;width:42px;height:42px;border-radius:50%;border:1px solid #ffd3df;background:#fff;color:#8f2446;font-size:24px;line-height:1;cursor:pointer;flex:0 0 auto}
+.album-editor-sheet label{font-size:12px;letter-spacing:.02em;text-transform:uppercase;color:#a12a50;margin-top:13px}
+.album-editor-sheet textarea,.album-editor-sheet input{margin-top:6px;background:#fff;border:1.5px solid #ffd3df;border-radius:15px;padding:12px 13px;font-size:16px;box-shadow:inset 0 1px 0 rgba(143,36,70,.03)}
+.album-editor-sheet textarea{min-height:82px;resize:vertical}
+.album-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.album-editor-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;margin-top:18px}
+.album-editor-actions button{min-height:50px;border-radius:16px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}
+.album-editor-cancel{border:1.5px solid #ffd3df;background:#fff;color:#b02a52}
+.album-editor-save{border:0;background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;box-shadow:0 10px 22px rgba(232,67,111,.28)}
+.album-editor-actions button:disabled{opacity:.55}
+@media(min-width:640px){.album-editor-backdrop{align-items:center}}
+@media(max-width:380px){.album-grid{gap:9px}.album-grid figcaption{padding:10px 10px 3px}.album-actions{margin:auto 8px 8px}}
 .coupon{border:2px dashed var(--rose2);background:linear-gradient(135deg,#fff7fa,#ffe9f0);border-radius:18px;padding:14px;margin-top:10px;text-align:left;display:flex;gap:12px;align-items:center}
 .coupon .emo{font-size:34px}
 .coupon b{font-size:15px}
@@ -333,7 +360,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-album-botoes-20261228';
+var APP_VERSION='nosso-cantinho-album-premium-20261228';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -2038,6 +2065,39 @@ async function uploadPhoto(file){
   return r.id;
 }
 
+
+const ICON_EDIT='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"/><path d="m15 5 3 3"/></svg>';
+const ICON_DELETE='<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 7h16"/><path d="M10 11v6M14 11v6"/><path d="M6 7l1 13h10l1-13"/><path d="M9 7V4h6v3"/></svg>';
+let albumEditorPhoto=null,albumEditorFromLightbox=false;
+function ensureAlbumEditor(){
+  let box=$("#albumEditor");if(box)return box;
+  box=document.createElement("div");box.id="albumEditor";box.className="album-editor-backdrop hidden";
+  box.innerHTML=`<div class="album-editor-sheet" role="dialog" aria-modal="true" aria-labelledby="albumEditorTitle">
+    <div class="album-editor-head"><img class="album-editor-thumb" id="albumEditorThumb" alt=""><div><h3 id="albumEditorTitle">Editar lembrança</h3><p>Descrição, data, hora e localização</p></div><button type="button" class="album-editor-close" id="albumEditorClose" aria-label="Fechar edição">×</button></div>
+    <label for="albumEditorCaption">Descrição</label><textarea id="albumEditorCaption" maxlength="200" rows="3" placeholder="Escreva a descrição desta lembrança"></textarea>
+    <div class="album-editor-grid"><div><label for="albumEditorDate">Data</label><input id="albumEditorDate" type="date"></div><div><label for="albumEditorTime">Hora</label><input id="albumEditorTime" type="time"></div></div>
+    <label for="albumEditorLocation">Localização</label><input id="albumEditorLocation" maxlength="120" placeholder="Bairro, cidade - UF">
+    <div class="album-editor-actions"><button type="button" class="album-editor-cancel" id="albumEditorCancel">Cancelar</button><button type="button" class="album-editor-save" id="albumEditorSave">Salvar</button></div>
+  </div>`;
+  document.body.appendChild(box);
+  box.addEventListener("pointerdown",e=>{if(e.target===box)closeAlbumEditor()});
+  $("#albumEditorClose").onclick=closeAlbumEditor;
+  $("#albumEditorCancel").onclick=closeAlbumEditor;
+  $("#albumEditorSave").onclick=()=>saveAlbumPhoto(albumEditorPhoto,{caption:$("#albumEditorCaption").value,date:$("#albumEditorDate").value,time:$("#albumEditorTime").value,location:$("#albumEditorLocation").value},albumEditorFromLightbox);
+  document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden")){e.stopPropagation();closeAlbumEditor()}},true);
+  return box;
+}
+function openAlbumEditor(photo,fromLightbox=false){
+  if(!photo)return;ensureAlbumEditor();albumEditorPhoto=photo;albumEditorFromLightbox=fromLightbox;editingCaptionId=null;lightboxEditingCaption=false;
+  $("#albumEditorThumb").src="/api/photo/"+encodeURIComponent(photo.kind==="video"?(photo.posterId||photo.id):photo.id);
+  $("#albumEditorCaption").value=photo.caption||"";$("#albumEditorDate").value=photo.date||"";$("#albumEditorTime").value=photo.time||"";$("#albumEditorLocation").value=photo.location||"";
+  $("#albumEditor").classList.remove("hidden");document.body.style.overflow="hidden";
+  setTimeout(()=>{const input=$("#albumEditorCaption");input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},40);
+}
+function closeAlbumEditor(){
+  const box=$("#albumEditor");if(box)box.classList.add("hidden");albumEditorPhoto=null;albumEditorFromLightbox=false;
+  if(lightboxIndex<0)document.body.style.overflow="";
+}
 let lightboxIndex=-1,lightboxScale=1,lightboxX=0,lightboxY=0,lightboxPointers=new Map(),lightboxGesture=null,lastPhotoTap={time:0,x:0,y:0};
 function formatAlbumDate(v){
   if(!v)return "";
@@ -2062,7 +2122,7 @@ function ensureLightbox(){
     <label>Localização (bairro e cidade)</label><input id="lightboxLocationInput" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ">
     <div class="caption-editor-actions"><button type="button" class="caption-save" id="lightboxCaptionSave">Salvar descrição</button><button type="button" class="caption-cancel" id="lightboxCaptionCancel">Cancelar</button></div>
   </div>
-  <div class="lightbox-actions"><button type="button" class="lightbox-edit" id="lightboxEdit" aria-label="Editar descrição, data, hora e localização" title="Editar descrição, data, hora e localização"><span aria-hidden="true">✏️</span> Editar</button><button type="button" class="lightbox-delete" id="lightboxDelete" aria-label="Excluir foto" title="Excluir foto"><span aria-hidden="true">🗑️</span> Excluir</button></div>
+  <div class="lightbox-actions"><button type="button" class="lightbox-edit" id="lightboxEdit" aria-label="Editar descrição, data, hora e localização" title="Editar descrição, data, hora e localização">${ICON_EDIT}</button><button type="button" class="lightbox-delete" id="lightboxDelete" aria-label="Excluir foto" title="Excluir foto">${ICON_DELETE}</button></div>
   <div class="lightbox-hint">Deslize para trocar de lembrança</div>`;
   document.body.appendChild(box);
   const stage=$("#lightboxStage"),img=$("#lightboxImg");
@@ -2169,7 +2229,7 @@ function updateLightbox(){
   $("#lightboxPrev").disabled=lightboxIndex<=0;
   $("#lightboxNext").disabled=lightboxIndex>=S.album.length-1;
   const editor=$("#lightboxCaptionEditor"),editBtn=$("#lightboxEdit");
-  const deleteBtn=$("#lightboxDelete");if(deleteBtn){deleteBtn.innerHTML='<span aria-hidden="true">🗑️</span> Excluir';deleteBtn.setAttribute("aria-label",a.kind==="video"?"Excluir vídeo":"Excluir foto");deleteBtn.title=a.kind==="video"?"Excluir vídeo":"Excluir foto"}
+  const deleteBtn=$("#lightboxDelete");if(deleteBtn){deleteBtn.innerHTML=ICON_DELETE;deleteBtn.setAttribute("aria-label",a.kind==="video"?"Excluir vídeo":"Excluir foto");deleteBtn.title=a.kind==="video"?"Excluir vídeo":"Excluir foto"}
   if(editor)editor.classList.toggle("hidden",!lightboxEditingCaption);
   if(editBtn)editBtn.classList.toggle("hidden",lightboxEditingCaption);
   if(lightboxEditingCaption&&$("#lightboxCaptionInput")){
@@ -2199,21 +2259,20 @@ function closeLightbox(){
 }
 function startLightboxCaptionEdit(){
   const photo=S.album[lightboxIndex];if(!photo)return;
-  lightboxEditingCaption=true;updateLightbox();
-  setTimeout(()=>{const input=$("#lightboxCaptionInput");input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30);
+  openAlbumEditor(photo,true);
 }
 function cancelLightboxCaptionEdit(){
   lightboxEditingCaption=false;updateLightbox();
 }
 async function saveAlbumPhoto(photo,values,fromLightbox=false){
   if(!photo)return;
-  const buttons=document.querySelectorAll("[data-save-caption],[data-cancel-caption],[data-edit-caption],#lightboxCaptionSave,#lightboxCaptionCancel,#lightboxEdit");
+  const buttons=document.querySelectorAll("[data-save-caption],[data-cancel-caption],[data-edit-caption],#lightboxCaptionSave,#lightboxCaptionCancel,#lightboxEdit,#albumEditorSave,#albumEditorCancel,#albumEditorClose");
   buttons.forEach(b=>b.disabled=true);
   try{
     const payload={caption:String(values?.caption||"").trim().slice(0,200),date:values?.date||"",time:values?.time||"",location:String(values?.location||"").trim().slice(0,120)};
     const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"PATCH",body:JSON.stringify(payload)});
-    S=r.state;S.album=sortAlbumItems(S.album||[],albumOrder);if(fromLightbox)lightboxIndex=Math.max(0,S.album.findIndex(a=>a.id===photo.id));editingCaptionId=null;lightboxEditingCaption=false;
-    toast("Foto atualizada 💕");sound("heart");render();
+    S=r.state;S.album=sortAlbumItems(S.album||[],albumOrder);if(fromLightbox)lightboxIndex=Math.max(0,S.album.findIndex(a=>a.id===photo.id));editingCaptionId=null;lightboxEditingCaption=false;closeAlbumEditor();
+    toast("Lembrança atualizada 💕");sound("heart");render();
     if(fromLightbox&&S.album.length)updateLightbox();
   }catch(err){
     buttons.forEach(b=>b.disabled=false);toast(err.message);
@@ -2256,7 +2315,7 @@ function viewAlbum(){
   ${pendingPhotoFile?`<div class="upload-progress" id="uploadProgress" aria-live="polite"><b id="uploadProgressTitle">Preparando envio...</b><span id="uploadProgressDetail"></span><div class="upload-track"><div class="upload-bar" id="uploadProgressBar"></div></div></div><button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
   <p class="muted">Vídeos de até <b>500 MB</b>, inclusive MOV do iPhone. Envio em partes com progresso; se for grande ou MOV/HEVC, converto automaticamente para abrir no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
   ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
-  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(albumMetaText(a))}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><label>Data</label><input data-date-input="${esc(a.id)}" type="date" value="${esc(a.date||"")}"><label>Hora</label><input data-time-input="${esc(a.id)}" type="time" value="${esc(a.time||"")}"><label>Localização</label><input data-location-input="${esc(a.id)}" maxlength="120" placeholder="Bairro, cidade - UF" value="${esc(a.location||"")}"><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição, data, hora e localização: ${esc(a.caption||"Momento de vocês")}" title="Editar descrição, data, hora e localização"><span aria-hidden="true">✏️</span> Editar</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Excluir ${a.kind==="video"?"vídeo":"foto"}: ${esc(a.caption||"Momento de vocês")}" title="Excluir ${a.kind==="video"?"vídeo":"foto"}"><span aria-hidden="true">🗑️</span> Excluir</button></div>`}</figure>`).join("")}</div>
+  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption><span class="album-caption">${esc(a.caption||"Momento de vocês")}</span><span class="album-meta">${esc(albumMetaText(a))}</span></figcaption><div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição, data, hora e localização: ${esc(a.caption||"Momento de vocês")}" title="Editar">${ICON_EDIT}</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Excluir ${a.kind==="video"?"vídeo":"foto"}: ${esc(a.caption||"Momento de vocês")}" title="Excluir">${ICON_DELETE}</button></div></figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
@@ -2265,7 +2324,7 @@ function viewAlbum(){
   document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
   document.querySelectorAll("[data-album-order]").forEach(b=>b.onclick=()=>{albumOrder=b.dataset.albumOrder;localStorage.setItem("cantinho-album-order",albumOrder);render()});
   document.querySelectorAll("[data-delete-photo]").forEach(b=>b.onclick=()=>deleteAlbumPhoto(S.album.find(a=>a.id===b.dataset.deletePhoto)));
-  document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
+  document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>openAlbumEditor(S.album.find(a=>a.id===b.dataset.editCaption),false));
   document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
   document.querySelectorAll("[data-save-caption]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveCaption;const photo=S.album.find(a=>a.id===id);const q=sel=>document.querySelector(`[data-${sel}-input="${CSS.escape(id)}"]`)?.value||"";saveAlbumPhoto(photo,{caption:q("caption"),date:q("date"),time:q("time"),location:q("location")})});
   const persistDraft=()=>{try{localStorage.setItem("cantinho-album-draft",JSON.stringify({caption:albumDraft.caption,date:albumDraft.date,time:albumDraft.time,location:albumDraft.location,kind:albumDraft.kind,dateManual:Boolean(albumDraft.dateManual),timeManual:Boolean(albumDraft.timeManual),locationManual:Boolean(albumDraft.locationManual),at:Date.now()}))}catch(e){}};
