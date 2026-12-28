@@ -1,8 +1,10 @@
 {
   "name": "Joice",
   "short_name": "Joice",
+  "id": "/paciente",
+  "description": "Área da Paciente: aulas, plano e evolução com a Joice.",
   "start_url": "/paciente",
-  "scope": "/",
+  "scope": "/paciente",
   "display": "standalone",
   "background_color": "#fffdf7",
   "theme_color": "#0b3d2e",
@@ -18,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

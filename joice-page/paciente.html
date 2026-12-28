@@ -321,6 +321,19 @@ input,textarea{height:46px;border-width:1px;border-radius:15px;padding:11px 13px
 .inst-guia .inst-fechar{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
 .inst-guia .inst-entendi{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:999px;background:#1d7a4f;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
 .inst-guia.inst-topo{bottom:auto;top:64px}
+/* Cartao visivel Instalar Aplicativo (Felipe 28/12/2026): na tela de
+   entrada e no Inicio da paciente logada, nunca escondido em menu. */
+.instalar-card{background:rgba(255,255,255,.94);border:1.5px solid var(--borda-dourada-suave,#e3eae0);border-radius:24px;padding:16px;margin:14px 0;text-align:left;box-shadow:0 10px 28px rgba(18,63,46,.10)}
+.login-card .instalar-card{margin:16px 0 4px}
+.instalar-topo{display:flex;gap:14px;align-items:center}
+.instalar-topo figure{margin:0;flex:none;text-align:center}
+.instalar-topo figure img{width:64px;height:64px;border-radius:18px;display:block;box-shadow:0 8px 20px rgba(18,63,46,.22)}
+.instalar-topo figcaption{margin-top:5px;font-size:12.5px;font-weight:900;color:var(--verde,#0b3d2e)}
+.instalar-topo h2{margin:0;font-size:21px;line-height:1.15;color:var(--verde,#0b3d2e)}
+.instalar-topo p{margin:5px 0 0;font-size:14px;line-height:1.45;color:#4c6659}
+.btn-instalar-aplicativo{margin-top:14px;font-size:17px;min-height:54px;width:100%}
+.btn-instalar-aplicativo.ja-instalado{background:#1d7a4f!important;color:#fff!important;opacity:1;cursor:default}
+.dica-instalar{font-size:13px;text-align:center;margin:8px 0 0;color:#5f7568;line-height:1.45}
 </style>
 <script>
 /* Instalar no iPhone (28/12/2026): navigator.share NAO mostra a opcao
@@ -343,7 +356,7 @@ function mostrarInstrucaoInstalarIOS(){
  var velha=document.getElementById('inst-guia-seta');if(velha)velha.remove();
  var caixa=document.createElement('div');caixa.id='inst-guia-caixa';caixa.className='instv-card';
  caixa.setAttribute('role','dialog');caixa.setAttribute('aria-label','Instalar no iPhone pelo Safari');
- caixa.innerHTML="<div class=\"instv-topo\"><span style=\"color:#007aff\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"display:inline-block;vertical-align:-5px;flex:none\"><path d=\"M12 14.5V3.4\"/><path d=\"M8.1 6.7 12 2.8l3.9 3.9\"/><path d=\"M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1\"/></svg></span><h3>Instalar no iPhone</h3><button type=\"button\" class=\"instv-fechar\" aria-label=\"Fechar\">×</button></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">1</span>Toque aqui</div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:24%\" aria-hidden=\"true\"><span class=\"instv-num\">1</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-barra\" aria-label=\"Barra de baixo do Safari: voltar, endereço com o botão de três linhas à esquerda, atualizar e abas\"><span class=\"instv-circulo\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m14.5 5-7 7 7 7\"/></svg></span><span class=\"instv-capsula\"><span class=\"instv-menu instv-alvo\" aria-hidden=\"true\">≡</span><span class=\"instv-dominio\">endereço do site</span><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-2.3-5.6\"/><path d=\"M20 3v4.5h-4.5\"/></svg></span><span class=\"instv-circulo\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2.5\"/><path d=\"M16 8V6.5A2.5 2.5 0 0 0 13.5 4H6.5A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8\"/></svg></span></div></div></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">2</span>Compartilhar <span style=\"color:#007aff\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"display:inline-block;vertical-align:-5px;flex:none\"><path d=\"M12 14.5V3.4\"/><path d=\"M8.1 6.7 12 2.8l3.9 3.9\"/><path d=\"M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1\"/></svg></span></div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:86%\" aria-hidden=\"true\"><span class=\"instv-num\">2</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-linha\"><span>Compartilhar</span><span class=\"instv-icone-alvo instv-alvo\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"display:inline-block;vertical-align:-5px;flex:none\"><path d=\"M12 14.5V3.4\"/><path d=\"M8.1 6.7 12 2.8l3.9 3.9\"/><path d=\"M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1\"/></svg></span></div></div></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">3</span>Adicionar à Tela de Início</div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:86%\" aria-hidden=\"true\"><span class=\"instv-num\">3</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-linha\"><span>Adicionar à Tela de Início</span><span class=\"instv-icone-alvo instv-alvo\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.5\"/><path d=\"M12 8.5v7M8.5 12h7\"/></svg></span></div></div></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">4</span>Adicionar</div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:82%\" aria-hidden=\"true\"><span class=\"instv-num\">4</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-topobarra\"><span style=\"color:#007aff;font-size:16px\">Cancelar</span><span class=\"instv-adicionar instv-alvo\">Adicionar</span></div><div class=\"instv-app\"><span class=\"instv-app-icone\" aria-hidden=\"true\"></span><span style=\"font-weight:800\">Joice</span></div></div></div>\n<p class=\"instv-obs\">Compartilhar direto na barra ou ⋯? Toque nele e vá ao passo 2.</p>\n<button type=\"button\" class=\"instv-entendi\">Entendi</button>";
+ caixa.innerHTML="<div class=\"instv-topo\"><span style=\"color:#007aff\"><svg width=\"26\" height=\"26\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"display:inline-block;vertical-align:-5px;flex:none\"><path d=\"M12 14.5V3.4\"/><path d=\"M8.1 6.7 12 2.8l3.9 3.9\"/><path d=\"M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1\"/></svg></span><h3>Instalar no iPhone</h3><button type=\"button\" class=\"instv-fechar\" aria-label=\"Fechar\">×</button></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">1</span>Toque aqui</div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:24%\" aria-hidden=\"true\"><span class=\"instv-num\">1</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-barra\" aria-label=\"Barra de baixo do Safari: voltar, endereço com o botão de três linhas à esquerda, atualizar e abas\"><span class=\"instv-circulo\"><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"m14.5 5-7 7 7 7\"/></svg></span><span class=\"instv-capsula\"><span class=\"instv-menu instv-alvo\" aria-hidden=\"true\">≡</span><span class=\"instv-dominio\">endereço do site</span><svg width=\"17\" height=\"17\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#333\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M20 12a8 8 0 1 1-2.3-5.6\"/><path d=\"M20 3v4.5h-4.5\"/></svg></span><span class=\"instv-circulo\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.9\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"8\" y=\"8\" width=\"12\" height=\"12\" rx=\"2.5\"/><path d=\"M16 8V6.5A2.5 2.5 0 0 0 13.5 4H6.5A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8\"/></svg></span></div></div></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">2</span>Compartilhar <span style=\"color:#007aff\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"display:inline-block;vertical-align:-5px;flex:none\"><path d=\"M12 14.5V3.4\"/><path d=\"M8.1 6.7 12 2.8l3.9 3.9\"/><path d=\"M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1\"/></svg></span></div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:86%\" aria-hidden=\"true\"><span class=\"instv-num\">2</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-linha\"><span>Compartilhar</span><span class=\"instv-icone-alvo instv-alvo\"><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\" style=\"display:inline-block;vertical-align:-5px;flex:none\"><path d=\"M12 14.5V3.4\"/><path d=\"M8.1 6.7 12 2.8l3.9 3.9\"/><path d=\"M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1\"/></svg></span></div></div></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">3</span>Adicionar à Tela de Início</div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:86%\" aria-hidden=\"true\"><span class=\"instv-num\">3</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-linha\"><span>Adicionar à Tela de Início</span><span class=\"instv-icone-alvo instv-alvo\"><svg width=\"19\" height=\"19\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"1.8\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><rect x=\"4\" y=\"4\" width=\"16\" height=\"16\" rx=\"4.5\"/><path d=\"M12 8.5v7M8.5 12h7\"/></svg></span></div></div></div>\n<div class=\"instv-passo\"><div class=\"instv-rotulo\"><span class=\"instv-num\">4</span>Adicionar</div><div class=\"instv-foto\"><span class=\"instv-seta\" style=\"left:82%\" aria-hidden=\"true\"><span class=\"instv-num\">4</span><svg width=\"21\" height=\"21\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"#f97316\" stroke-width=\"3.4\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M12 3v15\"/><path d=\"m5.5 12.5 6.5 6.5 6.5-6.5\"/></svg></span><div class=\"instv-topobarra\"><span style=\"color:#007aff;font-size:16px\">Cancelar</span><span class=\"instv-adicionar instv-alvo\">Adicionar</span></div><div class=\"instv-app\"><img src=\"/icon-192.png\" alt=\"\" aria-hidden=\"true\" style=\"width:32px;height:32px;flex:none;border-radius:9px;object-fit:cover\"><span style=\"font-weight:800\">Joice</span></div></div></div>\n<p class=\"instv-obs\">Compartilhar direto na barra ou ⋯? Toque nele e vá ao passo 2.</p>\n<button type=\"button\" class=\"instv-entendi\">Entendi</button>";
  document.body.appendChild(caixa);
  caixa.querySelector('.instv-fechar').addEventListener('click',function(){caixa.remove()});
  caixa.querySelector('.instv-entendi').addEventListener('click',function(){caixa.remove()});
@@ -356,21 +369,45 @@ function mostrarInstrucaoInstalarAndroid(){
   'Se voc\u00ea abriu pelo WhatsApp ou pelo Instagram e n\u00e3o v\u00ea o menu: abra esta p\u00e1gina no Chrome e repita.',true);
 }
 </script>
-<script>/* Instalar agora: Android usa o prompt direto; iPhone mostra a instrucao visual para o Compartilhar nativo do Safari (navigator.share nao mostra Adicionar a Tela de Inicio) */
+<script>/* Instalar Aplicativo (Felipe 28/12/2026): Android usa o prompt direto
+   (beforeinstallprompt); iPhone mostra a instrucao visual para o
+   Compartilhar nativo do Safari (navigator.share nao mostra Adicionar a
+   Tela de Inicio). Botao visivel na entrada e no Inicio logado. */
 window.__promptInstalar=null;window.__appInstalado=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__promptInstalar=e;atualizarBotaoInstalar()});
 window.addEventListener('appinstalled',function(){window.__promptInstalar=null;window.__appInstalado=true;atualizarBotaoInstalar()});
 function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
-function atualizarBotaoInstalar(){var b=document.getElementById('btn-instalar-agora');if(!b)return;var d=document.getElementById('dica-instalar');
- if(appJaInstalado()){b.textContent='✅ Já instalado neste aparelho';b.disabled=true;if(d)d.textContent='Abra pelo ícone na tela inicial do celular.'}
- else{b.textContent='📲 Instalar agora';b.disabled=false}}
-async function instalarAgora(){var d=document.getElementById('dica-instalar');
+function ehIOS(){return /iphone|ipad|ipod/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1)}
+function atualizarBotaoInstalar(){var inst=appJaInstalado();
+ document.querySelectorAll('.btn-instalar-aplicativo').forEach(function(b){
+  var r=b.querySelector('.instalar-rotulo')||b;
+  var t=inst?'\u2705 J\u00e1 instalado neste aparelho':'Instalar Aplicativo';
+  if(r.textContent!==t)r.textContent=t;
+  b.disabled=inst;b.classList.toggle('ja-instalado',inst);
+  b.setAttribute('aria-disabled',inst?'true':'false')});
+ if(inst)document.querySelectorAll('.dica-instalar').forEach(function(d){
+  var t='Abra pelo \u00edcone Joice na tela inicial do celular.';
+  if(d.textContent!==t)d.textContent=t})}
+function htmlCartaoInstalar(){return '<div class="instalar-card">'
+ +'<div class="instalar-topo"><figure><img src="/icon-192.png" alt="\u00cdcone do aplicativo Joice"><figcaption>Joice</figcaption></figure>'
+ +'<div><h2>Instalar Aplicativo</h2><p>Aplicativo no celular, com \u00edcone JF e nome <b>Joice</b>. Mesmo CPF e senha, abre direto na sua \u00c1rea da Paciente.</p></div></div>'
+ +'<button class="btn total grande btn-instalar-aplicativo" type="button" onclick="instalarAgora()"><span class="instalar-rotulo">Instalar Aplicativo</span></button>'
+ +'<p class="dica-instalar">Android: toque e confirme. iPhone: toque e siga as imagens.</p></div>'}
+async function instalarAgora(){
  if(appJaInstalado()){atualizarBotaoInstalar();return}
- if(/iphone|ipad|ipod/i.test(navigator.userAgent)){if(d)d.textContent='Siga as imagens: ≡ à esquerda do endereço, Compartilhar, Adicionar à Tela de Início e Adicionar.';mostrarInstrucaoInstalarIOS();return}
- if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else if(d)d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o menu do navegador.'}catch(e){}return}
- var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
- if(d)d.textContent='Toque nos três pontinhos do navegador e em Instalar aplicativo ou Adicionar à tela inicial.';mostrarInstrucaoInstalarAndroid()}
+ if(ehIOS()){mostrarInstrucaoInstalarIOS();return}
+ if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;
+  try{p.prompt();var r=await p.userChoice;
+   if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}
+   else document.querySelectorAll('.dica-instalar').forEach(function(d){d.textContent='N\u00e3o instalou agora. Toque em Instalar Aplicativo quando quiser, ou use o menu do navegador.'});
+  }catch(e){}return}
+ mostrarInstrucaoInstalarAndroid()}
 document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
+/* Service worker sem cache, so da paciente (escopo /paciente): ajuda o
+   Android a oferecer a instalacao direta; nunca guarda dado da paciente,
+   sempre busca na rede. */
+if('serviceWorker' in navigator){window.addEventListener('load',function(){
+ navigator.serviceWorker.register('/joice-paciente-sw.js',{scope:'/paciente'}).catch(function(){})})}
 </script><style>
 .atualizar-uma-vez-btn{border:1.5px solid #c9a227;background:#fffdf7;color:#6b5510;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
 /* Topo sem sobreposicao (Felipe 28/12/2026): mesmo padrao do painel — logo JF
@@ -461,8 +498,8 @@ function telaLogin(){dados=null;$('barra').classList.add('oculto');
  <div style="height:16px"></div>
  <button class="btn total grande" onclick="entrar()">Entrar</button>
  <button class="link-btn" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome)||'profissional')}! Esqueci minha senha da Área da Paciente. Pode gerar uma nova para mim?')">Esqueci minha senha</button>
- <button class="btn total grande" id="btn-instalar-agora" type="button" style="margin-top:14px;font-size:17px" onclick="instalarAgora()">📲 Instalar agora</button><p id="dica-instalar" style="font-size:13px;text-align:center;margin:8px 0 12px">Android: toque e confirme. iPhone: toque e siga as imagens. Ícone JF dourado, nome Joice.</p>
- <details class="aviso" style="text-align:left"><summary style="cursor:pointer;font-weight:700">📲 Instalar Aplicativo</summary>
+ ${htmlCartaoInstalar()}
+ <details class="aviso" style="text-align:left"><summary style="cursor:pointer;font-weight:700">Como instalar, passo a passo</summary>
  <p>Você já está na página certa: a instalação começa daqui, sem abrir outro link.</p>
  <p><b>iPhone (Safari):</b></p><ol style="margin:6px 0;padding-left:22px">
  <li>Toque no <b>≡</b> à esquerda do endereço, na barra de baixo do Safari.</li>
@@ -667,7 +704,7 @@ function abaInicio(){const p=dados.paciente,prox=proximaAula(),c=contagensMes(),
   </div></div></div>`
  :`<div class="hero"><div class="hero-foto"><span class="etiqueta">SUA PRÓXIMA AULA</span></div><div class="hero-corpo"><h2>Nenhuma aula marcada</h2>
    <div class="quando">Quando a ${esc(primeiroNome(prof.nome))} marcar suas aulas, elas aparecem aqui.</div></div></div>`;
- return`${hero}
+ return`${htmlCartaoInstalar()}${hero}
  <div class="tiles">
   <button class="tile" onclick="irAba('plano')"><div class="num">${p.vencimento?fmtData(p.vencimento).slice(0,5):'—'}</div>
    <div class="rot">VENCIMENTO</div><div class="apoio2">${p.pago?'Plano em dia ✓':(p.vencimento&&p.vencimento<hojeISO()?'Vencido — regularize':'Pagamento pendente')}</div></button>
@@ -855,7 +892,7 @@ function desenhar(){const p=dados.paciente;
  $('app').innerHTML=`<div class="topo"><button class="avatar" title="Foto de perfil" aria-label="Foto de perfil" onclick="modalFoto()">${p.foto_perfil?`<img src="${p.foto_perfil}" alt="Foto de ${esc(p.nome)}">`:esc(iniciais(p.nome))}<span class="cam">${icone('camera')}</span></button>
  <div><div class="ola">Olá${bemVindo()?', seja '+bemVindo():''}</div><div class="quem">${esc(p.nome)}</div></div>
  <div class="acoes"><button class="redondo wa" title="WhatsApp" onclick="modalWhats()" aria-label="WhatsApp">${icone('mensagem')}</button>
- <button class="redondo" title="Sair" onclick="sair()" aria-label="Sair">${icone('sair')}</button></div></div>${corpo}`}
+ <button class="redondo" title="Sair" onclick="sair()" aria-label="Sair">${icone('sair')}</button></div></div>${corpo}`;atualizarBotaoInstalar()}
 function rgbDe(hex){const n=parseInt(String(hex).slice(1),16);return[n>>16&255,n>>8&255,n&255]}
 function hexDe(rgb){return '#'+rgb.map(v=>Math.max(0,Math.min(255,Math.round(v))).toString(16).padStart(2,'0')).join('')}
 function mistura(hex,alvo,peso){const a=rgbDe(hex),b=rgbDe(alvo);return hexDe(a.map((v,i)=>v+(b[i]-v)*peso))}
