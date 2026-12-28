@@ -1,4 +1,4 @@
-/* Nosso Cantinho nosso-cantinho-exif-data-local-20261228
+/* Nosso Cantinho nosso-cantinho-album-botoes-20261228
    Service worker sem cache: nunca guarda pagina nem API, para o
    iPhone/PWA nao prender uma versao velha. Tudo vem da rede. */
 self.addEventListener("install", function (e) { self.skipWaiting(); });
