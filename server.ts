@@ -2014,11 +2014,62 @@ function instalarGuiaHtml(slug: string): string {
 <img src="/${slug}/icon-192.png${versaoIcone}" alt="Logo ${curto}">
 <h2>Instalar no celular</h2>
 <p>Você já está na página certa. Toque no botão grande <strong>Instalar agora</strong> aqui embaixo e deixe o <strong>${curto}</strong> na tela inicial, como um aplicativo. Depois, abra pelo ícone e entre com o mesmo e-mail da compra e o mesmo código.</p>
-<p><strong>iPhone:</strong> o botão abre o Compartilhar do Safari — toque em “Adicionar à Tela de Início”, confira o ícone e o nome ${curto} e toque em “Adicionar”.</p>
+<p><strong>iPhone:</strong> o botão mostra onde tocar, com uma seta — toque no Compartilhar, na barra de baixo do Safari, depois em “Adicionar à Tela de Início”, confira o ícone e o nome ${curto} e toque em “Adicionar”.</p>
 <p><strong>Android:</strong> o botão abre a confirmação — toque em “Instalar”. Se não abrir nada, toque nos três pontinhos do Chrome e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
 <p>Só se você abriu o guia pelo WhatsApp ou pelo Instagram e não vê essas opções: abra no Safari ou no navegador pelos três pontinhos dentro desse aplicativo e repita.</p>
 <button id="mago-instalar-direto" type="button">Instalar agora</button>
-<p id="mago-instalar-dica" style="text-align:center">Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em “Adicionar à Tela de Início” e depois em “Adicionar”.</p>
+<style>
+.inst-guia{position:fixed;left:12px;right:12px;bottom:64px;z-index:2147483000;max-width:430px;margin:0 auto;background:#101418;color:#fff;border:2px solid #b98a1e;border-radius:20px;padding:16px 18px 14px;box-shadow:0 18px 44px rgba(0,0,0,.55);font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:left}
+.inst-guia h3{margin:0 34px 8px 0;font-size:18px;line-height:1.25;color:#fff}
+.inst-guia ol{margin:0;padding-left:22px}
+.inst-guia li{margin:7px 0;font-size:15.5px;line-height:1.45;color:#fff}
+.inst-guia .inst-pequeno{margin:9px 0 0;font-size:12.5px;line-height:1.4;opacity:.78}
+.inst-guia .inst-fechar{position:absolute;top:8px;right:8px;width:34px;height:34px;border:0;border-radius:50%;background:rgba(255,255,255,.14);color:#fff;font-size:18px;cursor:pointer}
+.inst-guia .inst-entendi{display:block;width:100%;margin-top:12px;padding:13px;border:0;border-radius:999px;background:#b98a1e;color:#fff;font-size:16px;font-weight:900;cursor:pointer}
+.inst-seta{position:fixed;left:50%;bottom:2px;z-index:2147483000;transform:translateX(-50%);font-size:46px;line-height:1;color:#b98a1e;text-shadow:0 2px 10px rgba(0,0,0,.65);pointer-events:none;animation:inst-pula .8s ease-in-out infinite alternate}
+.inst-guia.inst-topo{bottom:auto;top:64px}
+.inst-seta.inst-topo{bottom:auto;top:2px;left:auto;right:22px;transform:none}
+@keyframes inst-pula{from{margin-bottom:10px}to{margin-bottom:0}}
+.inst-icone{display:inline-block;vertical-align:-4px;width:20px;height:20px;color:#b98a1e}
+</style>
+<script>
+/* Instalar no iPhone (28/12/2026): navigator.share NAO mostra a opcao
+   Adicionar a Tela de Inicio (foto do Felipe). O botao mostra a instrucao
+   visual e a seta aponta para o Compartilhar nativo da barra do Safari. */
+function __instGuia(titulo,passos,pequeno,topo){
+ var velho=document.getElementById('inst-guia-caixa');if(velho)velho.remove();
+ var caixa=document.createElement('div');caixa.id='inst-guia-caixa';
+ caixa.className='inst-guia'+(topo?' inst-topo':'');caixa.setAttribute('role','dialog');caixa.setAttribute('aria-label',titulo);
+ var html='<button type="button" class="inst-fechar" aria-label="Fechar">\u00d7</button><h3>'+titulo+'</h3><ol>';
+ passos.forEach(function(p){html+='<li>'+p+'</li>'});
+ html+='</ol>'+(pequeno?'<p class="inst-pequeno">'+pequeno+'</p>':'')+'<button type="button" class="inst-entendi">Entendi, vou tocar l\u00e1</button>';
+ caixa.innerHTML=html;document.body.appendChild(caixa);
+ var seta=document.createElement('div');seta.id='inst-guia-seta';
+ seta.className='inst-seta'+(topo?' inst-topo':'');seta.textContent=topo?'\u25b2':'\u25bc';seta.setAttribute('aria-hidden','true');
+ document.body.appendChild(seta);
+ function fechar(){caixa.remove();seta.remove()}
+ caixa.querySelector('.inst-fechar').addEventListener('click',fechar);
+ caixa.querySelector('.inst-entendi').addEventListener('click',fechar);
+}
+function mostrarInstrucaoInstalarIOS(){
+ var ipad=/ipad/i.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+ var icone='<svg class="inst-icone" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3"/><path d="m7 8 5-5 5 5"/><path d="M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7"/></svg>';
+ __instGuia('\ud83d\udcf2 Falta um toque no Safari',[
+  'Toque no <b>Compartilhar</b> '+icone+' '+(ipad?'no canto superior direito do Safari.':'na <b>barra de baixo do Safari</b> \u2014 siga a seta aqui embaixo.'),
+  'Role a lista e toque em <b>Adicionar \u00e0 Tela de In\u00edcio</b>.',
+  'Toque em <b>Adicionar</b>, no canto superior direito. O \u00edcone \u201c${curto}\u201d fica na tela inicial, igual aos outros aplicativos.'],
+  'Se voc\u00ea abriu pelo WhatsApp ou pelo Instagram e n\u00e3o v\u00ea a barra do Safari: abra esta p\u00e1gina no Safari e repita.',ipad);
+}
+function mostrarInstrucaoInstalarAndroid(){
+ __instGuia('\ud83d\udcf2 Instalar pelo menu do navegador',[
+  'Toque nos <b>tr\u00eas pontinhos \u22ee</b>, no canto superior direito do navegador \u2014 siga a seta aqui em cima.',
+  'Toque em <b>Instalar aplicativo</b> ou <b>Adicionar \u00e0 tela inicial</b>.',
+  'Confirme em <b>Instalar</b> ou <b>Adicionar</b>. O \u00edcone \u201c${curto}\u201d fica na tela inicial.'],
+  'Se voc\u00ea abriu pelo WhatsApp ou pelo Instagram e n\u00e3o v\u00ea o menu: abra esta p\u00e1gina no Chrome e repita.',true);
+}
+</script>
+
+<p id="mago-instalar-dica" style="text-align:center">Android: abre a confirmação de instalação. iPhone: mostra onde tocar — Compartilhar na barra de baixo do Safari, depois “Adicionar à Tela de Início” e “Adicionar”.</p>
 <button id="mago-instalar-fechar" type="button">Fechar</button>
 </div></div>
 <script>
@@ -2035,8 +2086,8 @@ fundo.addEventListener('click',function(ev){if(ev.target===fundo)fundo.style.dis
 direto.addEventListener('click',function(){
 if(jaInstalado)return;
 if(promptInstalar){promptInstalar.prompt();promptInstalar.userChoice.then(function(escolha){if(escolha&&escolha.outcome==='accepted')marcaInstalado();promptInstalar=null;});return;}
-if(typeof navigator.share==='function'){if(dica)dica.textContent='Na folha que abrir, toque em “Adicionar à Tela de Início” e depois em “Adicionar”.';navigator.share({title:document.title,url:window.location.href}).catch(function(){});return;}
-if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instalar aplicativo” ou “Adicionar à tela inicial”.';
+if(/iphone|ipad|ipod/i.test(navigator.userAgent)){if(dica)dica.textContent='Toque no Compartilhar, na barra de baixo do Safari, depois em “Adicionar à Tela de Início” e em “Adicionar”.';mostrarInstrucaoInstalarIOS();return;}
+if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instalar aplicativo” ou “Adicionar à tela inicial”.';mostrarInstrucaoInstalarAndroid();
 });
 })();
 </script>`;
