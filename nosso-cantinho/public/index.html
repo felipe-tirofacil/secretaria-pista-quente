@@ -197,6 +197,26 @@ video.photo-preview{max-height:340px;background:#000}
 .countdown-section{margin-top:20px;text-align:left}.countdown-section:first-of-type{margin-top:8px}
 @media(max-width:360px){.countdown-units{gap:5px}.countdown-unit b{font-size:22px}.countdown-unit span{font-size:9px}}
 
+  /* Atualizar uma vez (2026-12-28): animacao romantica propria do
+     Nosso Cantinho, so no clique em Atualizar, por no minimo 2,5s.
+     A abertura normal nao mostra esta tela nem espera nada. */
+  .cantinho-atualizar{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;text-align:center;color:#fff;background:linear-gradient(160deg,#2b1020 0%,#571c36 34%,#a12a50 68%,#e8436f 100%);padding:calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));overflow:hidden}
+  .cantinho-atualizar-coracoes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+  .cantinho-atualizar-coracoes span{position:absolute;bottom:-44px;opacity:.4;animation:cantinhoAtualizarSubir linear infinite}
+  @keyframes cantinhoAtualizarSubir{to{transform:translateY(-115dvh) rotate(36deg)}}
+  .cantinho-atualizar-miolo{position:relative;max-width:340px;width:100%}
+  .cantinho-atualizar-logo{position:relative;width:136px;height:136px;margin:0 auto}
+  .cantinho-atualizar-logo img{width:136px;height:136px;object-fit:cover;border-radius:34px;display:block;box-shadow:0 18px 44px rgba(43,16,32,.5);outline:3px solid rgba(245,185,66,.85);animation:cantinhoAtualizarPulso 1.25s ease-in-out infinite}
+  .cantinho-atualizar-logo b{position:absolute;right:-16px;bottom:-12px;font-size:44px;line-height:1;filter:drop-shadow(0 6px 14px rgba(43,16,32,.45));animation:cantinhoAtualizarCoracao 1.25s ease-in-out infinite}
+  @keyframes cantinhoAtualizarPulso{0%,100%{transform:scale(1)}50%{transform:scale(1.055)}}
+  @keyframes cantinhoAtualizarCoracao{0%,100%{transform:scale(1) rotate(-5deg)}50%{transform:scale(1.22) rotate(5deg)}}
+  .cantinho-atualizar h2{margin:22px 0 6px;font-size:28px;font-weight:900;text-shadow:0 2px 14px rgba(0,0,0,.35)}
+  .cantinho-atualizar p{margin:0;font-size:16px;font-weight:700;color:#ffd9e4;line-height:1.45}
+  .cantinho-atualizar-trilho{height:10px;background:rgba(255,255,255,.28);border-radius:999px;overflow:hidden;margin:22px auto 0;max-width:260px}
+  .cantinho-atualizar-barra{height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#ffc95e,#ff7a9e,#fff);animation:cantinhoAtualizarBarra 2.5s linear forwards}
+  @keyframes cantinhoAtualizarBarra{from{width:0}to{width:100%}}
+  @media (prefers-reduced-motion:reduce){.cantinho-atualizar-coracoes span,.cantinho-atualizar-logo img,.cantinho-atualizar-logo b{animation:none}}
+
   /* Guia de instalacao na tela inicial (2026-12-28): some quando ja esta instalado */
   @media (display-mode: standalone){.install-guide{display:none!important}}
   .install-guide{margin-top:14px;text-align:left}
@@ -275,8 +295,17 @@ document.addEventListener('DOMContentLoaded',function(){atualizarBotaoInstalar()
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-instalar-aplicativo-20261228';
+var APP_VERSION='nosso-cantinho-atualizar-uma-vez-20261228';
 window.__cantinhoUploading=false;
+window.__cantinhoAtualizandoManual=false;
+/* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
+   na abertura, sem mostrar animacao nem atrasar a entrada normal. */
+try{
+ if(sessionStorage.getItem('cantinho-atualizar-animacao')){
+  sessionStorage.removeItem('cantinho-atualizar-animacao');
+  window.__cantinhoVeioDeAtualizar=true;
+ }
+}catch(e){}
 var __versaoNova=null,__atualizando=false;
 function __registrarSW(){
  if(!('serviceWorker' in navigator))return;
@@ -284,6 +313,8 @@ function __registrarSW(){
 }
 async function __tentarAtualizar(){
  if(!__versaoNova||__atualizando)return;
+ /* Nao corta a animacao de 2,5s do Atualizar manual nem recarrega duas vezes. */
+ if(window.__cantinhoAtualizandoManual){setTimeout(__tentarAtualizar,5000);return}
  if(window.__cantinhoUploading){setTimeout(__tentarAtualizar,5000);return}
  var ativo=document.activeElement;
  if(ativo&&(ativo.tagName==='INPUT'||ativo.tagName==='TEXTAREA')&&ativo.value){setTimeout(__tentarAtualizar,20000);return}
@@ -404,11 +435,72 @@ window.addEventListener("pagehide",()=>{
     try{fetch("/api/security/lock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:deviceId()}),keepalive:true})}catch(e){}
   }
 });
+/* Atualizar uma vez (2026-12-28): um clique em ↻ Atualizar mostra a
+   animacao romantica do Nosso Cantinho por no minimo 2,5s, faz a
+   atualizacao de verdade (salva, limpa cache, atualiza o service
+   worker e recarrega sem cache) e nao repete a animacao depois do
+   reload: a flag no sessionStorage e gravada antes de recarregar e
+   consumida na abertura, que segue normal e sem atraso. Se houver
+   envio de video em andamento, espera ele terminar em vez de
+   interromper. Login (cookie) e dados (servidor) nao se perdem. */
+function mostrarAnimacaoAtualizar(){
+  let box=document.getElementById("cantinhoAtualizarOverlay");
+  if(box)return box;
+  box=document.createElement("div");
+  box.id="cantinhoAtualizarOverlay";
+  box.className="cantinho-atualizar";
+  box.setAttribute("role","status");
+  box.setAttribute("aria-live","polite");
+  box.setAttribute("aria-label","Atualizando o Nosso Cantinho");
+  const coracoes=["💕","💖","💗","✨","🌸","💕","💖","✨"].map((emo,i)=>
+    `<span style="left:${4+i*12}%;font-size:${18+(i%4)*7}px;animation-duration:${3.2+(i%3)*.9}s;animation-delay:${-i*.45}s">${emo}</span>`).join("");
+  box.innerHTML=`<div class="cantinho-atualizar-coracoes" aria-hidden="true">${coracoes}</div>
+    <div class="cantinho-atualizar-miolo">
+      <div class="cantinho-atualizar-logo"><img src="/logo-nosso-cantinho.png?v=logo-tela-inicial-20261226" alt=""><b aria-hidden="true">💕</b></div>
+      <h2>Nosso Cantinho</h2>
+      <p id="cantinhoAtualizarTexto">Atualizando com carinho…</p>
+      <div class="cantinho-atualizar-trilho" aria-hidden="true"><div class="cantinho-atualizar-barra"></div></div>
+    </div>`;
+  document.body.appendChild(box);
+  return box;
+}
 async function refreshApp(){
+  if(window.__cantinhoAtualizandoManual)return;
+  window.__cantinhoAtualizandoManual=true;
+  const inicio=Date.now();
+  const minimo=2500;
+  const box=mostrarAnimacaoAtualizar();
+  const texto=box.querySelector("#cantinhoAtualizarTexto");
   try{sessionStorage.setItem("cantinho-view","inicio")}catch(e){}
-  try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
-  try{if("caches" in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}}catch(e){}
-  try{if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}}catch(e){}
+  /* Nunca interrompe o envio de um video: espera terminar primeiro.
+     O estado so e salvo depois, ja com o video guardado no album. */
+  if(window.__cantinhoUploading||albumUploading){
+    if(texto)texto.textContent="Terminando o envio do vídeo para não perder nada…";
+    while(window.__cantinhoUploading||albumUploading){
+      await new Promise(r=>setTimeout(r,400));
+    }
+    if(texto)texto.textContent="Atualizando com carinho…";
+  }
+  try{
+    if(me&&S)await Promise.race([
+      api("/api/state",{method:"POST",body:JSON.stringify(S)}),
+      new Promise(r=>setTimeout(r,4000)),
+    ]);
+  }catch(e){}
+  try{
+    await Promise.race([
+      (async()=>{
+        if("caches" in window){const ks=await caches.keys();await Promise.all(ks.map(k=>caches.delete(k)))}
+        if("serviceWorker" in navigator){const regs=await navigator.serviceWorker.getRegistrations();await Promise.all(regs.map(r=>r.update().catch(()=>{})))}
+      })(),
+      new Promise(r=>setTimeout(r,3000)),
+    ]);
+  }catch(e){}
+  const restante=minimo-(Date.now()-inicio);
+  if(restante>0)await new Promise(r=>setTimeout(r,restante));
+  /* Flag antes do reload: a proxima abertura consome a flag e entra
+     direto, sem repetir a animacao e sem atraso. */
+  try{sessionStorage.setItem("cantinho-atualizar-animacao",String(Date.now()))}catch(e){}
   const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
 }
 
