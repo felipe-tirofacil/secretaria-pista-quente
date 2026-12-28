@@ -202,3 +202,37 @@ describe("GT validade e endereço completo", () => {
     expect(r.incertos).toContain("destino");
   });
 });
+
+describe("GT layout real numerado (fotos do Felipe)", () => {
+  test("validade, endereços das seções 2/3 e série da tabela da seção 5", () => {
+    const celulas = [
+      cel("GUIA DE TRÁFEGO ESPECIAL", 40, 780),
+      cel("GTE Nº: 123456789 RM: Cmdo 1ª RM de 02/01/2026 Validade: 02/01/2026 à 01/01/2027", 40, 758),
+      cel("1. IDENTIFICAÇÃO DO PROPRIETÁRIO", 40, 728),
+      cel("CR: 000.000.000-00 Nome: ATLETA TESTE Telefone: (22) 90000-0000", 40, 708),
+      cel("2. LOCAL DE ORIGEM", 40, 678),
+      cel("Endereço e CEP: Rua das Palmeiras, 123, Centro, Cabo Frio - RJ, 28900-000", 40, 658),
+      cel("País / Cidade / UF / Aeroporto-Porto: XXX / XXX / XXX / XXX", 40, 638),
+      cel("3. LOCAL DE DESTINO", 40, 608),
+      cel("Nome / Razão Social: CLUBE DE TIRO TESTE", 40, 588),
+      cel("Endereço e CEP: Estrada do Clube, 762, Balneário, São Pedro da Aldeia - RJ, 28940-000", 40, 568),
+      cel("País / Cidade / UF / Aeroporto-Porto: BRASIL / São Pedro da Aldeia / RJ / XXX", 40, 548),
+      cel("4. FINALIDADE", 40, 518),
+      cel("TIRO DESPORTIVO", 40, 498),
+      cel("5. PRODUTOS CONTROLADOS A SEREM TRANSPORTADOS", 40, 468),
+      cel("Cód. PCE Espécie Marca Modelo Calibre Nº Serie *Quantidade", 40, 448),
+      cel("110020 CARABINA FUZIL ROSSI PUMA 38 Special ABC1234567 1", 40, 428),
+      cel("510140 Munição VARIAS VARIOS 38 Special VARIOS 5000", 40, 408),
+    ];
+    const r = interpretarCelulasDocumento(celulas, "guia_transito", "pdf");
+    expect(r.dados.validade).toBe("2027-01-01");
+    expect(r.dados.origem).toBe("Rua das Palmeiras, 123, Centro, Cabo Frio - RJ, 28900-000");
+    expect(r.dados.destino).toBe("CLUBE DE TIRO TESTE — Estrada do Clube, 762, Balneário, São Pedro da Aldeia - RJ, 28940-000");
+    expect(r.dados.origem).not.toContain("PRODUTOS");
+    expect(r.dados.destino).not.toContain("Quantidade");
+    expect(r.dados.numeroSerie).toBe("ABC1234567");
+    expect(r.dados.armaDescricao).toContain("ROSSI PUMA");
+    expect(r.dados.finalidade).toBe("TIRO DESPORTIVO");
+    expect(r.incertos).toEqual([]);
+  });
+});

@@ -2,8 +2,9 @@
 // método do CRAF: coordenadas do PDF, OCR com caixas na foto/PDF
 // escaneado e OCR de reserva quando faltam campos essenciais. Na GT,
 // validade é o fim do período (nunca a expedição/emissão) e os
-// endereços de origem/destino são lidos por seção, com logradouro,
-// número, complemento, bairro, cidade, UF e CEP. Tudo é conferido
+// endereços completos de origem/destino são lidos das seções reais
+// numeradas (2. LOCAL DE ORIGEM / 3. LOCAL DE DESTINO), antes da
+// tabela da seção 5. Tudo é conferido
 // numa tela editável antes de guardar.
 import {
   Celula, RotuloCampo, agruparCelulas, celulasDoPdf, dataIsoDoc,
@@ -66,13 +67,10 @@ const ROTULOS_CR: RotuloCampo[] = [
 // "VALIDADE: 180 dias" ou "VÁLIDA ATÉ ...". Rótulos de validade vêm
 // antes e nunca caem no rótulo genérico de emissão.
 const ROTULOS_GT: RotuloCampo[] = [
+  { campo: "dataExpedicao", rotulos: ["DATA DE EXPEDICAO", "DATA DE EMISSAO", "EXPEDICAO", "EMISSAO"] },
+  { campo: "numero", rotulos: ["NUMERO DA GUIA", "NO DA GUIA", "N DA GUIA", "GUIA NUMERO", "NUMERO DO DOCUMENTO"] },
+  { campo: "titular", rotulos: ["TITULAR", "PROPRIETARIO"] },
   { campo: "validade", rotulos: ["PERIODO DE VALIDADE", "VALIDADE DA GUIA", "DATA DE VALIDADE", "VALIDADE", "VALIDO ATE", "VALIDA ATE", "VENCIMENTO", "DATA DE VENCIMENTO", "DATA LIMITE", "TERMINO", "PERIODO", "VIGENCIA"] },
-  { campo: "dataExpedicao", rotulos: ["DATA DE EXPEDICAO", "DATA DA EXPEDICAO", "EXPEDICAO", "DATA DE EMISSAO", "DATA DA EMISSAO", "EMISSAO", "EXPEDIDA EM", "EMITIDA EM", "DATA DE EMISSAO DA GUIA"] },
-  { campo: "numero", rotulos: ["NO DA GUIA", "NUMERO DA GUIA", "NO GUIA", "GUIA NO", "NO DA GTE", "NUMERO DA GTE", "NO DO DOCUMENTO", "NUMERO"] },
-  { campo: "titular", rotulos: ["NOME DO TITULAR", "TITULAR", "PROPRIETARIO", "TRANSPORTADOR", "NOME"] },
-  { campo: "armaDescricao", rotulos: ["DESCRICAO DA ARMA", "ARMA DE FOGO", "MARCA MODELO", "ESPECIE", "ARMA", "TIPO", "MARCA", "MODELO"] },
-  { campo: "numeroSerie", rotulos: ["NO DE SERIE", "NUMERO DE SERIE", "NO SERIE", "SERIE", "SERIAL"] },
-  { campo: "finalidade", rotulos: ["FINALIDADE", "MOTIVO DO TRANSITO", "MOTIVO", "FIM"] },
 ];
 
 const limpar = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s:;|_-]+|[\s:;|_-]+$/g, "").trim();
@@ -113,7 +111,7 @@ function resolverValidadeGt(rawValidade: string, expedicao: string, texto: strin
     // Só veio a data de início/emissão: procura o fim do período no
     // texto (trechos com PERÍODO/VALIDADE/VIGÊNCIA/ATÉ).
     const posterior = datasDoTrecho(texto).filter((d) => d > expedicao).sort().at(-1);
-    const trechoPeriodo = /(PER[IÍ]ODO|VALIDADE|VIG[ÊE]NCIA|V[ÁA]LID[AO] AT[ÉE])[^0-9]{0,40}\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s*(?:A|AT[ÉE]|-)\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/i
+    const trechoPeriodo = /(PER[IÍ]ODO|VALIDADE|VIG[ÊE]NCIA|V[ÁA]LID[AO] AT[ÉE])[^0-9]{0,40}\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s*(?:A|À|AT[ÉE]|-)\s*(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/i
       .exec(texto);
     if (trechoPeriodo) return dataIsoDoc(trechoPeriodo[2]);
     if (posterior && /(PER[IÍ]ODO|VALIDADE|VIG[ÊE]NCIA)/i.test(texto)) return posterior;
@@ -126,7 +124,7 @@ function resolverValidadeGt(rawValidade: string, expedicao: string, texto: strin
     const unidade = norm(prazo[2] ?? "");
     if (qtd > 0) return somarPrazo(expedicao, qtd, unidade);
   }
-  const trechoPeriodo = /(PER[IÍ]ODO|VALIDADE|VIG[ÊE]NCIA|V[ÁA]LID[AO] AT[ÉE])[^0-9]{0,40}(?:\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s*(?:A|AT[ÉE]|-)\s*)?(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/i
+  const trechoPeriodo = /(PER[IÍ]ODO|VALIDADE|VIG[ÊE]NCIA|V[ÁA]LID[AO] AT[ÉE])[^0-9]{0,40}(?:\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}\s*(?:A|À|AT[ÉE]|-)\s*)?(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/i
     .exec(texto);
   if (trechoPeriodo) return dataIsoDoc(trechoPeriodo[2]);
   return "";
@@ -181,58 +179,129 @@ function enderecoDoTexto(texto: string): PartesEndereco {
   return p;
 }
 
-// Seção de endereço pelas coordenadas: células abaixo do título
-// ENDEREÇO DE ORIGEM/DESTINO até o próximo título de seção.
-function enderecoDaSecao(celulas: Celula[], lado: "origem" | "destino"): PartesEndereco {
+// Seções reais da GT/GTE são numeradas: 1. IDENTIFICAÇÃO,
+// 2. LOCAL DE ORIGEM, 3. LOCAL DE DESTINO, 4. FINALIDADE e
+// 5. PRODUTOS CONTROLADOS A SEREM TRANSPORTADOS (tabela espécie /
+// marca / modelo / calibre / nº série / quantidade). A leitura é por
+// seção: endereço nunca vem da tabela e série nunca é "*Quantidade".
+const semNumeroSecao = (s: string) => semAcento(s).toUpperCase()
+  .replace(/[^A-Z0-9 ]+/g, " ").replace(/\s+/g, " ").trim()
+  .replace(/^\d+\s+/, "");
+const ehSecao = (texto: string, re: RegExp) => re.test(semNumeroSecao(texto));
+const RE_ORIGEM = /^(LOCAL DE ORIGEM|ENDERECO DE ORIGEM|ORIGEM)\b/;
+const RE_DESTINO = /^(LOCAL DE DESTINO|ENDERECO DE DESTINO|DESTINO)\b/;
+const RE_FINALIDADE = /^(FINALIDADE|MOTIVO DO TRANSITO)\b/;
+const RE_PRODUTOS = /^PRODUTOS CONTROLADOS\b/;
+const RE_SECAO_GT = /^(IDENTIFICACAO|LOCAL DE (ORIGEM|DESTINO)|ENDERECO DE (ORIGEM|DESTINO)|ORIGEM|DESTINO|FINALIDADE|PRODUTOS CONTROLADOS|OBSERVACOES|AUTORIZACAO)\b/;
+
+function celulasDaSecao(celulas: Celula[], inicio: RegExp): Celula[] {
   const agrupadas = agruparCelulas(celulas);
-  const tituloRe = lado === "origem"
-    ? /^(ENDERECO DE ORIGEM|LOCAL DE ORIGEM|ORIGEM)\b/
-    : /^(ENDERECO DE DESTINO|LOCAL DE DESTINO|DESTINO)\b/;
-  const fimRe = /^(ENDERECO DE (ORIGEM|DESTINO)|LOCAL DE (ORIGEM|DESTINO)|ORIGEM|DESTINO|FINALIDADE|MOTIVO|PRODUTOS CONTROLADOS|DADOS DA ARMA|ARMA|OBSERVACOES|AUTORIZACAO)\b/;
-  const titulo = agrupadas.find((c) => tituloRe.test(norm(c.texto)));
-  if (!titulo) return { ...ENDERECO_VAZIO };
-  const restoTitulo = limpar(titulo.texto.replace(/^[^:]*:\s*/, ""));
-  // Origem e destino podem estar lado a lado (grade): limita a seção
-  // à coluna do título quando há outro título na mesma linha.
+  const titulo = agrupadas.find((c) => ehSecao(c.texto, inicio));
+  if (!titulo) return [];
   const vizinho = agrupadas
     .filter((c) => c !== titulo && c.pagina === titulo.pagina &&
       Math.abs(c.y - titulo.y) <= Math.max(c.altura, titulo.altura) && c.x > titulo.x &&
-      fimRe.test(norm(c.texto)))
+      ehSecao(c.texto, RE_SECAO_GT))
     .sort((a, b) => a.x - b.x)[0];
-  const abaixo = agrupadas
-    .filter((c) => c !== titulo && c.pagina === titulo.pagina && c.y < titulo.y - 2 &&
-      c.x >= titulo.x - 15 && (!vizinho || c.x < vizinho.x - 5))
-    .sort((a, b) => b.y - a.y || a.x - b.x);
-  const daSecao: Celula[] = [];
-  for (const c of abaixo) {
-    if (fimRe.test(norm(c.texto)) && daSecao.length) break;
-    if (titulo.y - c.y > 260) break;
-    daSecao.push(c);
+  const saida: Celula[] = [];
+  for (const c of agrupadas) {
+    if (c === titulo || c.pagina !== titulo.pagina) continue;
+    const mesmaLinha = Math.abs(c.y - titulo.y) <= Math.max(c.altura, titulo.altura) * 0.7;
+    if (mesmaLinha && c.x > titulo.x && (!vizinho || c.x < vizinho.x)) { saida.push(c); continue; }
+    if (c.y >= titulo.y - 2) continue;
+    if (titulo.y - c.y > 320) break;
+    if (ehSecao(c.texto, RE_SECAO_GT)) break;
+    if (vizinho && c.x >= vizinho.x - 5) continue;
+    if (c.x < titulo.x - 15) continue;
+    saida.push(c);
   }
-  const valores = extrairPorCelulas(daSecao, ROTULOS_ENDERECO);
-  const textoSecao = [restoTitulo !== titulo.texto ? restoTitulo : "", ...daSecao.map((c) => c.texto)]
-    .filter(Boolean).join(" ");
-  const doTexto = enderecoDoTexto(textoSecao);
-  const cepLimpo = (s?: string) => /[0-9]{5}-?[0-9]{3}/.exec(s ?? "")?.[0] ?? "";
-  const p: PartesEndereco = {
-    logradouro: limpar(doTexto.logradouro || valores.logradouro || ""),
-    numero: limpar((valores.numero || doTexto.numero || "").split(/\s+/)[0] ?? ""),
-    complemento: limpar(doTexto.complemento || valores.complemento || ""),
-    bairro: limpar(doTexto.bairro || valores.bairro || ""),
-    cidade: limpar(doTexto.cidade || valores.cidade || ""),
-    uf: (/\b[A-Za-z]{2}\b/.exec(valores.uf || doTexto.uf || "")?.[0] ?? "").toUpperCase(),
-    cep: cepLimpo(doTexto.cep) || cepLimpo(valores.cep),
-  };
-  if (valores.tipoLogradouro && p.logradouro && !norm(p.logradouro).startsWith(norm(valores.tipoLogradouro)))
-    p.logradouro = `${limpar(valores.tipoLogradouro)} ${p.logradouro}`;
-  // Endereço livre sem sub-rótulos: guarda o texto da seção como
-  // logradouro para não perder nada (editável na conferência).
-  if (!p.logradouro && !p.cep && textoSecao && !/^(CEP|TIPO|LOGRADOURO)\b/.test(norm(textoSecao)))
-    p.logradouro = limpar(textoSecao).slice(0, 220);
-  return p;
+  return saida.sort((a, b) => b.y - a.y || a.x - b.x);
 }
 
-function aplicarEndereco(dados: DadosDocumento, lado: "origem" | "destino", p: PartesEndereco) {
+const textoDasCelulas = (celulas: Celula[]) =>
+  celulas.map((c) => c.texto).join(" ").replace(/\s+/g, " ").trim();
+
+function limparEnderecoCompleto(raw: string): string {
+  let e = limpar(raw)
+    .replace(/\bXXX\b/g, " ")
+    .replace(/\s*\/\s*(?=\/|$)/g, " ")
+    .replace(/\s+/g, " ")
+    .replace(/^[\s,;\/-]+|[\s,;\/-]+$/g, "")
+    .trim();
+  e = e.replace(/,\s*,/g, ",").replace(/\s+,/g, ",");
+  return e.length >= 4 ? e : "";
+}
+
+// Endereço completo da seção: "Endereço e CEP: ..." até País/Cidade/
+// Telefone (layout GTE) ou sub-rótulos CEP/Tipo/Logradouro (layout PF).
+// No destino, nome/razão social entra junto quando existe.
+function enderecoDaSecao(celulas: Celula[], lado: "origem" | "destino"):
+  { completo: string; partes: PartesEndereco } {
+  const daSecao = celulasDaSecao(celulas, lado === "origem" ? RE_ORIGEM : RE_DESTINO);
+  const textoSecao = textoDasCelulas(daSecao);
+  if (!textoSecao) return { completo: "", partes: { ...ENDERECO_VAZIO } };
+  const nome = lado === "destino"
+    ? limparEnderecoCompleto(/Nome\s*\/?\s*Raz[aã]o Social[:\s]+(.+?)(?=\s+Endere[cç]o\b|$)/i.exec(textoSecao)?.[1] ?? "")
+    : "";
+  const direto = /Endere[cç]o(?:\s+e\s+CEP)?[:\s]+(.+?)(?=\s+(?:Pa[ií]s\s*\/|Telefone[:\s]|Finalidade\b|Produtos Controlados\b)|$)/i
+    .exec(textoSecao)?.[1] ?? "";
+  const partes = enderecoDoTexto(textoSecao);
+  let completo = limparEnderecoCompleto(direto);
+  if (!completo && (partes.logradouro || partes.cep)) completo = montarEndereco(partes);
+  if (!completo && !/^(CEP|TIPO|LOGRADOURO|NOME)\b/.test(norm(textoSecao)))
+    completo = limparEnderecoCompleto(
+      textoSecao.replace(/Pa[ií]s\s*\/\s*Cidade\s*\/\s*UF\s*\/\s*Aeroporto-Porto[:\s]+[^\d]*(?=\s+Telefone|$)/i, "")
+        .replace(/Telefone[:\s]+[\d()\-\s]+$/i, ""));
+  if (nome && completo && !norm(completo).startsWith(norm(nome)))
+    completo = `${nome} — ${completo}`;
+  else if (nome && !completo) completo = nome;
+  // Destino genérico da GTE (XXX): vale para estandes registrados.
+  if (!completo && lado === "destino" && /\bXXX\b/.test(textoSecao))
+    completo = "Estandes de tiro registrados (destino da guia)";
+  const partesFinais = partes.logradouro || partes.cep ? partes : enderecoDoTexto(completo);
+  return { completo: completo.slice(0, 500), partes: partesFinais };
+}
+
+// Tabela da seção 5: linha do produto (arma), ignorando munição.
+// Série é o token alfanumérico antes da quantidade — nunca o cabeçalho
+// "*Quantidade" nem outra coluna.
+function produtoDaGuia(celulas: Celula[]): { armaDescricao: string; numeroSerie: string } {
+  const daSecao = celulasDaSecao(celulas, RE_PRODUTOS);
+  const linhas: { y: number; texto: string }[] = [];
+  for (const c of daSecao) {
+    const linha = linhas.find((l) => Math.abs(l.y - c.y) <= Math.max(c.altura, 8) * 0.7);
+    if (linha) linha.texto = `${linha.texto} ${c.texto}`;
+    else linhas.push({ y: c.y, texto: c.texto });
+  }
+  for (const { texto } of linhas) {
+    const n = norm(texto);
+    if (/ESPECIE|MARCA|MODELO|CALIBRE|QUANTIDADE/.test(n) && !/\d{5,}/.test(texto)) continue;
+    if (/MUNICAO|MUNICOES/.test(n)) continue;
+    if (/QUANTIDADES DE MUNICAO|DOCUMENTO EMITIDO|AUTENTICIDADE/.test(n)) break;
+    const tokens = limpar(texto).split(/\s+/).filter(Boolean);
+    if (tokens.length < 3) continue;
+    // Remove código PCE inicial e quantidade final.
+    const semCodigo = /^\d{5,6}$/.test(tokens[0]) ? tokens.slice(1) : tokens;
+    const semQtd = /^\d{1,3}$/.test(semCodigo.at(-1) ?? "") ? semCodigo.slice(0, -1) : semCodigo;
+    const serie = [...semQtd].reverse().find((t) =>
+      /^[A-Za-z0-9][A-Za-z0-9.\-]{4,}$/.test(t) && /[A-Za-z]/.test(t) && /\d/.test(t) &&
+      !/^(QUANTIDADE|SERIE|ESPECIE|MARCA|MODELO|CALIBRE)$/i.test(t));
+    if (!serie) continue;
+    const descricao = limpar(semQtd.filter((t) => t !== serie).join(" "))
+      .replace(/\b(ESPECIE|MARCA|MODELO|CALIBRE|NO SERIE|SERIE|QUANTIDADE)\b/gi, " ")
+      .replace(/\s+/g, " ").trim();
+    if (descricao) return { armaDescricao: descricao.slice(0, 160), numeroSerie: serie.toUpperCase() };
+  }
+  return { armaDescricao: "", numeroSerie: "" };
+}
+
+function finalidadeDaGuia(celulas: Celula[]): string {
+  const texto = textoDasCelulas(celulasDaSecao(celulas, RE_FINALIDADE));
+  const frase = limpar(texto.split(/(?<=[.!])\s+/)[0] ?? texto);
+  return frase.slice(0, 220);
+}
+
+function aplicarEndereco(dados: DadosDocumento, lado: "origem" | "destino", p: PartesEndereco, completo = "") {
   dados[`${lado}Logradouro`] = p.logradouro;
   dados[`${lado}Numero`] = p.numero;
   dados[`${lado}Complemento`] = p.complemento;
@@ -240,8 +309,8 @@ function aplicarEndereco(dados: DadosDocumento, lado: "origem" | "destino", p: P
   dados[`${lado}Cidade`] = p.cidade;
   dados[`${lado}Uf`] = p.uf;
   dados[`${lado}Cep`] = p.cep;
-  const completo = montarEndereco(p);
-  if (completo) dados[lado] = completo;
+  const montado = completo || montarEndereco(p);
+  if (montado) dados[lado] = montado;
 }
 
 function montar(
@@ -260,9 +329,39 @@ function montar(
   if (tipo === "guia_transito") {
     dados.validade = resolverValidadeGt(valores.validade ?? "", dados.dataExpedicao, texto);
     if (celulas?.length) {
-      aplicarEndereco(dados, "origem", enderecoDaSecao(celulas, "origem"));
-      aplicarEndereco(dados, "destino", enderecoDaSecao(celulas, "destino"));
+      for (const lado of ["origem", "destino"] as const) {
+        const e = enderecoDaSecao(celulas, lado);
+        aplicarEndereco(dados, lado, e.partes, e.completo);
+      }
+      const produto = produtoDaGuia(celulas);
+      if (produto.numeroSerie) dados.numeroSerie = produto.numeroSerie;
+      if (produto.armaDescricao) dados.armaDescricao = produto.armaDescricao;
+      const finalidade = finalidadeDaGuia(celulas);
+      if (finalidade) dados.finalidade = finalidade;
+      if (!dados.numeroSerie || !dados.armaDescricao) {
+        // Layout antigo sem seção 5: rótulo direto, recusando cabeçalho
+        // da tabela ("*Quantidade", "Espécie"...) como valor.
+        const direto = extrairPorCelulas(celulas, [
+          { campo: "numeroSerie", rotulos: ["NO DE SERIE", "NUMERO DE SERIE", "NO SERIE", "SERIE"] },
+          { campo: "armaDescricao", rotulos: ["DESCRICAO DA ARMA", "ARMA DE FOGO", "ARMA"] },
+        ]);
+        const serieOk = /^[A-Za-z0-9][A-Za-z0-9.\-]{4,}$/.test(direto.numeroSerie ?? "") &&
+          /\d/.test(direto.numeroSerie ?? "");
+        if (!dados.numeroSerie && serieOk) dados.numeroSerie = direto.numeroSerie.toUpperCase();
+        if (!dados.armaDescricao && direto.armaDescricao &&
+          !/QUANTIDADE|ESPECIE|MARCA|MODELO|CALIBRE/i.test(direto.armaDescricao))
+          dados.armaDescricao = direto.armaDescricao;
+      }
     }
+    // Número/titular/expedição da GTE (detalhes opcionais).
+    if (!dados.numero)
+      dados.numero = limpar(/\b(?:GTE|GT|GUIA(?: DE TR[ÁA]FEGO(?: ESPECIAL)?)?)\s*N[º°o.]?[:\s]+([A-Za-z0-9.\-\/]+)/i.exec(texto)?.[1] ?? "");
+    if (!dados.titular) {
+      const identificacao = texto.split(/2\.\s*LOCAL DE ORIGEM/i)[0];
+      dados.titular = limpar(/\bNome[:\s]+(.+?)(?=\s+(?:Telefone|CR|CPF)\b|$)/i.exec(identificacao)?.[1] ?? "").slice(0, 160);
+    }
+    if (!dados.dataExpedicao)
+      dados.dataExpedicao = dataIsoDoc(/\bRM:[^\n]*?\bde\s+(\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4})/i.exec(texto)?.[1] ?? "");
     // Endereço livre já lido como origem/destino: completa as partes.
     for (const lado of ["origem", "destino"] as const) {
       if (dados[lado] && !dados[`${lado}Cep`]) {
@@ -284,16 +383,16 @@ function montar(
   }
   const obrigatorios: (keyof DadosDocumento)[] = tipo === "cr"
     ? ["numero", "titular", "validade"]
-    : ["numero", "validade", "destino"];
+    : ["validade", "origem", "destino"];
   const incertos = new Set<keyof DadosDocumento>();
   for (const campo of obrigatorios) if (!dados[campo]) incertos.add(campo);
   if (tipo === "guia_transito") {
     // Validade igual à expedição é o erro relatado: marca Confira.
     if (dados.validade && dados.dataExpedicao && dados.validade <= dados.dataExpedicao)
       incertos.add("validade");
-    if (dados.destino && !dados.destinoCep && !dados.destinoBairro && !dados.destinoCidade)
+    if (dados.destino && /PRODUTOS CONTROLADOS|ESPECIE MARCA|QUANTIDADE/i.test(dados.destino))
       incertos.add("destino");
-    if (dados.origem && !dados.origemCep && !dados.origemBairro && !dados.origemCidade)
+    if (dados.origem && /PRODUTOS CONTROLADOS|ESPECIE MARCA|QUANTIDADE/i.test(dados.origem))
       incertos.add("origem");
   }
   if (fonte === "ocr")
@@ -314,9 +413,9 @@ const essenciaisFaltando = (l: LeituraDocumento, tipo: TipoDocumentoAtleta) => {
   if (tipo === "cr") return !l.dados.numero || !l.dados.validade;
   const validadeSuspeita = !l.dados.validade ||
     (!!l.dados.dataExpedicao && l.dados.validade <= l.dados.dataExpedicao);
-  const enderecoIncompleto = !l.dados.destino ||
-    (!l.dados.destinoCep && !l.dados.destinoLogradouro);
-  return validadeSuspeita || enderecoIncompleto || (!l.dados.numero && !l.dados.destino);
+  const enderecoIncompleto = !l.dados.origem || !l.dados.destino ||
+    /PRODUTOS CONTROLADOS|ESPECIE MARCA|QUANTIDADE/i.test(`${l.dados.origem} ${l.dados.destino}`);
+  return validadeSuspeita || enderecoIncompleto || !l.dados.numeroSerie;
 };
 
 // Mescla PDF + OCR: campo vazio completa; na GT, validade do OCR

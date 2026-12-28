@@ -521,30 +521,43 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
 }
 
 // --- CR e guia de trânsito: leitura + conferência editável -------------
-const CAMPOS_DOC: { chave: keyof DadosDocumento; rotulo: string; tipo?: string; soGt?: boolean; largura?: boolean }[] = [
+// Conferência principal da GT: só validade, endereço de origem,
+// endereço de destino e arma vinculada. O resto (número, titular,
+// expedição, série, finalidade e partes do endereço) fica em
+// "Detalhes opcionais", fechado.
+type CampoDoc = { chave: keyof DadosDocumento; rotulo: string; tipo?: string; largura?: boolean };
+const CAMPOS_DOC_CR: CampoDoc[] = [
   { chave: "numero", rotulo: "Número do documento" },
   { chave: "titular", rotulo: "Titular" },
   { chave: "dataExpedicao", rotulo: "Data de expedição/emissão", tipo: "date" },
   { chave: "validade", rotulo: "Validade (vencimento)", tipo: "date" },
-  { chave: "armaDescricao", rotulo: "Arma da guia", soGt: true },
-  { chave: "numeroSerie", rotulo: "Número de série da arma", soGt: true },
-  { chave: "origem", rotulo: "Endereço de origem completo", soGt: true, largura: true },
-  { chave: "origemLogradouro", rotulo: "Origem — logradouro", soGt: true },
-  { chave: "origemNumero", rotulo: "Origem — número", soGt: true },
-  { chave: "origemComplemento", rotulo: "Origem — complemento", soGt: true },
-  { chave: "origemBairro", rotulo: "Origem — bairro", soGt: true },
-  { chave: "origemCidade", rotulo: "Origem — cidade", soGt: true },
-  { chave: "origemUf", rotulo: "Origem — UF", soGt: true },
-  { chave: "origemCep", rotulo: "Origem — CEP", soGt: true },
-  { chave: "destino", rotulo: "Endereço de destino completo", soGt: true, largura: true },
-  { chave: "destinoLogradouro", rotulo: "Destino — logradouro", soGt: true },
-  { chave: "destinoNumero", rotulo: "Destino — número", soGt: true },
-  { chave: "destinoComplemento", rotulo: "Destino — complemento", soGt: true },
-  { chave: "destinoBairro", rotulo: "Destino — bairro", soGt: true },
-  { chave: "destinoCidade", rotulo: "Destino — cidade", soGt: true },
-  { chave: "destinoUf", rotulo: "Destino — UF", soGt: true },
-  { chave: "destinoCep", rotulo: "Destino — CEP", soGt: true },
-  { chave: "finalidade", rotulo: "Finalidade", soGt: true, largura: true },
+];
+const CAMPOS_GT_PRINCIPAIS: CampoDoc[] = [
+  { chave: "validade", rotulo: "Validade da guia (vencimento)", tipo: "date", largura: true },
+  { chave: "origem", rotulo: "Endereço de origem", largura: true },
+  { chave: "destino", rotulo: "Endereço de destino", largura: true },
+];
+const CAMPOS_GT_DETALHES: CampoDoc[] = [
+  { chave: "numero", rotulo: "Número da guia" },
+  { chave: "titular", rotulo: "Titular" },
+  { chave: "dataExpedicao", rotulo: "Data de expedição/emissão", tipo: "date" },
+  { chave: "armaDescricao", rotulo: "Arma lida na guia" },
+  { chave: "numeroSerie", rotulo: "Número de série da arma" },
+  { chave: "finalidade", rotulo: "Finalidade", largura: true },
+  { chave: "origemLogradouro", rotulo: "Origem — logradouro" },
+  { chave: "origemNumero", rotulo: "Origem — número" },
+  { chave: "origemComplemento", rotulo: "Origem — complemento" },
+  { chave: "origemBairro", rotulo: "Origem — bairro" },
+  { chave: "origemCidade", rotulo: "Origem — cidade" },
+  { chave: "origemUf", rotulo: "Origem — UF" },
+  { chave: "origemCep", rotulo: "Origem — CEP" },
+  { chave: "destinoLogradouro", rotulo: "Destino — logradouro" },
+  { chave: "destinoNumero", rotulo: "Destino — número" },
+  { chave: "destinoComplemento", rotulo: "Destino — complemento" },
+  { chave: "destinoBairro", rotulo: "Destino — bairro" },
+  { chave: "destinoCidade", rotulo: "Destino — cidade" },
+  { chave: "destinoUf", rotulo: "Destino — UF" },
+  { chave: "destinoCep", rotulo: "Destino — CEP" },
 ];
 
 function FormularioDocumento({ armas, mutate, setErro }: {
@@ -616,7 +629,7 @@ function FormularioDocumento({ armas, mutate, setErro }: {
   return (
     <section className={cardCls}>
       <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Adicionar CR ou guia de trânsito"
-        texto="Envie o PDF ou a foto da frente e do verso: o aplicativo lê número, titular, expedição e validade — na guia, a validade é o vencimento (fim do período), além de arma, endereço completo de origem e destino e finalidade. Você confere e corrige antes de guardar. O arquivo é privado: só você abre." />
+        texto="Envie o PDF ou a foto da frente e do verso. Na guia de trânsito, o aplicativo lê a validade (vencimento), o endereço de origem, o endereço de destino e vincula a arma automaticamente pelo número de série. Você confere e corrige antes de guardar. O arquivo é privado: só você abre." />
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Campo rotulo="Tipo">
           <select className={inputCls} value={tipo} onChange={(e) => limpar(e.target.value as TipoDocumentoAtleta)}>
@@ -624,14 +637,6 @@ function FormularioDocumento({ armas, mutate, setErro }: {
             <option value="guia_transito">Guia de trânsito da arma</option>
           </select>
         </Campo>
-        {tipo === "guia_transito" && (
-          <Campo rotulo="Arma da guia">
-            <select className={inputCls} value={weaponId} onChange={(e) => setWeaponId(e.target.value)}>
-              <option value="">Selecione</option>
-              {armas.map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao}</option>)}
-            </select>
-          </Campo>
-        )}
       </div>
       <label className="mt-4 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-sm font-extrabold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
         <Upload className="h-5 w-5 shrink-0" />
@@ -649,10 +654,10 @@ function FormularioDocumento({ armas, mutate, setErro }: {
               ? "Campos lidos do PDF. Confira tudo antes de guardar — todos podem ser corrigidos."
               : "Campos lidos da foto. Confira com atenção os marcados “Confira” — todos podem ser corrigidos."}
           </p>
-          <div className="grid gap-3 sm:grid-cols-2">
-            {CAMPOS_DOC.filter((c) => tipo === "guia_transito" || !c.soGt).map(({ chave, rotulo, tipo: tipoCampo, largura }) => (
-              <label key={chave} className={largura ? "block sm:col-span-2" : "block"}>
-                <span className="flex items-center gap-2 text-sm font-bold">
+          {(() => {
+            const renderCampo = ({ chave, rotulo, tipo: tipoCampo, largura }: CampoDoc) => (
+              <label key={chave} className={largura ? "block min-w-0 sm:col-span-2" : "block min-w-0"}>
+                <span className="flex flex-wrap items-center gap-2 text-sm font-bold">
                   {rotulo}
                   {incertos.has(chave) && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-800 dark:bg-amber-900/50 dark:text-amber-100">
@@ -668,8 +673,47 @@ function FormularioDocumento({ armas, mutate, setErro }: {
                     value={dados[chave]} onChange={(e) => setDados({ ...dados, [chave]: e.target.value })} />
                 )}
               </label>
-            ))}
-          </div>
+            );
+            if (tipo === "cr")
+              return <div className="grid gap-3 sm:grid-cols-2">{CAMPOS_DOC_CR.map(renderCampo)}</div>;
+            const armaVinculada = armas.find((w: any) => String(w.id) === weaponId);
+            return (
+              <>
+                <div className="grid gap-3 sm:grid-cols-2">
+                  {CAMPOS_GT_PRINCIPAIS.map(renderCampo)}
+                  <label className="block min-w-0 sm:col-span-2">
+                    <span className="flex flex-wrap items-center gap-2 text-sm font-bold">
+                      Arma vinculada
+                      {armaVinculada && (
+                        <span className="inline-flex items-center gap-1 rounded-full bg-emerald-100 px-2 py-0.5 text-xs font-extrabold text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200">
+                          <CheckCircle2 className="h-3.5 w-3.5" />automática
+                        </span>
+                      )}
+                    </span>
+                    <select className={inputCls} value={weaponId} onChange={(e) => setWeaponId(e.target.value)}>
+                      <option value="">Selecione a arma desta guia</option>
+                      {armas.map((w: any) => (
+                        <option key={w.id} value={w.id}>
+                          {w.categoriaLabel} — {w.especificacao}{w.numeroSerie ? ` · série ${w.numeroSerie}` : ""}
+                        </option>
+                      ))}
+                    </select>
+                    <span className="mt-1 block text-xs font-semibold text-[var(--dim)]">
+                      {armaVinculada
+                        ? "Vinculada pelo número de série lido na guia. Troque aqui se for outra arma."
+                        : "Não achei a arma pelo número de série. Selecione a arma desta guia."}
+                    </span>
+                  </label>
+                </div>
+                <details className="rounded-2xl border border-[var(--border)] p-3">
+                  <summary className="cursor-pointer text-sm font-extrabold">Detalhes opcionais</summary>
+                  <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                    {CAMPOS_GT_DETALHES.map(renderCampo)}
+                  </div>
+                </details>
+              </>
+            );
+          })()}
           <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
             <button type="button" className={btnCls} disabled={salvando} onClick={() => void salvar()}>
               <CheckCircle2 className="h-5 w-5" />{salvando ? "Guardando…" : tipo === "cr" ? "Guardar CR" : "Guardar guia de trânsito"}
@@ -984,7 +1028,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
   const atalhos: { guia: Guia; rotulo: string; texto: string; icone: React.ReactNode }[] = [
     { guia: "documentos", rotulo: "Documentos", texto: "CR e guias guardados", icone: <FileText className="h-5 w-5" /> },
-    { guia: "armas", rotulo: "Minhas armas", texto: "Adicionar pelo CRAF", icone: <Crosshair className="h-5 w-5" /> },
+    { guia: "armas", rotulo: "Minhas armas", texto: "Mapa das suas armas", icone: <Crosshair className="h-5 w-5" /> },
     { guia: "competicoes", rotulo: "Competições", texto: "Inscrições e ranking", icone: <Trophy className="h-5 w-5" /> },
     { guia: "instalar", rotulo: "Instalar", texto: "Ícone na tela inicial", icone: <Smartphone className="h-5 w-5" /> },
   ];
@@ -1057,14 +1101,15 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       </section>}
 
       {tab === "documentos" && <section className="mt-4 space-y-3">
-        <div className="grid grid-cols-2 gap-2">
-          <button type="button" onClick={() => setTab("armas")}
+        <div className="grid gap-2 min-[520px]:grid-cols-2">
+          <button type="button" onClick={() => setMostrarFormCraf(!mostrarFormCraf)}
             className="tf-card flex items-center gap-2 rounded-[18px] border-2 border-amber-400 bg-amber-50 p-3 text-left dark:bg-amber-950/30">
             <Icone tom="ambar"><FileBadge2 className="h-5 w-5" /></Icone>
             <span className="min-w-0">
-              <strong className="block text-sm font-[family-name:var(--font-display)] leading-tight">CRAF cadastra a arma</strong>
-              <span className="text-xs text-[var(--dim)]">Em Minhas armas</span>
+              <strong className="block text-sm font-[family-name:var(--font-display)] leading-tight">Adicionar arma pelo CRAF</strong>
+              <span className="text-xs text-[var(--dim)]">{mostrarFormCraf ? "Toque para fechar" : "PDF ou foto frente e verso"}</span>
             </span>
+            <ChevronDown className={`ml-auto h-5 w-5 shrink-0 transition-transform ${mostrarFormCraf ? "rotate-180" : ""}`} />
           </button>
           <button type="button" onClick={() => setMostrarFormDoc(!mostrarFormDoc)}
             className="tf-card flex items-center gap-2 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-3 text-left">
@@ -1076,6 +1121,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <ChevronDown className={`ml-auto h-5 w-5 shrink-0 transition-transform ${mostrarFormDoc ? "rotate-180" : ""}`} />
           </button>
         </div>
+        {mostrarFormCraf && <FormularioCraf mutate={mutate} setErro={setErro} aoPendente={setCrafPendente} />}
         {mostrarFormDoc && <FormularioDocumento armas={dash.weapons} mutate={mutate} setErro={setErro} />}
         <p className="px-1 text-sm font-bold text-[var(--dim)]">
           {dash.documents.length} documento(s) guardado(s) · toque num cartão para ver
@@ -1114,7 +1160,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
         {dash.documents.length === 0 && (
           <div className={cardCls}><TituloSecao icone={<FileText className="h-5 w-5" />} titulo="Nenhum documento ainda"
-            texto="Adicione o CR ou a guia de trânsito pelo botão acima, ou cadastre a arma pelo CRAF em Minhas armas." /></div>
+            texto="Adicione a arma pelo CRAF, o CR ou a guia de trânsito pelos botões acima." /></div>
         )}
         {docAberto && (
           <DetalheDocumento d={docAberto}
@@ -1129,21 +1175,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         )}
       </section>}
 
-      {tab === "armas" && <section className="mt-4 space-y-3">
-        <button type="button" onClick={() => setMostrarFormCraf(!mostrarFormCraf)}
-          className="tf-card flex w-full items-center gap-3 rounded-[18px] border-2 border-amber-400 bg-amber-50 p-4 text-left dark:bg-amber-950/30">
-          <Icone tom="ambar"><ScanLine className="h-5 w-5" /></Icone>
-          <span className="min-w-0 flex-1">
-            <strong className="block font-[family-name:var(--font-display)] leading-tight">Adicionar arma pelo CRAF</strong>
-            <span className="text-sm text-[var(--dim)]">PDF ou foto da frente e do verso · a arma entra direto no mapa</span>
-          </span>
-          <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${mostrarFormCraf ? "rotate-180" : ""}`} />
-        </button>
-        {mostrarFormCraf && <FormularioCraf mutate={mutate} setErro={setErro} aoPendente={setCrafPendente} />}
+      {tab === "armas" && <section className="mt-4 max-w-full space-y-3 overflow-x-clip">
         <p className="px-1 text-sm font-bold text-[var(--dim)]">
           Mapa de armas · {dash.weapons.length} cadastrada(s) · toque num cartão para detalhes
         </p>
-        <div className="grid gap-2.5 sm:grid-cols-2">
+        <div className="grid min-w-0 gap-2.5 sm:grid-cols-2">
         {dash.weapons.map((w: any) => {
           const docs = dash.documents.filter((d: any) => d.weaponId === w.id);
           const craf = docs.filter((d: any) => d.tipo === "craf").at(-1);
@@ -1152,32 +1188,34 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           const stCraf = statusDoc(craf);
           const stGuia = statusDoc(guia);
           return (
-            <article key={w.id} className={`tf-card rounded-[18px] border bg-[var(--surface)] p-3.5 ${aberta ? "border-amber-400 sm:col-span-2" : "border-[var(--border)]"}`}>
-              <button type="button" className="flex w-full items-start gap-3 text-left"
+            <article key={w.id} className={`tf-card min-w-0 max-w-full overflow-hidden rounded-[18px] border bg-[var(--surface)] p-3.5 ${aberta ? "border-amber-400 sm:col-span-2" : "border-[var(--border)]"}`}>
+              <button type="button" className="flex w-full min-w-0 items-start gap-3 text-left"
                 onClick={() => setArmaAberta(aberta && editandoArma !== w.id ? null : w.id)}>
                 <Icone><Crosshair className="h-5 w-5" /></Icone>
                 <span className="min-w-0 flex-1">
-                  <strong className="block truncate font-[family-name:var(--font-display)] leading-tight">
+                  <strong className="block break-words font-[family-name:var(--font-display)] leading-tight [overflow-wrap:anywhere]">
                     {w.categoriaLabel} — {w.especificacao}
                   </strong>
-                  <span className="block truncate text-xs font-semibold text-[var(--dim)]">
+                  <span className="block break-words text-xs font-semibold text-[var(--dim)] [overflow-wrap:anywhere]">
                     {[w.tipoArma, w.calibre, w.numeroSerie && `série ${w.numeroSerie}`].filter(Boolean).join(" · ")}
                   </span>
                 </span>
                 <ChevronDown className={`mt-1 h-5 w-5 shrink-0 transition-transform ${aberta ? "rotate-180" : ""}`} />
               </button>
-              <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs font-bold">
-                <span className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${stCraf.classe}`}>
-                  <FileBadge2 className="h-4 w-4 shrink-0" />CRAF {stCraf.texto}
+              <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-bold">
+                <span className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 ${stCraf.classe}`}>
+                  <FileBadge2 className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">CRAF {stCraf.texto}</span>
                 </span>
-                <span className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${stGuia.classe}`}>
-                  <FileText className="h-4 w-4 shrink-0" />GT {stGuia.texto}
+                <span className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 ${stGuia.classe}`}>
+                  <FileText className="h-4 w-4 shrink-0" />
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">GT {stGuia.texto}</span>
                 </span>
               </div>
               {guia?.dados?.destino && (
                 <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--dim)]">
                   <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span className="line-clamp-2">Destino GT: {guia.dados.destino}</span>
+                  <span className="line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]">Destino GT: {guia.dados.destino}</span>
                 </p>
               )}
               {aberta && (
@@ -1194,9 +1232,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                       ["GT — endereço de destino", guia?.dados?.destino ?? ""],
                       ["GT — finalidade", guia?.dados?.finalidade ?? ""],
                     ].filter(([, v]) => v).map(([rotulo, valor]) => (
-                      <div key={rotulo} className="rounded-xl bg-[var(--bg)] p-2.5">
+                      <div key={rotulo} className="min-w-0 rounded-xl bg-[var(--bg)] p-2.5">
                         <dt className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
-                        <dd className="mt-0.5 font-semibold leading-relaxed">{valor}</dd>
+                        <dd className="mt-0.5 break-words font-semibold leading-relaxed [overflow-wrap:anywhere]">{valor}</dd>
                       </div>
                     ))}
                   </dl>
@@ -1211,7 +1249,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                       </div>
                     </div>
                   ) : (
-                    <div className="mt-3 grid grid-cols-2 gap-1.5">
+                    <div className="mt-3 grid min-w-0 grid-cols-2 gap-1.5 [&>button]:min-w-0 [&>button]:break-words">
                       {craf && (
                         <button type="button" className={btnGhostCls} onClick={() => setDocAberto(craf)}>
                           <FileBadge2 className="h-5 w-5" />Abrir CRAF
@@ -1242,7 +1280,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
         {dash.weapons.length === 0 && (
           <div className={cardCls}><TituloSecao icone={<Crosshair className="h-5 w-5" />} titulo="Nenhuma arma ainda"
-            texto="Toque em Adicionar arma pelo CRAF acima: envie o PDF ou a foto da frente e do verso e a arma aparece aqui, com a guia de trânsito no mesmo cartão." /></div>
+            texto="Cadastre a arma pelo CRAF na guia Documentos: envie o PDF ou a foto da frente e do verso e ela aparece aqui no mapa, com a guia de trânsito no mesmo cartão." /></div>
         )}
         {docAberto && (
           <DetalheDocumento d={docAberto}
