@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-banho-ideias-20261227";
+const VERSION = "nosso-cantinho-editar-legenda-foto-20261227";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -147,6 +147,36 @@ function ensureDeletedAlbumPhotoIds() {
   state.deletedAlbumPhotoIds = [...new Set(state.deletedAlbumPhotoIds.filter((id: any) => typeof id === "string" && id))].slice(-1000);
   return state.deletedAlbumPhotoIds as string[];
 }
+function mergeAlbumFromClient(incoming: any) {
+  const deleted = new Set(ensureDeletedAlbumPhotoIds());
+  const current = Array.isArray(state.album) ? state.album : [];
+  const byId = new Map(current.filter((photo: any) => photo?.id && !deleted.has(photo.id)).map((photo: any) => [photo.id, photo]));
+  const seen = new Set<string>();
+  const merged: any[] = [];
+  for (const photo of Array.isArray(incoming) ? incoming : []) {
+    const id = String(photo?.id || "");
+    if (!/^[a-zA-Z0-9]+\.(jpg|png|webp)$/.test(id) || deleted.has(id) || seen.has(id)) continue;
+    seen.add(id);
+    const existing = byId.get(id);
+    if (existing) {
+      // Foto já guardada é autoritativa no servidor: aparelho antigo não
+      // desfaz legenda editada nem troca data/autor ao salvar outro estado.
+      merged.push(existing);
+    } else {
+      merged.push({
+        id,
+        caption: String(photo?.caption || "").trim().slice(0, 200),
+        date: /^\d{4}-\d{2}-\d{2}$/.test(String(photo?.date || "")) ? String(photo.date) : "",
+        from: PROFILES.includes(photo?.from) ? photo.from : "felipe",
+      });
+    }
+  }
+  // Se um aparelho antigo salvar sem conhecer uma foto nova, ela não some.
+  for (const photo of current) {
+    if (photo?.id && !deleted.has(photo.id) && !seen.has(photo.id)) merged.push(photo);
+  }
+  return merged;
+}
 function publicState(me: Profile) {
   const clean = structuredClone(state);
   const deleted = new Set(ensureDeletedAlbumPhotoIds());
@@ -244,10 +274,7 @@ const server = Bun.serve({
         const customDates = ensureCustomDates();
         const customDatesSeeded = state.customDatesSeeded;
         const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
-        if (Array.isArray(rest.album)) {
-          const deleted = new Set(deletedAlbumPhotoIds);
-          rest.album = rest.album.filter((photo: any) => !deleted.has(photo?.id));
-        }
+        if (Array.isArray(rest.album)) rest.album = mergeAlbumFromClient(rest.album);
         state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, deletedAlbumPhotoIds };
         if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
         saveState();
@@ -414,6 +441,22 @@ const server = Bun.serve({
           return json({ ok: true, state: publicState(me) });
         }
         return json({ error: "Método não permitido." }, 405);
+      }
+      if (path.startsWith("/api/album/") && (req.method === "PATCH" || req.method === "PUT")) {
+        const id = decodeURIComponent(path.slice("/api/album/".length));
+        if (!/^[a-zA-Z0-9]+\.(jpg|png|webp)$/.test(id)) return json({ error: "Foto inválida." }, 400);
+        if (!Array.isArray(state.album)) state.album = [];
+        const photo = state.album.find((item: any) => item?.id === id);
+        if (!photo || ensureDeletedAlbumPhotoIds().includes(id)) return json({ error: "Foto não encontrada no álbum." }, 404);
+        const body = await req.json().catch(() => null);
+        if (!body || typeof body.caption !== "string") return json({ error: "Escreva a descrição da foto." }, 400);
+        // O álbum é do casal: Felipe e Joice, já autenticados, podem editar.
+        // Só a legenda muda; arquivo, data, autor e jogo da memória ficam iguais.
+        photo.caption = body.caption.trim().slice(0, 200);
+        photo.captionUpdatedAt = new Date().toISOString();
+        photo.captionUpdatedBy = me;
+        saveState();
+        return json({ ok: true, photo: structuredClone(photo), state: publicState(me) });
       }
       if (path.startsWith("/api/album/") && req.method === "DELETE") {
         const id = decodeURIComponent(path.slice("/api/album/".length));

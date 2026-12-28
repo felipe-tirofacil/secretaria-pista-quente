@@ -78,9 +78,18 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .album-grid figcaption{font-size:12px;padding:7px;color:var(--muted);font-weight:700}
 .album-open{display:block;width:100%;padding:0;border:0;background:none;cursor:zoom-in;font-family:inherit}
 .album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
-.album-delete{display:block;width:calc(100% - 14px);margin:0 7px 8px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:12px;padding:9px 8px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
-.album-delete:active,.lightbox-delete:active{transform:scale(.98)}
-.album-delete:disabled,.lightbox-delete:disabled{opacity:.55}
+.album-actions{display:grid;grid-template-columns:1fr;gap:7px;margin:0 7px 8px}
+.album-edit,.album-delete{display:block;width:100%;border:2px solid #ffd3df;background:#fff;border-radius:12px;padding:9px 8px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.album-edit{color:#b02a52}.album-delete{color:#b4233a}
+.album-edit:active,.album-delete:active,.lightbox-edit:active,.lightbox-delete:active{transform:scale(.98)}
+.album-edit:disabled,.album-delete:disabled,.lightbox-edit:disabled,.lightbox-delete:disabled{opacity:.55}
+.caption-editor{margin:0 7px 8px;text-align:left}
+.caption-editor textarea{margin-top:0;min-height:76px;resize:vertical}
+.caption-editor-actions{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:7px}
+.caption-editor-actions button{border:0;border-radius:12px;padding:10px 6px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
+.caption-save{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
+.caption-cancel{background:#fff0f4;color:var(--rose);border:2px solid #ffd3df!important}
+.caption-editor-actions button:disabled{opacity:.55}
 .lightbox{position:fixed;inset:0;z-index:50;background:#12050c;color:#fff;display:flex;flex-direction:column;padding:calc(10px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) calc(12px + env(safe-area-inset-bottom)) calc(12px + env(safe-area-inset-left));overscroll-behavior:contain}
 .lightbox.hidden{display:none!important}
 .lightbox-top{min-height:48px;display:flex;align-items:center;justify-content:space-between;gap:12px}
@@ -96,7 +105,14 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .lightbox-caption b{display:block;font-size:17px;line-height:1.3}
 .lightbox-caption span{display:block;margin-top:3px;font-size:13px;color:#ffd9e4;font-weight:700}
 .lightbox-hint{text-align:center;font-size:12px;color:rgba(255,255,255,.72);font-weight:700;padding-top:5px}
-.lightbox-delete{display:block;margin:9px auto 0;border:2px solid rgba(255,255,255,.55);background:rgba(180,35,58,.92);color:#fff;border-radius:999px;padding:11px 18px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer}
+.lightbox-actions{display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:9px}
+.lightbox-edit,.lightbox-delete{display:block;border:2px solid rgba(255,255,255,.55);color:#fff;border-radius:999px;padding:11px 18px;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer}
+.lightbox-edit{background:rgba(232,67,111,.95)}
+.lightbox-delete{background:rgba(180,35,58,.92)}
+.lightbox-caption-editor{width:min(520px,100%);margin:10px auto 0;text-align:left}
+.lightbox-caption-editor.hidden{display:none!important}
+.lightbox-caption-editor textarea{margin-top:0;min-height:76px;resize:vertical}
+.lightbox-caption-editor .caption-editor-actions{grid-template-columns:1fr 1fr}
 .coupon{border:2px dashed var(--rose2);background:linear-gradient(135deg,#fff7fa,#ffe9f0);border-radius:18px;padding:14px;margin-top:10px;text-align:left;display:flex;gap:12px;align-items:center}
 .coupon .emo{font-size:34px}
 .coupon b{font-size:15px}
@@ -144,7 +160,7 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null;
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,editingCaptionId=null,lightboxEditingCaption=false;
 async function refreshApp(){
   try{sessionStorage.setItem("cantinho-view",view)}catch(e){}
   try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
@@ -603,7 +619,11 @@ function ensureLightbox(){
     <button type="button" class="lightbox-nav lightbox-next" id="lightboxNext" aria-label="Próxima foto">›</button>
   </div>
   <div class="lightbox-caption"><b id="lightboxCaption"></b><span id="lightboxMeta"></span></div>
-  <button type="button" class="lightbox-delete" id="lightboxDelete">🗑️ Apagar foto</button>
+  <div class="lightbox-caption-editor hidden" id="lightboxCaptionEditor">
+    <textarea id="lightboxCaptionInput" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto"></textarea>
+    <div class="caption-editor-actions"><button type="button" class="caption-save" id="lightboxCaptionSave">Salvar descrição</button><button type="button" class="caption-cancel" id="lightboxCaptionCancel">Cancelar</button></div>
+  </div>
+  <div class="lightbox-actions"><button type="button" class="lightbox-edit" id="lightboxEdit">✏️ Editar descrição</button><button type="button" class="lightbox-delete" id="lightboxDelete">🗑️ Apagar foto</button></div>
   <div class="lightbox-hint">Deslize para trocar de foto</div>`;
   document.body.appendChild(box);
   const stage=$("#lightboxStage"),img=$("#lightboxImg");
@@ -611,8 +631,13 @@ function ensureLightbox(){
   $("#lightboxPrev").onclick=e=>{e.stopPropagation();moveLightbox(-1)};
   $("#lightboxNext").onclick=e=>{e.stopPropagation();moveLightbox(1)};
   $("#lightboxDelete").onclick=e=>{e.stopPropagation();deleteAlbumPhoto(S.album[lightboxIndex],true)};
+  $("#lightboxEdit").onclick=e=>{e.stopPropagation();startLightboxCaptionEdit()};
+  $("#lightboxCaptionCancel").onclick=e=>{e.stopPropagation();cancelLightboxCaptionEdit()};
+  $("#lightboxCaptionSave").onclick=e=>{e.stopPropagation();saveAlbumCaption(S.album[lightboxIndex],$("#lightboxCaptionInput").value,true)};
+  $("#lightboxCaptionInput").addEventListener("pointerdown",e=>e.stopPropagation());
+  $("#lightboxCaptionInput").addEventListener("keydown",e=>{e.stopPropagation();if(e.key==="Enter"&&(e.metaKey||e.ctrlKey))saveAlbumCaption(S.album[lightboxIndex],e.target.value,true)});
   box.addEventListener("pointerdown",e=>{
-    if(e.target.closest("button"))return;
+    if(e.target.closest("button,textarea,input"))return;
     try{stage.setPointerCapture?.(e.pointerId)}catch(err){}
     lightboxPointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
     const pts=[...lightboxPointers.values()];
@@ -696,6 +721,10 @@ function updateLightbox(){
   $("#lightboxMeta").textContent=[formatAlbumDate(a.date),S.settings.names[a.from]?`por ${S.settings.names[a.from]}`:""].filter(Boolean).join(" · ");
   $("#lightboxPrev").disabled=lightboxIndex<=0;
   $("#lightboxNext").disabled=lightboxIndex>=S.album.length-1;
+  const editor=$("#lightboxCaptionEditor"),editBtn=$("#lightboxEdit");
+  if(editor)editor.classList.toggle("hidden",!lightboxEditingCaption);
+  if(editBtn)editBtn.classList.toggle("hidden",lightboxEditingCaption);
+  if(lightboxEditingCaption&&$("#lightboxCaptionInput"))$("#lightboxCaptionInput").value=a.caption||"";
 }
 function openLightbox(index){
   if(!S.album[index])return;
@@ -705,14 +734,37 @@ function openLightbox(index){
   updateLightbox();sound("pop");
 }
 function moveLightbox(delta){
+  if(lightboxEditingCaption)return;
   const next=lightboxIndex+delta;
   if(next<0||next>=S.album.length)return;
   lightboxIndex=next;updateLightbox();sound("pop");
 }
 function closeLightbox(){
+  lightboxEditingCaption=false;
   const box=$("#photoLightbox");if(box)box.classList.add("hidden");
   lightboxIndex=-1;lightboxPointers.clear();lightboxGesture=null;
   document.body.style.overflow="";
+}
+function startLightboxCaptionEdit(){
+  const photo=S.album[lightboxIndex];if(!photo)return;
+  lightboxEditingCaption=true;updateLightbox();
+  setTimeout(()=>{const input=$("#lightboxCaptionInput");input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30);
+}
+function cancelLightboxCaptionEdit(){
+  lightboxEditingCaption=false;updateLightbox();
+}
+async function saveAlbumCaption(photo,caption,fromLightbox=false){
+  if(!photo)return;
+  const buttons=document.querySelectorAll("[data-save-caption],[data-cancel-caption],[data-edit-caption],#lightboxCaptionSave,#lightboxCaptionCancel,#lightboxEdit");
+  buttons.forEach(b=>b.disabled=true);
+  try{
+    const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"PATCH",body:JSON.stringify({caption:String(caption||"").trim().slice(0,200)})});
+    S=r.state;editingCaptionId=null;lightboxEditingCaption=false;
+    toast("Descrição da foto guardada 💕");sound("heart");render();
+    if(fromLightbox&&S.album.length)updateLightbox();
+  }catch(err){
+    buttons.forEach(b=>b.disabled=false);toast(err.message);
+  }
 }
 async function deleteAlbumPhoto(photo,fromLightbox=false){
   if(!photo)return;
@@ -744,7 +796,7 @@ function viewAlbum(){
   <label>Data</label><input id="pdate" type="date" value="${todayKey()}">
   <input id="photoFile" type="file" accept="image/*" class="hidden">
   <button class="bigbtn" id="addPhoto">Enviar foto 📸</button>
-  <div class="album-grid">${S.album.map((a,i)=>`<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir foto grande: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.id)}" alt="${esc(a.caption||"Momento de vocês")}"></button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(formatAlbumDate(a.date))} · por ${esc(S.settings.names[a.from]||"")}</figcaption><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar foto: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar foto</button></figure>`).join("")}</div>
+  <div class="album-grid">${S.album.map((a,i)=>`<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir foto grande: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.id)}" alt="${esc(a.caption||"Momento de vocês")}"></button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(formatAlbumDate(a.date))} · por ${esc(S.settings.names[a.from]||"")}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição da foto: ${esc(a.caption||"Momento de vocês")}">✏️ Editar descrição</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar foto: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar foto</button></div>`}</figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ainda. Enviem a primeira foto de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
@@ -752,6 +804,10 @@ function viewAlbum(){
   </div>`);
   document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
   document.querySelectorAll("[data-delete-photo]").forEach(b=>b.onclick=()=>deleteAlbumPhoto(S.album.find(a=>a.id===b.dataset.deletePhoto)));
+  document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
+  document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
+  document.querySelectorAll("[data-save-caption]").forEach(b=>b.onclick=()=>{const photo=S.album.find(a=>a.id===b.dataset.saveCaption);const input=document.querySelector(`[data-caption-input="${CSS.escape(b.dataset.saveCaption)}"]`);saveAlbumCaption(photo,input?.value||"")});
+  document.querySelectorAll("[data-caption-input]").forEach(input=>input.onkeydown=e=>{if(e.key==="Enter"&&(e.metaKey||e.ctrlKey)){const photo=S.album.find(a=>a.id===input.dataset.captionInput);saveAlbumCaption(photo,input.value)}});
   $("#addPhoto").onclick=()=>$("#photoFile").click();
   $("#photoFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
