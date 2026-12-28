@@ -2086,7 +2086,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("yuna");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "liberacao-dia-20261227", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "instalar-agora-20261228", perfis: PROFILE_IDS, semanaRotina: states.yuna.routineWeek, rotinaHoje: { yuna: states.yuna.routineDate, alicia: states.alicia.routineDate } });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2098,6 +2098,7 @@ const server = Bun.serve({
       "/icon-192.png": "image/png",
       "/icon-512.png": "image/png",
       "/manifest.webmanifest": "application/manifest+json",
+      "/sw.js": "text/javascript; charset=utf-8",
       "/coruja-exploradora.webp": "image/webp",
       "/avatar3d.js": "text/javascript; charset=utf-8",
       "/kart3d.js": "text/javascript; charset=utf-8",
