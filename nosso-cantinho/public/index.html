@@ -333,7 +333,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-painel-joice-20261228';
+var APP_VERSION='nosso-cantinho-exif-data-local-20261228';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -405,8 +405,8 @@ setInterval(__checarVersao,60000);
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null;
-try{const _draft=JSON.parse(localStorage.getItem("cantinho-album-draft")||"null");if(_draft&&(Date.now()-(_draft.at||0)<7*24*60*60*1000))albumDraft={caption:String(_draft.caption||"").slice(0,200),date:String(_draft.date||""),time:String(_draft.time||""),location:String(_draft.location||"").slice(0,120),note:"",kind:_draft.kind==="video"?"video":"photo"}}catch(e){}
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null,albumSelectionSeq=0;
+try{const _draft=JSON.parse(localStorage.getItem("cantinho-album-draft")||"null");if(_draft&&(Date.now()-(_draft.at||0)<7*24*60*60*1000))albumDraft={caption:String(_draft.caption||"").slice(0,200),date:String(_draft.date||""),time:String(_draft.time||""),location:String(_draft.location||"").slice(0,120),note:"",kind:_draft.kind==="video"?"video":"photo",dateManual:Boolean(_draft.dateManual||(_draft.date&&_draft.date!==todayKey())),timeManual:Boolean(_draft.timeManual||_draft.time),locationManual:Boolean(_draft.locationManual||_draft.location)}}catch(e){}
 function deviceId(){
   let id="";
   try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
@@ -1123,99 +1123,421 @@ function viewCartas(){
   };
 }
 
-function findExifTiff(buffer){
-  const view=new DataView(buffer),bytes=new Uint8Array(buffer);
-  const text=(start,len)=>String.fromCharCode(...bytes.slice(start,start+len));
+/* Data/hora e GPS da foto original: JPEG, PNG, WebP e HEIC/HEIF (iPhone).
+   No HEIC/HEIF o EXIF nao e um segmento: e um item "Exif" descrito em
+   meta/iinf (infe) e localizado em meta/iloc (extents no arquivo ou no
+   idat). O XMP e um item "mime" com content_type application/rdf+xml.
+   O item Exif comeca com um uint32 big-endian (exif_tiff_header_offset)
+   e pode trazer "Exif\0\0" antes do TIFF; os dois sao tratados.
+   Substituicao isolada do bloco findExifTiff/readPhotoExif: a assinatura
+   de readPhotoExif(file) -> {date,time,lat,lon}|null nao muda. */
+function photoAscii(bytes,start,len){
+  let out="";
+  const end=Math.min(bytes.length,start+len);
+  for(let i=start;i<end;i++)out+=String.fromCharCode(bytes[i]);
+  return out;
+}
+function photoU16BE(bytes,at){return at+2<=bytes.length?(bytes[at]<<8)|bytes[at+1]:0}
+function photoU32BE(bytes,at){
+  return at+4<=bytes.length
+    ?bytes[at]*0x1000000+(bytes[at+1]<<16)+(bytes[at+2]<<8)+bytes[at+3]:0;
+}
+function photoUintBE(bytes,at,size){
+  if(size<0||size>8||at+size>bytes.length)return null;
+  let value=0;
+  for(let i=0;i<size;i++){
+    value=value*256+bytes[at+i];
+    if(!Number.isSafeInteger(value))return null;
+  }
+  return value;
+}
+function isTiffHeader(bytes,at){
+  return at>=0&&at+4<=bytes.length&&
+    ((bytes[at]===0x49&&bytes[at+1]===0x49&&bytes[at+2]===42&&bytes[at+3]===0)||
+     (bytes[at]===0x4d&&bytes[at+1]===0x4d&&bytes[at+2]===0&&bytes[at+3]===42));
+}
+/* Normaliza o inicio de um bloco EXIF (com ou sem palavra de offset e
+   com ou sem "Exif\0\0") para um Uint8Array comecando no TIFF. */
+function tiffSlice(bytes){
+  if(!bytes||bytes.length<8)return null;
+  if(isTiffHeader(bytes,0))return bytes;
+  if(photoAscii(bytes,0,6)==="Exif\0\0"&&isTiffHeader(bytes,6))return bytes.subarray(6);
+  const declared=photoU32BE(bytes,0);
+  for(const at of [4+declared,declared]){
+    if(isTiffHeader(bytes,at))return bytes.subarray(at);
+    if(photoAscii(bytes,at,6)==="Exif\0\0"&&isTiffHeader(bytes,at+6))return bytes.subarray(at+6);
+  }
+  const scan=Math.min(bytes.length-4,64);
+  for(let at=0;at<=scan;at++)if(isTiffHeader(bytes,at))return bytes.subarray(at);
+  return null;
+}
+function isobmffBoxes(bytes,start,end){
+  const boxes=[];
+  let at=start;
+  while(at+8<=end&&at+8<=bytes.length){
+    let size=photoU32BE(bytes,at),header=8;
+    const type=photoAscii(bytes,at+4,4);
+    if(size===1){
+      if(at+16>end)return boxes;
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      size=Number(view.getBigUint64(at+8,false));
+      header=16;
+      if(!Number.isSafeInteger(size))return boxes;
+    }else if(size===0){
+      size=end-at;
+    }
+    if(size<header)return boxes;
+    boxes.push({type,start:at,body:at+header,end:Math.min(at+size,end)});
+    if(at+size>end)break;
+    at+=size;
+  }
+  return boxes;
+}
+function photoCstr(bytes,at,end){
+  let stop=at;
+  while(stop<end&&bytes[stop]!==0)stop++;
+  return {value:photoAscii(bytes,at,stop-at),next:Math.min(stop+1,end)};
+}
+/* Le meta/iinf + meta/iloc (+pitm/iref/idat) e devolve os bytes crus dos
+   itens Exif e XMP, ja com os extents concatenados na ordem. */
+function heifMetadataItems(bytes){
+  const brands=new Set(["heic","heix","heim","heis","hevc","hevx","hevm","hevs",
+    "heif","mif1","mif2","msf1","avif","avis"]);
+  if(bytes.length<12||photoAscii(bytes,4,4)!=="ftyp")return null;
+  const top=isobmffBoxes(bytes,0,bytes.length);
+  const ftyp=top.find(box=>box.type==="ftyp");
+  if(!ftyp||ftyp.start!==0)return null;
+  let knownBrand=brands.has(photoAscii(bytes,ftyp.body,4));
+  for(let at=ftyp.body+8;at+4<=ftyp.end&&!knownBrand;at+=4)
+    knownBrand=brands.has(photoAscii(bytes,at,4));
+  if(!knownBrand)return null;
+  const meta=top.find(box=>box.type==="meta");
+  if(!meta||meta.body+4>meta.end)return null;
+  const children=isobmffBoxes(bytes,meta.body+4,meta.end); // meta e FullBox
+  const child=type=>children.find(box=>box.type===type);
+  const iinf=child("iinf"),iloc=child("iloc"),idat=child("idat");
+  if(!iinf||!iloc)return null;
+
+  const items=new Map();
+  {
+    const version=bytes[iinf.body];
+    const countAt=iinf.body+4,countSize=version===0?2:4;
+    const count=photoUintBE(bytes,countAt,countSize);
+    if(count===null)return null;
+    const entries=isobmffBoxes(bytes,countAt+countSize,iinf.end)
+      .filter(box=>box.type==="infe").slice(0,count);
+    entries.forEach((box,order)=>{
+      const version=bytes[box.body];
+      let at=box.body+4,id=null,type="",name="",contentType="";
+      if(version>=2){
+        const idSize=version===2?2:4;
+        id=photoUintBE(bytes,at,idSize);at+=idSize+2; // id + protection_index
+        type=photoAscii(bytes,at,4);at+=4;
+        const itemName=photoCstr(bytes,at,box.end);name=itemName.value;at=itemName.next;
+        if(type==="mime"||type==="uri")contentType=photoCstr(bytes,at,box.end).value;
+      }else{
+        id=photoUintBE(bytes,at,2);at+=2+2; // id + protection_index
+        const itemName=photoCstr(bytes,at,box.end);name=itemName.value;at=itemName.next;
+        contentType=photoCstr(bytes,at,box.end).value;
+      }
+      if(id!==null&&!items.has(id))items.set(id,{id,type,name,contentType,order});
+    });
+  }
+
+  const locations=new Map();
+  {
+    const version=bytes[iloc.body];
+    if(version>2)return null;
+    let at=iloc.body+4; // FullBox
+    if(at+2>iloc.end)return null;
+    const offsetSize=bytes[at]>>4,lengthSize=bytes[at]&15;
+    const baseOffsetSize=bytes[at+1]>>4,indexSize=version===0?0:bytes[at+1]&15;
+    at+=2;
+    const countSize=version<2?2:4;
+    const count=photoUintBE(bytes,at,countSize);at+=countSize;
+    if(count===null)return null;
+    ilocItems:
+    for(let i=0;i<count;i++){
+      const idSize=version<2?2:4;
+      const id=photoUintBE(bytes,at,idSize);at+=idSize;
+      let method=0;
+      if(version>=1){method=photoU16BE(bytes,at)&15;at+=2} // 12 bits reservados + metodo
+      const dataReferenceIndex=photoU16BE(bytes,at);at+=2;
+      const baseOffset=photoUintBE(bytes,at,baseOffsetSize);at+=baseOffsetSize;
+      const extentCount=photoU16BE(bytes,at);at+=2;
+      if(id===null||baseOffset===null||at>iloc.end)break;
+      const extents=[];
+      for(let e=0;e<extentCount;e++){
+        at+=indexSize; // extent_index: so o metodo 2 usa; aqui so pula
+        const offset=photoUintBE(bytes,at,offsetSize);at+=offsetSize;
+        const length=photoUintBE(bytes,at,lengthSize);at+=lengthSize;
+        if(offset===null||length===null||at>iloc.end)break ilocItems;
+        extents.push({offset,length});
+      }
+      if(!locations.has(id))
+        locations.set(id,{method,dataReferenceIndex,baseOffset,extents});
+    }
+  }
+
+  let primaryId=null;
+  const pitm=child("pitm");
+  if(pitm)primaryId=photoUintBE(bytes,pitm.body+4,bytes[pitm.body]===0?2:4);
+  const linkedToPrimary=new Set();
+  const iref=child("iref");
+  if(iref&&primaryId!==null){
+    const version=bytes[iref.body],idSize=version===0?2:4;
+    for(const ref of isobmffBoxes(bytes,iref.body+4,iref.end)){
+      if(ref.type!=="cdsc")continue;
+      let at=ref.body;
+      const from=photoUintBE(bytes,at,idSize);at+=idSize;
+      const refCount=photoU16BE(bytes,at);at+=2;
+      for(let i=0;i<refCount;i++){
+        const to=photoUintBE(bytes,at,idSize);at+=idSize;
+        if(from===null||to===null)continue;
+        if(to===primaryId)linkedToPrimary.add(from);
+        if(from===primaryId)linkedToPrimary.add(to); // escritores invertem
+      }
+    }
+  }
+
+  const assemble=id=>{
+    const loc=locations.get(id);
+    if(!loc||loc.method>1||!loc.extents.length)return null;
+    if(loc.method===0&&loc.dataReferenceIndex!==0)return null; // outro arquivo
+    if(loc.method===1&&!idat)return null;
+    const anchor=loc.method===1?idat.body:0;
+    const sourceEnd=loc.method===1?idat.end:bytes.length;
+    const parts=[];let total=0;
+    for(const extent of loc.extents){
+      const start=anchor+loc.baseOffset+extent.offset;
+      const length=extent.length===0?sourceEnd-start:extent.length;
+      if(!Number.isSafeInteger(start)||start<anchor||length<=0||start+length>sourceEnd)
+        return null;
+      total+=length;
+      if(total>32*1024*1024)return null;
+      parts.push(bytes.subarray(start,start+length));
+    }
+    if(parts.length===1)return parts[0];
+    const joined=new Uint8Array(total);
+    let at=0;
+    for(const part of parts){joined.set(part,at);at+=part.length}
+    return joined;
+  };
+  const pick=predicate=>{
+    const candidates=[...items.values()].filter(predicate)
+      .sort((a,b)=>(linkedToPrimary.has(b.id)-linkedToPrimary.has(a.id))||a.order-b.order);
+    for(const item of candidates){
+      const data=assemble(item.id);
+      if(data&&data.length)return data;
+    }
+    return null;
+  };
+  return {
+    exifBytes:pick(item=>item.type==="Exif"||/exif/i.test(item.contentType)),
+    xmpBytes:pick(item=>(item.type==="mime"&&/application\/rdf\+xml/i.test(item.contentType))||
+      /rdf\+xml|xmp/i.test(item.contentType)),
+  };
+}
+function decodeXmpBytes(bytes){
+  if(!bytes||!bytes.length)return "";
+  try{
+    return new TextDecoder("utf-8").decode(bytes.subarray(0,2*1024*1024))
+      .replace(/^\uFEFF/,"");
+  }catch(err){return ""}
+}
+/* Localiza EXIF (ja normalizado para o TIFF) e XMP em JPEG/PNG/WebP/HEIF. */
+function findPhotoMetadata(buffer){
+  const bytes=new Uint8Array(buffer);
+  const text=(start,len)=>photoAscii(bytes,start,len);
   if(bytes.length>4&&bytes[0]===0xff&&bytes[1]===0xd8){ // JPEG
-    let offset=2;
+    let exif=null,xmp="",offset=2;
     while(offset+4<=bytes.length){
       if(bytes[offset]!==0xff)break;
-      const marker=bytes[offset+1],len=view.getUint16(offset+2,false);
+      let markerAt=offset+1;
+      while(markerAt<bytes.length&&bytes[markerAt]===0xff)markerAt++; // fill bytes
+      if(markerAt>=bytes.length)break;
+      const marker=bytes[markerAt];
+      offset=markerAt-1;
+      if(marker===0xda||marker===0xd9)break; // SOS/EOI: metadado fica antes
+      if(marker===0x01||(marker>=0xd0&&marker<=0xd8)){offset+=2;continue}
+      if(offset+4>bytes.length)break;
+      const len=photoU16BE(bytes,offset+2);
       if(len<2||offset+2+len>bytes.length)break;
-      if(marker===0xe1&&len>=8&&text(offset+4,6)==="Exif\0\0")return offset+10;
-      if(marker===0xda)break;
+      const body=offset+4,bodyEnd=offset+2+len;
+      if(marker===0xe1&&len>=8&&text(body,6)==="Exif\0\0"&&!exif)
+        exif=tiffSlice(bytes.subarray(body,bodyEnd));
+      else if(marker===0xe1&&text(body,29)==="http://ns.adobe.com/xap/1.0/\0"&&!xmp)
+        xmp=decodeXmpBytes(bytes.subarray(body+29,bodyEnd));
       offset+=2+len;
     }
+    return {tiff:exif,xmpText:xmp};
   }
-  if(bytes.length>8&&text(1,3)==="PNG"){ // PNG eXIf
+  if(bytes.length>8&&text(0,8)==="\x89PNG\r\n\x1a\n"){ // PNG eXIf
     let offset=8;
     while(offset+12<=bytes.length){
-      const len=view.getUint32(offset,false),type=text(offset+4,4);
-      if(type==="eXIf")return offset+8;
+      const len=photoU32BE(bytes,offset),type=text(offset+4,4);
+      if(offset+12+len>bytes.length)break;
+      if(type==="eXIf")return {tiff:tiffSlice(bytes.subarray(offset+8,offset+8+len)),xmpText:""};
       offset+=12+len;
     }
+    return {tiff:null,xmpText:""};
   }
-  if(bytes.length>12&&text(0,4)==="RIFF"&&text(8,4)==="WEBP"){ // WebP EXIF
-    let offset=12;
+  if(bytes.length>12&&text(0,4)==="RIFF"&&text(8,4)==="WEBP"){ // WebP
+    let exif=null,xmp="",offset=12;
     while(offset+8<=bytes.length){
-      const type=text(offset,4),len=view.getUint32(offset+4,true);
-      if(type==="EXIF")return offset+8;
+      const type=text(offset,4);
+      const len=bytes[offset+4]+bytes[offset+5]*256+bytes[offset+6]*65536+bytes[offset+7]*16777216;
+      if(offset+8+len>bytes.length)break;
+      if(type==="EXIF"&&!exif)exif=tiffSlice(bytes.subarray(offset+8,offset+8+len));
+      else if(type==="XMP "&&!xmp)xmp=decodeXmpBytes(bytes.subarray(offset+8,offset+8+len));
       offset+=8+len+(len%2);
     }
+    return {tiff:exif,xmpText:xmp};
   }
-  return -1;
+  const heif=heifMetadataItems(bytes);
+  if(heif)return {tiff:tiffSlice(heif.exifBytes),xmpText:decodeXmpBytes(heif.xmpBytes)};
+  return {tiff:null,xmpText:""};
 }
-async function readPhotoExif(file){
-  try{
-    const buffer=await file.arrayBuffer(),view=new DataView(buffer),tiff=findExifTiff(buffer);
-    if(tiff<0)return null;
-    const endian=String.fromCharCode(view.getUint8(tiff),view.getUint8(tiff+1));
-    const little=endian==="II";
-    if(!little&&endian!=="MM")return null;
-    if(view.getUint16(tiff+2,little)!==42)return null;
-    const sizes={1:1,2:1,3:2,4:4,5:8,7:1,9:4,10:8};
-    const readIFD=relative=>{
-      const start=tiff+relative,entries=new Map();
-      if(relative<=0||start+2>view.byteLength)return entries;
-      const count=view.getUint16(start,little);
-      for(let i=0;i<count;i++){
-        const at=start+2+i*12;if(at+12>view.byteLength)break;
-        entries.set(view.getUint16(at,little),{type:view.getUint16(at+2,little),count:view.getUint32(at+4,little),at});
-      }
-      return entries;
-    };
-    const valueAt=entry=>{
-      const total=(sizes[entry.type]||1)*entry.count;
-      return total<=4?entry.at+8:tiff+view.getUint32(entry.at+8,little);
-    };
-    const ascii=entry=>{
-      if(!entry)return "";
-      const at=valueAt(entry),len=Math.min(entry.count,view.byteLength-at);
-      let out="";for(let i=0;i<len;i++){const c=view.getUint8(at+i);if(!c)break;out+=String.fromCharCode(c)}
-      return out.trim();
-    };
-    const number=entry=>{
-      if(!entry)return 0;const at=valueAt(entry);
-      if(entry.type===3)return view.getUint16(at,little);
-      if(entry.type===4)return view.getUint32(at,little);
-      if(entry.type===9)return view.getInt32(at,little);
-      return view.getUint8(at);
-    };
-    const rationals=entry=>{
-      if(!entry)return[];const at=valueAt(entry),out=[];
-      for(let i=0;i<entry.count;i++){
-        const pos=at+i*8;if(pos+8>view.byteLength)break;
+/* Compatibilidade: offset do TIFF dentro do proprio buffer, ou -1 quando
+   o EXIF veio de extents concatenados (copia) ou nao existe. Quem precisa
+   do resultado completo usa readPhotoExif. */
+function findExifTiff(buffer){
+  const tiff=findPhotoMetadata(buffer).tiff;
+  return tiff&&tiff.buffer===buffer?tiff.byteOffset:-1;
+}
+function validPhotoDateTime(year,month,day,hour,minute){
+  return year>=1900&&year<=2100&&month>=1&&month<=12&&day>=1&&day<=31&&
+    hour>=0&&hour<=23&&minute>=0&&minute<=59;
+}
+function parseTiffPhoto(bytes){
+  if(!bytes||bytes.length<8)return null;
+  const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+  const endian=photoAscii(bytes,0,2),little=endian==="II";
+  if(!little&&endian!=="MM")return null;
+  if(view.getUint16(2,little)!==42)return null;
+  const sizes={1:1,2:1,3:2,4:4,5:8,6:1,7:1,8:2,9:4,10:8,11:4,12:8};
+  const readIFD=relative=>{
+    const entries=new Map();
+    if(!relative||relative+2>bytes.length)return entries;
+    const count=view.getUint16(relative,little);
+    if(relative+2+count*12>bytes.length)return entries;
+    for(let i=0;i<count;i++){
+      const at=relative+2+i*12;
+      entries.set(view.getUint16(at,little),
+        {type:view.getUint16(at+2,little),count:view.getUint32(at+4,little),at});
+    }
+    return entries;
+  };
+  const valueAt=entry=>{
+    const total=(sizes[entry.type]||1)*entry.count;
+    if(!Number.isSafeInteger(total)||total<0)return -1;
+    const at=total<=4?entry.at+8:view.getUint32(entry.at+8,little);
+    return at+total<=bytes.length?at:-1;
+  };
+  const ascii=entry=>{
+    if(!entry)return "";
+    const at=valueAt(entry);
+    if(at<0)return "";
+    let out="";
+    for(let i=0;i<Math.min(entry.count,256);i++){
+      const c=bytes[at+i];if(!c)break;out+=String.fromCharCode(c);
+    }
+    return out.trim();
+  };
+  const number=entry=>{
+    if(!entry||valueAt(entry)<0)return 0;
+    const at=valueAt(entry);
+    if(entry.type===3)return view.getUint16(at,little);
+    if(entry.type===4)return view.getUint32(at,little);
+    if(entry.type===9)return view.getInt32(at,little);
+    return bytes[at];
+  };
+  const rationals=entry=>{
+    if(!entry||valueAt(entry)<0)return [];
+    const at=valueAt(entry),out=[];
+    for(let i=0;i<Math.min(entry.count,8);i++){
+      const pos=at+i*8;
+      if(entry.type===10){
+        const den=view.getInt32(pos+4,little);
+        out.push(den?view.getInt32(pos,little)/den:0);
+      }else{
         const den=view.getUint32(pos+4,little);
         out.push(den?view.getUint32(pos,little)/den:0);
       }
-      return out;
-    };
-    const ifd0=readIFD(view.getUint32(tiff+4,little));
-    const exif=readIFD(number(ifd0.get(0x8769)));
-    const gps=readIFD(number(ifd0.get(0x8825)));
-    const rawDate=ascii(exif.get(0x9003))||ascii(exif.get(0x9004))||ascii(ifd0.get(0x0132));
-    const dm=rawDate.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
-    let lat=null,lon=null;
-    const latParts=rationals(gps.get(2)),lonParts=rationals(gps.get(4));
-    if(latParts.length>=3&&lonParts.length>=3){
-      lat=latParts[0]+latParts[1]/60+latParts[2]/3600;
-      lon=lonParts[0]+lonParts[1]/60+lonParts[2]/3600;
-      if(ascii(gps.get(1)).toUpperCase()==="S")lat=-lat;
-      if(ascii(gps.get(3)).toUpperCase()==="W")lon=-lon;
-      if(!Number.isFinite(lat)||!Number.isFinite(lon)||Math.abs(lat)>90||Math.abs(lon)>180){lat=null;lon=null}
     }
-    if(!dm&&lat===null)return null;
-    return {date:dm?`${dm[1]}-${dm[2]}-${dm[3]}`:"",time:dm?`${dm[4]}:${dm[5]}`:"",lat,lon};
+    return out;
+  };
+  const ifd0=readIFD(view.getUint32(4,little));
+  const exif=readIFD(number(ifd0.get(0x8769)));
+  const gps=readIFD(number(ifd0.get(0x8825)));
+  const rawDate=ascii(exif.get(0x9003))||ascii(exif.get(0x9004))||ascii(ifd0.get(0x0132));
+  const dm=rawDate.match(/^(\d{4}):(\d{2}):(\d{2})[ T](\d{2}):(\d{2})/);
+  let date="",time="";
+  if(dm&&validPhotoDateTime(+dm[1],+dm[2],+dm[3],+dm[4],+dm[5])){
+    date=`${dm[1]}-${dm[2]}-${dm[3]}`;time=`${dm[4]}:${dm[5]}`;
+  }
+  let lat=null,lon=null;
+  const latParts=rationals(gps.get(2)),lonParts=rationals(gps.get(4));
+  if(latParts.length>=3&&lonParts.length>=3){
+    lat=latParts[0]+latParts[1]/60+latParts[2]/3600;
+    lon=lonParts[0]+lonParts[1]/60+lonParts[2]/3600;
+    if(ascii(gps.get(1)).toUpperCase()==="S")lat=-lat;
+    if(ascii(gps.get(3)).toUpperCase()==="W")lon=-lon;
+    if(!Number.isFinite(lat)||!Number.isFinite(lon)||
+       Math.abs(lat)>90||Math.abs(lon)>180||(lat===0&&lon===0)){lat=null;lon=null}
+  }
+  return date||lat!==null?{date,time,lat,lon}:null;
+}
+function parseXmpGps(value,isLat){
+  const m=String(value||"").trim()
+    .match(/^(-?\d+(?:\.\d+)?)(?:\s*,\s*(\d+(?:\.\d+)?))?(?:\s*,\s*(\d+(?:\.\d+)?))?\s*([NSEW])?$/i);
+  if(!m)return null;
+  let result=Math.abs(parseFloat(m[1]))+(m[2]?parseFloat(m[2])/60:0)+(m[3]?parseFloat(m[3])/3600:0);
+  const hemisphere=(m[4]||"").toUpperCase();
+  if(hemisphere==="S"||hemisphere==="W"||(!hemisphere&&m[1].startsWith("-")))result=-result;
+  if(!Number.isFinite(result)||Math.abs(result)>(isLat?90:180))return null;
+  return result;
+}
+function parseXmpPhoto(text){
+  if(!text)return null;
+  const source=text.slice(0,2*1024*1024);
+  const valueOf=names=>{
+    for(const name of names){
+      const escaped=name.replace(/[.*+?^${}()|[\]\\]/g,"\\$&");
+      const attr=source.match(new RegExp(`${escaped}\\s*=\\s*"([^"]+)"`))||
+        source.match(new RegExp(`${escaped}\\s*=\\s*'([^']+)'`));
+      if(attr)return attr[1].trim();
+      const elem=source.match(new RegExp(`<${escaped}[^>]*>([^<]+)</${escaped}>`));
+      if(elem)return elem[1].trim();
+    }
+    return "";
+  };
+  const rawDate=valueOf(["photoshop:DateCreated","exif:DateTimeOriginal",
+    "xmp:CreateDate","xmp:ModifyDate"]);
+  const dm=rawDate.match(/^(\d{4})[-:](\d{2})[-:](\d{2})(?:[T ](\d{2}):(\d{2}))?/);
+  let date="",time="";
+  if(dm&&validPhotoDateTime(+dm[1],+dm[2],+dm[3],+(dm[4]||0),+(dm[5]||0))){
+    date=`${dm[1]}-${dm[2]}-${dm[3]}`;
+    time=dm[4]?`${dm[4]}:${dm[5]}`:"";
+  }
+  let lat=parseXmpGps(valueOf(["exif:GPSLatitude"]),true);
+  let lon=parseXmpGps(valueOf(["exif:GPSLongitude"]),false);
+  if(lat===null||lon===null||(lat===0&&lon===0)){lat=null;lon=null}
+  return date||lat!==null?{date,time,lat,lon}:null;
+}
+async function readPhotoExif(file){
+  try{
+    const buffer=await file.arrayBuffer();
+    const metadata=findPhotoMetadata(buffer);
+    const exif=parseTiffPhoto(metadata.tiff);
+    const xmp=parseXmpPhoto(metadata.xmpText);
+    if(!exif&&!xmp)return null;
+    const date=(exif&&exif.date)||(xmp&&xmp.date)||"";
+    const time=date&&exif&&exif.date?exif.time:((xmp&&xmp.time)||(exif&&exif.time)||"");
+    const gps=exif&&exif.lat!==null?exif:xmp;
+    const lat=gps?gps.lat:null,lon=gps?gps.lon:null;
+    if(!date&&lat===null)return null;
+    return {date,time,lat,lon};
   }catch(err){return null}
 }
 async function reverseGeocode(lat,lon){
@@ -1261,69 +1583,320 @@ function formatDuration(sec){
   sec=Math.max(0,Math.round(Number(sec)||0));if(!sec)return "";
   const m=Math.floor(sec/60),r=sec%60;return `${m}:${String(r).padStart(2,"0")}`;
 }
-async function readVideoMetadataPart(file,start,end){
+/* Data e localização de vídeo MOV/MP4 (iPhone e outros), sem ler o
+   arquivo inteiro: percorre só os cabeçalhos das caixas (boxes) pelo
+   tamanho de cada uma, então acha o "moov" no começo, no meio ou no
+   fim, mesmo com mais de 8 MB e com o "mdat" gigante antes dele.
+   Só lê o conteúdo das caixinhas de metadado (mvhd, keys, ilst,
+   ©day, ©xyz, loci, XMP), pulando vídeo/áudio/capa pelo tamanho.
+
+   Prioridade da data (a maior vence, não a última lida):
+   1. com.apple.quicktime.creationdate (keys/ilst) — traz o fuso do
+      aparelho que gravou; usa a hora de parede exatamente como está,
+      sem converter para o fuso de quem está enviando.
+   2. ©day / XMP com fuso; sem fuso, hora de parede como está;
+      com "Z" (UTC), converte para o fuso local de quem envia.
+   3. mvhd/tkhd/mdhd — segundos desde 1904 em UTC pela norma;
+      converte para o fuso local de quem envia. É o último recurso:
+      alguns aparelhos gravam a hora local nesse campo, e aí pode
+      deslocar algumas horas; por isso nunca vence as fontes acima.
+   Prioridade da localização: location.ISO6709 (keys/ilst) >
+   ©xyz > loci > XMP. Coordenada inválida ou 0,0 é descartada. */
+async function readVideoMetadata(file){
   try{
-    const buffer=await file.slice(start,end).arrayBuffer();
-    const view=new DataView(buffer),bytes=new Uint8Array(buffer);
-    const typeAt=at=>String.fromCharCode(bytes[at],bytes[at+1],bytes[at+2],bytes[at+3]);
-    let date="",time="",lat=null,lon=null;
-    const walk=(start,end,depth)=>{
-      let at=start;
-      while(at+8<=end&&at+8<=bytes.length){
-        let size=view.getUint32(at,false),header=8;
-        const type=typeAt(at+4);
-        if(size===1){size=Number(view.getBigUint64(at+8,false));header=16}
-        else if(size===0)size=end-at;
-        if(size<header||at+size>end+8)break;
-        const body=at+header,boxEnd=Math.min(at+size,end);
-        if(type==="mvhd"&&body+20<=bytes.length){
-          const version=view.getUint8(body);
-          const created=version===1?Number(view.getBigUint64(body+4,false)):view.getUint32(body+4,false);
-          if(created>2082844800){
-            const d=new Date((created-2082844800)*1000);
-            if(!Number.isNaN(d.getTime())&&d.getFullYear()>=1990){
-              date=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
-              time=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
-            }
-          }
-        }
-        if(((bytes[at+4]===0xa9&&type.slice(1)==="xyz")||type==="loci")&&body<boxEnd){
-          let txt="";for(let i=body;i<boxEnd;i++){const c=bytes[i];if(c>=32&&c<127)txt+=String.fromCharCode(c)}
-          const m=txt.match(/([+-]\d{1,2}\.\d+)([+-]\d{1,3}\.\d+)/);
-          if(m){lat=Number(m[1]);lon=Number(m[2])}
-          if(type==="loci"&&lat===null){
-            // QuickTime loci: versão/flags, idioma, nome terminado em zero,
-            // papel, longitude e latitude em ponto fixo 16.16.
-            let pos=body+6;
-            while(pos<boxEnd&&bytes[pos]!==0)pos++;
-            pos+=2; // zero do nome + papel
-            if(pos+8<=boxEnd){
-              lon=view.getInt32(pos,false)/65536;
-              lat=view.getInt32(pos+4,false)/65536;
-            }
-          }
-        }
-        if(["moov","trak","mdia","udta","meta","ilst"].includes(type)&&depth<6){
-          walk(body+(type==="meta"?4:0),boxEnd,depth+1);
-        }
+    if(!file||!file.size)return null;
+    const found={date:"",time:"",lat:null,lon:null};
+    let dateRank=0,locRank=0;
+    const readAt=async(start,len)=>{
+      if(len<=0||start>=file.size)return new Uint8Array(0);
+      return new Uint8Array(await file.slice(start,Math.min(file.size,start+len)).arrayBuffer());
+    };
+    const u32=(b,at)=>((b[at]<<24)|(b[at+1]<<16)|(b[at+2]<<8)|b[at+3])>>>0;
+    const typeOf=b=>String.fromCharCode(b[0],b[1],b[2],b[3]);
+    /* Cabeçalho de uma caixa em "at", sem passar de "end".
+       Devolve {type,body,end,size} ou null se não couber/quebrar. */
+    const headerAt=async(at,end)=>{
+      if(at+8>end||at+8>file.size)return null;
+      const head=await readAt(at,16);
+      if(head.length<8)return null;
+      let size=u32(head,0),header=8;
+      const type=typeOf(head.subarray(4,8));
+      if(size===1){ /* tamanho de 64 bits logo depois do tipo */
+        if(head.length<16)return null;
+        const big=new DataView(head.buffer,head.byteOffset,head.byteLength).getBigUint64(8,false);
+        size=big>BigInt(Number.MAX_SAFE_INTEGER)?end-at:Number(big);
+        header=16;
+      }else if(size===0){ /* vai até o fim do pai (só a última caixa) */
+        size=end-at;
+      }
+      if(size<header)return null;
+      const boxEnd=Math.min(at+size,end,file.size);
+      if(boxEnd<at+header)return null;
+      return {type,body:at+header,end:boxEnd,size,truncated:at+size>boxEnd};
+    };
+    const decodeText=(bytes,indicator)=>{
+      let b=bytes;
+      if(b.length>=2&&b[0]===0xfe&&b[1]===0xff)return new TextDecoder("utf-16be").decode(b.subarray(2));
+      if(b.length>=2&&b[0]===0xff&&b[1]===0xfe)return new TextDecoder("utf-16le").decode(b.subarray(2));
+      if(indicator===2)return new TextDecoder("utf-16be").decode(b);
+      return new TextDecoder("utf-8").decode(b);
+    };
+    const cleanText=t=>String(t||"").replace(/\0/g,"").trim();
+    const validDay=(y,m,d)=>{
+      if(y<1990||y>2100||m<1||m>12||d<1||d>31)return false;
+      const dt=new Date(Date.UTC(y,m-1,d));
+      return dt.getUTCFullYear()===y&&dt.getUTCMonth()===m-1&&dt.getUTCDate()===d;
+    };
+    const pad=n=>String(n).padStart(2,"0");
+    const setDate=(date,time,rank)=>{
+      if(rank<=dateRank||!date)return;
+      dateRank=rank;found.date=date;found.time=time||"";
+    };
+    const setLocalFromUnix=(unixSeconds,rank)=>{
+      if(!Number.isFinite(unixSeconds))return;
+      if(unixSeconds<631152000||unixSeconds>Date.now()/1000+2*86400)return; /* antes de 1990 ou futuro: lixo */
+      const d=new Date(unixSeconds*1000);
+      if(Number.isNaN(d.getTime()))return;
+      setDate(`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,
+              `${pad(d.getHours())}:${pad(d.getMinutes())}`,rank);
+    };
+    /* Data em texto ISO/QuickTime/XMP. Com deslocamento de fuso
+       (-0300, -03:00) mantém a hora de parede de quem gravou; com
+       "Z" converte de UTC para o fuso de quem envia; sem fuso,
+       mantém como está. */
+    const parseDateText=(text,rank)=>{
+      const t=cleanText(text);
+      const m=t.match(/(\d{4})[-:](\d{2})[-:](\d{2})(?:[T ](\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?\s*(Z|[+-]\d{2}:?\d{2})?)?/);
+      if(!m)return;
+      const y=+m[1],mo=+m[2],d=+m[3];
+      if(!validDay(y,mo,d))return;
+      const hh=m[4]===undefined?null:+m[4],mm=m[5]===undefined?null:+m[5],ss=m[6]===undefined?0:+m[6];
+      if(hh!==null&&(hh>23||mm>59||ss>60))return;
+      if(m[7]==="Z"&&hh!==null){
+        setLocalFromUnix(Date.UTC(y,mo-1,d,hh,mm,ss)/1000,rank);
+        return;
+      }
+      setDate(`${y}-${pad(mo)}-${pad(d)}`,hh===null?"":`${pad(hh)}:${pad(mm)}`,rank);
+    };
+    const setLoc=(lat,lon,rank)=>{
+      if(rank<=locRank)return;
+      if(!Number.isFinite(lat)||!Number.isFinite(lon))return;
+      if(Math.abs(lat)>90||Math.abs(lon)>180)return;
+      if(lat===0&&lon===0)return;
+      locRank=rank;found.lat=lat;found.lon=lon;
+    };
+    /* ISO 6709: +DD.DDDD-DDD.DDDD/ (iPhone), também aceita
+       +DDMM.MMMM-DDDMM.MMMM/ e +DDMMSS.SS-DDDMMSS.SS/. */
+    const isoPart=(token,degDigits)=>{
+      const sign=token[0]==="-"?-1:1;
+      const raw=token.slice(1),intPart=raw.split(".")[0];
+      const num=Number(raw);
+      if(!Number.isFinite(num))return NaN;
+      if(intPart.length<=degDigits)return sign*num;
+      const deg=Number(intPart.slice(0,degDigits));
+      const rest=Number(raw.slice(degDigits));
+      if(intPart.length===degDigits+2)return sign*(deg+rest/60);
+      if(intPart.length===degDigits+4){
+        const min=Number(intPart.slice(degDigits,degDigits+2));
+        const sec=Number(raw.slice(degDigits+2));
+        if(min>=60||sec>=60)return NaN;
+        return sign*(deg+min/60+sec/3600);
+      }
+      return NaN;
+    };
+    const parseISO6709=(text,rank)=>{
+      const m=cleanText(text).match(/([+-]\d+(?:\.\d+)?)([+-]\d+(?:\.\d+)?)/);
+      if(!m)return;
+      setLoc(isoPart(m[1],2),isoPart(m[2],3),rank);
+    };
+    const parseXmp=(text)=>{
+      const t=String(text||"");
+      const attr=name=>{
+        const m=t.match(new RegExp(name+"\\s*=\\s*\"([^\"]*)\""))||
+                t.match(new RegExp("<[^>]*:?"+name+"[^>]*>([^<]*)<"));
+        return m?m[1]:"";
+      };
+      /* CreateDate/DateTimeOriginal valem mais que ModifyDate. */
+      const created=attr("CreateDate")||attr("DateTimeOriginal")||attr("DateCreated");
+      if(created)parseDateText(created,70);
+      else{
+        const modified=attr("ModifyDate")||attr("MetadataDate");
+        if(modified)parseDateText(modified,40);
+      }
+      const gps=value=>{
+        const m=cleanText(value).match(/^(\d+(?:\.\d+)?)[, ]\s*(\d+(?:\.\d+)?)(?:[, ]\s*(\d+(?:\.\d+)?))?\s*([NSEW])$/i);
+        if(!m)return NaN;
+        let v=+m[1]+(+m[2])/60+(m[3]?+m[3]/3600:0);
+        if(/^[SW]$/i.test(m[4]))v=-v;
+        return v;
+      };
+      const lat=gps(attr("GPSLatitude")),lon=gps(attr("GPSLongitude"));
+      if(Number.isFinite(lat)&&Number.isFinite(lon))setLoc(lat,lon,50);
+    };
+    /* Conteúdo de uma caixa "data" do ilst: indicador de tipo (4),
+       localidade (4) e o valor. 1=UTF-8, 2=UTF-16. */
+    const dataText=async(box)=>{
+      const len=Math.min(box.end-box.body,64*1024);
+      if(len<8)return "";
+      const bytes=await readAt(box.body,len);
+      if(bytes.length<8)return "";
+      return cleanText(decodeText(bytes.subarray(8),u32(bytes,0)));
+    };
+    /* ©day/©xyz soltos no udta: texto direto ou embrulhado numa
+       caixa "data" dentro deles. */
+    const looseText=async(box)=>{
+      const len=Math.min(box.end-box.body,64*1024);
+      const bytes=await readAt(box.body,len);
+      if(bytes.length>=16&&typeOf(bytes.subarray(4,8))==="data"&&u32(bytes,0)<=bytes.length+8){
+        return cleanText(decodeText(bytes.subarray(16),u32(bytes,8)));
+      }
+      return cleanText(decodeText(bytes,1));
+    };
+    const parseKeys=async(box)=>{
+      const len=Math.min(box.end-box.body,1024*1024);
+      const bytes=await readAt(box.body,len);
+      const keys=[];
+      if(bytes.length<8)return keys;
+      const count=Math.min(u32(bytes,4),512);
+      let at=8; /* versão/flags (4) + quantidade (4) */
+      for(let i=0;i<count&&at+8<=bytes.length;i++){
+        const size=u32(bytes,at);
+        if(size<8||at+size>bytes.length)break;
+        /* tamanho (4) + espaço de nome "mdta" (4) + nome da chave */
+        keys.push(cleanText(decodeText(bytes.subarray(at+8,at+size),1)));
         at+=size;
       }
+      return keys;
     };
-    walk(0,bytes.length,0);
-    if(!date&&lat===null)return null;
-    return {date,time,lat,lon};
+    const applyKeyValue=(key,value)=>{
+      if(!key||!value)return;
+      if(key==="com.apple.quicktime.creationdate")parseDateText(value,100);
+      else if(key==="com.apple.quicktime.location.ISO6709")parseISO6709(value,100);
+      else if(key==="\xa9day")parseDateText(value,80);
+      else if(key==="\xa9xyz")parseISO6709(value,80);
+    };
+    /* Uma entrada do ilst: o tipo é o índice da chave em "keys"
+       (1, 2, 3...), ou ©day/©xyz, ou "----" com mean/name/data.
+       A capa (covr) e outros valores grandes são pulados pelo
+       tamanho, sem ler o conteúdo. */
+    const parseIlstEntry=async(entry,keys)=>{
+      let key="";
+      const first=entry.type.charCodeAt(0);
+      if(first===0){
+        const index=(first<<24)|(entry.type.charCodeAt(1)<<16)|(entry.type.charCodeAt(2)<<8)|entry.type.charCodeAt(3);
+        key=keys[index-1]||"";
+      }else if(entry.type!=="----"){
+        key=entry.type;
+      }
+      const wanted=key==="com.apple.quicktime.creationdate"||
+                   key==="com.apple.quicktime.location.ISO6709"||
+                   key==="\xa9day"||key==="\xa9xyz"||entry.type==="----";
+      if(!wanted)return;
+      let at=entry.body,name="";
+      while(at+8<=entry.end){
+        const sub=await headerAt(at,entry.end);
+        if(!sub)break;
+        if(sub.type==="name"&&entry.type==="----"){
+          const bytes=await readAt(sub.body+4,Math.min(sub.end-sub.body-4,1024));
+          name=cleanText(decodeText(bytes,1));
+        }else if(sub.type==="data"){
+          applyKeyValue(entry.type==="----"?name:key,await dataText(sub));
+        }
+        if(sub.truncated)break;
+        at=sub.end;
+      }
+    };
+    const parseMvhdLike=async(box,rank)=>{
+      const bytes=await readAt(box.body,Math.min(box.end-box.body,32));
+      if(bytes.length<8)return;
+      const version=bytes[0];
+      let created;
+      if(version===1){
+        if(bytes.length<12)return;
+        created=Number(new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength).getBigUint64(4,false));
+      }else{
+        created=u32(bytes,4);
+      }
+      /* Segundos desde 1904-01-01 UTC; 2082844800 = diferença p/ 1970. */
+      if(created>2082844800)setLocalFromUnix(created-2082844800,rank);
+    };
+    const parseLoci=async(box)=>{
+      const bytes=await readAt(box.body,Math.min(box.end-box.body,64*1024));
+      /* versão/flags (4) + idioma (2) + nome terminado em zero +
+         papel (1) + longitude e latitude em ponto fixo 16.16. */
+      let pos=6;
+      while(pos<bytes.length&&bytes[pos]!==0)pos++;
+      pos+=2;
+      if(pos+8>bytes.length)return;
+      const view=new DataView(bytes.buffer,bytes.byteOffset,bytes.byteLength);
+      setLoc(view.getInt32(pos+4,false)/65536,view.getInt32(pos,false)/65536,60);
+    };
+    const XMP_UUID=[0xbe,0x7a,0xcf,0xcb,0x97,0xa9,0x42,0xe8,0x9c,0x71,0x99,0x94,0x91,0xe3,0xaf,0xac];
+    const walk=async(start,end,depth,ctx)=>{
+      /* "keys" pode vir depois do "ilst" ou solto no udta, sem meta:
+         procura a tabela de chaves neste nível antes de percorrer. */
+      if(depth>0&&!(ctx&&ctx.inIlst)&&!(ctx&&ctx.keys&&ctx.keys.length)){
+        let scan=start,seen=0;
+        while(scan+8<=end&&seen<64){
+          const child=await headerAt(scan,end);
+          if(!child)break;
+          if(child.type==="keys"){
+            ctx={...(ctx||{}),keys:await parseKeys(child)};
+            break;
+          }
+          if(child.truncated)break;
+          scan=child.end;seen++;
+        }
+      }
+      let at=start;
+      while(at+8<=end&&depth<=8){
+        if(dateRank>=100&&locRank>=100)return;
+        const box=await headerAt(at,end);
+        if(!box)break;
+        const type=box.type;
+        if(ctx&&ctx.inIlst){
+          await parseIlstEntry(box,ctx.keys||[]);
+        }else if(type==="moov"||type==="udta"||type==="trak"||type==="mdia"){
+          await walk(box.body,box.end,depth+1,null);
+        }else if(type==="meta"){
+          /* meta normalmente é FullBox: 4 bytes de versão/flags antes
+             dos filhos. Alguns gravadores omitem esses 4 bytes; se o
+             primeiro filho já começa no corpo, usa o corpo direto. */
+          let inner=box.body+4;
+          const first=await headerAt(box.body,box.end);
+          if(first&&["hdlr","keys","ilst","dinf"].includes(first.type))inner=box.body;
+          await walk(inner,box.end,depth+1,null);
+        }else if(type==="ilst"){
+          await walk(box.body,box.end,depth+1,{inIlst:true,keys:(ctx&&ctx.keys)||[]});
+        }else if(type==="mvhd"){
+          await parseMvhdLike(box,30);
+        }else if(type==="tkhd"||type==="mdhd"){
+          await parseMvhdLike(box,20);
+        }else if(type==="\xa9day"){
+          parseDateText(await looseText(box),80);
+        }else if(type==="\xa9xyz"){
+          parseISO6709(await looseText(box),80);
+        }else if(type==="loci"){
+          await parseLoci(box);
+        }else if(type==="XMP_"){
+          const bytes=await readAt(box.body,Math.min(box.end-box.body,4*1024*1024));
+          parseXmp(decodeText(bytes,1));
+        }else if(type==="uuid"){
+          const head=await readAt(box.body,16);
+          if(head.length===16&&XMP_UUID.every((v,i)=>head[i]===v)){
+            const bytes=await readAt(box.body+16,Math.min(box.end-box.body-16,4*1024*1024));
+            parseXmp(decodeText(bytes,1));
+          }
+        }
+        if(box.truncated)break;
+        at=box.end;
+        if(at<=start)break; /* proteção contra caixa de tamanho zero */
+      }
+    };
+    await walk(0,file.size,0,null);
+    if(!found.date&&found.lat===null)return null;
+    return found;
   }catch(err){return null}
-}
-async function readVideoMetadata(file){
-  const part=8*1024*1024;
-  const head=await readVideoMetadataPart(file,0,Math.min(file.size,part));
-  if(head?.date&&(head.lat!==null&&head.lon!==null))return head;
-  if(file.size<=part)return head;
-  // MOV de iPhone muitas vezes guarda o índice no fim do arquivo.
-  const tail=await readVideoMetadataPart(file,Math.max(0,file.size-part),file.size);
-  if(!head)return tail;
-  if(!tail)return head;
-  return {date:head.date||tail.date,time:head.time||tail.time,lat:head.lat??tail.lat,lon:head.lon??tail.lon};
 }
 async function makeVideoPoster(file){
   const url=URL.createObjectURL(file);
@@ -1675,7 +2248,7 @@ function viewAlbum(){
   shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos e vídeos dos encontros, só para vocês dois. As fotos também entram no jogo da memória.</p>
   ${cd?`<p style="font-weight:900">${esc(countdownLiveText(cd))} para ${esc(cd.title)}</p>`:""}
   <label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
-  <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?.date||todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
+  <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?(albumDraft.date||(albumDraft.dateManual?"":todayKey())):todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
   <label>Localização (bairro e cidade)</label><input id="plocation" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ" value="${esc(albumDraft?.location||"")}">
   <div class="exif-note ${albumDraft?.note?"show":""}" id="exifNote">${esc(albumDraft?.note||"")}</div>
   ${pendingPhotoFile&&albumDraft?.kind==="video"?`<video id="photoPreview" class="photo-preview show" src="${esc(pendingPhotoPreviewUrl)}" controls playsinline preload="metadata"></video>`:`<img id="photoPreview" class="photo-preview ${pendingPhotoPreviewUrl?"show":""}" src="${esc(pendingPhotoPreviewUrl)}" alt="Prévia da foto escolhida">`}
@@ -1695,10 +2268,24 @@ function viewAlbum(){
   document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
   document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
   document.querySelectorAll("[data-save-caption]").forEach(b=>b.onclick=()=>{const id=b.dataset.saveCaption;const photo=S.album.find(a=>a.id===id);const q=sel=>document.querySelector(`[data-${sel}-input="${CSS.escape(id)}"]`)?.value||"";saveAlbumPhoto(photo,{caption:q("caption"),date:q("date"),time:q("time"),location:q("location")})});
-  const syncDraft=()=>{albumDraft={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value,note:albumDraft?.note||"",kind:albumDraft?.kind||"photo"};try{localStorage.setItem("cantinho-album-draft",JSON.stringify({caption:albumDraft.caption,date:albumDraft.date,time:albumDraft.time,location:albumDraft.location,kind:albumDraft.kind,at:Date.now()}))}catch(e){}return albumDraft};
-  ["cap","pdate","ptime","plocation"].forEach(id=>$("#"+id).oninput=syncDraft);
+  const persistDraft=()=>{try{localStorage.setItem("cantinho-album-draft",JSON.stringify({caption:albumDraft.caption,date:albumDraft.date,time:albumDraft.time,location:albumDraft.location,kind:albumDraft.kind,dateManual:Boolean(albumDraft.dateManual),timeManual:Boolean(albumDraft.timeManual),locationManual:Boolean(albumDraft.locationManual),at:Date.now()}))}catch(e){}};
+  const syncDraft=(changed="")=>{
+    const before=albumDraft||{caption:"",date:"",time:"",location:"",note:"",kind:"photo"};
+    const dom={caption:$("#cap").value,date:$("#pdate").value,time:$("#ptime").value,location:$("#plocation").value};
+    albumDraft={...before,...(changed?{[({cap:"caption",pdate:"date",ptime:"time",plocation:"location"})[changed]]:dom[({cap:"caption",pdate:"date",ptime:"time",plocation:"location"})[changed]]}:dom),note:before.note||"",kind:before.kind||"photo",dateManual:Boolean(before.dateManual),timeManual:Boolean(before.timeManual),locationManual:Boolean(before.locationManual)};
+    if(changed==="pdate")albumDraft.dateManual=true;
+    if(changed==="ptime")albumDraft.timeManual=true;
+    if(changed==="plocation")albumDraft.locationManual=true;
+    if(!changed){
+      if(dom.date&&dom.date!==before.date&&dom.date!==todayKey())albumDraft.dateManual=true;
+      if(dom.time&&dom.time!==before.time)albumDraft.timeManual=true;
+      if(dom.location&&dom.location!==before.location)albumDraft.locationManual=true;
+    }
+    persistDraft();return albumDraft;
+  };
+  ["cap","pdate","ptime","plocation"].forEach(id=>{const el=$("#"+id);el.oninput=()=>syncDraft(id);el.onchange=()=>syncDraft(id)});
   if($("#addPhoto"))$("#addPhoto").onclick=()=>{syncDraft();$("#photoFile").click()};
-  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;try{localStorage.removeItem("cantinho-album-draft")}catch(e){}render()};
+  if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{albumSelectionSeq++;pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;try{localStorage.removeItem("cantinho-album-draft")}catch(e){}render()};
   if($("#savePhoto"))$("#savePhoto").onclick=async()=>{
     if(!pendingPhotoFile)return;
     const draft=syncDraft(),btn=$("#savePhoto"),isVideo=draft.kind==="video";btn.disabled=true;btn.textContent=isVideo?"Preparando envio... 🎬":"Guardando foto... 📸";
@@ -1724,25 +2311,25 @@ function viewAlbum(){
   $("#photoFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
     if(isVideoFile(f)&&f.size>500*1024*1024)return toast(`Este vídeo tem ${formatBytes(f.size)} e passa de 500 MB. Escolha um trecho menor.`);
-    syncDraft();albumDraft.kind=isVideoFile(f)?"video":"photo";pendingPhotoFile=f;
+    syncDraft();const seq=++albumSelectionSeq;albumDraft.kind=isVideoFile(f)?"video":"photo";pendingPhotoFile=f;
     if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);
     pendingPhotoPreviewUrl=URL.createObjectURL(f);
     albumDraft.note=albumDraft.kind==="video"?`Vídeo de ${formatBytes(f.size)}. Lendo data e localização do original...`:"Lendo data e localização da foto original...";
     render();
     const exif=albumDraft.kind==="video"?await readVideoMetadata(f):await readPhotoExif(f);
-    if(pendingPhotoFile!==f)return;
+    if(pendingPhotoFile!==f||seq!==albumSelectionSeq||!albumDraft)return;
     if(exif){
-      if(exif.date)albumDraft.date=exif.date;
-      if(exif.time)albumDraft.time=exif.time;
-      const found=[];
-      if(exif.date)found.push("data e hora");
-      if(exif.lat!==null&&exif.lon!==null){
+      const found=[],kept=[];
+      if(exif.date&&!albumDraft.dateManual){albumDraft.date=exif.date;found.push("data")}else if(exif.date)kept.push("a data que você colocou");
+      if(exif.time&&!albumDraft.timeManual&&!albumDraft.dateManual){albumDraft.time=exif.time;found.push("hora")}
+      persistDraft();render();
+      if(exif.lat!==null&&exif.lon!==null&&albumDraft.locationManual){kept.push("a localização que você colocou")}else if(exif.lat!==null&&exif.lon!==null){
         albumDraft.note="Achei a localização da foto. Convertendo para bairro e cidade...";render();
         const location=await reverseGeocode(exif.lat,exif.lon);
-        if(pendingPhotoFile!==f)return;
-        if(location){albumDraft.location=location;found.push("localização")}
+        if(pendingPhotoFile!==f||seq!==albumSelectionSeq||!albumDraft)return;
+        if(location&&!albumDraft.locationManual){albumDraft.location=location;found.push("localização")}else if(location)kept.push("a localização que você colocou")
       }
-      albumDraft.note=found.length?`Preenchi ${found.join(" e ")} pelo arquivo original. Confiram e ajustem se quiserem.`:"A foto tinha informações, mas não consegui converter a localização. Preencham na mão se quiserem.";
+      albumDraft.note=(found.length?`Preenchi ${found.join(" e ")} pelo arquivo original. `:"")+(kept.length?`Mantive ${kept.join(" e ")}.`:(found.length?"Confiram e ajustem se quiserem.":"O arquivo tinha informações, mas não consegui converter a localização. Preencham na mão se quiserem."));persistDraft();
     }else{
       albumDraft.note="Este arquivo veio sem data/localização, como acontece com WhatsApp e print. Preencham na mão se quiserem.";
     }
