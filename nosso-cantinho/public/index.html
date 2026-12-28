@@ -166,7 +166,7 @@ video.photo-preview{max-height:340px;background:#000}
 .vote{margin-left:auto;flex-shrink:0;border:2px solid #ffc2d1;background:#fff;border-radius:999px;padding:9px 12px;font-weight:900;cursor:pointer}
 .vote.on{background:var(--rose);color:#fff;border-color:var(--rose)}
 .topactions{display:flex;gap:7px;align-items:center;flex-shrink:0}.updatebtn{height:42px;white-space:nowrap;border:2px solid rgba(255,255,255,.65);background:rgba(255,255,255,.96);color:#a12a50;border-radius:999px;padding:0 11px;font-family:inherit;font-size:12.5px;font-weight:900;cursor:pointer;box-shadow:0 5px 16px rgba(43,16,32,.25)}.updatebtn:active{transform:scale(.97)}.cinema-hero{background:linear-gradient(145deg,#2b1020,#5b1026 58%,#a12a50);color:#fff;border:2px solid rgba(245,185,66,.55)}.cinema-hero .muted{color:#ffd9e4}.cinema-night{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:12px}.cinema-night h3{text-align:center}.cinema-meta{display:flex;gap:7px;flex-wrap:wrap;justify-content:center;margin:8px 0}.secretbox{background:#2b1020;color:#fff;border-radius:16px;padding:13px;margin-top:11px}.secretbox .muted{color:#ffd9e4}.cinema-row{display:grid;grid-template-columns:minmax(0,1fr) 92px 42px;gap:7px;align-items:end;margin-top:8px}.cinema-row input{margin-top:0;padding:11px}.cinema-remove{height:46px;border:2px solid #ffd3df;background:#fff;color:#b4233a;border-radius:13px;font-weight:900;cursor:pointer}.suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:10px}.suggestions button{border:2px solid #ffd3df;background:#fff;color:#a12a50;border-radius:999px;padding:7px 10px;font-family:inherit;font-weight:800;cursor:pointer}.reveal-grid{display:grid;grid-template-columns:1fr;gap:10px;margin-top:11px}.reveal-list{background:#fff;border:2px solid #ffe0e9;border-radius:16px;padding:12px}.reveal-list ul{margin:8px 0 0;padding-left:20px}.rating-hearts{display:flex;justify-content:center;gap:4px;margin-top:8px}.rating-hearts button{border:0;background:none;font-size:31px;cursor:pointer;padding:2px}.rating-hearts button.off{filter:grayscale(1);opacity:.35}.smallbtn{border:2px solid #ffd3df;background:#fff;color:var(--rose);border-radius:12px;padding:9px 12px;font-weight:900;cursor:pointer;font-family:inherit}.smallbtn.danger{color:#b4233a}.panel-actions{display:flex;gap:8px;justify-content:flex-end;margin-top:10px;flex-wrap:wrap}.hidden{display:none!important}
-.custom-date{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}.custom-date.featured{background:linear-gradient(145deg,#fff7fa,#ffe9f0);border-color:#ffb3c8;box-shadow:0 8px 22px rgba(232,67,111,.18)}.custom-date .emo{font-size:42px;line-height:1}.custom-date h3{margin:0 0 4px}.custom-date p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}.custom-date-head{display:flex;gap:12px;align-items:center}.custom-date-head h3{flex:1;min-width:0}.custom-date .who{justify-content:flex-start;flex-wrap:wrap}.custom-date .chip{white-space:nowrap}.date-form{margin-top:12px;text-align:left}.emoji-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.emoji-suggestions button{border:2px solid #ffd3df;background:#fff;border-radius:999px;padding:7px 10px;font-size:18px;cursor:pointer}
+@media(max-width:430px){.logo{font-size:15px}.iconbtn{width:38px;height:38px}.updatebtn{padding:0 8px;font-size:11.5px}}.lockpin{font-size:28px!important;letter-spacing:10px;text-align:center;font-weight:900}.security-status{text-align:left;background:#fff7fa;border:2px solid #ffe0e9;border-radius:16px;padding:13px;margin-top:11px}.security-status p{margin:5px 0}.custom-date{text-align:left;display:block;background:#fff7fa;border:2px solid #ffe0e9;border-radius:20px;padding:15px;margin-top:11px}.custom-date.featured{background:linear-gradient(145deg,#fff7fa,#ffe9f0);border-color:#ffb3c8;box-shadow:0 8px 22px rgba(232,67,111,.18)}.custom-date .emo{font-size:42px;line-height:1}.custom-date h3{margin:0 0 4px}.custom-date p{margin:0;color:var(--muted);font-size:14px;line-height:1.4}.custom-date-head{display:flex;gap:12px;align-items:center}.custom-date-head h3{flex:1;min-width:0}.custom-date .who{justify-content:flex-start;flex-wrap:wrap}.custom-date .chip{white-space:nowrap}.date-form{margin-top:12px;text-align:left}.emoji-suggestions{display:flex;gap:7px;flex-wrap:wrap;margin-top:9px}.emoji-suggestions button{border:2px solid #ffd3df;background:#fff;border-radius:999px;padding:7px 10px;font-size:18px;cursor:pointer}
 </style>
 </head>
 <body>
@@ -176,7 +176,73 @@ video.photo-preview{max-height:340px;background:#000}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null;
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,securityStatus=null,lockProfile=null,hiddenAt=0;
+function deviceId(){
+  let id="";
+  try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
+  if(!/^[a-zA-Z0-9-]{16,80}$/.test(id)){
+    id=(crypto.randomUUID?crypto.randomUUID():"device-"+Date.now().toString(36)+"-"+Math.random().toString(36).slice(2)+Math.random().toString(36).slice(2));
+    try{localStorage.setItem("cantinho-device-id",id)}catch(e){}
+  }
+  return id;
+}
+function launchUnlocked(){try{return sessionStorage.getItem("cantinho-launch-unlocked")==="1"}catch(e){return false}}
+function setLaunchUnlocked(v){try{v?sessionStorage.setItem("cantinho-launch-unlocked","1"):sessionStorage.removeItem("cantinho-launch-unlocked")}catch(e){}}
+function b64urlToBytes(value){
+  const base64=String(value).replace(/-/g,"+").replace(/_/g,"/").padEnd(Math.ceil(String(value).length/4)*4,"=");
+  const raw=atob(base64),bytes=new Uint8Array(raw.length);
+  for(let i=0;i<raw.length;i++)bytes[i]=raw.charCodeAt(i);
+  return bytes;
+}
+function bytesToB64url(buffer){
+  const bytes=new Uint8Array(buffer);let raw="";
+  bytes.forEach(b=>raw+=String.fromCharCode(b));
+  return btoa(raw).replace(/\+/g,"-").replace(/\//g,"_").replace(/=+$/,"");
+}
+function passkeyAvailable(){return Boolean(window.PublicKeyCredential&&navigator.credentials&&navigator.credentials.create&&navigator.credentials.get)}
+async function registerPasskey(){
+  if(!passkeyAvailable())throw new Error("Este navegador não oferece Face ID/passkey aqui. Use o PIN.");
+  const d=await api("/api/security/passkey/register/options",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
+  const opts=d.publicKey;
+  opts.challenge=b64urlToBytes(opts.challenge);
+  opts.user.id=b64urlToBytes(opts.user.id);
+  opts.excludeCredentials=(opts.excludeCredentials||[]).map(c=>({...c,id:b64urlToBytes(c.id)}));
+  const cred=await navigator.credentials.create({publicKey:opts});
+  if(!cred)throw new Error("Cadastro cancelado.");
+  const response={clientDataJSON:bytesToB64url(cred.response.clientDataJSON),attestationObject:bytesToB64url(cred.response.attestationObject),transports:cred.response.getTransports?cred.response.getTransports():["internal"]};
+  securityStatus=await api("/api/security/passkey/register/verify",{method:"POST",body:JSON.stringify({deviceId:deviceId(),credential:{id:cred.id,type:cred.type,response}})});
+  return securityStatus;
+}
+async function unlockWithPasskey(){
+  if(!passkeyAvailable())throw new Error("Este navegador não oferece Face ID/passkey aqui. Use o PIN.");
+  const d=await api("/api/security/unlock/passkey/options",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
+  const opts=d.publicKey;
+  opts.challenge=b64urlToBytes(opts.challenge);
+  opts.allowCredentials=(opts.allowCredentials||[]).map(c=>({...c,id:b64urlToBytes(c.id)}));
+  const cred=await navigator.credentials.get({publicKey:opts});
+  if(!cred)throw new Error("Desbloqueio cancelado.");
+  const response={clientDataJSON:bytesToB64url(cred.response.clientDataJSON),authenticatorData:bytesToB64url(cred.response.authenticatorData),signature:bytesToB64url(cred.response.signature),userHandle:cred.response.userHandle?bytesToB64url(cred.response.userHandle):null};
+  securityStatus=await api("/api/security/unlock/passkey/verify",{method:"POST",body:JSON.stringify({deviceId:deviceId(),credential:{id:cred.id,type:cred.type,response}})});
+  setLaunchUnlocked(true);
+  return securityStatus;
+}
+async function engageLock(){
+  try{securityStatus=await api("/api/security/lock",{method:"POST",body:JSON.stringify({deviceId:deviceId()})})}catch(e){}
+  setLaunchUnlocked(false);
+  if(securityStatus?.enabled){lockProfile=securityStatus.profile||me||lockProfile;S=null;renderLock()}
+}
+document.addEventListener("visibilitychange",()=>{
+  if(document.hidden){
+    hiddenAt=Date.now();
+    if(me&&securityStatus?.enabled)engageLock();
+  }
+});
+window.addEventListener("pagehide",()=>{
+  if(me&&securityStatus?.enabled){
+    setLaunchUnlocked(false);
+    try{fetch("/api/security/lock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:deviceId()}),keepalive:true})}catch(e){}
+  }
+});
 async function refreshApp(){
   try{sessionStorage.setItem("cantinho-view",view)}catch(e){}
   try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
@@ -273,7 +339,7 @@ function sound(kind="pop"){
 async function api(path,opts={}){
   const r=await fetch(path,{headers:{"Content-Type":"application/json"},...opts});
   const data=await r.json().catch(()=>({}));
-  if(!r.ok)throw new Error(data.error||"Algo deu errado.");
+  if(!r.ok){const err=new Error(data.error||"Algo deu errado.");err.status=r.status;err.data=data;throw err}
   return data;
 }
 function save(){
@@ -282,8 +348,51 @@ function save(){
 }
 async function load(){
   try{
+    securityStatus=await api("/api/security/status?deviceId="+encodeURIComponent(deviceId()));
+    me=securityStatus.profile;lockProfile=me;
+    if(securityStatus.enabled&&!launchUnlocked()){
+      securityStatus=await api("/api/security/lock",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
+    }
+    if(securityStatus.locked){S=null;renderLock();return}
     const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();
-  }catch(e){renderLogin()}
+  }catch(e){
+    if(e.status===423){lockProfile=e.data?.profile||lockProfile;S=null;renderLock(e.message)}
+    else renderLogin();
+  }
+}
+function renderLock(msg=""){
+  heartsBg();
+  const name=lockProfile==="joice"?"Joice":"Felipe";
+  const hasPasskey=Boolean(securityStatus?.hasPasskey);
+  $("#app").innerHTML=`<div class="login"><div class="card">
+    <img src="/logo-nosso-cantinho.png?v=logo-tela-inicial-20261226" alt="Nosso Cantinho — Felipe e Joice" style="width:min(170px,62vw);aspect-ratio:1;object-fit:cover;border-radius:28px;display:block;margin:0 auto 10px;box-shadow:0 12px 30px rgba(91,16,38,.28)">
+    <div style="font-size:44px">🔒</div>
+    <h2>Nosso Cantinho protegido</h2>
+    <p class="muted">Olá, ${esc(name)}. Desbloqueie neste aparelho para continuar.</p>
+    ${hasPasskey?`<button class="bigbtn" id="unlockFace">Desbloquear com Face ID</button>`:""}
+    <label>PIN deste aparelho</label>
+    <input id="lockPin" class="lockpin" type="password" inputmode="numeric" autocomplete="current-password" maxlength="6" placeholder="••••">
+    ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
+    <button class="bigbtn ${hasPasskey?"soft":""}" id="unlockPin">Desbloquear com PIN</button>
+    <button class="bigbtn soft" id="unlockCode">Entrar com o código do aplicativo</button>
+    <button class="bigbtn soft" id="btnUpdateLock">↻ Atualizar aplicativo</button>
+  </div></div>`;
+  const face=$("#unlockFace");
+  if(face)face.onclick=async()=>{
+    face.disabled=true;face.textContent="Confirmando no aparelho…";
+    try{await unlockWithPasskey();sound("heart");load()}
+    catch(e){renderLock(e.name==="NotAllowedError"?"Face ID cancelado ou não confirmado. Use o PIN se precisar.":e.message)}
+  };
+  const unlockPin=async()=>{
+    try{
+      securityStatus=await api("/api/security/unlock/pin",{method:"POST",body:JSON.stringify({deviceId:deviceId(),pin:$("#lockPin").value})});
+      setLaunchUnlocked(true);sound("heart");load();
+    }catch(e){renderLock(e.message)}
+  };
+  $("#unlockPin").onclick=unlockPin;
+  $("#lockPin").onkeydown=e=>{if(e.key==="Enter")unlockPin()};
+  $("#unlockCode").onclick=async()=>{try{await api("/api/logout",{method:"POST"})}catch(e){} me=null;S=null;securityStatus=null;setLaunchUnlocked(false);renderLogin()};
+  $("#btnUpdateLock").onclick=refreshApp;
 }
 function markSeen(){
   const t=todayKey();S.seen[t]=S.seen[t]||[];
@@ -333,7 +442,7 @@ function renderLogin(msg=""){
   $("#pickFelipe").onclick=()=>{loginProfile="felipe";renderLogin()};
   $("#pickJoice").onclick=()=>{loginProfile="joice";renderLogin()};
   const enter=async()=>{
-    try{await api("/api/login",{method:"POST",body:JSON.stringify({profile:loginProfile,code:$("#code").value})});sound("heart");load()}
+    try{const d=await api("/api/login",{method:"POST",body:JSON.stringify({profile:loginProfile,code:$("#code").value,deviceId:deviceId()})});securityStatus=d.security;setLaunchUnlocked(true);sound("heart");load()}
     catch(e){renderLogin(e.message)}
   };
   $("#enter").onclick=enter;$("#btnUpdateLogin").onclick=refreshApp;
@@ -348,11 +457,12 @@ function shell(inner){
   heartsBg();
   $("#app").innerHTML=`<div class="wrap">
     <div class="topbar"><div class="logo"><img src="/icon-192.png?v=logo-tela-inicial-20261226" alt="" style="width:34px;height:34px;border-radius:9px;vertical-align:-9px;margin-right:6px;object-fit:cover">Nosso Cantinho<small>Olá, ${esc(myName())} · só você e ${esc(otherName())}</small></div>
-    <div class="topactions"><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
+    <div class="topactions"><button class="iconbtn" id="btnSecurity" title="Segurança e Face ID">🔒</button><button class="iconbtn" id="btnSound" title="Som">${S.settings.sound===false?"🔇":"🎵"}</button>
     <button class="updatebtn" id="btnRefresh" title="Atualizar sem perder o login">↻ Atualizar</button></div></div>
     ${inner}</div>${nav()}`;
   document.querySelectorAll("[data-view]").forEach(b=>b.onclick=()=>{view=b.dataset.view;sound("pop");render()});
   $("#btnRefresh").onclick=refreshApp;
+  $("#btnSecurity").onclick=()=>{view="seguranca";sound("pop");render()};
   $("#btnSound").onclick=()=>{S.settings.sound=S.settings.sound===false?true:false;save();render();if(S.settings.sound)sound("heart")};
 }
 function missionState(){
@@ -1295,6 +1405,63 @@ function viewEncontros(){
   $("#goRoulette").onclick=()=>{view="jogo-roleta";render()};
   bindCinema();bindCustomDates();
 }
+
+async function viewSeguranca(){
+  shell(`<div class="card"><h2>🔒 Segurança neste aparelho</h2><p class="muted">Carregando a trava deste celular…</p></div>`);
+  let st;
+  try{st=await api("/api/security/status?deviceId="+encodeURIComponent(deviceId()));securityStatus=st}
+  catch(e){shell(`<div class="card"><h2>🔒 Segurança neste aparelho</h2><p style="color:#c22;font-weight:800">${esc(e.message)}</p><button class="bigbtn" onclick="refreshApp()">Atualizar aplicativo</button></div>`);return}
+  if(view!=="seguranca")return;
+  const enabled=Boolean(st.enabled),hasPasskey=Boolean(st.hasPasskey);
+  shell(`<div class="card"><h2>🔒 Segurança neste aparelho</h2>
+  <p class="muted">O iPhone não oferece “Exigir Face ID” para atalho de site na Tela de Início. Por isso a trava fica dentro do Nosso Cantinho: ao abrir ou voltar para ele, pede Face ID/passkey ou PIN antes de mostrar as fotos e os recados.</p>
+  <div class="security-status">
+    <p><b>Trava:</b> ${enabled?"ativada neste aparelho ✅":"desativada neste aparelho"}</p>
+    <p><b>Face ID/passkey:</b> ${hasPasskey?"cadastrado neste aparelho ✅":"ainda não cadastrado"}</p>
+    <p><b>PIN alternativo:</b> ${st.hasPin?"criado ✅":"ainda não criado"}</p>
+    <p class="muted">Cada celular tem a própria trava. A Joice ativa no celular dela do mesmo jeito.</p>
+  </div>
+  ${enabled?`
+    <button class="bigbtn" id="registerFace">${hasPasskey?"Cadastrar Face ID de novo":"Cadastrar Face ID neste aparelho"}</button>
+    <label>PIN atual</label><input id="currentPin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN atual">
+    <label>Novo PIN de 4 a 6 números</label><input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="Novo PIN">
+    <button class="bigbtn soft" id="changePin">Trocar PIN</button>
+    <button class="bigbtn gold" id="lockNow">Bloquear agora</button>
+    <button class="bigbtn soft" id="disableLock">Desativar trava neste aparelho</button>
+  `:`
+    <label>Crie um PIN de 4 a 6 números</label><input id="newPin" type="password" inputmode="numeric" maxlength="6" placeholder="PIN">
+    <label>Repita o PIN</label><input id="newPin2" type="password" inputmode="numeric" maxlength="6" placeholder="Repita o PIN">
+    <button class="bigbtn" id="enableLock">Ativar trava com PIN</button>
+    <p class="muted">Depois de ativar, cadastre o Face ID. O PIN continua como alternativa se o Face ID falhar.</p>
+  `}
+  </div>`);
+  const enable=async(currentPin="")=>{
+    const pin=$("#newPin").value.trim();
+    const pin2=$("#newPin2")?$("#newPin2").value.trim():pin;
+    if(!/^\d{4,6}$/.test(pin))return toast("Crie um PIN de 4 a 6 números.");
+    if(pin!==pin2)return toast("Os dois PINs não são iguais.");
+    securityStatus=await api("/api/security/enable",{method:"POST",body:JSON.stringify({deviceId:deviceId(),pin,currentPin})});
+    setLaunchUnlocked(true);
+  };
+  if(!enabled){
+    $("#enableLock").onclick=async()=>{try{await enable();sound("heart");toast("Trava ativada neste aparelho 🔒");render()}catch(e){toast(e.message)}};
+  }else{
+    $("#registerFace").onclick=async()=>{
+      const btn=$("#registerFace");btn.disabled=true;btn.textContent="Confirmando no aparelho…";
+      try{await registerPasskey();sound("heart");toast("Face ID cadastrado neste aparelho ✅");render()}
+      catch(e){toast(e.name==="NotAllowedError"?"Cadastro cancelado ou Face ID não confirmado.":e.message);render()}
+    };
+    $("#changePin").onclick=async()=>{try{await enable($("#currentPin").value.trim());toast("PIN trocado 🔒");render()}catch(e){toast(e.message)}};
+    $("#lockNow").onclick=()=>engageLock();
+    $("#disableLock").onclick=async()=>{
+      const pin=$("#currentPin").value.trim();
+      if(!/^\d{4,6}$/.test(pin))return toast("Digite o PIN atual para desativar.");
+      if(!confirm("Desativar a trava neste aparelho?"))return;
+      try{securityStatus=await api("/api/security/disable",{method:"POST",body:JSON.stringify({deviceId:deviceId(),pin})});toast("Trava desativada neste aparelho.");render()}
+      catch(e){toast(e.message)}
+    };
+  }
+}
 function viewPainel(){
   if(me!=="felipe"){view="inicio";return render()}
   const st=S.settings;
@@ -1319,6 +1486,7 @@ function viewPainel(){
   <button class="bigbtn" id="saveMission">Adicionar missão 💌</button>
   <button class="bigbtn soft hidden" id="cancelMissionEdit">Cancelar edição</button>
   <div id="panelMissionList">${customMissions().length?customMissions().map(m=>`<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p><div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span></div></div><div class="acts"><button class="smallbtn" data-edit-mission="${esc(m.id)}">Editar</button><br><br><button class="smallbtn danger" data-delete-mission="${esc(m.id)}">Excluir</button></div></div>`).join(""):'<p class="muted">Nenhuma missão criada no painel ainda.</p>'}</div></div>
+  <div class="card"><h3>🔒 Segurança e Face ID</h3><p class="muted">Ative a trava neste celular com Face ID/passkey e PIN alternativo.</p><button class="bigbtn" id="goSecurity">Abrir segurança</button></div>
   <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">Troque o seu código ou o da Joice. Cada um entra com o seu.</p>
   <label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe">
   <button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button>
@@ -1340,6 +1508,7 @@ function viewPainel(){
     const code=$(input).value.trim();if(code.length<4)return toast("O código precisa de pelo menos 4 caracteres.");
     try{await api("/api/code",{method:"POST",body:JSON.stringify({profile,code})});toast("Código trocado 🔑")}catch(e){toast(e.message)}
   };
+  $("#goSecurity").onclick=()=>{view="seguranca";render()};
   $("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
   $("#saveCodeJoice").onclick=()=>changeCode("joice","#codeJoice");
 
@@ -1366,12 +1535,12 @@ function viewPainel(){
     if(!confirm(`Excluir a missão "${m?.title||""}"?`))return;
     try{const d=await api("/api/custom-missions/"+encodeURIComponent(b.dataset.deleteMission),{method:"DELETE"});S=d.state;if(editingMissionId===b.dataset.deleteMission)editingMissionId=null;toast("Missão excluída 💕");render()}catch(e){toast(e.message)}
   });
-  $("#logout").onclick=async()=>{await api("/api/logout",{method:"POST"});me=null;S=null;renderLogin()};
+  $("#logout").onclick=async()=>{await api("/api/logout",{method:"POST"});me=null;S=null;securityStatus=null;setLaunchUnlocked(false);renderLogin()};
 }
 function render(){
   try{
     if(!me||!S)return renderLogin();
-    ({inicio:viewInicio,missoes:viewMissoes,jogos:viewJogos,album:viewAlbum,cupons:viewCupons,encontros:viewEncontros,painel:viewPainel,
+    ({inicio:viewInicio,missoes:viewMissoes,jogos:viewJogos,album:viewAlbum,cupons:viewCupons,encontros:viewEncontros,painel:viewPainel,seguranca:viewSeguranca,
       "jogo-memoria":viewMemoria,"jogo-quiz":viewQuiz,"jogo-verdade":viewVerdade,"jogo-roleta":viewRoleta,"jogo-batalha":viewBatalha,"jogo-cartas":viewCartas}[view]||viewInicio)();
     window.scrollTo(0,0);
   }catch(e){

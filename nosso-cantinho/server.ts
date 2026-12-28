@@ -1,6 +1,6 @@
 // Nosso Cantinho — aplicativo privado do Felipe e da Joice.
 // Servidor Bun sem dependências. Estado e fotos em DATA_DIR.
-import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import { createHash, createHmac, createPublicKey, randomBytes, scryptSync, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, statSync, createReadStream } from "node:fs";
 import { join } from "node:path";
 
@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-video-album-20261227";
+const VERSION = "nosso-cantinho-seguranca-faceid-20261227";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -27,7 +27,7 @@ function checkCode(code: string, rec: { salt: string; hash: string }) {
   return h.length === orig.length && timingSafeEqual(h, orig);
 }
 
-function loadAuth(): Record<Profile, { salt: string; hash: string }> {
+function loadAuth(): any {
   if (existsSync(AUTH_FILE)) {
     try { return JSON.parse(readFileSync(AUTH_FILE, "utf8")); } catch {}
   }
@@ -39,6 +39,119 @@ function loadAuth(): Record<Profile, { salt: string; hash: string }> {
   return auth;
 }
 let auth = loadAuth();
+function saveAuth() {
+  const tmp = AUTH_FILE + ".tmp";
+  writeFileSync(tmp, JSON.stringify(auth));
+  renameSync(tmp, AUTH_FILE);
+}
+function ensureSecurity(profile: Profile) {
+  if (!auth.security || typeof auth.security !== "object") auth.security = {};
+  if (!auth.security[profile] || typeof auth.security[profile] !== "object") auth.security[profile] = { devices: {} };
+  if (!auth.security[profile].devices || typeof auth.security[profile].devices !== "object") auth.security[profile].devices = {};
+  return auth.security[profile];
+}
+function validDeviceId(value: any) {
+  const id = String(value || "");
+  return /^[a-zA-Z0-9-]{16,80}$/.test(id) ? id : "";
+}
+function securityDevice(profile: Profile, deviceId: string, create = false) {
+  const sec = ensureSecurity(profile);
+  if (!sec.devices[deviceId] && create) sec.devices[deviceId] = { enabled: false, pin: null, passkeys: [], createdAt: new Date().toISOString() };
+  const dev = sec.devices[deviceId];
+  if (dev && !Array.isArray(dev.passkeys)) dev.passkeys = [];
+  return dev || null;
+}
+function publicSecurity(profile: Profile, deviceId: string, locked = false) {
+  const dev = deviceId ? securityDevice(profile, deviceId) : null;
+  return {
+    ok: true,
+    profile,
+    deviceId,
+    enabled: Boolean(dev?.enabled),
+    hasPin: Boolean(dev?.pin),
+    hasPasskey: Boolean(dev?.passkeys?.length),
+    passkeyCount: dev?.passkeys?.length || 0,
+    locked,
+  };
+}
+const pinAttempts = new Map<string, { count: number; blockedUntil: number }>();
+function pinBlocked(key: string) {
+  const rec = pinAttempts.get(key);
+  return rec && rec.blockedUntil > Date.now() ? Math.ceil((rec.blockedUntil - Date.now()) / 1000) : 0;
+}
+function pinFailed(key: string) {
+  const rec = pinAttempts.get(key) || { count: 0, blockedUntil: 0 };
+  rec.count++;
+  if (rec.count >= 5) { rec.blockedUntil = Date.now() + 60_000; rec.count = 0; }
+  pinAttempts.set(key, rec);
+}
+const webauthnChallenges = new Map<string, { challenge: string; exp: number }>();
+function makeChallenge(profile: Profile, deviceId: string, kind: string) {
+  const challenge = randomBytes(32).toString("base64url");
+  webauthnChallenges.set(`${profile}:${deviceId}:${kind}`, { challenge, exp: Date.now() + 5 * 60_000 });
+  return challenge;
+}
+function takeChallenge(profile: Profile, deviceId: string, kind: string, supplied: string) {
+  const key = `${profile}:${deviceId}:${kind}`;
+  const rec = webauthnChallenges.get(key);
+  webauthnChallenges.delete(key);
+  return Boolean(rec && rec.exp > Date.now() && rec.challenge === supplied);
+}
+function b64urlToBuffer(value: any) {
+  return Buffer.from(String(value || "").replace(/-/g, "+").replace(/_/g, "/"), "base64");
+}
+function decodeCbor(buf: Buffer, offset = 0): [any, number] {
+  if (offset >= buf.length) throw new Error("CBOR incompleto");
+  const first = buf[offset++];
+  const major = first >> 5;
+  let info = first & 31;
+  let length: number;
+  if (info < 24) length = info;
+  else if (info === 24) length = buf[offset++];
+  else if (info === 25) { length = buf.readUInt16BE(offset); offset += 2; }
+  else if (info === 26) { length = buf.readUInt32BE(offset); offset += 4; }
+  else if (info === 27) { const big = buf.readBigUInt64BE(offset); offset += 8; if (big > BigInt(Number.MAX_SAFE_INTEGER)) throw new Error("CBOR grande demais"); length = Number(big); }
+  else throw new Error("CBOR não suportado");
+  if (major === 0) return [length, offset];
+  if (major === 1) return [-1 - length, offset];
+  if (major === 2) { const end = offset + length; if (end > buf.length) throw new Error("CBOR incompleto"); return [buf.subarray(offset, end), end]; }
+  if (major === 3) { const end = offset + length; if (end > buf.length) throw new Error("CBOR incompleto"); return [buf.subarray(offset, end).toString("utf8"), end]; }
+  if (major === 4) { const arr: any[] = []; for (let i = 0; i < length; i++) { const [v, next] = decodeCbor(buf, offset); arr.push(v); offset = next; } return [arr, offset]; }
+  if (major === 5) { const map = new Map<any, any>(); for (let i = 0; i < length; i++) { const [k, n1] = decodeCbor(buf, offset); const [v, n2] = decodeCbor(buf, n1); map.set(k, v); offset = n2; } return [map, offset]; }
+  if (major === 7) {
+    if (info === 20) return [false, offset];
+    if (info === 21) return [true, offset];
+    if (info === 22 || info === 23) return [null, offset];
+  }
+  throw new Error("CBOR não suportado");
+}
+function requestHost(req: Request) {
+  return (req.headers.get("x-forwarded-host") || req.headers.get("host") || new URL(req.url).host).split(",")[0].trim();
+}
+function verifyClientData(req: Request, raw: Buffer, expectedType: string, expectedChallenge: string) {
+  const data = JSON.parse(raw.toString("utf8"));
+  if (data.type !== expectedType || data.challenge !== expectedChallenge) return false;
+  try { return new URL(data.origin).host === requestHost(req); } catch { return false; }
+}
+function parseAuthData(authData: Buffer) {
+  if (authData.length < 37) throw new Error("Dados do autenticador inválidos");
+  return {
+    rpIdHash: authData.subarray(0, 32),
+    flags: authData[32],
+    signCount: authData.readUInt32BE(33),
+    rest: authData.subarray(37),
+  };
+}
+function verifyAuthDataBase(req: Request, authData: Buffer) {
+  const parsed = parseAuthData(authData);
+  const host = requestHost(req).split(":")[0];
+  const expected = createHash("sha256").update(host).digest();
+  if (!timingSafeEqual(parsed.rpIdHash, expected)) throw new Error("Origem da chave não confere");
+  // UP (presença) + UV (Face ID/biometria/PIN do aparelho) obrigatórios.
+  if ((parsed.flags & 0x01) === 0 || (parsed.flags & 0x04) === 0) throw new Error("Use Face ID ou a biometria do aparelho para continuar");
+  return parsed;
+}
+
 
 const DEFAULT_STATE: any = {
   settings: {
@@ -204,25 +317,33 @@ function cleanCinemaItems(value: any) {
   return items;
 }
 
-function sign(profile: string) {
-  const payload = Buffer.from(JSON.stringify({ p: profile, t: Date.now() })).toString("base64url");
+function sign(profile: string, opts: { deviceId?: string; locked?: boolean } = {}) {
+  const now = Date.now();
+  const payload = Buffer.from(JSON.stringify({ p: profile, t: now, d: opts.deviceId || "", l: opts.locked ? 1 : 0, u: opts.locked ? 0 : now })).toString("base64url");
   const sig = createHmac("sha256", SECRET).update(payload).digest("base64url");
   return payload + "." + sig;
 }
-function session(req: Request): Profile | null {
+function sessionData(req: Request): { profile: Profile; deviceId: string; locked: boolean; issuedAt: number; unlockedAt: number } | null {
   const cookie = req.headers.get("cookie") || "";
   const m = cookie.match(/cantinho=([^;]+)/);
   if (!m) return null;
   const [payload, sig] = m[1].split(".");
   if (!payload || !sig) return null;
   const expect = createHmac("sha256", SECRET).update(payload).digest("base64url");
-  if (sig !== expect) return null;
+  const a = Buffer.from(sig), b = Buffer.from(expect);
+  if (a.length !== b.length || !timingSafeEqual(a, b)) return null;
   try {
     const data = JSON.parse(Buffer.from(payload, "base64url").toString());
     if (!PROFILES.includes(data.p)) return null;
     if (Date.now() - data.t > 1000 * 60 * 60 * 24 * 90) return null;
-    return data.p;
+    return { profile: data.p, deviceId: validDeviceId(data.d), locked: Boolean(data.l), issuedAt: Number(data.t) || 0, unlockedAt: Number(data.u) || 0 };
   } catch { return null; }
+}
+function session(req: Request): Profile | null { return sessionData(req)?.profile || null; }
+function sessionCookie(req: Request, profile: Profile, opts: { deviceId?: string; locked?: boolean } = {}) {
+  const proto = (req.headers.get("x-forwarded-proto") || new URL(req.url).protocol.replace(":", "")).split(",")[0].trim();
+  const secure = proto === "https" ? "; Secure" : "";
+  return `cantinho=${sign(profile, opts)}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 90}; SameSite=Lax${secure}`;
 }
 
 function json(data: any, status = 200, extra: Record<string, string> = {}) {
@@ -259,16 +380,161 @@ const server = Bun.serve({
       if (path === "/api/login" && req.method === "POST") {
         const body = await req.json().catch(() => ({}));
         const profile = body.profile as Profile;
+        const deviceId = validDeviceId(body.deviceId);
         if (!PROFILES.includes(profile) || typeof body.code !== "string") return json({ error: "Escolha quem você é e digite o código." }, 400);
         if (!checkCode(body.code.trim(), auth[profile])) return json({ error: "Código não confere. Tente de novo com calma." }, 401);
-        return json({ ok: true, profile }, 200, { "Set-Cookie": `cantinho=${sign(profile)}; HttpOnly; Path=/; Max-Age=${60 * 60 * 24 * 90}; SameSite=Lax` });
+        return json({ ok: true, profile, security: publicSecurity(profile, deviceId, false) }, 200, { "Set-Cookie": sessionCookie(req, profile, { deviceId, locked: false }) });
       }
       if (path === "/api/logout" && req.method === "POST") {
         return json({ ok: true }, 200, { "Set-Cookie": "cantinho=; HttpOnly; Path=/; Max-Age=0; SameSite=Lax" });
       }
 
-      const me = session(req);
-      if (!me) return json({ error: "Entre com seu código para abrir o Nosso Cantinho." }, 401);
+      const sess = sessionData(req);
+      if (!sess) return json({ error: "Entre com seu código para abrir o Nosso Cantinho." }, 401);
+      const me = sess.profile;
+
+      if (path.startsWith("/api/security/")) {
+        const body = req.method === "GET" ? {} : await req.json().catch(() => ({}));
+        const deviceId = validDeviceId(url.searchParams.get("deviceId") || body.deviceId || sess.deviceId);
+        if (!deviceId) return json({ error: "Aparelho não reconhecido. Atualize o aplicativo e tente de novo." }, 400);
+        const dev = securityDevice(me, deviceId);
+        const lockedNow = Boolean(sess.locked && sess.deviceId === deviceId);
+        if (path === "/api/security/status" && req.method === "GET") {
+          return json(publicSecurity(me, deviceId, lockedNow));
+        }
+        if (path === "/api/security/lock" && req.method === "POST") {
+          if (!dev?.enabled) return json(publicSecurity(me, deviceId, false));
+          return json(publicSecurity(me, deviceId, true), 200, { "Set-Cookie": sessionCookie(req, me, { deviceId, locked: true }) });
+        }
+        if (path === "/api/security/unlock/pin" && req.method === "POST") {
+          if (!dev?.enabled || !dev.pin) return json({ error: "A trava por PIN não está ativada neste aparelho." }, 400);
+          const key = `${me}:${deviceId}`;
+          const wait = pinBlocked(key);
+          if (wait) return json({ error: `Muitas tentativas. Aguarde ${wait} segundos e tente de novo.` }, 429);
+          const pin = String(body.pin || "");
+          if (!/^\d{4,6}$/.test(pin) || !checkCode(pin, dev.pin)) { pinFailed(key); return json({ error: "PIN não confere. Tente de novo com calma." }, 401); }
+          pinAttempts.delete(key);
+          return json(publicSecurity(me, deviceId, false), 200, { "Set-Cookie": sessionCookie(req, me, { deviceId, locked: false }) });
+        }
+        if (path === "/api/security/unlock/passkey/options" && req.method === "POST") {
+          if (!dev?.enabled || !dev.passkeys?.length) return json({ error: "Face ID ainda não foi cadastrado neste aparelho." }, 400);
+          const challenge = makeChallenge(me, deviceId, "unlock");
+          return json({ ok: true, publicKey: {
+            challenge,
+            rpId: requestHost(req).split(":")[0],
+            allowCredentials: dev.passkeys.map((k: any) => ({ type: "public-key", id: k.id, transports: k.transports || ["internal"] })),
+            userVerification: "required",
+            timeout: 60000,
+          }});
+        }
+        if (path === "/api/security/unlock/passkey/verify" && req.method === "POST") {
+          if (!dev?.enabled || !dev.passkeys?.length) return json({ error: "Face ID ainda não foi cadastrado neste aparelho." }, 400);
+          const cred = body.credential || {};
+          const stored = dev.passkeys.find((k: any) => k.id === cred.id);
+          if (!stored) return json({ error: "Esta chave não pertence a este aparelho." }, 401);
+          const clientData = b64urlToBuffer(cred.response?.clientDataJSON);
+          const authData = b64urlToBuffer(cred.response?.authenticatorData);
+          const signature = b64urlToBuffer(cred.response?.signature);
+          const client = JSON.parse(clientData.toString("utf8"));
+          if (!takeChallenge(me, deviceId, "unlock", String(client.challenge || ""))) return json({ error: "A confirmação expirou. Toque em Face ID de novo." }, 401);
+          if (!verifyClientData(req, clientData, "webauthn.get", String(client.challenge || ""))) return json({ error: "Origem da confirmação não confere." }, 401);
+          const parsed = verifyAuthDataBase(req, authData);
+          const signed = Buffer.concat([authData, createHash("sha256").update(clientData).digest()]);
+          const key = createPublicKey({ key: stored.publicKeyJwk, format: "jwk" });
+          const ok = cryptoVerify("sha256", signed, { key, dsaEncoding: "der" }, signature);
+          if (!ok) return json({ error: "Face ID não confere. Use o PIN ou tente de novo." }, 401);
+          if (stored.signCount && parsed.signCount && parsed.signCount <= stored.signCount) return json({ error: "Confirmação repetida recusada. Use o PIN." }, 401);
+          stored.signCount = parsed.signCount || stored.signCount || 0;
+          stored.lastUsedAt = new Date().toISOString();
+          saveAuth();
+          return json(publicSecurity(me, deviceId, false), 200, { "Set-Cookie": sessionCookie(req, me, { deviceId, locked: false }) });
+        }
+        // Daqui para baixo só com o aplicativo já desbloqueado.
+        if (lockedNow) return json({ error: "Desbloqueie o Nosso Cantinho primeiro.", locked: true, profile: me }, 423);
+        if (path === "/api/security/enable" && req.method === "POST") {
+          const pin = String(body.pin || "");
+          if (!/^\d{4,6}$/.test(pin)) return json({ error: "Crie um PIN de 4 a 6 números." }, 400);
+          const target = securityDevice(me, deviceId, true);
+          if (target.enabled && target.pin) {
+            const current = String(body.currentPin || "");
+            const code = String(body.code || "");
+            const okCurrent = /^\d{4,6}$/.test(current) && checkCode(current, target.pin);
+            const okCode = code && checkCode(code.trim(), auth[me]);
+            if (!okCurrent && !okCode) return json({ error: "Digite o PIN atual para trocar o PIN." }, 401);
+          }
+          target.pin = hashCode(pin);
+          target.enabled = true;
+          target.updatedAt = new Date().toISOString();
+          saveAuth();
+          return json(publicSecurity(me, deviceId, false), 200, { "Set-Cookie": sessionCookie(req, me, { deviceId, locked: false }) });
+        }
+        if (path === "/api/security/disable" && req.method === "POST") {
+          const target = securityDevice(me, deviceId);
+          if (!target?.enabled) return json(publicSecurity(me, deviceId, false));
+          const pin = String(body.pin || "");
+          const code = String(body.code || "");
+          const okPin = target.pin && /^\d{4,6}$/.test(pin) && checkCode(pin, target.pin);
+          const okCode = code && checkCode(code.trim(), auth[me]);
+          if (!okPin && !okCode) return json({ error: "Digite o PIN atual para desativar a trava." }, 401);
+          delete ensureSecurity(me).devices[deviceId];
+          saveAuth();
+          return json(publicSecurity(me, deviceId, false), 200, { "Set-Cookie": sessionCookie(req, me, { deviceId, locked: false }) });
+        }
+        if (path === "/api/security/passkey/register/options" && req.method === "POST") {
+          const target = securityDevice(me, deviceId, true);
+          const challenge = makeChallenge(me, deviceId, "register");
+          const host = requestHost(req).split(":")[0];
+          return json({ ok: true, publicKey: {
+            challenge,
+            rp: { name: "Nosso Cantinho", id: host },
+            user: { id: Buffer.from(me).toString("base64url"), name: me, displayName: me === "felipe" ? "Felipe" : "Joice" },
+            pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+            authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" },
+            attestation: "none",
+            excludeCredentials: (target.passkeys || []).map((k: any) => ({ type: "public-key", id: k.id, transports: k.transports || ["internal"] })),
+            timeout: 60000,
+          }});
+        }
+        if (path === "/api/security/passkey/register/verify" && req.method === "POST") {
+          const target = securityDevice(me, deviceId, true);
+          if (!target.enabled || !target.pin) return json({ error: "Ative primeiro a trava com PIN. O PIN é a alternativa se o Face ID falhar." }, 400);
+          const cred = body.credential || {};
+          const clientData = b64urlToBuffer(cred.response?.clientDataJSON);
+          const attestation = b64urlToBuffer(cred.response?.attestationObject);
+          const client = JSON.parse(clientData.toString("utf8"));
+          if (!takeChallenge(me, deviceId, "register", String(client.challenge || ""))) return json({ error: "O cadastro expirou. Toque em cadastrar Face ID de novo." }, 401);
+          if (!verifyClientData(req, clientData, "webauthn.create", String(client.challenge || ""))) return json({ error: "Origem do cadastro não confere." }, 401);
+          const [attObj] = decodeCbor(attestation);
+          if (!(attObj instanceof Map) || !Buffer.isBuffer(attObj.get("authData"))) return json({ error: "Cadastro do Face ID inválido." }, 400);
+          const authData = attObj.get("authData") as Buffer;
+          const parsed = verifyAuthDataBase(req, authData);
+          if ((parsed.flags & 0x40) === 0) return json({ error: "O aparelho não enviou a chave do Face ID." }, 400);
+          let offset = 16; // AAGUID
+          const credIdLen = parsed.rest.readUInt16BE(offset); offset += 2;
+          const credId = parsed.rest.subarray(offset, offset + credIdLen); offset += credIdLen;
+          const [cose] = decodeCbor(parsed.rest, offset);
+          if (!(cose instanceof Map) || cose.get(1) !== 2 || cose.get(3) !== -7 || cose.get(-1) !== 1 || !Buffer.isBuffer(cose.get(-2)) || !Buffer.isBuffer(cose.get(-3))) {
+            return json({ error: "Este aparelho criou uma chave que o aplicativo ainda não reconhece. Use o PIN." }, 400);
+          }
+          const id = credId.toString("base64url");
+          if (cred.id && cred.id !== id) return json({ error: "Chave do Face ID não confere." }, 400);
+          const publicKeyJwk = { kty: "EC", crv: "P-256", x: cose.get(-2).toString("base64url"), y: cose.get(-3).toString("base64url") };
+          target.passkeys = (target.passkeys || []).filter((k: any) => k.id !== id);
+          target.passkeys.push({ id, publicKeyJwk, signCount: parsed.signCount || 0, transports: Array.isArray(cred.response?.transports) ? cred.response.transports.slice(0, 5) : ["internal"], createdAt: new Date().toISOString() });
+          target.updatedAt = new Date().toISOString();
+          saveAuth();
+          return json(publicSecurity(me, deviceId, false));
+        }
+        return json({ error: "Segurança não encontrada." }, 404);
+      }
+
+      if (sess.locked) {
+        return json({ error: "Desbloqueie o Nosso Cantinho primeiro.", locked: true, profile: me }, 423);
+      }
+      const lockedDevice = sess.deviceId ? securityDevice(me, sess.deviceId) : null;
+      if (lockedDevice?.enabled && sess.unlockedAt && Date.now() - sess.unlockedAt > 12 * 60 * 60 * 1000) {
+        return json({ error: "Desbloqueie o Nosso Cantinho primeiro.", locked: true, profile: me }, 423, { "Set-Cookie": sessionCookie(req, me, { deviceId: sess.deviceId, locked: true }) });
+      }
 
       if (path === "/api/state" && req.method === "GET") return json({ me, state: publicState(me) });
       if (path === "/api/state" && req.method === "POST") {
@@ -585,7 +851,7 @@ const server = Bun.serve({
         const code = String(body.code || "").trim();
         if (code.length < 4) return json({ error: "O código novo precisa de pelo menos 4 caracteres." }, 400);
         auth[target] = hashCode(code);
-        writeFileSync(AUTH_FILE, JSON.stringify(auth));
+        saveAuth();
         return json({ ok: true });
       }
       return json({ error: "Não encontrado." }, 404);
