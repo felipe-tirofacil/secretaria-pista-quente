@@ -221,6 +221,7 @@ async function instalarAgora(){var d=document.getElementById('dica-instalar');
  var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
  if(d)d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'}
 document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
+if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
 </script></head>
 <body>
 <div class="hearts-bg" id="heartsBg"></div>

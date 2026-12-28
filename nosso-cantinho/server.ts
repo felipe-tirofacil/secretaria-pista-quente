@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-guia-instalacao-20261228";
+const VERSION = "nosso-cantinho-instalar-agora-20261228";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -576,6 +576,11 @@ const server = Bun.serve({
       if (path === "/health") return json({ ok: true, version: VERSION });
       if (path === "/" || path === "/index.html") {
         return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
+      }
+      if (path === "/sw.js") {
+        const file = join(import.meta.dir, "public", "sw.js");
+        if (!existsSync(file)) return json({ error: "Não encontrado." }, 404);
+        return new Response(readFileSync(file), { headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store" } });
       }
       if (path === "/manifest.webmanifest") {
         return new Response(JSON.stringify({ name: "Nosso Cantinho", short_name: "Nosso Cantinho", display: "standalone", start_url: "/", scope: "/", background_color: "#5b1026", theme_color: "#5b1026", icons: [
