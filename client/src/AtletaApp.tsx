@@ -186,7 +186,13 @@ function useAtletaPwa(inviteToken: string) {
     return "";
   }
   async function atualizar() {
+    if (atualizando) return;
     setAtualizando(true);
+    // Animacao do alvo por no minimo 2,5 segundos SOMENTE neste clique
+    // em Atualizar (aprovado pelo Felipe em 28/12/2026: "Boooa"). A
+    // abertura normal do aplicativo nao tem atraso artificial: o alvo
+    // aparece so enquanto carrega de verdade e some ao ficar pronto.
+    const inicio = performance.now();
     try {
       const reg = await navigator.serviceWorker?.getRegistration();
       await reg?.update();
@@ -195,9 +201,32 @@ function useAtletaPwa(inviteToken: string) {
         await Promise.all(chaves.filter((k) => k.startsWith("atleta")).map((k) => caches.delete(k)));
       }
     } catch { /* recarrega mesmo assim */ }
+    const restante = 2500 - (performance.now() - inicio);
+    if (restante > 0) await new Promise((r) => setTimeout(r, restante));
     window.location.reload();
   }
   return { promptInstalar, instalado, instalar, atualizar, atualizando };
+}
+
+// Carregamento do atleta (28/12/2026, aprovado pelo Felipe: "Boooa"):
+// alvo original desenhado em SVG/CSS — os circulos acendem suaves de
+// fora para dentro e o sinal de certo dourado se desenha no centro.
+// Sem coldre, sem imagem de terceiro e sem referencia ao Tiro Digital.
+// Com prefers-reduced-motion, fica parado e discreto (theme.css).
+function AlvoCarregando({ texto, escuro = false }: { texto: string; escuro?: boolean }) {
+  return (
+    <div role="status" aria-live="polite" aria-label={texto} data-atleta-alvo="carregando" className="text-center">
+      <svg viewBox="0 0 120 120" aria-hidden="true" focusable="false"
+        className={`atleta-alvo mx-auto ${escuro ? "h-40 w-40" : "h-32 w-32"}`}>
+        <circle className="atleta-alvo-anel atleta-alvo-anel-1" cx="60" cy="60" r="52" />
+        <circle className="atleta-alvo-anel atleta-alvo-anel-2" cx="60" cy="60" r="41" />
+        <circle className="atleta-alvo-anel atleta-alvo-anel-3" cx="60" cy="60" r="30" />
+        <circle className="atleta-alvo-anel atleta-alvo-anel-4" cx="60" cy="60" r="19" />
+        <path className="atleta-alvo-certo" d="M47 61.5 L56.5 71 L74 50" />
+      </svg>
+      <p className={`mt-3 font-[family-name:var(--font-display)] font-extrabold ${escuro ? "text-white" : ""}`}>{texto}</p>
+    </div>
+  );
 }
 
 function Topo({ atualizar, atualizando, sair, seguranca }: { atualizar: () => void; atualizando: boolean; sair?: () => void; seguranca?: () => void }) {
@@ -1091,6 +1120,14 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const compById = useMemo(() => new Map(todasCompetitions.map((c: any) => [c.id, c])), [dash]);
   const molde = (conteudo: React.ReactNode, sair?: () => void) => (
     <div style={{ touchAction: "pan-x pan-y" }} className="min-h-dvh">
+      {pwa.atualizando && (
+        <div data-atleta-alvo="atualizando" className="fixed inset-0 z-[90] flex items-center justify-center bg-[#0a1628]/95 px-6">
+          <div>
+            <AlvoCarregando texto="Atualizando aplicativo do atleta…" escuro />
+            <p className="mt-2 text-center text-sm font-semibold text-white/70">Aguarde um instante.</p>
+          </div>
+        </div>
+      )}
       <main className="mx-auto w-full max-w-3xl px-4 pb-32">
         <Topo atualizar={atualizar} atualizando={pwa.atualizando} sair={sair}
           seguranca={dash ? () => { setTab("seguranca"); window.scrollTo({ top: 0 }); } : undefined} />
@@ -1099,10 +1136,12 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     </div>
   );
 
+  // Abertura normal: sem atraso artificial. O alvo fica so enquanto
+  // carrega de verdade e some assim que a tela de entrada/painel
+  // fica pronta (nao trava a entrada).
   if (loading && !dash) return molde(
-    <section className={`${cardCls} mt-6 text-center`}>
-      <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="mx-auto h-20 w-20 rounded-[22px]" />
-      <p className="mt-3 font-[family-name:var(--font-display)] font-extrabold">Carregando aplicativo do atleta…</p>
+    <section className={`${cardCls} mt-6 py-8 text-center`}>
+      <AlvoCarregando texto="Carregando aplicativo do atleta…" />
     </section>,
   );
   if (bloqueado) return molde(

@@ -387,3 +387,66 @@ input[type="date"], input[type="time"] {
   max-width: 100%;
   box-sizing: border-box;
 }
+
+/* ============================================================
+   Carregamento do atleta: alvo original (28/12/2026, aprovado
+   pelo Felipe: "Boooa"). Os circulos acendem suaves de fora
+   para dentro e o sinal de certo dourado se desenha no centro,
+   num ciclo de 2,5s. Na abertura normal ele so aparece enquanto
+   carrega de verdade (sem atraso artificial); ao clicar em
+   Atualizar, fica no minimo um ciclo inteiro (2,5s). Sem
+   coldre, sem imagem de terceiro, sem Tiro Digital.
+   ============================================================ */
+.atleta-alvo-anel {
+  fill: none;
+  stroke: #7ea6c4;
+  stroke-width: 5;
+  stroke-linecap: round;
+  opacity: 0.28;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: atleta-alvo-anel 2.5s ease-in-out infinite;
+}
+.atleta-alvo-anel-2 { stroke-width: 4.5; animation-delay: 0.32s; }
+.atleta-alvo-anel-3 { stroke-width: 4; animation-delay: 0.64s; }
+.atleta-alvo-anel-4 { stroke-width: 3.5; animation-delay: 0.96s; }
+@keyframes atleta-alvo-anel {
+  0% { opacity: 0.28; stroke: #7ea6c4; transform: scale(1); }
+  14% { opacity: 1; stroke: #f0b429; transform: scale(1.025); }
+  34% { opacity: 0.62; stroke: #d9a441; transform: scale(1); }
+  62%, 100% { opacity: 0.28; stroke: #7ea6c4; transform: scale(1); }
+}
+.atleta-alvo-certo {
+  fill: none;
+  stroke: #f0b429;
+  stroke-width: 7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-dasharray: 38;
+  stroke-dashoffset: 38;
+  opacity: 0;
+  filter: drop-shadow(0 0 5px rgba(240, 180, 41, 0.55));
+  animation: atleta-alvo-certo 2.5s ease-in-out infinite;
+}
+@keyframes atleta-alvo-certo {
+  0%, 52% { stroke-dashoffset: 38; opacity: 0; }
+  68% { stroke-dashoffset: 0; opacity: 1; }
+  88% { stroke-dashoffset: 0; opacity: 1; }
+  100% { stroke-dashoffset: 0; opacity: 0; }
+}
+/* Reducao de movimento: alvo parado e discreto, certo dourado
+   visivel no centro, nada piscando nem se mexendo. */
+@media (prefers-reduced-motion: reduce) {
+  .atleta-alvo-anel {
+    animation: none !important;
+    opacity: 0.5;
+    stroke: #7ea6c4;
+    transform: none;
+  }
+  .atleta-alvo-certo {
+    animation: none !important;
+    stroke-dashoffset: 0;
+    opacity: 1;
+    filter: none;
+  }
+}
