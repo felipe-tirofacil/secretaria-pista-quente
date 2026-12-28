@@ -2280,7 +2280,32 @@ function atualizarUmaVezHtml(): string {
 #mago-atualizar-botao{flex:0 0 auto;margin-left:0;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(212,175,55,.65);background:rgba(10,10,10,.88);color:#e8c766;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45)}
 #mago-atualizar-botao svg{width:17px;height:17px}
 #mago-atualizar-botao:active{transform:scale(.94)}
-.topo .tit small{white-space:nowrap}
+/* Topo sem sobreposicao (28/12/2026, pedido de Felipe apos foto de topo
+   sobreposto): logo, titulo e botoes lado a lado, legiveis em 360px.
+   - vitrine: "TREINADOR DESPORTIVO" nao passa mais por baixo do Atualizar;
+   - guias: titulo longo quebra em duas linhas em vez de cortar com "...",
+     posicao numa linha so, texto MAGO repetido do topo sai no celular
+     (a logo central da capa continua) e Início/Atualizar ficam lado a lado;
+   - alunos: logo pequena central sobre a capa de 3 fotos (capa intacta),
+     Atualizar e Sair lado a lado no canto, respeitando a area segura;
+   - painel: Atualizar ao lado do Sair (botao criado abaixo). */
+.topo .tit,.topo-meio{flex:1 1 auto;min-width:0}
+.topo .tit div,.topo-meio b{white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15;letter-spacing:0!important}
+.topo .tit small,.topo-meio span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .brand{min-width:0}
+@media(max-width:480px){
+div.topo{top:calc(8px + env(safe-area-inset-top,0px));gap:8px;padding-left:10px;padding-right:10px}
+.topo:has(.btn,.btn-inicio,.topo-inicio)>b,.topo .topo-logo{display:none}
+.topo .btn,.topo .btn-inicio,.topo .topo-inicio{flex:0 0 auto;white-space:nowrap;padding:9px 11px!important;font-size:14.5px}
+.topo .tit div,.topo-meio b{font-size:15.5px}
+header:has(.wa-top){gap:8px;padding-left:14px;padding-right:14px}
+header:has(.wa-top) .logo{width:38px;height:38px;flex:0 0 auto}
+header .brand .name{font-size:18px;letter-spacing:.24em;white-space:nowrap}
+header .brand .tag{font-size:8px;letter-spacing:.10em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .wa-top{flex:0 0 auto;padding:8px 10px;font-size:11.5px}
+.capa-acoes{top:calc(10px + env(safe-area-inset-top,0px));right:10px;gap:7px}
+.capa-wrap .logo-mago{left:50%;right:auto;transform:translateX(-50%);bottom:10px;width:48px;height:48px}
+}
 #mago-atualizar-botao.mago-atualizar-fixo{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:9997;margin-left:0}
 #mago-atualizar-fundo{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,rgba(212,175,55,.18),transparent 55%),rgba(3,3,3,.55);-webkit-backdrop-filter:blur(8px) saturate(1.1);backdrop-filter:blur(8px) saturate(1.1);color:#f5ead2;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:24px;box-sizing:border-box}
 @supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))){#mago-atualizar-fundo{background:radial-gradient(circle at 50% 38%,rgba(212,175,55,.18),transparent 55%),rgba(3,3,3,.74)}}
@@ -2364,9 +2389,11 @@ if(!document.getElementById('btnAtualizarPagina')&&!document.getElementById('mag
   btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>';
   btn.addEventListener('click',function(){window.magoAtualizarUmaVez();});
   var wa=document.querySelector('header .wa-top');
+  var sair=document.querySelector('header.topo .sair');
   var brand=document.querySelector('header .brand');
   var topo=document.querySelector('.topo');
   if(wa&&wa.parentNode){wa.parentNode.insertBefore(btn,wa);}
+  else if(sair&&sair.parentNode){sair.parentNode.insertBefore(btn,sair);}
   else if(brand&&brand.parentNode){brand.parentNode.appendChild(btn);}
   else if(topo){topo.appendChild(btn);}
   else{btn.classList.add('mago-atualizar-fixo');document.body.appendChild(btn);}
@@ -3242,7 +3269,7 @@ const server = Bun.serve({
         return new Response(null, { status: 302, headers: { Location: "/" } });
       if (path === "/painel")
         return new Response(null, { status: 302, headers: { Location: "/painel/" } });
-      const painel = serveHtmlComOlho(join(ROOT, "painel.html"), "no-store");
+      const painel = serveHtmlComAtualizar(join(ROOT, "painel.html"), "no-store");
       if (painel) return painel;
     }
 
