@@ -1,14 +1,14 @@
-// Leitura do CRAF no aparelho do atleta (28/12/2026).
-// PDF digital: extrai o texto com pdfjs. Foto frente/verso ou PDF
-// escaneado: OCR em português com Tesseract.js, com worker/core/idioma
-// servidos pela própria Secretaria (/ocr/...). A foto não sai do
-// aparelho para a leitura; só o arquivo conferido é guardado na conta.
-// Nada é salvo sem a tela de conferência: todos os campos são
-// editáveis e os incertos ficam destacados.
+// Leitura de documentos do atleta no aparelho (28/12/2026): CRAF, CR e
+// guia de trânsito. PDF digital: extrai itens com coordenadas (pdfjs) e
+// casa rótulo -> valor pela posição (colunas do cartão), porque juntar
+// tudo em linhas mistura as duas colunas e os campos vêm em branco.
+// Foto frente/verso ou PDF escaneado: OCR em português (Tesseract.js,
+// servido pela própria Secretaria) usando as caixas das palavras como
+// coordenadas. Se o PDF tem texto mas faltam campos essenciais, o OCR
+// entra como reserva e completa. A foto não sai do aparelho para a
+// leitura; nada é salvo sem a tela de conferência editável.
 import * as pdfjsLib from "pdfjs-dist/legacy/build/pdf.mjs";
 
-// Worker do pdfjs servido pela própria Secretaria (copiado no build):
-// sem ele, o pdfjs atual recusa abrir o PDF no navegador.
 pdfjsLib.GlobalWorkerOptions.workerSrc = "/pdf.worker.min.mjs";
 import { createWorker } from "tesseract.js";
 import { PDFDocument } from "pdf-lib";
@@ -42,10 +42,19 @@ export const DADOS_CRAF_VAZIOS: DadosCraf = {
   sistemaRegistro: "", amparoLegal: "", dataExpedicaoCraf: "", validadeCraf: "",
 };
 
+// Célula de texto com posição na página (y cresce para cima, como no PDF;
+// no OCR convertemos para o mesmo sentido).
+export type Celula = { texto: string; x: number; y: number; largura: number; altura: number; pagina: number };
+
 const semAcento = (s: string) => s.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
 const limpar = (s: string) => s.replace(/\s+/g, " ").replace(/^[\s:;|_-]+|[\s:;|_-]+$/g, "").trim();
+// OCR troca letras por dígitos parecidos nos rótulos (SÉRIE -> SER1E,
+// CALIBRE -> CAL1BRE, Nº -> N9): normaliza só para reconhecer rótulo.
+const normRotulo = (s: string) => semAcento(s).toUpperCase()
+  .replace(/1/g, "I").replace(/0/g, "O").replace(/5/g, "S")
+  .replace(/N[9°º]/g, "NO").replace(/º/g, "O").replace(/[^A-Z0-9 ]+/g, " ").replace(/\s+/g, " ").trim();
 
-function dataIso(raw: string): string {
+export function dataIsoDoc(raw: string): string {
   const m = raw.match(/(\d{1,2})[\/.\-](\d{1,2})[\/.\-](\d{4})/) ?? raw.match(/(\d{4})-(\d{2})-(\d{2})/);
   if (!m) return "";
   if (m[1].length === 4) return `${m[1]}-${m[2]}-${m[3]}`;
@@ -54,33 +63,98 @@ function dataIso(raw: string): string {
   return `${ano}-${String(mes).padStart(2, "0")}-${String(d).padStart(2, "0")}`;
 }
 
-type Campo = Exclude<keyof DadosCraf, "categoria" | "especificacao">;
-const ROTULOS: { campo: Campo; padroes: RegExp[] }[] = [
-  { campo: "validadeCraf", padroes: [/^validade\b/i, /^valido ate\b/i, /^vencimento\b/i] },
-  { campo: "dataExpedicaoCraf", padroes: [/^data de expedicao\b/i, /^expedicao\b/i, /^data de emissao\b/i, /^emissao\b/i] },
-  { campo: "numeroSigmaSinarm", padroes: [/^(?:n[ºo°.]?|numero)\s*(?:sigma|sinarm)\b/i, /^(?:sigma|sinarm)\b/i, /^cadastro\s*(?:sigma|sinarm)\b/i] },
-  { campo: "numeroSerie", padroes: [/^(?:n[ºo°.]?|numero)\s*(?:de\s*)?serie\b/i, /^serie\b/i, /^serial\b/i] },
-  { campo: "numeroRegistro", padroes: [/^registro\b/i, /^(?:n[ºo°.]?|numero)\s*(?:do\s*)?(?:registro|craf|certificado)\b/i] },
-  { campo: "tipoArma", padroes: [/^tipo\b/i, /^especie\b/i] },
-  { campo: "marca", padroes: [/^marca\b/i, /^fabricante\b/i] },
-  { campo: "modelo", padroes: [/^modelo\b/i] },
-  { campo: "calibre", padroes: [/^calibre\b/i] },
-  { campo: "amparoLegal", padroes: [/^amparo legal\b/i] },
-  { campo: "sistemaRegistro", padroes: [/^sistema\b/i, /^orgao expedidor\b/i] },
+// Rótulos por campo, já normalizados (sem acento, maiúsculas). Variantes
+// dos layouts reais: CRAF digital do SisGCorp/SINARM (grade de colunas),
+// CR e guia de trânsito.
+export type RotuloCampo = { campo: string; rotulos: string[] };
+export const ROTULOS_CRAF: RotuloCampo[] = [
+  { campo: "validadeCraf", rotulos: ["VALIDADE", "VALIDADE DO CRAF", "VALIDO ATE", "DATA DE VALIDADE", "VENCIMENTO", "DATA DE VENCIMENTO"] },
+  { campo: "dataExpedicaoCraf", rotulos: ["DATA DE EXPEDICAO", "EXPEDICAO", "DATA DE EMISSAO", "EMISSAO", "EXPEDIDO EM", "DATA DA EXPEDICAO"] },
+  { campo: "numeroSigmaSinarm", rotulos: ["NO SIGMA", "NUMERO SIGMA", "SIGMA", "NO SINARM", "NUMERO SINARM", "SINARM", "CADASTRO SIGMA", "CADASTRO SINARM", "NO SIGMA SINARM", "SIGMA SINARM"] },
+  { campo: "numeroSerie", rotulos: ["NO SERIE", "NO DE SERIE", "NUMERO DE SERIE", "NUMERO SERIE", "SERIE", "SERIAL", "SERIE NO", "NO DA ARMA"] },
+  { campo: "numeroRegistro", rotulos: ["REGISTRO", "NO REGISTRO", "NO DO REGISTRO", "NUMERO DO REGISTRO", "NO CRAF", "NO DO CRAF", "NO CERTIFICADO"] },
+  { campo: "tipoArma", rotulos: ["TIPO", "ESPECIE", "TIPO DE ARMA", "ESPECIE DE ARMA"] },
+  { campo: "marca", rotulos: ["MARCA", "FABRICANTE", "MARCA DO FABRICANTE", "MARCA FABRICANTE"] },
+  { campo: "modelo", rotulos: ["MODELO"] },
+  { campo: "calibre", rotulos: ["CALIBRE", "CALIBRE NOMINAL", "CAL"] },
+  { campo: "amparoLegal", rotulos: ["AMPARO LEGAL", "AMPARO"] },
+  { campo: "sistemaRegistro", rotulos: ["SISTEMA", "ORGAO EXPEDIDOR", "SISTEMA DE REGISTRO"] },
 ];
-const ehRotulo = (linhaNorm: string) => ROTULOS.some((r) => r.padroes.some((p) => p.test(linhaNorm)));
-const LIXO = /^(republica federativa|ministerio|certificado de registro|nao e valido|obrigatoria a apresentacao|documento assinado|qr code|autenticidade|valido em todo|policia federal|exercito brasileiro|departamento de policia)/i;
 
-function valorAposRotulo(linha: string, linhaNorm: string, padrao: RegExp): string {
-  const m = linhaNorm.match(padrao);
-  if (!m) return "";
-  // Remove o rótulo do começo da linha original (mesmo comprimento
-  // aproximado; acentos não mudam o tamanho na maioria dos casos).
-  let resto = linha.slice(m[0].length);
-  resto = resto.replace(/^[\s:;|_-]+/, "");
-  // Se o resto ainda começa com outro rótulo colado, não é valor.
-  if (ehRotulo(semAcento(resto))) return "";
-  return limpar(resto);
+const LIXO = /^(REPUBLICA FEDERATIVA|MINISTERIO|CERTIFICADO DE REGISTRO|NAO E VALIDO|OBRIGATORIA A APRESENTACAO|DOCUMENTO ASSINADO|QR CODE|AUTENTICIDADE|VALIDO EM TODO|POLICIA FEDERAL|EXERCITO BRASILEIRO|DEPARTAMENTO DE POLICIA|GUIA DE TRANSITO|CERTIFICADO DE REGISTRO DE ARMA)/;
+
+// Casa o começo da célula com um rótulo conhecido; devolve campo e o
+// resto da célula (valor colado no mesmo item, ex.: "MARCA: CBC").
+function casarRotulo(texto: string, rotulos: RotuloCampo[]): { campo: string; resto: string } | null {
+  const norm = normRotulo(texto);
+  let melhor: { campo: string; tam: number } | null = null;
+  for (const { campo, rotulos: lista } of rotulos)
+    for (const r of lista)
+      if ((norm === r || norm.startsWith(r + " ")) && (!melhor || r.length > melhor.tam))
+        melhor = { campo, tam: r.length };
+  if (!melhor) return null;
+  // Resto no texto original: pula as palavras do rótulo.
+  const palavrasRotulo = norm.slice(0, melhor.tam).split(" ").length;
+  const resto = limpar(texto.split(/\s+/).slice(palavrasRotulo).join(" "));
+  return { campo: melhor.campo, resto: casarRotulo(resto, rotulos) && !resto.match(/\d/) ? "" : resto };
+}
+const ehCelulaRotulo = (texto: string, rotulos: RotuloCampo[]) => {
+  const c = casarRotulo(texto, rotulos);
+  return !!c && !c.resto;
+};
+
+// Junta itens vizinhos da mesma linha com vão pequeno (palavras do mesmo
+// valor/rótulo), sem fundir colunas distantes.
+export function agruparCelulas(itens: Celula[]): Celula[] {
+  const ordenadas = [...itens].filter((c) => limpar(c.texto))
+    .sort((a, b) => a.pagina - b.pagina || b.y - a.y || a.x - b.x);
+  const saida: Celula[] = [];
+  for (const item of ordenadas) {
+    const ultima = saida[saida.length - 1];
+    const mesmaLinha = ultima && ultima.pagina === item.pagina &&
+      Math.abs(ultima.y - item.y) <= Math.max(ultima.altura, item.altura) * 0.6;
+    const vao = ultima ? item.x - (ultima.x + ultima.largura) : 999;
+    if (mesmaLinha && vao >= -2 && vao <= Math.max(10, item.altura * 0.9)) {
+      ultima.texto = limpar(`${ultima.texto} ${item.texto}`);
+      ultima.largura = item.x + item.largura - ultima.x;
+      ultima.altura = Math.max(ultima.altura, item.altura);
+    } else saida.push({ ...item, texto: limpar(item.texto) });
+  }
+  return saida;
+}
+
+// Extrai campo -> valor casando rótulo e valor pelas coordenadas:
+// valor à direita na mesma linha (formulário) ou abaixo na mesma
+// coluna (grade do cartão CRAF/CR). Outra célula-rótulo nunca é valor.
+export function extrairPorCelulas(celulasBrutas: Celula[], rotulos: RotuloCampo[]): Record<string, string> {
+  const celulas = agruparCelulas(celulasBrutas);
+  const achados: Record<string, string> = {};
+  for (const celula of celulas) {
+    const casa = casarRotulo(celula.texto, rotulos);
+    if (!casa || achados[casa.campo]) continue;
+    if (casa.resto && !LIXO.test(normRotulo(casa.resto))) { achados[casa.campo] = casa.resto; continue; }
+    const altura = Math.max(celula.altura, 8);
+    const candidatas = celulas.filter((c) => c !== celula && c.pagina === celula.pagina &&
+      !ehCelulaRotulo(c.texto, rotulos) && !LIXO.test(normRotulo(c.texto)));
+    // À direita, mesma linha.
+    const direita = candidatas
+      .filter((c) => Math.abs(c.y - celula.y) <= altura * 0.7 && c.x >= celula.x + celula.largura - 2)
+      .sort((a, b) => a.x - b.x)[0];
+    // Abaixo, mesma coluna (x sobreposto ou alinhado à esquerda).
+    const abaixo = candidatas
+      .filter((c) => celula.y - c.y > altura * 0.5 && celula.y - c.y < altura * 4.5 &&
+        c.x < celula.x + celula.largura + 30 && c.x + c.largura > celula.x - 10)
+      .sort((a, b) => (celula.y - a.y) - (celula.y - b.y) || Math.abs(a.x - celula.x) - Math.abs(b.x - celula.x))[0];
+    // Na grade de colunas, à direita costuma ser o rótulo vizinho (já
+    // filtrado) ou valor da outra coluna longe: abaixo alinhado vence
+    // quando o da direita está muito distante.
+    let valor = "";
+    if (abaixo && (!direita || direita.x - (celula.x + celula.largura) > 90)) valor = abaixo.texto;
+    else if (direita) valor = direita.texto;
+    else if (abaixo) valor = abaixo.texto;
+    if (valor) achados[casa.campo] = limpar(valor);
+  }
+  return achados;
 }
 
 export function categoriaDoTipo(tipo: string): string {
@@ -91,60 +165,19 @@ export function categoriaDoTipo(tipo: string): string {
   return "pistola";
 }
 
-export function interpretarTextoCraf(texto: string, fonte: "pdf" | "ocr"): LeituraCraf {
+function montarLeituraCraf(valores: Record<string, string>, texto: string, fonte: "pdf" | "ocr"): LeituraCraf {
   const dados: DadosCraf = { ...DADOS_CRAF_VAZIOS };
-  const linhas = texto.split(/\r?\n/).map((l) => limpar(l)).filter(Boolean);
-  const normas = linhas.map((l) => semAcento(l));
-  const achados = new Set<Campo>();
-
-  for (let i = 0; i < linhas.length; i++) {
-    for (const { campo, padroes } of ROTULOS) {
-      if (achados.has(campo)) continue;
-      const padrao = padroes.find((p) => p.test(normas[i]));
-      if (!padrao) continue;
-      let valor = valorAposRotulo(linhas[i], normas[i], padrao);
-      if (!valor) {
-        // Valor na linha seguinte (layout frente/verso do CRAF digital).
-        for (let j = i + 1; j < Math.min(i + 3, linhas.length); j++) {
-          if (ehRotulo(normas[j]) || LIXO.test(normas[j])) continue;
-          valor = linhas[j];
-          break;
-        }
-      }
-      if (!valor || LIXO.test(semAcento(valor))) continue;
-      if (campo === "validadeCraf" || campo === "dataExpedicaoCraf") {
-        const iso = dataIso(valor);
-        if (!iso) continue;
-        dados[campo] = iso;
-      } else {
-        dados[campo] = limpar(valor).slice(0, campo === "amparoLegal" || campo === "numeroRegistro" ? 220 : 120);
-      }
-      achados.add(campo);
-    }
+  for (const campo of Object.keys(DADOS_CRAF_VAZIOS) as (keyof DadosCraf)[]) {
+    const v = valores[campo];
+    if (!v) continue;
+    if (campo === "validadeCraf" || campo === "dataExpedicaoCraf") dados[campo] = dataIsoDoc(v) || dados[campo];
+    else if (campo !== "categoria" && campo !== "especificacao")
+      dados[campo] = limpar(v).slice(0, campo === "amparoLegal" || campo === "numeroRegistro" ? 220 : 120);
   }
-
-  // Validade/expedição também aparecem soltas perto do rótulo em OCR.
-  if (!dados.validadeCraf) {
-    const idx = normas.findIndex((l) => /validade|valido ate/.test(l));
-    if (idx >= 0) {
-      const perto = linhas.slice(idx, idx + 3).join(" ");
-      dados.validadeCraf = dataIso(perto);
-      if (dados.validadeCraf) achados.add("validadeCraf");
-    }
-  }
-  if (!dados.dataExpedicaoCraf) {
-    const idx = normas.findIndex((l) => /expedicao|emissao/.test(l));
-    if (idx >= 0) {
-      const perto = linhas.slice(idx, idx + 3).join(" ");
-      dados.dataExpedicaoCraf = dataIso(perto);
-      if (dados.dataExpedicaoCraf) achados.add("dataExpedicaoCraf");
-    }
-  }
-
-  const tudo = semAcento(texto).toUpperCase();
+  const tudo = normRotulo(texto);
   if (!dados.sistemaRegistro) {
-    if (/SINARM/.test(tudo)) dados.sistemaRegistro = "SINARM";
-    else if (/SIGMA|SISGCORP|EXERCITO/.test(tudo)) dados.sistemaRegistro = "SIGMA";
+    if (/\bSINARM\b/.test(tudo)) dados.sistemaRegistro = "SINARM";
+    else if (/\b(SIGMA|SISGCORP|EXERCITO)\b/.test(tudo)) dados.sistemaRegistro = "SIGMA";
   }
   if (!dados.tipoArma) {
     const tipo = ["PISTOLA", "REVOLVER", "ESPINGARDA", "CARABINA", "FUZIL"].find((t) => new RegExp(`\\b${t}\\b`).test(tudo));
@@ -152,46 +185,110 @@ export function interpretarTextoCraf(texto: string, fonte: "pdf" | "ocr"): Leitu
   }
   dados.categoria = categoriaDoTipo(dados.tipoArma);
   dados.especificacao = [dados.marca, dados.modelo].filter(Boolean).join(" ").trim() || dados.tipoArma;
-
-  const obrigatorios: (keyof DadosCraf)[] = [
-    "categoria", "especificacao", "tipoArma", "marca", "calibre",
-    "numeroSerie", "validadeCraf",
-  ];
+  const obrigatorios: (keyof DadosCraf)[] = ["categoria", "especificacao", "tipoArma", "marca", "calibre", "numeroSerie", "validadeCraf"];
   const incertos = new Set<keyof DadosCraf>();
   for (const campo of obrigatorios) if (!String(dados[campo]).trim()) incertos.add(campo);
   if (fonte === "ocr") {
-    // OCR erra justamente nos campos que identificam a arma: destacar
-    // para conferência mesmo quando algo foi lido.
     for (const campo of ["numeroSerie", "numeroSigmaSinarm", "calibre", "validadeCraf", "dataExpedicaoCraf"] as const)
       if (dados[campo]) incertos.add(campo);
     if (!dados.modelo) incertos.add("modelo");
   }
   if (dados.numeroSerie && dados.numeroSerie.replace(/[^A-Za-z0-9]/g, "").length < 4) incertos.add("numeroSerie");
   if (dados.calibre && !/\d/.test(dados.calibre)) incertos.add("calibre");
-
   return { dados, incertos: [...incertos], fonte, texto };
 }
 
-async function textoDoPdf(arquivo: File): Promise<{ texto: string; renderizar: () => Promise<HTMLCanvasElement[]> }> {
+// Texto corrido (reserva): rótulo e valor na mesma linha ou valor na
+// linha seguinte; também grade de duas colunas achatada em linhas
+// ("TIPO MARCA" / "CARABINA CBC") repartindo os valores pelos rótulos.
+export function interpretarTextoCraf(texto: string, fonte: "pdf" | "ocr"): LeituraCraf {
+  const linhas = texto.split(/\r?\n/).map(limpar).filter(Boolean);
+  const valores: Record<string, string> = {};
+  const rotulosDaLinha = (linha: string) => {
+    const norm = normRotulo(linha);
+    const achados: { campo: string; inicio: number; fim: number }[] = [];
+    for (const { campo, rotulos } of ROTULOS_CRAF)
+      for (const r of rotulos) {
+        const idx = norm.indexOf(r);
+        if (idx >= 0 && (idx === 0 || norm[idx - 1] === " ") &&
+          !achados.some((a) => idx >= a.inicio && idx < a.fim))
+          achados.push({ campo, inicio: idx, fim: idx + r.length });
+      }
+    return achados.sort((a, b) => a.inicio - b.inicio);
+  };
+  for (let i = 0; i < linhas.length; i++) {
+    const rotulos = rotulosDaLinha(linhas[i]);
+    if (!rotulos.length) continue;
+    const norm = normRotulo(linhas[i]);
+    if (rotulos.length >= 2 && rotulos.every((r) => !norm.slice(r.fim, rotulos[rotulos.indexOf(r) + 1]?.inicio ?? norm.length).trim())) {
+      // Linha só de rótulos (grade): valores na linha seguinte, na ordem.
+      const seguinte = linhas[i + 1] ?? "";
+      if (seguinte && !rotulosDaLinha(seguinte).length && !LIXO.test(normRotulo(seguinte))) {
+        const tokens = seguinte.split(/\s+/);
+        if (tokens.length === rotulos.length)
+          rotulos.forEach((r, k) => { if (!valores[r.campo]) valores[r.campo] = tokens[k]; });
+        else if (tokens.length > rotulos.length) {
+          // Último valor pode ter várias palavras (ex.: .38 SPL).
+          rotulos.forEach((r, k) => {
+            if (!valores[r.campo])
+              valores[r.campo] = k === rotulos.length - 1 ? tokens.slice(k).join(" ") : tokens[k];
+          });
+        }
+      }
+      continue;
+    }
+    const casa = casarRotulo(linhas[i], ROTULOS_CRAF);
+    if (!casa || valores[casa.campo]) continue;
+    let valor = casa.resto;
+    if (!valor) {
+      for (let j = i + 1; j < Math.min(i + 3, linhas.length); j++) {
+        if (ehCelulaRotulo(linhas[j], ROTULOS_CRAF) || LIXO.test(normRotulo(linhas[j]))) continue;
+        valor = linhas[j];
+        break;
+      }
+    }
+    if (valor && !LIXO.test(normRotulo(valor))) valores[casa.campo] = valor;
+  }
+  return montarLeituraCraf(valores, texto, fonte);
+}
+
+export function interpretarCelulasCraf(celulas: Celula[], fonte: "pdf" | "ocr"): LeituraCraf {
+  const texto = agruparCelulas(celulas).map((c) => c.texto).join("\n");
+  const valores = extrairPorCelulas(celulas, ROTULOS_CRAF);
+  const leitura = montarLeituraCraf(valores, texto, fonte);
+  // Completa o que as coordenadas não acharam com o texto corrido.
+  const reserva = interpretarTextoCraf(texto, fonte);
+  for (const campo of Object.keys(DADOS_CRAF_VAZIOS) as (keyof DadosCraf)[])
+    if (!leitura.dados[campo] && reserva.dados[campo]) leitura.dados[campo] = reserva.dados[campo];
+  leitura.dados.categoria = categoriaDoTipo(leitura.dados.tipoArma);
+  leitura.dados.especificacao = [leitura.dados.marca, leitura.dados.modelo].filter(Boolean).join(" ").trim() || leitura.dados.tipoArma;
+  return montarLeituraCraf({ ...leitura.dados }, texto, fonte);
+}
+
+const essenciaisFaltando = (l: LeituraCraf) =>
+  !l.dados.marca || !l.dados.calibre || !l.dados.numeroSerie || !l.dados.validadeCraf;
+
+export async function celulasDoPdf(arquivo: File): Promise<{
+  celulas: Celula[]; texto: string; renderizar: () => Promise<HTMLCanvasElement[]>;
+}> {
   const dados = new Uint8Array(await arquivo.arrayBuffer());
   const doc = await pdfjsLib.getDocument({ data: dados } as never).promise;
-  const partes: string[] = [];
+  const celulas: Celula[] = [];
   for (let n = 1; n <= Math.min(doc.numPages, 4); n++) {
     const page = await doc.getPage(n);
     const conteudo = await page.getTextContent();
-    let linha = "";
-    let ultimoY: number | null = null;
-    for (const item of conteudo.items as { str: string; transform: number[]; hasEOL?: boolean }[]) {
-      const y = Math.round(item.transform?.[5] ?? 0);
-      if (ultimoY !== null && Math.abs(y - ultimoY) > 2) { partes.push(linha); linha = ""; }
-      linha += (linha && !linha.endsWith(" ") ? " " : "") + item.str;
-      ultimoY = y;
-      if (item.hasEOL) { partes.push(linha); linha = ""; ultimoY = null; }
+    for (const item of conteudo.items as { str: string; transform: number[]; width?: number; height?: number }[]) {
+      if (!item.str?.trim()) continue;
+      celulas.push({
+        texto: item.str,
+        x: item.transform?.[4] ?? 0,
+        y: item.transform?.[5] ?? 0,
+        largura: item.width ?? item.str.length * 5,
+        altura: item.height ?? Math.abs(item.transform?.[3] ?? 10) ?? 10,
+        pagina: n,
+      });
     }
-    if (linha) partes.push(linha);
   }
-  // Renderizar só se o PDF for escaneado (sem texto): se a renderização
-  // falhar num aparelho, o texto já extraído não se perde.
   const renderizar = async () => {
     const paginas: HTMLCanvasElement[] = [];
     for (let n = 1; n <= Math.min(doc.numPages, 4); n++) {
@@ -211,11 +308,15 @@ async function textoDoPdf(arquivo: File): Promise<{ texto: string; renderizar: (
     }
     return paginas;
   };
-  return { texto: partes.join("\n"), renderizar };
+  return { celulas, texto: agruparCelulas(celulas).map((c) => c.texto).join("\n"), renderizar };
 }
 
-async function ocrImagens(imagens: (File | HTMLCanvasElement)[], progresso?: (msg: string) => void): Promise<string> {
-  progresso?.("Lendo a foto do CRAF… isso pode levar alguns segundos.");
+// OCR com caixas das palavras -> células com coordenadas (y invertido
+// para o mesmo sentido do PDF).
+export async function ocrCelulas(
+  imagens: (File | HTMLCanvasElement)[], progresso?: (msg: string) => void,
+): Promise<{ celulas: Celula[]; texto: string }> {
+  progresso?.("Lendo a foto do documento… isso pode levar alguns segundos.");
   const worker = await createWorker("por", 1, {
     workerPath: "/ocr/worker.min.js",
     corePath: "/ocr/core",
@@ -224,12 +325,22 @@ async function ocrImagens(imagens: (File | HTMLCanvasElement)[], progresso?: (ms
   });
   try {
     await worker.setParameters({ preserve_interword_spaces: "1" });
+    const celulas: Celula[] = [];
     const textos: string[] = [];
-    for (const imagem of imagens) {
-      const { data } = await worker.recognize(imagem as never);
+    for (let p = 0; p < imagens.length; p++) {
+      const { data } = await worker.recognize(imagens[p] as never);
       textos.push(data.text);
+      const palavras = (data as { words?: { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }[] }).words ?? [];
+      for (const w of palavras) {
+        if (!w.text?.trim()) continue;
+        celulas.push({
+          texto: w.text, x: w.bbox.x0, y: -w.bbox.y1,
+          largura: w.bbox.x1 - w.bbox.x0, altura: Math.max(w.bbox.y1 - w.bbox.y0, 8),
+          pagina: p + 1,
+        });
+      }
     }
-    return textos.join("\n");
+    return { celulas, texto: textos.join("\n") };
   } finally {
     await worker.terminate();
   }
@@ -238,26 +349,38 @@ async function ocrImagens(imagens: (File | HTMLCanvasElement)[], progresso?: (ms
 export async function lerCraf(arquivos: File[], progresso?: (msg: string) => void): Promise<LeituraCraf> {
   const pdf = arquivos.find((f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name));
   if (pdf) {
-    progresso?.("Lendo o texto do PDF do CRAF…");
-    const { texto, renderizar } = await textoDoPdf(pdf);
-    const leitura = interpretarTextoCraf(texto, "pdf");
-    const achouArma = leitura.dados.tipoArma || leitura.dados.marca || leitura.dados.numeroSerie;
-    if (texto.replace(/\s/g, "").length >= 80 && achouArma) return leitura;
-    // PDF escaneado (só imagem): OCR das páginas renderizadas.
+    progresso?.("Lendo o PDF do CRAF…");
+    const { celulas, texto, renderizar } = await celulasDoPdf(pdf);
+    const leitura = interpretarCelulasCraf(celulas, "pdf");
+    if (!essenciaisFaltando(leitura)) return leitura;
+    // PDF escaneado ou grade que o texto não resolveu: OCR de reserva
+    // completa os campos essenciais que faltaram.
     const paginas = await renderizar();
     if (paginas.length) {
-      const textoOcr = await ocrImagens(paginas, progresso);
-      const leituraOcr = interpretarTextoCraf(`${texto}\n${textoOcr}`, "ocr");
-      return leituraOcr;
+      progresso?.("Conferindo o CRAF pela imagem para completar os campos…");
+      const ocr = await ocrCelulas(paginas, progresso);
+      const leituraOcr = interpretarCelulasCraf(ocr.celulas, "ocr");
+      const mesclada = montarLeituraCraf(
+        { ...leituraOcr.dados, ...Object.fromEntries(Object.entries(leitura.dados).filter(([, v]) => v)) },
+        `${texto}\n${ocr.texto}`, "ocr",
+      );
+      return mesclada;
     }
     return leitura;
   }
-  const texto = await ocrImagens(arquivos, progresso);
-  return interpretarTextoCraf(texto, "ocr");
+  const ocr = await ocrCelulas(arquivos, progresso);
+  const leitura = interpretarCelulasCraf(ocr.celulas, "ocr");
+  if (essenciaisFaltando(leitura)) {
+    const reserva = interpretarTextoCraf(ocr.texto, "ocr");
+    return montarLeituraCraf(
+      { ...reserva.dados, ...Object.fromEntries(Object.entries(leitura.dados).filter(([, v]) => v)) },
+      ocr.texto, "ocr",
+    );
+  }
+  return leitura;
 }
 
-// Frente + verso viram um PDF único privado, para o documento guardado
-// ser o CRAF completo. Uma foto só é guardada como está.
+// Frente + verso viram um PDF único privado. Uma foto só vai como está.
 export async function arquivoCrafParaGuardar(arquivos: File[]): Promise<File> {
   if (arquivos.length <= 1) return arquivos[0];
   const pdf = await PDFDocument.create();
@@ -267,13 +390,12 @@ export async function arquivoCrafParaGuardar(arquivos: File[]): Promise<File> {
     if (arquivo.type === "image/png" || /\.png$/i.test(arquivo.name)) imagem = await pdf.embedPng(bytes);
     else if (arquivo.type === "image/jpeg" || /\.jpe?g$/i.test(arquivo.name)) imagem = await pdf.embedJpg(bytes);
     else {
-      // WebP/outros: redesenha em JPEG pelo canvas.
       const bitmap = await createImageBitmap(arquivo);
       const canvas = document.createElement("canvas");
       canvas.width = bitmap.width; canvas.height = bitmap.height;
       canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
       const blob = await new Promise<Blob | null>((r) => canvas.toBlob(r, "image/jpeg", 0.92));
-      if (!blob) throw new Error("Não foi possível juntar as fotos do CRAF.");
+      if (!blob) throw new Error("Não foi possível juntar as fotos do documento.");
       imagem = await pdf.embedJpg(new Uint8Array(await blob.arrayBuffer()));
     }
     const escala = Math.min(595 / imagem.width, 842 / imagem.height, 1);
@@ -286,5 +408,5 @@ export async function arquivoCrafParaGuardar(arquivos: File[]): Promise<File> {
     });
   }
   const bytes = await pdf.save();
-  return new File([bytes as BlobPart], "craf-frente-e-verso.pdf", { type: "application/pdf" });
+  return new File([bytes as BlobPart], "documento-frente-e-verso.pdf", { type: "application/pdf" });
 }

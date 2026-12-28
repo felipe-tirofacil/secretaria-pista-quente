@@ -172,8 +172,19 @@ export function validarDadosArmaCraf(d: DadosArmaCraf & { especificacao: string 
   if (d.dataExpedicaoCraf && !/^\d{4}-\d{2}-\d{2}$/.test(d.dataExpedicaoCraf)) return "Confira a data de expedição do CRAF.";
   return null;
 }
+export function sanitizarDadosDocumento(input: any): Record<string, string> {
+  const campos = ["numero", "titular", "dataExpedicao", "validade", "armaDescricao", "numeroSerie", "origem", "destino", "finalidade"];
+  const saida: Record<string, string> = {};
+  for (const campo of campos) {
+    const v = String(input?.[campo] ?? "").trim().slice(0, 220);
+    if (v) saida[campo] = v;
+  }
+  return saida;
+}
 export function publicDocument(d: typeof schema.athleteDocuments.$inferSelect) {
-  return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, alerta: alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };
+  let dados: Record<string, string> = {};
+  try { dados = sanitizarDadosDocumento(JSON.parse(d.dadosJson || "{}")); } catch { dados = {}; }
+  return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, dados, alerta: alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };
 }
 export function parseCategorias(raw: string): string[] {
   try { const a = JSON.parse(raw); return Array.isArray(a) ? a.filter(isCategoria) : []; } catch { return []; }

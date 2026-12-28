@@ -1168,6 +1168,8 @@ export const athleteDocuments = sqliteTable("athlete_documents", {
   arquivoNome: text("arquivo_nome").notNull().default(""),
   contentType: text("content_type").notNull().default("application/pdf"),
   validade: text("validade").notNull().default(""),
+  // Campos lidos do documento (CR/GT) e conferidos pelo atleta.
+  dadosJson: text("dados_json").notNull().default("{}"),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [index("athlete_documents_athlete_idx").on(t.athleteId), index("athlete_documents_weapon_idx").on(t.weaponId)]);
 

@@ -364,7 +364,7 @@ CREATE TABLE IF NOT EXISTS athlete_documents (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL, weapon_id INTEGER,
   tipo TEXT NOT NULL, titulo TEXT NOT NULL DEFAULT '', arquivo_path TEXT NOT NULL,
   arquivo_nome TEXT NOT NULL DEFAULT '', content_type TEXT NOT NULL DEFAULT 'application/pdf',
-  validade TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL);
+  validade TEXT NOT NULL DEFAULT '', dados_json TEXT NOT NULL DEFAULT '{}', created_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS athlete_documents_athlete_idx ON athlete_documents (athlete_id);
 CREATE INDEX IF NOT EXISTS athlete_documents_weapon_idx ON athlete_documents (weapon_id);
 CREATE TABLE IF NOT EXISTS club_competitions (
@@ -427,6 +427,9 @@ function migrate(sqliteDb: Database) {
   const clubAtletaCols = sqliteDb.query("PRAGMA table_info(club_settings)").all() as { name: string }[];
   if (clubAtletaCols.length > 0 && !clubAtletaCols.some((c) => c.name === "atleta_invite_token"))
     sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN atleta_invite_token TEXT NOT NULL DEFAULT ''");
+  const atletaDocCols = sqliteDb.query("PRAGMA table_info(athlete_documents)").all() as { name: string }[];
+  if (atletaDocCols.length > 0 && !atletaDocCols.some((c) => c.name === "dados_json"))
+    sqliteDb.exec("ALTER TABLE athlete_documents ADD COLUMN dados_json TEXT NOT NULL DEFAULT '{}'");
   // Registro de acesso ao simulado em bancos antigos (16/12/2026):
   const simCols = sqliteDb
     .query("PRAGMA table_info(simulado_purchases)")

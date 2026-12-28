@@ -149,7 +149,7 @@ import {
   getAthleteSessionContext, type AthleteRow,
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
   normalizarDadosArmaCraf, parseNumero, parseTempoMs, publicAthlete, publicCompetition,
-  publicRegistration, registerAthlete, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
+  publicRegistration, registerAthlete, sanitizarDadosDocumento, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
   validarInterclubes,
 } from "./atletas";
 import {
@@ -3351,7 +3351,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (!image && !pdf) return json({ ok: false, message: "O documento precisa ser foto JPG/PNG/WebP ou PDF." }, 400);
       const ext = pdf ? "pdf" : image!.ext; const contentType = pdf ? "application/pdf" : image!.contentType;
       const rel = saveUpload("atleta-documentos", bytes, ext);
-      await db.insert(schema.athleteDocuments).values({ athleteId: athlete.id, weaponId: tipo === "cr" ? null : weaponId, tipo: tipo as any, titulo: String(b.titulo ?? "").trim(), arquivoPath: rel, arquivoNome: String(b.arquivoNome ?? `documento.${ext}`), contentType, validade: String(b.validade) });
+      await db.insert(schema.athleteDocuments).values({ athleteId: athlete.id, weaponId: tipo === "cr" ? null : weaponId, tipo: tipo as any, titulo: String(b.titulo ?? "").trim(), arquivoPath: rel, arquivoNome: String(b.arquivoNome ?? `documento.${ext}`), contentType, validade: String(b.validade), dadosJson: JSON.stringify(sanitizarDadosDocumento(b.dados)) });
       return json({ ok: true, ...(await athleteDashboard(athlete)) });
     }
     const docArquivo = path.match(/^\/api\/atleta\/documentos\/(\d+)\/arquivo$/);

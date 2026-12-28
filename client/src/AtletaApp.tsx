@@ -17,6 +17,10 @@ import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
 } from "./crafLeitura";
+import {
+  DADOS_DOCUMENTO_VAZIOS, lerDocumento,
+  type DadosDocumento, type LeituraDocumento, type TipoDocumentoAtleta,
+} from "./docLeitura";
 
 const CATS = [["pistola", "Pistola"], ["revolver", "Revólver"], ["carabina-fuzil", "Carabina/Fuzil"], ["espingarda", "Espingarda"]] as const;
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
@@ -379,6 +383,7 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
   const [salvando, setSalvando] = useState(false);
   const [guiaFile, setGuiaFile] = useState<File | null>(null);
   const [guiaValidade, setGuiaValidade] = useState("");
+  const [guiaDados, setGuiaDados] = useState<DadosDocumento>(DADOS_DOCUMENTO_VAZIOS);
 
   useEffect(() => { aoPendente(!!leitura); }, [leitura, aoPendente]);
 
@@ -400,7 +405,17 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
   }
   function limpar() {
     setArquivos([]); setLeitura(null); setDados(DADOS_CRAF_VAZIOS);
-    setGuiaFile(null); setGuiaValidade("");
+    setGuiaFile(null); setGuiaValidade(""); setGuiaDados(DADOS_DOCUMENTO_VAZIOS);
+  }
+  async function escolherGuia(files: FileList | null) {
+    const lista = [...(files ?? [])].slice(0, 2);
+    if (!lista.length) return;
+    setGuiaFile(lista[0]);
+    try {
+      const resultado = await lerDocumento(lista, "guia_transito", setLendo);
+      setGuiaDados(resultado.dados);
+      if (resultado.dados.validade) setGuiaValidade(resultado.dados.validade);
+    } catch { /* validade continua editável na mão */ } finally { setLendo(""); }
   }
   async function salvar() {
     if (!arquivos.length) return setErro("Envie o CRAF em PDF ou foto da frente e do verso.");
@@ -414,7 +429,8 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
       if (guiaFile && guiaValidade && data.weaponId) {
         await mutate("/api/atleta/documentos", {
           tipo: "guia_transito", weaponId: data.weaponId, titulo: `Guia de trânsito ${dados.especificacao}`,
-          validade: guiaValidade, arquivoNome: guiaFile.name, dataBase64: await fileBase64(guiaFile),
+          validade: guiaValidade, dados: { ...guiaDados, validade: guiaValidade },
+          arquivoNome: guiaFile.name, dataBase64: await fileBase64(guiaFile),
         }, "Arma cadastrada pelo CRAF e guia de trânsito guardada.");
       }
       limpar();
@@ -453,8 +469,8 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
               <Campo rotulo="Foto ou PDF da guia">
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls}
-                  onChange={(e) => setGuiaFile(e.target.files?.[0] ?? null)} />
+                <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls}
+                  onChange={(e) => void escolherGuia(e.target.files)} />
               </Campo>
               <Campo rotulo="Validade da guia">
                 <input type="date" className={inputCls} value={guiaValidade} onChange={(e) => setGuiaValidade(e.target.value)} />
@@ -473,6 +489,150 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
   );
 }
 
+// --- CR e guia de trânsito: leitura + conferência editável -------------
+const CAMPOS_DOC: { chave: keyof DadosDocumento; rotulo: string; tipo?: string; soGt?: boolean }[] = [
+  { chave: "numero", rotulo: "Número do documento" },
+  { chave: "titular", rotulo: "Titular" },
+  { chave: "dataExpedicao", rotulo: "Data de expedição", tipo: "date" },
+  { chave: "validade", rotulo: "Validade", tipo: "date" },
+  { chave: "armaDescricao", rotulo: "Arma da guia", soGt: true },
+  { chave: "numeroSerie", rotulo: "Número de série da arma", soGt: true },
+  { chave: "origem", rotulo: "Origem", soGt: true },
+  { chave: "destino", rotulo: "Destino", soGt: true },
+  { chave: "finalidade", rotulo: "Finalidade", soGt: true },
+];
+
+function FormularioDocumento({ armas, mutate, setErro }: {
+  armas: any[];
+  mutate: (path: string, body: any, okMsg: string, method?: string) => Promise<any>;
+  setErro: (msg: string) => void;
+}) {
+  const [tipo, setTipo] = useState<TipoDocumentoAtleta>("cr");
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [leitura, setLeitura] = useState<LeituraDocumento | null>(null);
+  const [dados, setDados] = useState<DadosDocumento>(DADOS_DOCUMENTO_VAZIOS);
+  const [weaponId, setWeaponId] = useState("");
+  const [lendo, setLendo] = useState("");
+  const [salvando, setSalvando] = useState(false);
+
+  function limpar(novoTipo?: TipoDocumentoAtleta) {
+    if (novoTipo) setTipo(novoTipo);
+    setArquivos([]); setLeitura(null); setDados(DADOS_DOCUMENTO_VAZIOS); setWeaponId("");
+  }
+  async function escolher(files: FileList | null) {
+    const lista = [...(files ?? [])].slice(0, 2);
+    if (!lista.length) return;
+    if (lista.some((f) => f.size > 12 * 1024 * 1024)) return setErro("Cada arquivo precisa ter até 12 MB.");
+    setErro(""); setArquivos(lista); setLeitura(null);
+    setLendo("Preparando a leitura…");
+    try {
+      const resultado = await lerDocumento(lista, tipo, setLendo);
+      setLeitura(resultado); setDados(resultado.dados);
+      if (tipo === "guia_transito") {
+        // Vincula à arma correspondente pelo número de série (ou pela
+        // descrição, se só houver uma parecida).
+        const serie = resultado.dados.numeroSerie.replace(/[^A-Za-z0-9]/g, "").toUpperCase();
+        const porSerie = serie && armas.find((w) => String(w.numeroSerie ?? "").replace(/[^A-Za-z0-9]/g, "").toUpperCase() === serie);
+        const desc = resultado.dados.armaDescricao.toUpperCase();
+        const porDesc = !porSerie && desc && armas.filter((w) =>
+          desc.includes(String(w.marca ?? "").toUpperCase()) && w.marca &&
+          desc.includes(String(w.modelo ?? "").toUpperCase()) && w.modelo);
+        const arma = porSerie || (porDesc && porDesc.length === 1 ? porDesc[0] : null);
+        if (arma) setWeaponId(String(arma.id));
+      }
+    } catch (e) {
+      console.error("Leitura do documento falhou:", e);
+      setLeitura({ dados: DADOS_DOCUMENTO_VAZIOS, incertos: ["numero", "validade"], fonte: "ocr", texto: "" });
+      setDados(DADOS_DOCUMENTO_VAZIOS);
+      setErro("Não foi possível ler automaticamente. Confira e preencha os campos abaixo.");
+    } finally { setLendo(""); }
+  }
+  async function salvar() {
+    if (!arquivos.length) return setErro("Envie o PDF ou a foto da frente e do verso.");
+    if (tipo === "guia_transito" && !weaponId) return setErro("Selecione a arma desta guia de trânsito.");
+    if (!dados.validade) return setErro("Confira a validade do documento.");
+    setSalvando(true);
+    try {
+      const arquivo = await arquivoCrafParaGuardar(arquivos);
+      const titulo = tipo === "cr"
+        ? `CR${dados.numero ? ` ${dados.numero}` : ""}`
+        : `Guia de trânsito${dados.numero ? ` ${dados.numero}` : ""}`;
+      const ok = await mutate("/api/atleta/documentos", {
+        tipo, weaponId: tipo === "guia_transito" ? Number(weaponId) : null,
+        titulo, validade: dados.validade, dados,
+        arquivoNome: arquivo.name, dataBase64: await fileBase64(arquivo),
+      }, tipo === "cr" ? "CR guardado com segurança." : "Guia de trânsito guardada e vinculada à arma.");
+      if (ok) limpar();
+    } catch {
+      setErro("Não foi possível guardar o documento. Tente de novo.");
+    } finally { setSalvando(false); }
+  }
+  const incertos = new Set(leitura?.incertos ?? []);
+  return (
+    <section className={cardCls}>
+      <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Adicionar CR ou guia de trânsito"
+        texto="Envie o PDF ou a foto da frente e do verso: o aplicativo lê número, titular, expedição e validade (na guia, também arma, origem, destino e finalidade) e você confere antes de guardar. O arquivo é privado: só você abre." />
+      <div className="mt-4 grid gap-3 sm:grid-cols-2">
+        <Campo rotulo="Tipo">
+          <select className={inputCls} value={tipo} onChange={(e) => limpar(e.target.value as TipoDocumentoAtleta)}>
+            <option value="cr">CR</option>
+            <option value="guia_transito">Guia de trânsito da arma</option>
+          </select>
+        </Campo>
+        {tipo === "guia_transito" && (
+          <Campo rotulo="Arma da guia">
+            <select className={inputCls} value={weaponId} onChange={(e) => setWeaponId(e.target.value)}>
+              <option value="">Selecione</option>
+              {armas.map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao}</option>)}
+            </select>
+          </Campo>
+        )}
+      </div>
+      <label className="mt-4 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-sm font-extrabold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+        <Upload className="h-5 w-5 shrink-0" />
+        {arquivos.length ? arquivos.map((f) => f.name).join(" + ")
+          : tipo === "cr" ? "Enviar CR em PDF ou foto da frente e do verso" : "Enviar guia em PDF ou foto da frente e do verso"}
+        <input type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp,application/pdf"
+          onChange={(e) => void escolher(e.target.files)} />
+      </label>
+      {lendo && <p className="mt-4 rounded-2xl bg-[#0b2239] p-4 text-sm font-bold text-amber-200">{lendo}</p>}
+      {leitura && (
+        <div className="mt-5 space-y-4">
+          <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm font-semibold leading-relaxed text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            <Eye className="mt-0.5 h-5 w-5 shrink-0" />
+            {leitura.fonte === "pdf"
+              ? "Campos lidos do PDF. Confira tudo antes de guardar — todos podem ser corrigidos."
+              : "Campos lidos da foto. Confira com atenção os marcados “Confira” — todos podem ser corrigidos."}
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {CAMPOS_DOC.filter((c) => tipo === "guia_transito" || !c.soGt).map(({ chave, rotulo, tipo: tipoCampo }) => (
+              <label key={chave} className="block">
+                <span className="flex items-center gap-2 text-sm font-bold">
+                  {rotulo}
+                  {incertos.has(chave) && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-extrabold text-amber-800 dark:bg-amber-900/50 dark:text-amber-100">
+                      <AlertTriangle className="h-3.5 w-3.5" />Confira
+                    </span>
+                  )}
+                </span>
+                <input type={tipoCampo ?? "text"} className={incertos.has(chave) ? inputIncertoCls : inputCls}
+                  value={dados[chave]} onChange={(e) => setDados({ ...dados, [chave]: e.target.value })} />
+              </label>
+            ))}
+          </div>
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <button type="button" className={btnCls} disabled={salvando} onClick={() => void salvar()}>
+              <CheckCircle2 className="h-5 w-5" />{salvando ? "Guardando…" : tipo === "cr" ? "Guardar CR" : "Guardar guia de trânsito"}
+            </button>
+            <button type="button" className={btnGhostCls} onClick={() => limpar()}><X className="h-5 w-5" />Cancelar</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+
 type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "seguranca";
 
 export function AtletaApp({ inviteToken }: { inviteToken: string }) {
@@ -483,8 +643,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [mode, setMode] = useState<"cadastro" | "login">("cadastro");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);
-  const [doc, setDoc] = useState({ tipo: "cr", weaponId: "", titulo: "", validade: "" });
-  const [docFile, setDocFile] = useState<File | null>(null);
   const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string }>>({});
   const [ranking, setRanking] = useState<any>(null);
   const [editandoArma, setEditandoArma] = useState<number | null>(null);
@@ -767,33 +925,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           </span>
           <ChevronRight className="h-5 w-5 shrink-0" />
         </button>
-        <form className={cardCls} onSubmit={async (e) => { e.preventDefault(); if (!docFile) return setErro("Escolha a foto ou PDF do documento."); const ok = await mutate("/api/atleta/documentos", { ...doc, weaponId: doc.weaponId ? Number(doc.weaponId) : null, arquivoNome: docFile.name, dataBase64: await fileBase64(docFile) }, "Documento guardado com segurança."); if (ok) setDocFile(null); }}>
-          <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Adicionar documento"
-            texto="CR e guia de trânsito. O arquivo é privado: só você abre." />
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
-            <Campo rotulo="Tipo">
-              <select className={inputCls} value={doc.tipo} onChange={(e) => setDoc({ ...doc, tipo: e.target.value })}>
-                <option value="cr">CR</option><option value="guia_transito">Guia de trânsito da arma</option>
-              </select>
-            </Campo>
-            {doc.tipo === "guia_transito" && (
-              <Campo rotulo="Arma da guia">
-                <select className={inputCls} value={doc.weaponId} onChange={(e) => setDoc({ ...doc, weaponId: e.target.value })}>
-                  <option value="">Selecione</option>
-                  {dash.weapons.map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao}</option>)}
-                </select>
-              </Campo>
-            )}
-            <Campo rotulo="Título"><input className={inputCls} value={doc.titulo} onChange={(e) => setDoc({ ...doc, titulo: e.target.value })} placeholder="Ex.: CR principal" /></Campo>
-            <Campo rotulo="Validade"><input type="date" className={inputCls} value={doc.validade} onChange={(e) => setDoc({ ...doc, validade: e.target.value })} /></Campo>
-            <div className="sm:col-span-2">
-              <Campo rotulo="Foto ou PDF">
-                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls} onChange={(e) => setDocFile(e.target.files?.[0] ?? null)} />
-              </Campo>
-            </div>
-          </div>
-          <button className={`${btnCls} mt-4`}><Plus className="h-5 w-5" />Guardar documento</button>
-        </form>
+        <FormularioDocumento armas={dash.weapons} mutate={mutate} setErro={setErro} />
         {dash.documents.map((d: any) => (
           <article key={d.id} className={cardCls}>
             <div className="flex items-start gap-3">
@@ -801,6 +933,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <div className="min-w-0 flex-1">
                 <p className="font-[family-name:var(--font-display)] font-extrabold">{d.titulo || (d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito")}</p>
                 <p className="text-sm text-[var(--dim)]">Validade {fmtData(d.validade)}{d.alerta.nivel ? ` · ${d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`}` : ""}</p>
+                {d.dados && (d.dados.titular || d.dados.destino || d.dados.finalidade) && (
+                  <p className="mt-1 text-sm text-[var(--dim)]">
+                    {[d.dados.titular, d.dados.destino && `Destino: ${d.dados.destino}`, d.dados.finalidade].filter(Boolean).join(" · ")}
+                  </p>
+                )}
               </div>
             </div>
             <div className="mt-4 grid grid-cols-2 gap-2">
@@ -869,7 +1006,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                     <Trash2 className="h-5 w-5" />Excluir
                   </button>
                   {!guia && (
-                    <button className={`${btnCls} col-span-2`} onClick={() => { setDoc({ tipo: "guia_transito", weaponId: String(w.id), titulo: `Guia de trânsito ${w.especificacao}`, validade: "" }); setTab("documentos"); }}>
+                    <button className={`${btnCls} col-span-2`} onClick={() => setTab("documentos")}>
                       <Plus className="h-5 w-5" />Anexar guia de trânsito desta arma
                     </button>
                   )}
