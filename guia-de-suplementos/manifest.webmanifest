@@ -1,6 +1,7 @@
 {
   "name": "Guia de Suplementos MAGO",
   "short_name": "Suplementos MAGO",
+  "id": "/guia-de-suplementos/",
   "start_url": "/guia-de-suplementos/",
   "scope": "/guia-de-suplementos/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/guia-de-suplementos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

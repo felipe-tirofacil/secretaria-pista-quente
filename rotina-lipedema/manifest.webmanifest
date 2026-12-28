@@ -1,6 +1,7 @@
 {
   "name": "Rotina para Lipedema MAGO",
   "short_name": "Lipedema MAGO",
+  "id": "/rotina-lipedema/",
   "start_url": "/rotina-lipedema/",
   "scope": "/rotina-lipedema/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/rotina-lipedema/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

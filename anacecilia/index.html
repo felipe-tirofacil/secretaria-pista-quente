@@ -8,7 +8,7 @@
 <meta name="mago-versao" content="talita-20261218-1">
 <script>window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});</script>
 <link rel="icon" type="image/png" href="/assets/icon-192.png">
-<link rel="manifest" href="/manifest.webmanifest">
+<link rel="manifest" href="/anacecilia/manifest.webmanifest">
 <link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="MAGO">
@@ -801,24 +801,32 @@ input,textarea,select{border-color:color-mix(in srgb,var(--terra) 38%,#fff)!impo
 <div class="guia-panel hidden" data-panel="instalar">
   <section aria-labelledby="instalar-titulo">
     <h2 class="titulo-guia" id="instalar-titulo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/></svg><span>Instalar no celular</span></h2>
-    <p class="sec-intro">Instale a sua página na tela inicial do celular e abra como aplicativo, sem precisar caçar o link toda vez que for treinar.</p>
+    <p class="sec-intro">Você já está na página certa: instale a sua página na tela inicial do celular e abra como aplicativo, sem precisar caçar o link toda vez que for treinar. O ícone se chama <strong>MAGO</strong> e abre direto na sua página.</p>
     <div class="ajustes-card">
-      <h3>No iPhone</h3>
+      <h3>No iPhone — Safari</h3>
       <ol class="instalar-passos">
-        <li>Abra a sua página no <strong>Safari</strong>.</li>
-        <li>Toque no botão de compartilhar, o quadradinho com a seta para cima.</li>
-        <li>Role a tela e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>
-        <li>Toque em <strong>“Adicionar”</strong>. O ícone MAGO fica na tela do seu celular e abre como aplicativo.</li>
+        <li>Você já está na página certa. Toque no botão de compartilhar do Safari, o quadradinho com a seta para cima.</li>
+        <li>Role a lista e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>
+        <li>Confira o ícone e o nome <strong>MAGO</strong>.</li>
+        <li>Toque em <strong>“Adicionar”</strong>, no canto superior direito. Pronto: abra pelo ícone MAGO na tela inicial e entre com o seu login e a sua senha.</li>
       </ol>
     </div>
     <div class="ajustes-card">
-      <h3>No Android</h3>
+      <h3>No Android — Chrome</h3>
       <ol class="instalar-passos">
-        <li>Abra a sua página no <strong>Chrome</strong>.</li>
-        <li>Toque nos <strong>três pontinhos</strong> do navegador.</li>
-        <li>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong> e confirme.</li>
+        <li>Você já está na página certa. Se aparecer o botão <strong>“Instalar aplicativo”</strong> aqui embaixo, toque nele. Se não aparecer, toque nos <strong>três pontinhos</strong> do Chrome, no canto superior direito.</li>
+        <li>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>.</li>
+        <li>Confira o ícone e o nome <strong>MAGO</strong> e confirme em <strong>“Instalar”</strong> ou <strong>“Adicionar”</strong>.</li>
       </ol>
+      <button type="button" id="mago-instalar-direto-aluno" style="display:none;width:100%;margin-top:12px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer">Instalar aplicativo neste aparelho</button>
     </div>
+    <div class="ajustes-card">
+      <h3>Abriu pelo WhatsApp ou pelo Instagram?</h3>
+      <p>Só se você abriu a sua página dentro do WhatsApp ou do Instagram e não vê o botão de compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, entre na sua página e repita os passos acima.</p>
+    </div>
+    <script>
+    (function(){var direto=document.getElementById('mago-instalar-direto-aluno');if(!direto)return;var promptInstalar=null;window.addEventListener('beforeinstallprompt',function(ev){ev.preventDefault();promptInstalar=ev;direto.style.display='block';});direto.addEventListener('click',function(){if(!promptInstalar)return;promptInstalar.prompt();promptInstalar.userChoice.then(function(){promptInstalar=null;direto.style.display='none';});});})();
+    </script>
     <div class="ajustes-card">
       <h3>Depois de instalado</h3>
       <p>É só tocar no ícone MAGO na tela do celular e entrar com o seu login e a sua senha normalmente. O seu treino abre direto, do mesmo jeito que aqui.</p>

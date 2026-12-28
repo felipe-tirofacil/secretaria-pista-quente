@@ -1,6 +1,7 @@
 {
   "name": "Cardápio Prático MAGO",
   "short_name": "Cardápio MAGO",
+  "id": "/cardapio-pratico/",
   "start_url": "/cardapio-pratico/",
   "scope": "/cardapio-pratico/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/cardapio-pratico/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

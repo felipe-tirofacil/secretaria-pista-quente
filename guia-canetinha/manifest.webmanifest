@@ -1,6 +1,7 @@
 {
   "name": "Guia Prático para Quem Usa Canetinha — MAGO",
   "short_name": "Canetinha MAGO",
+  "id": "/guia-canetinha/",
   "start_url": "/guia-canetinha/",
   "scope": "/guia-canetinha/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/guia-canetinha/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

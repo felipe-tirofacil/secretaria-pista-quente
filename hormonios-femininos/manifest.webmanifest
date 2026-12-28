@@ -1,6 +1,7 @@
 {
   "name": "Hormônios Femininos MAGO",
   "short_name": "Hormônios MAGO",
+  "id": "/hormonios-femininos/",
   "start_url": "/hormonios-femininos/",
   "scope": "/hormonios-femininos/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/hormonios-femininos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

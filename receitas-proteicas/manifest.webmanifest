@@ -1,6 +1,7 @@
 {
   "name": "Receitas Proteicas MAGO",
   "short_name": "Receitas MAGO",
+  "id": "/receitas-proteicas/",
   "start_url": "/receitas-proteicas/",
   "scope": "/receitas-proteicas/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/receitas-proteicas/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

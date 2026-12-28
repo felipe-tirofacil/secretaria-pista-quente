@@ -1,6 +1,7 @@
 {
   "name": "Diuréticos MAGO",
   "short_name": "Diuréticos MAGO",
+  "id": "/diureticos/",
   "start_url": "/diureticos/",
   "scope": "/diureticos/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/diureticos/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

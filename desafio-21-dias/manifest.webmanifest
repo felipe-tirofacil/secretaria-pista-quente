@@ -1,6 +1,7 @@
 {
   "name": "Desafio 21 Dias MAGO",
   "short_name": "Desafio MAGO",
+  "id": "/desafio-21-dias/",
   "start_url": "/desafio-21-dias/",
   "scope": "/desafio-21-dias/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/desafio-21-dias/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

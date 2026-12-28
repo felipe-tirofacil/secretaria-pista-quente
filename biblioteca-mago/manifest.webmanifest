@@ -1,6 +1,7 @@
 {
   "name": "Biblioteca MAGO",
   "short_name": "Biblioteca MAGO",
+  "id": "/biblioteca-mago/",
   "start_url": "/biblioteca-mago/",
   "scope": "/biblioteca-mago/",
   "display": "standalone",
@@ -19,6 +20,12 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/biblioteca-mago/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }

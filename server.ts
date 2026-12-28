@@ -2013,11 +2013,12 @@ function instalarGuiaHtml(slug: string): string {
 <div id="mago-instalar-cartao">
 <img src="/${slug}/icon-192.png${versaoIcone}" alt="Logo ${curto}">
 <h2>Instalar no celular</h2>
-<p>Deixe o <strong>${curto}</strong> na sua tela inicial, como um aplicativo, e abra direto sem procurar o link.</p>
+<p>Você já está na página certa. Deixe o <strong>${curto}</strong> na sua tela inicial, como um aplicativo, e abra direto sem procurar o link. Depois de instalado, entre com o mesmo e-mail da compra e o mesmo código.</p>
 <p><strong>iPhone (Safari):</strong></p>
-<ol><li>Toque no botão de compartilhar do Safari.</li><li>Toque em “Adicionar à Tela de Início”.</li><li>Toque em “Adicionar”. Pronto: o ícone ${curto} aparece na tela inicial.</li></ol>
+<ol><li>Você já está na página certa. Toque no botão de compartilhar do Safari (quadrado com seta para cima).</li><li>Role a lista e toque em “Adicionar à Tela de Início”.</li><li>Confira o ícone e o nome ${curto}.</li><li>Toque em “Adicionar”, no canto superior direito. Pronto: abra pelo ícone ${curto} na tela inicial.</li></ol>
 <p><strong>Android (Chrome):</strong></p>
-<ol><li>Toque no botão abaixo, se ele aparecer.</li><li>Se não aparecer, toque nos três pontinhos do Chrome e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</li><li>Confirme. Pronto: o ícone ${curto} aparece na tela inicial.</li></ol>
+<ol><li>Você já está na página certa. Toque no botão abaixo, se ele aparecer. Se não aparecer, toque nos três pontinhos do Chrome, no canto superior direito.</li><li>Toque em “Instalar aplicativo” ou “Adicionar à tela inicial”.</li><li>Confira o ícone e o nome ${curto} e confirme em “Instalar” ou “Adicionar”.</li></ol>
+<p>Só se você abriu o guia pelo WhatsApp ou pelo Instagram e não vê o botão de compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, e repita os passos acima.</p>
 <button id="mago-instalar-direto" type="button">Instalar agora</button>
 <button id="mago-instalar-fechar" type="button">Fechar</button>
 </div></div>
@@ -2037,7 +2038,7 @@ direto.addEventListener('click',function(){if(!promptInstalar)return;promptInsta
 function paginaAcessoGuia(slug: string, encerrado = false): Response {
   const guia = GUIAS_PAGOS[slug];
   const preco = guia.preco.toFixed(2).replace(".", ",");
-  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${guia.nome} — MAGO</title>
+  const html = `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>${guia.nome} — MAGO</title>${instalarGuiaHead(slug)}
 <style>*{box-sizing:border-box}body{margin:0;min-height:100vh;display:grid;place-items:center;background:#070707;color:#f5ead2;font-family:system-ui,-apple-system,Segoe UI,sans-serif;padding:22px}.cartao{width:100%;max-width:430px;background:#121212;border:1px solid #6b551f;border-radius:26px;padding:30px 24px;text-align:center}.selo{color:#d4af37;letter-spacing:4px;font-size:12px;font-weight:800}h1{margin:10px 0 8px;font-size:27px;line-height:1.2}p{color:#d8c9a3;line-height:1.55;margin:0 0 18px}label{display:block;text-align:left;font-size:13px;color:#d8c9a3;margin:14px 0 6px}input{width:100%;padding:14px;border-radius:14px;border:1px solid #6b551f;background:#1a1a1a;color:#fff;font-size:16px}input#codigo{text-transform:uppercase;letter-spacing:4px;text-align:center;font-weight:800}button{width:100%;margin-top:18px;padding:15px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}.erro{display:none;margin-top:14px;color:#ff9d8a;font-size:14px}.ok{display:none;margin-top:14px;color:#9fe8b1;font-size:14px}.links{margin-top:20px;font-size:14px;line-height:2}.links a{color:#d4af37}.reenviar{background:none;color:#d8c9a3;text-decoration:underline;font-weight:600;font-size:14px;margin-top:10px;padding:6px}</style></head>
 <body><main class="cartao"><div class="selo">M A G O</div><h1>${guia.nome}</h1>
 ${encerrado ? `<p><strong>Seu acesso de 6 meses foi encerrado.</strong><br>Libere seu acesso novamente por mais 6 meses para continuar usando o guia.</p><a href="${guia.pagamento}" style="display:block;padding:15px;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;text-decoration:none;margin:0 0 18px">Liberar meu acesso · R$ ${preco}</a><p>Já liberou de novo? Digite o e-mail da compra e o código novo que chegou no seu e-mail.</p>` : `<p>Já comprou? Digite o e-mail da compra e o código que chegou no seu e-mail.</p>`}
@@ -2046,7 +2047,7 @@ ${encerrado ? `<p><strong>Seu acesso de 6 meses foi encerrado.</strong><br>Liber
 <button type="submit">Entrar no guia</button></form>
 <div class="erro" id="erro"></div><div class="ok" id="ok"></div>
 <button class="reenviar" id="reenviar" type="button">Não recebi o código — reenviar para o meu e-mail</button>
-<div class="links">${guia.preco > 0 ? `Ainda não comprou?<br><a href="${guia.pagamento}">Comprar agora · R$ ${preco}</a><br><a href="/vitrine/?produto=${slug}">Ver os detalhes do guia</a><br>` : `Este guia ainda não está à venda.<br>`}<a href="https://wa.me/5522988388160?text=${encodeURIComponent("Olá, Felipe! Comprei o guia " + guia.nome + " e preciso de ajuda para entrar.")}">Falar com o Felipe no WhatsApp</a></div></main>
+<div class="links">${guia.preco > 0 ? `Ainda não comprou?<br><a href="${guia.pagamento}">Comprar agora · R$ ${preco}</a><br><a href="/vitrine/?produto=${slug}">Ver os detalhes do guia</a><br>` : `Este guia ainda não está à venda.<br>`}<a href="https://wa.me/5522988388160?text=${encodeURIComponent("Olá, Felipe! Comprei o guia " + guia.nome + " e preciso de ajuda para entrar.")}">Falar com o Felipe no WhatsApp</a></div>${instalarGuiaHtml(slug)}</main>
 <script>
 var slug=${JSON.stringify(slug)},erro=document.getElementById('erro'),ok=document.getElementById('ok');
 function mostra(el,msg){erro.style.display='none';ok.style.display='none';el.textContent=msg;el.style.display='block'}
@@ -3137,7 +3138,7 @@ const server = Bun.serve({
     if (prefixoVitrine) {
       const resto = path.slice(prefixoVitrine.length);
       if (resto === "" || resto === "/") {
-        const versaoVitrine = "vitrine-peptideos-foto-logo-20261226";
+        const versaoVitrine = "vitrine-instalar-20261228";
         if (url.searchParams.get("v") !== versaoVitrine) {
           const destino = new URL(url);
           destino.pathname = prefixoVitrine + "/";
@@ -3149,6 +3150,10 @@ const server = Bun.serve({
         }
         const index = serveArquivo(join(ROOT, "produtos", "index.html"), "no-store, no-cache, must-revalidate");
         if (index) return index;
+      }
+      if (resto === "/manifest.webmanifest") {
+        const manifesto = serveArquivo(join(ROOT, "produtos", "manifest.webmanifest"), "public, max-age=86400");
+        if (manifesto) return manifesto;
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
         const file = serveArquivo(join(ROOT, "produtos", resto), "public, max-age=86400");
@@ -3305,6 +3310,31 @@ const server = Bun.serve({
     if (m) {
       const usuario = m[1];
       const resto = m[2] ?? "";
+      // Manifesto do aluno (auditoria de instalação, 28/12/2026): público
+      // (só nome, ícone e endereço da página dele) e com start_url na
+      // página do próprio aluno — instalar a partir da página aberta abre
+      // de volta nela, não na raiz/login. O escopo continua a raiz para o
+      // login e o sair abrirem dentro do aplicativo instalado.
+      const ALUNOS_MANIFESTO = ["anacecilia", "anarangel", "claudiobergami", "douglasfreitas", "eduardoalves", "leandrobarriga", "leonardoteixeira", "talitaramos", "thamyresbaumgratz", "thamyresmotta", "vitoriagomes"];
+      if (resto === "/manifest.webmanifest" && ALUNOS_MANIFESTO.includes(usuario)) {
+        return new Response(JSON.stringify({
+          name: "MAGO",
+          short_name: "MAGO",
+          description: "Sua página de treino MAGO.",
+          id: `/${usuario}/`,
+          start_url: `/${usuario}/`,
+          scope: "/",
+          display: "standalone",
+          background_color: "#f2f5f8",
+          theme_color: "#111111",
+          lang: "pt-BR",
+          icons: [
+            { src: "/assets/icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+            { src: "/assets/icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+            { src: "/assets/icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+          ],
+        }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=86400", ...SEGURANCA } });
+      }
       const logada = usuarioDaSessao(req);
       if (logada !== usuario) return new Response(null, { status: 302, headers: { Location: "/" } });
       if (acessoVencido(usuario)) return paginaAcessoVencido();

@@ -1,6 +1,8 @@
 {
   "name": "MAGO",
   "short_name": "MAGO",
+  "description": "Treino, alimentação e acompanhamento MAGO.",
+  "id": "/",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
