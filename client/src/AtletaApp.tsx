@@ -14,6 +14,7 @@ import {
 } from "lucide-react";
 import iconeAtletaUrl from "./assets/icone-atleta.png";
 import { CartaoInstalarIos, IconeCompartilharIos } from "./GuiaInstalarIos";
+import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
@@ -188,22 +189,10 @@ function useAtletaPwa(inviteToken: string) {
   async function atualizar() {
     if (atualizando) return;
     setAtualizando(true);
-    // Animacao do alvo por no minimo 2,5 segundos SOMENTE neste clique
-    // em Atualizar (aprovado pelo Felipe em 28/12/2026: "Boooa"). A
-    // abertura normal do aplicativo nao tem atraso artificial: o alvo
-    // aparece so enquanto carrega de verdade e some ao ficar pronto.
-    const inicio = performance.now();
-    try {
-      const reg = await navigator.serviceWorker?.getRegistration();
-      await reg?.update();
-      if ("caches" in window) {
-        const chaves = await caches.keys();
-        await Promise.all(chaves.filter((k) => k.startsWith("atleta")).map((k) => caches.delete(k)));
-      }
-    } catch { /* recarrega mesmo assim */ }
-    const restante = 2500 - (performance.now() - inicio);
-    if (restante > 0) await new Promise((r) => setTimeout(r, restante));
-    window.location.reload();
+    // Alvo UMA vez, 2,5s, atualizando de verdade; a bandeira faz o
+    // carregamento depois do reload nao repetir a animacao (Felipe
+    // viu duas vezes em 28/12/2026). Abertura normal sem atraso.
+    await atualizarUmaVez("atleta-veio-de-atualizar", ["atleta"]);
   }
   return { promptInstalar, instalado, instalar, atualizar, atualizando };
 }
@@ -950,6 +939,7 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
 type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "seguranca";
 
 export function AtletaApp({ inviteToken }: { inviteToken: string }) {
+  const veioDeAtualizar = useVeioDeAtualizar("atleta-veio-de-atualizar");
   const pwa = useAtletaPwa(inviteToken);
   const [clube, setClube] = useState("Clube de Tiro");
   const [dash, setDash] = useState<any>(null);
@@ -1158,9 +1148,15 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   // carrega de verdade e some assim que a tela de entrada/painel
   // fica pronta (nao trava a entrada).
   if (loading && !dash) return molde(
-    <section className={`${cardCls} mt-6 py-8 text-center`}>
-      <AlvoCarregando texto="Carregando aplicativo do atleta…" />
-    </section>,
+    veioDeAtualizar ? (
+      // Veio do Atualizar: a animacao ja apareceu uma vez; aqui so o
+      // topo, sem repetir o alvo nem texto de carregamento.
+      <section aria-hidden="true" className="mt-6 min-h-40" />
+    ) : (
+      <section className={`${cardCls} mt-6 py-8 text-center`}>
+        <AlvoCarregando texto="Carregando aplicativo do atleta…" />
+      </section>
+    ),
   );
   if (bloqueado) return molde(
     <section className={`${cardCls} mt-6 text-center`}>

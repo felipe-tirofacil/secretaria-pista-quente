@@ -371,7 +371,39 @@ async function instalarAgora(){var d=document.getElementById('dica-instalar');
  var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
  if(d)d.textContent='Toque nos três pontinhos do navegador e em Instalar aplicativo ou Adicionar à tela inicial.';mostrarInstrucaoInstalarAndroid()}
 document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
-</script></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
+</script><style>
+.atualizar-uma-vez-btn{position:absolute;top:14px;right:14px;border:1.5px solid #c9a227;background:#fffdf7;color:#6b5510;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;z-index:50}
+.atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,16,.94);color:#fff;text-align:center;padding:24px}
+.joice-flor{width:118px;height:118px;animation:joice-gira 2.5s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(217,164,65,.55))}
+@keyframes joice-gira{0%{transform:rotate(0) scale(.94)}55%{transform:rotate(180deg) scale(1.05)}100%{transform:rotate(360deg) scale(.94)}}
+@media (prefers-reduced-motion:reduce){.atualizar-uma-vez-overlay *{animation:none!important}}
+</style>
+<script>/* Atualizar 2,5s uma vez (Felipe 28/12/2026): animacao propria, atualizacao real, sem repetir apos reload */
+(function(){
+ try{sessionStorage.removeItem('joice-paciente-veio-de-atualizar')}catch(e){}
+ var indo=false;
+ window.atualizarUmaVez=function(){
+  if(indo)return; indo=true;
+  var inicio=performance.now();
+  try{sessionStorage.setItem('joice-paciente-veio-de-atualizar','1')}catch(e){}
+  var ov=document.createElement('div');ov.className='atualizar-uma-vez-overlay';ov.setAttribute('data-atualizar-animacao','joice-paciente-veio-de-atualizar');ov.setAttribute('role','status');
+  ov.innerHTML='<div><img class="joice-flor" src="/logo-nova.png" alt=""><p style="font-size:19px;font-weight:800;margin:14px 0 4px">Atualizando o aplicativo…</p><p style="opacity:.75;margin:0">Aguarde um instante.</p></div>';
+  document.body.appendChild(ov);
+  var tarefas=[];
+  if('serviceWorker' in navigator)tarefas.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}).catch(function(){}));
+  if('caches' in window)tarefas.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){}));
+  Promise.all(tarefas).catch(function(){}).then(function(){
+   var resta=2500-(performance.now()-inicio);
+   setTimeout(function(){location.reload()},Math.max(0,resta));
+  });
+ };
+ document.addEventListener('DOMContentLoaded',function(){
+  var b=document.createElement('button');b.type='button';b.className='atualizar-uma-vez-btn';b.textContent='↻ Atualizar';b.onclick=window.atualizarUmaVez;
+  var alvo=document.querySelector('header')||document.body;alvo.appendChild(b);
+ });
+})();
+</script>
+</head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
 const $=id=>document.getElementById(id);

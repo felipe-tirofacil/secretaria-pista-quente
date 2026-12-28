@@ -450,3 +450,12 @@ input[type="date"], input[type="time"] {
     filter: none;
   }
 }
+
+/* Secretaria Atualizar (28/12/2026): pasta com linhas acendendo e
+   certo dourado, 2,5s uma vez; reducao de movimento parada. */
+.secretaria-linha{opacity:.35;animation:secretaria-linha 2.5s ease-in-out infinite}
+.secretaria-linha-2{animation-delay:.45s}
+@keyframes secretaria-linha{0%{opacity:.35;stroke:#7ea6c4}18%{opacity:1;stroke:#f0b429}45%,100%{opacity:.35;stroke:#7ea6c4}}
+.secretaria-certo{stroke-dasharray:44;stroke-dashoffset:44;opacity:0;filter:drop-shadow(0 0 5px rgba(240,180,41,.55));animation:secretaria-certo 2.5s ease-in-out infinite}
+@keyframes secretaria-certo{0%,55%{stroke-dashoffset:44;opacity:0}72%,90%{stroke-dashoffset:0;opacity:1}100%{stroke-dashoffset:0;opacity:0}}
+@media (prefers-reduced-motion:reduce){.secretaria-linha,.secretaria-certo{animation:none!important;opacity:1;stroke-dashoffset:0}}

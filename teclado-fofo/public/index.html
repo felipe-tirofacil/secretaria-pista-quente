@@ -257,6 +257,40 @@ async function instalarAgora(){
 document.addEventListener('DOMContentLoaded',function(){atualizarBotaoInstalar();new MutationObserver(atualizarBotaoInstalar).observe(document.body,{childList:true,subtree:true})});
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
 </script>
+<style>
+.atualizar-uma-vez-btn{display:block;margin:8px auto 0;border:0;background:#ff5d8f;color:#fff;border-radius:999px;padding:9px 18px;font:inherit;font-weight:900;cursor:pointer}
+.atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,16,.94);color:#fff;text-align:center;padding:24px}
+.teclado-teclas{display:flex;gap:8px;justify-content:center}
+.teclado-tecla{width:44px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;animation:teclado-pula 2.5s ease-in-out infinite}
+.teclado-tecla:nth-child(2){animation-delay:.35s}.teclado-tecla:nth-child(3){animation-delay:.7s}.teclado-tecla:nth-child(4){animation-delay:1.05s}
+@keyframes teclado-pula{0%,100%{transform:translateY(0)}18%{transform:translateY(-16px) rotate(-4deg)}36%{transform:translateY(0)}}
+@media (prefers-reduced-motion:reduce){.atualizar-uma-vez-overlay *{animation:none!important}}
+</style>
+<script>/* Atualizar 2,5s uma vez (Felipe 28/12/2026): animacao propria, atualizacao real, sem repetir apos reload */
+(function(){
+ try{sessionStorage.removeItem('teclado-veio-de-atualizar')}catch(e){}
+ var indo=false;
+ window.atualizarUmaVez=function(){
+  if(indo)return; indo=true;
+  var inicio=performance.now();
+  try{sessionStorage.setItem('teclado-veio-de-atualizar','1')}catch(e){}
+  var ov=document.createElement('div');ov.className='atualizar-uma-vez-overlay';ov.setAttribute('data-atualizar-animacao','teclado-veio-de-atualizar');ov.setAttribute('role','status');
+  ov.innerHTML='<div><div class="teclado-teclas"><span class="teclado-tecla" style="background:#ff5d8f">Y</span><span class="teclado-tecla" style="background:#7c5cff">a</span><span class="teclado-tecla" style="background:#00a8a8">n</span><span class="teclado-tecla" style="background:#f59e0b">a</span></div><p style="font-size:19px;font-weight:800;margin:14px 0 4px">Atualizando o teclado…</p><p style="opacity:.75;margin:0">Aguarde um instante.</p></div>';
+  document.body.appendChild(ov);
+  var tarefas=[];
+  if('serviceWorker' in navigator)tarefas.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}).catch(function(){}));
+  if('caches' in window)tarefas.push(caches.keys().then(function(ks){return Promise.all(ks.map(function(k){return caches.delete(k)}))}).catch(function(){}));
+  Promise.all(tarefas).catch(function(){}).then(function(){
+   var resta=2500-(performance.now()-inicio);
+   setTimeout(function(){location.reload()},Math.max(0,resta));
+  });
+ };
+ document.addEventListener('DOMContentLoaded',function(){
+  var b=document.createElement('button');b.type='button';b.className='atualizar-uma-vez-btn';b.textContent='↻ Atualizar';b.onclick=window.atualizarUmaVez;
+  var alvo=document.querySelector('header')||document.body;alvo.appendChild(b);
+ });
+})();
+</script>
 </head>
 <body>
 <header>
