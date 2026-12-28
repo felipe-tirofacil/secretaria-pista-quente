@@ -169,20 +169,20 @@ function useAtletaPwa(inviteToken: string) {
     };
   }, [inviteToken]);
 
-  async function instalar() {
+  // Android: confirma direto no prompt. iPhone: NAO usar a folha de
+  // compartilhamento (ela nao mostra Adicionar a Tela de Inicio); o
+  // guia mostra a seta para o Compartilhar nativo do Safari, na barra
+  // inferior, e a pessoa toca em Adicionar a Tela de Inicio > Adicionar.
+  async function instalar(): Promise<string> {
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) return "ios";
     const prompt = promptRef.current;
     if (prompt) {
       await prompt.prompt();
       const escolha = await prompt.userChoice.catch(() => null);
       if (escolha?.outcome === "accepted") setInstalado(true);
       promptRef.current = null; setPromptInstalar(false);
-      return;
     }
-    // iPhone: abre a folha Compartilhar do Safari direto; a pessoa toca
-    // em Adicionar à Tela de Início e depois em Adicionar.
-    if (typeof navigator.share === "function") {
-      try { await navigator.share({ title: "Atleta Tiro Fácil", url: window.location.href }); } catch { /* fechou a folha */ }
-    }
+    return "";
   }
   async function atualizar() {
     setAtualizando(true);
@@ -261,10 +261,11 @@ function Campo({ rotulo, incerto, children }: { rotulo: string; incerto?: boolea
 }
 
 // --- Guia de instalação na tela inicial -------------------------------
-function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
-  promptInstalar: boolean; instalado: boolean; aoInstalar: () => void;
+function GuiaInstalar({ instalado, aoInstalar }: {
+  instalado: boolean; aoInstalar: () => Promise<string>;
 }) {
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const [setaIos, setSetaIos] = useState(false);
   const passo = (n: number, texto: React.ReactNode) => (
     <li key={n} className="flex items-start gap-3">
       <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0b2239] text-sm font-extrabold text-amber-300">{n}</span>
@@ -273,6 +274,17 @@ function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
   );
   return (
     <section className={cardCls}>
+      {setaIos && (
+        <div className="fixed inset-0 z-[99999] flex flex-col items-center justify-end bg-black/45 px-4 pb-5" role="dialog" aria-label="Instalar no iPhone pelo Safari">
+          <div className="w-full max-w-[420px] rounded-[20px] bg-white p-5 text-center text-slate-900 shadow-2xl">
+            <p className="text-lg font-black">📱 No iPhone é pelo botão do Safari</p>
+            <p className="mt-2 text-[15px] leading-relaxed">Toque em <strong>Compartilhar ⬆️</strong> aqui embaixo, na <strong>barra inferior do Safari</strong> (o quadradinho com a setinha para cima).<br />Depois toque em <strong>Adicionar à Tela de Início ➕</strong> e em <strong>Adicionar</strong>.</p>
+            <button type="button" onClick={() => setSetaIos(false)} className="mt-4 rounded-[14px] bg-slate-200 px-6 py-3 text-[15px] font-black">Entendi</button>
+          </div>
+          <div aria-hidden="true" className="animate-bounce text-[56px] leading-none drop-shadow-lg">⬇️</div>
+        </div>
+      )}
+
       <div className="flex items-start gap-4">
         <figure className="shrink-0 text-center">
           <img src={iconeAtletaUrl} alt="Ícone do aplicativo Atleta Tiro Fácil" className="h-20 w-20 rounded-[22px] shadow-lg" />
@@ -295,17 +307,17 @@ function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
         </>
       ) : (
         <>
-          <button type="button" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--on-accent)]" onClick={aoInstalar}>
+          <button type="button" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--on-accent)]" onClick={() => void aoInstalar().then((r) => { if (r === "ios") setSetaIos(true); })}>
             <Download className="h-6 w-6" />Instalar agora
           </button>
           <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-            Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.
+            Android: abre a confirmação de instalação. iPhone: toque e siga a seta até o <strong>Compartilhar</strong> do Safari, na barra inferior — depois <strong>Adicionar à Tela de Início</strong> e <strong>Adicionar</strong>.
           </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div className={`rounded-2xl border p-4 ${ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
               <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Share className="h-5 w-5 text-amber-600" />iPhone — Safari</p>
               <ol className="mt-3 space-y-3">
-                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima: ele abre o <strong>Compartilhar</strong> do Safari.</>)}
+                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima e siga a seta até o <strong>Compartilhar</strong> do Safari, na barra inferior (quadradinho com seta para cima).</>)}
                 {passo(2, <>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</>)}
                 {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
                 {passo(4, <>Toque em <strong>Adicionar</strong>, no canto superior direito. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
@@ -965,7 +977,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">Este cadastro é para entrar no aplicativo. A inscrição em cada competição é feita depois, na guia Competições.</p>
       </section>
       <div className="mt-4">
-        <GuiaInstalar promptInstalar={pwa.promptInstalar} instalado={pwa.instalado} aoInstalar={() => void pwa.instalar()} />
+        <GuiaInstalar instalado={pwa.instalado} aoInstalar={() => pwa.instalar()} />
       </div>
     </>,
   );
@@ -1309,7 +1321,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       </section>}
 
       {tab === "instalar" && <section className="mt-4">
-        <GuiaInstalar promptInstalar={pwa.promptInstalar} instalado={pwa.instalado} aoInstalar={() => void pwa.instalar()} />
+        <GuiaInstalar instalado={pwa.instalado} aoInstalar={() => pwa.instalar()} />
       </section>}
 
       {tab === "seguranca" && <section className="mt-4 space-y-4">

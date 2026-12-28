@@ -18032,7 +18032,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Instalar no celular (tela inicial)",
     comoUsar:
-      "Você já está na página certa. Toque no botão grande Instalar agora aqui na Ajuda.\n\nNo Android, ele abre a confirmação de instalação: toque em Instalar e pronto, o ícone Secretaria fica na tela inicial.\n\nNo iPhone, ele abre a folha Compartilhar do Safari: toque em Adicionar à Tela de Início e depois em Adicionar, no canto superior direito.\n\nSe o botão não abrir nada no Android, toque nos três pontinhos do Chrome e em Instalar aplicativo ou Adicionar à tela inicial. Só se você abriu pelo WhatsApp ou pelo Instagram e não vê essas opções: abra no Safari ou no navegador pelos três pontinhos dentro desse aplicativo e repita.\n\nDepois, abra pelo ícone Secretaria e entre com o mesmo e-mail e a mesma senha. Instalar não apaga nada. Se aparecer a janela de limite de acessos na primeira entrada pelo aplicativo, desconecte um aparelho antigo em Configurações para liberar a vaga.",
+      "Você já está na página certa. Toque no botão grande Instalar agora aqui na Ajuda.\n\nNo Android, ele abre a confirmação de instalação: toque em Instalar e pronto, o ícone Secretaria fica na tela inicial.\n\nNo iPhone, ele mostra uma seta para o botão Compartilhar do Safari, na barra inferior: toque nele, depois em Adicionar à Tela de Início e em Adicionar, no canto superior direito.\n\nSe o botão não abrir nada no Android, toque nos três pontinhos do Chrome e em Instalar aplicativo ou Adicionar à tela inicial. Só se você abriu pelo WhatsApp ou pelo Instagram e não vê essas opções: abra no Safari ou no navegador pelos três pontinhos dentro desse aplicativo e repita.\n\nDepois, abra pelo ícone Secretaria e entre com o mesmo e-mail e a mesma senha. Instalar não apaga nada. Se aparecer a janela de limite de acessos na primeira entrada pelo aplicativo, desconecte um aparelho antigo em Configurações para liberar a vaga.",
   },
   {
     guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
@@ -18155,8 +18155,13 @@ function AjudaButton() {
     };
   }, []);
   const [dicaInstalar, setDicaInstalar] = useState("");
+  const [setaIos, setSetaIos] = useState(false);
   async function instalarSecretaria() {
     if (jaInstalado) return;
+    // iPhone: NAO usar a folha de compartilhamento (ela nao mostra
+    // Adicionar a Tela de Inicio); mostrar a seta para o Compartilhar
+    // nativo do Safari, na barra inferior.
+    if (/iphone|ipad|ipod/i.test(navigator.userAgent)) { setSetaIos(true); return; }
     const prompt = promptInstalarRef.current;
     if (prompt) {
       await prompt.prompt();
@@ -18164,16 +18169,6 @@ function AjudaButton() {
       if (escolha?.outcome === "accepted") setJaInstalado(true);
       promptInstalarRef.current = null;
       setPodeInstalar(false);
-      return;
-    }
-    // iPhone: o navegador não instala sozinho, mas o botão abre a folha
-    // Compartilhar do Safari direto; a pessoa toca em Adicionar à Tela
-    // de Início e depois em Adicionar.
-    if (typeof navigator.share === "function") {
-      setDicaInstalar("Na folha que abrir, toque em Adicionar à Tela de Início e depois em Adicionar.");
-      try {
-        await navigator.share({ title: "Secretaria Pista Quente", url: window.location.href });
-      } catch { /* pessoa fechou a folha; a dica continua na tela */ }
       return;
     }
     setGuiaAberta("Instalar no celular (tela inicial)");
@@ -18271,10 +18266,20 @@ function AjudaButton() {
             {!jaInstalado && (
               <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
                 {dicaInstalar ||
-                  "Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em Adicionar à Tela de Início e depois em Adicionar."}
+                  "Android: abre a confirmação de instalação. iPhone: toque e siga a seta até o Compartilhar do Safari, na barra inferior — depois Adicionar à Tela de Início e Adicionar."}
               </p>
             )}
 
+            {setaIos && (
+              <div className="fixed inset-0 z-[99999] flex flex-col items-center justify-end bg-black/45 px-4 pb-5" role="dialog" aria-label="Instalar no iPhone pelo Safari">
+                <div className="w-full max-w-[420px] rounded-[20px] bg-white p-5 text-center text-slate-900 shadow-2xl">
+                  <p className="text-lg font-black">📱 No iPhone é pelo botão do Safari</p>
+                  <p className="mt-2 text-[15px] leading-relaxed">Toque em <strong>Compartilhar ⬆️</strong> aqui embaixo, na <strong>barra inferior do Safari</strong> (o quadradinho com a setinha para cima).<br />Depois toque em <strong>Adicionar à Tela de Início ➕</strong> e em <strong>Adicionar</strong>.</p>
+                  <button type="button" onClick={() => setSetaIos(false)} className="mt-4 rounded-[14px] bg-slate-200 px-6 py-3 text-[15px] font-black">Entendi</button>
+                </div>
+                <div aria-hidden="true" className="animate-bounce text-[56px] leading-none drop-shadow-lg">⬇️</div>
+              </div>
+            )}
             <h3 className="mt-5 font-[family-name:var(--font-display)] text-base font-bold">
               Como usar cada ferramenta
             </h3>

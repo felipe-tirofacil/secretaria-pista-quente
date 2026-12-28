@@ -155,7 +155,7 @@ video.photo-preview{max-height:340px;background:#000}
 .opt{display:block;width:100%;text-align:left;border:2px solid #ffd3df;background:#fff;border-radius:16px;padding:14px;font-size:16px;font-weight:700;margin-top:9px;cursor:pointer;font-family:inherit;color:var(--ink)}
 .opt.sel{border-color:var(--rose);background:#ffe6ee}
 .opt.right{border-color:#2fbf71;background:#d9f7e7}
-.roulette{font-size:64px;animation:pulse 1.2s infinite}
+.roulette{font-size:56px;animation:pulse 1.2s infinite}
 .battle{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin-top:12px}
 .bcell{aspect-ratio:1;border:0;border-radius:12px;background:linear-gradient(145deg,#ffd9e4,#ffb3c8);font-size:20px;cursor:pointer}
 .bcell.hit{background:#e8436f}
@@ -205,7 +205,7 @@ video.photo-preview{max-height:340px;background:#000}
   .install-guide ol{margin:6px 0 10px;padding-left:24px}
   .install-guide li{margin:6px 0}
 </style>
-<script>/* Instalar agora: Android usa o prompt direto; iPhone abre o Compartilhar */
+<script>/* Instalar agora: Android usa o prompt direto; iPhone mostra a seta para o Compartilhar nativo do Safari (a folha de compartilhamento nao tem Adicionar a Tela de Inicio) */
 window.__promptInstalar=null;window.__appInstalado=false;
 window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__promptInstalar=e;atualizarBotaoInstalar()});
 window.addEventListener('appinstalled',function(){window.__promptInstalar=null;window.__appInstalado=true;atualizarBotaoInstalar()});
@@ -213,11 +213,21 @@ function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matc
 function atualizarBotaoInstalar(){var b=document.getElementById('btn-instalar-agora');if(!b)return;var d=document.getElementById('dica-instalar');
  if(appJaInstalado()){b.textContent='✅ Já instalado neste aparelho';b.disabled=true;if(d)d.textContent='Abra pelo ícone na tela inicial do celular.'}
  else{b.textContent='📲 Instalar agora';b.disabled=false}}
+function mostrarGuiaIos(){var antigo=document.getElementById('guia-ios-instalar');if(antigo)antigo.remove();
+ var st=document.createElement('style');st.textContent='@keyframes seta-instalar{0%,100%{transform:translateY(0)}50%{transform:translateY(14px)}}';
+ document.head.appendChild(st);
+ var d=document.createElement('div');d.id='guia-ios-instalar';
+ d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:16px 16px 20px;box-sizing:border-box');
+ d.innerHTML='<div style="background:#fff;color:#222;border-radius:20px;padding:18px;max-width:420px;width:100%;box-sizing:border-box;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);font-family:system-ui,sans-serif">'
+ +'<p style="margin:0 0 8px;font-size:18px;font-weight:900">📱 No iPhone é pelo botão do Safari</p>'
+ +'<p style="margin:0;font-size:15px;line-height:1.55">Toque em <b>Compartilhar ⬆️</b> aqui embaixo, na <b>barra inferior do Safari</b> (o quadradinho com a setinha para cima).<br>Depois toque em <b>Adicionar à Tela de Início ➕</b> e em <b>Adicionar</b>.</p>'
+ +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="margin-top:14px;border:0;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:900;background:#eee;color:#222;cursor:pointer">Entendi</button></div>'
+ +'<div aria-hidden="true" style="font-size:56px;line-height:1;margin:2px 0 0;animation:seta-instalar 1s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))">⬇️</div>';
+ document.body.appendChild(d)}
 async function instalarAgora(){var d=document.getElementById('dica-instalar');
  if(appJaInstalado()){atualizarBotaoInstalar();return}
  if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else if(d)d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o menu do navegador.'}catch(e){}return}
- if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&navigator.share){if(d)d.textContent='Na tela Compartilhar que abrir, toque em Adicionar à Tela de Início e depois em Adicionar.';
-  try{await navigator.share({title:'Nosso Cantinho',url:location.href})}catch(e){}return}
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)){mostrarGuiaIos();return}
  var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
  if(d)d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'}
 document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
@@ -581,7 +591,7 @@ function renderLogin(msg=""){
     <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código">
     ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
     <button class="bigbtn" id="enter">Entrar no nosso cantinho 💖</button>
-    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p><button class="bigbtn gold" id="btn-instalar-agora" type="button" onclick="instalarAgora()">📲 Instalar agora</button><p class="muted" id="dica-instalar" style="font-size:13px;margin:8px 0 0">Você já está na página certa. No iPhone, o botão abre o Compartilhar: toque em Adicionar à Tela de Início e depois em Adicionar. Confira o ícone do coração vinho com F &amp; J e o nome Nosso Cantinho.</p><details class="install-guide ">
+    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p><button class="bigbtn gold" id="btn-instalar-agora" type="button" onclick="instalarAgora()">📲 Instalar agora</button><p class="muted" id="dica-instalar" style="font-size:13px;margin:8px 0 0">Você já está na página certa. No iPhone, toque e siga a seta até o Compartilhar do Safari, na barra inferior: depois Adicionar à Tela de Início e Adicionar. Confira o ícone do coração vinho com F &amp; J e o nome Nosso Cantinho.</p><details class="install-guide ">
       <summary>📱 Colocar na tela inicial do celular</summary>
       <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
         <img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="Ícone do aplicativo Nosso Cantinho" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
