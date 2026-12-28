@@ -146,10 +146,18 @@ import {
 import {
   atletaCookieHeader, athleteDashboard, clearAtletaCookieHeader, clubByInvite,
   createAthleteSession, destroyAthleteSession, ensureClubInvite, getAthleteSession,
+  getAthleteSessionContext, type AthleteRow,
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
-  parseNumero, parseTempoMs, publicAthlete, publicCompetition, publicRegistration,
-  registerAthlete, resultadoInterclubeFinalizavel, validarInterclubes,
+  normalizarDadosArmaCraf, parseNumero, parseTempoMs, publicAthlete, publicCompetition,
+  publicRegistration, registerAthlete, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
+  validarInterclubes,
 } from "./atletas";
+import {
+  bloquearSessao, conferirPin, criarChallenge, desbloquearSessao, deviceIdValido,
+  estadoTravaSessao, hashPin, hostDaRequisicao, passkeysDoAparelho, pinValido,
+  publicSecurity, registrarSegundoPlano, tocarSessao, verificarDesbloqueioPasskey,
+  verificarRegistroPasskey, type AthleteSessionRow,
+} from "./atletaSeguranca";
 import {
   acknowledgeUpdateCheck,
   listUpdateChecks,
@@ -306,6 +314,167 @@ function arquivoResposta(rel: string, contentType: string, nome: string) {
   const file = uploadPath(rel);
   if (!rel || !existsSync(file)) return json({ ok: false, message: "Arquivo não encontrado." }, 404);
   return new Response(readFileSync(file), { headers: { "Content-Type": contentType || "application/octet-stream", "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="${(nome || "arquivo").replace(/"/g, "")}"` } });
+}
+
+
+// --- Trava PIN + Face ID/passkey do atleta (28/12/2026) -------------
+// Por aparelho/perfil, tolerância de 15 minutos após segundo plano,
+// troca de tela ou fechamento. Passou, o servidor responde 423 e não
+// entrega documentos/armas até desbloquear. PIN é a alternativa do
+// Face ID; senha da conta continua valendo ao sair e entrar de novo.
+async function handleAtletaSeguranca(
+  req: Request, url: URL, path: string,
+  athlete: AthleteRow, session: AthleteSessionRow,
+): Promise<Response | null> {
+  if (!path.startsWith("/api/atleta/seguranca/")) return null;
+  const body = req.method === "GET" ? {} : await bodyJson(req);
+  const deviceId = deviceIdValido(url.searchParams.get("deviceId") || body.deviceId || req.headers.get("x-atleta-device") || session.deviceId);
+  if (!deviceId) return json({ ok: false, message: "Aparelho não reconhecido. Toque em Atualizar e tente de novo." }, 400);
+  if (session.deviceId && session.deviceId !== deviceId)
+    return json({ ok: false, message: "Esta sessão é de outro aparelho. Saia e entre de novo neste aparelho." }, 403);
+  if (!session.deviceId) {
+    // Sessão criada antes da trava: amarra neste aparelho agora. Se a
+    // trava já estava ativada nele, o último sinal de vida decide.
+    await getDb().update(schema.athleteSessions).set({ deviceId }).where(eq(schema.athleteSessions.id, session.id));
+    session.deviceId = deviceId;
+  }
+  const estado = await estadoTravaSessao(session);
+  const dev = estado.dev;
+  const status = () => publicSecurity(dev, estado.locked, session);
+
+  if (path === "/api/atleta/seguranca/status" && req.method === "GET") {
+    if (!estado.locked) await tocarSessao(session);
+    return json({ ...publicSecurity(dev, estado.locked, session), athlete: publicAthlete(athlete) });
+  }
+  if (path === "/api/atleta/seguranca/segundo-plano" && req.method === "POST") {
+    if (dev?.enabled && !estado.locked) await registrarSegundoPlano(session);
+    return json(status());
+  }
+  if (path === "/api/atleta/seguranca/presenca" && req.method === "POST") {
+    if (estado.locked) return json({ ok: false, locked: true, message: "Desbloqueie o aplicativo do atleta primeiro." }, 423);
+    await tocarSessao(session);
+    return json(publicSecurity(dev, false, session));
+  }
+  if (path === "/api/atleta/seguranca/bloquear" && req.method === "POST") {
+    if (dev?.enabled) { await bloquearSessao(session); estado.locked = true; }
+    return json(publicSecurity(dev, estado.locked, session));
+  }
+  if (path === "/api/atleta/seguranca/desbloquear/pin" && req.method === "POST") {
+    if (!dev?.enabled || !dev.pinHash) return json({ ok: false, message: "A trava por PIN não está ativada neste aparelho." }, 400);
+    if (dev.pinBlockedUntil && dev.pinBlockedUntil > new Date()) {
+      const espera = Math.ceil((dev.pinBlockedUntil.getTime() - Date.now()) / 1000);
+      return json({ ok: false, message: `Muitas tentativas. Aguarde ${espera} segundos e tente de novo.` }, 429);
+    }
+    const pin = String(body.pin ?? "");
+    if (!pinValido(pin) || !conferirPin(pin, dev.pinHash)) {
+      const tentativas = (dev.pinAttempts ?? 0) + 1;
+      await getDb().update(schema.athleteSecurityDevices).set({
+        pinAttempts: tentativas >= 5 ? 0 : tentativas,
+        pinBlockedUntil: tentativas >= 5 ? new Date(Date.now() + 60_000) : null,
+        updatedAt: new Date(),
+      }).where(eq(schema.athleteSecurityDevices.id, dev.id));
+      return json({ ok: false, message: "PIN não confere. Tente de novo com calma." }, 401);
+    }
+    await getDb().update(schema.athleteSecurityDevices)
+      .set({ pinAttempts: 0, pinBlockedUntil: null, updatedAt: new Date() })
+      .where(eq(schema.athleteSecurityDevices.id, dev.id));
+    await desbloquearSessao(session);
+    return json(publicSecurity(dev, false, session));
+  }
+  if (path === "/api/atleta/seguranca/desbloquear/passkey/opcoes" && req.method === "POST") {
+    const passkeys = passkeysDoAparelho(dev);
+    if (!dev?.enabled || !passkeys.length) return json({ ok: false, message: "Face ID ainda não foi cadastrado neste aparelho. Use o PIN." }, 400);
+    return json({ ok: true, publicKey: {
+      challenge: criarChallenge(athlete.id, deviceId, "unlock"),
+      rpId: hostDaRequisicao(req).split(":")[0],
+      allowCredentials: passkeys.map((k: any) => ({ type: "public-key", id: k.id, transports: k.transports || ["internal"] })),
+      userVerification: "required", timeout: 60000,
+    } });
+  }
+  if (path === "/api/atleta/seguranca/desbloquear/passkey/verificar" && req.method === "POST") {
+    const passkeys = passkeysDoAparelho(dev);
+    if (!dev?.enabled || !passkeys.length) return json({ ok: false, message: "Face ID ainda não foi cadastrado neste aparelho. Use o PIN." }, 400);
+    const cred = body.credential ?? {};
+    const stored = passkeys.find((k: any) => k.id === cred.id);
+    if (!stored) return json({ ok: false, message: "Esta chave não pertence a este aparelho. Use o PIN." }, 401);
+    try {
+      stored.signCount = verificarDesbloqueioPasskey(req, athlete.id, deviceId, cred, stored);
+      stored.lastUsedAt = new Date().toISOString();
+      await getDb().update(schema.athleteSecurityDevices)
+        .set({ passkeysJson: JSON.stringify(passkeys), pinAttempts: 0, pinBlockedUntil: null, updatedAt: new Date() })
+        .where(eq(schema.athleteSecurityDevices.id, dev.id));
+      await desbloquearSessao(session);
+      return json(publicSecurity(dev, false, session));
+    } catch (e) {
+      return json({ ok: false, message: e instanceof Error ? e.message : "Face ID não confere. Use o PIN." }, 401);
+    }
+  }
+  // Daqui para baixo só com o aplicativo já desbloqueado.
+  if (estado.locked) return json({ ok: false, locked: true, message: "Desbloqueie o aplicativo do atleta primeiro." }, 423);
+
+  if ((path === "/api/atleta/seguranca/ativar" || path === "/api/atleta/seguranca/trocar-pin") && req.method === "POST") {
+    const pin = String(body.pin ?? "");
+    if (!pinValido(pin)) return json({ ok: false, message: "Crie um PIN de 4 a 6 números." }, 400);
+    if (dev?.enabled && dev.pinHash) {
+      const atual = String(body.currentPin ?? "");
+      const senhaOk = body.password ? await checkPassword(String(body.password), athlete.senhaHash) : false;
+      if (!(pinValido(atual) && conferirPin(atual, dev.pinHash)) && !senhaOk)
+        return json({ ok: false, message: "Digite o PIN atual para trocar o PIN." }, 401);
+    }
+    const valores = { enabled: 1, pinHash: hashPin(pin), pinAttempts: 0, pinBlockedUntil: null, updatedAt: new Date() };
+    let row = dev;
+    if (dev) {
+      const [atualizado] = await getDb().update(schema.athleteSecurityDevices).set(valores)
+        .where(eq(schema.athleteSecurityDevices.id, dev.id)).returning();
+      row = atualizado!;
+    } else {
+      const [criado] = await getDb().insert(schema.athleteSecurityDevices)
+        .values({ athleteId: athlete.id, deviceId, ...valores }).returning();
+      row = criado!;
+    }
+    await desbloquearSessao(session);
+    return json(publicSecurity(row, false, session));
+  }
+  if (path === "/api/atleta/seguranca/desativar" && req.method === "POST") {
+    if (!dev?.enabled) return json(publicSecurity(dev, false, session));
+    const pin = String(body.pin ?? "");
+    const senhaOk = body.password ? await checkPassword(String(body.password), athlete.senhaHash) : false;
+    if (!(pinValido(pin) && dev.pinHash && conferirPin(pin, dev.pinHash)) && !senhaOk)
+      return json({ ok: false, message: "Digite o PIN atual para desativar a trava." }, 401);
+    const [atualizado] = await getDb().update(schema.athleteSecurityDevices)
+      .set({ enabled: 0, pinHash: "", passkeysJson: "[]", pinAttempts: 0, pinBlockedUntil: null, updatedAt: new Date() })
+      .where(eq(schema.athleteSecurityDevices.id, dev.id)).returning();
+    await desbloquearSessao(session);
+    return json(publicSecurity(atualizado!, false, session));
+  }
+  if (path === "/api/atleta/seguranca/passkey/cadastrar/opcoes" && req.method === "POST") {
+    if (!dev?.enabled || !dev.pinHash) return json({ ok: false, message: "Ative primeiro a trava com PIN. O PIN é a alternativa se o Face ID falhar." }, 400);
+    return json({ ok: true, publicKey: {
+      challenge: criarChallenge(athlete.id, deviceId, "register"),
+      rp: { name: "Atleta Tiro Fácil", id: hostDaRequisicao(req).split(":")[0] },
+      user: { id: Buffer.from(String(athlete.id)).toString("base64url"), name: athlete.email, displayName: athlete.nome || athlete.email },
+      pubKeyCredParams: [{ type: "public-key", alg: -7 }],
+      authenticatorSelection: { authenticatorAttachment: "platform", residentKey: "preferred", userVerification: "required" },
+      attestation: "none",
+      excludeCredentials: passkeysDoAparelho(dev).map((k: any) => ({ type: "public-key", id: k.id, transports: k.transports || ["internal"] })),
+      timeout: 60000,
+    } });
+  }
+  if (path === "/api/atleta/seguranca/passkey/cadastrar/verificar" && req.method === "POST") {
+    if (!dev?.enabled || !dev.pinHash) return json({ ok: false, message: "Ative primeiro a trava com PIN. O PIN é a alternativa se o Face ID falhar." }, 400);
+    try {
+      const nova = verificarRegistroPasskey(req, athlete.id, deviceId, body.credential ?? {});
+      const passkeys = passkeysDoAparelho(dev).filter((k: any) => k.id !== nova.id);
+      passkeys.push(nova);
+      const [atualizado] = await getDb().update(schema.athleteSecurityDevices)
+        .set({ passkeysJson: JSON.stringify(passkeys), updatedAt: new Date() })
+        .where(eq(schema.athleteSecurityDevices.id, dev.id)).returning();
+      return json(publicSecurity(atualizado!, false, session));
+    } catch (e) {
+      return json({ ok: false, message: e instanceof Error ? e.message : "Cadastro do Face ID inválido. Use o PIN." }, 400);
+    }
+  }
+  return json({ ok: false, message: "Segurança do atleta não encontrada." }, 404);
 }
 
 export async function handleApi(req: Request, url: URL): Promise<Response | null> {
@@ -3070,8 +3239,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         ? await registerAthlete({ nome: String(b.nome ?? ""), whatsapp: String(b.whatsapp ?? ""), email: String(b.email ?? ""), password: String(b.password ?? "") })
         : await loginAthlete(String(b.email ?? ""), String(b.password ?? ""));
       await joinClub(athlete.id, club.subscriberEmail);
-      const session = await createAthleteSession(athlete.id);
-      return json({ ok: true, athlete: publicAthlete(athlete), clube: { nome: club.clubeNome || "Clube de Tiro" } }, 200, { "Set-Cookie": atletaCookieHeader(session.token, session.expiresAt) });
+      const session = await createAthleteSession(athlete.id, deviceIdValido(b.deviceId));
+      const estado = await estadoTravaSessao(session.session);
+      return json({ ok: true, athlete: publicAthlete(athlete), clube: { nome: club.clubeNome || "Clube de Tiro" }, security: publicSecurity(estado.dev, estado.locked, session.session) }, 200, { "Set-Cookie": atletaCookieHeader(session.token, session.expiresAt) });
     } catch (e) { return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível entrar." }, 400); }
   }
   if (path === "/api/atleta/logout" && req.method === "POST") {
@@ -3079,20 +3249,89 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return json({ ok: true }, 200, { "Set-Cookie": clearAtletaCookieHeader() });
   }
   if (path.startsWith("/api/atleta/")) {
-    const athlete = await getAthleteSession(req);
-    if (!athlete) return json({ ok: false, message: "Sessão do atleta expirada. Entre de novo." }, 401);
+    const ctx = await getAthleteSessionContext(req);
+    if (!ctx) return json({ ok: false, message: "Sessão do atleta expirada. Entre de novo." }, 401);
+    const { athlete, session: athleteSession } = ctx;
+    const seguranca = await handleAtletaSeguranca(req, url, path, athlete, athleteSession);
+    if (seguranca) return seguranca;
+    const estadoTrava = await estadoTravaSessao(athleteSession);
+    if (estadoTrava.locked)
+      return json({ ok: false, locked: true, message: "Desbloqueie o aplicativo do atleta primeiro.", security: publicSecurity(estadoTrava.dev, true, athleteSession) }, 423);
+    await tocarSessao(athleteSession);
     const db = getDb();
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
     if (path === "/api/atleta/armas" && req.method === "POST") {
       const b = await bodyJson(req);
-      if (!isCategoria(b.categoria)) return json({ ok: false, message: "Escolha a categoria da arma." }, 400);
-      if (String(b.especificacao ?? "").trim().length < 2) return json({ ok: false, message: "Informe a especificação da arma." }, 400);
-      await db.insert(schema.athleteWeapons).values({ athleteId: athlete.id, categoria: b.categoria, especificacao: String(b.especificacao).trim(), calibre: String(b.calibre ?? "").trim() });
+      const dados = normalizarDadosArmaCraf(b);
+      if (!isCategoria(dados.categoria)) return json({ ok: false, message: "Escolha a categoria da arma." }, 400);
+      if (dados.especificacao.length < 2) return json({ ok: false, message: "Informe a especificação da arma." }, 400);
+      await db.insert(schema.athleteWeapons).values({ athleteId: athlete.id, ...dados });
+      return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    }
+    // CRAF é o documento da arma (28/12/2026): a leitura é conferida e
+    // editada pelo atleta no aparelho; aqui arma + CRAF nascem juntos,
+    // sem cadastro posterior separado. Mesmo nº de série/SIGMA/SINARM
+    // atualiza a arma existente em vez de duplicar no mapa.
+    if (path === "/api/atleta/craf" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const dados = normalizarDadosArmaCraf(b.dados ?? b);
+      const erroDados = validarDadosArmaCraf(dados);
+      if (erroDados) return json({ ok: false, message: erroDados }, 400);
+      const bytes = Buffer.from(String(b.dataBase64 ?? ""), "base64");
+      if (!bytes.length || bytes.length > 12 * 1024 * 1024) return json({ ok: false, message: "Envie o CRAF em PDF ou foto de até 12 MB." }, 400);
+      const image = detectImage(bytes); const pdf = isPdf(bytes);
+      if (!image && !pdf) return json({ ok: false, message: "O CRAF precisa ser PDF ou foto JPG/PNG/WebP." }, 400);
+      const chave = (v: string) => v.toUpperCase().replace(/[^A-Z0-9]/g, "");
+      const existentes = await db.select().from(schema.athleteWeapons).where(eq(schema.athleteWeapons.athleteId, athlete.id));
+      const existente = existentes.find((w) =>
+        (dados.numeroSerie && chave(w.numeroSerie) === chave(dados.numeroSerie)) ||
+        (dados.numeroSigmaSinarm && chave(w.numeroSigmaSinarm) === chave(dados.numeroSigmaSinarm)));
+      let weaponId: number;
+      if (existente) {
+        weaponId = existente.id;
+        await db.update(schema.athleteWeapons).set({ ...dados, updatedAt: new Date() })
+          .where(and(eq(schema.athleteWeapons.id, weaponId), eq(schema.athleteWeapons.athleteId, athlete.id)));
+      } else {
+        const [arma] = await db.insert(schema.athleteWeapons).values({ athleteId: athlete.id, ...dados }).returning();
+        weaponId = arma!.id;
+      }
+      const ext = pdf ? "pdf" : image!.ext; const contentType = pdf ? "application/pdf" : image!.contentType;
+      const rel = saveUpload("atleta-documentos", bytes, ext);
+      await db.insert(schema.athleteDocuments).values({
+        athleteId: athlete.id, weaponId, tipo: "craf",
+        titulo: `CRAF ${dados.especificacao}`.trim(), arquivoPath: rel,
+        arquivoNome: String(b.arquivoNome ?? `craf.${ext}`).slice(0, 180), contentType,
+        validade: dados.validadeCraf,
+      });
+      return json({ ok: true, weaponId, atualizada: !!existente, ...(await athleteDashboard(athlete)) });
+    }
+    const armaEditar = path.match(/^\/api\/atleta\/armas\/(\d+)$/);
+    if (armaEditar && req.method === "PATCH") {
+      const b = await bodyJson(req);
+      const dados = normalizarDadosArmaCraf(b.dados ?? b);
+      const erroDados = validarDadosArmaCraf(dados);
+      if (erroDados) return json({ ok: false, message: erroDados }, 400);
+      const rows = await db.update(schema.athleteWeapons).set({ ...dados, updatedAt: new Date() })
+        .where(and(eq(schema.athleteWeapons.id, Number(armaEditar[1])), eq(schema.athleteWeapons.athleteId, athlete.id))).returning();
+      if (!rows[0]) return json({ ok: false, message: "Arma não encontrada no seu cadastro." }, 404);
+      // Mantém validade/alerta do CRAF mais recente alinhados à edição.
+      const docs = await db.select().from(schema.athleteDocuments)
+        .where(and(eq(schema.athleteDocuments.athleteId, athlete.id), eq(schema.athleteDocuments.weaponId, rows[0].id), eq(schema.athleteDocuments.tipo, "craf")));
+      const recente = docs.sort((a, b2) => b2.createdAt.getTime() - a.createdAt.getTime())[0];
+      if (recente) await db.update(schema.athleteDocuments)
+        .set({ validade: dados.validadeCraf, titulo: `CRAF ${dados.especificacao}`.trim() })
+        .where(eq(schema.athleteDocuments.id, recente.id));
       return json({ ok: true, ...(await athleteDashboard(athlete)) });
     }
     const armaExcluir = path.match(/^\/api\/atleta\/armas\/(\d+)$/);
     if (armaExcluir && req.method === "DELETE") {
-      await db.delete(schema.athleteWeapons).where(and(eq(schema.athleteWeapons.id, Number(armaExcluir[1])), eq(schema.athleteWeapons.athleteId, athlete.id)));
+      const weaponId = Number(armaExcluir[1]);
+      const docs = await db.select().from(schema.athleteDocuments)
+        .where(and(eq(schema.athleteDocuments.athleteId, athlete.id), eq(schema.athleteDocuments.weaponId, weaponId)));
+      await db.delete(schema.athleteDocuments)
+        .where(and(eq(schema.athleteDocuments.athleteId, athlete.id), eq(schema.athleteDocuments.weaponId, weaponId)));
+      await db.delete(schema.athleteWeapons).where(and(eq(schema.athleteWeapons.id, weaponId), eq(schema.athleteWeapons.athleteId, athlete.id)));
+      for (const d of docs) { try { unlinkSync(uploadPath(d.arquivoPath)); } catch {} }
       return json({ ok: true, ...(await athleteDashboard(athlete)) });
     }
     if (path === "/api/atleta/documentos" && req.method === "POST") {

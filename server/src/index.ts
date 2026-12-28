@@ -83,6 +83,8 @@ const MIME: Record<string, string> = {
   ".svg": "image/svg+xml",
   ".mp4": "video/mp4",
   ".webmanifest": "application/manifest+json",
+  ".gz": "application/gzip",
+  ".mjs": "text/javascript; charset=utf-8",
 };
 
 function serveFile(file: string): Response | null {
@@ -132,6 +134,29 @@ const server = Bun.serve({
     const path = url.pathname;
 
     if (path === "/healthz") return json({ ok: true, service: "secretaria-pista-quente" });
+
+    // Manifesto do aplicativo do atleta (28/12/2026): instalar na tela
+    // inicial abre de volta o link do clube (?atleta=<token>), não a
+    // Secretaria. O token é o mesmo link de cadastro enviado ao atleta.
+    if (path === "/atleta.webmanifest") {
+      const token = url.searchParams.get("atleta") ?? "";
+      const start = token.length >= 20 ? `/?atleta=${encodeURIComponent(token)}` : "/";
+      return new Response(JSON.stringify({
+        name: "Atleta Tiro Fácil",
+        short_name: "Atleta",
+        description: "Documentos, armas, competições e histórico do atleta.",
+        start_url: start,
+        scope: "/",
+        display: "standalone",
+        background_color: "#0a1628",
+        theme_color: "#0a1628",
+        icons: [
+          { src: "/atleta-icon-192.png", sizes: "192x192", type: "image/png", purpose: "any" },
+          { src: "/atleta-icon-512.png", sizes: "512x512", type: "image/png", purpose: "any" },
+          { src: "/atleta-icon-512.png", sizes: "512x512", type: "image/png", purpose: "maskable" },
+        ],
+      }), { headers: { "Content-Type": "application/manifest+json", "Cache-Control": "no-store" } });
+    }
 
     // --- Joice Ferreira Fisioterapia ------------------------------------
     if (path.startsWith("/api/joice/")) {

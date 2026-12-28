@@ -8,6 +8,7 @@ import { getDb } from "./db";
 import * as schema from "./schema";
 import { checkPassword, hashPassword, normalizeEmail, randomToken } from "./auth";
 import { diasParaVencer } from "./documentos";
+import { TOLERANCIA_TRAVA_MS, estadoTravaSessao } from "./atletaSeguranca";
 
 export const ATLETA_COOKIE = "spq_atleta";
 export const CATEGORIAS_ATLETA = ["pistola", "revolver", "carabina-fuzil", "espingarda"] as const;
@@ -46,13 +47,18 @@ export async function clubByInvite(token: string) {
   const rows = await db.select().from(schema.clubSettings).where(eq(schema.clubSettings.atletaInviteToken, token)).limit(1);
   return rows[0] ?? null;
 }
-export async function createAthleteSession(athleteId: number) {
+export async function createAthleteSession(athleteId: number, deviceId = "") {
   const token = randomToken(32);
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000);
-  await getDb().insert(schema.athleteSessions).values({ tokenHash: hashToken(token), athleteId, expiresAt });
-  return { token, expiresAt };
+  const agora = new Date();
+  const expiresAt = new Date(agora.getTime() + 30 * 24 * 60 * 60 * 1000);
+  const [session] = await getDb().insert(schema.athleteSessions).values({
+    tokenHash: hashToken(token), athleteId, expiresAt, deviceId,
+    securityLocked: 0, lastSeenAt: agora,
+    unlockedUntil: new Date(agora.getTime() + TOLERANCIA_TRAVA_MS),
+  }).returning();
+  return { token, expiresAt, session: session! };
 }
-export async function getAthleteSession(req: Request): Promise<AthleteRow | null> {
+export async function getAthleteSessionContext(req: Request) {
   const cookie = req.headers.get("cookie") ?? "";
   const match = cookie.split(";").map((c) => c.trim()).find((c) => c.startsWith(`${ATLETA_COOKIE}=`));
   if (!match) return null;
@@ -60,9 +66,19 @@ export async function getAthleteSession(req: Request): Promise<AthleteRow | null
   if (!token) return null;
   const db = getDb();
   const sessions = await db.select().from(schema.athleteSessions).where(eq(schema.athleteSessions.tokenHash, hashToken(token))).limit(1);
-  if (!sessions[0] || sessions[0].expiresAt < new Date()) return null;
-  const rows = await db.select().from(schema.athletes).where(eq(schema.athletes.id, sessions[0].athleteId)).limit(1);
-  return rows[0] ?? null;
+  const session = sessions[0];
+  if (!session || session.expiresAt < new Date()) return null;
+  const rows = await db.select().from(schema.athletes).where(eq(schema.athletes.id, session.athleteId)).limit(1);
+  if (!rows[0]) return null;
+  return { athlete: rows[0], session };
+}
+// Sessão utilizável para dados: se a trava deste aparelho bloqueou
+// (manual ou tolerância de 15 minutos vencida), não entrega o atleta.
+export async function getAthleteSession(req: Request): Promise<AthleteRow | null> {
+  const ctx = await getAthleteSessionContext(req);
+  if (!ctx) return null;
+  const { locked } = await estadoTravaSessao(ctx.session);
+  return locked ? null : ctx.athlete;
 }
 export async function destroyAthleteSession(req: Request) {
   const cookie = req.headers.get("cookie") ?? "";
@@ -124,7 +140,37 @@ export async function athleteDashboard(athlete: AthleteRow) {
   };
 }
 export function publicWeapon(w: typeof schema.athleteWeapons.$inferSelect) {
-  return { id: w.id, categoria: w.categoria, categoriaLabel: ROTULO_CATEGORIA[w.categoria] ?? w.categoria, especificacao: w.especificacao, calibre: w.calibre };
+  return {
+    id: w.id, categoria: w.categoria, categoriaLabel: ROTULO_CATEGORIA[w.categoria] ?? w.categoria,
+    especificacao: w.especificacao, calibre: w.calibre, tipoArma: w.tipoArma, marca: w.marca,
+    modelo: w.modelo, numeroSerie: w.numeroSerie, numeroSigmaSinarm: w.numeroSigmaSinarm,
+    numeroRegistro: w.numeroRegistro, sistemaRegistro: w.sistemaRegistro, amparoLegal: w.amparoLegal,
+    dataExpedicaoCraf: w.dataExpedicaoCraf, validadeCraf: w.validadeCraf,
+  };
+}
+export type DadosArmaCraf = {
+  categoria: string; especificacao?: string; calibre?: string; tipoArma?: string; marca?: string;
+  modelo?: string; numeroSerie?: string; numeroSigmaSinarm?: string; numeroRegistro?: string;
+  sistemaRegistro?: string; amparoLegal?: string; dataExpedicaoCraf?: string; validadeCraf?: string;
+};
+export function normalizarDadosArmaCraf(input: Record<string, unknown>): DadosArmaCraf & { especificacao: string } {
+  const texto = (v: unknown, max = 180) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  const marca = texto(input.marca); const modelo = texto(input.modelo); const tipoArma = texto(input.tipoArma);
+  const especificacao = texto(input.especificacao) || [marca, modelo].filter(Boolean).join(" ") || tipoArma;
+  return {
+    categoria: texto(input.categoria, 40), especificacao, calibre: texto(input.calibre, 60), tipoArma,
+    marca, modelo, numeroSerie: texto(input.numeroSerie, 80), numeroSigmaSinarm: texto(input.numeroSigmaSinarm, 80),
+    numeroRegistro: texto(input.numeroRegistro, 180), sistemaRegistro: texto(input.sistemaRegistro, 80),
+    amparoLegal: texto(input.amparoLegal, 220), dataExpedicaoCraf: texto(input.dataExpedicaoCraf, 10),
+    validadeCraf: texto(input.validadeCraf, 10),
+  };
+}
+export function validarDadosArmaCraf(d: DadosArmaCraf & { especificacao: string }): string | null {
+  if (!isCategoria(d.categoria)) return "Confira a categoria da arma lida do CRAF.";
+  if (d.especificacao.trim().length < 2) return "Confira a marca/modelo da arma lida do CRAF.";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.validadeCraf ?? "")) return "Confira a validade do CRAF.";
+  if (d.dataExpedicaoCraf && !/^\d{4}-\d{2}-\d{2}$/.test(d.dataExpedicaoCraf)) return "Confira a data de expedição do CRAF.";
+  return null;
 }
 export function publicDocument(d: typeof schema.athleteDocuments.$inferSelect) {
   return { id: d.id, weaponId: d.weaponId, tipo: d.tipo, titulo: d.titulo, arquivoNome: d.arquivoNome, contentType: d.contentType, validade: d.validade, alerta: alertaDocumento(d.validade), arquivoUrl: `/api/atleta/documentos/${d.id}/arquivo` };

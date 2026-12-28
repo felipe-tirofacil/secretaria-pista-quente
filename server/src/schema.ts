@@ -1107,8 +1107,29 @@ export const athleteSessions = sqliteTable("athlete_sessions", {
   tokenHash: text("token_hash").notNull().unique(),
   athleteId: integer("athlete_id").notNull(),
   expiresAt: integer("expires_at", { mode: "timestamp_ms" }).notNull(),
+  // Trava por aparelho/perfil (28/12/2026): sessão amarrada ao
+  // aparelho, com tolerância de 15 minutos após segundo plano.
+  deviceId: text("device_id").notNull().default(""),
+  securityLocked: integer("security_locked").notNull().default(0),
+  lastSeenAt: integer("last_seen_at", { mode: "timestamp_ms" }),
+  backgroundAt: integer("background_at", { mode: "timestamp_ms" }),
+  unlockedUntil: integer("unlocked_until", { mode: "timestamp_ms" }),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [uniqueIndex("athlete_sessions_token_unique").on(t.tokenHash), index("athlete_sessions_athlete_idx").on(t.athleteId)]);
+
+// PIN + Face ID/passkey do aplicativo do atleta, por aparelho/perfil.
+export const athleteSecurityDevices = sqliteTable("athlete_security_devices", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  deviceId: text("device_id").notNull(),
+  enabled: integer("enabled").notNull().default(0),
+  pinHash: text("pin_hash").notNull().default(""),
+  passkeysJson: text("passkeys_json").notNull().default("[]"),
+  pinAttempts: integer("pin_attempts").notNull().default(0),
+  pinBlockedUntil: integer("pin_blocked_until", { mode: "timestamp_ms" }),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athlete_security_device_unique").on(t.athleteId, t.deviceId), index("athlete_security_athlete_idx").on(t.athleteId)]);
 
 export const athleteClubMemberships = sqliteTable("athlete_club_memberships", {
   id: integer("id").primaryKey({ autoIncrement: true }),
@@ -1123,6 +1144,16 @@ export const athleteWeapons = sqliteTable("athlete_weapons", {
   categoria: text("categoria").notNull(),
   especificacao: text("especificacao").notNull().default(""),
   calibre: text("calibre").notNull().default(""),
+  tipoArma: text("tipo_arma").notNull().default(""),
+  marca: text("marca").notNull().default(""),
+  modelo: text("modelo").notNull().default(""),
+  numeroSerie: text("numero_serie").notNull().default(""),
+  numeroSigmaSinarm: text("numero_sigma_sinarm").notNull().default(""),
+  numeroRegistro: text("numero_registro").notNull().default(""),
+  sistemaRegistro: text("sistema_registro").notNull().default(""),
+  amparoLegal: text("amparo_legal").notNull().default(""),
+  dataExpedicaoCraf: text("data_expedicao_craf").notNull().default(""),
+  validadeCraf: text("validade_craf").notNull().default(""),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [index("athlete_weapons_athlete_idx").on(t.athleteId)]);

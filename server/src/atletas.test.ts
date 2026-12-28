@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
-import { alertaDocumento, isCategoria, ordenarResultados, parseTempoMs, resultadoInterclubeFinalizavel, validarInterclubes } from "./atletas";
+import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido } from "./atletaSeguranca";
+import { alertaDocumento, isCategoria, normalizarDadosArmaCraf, ordenarResultados, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
 
 describe("aplicativo do atleta", () => {
   test("categorias aprovadas incluem espingarda", () => {
@@ -36,5 +37,46 @@ describe("aplicativo do atleta", () => {
       { nome: "Finalizado", pontuacaoFinal: 90, tempoMs: 2, finalizado: true },
     ], true);
     expect(rows.map((r) => r.nome)).toEqual(["Finalizado"]);
+  });
+});
+
+describe("CRAF cadastra a arma", () => {
+  test("normaliza e valida campos conferidos", () => {
+    const d = normalizarDadosArmaCraf({ categoria: "pistola", marca: " Taurus ", modelo: "PT92", calibre: "9mm", numeroSerie: "ABC123", validadeCraf: "2031-10-08" });
+    expect(d.especificacao).toBe("Taurus PT92");
+    expect(validarDadosArmaCraf(d)).toBeNull();
+    expect(validarDadosArmaCraf({ ...d, validadeCraf: "" })).toContain("validade");
+    expect(validarDadosArmaCraf({ ...d, categoria: "fuzil" })).toContain("categoria");
+  });
+});
+
+describe("trava PIN + Face ID do atleta", () => {
+  const base = new Date("2026-12-28T03:00:00-03:00");
+  const estado = (extra: Partial<Parameters<typeof avaliarTrava>[0]> = {}) => ({
+    enabled: true, locked: false, backgroundAt: base, lastSeenAt: base,
+    unlockedUntil: new Date(base.getTime() + TOLERANCIA_TRAVA_MS), ...extra,
+  });
+  test("dentro de 15 minutos reabre direto, passou bloqueia", () => {
+    expect(avaliarTrava(estado(), new Date(base.getTime() + 14 * 60_000 + 59_000)).locked).toBe(false);
+    expect(avaliarTrava(estado(), new Date(base.getTime() + TOLERANCIA_TRAVA_MS)).locked).toBe(false);
+    expect(avaliarTrava(estado(), new Date(base.getTime() + TOLERANCIA_TRAVA_MS + 1)).locked).toBe(true);
+  });
+  test("fechar sem aviso usa último sinal de vida visível", () => {
+    const semSegundoPlano = estado({ backgroundAt: null, unlockedUntil: null });
+    expect(avaliarTrava(semSegundoPlano, new Date(base.getTime() + 10 * 60_000)).locked).toBe(false);
+    expect(avaliarTrava(semSegundoPlano, new Date(base.getTime() + 16 * 60_000)).locked).toBe(true);
+  });
+  test("manual bloqueia na hora e desativada nunca bloqueia", () => {
+    expect(avaliarTrava(estado({ locked: true }), base).locked).toBe(true);
+    expect(avaliarTrava(estado({ enabled: false, locked: true }), new Date(base.getTime() + 60 * 60_000)).locked).toBe(false);
+  });
+  test("PIN guardado com hash e conferido", () => {
+    const stored = hashPin("1234");
+    expect(stored).not.toContain("1234");
+    expect(conferirPin("1234", stored)).toBe(true);
+    expect(conferirPin("9999", stored)).toBe(false);
+    expect(pinValido("123")).toBe(false);
+    expect(deviceIdValido("aparelho-1234567890")).toBe("aparelho-1234567890");
+    expect(deviceIdValido("curto")).toBe("");
   });
 });

@@ -333,9 +333,19 @@ CREATE TABLE IF NOT EXISTS athletes (
 CREATE UNIQUE INDEX IF NOT EXISTS athletes_email_unique ON athletes (email);
 CREATE TABLE IF NOT EXISTS athlete_sessions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL UNIQUE,
-  athlete_id INTEGER NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL);
+  athlete_id INTEGER NOT NULL, expires_at INTEGER NOT NULL, created_at INTEGER NOT NULL,
+  device_id TEXT NOT NULL DEFAULT '', security_locked INTEGER NOT NULL DEFAULT 0,
+  last_seen_at INTEGER, background_at INTEGER, unlocked_until INTEGER);
 CREATE UNIQUE INDEX IF NOT EXISTS athlete_sessions_token_unique ON athlete_sessions (token_hash);
 CREATE INDEX IF NOT EXISTS athlete_sessions_athlete_idx ON athlete_sessions (athlete_id);
+CREATE TABLE IF NOT EXISTS athlete_security_devices (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  device_id TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+  pin_hash TEXT NOT NULL DEFAULT '', passkeys_json TEXT NOT NULL DEFAULT '[]',
+  pin_attempts INTEGER NOT NULL DEFAULT 0, pin_blocked_until INTEGER,
+  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athlete_security_device_unique ON athlete_security_devices (athlete_id, device_id);
+CREATE INDEX IF NOT EXISTS athlete_security_athlete_idx ON athlete_security_devices (athlete_id);
 CREATE TABLE IF NOT EXISTS athlete_club_memberships (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   subscriber_email TEXT NOT NULL, created_at INTEGER NOT NULL);
@@ -344,7 +354,11 @@ CREATE INDEX IF NOT EXISTS athlete_club_subscriber_idx ON athlete_club_membershi
 CREATE TABLE IF NOT EXISTS athlete_weapons (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   categoria TEXT NOT NULL, especificacao TEXT NOT NULL DEFAULT '', calibre TEXT NOT NULL DEFAULT '',
-  created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+  tipo_arma TEXT NOT NULL DEFAULT '', marca TEXT NOT NULL DEFAULT '', modelo TEXT NOT NULL DEFAULT '',
+  numero_serie TEXT NOT NULL DEFAULT '', numero_sigma_sinarm TEXT NOT NULL DEFAULT '',
+  numero_registro TEXT NOT NULL DEFAULT '', sistema_registro TEXT NOT NULL DEFAULT '',
+  amparo_legal TEXT NOT NULL DEFAULT '', data_expedicao_craf TEXT NOT NULL DEFAULT '',
+  validade_craf TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS athlete_weapons_athlete_idx ON athlete_weapons (athlete_id);
 CREATE TABLE IF NOT EXISTS athlete_documents (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL, weapon_id INTEGER,
@@ -634,6 +648,33 @@ function migrate(sqliteDb: Database) {
     if (!regNames.has("resultado_finalizado_at"))
       sqliteDb.exec("ALTER TABLE club_competition_registrations ADD COLUMN resultado_finalizado_at INTEGER;");
   }
+  // Aplicativo do atleta (28/12/2026): CRAF cadastra a arma e guarda
+  // todos os campos conferidos pelo atleta. Bancos existentes ganham
+  // as colunas sem apagar armas/documentos já cadastrados.
+  const weaponCols = sqliteDb.query("PRAGMA table_info(athlete_weapons)").all() as { name: string }[];
+  const weaponNames = new Set(weaponCols.map((c) => c.name));
+  if (weaponNames.size > 0) {
+    for (const col of ["tipo_arma", "marca", "modelo", "numero_serie", "numero_sigma_sinarm", "numero_registro", "sistema_registro", "amparo_legal", "data_expedicao_craf", "validade_craf"])
+      if (!weaponNames.has(col)) sqliteDb.exec(`ALTER TABLE athlete_weapons ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
+  }
+  // Trava PIN + Face ID do atleta (28/12/2026): sessões existentes
+  // ganham as colunas sem apagar login, documentos ou armas.
+  const athleteSessionCols = sqliteDb.query("PRAGMA table_info(athlete_sessions)").all() as { name: string }[];
+  const athleteSessionNames = new Set(athleteSessionCols.map((c) => c.name));
+  if (athleteSessionNames.size > 0) {
+    if (!athleteSessionNames.has("device_id")) sqliteDb.exec("ALTER TABLE athlete_sessions ADD COLUMN device_id TEXT NOT NULL DEFAULT '';");
+    if (!athleteSessionNames.has("security_locked")) sqliteDb.exec("ALTER TABLE athlete_sessions ADD COLUMN security_locked INTEGER NOT NULL DEFAULT 0;");
+    for (const col of ["last_seen_at", "background_at", "unlocked_until"])
+      if (!athleteSessionNames.has(col)) sqliteDb.exec(`ALTER TABLE athlete_sessions ADD COLUMN ${col} INTEGER;`);
+  }
+  sqliteDb.exec(`CREATE TABLE IF NOT EXISTS athlete_security_devices (
+    id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+    device_id TEXT NOT NULL, enabled INTEGER NOT NULL DEFAULT 0,
+    pin_hash TEXT NOT NULL DEFAULT '', passkeys_json TEXT NOT NULL DEFAULT '[]',
+    pin_attempts INTEGER NOT NULL DEFAULT 0, pin_blocked_until INTEGER,
+    created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);`);
+  sqliteDb.exec("CREATE UNIQUE INDEX IF NOT EXISTS athlete_security_device_unique ON athlete_security_devices (athlete_id, device_id);");
+  sqliteDb.exec("CREATE INDEX IF NOT EXISTS athlete_security_athlete_idx ON athlete_security_devices (athlete_id);");
   // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
   const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (evoCols.length > 0) {

@@ -1,183 +1,1021 @@
-import { useEffect, useMemo, useState } from "react";
+// Aplicativo do atleta (27/12/2026; visual, instalação, ícone próprio,
+// botão Atualizar, bloqueio de zoom e CRAF em 28/12/2026, observações
+// do Felipe): mesmo padrão da Secretaria — azul-marinho + âmbar/dourado,
+// cartões tf-card, ícones Lucide em todas as telas e na navegação. O
+// CRAF cadastra a arma: leitura do PDF/fotos no aparelho, conferência
+// editável e arma direto no mapa, sem cadastro posterior separado.
+import { useEffect, useMemo, useRef, useState } from "react";
+import {
+  AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronRight, Crosshair,
+  Download, Eye, FileBadge2, FileText, Fingerprint, History, Home, IdCard, KeyRound,
+  Lock, LogOut, MapPin,
+  Pencil, Plus, RefreshCw, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
+  Trophy, Upload, X,
+} from "lucide-react";
+import iconeAtletaUrl from "./assets/icone-atleta.png";
+import {
+  DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
+  type DadosCraf, type LeituraCraf,
+} from "./crafLeitura";
 
 const CATS = [["pistola", "Pistola"], ["revolver", "Revólver"], ["carabina-fuzil", "Carabina/Fuzil"], ["espingarda", "Espingarda"]] as const;
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
-const inputCls = "mt-1 w-full rounded-xl border border-slate-300 bg-white px-4 py-3 text-base text-slate-900 outline-none focus:border-orange-500";
-const btnCls = "flex w-full items-center justify-center rounded-xl bg-[#0b2239] px-4 py-3 text-sm font-bold text-white disabled:opacity-60";
-const cardCls = "rounded-3xl border border-slate-200 bg-white p-5 shadow-sm";
+const inputCls = "mt-1.5 min-h-11 w-full rounded-xl border border-[var(--border)] bg-[var(--bg)] px-3.5 py-2.5 text-base text-[var(--text)] outline-none placeholder:text-[var(--dim)] focus:border-[var(--brand-orange)] focus:ring-2 focus:ring-[var(--brand-orange)]/40";
+const inputIncertoCls = "mt-1.5 min-h-11 w-full rounded-xl border-2 border-amber-400 bg-amber-50 px-3.5 py-2.5 text-base text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-300 dark:bg-amber-950/40 dark:text-amber-50";
+const btnCls = "flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-sm font-bold text-[var(--on-accent)] disabled:opacity-60";
+const btnGhostCls = "flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold text-[var(--text)]";
+const cardCls = "tf-card rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5";
 
+function aparelhoId() {
+  let id = localStorage.getItem("atleta-aparelho-id") ?? "";
+  if (!/^[a-zA-Z0-9-]{16,80}$/.test(id)) {
+    id = crypto.randomUUID ? crypto.randomUUID() : `atleta-${Date.now()}-${Math.random().toString(36).slice(2)}`;
+    localStorage.setItem("atleta-aparelho-id", id);
+  }
+  return id;
+}
 async function req(path: string, init?: RequestInit) {
-  const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json", ...(init?.headers ?? {}) } });
+  const res = await fetch(path, { ...init, headers: { "Content-Type": "application/json", "X-Atleta-Device": aparelhoId(), ...(init?.headers ?? {}) } });
   const data = await res.json().catch(() => ({ ok: false, message: "Resposta inesperada do servidor." }));
   return { status: res.status, data };
 }
 function fileBase64(file: File): Promise<string> {
   return new Promise((resolve, reject) => { const r = new FileReader(); r.onload = () => resolve(String(r.result).split(",")[1] ?? ""); r.onerror = reject; r.readAsDataURL(file); });
 }
+const fmtData = (iso: string) => {
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso ?? "");
+  return m ? `${m[3]}/${m[2]}/${m[1]}` : iso || "—";
+};
+
+const b64urlParaBytes = (v: string) => {
+  const b64 = v.replace(/-/g, "+").replace(/_/g, "/").padEnd(Math.ceil(v.length / 4) * 4, "=");
+  return Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+};
+const bytesParaB64url = (buf: ArrayBuffer) => btoa(String.fromCharCode(...new Uint8Array(buf)))
+  .replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+const passkeyDisponivel = () => Boolean(window.PublicKeyCredential && navigator.credentials?.create && navigator.credentials?.get);
+async function cadastrarFaceId() {
+  if (!passkeyDisponivel()) throw new Error("Este navegador não oferece Face ID/passkey aqui. Use o PIN.");
+  const { data } = await req("/api/atleta/seguranca/passkey/cadastrar/opcoes", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId() }) });
+  if (!data.ok) throw new Error(data.message || "Não foi possível cadastrar o Face ID.");
+  const pk = data.publicKey;
+  const cred = await navigator.credentials.create({ publicKey: {
+    ...pk,
+    challenge: b64urlParaBytes(pk.challenge),
+    user: { ...pk.user, id: b64urlParaBytes(pk.user.id) },
+    excludeCredentials: (pk.excludeCredentials ?? []).map((c: any) => ({ ...c, id: b64urlParaBytes(c.id) })),
+  } }) as PublicKeyCredential | null;
+  if (!cred) throw new Error("Cadastro do Face ID cancelado. Use o PIN se precisar.");
+  const response = cred.response as AuthenticatorAttestationResponse;
+  const fim = await req("/api/atleta/seguranca/passkey/cadastrar/verificar", { method: "POST", body: JSON.stringify({
+    deviceId: aparelhoId(),
+    credential: { id: cred.id, type: cred.type, response: {
+      clientDataJSON: bytesParaB64url(response.clientDataJSON),
+      attestationObject: bytesParaB64url(response.attestationObject),
+      transports: typeof response.getTransports === "function" ? response.getTransports() : ["internal"],
+    } },
+  }) });
+  if (!fim.data.ok) throw new Error(fim.data.message || "Cadastro do Face ID inválido. Use o PIN.");
+  return fim.data;
+}
+async function desbloquearFaceId() {
+  if (!passkeyDisponivel()) throw new Error("Este navegador não oferece Face ID/passkey aqui. Use o PIN.");
+  const { data } = await req("/api/atleta/seguranca/desbloquear/passkey/opcoes", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId() }) });
+  if (!data.ok) throw new Error(data.message || "Face ID ainda não foi cadastrado neste aparelho. Use o PIN.");
+  const pk = data.publicKey;
+  const cred = await navigator.credentials.get({ publicKey: {
+    ...pk,
+    challenge: b64urlParaBytes(pk.challenge),
+    allowCredentials: (pk.allowCredentials ?? []).map((c: any) => ({ ...c, id: b64urlParaBytes(c.id) })),
+  } }) as PublicKeyCredential | null;
+  if (!cred) throw new Error("Face ID cancelado. Use o PIN se precisar.");
+  const response = cred.response as AuthenticatorAssertionResponse;
+  const fim = await req("/api/atleta/seguranca/desbloquear/passkey/verificar", { method: "POST", body: JSON.stringify({
+    deviceId: aparelhoId(),
+    credential: { id: cred.id, type: cred.type, response: {
+      clientDataJSON: bytesParaB64url(response.clientDataJSON),
+      authenticatorData: bytesParaB64url(response.authenticatorData),
+      signature: bytesParaB64url(response.signature),
+      userHandle: response.userHandle ? bytesParaB64url(response.userHandle) : null,
+    } },
+  }) });
+  if (!fim.data.ok) throw new Error(fim.data.message || "Face ID não confere. Use o PIN.");
+  return fim.data;
+}
+
+// Ícone próprio, manifesto do atleta, botão de instalar, Atualizar e
+// bloqueio de zoom (pinça e clique duplo) sem travar rolagem nem campos.
+function useAtletaPwa(inviteToken: string) {
+  const promptRef = useRef<any>(null);
+  const [promptInstalar, setPromptInstalar] = useState(false);
+  const [instalado, setInstalado] = useState(false);
+  const [atualizando, setAtualizando] = useState(false);
+
+  useEffect(() => {
+    const manifest = document.querySelector<HTMLLinkElement>('link[rel="manifest"]');
+    const appleIcon = document.querySelector<HTMLLinkElement>('link[rel="apple-touch-icon"]');
+    const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
+    const appleTitle = document.querySelector<HTMLMetaElement>('meta[name="apple-mobile-web-app-title"]');
+    const viewport = document.querySelector<HTMLMetaElement>('meta[name="viewport"]');
+    const antes = {
+      manifest: manifest?.getAttribute("href"), appleIcon: appleIcon?.getAttribute("href"),
+      favicon: favicon?.getAttribute("href"), appleTitle: appleTitle?.getAttribute("content"),
+      viewport: viewport?.getAttribute("content"), title: document.title,
+    };
+    manifest?.setAttribute("href", `/atleta.webmanifest?atleta=${encodeURIComponent(inviteToken)}`);
+    appleIcon?.setAttribute("href", "/atleta-icon-180.png");
+    appleIcon?.setAttribute("sizes", "180x180");
+    favicon?.setAttribute("href", "/atleta-icon-192.png");
+    appleTitle?.setAttribute("content", "Atleta");
+    // Sem zoom de pinça/clique duplo no aplicativo do atleta; a rolagem
+    // continua normal e os campos usam fonte de 16px (sem zoom no foco).
+    viewport?.setAttribute("content", "width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover");
+    document.title = "Atleta Tiro Fácil";
+
+    const ehStandalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+    setInstalado(ehStandalone);
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/atleta-sw.js").catch(() => {});
+
+    const aoPrompt = (e: Event) => { e.preventDefault(); promptRef.current = e; setPromptInstalar(true); };
+    const aoInstalar = () => { setInstalado(true); setPromptInstalar(false); promptRef.current = null; };
+    // Safari/iPhone: gesturestart é a pinça; dois dedos no touchmove
+    // também. Um dedo só (rolagem e campos) nunca é bloqueado.
+    const bloquearGesto = (e: Event) => e.preventDefault();
+    const bloquearPinca = (e: TouchEvent) => { if (e.touches.length > 1) e.preventDefault(); };
+    const bloquearCtrlRoda = (e: WheelEvent) => { if (e.ctrlKey) e.preventDefault(); };
+    window.addEventListener("beforeinstallprompt", aoPrompt);
+    window.addEventListener("appinstalled", aoInstalar);
+    document.addEventListener("gesturestart", bloquearGesto);
+    document.addEventListener("gesturechange", bloquearGesto);
+    document.addEventListener("touchmove", bloquearPinca, { passive: false });
+    document.addEventListener("wheel", bloquearCtrlRoda, { passive: false });
+    return () => {
+      window.removeEventListener("beforeinstallprompt", aoPrompt);
+      window.removeEventListener("appinstalled", aoInstalar);
+      document.removeEventListener("gesturestart", bloquearGesto);
+      document.removeEventListener("gesturechange", bloquearGesto);
+      document.removeEventListener("touchmove", bloquearPinca);
+      document.removeEventListener("wheel", bloquearCtrlRoda);
+      if (antes.manifest) manifest?.setAttribute("href", antes.manifest);
+      if (antes.appleIcon) appleIcon?.setAttribute("href", antes.appleIcon);
+      if (antes.favicon) favicon?.setAttribute("href", antes.favicon);
+      if (antes.appleTitle) appleTitle?.setAttribute("content", antes.appleTitle);
+      if (antes.viewport) viewport?.setAttribute("content", antes.viewport);
+      document.title = antes.title;
+    };
+  }, [inviteToken]);
+
+  async function instalar() {
+    const prompt = promptRef.current;
+    if (!prompt) return;
+    await prompt.prompt();
+    const escolha = await prompt.userChoice.catch(() => null);
+    if (escolha?.outcome === "accepted") setInstalado(true);
+    promptRef.current = null; setPromptInstalar(false);
+  }
+  async function atualizar() {
+    setAtualizando(true);
+    try {
+      const reg = await navigator.serviceWorker?.getRegistration();
+      await reg?.update();
+      if ("caches" in window) {
+        const chaves = await caches.keys();
+        await Promise.all(chaves.filter((k) => k.startsWith("atleta")).map((k) => caches.delete(k)));
+      }
+    } catch { /* recarrega mesmo assim */ }
+    window.location.reload();
+  }
+  return { promptInstalar, instalado, instalar, atualizar, atualizando };
+}
+
+function Topo({ atualizar, atualizando, sair, seguranca }: { atualizar: () => void; atualizando: boolean; sair?: () => void; seguranca?: () => void }) {
+  return (
+    <header className="sticky top-0 z-40 -mx-4 border-b border-amber-400/30 bg-[#0a1628]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white backdrop-blur">
+      <div className="mx-auto flex max-w-3xl items-center gap-3">
+        <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="h-11 w-11 rounded-xl" />
+        <div className="min-w-0 flex-1">
+          <p className="truncate font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-tight">Atleta Tiro Fácil</p>
+          <p className="hidden truncate text-xs font-semibold text-amber-300 min-[420px]:block">Documentos · Armas · Provas</p>
+        </div>
+        <button type="button" onClick={atualizar} disabled={atualizando}
+          className="flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-sm font-extrabold text-[#0a1628] disabled:opacity-60">
+          <RefreshCw className={`h-4 w-4 ${atualizando ? "animate-spin" : ""}`} />Atualizar
+        </button>
+        {seguranca && (
+          <button type="button" onClick={seguranca} aria-label="Segurança e Face ID"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 px-2.5 text-sm font-bold">
+            <Lock className="h-5 w-5" />
+          </button>
+        )}
+        {sair && (
+          <button type="button" onClick={sair} aria-label="Sair"
+            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 px-2.5 text-sm font-bold">
+            <LogOut className="h-5 w-5" />
+          </button>
+        )}
+      </div>
+    </header>
+  );
+}
+
+function Icone({ children, tom = "navy" }: { children: React.ReactNode; tom?: "navy" | "ambar" | "verde" | "vermelho" }) {
+  const cores = {
+    navy: "bg-[#0b2239] text-amber-300",
+    ambar: "bg-amber-100 text-amber-700 dark:bg-amber-950/60 dark:text-amber-300",
+    verde: "bg-emerald-100 text-emerald-700 dark:bg-emerald-950/60 dark:text-emerald-300",
+    vermelho: "bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300",
+  }[tom];
+  return <span aria-hidden="true" className={`flex h-11 w-11 shrink-0 items-center justify-center rounded-2xl ${cores}`}>{children}</span>;
+}
+function TituloSecao({ icone, titulo, texto }: { icone: React.ReactNode; titulo: string; texto?: string }) {
+  return (
+    <div className="flex items-start gap-3">
+      <Icone>{icone}</Icone>
+      <div className="min-w-0">
+        <h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{titulo}</h2>
+        {texto && <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">{texto}</p>}
+      </div>
+    </div>
+  );
+}
+function Campo({ rotulo, incerto, children }: { rotulo: string; incerto?: boolean; children: React.ReactNode }) {
+  return (
+    <label className="block text-sm font-bold">
+      <span className="flex items-center gap-2">{rotulo}
+        {incerto && <span className="inline-flex items-center gap-1 rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-extrabold text-amber-800 dark:bg-amber-950/70 dark:text-amber-200"><AlertTriangle className="h-3 w-3" />Confira</span>}
+      </span>
+      {children}
+    </label>
+  );
+}
+
+// --- Guia de instalação na tela inicial -------------------------------
+function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
+  promptInstalar: boolean; instalado: boolean; aoInstalar: () => void;
+}) {
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const passo = (n: number, texto: React.ReactNode) => (
+    <li key={n} className="flex items-start gap-3">
+      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0b2239] text-sm font-extrabold text-amber-300">{n}</span>
+      <span className="text-sm leading-relaxed">{texto}</span>
+    </li>
+  );
+  return (
+    <section className={cardCls}>
+      <div className="flex items-start gap-4">
+        <figure className="shrink-0 text-center">
+          <img src={iconeAtletaUrl} alt="Ícone do aplicativo Atleta Tiro Fácil" className="h-20 w-20 rounded-[22px] shadow-lg" />
+          <figcaption className="mt-1.5 text-xs font-extrabold">Atleta</figcaption>
+        </figure>
+        <div className="min-w-0">
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">Instalar na tela inicial</h2>
+          <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
+            Este é o ícone que vai aparecer no seu celular, com o nome <strong>Atleta</strong>, igual aos outros aplicativos.
+            Você continua entrando com o mesmo e-mail e senha.
+          </p>
+        </div>
+      </div>
+      {instalado ? (
+        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-emerald-50 p-4 text-sm font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
+          <CheckCircle2 className="h-5 w-5 shrink-0" />Você já está usando o aplicativo instalado neste aparelho.
+        </p>
+      ) : (
+        <>
+          {promptInstalar && (
+            <button type="button" className={`${btnCls} mt-4`} onClick={aoInstalar}>
+              <Download className="h-5 w-5" />Instalar aplicativo neste aparelho
+            </button>
+          )}
+          <div className="mt-5 grid gap-5 sm:grid-cols-2">
+            <div className={`rounded-2xl border p-4 ${ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
+              <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Share className="h-5 w-5 text-amber-600" />iPhone — Safari</p>
+              <ol className="mt-3 space-y-3">
+                {passo(1, <>Abra este link no <strong>Safari</strong>. Se abriu pelo WhatsApp, toque nos três pontinhos e escolha <strong>Abrir no Safari</strong>.</>)}
+                {passo(2, <>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima), na barra de baixo do Safari.</>)}
+                {passo(3, <>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</>)}
+                {passo(4, <>Confira o ícone e o nome <strong>Atleta</strong> e toque em <strong>Adicionar</strong>, no canto superior direito.</>)}
+                {passo(5, <>Pronto: o ícone aparece na tela inicial. Abra por ele e entre com seu e-mail e senha.</>)}
+              </ol>
+            </div>
+            <div className={`rounded-2xl border p-4 ${!ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
+              <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Download className="h-5 w-5 text-amber-600" />Android — Chrome</p>
+              <ol className="mt-3 space-y-3">
+                {passo(1, <>Abra este link no <strong>Chrome</strong>. Se abriu pelo WhatsApp, toque nos três pontinhos e escolha <strong>Abrir no Chrome</strong>.</>)}
+                {passo(2, <>Se aparecer o botão <strong>Instalar aplicativo</strong> aqui em cima, toque nele e confirme.</>)}
+                {passo(3, <>Se não aparecer, toque nos <strong>três pontinhos</strong> do Chrome, no canto superior direito.</>)}
+                {passo(4, <>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong> e confirme em <strong>Instalar</strong>.</>)}
+                {passo(5, <>Pronto: o ícone <strong>Atleta</strong> aparece na tela inicial. Abra por ele e entre com seu e-mail e senha.</>)}
+              </ol>
+            </div>
+          </div>
+          <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-[var(--dim)]">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+            Instalar não apaga nada: documentos, armas, inscrições e histórico continuam na sua conta.
+          </p>
+        </>
+      )}
+    </section>
+  );
+}
+
+// --- Campos da arma lidos do CRAF (conferência editável) --------------
+const CAMPOS_CRAF: { chave: keyof DadosCraf; rotulo: string; tipo?: string; largura?: boolean }[] = [
+  { chave: "tipoArma", rotulo: "Tipo da arma" },
+  { chave: "marca", rotulo: "Marca" },
+  { chave: "modelo", rotulo: "Modelo" },
+  { chave: "calibre", rotulo: "Calibre" },
+  { chave: "numeroSerie", rotulo: "Número de série" },
+  { chave: "numeroSigmaSinarm", rotulo: "Nº SIGMA / SINARM" },
+  { chave: "numeroRegistro", rotulo: "Registro do CRAF", largura: true },
+  { chave: "sistemaRegistro", rotulo: "Sistema (SIGMA ou SINARM)" },
+  { chave: "dataExpedicaoCraf", rotulo: "Data de expedição", tipo: "date" },
+  { chave: "validadeCraf", rotulo: "Validade do CRAF", tipo: "date" },
+  { chave: "amparoLegal", rotulo: "Amparo legal", largura: true },
+];
+function CamposCraf({ dados, incertos, aoMudar }: {
+  dados: DadosCraf; incertos: Set<keyof DadosCraf>;
+  aoMudar: (dados: DadosCraf) => void;
+}) {
+  const set = (chave: keyof DadosCraf, valor: string) => {
+    const novo = { ...dados, [chave]: valor };
+    if (chave === "marca" || chave === "modelo" || chave === "tipoArma")
+      novo.especificacao = [novo.marca, novo.modelo].filter(Boolean).join(" ").trim() || novo.tipoArma;
+    aoMudar(novo);
+  };
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <Campo rotulo="Categoria nas competições" incerto={incertos.has("categoria")}>
+        <select className={incertos.has("categoria") ? inputIncertoCls : inputCls} value={dados.categoria}
+          onChange={(e) => set("categoria", e.target.value)}>
+          {CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
+        </select>
+      </Campo>
+      <Campo rotulo="Nome da arma no mapa" incerto={incertos.has("especificacao")}>
+        <input className={incertos.has("especificacao") ? inputIncertoCls : inputCls} value={dados.especificacao}
+          onChange={(e) => aoMudar({ ...dados, especificacao: e.target.value })} placeholder="Marca e modelo" />
+      </Campo>
+      {CAMPOS_CRAF.map(({ chave, rotulo, tipo, largura }) => (
+        <div key={chave} className={largura ? "sm:col-span-2" : ""}>
+          <Campo rotulo={rotulo} incerto={incertos.has(chave)}>
+            <input type={tipo ?? "text"} className={incertos.has(chave) ? inputIncertoCls : inputCls}
+              value={dados[chave]} onChange={(e) => set(chave, e.target.value)} />
+          </Campo>
+        </div>
+      ))}
+    </div>
+  );
+}
+
+// --- Adicionar arma pelo CRAF ------------------------------------------
+function FormularioCraf({ mutate, setErro, aoPendente }: {
+  mutate: (path: string, body: any, okMsg: string, method?: string) => Promise<any>;
+  setErro: (msg: string) => void;
+  aoPendente: (pendente: boolean) => void;
+}) {
+  const [arquivos, setArquivos] = useState<File[]>([]);
+  const [leitura, setLeitura] = useState<LeituraCraf | null>(null);
+  const [dados, setDados] = useState<DadosCraf>(DADOS_CRAF_VAZIOS);
+  const [lendo, setLendo] = useState("");
+  const [salvando, setSalvando] = useState(false);
+  const [guiaFile, setGuiaFile] = useState<File | null>(null);
+  const [guiaValidade, setGuiaValidade] = useState("");
+
+  useEffect(() => { aoPendente(!!leitura); }, [leitura, aoPendente]);
+
+  async function escolher(files: FileList | null) {
+    const lista = [...(files ?? [])].slice(0, 2);
+    if (!lista.length) return;
+    if (lista.some((f) => f.size > 12 * 1024 * 1024)) return setErro("Cada arquivo do CRAF precisa ter até 12 MB.");
+    setErro(""); setArquivos(lista); setLeitura(null);
+    setLendo("Preparando a leitura do CRAF…");
+    try {
+      const resultado = await lerCraf(lista, setLendo);
+      setLeitura(resultado); setDados(resultado.dados);
+    } catch (e) {
+      console.error("Leitura do CRAF falhou:", e);
+      setLeitura({ dados: DADOS_CRAF_VAZIOS, incertos: Object.keys(DADOS_CRAF_VAZIOS) as (keyof DadosCraf)[], fonte: "ocr", texto: "" });
+      setDados(DADOS_CRAF_VAZIOS);
+      setErro("Não foi possível ler automaticamente. Confira e preencha os campos abaixo — a arma é cadastrada do mesmo jeito.");
+    } finally { setLendo(""); }
+  }
+  function limpar() {
+    setArquivos([]); setLeitura(null); setDados(DADOS_CRAF_VAZIOS);
+    setGuiaFile(null); setGuiaValidade("");
+  }
+  async function salvar() {
+    if (!arquivos.length) return setErro("Envie o CRAF em PDF ou foto da frente e do verso.");
+    setSalvando(true);
+    try {
+      const arquivo = await arquivoCrafParaGuardar(arquivos);
+      const data = await mutate("/api/atleta/craf", {
+        dados, arquivoNome: arquivo.name, dataBase64: await fileBase64(arquivo),
+      }, "Arma cadastrada pelo CRAF e já aparece no seu mapa de armas.");
+      if (!data) return;
+      if (guiaFile && guiaValidade && data.weaponId) {
+        await mutate("/api/atleta/documentos", {
+          tipo: "guia_transito", weaponId: data.weaponId, titulo: `Guia de trânsito ${dados.especificacao}`,
+          validade: guiaValidade, arquivoNome: guiaFile.name, dataBase64: await fileBase64(guiaFile),
+        }, "Arma cadastrada pelo CRAF e guia de trânsito guardada.");
+      }
+      limpar();
+    } catch {
+      setErro("Não foi possível guardar o CRAF. Tente de novo.");
+    } finally { setSalvando(false); }
+  }
+
+  return (
+    <section className={cardCls}>
+      <TituloSecao icone={<ScanLine className="h-5 w-5" />} titulo="Adicionar arma pelo CRAF"
+        texto="O CRAF já é o documento da arma: envie o PDF ou a foto da frente e do verso, confira os campos lidos e a arma entra direto no mapa. Não precisa cadastrar a arma depois." />
+      <label className="mt-4 flex min-h-14 cursor-pointer items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-amber-400 bg-amber-50 px-4 py-3 text-center text-sm font-extrabold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+        <Upload className="h-5 w-5 shrink-0" />
+        {arquivos.length ? arquivos.map((f) => f.name).join(" + ") : "Enviar CRAF em PDF ou foto da frente e do verso"}
+        <input type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp,application/pdf"
+          onChange={(e) => void escolher(e.target.files)} />
+      </label>
+      <p className="mt-2 flex items-start gap-2 text-xs leading-relaxed text-[var(--dim)]">
+        <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+        A leitura é feita no seu aparelho. O CRAF guardado é privado: só você abre, e os alertas de vencimento avisam faltando 30, 15 e 7 dias.
+      </p>
+      {lendo && <p className="mt-4 rounded-2xl bg-[#0b2239] p-4 text-sm font-bold text-amber-200">{lendo}</p>}
+      {leitura && (
+        <div className="mt-5 space-y-4">
+          <p className="flex items-start gap-2 rounded-2xl bg-amber-50 p-4 text-sm font-semibold leading-relaxed text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+            <Eye className="mt-0.5 h-5 w-5 shrink-0" />
+            {leitura.fonte === "pdf"
+              ? "Campos lidos do texto do PDF. Confira tudo antes de salvar — todos os campos podem ser corrigidos."
+              : "Campos lidos da foto. Confira com atenção os campos marcados “Confira”, principalmente número de série, calibre e validade — todos podem ser corrigidos."}
+          </p>
+          <CamposCraf dados={dados} incertos={new Set(leitura.incertos)} aoMudar={setDados} />
+          <div className="rounded-2xl border border-[var(--border)] p-4">
+            <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold">
+              <FileText className="h-5 w-5 text-amber-600" />Guia de trânsito desta arma (opcional)
+            </p>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2">
+              <Campo rotulo="Foto ou PDF da guia">
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls}
+                  onChange={(e) => setGuiaFile(e.target.files?.[0] ?? null)} />
+              </Campo>
+              <Campo rotulo="Validade da guia">
+                <input type="date" className={inputCls} value={guiaValidade} onChange={(e) => setGuiaValidade(e.target.value)} />
+              </Campo>
+            </div>
+          </div>
+          <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+            <button type="button" className={btnCls} disabled={salvando} onClick={() => void salvar()}>
+              <CheckCircle2 className="h-5 w-5" />{salvando ? "Guardando…" : "Salvar arma e CRAF"}
+            </button>
+            <button type="button" className={btnGhostCls} onClick={limpar}><X className="h-5 w-5" />Cancelar</button>
+          </div>
+        </div>
+      )}
+    </section>
+  );
+}
+
+type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "seguranca";
 
 export function AtletaApp({ inviteToken }: { inviteToken: string }) {
+  const pwa = useAtletaPwa(inviteToken);
   const [clube, setClube] = useState("Clube de Tiro");
   const [dash, setDash] = useState<any>(null);
-  const [tab, setTab] = useState<"inicio" | "documentos" | "armas" | "competicoes" | "historico">("inicio");
+  const [tab, setTab] = useState<Guia>("inicio");
   const [mode, setMode] = useState<"cadastro" | "login">("cadastro");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);
-  const [weapon, setWeapon] = useState({ categoria: "pistola", especificacao: "", calibre: "" });
   const [doc, setDoc] = useState({ tipo: "cr", weaponId: "", titulo: "", validade: "" });
   const [docFile, setDocFile] = useState<File | null>(null);
   const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string }>>({});
   const [ranking, setRanking] = useState<any>(null);
+  const [editandoArma, setEditandoArma] = useState<number | null>(null);
+  const [dadosEdicao, setDadosEdicao] = useState<DadosCraf>(DADOS_CRAF_VAZIOS);
+  const [crafPendente, setCrafPendente] = useState(false);
+  const [security, setSecurity] = useState<any>(null);
+  const [bloqueado, setBloqueado] = useState(false);
+  const [pinDesbloqueio, setPinDesbloqueio] = useState("");
+  const [pinNovo, setPinNovo] = useState(""); const [pinNovo2, setPinNovo2] = useState("");
+  const [pinAtual, setPinAtual] = useState("");
 
   async function load() {
     const club = await req(`/api/public/atleta-clube/${encodeURIComponent(inviteToken)}`);
     if (club.data?.ok) setClube(club.data.clube.nome); else setErro(club.data?.message || "Link inválido.");
+    const st = await req(`/api/atleta/seguranca/status?deviceId=${encodeURIComponent(aparelhoId())}`);
+    if (st.data?.ok) {
+      setSecurity(st.data);
+      if (st.data.locked) { setBloqueado(true); setDash(null); setLoading(false); return; }
+    }
     const me = await req("/api/atleta/me");
-    if (me.data?.ok) setDash(me.data);
+    if (me.status === 423 || me.data?.locked) {
+      setSecurity(me.data.security ?? st.data); setBloqueado(true); setDash(null);
+    } else if (me.data?.ok) { setDash(me.data); setBloqueado(false); }
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);
   async function auth(e: React.FormEvent) {
     e.preventDefault(); setErro(""); setLoading(true);
-    const { data } = await req(mode === "cadastro" ? "/api/atleta/cadastro" : "/api/atleta/login", { method: "POST", body: JSON.stringify({ ...form, inviteToken }) });
+    const { data } = await req(mode === "cadastro" ? "/api/atleta/cadastro" : "/api/atleta/login", { method: "POST", body: JSON.stringify({ ...form, inviteToken, deviceId: aparelhoId() }) });
     setLoading(false);
     if (!data.ok) return setErro(data.message || "Não foi possível entrar.");
-    await load(); setMsg(mode === "cadastro" ? "Cadastro criado. Agora cadastre seu CR, suas armas e documentos." : "Bem-vindo de volta.");
+    if (data.security) setSecurity(data.security);
+    setBloqueado(false);
+    await load(); setMsg(mode === "cadastro" ? "Cadastro criado. Agora guarde seu CR e adicione suas armas pelo CRAF." : "Bem-vindo de volta.");
   }
   async function mutate(path: string, body: any, okMsg: string, method = "POST") {
-    setErro(""); const { data } = await req(path, { method, body: method === "DELETE" ? undefined : JSON.stringify(body) });
+    setErro(""); const { status, data } = await req(path, { method, body: method === "DELETE" ? undefined : JSON.stringify(body) });
+    if (status === 423 || data.locked) { setSecurity(data.security ?? security); setBloqueado(true); setDash(null); return null; }
     if (!data.ok) { setErro(data.message || "Não foi possível concluir."); return null; }
     if (data.athlete) setDash(data); else await load();
     setMsg(okMsg); return data;
   }
+  function atualizar() {
+    if (crafPendente && !window.confirm("Você está conferindo um CRAF ainda não salvo. Atualizar agora apaga essa conferência. Continuar?")) return;
+    void pwa.atualizar();
+  }
+  async function depoisDesbloquear(st: any, texto: string) {
+    setSecurity(st); setBloqueado(false); setPinDesbloqueio(""); setErro(""); setMsg(texto);
+    await load();
+  }
+  async function desbloquearComPin() {
+    const { data } = await req("/api/atleta/seguranca/desbloquear/pin", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinDesbloqueio }) });
+    if (!data.ok) return setErro(data.message || "PIN não confere.");
+    await depoisDesbloquear(data, "Aplicativo desbloqueado.");
+  }
+  async function desbloquearComFaceId() {
+    try { await depoisDesbloquear(await desbloquearFaceId(), "Aplicativo desbloqueado com Face ID."); }
+    catch (e: any) { setErro(e?.name === "NotAllowedError" ? "Face ID cancelado ou não confirmado. Use o PIN se precisar." : e?.message || "Face ID não confere. Use o PIN."); }
+  }
+  async function ativarTrava() {
+    if (!/^\d{4,6}$/.test(pinNovo)) return setErro("Crie um PIN de 4 a 6 números.");
+    if (pinNovo !== pinNovo2) return setErro("Os dois PINs não são iguais.");
+    const { data } = await req("/api/atleta/seguranca/ativar", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinNovo }) });
+    if (!data.ok) return setErro(data.message || "Não foi possível ativar a trava.");
+    setSecurity(data); setPinNovo(""); setPinNovo2(""); setMsg("Trava ativada neste aparelho. Agora cadastre o Face ID; o PIN continua como alternativa.");
+  }
+  async function trocarPin() {
+    if (!/^\d{4,6}$/.test(pinNovo)) return setErro("Crie um PIN de 4 a 6 números.");
+    if (pinNovo !== pinNovo2) return setErro("Os dois PINs não são iguais.");
+    const { data } = await req("/api/atleta/seguranca/trocar-pin", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinNovo, currentPin: pinAtual }) });
+    if (!data.ok) return setErro(data.message || "Não foi possível trocar o PIN.");
+    setSecurity(data); setPinNovo(""); setPinNovo2(""); setPinAtual(""); setMsg("PIN trocado.");
+  }
+  async function desativarTrava() {
+    if (!window.confirm("Desativar a trava neste aparelho? O Face ID cadastrado também sai.")) return;
+    const { data } = await req("/api/atleta/seguranca/desativar", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId(), pin: pinAtual }) });
+    if (!data.ok) return setErro(data.message || "Digite o PIN atual para desativar a trava.");
+    setSecurity(data); setPinAtual(""); setMsg("Trava desativada neste aparelho.");
+  }
+  async function cadastrarFaceIdNesteAparelho() {
+    try { setSecurity(await cadastrarFaceId()); setMsg("Face ID cadastrado neste aparelho."); }
+    catch (e: any) { setErro(e?.name === "NotAllowedError" ? "Cadastro do Face ID cancelado. O PIN continua valendo." : e?.message || "Não foi possível cadastrar o Face ID."); }
+  }
+  async function bloquearAgora() {
+    const { data } = await req("/api/atleta/seguranca/bloquear", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId() }) });
+    if (data.ok) { setSecurity(data); setBloqueado(Boolean(data.locked)); if (data.locked) setDash(null); }
+  }
+  // Segundo plano/fechamento: avisa o servidor e começa a tolerância
+  // de 15 minutos. Visível: sinal de vida a cada 30 segundos e
+  // conferência ao voltar (dentro de 15 min reabre direto).
+  useEffect(() => {
+    if (!security?.enabled || bloqueado) return;
+    const segundoPlano = () => {
+      try {
+        fetch("/api/atleta/seguranca/segundo-plano", {
+          method: "POST", keepalive: true,
+          headers: { "Content-Type": "application/json", "X-Atleta-Device": aparelhoId() },
+          body: JSON.stringify({ deviceId: aparelhoId() }),
+        }).catch(() => {});
+      } catch { /* o último sinal de vida cobre o fechamento */ }
+    };
+    const visibilidade = () => {
+      if (document.visibilityState === "hidden") segundoPlano();
+      else void load();
+    };
+    const presenca = window.setInterval(() => {
+      if (document.visibilityState === "visible")
+        void req("/api/atleta/seguranca/presenca", { method: "POST", body: JSON.stringify({ deviceId: aparelhoId() }) });
+    }, 30_000);
+    document.addEventListener("visibilitychange", visibilidade);
+    window.addEventListener("pagehide", segundoPlano);
+    return () => {
+      window.clearInterval(presenca);
+      document.removeEventListener("visibilitychange", visibilidade);
+      window.removeEventListener("pagehide", segundoPlano);
+    };
+  }, [security?.enabled, bloqueado]);
   const competitions = dash?.competitions ?? [];
   const registrations = dash?.registrations ?? [];
   const compById = useMemo(() => new Map(competitions.map((c: any) => [c.id, c])), [competitions]);
+  const molde = (conteudo: React.ReactNode, sair?: () => void) => (
+    <div style={{ touchAction: "pan-x pan-y" }} className="min-h-dvh">
+      <main className="mx-auto w-full max-w-3xl px-4 pb-32">
+        <Topo atualizar={atualizar} atualizando={pwa.atualizando} sair={sair}
+          seguranca={dash ? () => { setTab("seguranca"); window.scrollTo({ top: 0 }); } : undefined} />
+        {conteudo}
+      </main>
+    </div>
+  );
 
-  if (loading && !dash) return <main className="mx-auto max-w-xl p-6 text-center font-bold">Carregando aplicativo do atleta…</main>;
-  if (!dash) return (
-    <main className="mx-auto w-full max-w-xl px-4 py-8">
-      <section className="rounded-[28px] bg-[#0b2239] p-6 text-white shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-widest text-orange-300">Aplicativo do atleta</p>
-        <h1 className="mt-2 text-3xl font-extrabold">{clube}</h1>
-        <p className="mt-2 text-sm text-white/80">Cadastre-se uma vez para guardar documentos, armas, inscrições, resultados e histórico das competições.</p>
+  if (loading && !dash) return molde(
+    <section className={`${cardCls} mt-6 text-center`}>
+      <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="mx-auto h-20 w-20 rounded-[22px]" />
+      <p className="mt-3 font-[family-name:var(--font-display)] font-extrabold">Carregando aplicativo do atleta…</p>
+    </section>,
+  );
+  if (bloqueado) return molde(
+    <section className={`${cardCls} mt-6 text-center`}>
+      <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="mx-auto h-20 w-20 rounded-[22px]" />
+      <p className="mt-4 flex items-center justify-center gap-2 font-[family-name:var(--font-display)] text-xl font-extrabold"><Lock className="h-6 w-6 text-amber-600" />Aplicativo bloqueado</p>
+      <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[var(--dim)]">
+        Passou a tolerância de 15 minutos fora do aplicativo. Desbloqueie com Face ID ou com o PIN deste aparelho para ver documentos, armas e provas.
+      </p>
+      {erro && <p className="mt-4 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-left text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{erro}</p>}
+      <div className="mx-auto mt-5 max-w-sm space-y-3 text-left">
+        {security?.hasPasskey && (
+          <button type="button" className={btnCls} onClick={() => void desbloquearComFaceId()}>
+            <Fingerprint className="h-5 w-5" />Desbloquear com Face ID
+          </button>
+        )}
+        <Campo rotulo="PIN deste aparelho">
+          <input className={`${inputCls} text-center text-2xl font-extrabold tracking-[0.35em]`} type="password"
+            inputMode="numeric" autoComplete="off" maxLength={6} value={pinDesbloqueio}
+            onChange={(e) => setPinDesbloqueio(e.target.value.replace(/\D/g, "").slice(0, 6))}
+            onKeyDown={(e) => { if (e.key === "Enter") void desbloquearComPin(); }} placeholder="••••" />
+        </Campo>
+        <button type="button" className={security?.hasPasskey ? `${btnGhostCls} w-full` : btnCls} onClick={() => void desbloquearComPin()}>
+          <KeyRound className="h-5 w-5" />Desbloquear com PIN
+        </button>
+        <button type="button" className="w-full py-2 text-sm font-bold text-[var(--dim)] underline"
+          onClick={async () => { await req("/api/atleta/logout", { method: "POST", body: "{}" }); setBloqueado(false); setSecurity(null); setDash(null); setMode("login"); }}>
+          Esqueci o PIN — sair e entrar com e-mail e senha
+        </button>
+      </div>
+    </section>,
+  );
+  if (!dash) return molde(
+    <>
+      <section className="mt-5 overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-xl">
+        <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+        <div className="p-6">
+          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold leading-tight">{clube}</h1>
+          <p className="mt-2 text-sm leading-relaxed text-white/80">Cadastre-se uma vez para guardar documentos, armas pelo CRAF, inscrições, resultados e histórico das competições.</p>
+        </div>
       </section>
       <section className={`${cardCls} mt-4`}>
         <div className="grid grid-cols-2 gap-2">
-          <button className={mode === "cadastro" ? btnCls : "rounded-xl border px-4 py-3 text-sm font-bold"} onClick={() => setMode("cadastro")}>Criar cadastro</button>
-          <button className={mode === "login" ? btnCls : "rounded-xl border px-4 py-3 text-sm font-bold"} onClick={() => setMode("login")}>Já tenho cadastro</button>
+          <button className={mode === "cadastro" ? btnCls : btnGhostCls} onClick={() => setMode("cadastro")}>Criar cadastro</button>
+          <button className={mode === "login" ? btnCls : btnGhostCls} onClick={() => setMode("login")}>Já tenho cadastro</button>
         </div>
-        {erro && <p className="mt-3 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700">{erro}</p>}
+        {erro && <p className="mt-3 flex items-start gap-2 rounded-xl bg-red-50 p-3 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200"><AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />{erro}</p>}
         <form className="mt-4 space-y-3" onSubmit={auth}>
           {mode === "cadastro" && <>
-            <label className="block text-sm font-semibold">Nome completo<input className={inputCls} value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></label>
-            <label className="block text-sm font-semibold">WhatsApp com DDD<input className={inputCls} inputMode="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} /></label>
+            <Campo rotulo="Nome completo"><input className={inputCls} autoComplete="name" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></Campo>
+            <Campo rotulo="WhatsApp com DDD"><input className={inputCls} inputMode="tel" autoComplete="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} /></Campo>
           </>}
-          <label className="block text-sm font-semibold">E-mail<input className={inputCls} type="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></label>
-          <label className="block text-sm font-semibold">Senha<input className={inputCls} type="password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></label>
+          <Campo rotulo="E-mail"><input className={inputCls} type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Campo>
+          <Campo rotulo="Senha"><input className={inputCls} type="password" autoComplete={mode === "cadastro" ? "new-password" : "current-password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Campo>
           <button className={btnCls} disabled={loading}>{mode === "cadastro" ? "Criar meu acesso" : "Entrar"}</button>
         </form>
-        <p className="mt-3 text-xs text-slate-500">Este cadastro é para entrar no aplicativo. A inscrição em cada competição é feita depois, na guia Competições.</p>
+        <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">Este cadastro é para entrar no aplicativo. A inscrição em cada competição é feita depois, na guia Competições.</p>
       </section>
-    </main>
+      <div className="mt-4">
+        <GuiaInstalar promptInstalar={pwa.promptInstalar} instalado={pwa.instalado} aoInstalar={() => void pwa.instalar()} />
+      </div>
+    </>,
   );
 
-  return (
-    <main className="mx-auto w-full max-w-2xl px-4 pb-28 pt-6">
-      <section className="rounded-[28px] bg-[#0b2239] p-6 text-white shadow-xl">
-        <p className="text-xs font-bold uppercase tracking-widest text-orange-300">Aplicativo do atleta</p>
-        <h1 className="mt-2 text-2xl font-extrabold">Olá, {dash.athlete.nome}</h1>
-        <p className="mt-1 text-sm text-white/80">{dash.clubs.map((c: any) => c.nome).join(" · ")}</p>
-        <button className="mt-4 rounded-xl bg-white/10 px-4 py-2 text-sm font-bold" onClick={async () => { await req("/api/atleta/logout", { method: "POST", body: "{}" }); setDash(null); }}>Sair</button>
+  const atalhos: { guia: Guia; rotulo: string; texto: string; icone: React.ReactNode }[] = [
+    { guia: "documentos", rotulo: "Documentos", texto: "CR e guias guardados", icone: <FileText className="h-5 w-5" /> },
+    { guia: "armas", rotulo: "Minhas armas", texto: "Adicionar pelo CRAF", icone: <Crosshair className="h-5 w-5" /> },
+    { guia: "competicoes", rotulo: "Competições", texto: "Inscrições e ranking", icone: <Trophy className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: "Instalar", texto: "Ícone na tela inicial", icone: <Smartphone className="h-5 w-5" /> },
+  ];
+  const nav: { guia: Guia; rotulo: string; icone: React.ReactNode }[] = [
+    { guia: "inicio", rotulo: "Início", icone: <Home className="h-5 w-5" /> },
+    { guia: "documentos", rotulo: "Documentos", icone: <FileText className="h-5 w-5" /> },
+    { guia: "armas", rotulo: "Armas", icone: <Crosshair className="h-5 w-5" /> },
+    { guia: "competicoes", rotulo: "Provas", icone: <Trophy className="h-5 w-5" /> },
+    { guia: "historico", rotulo: "Histórico", icone: <History className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: "Instalar", icone: <Smartphone className="h-5 w-5" /> },
+  ];
+
+  return molde(
+    <>
+      <section className="mt-5 overflow-hidden rounded-[24px] bg-[#0b2239] text-white shadow-xl">
+        <div className="h-1 bg-gradient-to-r from-amber-500 via-amber-300 to-amber-500" />
+        <div className="p-6">
+          <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
+          <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight">Olá, {dash.athlete.nome}</h1>
+          <p className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-white/80"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />{dash.clubs.map((c: any) => c.nome).join(" · ")}</p>
+        </div>
       </section>
-      {msg && <p className="mt-4 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800">{msg}</p>}
-      {erro && <p className="mt-4 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700">{erro}</p>}
+      {msg && <p className="mt-4 flex items-start gap-2 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />{msg}</p>}
+      {erro && <p className="mt-4 flex items-start gap-2 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />{erro}</p>}
 
       {tab === "inicio" && <section className="mt-4 space-y-4">
-        <div className={cardCls}><h2 className="text-lg font-extrabold">Documentos pedindo atenção</h2>
-          {dash.alerts.length === 0 ? <p className="mt-2 text-sm text-slate-600">Nenhum documento vencendo nos próximos 30 dias.</p> :
-            dash.alerts.map((d: any) => <p key={d.id} className="mt-2 rounded-xl bg-amber-50 p-3 text-sm font-semibold text-amber-900">{d.titulo || d.tipo.toUpperCase()} — {d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`} ({d.validade})</p>)}
+        <div className="grid grid-cols-2 gap-3">
+          {atalhos.map((a) => (
+            <button key={a.guia} type="button" onClick={() => setTab(a.guia)}
+              className="tf-card flex min-h-28 flex-col items-start gap-2 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-4 text-left">
+              <Icone>{a.icone}</Icone>
+              <span className="font-[family-name:var(--font-display)] font-extrabold leading-tight">{a.rotulo}</span>
+              <span className="text-xs font-semibold text-[var(--dim)]">{a.texto}</span>
+            </button>
+          ))}
         </div>
-        <div className={cardCls}><h2 className="text-lg font-extrabold">Próximas competições</h2>
-          {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => <p key={c.id} className="mt-2 text-sm"><strong>{c.nome}</strong><span className="block text-slate-500">{c.data} {c.hora} · {c.local || c.clubeNome}</span></p>)}
-          {competitions.length === 0 && <p className="mt-2 text-sm text-slate-600">Nenhuma competição publicada ainda.</p>}
+        <button type="button" onClick={() => setTab("seguranca")} className="tf-card flex w-full items-center gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 text-left">
+          <Icone tom={security?.enabled ? "verde" : "ambar"}><Lock className="h-5 w-5" /></Icone>
+          <span className="min-w-0 flex-1">
+            <strong className="block font-[family-name:var(--font-display)]">Segurança e Face ID</strong>
+            <span className="text-sm text-[var(--dim)]">{security?.enabled
+              ? `Trava ativada neste aparelho${security.hasPasskey ? " com Face ID" : ""}. Tolerância de 15 minutos ao sair do aplicativo.`
+              : "Ative PIN + Face ID para proteger documentos e armas neste aparelho."}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0" />
+        </button>
+        <div className={cardCls}>
+          <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Documentos pedindo atenção"
+            texto="Alertas de vencimento faltando 30, 15 e 7 dias, e documento vencido." />
+          {dash.alerts.length === 0
+            ? <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-5 w-5" />Nenhum documento vencendo nos próximos 30 dias.</p>
+            : dash.alerts.map((d: any) => (
+              <p key={d.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3.5 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
+                {d.titulo || d.tipo.toUpperCase()} — {d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`} ({fmtData(d.validade)})
+              </p>))}
+        </div>
+        <div className={cardCls}>
+          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
+          {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => (
+            <button key={c.id} type="button" onClick={() => setTab("competicoes")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left">
+              <Icone tom="ambar"><CalendarDays className="h-5 w-5" /></Icone>
+              <span className="min-w-0 flex-1"><strong className="block truncate">{c.nome}</strong>
+                <span className="text-sm text-[var(--dim)]">{fmtData(c.data)} {c.hora} · {c.local || c.clubeNome}</span></span>
+              <ChevronRight className="h-5 w-5 shrink-0 text-[var(--dim)]" />
+            </button>
+          ))}
+          {competitions.length === 0 && <p className="mt-3 text-sm text-[var(--dim)]">Nenhuma competição publicada ainda.</p>}
         </div>
       </section>}
 
       {tab === "documentos" && <section className="mt-4 space-y-4">
-        <form className={cardCls} onSubmit={async (e) => { e.preventDefault(); if (!docFile) return setErro("Escolha a foto ou PDF do documento."); await mutate("/api/atleta/documentos", { ...doc, weaponId: doc.weaponId ? Number(doc.weaponId) : null, arquivoNome: docFile.name, dataBase64: await fileBase64(docFile) }, "Documento guardado com segurança."); setDocFile(null); }}>
-          <h2 className="text-lg font-extrabold">Adicionar documento</h2>
-          <label className="mt-3 block text-sm font-semibold">Tipo<select className={inputCls} value={doc.tipo} onChange={(e) => setDoc({ ...doc, tipo: e.target.value })}><option value="cr">CR</option><option value="craf">CRAF da arma</option><option value="guia_transito">Guia de trânsito da arma</option></select></label>
-          {doc.tipo !== "cr" && <label className="mt-3 block text-sm font-semibold">Arma<select className={inputCls} value={doc.weaponId} onChange={(e) => setDoc({ ...doc, weaponId: e.target.value })}><option value="">Selecione</option>{dash.weapons.map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao}</option>)}</select></label>}
-          <label className="mt-3 block text-sm font-semibold">Título<input className={inputCls} value={doc.titulo} onChange={(e) => setDoc({ ...doc, titulo: e.target.value })} placeholder="Ex.: CR principal" /></label>
-          <label className="mt-3 block text-sm font-semibold">Validade<input type="date" className={inputCls} value={doc.validade} onChange={(e) => setDoc({ ...doc, validade: e.target.value })} /></label>
-          <label className="mt-3 block text-sm font-semibold">Foto ou PDF<input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls} onChange={(e) => setDocFile(e.target.files?.[0] ?? null)} /></label>
-          <p className="mt-2 text-xs text-slate-500">Alertas dentro do aplicativo faltando 30, 15 e 7 dias. O arquivo é privado: só você abre.</p>
-          <button className={`${btnCls} mt-4`}>Guardar documento</button>
+        <button type="button" onClick={() => setTab("armas")} className="tf-card flex w-full items-center gap-3 rounded-[20px] border-2 border-amber-400 bg-amber-50 p-5 text-left dark:bg-amber-950/30">
+          <Icone tom="ambar"><FileBadge2 className="h-5 w-5" /></Icone>
+          <span className="min-w-0 flex-1">
+            <strong className="block font-[family-name:var(--font-display)]">CRAF cadastra a arma</strong>
+            <span className="text-sm text-[var(--dim)]">Envie o PDF ou a foto da frente e do verso em Minhas armas. A arma aparece no mapa sem cadastro separado.</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0" />
+        </button>
+        <form className={cardCls} onSubmit={async (e) => { e.preventDefault(); if (!docFile) return setErro("Escolha a foto ou PDF do documento."); const ok = await mutate("/api/atleta/documentos", { ...doc, weaponId: doc.weaponId ? Number(doc.weaponId) : null, arquivoNome: docFile.name, dataBase64: await fileBase64(docFile) }, "Documento guardado com segurança."); if (ok) setDocFile(null); }}>
+          <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Adicionar documento"
+            texto="CR e guia de trânsito. O arquivo é privado: só você abre." />
+          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+            <Campo rotulo="Tipo">
+              <select className={inputCls} value={doc.tipo} onChange={(e) => setDoc({ ...doc, tipo: e.target.value })}>
+                <option value="cr">CR</option><option value="guia_transito">Guia de trânsito da arma</option>
+              </select>
+            </Campo>
+            {doc.tipo === "guia_transito" && (
+              <Campo rotulo="Arma da guia">
+                <select className={inputCls} value={doc.weaponId} onChange={(e) => setDoc({ ...doc, weaponId: e.target.value })}>
+                  <option value="">Selecione</option>
+                  {dash.weapons.map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao}</option>)}
+                </select>
+              </Campo>
+            )}
+            <Campo rotulo="Título"><input className={inputCls} value={doc.titulo} onChange={(e) => setDoc({ ...doc, titulo: e.target.value })} placeholder="Ex.: CR principal" /></Campo>
+            <Campo rotulo="Validade"><input type="date" className={inputCls} value={doc.validade} onChange={(e) => setDoc({ ...doc, validade: e.target.value })} /></Campo>
+            <div className="sm:col-span-2">
+              <Campo rotulo="Foto ou PDF">
+                <input type="file" accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls} onChange={(e) => setDocFile(e.target.files?.[0] ?? null)} />
+              </Campo>
+            </div>
+          </div>
+          <button className={`${btnCls} mt-4`}><Plus className="h-5 w-5" />Guardar documento</button>
         </form>
-        {dash.documents.map((d: any) => <div key={d.id} className={cardCls}>
-          <p className="font-extrabold">{d.titulo || (d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito")}</p>
-          <p className="text-sm text-slate-600">Validade {d.validade}{d.alerta.nivel ? ` · ${d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`}` : ""}</p>
-          <div className="mt-3 grid grid-cols-2 gap-2"><a className={`${btnCls}`} href={d.arquivoUrl} target="_blank" rel="noreferrer">Abrir</a>
-          <button className="rounded-xl border px-4 py-3 text-sm font-bold" onClick={() => mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE")}>Excluir</button></div>
-        </div>)}
+        {dash.documents.map((d: any) => (
+          <article key={d.id} className={cardCls}>
+            <div className="flex items-start gap-3">
+              <Icone tom={d.alerta.nivel ? "ambar" : "verde"}>{d.tipo === "cr" ? <IdCard className="h-5 w-5" /> : d.tipo === "craf" ? <FileBadge2 className="h-5 w-5" /> : <FileText className="h-5 w-5" />}</Icone>
+              <div className="min-w-0 flex-1">
+                <p className="font-[family-name:var(--font-display)] font-extrabold">{d.titulo || (d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito")}</p>
+                <p className="text-sm text-[var(--dim)]">Validade {fmtData(d.validade)}{d.alerta.nivel ? ` · ${d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`}` : ""}</p>
+              </div>
+            </div>
+            <div className="mt-4 grid grid-cols-2 gap-2">
+              <a className={btnCls} href={d.arquivoUrl} target="_blank" rel="noreferrer"><Eye className="h-5 w-5" />Abrir</a>
+              <button className={btnGhostCls} onClick={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }}><Trash2 className="h-5 w-5" />Excluir</button>
+            </div>
+          </article>
+        ))}
       </section>}
 
       {tab === "armas" && <section className="mt-4 space-y-4">
-        <form className={cardCls} onSubmit={async (e) => { e.preventDefault(); await mutate("/api/atleta/armas", weapon, "Arma cadastrada. Agora anexe CRAF e guia dela em Documentos."); setWeapon({ categoria: "pistola", especificacao: "", calibre: "" }); }}>
-          <h2 className="text-lg font-extrabold">Cadastrar arma</h2>
-          <label className="mt-3 block text-sm font-semibold">Categoria<select className={inputCls} value={weapon.categoria} onChange={(e) => setWeapon({ ...weapon, categoria: e.target.value })}>{CATS.map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
-          <label className="mt-3 block text-sm font-semibold">Especificação<input className={inputCls} value={weapon.especificacao} onChange={(e) => setWeapon({ ...weapon, especificacao: e.target.value })} placeholder="Marca e modelo" /></label>
-          <label className="mt-3 block text-sm font-semibold">Calibre<input className={inputCls} value={weapon.calibre} onChange={(e) => setWeapon({ ...weapon, calibre: e.target.value })} /></label>
-          <button className={`${btnCls} mt-4`}>Salvar arma</button>
-        </form>
-        {dash.weapons.map((w: any) => { const docs = dash.documents.filter((d: any) => d.weaponId === w.id); return <div key={w.id} className={cardCls}>
-          <p className="font-extrabold">{w.categoriaLabel} — {w.especificacao}</p><p className="text-sm text-slate-600">{w.calibre}</p>
-          <p className="mt-2 text-sm">CRAF: {docs.some((d: any) => d.tipo === "craf") ? "cadastrado" : "falta cadastrar"} · Guia: {docs.some((d: any) => d.tipo === "guia_transito") ? "cadastrada" : "falta cadastrar"}</p>
-          <button className="mt-3 rounded-xl border px-4 py-2 text-sm font-bold" onClick={() => mutate(`/api/atleta/armas/${w.id}`, {}, "Arma excluída.", "DELETE")}>Excluir arma</button>
-        </div>; })}
+        <FormularioCraf mutate={mutate} setErro={setErro} aoPendente={setCrafPendente} />
+        <div className={cardCls}>
+          <TituloSecao icone={<Crosshair className="h-5 w-5" />} titulo="Mapa de armas"
+            texto={dash.weapons.length ? `${dash.weapons.length} arma(s) cadastrada(s) pelo CRAF.` : "Nenhuma arma ainda. Adicione a primeira pelo CRAF acima."} />
+        </div>
+        {dash.weapons.map((w: any) => {
+          const docs = dash.documents.filter((d: any) => d.weaponId === w.id);
+          const craf = docs.filter((d: any) => d.tipo === "craf").at(-1);
+          const guia = docs.filter((d: any) => d.tipo === "guia_transito").at(-1);
+          return (
+            <article key={w.id} className={cardCls}>
+              <div className="flex items-start gap-3">
+                <Icone><Crosshair className="h-5 w-5" /></Icone>
+                <div className="min-w-0 flex-1">
+                  <p className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{w.categoriaLabel} — {w.especificacao}</p>
+                  <p className="text-sm font-semibold text-[var(--dim)]">{[w.tipoArma, w.calibre].filter(Boolean).join(" · ")}</p>
+                </div>
+              </div>
+              <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
+                {[["Marca", w.marca], ["Modelo", w.modelo], ["Número de série", w.numeroSerie],
+                  ["Nº SIGMA / SINARM", w.numeroSigmaSinarm], ["Registro", w.numeroRegistro],
+                  ["Sistema", w.sistemaRegistro], ["Expedição do CRAF", w.dataExpedicaoCraf ? fmtData(w.dataExpedicaoCraf) : ""],
+                  ["Validade do CRAF", w.validadeCraf ? fmtData(w.validadeCraf) : craf ? fmtData(craf.validade) : ""],
+                  ["Amparo legal", w.amparoLegal]].filter(([, v]) => v).map(([rotulo, valor]) => (
+                  <div key={rotulo} className="rounded-xl bg-[var(--bg)] p-3">
+                    <dt className="text-xs font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
+                    <dd className="mt-0.5 font-semibold">{valor}</dd>
+                  </div>
+                ))}
+              </dl>
+              <div className="mt-3 grid gap-2 text-sm font-semibold sm:grid-cols-2">
+                <p className={`flex items-center gap-2 rounded-xl p-3 ${craf ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"}`}>
+                  <FileBadge2 className="h-5 w-5 shrink-0" />CRAF: {craf ? `guardado · validade ${fmtData(craf.validade)}` : "falta guardar"}
+                </p>
+                <p className={`flex items-center gap-2 rounded-xl p-3 ${guia ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"}`}>
+                  <FileText className="h-5 w-5 shrink-0" />Guia: {guia ? `guardada · validade ${fmtData(guia.validade)}` : "falta guardar"}
+                </p>
+              </div>
+              {editandoArma === w.id ? (
+                <div className="mt-4 space-y-3">
+                  <CamposCraf dados={dadosEdicao} incertos={new Set()} aoMudar={setDadosEdicao} />
+                  <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                    <button className={btnCls} onClick={async () => { const ok = await mutate(`/api/atleta/armas/${w.id}`, { dados: dadosEdicao }, "Dados da arma atualizados.", "PATCH"); if (ok) setEditandoArma(null); }}>
+                      <CheckCircle2 className="h-5 w-5" />Salvar correção
+                    </button>
+                    <button className={btnGhostCls} onClick={() => setEditandoArma(null)}><X className="h-5 w-5" />Cancelar</button>
+                  </div>
+                </div>
+              ) : (
+                <div className="mt-4 grid grid-cols-2 gap-2">
+                  <button className={btnGhostCls} onClick={() => { setDadosEdicao({ categoria: w.categoria, especificacao: w.especificacao, tipoArma: w.tipoArma ?? "", marca: w.marca ?? "", modelo: w.modelo ?? "", calibre: w.calibre ?? "", numeroSerie: w.numeroSerie ?? "", numeroSigmaSinarm: w.numeroSigmaSinarm ?? "", numeroRegistro: w.numeroRegistro ?? "", sistemaRegistro: w.sistemaRegistro ?? "", amparoLegal: w.amparoLegal ?? "", dataExpedicaoCraf: w.dataExpedicaoCraf ?? "", validadeCraf: w.validadeCraf ?? craf?.validade ?? "" }); setEditandoArma(w.id); }}>
+                    <Pencil className="h-5 w-5" />Editar dados
+                  </button>
+                  <button className={btnGhostCls} onClick={() => { if (window.confirm("Excluir esta arma e os documentos dela?")) void mutate(`/api/atleta/armas/${w.id}`, {}, "Arma excluída.", "DELETE"); }}>
+                    <Trash2 className="h-5 w-5" />Excluir
+                  </button>
+                  {!guia && (
+                    <button className={`${btnCls} col-span-2`} onClick={() => { setDoc({ tipo: "guia_transito", weaponId: String(w.id), titulo: `Guia de trânsito ${w.especificacao}`, validade: "" }); setTab("documentos"); }}>
+                      <Plus className="h-5 w-5" />Anexar guia de trânsito desta arma
+                    </button>
+                  )}
+                </div>
+              )}
+            </article>
+          );
+        })}
       </section>}
 
       {tab === "competicoes" && <section className="mt-4 space-y-4">
-        {competitions.map((c: any) => { const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" }; const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado"); return (
-          <div key={c.id} className={cardCls}>
-            <h2 className="text-lg font-extrabold">{c.nome}</h2>
-            <p className="text-sm text-slate-600">{c.data} {c.hora} · {c.local || c.clubeNome} · {c.categorias.map(labelCat).join(", ")}{c.escopo === "interclubes" ? " · entre clubes" : ""}</p>
-            {c.descricao && <p className="mt-2 whitespace-pre-line text-sm">{c.descricao}</p>}
-            {c.escopo === "interclubes" && <div className="mt-3 rounded-xl bg-slate-50 p-3 text-sm">
-              {c.regrasVideoUrl && <a className="font-bold text-[#0b2239] underline" href={c.regrasVideoUrl} target="_blank" rel="noreferrer">Assistir ao vídeo das regras da prova</a>}
-              {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
-              <p className="mt-1 text-slate-600">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
-            </div>}
-            {mine.map((r: any) => <p key={r.id} className="mt-2 rounded-xl bg-emerald-50 p-3 text-sm font-semibold text-emerald-800">Inscrito em {r.categoriaLabel} · {r.armaEspecificacao} · código de check-in {r.id}</p>)}
-            {c.status === "publicada" && <div className="mt-4 space-y-3">
-              <label className="block text-sm font-semibold">Arma<select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}><option value="clube">Arma cedida pelo clube</option><option value="propria">Minha arma cadastrada</option></select></label>
-              {choice.origemArma === "clube" ? <label className="block text-sm font-semibold">Categoria<select className={inputCls} value={choice.categoria} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, categoria: e.target.value } })}>{c.categorias.map((cat: string) => <option key={cat} value={cat}>{labelCat(cat)}</option>)}</select></label>
-              : <label className="block text-sm font-semibold">Minha arma<select className={inputCls} value={choice.weaponId} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, weaponId: e.target.value } })}><option value="">Selecione</option>{dash.weapons.filter((w: any) => c.categorias.includes(w.categoria)).map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao} {w.calibre}</option>)}</select></label>}
-              <button className={btnCls} onClick={() => mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null }, "Inscrição feita.")}>Inscrever-se</button>
-            </div>}
-            <button className="mt-3 w-full rounded-xl border px-4 py-3 text-sm font-bold" onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>Ver ranking</button>
-            {ranking?.competition?.id === c.id && <div className="mt-3">{CATS.map(([cat, label]) => { const rows = ranking.ranking.filter((r: any) => r.categoria === cat); return rows.length ? <div key={cat} className="mt-2"><p className="font-bold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="text-sm">{i + 1}º {r.nome} — {r.pontuacaoFinal} pts — {r.tempo}{r.fotoAlvoUrl ? <> · <a className="font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">foto do alvo</a></> : ""}</p>)}</div> : null; })}</div>}
-          </div>); })}
-        {competitions.length === 0 && <div className={cardCls}>Nenhuma competição publicada pelo clube ainda.</div>}
+        {competitions.map((c: any) => {
+          const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };
+          const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado");
+          return (
+            <article key={c.id} className={cardCls}>
+              <div className="flex items-start gap-3">
+                <Icone><Trophy className="h-5 w-5" /></Icone>
+                <div className="min-w-0">
+                  <h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{c.nome}</h2>
+                  <p className="mt-1 flex items-start gap-1.5 text-sm text-[var(--dim)]"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />{fmtData(c.data)} {c.hora} · {c.local || c.clubeNome} · {c.categorias.map(labelCat).join(", ")}{c.escopo === "interclubes" ? " · entre clubes" : ""}</p>
+                </div>
+              </div>
+              {c.descricao && <p className="mt-3 whitespace-pre-line text-sm leading-relaxed">{c.descricao}</p>}
+              {c.escopo === "interclubes" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-4 text-sm">
+                {c.regrasVideoUrl && <a className="font-bold underline" href={c.regrasVideoUrl} target="_blank" rel="noreferrer">Assistir ao vídeo das regras da prova</a>}
+                {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
+                <p className="mt-1 text-[var(--dim)]">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
+              </div>}
+              {mine.map((r: any) => <p key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />Inscrito em {r.categoriaLabel} · {r.armaEspecificacao} · código de check-in {r.id}</p>)}
+              {c.status === "publicada" && <div className="mt-4 space-y-3">
+                <Campo rotulo="Arma">
+                  <select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}>
+                    <option value="clube">Arma cedida pelo clube</option><option value="propria">Minha arma cadastrada</option>
+                  </select>
+                </Campo>
+                {choice.origemArma === "clube"
+                  ? <Campo rotulo="Categoria"><select className={inputCls} value={choice.categoria} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, categoria: e.target.value } })}>{c.categorias.map((cat: string) => <option key={cat} value={cat}>{labelCat(cat)}</option>)}</select></Campo>
+                  : <Campo rotulo="Minha arma"><select className={inputCls} value={choice.weaponId} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, weaponId: e.target.value } })}><option value="">Selecione</option>{dash.weapons.filter((w: any) => c.categorias.includes(w.categoria)).map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao} {w.calibre}</option>)}</select></Campo>}
+                <button className={btnCls} onClick={() => void mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null }, "Inscrição feita.")}>
+                  <Trophy className="h-5 w-5" />Inscrever-se
+                </button>
+              </div>}
+              <button className={`${btnGhostCls} mt-3 w-full`} onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>
+                <Eye className="h-5 w-5" />Ver ranking
+              </button>
+              {ranking?.competition?.id === c.id && <div className="mt-3">{CATS.map(([cat, label]) => { const rows = ranking.ranking.filter((r: any) => r.categoria === cat); return rows.length ? <div key={cat} className="mt-3"><p className="font-[family-name:var(--font-display)] font-extrabold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="mt-1 flex items-center gap-2 text-sm"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0b2239] text-xs font-extrabold text-amber-300">{i + 1}º</span>{r.nome} — {r.pontuacaoFinal} pts — {r.tempo}{r.fotoAlvoUrl ? <> · <a className="font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">foto do alvo</a></> : ""}</p>)}</div> : null; })}</div>}
+            </article>
+          );
+        })}
+        {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto="Quando o clube publicar uma prova, ela aparece aqui para inscrição." /></div>}
       </section>}
 
       {tab === "historico" && <section className="mt-4 space-y-4">
-        {registrations.map((r: any) => { const c = compById.get(r.competitionId); return <div key={r.id} className={cardCls}>
-          <p className="font-extrabold">{c?.nome ?? "Competição"}</p>
-          <p className="text-sm text-slate-600">{c?.data} · {r.categoriaLabel} · {r.armaEspecificacao}</p>
-          <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito"}</p>
-          {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
-        </div>; })}
-        {registrations.length === 0 && <div className={cardCls}>Você ainda não participou de competições pelo aplicativo.</div>}
+        {registrations.map((r: any) => {
+          const c = compById.get(r.competitionId);
+          return (
+            <article key={r.id} className={cardCls}>
+              <div className="flex items-start gap-3">
+                <Icone tom="verde"><History className="h-5 w-5" /></Icone>
+                <div className="min-w-0">
+                  <p className="font-[family-name:var(--font-display)] font-extrabold">{c?.nome ?? "Competição"}</p>
+                  <p className="text-sm text-[var(--dim)]">{c ? fmtData(c.data) : ""} · {r.categoriaLabel} · {r.armaEspecificacao}</p>
+                  <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "checkin" ? "Check-in feito, aguardando resultado" : "Inscrito"}</p>
+                  {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
+                </div>
+              </div>
+            </article>
+          );
+        })}
+        {registrations.length === 0 && <div className={cardCls}><TituloSecao icone={<History className="h-5 w-5" />} titulo="Sem participações ainda" texto="Você ainda não participou de competições pelo aplicativo." /></div>}
       </section>}
 
-      <nav className="fixed inset-x-0 bottom-0 border-t bg-[#0b2239] px-2 pb-safe text-white">
-        <div className="mx-auto grid max-w-2xl grid-cols-5">
-          {([["inicio", "Início"], ["documentos", "Documentos"], ["armas", "Armas"], ["competicoes", "Competições"], ["historico", "Histórico"]] as const).map(([key, label]) => (
-            <button key={key} onClick={() => setTab(key)} className={`min-h-[56px] px-1 text-[11px] font-bold ${tab === key ? "text-orange-300" : "text-white/70"}`}>{label}</button>
+      {tab === "instalar" && <section className="mt-4">
+        <GuiaInstalar promptInstalar={pwa.promptInstalar} instalado={pwa.instalado} aoInstalar={() => void pwa.instalar()} />
+      </section>}
+
+      {tab === "seguranca" && <section className="mt-4 space-y-4">
+        <div className={cardCls}>
+          <TituloSecao icone={<Lock className="h-5 w-5" />} titulo="Segurança neste aparelho"
+            texto="Trava com PIN + Face ID/passkey, só neste aparelho e só no seu perfil. Ao trocar de tela, ir para segundo plano ou fechar, você tem 15 minutos de tolerância: voltou dentro desse tempo, abre direto; passou, pede Face ID ou PIN e o servidor não entrega documentos nem armas antes de desbloquear." />
+          <div className="mt-4 space-y-2 rounded-2xl bg-[var(--bg)] p-4 text-sm font-semibold">
+            <p>Trava: <strong>{security?.enabled ? "ativada ✅" : "desativada"}</strong></p>
+            <p>Face ID/passkey: <strong>{security?.hasPasskey ? "cadastrado neste aparelho ✅" : "ainda não cadastrado"}</strong></p>
+            <p>PIN alternativo: <strong>{security?.hasPin ? "criado ✅" : "ainda não criado"}</strong></p>
+            <p className="text-[var(--dim)]">O iPhone não oferece “Exigir Face ID” para aplicativo instalado pela tela inicial, por isso a trava fica dentro do Atleta Tiro Fácil.</p>
+          </div>
+          {!security?.enabled ? (
+            <div className="mt-4 space-y-3">
+              <Campo rotulo="Crie um PIN de 4 a 6 números">
+                <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                  value={pinNovo} onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="PIN" />
+              </Campo>
+              <Campo rotulo="Repita o PIN">
+                <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                  value={pinNovo2} onChange={(e) => setPinNovo2(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Repita o PIN" />
+              </Campo>
+              <button type="button" className={btnCls} onClick={() => void ativarTrava()}><Lock className="h-5 w-5" />Ativar trava com PIN</button>
+              <p className="text-sm text-[var(--dim)]">Depois de ativar, cadastre o Face ID. O PIN continua como alternativa se o Face ID falhar.</p>
+            </div>
+          ) : (
+            <div className="mt-4 space-y-3">
+              <button type="button" className={btnCls} onClick={() => void cadastrarFaceIdNesteAparelho()}>
+                <Fingerprint className="h-5 w-5" />{security.hasPasskey ? "Cadastrar Face ID de novo" : "Cadastrar Face ID neste aparelho"}
+              </button>
+              <button type="button" className={`${btnGhostCls} w-full`} onClick={() => void bloquearAgora()}>
+                <Lock className="h-5 w-5" />Bloquear agora
+              </button>
+              <div className="rounded-2xl border border-[var(--border)] p-4">
+                <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><KeyRound className="h-5 w-5 text-amber-600" />Trocar PIN ou desativar</p>
+                <div className="mt-3 space-y-3">
+                  <Campo rotulo="PIN atual">
+                    <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                      value={pinAtual} onChange={(e) => setPinAtual(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="PIN atual" />
+                  </Campo>
+                  <Campo rotulo="Novo PIN de 4 a 6 números">
+                    <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                      value={pinNovo} onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Novo PIN" />
+                  </Campo>
+                  <Campo rotulo="Repita o novo PIN">
+                    <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                      value={pinNovo2} onChange={(e) => setPinNovo2(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Repita o novo PIN" />
+                  </Campo>
+                  <div className="grid gap-2 sm:grid-cols-2">
+                    <button type="button" className={btnCls} onClick={() => void trocarPin()}>Trocar PIN</button>
+                    <button type="button" className={btnGhostCls} onClick={() => void desativarTrava()}>Desativar trava</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      </section>}
+
+      <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-400/30 bg-[#0a1628] px-1 pb-[env(safe-area-inset-bottom)] text-white">
+        <div className="mx-auto grid max-w-3xl grid-cols-6">
+          {nav.map(({ guia, rotulo, icone }) => (
+            <button key={guia} type="button" onClick={() => { setTab(guia); window.scrollTo({ top: 0 }); }}
+              aria-current={tab === guia ? "page" : undefined}
+              className={`flex min-h-[62px] flex-col items-center justify-center gap-1 px-0.5 text-[11px] font-extrabold ${tab === guia ? "text-amber-300" : "text-white/65"}`}>
+              {icone}{rotulo}
+            </button>
           ))}
         </div>
       </nav>
-    </main>
+    </>,
+    async () => { await req("/api/atleta/logout", { method: "POST", body: "{}" }); setDash(null); setTab("inicio"); },
   );
 }

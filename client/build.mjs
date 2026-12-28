@@ -65,10 +65,24 @@ await Bun.write("./client/dist/index.html", html);
 // apple-touch-icon. Os arquivos ficam em client/public/ (fonte versionada)
 // e são copiados para a raiz de client/dist/, servida pelo servidor em
 // secretaria.tirofacil.com.br e em tirofacil.com.br.
-for (const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest"]) {
+for (const f of ["apple-touch-icon.png", "icon-192.png", "icon-512.png", "manifest.webmanifest", "atleta-sw.js", "atleta-icon-180.png", "atleta-icon-192.png", "atleta-icon-512.png"]) {
   await Bun.write(`./client/dist/${f}`, Bun.file(`./client/public/${f}`));
 }
 console.log("Ícones PWA copiados para client/dist/");
+
+// OCR do CRAF no aparelho (28/12/2026): worker, núcleo WASM e idioma
+// português servidos pela própria Secretaria — a foto do CRAF não sai
+// do celular para a leitura e nada depende de CDN.
+import { mkdirSync } from "node:fs";
+mkdirSync("./client/dist/ocr/core", { recursive: true });
+mkdirSync("./client/dist/ocr/lang", { recursive: true });
+await Bun.write("./client/dist/ocr/worker.min.js", Bun.file("./node_modules/tesseract.js/dist/worker.min.js"));
+for (const f of ["tesseract-core-lstm.wasm.js", "tesseract-core-simd-lstm.wasm.js", "tesseract-core-relaxedsimd-lstm.wasm.js"])
+  await Bun.write(`./client/dist/ocr/core/${f}`, Bun.file(`./node_modules/tesseract.js-core/${f}`));
+await Bun.write("./client/dist/ocr/lang/por.traineddata.gz", Bun.file("./node_modules/@tesseract.js-data/por/4.0.0_best_int/por.traineddata.gz"));
+console.log("OCR do CRAF copiado para client/dist/ocr/");
+await Bun.write("./client/dist/pdf.worker.min.mjs", Bun.file("./node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs"));
+console.log("Worker do pdfjs copiado para client/dist/");
 
 // O pdfjs-dist (usado pelas ferramentas de PDF do despachante) traz
 // um caminho só para Node (`process.getBuiltinModule("module")
