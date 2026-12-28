@@ -318,6 +318,27 @@
   .corner-btn.off{color:#a99cc9}
   .corner-btn.girando svg{animation:atualizar-girar .8s linear infinite}
   @keyframes atualizar-girar{to{transform:rotate(360deg)}}
+  /* Atualizar uma vez (atualizar-uma-vez-20261228): corujinha e estrelas
+     por 2,5s so no clique; abertura normal sem atraso nem repeticao. */
+  #maAtualizando{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#3d2b63,#5a32c4 55%,#ff5d8f);color:#fff;text-align:center}
+  #maAtualizando.mostrando{display:flex}
+  .ma-atualizando-card{width:min(88vw,360px)}
+  .ma-atualizando-arte{position:relative;width:min(72vw,280px);aspect-ratio:1;margin:0 auto}
+  .ma-atualizando-arte img{width:100%;height:100%;object-fit:cover;object-position:84% center;border-radius:50%;border:5px solid #fff;box-shadow:0 18px 44px rgba(0,0,0,.32);animation:maCorujinha 2.5s ease-in-out 1}
+  @keyframes maCorujinha{0%{transform:scale(.86) rotate(-3deg)}35%{transform:scale(1.04) rotate(2deg)}70%{transform:scale(1) rotate(-1deg)}100%{transform:scale(1.02) rotate(0)}}
+  .ma-estrela{position:absolute;color:#ffc531;filter:drop-shadow(0 3px 8px rgba(0,0,0,.28));animation:maEstrela 2.5s ease-in-out 1}
+  .ma-estrela svg{display:block;width:100%;height:100%;fill:currentColor}
+  .ma-estrela.e1{width:42px;height:42px;left:-8px;top:16px}
+  .ma-estrela.e2{width:30px;height:30px;right:2px;top:-8px;animation-delay:.25s}
+  .ma-estrela.e3{width:34px;height:34px;right:-10px;bottom:34px;animation-delay:.5s}
+  .ma-estrela.e4{width:24px;height:24px;left:14px;bottom:2px;animation-delay:.75s}
+  @keyframes maEstrela{0%{opacity:0;transform:scale(.4) rotate(-24deg)}30%{opacity:1;transform:scale(1.18) rotate(10deg)}65%{opacity:1;transform:scale(.96) rotate(-6deg)}100%{opacity:1;transform:scale(1.08) rotate(0)}}
+  #maAtualizando p{font-size:30px;font-weight:900;margin:22px 0 14px;letter-spacing:.2px}
+  .ma-atualizando-barra{height:12px;border-radius:999px;background:rgba(255,255,255,.28);overflow:hidden}
+  .ma-atualizando-barra i{display:block;height:100%;width:0;border-radius:999px;background:#ffc531}
+  #maAtualizando.mostrando .ma-atualizando-barra i{animation:maBarra 2.5s linear 1 forwards}
+  @keyframes maBarra{from{width:0}to{width:100%}}
+  @media (prefers-reduced-motion:reduce){.ma-atualizando-arte img,.ma-estrela{animation:none}}
   .parent-panel .pp-head-in,.sheet .pp-head-in{padding-left:82px;gap:10px}
   /* Revisar meu dia */
   .review-words{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
@@ -1078,6 +1099,16 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
   <button type="button" class="corner-btn" id="btnAtualizar" aria-label="Atualizar o aplicativo" title="Atualizar o aplicativo" onclick="maAtualizar(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>
   <button type="button" class="corner-btn" id="btnSom" aria-label="Pausar a música" title="Pausar a música" onclick="maSom()"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg></button>
 </div>
+<div id="maAtualizando" role="status" aria-live="polite" aria-label="Atualizando" hidden>
+  <div class="ma-atualizando-card">
+    <div class="ma-atualizando-arte">
+      <img data-src="/coruja-exploradora.webp" alt="">
+      <span class="ma-estrela e1"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span><span class="ma-estrela e2"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span><span class="ma-estrela e3"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span><span class="ma-estrela e4"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2l2.9 6.3 6.9.8-5.1 4.7 1.4 6.8L12 17.2 5.9 20.6l1.4-6.8L2.2 9.1l6.9-.8z"/></svg></span>
+    </div>
+    <p>Atualizando…</p>
+    <div class="ma-atualizando-barra" aria-hidden="true"><i></i></div>
+  </div>
+</div>
 <div id="loginView" class="login hidden"></div>
 <div id="appView" class="hidden">
   <header class="top"><div class="top-in" id="topBar"></div></header>
@@ -1095,15 +1126,47 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){navig
 // que recarrega furando o cache, sem apagar progresso nem login.
 window.__maBootOk = false;
 function __maRecarregar() {
-  try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); } catch (e) {}
   location.replace(location.pathname + "?atualizar=" + Date.now());
 }
+// Atualizar uma vez (atualizar-uma-vez-20261228): a animacao da
+// corujinha aparece so no clique, por 2,5s, enquanto a versao nova e
+// buscada de verdade. A marca na sessao impede repetir depois do
+// recarregamento; a abertura normal nao tem atraso. Nao toca em
+// progresso, fotos, codigos nem senhas.
+window.__maAtualizandoUmaVez = false;
+try {
+  window.__maVeioDeAtualizar = sessionStorage.getItem("ma-atualizar-uma-vez") === "1";
+  if (window.__maVeioDeAtualizar) sessionStorage.removeItem("ma-atualizar-uma-vez");
+} catch (e) { window.__maVeioDeAtualizar = false; }
+function maMostrarAtualizando(btn) {
+  if (window.__maAtualizandoUmaVez) return false;
+  window.__maAtualizandoUmaVez = true;
+  try { sessionStorage.setItem("ma-atualizar-uma-vez", "1"); } catch (e) {}
+  if (btn) { btn.classList.add("girando"); btn.disabled = true; }
+  var tela = document.getElementById("maAtualizando");
+  if (tela) {
+    var arte = tela.querySelector("img[data-src]");
+    if (arte && !arte.getAttribute("src")) arte.src = arte.getAttribute("data-src");
+    tela.hidden = false;
+    tela.classList.remove("mostrando");
+    void tela.offsetWidth;
+    tela.classList.add("mostrando");
+  }
+  return true;
+}
+function maEsperarAtualizacao(inicio) {
+  var falta = 2500 - (Date.now() - inicio);
+  return new Promise(function (r) { setTimeout(r, Math.max(0, falta)); });
+}
 function maAtualizar(btn) {
+  if (window.__maAtualizandoUmaVez) return;
   if (window.__maBootOk && typeof atualizarApp === "function") {
     try { atualizarApp(btn); return; } catch (e) {}
   }
-  if (btn) btn.classList.add("girando");
-  __maRecarregar();
+  var inicio = Date.now();
+  if (!maMostrarAtualizando(btn)) return;
+  try { if (window.caches) caches.keys().then(function (ks) { ks.forEach(function (k) { caches.delete(k); }); }); } catch (e) {}
+  maEsperarAtualizacao(inicio).then(__maRecarregar);
 }
 function maSom() {
   if (window.__maBootOk && typeof alternarMusica === "function") {
@@ -1951,20 +2014,27 @@ function temTextoNaoSalvo() {
   return false;
 }
 async function atualizarApp(btn) {
+  if (window.__maAtualizandoUmaVez) return;
   let __naoSalvo = false; try { __naoSalvo = !document.body.classList.contains("kr-racing") && temTextoNaoSalvo(); } catch {}
   if (__naoSalvo && !confirm("Você escreveu ou escolheu uma foto que ainda não foi enviada. Atualizar agora vai apagar isso. Quer atualizar mesmo assim?")) return;
-  if (btn) { btn.classList.add("girando"); btn.disabled = true; }
+  const inicio = Date.now();
+  if (!maMostrarAtualizando(btn)) return;
   stopMusic(); krRaceMusicStop();
-  try {
-    if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
-  } catch {}
-  try {
-    const files = ["/", "/avatar3d.js", "/coruja-exploradora.webp", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png"];
-    await Promise.race([
-      Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {}))),
-      new Promise((r) => setTimeout(r, 1500)),
-    ]);
-  } catch {}
+  const buscarVersaoNova = (async () => {
+    try {
+      if (window.caches) { const ks = await caches.keys(); await Promise.all(ks.map((k) => caches.delete(k))); }
+    } catch {}
+    try {
+      const files = ["/", "/avatar3d.js", "/kart3d.js", "/coruja-exploradora.webp", "/manifest.webmanifest", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/sw.js"];
+      await Promise.all(files.map((f) => fetch(f, { cache: "reload" }).catch(() => {})));
+    } catch {}
+  })();
+  // Animacao de 2,5s uma vez, com a busca real em paralelo; depois
+  // recarrega e a abertura seguinte nao repete a animacao.
+  await Promise.all([
+    Promise.race([buscarVersaoNova, new Promise((r) => setTimeout(r, 2300))]),
+    maEsperarAtualizacao(inicio),
+  ]);
   location.replace(location.pathname + "?atualizar=" + Date.now());
 }
 if (location.search.includes("atualizar=")) {
@@ -2686,7 +2756,7 @@ function viewSalinha() {
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Conferindo a pista… 🦉🏎️</p></div></div>
   ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
-  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">instalar-aplicativo-20261228</p>
+  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">atualizar-uma-vez-20261228</p>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -3062,7 +3132,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">instalar-aplicativo-20261228</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">atualizar-uma-vez-20261228</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3073,8 +3143,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=instalar-aplicativo-20261228");
-  await loadScript("/naval3d.js?v=instalar-aplicativo-20261228");
+  await loadScript("/kart3d.js?v=atualizar-uma-vez-20261228");
+  await loadScript("/naval3d.js?v=atualizar-uma-vez-20261228");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3259,7 +3329,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">instalar-aplicativo-20261228</div>
+        <div class="tv-version">atualizar-uma-vez-20261228</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4539,7 +4609,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=instalar-aplicativo-20261228";
+  sc.src = "/kart3d.js?v=atualizar-uma-vez-20261228";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
