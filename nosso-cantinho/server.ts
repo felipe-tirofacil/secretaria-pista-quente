@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-album-premium-20261228";
+const VERSION = "nosso-cantinho-album-reconhece-20261228";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -334,6 +334,7 @@ function receivedChunks(meta: any) {
 }
 function cleanAlbumMetadata(body: any) {
   return {
+    metadataManual: { date: Boolean(body?.metadataManual?.date), time: Boolean(body?.metadataManual?.time), location: Boolean(body?.metadataManual?.location) },
     caption: String(body?.caption || "").trim().slice(0, 200),
     date: /^\d{4}-\d{2}-\d{2}$/.test(String(body?.date || "")) ? String(body.date) : "",
     time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body?.time || "")) ? String(body.time) : "",
@@ -400,7 +401,7 @@ async function processVideoFile(source: string, ext: string) {
       "-hide_banner", "-loglevel", "error", "-y", "-i", source,
       "-map", "0:v:0", "-map", "0:a?", "-vf", "scale=w='if(gt(iw,ih),min(1920,iw),-2)':h='if(gt(iw,ih),-2,min(1920,ih))',fps=30",
       "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "8M", "-bufsize", "16M",
-      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output,
+      "-map_metadata", "0", "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output,
     ], timeout);
     if (!existsSync(output) || !statSync(output).size) throw new Error("A conversão do vídeo não terminou. Toque em guardar de novo.");
     finalFile = output;
@@ -471,6 +472,151 @@ function cleanupOldVideoUploads() {
 }
 cleanupOldVideoUploads();
 
+// Reprocessa fotos/videos ja guardados: preenche data/hora/local faltantes
+// ou data de upload errada, sem sobrescrever edicao manual. Coordenada
+// exata nunca e guardada: so bairro/cidade.
+function spParts(d: Date) {
+  const p = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).formatToParts(d);
+  const g = (t: string) => p.find(x => x.type === t)?.value || "";
+  return { date: `${g("year")}-${g("month")}-${g("day")}`, time: `${g("hour")}:${g("minute")}` };
+}
+function parseMetaDateTime(raw: string) {
+  const v = String(raw || "").trim(); if (!v) return null;
+  let m = v.match(/^(\d{4})[:\-](\d{2})[:\-](\d{2})[ T](\d{2}):(\d{2})/);
+  if (m && !/[zZ]|[+\-]\d{2}:?\d{2}$/.test(v)) return { date: `${m[1]}-${m[2]}-${m[3]}`, time: `${m[4]}:${m[5]}` };
+  const d = new Date(v.replace(/^(\d{4}):(\d{2}):(\d{2})/, "$1-$2-$3"));
+  return Number.isNaN(d.getTime()) ? null : spParts(d);
+}
+function parseIso6709(raw: string) {
+  const m = String(raw || "").match(/([+\-]\d+(?:\.\d+)?)([+\-]\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const lat = Number(m[1]), lon = Number(m[2]);
+  return Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && (lat || lon) ? { lat, lon } : null;
+}
+function parseExifBuffer(buf: Buffer) {
+  const out: any = {};
+  const text = buf.toString("latin1");
+  const xmpDate = text.match(/(?:DateTimeOriginal|DateCreated|CreateDate)[^0-9]{0,30}(\d{4}[:\-]\d{2}[:\-]\d{2}[T ]\d{2}:\d{2}(?::\d{2})?(?:[+\-]\d{2}:?\d{2}|Z)?)/);
+  if (xmpDate) Object.assign(out, parseMetaDateTime(xmpDate[1]) || {});
+  const gpsX = text.match(/GPSLatitude[^0-9\-]{0,20}([\d.]+),([\d.]+)([NS])/i);
+  const gpsY = text.match(/GPSLongitude[^0-9\-]{0,20}([\d.]+),([\d.]+)([EW])/i);
+  if (gpsX && gpsY) {
+    out.lat = (Number(gpsX[1]) + Number(gpsX[2]) / 60) * (gpsX[3].toUpperCase() === "S" ? -1 : 1);
+    out.lon = (Number(gpsY[1]) + Number(gpsY[2]) / 60) * (gpsY[3].toUpperCase() === "W" ? -1 : 1);
+  }
+  const ex = buf.indexOf(Buffer.from("Exif\0\0"));
+  const t = ex >= 0 ? ex + 6 : (buf.subarray(0, 2).toString("latin1") === "II" || buf.subarray(0, 2).toString("latin1") === "MM" ? 0 : -1);
+  if (t < 0 || t + 8 > buf.length) return out;
+  const le = buf.subarray(t, t + 2).toString("latin1") === "II";
+  const u16 = (o: number) => o + 2 <= buf.length ? (le ? buf.readUInt16LE(o) : buf.readUInt16BE(o)) : 0;
+  const u32 = (o: number) => o + 4 <= buf.length ? (le ? buf.readUInt32LE(o) : buf.readUInt32BE(o)) : 0;
+  const sizes: any = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 7: 1, 9: 4, 10: 8 };
+  const valOff = (e: number) => { const type = u16(e + 2), count = u32(e + 4); return (sizes[type] || 1) * count <= 4 ? e + 8 : t + u32(e + 8); };
+  const ascii = (e: number) => { const o = valOff(e), n = Math.min(u32(e + 4), 64); return o >= 0 && o + n <= buf.length ? buf.subarray(o, o + n).toString("latin1").replace(/\0.*$/, "") : ""; };
+  const rationals = (e: number) => { const o = valOff(e), n = Math.min(u32(e + 4), 4), r: number[] = []; for (let i = 0; i < n; i++) { const num = u32(o + i * 8), den = u32(o + i * 8 + 4); r.push(den ? num / den : 0); } return r; };
+  const scan = (ifdOff: number, depth: number) => {
+    const base = t + ifdOff; if (depth > 3 || base + 2 > buf.length) return;
+    const n = Math.min(u16(base), 128);
+    let gpsRef = "", gpsLat: number[] = [], gpsLonRef = "", gpsLon: number[] = [];
+    for (let i = 0; i < n; i++) {
+      const e = base + 2 + i * 12; if (e + 12 > buf.length) break;
+      const tag = u16(e);
+      if (tag === 0x9003 || tag === 0x9004 || (tag === 0x0132 && !out.date)) Object.assign(out, parseMetaDateTime(ascii(e)) || {});
+      else if (tag === 0x8769 || tag === 0x8825) scan(u32(e + 8), depth + 1);
+      else if (tag === 1) gpsRef = ascii(e);
+      else if (tag === 2) gpsLat = rationals(e);
+      else if (tag === 3) gpsLonRef = ascii(e);
+      else if (tag === 4) gpsLon = rationals(e);
+    }
+    if (gpsLat.length >= 2 && gpsLon.length >= 2) {
+      out.lat = (gpsLat[0] + gpsLat[1] / 60 + (gpsLat[2] || 0) / 3600) * (gpsRef === "S" ? -1 : 1);
+      out.lon = (gpsLon[0] + gpsLon[1] / 60 + (gpsLon[2] || 0) / 3600) * (gpsLonRef === "W" ? -1 : 1);
+    }
+  };
+  scan(u32(t + 4), 0);
+  return out;
+}
+async function extractStoredMetadata(file: string) {
+  const out: any = {};
+  try {
+    const { stdout } = await runTool("ffprobe", ["-v", "error", "-show_entries", "format_tags", "-show_entries", "stream_tags", "-of", "json", file], 60_000);
+    const data = JSON.parse(stdout || "{}");
+    const tags: any = { ...(data.format?.tags || {}) };
+    for (const st of data.streams || []) Object.assign(tags, st.tags || {});
+    const lower: any = {}; for (const [k, v] of Object.entries(tags)) lower[k.toLowerCase()] = v;
+    const dt = parseMetaDateTime(lower["com.apple.quicktime.creationdate"] || lower.creation_time || lower.date || lower.datetimeoriginal || "");
+    if (dt) Object.assign(out, dt);
+    const gps = parseIso6709(lower["com.apple.quicktime.location.iso6709"] || lower.location || lower["location-eng"] || "");
+    if (gps) Object.assign(out, gps);
+  } catch {}
+  try {
+    const size = statSync(file).size;
+    const fd = readFileSync(file);
+    const buf = size > 8 * 1024 * 1024 ? Buffer.concat([fd.subarray(0, 4 * 1024 * 1024), fd.subarray(size - 4 * 1024 * 1024)]) : fd;
+    const ex = parseExifBuffer(buf);
+    if (!out.date && ex.date) { out.date = ex.date; out.time = ex.time; }
+    if (out.lat === undefined && ex.lat !== undefined) { out.lat = ex.lat; out.lon = ex.lon; }
+    if (!out.date) {
+      const m = buf.toString("latin1").match(/(20\d{2})[:\-](\d{2})[:\-](\d{2})[T ](\d{2}):(\d{2})/);
+      if (m) { out.date = `${m[1]}-${m[2]}-${m[3]}`; out.time = `${m[4]}:${m[5]}`; }
+    }
+  } catch {}
+  return out;
+}
+async function reverseGeocodeServer(lat: number, lon: number) {
+  try {
+    const url = `https://nominatim.openstreetmap.org/reverse?format=jsonv2&lat=${encodeURIComponent(lat)}&lon=${encodeURIComponent(lon)}&zoom=14&addressdetails=1&accept-language=pt-BR`;
+    const resp = await fetch(url, { headers: { "User-Agent": "NossoCantinho/1.0 (tirofacil.com.br)", "Accept-Language": "pt-BR" }, signal: AbortSignal.timeout(6000) });
+    if (!resp.ok) return "";
+    const data: any = await resp.json().catch(() => ({}));
+    const a = data.address || {};
+    const bairro = a.suburb || a.neighbourhood || a.quarter || a.city_district || "";
+    const cidade = a.city || a.town || a.village || a.municipality || a.county || "";
+    const uf = String(a["ISO3166-2-lvl4"] || "").replace(/^BR-/, "");
+    const estado = uf && uf.length === 2 ? uf : (a.state || "");
+    return ([bairro, cidade].filter(Boolean).filter((v, i, arr) => arr.indexOf(v) === i).join(", ") + (estado && cidade ? ` - ${estado}` : "")).slice(0, 120);
+  } catch { return ""; }
+}
+let albumBackfillRunning = false;
+async function backfillAlbumMetadata(force = false) {
+  if (albumBackfillRunning) return state.albumMetadataBackfill || null;
+  if (!force && state.albumMetadataBackfill?.version === VERSION) return state.albumMetadataBackfill;
+  albumBackfillRunning = true;
+  const report: any = { version: VERSION, at: new Date().toISOString(), total: 0, checked: 0, correctedItems: 0, dateFixed: 0, timeFixed: 0, locationFixed: 0, noMetadata: 0, skippedManual: 0, errors: 0 };
+  try {
+    const items = Array.isArray(state.album) ? state.album : [];
+    report.total = items.length;
+    for (const item of items) {
+      try {
+        const file = join(PHOTO_DIR, String(item.id || ""));
+        if (!item.id || !existsSync(file)) { report.errors++; continue; }
+        report.checked++;
+        const meta = await extractStoredMetadata(file);
+        if (!meta.date && meta.lat === undefined) { report.noMetadata++; continue; }
+        const manual = item.metadataManual || {};
+        const uploadMs = parseInt(String(item.id).replace(/\.[^.]+$/, "").slice(0, 8), 36);
+        const uploadDate = Number.isFinite(uploadMs) && uploadMs > 1_500_000_000_000 ? spParts(new Date(uploadMs)).date : spParts(statSync(file).mtime).date;
+        let changed = false;
+        const wrongUploadDate = Boolean(meta.date && item.date && item.date === uploadDate && meta.date !== item.date);
+        if (meta.date && !manual.date && (!item.date || wrongUploadDate)) {
+          if (item.date !== meta.date) { item.date = meta.date; report.dateFixed++; changed = true; }
+          if (meta.time && !manual.time && (!item.time || wrongUploadDate) && item.time !== meta.time) { item.time = meta.time; report.timeFixed++; changed = true; }
+        } else if (meta.date && manual.date) report.skippedManual++;
+        else if (meta.time && !item.time && !manual.time && item.date === meta.date) { item.time = meta.time; report.timeFixed++; changed = true; }
+        if (!item.location && !manual.location && meta.lat !== undefined) {
+          const loc = await reverseGeocodeServer(meta.lat, meta.lon);
+          if (loc) { item.location = loc; report.locationFixed++; changed = true; }
+          await new Promise(r => setTimeout(r, 1100));
+        }
+        if (changed) { report.correctedItems++; item.metadataAutoAt = new Date().toISOString(); }
+      } catch { report.errors++; }
+    }
+    state.albumMetadataBackfill = report;
+    saveState();
+    console.info(`[album] reprocessamento total=${report.total} corrigidos=${report.correctedItems} data=${report.dateFixed} hora=${report.timeFixed} local=${report.locationFixed} sem-metadados=${report.noMetadata} manual-preservado=${report.skippedManual} erros=${report.errors}`);
+    return report;
+  } finally { albumBackfillRunning = false; }
+}
 function ensureDeletedAlbumPhotoIds() {
   if (!Array.isArray(state.deletedAlbumPhotoIds)) state.deletedAlbumPhotoIds = [];
   state.deletedAlbumPhotoIds = [...new Set(state.deletedAlbumPhotoIds.filter((id: any) => typeof id === "string" && id))].slice(-1000);
@@ -502,6 +648,7 @@ function mergeAlbumFromClient(incoming: any) {
         date: /^\d{4}-\d{2}-\d{2}$/.test(String(photo?.date || "")) ? String(photo.date) : "",
         time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(photo?.time || "")) ? String(photo.time) : "",
         location: String(photo?.location || "").trim().slice(0, 120),
+        metadataManual: { date: Boolean(photo?.metadataManual?.date), time: Boolean(photo?.metadataManual?.time), location: Boolean(photo?.metadataManual?.location) },
         from: PROFILES.includes(photo?.from) ? photo.from : "felipe",
       });
     }
@@ -606,7 +753,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
     try {
-      if (path === "/health") return json({ ok: true, version: VERSION });
+      if (path === "/health") return json({ ok: true, version: VERSION, albumMetadataBackfill: state.albumMetadataBackfill || null });
       if (path === "/api/version" && req.method === "GET") {
         const clientVersion = String(url.searchParams.get("v") || req.headers.get("x-nosso-cantinho-version") || "");
         return json({ ok: true, version: VERSION, clientVersion, updateAvailable: Boolean(clientVersion && clientVersion !== VERSION) });
@@ -1029,6 +1176,10 @@ const server = Bun.serve({
           return json({ ok: true, location: "" });
         }
       }
+      if (path === "/api/album/reprocess" && req.method === "POST") {
+        const report = await backfillAlbumMetadata(true);
+        return json({ ok: true, report, state: publicState(me) });
+      }
       if (path.startsWith("/api/album/") && (req.method === "PATCH" || req.method === "PUT")) {
         const id = decodeURIComponent(path.slice("/api/album/".length));
         if (!/^[a-zA-Z0-9]+\.(jpg|png|webp|mp4|mov|m4v|webm)$/.test(id)) return json({ error: "Foto ou vídeo inválido." }, 400);
@@ -1044,6 +1195,7 @@ const server = Bun.serve({
         if (typeof body.date === "string") photo.date = /^\d{4}-\d{2}-\d{2}$/.test(body.date) ? body.date : "";
         if (typeof body.time === "string") photo.time = /^([01]\d|2[0-3]):[0-5]\d$/.test(body.time) ? body.time : "";
         if (typeof body.location === "string") photo.location = body.location.trim().slice(0, 120);
+        photo.metadataManual = { date: true, time: true, location: true };
         photo.captionUpdatedAt = new Date().toISOString();
         photo.captionUpdatedBy = me;
         saveState();
@@ -1262,3 +1414,4 @@ const server = Bun.serve({
   },
 });
 console.log(`Nosso Cantinho ${VERSION} na porta ${server.port}, dados em ${DATA_DIR}`);
+setTimeout(() => { backfillAlbumMetadata().catch(err => console.error("[album] reprocessamento falhou", err instanceof Error ? err.message.slice(0, 300) : "erro")); }, 3000);
