@@ -688,7 +688,23 @@ input:focus,textarea:focus,select:focus{transform:translateY(-1px)}
 .pac .acoes-lista .acao-linha.perigo{color:#b91c1c}
 .pac .acoes-lista .acao-linha.perigo .acao-icone{background:#fdecec;color:#b91c1c}
 
-</style></head><body>
+</style><script>/* Instalar agora: Android usa o prompt direto; iPhone abre o Compartilhar */
+window.__promptInstalar=null;window.__appInstalado=false;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__promptInstalar=e;atualizarBotaoInstalar()});
+window.addEventListener('appinstalled',function(){window.__promptInstalar=null;window.__appInstalado=true;atualizarBotaoInstalar()});
+function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function atualizarBotaoInstalar(){var b=document.getElementById('btn-instalar-agora');if(!b)return;var d=document.getElementById('dica-instalar');
+ if(appJaInstalado()){b.textContent='✅ Já instalado neste aparelho';b.disabled=true;if(d)d.textContent='Abra pelo ícone na tela inicial do celular.'}
+ else{b.textContent='📲 Instalar agora';b.disabled=false}}
+async function instalarAgora(){var d=document.getElementById('dica-instalar');
+ if(appJaInstalado()){atualizarBotaoInstalar();return}
+ if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else if(d)d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o menu do navegador.'}catch(e){}return}
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&navigator.share){if(d)d.textContent='Na tela Compartilhar que abrir, toque em Adicionar à Tela de Início e depois em Adicionar.';
+  try{await navigator.share({title:'Joice',url:location.href})}catch(e){}return}
+ var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
+ if(d)d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'}
+document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
+</script></head><body>
 <header class="topo"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header>
 <main class="wrap" id="app"></main>
 <script>
@@ -929,7 +945,7 @@ function generoPaciente(p){const sx=(p&&p.sexo)||'';
  if(sx==='Feminino')return{area:'Área da Paciente',plano:'Plano da paciente',selecionar:'Selecionar o plano da paciente',criarLogin:'Criar login da paciente',pron:'ela',Pron:'Ela',poss:'dela',este:'esta paciente',salvo:'Paciente salva',sozinho:'sozinha',suaArea:'Sua Área da Paciente'};
  return{area:'Área',plano:'Plano',selecionar:'Selecionar o plano',criarLogin:'Criar login',pron:'',Pron:'',poss:'',este:'este cadastro',salvo:'Cadastro salvo',sozinho:'',suaArea:'Sua Área'};}
 const AJUDA=[
-['Instalar o aplicativo no celular','<p>Você já está na página certa: a instalação começa daqui, sem abrir outro link.</p><p><b>iPhone (Safari):</b></p><ol><li>Toque em <b>Compartilhar</b> (quadrado com seta para cima), na barra de baixo do Safari.</li><li>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</li><li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li><li>Toque em <b>Adicionar</b>, no canto superior direito. Pronto: abra pelo ícone na tela inicial.</li></ol><p><b>Android (Chrome):</b></p><ol><li>Toque nos <b>três pontinhos</b> do navegador, no canto superior direito.</li><li>Toque em <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li><li>Confirme em <b>Instalar</b> ou <b>Adicionar</b>. Pronto: abra pelo ícone na tela inicial.</li></ol><p style="font-size:13px">Só se você abriu pelo WhatsApp ou Instagram e não vê o botão Compartilhar nem o menu do navegador: toque nos três pontinhos e escolha abrir no Safari ou no navegador, e repita a partir do passo 1.</p>'],
+['Instalar o aplicativo no celular','<p>Você já está na página certa: a instalação começa daqui, sem abrir outro link. Na tela de entrada, o botão grande <b>Instalar agora</b> faz o caminho: no Android ele abre a instalação direta; no iPhone ele abre o Compartilhar, e você toca em <b>Adicionar à Tela de Início</b> e depois em <b>Adicionar</b>. Se já estiver instalado, o botão mostra <b>Já instalado neste aparelho</b>.</p><p><b>iPhone (Safari):</b></p><ol><li>Toque em <b>Compartilhar</b> (quadrado com seta para cima), na barra de baixo do Safari.</li><li>Role a lista e toque em <b>Adicionar à Tela de Início</b>.</li><li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li><li>Toque em <b>Adicionar</b>, no canto superior direito. Pronto: abra pelo ícone na tela inicial.</li></ol><p><b>Android (Chrome):</b></p><ol><li>Toque nos <b>três pontinhos</b> do navegador, no canto superior direito.</li><li>Toque em <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li><li>Confirme em <b>Instalar</b> ou <b>Adicionar</b>. Pronto: abra pelo ícone na tela inicial.</li></ol><p style="font-size:13px">Só se você abriu pelo WhatsApp ou Instagram e não vê o botão Compartilhar nem o menu do navegador: toque nos três pontinhos e escolha abrir no Safari ou no navegador, e repita a partir do passo 1.</p>'],
 ['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Ajustes</b>: o link fica no setor <b>Formulário de cadastro</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo (que inclui as <b>normas de funcionamento das aulas</b>: reposição com aviso de 2 horas, até 2 por mês, avaliação de R$ 120,00, multa e juros por atraso e recesso de fim de ano), aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
 ['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, <b>sexo</b> (Feminino ou Masculino — é ele que faz os textos concordarem: bem-vinda ou bem-vindo, obrigada ou obrigado), WhatsApp, e-mail, endereço, queixa e observações. Quem já estava cadastrado antes desse campo: abra a ficha, toque em <b>Editar</b> e complete o sexo uma vez.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
 ['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
@@ -986,8 +1002,10 @@ function telaLogin(){atualizarBarraBaixo(false);atualizarAjuda(false);
  <p>Entre com a sua senha.</p></div>
  <label>Senha</label><input id="login-senha" type="password">
  <div class="erro" id="erro-login"></div>
- <button class="btn" onclick="entrar()">Entrar</button></section>`;
- $('#login-senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});
+ <button class="btn" onclick="entrar()">Entrar</button>
+ <button class="btn" id="btn-instalar-agora" type="button" style="width:100%;margin-top:14px;font-size:17px;padding:15px" onclick="instalarAgora()">📲 Instalar agora</button>
+ <p id="dica-instalar" style="font-size:13px;text-align:center;margin:8px 0 0">Você já está na página certa. No iPhone, o botão abre o Compartilhar: toque em Adicionar à Tela de Início e depois em Adicionar. Confira o ícone JF dourado e o nome Joice.</p></section>`;
+ $('#login-senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});atualizarBotaoInstalar();
 }
 async function entrar(){
  try{const r=await api('/api/joice/login',{method:'POST',body:JSON.stringify({senha:$('#login-senha').value})});

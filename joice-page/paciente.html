@@ -286,7 +286,23 @@ input,textarea{height:46px;border-width:1px;border-radius:15px;padding:11px 13px
 .hero .situacao{color:var(--suave);font-size:12.5px;font-weight:500;margin:0 0 11px}
 .hero .botoes .btn{padding:10px 7px}
 @media(max-width:760px){.hero-foto{height:60px}}
-</style></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
+</style><script>/* Instalar agora: Android usa o prompt direto; iPhone abre o Compartilhar */
+window.__promptInstalar=null;window.__appInstalado=false;
+window.addEventListener('beforeinstallprompt',function(e){e.preventDefault();window.__promptInstalar=e;atualizarBotaoInstalar()});
+window.addEventListener('appinstalled',function(){window.__promptInstalar=null;window.__appInstalado=true;atualizarBotaoInstalar()});
+function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
+function atualizarBotaoInstalar(){var b=document.getElementById('btn-instalar-agora');if(!b)return;var d=document.getElementById('dica-instalar');
+ if(appJaInstalado()){b.textContent='✅ Já instalado neste aparelho';b.disabled=true;if(d)d.textContent='Abra pelo ícone na tela inicial do celular.'}
+ else{b.textContent='📲 Instalar agora';b.disabled=false}}
+async function instalarAgora(){var d=document.getElementById('dica-instalar');
+ if(appJaInstalado()){atualizarBotaoInstalar();return}
+ if(window.__promptInstalar){var p=window.__promptInstalar;window.__promptInstalar=null;try{p.prompt();var r=await p.userChoice;if(r&&r.outcome==='accepted'){window.__appInstalado=true;atualizarBotaoInstalar()}else if(d)d.textContent='Não instalou agora. Toque em Instalar agora quando quiser, ou use o menu do navegador.'}catch(e){}return}
+ if(/iphone|ipad|ipod/i.test(navigator.userAgent)&&navigator.share){if(d)d.textContent='Na tela Compartilhar que abrir, toque em Adicionar à Tela de Início e depois em Adicionar.';
+  try{await navigator.share({title:'Joice',url:location.href})}catch(e){}return}
+ var det=document.querySelector('details');if(det){det.open=true;det.scrollIntoView({behavior:'smooth',block:'center'})}
+ if(d)d.textContent='Com esta página já aberta: no iPhone, Compartilhar > Adicionar à Tela de Início > Adicionar. No Android, menu de três pontinhos > Instalar aplicativo.'}
+document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
+</script></head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
 const $=id=>document.getElementById(id);
@@ -339,6 +355,7 @@ function telaLogin(){dados=null;$('barra').classList.add('oculto');
  <div style="height:16px"></div>
  <button class="btn total grande" onclick="entrar()">Entrar</button>
  <button class="link-btn" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome)||'profissional')}! Esqueci minha senha da Área da Paciente. Pode gerar uma nova para mim?')">Esqueci minha senha</button>
+ <button class="btn total grande" id="btn-instalar-agora" type="button" style="margin-top:14px;font-size:17px" onclick="instalarAgora()">📲 Instalar agora</button><p id="dica-instalar" style="font-size:13px;text-align:center;margin:8px 0 12px">Você já está na página certa. No iPhone, o botão abre o Compartilhar: toque em Adicionar à Tela de Início e depois em Adicionar. Confira o ícone JF dourado e o nome Joice.</p>
  <details class="aviso" style="text-align:left"><summary style="cursor:pointer;font-weight:700">📲 Instalar o aplicativo no celular</summary>
  <p>Você já está na página certa: a instalação começa daqui, sem abrir outro link.</p>
  <p><b>iPhone (Safari):</b></p><ol style="margin:6px 0;padding-left:22px">
@@ -355,7 +372,7 @@ function telaLogin(){dados=null;$('barra').classList.add('oculto');
  <div class="aviso">Cada paciente tem o seu próprio login e só enxerga os dados dela. O acesso é criado e pode ser desativado pela ${esc(primeiroNome(prof.nome)||'profissional')} no painel dela.</div></div>`;
  $('cpf').addEventListener('input',e=>{let v=e.target.value.replace(/\D/g,'').slice(0,11);
   v=v.replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d)/,'$1.$2').replace(/(\d{3})(\d{1,2})$/,'$1-$2');e.target.value=v});
- $('senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});}
+ $('senha').addEventListener('keydown',e=>{if(e.key==='Enter')entrar()});atualizarBotaoInstalar()}
 function telaDesativado(motivo){$('barra').classList.add('oculto');const nome=primeiroNome(prof.nome)||'profissional';
  const texto=motivo==='contrato_encerrado'
   ?`O seu contrato foi encerrado e o acesso à Área da Paciente foi desativado. Se quiser voltar a treinar com a ${nome}, é só chamar no WhatsApp — será um prazer te receber de novo.`
