@@ -96,6 +96,7 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .lightbox-video.hidden{display:none!important}
 video.photo-preview{max-height:340px;background:#000}
 .album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
+.upload-progress{display:none;margin-top:12px;text-align:left;background:#fff7fa;border:2px solid #ffd3df;border-radius:16px;padding:12px}.upload-progress.show{display:block}.upload-progress b{display:block;color:#8f2446;font-size:14px}.upload-progress span{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-top:3px}.upload-track{height:12px;background:#ffe0e9;border-radius:999px;overflow:hidden;margin-top:9px}.upload-bar{height:100%;width:0;background:linear-gradient(90deg,var(--rose2),var(--rose));border-radius:999px;transition:width .25s ease}
 .album-actions{display:grid;grid-template-columns:1fr;gap:7px;margin:0 7px 8px}
 .album-edit,.album-delete{display:block;width:100%;border:2px solid #ffd3df;background:#fff;border-radius:12px;padding:9px 8px;font-family:inherit;font-size:13px;font-weight:900;cursor:pointer}
 .album-edit{color:#b02a52}.album-delete{color:#b4233a}
@@ -204,7 +205,7 @@ video.photo-preview{max-height:340px;background:#000}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0;
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,showCountdownForm=false,editingCountdownId=null,countdownTimer=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0,albumUploading=false,lastVideoUpload=null;
 function deviceId(){
   let id="";
   try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
@@ -262,11 +263,11 @@ async function engageLock(){
 document.addEventListener("visibilitychange",()=>{
   if(document.hidden){
     hiddenAt=Date.now();
-    if(me&&securityStatus?.enabled)engageLock();
+    if(me&&securityStatus?.enabled&&!albumUploading)engageLock();
   }
 });
 window.addEventListener("pagehide",()=>{
-  if(me&&securityStatus?.enabled){
+  if(me&&securityStatus?.enabled&&!albumUploading){
     setLaunchUnlocked(false);
     try{fetch("/api/security/lock",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({deviceId:deviceId()}),keepalive:true})}catch(e){}
   }
@@ -974,9 +975,9 @@ function formatDuration(sec){
   sec=Math.max(0,Math.round(Number(sec)||0));if(!sec)return "";
   const m=Math.floor(sec/60),r=sec%60;return `${m}:${String(r).padStart(2,"0")}`;
 }
-async function readVideoMetadata(file){
+async function readVideoMetadataPart(file,start,end){
   try{
-    const buffer=await file.slice(0,Math.min(file.size,8*1024*1024)).arrayBuffer();
+    const buffer=await file.slice(start,end).arrayBuffer();
     const view=new DataView(buffer),bytes=new Uint8Array(buffer);
     const typeAt=at=>String.fromCharCode(bytes[at],bytes[at+1],bytes[at+2],bytes[at+3]);
     let date="",time="",lat=null,lon=null;
@@ -1027,6 +1028,17 @@ async function readVideoMetadata(file){
     return {date,time,lat,lon};
   }catch(err){return null}
 }
+async function readVideoMetadata(file){
+  const part=8*1024*1024;
+  const head=await readVideoMetadataPart(file,0,Math.min(file.size,part));
+  if(head?.date&&(head.lat!==null&&head.lon!==null))return head;
+  if(file.size<=part)return head;
+  // MOV de iPhone muitas vezes guarda o índice no fim do arquivo.
+  const tail=await readVideoMetadataPart(file,Math.max(0,file.size-part),file.size);
+  if(!head)return tail;
+  if(!tail)return head;
+  return {date:head.date||tail.date,time:head.time||tail.time,lat:head.lat??tail.lat,lon:head.lon??tail.lon};
+}
 async function makeVideoPoster(file){
   const url=URL.createObjectURL(file);
   try{
@@ -1056,13 +1068,90 @@ async function makeVideoPoster(file){
     return {posterId:r.id,duration:0};
   }finally{URL.revokeObjectURL(url)}
 }
-async function uploadVideo(file){
-  if(file.size>50*1024*1024)throw new Error("Vídeo muito grande. O limite é 50 MB.");
-  const type=file.type||(/\.mov$/i.test(file.name)?"video/quicktime":/\.webm$/i.test(file.name)?"video/webm":/\.m4v$/i.test(file.name)?"video/x-m4v":"video/mp4");
-  const resp=await fetch("/api/video",{method:"POST",headers:{"Content-Type":type},body:file});
-  const data=await resp.json().catch(()=>({}));
-  if(!resp.ok)throw new Error(data.error||"Não consegui enviar o vídeo.");
-  return data.id;
+function formatBytes(bytes){
+  if(bytes>=1024*1024)return `${(bytes/1024/1024).toFixed(bytes>=100*1024*1024?0:1).replace(".",",")} MB`;
+  return `${Math.max(1,Math.round(bytes/1024))} KB`;
+}
+function setUploadProgress(percent,title,detail){
+  const box=$("#uploadProgress");if(!box)return;
+  box.classList.add("show");
+  $("#uploadProgressTitle").textContent=title;
+  $("#uploadProgressDetail").textContent=detail||"";
+  $("#uploadProgressBar").style.width=`${Math.max(0,Math.min(100,percent))}%`;
+}
+function uploadChunk(url,blob,onProgress){
+  return new Promise((resolve,reject)=>{
+    const xhr=new XMLHttpRequest();
+    xhr.open("PUT",url,true);
+    xhr.timeout=180000;
+    xhr.setRequestHeader("Content-Type","application/octet-stream");
+    xhr.upload.onprogress=e=>{if(e.lengthComputable)onProgress(e.loaded)};
+    xhr.onload=()=>{
+      let data={};try{data=JSON.parse(xhr.responseText||"{}")}catch(err){}
+      if(xhr.status>=200&&xhr.status<300)resolve(data);
+      else reject(new Error(data.error||`O envio falhou (${xhr.status}). Confira a internet e toque em guardar de novo.`));
+    };
+    xhr.onerror=()=>reject(new Error("A internet caiu durante o envio. Toque em guardar de novo que continuo de onde parou."));
+    xhr.ontimeout=()=>reject(new Error("O envio demorou demais nesta parte. Toque em guardar de novo que continuo de onde parou."));
+    xhr.send(blob);
+  });
+}
+async function uploadVideo(file,draft){
+  const max=500*1024*1024;
+  if(file.size>max)throw new Error(`Este vídeo tem ${formatBytes(file.size)} e passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria.`);
+  const key=`${file.name}|${file.size}|${file.lastModified||0}`;
+  let uploadId=lastVideoUpload?.key===key?lastVideoUpload.uploadId:"";
+  let status=null;
+  if(uploadId){
+    try{status=await api(`/api/video/uploads/${uploadId}`)}catch(err){uploadId="";status=null}
+  }
+  if(!uploadId){
+    const started=await api("/api/video/uploads",{method:"POST",body:JSON.stringify({name:file.name,type:file.type,size:file.size})});
+    uploadId=started.uploadId;
+    lastVideoUpload={key,uploadId};
+    status=await api(`/api/video/uploads/${uploadId}`);
+  }
+  if(status.status==="done"&&status.state)return status;
+  const chunkSize=status.chunkSize||4*1024*1024,totalChunks=status.totalChunks||Math.ceil(file.size/chunkSize);
+  const received=new Set(status.received||[]);
+  let sentBytes=[...received].reduce((sum,i)=>sum+Math.min(chunkSize,file.size-i*chunkSize),0);
+  const show=(extra=0)=>{
+    const done=Math.min(file.size,sentBytes+extra),percent=file.size?done/file.size*100:100;
+    setUploadProgress(percent,`Enviando vídeo... ${Math.floor(percent)}%`,`${formatBytes(done)} de ${formatBytes(file.size)} · pode deixar esta tela aberta`);
+    const btn=$("#savePhoto");if(btn)btn.textContent=`Enviando vídeo... ${Math.floor(percent)}% 🎬`;
+  };
+  show();
+  for(let i=0;i<totalChunks;i++){
+    if(received.has(i))continue;
+    const blob=file.slice(i*chunkSize,Math.min(file.size,(i+1)*chunkSize));
+    let lastError=null;
+    for(let attempt=1;attempt<=4;attempt++){
+      try{
+        await uploadChunk(`/api/video/uploads/${uploadId}/chunks/${i}`,blob,loaded=>show(loaded));
+        lastError=null;break;
+      }catch(err){
+        lastError=err;
+        if(attempt<4){
+          setUploadProgress(file.size?sentBytes/file.size*100:0,"Internet oscilou. Tentando de novo...",`Parte ${i+1} de ${totalChunks} · tentativa ${attempt+1} de 4`);
+          await new Promise(r=>setTimeout(r,attempt*1500));
+        }
+      }
+    }
+    if(lastError)throw lastError;
+    sentBytes+=blob.size;received.add(i);show();
+  }
+  setUploadProgress(100,"Vídeo enviado. Preparando para abrir no iPhone e no Android...","Se for MOV ou muito grande, converto aqui sem vocês precisarem fazer nada.");
+  const btn=$("#savePhoto");if(btn)btn.textContent="Preparando vídeo... 🎬";
+  await api(`/api/video/uploads/${uploadId}/complete`,{method:"POST",body:JSON.stringify({caption:draft.caption,date:draft.date,time:draft.time,location:draft.location})});
+  const startedAt=Date.now();
+  while(Date.now()-startedAt<30*60*1000){
+    await new Promise(r=>setTimeout(r,2000));
+    const current=await api(`/api/video/uploads/${uploadId}`);
+    if(current.status==="done"&&current.state){lastVideoUpload=null;return current}
+    if(current.status==="error")throw new Error(current.error||"Não consegui preparar o vídeo. Toque em guardar de novo.");
+    setUploadProgress(100,"Preparando vídeo...","Convertendo e criando a capa. Não feche o aplicativo.");
+  }
+  throw new Error("A preparação está demorando. Feche e abra o álbum daqui a pouco; se não aparecer, toque em guardar de novo.");
 }
 
 async function uploadPhoto(file){
@@ -1289,9 +1378,9 @@ function viewAlbum(){
   <label>Localização (bairro e cidade)</label><input id="plocation" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ" value="${esc(albumDraft?.location||"")}">
   <div class="exif-note ${albumDraft?.note?"show":""}" id="exifNote">${esc(albumDraft?.note||"")}</div>
   ${pendingPhotoFile&&albumDraft?.kind==="video"?`<video id="photoPreview" class="photo-preview show" src="${esc(pendingPhotoPreviewUrl)}" controls playsinline preload="metadata"></video>`:`<img id="photoPreview" class="photo-preview ${pendingPhotoPreviewUrl?"show":""}" src="${esc(pendingPhotoPreviewUrl)}" alt="Prévia da foto escolhida">`}
-  <input id="photoFile" type="file" accept="image/*,video/mp4,video/quicktime,video/x-m4v,video/webm,.mov,.m4v" class="hidden">
-  ${pendingPhotoFile?`<button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
-  <p class="muted">Vídeos de até <b>50 MB</b> em MP4, MOV, M4V ou WEBM. MP4 é o formato que abre melhor no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
+  <input id="photoFile" type="file" accept="image/*,video/*,.mov,.m4v,.mp4,.webm" class="hidden">
+  ${pendingPhotoFile?`<div class="upload-progress" id="uploadProgress" aria-live="polite"><b id="uploadProgressTitle">Preparando envio...</b><span id="uploadProgressDetail"></span><div class="upload-track"><div class="upload-bar" id="uploadProgressBar"></div></div></div><button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
+  <p class="muted">Vídeos de até <b>500 MB</b>, inclusive MOV do iPhone. Envio em partes com progresso; se for grande ou MOV/HEVC, converto automaticamente para abrir no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
   ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
   <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(albumMetaText(a))}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><label>Data</label><input data-date-input="${esc(a.id)}" type="date" value="${esc(a.date||"")}"><label>Hora</label><input data-time-input="${esc(a.id)}" type="time" value="${esc(a.time||"")}"><label>Localização</label><input data-location-input="${esc(a.id)}" maxlength="120" placeholder="Bairro, cidade - UF" value="${esc(a.location||"")}"><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição: ${esc(a.caption||"Momento de vocês")}">✏️ Editar descrição</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar ${a.kind==="video"?"vídeo":"foto"}</button></div>`}</figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
@@ -1311,28 +1400,33 @@ function viewAlbum(){
   if($("#cancelPhoto"))$("#cancelPhoto").onclick=()=>{pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;render()};
   if($("#savePhoto"))$("#savePhoto").onclick=async()=>{
     if(!pendingPhotoFile)return;
-    const draft=syncDraft(),btn=$("#savePhoto"),isVideo=draft.kind==="video";btn.disabled=true;btn.textContent=isVideo?"Guardando vídeo... 🎬":"Guardando foto... 📸";
+    const draft=syncDraft(),btn=$("#savePhoto"),isVideo=draft.kind==="video";btn.disabled=true;btn.textContent=isVideo?"Preparando envio... 🎬":"Guardando foto... 📸";
+    albumUploading=true;
     try{
-      let id,posterId="",duration=0;
       if(isVideo){
-        btn.textContent="Criando a capa do vídeo... 🎬";
-        ({posterId,duration}=await makeVideoPoster(pendingPhotoFile));
-        btn.textContent="Enviando vídeo... 🎬";
-        id=await uploadVideo(pendingPhotoFile);
-      }else id=await uploadPhoto(pendingPhotoFile);
-      S.album.unshift({id,kind:isVideo?"video":"photo",posterId,duration,caption:draft.caption.trim().slice(0,200),date:draft.date,time:draft.time,location:draft.location.trim().slice(0,120),from:me});
-      S.album=sortAlbumItems(S.album,albumOrder);
+        const result=await uploadVideo(pendingPhotoFile,draft);
+        S=result.state;S.album=sortAlbumItems(S.album||[],albumOrder);
+      }else{
+        const id=await uploadPhoto(pendingPhotoFile);
+        S.album.unshift({id,kind:"photo",posterId:"",duration:0,caption:draft.caption.trim().slice(0,200),date:draft.date,time:draft.time,location:draft.location.trim().slice(0,120),from:me});
+        S.album=sortAlbumItems(S.album,albumOrder);
+        await api("/api/state",{method:"POST",body:JSON.stringify(S)});
+      }
       pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;
-      save();sound("heart");toast(isVideo?"Vídeo guardado no álbum 💕":"Foto guardada no álbum 💕");render();
-    }catch(err){btn.disabled=false;btn.textContent=isVideo?"Guardar vídeo no álbum 💕":"Guardar foto no álbum 💕";toast(err.message)}
+      sound("heart");toast(isVideo?"Vídeo guardado no álbum 💕":"Foto guardada no álbum 💕");render();
+    }catch(err){
+      btn.disabled=false;btn.textContent=isVideo?"Continuar envio do vídeo 💕":"Guardar foto no álbum 💕";
+      setUploadProgress(0,"Não consegui terminar",err.message);
+      toast(err.message);
+    }finally{albumUploading=false}
   };
   $("#photoFile").onchange=async e=>{
     const f=e.target.files[0];if(!f)return;
-    if(isVideoFile(f)&&f.size>50*1024*1024)return toast("Vídeo muito grande. O limite é 50 MB.");
+    if(isVideoFile(f)&&f.size>500*1024*1024)return toast(`Este vídeo tem ${formatBytes(f.size)} e passa de 500 MB. Escolha um trecho menor.`);
     syncDraft();albumDraft.kind=isVideoFile(f)?"video":"photo";pendingPhotoFile=f;
     if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);
     pendingPhotoPreviewUrl=URL.createObjectURL(f);
-    albumDraft.note=albumDraft.kind==="video"?"Lendo data e localização do vídeo original...":"Lendo data e localização da foto original...";
+    albumDraft.note=albumDraft.kind==="video"?`Vídeo de ${formatBytes(f.size)}. Lendo data e localização do original...`:"Lendo data e localização da foto original...";
     render();
     const exif=albumDraft.kind==="video"?await readVideoMetadata(f):await readPhotoExif(f);
     if(pendingPhotoFile!==f)return;

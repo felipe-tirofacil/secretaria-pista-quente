@@ -1,7 +1,9 @@
 // Nosso Cantinho — aplicativo privado do Felipe e da Joice.
 // Servidor Bun sem dependências. Estado e fotos em DATA_DIR.
 import { createHash, createHmac, createPublicKey, randomBytes, scryptSync, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
-import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, statSync, createReadStream } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, statSync, createReadStream, createWriteStream, readdirSync, rmSync } from "node:fs";
+import { spawn } from "node:child_process";
+import { pipeline } from "node:stream/promises";
 import { join } from "node:path";
 
 const PORT = Number(process.env.PORT || 3000);
@@ -11,9 +13,13 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-contagem-visivel-20261228";
+const VERSION = "nosso-cantinho-upload-video-20261228";
 
+const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
+const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
+const VIDEO_CHUNK_BYTES = 4 * 1024 * 1024;
 mkdirSync(PHOTO_DIR, { recursive: true });
+mkdirSync(UPLOAD_DIR, { recursive: true });
 
 type Profile = "felipe" | "joice";
 const PROFILES: Profile[] = ["felipe", "joice"];
@@ -292,6 +298,179 @@ function cleanCountdownEvent(body: any) {
   if (time && !/^([01]\d|2[0-3]):[0-5]\d$/.test(time)) return null;
   return { title, emoji, date, time };
 }
+
+// Upload de vídeo em partes: vídeo de iPhone passa fácil de 50 MB, então
+// o arquivo sobe em pedaços pequenos, com retomada, e só depois é
+// conferido/convertido no servidor. Nome, legenda e localização nunca
+// entram nos registros de diagnóstico.
+function videoExtension(type: any, name: any) {
+  const byType: Record<string,string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/x-m4v": "m4v", "video/webm": "webm" };
+  const cleanType = String(type || "").split(";")[0].trim().toLowerCase();
+  if (byType[cleanType]) return byType[cleanType];
+  const m = String(name || "").toLowerCase().match(/\.(mp4|mov|m4v|webm)$/);
+  return m ? m[1] : "";
+}
+function validUploadId(value: any) {
+  const id = String(value || "");
+  return /^[a-zA-Z0-9-]{16,80}$/.test(id) ? id : "";
+}
+function uploadDir(id: string) { return join(UPLOAD_DIR, id); }
+function loadUpload(id: string) {
+  try { return JSON.parse(readFileSync(join(uploadDir(id), "meta.json"), "utf8")); } catch { return null; }
+}
+function saveUpload(meta: any) {
+  mkdirSync(uploadDir(meta.id), { recursive: true });
+  const tmp = join(uploadDir(meta.id), "meta.json.tmp");
+  writeFileSync(tmp, JSON.stringify(meta));
+  renameSync(tmp, join(uploadDir(meta.id), "meta.json"));
+}
+function receivedChunks(meta: any) {
+  const got: number[] = [];
+  for (let i = 0; i < meta.totalChunks; i++) {
+    const file = join(uploadDir(meta.id), `chunk-${i}`);
+    if (existsSync(file) && statSync(file).size > 0) got.push(i);
+  }
+  return got;
+}
+function cleanAlbumMetadata(body: any) {
+  return {
+    caption: String(body?.caption || "").trim().slice(0, 200),
+    date: /^\d{4}-\d{2}-\d{2}$/.test(String(body?.date || "")) ? String(body.date) : "",
+    time: /^([01]\d|2[0-3]):[0-5]\d$/.test(String(body?.time || "")) ? String(body.time) : "",
+    location: String(body?.location || "").trim().slice(0, 120),
+  };
+}
+function runTool(command: string, args: string[], timeoutMs: number) {
+  return new Promise<{ stdout: string; stderr: string }>((resolve, reject) => {
+    const child = spawn(command, args, { stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "", stderr = "";
+    const timer = setTimeout(() => { child.kill("SIGKILL"); reject(new Error(`${command} demorou demais`)); }, timeoutMs);
+    child.stdout.on("data", d => { stdout = (stdout + d.toString()).slice(-2_000_000); });
+    child.stderr.on("data", d => { stderr = (stderr + d.toString()).slice(-20_000); });
+    child.on("error", err => { clearTimeout(timer); reject(err); });
+    child.on("close", code => {
+      clearTimeout(timer);
+      if (code === 0) resolve({ stdout, stderr });
+      else reject(new Error(`${command} falhou (${code}): ${stderr.slice(-1200)}`));
+    });
+  });
+}
+async function probeVideo(file: string) {
+  const { stdout } = await runTool("ffprobe", ["-v", "error", "-show_entries", "format=duration,size,format_name", "-show_entries", "stream=codec_type,codec_name,width,height,pix_fmt", "-of", "json", file], 60_000);
+  const data = JSON.parse(stdout || "{}");
+  const streams = Array.isArray(data.streams) ? data.streams : [];
+  const video = streams.find((x: any) => x.codec_type === "video") || {};
+  const audio = streams.find((x: any) => x.codec_type === "audio") || null;
+  return {
+    duration: Math.max(0, Number(data.format?.duration) || 0),
+    size: Number(data.format?.size) || statSync(file).size,
+    codec: String(video.codec_name || ""),
+    audioCodec: audio ? String(audio.codec_name || "") : "",
+    width: Number(video.width) || 0,
+    height: Number(video.height) || 0,
+    pixFmt: String(video.pix_fmt || ""),
+  };
+}
+async function makeServerPoster(source: string, duration: number) {
+  const posterId = Date.now().toString(36) + randomBytes(4).toString("hex") + ".jpg";
+  const posterFile = join(PHOTO_DIR, posterId);
+  const at = Math.max(0, Math.min(1, duration / 2 || 0));
+  try {
+    await runTool("ffmpeg", ["-hide_banner", "-loglevel", "error", "-y", "-ss", String(at), "-i", source, "-frames:v", "1", "-vf", "scale='min(640,iw)':-2", "-q:v", "4", posterFile], 120_000);
+    if (existsSync(posterFile) && statSync(posterFile).size > 0) return posterId;
+  } catch (err) {
+    console.error("[video] capa não gerada", err instanceof Error ? err.message.slice(0, 300) : "erro");
+  }
+  try { unlinkSync(posterFile); } catch {}
+  return "";
+}
+async function processVideoFile(source: string, ext: string) {
+  const info = await probeVideo(source);
+  if (!info.codec) throw new Error("Não reconheci imagem neste vídeo. Escolha o vídeo original da galeria e tente de novo.");
+  const needsConversion = ext !== "mp4" || info.codec !== "h264" || (info.audioCodec && info.audioCodec !== "aac") ||
+    Math.max(info.width, info.height) > 1920 || info.size > 80 * 1024 * 1024 || (info.pixFmt && info.pixFmt !== "yuv420p");
+  let finalFile = source;
+  let finalExt = ext;
+  let converted = false;
+  if (needsConversion) {
+    const output = source + ".convertido.mp4";
+    const timeout = Math.max(180_000, Math.min(30 * 60_000, Math.round((info.duration || 60) * 20_000)));
+    console.info(`[video] convertendo ext=${ext} codec=${info.codec} tamanho=${Math.round(info.size / 1048576)}MB duracao=${Math.round(info.duration)}s`);
+    await runTool("ffmpeg", [
+      "-hide_banner", "-loglevel", "error", "-y", "-i", source,
+      "-map", "0:v:0", "-map", "0:a?", "-vf", "scale=w='if(gt(iw,ih),min(1920,iw),-2)':h='if(gt(iw,ih),-2,min(1920,ih))',fps=30",
+      "-c:v", "libx264", "-preset", "veryfast", "-crf", "24", "-maxrate", "8M", "-bufsize", "16M",
+      "-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", "128k", "-movflags", "+faststart", output,
+    ], timeout);
+    if (!existsSync(output) || !statSync(output).size) throw new Error("A conversão do vídeo não terminou. Toque em guardar de novo.");
+    finalFile = output;
+    finalExt = "mp4";
+    converted = true;
+  }
+  const finalInfo = converted ? await probeVideo(finalFile) : info;
+  const id = Date.now().toString(36) + randomBytes(4).toString("hex") + "." + finalExt;
+  renameSync(finalFile, join(PHOTO_DIR, id));
+  const posterId = await makeServerPoster(join(PHOTO_DIR, id), finalInfo.duration || info.duration);
+  console.info(`[video] pronto ext=${finalExt} convertido=${converted ? "sim" : "nao"} tamanho=${Math.round(statSync(join(PHOTO_DIR, id)).size / 1048576)}MB`);
+  return { id, posterId, duration: Math.round(finalInfo.duration || info.duration || 0), converted, size: statSync(join(PHOTO_DIR, id)).size };
+}
+const activeVideoJobs = new Set<string>();
+async function finishVideoUpload(meta: any) {
+  if (activeVideoJobs.has(meta.id)) return;
+  activeVideoJobs.add(meta.id);
+  try {
+    meta = loadUpload(meta.id) || meta;
+    if (meta.status === "done" && meta.itemId) return;
+    meta.status = "processing"; meta.error = ""; saveUpload(meta);
+    const source = join(uploadDir(meta.id), `original.${meta.ext}`);
+    if (!existsSync(source) || statSync(source).size !== meta.size) {
+      const tmp = source + ".tmp";
+      const out = createWriteStream(tmp);
+      for (let i = 0; i < meta.totalChunks; i++) {
+        await pipeline(createReadStream(join(uploadDir(meta.id), `chunk-${i}`)), out, { end: false });
+      }
+      await new Promise<void>((resolve, reject) => { out.end(() => resolve()); out.on("error", reject); });
+      if (statSync(tmp).size !== meta.size) throw new Error("O envio chegou incompleto. Toque em guardar de novo para continuar de onde parou.");
+      renameSync(tmp, source);
+    }
+    const processed = await processVideoFile(source, meta.ext);
+    if (!Array.isArray(state.album)) state.album = [];
+    let item = state.album.find((x: any) => x?.id === processed.id);
+    if (!item) {
+      item = { id: processed.id, kind: "video", posterId: processed.posterId, duration: processed.duration, ...cleanAlbumMetadata(meta.metadata), from: meta.profile };
+      state.album.unshift(item);
+      saveState();
+    }
+    meta.status = "done"; meta.itemId = processed.id; meta.posterId = processed.posterId;
+    meta.duration = processed.duration; meta.converted = processed.converted; meta.finalSize = processed.size; meta.error = "";
+    saveUpload(meta);
+    // Partes e original convertido já cumpriram o papel; meta fica para
+    // o aparelho confirmar o resultado mesmo se fechar e abrir de novo.
+    for (let i = 0; i < meta.totalChunks; i++) { try { unlinkSync(join(uploadDir(meta.id), `chunk-${i}`)); } catch {} }
+    try { unlinkSync(source); } catch {}
+  } catch (err) {
+    const fresh = loadUpload(meta.id) || meta;
+    fresh.status = "error";
+    fresh.error = err instanceof Error ? err.message.slice(0, 500) : "Não consegui preparar o vídeo.";
+    saveUpload(fresh);
+    console.error(`[video] falha ext=${meta.ext} tamanho=${Math.round((meta.size || 0) / 1048576)}MB`, fresh.error.slice(0, 300));
+  } finally {
+    activeVideoJobs.delete(meta.id);
+  }
+}
+function cleanupOldVideoUploads() {
+  try {
+    for (const name of readdirSync(UPLOAD_DIR)) {
+      const meta = loadUpload(name);
+      const created = Date.parse(meta?.createdAt || "");
+      if (!meta || (Number.isFinite(created) && Date.now() - created > 7 * 24 * 60 * 60_000)) {
+        rmSync(uploadDir(name), { recursive: true, force: true });
+      }
+    }
+  } catch {}
+}
+cleanupOldVideoUploads();
+
 function ensureDeletedAlbumPhotoIds() {
   if (!Array.isArray(state.deletedAlbumPhotoIds)) state.deletedAlbumPhotoIds = [];
   state.deletedAlbumPhotoIds = [...new Set(state.deletedAlbumPhotoIds.filter((id: any) => typeof id === "string" && id))].slice(-1000);
@@ -852,20 +1031,93 @@ const server = Bun.serve({
         saveState();
         return json({ ok: true, state: publicState(me) });
       }
+      if (path === "/api/video/uploads" && req.method === "POST") {
+        const body = await req.json().catch(() => ({}));
+        const ext = videoExtension(body.type, body.name);
+        const size = Math.floor(Number(body.size) || 0);
+        if (!ext) return json({ error: "Formato de vídeo não aceito. Escolha um vídeo MP4 ou MOV da galeria." }, 400);
+        if (!size) return json({ error: "Vídeo vazio. Escolha outro vídeo." }, 400);
+        if (size > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB. Escolha um trecho menor ou reduza a qualidade na galeria e tente de novo." }, 413);
+        const totalChunks = Math.ceil(size / VIDEO_CHUNK_BYTES);
+        const meta = {
+          id: randomBytes(16).toString("hex"), profile: me, ext, size, totalChunks,
+          chunkSize: VIDEO_CHUNK_BYTES, status: "uploading", error: "", metadata: null,
+          itemId: "", createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+        };
+        saveUpload(meta);
+        console.info(`[video] envio iniciado perfil=${me} ext=${ext} tamanho=${Math.round(size / 1048576)}MB partes=${totalChunks}`);
+        return json({ ok: true, uploadId: meta.id, chunkSize: VIDEO_CHUNK_BYTES, totalChunks, maxBytes: MAX_VIDEO_BYTES });
+      }
+      const uploadMatch = path.match(/^\/api\/video\/uploads\/([a-zA-Z0-9-]{16,80})(?:\/(chunks\/(\d+)|complete))?$/);
+      if (uploadMatch) {
+        const uploadId = validUploadId(uploadMatch[1]);
+        const meta = uploadId ? loadUpload(uploadId) : null;
+        if (!meta) return json({ error: "Este envio expirou. Toque em guardar de novo para recomeçar." }, 404);
+        if (meta.profile !== me) return json({ error: "Este envio pertence ao outro perfil." }, 403);
+        const action = uploadMatch[2] || "";
+        if (!action && req.method === "GET") {
+          if (meta.status === "processing" && !activeVideoJobs.has(meta.id)) void finishVideoUpload(meta);
+          const received = meta.status === "done" ? Array.from({ length: meta.totalChunks }, (_, i) => i) : receivedChunks(meta);
+          const item = meta.itemId && Array.isArray(state.album) ? state.album.find((x: any) => x?.id === meta.itemId) : null;
+          return json({ ok: true, uploadId: meta.id, status: meta.status, error: meta.error || "", received, totalChunks: meta.totalChunks, chunkSize: meta.chunkSize, item, state: meta.status === "done" ? publicState(me) : undefined });
+        }
+        if (!action && req.method === "DELETE") {
+          if (meta.status === "done") return json({ error: "Vídeo já guardado no álbum." }, 409);
+          rmSync(uploadDir(meta.id), { recursive: true, force: true });
+          return json({ ok: true });
+        }
+        if (action.startsWith("chunks/") && req.method === "PUT") {
+          const index = Number(uploadMatch[3]);
+          if (!Number.isInteger(index) || index < 0 || index >= meta.totalChunks) return json({ error: "Parte do vídeo inválida." }, 400);
+          const expected = index === meta.totalChunks - 1 ? meta.size - index * meta.chunkSize : meta.chunkSize;
+          const declared = Number(req.headers.get("content-length") || 0);
+          if (declared && declared !== expected) return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
+          const buf = Buffer.from(await req.arrayBuffer());
+          if (buf.length !== expected) return json({ error: "Uma parte do vídeo chegou incompleta. Vou tentar de novo." }, 400);
+          const file = join(uploadDir(meta.id), `chunk-${index}`);
+          const tmp = file + ".tmp-" + randomBytes(3).toString("hex");
+          writeFileSync(tmp, buf);
+          renameSync(tmp, file);
+          meta.updatedAt = new Date().toISOString();
+          if (meta.status === "error") { meta.status = "uploading"; meta.error = ""; }
+          saveUpload(meta);
+          return json({ ok: true, received: receivedChunks(meta), totalChunks: meta.totalChunks });
+        }
+        if (action === "complete" && req.method === "POST") {
+          if (meta.status === "done" && meta.itemId) {
+            const item = Array.isArray(state.album) ? state.album.find((x: any) => x?.id === meta.itemId) : null;
+            return json({ ok: true, status: "done", item, state: publicState(me) });
+          }
+          const received = receivedChunks(meta);
+          if (received.length !== meta.totalChunks) {
+            return json({ error: "Ainda faltam partes do vídeo. Toque em guardar de novo para continuar de onde parou.", received, totalChunks: meta.totalChunks }, 409);
+          }
+          const body = await req.json().catch(() => ({}));
+          meta.metadata = cleanAlbumMetadata(body);
+          meta.status = "processing"; meta.error = ""; meta.updatedAt = new Date().toISOString();
+          saveUpload(meta);
+          void finishVideoUpload(meta);
+          return json({ ok: true, status: "processing", uploadId: meta.id }, 202);
+        }
+        return json({ error: "Método não permitido." }, 405);
+      }
       if (path === "/api/video" && req.method === "POST") {
-        const type = (req.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
-        const extByType: Record<string,string> = { "video/mp4": "mp4", "video/quicktime": "mov", "video/x-m4v": "m4v", "video/webm": "webm" };
-        const ext = extByType[type];
-        if (!ext) return json({ error: "Formato de vídeo não aceito. Use MP4, MOV, M4V ou WEBM." }, 400);
+        // Rota antiga, mantida só para aparelho com versão velha aberta.
+        const ext = videoExtension(req.headers.get("content-type"), req.headers.get("x-file-name"));
+        if (!ext) return json({ error: "Formato de vídeo não aceito. Atualize o aplicativo e escolha MP4 ou MOV." }, 400);
         const declared = Number(req.headers.get("content-length") || 0);
-        const MAX_VIDEO = 50 * 1024 * 1024;
-        if (declared > MAX_VIDEO) return json({ error: "Vídeo muito grande. O limite é 50 MB." }, 413);
+        if (declared > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB. Atualize o aplicativo para enviar em partes." }, 413);
+        const source = join(UPLOAD_DIR, `legado-${randomBytes(8).toString("hex")}.${ext}`);
         const buf = Buffer.from(await req.arrayBuffer());
         if (!buf.length) return json({ error: "Vídeo vazio." }, 400);
-        if (buf.length > MAX_VIDEO) return json({ error: "Vídeo muito grande. O limite é 50 MB." }, 413);
-        const id = Date.now().toString(36) + randomBytes(4).toString("hex") + "." + ext;
-        writeFileSync(join(PHOTO_DIR, id), buf);
-        return json({ ok: true, id });
+        if (buf.length > MAX_VIDEO_BYTES) return json({ error: "Este vídeo passa de 500 MB." }, 413);
+        writeFileSync(source, buf);
+        try {
+          const processed = await processVideoFile(source, ext);
+          return json({ ok: true, ...processed });
+        } finally {
+          try { unlinkSync(source); } catch {}
+        }
       }
       if (path.startsWith("/api/video/") && req.method === "GET") {
         const id = path.slice("/api/video/".length).replace(/[^a-zA-Z0-9.]/g, "");
@@ -884,14 +1136,13 @@ const server = Bun.serve({
             return new Response(null, { status: 416, headers: { "Content-Range": `bytes */${size}` } });
           }
           end = Math.min(end, size - 1);
-          const chunk = readFileSync(file).subarray(start, end + 1);
-          return new Response(chunk, { status: 206, headers: {
-            "Content-Type": type, "Content-Length": String(chunk.length),
+          return new Response(Bun.file(file).slice(start, end + 1), { status: 206, headers: {
+            "Content-Type": type, "Content-Length": String(end - start + 1),
             "Content-Range": `bytes ${start}-${end}/${size}`, "Accept-Ranges": "bytes",
             "Cache-Control": "private, max-age=3600",
           }});
         }
-        return new Response(readFileSync(file), { headers: {
+        return new Response(Bun.file(file), { headers: {
           "Content-Type": type, "Content-Length": String(size), "Accept-Ranges": "bytes",
           "Cache-Control": "private, max-age=3600",
         }});
