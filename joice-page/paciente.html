@@ -415,12 +415,40 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){
 .topo-painel{flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 12px 8px}
 .topo-botoes{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
 .atualizar-uma-vez-btn{position:static;min-height:40px;padding:9px 16px;white-space:nowrap;font-size:14px}
-.atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,16,.94);color:#fff;text-align:center;padding:24px}
-.joice-flor{width:118px;height:118px;animation:joice-gira 2.5s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(217,164,65,.55))}
-@keyframes joice-gira{0%{transform:rotate(0) scale(.94)}55%{transform:rotate(180deg) scale(1.05)}100%{transform:rotate(360deg) scale(.94)}}
-@media (prefers-reduced-motion:reduce){.atualizar-uma-vez-overlay *{animation:none!important}}
+/* Joice premium (Felipe 28/12/2026): logo JF dourada se desenhando, flor/coluna
+   com folhas abrindo em sequencia, brilho suave, fundo claro verde/dourado.
+   joice-animacao-premium-20261228 */
+.atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;text-align:center;padding:calc(24px + env(safe-area-inset-top)) 24px calc(24px + env(safe-area-inset-bottom));color:#17352b;background:radial-gradient(520px 380px at 50% 36%,rgba(255,243,190,.75),rgba(255,243,190,0) 60%),linear-gradient(160deg,#f7fbf1 0%,#e7f2e2 54%,#fbf3d9 100%);animation:jf-premium-entra .35s ease-out backwards}
+@keyframes jf-premium-entra{from{opacity:0}}
+.jf-premium{width:min(300px,82vw)}
+.jf-premium svg{width:100%;height:auto;display:block;overflow:visible;filter:drop-shadow(0 10px 22px rgba(146,110,32,.16))}
+.jf-premium .jf-arco{fill:none;stroke:#d9c37e;stroke-width:1.6;stroke-linecap:round;opacity:.65;stroke-dasharray:100;stroke-dashoffset:0;animation:jf-desenha 1.5s ease-out .15s backwards}
+.jf-premium .jf-petala{transform-box:fill-box;transform-origin:50% 100%;opacity:.92;animation:jf-abre .95s cubic-bezier(.22,.9,.32,1.15) var(--d,0s) backwards}
+.jf-premium .jf-petala path:first-child{fill:rgba(163,203,158,.42);stroke:#c9a24b;stroke-width:1.5}
+.jf-premium .jf-petala path:last-child{fill:none;stroke:rgba(120,150,105,.4);stroke-width:1.1;stroke-linecap:round}
+.jf-premium .jf-petala.dourada path:first-child{fill:rgba(243,221,154,.34)}
+@keyframes jf-abre{from{opacity:0;transform:scale(.15) rotate(0deg)}60%{opacity:1}}
+.jf-premium .jf-letra,.jf-premium .jf-coluna{fill:none;stroke:url(#jf-ouro);stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:100;stroke-dashoffset:0}
+.jf-premium .jf-letra{stroke-width:6.2;animation:jf-desenha 1s ease-in-out var(--d,0s) backwards}
+.jf-premium .jf-coluna{stroke-width:5;animation:jf-desenha 1.25s ease-in-out .5s backwards}
+@keyframes jf-desenha{from{stroke-dashoffset:100}}
+.jf-premium .jf-ponto{fill:#c39a3f;transform-box:fill-box;transform-origin:50% 50%;animation:jf-ponto .45s cubic-bezier(.22,.9,.32,1.4) var(--d,0s) backwards}
+@keyframes jf-ponto{from{opacity:0;transform:scale(0)}}
+.jf-premium .jf-brilho{opacity:0;animation:jf-brilho 1s ease-in-out 1.45s backwards}
+@keyframes jf-brilho{from{opacity:0;transform:translateX(-260px) skewX(-18deg)}25%{opacity:.85}to{opacity:0;transform:translateX(300px) skewX(-18deg)}}
+.jf-premium-nome{margin:2px 0 0;font-size:13px;font-weight:700;letter-spacing:.42em;text-indent:.42em;color:#96742a;animation:jf-texto .7s ease-out .75s backwards}
+.jf-premium-titulo{margin:16px 0 4px;font-size:21px;font-weight:800;letter-spacing:-.01em;color:#17352b;animation:jf-texto .7s ease-out .95s backwards}
+.jf-premium-sub{margin:0;font-size:15px;color:#5f7568;animation:jf-texto .7s ease-out 1.1s backwards}
+@keyframes jf-texto{from{opacity:0;transform:translateY(8px)}}
+.jf-premium-linha{width:150px;height:3px;border-radius:3px;background:#e6dcb8;margin:18px auto 0;overflow:hidden}
+.jf-premium-linha i{display:block;height:100%;border-radius:3px;background:linear-gradient(90deg,#b98a3e,#e8cd7e,#b98a3e);transform-origin:0 50%;animation:jf-linha 2.5s linear backwards}
+@keyframes jf-linha{from{transform:scaleX(0)}}
+/* Reducao de movimento: emblema completo e parado, sem desenho nem brilho. */
+@media (prefers-reduced-motion:reduce){.atualizar-uma-vez-overlay,.atualizar-uma-vez-overlay *{animation:none!important}}
 </style>
-<script>/* Atualizar 2,5s uma vez (Felipe 28/12/2026): animacao propria, atualizacao real, sem repetir apos reload */
+<script>/* Atualizar premium 2,5s uma vez (Felipe 28/12/2026): logo JF se desenhando,
+   atualizacao real em paralelo, bandeira sessionStorage sem repetir apos reload.
+   joice-animacao-premium-20261228 */
 (function(){
  try{sessionStorage.removeItem('joice-paciente-veio-de-atualizar')}catch(e){}
  var indo=false;
@@ -428,8 +456,8 @@ if('serviceWorker' in navigator){window.addEventListener('load',function(){
   if(indo)return; indo=true;
   var inicio=performance.now();
   try{sessionStorage.setItem('joice-paciente-veio-de-atualizar','1')}catch(e){}
-  var ov=document.createElement('div');ov.className='atualizar-uma-vez-overlay';ov.setAttribute('data-atualizar-animacao','joice-paciente-veio-de-atualizar');ov.setAttribute('role','status');
-  ov.innerHTML='<div><img class="joice-flor" src="/logo-nova.png" alt=""><p style="font-size:19px;font-weight:800;margin:14px 0 4px">Atualizando o aplicativo…</p><p style="opacity:.75;margin:0">Aguarde um instante.</p></div>';
+  var ov=document.createElement('div');ov.className='atualizar-uma-vez-overlay';ov.setAttribute('data-atualizar-animacao','joice-paciente-veio-de-atualizar');ov.setAttribute('role','status');ov.setAttribute('aria-live','polite');
+  ov.innerHTML='<div class="jf-premium"><svg viewBox="0 0 340 272" role="img" aria-label="Logo JF da Joice Ferreira se desenhando"><defs><linearGradient id="jf-ouro" gradientUnits="userSpaceOnUse" x1="60" y1="30" x2="285" y2="252"><stop offset="0" stop-color="#8a6420"/><stop offset=".42" stop-color="#d9b45b"/><stop offset=".68" stop-color="#f3dd9a"/><stop offset="1" stop-color="#b98a3e"/></linearGradient><linearGradient id="jf-luz" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".5" stop-color="#fff8dc" stop-opacity=".75"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><clipPath id="jf-recorte"><rect x="34" y="14" width="272" height="244" rx="120"/></clipPath></defs><path class="jf-arco" pathLength="100" d="M56 202 A128 128 0 0 1 94 40"/><path class="jf-arco" pathLength="100" d="M284 78 A128 128 0 0 1 246 240"/><g transform="rotate(0 170 160)"><g class="jf-petala dourada" style="--d:0.25s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><g transform="rotate(-22 170 160)"><g class="jf-petala" style="--d:0.42s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><g transform="rotate(22 170 160)"><g class="jf-petala" style="--d:0.42s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><g transform="rotate(-44 170 160)"><g class="jf-petala dourada" style="--d:0.6s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><g transform="rotate(44 170 160)"><g class="jf-petala dourada" style="--d:0.6s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><g transform="rotate(-64 170 160)"><g class="jf-petala" style="--d:0.78s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><g transform="rotate(64 170 160)"><g class="jf-petala" style="--d:0.78s"><path d="M170 160 C156 124 158 88 170 58 C182 88 184 124 170 160 Z"/><path d="M170 146 V54"/></g></g><path class="jf-letra" style="--d:.1s" pathLength="100" d="M108 104 H144"/><path class="jf-letra" style="--d:.28s" pathLength="100" d="M126 104 V188 C126 212 104 226 86 212 C72 201 74 182 90 176"/><path class="jf-letra" style="--d:.45s" pathLength="100" d="M214 216 V104"/><path class="jf-letra" style="--d:.72s" pathLength="100" d="M214 104 H264"/><path class="jf-letra" style="--d:.92s" pathLength="100" d="M214 146 H250"/><path class="jf-letra" style="--d:1.05s;stroke-width:4" pathLength="100" d="M202 216 H226"/><path class="jf-coluna" pathLength="100" d="M184 30 C150 84 206 122 178 180 C166 205 150 222 134 238"/><circle class="jf-ponto" style="--d:1.05s" cx="193" cy="50" r="2.1"/><circle class="jf-ponto" style="--d:1.18s" cx="189" cy="67" r="2.7"/><circle class="jf-ponto" style="--d:1.31s" cx="185" cy="85" r="3.3"/><circle class="jf-ponto" style="--d:1.44s" cx="187" cy="104" r="3.9"/><circle class="jf-ponto" style="--d:1.57s" cx="193" cy="123" r="4.3"/><g clip-path="url(#jf-recorte)"><rect class="jf-brilho" x="120" y="-20" width="86" height="320" fill="url(#jf-luz)"/></g></svg><p class="jf-premium-nome">JOICE FERREIRA</p><p class="jf-premium-titulo">Atualizando...</p><p class="jf-premium-sub">Aguarde um instante.</p><div class="jf-premium-linha" aria-hidden="true"><i></i></div></div>';
   document.body.appendChild(ov);
   var tarefas=[];
   if('serviceWorker' in navigator)tarefas.push(navigator.serviceWorker.getRegistrations().then(function(rs){return Promise.all(rs.map(function(r){return r.update().catch(function(){})}))}).catch(function(){}));
