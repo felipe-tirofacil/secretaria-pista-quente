@@ -173,10 +173,10 @@ export function validarDadosArmaCraf(d: DadosArmaCraf & { especificacao: string 
   return null;
 }
 export function sanitizarDadosDocumento(input: any): Record<string, string> {
-  const campos = ["numero", "titular", "dataExpedicao", "validade", "armaDescricao", "numeroSerie", "origem", "destino", "finalidade"];
+  const campos = ["numero", "titular", "dataExpedicao", "validade", "armaDescricao", "numeroSerie", "origem", "destino", "origemLogradouro", "origemNumero", "origemComplemento", "origemBairro", "origemCidade", "origemUf", "origemCep", "destinoLogradouro", "destinoNumero", "destinoComplemento", "destinoBairro", "destinoCidade", "destinoUf", "destinoCep", "finalidade"];
   const saida: Record<string, string> = {};
   for (const campo of campos) {
-    const v = String(input?.[campo] ?? "").trim().slice(0, 220);
+    const v = String(input?.[campo] ?? "").trim().slice(0, campo === "origem" || campo === "destino" ? 500 : 220);
     if (v) saida[campo] = v;
   }
   return saida;

@@ -480,8 +480,16 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
                 <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls}
                   onChange={(e) => void escolherGuia(e.target.files)} />
               </Campo>
-              <Campo rotulo="Validade da guia">
+              <Campo rotulo="Validade da guia (vencimento)">
                 <input type="date" className={inputCls} value={guiaValidade} onChange={(e) => setGuiaValidade(e.target.value)} />
+              </Campo>
+              <Campo rotulo="Endereço de origem da guia">
+                <textarea rows={2} className={inputCls} value={guiaDados.origem}
+                  onChange={(e) => setGuiaDados({ ...guiaDados, origem: e.target.value })} />
+              </Campo>
+              <Campo rotulo="Endereço de destino da guia">
+                <textarea rows={2} className={inputCls} value={guiaDados.destino}
+                  onChange={(e) => setGuiaDados({ ...guiaDados, destino: e.target.value })} />
               </Campo>
             </div>
           </div>
@@ -498,16 +506,30 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
 }
 
 // --- CR e guia de trânsito: leitura + conferência editável -------------
-const CAMPOS_DOC: { chave: keyof DadosDocumento; rotulo: string; tipo?: string; soGt?: boolean }[] = [
+const CAMPOS_DOC: { chave: keyof DadosDocumento; rotulo: string; tipo?: string; soGt?: boolean; largura?: boolean }[] = [
   { chave: "numero", rotulo: "Número do documento" },
   { chave: "titular", rotulo: "Titular" },
-  { chave: "dataExpedicao", rotulo: "Data de expedição", tipo: "date" },
-  { chave: "validade", rotulo: "Validade", tipo: "date" },
+  { chave: "dataExpedicao", rotulo: "Data de expedição/emissão", tipo: "date" },
+  { chave: "validade", rotulo: "Validade (vencimento)", tipo: "date" },
   { chave: "armaDescricao", rotulo: "Arma da guia", soGt: true },
   { chave: "numeroSerie", rotulo: "Número de série da arma", soGt: true },
-  { chave: "origem", rotulo: "Origem", soGt: true },
-  { chave: "destino", rotulo: "Destino", soGt: true },
-  { chave: "finalidade", rotulo: "Finalidade", soGt: true },
+  { chave: "origem", rotulo: "Endereço de origem completo", soGt: true, largura: true },
+  { chave: "origemLogradouro", rotulo: "Origem — logradouro", soGt: true },
+  { chave: "origemNumero", rotulo: "Origem — número", soGt: true },
+  { chave: "origemComplemento", rotulo: "Origem — complemento", soGt: true },
+  { chave: "origemBairro", rotulo: "Origem — bairro", soGt: true },
+  { chave: "origemCidade", rotulo: "Origem — cidade", soGt: true },
+  { chave: "origemUf", rotulo: "Origem — UF", soGt: true },
+  { chave: "origemCep", rotulo: "Origem — CEP", soGt: true },
+  { chave: "destino", rotulo: "Endereço de destino completo", soGt: true, largura: true },
+  { chave: "destinoLogradouro", rotulo: "Destino — logradouro", soGt: true },
+  { chave: "destinoNumero", rotulo: "Destino — número", soGt: true },
+  { chave: "destinoComplemento", rotulo: "Destino — complemento", soGt: true },
+  { chave: "destinoBairro", rotulo: "Destino — bairro", soGt: true },
+  { chave: "destinoCidade", rotulo: "Destino — cidade", soGt: true },
+  { chave: "destinoUf", rotulo: "Destino — UF", soGt: true },
+  { chave: "destinoCep", rotulo: "Destino — CEP", soGt: true },
+  { chave: "finalidade", rotulo: "Finalidade", soGt: true, largura: true },
 ];
 
 function FormularioDocumento({ armas, mutate, setErro }: {
@@ -579,7 +601,7 @@ function FormularioDocumento({ armas, mutate, setErro }: {
   return (
     <section className={cardCls}>
       <TituloSecao icone={<IdCard className="h-5 w-5" />} titulo="Adicionar CR ou guia de trânsito"
-        texto="Envie o PDF ou a foto da frente e do verso: o aplicativo lê número, titular, expedição e validade (na guia, também arma, origem, destino e finalidade) e você confere antes de guardar. O arquivo é privado: só você abre." />
+        texto="Envie o PDF ou a foto da frente e do verso: o aplicativo lê número, titular, expedição e validade — na guia, a validade é o vencimento (fim do período), além de arma, endereço completo de origem e destino e finalidade. Você confere e corrige antes de guardar. O arquivo é privado: só você abre." />
       <div className="mt-4 grid gap-3 sm:grid-cols-2">
         <Campo rotulo="Tipo">
           <select className={inputCls} value={tipo} onChange={(e) => limpar(e.target.value as TipoDocumentoAtleta)}>
@@ -613,8 +635,8 @@ function FormularioDocumento({ armas, mutate, setErro }: {
               : "Campos lidos da foto. Confira com atenção os marcados “Confira” — todos podem ser corrigidos."}
           </p>
           <div className="grid gap-3 sm:grid-cols-2">
-            {CAMPOS_DOC.filter((c) => tipo === "guia_transito" || !c.soGt).map(({ chave, rotulo, tipo: tipoCampo }) => (
-              <label key={chave} className="block">
+            {CAMPOS_DOC.filter((c) => tipo === "guia_transito" || !c.soGt).map(({ chave, rotulo, tipo: tipoCampo, largura }) => (
+              <label key={chave} className={largura ? "block sm:col-span-2" : "block"}>
                 <span className="flex items-center gap-2 text-sm font-bold">
                   {rotulo}
                   {incertos.has(chave) && (
@@ -623,8 +645,13 @@ function FormularioDocumento({ armas, mutate, setErro }: {
                     </span>
                   )}
                 </span>
-                <input type={tipoCampo ?? "text"} className={incertos.has(chave) ? inputIncertoCls : inputCls}
-                  value={dados[chave]} onChange={(e) => setDados({ ...dados, [chave]: e.target.value })} />
+                {chave === "origem" || chave === "destino" ? (
+                  <textarea rows={2} className={incertos.has(chave) ? inputIncertoCls : inputCls}
+                    value={dados[chave]} onChange={(e) => setDados({ ...dados, [chave]: e.target.value })} />
+                ) : (
+                  <input type={tipoCampo ?? "text"} className={incertos.has(chave) ? inputIncertoCls : inputCls}
+                    value={dados[chave]} onChange={(e) => setDados({ ...dados, [chave]: e.target.value })} />
+                )}
               </label>
             ))}
           </div>
@@ -941,9 +968,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <div className="min-w-0 flex-1">
                 <p className="font-[family-name:var(--font-display)] font-extrabold">{d.titulo || (d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito")}</p>
                 <p className="text-sm text-[var(--dim)]">Validade {fmtData(d.validade)}{d.alerta.nivel ? ` · ${d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`}` : ""}</p>
-                {d.dados && (d.dados.titular || d.dados.destino || d.dados.finalidade) && (
+                {d.dados && (d.dados.titular || d.dados.origem || d.dados.destino || d.dados.finalidade) && (
                   <p className="mt-1 text-sm text-[var(--dim)]">
-                    {[d.dados.titular, d.dados.destino && `Destino: ${d.dados.destino}`, d.dados.finalidade].filter(Boolean).join(" · ")}
+                    {[d.dados.titular, d.dados.origem && `Origem: ${d.dados.origem}`, d.dados.destino && `Destino: ${d.dados.destino}`, d.dados.finalidade].filter(Boolean).join(" · ")}
                   </p>
                 )}
               </div>

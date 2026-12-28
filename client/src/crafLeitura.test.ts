@@ -137,3 +137,68 @@ describe("CR e guia de trânsito (coordenadas)", () => {
     expect(r.dados.validade).toBe("2027-01-20");
   });
 });
+
+describe("GT validade e endereço completo", () => {
+  test("período: validade é o fim, não a expedição; endereço por seção", () => {
+    const celulas = [
+      cel("GUIA DE TRÁFEGO ESPECIAL", 40, 760),
+      cel("Nº DA GUIA", 40, 730), cel("GTE-123", 220, 730),
+      cel("DATA DE EMISSÃO", 40, 705), cel("02/12/2026", 220, 705),
+      cel("PERÍODO DE VALIDADE", 40, 680), cel("02/12/2026 a 31/05/2027", 220, 680),
+      cel("ENDEREÇO DE ORIGEM", 40, 640),
+      cel("CEP:", 40, 618), cel("28900-000", 110, 618), cel("Tipo:", 220, 618), cel("Rua", 280, 618),
+      cel("Logradouro:", 40, 596), cel("das Palmeiras", 140, 596), cel("Nº:", 320, 596), cel("123", 360, 596),
+      cel("Complemento:", 40, 574), cel("Casa 2", 140, 574), cel("Bairro:", 320, 574), cel("Centro", 380, 574),
+      cel("UF:", 40, 552), cel("RJ", 90, 552), cel("Município:", 220, 552), cel("Cabo Frio", 320, 552),
+      cel("ENDEREÇO DE DESTINO", 40, 515),
+      cel("CEP:", 40, 493), cel("28940-000", 110, 493), cel("Tipo:", 220, 493), cel("Estrada", 280, 493),
+      cel("Logradouro:", 40, 471), cel("do Clube", 140, 471), cel("Nº:", 320, 471), cel("762", 360, 471),
+      cel("Bairro:", 40, 449), cel("Balneário", 110, 449),
+      cel("UF:", 40, 427), cel("RJ", 90, 427), cel("Município:", 220, 427), cel("São Pedro da Aldeia", 320, 427),
+      cel("FINALIDADE", 40, 395), cel("TREINAMENTO DE TIRO DESPORTIVO", 40, 375),
+    ];
+    const r = interpretarCelulasDocumento(celulas, "guia_transito", "pdf");
+    expect(r.dados.dataExpedicao).toBe("2026-12-02");
+    expect(r.dados.validade).toBe("2027-05-31");
+    expect(r.dados.origemLogradouro).toBe("Rua das Palmeiras");
+    expect(r.dados.origemNumero).toBe("123");
+    expect(r.dados.origemComplemento).toBe("Casa 2");
+    expect(r.dados.origemBairro).toBe("Centro");
+    expect(r.dados.origemCidade).toBe("Cabo Frio");
+    expect(r.dados.origemUf).toBe("RJ");
+    expect(r.dados.origemCep).toBe("28900-000");
+    expect(r.dados.origem).toContain("CEP 28900-000");
+    expect(r.dados.destinoLogradouro).toBe("Estrada do Clube");
+    expect(r.dados.destinoNumero).toBe("762");
+    expect(r.dados.destinoBairro).toBe("Balneário");
+    expect(r.dados.destinoCidade).toBe("São Pedro da Aldeia");
+    expect(r.dados.destinoCep).toBe("28940-000");
+    expect(r.dados.finalidade).toBe("TREINAMENTO DE TIRO DESPORTIVO");
+    expect(r.incertos).not.toContain("validade");
+  });
+  test("validade em dias a partir da expedição", () => {
+    const celulas = [
+      cel("DATA DE EXPEDIÇÃO", 40, 700), cel("10/01/2027", 240, 700),
+      cel("VALIDADE", 40, 670), cel("180 dias", 240, 670),
+      cel("ENDEREÇO DE DESTINO", 40, 630),
+      cel("Rua do Clube, 10 - Centro - Cabo Frio/RJ - CEP 28900-000", 40, 608),
+    ];
+    const r = interpretarCelulasDocumento(celulas, "guia_transito", "pdf");
+    expect(r.dados.validade).toBe("2027-07-09");
+    expect(r.dados.destinoCep).toBe("28900-000");
+    expect(r.dados.destinoCidade).toBe("Cabo Frio");
+  });
+  test("foto/OCR: validade e endereço marcados Confira", () => {
+    const celulas = [
+      cel("VALIDADE", 40, 700), cel("20/01/2027", 220, 700),
+      cel("ENDERECO DE DESTINO", 40, 660),
+      cel("CEP: 28940-000 Logradouro: Estrada do Clube Nº: 762 Bairro: Balneário UF: RJ Município: São Pedro da Aldeia", 40, 638),
+    ];
+    const r = interpretarCelulasDocumento(celulas, "guia_transito", "ocr");
+    expect(r.dados.validade).toBe("2027-01-20");
+    expect(r.dados.destinoLogradouro).toContain("Estrada do Clube");
+    expect(r.dados.destinoCep).toBe("28940-000");
+    expect(r.incertos).toContain("validade");
+    expect(r.incertos).toContain("destino");
+  });
+});
