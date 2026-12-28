@@ -1037,6 +1037,14 @@
   .kr-summary span{opacity:.85;font-size:14px;text-transform:uppercase;letter-spacing:.4px}
   .kr-summary b{font-size:19px;text-align:right}
   @media (max-height:520px){.kr-confirm-page .kr-preview .kr-real{height:50cqh}.kr-confirm-page .kr-preview .who{font-size:24px}.kr-summary{gap:6px}.kr-summary div{padding:7px 13px}.kr-summary b{font-size:16px}}
+
+  /* Guia de instalacao na tela inicial (2026-12-28): some quando ja esta instalado */
+  @media (display-mode: standalone){.install-guide{display:none!important}}
+  .install-guide{margin-top:14px;text-align:left}
+  .install-guide summary{cursor:pointer;font-weight:900;list-style:none}
+  .install-guide summary::-webkit-details-marker{display:none}
+  .install-guide ol{margin:6px 0 10px;padding-left:24px}
+  .install-guide li{margin:6px 0}
 </style>
 </head>
 <body>
@@ -2423,7 +2431,26 @@ function renderLogin() {
       <input id="loginCode" class="field" type="password" inputmode="${loginRole==="child"?"numeric":"text"}" autocomplete="off" placeholder="••••••" style="text-align:center;font-size:26px;letter-spacing:6px">
       <button class="btn big" onclick="doLogin()">Entrar 🚀</button>
       <p class="muted" style="font-size:15px">Página privada da família. Sem anúncios e sem conversas com estranhos.</p>
-    </div></div>`;
+    </div><details class="install-guide card">
+      <summary>📱 Colocar na tela inicial do celular</summary>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+        <img src="/apple-touch-icon.png" alt="Ícone do aplicativo Aventuras" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
+        <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Aventuras”</b>, junto dos outros aplicativos do celular.</p>
+      </div>
+      <p style="margin:14px 0 0"><b>🍎 iPhone</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque em <b>Compartilhar</b> ⬆️, o quadradinho com a setinha para cima.</li>
+        <li>Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</li>
+        <li>Toque em <b>“Adicionar”</b> no canto de cima. Pronto! 🎉</li>
+      </ol>
+      <p style="margin:0"><b>🤖 Android</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque no <b>menu ⋮</b>, os três pontinhos no canto de cima.</li>
+        <li>Toque em <b>“Instalar aplicativo”</b> ou em <b>“Adicionar à tela inicial”</b>.</li>
+        <li>Confirme em <b>“Instalar”</b> ou em <b>“Adicionar”</b>. Pronto! 🎉</li>
+      </ol>
+      <p class="muted" style="font-size:13px;margin:0">Abriu pelo WhatsApp e a opção não apareceu? Toque nos três pontinhos dentro do WhatsApp, abra a página no Safari (iPhone) ou no Chrome (Android) e repita os passos acima.</p>
+    </details></div>`;
   $("#loginCode").addEventListener("keydown", (e) => { if (e.key === "Enter") doLogin(); });
   setTimeout(() => $("#loginCode")?.focus(), 60);
 }
@@ -2696,7 +2723,7 @@ function viewSalinha() {
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Conferindo a pista… 🦉🏎️</p></div></div>
   ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
-  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">liberacao-dia-20261227</p>
+  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">guia-instalacao-20261228</p>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -3070,7 +3097,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">liberacao-dia-20261227</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">guia-instalacao-20261228</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3081,8 +3108,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=liberacao-dia-20261227");
-  await loadScript("/naval3d.js?v=liberacao-dia-20261227");
+  await loadScript("/kart3d.js?v=guia-instalacao-20261228");
+  await loadScript("/naval3d.js?v=guia-instalacao-20261228");
   // Consulta rápida durante a corrida (posição fresca) e calma fora dela.
   const pollLoop = async () => {
     await tvLoad();
@@ -3272,7 +3299,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">liberacao-dia-20261227</div>
+        <div class="tv-version">guia-instalacao-20261228</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4560,7 +4587,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=liberacao-dia-20261227";
+  sc.src = "/kart3d.js?v=guia-instalacao-20261228";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
