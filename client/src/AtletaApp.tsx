@@ -290,21 +290,21 @@ function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
             <div className={`rounded-2xl border p-4 ${ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
               <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Share className="h-5 w-5 text-amber-600" />iPhone — Safari</p>
               <ol className="mt-3 space-y-3">
-                {passo(1, <>Abra este link no <strong>Safari</strong>. Se abriu pelo WhatsApp, toque nos três pontinhos e escolha <strong>Abrir no Safari</strong>.</>)}
-                {passo(2, <>Toque no botão <strong>Compartilhar</strong> (quadrado com seta para cima), na barra de baixo do Safari.</>)}
-                {passo(3, <>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</>)}
-                {passo(4, <>Confira o ícone e o nome <strong>Atleta</strong> e toque em <strong>Adicionar</strong>, no canto superior direito.</>)}
-                {passo(5, <>Pronto: o ícone aparece na tela inicial. Abra por ele e entre com seu e-mail e senha.</>)}
+                {passo(1, <>Você já está na página certa. Toque em <strong>Compartilhar</strong> (quadrado com seta para cima), na barra de baixo do Safari.</>)}
+                {passo(2, <>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</>)}
+                {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
+                {passo(4, <>Toque em <strong>Adicionar</strong>, no canto superior direito. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
+                <li className="pl-10 text-xs leading-relaxed text-[var(--dim)]">Só se você abriu pelo WhatsApp ou Instagram e não vê o botão Compartilhar do Safari: toque nos três pontinhos e escolha <strong>Abrir no Safari</strong>.</li>
               </ol>
             </div>
             <div className={`rounded-2xl border p-4 ${!ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
               <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Download className="h-5 w-5 text-amber-600" />Android — Chrome</p>
               <ol className="mt-3 space-y-3">
-                {passo(1, <>Abra este link no <strong>Chrome</strong>. Se abriu pelo WhatsApp, toque nos três pontinhos e escolha <strong>Abrir no Chrome</strong>.</>)}
-                {passo(2, <>Se aparecer o botão <strong>Instalar aplicativo</strong> aqui em cima, toque nele e confirme.</>)}
-                {passo(3, <>Se não aparecer, toque nos <strong>três pontinhos</strong> do Chrome, no canto superior direito.</>)}
-                {passo(4, <>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong> e confirme em <strong>Instalar</strong>.</>)}
-                {passo(5, <>Pronto: o ícone <strong>Atleta</strong> aparece na tela inicial. Abra por ele e entre com seu e-mail e senha.</>)}
+                {passo(1, <>Você já está na página certa. Se aparecer o botão <strong>Instalar aplicativo</strong> aqui em cima, toque nele. Se não aparecer, toque nos <strong>três pontinhos</strong> do navegador, no canto superior direito.</>)}
+                {passo(2, <>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</>)}
+                {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
+                {passo(4, <>Confirme em <strong>Instalar</strong> ou <strong>Adicionar</strong>. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
+                <li className="pl-10 text-xs leading-relaxed text-[var(--dim)]">Só se você abriu pelo WhatsApp ou Instagram e não vê o menu do navegador: toque nos três pontinhos e escolha abrir no navegador.</li>
               </ol>
             </div>
           </div>
