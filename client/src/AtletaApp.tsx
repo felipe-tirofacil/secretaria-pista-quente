@@ -769,6 +769,62 @@ function MiniaturaDoc({ d, altura = "h-20" }: { d: any; altura?: string }) {
     </div>
   );
 }
+// Cartão de documento em pirâmide (28/12/2026, ordem do Felipe): o CR,
+// que é um só, fica fixo no centro, um pouco mais largo e nada grande;
+// CRAF e GT vêm abaixo em cartões do mesmo desenho, dois por linha no
+// celular, com título em até duas linhas, validade sempre numa linha só
+// e Abrir/Excluir alinhados no pé de todos os cartões da linha.
+function statusDocCurto(d: any): { texto: string; classe: string } {
+  const st = statusDoc(d);
+  if (d?.alerta?.nivel === "vencido") return { texto: `Vencido em ${fmtData(d.validade)}`, classe: st.classe };
+  if (d?.alerta?.nivel) return { texto: `Vence ${fmtData(d.validade)} · ${d.alerta.dias}d`, classe: st.classe };
+  return { texto: `Válido até ${fmtData(d.validade)}`, classe: st.classe };
+}
+function CartaoDocumento({ d, arma, destaque = false, aoAbrir, aoExcluir }: {
+  d: any; arma: any; destaque?: boolean; aoAbrir: () => void; aoExcluir: () => void;
+}) {
+  const st = statusDocCurto(d);
+  // O tipo ja esta no selo do cartao: tirar o prefixo repetido do titulo
+  // ("CRAF ...", "Guia de transito ...") da espaco para a arma caber.
+  const tituloBruto = d.titulo || rotuloTipoDoc(d);
+  const titulo = (d.tipo === "craf" ? tituloBruto.replace(/^CRAF\s+/i, "")
+    : d.tipo === "guia_transito" ? tituloBruto.replace(/^Guia de tr[aâ]nsito\s+/i, "")
+    : tituloBruto) || tituloBruto;
+  const especificacao = String(arma?.especificacao ?? "").trim();
+  // A arma já vem no título do CRAF/GT: repetir embaixo só quando falta.
+  const mostrarArma = Boolean(especificacao) && !titulo.toLowerCase().includes(especificacao.toLowerCase());
+  return (
+    <article className={`tf-card flex h-full flex-col overflow-hidden rounded-2xl border bg-[var(--surface)] p-2.5 ${destaque ? "w-[216px] max-w-[78%] border-amber-400/70 shadow-sm" : "border-[var(--border)]"}`}>
+      <button type="button" className="block w-full text-left" onClick={aoAbrir}>
+        <MiniaturaDoc d={d} altura={destaque ? "h-16" : "h-14"} />
+        <span className={`mt-2 block truncate text-[11px] font-extrabold uppercase tracking-wide ${visualTipoDoc(d).rotulo}`}>
+          {d.tipo === "cr" ? "Certificado de Registro" : `${rotuloTipoDoc(d)}${arma ? ` · ${arma.categoriaLabel}` : ""}`}
+        </span>
+        <strong className="mt-0.5 line-clamp-3 min-h-[54px] break-words text-[13px] font-[family-name:var(--font-display)] leading-snug">
+          {titulo}
+        </strong>
+        {mostrarArma && (
+          <span className="mt-0.5 line-clamp-2 break-words text-xs leading-snug text-[var(--dim)]">{especificacao}</span>
+        )}
+      </button>
+      <div className="mt-auto pt-2">
+        <span className={`block whitespace-nowrap rounded-full px-2 py-1 text-center text-[11px] font-bold leading-tight tracking-tight ${st.classe}`}>
+          {st.texto}
+        </span>
+        <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+          <button type="button" onClick={aoAbrir}
+            className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-1 text-xs font-bold text-[var(--on-accent)]">
+            <Eye className="h-4 w-4 shrink-0" />Abrir
+          </button>
+          <button type="button" onClick={aoExcluir}
+            className="flex min-h-9 items-center justify-center rounded-lg border border-[var(--border)] px-1 text-xs font-bold">
+            Excluir
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
 function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
   d: any; arma: any; aoFechar: () => void; aoExcluir: () => void;
 }) {
@@ -878,12 +934,24 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [pinDesbloqueio, setPinDesbloqueio] = useState("");
   const [pinNovo, setPinNovo] = useState(""); const [pinNovo2, setPinNovo2] = useState("");
   const [pinAtual, setPinAtual] = useState("");
+  // Conta única multi-clubes: clube selecionado no topo separa
+  // competições/inscrições/histórico; documentos e armas são da conta.
+  const [clubeSelecionado, setClubeSelecionado] = useState(() => localStorage.getItem("atleta-clube-selecionado") ?? "");
+  const [clubePendente, setClubePendente] = useState<{ nome: string } | null>(null);
 
   async function load() {
+    let pendente: { nome: string } | null = null;
     if (inviteToken) {
       const club = await req(`/api/public/atleta-clube/${encodeURIComponent(inviteToken)}`);
-      if (club.data?.ok) setClube(club.data.clube.nome); else setErro(club.data?.message || "Link inválido.");
+      if (club.data?.ok) {
+        setClube(club.data.clube.nome);
+        // Logado abrindo link de outro clube: confirma antes de adicionar.
+        if (club.data.logado && !club.data.jaVinculado &&
+            sessionStorage.getItem(`atleta-clube-recusado-${inviteToken}`) !== "1")
+          pendente = { nome: club.data.clube.nome };
+      } else setErro(club.data?.message || "Link inválido.");
     }
+    setClubePendente(pendente);
     const st = await req(`/api/atleta/seguranca/status?deviceId=${encodeURIComponent(aparelhoId())}`);
     if (st.data?.ok) {
       setSecurity(st.data);
@@ -892,18 +960,30 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     const me = await req("/api/atleta/me");
     if (me.status === 423 || me.data?.locked) {
       setSecurity(me.data.security ?? st.data); setBloqueado(true); setDash(null);
-    } else if (me.data?.ok) { setDash(me.data); setBloqueado(false); }
+    } else if (me.data?.ok) {
+      setDash(me.data); setBloqueado(false);
+      const clubes = me.data.clubs ?? [];
+      setClubeSelecionado((atual) => {
+        const valido = clubes.some((c: any) => c.subscriberEmail === atual);
+        const escolhido = valido ? atual : (clubes[0]?.subscriberEmail ?? "");
+        if (escolhido) localStorage.setItem("atleta-clube-selecionado", escolhido);
+        return escolhido;
+      });
+    }
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);
   async function auth(e: React.FormEvent) {
     e.preventDefault(); setErro(""); setLoading(true);
-    const { data } = await req(mode === "cadastro" ? "/api/atleta/cadastro" : "/api/atleta/login", { method: "POST", body: JSON.stringify({ ...form, inviteToken, deviceId: aparelhoId() }) });
+    const { data } = await req(mode === "cadastro" ? "/api/atleta/cadastro" : "/api/atleta/login", { method: "POST", body: JSON.stringify({ ...form, identificador: form.email, inviteToken, deviceId: aparelhoId() }) });
     setLoading(false);
-    if (!data.ok) return setErro(data.message || "Não foi possível entrar.");
+    if (!data.ok) {
+      if (String(data.message ?? "").includes("conta única")) setMode("login");
+      return setErro(data.message || "Não foi possível entrar.");
+    }
     if (data.security) setSecurity(data.security);
     setBloqueado(false);
-    await load(); setMsg(mode === "cadastro" ? "Cadastro criado. Agora guarde seu CR e adicione suas armas pelo CRAF." : "Bem-vindo de volta.");
+    await load(); setMsg(mode === "cadastro" ? "Conta única criada. Agora guarde seu CR e adicione suas armas pelo CRAF: eles valem para todos os seus clubes." : "Bem-vindo de volta à sua conta única.");
   }
   async function mutate(path: string, body: any, okMsg: string, method = "POST") {
     setErro(""); const { status, data } = await req(path, { method, body: method === "DELETE" ? undefined : JSON.stringify(body) });
@@ -911,6 +991,22 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     if (!data.ok) { setErro(data.message || "Não foi possível concluir."); return null; }
     if (data.athlete) setDash(data); else await load();
     setMsg(okMsg); return data;
+  }
+  function selecionarClube(subscriberEmail: string) {
+    setClubeSelecionado(subscriberEmail);
+    localStorage.setItem("atleta-clube-selecionado", subscriberEmail);
+    setRanking(null);
+  }
+  async function adicionarClubePendente() {
+    const { data } = await req("/api/atleta/clubes/adicionar", { method: "POST", body: JSON.stringify({ inviteToken }) });
+    if (!data.ok) return setErro(data.message || "Não foi possível adicionar este clube.");
+    setDash(data); setClubePendente(null);
+    if (data.clubeAdicionado?.subscriberEmail) selecionarClube(data.clubeAdicionado.subscriberEmail);
+    setMsg(`${data.clubeAdicionado?.nome ?? "Clube"} adicionado à sua conta única. Documentos e armas já valem aqui; competições e histórico deste clube ficam separados.`);
+  }
+  function recusarClubePendente() {
+    sessionStorage.setItem(`atleta-clube-recusado-${inviteToken}`, "1");
+    setClubePendente(null);
   }
   function atualizar() {
     if (crafPendente && !window.confirm("Você está conferindo um CRAF ainda não salvo. Atualizar agora apaga essa conferência. Continuar?")) return;
@@ -987,9 +1083,12 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       window.removeEventListener("pagehide", segundoPlano);
     };
   }, [security?.enabled, bloqueado]);
-  const competitions = dash?.competitions ?? [];
-  const registrations = dash?.registrations ?? [];
-  const compById = useMemo(() => new Map(competitions.map((c: any) => [c.id, c])), [competitions]);
+  const clubesConta: any[] = dash?.clubs ?? [];
+  const clubeAtual = clubesConta.find((c: any) => c.subscriberEmail === clubeSelecionado) ?? clubesConta[0];
+  const competitions = (dash?.competitions ?? []).filter((c: any) => !clubeAtual || c.subscriberEmail === clubeAtual.subscriberEmail);
+  const registrations = (dash?.registrations ?? []).filter((r: any) => !clubeAtual || r.subscriberEmail === clubeAtual.subscriberEmail);
+  const todasCompetitions = dash?.competitions ?? [];
+  const compById = useMemo(() => new Map(todasCompetitions.map((c: any) => [c.id, c])), [dash]);
   const molde = (conteudo: React.ReactNode, sair?: () => void) => (
     <div style={{ touchAction: "pan-x pan-y" }} className="min-h-dvh">
       <main className="mx-auto w-full max-w-3xl px-4 pb-32">
@@ -1043,7 +1142,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         <div className="p-6">
           <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
           <h1 className="mt-2 font-[family-name:var(--font-display)] text-3xl font-extrabold leading-tight">{clube}</h1>
-          <p className="mt-2 text-sm leading-relaxed text-white/80">Cadastre-se uma vez para guardar documentos, armas pelo CRAF, inscrições, resultados e histórico das competições.</p>
+          <p className="mt-2 text-sm leading-relaxed text-white/80">Uma conta única para todos os seus clubes: documentos e armas acompanham você em todos eles; competições, inscrições e histórico ficam separados por clube.</p>
         </div>
       </section>
       <section className={`${cardCls} mt-4`}>
@@ -1057,11 +1156,13 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <Campo rotulo="Nome completo"><input className={inputCls} autoComplete="name" value={form.nome} onChange={(e) => setForm({ ...form, nome: e.target.value })} /></Campo>
             <Campo rotulo="WhatsApp com DDD"><input className={inputCls} inputMode="tel" autoComplete="tel" value={form.whatsapp} onChange={(e) => setForm({ ...form, whatsapp: e.target.value })} /></Campo>
           </>}
-          <Campo rotulo="E-mail"><input className={inputCls} type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Campo>
+          {mode === "cadastro"
+            ? <Campo rotulo="E-mail"><input className={inputCls} type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Campo>
+            : <Campo rotulo="E-mail ou WhatsApp da sua conta única"><input className={inputCls} type="text" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="seu@email.com ou (22) 99999-0000" /></Campo>}
           <Campo rotulo="Senha"><input className={inputCls} type="password" autoComplete={mode === "cadastro" ? "new-password" : "current-password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Campo>
           <button className={btnCls} disabled={loading}>{mode === "cadastro" ? "Criar meu acesso" : "Entrar"}</button>
         </form>
-        <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">Este cadastro é para entrar no aplicativo. A inscrição em cada competição é feita depois, na guia Competições.</p>
+        <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">{mode === "login" ? `Entrando por este link, o ${clube} entra para a sua conta única, sem novo cadastro e sem perder documentos, armas ou clubes que você já tem.` : "Este cadastro é para entrar no aplicativo. A inscrição em cada competição é feita depois, na guia Competições."}</p>
       </section>
       <div className="mt-4">
         <GuiaInstalar instalado={pwa.instalado} aoInstalar={() => pwa.instalar()} />
@@ -1091,11 +1192,29 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         <div className="p-6">
           <p className="flex items-center gap-2 text-xs font-extrabold uppercase tracking-widest text-amber-300"><Crosshair className="h-4 w-4" />Aplicativo do atleta</p>
           <h1 className="mt-2 font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight">Olá, {dash.athlete.nome}</h1>
-          <p className="mt-1 flex items-start gap-1.5 text-sm font-semibold text-white/80"><MapPin className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />{dash.clubs.map((c: any) => c.nome).join(" · ")}</p>
+          <label className="mt-3 block">
+            <span className="flex items-center gap-1.5 text-xs font-extrabold uppercase tracking-widest text-amber-300"><MapPin className="h-4 w-4" />Clube{clubesConta.length > 1 ? ` · ${clubesConta.length} na sua conta` : ""}</span>
+            <select aria-label="Selecionar clube" value={clubeAtual?.subscriberEmail ?? ""}
+              onChange={(e) => selecionarClube(e.target.value)}
+              className="mt-1.5 min-h-11 w-full rounded-xl border border-white/25 bg-white/10 px-3.5 py-2.5 text-base font-bold text-white outline-none focus:border-amber-300">
+              {clubesConta.map((c: any) => <option key={c.subscriberEmail} value={c.subscriberEmail} className="text-slate-900">{c.nome}</option>)}
+            </select>
+            <span className="mt-1.5 block text-xs font-semibold text-white/70">Competições e histórico são deste clube. Documentos e armas são da sua conta e valem para todos.</span>
+          </label>
         </div>
       </section>
       {msg && <p className="mt-4 flex items-start gap-2 rounded-2xl bg-emerald-50 p-4 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />{msg}</p>}
       {erro && <p className="mt-4 flex items-start gap-2 rounded-2xl bg-red-50 p-4 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200"><AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />{erro}</p>}
+      {clubePendente && (
+        <section className="mt-4 rounded-[20px] border-2 border-amber-400 bg-amber-50 p-5 dark:bg-amber-950/30">
+          <p className="flex items-start gap-2 font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-amber-600" />Adicionar {clubePendente.nome} à sua conta?</p>
+          <p className="mt-2 text-sm leading-relaxed text-[var(--dim)]">Você já está logado na sua conta única, então não precisa de novo cadastro. Seus documentos e armas passam a valer também neste clube; as competições, inscrições e o histórico dele ficam separados dos outros clubes. O clube não vê seus documentos privados.</p>
+          <div className="mt-4 grid gap-2 sm:grid-cols-2">
+            <button type="button" className={btnCls} onClick={() => void adicionarClubePendente()}><CheckCircle2 className="h-5 w-5" />Adicionar clube</button>
+            <button type="button" className={btnGhostCls} onClick={recusarClubePendente}>Agora não</button>
+          </div>
+        </section>
+      )}
 
       {tab === "inicio" && <section className="mt-4 space-y-4">
         <div className="grid grid-cols-2 gap-3">
@@ -1139,7 +1258,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               </button>))}
         </div>
         <div className={cardCls}>
-          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
+          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo={`Próximas competições${clubeAtual ? ` · ${clubeAtual.nome}` : ""}`} />
           {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => (
             <button key={c.id} type="button" onClick={() => setTab("competicoes")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left">
               <Icone tom="ambar"><CalendarDays className="h-5 w-5" /></Icone>
@@ -1148,11 +1267,12 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <ChevronRight className="h-5 w-5 shrink-0 text-[var(--dim)]" />
             </button>
           ))}
-          {competitions.length === 0 && <p className="mt-3 text-sm text-[var(--dim)]">Nenhuma competição publicada ainda.</p>}
+          {competitions.length === 0 && <p className="mt-3 text-sm text-[var(--dim)]">Nenhuma competição publicada neste clube ainda. Troque de clube no seletor do topo para ver as dos outros.</p>}
         </div>
       </section>}
 
       {tab === "documentos" && <section className="mt-4 space-y-3">
+        <p className="px-1 text-sm font-semibold text-[var(--dim)]">Documentos da sua conta única: valem para todos os seus clubes e só você abre. O clube não vê seus documentos privados.</p>
         <div className="grid gap-2 min-[520px]:grid-cols-2">
           <button type="button" onClick={() => setMostrarFormCraf(!mostrarFormCraf)}
             className="tf-card flex items-center gap-2 rounded-[18px] border-2 border-amber-400 bg-amber-50 p-3 text-left dark:bg-amber-950/30">
@@ -1183,46 +1303,28 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           const docsSecao = dash.documents.filter((d: any) => d.tipo === secao.tipo);
           if (!docsSecao.length) return null;
           const v = visualTipoDoc({ tipo: secao.tipo });
+          const ehCr = secao.tipo === "cr";
           return (
           <div key={secao.tipo}>
             <div className="mb-2 mt-1 flex items-center gap-2">
+              {ehCr && <span className="h-px flex-1 bg-[var(--border)]" aria-hidden="true" />}
               <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${v.caixa}`}>{v.icone}</span>
               <h3 className="font-[family-name:var(--font-display)] text-[15px] font-extrabold">{secao.titulo}</h3>
               <span className="rounded-full bg-[var(--bg)] px-2 py-0.5 text-xs font-extrabold text-[var(--dim)]">{docsSecao.length}</span>
               <span className="h-px flex-1 bg-[var(--border)]" aria-hidden="true" />
             </div>
-        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
-          {docsSecao.map((d: any) => {
-            const arma = dash.weapons.find((w: any) => w.id === d.weaponId);
-            const st = statusDoc(d);
-            return (
-              <article key={d.id} className="tf-card overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2">
-                <button type="button" className="block w-full text-left" onClick={() => setDocAberto(d)}>
-                  <MiniaturaDoc d={d} altura="h-12" />
-                  <span className={`mt-1.5 block truncate text-[10px] font-extrabold uppercase tracking-wide ${visualTipoDoc(d).rotulo}`}>
-                    {rotuloTipoDoc(d)}{arma ? ` · ${arma.categoriaLabel}` : ""}
-                  </span>
-                  <strong className="mt-0.5 block truncate text-[13px] font-[family-name:var(--font-display)] leading-tight">
-                    {d.titulo || rotuloTipoDoc(d)}
-                  </strong>
-                  {arma && <span className="block truncate text-[11px] text-[var(--dim)]">{arma.especificacao}</span>}
-                  <span className={`mt-1 inline-block max-w-full rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-tight ${st.classe}`}>{st.texto}</span>
-                </button>
-                <div className="mt-1.5 grid grid-cols-2 gap-1">
-                  <button type="button" onClick={() => setDocAberto(d)}
-                    className="flex min-h-8 items-center justify-center gap-0.5 rounded-lg bg-[var(--accent)] px-0.5 text-[11px] font-bold text-[var(--on-accent)]">
-                    <Eye className="h-3.5 w-3.5 shrink-0" />Abrir
-                  </button>
-                  <button type="button"
-                    className="flex min-h-8 items-center justify-center rounded-lg border border-[var(--border)] px-0.5 text-[11px] font-bold"
-                    onClick={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }}>
-                    Excluir
-                  </button>
-                </div>
-              </article>
-            );
-          })}
-        </div>
+            {/* Pirâmide: CR único fixo no centro; CRAF/GT dois por linha
+                no celular (três a partir de 560px, quatro no computador). */}
+            <div className={ehCr
+              ? "flex flex-wrap items-stretch justify-center gap-2.5"
+              : "grid grid-cols-2 items-stretch gap-2.5 min-[560px]:grid-cols-3 min-[760px]:grid-cols-4"}>
+              {docsSecao.map((d: any) => (
+                <CartaoDocumento key={d.id} d={d} destaque={ehCr}
+                  arma={dash.weapons.find((w: any) => w.id === d.weaponId)}
+                  aoAbrir={() => setDocAberto(d)}
+                  aoExcluir={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }} />
+              ))}
+            </div>
           </div>
           );
         })}
@@ -1376,6 +1478,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       </section>}
 
       {tab === "competicoes" && <section className="mt-4 space-y-4">
+        <p className="px-1 text-sm font-bold text-[var(--dim)]">Competições de {clubeAtual?.nome ?? "seu clube"} · troque no seletor do topo</p>
         {competitions.map((c: any) => {
           const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };
           const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado");
@@ -1415,10 +1518,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             </article>
           );
         })}
-        {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto="Quando o clube publicar uma prova, ela aparece aqui para inscrição." /></div>}
+        {competitions.length === 0 && <div className={cardCls}><TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Nenhuma competição publicada" texto={`Quando ${clubeAtual?.nome ?? "o clube"} publicar uma prova, ela aparece aqui para inscrição.`} /></div>}
       </section>}
 
       {tab === "historico" && <section className="mt-4 space-y-4">
+        <p className="px-1 text-sm font-bold text-[var(--dim)]">Histórico em {clubeAtual?.nome ?? "seu clube"} · troque no seletor do topo</p>
         {registrations.map((r: any) => {
           const c = compById.get(r.competitionId);
           return (
@@ -1435,7 +1539,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             </article>
           );
         })}
-        {registrations.length === 0 && <div className={cardCls}><TituloSecao icone={<History className="h-5 w-5" />} titulo="Sem participações ainda" texto="Você ainda não participou de competições pelo aplicativo." /></div>}
+        {registrations.length === 0 && <div className={cardCls}><TituloSecao icone={<History className="h-5 w-5" />} titulo="Sem participações ainda" texto={`Você ainda não participou de competições em ${clubeAtual?.nome ?? "este clube"} pelo aplicativo.`} /></div>}
       </section>}
 
       {tab === "instalar" && <section className="mt-4">

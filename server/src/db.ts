@@ -2,6 +2,7 @@ import { mkdirSync } from "node:fs";
 import { Database } from "bun:sqlite";
 import { drizzle, type BunSQLiteDatabase } from "drizzle-orm/bun-sqlite";
 import * as schema from "./schema";
+import { gruposContasDuplicadas, normalizarEmailAtleta, normalizarWhatsappAtleta } from "./atletaIdentidade";
 
 export type DB = BunSQLiteDatabase<typeof schema>;
 
@@ -678,6 +679,12 @@ function migrate(sqliteDb: Database) {
     created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);`);
   sqliteDb.exec("CREATE UNIQUE INDEX IF NOT EXISTS athlete_security_device_unique ON athlete_security_devices (athlete_id, device_id);");
   sqliteDb.exec("CREATE INDEX IF NOT EXISTS athlete_security_athlete_idx ON athlete_security_devices (athlete_id);");
+  // Conta única do atleta multi-clubes (28/12/2026): funde contas da
+  // mesma pessoa (e-mail/WhatsApp normalizados) na conta mais antiga,
+  // movendo documentos, armas, GTs, alertas, sessões, trava PIN/Face ID,
+  // vínculos com clubes e inscrições. Idempotente: roda a cada subida
+  // e só mexe se ainda houver duplicada.
+  mesclarContasAtleta(sqliteDb);
   // Joice (14/12/2026): visibilidade da evolucao e controle de faltas.
   const evoCols = sqliteDb.query("PRAGMA table_info(joice_evolucao)").all() as { name: string }[];
   if (evoCols.length > 0) {
@@ -693,4 +700,97 @@ function migrate(sqliteDb: Database) {
     if (!agCols.some((c) => c.name === "reposicao"))
       sqliteDb.exec("ALTER TABLE joice_agenda ADD COLUMN reposicao INTEGER NOT NULL DEFAULT 0;");
   }
+}
+
+function mesclarContasAtleta(sqliteDb: Database) {
+  const tabelas = new Set(
+    (sqliteDb.query("SELECT name FROM sqlite_master WHERE type='table'").all() as { name: string }[]).map((t) => t.name),
+  );
+  if (!tabelas.has("athletes")) return;
+  const contas = sqliteDb.query("SELECT id, nome, email, whatsapp FROM athletes ORDER BY id").all() as
+    { id: number; nome: string; email: string; whatsapp: string }[];
+  const grupos = gruposContasDuplicadas(contas);
+  const porId = new Map(contas.map((c) => [c.id, c]));
+  const transacao = sqliteDb.transaction(() => {
+    for (const grupo of grupos) {
+      const principal = grupo[0]!;
+      for (const duplicada of grupo.slice(1)) {
+        // Documentos (CR/CRAF/GT e alertas), armas, sessões e
+        // inscrições passam inteiros para a conta principal.
+        for (const tabela of ["athlete_documents", "athlete_weapons", "athlete_sessions", "club_competition_registrations"])
+          if (tabelas.has(tabela))
+            sqliteDb.query(`UPDATE ${tabela} SET athlete_id = ? WHERE athlete_id = ?`).run(principal, duplicada);
+        // Vínculos com clubes: junta sem duplicar o mesmo clube.
+        if (tabelas.has("athlete_club_memberships")) {
+          sqliteDb.query(
+            `INSERT OR IGNORE INTO athlete_club_memberships (athlete_id, subscriber_email, created_at)
+             SELECT ?, subscriber_email, created_at FROM athlete_club_memberships WHERE athlete_id = ?`,
+          ).run(principal, duplicada);
+          sqliteDb.query("DELETE FROM athlete_club_memberships WHERE athlete_id = ?").run(duplicada);
+        }
+        // Trava PIN/Face ID por aparelho: move a da duplicada; se o
+        // mesmo aparelho já tem trava na principal e a da duplicada é
+        // a ativada, a ativada vence para não destrancar ninguém.
+        if (tabelas.has("athlete_security_devices")) {
+          const aparelhos = sqliteDb.query(
+            "SELECT * FROM athlete_security_devices WHERE athlete_id = ?",
+          ).all(duplicada) as Record<string, any>[];
+          for (const aparelho of aparelhos) {
+            const existente = sqliteDb.query(
+              "SELECT id, enabled FROM athlete_security_devices WHERE athlete_id = ? AND device_id = ?",
+            ).get(principal, aparelho.device_id) as { id: number; enabled: number } | null;
+            if (!existente) {
+              sqliteDb.query("UPDATE athlete_security_devices SET athlete_id = ? WHERE id = ?").run(principal, aparelho.id);
+            } else {
+              if (!existente.enabled && aparelho.enabled)
+                sqliteDb.query(
+                  `UPDATE athlete_security_devices SET enabled = ?, pin_hash = ?, passkeys_json = ?,
+                   pin_attempts = ?, pin_blocked_until = ?, updated_at = ? WHERE id = ?`,
+                ).run(aparelho.enabled, aparelho.pin_hash, aparelho.passkeys_json,
+                  aparelho.pin_attempts, aparelho.pin_blocked_until, aparelho.updated_at, existente.id);
+              sqliteDb.query("DELETE FROM athlete_security_devices WHERE id = ?").run(aparelho.id);
+            }
+          }
+        }
+        // Completa nome/WhatsApp/e-mail vazios da principal com os da
+        // duplicada antes de apagar a conta repetida.
+        const contaPrincipal = porId.get(principal)!;
+        const contaDuplicada = porId.get(duplicada)!;
+        if (!contaPrincipal.nome && contaDuplicada.nome) contaPrincipal.nome = contaDuplicada.nome;
+        if (!normalizarWhatsappAtleta(contaPrincipal.whatsapp) && contaDuplicada.whatsapp)
+          contaPrincipal.whatsapp = contaDuplicada.whatsapp;
+        if (!normalizarEmailAtleta(contaPrincipal.email) && contaDuplicada.email)
+          contaPrincipal.email = contaDuplicada.email;
+        sqliteDb.query("DELETE FROM athletes WHERE id = ?").run(duplicada);
+        porId.delete(duplicada);
+      }
+    }
+    // Inscrição duplicada na mesma competição/categoria (criada nas
+    // duas contas): fica a mais avançada, com resultado se houver.
+    if (grupos.length && tabelas.has("club_competition_registrations")) {
+      const inscricoes = sqliteDb.query(
+        `SELECT id, competition_id, athlete_id, categoria, status, pontuacao
+         FROM club_competition_registrations WHERE athlete_id IS NOT NULL ORDER BY id`,
+      ).all() as { id: number; competition_id: number; athlete_id: number; categoria: string; status: string; pontuacao: number | null }[];
+      const peso = (r: (typeof inscricoes)[number]) =>
+        (r.status === "finalizado" ? 4 : r.pontuacao !== null ? 3 : r.status === "checkin" ? 2 : r.status === "inscrito" ? 1 : 0);
+      const melhores = new Map<string, (typeof inscricoes)[number]>();
+      for (const r of inscricoes) {
+        const chave = `${r.athlete_id}:${r.competition_id}:${r.categoria}`;
+        const atual = melhores.get(chave);
+        if (!atual) melhores.set(chave, r);
+        else if (peso(r) > peso(atual)) { sqliteDb.query("DELETE FROM club_competition_registrations WHERE id = ?").run(atual.id); melhores.set(chave, r); }
+        else sqliteDb.query("DELETE FROM club_competition_registrations WHERE id = ?").run(r.id);
+      }
+    }
+    // Identidade sempre normalizada, para o próximo cadastro/login
+    // encontrar a conta única.
+    for (const conta of porId.values())
+      sqliteDb.query("UPDATE athletes SET nome = ?, email = ?, whatsapp = ? WHERE id = ?")
+        .run(conta.nome, normalizarEmailAtleta(conta.email), normalizarWhatsappAtleta(conta.whatsapp), conta.id);
+  });
+  transacao();
+  sqliteDb.exec(
+    "CREATE UNIQUE INDEX IF NOT EXISTS athletes_whatsapp_unique ON athletes (whatsapp) WHERE whatsapp <> ''",
+  );
 }

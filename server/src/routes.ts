@@ -3238,20 +3238,35 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const token = decodeURIComponent(path.slice("/api/public/atleta-clube/".length));
     const club = await clubByInvite(token);
     if (!club) return json({ ok: false, message: "Link do clube não encontrado. Peça o link atualizado ao clube." }, 404);
-    return json({ ok: true, clube: { nome: club.clubeNome || "Clube de Tiro" } });
+    // Conta única multi-clubes: quem já está logado e abre o link de
+    // outro clube confirma a adição no aplicativo, sem novo cadastro.
+    const athlete = await getAthleteSession(req);
+    let jaVinculado = false;
+    if (athlete) {
+      const db = getDb();
+      const member = await db.select().from(schema.athleteClubMemberships)
+        .where(and(eq(schema.athleteClubMemberships.athleteId, athlete.id), eq(schema.athleteClubMemberships.subscriberEmail, club.subscriberEmail))).limit(1);
+      jaVinculado = !!member[0];
+    }
+    return json({ ok: true, clube: { nome: club.clubeNome || "Clube de Tiro" }, logado: !!athlete, jaVinculado });
   }
   if ((path === "/api/atleta/cadastro" || path === "/api/atleta/login") && req.method === "POST") {
     const b = await bodyJson(req);
-    const club = await clubByInvite(String(b.inviteToken ?? ""));
-    if (!club) return json({ ok: false, message: "Link do clube inválido. Abra o link enviado pelo clube." }, 404);
+    const ehCadastro = path.endsWith("cadastro");
+    // Cadastro nasce pelo link de um clube; o login da conta única
+    // funciona com ou sem link e encontra a conta e os clubes dela.
+    // Entrando pelo link de um clube novo, ele entra para a conta.
+    const club = b.inviteToken ? await clubByInvite(String(b.inviteToken)) : null;
+    if ((ehCadastro || b.inviteToken) && !club)
+      return json({ ok: false, message: "Link do clube inválido. Abra o link enviado pelo clube." }, 404);
     try {
-      const athlete = path.endsWith("cadastro")
+      const athlete = ehCadastro
         ? await registerAthlete({ nome: String(b.nome ?? ""), whatsapp: String(b.whatsapp ?? ""), email: String(b.email ?? ""), password: String(b.password ?? "") })
-        : await loginAthlete(String(b.email ?? ""), String(b.password ?? ""));
-      await joinClub(athlete.id, club.subscriberEmail);
+        : await loginAthlete(String(b.identificador ?? b.email ?? b.whatsapp ?? ""), String(b.password ?? ""));
+      if (club) await joinClub(athlete.id, club.subscriberEmail);
       const session = await createAthleteSession(athlete.id, deviceIdValido(b.deviceId));
       const estado = await estadoTravaSessao(session.session);
-      return json({ ok: true, athlete: publicAthlete(athlete), clube: { nome: club.clubeNome || "Clube de Tiro" }, security: publicSecurity(estado.dev, estado.locked, session.session) }, 200, { "Set-Cookie": atletaCookieHeader(session.token, session.expiresAt) });
+      return json({ ok: true, athlete: publicAthlete(athlete), clube: club ? { nome: club.clubeNome || "Clube de Tiro" } : null, security: publicSecurity(estado.dev, estado.locked, session.session) }, 200, { "Set-Cookie": atletaCookieHeader(session.token, session.expiresAt) });
     } catch (e) { return json({ ok: false, message: e instanceof Error ? e.message : "Não foi possível entrar." }, 400); }
   }
   if (path === "/api/atleta/logout" && req.method === "POST") {
@@ -3270,6 +3285,15 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     await tocarSessao(athleteSession);
     const db = getDb();
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    // Adicionar outro clube à conta única, só depois da confirmação
+    // do atleta no aplicativo (link aberto já logado).
+    if (path === "/api/atleta/clubes/adicionar" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const club = await clubByInvite(String(b.inviteToken ?? ""));
+      if (!club) return json({ ok: false, message: "Link do clube inválido. Abra o link enviado pelo clube." }, 404);
+      await joinClub(athlete.id, club.subscriberEmail);
+      return json({ ok: true, clubeAdicionado: { nome: club.clubeNome || "Clube de Tiro", subscriberEmail: club.subscriberEmail }, ...(await athleteDashboard(athlete)) });
+    }
     if (path === "/api/atleta/armas" && req.method === "POST") {
       const b = await bodyJson(req);
       const dados = normalizarDadosArmaCraf(b);
@@ -3432,8 +3456,9 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       const members = await db.select().from(schema.athleteClubMemberships).where(eq(schema.athleteClubMemberships.subscriberEmail, auth.email));
       const ids = members.map((m) => m.athleteId);
       const athletes = ids.length ? await db.select().from(schema.athletes).where(inArray(schema.athletes.id, ids)) : [];
-      const docs = ids.length ? await db.select().from(schema.athleteDocuments).where(inArray(schema.athleteDocuments.athleteId, ids)) : [];
-      return json({ ok: true, atletas: athletes.map((a) => ({ ...publicAthlete(a), documentos: docs.filter((d) => d.athleteId === a.id).map((d) => ({ tipo: d.tipo, validade: d.validade })) })) });
+      // O clube não vê documentos privados do atleta: só nome e
+      // WhatsApp, o necessário para selecionar/inscrever na prova.
+      return json({ ok: true, atletas: athletes.map((a) => ({ id: a.id, nome: a.nome, whatsapp: a.whatsapp })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "GET") {
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));

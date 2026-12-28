@@ -1,14 +1,18 @@
 // Aplicativo do atleta + Competições do clube (aprovado 27/12/2026).
-// Conta global do atleta; vínculo/competições isolados por clube
-// (subscriber_email). Arquivos de documentos nunca são públicos e,
-// nesta fase, só o próprio atleta abre o arquivo.
+// Conta única do atleta multi-clubes (28/12/2026): identidade uma só
+// por e-mail/WhatsApp normalizados, documentos e armas da conta
+// valendo para todos os clubes dela; vínculo, competições, inscrições
+// e histórico isolados por clube (subscriber_email). Arquivos de
+// documentos nunca são públicos e só o próprio atleta abre; o clube
+// não vê documentos privados, só os dados necessários da inscrição.
 import { and, asc, desc, eq, inArray } from "drizzle-orm";
 import { createHash } from "node:crypto";
 import { getDb } from "./db";
 import * as schema from "./schema";
-import { checkPassword, hashPassword, normalizeEmail, randomToken } from "./auth";
+import { checkPassword, hashPassword, randomToken } from "./auth";
 import { diasParaVencer } from "./documentos";
 import { TOLERANCIA_TRAVA_MS, estadoTravaSessao } from "./atletaSeguranca";
+import { normalizarEmailAtleta, normalizarWhatsappAtleta } from "./atletaIdentidade";
 
 export const ATLETA_COOKIE = "spq_atleta";
 export const CATEGORIAS_ATLETA = ["pistola", "revolver", "carabina-fuzil", "espingarda"] as const;
@@ -90,23 +94,31 @@ export async function destroyAthleteSession(req: Request) {
 export async function joinClub(athleteId: number, subscriberEmail: string) {
   await getDb().insert(schema.athleteClubMemberships).values({ athleteId, subscriberEmail }).onConflictDoNothing();
 }
+async function contaPorIdentidade(email: string, whatsapp: string) {
+  const todos = await getDb().select().from(schema.athletes);
+  return todos.find((a) =>
+    (email && normalizarEmailAtleta(a.email) === email) ||
+    (whatsapp && normalizarWhatsappAtleta(a.whatsapp) === whatsapp)) ?? null;
+}
 export async function registerAthlete(input: { nome: string; whatsapp: string; email: string; password: string }) {
-  const nome = input.nome.trim(); const whatsapp = input.whatsapp.replace(/\D/g, ""); const email = normalizeEmail(input.email);
+  const nome = input.nome.trim(); const whatsapp = normalizarWhatsappAtleta(input.whatsapp); const email = normalizarEmailAtleta(input.email);
   if (nome.length < 3) throw new Error("Informe seu nome completo.");
   if (whatsapp.length < 10) throw new Error("Informe seu WhatsApp com DDD.");
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) throw new Error("Informe um e-mail válido.");
   if (input.password.length < 6) throw new Error("Crie uma senha com pelo menos 6 caracteres.");
-  const db = getDb();
-  const existing = await db.select().from(schema.athletes).where(eq(schema.athletes.email, email)).limit(1);
-  if (existing[0]) throw new Error("Este e-mail já tem cadastro de atleta. Toque em Já tenho cadastro e entre com sua senha.");
-  const [row] = await db.insert(schema.athletes).values({ nome, whatsapp, email, senhaHash: await hashPassword(input.password) }).returning();
+  const existing = await contaPorIdentidade(email, whatsapp);
+  if (existing) throw new Error("Você já tem conta única de atleta com este e-mail ou WhatsApp. Toque em Já tenho cadastro e entre com seu e-mail ou WhatsApp e sua senha: seus documentos, armas e clubes estão todos nela.");
+  const [row] = await getDb().insert(schema.athletes).values({ nome, whatsapp, email, senhaHash: await hashPassword(input.password) }).returning();
   return row!;
 }
-export async function loginAthlete(emailRaw: string, password: string) {
-  const email = normalizeEmail(emailRaw);
-  const rows = await getDb().select().from(schema.athletes).where(eq(schema.athletes.email, email)).limit(1);
-  const athlete = rows[0];
-  if (!athlete || !(await checkPassword(password, athlete.senhaHash))) throw new Error("E-mail ou senha incorretos.");
+// Login da conta única: e-mail ou WhatsApp (com ou sem +55) + senha.
+export async function loginAthlete(identificador: string, password: string) {
+  const bruto = String(identificador ?? "").trim();
+  const athlete = bruto.includes("@")
+    ? await contaPorIdentidade(normalizarEmailAtleta(bruto), "")
+    : await contaPorIdentidade("", normalizarWhatsappAtleta(bruto));
+  if (!athlete || !(await checkPassword(password, athlete.senhaHash)))
+    throw new Error("E-mail/WhatsApp ou senha incorretos.");
   return athlete;
 }
 export function publicAthlete(a: AthleteRow) { return { id: a.id, nome: a.nome, whatsapp: a.whatsapp, email: a.email }; }
@@ -122,7 +134,7 @@ export function alertaDocumento(validade: string, hoje = new Date()) {
 }
 export async function athleteDashboard(athlete: AthleteRow) {
   const db = getDb();
-  const memberships = await db.select().from(schema.athleteClubMemberships).where(eq(schema.athleteClubMemberships.athleteId, athlete.id));
+  const memberships = await db.select().from(schema.athleteClubMemberships).where(eq(schema.athleteClubMemberships.athleteId, athlete.id)).orderBy(asc(schema.athleteClubMemberships.createdAt), asc(schema.athleteClubMemberships.id));
   const emails = memberships.map((m) => m.subscriberEmail);
   const settings = emails.length ? await db.select().from(schema.clubSettings).where(inArray(schema.clubSettings.subscriberEmail, emails)) : [];
   const clubs = emails.map((email) => ({ subscriberEmail: email, nome: settings.find((s) => s.subscriberEmail === email)?.clubeNome || "Clube de Tiro" }));
@@ -136,7 +148,7 @@ export async function athleteDashboard(athlete: AthleteRow) {
     documents: documents.map(publicDocument),
     alerts: documents.map(publicDocument).filter((d) => d.alerta.nivel),
     competitions: competitions.map((c) => publicCompetition(c, clubs.find((x) => x.subscriberEmail === c.subscriberEmail)?.nome)),
-    registrations: registrations.map(publicRegistration),
+    registrations: registrations.map((r) => ({ ...publicRegistration(r), clubeNome: clubs.find((x) => x.subscriberEmail === r.subscriberEmail)?.nome ?? "" })),
   };
 }
 export function publicWeapon(w: typeof schema.athleteWeapons.$inferSelect) {
@@ -229,7 +241,7 @@ export function fmtTempoMs(ms: number | null) {
 }
 export function publicRegistration(r: typeof schema.clubCompetitionRegistrations.$inferSelect) {
   const final = r.pontuacao === null ? null : r.pontuacao - r.penalidade;
-  return { id: r.id, competitionId: r.competitionId, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null };
+  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null };
 }
 export function ordenarResultados<T extends { pontuacaoFinal: number | null; tempoMs: number | null; nome: string; finalizado?: boolean }>(rows: T[], somenteFinalizados = false) {
   return [...rows].filter((r) => r.pontuacaoFinal !== null && (!somenteFinalizados || r.finalizado)).sort((a, b) => (b.pontuacaoFinal! - a.pontuacaoFinal!) || ((a.tempoMs ?? Infinity) - (b.tempoMs ?? Infinity)) || a.nome.localeCompare(b.nome, "pt-BR"));

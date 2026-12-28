@@ -1,5 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import { TOLERANCIA_TRAVA_MS, avaliarTrava, conferirPin, deviceIdValido, hashPin, pinValido } from "./atletaSeguranca";
+import { gruposContasDuplicadas, normalizarWhatsappAtleta } from "./atletaIdentidade";
 import { alertaDocumento, isCategoria, normalizarDadosArmaCraf, ordenarResultados, parseTempoMs, resultadoInterclubeFinalizavel, validarDadosArmaCraf, validarInterclubes } from "./atletas";
 
 describe("aplicativo do atleta", () => {
@@ -78,5 +79,22 @@ describe("trava PIN + Face ID do atleta", () => {
     expect(pinValido("123")).toBe(false);
     expect(deviceIdValido("aparelho-1234567890")).toBe("aparelho-1234567890");
     expect(deviceIdValido("curto")).toBe("");
+  });
+});
+
+describe("conta única do atleta multi-clubes", () => {
+  test("WhatsApp normalizado com e sem +55 é a mesma identidade", () => {
+    expect(normalizarWhatsappAtleta("+55 (22) 99999-0000")).toBe("22999990000");
+    expect(normalizarWhatsappAtleta("(22) 99999-0000")).toBe("22999990000");
+    expect(normalizarWhatsappAtleta("5522999990000")).toBe("22999990000");
+  });
+  test("agrupa duplicadas por e-mail ou WhatsApp, inclusive transitividade", () => {
+    const grupos = gruposContasDuplicadas([
+      { id: 1, email: "Atleta@Teste.local", whatsapp: "22999990000" },
+      { id: 2, email: "outro@teste.local", whatsapp: "+55 22 99999-0000" },
+      { id: 3, email: "outro@teste.local", whatsapp: "22888880000" },
+      { id: 4, email: "sozinho@teste.local", whatsapp: "22777770000" },
+    ]);
+    expect(grupos).toEqual([[1, 2, 3]]);
   });
 });
