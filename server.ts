@@ -2008,11 +2008,12 @@ function instalarGuiaHtml(slug: string): string {
 #mago-instalar-direto{display:block;width:100%;margin-top:14px;padding:17px;border:0;border-radius:999px;background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200;font-size:16px;font-weight:900;cursor:pointer}
 #mago-instalar-fechar{width:100%;margin-top:10px;padding:11px;border:0;background:none;color:#d8c9a3;font-size:15px;cursor:pointer}
 </style>
-<button id="mago-instalar-botao" type="button" aria-label="Instalar no celular" title="Instalar no celular"><img src="/${slug}/icon-192.png${versaoIcone}" alt=""></button>
-<div id="mago-instalar-fundo" role="dialog" aria-modal="true" aria-label="Instalar no celular">
+<button id="mago-instalar-botao" type="button" aria-label="Instalar Aplicativo" title="Instalar Aplicativo"><img src="/${slug}/icon-192.png${versaoIcone}" alt=""></button>
+<div id="mago-instalar-fundo" role="dialog" aria-modal="true" aria-label="Instalar Aplicativo">
 <div id="mago-instalar-cartao">
 <img src="/${slug}/icon-192.png${versaoIcone}" alt="Logo ${curto}">
-<h2>Instalar no celular</h2>
+<h2>Instalar Aplicativo</h2>
+<p style="text-align:center;margin:0 0 10px;color:#e8c766;font-weight:700">Aplicativo no celular</p>
 <p>Você já está na página certa. Toque no botão grande <strong>Instalar agora</strong> aqui embaixo e deixe o <strong>${curto}</strong> na tela inicial, como um aplicativo. Depois, abra pelo ícone e entre com o mesmo e-mail da compra e o mesmo código.</p>
 <p><strong>iPhone:</strong> o botão mostra onde tocar, com uma seta — toque no ≡ à esquerda do endereço, na barra de baixo do Safari, depois em Compartilhar, em “Adicionar à Tela de Início”, confira o ícone e o nome ${curto} e toque em “Adicionar”.</p>
 <p><strong>Android:</strong> o botão abre a confirmação — toque em “Instalar”. Se não abrir nada, toque nos três pontinhos do Chrome e em “Instalar aplicativo” ou “Adicionar à tela inicial”.</p>
