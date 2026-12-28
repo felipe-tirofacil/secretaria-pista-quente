@@ -171,11 +171,18 @@ function useAtletaPwa(inviteToken: string) {
 
   async function instalar() {
     const prompt = promptRef.current;
-    if (!prompt) return;
-    await prompt.prompt();
-    const escolha = await prompt.userChoice.catch(() => null);
-    if (escolha?.outcome === "accepted") setInstalado(true);
-    promptRef.current = null; setPromptInstalar(false);
+    if (prompt) {
+      await prompt.prompt();
+      const escolha = await prompt.userChoice.catch(() => null);
+      if (escolha?.outcome === "accepted") setInstalado(true);
+      promptRef.current = null; setPromptInstalar(false);
+      return;
+    }
+    // iPhone: abre a folha Compartilhar do Safari direto; a pessoa toca
+    // em Adicionar à Tela de Início e depois em Adicionar.
+    if (typeof navigator.share === "function") {
+      try { await navigator.share({ title: "Atleta Tiro Fácil", url: window.location.href }); } catch { /* fechou a folha */ }
+    }
   }
   async function atualizar() {
     setAtualizando(true);
@@ -285,16 +292,17 @@ function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
         </p>
       ) : (
         <>
-          {promptInstalar && (
-            <button type="button" className={`${btnCls} mt-4`} onClick={aoInstalar}>
-              <Download className="h-5 w-5" />Instalar aplicativo neste aparelho
-            </button>
-          )}
+          <button type="button" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--on-accent)]" onClick={aoInstalar}>
+            <Download className="h-6 w-6" />Instalar agora
+          </button>
+          <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
+            Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em <strong>Adicionar à Tela de Início</strong> e depois em <strong>Adicionar</strong>.
+          </p>
           <div className="mt-5 grid gap-5 sm:grid-cols-2">
             <div className={`rounded-2xl border p-4 ${ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
               <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Share className="h-5 w-5 text-amber-600" />iPhone — Safari</p>
               <ol className="mt-3 space-y-3">
-                {passo(1, <>Você já está na página certa. Toque em <strong>Compartilhar</strong> (quadrado com seta para cima), na barra de baixo do Safari.</>)}
+                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima: ele abre o <strong>Compartilhar</strong> do Safari.</>)}
                 {passo(2, <>Role a lista e toque em <strong>Adicionar à Tela de Início</strong>.</>)}
                 {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
                 {passo(4, <>Toque em <strong>Adicionar</strong>, no canto superior direito. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
@@ -304,7 +312,7 @@ function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
             <div className={`rounded-2xl border p-4 ${!ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
               <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Download className="h-5 w-5 text-amber-600" />Android — Chrome</p>
               <ol className="mt-3 space-y-3">
-                {passo(1, <>Você já está na página certa. Se aparecer o botão <strong>Instalar aplicativo</strong> aqui em cima, toque nele. Se não aparecer, toque nos <strong>três pontinhos</strong> do navegador, no canto superior direito.</>)}
+                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima e confirme. Se não abrir nada, toque nos <strong>três pontinhos</strong> do navegador, no canto superior direito.</>)}
                 {passo(2, <>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</>)}
                 {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
                 {passo(4, <>Confirme em <strong>Instalar</strong> ou <strong>Adicionar</strong>. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}

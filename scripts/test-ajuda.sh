@@ -43,7 +43,7 @@ done
 
 # 5. Instalação na tela inicial (auditoria 28/12/2026): item na Ajuda a
 # partir da página aberta, botão direto do Android e manifesto completo.
-for t in "Instalar no celular (tela inicial)" "Adicionar à Tela de Início" "Instalar aplicativo neste aparelho" "beforeinstallprompt"; do
+for t in "Instalar no celular (tela inicial)" "Adicionar à Tela de Início" "Instalar agora" "beforeinstallprompt" "navigator.share" "Já instalado neste aparelho"; do
   grep -q "$t" "$SRC" || { echo "FALHOU: '$t' ausente na Ajuda"; exit 1; }
 done
 grep -q '"short_name": "Secretaria"' client/public/manifest.webmanifest || { echo "FALHOU: manifesto sem short_name Secretaria"; exit 1; }

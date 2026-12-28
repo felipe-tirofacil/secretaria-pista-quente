@@ -18032,7 +18032,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Instalar no celular (tela inicial)",
     comoUsar:
-      "Você já está na página certa: com a Secretaria aberta no navegador do celular, dá para deixar o ícone Secretaria na tela inicial e abrir como aplicativo, sem caçar o link toda vez.\n\nNo iPhone (Safari): toque em Compartilhar (o quadrado com a seta para cima, na barra de baixo do Safari), role a lista e toque em Adicionar à Tela de Início, confira o ícone e o nome Secretaria e toque em Adicionar, no canto superior direito.\n\nNo Android (Chrome): se o botão Instalar aplicativo aparecer aqui na Ajuda, toque nele e confirme. Se não aparecer, toque nos três pontinhos do Chrome, no canto superior direito, depois em Instalar aplicativo ou Adicionar à tela inicial, confira o ícone e o nome Secretaria e confirme em Instalar ou Adicionar.\n\nSó se você abriu a Secretaria pelo WhatsApp ou pelo Instagram e não vê o botão Compartilhar do Safari nem o menu do Chrome: toque nos três pontinhos dentro desse aplicativo e escolha abrir no Safari ou no navegador, e aí repita os passos acima.\n\nDepois de instalado, abra pelo ícone Secretaria na tela inicial e entre com o mesmo e-mail e a mesma senha. Instalar não apaga nada: documentos, clientes e lançamentos continuam na sua conta. Se na primeira entrada pelo aplicativo aparecer a janela de limite de acessos, desconecte um aparelho antigo em Configurações para liberar a vaga, porque o aplicativo instalado pode contar como um aparelho novo.",
+      "Você já está na página certa. Toque no botão grande Instalar agora aqui na Ajuda.\n\nNo Android, ele abre a confirmação de instalação: toque em Instalar e pronto, o ícone Secretaria fica na tela inicial.\n\nNo iPhone, ele abre a folha Compartilhar do Safari: toque em Adicionar à Tela de Início e depois em Adicionar, no canto superior direito.\n\nSe o botão não abrir nada no Android, toque nos três pontinhos do Chrome e em Instalar aplicativo ou Adicionar à tela inicial. Só se você abriu pelo WhatsApp ou pelo Instagram e não vê essas opções: abra no Safari ou no navegador pelos três pontinhos dentro desse aplicativo e repita.\n\nDepois, abra pelo ícone Secretaria e entre com o mesmo e-mail e a mesma senha. Instalar não apaga nada. Se aparecer a janela de limite de acessos na primeira entrada pelo aplicativo, desconecte um aparelho antigo em Configurações para liberar a vaga.",
   },
   {
     guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
@@ -18130,7 +18130,7 @@ const SAC_TIPOS: { value: TipoSac; label: string }[] = [
 function AjudaButton() {
   const [aberto, setAberto] = useState(false);
   const promptInstalarRef = useRef<any>(null);
-  const [podeInstalar, setPodeInstalar] = useState(false);
+  const [, setPodeInstalar] = useState(false);
   const [jaInstalado, setJaInstalado] = useState(false);
   useEffect(() => {
     const standalone =
@@ -18154,14 +18154,30 @@ function AjudaButton() {
       window.removeEventListener("appinstalled", aoInstalar);
     };
   }, []);
+  const [dicaInstalar, setDicaInstalar] = useState("");
   async function instalarSecretaria() {
+    if (jaInstalado) return;
     const prompt = promptInstalarRef.current;
-    if (!prompt) return;
-    await prompt.prompt();
-    const escolha = await prompt.userChoice.catch(() => null);
-    if (escolha?.outcome === "accepted") setJaInstalado(true);
-    promptInstalarRef.current = null;
-    setPodeInstalar(false);
+    if (prompt) {
+      await prompt.prompt();
+      const escolha = await prompt.userChoice.catch(() => null);
+      if (escolha?.outcome === "accepted") setJaInstalado(true);
+      promptInstalarRef.current = null;
+      setPodeInstalar(false);
+      return;
+    }
+    // iPhone: o navegador não instala sozinho, mas o botão abre a folha
+    // Compartilhar do Safari direto; a pessoa toca em Adicionar à Tela
+    // de Início e depois em Adicionar.
+    if (typeof navigator.share === "function") {
+      setDicaInstalar("Na folha que abrir, toque em Adicionar à Tela de Início e depois em Adicionar.");
+      try {
+        await navigator.share({ title: "Secretaria Pista Quente", url: window.location.href });
+      } catch { /* pessoa fechou a folha; a dica continua na tela */ }
+      return;
+    }
+    setGuiaAberta("Instalar no celular (tela inicial)");
+    setDicaInstalar("Toque nos três pontinhos do navegador e em Instalar aplicativo ou Adicionar à tela inicial.");
   }
   const [guiaAberta, setGuiaAberta] = useState<string | null>(null);
   const [tipo, setTipo] = useState<TipoSac>("bug");
@@ -18243,20 +18259,21 @@ function AjudaButton() {
               </button>
             </div>
 
-            {jaInstalado ? (
-              <p className="mt-4 rounded-2xl border border-[var(--border)] px-4 py-3 text-sm font-bold">
-                Você já está usando a Secretaria instalada neste aparelho.
+            <button
+              type="button"
+              onClick={() => void instalarSecretaria()}
+              disabled={jaInstalado}
+              className="mt-4 flex w-full items-center justify-center gap-2 rounded-2xl bg-[#0b2239] px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-white ring-2 ring-[var(--brand-orange)] disabled:opacity-70"
+            >
+              <Download aria-hidden="true" className="h-6 w-6" />
+              {jaInstalado ? "✓ Já instalado neste aparelho" : "Instalar agora"}
+            </button>
+            {!jaInstalado && (
+              <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
+                {dicaInstalar ||
+                  "Android: abre a confirmação de instalação. iPhone: abre o Compartilhar — toque em Adicionar à Tela de Início e depois em Adicionar."}
               </p>
-            ) : podeInstalar ? (
-              <button
-                type="button"
-                onClick={() => void instalarSecretaria()}
-                className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#0b2239] px-4 py-3 font-[family-name:var(--font-display)] text-base font-bold text-white"
-              >
-                <Download aria-hidden="true" className="h-5 w-5" />
-                Instalar aplicativo neste aparelho
-              </button>
-            ) : null}
+            )}
 
             <h3 className="mt-5 font-[family-name:var(--font-display)] text-base font-bold">
               Como usar cada ferramenta
