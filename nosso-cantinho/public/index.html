@@ -213,60 +213,57 @@ window.addEventListener('appinstalled',function(){window.__promptInstalar=null;w
 function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function atualizarBotaoInstalar(){var inst=appJaInstalado();document.querySelectorAll('.btn-instalar-agora').forEach(function(b){var t=inst?'✅ Já instalado neste aparelho':'📲 Instalar agora';if(b.textContent!==t)b.textContent=t;if(b.disabled!==inst)b.disabled=inst});if(inst)document.querySelectorAll('.dica-instalar').forEach(function(d){var t='Abra pelo ícone na tela inicial do celular.';if(d.textContent!==t)d.textContent=t})}
 function mostrarGuiaIos(){var antigo=document.getElementById('guia-ios-instalar');if(antigo)antigo.remove();
- var st=document.createElement('style');st.id='guia-ios-estilo';
- st.textContent='@keyframes guia-ios-seta{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,5px)}}'
- +'@keyframes guia-ios-anel{0%{box-shadow:0 0 0 0 rgba(176,42,82,.55)}70%{box-shadow:0 0 0 9px rgba(176,42,82,0)}100%{box-shadow:0 0 0 0 rgba(176,42,82,0)}}';
- document.head.appendChild(st);
- var compartilhar='<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-8px;display:inline-block"><path d="M12 15.5V3.2"/><path d="M7.6 7.4 12 3l4.4 4.4"/><path d="M8.2 8.6H6.4a2.4 2.4 0 0 0-2.4 2.4v8a2.4 2.4 0 0 0 2.4 2.4h11.2a2.4 2.4 0 0 0 2.4-2.4v-8a2.4 2.4 0 0 0-2.4-2.4h-1.8"/></svg>';
- var compartilharPequeno='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-4px;display:inline-block"><path d="M12 15.5V3.2"/><path d="M7.6 7.4 12 3l4.4 4.4"/><path d="M8.2 8.6H6.4a2.4 2.4 0 0 0-2.4 2.4v8a2.4 2.4 0 0 0 2.4 2.4h11.2a2.4 2.4 0 0 0 2.4-2.4v-8a2.4 2.4 0 0 0-2.4-2.4h-1.8"/></svg>';
- var mais='<svg aria-hidden="true" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.8" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>';
- var voltar='<svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg>';
- var menu='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>';
- var atualizar='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#6b6b70" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5v4h-4"/></svg>';
- var abas='<svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>';
- var seta='<svg aria-hidden="true" width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="#b02a52" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 2px 4px rgba(0,0,0,.3))"><path d="M12 2.5v15"/><path d="M5 12 12 19.5 19 12"/></svg>';
- var circulo='display:flex;align-items:center;justify-content:center;width:40px;height:40px;flex:0 0 40px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.14)';
- function cabecalho(n,texto){return '<div style="display:flex;align-items:center;gap:10px;margin:0 0 8px;text-align:left">'
-  +'<span style="display:flex;align-items:center;justify-content:center;width:30px;height:30px;flex:0 0 30px;border-radius:999px;background:#b02a52;color:#fff;font-size:18px;font-weight:900">'+n+'</span>'
-  +'<span style="font-size:19px;font-weight:900;line-height:1.15">'+texto+'</span></div>'}
- function setaSobre(posicao){return '<div aria-hidden="true" style="position:absolute;top:-15px;'+posicao+';z-index:2;animation:guia-ios-seta 1s ease-in-out infinite">'+seta+'</div>'}
- var painel='position:relative;background:#f2f2f7;border-radius:18px;padding:9px;box-sizing:border-box';
- var linha='display:flex;align-items:center;gap:13px;background:#fff;border-radius:14px;padding:7px 12px;box-sizing:border-box;text-align:left';
- var caixaIcone='display:flex;align-items:center;justify-content:center;width:46px;height:46px;flex:0 0 46px;border-radius:13px;background:#f2f2f7;outline:3px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite';
+ var st=document.getElementById('guia-ios-estilo');
+ if(!st){st=document.createElement('style');st.id='guia-ios-estilo';
+  st.textContent='@keyframes guia-ios-seta{0%,100%{transform:translate(-50%,0)}50%{transform:translate(-50%,4px)}}'
+  +'@keyframes guia-ios-anel{0%{box-shadow:0 0 0 0 rgba(176,42,82,.5)}70%{box-shadow:0 0 0 7px rgba(176,42,82,0)}100%{box-shadow:0 0 0 0 rgba(176,42,82,0)}}';
+  document.head.appendChild(st)}
+ var compartilhar='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-6px;display:inline-block"><path d="M12 15.5V3.2"/><path d="M7.6 7.4 12 3l4.4 4.4"/><path d="M8.2 8.6H6.4a2.4 2.4 0 0 0-2.4 2.4v8a2.4 2.4 0 0 0 2.4 2.4h11.2a2.4 2.4 0 0 0 2.4-2.4v-8a2.4 2.4 0 0 0-2.4-2.4h-1.8"/></svg>';
+ var compartilharPequeno='<svg aria-hidden="true" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" style="vertical-align:-3px;display:inline-block"><path d="M12 15.5V3.2"/><path d="M7.6 7.4 12 3l4.4 4.4"/><path d="M8.2 8.6H6.4a2.4 2.4 0 0 0-2.4 2.4v8a2.4 2.4 0 0 0 2.4 2.4h11.2a2.4 2.4 0 0 0 2.4-2.4v-8a2.4 2.4 0 0 0-2.4-2.4h-1.8"/></svg>';
+ var mais='<svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="1.9" stroke-linecap="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg>';
+ var voltar='<svg aria-hidden="true" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 4.5 7 12l7.5 7.5"/></svg>';
+ var menu='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2.2" stroke-linecap="round"><path d="M4 6.5h16M4 12h16M4 17.5h16"/></svg>';
+ var atualizar='<svg aria-hidden="true" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#6b6b70" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.34-5.66"/><path d="M20 3.5v4h-4"/></svg>';
+ var abas='<svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#1c1c1e" stroke-width="2" stroke-linejoin="round"><rect x="8" y="8" width="12" height="12" rx="2.5"/><path d="M16 8V6.5A2.5 2.5 0 0 0 13.5 4h-7A2.5 2.5 0 0 0 4 6.5v7A2.5 2.5 0 0 0 6.5 16H8"/></svg>';
+ var seta='<svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#b02a52" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round" style="filter:drop-shadow(0 1px 3px rgba(0,0,0,.3));display:block"><path d="M12 2.5v15"/><path d="M5 12 12 19.5 19 12"/></svg>';
+ var circulo='display:flex;align-items:center;justify-content:center;width:32px;height:32px;flex:0 0 32px;border-radius:999px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.14)';
+ function numero(n){return '<span style="display:flex;align-items:center;justify-content:center;width:26px;height:26px;flex:0 0 26px;border-radius:999px;background:#b02a52;color:#fff;font-size:15px;font-weight:900;margin-top:16px">'+n+'</span>'}
+ function passo(n,conteudo){return '<div style="display:flex;gap:9px;align-items:flex-start;margin:0 0 7px;text-align:left">'+numero(n)
+  +'<div style="flex:1;min-width:0;position:relative;padding-top:18px">'+conteudo+'</div></div>'}
+ function setaSobre(left){return '<div aria-hidden="true" style="position:absolute;top:0;left:'+left+';z-index:2;animation:guia-ios-seta 1s ease-in-out infinite">'+seta+'</div>'}
+ var painel='position:relative;background:#f2f2f7;border-radius:14px;padding:6px;box-sizing:border-box';
+ var linha='display:flex;align-items:center;gap:10px;background:#fff;border-radius:11px;padding:5px 10px;box-sizing:border-box;text-align:left';
+ var caixaIcone='display:flex;align-items:center;justify-content:center;width:36px;height:36px;flex:0 0 36px;border-radius:10px;background:#f2f2f7;outline:2.5px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite';
  var d=document.createElement('div');d.id='guia-ios-instalar';
  d.setAttribute('role','dialog');d.setAttribute('aria-label','Como instalar no iPhone');
- d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.18);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:12px 12px calc(92px + env(safe-area-inset-bottom));box-sizing:border-box');
+ d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.22);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px 12px calc(92px + env(safe-area-inset-bottom));box-sizing:border-box');
  d.onclick=function(e){if(e.target===d)d.remove()};
- d.innerHTML='<div style="background:#fff;color:#222;border-radius:22px;padding:14px 16px 12px;max-width:420px;width:100%;max-height:calc(100dvh - 112px);overflow-y:auto;box-sizing:border-box;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);font-family:system-ui,-apple-system,sans-serif">'
- +'<p style="margin:0 0 10px;font-size:19px;font-weight:900">Instalar no iPhone</p>'
- +cabecalho(1,'Toque aqui')
- +'<div style="position:relative;padding-top:28px;margin:0 0 12px" aria-hidden="true">'
- +'<div style="position:absolute;top:0;left:26.5%;animation:guia-ios-seta 1s ease-in-out infinite">'+seta+'</div>'
- +'<div style="display:flex;align-items:center;gap:10px;background:#f2f2f7;border-radius:24px;padding:10px 12px;box-sizing:border-box">'
- +'<span style="'+circulo+'">'+voltar+'</span>'
- +'<span style="flex:1;min-width:0;height:44px;border-radius:999px;background:#fff;box-shadow:0 2px 8px rgba(0,0,0,.14);display:flex;align-items:center;gap:7px;padding:0 13px 0 6px;box-sizing:border-box">'
- +'<span id="guia-ios-menu" style="display:flex;align-items:center;justify-content:center;width:34px;height:34px;flex:0 0 34px;border-radius:999px;background:#ffe3ec;outline:3px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite">'+menu+'</span>'
- +'<span style="flex:1;min-width:0;text-align:left;font-size:14px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">nosso-cantinho</span>'
- +atualizar+'</span>'
- +'<span style="'+circulo+'">'+abas+'</span>'
- +'</div></div>'
- +cabecalho(2,'Compartilhar')
- +'<div style="'+painel+';margin:0 0 12px" aria-hidden="true">'+setaSobre('left:44px')
- +'<div style="'+linha+'"><span style="'+caixaIcone+'">'+compartilhar+'</span>'
- +'<span style="font-size:20px;font-weight:700">Compartilhar</span></div></div>'
- +cabecalho(3,'Adicionar à Tela de Início')
- +'<div style="'+painel+';margin:0 0 12px" aria-hidden="true">'+setaSobre('left:44px')
- +'<div style="'+linha+'"><span style="'+caixaIcone+'">'+mais+'</span>'
- +'<span style="font-size:19px;font-weight:700;line-height:1.2">Adicionar à Tela de Início</span></div></div>'
- +cabecalho(4,'Adicionar')
- +'<div style="'+painel+'" aria-hidden="true">'+setaSobre('right:20px')
- +'<div style="display:flex;align-items:center;justify-content:space-between;padding:2px 4px 8px">'
- +'<span style="font-size:16px;color:#8e8e93">Cancelar</span>'
- +'<span style="font-size:18px;font-weight:900;color:#007aff;background:#fff;border-radius:999px;padding:6px 14px;outline:3px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite">Adicionar</span></div>'
- +'<div style="'+linha+'"><img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="" style="width:40px;height:40px;border-radius:10px;flex:0 0 40px">'
- +'<span style="font-size:18px;font-weight:700">Nosso Cantinho</span></div></div>'
- +'<p style="margin:10px 0 0;font-size:12.5px;line-height:1.45;color:#555;text-align:left">Se o Compartilhar '+compartilharPequeno+' já estiver direto na barra de baixo, comece no passo 3. No iOS novo, o ≡ pode ser ⋯.</p>'
- +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="margin-top:10px;border:0;border-radius:14px;padding:11px 28px;font-size:16px;font-weight:900;background:#eee;color:#222;cursor:pointer">Entendi</button></div>';
+ d.innerHTML='<div style="background:#fff;color:#222;border-radius:20px;padding:12px 14px 11px;max-width:420px;width:100%;max-height:calc(100dvh - 116px);overflow-y:auto;box-sizing:border-box;text-align:center;box-shadow:0 14px 36px rgba(0,0,0,.35);font-family:system-ui,-apple-system,sans-serif">'
+ +'<p style="margin:0 0 8px;font-size:17px;font-weight:900">Instalar no iPhone</p>'
+ +passo(1,setaSobre('66px')
+  +'<div style="display:flex;align-items:center;gap:7px;background:#f2f2f7;border-radius:18px;padding:6px 8px;box-sizing:border-box" aria-hidden="true">'
+  +'<span style="'+circulo+'">'+voltar+'</span>'
+  +'<span style="flex:1;min-width:0;height:36px;border-radius:999px;background:#fff;box-shadow:0 1px 5px rgba(0,0,0,.14);display:flex;align-items:center;gap:6px;padding:0 10px 0 5px;box-sizing:border-box">'
+  +'<span id="guia-ios-menu" style="display:flex;align-items:center;justify-content:center;width:28px;height:28px;flex:0 0 28px;border-radius:999px;background:#ffe3ec;outline:2.5px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite">'+menu+'</span>'
+  +'<span style="flex:1;min-width:0;text-align:left;font-size:13px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">nosso-cantinho</span>'
+  +atualizar+'</span>'
+  +'<span style="'+circulo+'">'+abas+'</span>'
+  +'</div>')
+ +passo(2,setaSobre('34px')
+  +'<div style="'+painel+'" aria-hidden="true"><div style="'+linha+'"><span style="'+caixaIcone+'">'+compartilhar+'</span>'
+  +'<span style="font-size:17px;font-weight:700">Compartilhar</span></div></div>')
+ +passo(3,setaSobre('34px')
+  +'<div style="'+painel+'" aria-hidden="true"><div style="'+linha+'"><span style="'+caixaIcone+'">'+mais+'</span>'
+  +'<span style="font-size:16px;font-weight:700;line-height:1.2">Adicionar à Tela de Início</span></div></div>')
+ +passo(4,setaSobre('calc(100% - 57px)')
+  +'<div style="'+painel+';padding:6px 8px" aria-hidden="true">'
+  +'<div style="display:flex;align-items:center;justify-content:space-between;padding:0 2px 5px">'
+  +'<span style="font-size:14px;color:#8e8e93">Cancelar</span>'
+  +'<span id="guia-ios-adicionar" style="font-size:16px;font-weight:900;color:#007aff;background:#fff;border-radius:999px;padding:3px 11px;outline:2.5px solid #b02a52;animation:guia-ios-anel 1.2s ease-out infinite">Adicionar</span></div>'
+  +'<div style="'+linha+';padding:4px 8px;gap:9px"><img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="" style="width:32px;height:32px;border-radius:8px;flex:0 0 32px">'
+  +'<span style="font-size:16px;font-weight:700">Nosso Cantinho</span></div></div>')
+ +'<p style="margin:8px 0 0;font-size:12px;line-height:1.4;color:#555;text-align:left">Compartilhar '+compartilharPequeno+' embaixo? Comece no <b>3</b>. ≡ pode ser ⋯.</p>'
+ +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="display:block;width:100%;box-sizing:border-box;margin-top:9px;border:0;border-radius:12px;padding:10px;font-size:15px;font-weight:900;background:#eee;color:#222;cursor:pointer">Entendi</button></div>';
  document.body.appendChild(d)}
 async function instalarAgora(){
  if(appJaInstalado()){atualizarBotaoInstalar();return}
@@ -278,7 +275,7 @@ document.addEventListener('DOMContentLoaded',function(){atualizarBotaoInstalar()
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-instalar-ios-compartilhar-exato-20261228';
+var APP_VERSION='nosso-cantinho-instalar-ios-compacto-20261228';
 window.__cantinhoUploading=false;
 var __versaoNova=null,__atualizando=false;
 function __registrarSW(){
