@@ -220,26 +220,26 @@ function AlvoCarregando({ texto, escuro = false }: { texto: string; escuro?: boo
 
 function Topo({ atualizar, atualizando, sair, seguranca }: { atualizar: () => void; atualizando: boolean; sair?: () => void; seguranca?: () => void }) {
   return (
-    <header className="sticky top-0 z-40 -mx-4 border-b border-amber-400/30 bg-[#0a1628] px-3 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] text-white">
-      <div className="mx-auto flex max-w-3xl items-center gap-2">
-        <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="h-12 w-12 shrink-0 rounded-[14px]" />
+    <header className="sticky top-0 z-40 -mx-4 border-b border-amber-400/30 bg-[#0a1628] px-2 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] text-white min-[420px]:px-3">
+      <div className="mx-auto flex max-w-3xl items-center gap-1.5 min-[420px]:gap-2">
+        <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="h-10 w-10 shrink-0 rounded-[12px] min-[420px]:h-12 min-[420px]:w-12 min-[420px]:rounded-[14px]" />
         <div className="min-w-0 flex-1">
-          <p className="whitespace-nowrap font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-tight">Atleta Tiro Fácil</p>
+          <p className="whitespace-nowrap font-[family-name:var(--font-display)] text-[13px] font-extrabold leading-tight min-[400px]:text-[15px]">Atleta Tiro Fácil</p>
           <p className="hidden truncate text-xs font-semibold text-amber-300 min-[420px]:block">Documentos · Armas · Provas</p>
         </div>
         <button type="button" onClick={atualizar} disabled={atualizando}
-          className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-amber-400 px-2 py-1.5 text-xs font-extrabold text-[#0a1628] disabled:opacity-60">
+          className="flex min-h-10 shrink-0 items-center gap-1 rounded-lg bg-amber-400 px-1.5 py-1.5 text-xs font-extrabold text-[#0a1628] disabled:opacity-60 min-[420px]:px-2">
           <RefreshCw className={`h-3.5 w-3.5 ${atualizando ? "animate-spin" : ""}`} />Atualizar
         </button>
         {seguranca && (
           <button type="button" onClick={seguranca} aria-label="Segurança e Face ID"
-            className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
+            className="flex min-h-10 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
             <Lock className="h-[18px] w-[18px]" />
           </button>
         )}
         {sair && (
           <button type="button" onClick={sair} aria-label="Sair"
-            className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
+            className="flex min-h-10 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
             <LogOut className="h-[18px] w-[18px]" />
           </button>
         )}

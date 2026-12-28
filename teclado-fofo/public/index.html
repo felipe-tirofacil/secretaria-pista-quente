@@ -258,7 +258,7 @@ document.addEventListener('DOMContentLoaded',function(){atualizarBotaoInstalar()
 if('serviceWorker' in navigator){window.addEventListener('load',function(){navigator.serviceWorker.register('/sw.js').catch(function(){})})}
 </script>
 <style>
-.atualizar-uma-vez-btn{display:block;margin:8px auto 0;border:0;background:#ff5d8f;color:#fff;border-radius:999px;padding:9px 18px;font:inherit;font-weight:900;cursor:pointer}
+.atualizar-uma-vez-btn{display:block;margin:8px auto 0;border:0;background:#ff5d8f;color:#fff;border-radius:999px;min-height:40px;padding:9px 18px;font:inherit;font-weight:900;cursor:pointer;white-space:nowrap}
 .atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,16,.94);color:#fff;text-align:center;padding:24px}
 .teclado-teclas{display:flex;gap:8px;justify-content:center}
 .teclado-tecla{width:44px;height:54px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;font-weight:900;color:#fff;animation:teclado-pula 2.5s ease-in-out infinite}

@@ -45,7 +45,7 @@ export function BotaoAtualizarSecretaria() {
         type="button"
         disabled={atualizando}
         onClick={() => { if (!atualizando) { setAtualizando(true); void atualizarUmaVez("secretaria-veio-de-atualizar"); } }}
-        className="flex items-center gap-1.5 rounded-lg bg-[var(--brand-orange)] px-3 py-1.5 text-xs font-bold text-[#0b2239] shadow-sm disabled:opacity-70"
+        className="flex min-h-10 items-center gap-1.5 rounded-lg bg-[var(--brand-orange)] px-3 py-1.5 text-xs font-bold text-[#0b2239] shadow-sm disabled:opacity-70"
       >
         <RefreshCw aria-hidden="true" className={`h-3.5 w-3.5 ${atualizando ? "animate-spin" : ""}`} />
         Atualizar

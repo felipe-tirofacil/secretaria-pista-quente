@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="pt-BR"><head><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Joice Ferreira — Fisioterapia</title><link rel="manifest" href="/manifest-painel.webmanifest"><link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png"><link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png"><meta name="apple-mobile-web-app-title" content="Joice"><meta name="application-name" content="Joice"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="theme-color" content="#0b3d2e">
 <meta name="description" content="Cadastro e termo de atendimento — Joice Ferreira Fisioterapia.">
 <style>
@@ -774,7 +774,15 @@ async function instalarAgora(){var d=document.getElementById('dica-instalar');
  if(d)d.textContent='Toque nos três pontinhos do navegador e em Instalar aplicativo ou Adicionar à tela inicial.';mostrarInstrucaoInstalarAndroid()}
 document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
 </script><style>
-.atualizar-uma-vez-btn{position:absolute;top:14px;right:14px;border:1.5px solid #c9a227;background:#fffdf7;color:#6b5510;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;z-index:50}
+.atualizar-uma-vez-btn{border:1.5px solid #c9a227;background:#fffdf7;color:#6b5510;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
+/* Topo sem sobreposicao (Felipe 28/12/2026): logo JF central e botoes lado a lado
+   embaixo dela, no fluxo da pagina. Antes o Atualizar (absoluto, canto direito)
+   ficava embaixo do botao Ajuda (fixo, mesmo canto): so aparecia a setinha. */
+.topo{flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 12px 8px}
+.topo-botoes{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.atualizar-uma-vez-btn,.btn-ajuda{position:static;min-height:40px;padding:9px 16px;white-space:nowrap;font-size:14px}
+.voltar{top:calc(146px + env(safe-area-inset-top))}
+@media(max-width:760px){.topo img{height:64px}.voltar{top:calc(132px + env(safe-area-inset-top))}}
 .atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,16,.94);color:#fff;text-align:center;padding:24px}
 .joice-flor{width:118px;height:118px;animation:joice-gira 2.5s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(217,164,65,.55))}
 @keyframes joice-gira{0%{transform:rotate(0) scale(.94)}55%{transform:rotate(180deg) scale(1.05)}100%{transform:rotate(360deg) scale(.94)}}
@@ -801,12 +809,12 @@ document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
  };
  document.addEventListener('DOMContentLoaded',function(){
   var b=document.createElement('button');b.type='button';b.className='atualizar-uma-vez-btn';b.textContent='↻ Atualizar';b.onclick=window.atualizarUmaVez;
-  var alvo=document.querySelector('header')||document.body;alvo.appendChild(b);
+  var alvo=document.getElementById('topo-botoes')||document.querySelector('header')||document.body;alvo.appendChild(b);
  });
 })();
 </script>
 </head><body>
-<header class="topo"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header>
+<header class="topo"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"><div class="topo-botoes" id="topo-botoes"></div></header>
 <main class="wrap" id="app"></main>
 <script>
 const $=s=>document.querySelector(s), app=$('#app');
@@ -1047,6 +1055,7 @@ function generoPaciente(p){const sx=(p&&p.sexo)||'';
  return{area:'Área',plano:'Plano',selecionar:'Selecionar o plano',criarLogin:'Criar login',pron:'',Pron:'',poss:'',este:'este cadastro',salvo:'Cadastro salvo',sozinho:'',suaArea:'Sua Área'};}
 const AJUDA=[
 ['Instalar Aplicativo','<p>Você já está na página certa: a instalação começa daqui, sem abrir outro link. Na tela de entrada, o botão grande <b>Instalar agora</b> faz o caminho: no Android ele abre a instalação direta; no iPhone ele mostra as imagens do que tocar, passo a passo: <b>≡</b> à esquerda do endereço, <b>Compartilhar</b>, <b>Adicionar à Tela de Início</b> e <b>Adicionar</b>. Se já estiver instalado, o botão mostra <b>Já instalado neste aparelho</b>.</p><p><b>iPhone (Safari):</b></p><ol><li>Toque no <b>≡</b> à esquerda do endereço, na barra de baixo do Safari.</li><li>Toque em <b>Compartilhar</b> <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="display:inline-block;vertical-align:-5px;flex:none"><path d="M12 14.5V3.4"/><path d="M8.1 6.7 12 2.8l3.9 3.9"/><path d="M8.8 7.4H5.7A1.7 1.7 0 0 0 4 9.1v10.1a1.7 1.7 0 0 0 1.7 1.7h12.6A1.7 1.7 0 0 0 20 19.2V9.1a1.7 1.7 0 0 0-1.7-1.7h-3.1"/></svg> (quadrado com seta para cima).</li><li>Toque em <b>Adicionar à Tela de Início</b> e confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li><li>Toque em <b>Adicionar</b>, no canto superior direito. Pronto: abra pelo ícone na tela inicial.</li></ol><p style="font-size:13px">Se o seu Safari mostrar Compartilhar direto na barra, ou ⋯ ao lado do endereço, toque nele e vá ao passo 2.</p><p><b>Android (Chrome):</b></p><ol><li>Toque nos <b>três pontinhos</b> do navegador, no canto superior direito.</li><li>Toque em <b>Instalar aplicativo</b> ou <b>Adicionar à tela inicial</b>.</li><li>Confira o ícone <b>JF dourado</b> e o nome <b>Joice</b>.</li><li>Confirme em <b>Instalar</b> ou <b>Adicionar</b>. Pronto: abra pelo ícone na tela inicial.</li></ol><p style="font-size:13px">Só se você abriu pelo WhatsApp ou Instagram e não vê o botão Compartilhar nem o menu do navegador: toque nos três pontinhos e escolha abrir no Safari ou no navegador, e repita a partir do passo 1.</p>'],
+['Botão Atualizar (no topo, embaixo da logo)','<p>No topo da tela, <b>embaixo da logo</b>, ficam dois botões lado a lado: <b>↻ Atualizar</b> e <b>Ajuda</b>.</p><p>Toque em <b>Atualizar</b> quando a tela parecer antiga, travada ou diferente do esperado: aparece a <b>flor girando por 2,5 segundos, uma vez só</b>, enquanto o aplicativo busca a versão mais nova e recarrega sozinho. Depois de recarregar, a animação <b>não repete</b>.</p><p>Atualizar <b>não apaga nada</b>: pacientes, agenda, planos e finanças continuam guardados. Na <b>Área da Paciente</b> o botão é o mesmo, também embaixo da logo, com a mesma flor girando.</p>'],
 ['Cadastrar uma paciente pelo link','<p>É o jeito mais fácil: a própria paciente preenche tudo e assina.</p><ol><li>Abra a guia <b>Ajustes</b>: o link fica no setor <b>Formulário de cadastro</b>.</li><li>Toque em <b>Enviar pelo WhatsApp</b> e escolha a paciente, ou toque em <b>Copiar link</b> e cole onde quiser.</li><li>Ela preenche o cadastro, lê o termo (que inclui as <b>normas de funcionamento das aulas</b>: reposição com aviso de 2 horas, até 2 por mês, avaliação de R$ 120,00, multa e juros por atraso e recesso de fim de ano), aceita, assina com o nome e faz a rubrica com o dedo.</li><li>Quando ela concluir, ela <b>aparece sozinha na sua lista de Pacientes</b>, já com o contrato assinado. Você não precisa fazer nada.</li></ol>'],
 ['Cadastrar uma paciente manualmente','<ol><li>Na guia <b>Pacientes</b>, toque em <b>+ Adicionar paciente</b>.</li><li>Preencha os mesmos dados do formulário: nome, CPF, nascimento, <b>sexo</b> (Feminino ou Masculino — é ele que faz os textos concordarem: bem-vinda ou bem-vindo, obrigada ou obrigado), WhatsApp, e-mail, endereço, queixa e observações. Quem já estava cadastrado antes desse campo: abra a ficha, toque em <b>Editar</b> e complete o sexo uma vez.</li><li>Logo abaixo já escolha <b>plano, modalidade, valor, dia do vencimento</b> e os <b>dias da semana com o horário de cada dia</b>.</li><li>Toque em <b>Salvar</b>: a paciente entra na lista e as aulas já ficam marcadas na agenda.</li></ol>'],
 ['Enviar o contrato para uma paciente que você cadastrou','<p>Quem você cadastrou manualmente ainda não assinou. Para ela assinar sem mexer em nada:</p><ol><li>Toque no nome dela na lista para abrir.</li><li>Toque no botão verde <b>Enviar contrato para assinar</b>.</li><li>Abre o WhatsApp com a mensagem pronta e um <b>link pessoal dela</b>, válido por 30 dias.</li><li>Ela confere os dados, aceita o termo, assina e faz a rubrica.</li><li>O contrato cai <b>na mesma paciente</b>: não duplica o cadastro e não muda agenda, plano nem valor.</li></ol><p>Se gerar outro link, o anterior deixa de valer. Depois de assinado, o botão some e aparece o <b>contrato em PDF</b> para baixar.</p>'],
@@ -1083,7 +1092,7 @@ function atualizarAjuda(mostrar=true){
  b=document.createElement('button');b.id='btn-ajuda';b.className='btn-ajuda';b.type='button';
  b.setAttribute('aria-label','Abrir ajuda');
  b.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M9.5 9.3a2.6 2.6 0 1 1 3.6 2.3c-.8.35-1.1.8-1.1 1.7"/><circle cx="12" cy="17" r=".6" fill="currentColor"/></svg>Ajuda';
- b.onclick=abrirAjuda;document.body.appendChild(b);
+ b.onclick=abrirAjuda;(document.getElementById('topo-botoes')||document.body).appendChild(b);
 }
 function abrirAjuda(){
  fecharAjuda();

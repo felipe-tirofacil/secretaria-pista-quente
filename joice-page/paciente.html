@@ -372,7 +372,12 @@ async function instalarAgora(){var d=document.getElementById('dica-instalar');
  if(d)d.textContent='Toque nos três pontinhos do navegador e em Instalar aplicativo ou Adicionar à tela inicial.';mostrarInstrucaoInstalarAndroid()}
 document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
 </script><style>
-.atualizar-uma-vez-btn{position:absolute;top:14px;right:14px;border:1.5px solid #c9a227;background:#fffdf7;color:#6b5510;border-radius:999px;padding:8px 14px;font:inherit;font-weight:800;cursor:pointer;z-index:50}
+.atualizar-uma-vez-btn{border:1.5px solid #c9a227;background:#fffdf7;color:#6b5510;border-radius:999px;font:inherit;font-weight:800;cursor:pointer}
+/* Topo sem sobreposicao (Felipe 28/12/2026): mesmo padrao do painel — logo JF
+   central e o botao Atualizar embaixo dela, no fluxo, nunca por cima da logo. */
+.topo-painel{flex-direction:column;gap:6px;padding:calc(6px + env(safe-area-inset-top)) 12px 8px}
+.topo-botoes{display:flex;gap:8px;justify-content:center;align-items:center;flex-wrap:wrap}
+.atualizar-uma-vez-btn{position:static;min-height:40px;padding:9px 16px;white-space:nowrap;font-size:14px}
 .atualizar-uma-vez-overlay{position:fixed;inset:0;z-index:9999;display:flex;align-items:center;justify-content:center;background:rgba(20,24,16,.94);color:#fff;text-align:center;padding:24px}
 .joice-flor{width:118px;height:118px;animation:joice-gira 2.5s ease-in-out infinite;filter:drop-shadow(0 0 14px rgba(217,164,65,.55))}
 @keyframes joice-gira{0%{transform:rotate(0) scale(.94)}55%{transform:rotate(180deg) scale(1.05)}100%{transform:rotate(360deg) scale(.94)}}
@@ -399,11 +404,11 @@ document.addEventListener('DOMContentLoaded',atualizarBotaoInstalar);
  };
  document.addEventListener('DOMContentLoaded',function(){
   var b=document.createElement('button');b.type='button';b.className='atualizar-uma-vez-btn';b.textContent='↻ Atualizar';b.onclick=window.atualizarUmaVez;
-  var alvo=document.querySelector('header')||document.body;alvo.appendChild(b);
+  var alvo=document.getElementById('topo-botoes')||document.querySelector('header')||document.body;alvo.appendChild(b);
  });
 })();
 </script>
-</head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
+</head><body><header class="topo-painel"><img id="logo-topo" src="/logo-nova.png" alt="Fisioterapia"><div class="topo-botoes" id="topo-botoes"></div></header><div class="wrap" id="app"><div class="card login-card" style="margin-top:40px"><h1>Área da Paciente</h1><p class="apoio">Carregando…</p><p class="apoio">Se esta tela não sair do lugar, toque para recarregar:</p><a class="btn total grande" href="/paciente?v=20261216-0922">Recarregar a Área da Paciente</a></div></div>
 <nav class="barra oculto" id="barra"></nav><div class="toast" id="toast"></div><div id="modal"></div>
 <script>
 const $=id=>document.getElementById(id);

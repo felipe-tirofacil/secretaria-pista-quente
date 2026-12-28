@@ -2287,7 +2287,7 @@ function SubscriptionHeader({
             type="button"
             onClick={() => setShowSettings(true)}
             aria-label="Abrir configurações do perfil"
-            className="flex items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
+            className="flex min-h-10 items-center gap-1.5 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
           >
             <Settings aria-hidden="true" className="h-3.5 w-3.5" />
             Configurações
@@ -2295,7 +2295,7 @@ function SubscriptionHeader({
           <button
             type="button"
             onClick={onLogout}
-            className="rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
+            className="min-h-10 rounded-lg border border-[var(--border)] bg-[var(--surface)] px-3 py-1.5 text-xs font-bold shadow-sm transition-colors hover:border-[var(--brand-orange)]"
           >
             Sair
           </button>
@@ -18040,7 +18040,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
     comoUsar:
-      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os quatro grupos: Instrutor, Clube de Tiro, Despachante e Policial. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. No Policial ficam Policial, Finanças, Contatos, News e Socorros. A guia News é a mesma em todos os grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.",
+      "No topo, dentro do cartão azul-marinho da Tiro Fácil, ficam os quatro grupos: Instrutor, Clube de Tiro, Despachante e Policial. Toque num grupo e a barra de baixo mostra só as guias dele.\n\nNo grupo Instrutor ficam: Guia, Credenciamento, Estudos, Cursos, Página, Simulado, Marketing, News, Armeiro e Docs. No Clube de Tiro ficam Clube e News. No Despachante ficam Despachante e News. No Policial ficam Policial, Finanças, Contatos, News e Socorros. A guia News é a mesma em todos os grupos.\n\nSe um número aparecer sobre a guia Docs, é documento vencendo ou vencido pedindo atenção.\n\nLogo abaixo do cartão azul-marinho, ao lado de Configurações e Sair, fica o botão Atualizar: toque nele quando a tela parecer antiga ou travada. Aparece a pasta de documentos animada por 2,5 segundos, uma vez só, enquanto a Secretaria busca a versão mais nova e recarrega sozinha; depois de recarregar, a animação não repete e nada é apagado.",
   },
   {
     guia: "Policial",
