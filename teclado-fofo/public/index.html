@@ -195,6 +195,14 @@
   .fontExplain { background: var(--key); border-radius: 16px; padding: 11px 13px; margin: 2px 2px 12px; font-size: 15px; line-height: 1.45; box-shadow: 0 3px 0 var(--key-shadow); }
   .fontList button .realPrev { font-size: 23px; line-height: 1.2; }
   footer { text-align: center; font-size: 11.5px; padding: 0 10px 5px; opacity: .8; flex: none; }
+
+  /* Guia de instalacao na tela inicial (2026-12-28): some quando ja esta instalado */
+  @media (display-mode: standalone){.install-guide{display:none!important}}
+  .install-guide{margin-top:14px;text-align:left}
+  .install-guide summary{cursor:pointer;font-weight:900;list-style:none}
+  .install-guide summary::-webkit-details-marker{display:none}
+  .install-guide ol{margin:6px 0 10px;padding-left:24px}
+  .install-guide li{margin:6px 0}
 </style>
 </head>
 <body>
@@ -233,11 +241,26 @@
   </section>
   <section class="panel" id="panel-help">
     <div class="help">
+<div class="install-guide">
       <h2 class="cat">📱 Colocar o Teclado da Yana na tela inicial</h2>
-      <div class="step"><b class="n">1</b> Abra este aplicativo no <b>Safari</b>.</div>
-      <div class="step"><b class="n">2</b> Toque no botão <b>Compartilhar</b> ⬆️, aquele quadradinho com a setinha para cima, na parte de baixo da tela.</div>
-      <div class="step"><b class="n">3</b> Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</div>
-      <div class="step"><b class="n">4</b> Toque em <b>“Adicionar”</b> no cantinho de cima. Pronto! O ícone do Teclado da Yana vai aparecer junto dos seus aplicativos. 🎉</div>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+        <img src="/icon-180.png" alt="Ícone do aplicativo Teclado da Yana" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
+        <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Teclado da Yana”</b>, junto dos outros aplicativos do celular.</p>
+      </div>
+      <p style="margin:14px 0 0"><b>🍎 iPhone</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque em <b>Compartilhar</b> ⬆️, o quadradinho com a setinha para cima.</li>
+        <li>Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</li>
+        <li>Toque em <b>“Adicionar”</b> no canto de cima. Pronto! 🎉</li>
+      </ol>
+      <p style="margin:0"><b>🤖 Android</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque no <b>menu ⋮</b>, os três pontinhos no canto de cima.</li>
+        <li>Toque em <b>“Instalar aplicativo”</b> ou em <b>“Adicionar à tela inicial”</b>.</li>
+        <li>Confirme em <b>“Instalar”</b> ou em <b>“Adicionar”</b>. Pronto! 🎉</li>
+      </ol>
+      <p class="muted" style="font-size:13px;margin:0">Abriu pelo WhatsApp e a opção não apareceu? Toque nos três pontinhos dentro do WhatsApp, abra a página no Safari (iPhone) ou no Chrome (Android) e repita os passos acima.</p>
+    </div>
       <h2 class="cat">💌 Como usar</h2>
       <div class="step">Escreva no <b>teclado</b> igual ao do celular: para colocar <b>acento</b>, segure o dedo na vogal e escolha á, à, â ou ã. Coloque <b>emojis</b> 😊 e <b>desenhos</b> ✨, troque o <b>tema</b> 🎨 e a <b>fonte</b> 🔤.</div>
       <div class="step">Quando terminar, toque em <b>“Copiar mensagem”</b> 📋, abra o WhatsApp, segure o dedo na caixinha de escrever e toque em <b>“Colar”</b>. 💖</div>
