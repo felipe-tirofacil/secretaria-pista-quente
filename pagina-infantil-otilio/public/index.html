@@ -113,6 +113,15 @@
   .field{width:100%;border:3px solid #e0d6fb;border-radius:16px;padding:14px;background:#fff;margin:8px 0;min-height:54px}
   .field:focus{outline:3px solid #c9b8f7;border-color:#7c4dff;background:#fff}
   .field.err{border-color:#ff5d5d;background:#ffecec}
+  /* Olho mostrar/ocultar senha (olho-senha-20261228) */
+  .campo-senha{position:relative;display:block;margin:8px 0;min-width:0}
+  .campo-senha>.field{margin:0!important;width:100%;padding-right:56px!important;box-sizing:border-box}
+  .campo-senha>#loginCode,.campo-senha>#parentCode{padding-left:56px!important}
+  .parent-panel .campo-senha,.sheet .campo-senha{margin:6px 0}
+  .pp-inline>.campo-senha{margin:0;min-width:0}
+  .olho-senha{position:absolute;z-index:2;right:6px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-width:42px;border:0;background:transparent;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#7c4dff;padding:0}
+  .olho-senha svg{width:22px;height:22px}
+  .olho-senha:focus-visible{outline:3px solid rgba(124,77,255,.45);outline-offset:1px}
   label.lbl{font-weight:800;display:block;margin-top:12px}
   #toast{position:fixed;left:50%;transform:translateX(-50%);bottom:96px;z-index:60;background:#33244d;color:#fff;border-radius:18px;padding:14px 20px;font-weight:800;font-size:18px;box-shadow:0 10px 30px rgba(0,0,0,.25);max-width:92vw;text-align:center;display:none}
   /* Todas as janelas em tela cheia no celular */
@@ -312,7 +321,7 @@
   @media(min-width:640px){.hero{height:256px}}
   /* Botões discretos do canto: atualizar e som */
   .corner-btns{position:fixed;top:calc(10px + env(safe-area-inset-top));left:12px;z-index:65;display:flex;gap:8px}
-  /* Topo central sem sobreposicao (topo-central-20261228): faixa
+  /* Topo central sem sobreposicao (olho-senha-20261228): faixa
      propria com botoes lado a lado e logo no centro; o conteudo
      comeca abaixo dela, sem nada por cima da foto nem do cartao. */
   .corner-btns{top:calc(8px + env(safe-area-inset-top));left:10px;gap:6px}
@@ -331,7 +340,7 @@
   .corner-btn.off{color:#a99cc9}
   .corner-btn.girando svg{animation:atualizar-girar .8s linear infinite}
   @keyframes atualizar-girar{to{transform:rotate(360deg)}}
-  /* Atualizar uma vez (topo-central-20261228): corujinha e estrelas
+  /* Atualizar uma vez (olho-senha-20261228): corujinha e estrelas
      por 2,5s so no clique; abertura normal sem atraso nem repeticao. */
   #maAtualizando{position:fixed;inset:0;z-index:200;display:none;align-items:center;justify-content:center;padding:24px;background:linear-gradient(160deg,#3d2b63,#5a32c4 55%,#ff5d8f);color:#fff;text-align:center}
   #maAtualizando.mostrando{display:flex}
@@ -1142,7 +1151,7 @@ window.__maBootOk = false;
 function __maRecarregar() {
   location.replace(location.pathname + "?atualizar=" + Date.now());
 }
-// Atualizar uma vez (topo-central-20261228): a animacao da
+// Atualizar uma vez (olho-senha-20261228): a animacao da
 // corujinha aparece so no clique, por 2,5s, enquanto a versao nova e
 // buscada de verdade. A marca na sessao impede repetir depois do
 // recarregamento; a abertura normal nao tem atraso. Nao toca em
@@ -2770,7 +2779,7 @@ function viewSalinha() {
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Conferindo a pista… 🦉🏎️</p></div></div>
   ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
-  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">topo-central-20261228</p>
+  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">olho-senha-20261228</p>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -3146,7 +3155,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">topo-central-20261228</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">olho-senha-20261228</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3157,8 +3166,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=topo-central-20261228");
-  await loadScript("/naval3d.js?v=topo-central-20261228");
+  await loadScript("/kart3d.js?v=olho-senha-20261228");
+  await loadScript("/naval3d.js?v=olho-senha-20261228");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3343,7 +3352,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">topo-central-20261228</div>
+        <div class="tv-version">olho-senha-20261228</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4623,7 +4632,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=topo-central-20261228";
+  sc.src = "/kart3d.js?v=olho-senha-20261228";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
@@ -7751,7 +7760,7 @@ function openParent(keepDraft = false) {
   <label class="lbl">Nova senha do Papai Otílio</label>
   <div class="pp-inline"><input id="newParentCode" class="field" type="password" autocomplete="new-password" placeholder="Mínimo 4 caracteres">
     <button class="btn soft" onclick="changeSecret(this,'parent')">Trocar</button></div>
-  <p class="muted" style="font-size:14px">A troca vale na hora e fica guardada no servidor. Anote o novo código num lugar seguro.</p>
+  <p class="muted" style="font-size:14px">A troca vale na hora e fica guardada no servidor. Anote o novo código num lugar seguro. Toque no olho do campo para ver o que digitou.</p>
 
   <h3>⚠️ Zerar tudo</h3>
   <p class="muted">Apaga progresso, estrelas, moedas, fotos e pedidos. O nome, as recompensas e os afazeres ficam. Não tem volta!</p>
@@ -7971,6 +7980,45 @@ setTimeout(() => maybeNotice('open'), 1500);
   },{passive:false});
   document.addEventListener("dblclick",(e)=>{if(inGame(e))e.preventDefault();});
   document.addEventListener("contextmenu",(e)=>{if(inGame(e))e.preventDefault();});
+})();
+</script>
+<script>
+/* Olho mostrar/ocultar senha (olho-senha-20261228): envolve todo campo de
+   senha/codigo, presente ou futuro; olho cortado = oculto, aberto = visivel;
+   nao apaga o valor nem envia formulario. */
+(function(){
+  var ABERTO='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+  var CORTADO='<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
+  function envolver(inp){
+    if(!inp||inp.dataset.olhoSenha||!inp.parentNode)return;
+    if(inp.parentNode.classList&&inp.parentNode.classList.contains('campo-senha')){inp.dataset.olhoSenha='1';return;}
+    inp.dataset.olhoSenha='1';
+    var wrap=document.createElement('span');wrap.className='campo-senha';
+    inp.parentNode.insertBefore(wrap,inp);wrap.appendChild(inp);
+    var btn=document.createElement('button');
+    btn.type='button';btn.className='olho-senha';
+    btn.setAttribute('aria-label','Mostrar senha');btn.setAttribute('aria-pressed','false');btn.title='Mostrar senha';
+    btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+CORTADO+'</svg>';
+    btn.addEventListener('mousedown',function(e){e.preventDefault();});
+    btn.addEventListener('click',function(){
+      var mostrar=inp.type==='password';
+      inp.type=mostrar?'text':'password';
+      btn.setAttribute('aria-pressed',String(mostrar));
+      var r=mostrar?'Ocultar senha':'Mostrar senha';
+      btn.setAttribute('aria-label',r);btn.title=r;
+      btn.querySelector('svg').innerHTML=mostrar?ABERTO:CORTADO;
+    });
+    wrap.appendChild(btn);
+  }
+  function varrer(raiz){
+    if(!raiz)return;
+    if(raiz.nodeType===1&&raiz.matches&&raiz.matches('input[type="password"]'))envolver(raiz);
+    if(raiz.querySelectorAll)raiz.querySelectorAll('input[type="password"]').forEach(envolver);
+  }
+  varrer(document);
+  new MutationObserver(function(muts){
+    muts.forEach(function(m){m.addedNodes.forEach(varrer);});
+  }).observe(document.documentElement,{childList:true,subtree:true});
 })();
 </script>
 </body>
