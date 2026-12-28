@@ -49,6 +49,10 @@ describe("leitura do CRAF", () => {
     expect(r.dados.especificacao).toBe("TAURUS RT66");
     expect(r.dados.validadeCraf).toBe("2029-02-01");
   });
+  test("rótulo sem o º (N SERIE) também lê o número de série", () => {
+    const r = interpretarTextoCraf("TIPO\nPISTOLA\nMARCA\nTAURUS\nMODELO\nPT92\nCALIBRE\n9MM\nN SERIE\nABC12345\nVALIDADE\n08/10/2031", "pdf");
+    expect(r.dados.numeroSerie).toBe("ABC12345");
+  });
   test("categoria pelo tipo", () => {
     expect(categoriaDoTipo("Espingarda")).toBe("espingarda");
     expect(categoriaDoTipo("Carabina")).toBe("carabina-fuzil");

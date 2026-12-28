@@ -70,9 +70,9 @@ export type RotuloCampo = { campo: string; rotulos: string[] };
 export const ROTULOS_CRAF: RotuloCampo[] = [
   { campo: "validadeCraf", rotulos: ["VALIDADE", "VALIDADE DO CRAF", "VALIDO ATE", "DATA DE VALIDADE", "VENCIMENTO", "DATA DE VENCIMENTO"] },
   { campo: "dataExpedicaoCraf", rotulos: ["DATA DE EXPEDICAO", "EXPEDICAO", "DATA DE EMISSAO", "EMISSAO", "EXPEDIDO EM", "DATA DA EXPEDICAO"] },
-  { campo: "numeroSigmaSinarm", rotulos: ["NO SIGMA", "NUMERO SIGMA", "SIGMA", "NO SINARM", "NUMERO SINARM", "SINARM", "CADASTRO SIGMA", "CADASTRO SINARM", "NO SIGMA SINARM", "SIGMA SINARM"] },
-  { campo: "numeroSerie", rotulos: ["NO SERIE", "NO DE SERIE", "NUMERO DE SERIE", "NUMERO SERIE", "SERIE", "SERIAL", "SERIE NO", "NO DA ARMA"] },
-  { campo: "numeroRegistro", rotulos: ["REGISTRO", "NO REGISTRO", "NO DO REGISTRO", "NUMERO DO REGISTRO", "NO CRAF", "NO DO CRAF", "NO CERTIFICADO"] },
+  { campo: "numeroSigmaSinarm", rotulos: ["NO SIGMA", "N SIGMA", "NUMERO SIGMA", "SIGMA", "NO SINARM", "N SINARM", "NUMERO SINARM", "SINARM", "CADASTRO SIGMA", "CADASTRO SINARM", "NO SIGMA SINARM", "SIGMA SINARM"] },
+  { campo: "numeroSerie", rotulos: ["NO SERIE", "N SERIE", "NO DE SERIE", "N DE SERIE", "NUMERO DE SERIE", "NUMERO SERIE", "SERIE", "SERIAL", "SERIE NO", "NO DA ARMA"] },
+  { campo: "numeroRegistro", rotulos: ["REGISTRO", "NO REGISTRO", "N REGISTRO", "NO DO REGISTRO", "NUMERO DO REGISTRO", "NO CRAF", "N CRAF", "NO DO CRAF", "NO CERTIFICADO"] },
   { campo: "tipoArma", rotulos: ["TIPO", "ESPECIE", "TIPO DE ARMA", "ESPECIE DE ARMA"] },
   { campo: "marca", rotulos: ["MARCA", "FABRICANTE", "MARCA DO FABRICANTE", "MARCA FABRICANTE"] },
   { campo: "modelo", rotulos: ["MODELO"] },

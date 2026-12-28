@@ -500,10 +500,15 @@ function FormularioCraf({ mutate, setErro, aoPendente }: {
               <FileText className="h-5 w-5 text-amber-600" />Guia de trânsito desta arma (opcional)
             </p>
             <div className="mt-3 grid gap-3 sm:grid-cols-2">
-              <Campo rotulo="Foto ou PDF da guia">
-                <input type="file" multiple accept="image/jpeg,image/png,image/webp,application/pdf" className={inputCls}
-                  onChange={(e) => void escolherGuia(e.target.files)} />
-              </Campo>
+              <div>
+                <span className="text-sm font-bold">Foto ou PDF da guia</span>
+                <label className="mt-1.5 flex min-h-11 cursor-pointer items-center justify-center gap-2 rounded-xl border-2 border-dashed border-amber-400 bg-amber-50 px-3 py-2.5 text-center text-sm font-extrabold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                  <Upload className="h-5 w-5 shrink-0" />
+                  {guiaFile ? guiaFile.name : "Enviar guia em PDF ou foto"}
+                  <input type="file" className="sr-only" multiple accept="image/jpeg,image/png,image/webp,application/pdf"
+                    onChange={(e) => void escolherGuia(e.target.files)} />
+                </label>
+              </div>
               <Campo rotulo="Validade da guia (vencimento)">
                 <input type="date" className={inputCls} value={guiaValidade} onChange={(e) => setGuiaValidade(e.target.value)} />
               </Campo>
@@ -1005,6 +1010,16 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     setLoading(false);
   }
   useEffect(() => { void load(); }, []);
+  // Ao entrar em Início, Provas ou Histórico, busca de novo: resultado
+  // e check-in lançados pelo clube aparecem sem fechar o aplicativo
+  // (auditoria 28/12/2026). Sem tela de carregamento: o painel atual
+  // continua visível enquanto atualiza.
+  const primeiraGuia = useRef(true);
+  useEffect(() => {
+    if (primeiraGuia.current) { primeiraGuia.current = false; return; }
+    if (dash && (tab === "inicio" || tab === "competicoes" || tab === "historico")) void load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab]);
   async function auth(e: React.FormEvent) {
     e.preventDefault(); setErro(""); setLoading(true);
     const { data } = await req(mode === "cadastro" ? "/api/atleta/cadastro" : "/api/atleta/login", { method: "POST", body: JSON.stringify({ ...form, identificador: form.email, inviteToken, deviceId: aparelhoId() }) });
