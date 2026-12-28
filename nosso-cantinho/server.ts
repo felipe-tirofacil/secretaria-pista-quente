@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-recadinho-hora-20261228";
+const VERSION = "nosso-cantinho-painel-joice-20261228";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -799,7 +799,7 @@ const server = Bun.serve({
       if (path === "/api/state" && req.method === "POST") {
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
-        // O casal compartilha o mesmo estado; configurações só pelo painel do Felipe.
+        // O casal compartilha o mesmo estado; configurações pelo painel dos dois.
         const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, countdownEvents: _contagemIgnorada, countdownSeeded: _contagemSeedIgnorada, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, ...rest } = body;
         const cinemaNights = ensureCinema();
         const customDates = ensureCustomDates();
@@ -809,13 +809,12 @@ const server = Bun.serve({
         const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
         if (Array.isArray(rest.album)) rest.album = mergeAlbumFromClient(rest.album);
         state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds };
-        if (settings && me === "felipe") state.settings = { ...state.settings, ...settings };
+        if (settings) state.settings = { ...state.settings, ...settings };
         saveState();
         return json({ ok: true, state: publicState(me) });
       }
 
       if (path === "/api/custom-missions" || path.startsWith("/api/custom-missions/")) {
-        if (me !== "felipe") return json({ error: "Só o Felipe adiciona missões pelo painel." }, 403);
         if (!Array.isArray(state.customMissions)) state.customMissions = [];
         if (!state.customMissionDone || typeof state.customMissionDone !== "object") state.customMissionDone = {};
         const cleanMission = (body: any) => {

@@ -333,7 +333,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-recadinho-hora-20261228';
+var APP_VERSION='nosso-cantinho-painel-joice-20261228';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -855,7 +855,7 @@ function renderLogin(msg=""){
 }
 function nav(){
   const items=[["inicio","🏠","Início"],["missoes","💌","Missões"],["jogos","🎲","Jogos"],["album","📸","Álbum"],["cupons","🎟️","Cupons"],["encontros","🌹","Encontros"]];
-  if(me==="felipe")items.push(["painel","⚙️","Painel"]);
+  items.push(["painel","⚙️","Painel"]);
   return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}</button>`).join("")}</nav>`;
 }
 function shell(inner){
@@ -2073,11 +2073,10 @@ async function viewSeguranca(){
   }
 }
 function viewPainel(){
-  if(me!=="felipe"){view="inicio";return render()}
   const st=S.settings;
-  shell(`<div class="card"><h2>⚙️ Painel do Felipe</h2><p class="muted">Ajuste o cantinho de vocês sem mexer em código.</p>
-  <label>Seu nome</label><input id="nFelipe" value="${esc(st.names.felipe)}">
-  <label>Nome dela</label><input id="nJoice" value="${esc(st.names.joice)}">
+  shell(`<div class="card"><h2>⚙️ Painel ${me==="joice"?"da":"do"} ${esc(myName())}</h2><p class="muted">Ajuste o cantinho de vocês sem mexer em código.</p>
+  <label>${me==="felipe"?"Seu nome":"Nome dele"}</label><input id="nFelipe" value="${esc(st.names.felipe)}">
+  <label>${me==="joice"?"Seu nome":"Nome dela"}</label><input id="nJoice" value="${esc(st.names.joice)}">
   <label>Data de início do namoro</label><input id="startDate" type="date" value="${esc(st.startDate)}">
   <label>Próxima data especial</label><input id="specialLabel" placeholder="Ex.: nosso aniversário de namoro" value="${esc(st.nextSpecial.label)}">
   <label>Data</label><input id="specialDate" type="date" value="${esc(st.nextSpecial.date)}">
@@ -2097,11 +2096,8 @@ function viewPainel(){
   <button class="bigbtn soft hidden" id="cancelMissionEdit">Cancelar edição</button>
   <div id="panelMissionList">${customMissions().length?customMissions().map(m=>`<div class="mission"><div class="emo">${esc(m.emoji||"💌")}</div><div><b>${esc(m.title)}</b><p>${esc(m.desc||"")}</p><div class="who"><span class="chip">${esc(targetLabel(m.target))}</span><span class="chip">💗 ${Number(m.hearts)||10}</span></div></div><div class="acts"><button class="smallbtn" data-edit-mission="${esc(m.id)}">Editar</button><br><br><button class="smallbtn danger" data-delete-mission="${esc(m.id)}">Excluir</button></div></div>`).join(""):'<p class="muted">Nenhuma missão criada no painel ainda.</p>'}</div></div>
   <div class="card"><h3>🔒 Segurança e Face ID</h3><p class="muted">Ative a trava neste celular com Face ID/passkey e PIN alternativo.</p><button class="bigbtn" id="goSecurity">Abrir segurança</button></div>
-  <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">Troque o seu código ou o da Joice. Cada um entra com o seu.</p>
-  <label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe">
-  <button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button>
-  <label>Código novo da Joice</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice">
-  <button class="bigbtn soft" id="saveCodeJoice">Trocar código da Joice</button></div>
+  <div class="card"><h3>🔑 Códigos de entrada</h3><p class="muted">${me==="felipe"?"Troque o seu código ou o da Joice. Cada um entra com o seu.":"Troque o seu código de entrada. O Felipe também consegue trocar o dele no painel dele."}</p>
+  ${me==="felipe"?`<label>Seu código novo</label><input id="codeFelipe" type="password" inputmode="numeric" placeholder="Novo código do Felipe"><button class="bigbtn soft" id="saveCodeFelipe">Trocar meu código</button><label>Código novo da Joice</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice"><button class="bigbtn soft" id="saveCodeJoice">Trocar código da Joice</button>`:`<label>Seu código novo</label><input id="codeJoice" type="password" inputmode="numeric" placeholder="Novo código da Joice"><button class="bigbtn soft" id="saveCodeJoice">Trocar meu código</button>`}</div>
   <div class="card"><button class="bigbtn soft" id="logout">Sair do aplicativo</button></div>`);
   $("#couplePhotoBtn").onclick=()=>$("#coupleFile").click();
   $("#coupleFile").onchange=async e=>{const f=e.target.files[0];if(!f)return;
@@ -2119,7 +2115,7 @@ function viewPainel(){
     try{await api("/api/code",{method:"POST",body:JSON.stringify({profile,code})});toast("Código trocado 🔑")}catch(e){toast(e.message)}
   };
   $("#goSecurity").onclick=()=>{view="seguranca";render()};
-  $("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
+  if($("#saveCodeFelipe"))$("#saveCodeFelipe").onclick=()=>changeCode("felipe","#codeFelipe");
   $("#saveCodeJoice").onclick=()=>changeCode("joice","#codeJoice");
 
   const fillMissionForm=m=>{
