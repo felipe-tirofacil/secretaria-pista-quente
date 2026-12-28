@@ -2422,7 +2422,7 @@ var fotoAtual=null,logoAtual=null;
     guardarEstado();
     btn.classList.add('girando');
     btn.disabled=true;
-    location.replace(location.pathname+'?atualizar='+Date.now());
+    if(window.magoAtualizarUmaVez){window.magoAtualizarUmaVez();}else{location.replace(location.pathname+'?atualizar='+Date.now());}
   });
   /* fechar e abrir no meio do treino também não perde as séries */
   window.addEventListener('beforeunload',function(){

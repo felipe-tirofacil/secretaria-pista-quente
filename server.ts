@@ -2169,6 +2169,128 @@ if(dica)dica.textContent='Toque nos três pontinhos do navegador e em “Instala
 </script>`;
 }
 
+// Atualizar uma vez (28/12/2026, pedido de Felipe): botão Atualizar no
+// topo da vitrine, dos 11 guias e das páginas dos 11 alunos mostra a
+// animação MAGO (logo M dourado sobre preto) por no mínimo 2,5s enquanto
+// a atualização real acontece (service worker, caches e busca nova da
+// página), grava a flag em sessionStorage antes do reload e, ao voltar,
+// consome a flag e mostra o conteúdo direto, sem repetir a animação.
+// Abertura normal não tem atraso artificial: sem clique, sem animação.
+// Um trecho só, injetado pelo servidor, para não divergir entre páginas.
+// Nos alunos o botão já existe no topo da capa (#btnAtualizarPagina) e
+// o clique deles chama window.magoAtualizarUmaVez depois de guardar o
+// estado do treino; onde falta botão (vitrine e guias), ele é criado aqui.
+function atualizarUmaVezHtml(): string {
+  return `<style>
+#mago-atualizar-botao{flex:0 0 auto;margin-left:0;display:inline-flex;align-items:center;justify-content:center;width:36px;height:36px;padding:0;border-radius:50%;border:1px solid rgba(212,175,55,.65);background:rgba(10,10,10,.88);color:#e8c766;cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.45)}
+#mago-atualizar-botao svg{width:17px;height:17px}
+#mago-atualizar-botao:active{transform:scale(.94)}
+.topo .tit small{white-space:nowrap}
+#mago-atualizar-botao.mago-atualizar-fixo{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));right:12px;z-index:9997;margin-left:0}
+#mago-atualizar-fundo{position:fixed;inset:0;z-index:2147483001;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;background:radial-gradient(circle at 50% 38%,rgba(212,175,55,.22),transparent 55%),#030303;color:#f5ead2;font-family:system-ui,-apple-system,'Segoe UI',sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+.mago-atualizar-anel{position:relative;width:132px;height:132px;display:grid;place-items:center}
+.mago-atualizar-anel::before{content:"";position:absolute;inset:0;border-radius:50%;border:3px solid rgba(212,175,55,.18);border-top-color:#e8c766;border-right-color:#b98a1e;animation:mago-atualizar-girar 1.1s linear infinite}
+.mago-atualizar-anel img{width:104px;height:104px;border-radius:50%;object-fit:cover;border:1px solid rgba(212,175,55,.85);box-shadow:0 0 34px rgba(212,175,55,.35);animation:mago-atualizar-pulsar 1.25s ease-in-out infinite}
+@keyframes mago-atualizar-girar{to{transform:rotate(360deg)}}
+@keyframes mago-atualizar-pulsar{0%,100%{transform:scale(1)}50%{transform:scale(1.05)}}
+.mago-atualizar-nome{font-family:Georgia,'Times New Roman',serif;font-size:24px;letter-spacing:.42em;text-indent:.42em;color:#e8c766;line-height:1}
+.mago-atualizar-texto{font-size:15px;color:#d8c9a3;margin-top:-8px}
+.mago-atualizar-barra{width:min(220px,60vw);height:5px;border-radius:99px;background:rgba(212,175,55,.18);overflow:hidden}
+.mago-atualizar-barra i{display:block;height:100%;width:0;border-radius:99px;background:linear-gradient(90deg,#b98a1e,#f3d27a);animation:mago-atualizar-encher 2.5s linear forwards}
+@keyframes mago-atualizar-encher{to{width:100%}}
+@media (prefers-reduced-motion:reduce){.mago-atualizar-anel::before,.mago-atualizar-anel img{animation:none}}
+</style>
+<script>
+(function(){
+var CHAVE='mago-atualizou-uma-vez';
+var jaAtualizou=false;
+try{if(sessionStorage.getItem(CHAVE)){jaAtualizou=true;sessionStorage.removeItem(CHAVE);}}catch(e){}
+if(jaAtualizou){
+  /* voltou do reload do Atualizar: conteudo direto, sem repetir a
+     animacao; so limpa o marcador da URL, mantendo os demais
+     parametros (v da vitrine, produto, revisao) */
+  try{var u=new URL(location.href);if(u.searchParams.has('atualizar')){u.searchParams.delete('atualizar');history.replaceState(null,'',u.pathname+u.search+u.hash);}}catch(e){}
+}
+var atualizando=false;
+function trabalhoReal(){
+  var tarefas=[];
+  try{
+    if('serviceWorker' in navigator&&navigator.serviceWorker.getRegistrations){
+      tarefas.push(navigator.serviceWorker.getRegistrations().then(function(regs){
+        return Promise.all(regs.map(function(r){
+          var p=[];
+          try{p.push(r.update());}catch(e){}
+          try{if(r.waiting)r.waiting.postMessage({type:'SKIP_WAITING'});}catch(e){}
+          return Promise.all(p);
+        }));
+      }).catch(function(){}));
+    }
+  }catch(e){}
+  try{
+    if(window.caches&&caches.keys){
+      tarefas.push(caches.keys().then(function(nomes){
+        return Promise.all(nomes.map(function(n){return caches.delete(n);}));
+      }).catch(function(){}));
+    }
+  }catch(e){}
+  try{
+    tarefas.push(fetch(location.href,{cache:'reload',credentials:'same-origin'}).then(function(){}).catch(function(){}));
+  }catch(e){}
+  var limite=new Promise(function(res){setTimeout(res,5000);});
+  return Promise.race([Promise.all(tarefas),limite]);
+}
+window.magoAtualizarUmaVez=function(){
+  if(atualizando)return;
+  atualizando=true;
+  var fundo=document.createElement('div');
+  fundo.id='mago-atualizar-fundo';
+  fundo.setAttribute('role','status');
+  fundo.setAttribute('aria-live','polite');
+  fundo.setAttribute('aria-label','Atualizando');
+  fundo.innerHTML='<div class="mago-atualizar-anel"><img src="/assets/icon-192.png" alt=""></div><div class="mago-atualizar-nome">MAGO</div><div class="mago-atualizar-texto">Atualizando\\u2026</div><div class="mago-atualizar-barra"><i></i></div>';
+  document.body.appendChild(fundo);
+  var espera=new Promise(function(res){setTimeout(res,2500);});
+  Promise.all([espera,trabalhoReal()]).then(function(){
+    try{sessionStorage.setItem(CHAVE,'1');}catch(e){}
+    var destino;
+    try{var u=new URL(location.href);u.searchParams.set('atualizar',String(Date.now()));destino=u.pathname+u.search+u.hash;}
+    catch(e){destino=location.pathname+'?atualizar='+Date.now();}
+    location.replace(destino);
+  });
+};
+/* alunos ja tem o botao no topo da capa; onde falta, cria no topo */
+if(!document.getElementById('btnAtualizarPagina')&&!document.getElementById('mago-atualizar-botao')){
+  var btn=document.createElement('button');
+  btn.id='mago-atualizar-botao';
+  btn.type='button';
+  btn.setAttribute('aria-label','Atualizar');
+  btn.title='Atualizar';
+  btn.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg>';
+  btn.addEventListener('click',function(){window.magoAtualizarUmaVez();});
+  var wa=document.querySelector('header .wa-top');
+  var brand=document.querySelector('header .brand');
+  var topo=document.querySelector('.topo');
+  if(wa&&wa.parentNode){wa.parentNode.insertBefore(btn,wa);}
+  else if(brand&&brand.parentNode){brand.parentNode.appendChild(btn);}
+  else if(topo){topo.appendChild(btn);}
+  else{btn.classList.add('mago-atualizar-fixo');document.body.appendChild(btn);}
+}
+})();
+</script>`;
+}
+function injetarAtualizar(html: string): string {
+  if (html.includes("mago-atualizou-uma-vez")) return html;
+  const pos = html.toLowerCase().lastIndexOf("</body>");
+  const extra = atualizarUmaVezHtml();
+  return pos >= 0 ? html.slice(0, pos) + extra + html.slice(pos) : html + extra;
+}
+function serveHtmlComAtualizar(file: string, cache: string): Response | null {
+  if (!existsSync(file)) return null;
+  return new Response(injetarAtualizar(readFileSync(file, "utf8")), {
+    headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": cache, ...SEGURANCA },
+  });
+}
+
 function paginaAcessoGuia(slug: string, encerrado = false): Response {
   const guia = GUIAS_PAGOS[slug];
   const preco = guia.preco.toFixed(2).replace(".", ",");
@@ -2181,7 +2303,7 @@ ${encerrado ? `<p><strong>Seu acesso de 6 meses foi encerrado.</strong><br>Liber
 <button type="submit">Entrar no guia</button></form>
 <div class="erro" id="erro"></div><div class="ok" id="ok"></div>
 <button class="reenviar" id="reenviar" type="button">Não recebi o código — reenviar para o meu e-mail</button>
-<div class="links">${guia.preco > 0 ? `Ainda não comprou?<br><a href="${guia.pagamento}">Comprar agora · R$ ${preco}</a><br><a href="/vitrine/?produto=${slug}">Ver os detalhes do guia</a><br>` : `Este guia ainda não está à venda.<br>`}<a href="https://wa.me/5522988388160?text=${encodeURIComponent("Olá, Felipe! Comprei o guia " + guia.nome + " e preciso de ajuda para entrar.")}">Falar com o Felipe no WhatsApp</a></div>${instalarGuiaHtml(slug)}</main>
+<div class="links">${guia.preco > 0 ? `Ainda não comprou?<br><a href="${guia.pagamento}">Comprar agora · R$ ${preco}</a><br><a href="/vitrine/?produto=${slug}">Ver os detalhes do guia</a><br>` : `Este guia ainda não está à venda.<br>`}<a href="https://wa.me/5522988388160?text=${encodeURIComponent("Olá, Felipe! Comprei o guia " + guia.nome + " e preciso de ajuda para entrar.")}">Falar com o Felipe no WhatsApp</a></div>${instalarGuiaHtml(slug)}${atualizarUmaVezHtml()}</main>
 <script>
 var slug=${JSON.stringify(slug)},erro=document.getElementById('erro'),ok=document.getElementById('ok');
 function mostra(el,msg){erro.style.display='none';ok.style.display='none';el.textContent=msg;el.style.display='block'}
@@ -3067,7 +3189,7 @@ const server = Bun.serve({
           const posHead = htmlGuia.toLowerCase().indexOf("</head>");
           if (posHead >= 0 && !htmlGuia.includes("apple-mobile-web-app-title")) htmlGuia = htmlGuia.slice(0, posHead) + instalarGuiaHead(slugGuia) + htmlGuia.slice(posHead);
           const posBody = htmlGuia.toLowerCase().lastIndexOf("</body>");
-          const extras = instalarGuiaHtml(slugGuia) + suporte;
+          const extras = instalarGuiaHtml(slugGuia) + suporte + atualizarUmaVezHtml();
           htmlGuia = posBody >= 0 ? htmlGuia.slice(0, posBody) + extras + htmlGuia.slice(posBody) : htmlGuia + extras;
           const index = new Response(htmlGuia, {
             headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SEGURANCA },
@@ -3282,7 +3404,7 @@ const server = Bun.serve({
             headers: { Location: destino.pathname + destino.search, "Cache-Control": "no-store" },
           });
         }
-        const index = serveArquivo(join(ROOT, "produtos", "index.html"), "no-store, no-cache, must-revalidate");
+        const index = serveHtmlComAtualizar(join(ROOT, "produtos", "index.html"), "no-store, no-cache, must-revalidate");
         if (index) return index;
       }
       if (resto === "/manifest.webmanifest") {
@@ -3474,7 +3596,7 @@ const server = Bun.serve({
       if (acessoVencido(usuario)) return paginaAcessoVencido();
       if (resto === "") return new Response(null, { status: 302, headers: { Location: `/${usuario}/` } });
       if (resto === "/") {
-        const index = serveArquivo(join(ROOT, usuario, "index.html"), "no-store");
+        const index = serveHtmlComAtualizar(join(ROOT, usuario, "index.html"), "no-store");
         if (index) return index;
       }
       if (resto.startsWith("/assets/") && !resto.includes("..")) {
