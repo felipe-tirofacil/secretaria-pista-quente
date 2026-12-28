@@ -6,9 +6,9 @@
 // editável e arma direto no mapa, sem cadastro posterior separado.
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
-  AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronRight, Crosshair,
+  AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Crosshair,
   Download, Eye, FileBadge2, FileText, Fingerprint, History, Home, IdCard, KeyRound,
-  Lock, LogOut, MapPin,
+  Image as ImageIcon, Lock, LogOut, MapPin,
   Pencil, Plus, RefreshCw, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
   Trophy, Upload, X,
 } from "lucide-react";
@@ -671,6 +671,92 @@ function FormularioDocumento({ armas, mutate, setErro }: {
 }
 
 
+
+// --- Cartões compactos de armas e documentos (28/12/2026) -------------
+// Lista mostra vários por tela; detalhe só ao tocar (arma expande no
+// cartão, documento abre folha sobre a lista sem ocupar a tela toda).
+function rotuloTipoDoc(d: any) {
+  return d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito";
+}
+function statusDoc(d: any): { texto: string; classe: string } {
+  if (!d) return { texto: "falta guardar", classe: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100" };
+  if (d.alerta?.nivel === "vencido")
+    return { texto: `vencido ${fmtData(d.validade)}`, classe: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200" };
+  if (d.alerta?.nivel)
+    return { texto: `vence em ${d.alerta.dias}d · ${fmtData(d.validade)}`, classe: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100" };
+  return { texto: `válido até ${fmtData(d.validade)}`, classe: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" };
+}
+function MiniaturaDoc({ d, altura = "h-20" }: { d: any; altura?: string }) {
+  if (String(d.contentType ?? "").startsWith("image/"))
+    return <img src={d.arquivoUrl} alt="" loading="lazy" className={`${altura} w-full rounded-xl border border-[var(--border)] bg-slate-100 object-cover dark:bg-slate-800`} />;
+  const pdf = String(d.contentType ?? "").includes("pdf") || /\.pdf$/i.test(d.arquivoNome ?? "");
+  return (
+    <div className={`${altura} flex w-full flex-col items-center justify-center gap-1 rounded-xl bg-[#0b2239] text-amber-300`}>
+      {d.tipo === "cr" ? <IdCard className="h-7 w-7" /> : d.tipo === "craf" ? <FileBadge2 className="h-7 w-7" /> : <FileText className="h-7 w-7" />}
+      <span className="text-[11px] font-extrabold uppercase tracking-wide">{pdf ? "PDF" : rotuloTipoDoc(d)}</span>
+    </div>
+  );
+}
+function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
+  d: any; arma: any; aoFechar: () => void; aoExcluir: () => void;
+}) {
+  const st = statusDoc(d);
+  const ehImagem = String(d.contentType ?? "").startsWith("image/");
+  const ehPdf = String(d.contentType ?? "").includes("pdf") || /\.pdf$/i.test(d.arquivoNome ?? "");
+  const linhas: [string, string][] = [
+    ["Tipo", rotuloTipoDoc(d)],
+    ["Arma", arma ? `${arma.categoriaLabel} — ${arma.especificacao}` : ""],
+    ["Número", d.dados?.numero ?? ""],
+    ["Titular", d.dados?.titular ?? ""],
+    ["Expedição/emissão", d.dados?.dataExpedicao ? fmtData(d.dados.dataExpedicao) : ""],
+    ["Validade (vencimento)", fmtData(d.validade)],
+    ["Arma da guia", d.dados?.armaDescricao ?? ""],
+    ["Número de série", d.dados?.numeroSerie ?? ""],
+    ["Endereço de origem", d.dados?.origem ?? ""],
+    ["Endereço de destino", d.dados?.destino ?? ""],
+    ["Finalidade", d.dados?.finalidade ?? ""],
+  ].filter(([, v]) => v) as [string, string][];
+  return (
+    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/60 p-3 sm:items-center" role="dialog" aria-modal="true"
+      onClick={aoFechar}>
+      <div className="max-h-[88dvh] w-full max-w-lg overflow-y-auto rounded-[24px] bg-[var(--surface)] p-5 shadow-2xl"
+        onClick={(e) => e.stopPropagation()}>
+        <div className="flex items-start gap-3">
+          <div className="min-w-0 flex-1">
+            <p className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">
+              {d.titulo || rotuloTipoDoc(d)}
+            </p>
+            <span className={`mt-1.5 inline-block rounded-full px-2.5 py-1 text-xs font-extrabold ${st.classe}`}>{st.texto}</span>
+          </div>
+          <button type="button" aria-label="Fechar" onClick={aoFechar}
+            className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-[var(--border)]">
+            <X className="h-5 w-5" />
+          </button>
+        </div>
+        <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--border)]">
+          {ehImagem
+            ? <img src={d.arquivoUrl} alt={d.titulo || rotuloTipoDoc(d)} className="max-h-80 w-full object-contain bg-black/5" />
+            : ehPdf
+              ? <iframe title={d.titulo || rotuloTipoDoc(d)} src={d.arquivoUrl} className="h-80 w-full bg-white" />
+              : <MiniaturaDoc d={d} altura="h-32" />}
+        </div>
+        <dl className="mt-4 grid gap-2 text-sm">
+          {linhas.map(([rotulo, valor]) => (
+            <div key={rotulo} className="rounded-xl bg-[var(--bg)] p-3">
+              <dt className="text-xs font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
+              <dd className="mt-0.5 font-semibold leading-relaxed">{valor}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          <a className={btnCls} href={d.arquivoUrl} target="_blank" rel="noreferrer"><Eye className="h-5 w-5" />Abrir arquivo</a>
+          <button type="button" className={btnGhostCls} onClick={aoExcluir}><Trash2 className="h-5 w-5" />Excluir</button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
 type Guia = "inicio" | "documentos" | "armas" | "competicoes" | "historico" | "instalar" | "seguranca";
 
 export function AtletaApp({ inviteToken }: { inviteToken: string }) {
@@ -684,6 +770,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string }>>({});
   const [ranking, setRanking] = useState<any>(null);
   const [editandoArma, setEditandoArma] = useState<number | null>(null);
+  const [armaAberta, setArmaAberta] = useState<number | null>(null);
+  const [docAberto, setDocAberto] = useState<any | null>(null);
+  const [mostrarFormDoc, setMostrarFormDoc] = useState(false);
+  const [mostrarFormCraf, setMostrarFormCraf] = useState(false);
   const [dadosEdicao, setDadosEdicao] = useState<DadosCraf>(DADOS_CRAF_VAZIOS);
   const [crafPendente, setCrafPendente] = useState(false);
   const [security, setSecurity] = useState<any>(null);
@@ -954,105 +1044,205 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
       </section>}
 
-      {tab === "documentos" && <section className="mt-4 space-y-4">
-        <button type="button" onClick={() => setTab("armas")} className="tf-card flex w-full items-center gap-3 rounded-[20px] border-2 border-amber-400 bg-amber-50 p-5 text-left dark:bg-amber-950/30">
-          <Icone tom="ambar"><FileBadge2 className="h-5 w-5" /></Icone>
-          <span className="min-w-0 flex-1">
-            <strong className="block font-[family-name:var(--font-display)]">CRAF cadastra a arma</strong>
-            <span className="text-sm text-[var(--dim)]">Envie o PDF ou a foto da frente e do verso em Minhas armas. A arma aparece no mapa sem cadastro separado.</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0" />
-        </button>
-        <FormularioDocumento armas={dash.weapons} mutate={mutate} setErro={setErro} />
-        {dash.documents.map((d: any) => (
-          <article key={d.id} className={cardCls}>
-            <div className="flex items-start gap-3">
-              <Icone tom={d.alerta.nivel ? "ambar" : "verde"}>{d.tipo === "cr" ? <IdCard className="h-5 w-5" /> : d.tipo === "craf" ? <FileBadge2 className="h-5 w-5" /> : <FileText className="h-5 w-5" />}</Icone>
-              <div className="min-w-0 flex-1">
-                <p className="font-[family-name:var(--font-display)] font-extrabold">{d.titulo || (d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito")}</p>
-                <p className="text-sm text-[var(--dim)]">Validade {fmtData(d.validade)}{d.alerta.nivel ? ` · ${d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`}` : ""}</p>
-                {d.dados && (d.dados.titular || d.dados.origem || d.dados.destino || d.dados.finalidade) && (
-                  <p className="mt-1 text-sm text-[var(--dim)]">
-                    {[d.dados.titular, d.dados.origem && `Origem: ${d.dados.origem}`, d.dados.destino && `Destino: ${d.dados.destino}`, d.dados.finalidade].filter(Boolean).join(" · ")}
-                  </p>
-                )}
-              </div>
-            </div>
-            <div className="mt-4 grid grid-cols-2 gap-2">
-              <a className={btnCls} href={d.arquivoUrl} target="_blank" rel="noreferrer"><Eye className="h-5 w-5" />Abrir</a>
-              <button className={btnGhostCls} onClick={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }}><Trash2 className="h-5 w-5" />Excluir</button>
-            </div>
-          </article>
-        ))}
+      {tab === "documentos" && <section className="mt-4 space-y-3">
+        <div className="grid grid-cols-2 gap-2">
+          <button type="button" onClick={() => setTab("armas")}
+            className="tf-card flex items-center gap-2 rounded-[18px] border-2 border-amber-400 bg-amber-50 p-3 text-left dark:bg-amber-950/30">
+            <Icone tom="ambar"><FileBadge2 className="h-5 w-5" /></Icone>
+            <span className="min-w-0">
+              <strong className="block text-sm font-[family-name:var(--font-display)] leading-tight">CRAF cadastra a arma</strong>
+              <span className="text-xs text-[var(--dim)]">Em Minhas armas</span>
+            </span>
+          </button>
+          <button type="button" onClick={() => setMostrarFormDoc(!mostrarFormDoc)}
+            className="tf-card flex items-center gap-2 rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-3 text-left">
+            <Icone><Plus className="h-5 w-5" /></Icone>
+            <span className="min-w-0">
+              <strong className="block text-sm font-[family-name:var(--font-display)] leading-tight">Adicionar CR ou guia</strong>
+              <span className="text-xs text-[var(--dim)]">{mostrarFormDoc ? "Toque para fechar" : "PDF ou foto frente e verso"}</span>
+            </span>
+            <ChevronDown className={`ml-auto h-5 w-5 shrink-0 transition-transform ${mostrarFormDoc ? "rotate-180" : ""}`} />
+          </button>
+        </div>
+        {mostrarFormDoc && <FormularioDocumento armas={dash.weapons} mutate={mutate} setErro={setErro} />}
+        <p className="px-1 text-sm font-bold text-[var(--dim)]">
+          {dash.documents.length} documento(s) guardado(s) · toque num cartão para ver
+        </p>
+        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
+          {dash.documents.map((d: any) => {
+            const arma = dash.weapons.find((w: any) => w.id === d.weaponId);
+            const st = statusDoc(d);
+            return (
+              <article key={d.id} className="tf-card overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-2.5">
+                <button type="button" className="block w-full text-left" onClick={() => setDocAberto(d)}>
+                  <MiniaturaDoc d={d} />
+                  <span className="mt-2 block text-[11px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                    {rotuloTipoDoc(d)}{arma ? ` · ${arma.categoriaLabel}` : ""}
+                  </span>
+                  <strong className="mt-0.5 block truncate text-sm font-[family-name:var(--font-display)] leading-tight">
+                    {d.titulo || rotuloTipoDoc(d)}
+                  </strong>
+                  {arma && <span className="block truncate text-xs text-[var(--dim)]">{arma.especificacao}</span>}
+                  <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-extrabold ${st.classe}`}>{st.texto}</span>
+                </button>
+                <div className="mt-2 grid grid-cols-2 gap-1.5">
+                  <a href={d.arquivoUrl} target="_blank" rel="noreferrer"
+                    className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-2 text-xs font-bold text-[var(--on-accent)]">
+                    <Eye className="h-4 w-4" />Abrir
+                  </a>
+                  <button type="button"
+                    className="flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[var(--border)] px-2 text-xs font-bold"
+                    onClick={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }}>
+                    <Trash2 className="h-4 w-4" />Excluir
+                  </button>
+                </div>
+              </article>
+            );
+          })}
+        </div>
+        {dash.documents.length === 0 && (
+          <div className={cardCls}><TituloSecao icone={<FileText className="h-5 w-5" />} titulo="Nenhum documento ainda"
+            texto="Adicione o CR ou a guia de trânsito pelo botão acima, ou cadastre a arma pelo CRAF em Minhas armas." /></div>
+        )}
+        {docAberto && (
+          <DetalheDocumento d={docAberto}
+            arma={dash.weapons.find((w: any) => w.id === docAberto.weaponId)}
+            aoFechar={() => setDocAberto(null)}
+            aoExcluir={() => {
+              if (window.confirm("Excluir este documento guardado?")) {
+                void mutate(`/api/atleta/documentos/${docAberto.id}`, {}, "Documento excluído.", "DELETE");
+                setDocAberto(null);
+              }
+            }} />
+        )}
       </section>}
 
-      {tab === "armas" && <section className="mt-4 space-y-4">
-        <FormularioCraf mutate={mutate} setErro={setErro} aoPendente={setCrafPendente} />
-        <div className={cardCls}>
-          <TituloSecao icone={<Crosshair className="h-5 w-5" />} titulo="Mapa de armas"
-            texto={dash.weapons.length ? `${dash.weapons.length} arma(s) cadastrada(s) pelo CRAF.` : "Nenhuma arma ainda. Adicione a primeira pelo CRAF acima."} />
-        </div>
+      {tab === "armas" && <section className="mt-4 space-y-3">
+        <button type="button" onClick={() => setMostrarFormCraf(!mostrarFormCraf)}
+          className="tf-card flex w-full items-center gap-3 rounded-[18px] border-2 border-amber-400 bg-amber-50 p-4 text-left dark:bg-amber-950/30">
+          <Icone tom="ambar"><ScanLine className="h-5 w-5" /></Icone>
+          <span className="min-w-0 flex-1">
+            <strong className="block font-[family-name:var(--font-display)] leading-tight">Adicionar arma pelo CRAF</strong>
+            <span className="text-sm text-[var(--dim)]">PDF ou foto da frente e do verso · a arma entra direto no mapa</span>
+          </span>
+          <ChevronDown className={`h-5 w-5 shrink-0 transition-transform ${mostrarFormCraf ? "rotate-180" : ""}`} />
+        </button>
+        {mostrarFormCraf && <FormularioCraf mutate={mutate} setErro={setErro} aoPendente={setCrafPendente} />}
+        <p className="px-1 text-sm font-bold text-[var(--dim)]">
+          Mapa de armas · {dash.weapons.length} cadastrada(s) · toque num cartão para detalhes
+        </p>
+        <div className="grid gap-2.5 sm:grid-cols-2">
         {dash.weapons.map((w: any) => {
           const docs = dash.documents.filter((d: any) => d.weaponId === w.id);
           const craf = docs.filter((d: any) => d.tipo === "craf").at(-1);
           const guia = docs.filter((d: any) => d.tipo === "guia_transito").at(-1);
+          const aberta = armaAberta === w.id || editandoArma === w.id;
+          const stCraf = statusDoc(craf);
+          const stGuia = statusDoc(guia);
           return (
-            <article key={w.id} className={cardCls}>
-              <div className="flex items-start gap-3">
+            <article key={w.id} className={`tf-card rounded-[18px] border bg-[var(--surface)] p-3.5 ${aberta ? "border-amber-400 sm:col-span-2" : "border-[var(--border)]"}`}>
+              <button type="button" className="flex w-full items-start gap-3 text-left"
+                onClick={() => setArmaAberta(aberta && editandoArma !== w.id ? null : w.id)}>
                 <Icone><Crosshair className="h-5 w-5" /></Icone>
-                <div className="min-w-0 flex-1">
-                  <p className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{w.categoriaLabel} — {w.especificacao}</p>
-                  <p className="text-sm font-semibold text-[var(--dim)]">{[w.tipoArma, w.calibre].filter(Boolean).join(" · ")}</p>
-                </div>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate font-[family-name:var(--font-display)] leading-tight">
+                    {w.categoriaLabel} — {w.especificacao}
+                  </strong>
+                  <span className="block truncate text-xs font-semibold text-[var(--dim)]">
+                    {[w.tipoArma, w.calibre, w.numeroSerie && `série ${w.numeroSerie}`].filter(Boolean).join(" · ")}
+                  </span>
+                </span>
+                <ChevronDown className={`mt-1 h-5 w-5 shrink-0 transition-transform ${aberta ? "rotate-180" : ""}`} />
+              </button>
+              <div className="mt-2.5 grid grid-cols-2 gap-1.5 text-xs font-bold">
+                <span className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${stCraf.classe}`}>
+                  <FileBadge2 className="h-4 w-4 shrink-0" />CRAF {stCraf.texto}
+                </span>
+                <span className={`flex items-center gap-1.5 rounded-lg px-2 py-1.5 ${stGuia.classe}`}>
+                  <FileText className="h-4 w-4 shrink-0" />GT {stGuia.texto}
+                </span>
               </div>
-              <dl className="mt-4 grid gap-2 text-sm sm:grid-cols-2">
-                {[["Marca", w.marca], ["Modelo", w.modelo], ["Número de série", w.numeroSerie],
-                  ["Nº SIGMA / SINARM", w.numeroSigmaSinarm], ["Registro", w.numeroRegistro],
-                  ["Sistema", w.sistemaRegistro], ["Expedição do CRAF", w.dataExpedicaoCraf ? fmtData(w.dataExpedicaoCraf) : ""],
-                  ["Validade do CRAF", w.validadeCraf ? fmtData(w.validadeCraf) : craf ? fmtData(craf.validade) : ""],
-                  ["Amparo legal", w.amparoLegal]].filter(([, v]) => v).map(([rotulo, valor]) => (
-                  <div key={rotulo} className="rounded-xl bg-[var(--bg)] p-3">
-                    <dt className="text-xs font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
-                    <dd className="mt-0.5 font-semibold">{valor}</dd>
-                  </div>
-                ))}
-              </dl>
-              <div className="mt-3 grid gap-2 text-sm font-semibold sm:grid-cols-2">
-                <p className={`flex items-center gap-2 rounded-xl p-3 ${craf ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"}`}>
-                  <FileBadge2 className="h-5 w-5 shrink-0" />CRAF: {craf ? `guardado · validade ${fmtData(craf.validade)}` : "falta guardar"}
+              {guia?.dados?.destino && (
+                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--dim)]">
+                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                  <span className="line-clamp-2">Destino GT: {guia.dados.destino}</span>
                 </p>
-                <p className={`flex items-center gap-2 rounded-xl p-3 ${guia ? "bg-emerald-50 text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200" : "bg-amber-50 text-amber-900 dark:bg-amber-950/30 dark:text-amber-100"}`}>
-                  <FileText className="h-5 w-5 shrink-0" />Guia: {guia ? `guardada · validade ${fmtData(guia.validade)}` : "falta guardar"}
-                </p>
-              </div>
-              {editandoArma === w.id ? (
-                <div className="mt-4 space-y-3">
-                  <CamposCraf dados={dadosEdicao} incertos={new Set()} aoMudar={setDadosEdicao} />
-                  <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
-                    <button className={btnCls} onClick={async () => { const ok = await mutate(`/api/atleta/armas/${w.id}`, { dados: dadosEdicao }, "Dados da arma atualizados.", "PATCH"); if (ok) setEditandoArma(null); }}>
-                      <CheckCircle2 className="h-5 w-5" />Salvar correção
-                    </button>
-                    <button className={btnGhostCls} onClick={() => setEditandoArma(null)}><X className="h-5 w-5" />Cancelar</button>
-                  </div>
-                </div>
-              ) : (
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <button className={btnGhostCls} onClick={() => { setDadosEdicao({ categoria: w.categoria, especificacao: w.especificacao, tipoArma: w.tipoArma ?? "", marca: w.marca ?? "", modelo: w.modelo ?? "", calibre: w.calibre ?? "", numeroSerie: w.numeroSerie ?? "", numeroSigmaSinarm: w.numeroSigmaSinarm ?? "", numeroRegistro: w.numeroRegistro ?? "", sistemaRegistro: w.sistemaRegistro ?? "", amparoLegal: w.amparoLegal ?? "", dataExpedicaoCraf: w.dataExpedicaoCraf ?? "", validadeCraf: w.validadeCraf ?? craf?.validade ?? "" }); setEditandoArma(w.id); }}>
-                    <Pencil className="h-5 w-5" />Editar dados
-                  </button>
-                  <button className={btnGhostCls} onClick={() => { if (window.confirm("Excluir esta arma e os documentos dela?")) void mutate(`/api/atleta/armas/${w.id}`, {}, "Arma excluída.", "DELETE"); }}>
-                    <Trash2 className="h-5 w-5" />Excluir
-                  </button>
-                  {!guia && (
-                    <button className={`${btnCls} col-span-2`} onClick={() => setTab("documentos")}>
-                      <Plus className="h-5 w-5" />Anexar guia de trânsito desta arma
-                    </button>
+              )}
+              {aberta && (
+                <div className="mt-3 border-t border-[var(--border)] pt-3">
+                  <dl className="grid gap-1.5 text-sm sm:grid-cols-2">
+                    {[["Marca", w.marca], ["Modelo", w.modelo], ["Calibre", w.calibre],
+                      ["Número de série", w.numeroSerie], ["Nº SIGMA / SINARM", w.numeroSigmaSinarm],
+                      ["Registro", w.numeroRegistro], ["Sistema", w.sistemaRegistro],
+                      ["Expedição do CRAF", w.dataExpedicaoCraf ? fmtData(w.dataExpedicaoCraf) : ""],
+                      ["Validade do CRAF", w.validadeCraf ? fmtData(w.validadeCraf) : craf ? fmtData(craf.validade) : ""],
+                      ["Amparo legal", w.amparoLegal],
+                      ["GT — validade (vencimento)", guia ? fmtData(guia.validade) : ""],
+                      ["GT — endereço de origem", guia?.dados?.origem ?? ""],
+                      ["GT — endereço de destino", guia?.dados?.destino ?? ""],
+                      ["GT — finalidade", guia?.dados?.finalidade ?? ""],
+                    ].filter(([, v]) => v).map(([rotulo, valor]) => (
+                      <div key={rotulo} className="rounded-xl bg-[var(--bg)] p-2.5">
+                        <dt className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
+                        <dd className="mt-0.5 font-semibold leading-relaxed">{valor}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                  {editandoArma === w.id ? (
+                    <div className="mt-3 space-y-3">
+                      <CamposCraf dados={dadosEdicao} incertos={new Set()} aoMudar={setDadosEdicao} />
+                      <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                        <button className={btnCls} onClick={async () => { const ok = await mutate(`/api/atleta/armas/${w.id}`, { dados: dadosEdicao }, "Dados da arma atualizados.", "PATCH"); if (ok) setEditandoArma(null); }}>
+                          <CheckCircle2 className="h-5 w-5" />Salvar correção
+                        </button>
+                        <button className={btnGhostCls} onClick={() => setEditandoArma(null)}><X className="h-5 w-5" />Cancelar</button>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="mt-3 grid grid-cols-2 gap-1.5">
+                      {craf && (
+                        <button type="button" className={btnGhostCls} onClick={() => setDocAberto(craf)}>
+                          <FileBadge2 className="h-5 w-5" />Abrir CRAF
+                        </button>
+                      )}
+                      {guia ? (
+                        <button type="button" className={btnGhostCls} onClick={() => setDocAberto(guia)}>
+                          <FileText className="h-5 w-5" />Abrir GT
+                        </button>
+                      ) : (
+                        <button type="button" className={btnCls} onClick={() => { setMostrarFormDoc(true); setTab("documentos"); }}>
+                          <Plus className="h-5 w-5" />Anexar GT
+                        </button>
+                      )}
+                      <button type="button" className={btnGhostCls} onClick={() => { setDadosEdicao({ categoria: w.categoria, especificacao: w.especificacao, tipoArma: w.tipoArma ?? "", marca: w.marca ?? "", modelo: w.modelo ?? "", calibre: w.calibre ?? "", numeroSerie: w.numeroSerie ?? "", numeroSigmaSinarm: w.numeroSigmaSinarm ?? "", numeroRegistro: w.numeroRegistro ?? "", sistemaRegistro: w.sistemaRegistro ?? "", amparoLegal: w.amparoLegal ?? "", dataExpedicaoCraf: w.dataExpedicaoCraf ?? "", validadeCraf: w.validadeCraf ?? craf?.validade ?? "" }); setEditandoArma(w.id); }}>
+                        <Pencil className="h-5 w-5" />Editar dados
+                      </button>
+                      <button type="button" className={btnGhostCls} onClick={() => { if (window.confirm("Excluir esta arma e os documentos dela?")) void mutate(`/api/atleta/armas/${w.id}`, {}, "Arma excluída.", "DELETE"); }}>
+                        <Trash2 className="h-5 w-5" />Excluir
+                      </button>
+                    </div>
                   )}
                 </div>
               )}
             </article>
           );
         })}
+        </div>
+        {dash.weapons.length === 0 && (
+          <div className={cardCls}><TituloSecao icone={<Crosshair className="h-5 w-5" />} titulo="Nenhuma arma ainda"
+            texto="Toque em Adicionar arma pelo CRAF acima: envie o PDF ou a foto da frente e do verso e a arma aparece aqui, com a guia de trânsito no mesmo cartão." /></div>
+        )}
+        {docAberto && (
+          <DetalheDocumento d={docAberto}
+            arma={dash.weapons.find((w: any) => w.id === docAberto.weaponId)}
+            aoFechar={() => setDocAberto(null)}
+            aoExcluir={() => {
+              if (window.confirm("Excluir este documento guardado?")) {
+                void mutate(`/api/atleta/documentos/${docAberto.id}`, {}, "Documento excluído.", "DELETE");
+                setDocAberto(null);
+              }
+            }} />
+        )}
       </section>}
 
       {tab === "competicoes" && <section className="mt-4 space-y-4">
