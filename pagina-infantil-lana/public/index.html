@@ -5,12 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow, noarchive">
 <meta name="theme-color" content="#7c4dff">
-<title>Minha Página de Aventuras</title>
+<title>Minhas Aventuras da Mirella</title>
 <link rel="icon" type="image/png" sizes="64x64" href="/favicon.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="Aventuras">
+<meta name="apple-mobile-web-app-title" content="Aventuras da Mirella">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
@@ -1054,15 +1054,14 @@ window.addEventListener('appinstalled',function(){window.__promptInstalar=null;w
 function appJaInstalado(){return window.__appInstalado||(window.matchMedia&&matchMedia('(display-mode: standalone)').matches)||navigator.standalone===true}
 function atualizarBotaoInstalar(){var inst=appJaInstalado();document.querySelectorAll('.btn-instalar-agora').forEach(function(b){var t=inst?'✅ Já instalado neste aparelho':'📲 Instalar agora';if(b.textContent!==t)b.textContent=t;if(b.disabled!==inst)b.disabled=inst});if(inst)document.querySelectorAll('.dica-instalar').forEach(function(d){var t='Abra pelo ícone na tela inicial do celular.';if(d.textContent!==t)d.textContent=t})}
 function mostrarGuiaIos(){var antigo=document.getElementById('guia-ios-instalar');if(antigo)antigo.remove();
- var st=document.createElement('style');st.textContent='@keyframes seta-instalar{0%,100%{transform:translateY(0)}50%{transform:translateY(14px)}}';
+ var st=document.createElement('style');st.textContent='@keyframes seta-instalar{0%,100%{transform:translateX(-50%) translateY(0)}50%{transform:translateX(-50%) translateY(5px)}}';
  document.head.appendChild(st);
  var d=document.createElement('div');d.id='guia-ios-instalar';
- d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:16px 16px 20px;box-sizing:border-box');
- d.innerHTML='<div style="background:#fff;color:#222;border-radius:20px;padding:18px;max-width:420px;width:100%;box-sizing:border-box;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);font-family:system-ui,sans-serif">'
- +'<p style="margin:0 0 8px;font-size:18px;font-weight:900">📱 No iPhone é pelo botão do Safari</p>'
- +'<p style="margin:0;font-size:15px;line-height:1.55">Toque em <b>Compartilhar ⬆️</b> aqui embaixo, na <b>barra inferior do Safari</b> (o quadradinho com a setinha para cima).<br>Depois toque em <b>Adicionar à Tela de Início ➕</b> e em <b>Adicionar</b>.</p>'
- +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="margin-top:14px;border:0;border-radius:14px;padding:12px 22px;font-size:15px;font-weight:900;background:#eee;color:#222;cursor:pointer">Entendi</button></div>'
- +'<div aria-hidden="true" style="font-size:56px;line-height:1;margin:2px 0 0;animation:seta-instalar 1s ease-in-out infinite;filter:drop-shadow(0 4px 8px rgba(0,0,0,.4))">⬇️</div>';
+ d.setAttribute('style','position:fixed;inset:0;z-index:99999;background:rgba(0,0,0,.45);display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding:14px 14px 96px;box-sizing:border-box');
+ d.innerHTML='<div style="background:#fff;color:#222;border-radius:22px;padding:18px 16px;max-width:420px;width:100%;max-height:100%;overflow-y:auto;box-sizing:border-box;text-align:center;box-shadow:0 16px 40px rgba(0,0,0,.35);font-family:system-ui,sans-serif">'
+ +'<p style="margin:0;font-size:20px;font-weight:900">📱 Instalar no iPhone</p>'
+ +'<div style="display:flex;flex-direction:column;gap:14px;margin-top:14px"><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">1</span><div style="position:relative;flex:1;background:#e9e9ee;border-radius:16px;padding:26px 10px 10px"><div aria-hidden="true" style="position:absolute;left:27%;top:0;transform:translateX(-50%);color:#ff3b30;font-size:22px;line-height:1;animation:seta-instalar .8s ease-in-out infinite">▼</div><div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="flex-shrink:0;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:24px;color:#333;line-height:1">‹</span><span style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:6px 12px 6px 6px;box-shadow:0 1px 4px rgba(0,0,0,.15)"><span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#fff3f2;border:3px solid #ff3b30;box-shadow:0 0 0 4px rgba(255,59,48,.25);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#111;line-height:1">≡</span><span style="flex:1;min-width:0;font-size:14px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">aventuras</span><span aria-hidden="true" style="flex-shrink:0;font-size:17px;color:#555;line-height:1">↻</span></span><span aria-hidden="true" style="flex-shrink:0;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#333" stroke-width="2" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="3"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg></span></div></div></div><p style="margin:-6px 0 0 40px;text-align:left;font-size:19px;font-weight:900;color:#111">👆 Toque aqui, no <b>≡</b></p><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">2</span><div style="display:flex;align-items:center;gap:12px;background:#f2f2f7;border-radius:16px;padding:14px 16px;text-align:left;flex:1"><span style="font-size:19px;font-weight:800;color:#111;line-height:1.25;flex:1">Compartilhar</span><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#0a84ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 15V3.5"/><path d="M8.2 6.8 12 3l3.8 3.8"/><path d="M9 8.5H6.2A2.2 2.2 0 0 0 4 10.7v8.1A2.2 2.2 0 0 0 6.2 21h11.6A2.2 2.2 0 0 0 20 18.8v-8.1A2.2 2.2 0 0 0 17.8 8.5H15"/></svg></div></div><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">3</span><div style="display:flex;align-items:center;gap:12px;background:#f2f2f7;border-radius:16px;padding:14px 16px;text-align:left;flex:1"><span style="font-size:19px;font-weight:800;color:#111;line-height:1.25;flex:1">Adicionar à Tela de Início</span><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#222" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg></div></div><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">4</span><div style="flex:1;background:#f2f2f7;border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;text-align:left"><span style="font-size:16px;color:#0a84ff">Cancelar</span><span style="font-size:19px;font-weight:900;color:#0a84ff;border:3px solid #ff3b30;border-radius:12px;padding:4px 12px;box-shadow:0 0 0 4px rgba(255,59,48,.25)">Adicionar</span></div></div></div><p style="margin:12px 0 0;font-size:13px;line-height:1.45;color:#555">Se o Compartilhar já estiver na barra de baixo, toque direto nele. Em alguns iPhones o botão é <b>⋯</b>.</p>'
+ +'<button type="button" onclick="document.getElementById(\'guia-ios-instalar\').remove()" style="margin-top:16px;border:0;border-radius:14px;padding:13px 30px;font-size:16px;font-weight:900;background:#7c4dff;color:#fff;cursor:pointer">Entendi</button></div>';
  document.body.appendChild(d)}
 async function instalarAgora(){
  if(appJaInstalado()){atualizarBotaoInstalar();return}
@@ -2381,18 +2380,14 @@ function renderLogin() {
       <input id="loginCode" class="field" type="password" inputmode="numeric" autocomplete="off" placeholder="••••••" style="text-align:center;font-size:26px;letter-spacing:6px">
       <button class="btn big" onclick="doLogin()">Entrar 🚀</button>
       <p class="muted" style="font-size:15px">Página privada da família. Sem anúncios e sem conversas com estranhos.</p>
-    </div><button type="button" class="btn-instalar-agora" onclick="instalarAgora()">📲 Instalar agora</button><p class="dica-instalar">Você já está na página certa. No Android, toque e confirme a instalação. No iPhone, toque e siga a seta até o <b>Compartilhar</b> do Safari, na barra inferior: depois <b>Adicionar à Tela de Início</b> e <b>Adicionar</b>. Confira o ícone e o nome “Aventuras”.</p><details class="install-guide card">
+    </div><button type="button" class="btn-instalar-agora" onclick="instalarAgora()">📲 Instalar agora</button><p class="dica-instalar">Você já está na página certa. No Android, toque e confirme a instalação. No iPhone, toque e siga as imagens: <b>≡</b> ao lado do endereço, <b>Compartilhar</b>, <b>Adicionar à Tela de Início</b> e <b>Adicionar</b>. Confira o ícone e o nome “Aventuras da Mirella”.</p><details class="install-guide card">
       <summary>📱 Colocar na tela inicial do celular</summary>
       <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
         <img src="/apple-touch-icon.png" alt="Ícone do aplicativo Aventuras" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
-        <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Aventuras”</b>, junto dos outros aplicativos do celular.</p>
+        <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Aventuras da Mirella”</b>, junto dos outros aplicativos do celular.</p>
       </div>
       <p style="margin:14px 0 0"><b>🍎 iPhone</b></p>
-      <ol>
-        <li>Com esta página já aberta, toque em <b>Compartilhar</b> ⬆️, o quadradinho com a setinha para cima.</li>
-        <li>Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</li>
-        <li>Toque em <b>“Adicionar”</b> no canto de cima. Pronto! 🎉</li>
-      </ol>
+      <div style="display:flex;flex-direction:column;gap:14px;margin-top:14px"><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">1</span><div style="position:relative;flex:1;background:#e9e9ee;border-radius:16px;padding:26px 10px 10px"><div aria-hidden="true" style="position:absolute;left:27%;top:0;transform:translateX(-50%);color:#ff3b30;font-size:22px;line-height:1;animation:seta-instalar .8s ease-in-out infinite">▼</div><div style="display:flex;align-items:center;gap:8px"><span aria-hidden="true" style="flex-shrink:0;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center;font-size:24px;color:#333;line-height:1">‹</span><span style="flex:1;min-width:0;display:flex;align-items:center;gap:7px;background:#fff;border-radius:999px;padding:6px 12px 6px 6px;box-shadow:0 1px 4px rgba(0,0,0,.15)"><span style="flex-shrink:0;width:34px;height:34px;border-radius:50%;background:#fff3f2;border:3px solid #ff3b30;box-shadow:0 0 0 4px rgba(255,59,48,.25);display:flex;align-items:center;justify-content:center;font-size:19px;font-weight:900;color:#111;line-height:1">≡</span><span style="flex:1;min-width:0;font-size:14px;color:#333;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">aventuras</span><span aria-hidden="true" style="flex-shrink:0;font-size:17px;color:#555;line-height:1">↻</span></span><span aria-hidden="true" style="flex-shrink:0;width:38px;height:38px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);display:flex;align-items:center;justify-content:center"><svg viewBox="0 0 24 24" width="19" height="19" fill="none" stroke="#333" stroke-width="2" aria-hidden="true"><rect x="7" y="7" width="13" height="13" rx="3"/><path d="M4 16V6a2 2 0 0 1 2-2h10"/></svg></span></div></div></div><p style="margin:-6px 0 0 40px;text-align:left;font-size:19px;font-weight:900;color:#111">👆 Toque aqui, no <b>≡</b></p><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">2</span><div style="display:flex;align-items:center;gap:12px;background:#f2f2f7;border-radius:16px;padding:14px 16px;text-align:left;flex:1"><span style="font-size:19px;font-weight:800;color:#111;line-height:1.25;flex:1">Compartilhar</span><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#0a84ff" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex-shrink:0"><path d="M12 15V3.5"/><path d="M8.2 6.8 12 3l3.8 3.8"/><path d="M9 8.5H6.2A2.2 2.2 0 0 0 4 10.7v8.1A2.2 2.2 0 0 0 6.2 21h11.6A2.2 2.2 0 0 0 20 18.8v-8.1A2.2 2.2 0 0 0 17.8 8.5H15"/></svg></div></div><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">3</span><div style="display:flex;align-items:center;gap:12px;background:#f2f2f7;border-radius:16px;padding:14px 16px;text-align:left;flex:1"><span style="font-size:19px;font-weight:800;color:#111;line-height:1.25;flex:1">Adicionar à Tela de Início</span><svg viewBox="0 0 24 24" width="34" height="34" fill="none" stroke="#222" stroke-width="1.9" stroke-linecap="round" aria-hidden="true" style="flex-shrink:0"><rect x="3.5" y="3.5" width="17" height="17" rx="4.5"/><path d="M12 8v8M8 12h8"/></svg></div></div><div style="display:flex;align-items:center;gap:10px"><span style="flex-shrink:0;width:30px;height:30px;border-radius:50%;background:#7c4dff;color:#fff;font-size:17px;font-weight:900;display:flex;align-items:center;justify-content:center">4</span><div style="flex:1;background:#f2f2f7;border-radius:16px;padding:14px 16px;display:flex;align-items:center;justify-content:space-between;text-align:left"><span style="font-size:16px;color:#0a84ff">Cancelar</span><span style="font-size:19px;font-weight:900;color:#0a84ff;border:3px solid #ff3b30;border-radius:12px;padding:4px 12px;box-shadow:0 0 0 4px rgba(255,59,48,.25)">Adicionar</span></div></div></div><p style="margin:12px 0 0;font-size:13px;line-height:1.45;color:#555">Se o Compartilhar já estiver na barra de baixo, toque direto nele. Em alguns iPhones o botão é <b>⋯</b>.</p>
       <p style="margin:0"><b>🤖 Android</b></p>
       <ol>
         <li>Com esta página já aberta, toque no <b>menu ⋮</b>, os três pontinhos no canto de cima.</li>
@@ -2674,7 +2669,7 @@ function viewSalinha() {
   <div id="bnArea" style="display:${salinhaGame === "naval" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Preparando o mar… 🦉⚓</p></div></div>
   <div id="krArea" style="display:${salinhaGame === "kart" ? "block" : "none"}"><div class="card center"><p class="muted" style="font-weight:800">Conferindo a pista… 🦉🏎️</p></div></div>
   ${tvJoinHTML()}<button class="btn big soft" onclick="goTab('inicio')">Voltar ao início</button>
-  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">instalar-ios-seta-20261228</p>
+  <p class="muted" style="text-align:center;font-size:11px;font-weight:700">instalar-ios-icone-20261228</p>
   <div class="cg-end"></div></div>`;
 }
 function cgStartPolling() {
@@ -3048,7 +3043,7 @@ let tvStateAt = 0, tvBuf = {}, tvClockOff = null, tvScale = 0, tvLevel = 1, tvDr
 async function tvStart() {
   document.body.classList.add("tv-mode");
   document.body.innerHTML = `<div id="tvRoot" class="tv-root">
-    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">instalar-ios-seta-20261228</small></div>
+    <div class="tv-head">🦉 Minhas Aventuras na televisão 📺 <small style="font-size:13px;opacity:.75">instalar-ios-icone-20261228</small></div>
     <div id="tvBody" class="tv-body"><p class="tv-big">Preparando a sala…</p></div>
     <div id="voiceBanner" class="voice-banner" style="display:none"></div>
   </div>`;
@@ -3059,8 +3054,8 @@ async function tvStart() {
     try { localStorage.setItem("tvRoomCode", tvCode); } catch {}
   } catch { tvCode = ""; }
   const loadScript = (src) => new Promise(res => { const sc = document.createElement("script"); sc.src = src; sc.onload = res; sc.onerror = res; document.body.appendChild(sc); });
-  await loadScript("/kart3d.js?v=instalar-ios-seta-20261228");
-  await loadScript("/naval3d.js?v=instalar-ios-seta-20261228");
+  await loadScript("/kart3d.js?v=instalar-ios-icone-20261228");
+  await loadScript("/naval3d.js?v=instalar-ios-icone-20261228");
   tvConnectStream();
   tvPoll = setInterval(tvLoad, 1500);
   tvLoad();
@@ -3245,7 +3240,7 @@ function tvRender() {
         <div class="tv-half-label left" id="tvLabelL">👧 ${esc(child)}</div>
         <div class="tv-half-label right" id="tvLabelR">${parentCall() === "mamãe" ? "👩 Mamãe" : "👨 Papai"}</div>
         <canvas class="tv-map" id="tvMap" width="344" height="264" aria-hidden="true"></canvas>
-        <div class="tv-version">instalar-ios-seta-20261228</div>
+        <div class="tv-version">instalar-ios-icone-20261228</div>
         <div class="tv-item left" id="tvItemL">🎁<small>item</small></div>
         <div class="tv-item right" id="tvItemR">🎁<small>item</small></div>
         <div class="tv-event" id="tvEvent"></div>
@@ -4527,7 +4522,7 @@ function krEnsure3D() {
   if (kr3dScriptLoaded) return;
   kr3dScriptLoaded = true;
   const sc = document.createElement("script");
-  sc.src = "/kart3d.js?v=instalar-ios-seta-20261228";
+  sc.src = "/kart3d.js?v=instalar-ios-icone-20261228";
   sc.onload = () => { if (typeof krDraw === "function") krDraw(); };
   sc.onerror = () => { kr3dScriptLoaded = false; };
   document.body.appendChild(sc);
