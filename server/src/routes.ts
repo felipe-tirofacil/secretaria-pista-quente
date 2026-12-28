@@ -310,10 +310,20 @@ async function competicaoAcessivel(req: Request, comp: typeof schema.clubCompeti
   }
   return false;
 }
+// Nome de arquivo com acento/simbolo (ex.: "CR antigo – certidão.pdf")
+// nao pode ir cru no cabecalho: caractere fora do latim-1 faz o
+// Response lancar erro e o olho do documento abre um JSON de erro.
+// Fallback ASCII + filename* UTF-8 (RFC 5987), sempre inline.
+function disposicaoInline(nome: string) {
+  const limpo = String(nome || "arquivo").replace(/["\r\n]/g, "").trim() || "arquivo";
+  const ascii = limpo.normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^\x20-\x7e]/g, "-").replace(/\s+/g, " ").trim() || "arquivo";
+  return `inline; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(limpo)}`;
+}
 function arquivoResposta(rel: string, contentType: string, nome: string) {
   const file = uploadPath(rel);
   if (!rel || !existsSync(file)) return json({ ok: false, message: "Arquivo não encontrado." }, 404);
-  return new Response(readFileSync(file), { headers: { "Content-Type": contentType || "application/octet-stream", "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="${(nome || "arquivo").replace(/"/g, "")}"` } });
+  return new Response(readFileSync(file), { headers: { "Content-Type": contentType || "application/octet-stream", "Cache-Control": "private, no-store", "Content-Disposition": disposicaoInline(nome) } });
 }
 
 
@@ -1409,7 +1419,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     return new Response(readFileSync(full), {
       headers: {
         "Content-Type": doc.contentType,
-        "Content-Disposition": `inline; filename="${doc.arquivoNome.replace(/[^\w. -]/g, "") || "documento"}"`,
+        "Content-Disposition": disposicaoInline(doc.arquivoNome || "documento"),
         "Cache-Control": "private, no-store",
       },
     });
@@ -3360,7 +3370,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (!rows[0]) return json({ ok: false, message: "Documento não encontrado." }, 404);
       const file = uploadPath(rows[0].arquivoPath);
       if (!existsSync(file)) return json({ ok: false, message: "Arquivo não encontrado." }, 404);
-      return new Response(readFileSync(file), { headers: { "Content-Type": rows[0].contentType, "Cache-Control": "private, no-store", "Content-Disposition": `inline; filename="${rows[0].arquivoNome.replace(/"/g, "")}"` } });
+      return new Response(readFileSync(file), { headers: { "Content-Type": rows[0].contentType, "Cache-Control": "private, no-store", "Content-Disposition": disposicaoInline(rows[0].arquivoNome) } });
     }
     const docExcluir = path.match(/^\/api\/atleta\/documentos\/(\d+)$/);
     if (docExcluir && req.method === "DELETE") {

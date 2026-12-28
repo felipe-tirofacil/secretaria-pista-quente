@@ -8,7 +8,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle, BellRing, CalendarDays, CheckCircle2, ChevronDown, ChevronRight, Crosshair,
   Download, Eye, FileBadge2, FileText, Fingerprint, History, Home, IdCard, KeyRound,
-  Image as ImageIcon, Lock, LogOut, MapPin,
+  Image as ImageIcon, Lock, LogOut, MapPin, Route,
   Pencil, Plus, RefreshCw, ScanLine, Share, ShieldCheck, Smartphone, Trash2,
   Trophy, Upload, X,
 } from "lucide-react";
@@ -202,27 +202,27 @@ function useAtletaPwa(inviteToken: string) {
 
 function Topo({ atualizar, atualizando, sair, seguranca }: { atualizar: () => void; atualizando: boolean; sair?: () => void; seguranca?: () => void }) {
   return (
-    <header className="sticky top-0 z-40 -mx-4 border-b border-amber-400/30 bg-[#0a1628]/95 px-4 pb-3 pt-[max(0.75rem,env(safe-area-inset-top))] text-white backdrop-blur">
-      <div className="mx-auto flex max-w-3xl items-center gap-3">
-        <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="h-11 w-11 rounded-xl" />
+    <header className="sticky top-0 z-40 -mx-4 border-b border-amber-400/30 bg-[#0a1628] px-3 pb-2.5 pt-[calc(env(safe-area-inset-top)+0.625rem)] text-white">
+      <div className="mx-auto flex max-w-3xl items-center gap-2">
+        <img src={iconeAtletaUrl} alt="Ícone Atleta Tiro Fácil" className="h-12 w-12 shrink-0 rounded-[14px]" />
         <div className="min-w-0 flex-1">
-          <p className="truncate font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-tight">Atleta Tiro Fácil</p>
+          <p className="whitespace-nowrap font-[family-name:var(--font-display)] text-[15px] font-extrabold leading-tight">Atleta Tiro Fácil</p>
           <p className="hidden truncate text-xs font-semibold text-amber-300 min-[420px]:block">Documentos · Armas · Provas</p>
         </div>
         <button type="button" onClick={atualizar} disabled={atualizando}
-          className="flex min-h-11 items-center gap-1.5 rounded-xl bg-amber-400 px-3.5 py-2 text-sm font-extrabold text-[#0a1628] disabled:opacity-60">
-          <RefreshCw className={`h-4 w-4 ${atualizando ? "animate-spin" : ""}`} />Atualizar
+          className="flex min-h-9 shrink-0 items-center gap-1 rounded-lg bg-amber-400 px-2 py-1.5 text-xs font-extrabold text-[#0a1628] disabled:opacity-60">
+          <RefreshCw className={`h-3.5 w-3.5 ${atualizando ? "animate-spin" : ""}`} />Atualizar
         </button>
         {seguranca && (
           <button type="button" onClick={seguranca} aria-label="Segurança e Face ID"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 px-2.5 text-sm font-bold">
-            <Lock className="h-5 w-5" />
+            className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
+            <Lock className="h-[18px] w-[18px]" />
           </button>
         )}
         {sair && (
           <button type="button" onClick={sair} aria-label="Sair"
-            className="flex min-h-11 min-w-11 items-center justify-center rounded-xl bg-white/10 px-2.5 text-sm font-bold">
-            <LogOut className="h-5 w-5" />
+            className="flex min-h-9 min-w-9 shrink-0 items-center justify-center rounded-lg bg-white/10 px-2 text-sm font-bold">
+            <LogOut className="h-[18px] w-[18px]" />
           </button>
         )}
       </div>
@@ -279,57 +279,45 @@ function GuiaInstalar({ instalado, aoInstalar }: {
 
       <div className="flex items-start gap-4">
         <figure className="shrink-0 text-center">
-          <img src={iconeAtletaUrl} alt="Ícone do aplicativo Atleta Tiro Fácil" className="h-20 w-20 rounded-[22px] shadow-lg" />
+          <img src={iconeAtletaUrl} alt="Ícone do aplicativo Atleta Tiro Fácil" className="h-16 w-16 rounded-[18px] shadow-lg" />
           <figcaption className="mt-1.5 text-xs font-extrabold">Atleta</figcaption>
         </figure>
         <div className="min-w-0">
-          <h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">Instalar na tela inicial</h2>
+          <h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">Instalar Aplicativo</h2>
           <p className="mt-1 text-sm leading-relaxed text-[var(--dim)]">
-            Este é o ícone que vai aparecer no seu celular, com o nome <strong>Atleta</strong>, igual aos outros aplicativos.
-            Você continua entrando com o mesmo e-mail e senha.
+            Aplicativo no celular, com ícone e nome <strong>Atleta</strong>. Mesmo e-mail e senha.
           </p>
         </div>
       </div>
       {instalado ? (
         <>
-          <button type="button" disabled className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-white">
+          <button type="button" disabled className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-[family-name:var(--font-display)] text-lg font-extrabold text-white">
             <CheckCircle2 className="h-6 w-6 shrink-0" />✅ Já instalado neste aparelho
           </button>
           <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Abra pelo ícone <strong>Atleta</strong> na tela inicial do celular.</p>
         </>
       ) : (
         <>
-          <button type="button" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--on-accent)]" onClick={() => void aoInstalar().then((r) => { if (r === "ios") setSetaIos(true); })}>
+          <button type="button" className="mt-3 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--on-accent)]" onClick={() => void aoInstalar().then((r) => { if (r === "ios") setSetaIos(true); })}>
             <Download className="h-6 w-6" />Instalar agora
           </button>
           <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
-            Android: abre a confirmação de instalação. iPhone: toque e siga as imagens — <strong>≡</strong> à esquerda do endereço, <strong>Compartilhar</strong>, <strong>Adicionar à Tela de Início</strong> e <strong>Adicionar</strong>.
+            Android: toque e confirme. iPhone: toque e siga as imagens.
           </p>
-          <div className="mt-5 grid gap-5 sm:grid-cols-2">
-            <div className={`rounded-2xl border p-4 ${ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
-              <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Share className="h-5 w-5 text-amber-600" />iPhone — Safari</p>
-              <ol className="mt-3 space-y-3">
-                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima e siga as imagens: toque no <strong>≡</strong> à esquerda do endereço, na barra de baixo do Safari.</>)}
-                {passo(2, <>Toque em <strong>Compartilhar</strong> <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={21} /></span> (quadrado com seta para cima).</>)}
-                {passo(3, <>Toque em <strong>Adicionar à Tela de Início</strong> e confira o ícone e o nome <strong>Atleta</strong>.</>)}
-                {passo(4, <>Toque em <strong>Adicionar</strong>, no canto superior direito. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
-                <li className="pl-10 text-xs leading-relaxed text-[var(--dim)]">Se o seu Safari mostrar Compartilhar direto na barra, ou ⋯ ao lado do endereço, toque nele e vá ao passo 2. Só se você abriu pelo WhatsApp ou Instagram e não vê a barra do Safari: toque nos três pontinhos e escolha <strong>Abrir no Safari</strong>.</li>
-              </ol>
-            </div>
-            <div className={`rounded-2xl border p-4 ${!ios ? "border-amber-400 bg-amber-50/60 dark:bg-amber-950/20" : "border-[var(--border)]"}`}>
-              <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><Download className="h-5 w-5 text-amber-600" />Android — Chrome</p>
-              <ol className="mt-3 space-y-3">
-                {passo(1, <>Você já está na página certa. Toque no botão <strong>Instalar agora</strong> aqui em cima e confirme. Se não abrir nada, toque nos <strong>três pontinhos</strong> do navegador, no canto superior direito.</>)}
-                {passo(2, <>Toque em <strong>Instalar aplicativo</strong> ou <strong>Adicionar à tela inicial</strong>.</>)}
-                {passo(3, <>Confira o ícone e o nome <strong>Atleta</strong>.</>)}
-                {passo(4, <>Confirme em <strong>Instalar</strong> ou <strong>Adicionar</strong>. Pronto: abra pelo ícone na tela inicial e entre com seu e-mail e senha.</>)}
-                <li className="pl-10 text-xs leading-relaxed text-[var(--dim)]">Só se você abriu pelo WhatsApp ou Instagram e não vê o menu do navegador: toque nos três pontinhos e escolha abrir no navegador.</li>
-              </ol>
-            </div>
-          </div>
+          <ol className="mt-4 space-y-2">
+            {passo(1, <><strong>iPhone:</strong> toque no <strong>≡</strong> à esquerda do endereço, na barra de baixo do Safari.</>)}
+            {passo(2, <>Toque em <strong>Compartilhar</strong> <span style={{ color: "#007aff" }}><IconeCompartilharIos tamanho={19} /></span>.</>)}
+            {passo(3, <>Toque em <strong>Adicionar à Tela de Início</strong>.</>)}
+            {passo(4, <>Toque em <strong>Adicionar</strong>. Pronto: abra pelo ícone <strong>Atleta</strong>.</>)}
+          </ol>
+          <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">
+            Compartilhar direto na barra ou ⋯? Toque nele e vá ao passo 2.
+            Android sem confirmação: três pontinhos do navegador, depois <strong>Instalar aplicativo</strong>.
+            Abriu pelo WhatsApp ou Instagram? Abra no Safari ou no navegador e repita.
+          </p>
           <p className="mt-4 flex items-start gap-2 text-sm leading-relaxed text-[var(--dim)]">
             <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
-            Instalar não apaga nada: documentos, armas, inscrições e histórico continuam na sua conta.
+            Instalar não apaga nada da sua conta.
           </p>
         </>
       )}
@@ -724,7 +712,33 @@ function FormularioDocumento({ armas, mutate, setErro }: {
 // Lista mostra vários por tela; detalhe só ao tocar (arma expande no
 // cartão, documento abre folha sobre a lista sem ocupar a tela toda).
 function rotuloTipoDoc(d: any) {
-  return d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito";
+  return d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "GT";
+}
+function visualTipoDoc(d: any): { icone: React.ReactNode; caixa: string; rotulo: string } {
+  if (d.tipo === "craf") return { icone: <Crosshair className="h-6 w-6" />, caixa: "bg-[#0b2239] text-amber-300", rotulo: "text-amber-700 dark:text-amber-300" };
+  if (d.tipo === "cr") return { icone: <IdCard className="h-6 w-6" />, caixa: "bg-amber-500 text-[#0b2239]", rotulo: "text-amber-800 dark:text-amber-300" };
+  return { icone: <Route className="h-6 w-6" />, caixa: "bg-emerald-800 text-emerald-100", rotulo: "text-emerald-700 dark:text-emerald-300" };
+}
+// Alerta curto: GT so destino/clube curto, CR/CRAF tipo + arma curta;
+// numero longo e endereco completo ficam no documento, ao tocar.
+function destinoCurto(destino?: string) {
+  const partes = String(destino ?? "").split(",").map((x) => x.trim()).filter(Boolean);
+  if (!partes.length) return "";
+  const rua = /^(rua|r\.|avenida|av\.|rodovia|rod\.|estrada|travessa|alameda|praça|praca)\b/i;
+  let nome = partes.find((x) => !rua.test(x) && !/^\d/.test(x) && x.length <= 42) ?? partes[0];
+  nome = nome.replace(/\s*-\s*[A-Z]{2}$/, "").trim();
+  return nome.length > 36 ? `${nome.slice(0, 35).trim()}…` : nome;
+}
+function rotuloAlerta(d: any, armas: any[]) {
+  if (d.tipo === "cr") return "CR";
+  const arma = armas.find((w: any) => w.id === d.weaponId);
+  if (d.tipo === "craf") {
+    const nome = arma ? `${arma.categoriaLabel} ${arma.especificacao}`.trim() : "";
+    return nome ? `CRAF · ${nome.length > 34 ? `${nome.slice(0, 33).trim()}…` : nome}` : "CRAF";
+  }
+  const destino = destinoCurto(d.dados?.destino);
+  const nomeArma = arma ? String(arma.especificacao ?? "").trim().split(/\s+/).slice(0, 2).join(" ") : "";
+  return ["GT", nomeArma, destino].filter(Boolean).join(" · ");
 }
 function statusDoc(d: any): { texto: string; classe: string } {
   if (!d) return { texto: "falta guardar", classe: "bg-amber-100 text-amber-900 dark:bg-amber-900/50 dark:text-amber-100" };
@@ -735,13 +749,23 @@ function statusDoc(d: any): { texto: string; classe: string } {
   return { texto: `válido até ${fmtData(d.validade)}`, classe: "bg-emerald-100 text-emerald-800 dark:bg-emerald-950/50 dark:text-emerald-200" };
 }
 function MiniaturaDoc({ d, altura = "h-20" }: { d: any; altura?: string }) {
+  const v = visualTipoDoc(d);
+  const chip = (
+    <span className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wide ${v.caixa}`}>
+      {rotuloTipoDoc(d)}
+    </span>
+  );
   if (String(d.contentType ?? "").startsWith("image/"))
-    return <img src={d.arquivoUrl} alt="" loading="lazy" className={`${altura} w-full rounded-xl border border-[var(--border)] bg-slate-100 object-cover dark:bg-slate-800`} />;
-  const pdf = String(d.contentType ?? "").includes("pdf") || /\.pdf$/i.test(d.arquivoNome ?? "");
+    return (
+      <span className="relative block">
+        <img src={d.arquivoUrl} alt="" loading="lazy" className={`${altura} w-full rounded-xl border border-[var(--border)] bg-slate-100 object-cover dark:bg-slate-800`} />
+        <span className="absolute bottom-1.5 left-1.5">{chip}</span>
+      </span>
+    );
   return (
-    <div className={`${altura} flex w-full flex-col items-center justify-center gap-1 rounded-xl bg-[#0b2239] text-amber-300`}>
-      {d.tipo === "cr" ? <IdCard className="h-7 w-7" /> : d.tipo === "craf" ? <FileBadge2 className="h-7 w-7" /> : <FileText className="h-7 w-7" />}
-      <span className="text-[11px] font-extrabold uppercase tracking-wide">{pdf ? "PDF" : rotuloTipoDoc(d)}</span>
+    <div className={`${altura} flex w-full flex-col items-center justify-center gap-1.5 rounded-xl ${v.caixa}`} aria-label={rotuloTipoDoc(d)}>
+      {v.icone}
+      <span className="text-[11px] font-extrabold uppercase tracking-wide">{rotuloTipoDoc(d)}</span>
     </div>
   );
 }
@@ -751,8 +775,28 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
   const st = statusDoc(d);
   const ehImagem = String(d.contentType ?? "").startsWith("image/");
   const ehPdf = String(d.contentType ?? "").includes("pdf") || /\.pdf$/i.test(d.arquivoNome ?? "");
+  // Abre aqui dentro: busca o arquivo com a sessao e mostra foto/PDF na
+  // folha; se falhar (sessao, trava, arquivo), mensagem em portugues,
+  // nunca a pagina de erro JSON fora do aplicativo.
+  const [urlLocal, setUrlLocal] = useState("");
+  const [erroArquivo, setErroArquivo] = useState("");
+  const [tentativa, setTentativa] = useState(0);
+  useEffect(() => {
+    let viva = true; let objeto = "";
+    setErroArquivo(""); setUrlLocal("");
+    fetch(d.arquivoUrl, { credentials: "same-origin", headers: { "X-Atleta-Device": aparelhoId() } })
+      .then(async (r) => {
+        const tipo = r.headers.get("content-type") ?? "";
+        if (!r.ok || tipo.includes("application/json")) throw new Error(String(r.status));
+        const blob = await r.blob();
+        if (!viva) return;
+        objeto = URL.createObjectURL(blob); setUrlLocal(objeto);
+      })
+      .catch(() => { if (viva) setErroArquivo("Não consegui abrir este documento agora. Confira a internet e toque em Abrir de novo. Se continuar, saia e entre de novo no aplicativo."); });
+    return () => { viva = false; if (objeto) URL.revokeObjectURL(objeto); };
+  }, [d.arquivoUrl, tentativa]);
   const linhas: [string, string][] = [
-    ["Tipo", rotuloTipoDoc(d)],
+    ["Tipo", d.tipo === "cr" ? "CR" : d.tipo === "craf" ? "CRAF" : "Guia de trânsito (GT)"],
     ["Arma", arma ? `${arma.categoriaLabel} — ${arma.especificacao}` : ""],
     ["Número", d.dados?.numero ?? ""],
     ["Titular", d.dados?.titular ?? ""],
@@ -782,11 +826,16 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
           </button>
         </div>
         <div className="mt-4 overflow-hidden rounded-2xl border border-[var(--border)]">
-          {ehImagem
-            ? <img src={d.arquivoUrl} alt={d.titulo || rotuloTipoDoc(d)} className="max-h-80 w-full object-contain bg-black/5" />
-            : ehPdf
-              ? <iframe title={d.titulo || rotuloTipoDoc(d)} src={d.arquivoUrl} className="h-80 w-full bg-white" />
-              : <MiniaturaDoc d={d} altura="h-32" />}
+          {erroArquivo
+            ? <p className="flex items-start gap-2 bg-red-50 p-4 text-sm font-semibold text-red-700 dark:bg-red-950/40 dark:text-red-200">
+                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />{erroArquivo}</p>
+            : !urlLocal
+              ? <p className="p-4 text-center text-sm font-semibold text-[var(--dim)]">Abrindo documento…</p>
+              : ehImagem
+                ? <img src={urlLocal} alt={d.titulo || rotuloTipoDoc(d)} className="max-h-80 w-full object-contain bg-black/5" />
+                : ehPdf
+                  ? <iframe title={d.titulo || rotuloTipoDoc(d)} src={urlLocal} className="h-80 w-full bg-white" />
+                  : <MiniaturaDoc d={d} altura="h-32" />}
         </div>
         <dl className="mt-4 grid gap-2 text-sm">
           {linhas.map(([rotulo, valor]) => (
@@ -797,7 +846,7 @@ function DetalheDocumento({ d, arma, aoFechar, aoExcluir }: {
           ))}
         </dl>
         <div className="mt-4 grid grid-cols-2 gap-2">
-          <a className={btnCls} href={d.arquivoUrl} target="_blank" rel="noreferrer"><Eye className="h-5 w-5" />Abrir arquivo</a>
+          <button type="button" className={btnCls} onClick={() => setTentativa((v) => v + 1)}><Eye className="h-5 w-5" />Abrir de novo</button>
           <button type="button" className={btnGhostCls} onClick={aoExcluir}><Trash2 className="h-5 w-5" />Excluir</button>
         </div>
       </div>
@@ -1024,7 +1073,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     { guia: "documentos", rotulo: "Documentos", texto: "CR e guias guardados", icone: <FileText className="h-5 w-5" /> },
     { guia: "armas", rotulo: "Minhas armas", texto: "Mapa das suas armas", icone: <Crosshair className="h-5 w-5" /> },
     { guia: "competicoes", rotulo: "Competições", texto: "Inscrições e ranking", icone: <Trophy className="h-5 w-5" /> },
-    { guia: "instalar", rotulo: "Instalar", texto: "Ícone na tela inicial", icone: <Smartphone className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: "Instalar Aplicativo", texto: "Aplicativo no celular", icone: <Smartphone className="h-5 w-5" /> },
   ];
   const nav: { guia: Guia; rotulo: string; icone: React.ReactNode }[] = [
     { guia: "inicio", rotulo: "Início", icone: <Home className="h-5 w-5" /> },
@@ -1032,7 +1081,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
     { guia: "armas", rotulo: "Armas", icone: <Crosshair className="h-5 w-5" /> },
     { guia: "competicoes", rotulo: "Provas", icone: <Trophy className="h-5 w-5" /> },
     { guia: "historico", rotulo: "Histórico", icone: <History className="h-5 w-5" /> },
-    { guia: "instalar", rotulo: "Instalar", icone: <Smartphone className="h-5 w-5" /> },
+    { guia: "instalar", rotulo: "Aplicativo", icone: <Smartphone className="h-5 w-5" /> },
   ];
 
   return molde(
@@ -1071,14 +1120,23 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </button>
         <div className={cardCls}>
           <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Documentos pedindo atenção"
-            texto="Alertas de vencimento faltando 30, 15 e 7 dias, e documento vencido." />
+            texto="Toque num alerta para abrir o documento." />
           {dash.alerts.length === 0
             ? <p className="mt-3 flex items-center gap-2 text-sm font-semibold text-emerald-700 dark:text-emerald-300"><CheckCircle2 className="h-5 w-5" />Nenhum documento vencendo nos próximos 30 dias.</p>
             : dash.alerts.map((d: any) => (
-              <p key={d.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3.5 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
-                <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-                {d.titulo || d.tipo.toUpperCase()} — {d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`} ({fmtData(d.validade)}){d.dados?.destino ? ` · Destino: ${d.dados.destino}` : ""}
-              </p>))}
+              <button key={d.id} type="button" onClick={() => setDocAberto(d)}
+                className="mt-2.5 flex w-full items-center gap-2.5 rounded-2xl bg-amber-50 p-3 text-left text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${visualTipoDoc(d).caixa}`}>
+                  {d.tipo === "craf" ? <Crosshair className="h-5 w-5" /> : d.tipo === "cr" ? <IdCard className="h-5 w-5" /> : <Route className="h-5 w-5" />}
+                </span>
+                <span className="min-w-0 flex-1">
+                  <strong className="block truncate">{rotuloAlerta(d, dash.weapons)}</strong>
+                  <span className="text-[13px] font-bold opacity-80">
+                    {d.alerta.nivel === "vencido" ? `vencido (${fmtData(d.validade)})` : `vence em ${d.alerta.dias} dia${d.alerta.dias === 1 ? "" : "s"} (${fmtData(d.validade)})`}
+                  </span>
+                </span>
+                <ChevronRight className="h-5 w-5 shrink-0 opacity-60" />
+              </button>))}
         </div>
         <div className={cardCls}>
           <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
@@ -1117,55 +1175,60 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
         {mostrarFormCraf && <FormularioCraf mutate={mutate} setErro={setErro} aoPendente={setCrafPendente} />}
         {mostrarFormDoc && <FormularioDocumento armas={dash.weapons} mutate={mutate} setErro={setErro} />}
-        <p className="px-1 text-sm font-bold text-[var(--dim)]">
-          {dash.documents.length} documento(s) guardado(s) · toque num cartão para ver
-        </p>
-        <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3">
-          {dash.documents.map((d: any) => {
+        {([
+          { tipo: "cr", titulo: "CR" },
+          { tipo: "craf", titulo: "CRAF" },
+          { tipo: "guia_transito", titulo: "GT" },
+        ] as const).map((secao) => {
+          const docsSecao = dash.documents.filter((d: any) => d.tipo === secao.tipo);
+          if (!docsSecao.length) return null;
+          const v = visualTipoDoc({ tipo: secao.tipo });
+          return (
+          <div key={secao.tipo}>
+            <div className="mb-2 mt-1 flex items-center gap-2">
+              <span className={`flex h-8 w-8 shrink-0 items-center justify-center rounded-lg ${v.caixa}`}>{v.icone}</span>
+              <h3 className="font-[family-name:var(--font-display)] text-[15px] font-extrabold">{secao.titulo}</h3>
+              <span className="rounded-full bg-[var(--bg)] px-2 py-0.5 text-xs font-extrabold text-[var(--dim)]">{docsSecao.length}</span>
+              <span className="h-px flex-1 bg-[var(--border)]" aria-hidden="true" />
+            </div>
+        <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+          {docsSecao.map((d: any) => {
             const arma = dash.weapons.find((w: any) => w.id === d.weaponId);
             const st = statusDoc(d);
             return (
-              <article key={d.id} className="tf-card overflow-hidden rounded-[18px] border border-[var(--border)] bg-[var(--surface)] p-2.5">
+              <article key={d.id} className="tf-card overflow-hidden rounded-2xl border border-[var(--border)] bg-[var(--surface)] p-2">
                 <button type="button" className="block w-full text-left" onClick={() => setDocAberto(d)}>
-                  <MiniaturaDoc d={d} />
-                  <span className="mt-2 block text-[11px] font-extrabold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                  <MiniaturaDoc d={d} altura="h-12" />
+                  <span className={`mt-1.5 block truncate text-[10px] font-extrabold uppercase tracking-wide ${visualTipoDoc(d).rotulo}`}>
                     {rotuloTipoDoc(d)}{arma ? ` · ${arma.categoriaLabel}` : ""}
                   </span>
-                  <strong className="mt-0.5 block truncate text-sm font-[family-name:var(--font-display)] leading-tight">
+                  <strong className="mt-0.5 block truncate text-[13px] font-[family-name:var(--font-display)] leading-tight">
                     {d.titulo || rotuloTipoDoc(d)}
                   </strong>
-                  {arma && <span className="block truncate text-xs text-[var(--dim)]">{arma.especificacao}</span>}
-                  <span className={`mt-1.5 inline-block rounded-full px-2 py-0.5 text-[11px] font-extrabold ${st.classe}`}>{st.texto}</span>
+                  {arma && <span className="block truncate text-[11px] text-[var(--dim)]">{arma.especificacao}</span>}
+                  <span className={`mt-1 inline-block max-w-full rounded-full px-1.5 py-0.5 text-[10px] font-extrabold leading-tight ${st.classe}`}>{st.texto}</span>
                 </button>
-                <div className="mt-2 grid grid-cols-2 gap-1.5">
-                  <a href={d.arquivoUrl} target="_blank" rel="noreferrer"
-                    className="flex min-h-9 items-center justify-center gap-1 rounded-lg bg-[var(--accent)] px-2 text-xs font-bold text-[var(--on-accent)]">
-                    <Eye className="h-4 w-4" />Abrir
-                  </a>
+                <div className="mt-1.5 grid grid-cols-2 gap-1">
+                  <button type="button" onClick={() => setDocAberto(d)}
+                    className="flex min-h-8 items-center justify-center gap-0.5 rounded-lg bg-[var(--accent)] px-0.5 text-[11px] font-bold text-[var(--on-accent)]">
+                    <Eye className="h-3.5 w-3.5 shrink-0" />Abrir
+                  </button>
                   <button type="button"
-                    className="flex min-h-9 items-center justify-center gap-1 rounded-lg border border-[var(--border)] px-2 text-xs font-bold"
+                    className="flex min-h-8 items-center justify-center rounded-lg border border-[var(--border)] px-0.5 text-[11px] font-bold"
                     onClick={() => { if (window.confirm("Excluir este documento guardado?")) void mutate(`/api/atleta/documentos/${d.id}`, {}, "Documento excluído.", "DELETE"); }}>
-                    <Trash2 className="h-4 w-4" />Excluir
+                    Excluir
                   </button>
                 </div>
               </article>
             );
           })}
         </div>
+          </div>
+          );
+        })}
         {dash.documents.length === 0 && (
           <div className={cardCls}><TituloSecao icone={<FileText className="h-5 w-5" />} titulo="Nenhum documento ainda"
             texto="Adicione a arma pelo CRAF, o CR ou a guia de trânsito pelos botões acima." /></div>
-        )}
-        {docAberto && (
-          <DetalheDocumento d={docAberto}
-            arma={dash.weapons.find((w: any) => w.id === docAberto.weaponId)}
-            aoFechar={() => setDocAberto(null)}
-            aoExcluir={() => {
-              if (window.confirm("Excluir este documento guardado?")) {
-                void mutate(`/api/atleta/documentos/${docAberto.id}`, {}, "Documento excluído.", "DELETE");
-                setDocAberto(null);
-              }
-            }} />
         )}
       </section>}
 
@@ -1200,11 +1263,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               </button>
               <div className="mt-2.5 flex flex-wrap gap-1.5 text-xs font-bold">
                 <span className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 ${stCraf.classe}`}>
-                  <FileBadge2 className="h-4 w-4 shrink-0" />
+                  <Crosshair className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 break-words [overflow-wrap:anywhere]">CRAF {stCraf.texto}</span>
                 </span>
                 <span className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 ${stGuia.classe}`}>
-                  <FileText className="h-4 w-4 shrink-0" />
+                  <Route className="h-4 w-4 shrink-0" />
                   <span className="min-w-0 break-words [overflow-wrap:anywhere]">{guias.length > 1 ? `${guias.length} GTs · próxima ${stGuia.texto}` : `GT ${stGuia.texto}`}</span>
                 </span>
               </div>
@@ -1266,7 +1329,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                             ))}
                           </dl>
                           <button type="button" className={`${btnGhostCls} mt-2.5 w-full`} onClick={() => setDocAberto(g)}>
-                            <FileText className="h-5 w-5" />Abrir GT {i + 1}
+                            <Route className="h-5 w-5" />Abrir GT {i + 1}
                           </button>
                         </div>
                       );
@@ -1286,7 +1349,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                     <div className="mt-3 grid min-w-0 grid-cols-2 gap-1.5 [&>button]:min-w-0 [&>button]:break-words">
                       {craf && (
                         <button type="button" className={btnGhostCls} onClick={() => setDocAberto(craf)}>
-                          <FileBadge2 className="h-5 w-5" />Abrir CRAF
+                          <Crosshair className="h-5 w-5" />Abrir CRAF
                         </button>
                       )}
                       <button type="button" className={btnCls} onClick={() => { setMostrarFormDoc(true); setTab("documentos"); }}>
@@ -1309,17 +1372,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         {dash.weapons.length === 0 && (
           <div className={cardCls}><TituloSecao icone={<Crosshair className="h-5 w-5" />} titulo="Nenhuma arma ainda"
             texto="Cadastre a arma pelo CRAF na guia Documentos: envie o PDF ou a foto da frente e do verso e ela aparece aqui no mapa, com todas as guias de trânsito dela no mesmo cartão." /></div>
-        )}
-        {docAberto && (
-          <DetalheDocumento d={docAberto}
-            arma={dash.weapons.find((w: any) => w.id === docAberto.weaponId)}
-            aoFechar={() => setDocAberto(null)}
-            aoExcluir={() => {
-              if (window.confirm("Excluir este documento guardado?")) {
-                void mutate(`/api/atleta/documentos/${docAberto.id}`, {}, "Documento excluído.", "DELETE");
-                setDocAberto(null);
-              }
-            }} />
         )}
       </section>}
 
@@ -1447,6 +1499,17 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
       </section>}
 
+        {docAberto && (
+          <DetalheDocumento d={docAberto}
+            arma={dash.weapons.find((w: any) => w.id === docAberto.weaponId)}
+            aoFechar={() => setDocAberto(null)}
+            aoExcluir={() => {
+              if (window.confirm("Excluir este documento guardado?")) {
+                void mutate(`/api/atleta/documentos/${docAberto.id}`, {}, "Documento excluído.", "DELETE");
+                setDocAberto(null);
+              }
+            }} />
+        )}
       <nav className="fixed inset-x-0 bottom-0 z-40 border-t border-amber-400/30 bg-[#0a1628] px-1 pb-[env(safe-area-inset-bottom)] text-white">
         <div className="mx-auto grid max-w-3xl grid-cols-6">
           {nav.map(({ guia, rotulo, icone }) => (
