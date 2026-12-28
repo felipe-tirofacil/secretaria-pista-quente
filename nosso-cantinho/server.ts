@@ -11,7 +11,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-contagem-regressiva-20261228";
+const VERSION = "nosso-cantinho-contagem-visivel-20261228";
 
 mkdirSync(PHOTO_DIR, { recursive: true });
 
@@ -396,14 +396,14 @@ const server = Bun.serve({
     try {
       if (path === "/health") return json({ ok: true, version: VERSION });
       if (path === "/" || path === "/index.html") {
-        return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-cache" } });
+        return new Response(readFileSync(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
       }
       if (path === "/manifest.webmanifest") {
         return new Response(JSON.stringify({ name: "Nosso Cantinho", short_name: "Nosso Cantinho", display: "standalone", start_url: "/", scope: "/", background_color: "#5b1026", theme_color: "#5b1026", icons: [
           { src: "/icon-192.png?v=logo-tela-inicial-20261226", sizes: "192x192", type: "image/png", purpose: "any" },
           { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "any" },
           { src: "/icon-512.png?v=logo-tela-inicial-20261226", sizes: "512x512", type: "image/png", purpose: "maskable" }
-        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-cache" } });
+        ] }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "no-store, no-cache, must-revalidate" } });
       }
       if (["/icon-180.png", "/icon-192.png", "/icon-512.png", "/favicon-32.png", "/logo-nosso-cantinho.png"].includes(path)) {
         const file = join(import.meta.dir, "public", path.slice(1));

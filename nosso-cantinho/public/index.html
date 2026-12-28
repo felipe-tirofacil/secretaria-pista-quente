@@ -272,7 +272,7 @@ window.addEventListener("pagehide",()=>{
   }
 });
 async function refreshApp(){
-  try{sessionStorage.setItem("cantinho-view",view)}catch(e){}
+  try{sessionStorage.setItem("cantinho-view","inicio")}catch(e){}
   try{if(me&&S)await api("/api/state",{method:"POST",body:JSON.stringify(S)})}catch(e){}
   const u=new URL(location.href);u.searchParams.set("atualizar",Date.now());location.replace(u.toString());
 }
@@ -652,6 +652,7 @@ function viewInicio(){
   const days=daysTogether(),st=missionState();
   const doneCount=st.done[me].length+st.done[other()].length;
   shell(`
+  ${countdownCardHtml()}
   <div class="card hero">
     <div class="hero-img">${S.settings.couplePhoto?`<img src="/api/photo/${esc(S.settings.couplePhoto)}" alt="Foto do casal">`:"💑"}</div>
     <div class="hero-body">
@@ -664,13 +665,13 @@ function viewInicio(){
       </div>
     </div>
   </div>
-  ${countdownCardHtml()}
   <div class="card"><h2>💌 Missões de casal de hoje</h2><p class="muted">Cada um faz as suas. Completando os dois, ganham bônus e um cupom de amor.</p>${missionsHtml()}${customMissionsHtml()}</div>
   <div class="grid">
     <button class="tile" data-go="jogos"><span class="emo">🎲</span><b>Jogos</b><span>para dois e sozinho</span></button>
     <button class="tile" data-go="album"><span class="emo">📸</span><b>Álbum</b><span>fotos e recadinhos</span></button>
     <button class="tile" data-go="cupons"><span class="emo">🎟️</span><b>Cupons</b><span>vales de amor</span></button>
     <button class="tile" data-go="encontros"><span class="emo">🎬</span><b>Encontros</b><span>Cinema e ideias de encontro</span></button>
+    <button class="tile" data-go-countdown="1"><span class="emo">⏳</span><b>Contagem</b><span>datas especiais de vocês</span></button>
   </div>
   <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
@@ -1278,11 +1279,11 @@ async function deleteAlbumPhoto(photo,fromLightbox=false){
   }
 }
 function viewAlbum(){
-  const cd=countdown();
+  const cd=sortedCountdownEvents().next;
   S.album=sortAlbumItems(S.album||[],albumOrder);
   const groupStarts=albumGroupStarts(S.album);
   shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos e vídeos dos encontros, só para vocês dois. As fotos também entram no jogo da memória.</p>
-  ${cd?`<p style="font-weight:900">⏳ ${cd.diff>0?`Faltam ${cd.diff} dias para ${esc(cd.label)}`:`Hoje é ${esc(cd.label)}! 🎉`}</p>`:""}
+  ${cd?`<p style="font-weight:900">${esc(countdownLiveText(cd))} para ${esc(cd.title)}</p>`:""}
   <label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
   <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?.date||todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
   <label>Localização (bairro e cidade)</label><input id="plocation" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ" value="${esc(albumDraft?.location||"")}">
