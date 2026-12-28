@@ -72,6 +72,18 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
 .nav button .emo{display:block;font-size:21px}
 .nav button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
+.album-order{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;text-align:left}
+.album-order b{font-size:15px;color:#8f2446}
+.album-order-buttons{display:flex;background:#fff0f4;border:2px solid #ffd3df;border-radius:999px;padding:3px;gap:3px}
+.album-order-buttons button{border:0;background:transparent;color:#b02a52;font-family:inherit;font-size:12px;font-weight:900;border-radius:999px;padding:8px 10px;cursor:pointer;white-space:nowrap}
+.album-order-buttons button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff;box-shadow:0 4px 12px rgba(176,42,82,.25)}
+.album-month{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:10px;margin:14px 2px 0;text-align:left}
+.album-month:first-child{margin-top:4px}
+.album-month span{font-size:17px;font-weight:900;color:#8f2446;text-transform:capitalize}
+.album-month small{font-size:12px;font-weight:800;color:var(--muted);white-space:nowrap}
+.album-month:after{content:"";height:2px;background:#ffd3df;border-radius:99px;flex:1;order:2}
+.album-month small{order:3}
+@media(max-width:420px){.album-order{align-items:flex-start;flex-direction:column}.album-order-buttons{width:100%}.album-order-buttons button{flex:1}}
 .album-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:10px}
 .album-grid figure{margin:0;background:#fff7fa;border-radius:16px;overflow:hidden;border:2px solid #ffe0e9}
 .album-grid img{width:100%;height:130px;object-fit:cover;display:block}
@@ -176,7 +188,7 @@ video.photo-preview{max-height:340px;background:#000}
 "use strict";
 const $=s=>document.querySelector(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
-let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,securityStatus=null,lockProfile=null,hiddenAt=0;
+let me=null,S=null,view=sessionStorage.getItem("cantinho-view")||"inicio",loginProfile="felipe",saveTimer=null,editingMissionId=null,cinemaDrafts={},cinemaRatings={},showDateForm=false,editingDateId=null,editingCaptionId=null,lightboxEditingCaption=false,pendingPhotoFile=null,pendingPhotoPreviewUrl="",albumDraft=null,albumOrder=localStorage.getItem("cantinho-album-order")==="antigas"?"antigas":"recentes",securityStatus=null,lockProfile=null,hiddenAt=0;
 function deviceId(){
   let id="";
   try{id=localStorage.getItem("cantinho-device-id")||""}catch(e){}
@@ -819,6 +831,36 @@ async function reverseGeocode(lat,lon){
 function albumMetaText(a){
   return [formatAlbumDate(a.date),a.time||"",a.location||"",S.settings.names[a.from]?`por ${S.settings.names[a.from]}`:""].filter(Boolean).join(" · ");
 }
+function validAlbumDate(v){
+  if(!/^\d{4}-\d{2}-\d{2}$/.test(v||""))return false;
+  const [y,m,d]=v.split("-").map(Number),date=new Date(Date.UTC(y,m-1,d));
+  return date.getUTCFullYear()===y&&date.getUTCMonth()===m-1&&date.getUTCDate()===d;
+}
+function albumDateKey(a){return validAlbumDate(a.date)?`${a.date} ${/^\d{2}:\d{2}$/.test(a.time||"")?a.time:"00:00"}`:""}
+function sortAlbumItems(items,order){
+  return items.map((item,index)=>({item,index})).sort((x,y)=>{
+    const a=albumDateKey(x.item),b=albumDateKey(y.item);
+    if(!a&&!b)return x.index-y.index;
+    if(!a)return 1;
+    if(!b)return -1;
+    const byDate=order==="antigas"?a.localeCompare(b):b.localeCompare(a);
+    return byDate||x.index-y.index;
+  }).map(x=>x.item);
+}
+function albumMonthLabel(a){
+  if(!validAlbumDate(a.date))return "Sem data";
+  const d=new Date(a.date+"T12:00:00");
+  const label=d.toLocaleDateString("pt-BR",{month:"long",year:"numeric"});
+  return label.charAt(0).toUpperCase()+label.slice(1);
+}
+function albumGroupStarts(items){
+  const starts={};
+  items.forEach((item,index)=>{
+    const label=albumMonthLabel(item);
+    if(index===0||albumMonthLabel(items[index-1])!==label)starts[index]={label,count:items.filter(other=>albumMonthLabel(other)===label).length};
+  });
+  return starts;
+}
 
 function isVideoFile(file){return /^video\//.test(file?.type||"")||/\.(mp4|mov|m4v|webm)$/i.test(file?.name||"")}
 function formatDuration(sec){
@@ -1100,7 +1142,7 @@ async function saveAlbumPhoto(photo,values,fromLightbox=false){
   try{
     const payload={caption:String(values?.caption||"").trim().slice(0,200),date:values?.date||"",time:values?.time||"",location:String(values?.location||"").trim().slice(0,120)};
     const r=await api("/api/album/"+encodeURIComponent(photo.id),{method:"PATCH",body:JSON.stringify(payload)});
-    S=r.state;editingCaptionId=null;lightboxEditingCaption=false;
+    S=r.state;S.album=sortAlbumItems(S.album||[],albumOrder);if(fromLightbox)lightboxIndex=Math.max(0,S.album.findIndex(a=>a.id===photo.id));editingCaptionId=null;lightboxEditingCaption=false;
     toast("Foto atualizada 💕");sound("heart");render();
     if(fromLightbox&&S.album.length)updateLightbox();
   }catch(err){
@@ -1131,6 +1173,8 @@ async function deleteAlbumPhoto(photo,fromLightbox=false){
 }
 function viewAlbum(){
   const cd=countdown();
+  S.album=sortAlbumItems(S.album||[],albumOrder);
+  const groupStarts=albumGroupStarts(S.album);
   shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos e vídeos dos encontros, só para vocês dois. As fotos também entram no jogo da memória.</p>
   ${cd?`<p style="font-weight:900">⏳ ${cd.diff>0?`Faltam ${cd.diff} dias para ${esc(cd.label)}`:`Hoje é ${esc(cd.label)}! 🎉`}</p>`:""}
   <label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
@@ -1141,13 +1185,15 @@ function viewAlbum(){
   <input id="photoFile" type="file" accept="image/*,video/mp4,video/quicktime,video/x-m4v,video/webm,.mov,.m4v" class="hidden">
   ${pendingPhotoFile?`<button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
   <p class="muted">Vídeos de até <b>50 MB</b> em MP4, MOV, M4V ou WEBM. MP4 é o formato que abre melhor no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
-  <div class="album-grid">${S.album.map((a,i)=>`<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(albumMetaText(a))}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><label>Data</label><input data-date-input="${esc(a.id)}" type="date" value="${esc(a.date||"")}"><label>Hora</label><input data-time-input="${esc(a.id)}" type="time" value="${esc(a.time||"")}"><label>Localização</label><input data-location-input="${esc(a.id)}" maxlength="120" placeholder="Bairro, cidade - UF" value="${esc(a.location||"")}"><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição: ${esc(a.caption||"Momento de vocês")}">✏️ Editar descrição</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar ${a.kind==="video"?"vídeo":"foto"}</button></div>`}</figure>`).join("")}</div>
+  ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
+  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption>${esc(a.caption||"Momento de vocês")}<br>${esc(albumMetaText(a))}</figcaption>${editingCaptionId===a.id?`<div class="caption-editor"><textarea data-caption-input="${esc(a.id)}" maxlength="200" rows="3" aria-label="Descrição da foto" placeholder="Escreva a descrição desta foto">${esc(a.caption||"")}</textarea><label>Data</label><input data-date-input="${esc(a.id)}" type="date" value="${esc(a.date||"")}"><label>Hora</label><input data-time-input="${esc(a.id)}" type="time" value="${esc(a.time||"")}"><label>Localização</label><input data-location-input="${esc(a.id)}" maxlength="120" placeholder="Bairro, cidade - UF" value="${esc(a.location||"")}"><div class="caption-editor-actions"><button type="button" class="caption-save" data-save-caption="${esc(a.id)}">Salvar</button><button type="button" class="caption-cancel" data-cancel-caption="${esc(a.id)}">Cancelar</button></div></div>`:`<div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição: ${esc(a.caption||"Momento de vocês")}">✏️ Editar descrição</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Apagar: ${esc(a.caption||"Momento de vocês")}">🗑️ Apagar ${a.kind==="video"?"vídeo":"foto"}</button></div>`}</figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
   ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
   </div>`);
   document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
+  document.querySelectorAll("[data-album-order]").forEach(b=>b.onclick=()=>{albumOrder=b.dataset.albumOrder;localStorage.setItem("cantinho-album-order",albumOrder);render()});
   document.querySelectorAll("[data-delete-photo]").forEach(b=>b.onclick=()=>deleteAlbumPhoto(S.album.find(a=>a.id===b.dataset.deletePhoto)));
   document.querySelectorAll("[data-edit-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=b.dataset.editCaption;render();setTimeout(()=>{const input=document.querySelector(`[data-caption-input="${CSS.escape(editingCaptionId)}"]`);input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},30)});
   document.querySelectorAll("[data-cancel-caption]").forEach(b=>b.onclick=()=>{editingCaptionId=null;render()});
@@ -1168,7 +1214,7 @@ function viewAlbum(){
         id=await uploadVideo(pendingPhotoFile);
       }else id=await uploadPhoto(pendingPhotoFile);
       S.album.unshift({id,kind:isVideo?"video":"photo",posterId,duration,caption:draft.caption.trim().slice(0,200),date:draft.date,time:draft.time,location:draft.location.trim().slice(0,120),from:me});
-      S.album.sort((a,b)=>((b.date||"")+" "+(b.time||"")).localeCompare((a.date||"")+" "+(a.time||"")));
+      S.album=sortAlbumItems(S.album,albumOrder);
       pendingPhotoFile=null;if(pendingPhotoPreviewUrl)URL.revokeObjectURL(pendingPhotoPreviewUrl);pendingPhotoPreviewUrl="";albumDraft=null;
       save();sound("heart");toast(isVideo?"Vídeo guardado no álbum 💕":"Foto guardada no álbum 💕");render();
     }catch(err){btn.disabled=false;btn.textContent=isVideo?"Guardar vídeo no álbum 💕":"Guardar foto no álbum 💕";toast(err.message)}
