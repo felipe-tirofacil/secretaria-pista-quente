@@ -1077,7 +1077,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             : dash.alerts.map((d: any) => (
               <p key={d.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-amber-50 p-3.5 text-sm font-semibold text-amber-900 dark:bg-amber-950/30 dark:text-amber-100">
                 <AlertTriangle className="mt-0.5 h-5 w-5 shrink-0" />
-                {d.titulo || d.tipo.toUpperCase()} — {d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`} ({fmtData(d.validade)})
+                {d.titulo || d.tipo.toUpperCase()} — {d.alerta.nivel === "vencido" ? "vencido" : `vence em ${d.alerta.dias} dia(s)`} ({fmtData(d.validade)}){d.dados?.destino ? ` · Destino: ${d.dados.destino}` : ""}
               </p>))}
         </div>
         <div className={cardCls}>
@@ -1177,7 +1177,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         {dash.weapons.map((w: any) => {
           const docs = dash.documents.filter((d: any) => d.weaponId === w.id);
           const craf = docs.filter((d: any) => d.tipo === "craf").at(-1);
-          const guia = docs.filter((d: any) => d.tipo === "guia_transito").at(-1);
+          const guias = docs.filter((d: any) => d.tipo === "guia_transito")
+            .sort((a: any, b: any) => String(a.validade).localeCompare(String(b.validade)));
+          const guia = guias[0];
           const aberta = armaAberta === w.id || editandoArma === w.id;
           const stCraf = statusDoc(craf);
           const stGuia = statusDoc(guia);
@@ -1203,14 +1205,24 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 </span>
                 <span className={`flex min-w-0 max-w-full items-center gap-1.5 rounded-lg px-2 py-1.5 ${stGuia.classe}`}>
                   <FileText className="h-4 w-4 shrink-0" />
-                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">GT {stGuia.texto}</span>
+                  <span className="min-w-0 break-words [overflow-wrap:anywhere]">{guias.length > 1 ? `${guias.length} GTs · próxima ${stGuia.texto}` : `GT ${stGuia.texto}`}</span>
                 </span>
               </div>
-              {guia?.dados?.destino && (
-                <p className="mt-2 flex items-start gap-1.5 text-xs leading-relaxed text-[var(--dim)]">
-                  <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-                  <span className="line-clamp-2 min-w-0 break-words [overflow-wrap:anywhere]">Destino GT: {guia.dados.destino}</span>
-                </p>
+              {guias.length > 0 && (
+                <div className="mt-2 space-y-1.5">
+                  {guias.map((g: any, i: number) => {
+                    const st = statusDoc(g);
+                    return (
+                      <p key={g.id} className="flex items-start gap-1.5 text-xs leading-relaxed text-[var(--dim)]">
+                        <MapPin className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                        <span className="min-w-0 break-words [overflow-wrap:anywhere]">
+                          <strong className="text-[var(--text)]">GT {i + 1} · {st.texto}</strong>
+                          {g.dados?.destino ? <> — Destino: {g.dados.destino}</> : null}
+                        </span>
+                      </p>
+                    );
+                  })}
+                </div>
               )}
               {aberta && (
                 <div className="mt-3 border-t border-[var(--border)] pt-3">
@@ -1221,10 +1233,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                       ["Expedição do CRAF", w.dataExpedicaoCraf ? fmtData(w.dataExpedicaoCraf) : ""],
                       ["Validade do CRAF", w.validadeCraf ? fmtData(w.validadeCraf) : craf ? fmtData(craf.validade) : ""],
                       ["Amparo legal", w.amparoLegal],
-                      ["GT — validade (vencimento)", guia ? fmtData(guia.validade) : ""],
-                      ["GT — endereço de origem", guia?.dados?.origem ?? ""],
-                      ["GT — endereço de destino", guia?.dados?.destino ?? ""],
-                      ["GT — finalidade", guia?.dados?.finalidade ?? ""],
                     ].filter(([, v]) => v).map(([rotulo, valor]) => (
                       <div key={rotulo} className="min-w-0 rounded-xl bg-[var(--bg)] p-2.5">
                         <dt className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
@@ -1232,6 +1240,38 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                       </div>
                     ))}
                   </dl>
+                  <div className="mt-3 space-y-2">
+                    <strong className="block text-sm font-[family-name:var(--font-display)]">
+                      Guias de trânsito desta arma ({guias.length})
+                    </strong>
+                    {guias.length === 0 && <p className="text-sm text-[var(--dim)]">Nenhuma GT guardada para esta arma.</p>}
+                    {guias.map((g: any, i: number) => {
+                      const st = statusDoc(g);
+                      return (
+                        <div key={g.id} className="min-w-0 rounded-2xl border border-[var(--border)] bg-[var(--bg)] p-3">
+                          <div className="flex flex-wrap items-center gap-2">
+                            <strong className="font-[family-name:var(--font-display)]">GT {i + 1}</strong>
+                            <span className={`rounded-lg px-2 py-1 text-xs font-bold ${st.classe}`}>{st.texto}</span>
+                          </div>
+                          <dl className="mt-2 grid gap-1.5 text-sm sm:grid-cols-2">
+                            {[["Validade (vencimento)", fmtData(g.validade)],
+                              ["Endereço de origem", g.dados?.origem ?? ""],
+                              ["Endereço de destino", g.dados?.destino ?? ""],
+                              ["Finalidade", g.dados?.finalidade ?? ""],
+                            ].filter(([, v]) => v).map(([rotulo, valor]) => (
+                              <div key={rotulo} className="min-w-0">
+                                <dt className="text-[11px] font-extrabold uppercase tracking-wide text-[var(--dim)]">{rotulo}</dt>
+                                <dd className="break-words font-semibold leading-relaxed [overflow-wrap:anywhere]">{valor}</dd>
+                              </div>
+                            ))}
+                          </dl>
+                          <button type="button" className={`${btnGhostCls} mt-2.5 w-full`} onClick={() => setDocAberto(g)}>
+                            <FileText className="h-5 w-5" />Abrir GT {i + 1}
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
                   {editandoArma === w.id ? (
                     <div className="mt-3 space-y-3">
                       <CamposCraf dados={dadosEdicao} incertos={new Set()} aoMudar={setDadosEdicao} />
@@ -1249,15 +1289,9 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                           <FileBadge2 className="h-5 w-5" />Abrir CRAF
                         </button>
                       )}
-                      {guia ? (
-                        <button type="button" className={btnGhostCls} onClick={() => setDocAberto(guia)}>
-                          <FileText className="h-5 w-5" />Abrir GT
-                        </button>
-                      ) : (
-                        <button type="button" className={btnCls} onClick={() => { setMostrarFormDoc(true); setTab("documentos"); }}>
-                          <Plus className="h-5 w-5" />Anexar GT
-                        </button>
-                      )}
+                      <button type="button" className={btnCls} onClick={() => { setMostrarFormDoc(true); setTab("documentos"); }}>
+                        <Plus className="h-5 w-5" />{guias.length ? "Anexar outra GT" : "Anexar GT"}
+                      </button>
                       <button type="button" className={btnGhostCls} onClick={() => { setDadosEdicao({ categoria: w.categoria, especificacao: w.especificacao, tipoArma: w.tipoArma ?? "", marca: w.marca ?? "", modelo: w.modelo ?? "", calibre: w.calibre ?? "", numeroSerie: w.numeroSerie ?? "", numeroSigmaSinarm: w.numeroSigmaSinarm ?? "", numeroRegistro: w.numeroRegistro ?? "", sistemaRegistro: w.sistemaRegistro ?? "", amparoLegal: w.amparoLegal ?? "", dataExpedicaoCraf: w.dataExpedicaoCraf ?? "", validadeCraf: w.validadeCraf ?? craf?.validade ?? "" }); setEditandoArma(w.id); }}>
                         <Pencil className="h-5 w-5" />Editar dados
                       </button>
@@ -1274,7 +1308,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
         </div>
         {dash.weapons.length === 0 && (
           <div className={cardCls}><TituloSecao icone={<Crosshair className="h-5 w-5" />} titulo="Nenhuma arma ainda"
-            texto="Cadastre a arma pelo CRAF na guia Documentos: envie o PDF ou a foto da frente e do verso e ela aparece aqui no mapa, com a guia de trânsito no mesmo cartão." /></div>
+            texto="Cadastre a arma pelo CRAF na guia Documentos: envie o PDF ou a foto da frente e do verso e ela aparece aqui no mapa, com todas as guias de trânsito dela no mesmo cartão." /></div>
         )}
         {docAberto && (
           <DetalheDocumento d={docAberto}
