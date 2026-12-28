@@ -333,7 +333,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-olho-senha-20261228';
+var APP_VERSION='nosso-cantinho-recadinho-hora-20261228';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -612,6 +612,7 @@ const COUPON_TYPES=[
 ["💋","Vale beijo de cinema","Beijo caprichado, como nos filmes."],
 ];
 
+function noteWhen(n){const raw=n?.createdAt||n?.at||n?.timestamp;if(raw){const d=new Date(raw);if(!isNaN(d))return new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(d).replace(","," ·")}return String(n?.when||"")}
 function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function daySeed(){const t=todayKey();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
 function dailyMissions(){const s=daySeed();return [0,1,2].map(i=>MISSIONS[(s+i*7)%MISSIONS.length])}
@@ -962,13 +963,13 @@ function viewInicio(){
   <div class="card" style="margin-top:14px"><h3>💬 Recadinho para ${esc(otherName())}</h3>
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
     <button class="bigbtn" id="sendNote">Enviar recadinho 💌</button>
-    ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join("")}
+    ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(noteWhen(n))}</small></div>`).join("")}
   </div>`);
   bindMissions();bindCustomMissions();bindCountdownCard();
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
   $("#sendNote").onclick=()=>{
     const t=$("#noteText").value.trim();if(!t)return toast("Escreva o recadinho primeiro 💌");
-    S.notes.unshift({from:me,text:t,when:new Date().toLocaleDateString("pt-BR")});save();sound("heart");toast("Recadinho guardado para "+otherName()+" 💕");render();
+    const agora=new Date();S.notes.unshift({from:me,text:t,createdAt:agora.toISOString(),when:new Intl.DateTimeFormat("pt-BR",{timeZone:"America/Sao_Paulo",day:"2-digit",month:"2-digit",year:"numeric",hour:"2-digit",minute:"2-digit",hour12:false}).format(agora).replace(","," ·")});save();sound("heart");toast("Recadinho guardado para "+otherName()+" 💕");render();
   };
 }
 function viewMissoes(){
@@ -1686,7 +1687,7 @@ function viewAlbum(){
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
-  ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(n.when)}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
+  ${S.notes.length?S.notes.map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(noteWhen(n))}</small></div>`).join(""):'<p class="muted">Nenhum recadinho ainda.</p>'}
   </div>`);
   document.querySelectorAll("[data-photo-index]").forEach(b=>b.onclick=()=>openLightbox(Number(b.dataset.photoIndex)));
   document.querySelectorAll("[data-album-order]").forEach(b=>b.onclick=()=>{albumOrder=b.dataset.albumOrder;localStorage.setItem("cantinho-album-order",albumOrder);render()});
