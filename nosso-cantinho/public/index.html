@@ -124,8 +124,24 @@ video.photo-preview{max-height:340px;background:#000}
 .album-edit:disabled,.album-delete:disabled,.lightbox-edit:disabled,.lightbox-delete:disabled{opacity:.55}
 .photo-preview{display:none;width:100%;max-height:280px;object-fit:cover;border-radius:18px;margin-top:12px;border:2px solid #ffd3df}
 .photo-preview.show{display:block}
-.photo-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.photo-meta-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px}
+.photo-meta-grid>div{min-width:0}
 .photo-meta-grid label{margin-top:10px}
+.album-card{padding:14px;border-radius:20px;text-align:left}
+.album-card h2{font-size:19px;margin:0}
+.album-subtitle{margin:3px 0 0;font-size:12.5px;line-height:1.35;color:var(--muted);font-weight:700}
+.album-countdown{display:inline-flex;max-width:100%;margin:10px 0 2px;padding:6px 10px;border-radius:999px;background:#fff0f4;color:#8f2446;font-size:12px;line-height:1.3;font-weight:900}
+.album-upload{margin-top:8px;padding:12px;border:1px solid #ffd9e4;border-radius:16px;background:linear-gradient(180deg,#fff,#fff8fa)}
+.album-upload label{margin-top:9px;font-size:11px;letter-spacing:.04em;text-transform:uppercase;color:#a12a50}
+.album-upload label:first-child{margin-top:0}
+.album-upload input{height:44px;margin-top:5px;padding:0 11px;border-width:1.5px;border-radius:12px;font-size:15px}
+.album-upload input[type="date"],.album-upload input[type="time"]{-webkit-appearance:none;appearance:none;min-height:44px;text-align:left}
+.album-upload input[type="date"]::-webkit-date-and-time-value,.album-upload input[type="time"]::-webkit-date-and-time-value{text-align:left}
+.album-upload .photo-meta-grid label{margin-top:9px}
+.album-upload .bigbtn{height:48px;margin-top:10px;padding:0 14px;border-radius:14px;font-size:15px;box-shadow:0 7px 16px rgba(232,67,111,.30)}
+.album-upload .photo-preview{max-height:190px;margin-top:10px;border-radius:14px}
+.album-upload .exif-note{margin-top:8px;padding:8px 10px;border-width:1px;border-radius:11px;font-size:12px}
+.album-help{margin:8px 2px 0;font-size:11.5px;line-height:1.4;color:var(--muted);font-weight:700;text-align:center}
 .exif-note{display:none;text-align:left;background:#fff0f4;border:2px solid #ffd3df;border-radius:14px;padding:10px 12px;margin-top:10px;font-size:13px;font-weight:800;color:#b02a52}
 .exif-note.show{display:block}
 .caption-editor{margin:0 7px 8px;text-align:left}
@@ -367,7 +383,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-album-cores-autor-20261228';
+var APP_VERSION='nosso-cantinho-album-form-compacto-20261228';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -2311,16 +2327,16 @@ function viewAlbum(){
   const cd=sortedCountdownEvents().next;
   S.album=sortAlbumItems(S.album||[],albumOrder);
   const groupStarts=albumGroupStarts(S.album);
-  shell(`<div class="card"><h2>📸 Álbum de vocês</h2><p class="muted">Fotos e vídeos dos encontros, só para vocês dois. As fotos também entram no jogo da memória.</p>
-  ${cd?`<p style="font-weight:900">${esc(countdownLiveText(cd))} para ${esc(cd.title)}</p>`:""}
-  <label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
+  shell(`<div class="card album-card"><h2>📸 Álbum de vocês</h2><p class="album-subtitle">Fotos e vídeos só para vocês dois.</p>
+  ${cd?`<div class="album-countdown">⏳ ${esc(countdownLiveText(cd))} para ${esc(cd.title)}</div>`:""}
+  <div class="album-upload"><label>Descrição</label><input id="cap" maxlength="200" placeholder="Ex.: nosso passeio de domingo" value="${esc(albumDraft?.caption||"")}">
   <div class="photo-meta-grid"><div><label>Data</label><input id="pdate" type="date" value="${esc(albumDraft?(albumDraft.date||(albumDraft.dateManual?"":todayKey())):todayKey())}"></div><div><label>Hora</label><input id="ptime" type="time" value="${esc(albumDraft?.time||"")}"></div></div>
   <label>Localização (bairro e cidade)</label><input id="plocation" maxlength="120" placeholder="Ex.: Centro, Cabo Frio - RJ" value="${esc(albumDraft?.location||"")}">
   <div class="exif-note ${albumDraft?.note?"show":""}" id="exifNote">${esc(albumDraft?.note||"")}</div>
   ${pendingPhotoFile&&albumDraft?.kind==="video"?`<video id="photoPreview" class="photo-preview show" src="${esc(pendingPhotoPreviewUrl)}" controls playsinline preload="metadata"></video>`:`<img id="photoPreview" class="photo-preview ${pendingPhotoPreviewUrl?"show":""}" src="${esc(pendingPhotoPreviewUrl)}" alt="Prévia da foto escolhida">`}
   <input id="photoFile" type="file" accept="image/*,video/*,.mov,.m4v,.mp4,.webm" class="hidden">
   ${pendingPhotoFile?`<div class="upload-progress" id="uploadProgress" aria-live="polite"><b id="uploadProgressTitle">Preparando envio...</b><span id="uploadProgressDetail"></span><div class="upload-track"><div class="upload-bar" id="uploadProgressBar"></div></div></div><button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
-  <p class="muted">Vídeos de até <b>500 MB</b>, inclusive MOV do iPhone. Envio em partes com progresso; se for grande ou MOV/HEVC, converto automaticamente para abrir no iPhone e no Android. Se o arquivo original tiver data e localização, preencho automaticamente para vocês conferirem. WhatsApp e print podem vir sem essas informações; aí é só preencher na mão.</p>
+  <p class="album-help">Vídeo até <b>500 MB</b> · data e local automáticos quando o arquivo tiver.</p></div>
   ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
   <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure class="${a.from==="felipe"?"album-from-felipe":a.from==="joice"?"album-from-joice":""}"><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption><span class="album-caption">${esc(a.caption||"Momento de vocês")}</span><span class="album-meta">${esc(albumMetaText(a))}</span></figcaption><div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição, data, hora e localização: ${esc(a.caption||"Momento de vocês")}" title="Editar">${ICON_EDIT}</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Excluir ${a.kind==="video"?"vídeo":"foto"}: ${esc(a.caption||"Momento de vocês")}" title="Excluir">${ICON_DELETE}</button></div></figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
