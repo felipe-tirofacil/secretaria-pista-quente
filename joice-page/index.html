@@ -33,6 +33,13 @@ body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"He
 label{display:block;font-weight:700;font-size:15px;margin:20px 0 8px;color:#2c4a3b}
 input,textarea,select{width:100%;padding:15px 16px;border:1.5px solid #d7e0d3;border-radius:16px;font-size:16px;background:#fff;color:var(--texto);outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus,select:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(20,83,45,.12)}
+/* Olho mostrar/ocultar senha (Felipe, 28/12/2026) */
+.campo-senha{position:relative;display:block}
+.campo-senha input{padding-right:54px}
+.olho-senha{position:absolute;z-index:2;right:5px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-width:42px;border:0;background:transparent;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#5a7264;padding:0}
+.olho-senha svg{width:22px;height:22px}
+.olho-senha:focus-visible{outline:3px solid rgba(20,83,45,.45);outline-offset:1px}
+
 textarea{min-height:76px;resize:vertical}
 .btn{width:100%;padding:16px;border:0;border-radius:999px;background:var(--verde2);color:#fff;font-size:16.5px;font-weight:800;cursor:pointer;margin-top:22px;box-shadow:0 8px 20px rgba(20,83,45,.18)}
 .btn:active{transform:scale(.99)}
@@ -955,6 +962,13 @@ function irEtapa(n){for(const i of[1,2,3])$('#etapa'+i).classList.toggle('oculto
  const pb=$('#progresso-barra');if(pb)pb.style.width=(Math.min(n,2)*50)+'%';
  if(n===3&&!dados.nome)$('#etapa3').innerHTML='<div class="ok"><img class="flor" src="/logo.png" alt=""><h2>Cadastro recebido!</h2></div>';
  window.scrollTo({top:0,behavior:'smooth'})}
+
+/* Olho mostrar/ocultar senha (Felipe, 28/12/2026): olho aberto = visível,
+   olho cortado = oculto; não apaga o valor nem envia formulário. */
+const OLHO_ABERTO='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+const OLHO_CORTADO='<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
+function campoSenhaHtml(id,attrs=''){return `<span class="campo-senha"><input id="${id}" type="password" ${attrs}><button type="button" class="olho-senha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha" onmousedown="event.preventDefault()" onclick="alternarOlhoSenha(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OLHO_CORTADO}</svg></button></span>`}
+function alternarOlhoSenha(btn){const inp=btn.parentElement.querySelector('input');const mostrar=inp.type==='password';inp.type=mostrar?'text':'password';btn.setAttribute('aria-pressed',String(mostrar));const r=mostrar?'Ocultar senha':'Mostrar senha';btn.setAttribute('aria-label',r);btn.title=r;btn.querySelector('svg').innerHTML=mostrar?OLHO_ABERTO:OLHO_CORTADO}
 function erro(id,msg){const e=$(id);e.textContent=msg;e.style.display='block';e.scrollIntoView({behavior:'smooth',block:'center'})}
 function continuar(){
  dados={nome:$('#f-nome').value.trim(),cpf:$('#f-cpf').value.trim(),whatsapp:$('#f-whatsapp').value.trim(),
@@ -1111,7 +1125,7 @@ const AJUDA=[
 ['Ajustes: suas mensagens de cobrança e de lembrete','<p>Se não quiser as mensagens do sistema, escreva as suas nos <b>Ajustes</b>, no setor <b>Mensagens do WhatsApp</b>, e toque em <b>Salvar configurações</b>:</p><ul><li>Um campo para a <b>mensagem de cobrança</b>, outro para a <b>mensagem de lembrete</b> e outro para a <b>mensagem de aniversário</b>.</li><li>Use <b>{nome}</b>, <b>{valor}</b>, <b>{vencimento}</b> e <b>{plano}</b> onde quiser: o sistema troca pelos dados de cada paciente, então o nome muda sozinho para cada uma.</li><li>A <b>prévia</b> mostra como vai ficar enquanto você escreve.</li><li>Campo vazio volta a usar a mensagem padrão do sistema.</li></ul>'],
 ['Ajustes: as cores da sua página','<ol><li>Na guia <b>Ajustes</b>, no setor <b>Aparência</b>, toque numa <b>paleta pronta</b> ou escolha a <b>cor principal</b>, a <b>cor de destaque</b>, a <b>cor da barra de tarefas</b> (a barra de baixo do celular) e a <b>cor de fundo da página</b> (a cor por trás dos cartões, com o azul claro da Secretaria entre as amostras) nos seletores. As <b>bordas dos cartões</b> (o design dourado da logo) você <b>liga e desliga no interruptor</b> e pode <b>trocar a cor</b> no seletor ou nas amostras, logo abaixo do fundo da página.</li><li>A <b>prévia muda na hora</b>, e a página inteira também, para você ver como fica.</li><li>Toque em <b>Salvar configurações</b>: as cores ficam salvas na sua conta e valem no <b>painel e no formulário</b> que a paciente vê.</li></ol><p>Se escolher uma cor clara demais para ler, o sistema <b>escurece um pouco sozinho</b>, e os ícones e nomes da barra de baixo <b>mudam de cor sozinhos</b> para continuar legíveis em qualquer fundo, e a guia em que você está fica marcada com uma <b>linha sublinhada</b> embaixo do nome, e o fundo da página <b>clareia sozinho</b> se ficar escuro demais para o texto. Para desfazer, toque em <b>Voltar às cores padrão da plataforma</b>.</p>'],
 ['Aparelhos conectados: quem está logado na sua conta','<p>Na guia <b>Ajustes</b>, logo no começo, no setor <b>Conta e segurança</b>, a lista <b>Aparelhos conectados</b> mostra <b>todos os aparelhos logados no seu painel</b>, com o dia em que entraram e o último acesso. É a sua garantia de transparência: <b>ninguém entra na sua conta sem aparecer aqui</b>.</p><ul><li><b>O mesmo aparelho e navegador aparece uma vez só</b>: vários acessos iguais ficam agrupados num cartão só, com o selo de quantos acessos são e o último acesso do grupo. Safari e Chrome no mesmo celular continuam separados, porque são navegadores diferentes.</li><li>Toque em <b>Renomear</b> para dar um nome fácil de reconhecer ao grupo, como “Meu iPhone” ou “Computador da clínica”.</li><li>Grupo que você <b>não reconhece</b>? Toque em <b>Desconectar</b> — todos os acessos daquele grupo caem na hora e só voltam com a sua senha — e depois <b>troque a sua senha</b> no mesmo setor. No grupo do aparelho que você está usando, o botão desconecta só os outros acessos.</li><li>O aparelho marcado <b>Este aparelho</b> é o que você está usando agora; para sair dele, toque em <b>Sair</b>.</li></ul>'],
-['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, logo no começo, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b>.</li><li>Digite a nova senha (mínimo de 6 caracteres) e confirme.</li></ol><p>Para sair da conta neste aparelho, toque em <b>Sair</b>, no mesmo setor <b>Conta e segurança</b> dos Ajustes.</p><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
+['Trocar a sua senha','<ol><li>Na guia <b>Ajustes</b>, logo no começo, no setor <b>Conta e segurança</b>, toque em <b>Trocar minha senha</b>.</li><li>Digite a nova senha (mínimo de 6 caracteres) e confirme. Toque no <b>olho</b> dentro do campo para ver o que digitou; toque de novo para ocultar. O mesmo olho aparece no campo de senha da entrada do painel e da Área da Paciente.</li></ol><p>Para sair da conta neste aparelho, toque em <b>Sair</b>, no mesmo setor <b>Conta e segurança</b> dos Ajustes.</p><p>Trocar a senha derruba o acesso de qualquer outro aparelho que estivesse logado. Se errar a senha 5 vezes seguidas, o login trava por alguns minutos, por segurança.</p>'],
 ];
 function atualizarAjuda(mostrar=true){
  let b=document.getElementById('btn-ajuda');
@@ -1138,7 +1152,7 @@ function telaLogin(){atualizarBarraBaixo(false);atualizarAjuda(false);
  app.innerHTML=`<section class="card" style="max-width:420px;margin:40px auto">
  <div class="ok"><img src="${esc(logoProf())}" style="height:104px;max-width:260px;object-fit:contain"><h2>Painel da ${esc(primeiroNomeProf())}</h2>
  <p>Entre com a sua senha.</p></div>
- <label>Senha</label><input id="login-senha" type="password">
+ <label for="login-senha">Senha</label>${campoSenhaHtml('login-senha','autocomplete="current-password"')}
  <div class="erro" id="erro-login"></div>
  <button class="btn" onclick="entrar()">Entrar</button>
  <button class="btn" id="btn-instalar-agora" type="button" style="width:100%;margin-top:14px;font-size:17px;padding:15px" onclick="instalarAgora()">📲 Instalar agora</button>
@@ -1684,9 +1698,29 @@ async function salvarPaciente(id){id=id||pacienteCriadoId;
   pacienteCriadoId=0;telaPainel();
  }catch(e){erro('#erro-fp',(pacienteCriadoId&&!id?'Paciente já foi salva; corrigir e tocar em Salvar de novo não duplica. ':'')+e.message)}
 }
-async function trocarSenha(){const nova=prompt('Nova senha do painel (mínimo 6 caracteres):');if(!nova)return;
- try{await api('/api/joice/senha',{method:'POST',body:JSON.stringify({nova})});alert('Senha trocada. 🌻')}
- catch(e){alert(e.message)}}
+function fecharTrocarSenha(){const f=document.getElementById('trocar-senha-fundo');if(f)f.remove()}
+function trocarSenha(){
+ fecharTrocarSenha();
+ const f=document.createElement('div');f.className='ajuda-fundo';f.id='trocar-senha-fundo';
+ f.innerHTML=`<div class="ajuda-caixa" role="dialog" aria-modal="true" aria-label="Trocar a sua senha">
+ <h2>Trocar a sua senha</h2><p class="sub">Digite a nova senha do painel (mínimo de 6 caracteres) e repita para confirmar. Toque no olho dentro do campo para ver o que digitou.</p>
+ <label for="nova-senha-painel">Nova senha</label>${campoSenhaHtml('nova-senha-painel','autocomplete="new-password"')}
+ <label for="confirmar-senha-painel">Repita a nova senha</label>${campoSenhaHtml('confirmar-senha-painel','autocomplete="new-password"')}
+ <div class="erro" id="erro-trocar-senha"></div>
+ <button class="btn" type="button" onclick="salvarNovaSenhaPainel()">Salvar a nova senha</button>
+ <button class="btn btn2" type="button" onclick="fecharTrocarSenha()">Cancelar</button></div>`;
+ f.addEventListener('click',e=>{if(e.target===f)fecharTrocarSenha()});
+ document.body.appendChild(f);
+ const campo=document.getElementById('nova-senha-painel');if(campo)campo.focus();
+}
+async function salvarNovaSenhaPainel(){
+ const nova=document.getElementById('nova-senha-painel').value;
+ const confirmar=document.getElementById('confirmar-senha-painel').value;
+ if(nova.length<6)return erro('#erro-trocar-senha','A nova senha precisa ter pelo menos 6 caracteres.');
+ if(nova!==confirmar)return erro('#erro-trocar-senha','A confirmação não é igual à nova senha. Confira e tente de novo.');
+ try{await api('/api/joice/senha',{method:'POST',body:JSON.stringify({nova})});fecharTrocarSenha();alert('Senha trocada. 🌻')}
+ catch(e){erro('#erro-trocar-senha',e.message)}
+}
 
 /* ---------- Agenda ---------- */
 /* Cor por modalidade: Individual verde-azulado, Dupla roxo, Trio rosa,

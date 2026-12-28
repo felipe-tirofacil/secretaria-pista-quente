@@ -17,6 +17,7 @@ import {
   Send,
 } from "lucide-react";
 import { api } from "./api";
+import { CampoSenha } from "./CampoSenha";
 
 const waCardCls =
   "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]";
@@ -481,16 +482,16 @@ export function WhatsAppManagerView({ open, onToggle }: { open: boolean; onToggl
                 </div>
                 <div>
                   <label htmlFor="wa-token" className="text-sm font-medium">Token da Cloud API</label>
-                  <input id="wa-token" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Começa com EAA..." autoComplete="off" className={waInputCls} />
+                  <CampoSenha rotuloOlho="token" id="wa-token" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Começa com EAA..." autoComplete="off" className={waInputCls} />
                   <p className="mt-1 text-xs text-[var(--muted)]">O token fica cifrado no servidor e nunca é exibido aqui.</p>
                 </div>
                 <div>
                   <label htmlFor="wa-verify" className="text-sm font-medium">Token de verificação do webhook (opcional)</label>
-                  <input id="wa-verify" type="password" value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} placeholder="O mesmo que você cadastrou na Meta" autoComplete="off" className={waInputCls} />
+                  <CampoSenha rotuloOlho="token" id="wa-verify" value={verifyToken} onChange={(e) => setVerifyToken(e.target.value)} placeholder="O mesmo que você cadastrou na Meta" autoComplete="off" className={waInputCls} />
                 </div>
                 <div>
                   <label htmlFor="wa-secret" className="text-sm font-medium">App Secret da Meta (opcional)</label>
-                  <input id="wa-secret" type="password" value={appSecret} onChange={(e) => setAppSecret(e.target.value)} placeholder="Para validar a assinatura do webhook" autoComplete="off" className={waInputCls} />
+                  <CampoSenha rotuloOlho="segredo" id="wa-secret" value={appSecret} onChange={(e) => setAppSecret(e.target.value)} placeholder="Para validar a assinatura do webhook" autoComplete="off" className={waInputCls} />
                 </div>
                 <button type="button" onClick={() => saveConfig.mutate()} disabled={saveConfig.isPending} className={waBtnPrimaryCls}>
                   {saveConfig.isPending ? "Conectando…" : "Conectar número"}
@@ -538,7 +539,7 @@ export function WhatsAppManagerView({ open, onToggle }: { open: boolean; onToggl
                   </div>
                   <div>
                     <label htmlFor="wa-token-e" className="text-sm font-medium">Token da Cloud API (vazio = manter o atual)</label>
-                    <input id="wa-token-e" type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Só preencha para trocar o token" autoComplete="off" className={waInputCls} />
+                    <CampoSenha rotuloOlho="token" id="wa-token-e" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Só preencha para trocar o token" autoComplete="off" className={waInputCls} />
                   </div>
                   <button type="button" onClick={() => saveConfig.mutate()} disabled={saveConfig.isPending} className={waBtnPrimaryCls}>
                     {saveConfig.isPending ? "Salvando…" : "Salvar conexão"}

@@ -15,6 +15,7 @@ import {
 import iconeAtletaUrl from "./assets/icone-atleta.png";
 import { CartaoInstalarIos, IconeCompartilharIos } from "./GuiaInstalarIos";
 import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
+import { CampoSenha } from "./CampoSenha";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
@@ -1173,7 +1174,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           </button>
         )}
         <Campo rotulo="PIN deste aparelho">
-          <input className={`${inputCls} text-center text-2xl font-extrabold tracking-[0.35em]`} type="password"
+          <CampoSenha rotuloOlho="PIN" centralizado className={`${inputCls} text-center text-2xl font-extrabold tracking-[0.35em]`}
             inputMode="numeric" autoComplete="off" maxLength={6} value={pinDesbloqueio}
             onChange={(e) => setPinDesbloqueio(e.target.value.replace(/\D/g, "").slice(0, 6))}
             onKeyDown={(e) => { if (e.key === "Enter") void desbloquearComPin(); }} placeholder="••••" />
@@ -1212,7 +1213,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           {mode === "cadastro"
             ? <Campo rotulo="E-mail"><input className={inputCls} type="email" autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} /></Campo>
             : <Campo rotulo="E-mail ou WhatsApp da sua conta única"><input className={inputCls} type="text" autoComplete="username" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} placeholder="seu@email.com ou (22) 99999-0000" /></Campo>}
-          <Campo rotulo="Senha"><input className={inputCls} type="password" autoComplete={mode === "cadastro" ? "new-password" : "current-password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Campo>
+          <Campo rotulo="Senha"><CampoSenha className={inputCls} autoComplete={mode === "cadastro" ? "new-password" : "current-password"} value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} /></Campo>
           <button className={btnCls} disabled={loading}>{mode === "cadastro" ? "Criar meu acesso" : "Entrar"}</button>
         </form>
         <p className="mt-3 text-xs leading-relaxed text-[var(--dim)]">{mode === "login" ? `Entrando por este link, o ${clube} entra para a sua conta única, sem novo cadastro e sem perder documentos, armas ou clubes que você já tem.` : "Este cadastro é para entrar no aplicativo. A inscrição em cada competição é feita depois, na guia Competições."}</p>
@@ -1612,11 +1613,11 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
           {!security?.enabled ? (
             <div className="mt-4 space-y-3">
               <Campo rotulo="Crie um PIN de 4 a 6 números">
-                <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                <CampoSenha rotuloOlho="PIN" className={inputCls} inputMode="numeric" autoComplete="off" maxLength={6}
                   value={pinNovo} onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="PIN" />
               </Campo>
               <Campo rotulo="Repita o PIN">
-                <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                <CampoSenha rotuloOlho="PIN" className={inputCls} inputMode="numeric" autoComplete="off" maxLength={6}
                   value={pinNovo2} onChange={(e) => setPinNovo2(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Repita o PIN" />
               </Campo>
               <button type="button" className={btnCls} onClick={() => void ativarTrava()}><Lock className="h-5 w-5" />Ativar trava com PIN</button>
@@ -1634,15 +1635,15 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <p className="flex items-center gap-2 font-[family-name:var(--font-display)] font-extrabold"><KeyRound className="h-5 w-5 text-amber-600" />Trocar PIN ou desativar</p>
                 <div className="mt-3 space-y-3">
                   <Campo rotulo="PIN atual">
-                    <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                    <CampoSenha rotuloOlho="PIN" className={inputCls} inputMode="numeric" autoComplete="off" maxLength={6}
                       value={pinAtual} onChange={(e) => setPinAtual(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="PIN atual" />
                   </Campo>
                   <Campo rotulo="Novo PIN de 4 a 6 números">
-                    <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                    <CampoSenha rotuloOlho="PIN" className={inputCls} inputMode="numeric" autoComplete="off" maxLength={6}
                       value={pinNovo} onChange={(e) => setPinNovo(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Novo PIN" />
                   </Campo>
                   <Campo rotulo="Repita o novo PIN">
-                    <input className={inputCls} type="password" inputMode="numeric" autoComplete="off" maxLength={6}
+                    <CampoSenha rotuloOlho="PIN" className={inputCls} inputMode="numeric" autoComplete="off" maxLength={6}
                       value={pinNovo2} onChange={(e) => setPinNovo2(e.target.value.replace(/\D/g, "").slice(0, 6))} placeholder="Repita o novo PIN" />
                   </Campo>
                   <div className="grid gap-2 sm:grid-cols-2">

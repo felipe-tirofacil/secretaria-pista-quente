@@ -11,6 +11,7 @@
 // ---------------------------------------------------------------------------
 import { useRef, useState } from "react";
 import { assinarPdfComA1, baixarArquivo, gerarPdfTermo, type TermoPdfDados } from "./icpSign";
+import { CampoSenha } from "./CampoSenha";
 
 interface Props {
   termId: number;
@@ -213,9 +214,8 @@ export function IcpTermoSign(props: Props) {
         <label className="text-sm font-medium" htmlFor={`icp-senha-${termId}`}>
           Senha do certificado
         </label>
-        <input
+        <CampoSenha
           id={`icp-senha-${termId}`}
-          type="password"
           autoComplete="off"
           value={senha}
           onChange={(e) => setSenha(e.target.value)}

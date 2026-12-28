@@ -151,6 +151,13 @@ h1,h2,h3,.serif,.topo .quem,.tile .num,.data-caixa .dia,.dor-grande .de,.dor-gra
 label{font-weight:700;color:#2c4a3b;font-size:15px}
 input,textarea{border:1.5px solid #d7e0d3;border-radius:18px;background:rgba(255,255,255,.94);box-shadow:inset 0 1px 0 #fff,0 4px 14px rgba(18,63,46,.04);outline:none;transition:border-color .15s,box-shadow .15s}
 input:focus,textarea:focus{border-color:var(--verde2);box-shadow:0 0 0 3px rgba(20,83,45,.12)}
+/* Olho mostrar/ocultar senha (Felipe, 28/12/2026) */
+.campo-senha{position:relative;display:block}
+.campo-senha input{padding-right:54px}
+.olho-senha{position:absolute;z-index:2;right:5px;top:50%;transform:translateY(-50%);width:42px;height:42px;min-width:42px;border:0;background:transparent;border-radius:999px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:#5a7264;padding:0}
+.olho-senha svg{width:22px;height:22px}
+.olho-senha:focus-visible{outline:3px solid rgba(20,83,45,.45);outline-offset:1px}
+
 .btn{border-radius:20px;background:linear-gradient(120deg,var(--verde),var(--verde2) 55%,var(--teal));color:#fff;font-weight:800;letter-spacing:.01em;box-shadow:inset 0 1px 0 rgba(255,255,255,.3),0 14px 30px rgba(18,83,45,.26);transition:transform .15s,box-shadow .15s,filter .15s}
 .btn:hover{filter:brightness(1.06)}.btn:active{transform:scale(.985)}
 .btn.ghost,.btn.branco,.btn.vazado{background:rgba(255,255,255,.85);color:var(--verde2);border:1.5px solid var(--borda-dourada-suave);backdrop-filter:blur(8px);box-shadow:0 6px 18px rgba(18,63,46,.08)}
@@ -511,6 +518,13 @@ const ICONES={
  sair:'<path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3"/><path d="M15 8l4 4-4 4M19 12H8"/>',
  cadeado:'<rect x="5" y="10.5" width="14" height="10" rx="2.5"/><path d="M8 10.5V8a4 4 0 0 1 8 0v2.5M12 15v2"/>'};
 function icone(nome){return `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONES[nome]||''}</svg>`}
+
+/* Olho mostrar/ocultar senha (Felipe, 28/12/2026): olho aberto = visível,
+   olho cortado = oculto; não apaga o valor nem envia formulário. */
+const OLHO_ABERTO='<path d="M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0"/><circle cx="12" cy="12" r="3"/>';
+const OLHO_CORTADO='<path d="M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.747 10.747 0 0 1-1.444 2.49"/><path d="M14.084 14.158a3 3 0 0 1-4.242-4.242"/><path d="M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143"/><path d="m2 2 20 20"/>';
+function campoSenhaHtml(id,attrs=''){return `<span class="campo-senha"><input id="${id}" type="password" ${attrs}><button type="button" class="olho-senha" aria-label="Mostrar senha" aria-pressed="false" title="Mostrar senha" onmousedown="event.preventDefault()" onclick="alternarOlhoSenha(this)"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${OLHO_CORTADO}</svg></button></span>`}
+function alternarOlhoSenha(btn){const inp=btn.parentElement.querySelector('input');const mostrar=inp.type==='password';inp.type=mostrar?'text':'password';btn.setAttribute('aria-pressed',String(mostrar));const r=mostrar?'Ocultar senha':'Mostrar senha';btn.setAttribute('aria-label',r);btn.title=r;btn.querySelector('svg').innerHTML=mostrar?OLHO_ABERTO:OLHO_CORTADO}
 function toast(msg){const t=$('toast');t.textContent=msg;t.classList.add('mostra');clearTimeout(t._x);t._x=setTimeout(()=>t.classList.remove('mostra'),3400)}
 async function api(path,opt={}){let r;try{r=await fetch(path,{...opt,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})}})}
  catch(_){const e=new Error('Sem conexão com o servidor. Confira a internet e tente de novo.');e.status=0;throw e}
@@ -522,7 +536,7 @@ function telaLogin(){dados=null;$('barra').classList.add('oculto');
  <p class="apoio">Entre com o login que a ${esc(primeiroNome(prof.nome)||'profissional')} criou para você e acompanhe suas aulas, seu plano e a sua evolução.</p>
  <div class="erro" id="erro"></div>
  <label for="cpf">CPF</label><input id="cpf" inputmode="numeric" autocomplete="username" placeholder="000.000.000-00" maxlength="14">
- <label for="senha">Senha</label><input id="senha" type="password" autocomplete="current-password" placeholder="Sua senha">
+ <label for="senha">Senha</label>${campoSenhaHtml('senha','autocomplete="current-password" placeholder="Sua senha"')}
  <div style="height:16px"></div>
  <button class="btn total grande" onclick="entrar()">Entrar</button>
  <button class="link-btn" onclick="modalWhats('Oi, ${esc(primeiroNome(prof.nome)||'profissional')}! Esqueci minha senha da Área da Paciente. Pode gerar uma nova para mim?')">Esqueci minha senha</button>

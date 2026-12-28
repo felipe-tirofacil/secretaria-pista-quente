@@ -23,6 +23,7 @@ import { comprimirFotoDocumento } from "./comprimirFoto";
 import { PublicCampanhaView } from "./PublicCampanhaView";
 import { PublicResultadoCampanhaView } from "./PublicResultadoCampanhaView";
 import { WhatsAppManagerView } from "./WhatsAppManagerView";
+import { CampoSenha } from "./CampoSenha";
 import { TiroFacilWhatsAppIcon } from "./TiroFacilWhatsAppIcon";
 import { baixarArquivo, buscarBytesImagem, formatarIdentDespachante, gerarPdfDeclaracaoResidenciaComAnexo, gerarPdfTermoAutorizacaoGov, gerarPdfTermoAutorizacaoGovComAnexo, gerarPdfTermoComAnexo, nomeArquivoDeclaracaoResidencia, nomeArquivoTermoAutorizacaoGov, nomeArquivoTermoPdf, TERMO_AUTORIZACAO_GOV_CLAUSULAS, type TermoPdfDados } from "./icpSign";
 import {
@@ -551,10 +552,9 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             <label htmlFor="login-password" className="text-sm font-medium">
               Senha
             </label>
-            <input
+            <CampoSenha
               id="login-password"
               {...FIELDS.login.password}
-              type="password"
               placeholder="Sua senha"
               autoComplete="current-password"
               value={password}
@@ -705,10 +705,10 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             <label htmlFor="fa-token" className="text-sm font-medium">
               Código do link de primeiro acesso
             </label>
-            <input
+            <CampoSenha
+              rotuloOlho="código"
               id="fa-token"
               {...FIELDS.setPassword.token}
-              type="text"
               autoComplete="one-time-code"
               autoCapitalize="none"
               autoCorrect="off"
@@ -721,10 +721,9 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             <label htmlFor="fa-new-password" className="text-sm font-medium">
               Nova senha
             </label>
-            <input
+            <CampoSenha
               id="fa-new-password"
               {...FIELDS.setPassword.newPassword}
-              type="password"
               autoComplete="new-password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
@@ -735,9 +734,8 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             <label htmlFor="fa-confirm-password" className="text-sm font-medium">
               Repita a senha
             </label>
-            <input
+            <CampoSenha
               id="fa-confirm-password"
-              type="password"
               autoComplete="new-password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
@@ -859,9 +857,9 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
             <label htmlFor="login-2fa-code" className="text-sm font-medium">
               Código de 6 dígitos
             </label>
-            <input
+            <CampoSenha
+              rotuloOlho="código"
               id="login-2fa-code"
-              type="text"
               inputMode="numeric"
               autoComplete="one-time-code"
               autoCapitalize="none"
@@ -1302,9 +1300,8 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
           <label htmlFor="sec-password" className="text-xs font-medium">
             Confirme com a sua senha atual
           </label>
-          <input
+          <CampoSenha
             id="sec-password"
-            type="password"
             autoComplete="current-password"
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -1348,9 +1345,9 @@ function SecurityCard({ enabled, dismissible = false }: { enabled: boolean; dism
           <label htmlFor="sec-code" className="text-xs font-medium">
             Código de 6 dígitos enviado ao seu e-mail (vale 10 minutos)
           </label>
-          <input
+          <CampoSenha
+            rotuloOlho="código"
             id="sec-code"
-            type="text"
             inputMode="numeric"
             autoComplete="one-time-code"
             maxLength={6}
@@ -2190,11 +2187,11 @@ function ProfileSettings({ email, onClose }: { email: string; onClose: () => voi
             }}
           >
             <label htmlFor="cfg-senha-atual" className="text-xs font-medium">Senha atual</label>
-            <input id="cfg-senha-atual" type="password" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={loginInputCls} />
+            <CampoSenha id="cfg-senha-atual" autoComplete="current-password" value={currentPassword} onChange={(e) => setCurrentPassword(e.target.value)} className={loginInputCls} />
             <label htmlFor="cfg-senha-nova" className="text-xs font-medium">Senha nova (mínimo 8 caracteres)</label>
-            <input id="cfg-senha-nova" type="password" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={loginInputCls} />
+            <CampoSenha id="cfg-senha-nova" autoComplete="new-password" value={newPassword} onChange={(e) => setNewPassword(e.target.value)} className={loginInputCls} />
             <label htmlFor="cfg-senha-confirmar" className="text-xs font-medium">Confirmar a senha nova</label>
-            <input id="cfg-senha-confirmar" type="password" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={loginInputCls} />
+            <CampoSenha id="cfg-senha-confirmar" autoComplete="new-password" value={confirmPassword} onChange={(e) => setConfirmPassword(e.target.value)} className={loginInputCls} />
             {pwMsg && <p className="text-xs font-medium text-green-700 dark:text-green-400">{pwMsg}</p>}
             {pwErr && <p role="alert" className="text-xs text-red-600">{pwErr}</p>}
             <div>
@@ -7117,7 +7114,7 @@ function ConsultaProcessosView({
           </div>
           <div>
             <label htmlFor="processos-novo-senha" className="text-sm font-medium">Senha gov.br do cliente</label>
-            <input id="processos-novo-senha" type="password" autoComplete="new-password" value={novoSenha} onChange={(e) => setNovoSenha(e.target.value)} placeholder="Senha da conta gov.br dele" className={cursoInputCls} />
+            <CampoSenha id="processos-novo-senha" autoComplete="new-password" value={novoSenha} onChange={(e) => setNovoSenha(e.target.value)} placeholder="Senha da conta gov.br dele" className={cursoInputCls} />
             <p className="mt-1.5 text-xs leading-relaxed text-[var(--dim)]">
               Fica cifrada e só você consegue ver. Sem ela, você vai precisar pedir a senha ao cliente a cada consulta.
             </p>
@@ -7309,7 +7306,7 @@ function ConsultaProcessosView({
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-senha-${c.id}`} className="text-sm font-medium">Senha gov.br do cliente {c.temSenha ? "(salva — deixe em branco para manter)" : ""}</label>
-                  <input id={`processos-ed-senha-${c.id}`} type="password" autoComplete="new-password" value={rascunho.senhaGov} onChange={(e) => setRascunho({ ...rascunho, senhaGov: e.target.value })} placeholder={c.temSenha ? "Em branco = mantém a senha salva" : "Senha da conta gov.br dele"} className={cursoInputCls} />
+                  <CampoSenha id={`processos-ed-senha-${c.id}`} autoComplete="new-password" value={rascunho.senhaGov} onChange={(e) => setRascunho({ ...rascunho, senhaGov: e.target.value })} placeholder={c.temSenha ? "Em branco = mantém a senha salva" : "Senha da conta gov.br dele"} className={cursoInputCls} />
                 </div>
                 <div>
                   <label htmlFor={`processos-ed-consentimento-${c.id}`} className="text-sm font-medium">Autorização do cliente {rascunho.senhaGov ? "(obrigatória com senha nova)" : ""}</label>
@@ -18030,7 +18027,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Entrar na Secretaria",
     comoUsar:
-      "Entre com o mesmo e-mail da compra e a senha que você criou no primeiro acesso.\n\nA conta do dono da plataforma também aceita o usuário felipecruz no lugar do e-mail, com a mesma senha da conta. Esse usuário só vale para a conta do dono: os demais assinantes entram sempre com o e-mail da compra.",
+      "Entre com o mesmo e-mail da compra e a senha que você criou no primeiro acesso.\n\nEm todo campo de senha, PIN ou código há um botão de olho dentro do campo, à direita: toque nele para ver o que você digitou e toque de novo para ocultar. O olho aberto mostra que está visível e o olho cortado, que está oculto. Mostrar não apaga nem envia nada.\n\nA conta do dono da plataforma também aceita o usuário felipecruz no lugar do e-mail, com a mesma senha da conta. Esse usuário só vale para a conta do dono: os demais assinantes entram sempre com o e-mail da compra.",
   },
   {
     guia: "Instalar Aplicativo",
@@ -18120,7 +18117,7 @@ const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
   {
     guia: "Configurações e aparelhos conectados",
     comoUsar:
-      "Em Configurações você edita seu perfil, preenche os dados dos termos uma vez só e vê os aparelhos conectados à sua conta, podendo renomear cada um (por exemplo, \"PC do escritório\") e desconectar um aparelho para liberar a vaga na hora.\n\nNo Preenchimento dos termos você deixa prontos, num lugar só, os dados que as guias usam: nome, CNPJ, CR, logo e assinatura do instrutor para o Termo de Curso da guia Clube de Tiro, e nome, CPF ou CNPJ, CR, logo e assinatura para os termos do despachante. O que já estava salvo nas guias continua salvo e aparece nas Configurações; salvar num lugar vale no outro.\n\nAtenção: cada navegador conta como um aparelho. No mesmo computador, entre sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para não ocupar outra vaga. Trocou de navegador ou de computador? Desconecte o aparelho antigo da lista para liberar a vaga.\n\nSe aparecer a janela \"Limite de acessos\" ao entrar, desconecte um aparelho da lista para liberar a vaga, ou compre um acesso extra pelo botão da própria janela.",
+      "Em Configurações você edita seu perfil, preenche os dados dos termos uma vez só e vê os aparelhos conectados à sua conta, podendo renomear cada um (por exemplo, \"PC do escritório\") e desconectar um aparelho para liberar a vaga na hora.\n\nNo Preenchimento dos termos você deixa prontos, num lugar só, os dados que as guias usam: nome, CNPJ, CR, logo e assinatura do instrutor para o Termo de Curso da guia Clube de Tiro, e nome, CPF ou CNPJ, CR, logo e assinatura para os termos do despachante. O que já estava salvo nas guias continua salvo e aparece nas Configurações; salvar num lugar vale no outro.\n\nAtenção: cada navegador conta como um aparelho. No mesmo computador, entre sempre pelo mesmo navegador (por exemplo, só pelo Chrome) para não ocupar outra vaga. Trocou de navegador ou de computador? Desconecte o aparelho antigo da lista para liberar a vaga.\n\nSe aparecer a janela \"Limite de acessos\" ao entrar, desconecte um aparelho da lista para liberar a vaga, ou compre um acesso extra pelo botão da própria janela.\n\nAo trocar a senha ou confirmar a verificação em duas etapas, toque no olho dentro do campo para conferir o que digitou; toque de novo para ocultar.",
   },
 ];
 type TipoSac = "bug" | "correcao" | "sugestao";
@@ -18558,9 +18555,9 @@ function SimuladoAccessView() {
             <label htmlFor="sim-acesso-codigo" className="text-sm font-medium">
               Código de acesso
             </label>
-            <input
+            <CampoSenha
+              rotuloOlho="código"
               id="sim-acesso-codigo"
-              type="text"
               autoComplete="one-time-code"
               value={codigo}
               onChange={(e) => setCodigo(e.target.value.toUpperCase())}
