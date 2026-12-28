@@ -964,6 +964,21 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 2,
     explicacao: "Encerrado o interesse para a persecução penal e com o laudo nos autos, o destino é o Comando do Exército em até 48 horas, para destruição ou doação. Registrar a apreensão e o laudo no relatório é o que permite esse encaminhamento.",
     fonte: "Lei 10.826/2003, art. 25 — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, autorizar excepcionalmente a aquisição de arma de fogo de uso restrito cabe:",
+    opcoes: ["À Polícia Federal, em qualquer caso", "Ao Comando do Exército, não se aplicando a regra às aquisições dos Comandos Militares", "Ao delegado de polícia do domicílio do interessado"],
+    certa: 1,
+    explicacao: "Uso restrito é matéria do Comando do Exército, inclusive a autorização excepcional de aquisição. A exceção do parágrafo único é para as aquisições dos próprios Comandos Militares.",
+    fonte: "Lei 10.826/2003, art. 27 — questão própria" },
+  { pergunta: "Quem possui arma de fogo adquirida regularmente e não quer mais ficar com ela, pela Lei 10.826/2003:",
+    opcoes: ["Pode entregá-la à Polícia Federal a qualquer tempo, mediante recibo e indenização, nos termos do regulamento", "Deve vendê-la a qualquer interessado, sem comunicação", "Pode jogá-la fora, sem registro"],
+    certa: 0,
+    explicacao: "Arma regular pode ser entregue à Polícia Federal a qualquer tempo, com recibo e indenização na forma do regulamento. Venda entre pessoas físicas e descarte sem registro não seguem esse caminho.",
+    fonte: "Lei 10.826/2003, art. 31 — questão própria" },
+  { pergunta: "Empresa de ônibus permite deliberadamente o transporte de arma sem a devida autorização. Pela Lei 10.826/2003, ela está sujeita a:",
+    opcoes: ["Apenas advertência verbal", "Multa de R$ 100.000,00 a R$ 300.000,00, conforme especificar o regulamento", "Multa de até R$ 1.000,00"],
+    certa: 1,
+    explicacao: "A mesma faixa de multa vale para a transportadora que faz, promove, facilita ou permite transporte de arma ou munição sem autorização ou sem observar as normas de segurança, e para a empresa de armamentos que faz publicidade estimulando o uso indiscriminado, fora de publicação especializada.",
+    fonte: "Lei 10.826/2003, art. 33 — questão própria" },
 
 ];
 
@@ -1208,6 +1223,21 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "São duas as formas previstas: a pedido, por requerimento de quem preenche os requisitos, e ex-officio, nos casos que a lei enumera. Não há passagem automática com 10 anos.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 93 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a transferência do policial-militar para a reserva remunerada pode ser suspensa apenas:",
+    opcoes: ["Na vigência do estado de defesa ou de sítio, bem como em caso de mobilização", "Em qualquer período de falta de efetivo na unidade", "Durante férias ou licença do comandante"],
+    certa: 0,
+    explicacao: "A suspensão é exceção fechada: estado de defesa, estado de sítio ou mobilização. Falta de efetivo, por si só, não está na lista do Estatuto.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 94 — questão própria" },
+  { pergunta: "Policial-militar da PMERJ responde a sindicância e pede transferência para a reserva remunerada. Pelo Estatuto, ela:",
+    opcoes: ["É sempre proibida até o fim da sindicância", "Poderá ser concedida a pedido e a título precário, após apreciação e deliberação da Comissão de Promoção, condicionada a sua efetivação ao trânsito em julgado do procedimento", "É automática, sem análise de nenhuma comissão"],
+    certa: 1,
+    explicacao: "Respondendo a sindicância, inquérito ou processo penal ou administrativo, a transferência a pedido pode sair a título precário, com deliberação da Comissão de Promoção e efetivação só depois do trânsito em julgado.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 95, § 3º — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, um dos casos de transferência ex-officio para a reserva remunerada é:",
+    opcoes: ["Completar 50 anos de idade", "Completar 60 anos de idade", "Completar 10 anos de serviço"],
+    certa: 1,
+    explicacao: "O primeiro caso listado para a transferência ex-officio é completar 60 anos de idade. Os demais casos envolvem permanência no posto, quota compulsória e outras hipóteses do artigo.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 96, I — questão própria" },
 
 ];
 
@@ -1398,6 +1428,21 @@ const QUESTOES_SP: Questao[] = [
     certa: 0,
     explicacao: "O Conselho de Disciplina é o processo regular da praça com 10 ou mais anos de serviço e o que está em jogo é a permanência dela na Corporação. A instauração pode ocorrer mesmo enquanto ela cumpre sanção disciplinar.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 76 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, diante de acusação contra praça, a autoridade que poderia instaurar o Conselho de Disciplina:",
+    opcoes: ["É obrigada a instaurar o Conselho em qualquer caso", "Pode, com base na natureza da falta ou na inconsistência dos fatos apontados, considerar desde logo insuficiente a acusação e deixar de instaurar o Conselho, sem prejuízo de novas diligências", "Só pode deixar de instaurar com autorização do acusado"],
+    certa: 1,
+    explicacao: "Natureza da falta ou inconsistência dos fatos podem levar a autoridade a considerar a acusação insuficiente e não instaurar o Conselho, sem fechar a porta para novas diligências.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 77 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o Conselho de Disciplina é composto por:",
+    opcoes: ["3 oficiais da ativa, sendo presidente o mais antigo, no mínimo um capitão, interrogante o que lhe seguir em antiguidade ou precedência funcional, e relator e escrivão o mais moderno", "3 praças da mesma unidade do acusado", "1 oficial e 2 praças"],
+    certa: 0,
+    explicacao: "São três oficiais da ativa com funções pela antiguidade: presidente no mínimo capitão, interrogante em seguida e o mais moderno como relator e escrivão. O presidente pode nomear subtenente ou sargento como escrivão, sem que ele integre o Conselho.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 78 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, o Conselho de Disciplina:",
+    opcoes: ["Só pode ser instaurado depois de sentença criminal transitada em julgado", "Pode ser instaurado independentemente da existência ou da instauração de inquérito policial comum ou militar, de processo criminal ou de sentença criminal transitada em julgado", "Depende de autorização do Ministério Público"],
+    certa: 1,
+    explicacao: "A esfera disciplinar não espera a penal: o Conselho pode começar sem inquérito, sem processo criminal e sem sentença definitiva. Se surgirem indícios de crime, o presidente remete cópia dos autos à autoridade competente.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 79 — questão própria" },
 
 ];
 
@@ -1680,6 +1725,16 @@ const QUESTOES_DH: Questao[] = [
     certa: 0,
     explicacao: "O direito de herança é garantia constitucional expressa. Testamento é uma das formas de dispor dos bens, mas a sucessão também ocorre na forma da lei quando não há testamento.",
     fonte: "Constituição Federal, art. 5º, XXX — questão própria" },
+  { pergunta: "Estrangeiro morre deixando bens no Brasil, cônjuge e filhos brasileiros. Pela Constituição, a sucessão desses bens:",
+    opcoes: ["É sempre regulada pela lei do país de origem do estrangeiro", "Será regulada pela lei brasileira em benefício do cônjuge ou dos filhos brasileiros, sempre que não lhes seja mais favorável a lei pessoal do falecido", "Faz os bens passarem automaticamente ao Estado brasileiro"],
+    certa: 1,
+    explicacao: "A regra protege cônjuge e filhos brasileiros: aplica-se a lei brasileira, salvo se a lei pessoal do falecido for mais favorável a eles.",
+    fonte: "Constituição Federal, art. 5º, XXXI — questão própria" },
+  { pergunta: "Pela Constituição, quanto ao consumidor:",
+    opcoes: ["O Estado promoverá, na forma da lei, a defesa do consumidor", "A defesa do consumidor é assunto só das empresas", "Consumidor não tem proteção constitucional"],
+    certa: 0,
+    explicacao: "A defesa do consumidor é dever do Estado na forma da lei, e é dessa previsão que nasce a legislação de proteção ao consumidor aplicada também no atendimento ao público.",
+    fonte: "Constituição Federal, art. 5º, XXXII — questão própria" },
 
 ];
 
@@ -1881,6 +1936,16 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "O sigilo do inquérito protege a elucidação do fato e o interesse da sociedade, e a simples instauração de inquérito não pode aparecer em atestado de antecedentes do requerente. No relatório, separar o que é fato apurado do que ainda é investigação ajuda a respeitar esse sigilo.",
     fonte: "CPP, art. 20 — questão própria" },
+  { pergunta: "Em comarca com mais de uma circunscrição policial, autoridade que conduz inquérito precisa de diligência em outra circunscrição. Pelo CPP, ela:",
+    opcoes: ["Precisa sempre de precatória", "Pode ordenar diligências em circunscrição de outra autoridade, independentemente de precatórias ou requisições, e providenciar sobre fato que ocorra em sua presença na outra circunscrição até que compareça a autoridade competente", "Deve encerrar o inquérito por falta de competência"],
+    certa: 1,
+    explicacao: "No Distrito Federal e nas comarcas com mais de uma circunscrição, a diligência em outra circunscrição não depende de precatória. Registrar no relatório onde a diligência foi feita e por ordem de quem evita dúvida sobre a providência.",
+    fonte: "CPP, art. 22 — questão própria" },
+  { pergunta: "Ao remeter os autos do inquérito ao juiz competente, pelo CPP a autoridade policial:",
+    opcoes: ["Não comunica ninguém", "Oficiará ao Instituto de Identificação e Estatística, ou repartição congênere, mencionando o juízo a que os autos foram distribuídos e os dados relativos à infração penal e à pessoa do indiciado", "Comunica apenas a imprensa"],
+    certa: 1,
+    explicacao: "A remessa ao juiz vem acompanhada de ofício ao instituto de identificação, com o juízo da distribuição e os dados da infração e do indiciado. Conferir esses dados no relatório evita divergência entre os autos e o cadastro.",
+    fonte: "CPP, art. 23 — questão própria" },
 
 ];
 
@@ -2062,6 +2127,21 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 2,
     explicacao: "Retorno em local proibido pela sinalização, em curva, aclive, declive, ponte, viaduto ou túnel, sobre calçada, canteiro ou faixa, entrando na contramão da via transversal ou com prejuízo da circulação e da segurança é infração gravíssima com multa.",
     fonte: "CTB (Lei 9.503/1997), art. 206 — questão própria" },
+  { pergunta: "Transpor, sem autorização, bloqueio viário com sinalização, ou deixar de entrar nas áreas destinadas à pesagem de veículos, é infração:",
+    opcoes: ["Leve, com multa", "Grave, com multa", "Gravíssima, com suspensão do direito de dirigir"],
+    certa: 1,
+    explicacao: "Furar bloqueio viário comum ou fugir da balança é infração grave com multa. Não confundir com bloqueio viário policial, que é gravíssima com suspensão.",
+    fonte: "CTB (Lei 9.503/1997), art. 209 — questão própria" },
+  { pergunta: "Ultrapassar veículos em fila, parados por sinal luminoso, cancela ou bloqueio viário parcial, é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Leve, sem multa"],
+    certa: 1,
+    explicacao: "Passar à frente da fila parada por sinal, cancela, bloqueio parcial ou outro obstáculo é infração grave com multa. A exceção do artigo é para veículos não motorizados.",
+    fonte: "CTB (Lei 9.503/1997), art. 211 — questão própria" },
+  { pergunta: "Deixar de parar o veículo quando a marcha é interceptada por passeata, e deixar de parar quando interceptada por cortejo de veículos, são, respectivamente, infrações:",
+    opcoes: ["Gravíssima e grave, ambas com multa", "Grave e gravíssima, ambas com multa", "As duas leves, com multa"],
+    certa: 0,
+    explicacao: "Agrupamento de pessoas, como préstito, passeata ou desfile, gera infração gravíssima. Agrupamento de veículos, como cortejo ou formação militar, gera infração grave. Nos dois casos, a penalidade é multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 213 — questão própria" },
 
 ];
 
@@ -2238,6 +2318,16 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 2,
     explicacao: "Quem é destinatário ou detentor de documento particular ou correspondência confidencial e divulga o conteúdo sem justa causa, com possibilidade de dano a outrem, comete divulgação de segredo. É diferente de abrir correspondência alheia fechada, que é o art. 151.",
     fonte: "Código Penal, art. 153 — questão própria" },
+  { pergunta: "Profissional revela, sem justa causa, segredo que conheceu em razão da profissão, podendo causar dano a outra pessoa. O crime é:",
+    opcoes: ["Divulgação de segredo", "Violação do segredo profissional, com detenção de 3 meses a 1 ano ou multa, e só se procede mediante representação", "Violação de correspondência"],
+    certa: 1,
+    explicacao: "Segredo conhecido em razão de função, ministério, ofício ou profissão, revelado sem justa causa com possibilidade de dano, é violação do segredo profissional. A ação depende de representação.",
+    fonte: "Código Penal, art. 154 — questão própria" },
+  { pergunta: "Pessoa invade o celular de outra, sem autorização, para obter dados e informações. O crime é:",
+    opcoes: ["Invasão de dispositivo informático, com reclusão de 1 a 4 anos e multa", "Furto simples", "Apenas infração administrativa"],
+    certa: 0,
+    explicacao: "Invadir dispositivo informático de uso alheio, conectado ou não à rede, para obter, adulterar ou destruir dados sem autorização, ou instalar vulnerabilidades para vantagem ilícita, é o art. 154-A. Se houver prejuízo econômico, a pena aumenta.",
+    fonte: "Código Penal, art. 154-A — questão própria" },
 
 ];
 
