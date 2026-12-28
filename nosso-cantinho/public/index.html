@@ -196,6 +196,14 @@ video.photo-preview{max-height:340px;background:#000}
 .countdown-live{margin-top:11px;background:#fff0f4;border:2px solid #ffd3df;border-radius:15px;padding:10px;text-align:center;font-weight:900;color:#b02a52;font-variant-numeric:tabular-nums}
 .countdown-section{margin-top:20px;text-align:left}.countdown-section:first-of-type{margin-top:8px}
 @media(max-width:360px){.countdown-units{gap:5px}.countdown-unit b{font-size:22px}.countdown-unit span{font-size:9px}}
+
+  /* Guia de instalacao na tela inicial (2026-12-28): some quando ja esta instalado */
+  @media (display-mode: standalone){.install-guide{display:none!important}}
+  .install-guide{margin-top:14px;text-align:left}
+  .install-guide summary{cursor:pointer;font-weight:900;list-style:none}
+  .install-guide summary::-webkit-details-marker{display:none}
+  .install-guide ol{margin:6px 0 10px;padding-left:24px}
+  .install-guide li{margin:6px 0}
 </style>
 </head>
 <body>
@@ -556,7 +564,26 @@ function renderLogin(msg=""){
     <input id="code" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Digite seu código">
     ${msg?`<p style="color:#c22;font-weight:800">${esc(msg)}</p>`:""}
     <button class="bigbtn" id="enter">Entrar no nosso cantinho 💖</button>
-    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p>
+    <button class="bigbtn soft" id="btnUpdateLogin">↻ Atualizar aplicativo</button><p class="muted" style="margin-top:12px">Feito com carinho, só para vocês dois.</p><details class="install-guide ">
+      <summary>📱 Colocar na tela inicial do celular</summary>
+      <div style="display:flex;gap:12px;align-items:center;margin-top:12px">
+        <img src="/icon-180.png?v=logo-tela-inicial-20261226" alt="Ícone do aplicativo Nosso Cantinho" style="width:64px;height:64px;border-radius:16px;flex-shrink:0">
+        <p style="margin:0">Vai aparecer com este ícone e o nome <b>“Nosso Cantinho”</b>, junto dos outros aplicativos do celular.</p>
+      </div>
+      <p style="margin:14px 0 0"><b>🍎 iPhone</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque em <b>Compartilhar</b> ⬆️, o quadradinho com a setinha para cima.</li>
+        <li>Deslize a lista e toque em <b>“Adicionar à Tela de Início”</b> ➕.</li>
+        <li>Toque em <b>“Adicionar”</b> no canto de cima. Pronto! 🎉</li>
+      </ol>
+      <p style="margin:0"><b>🤖 Android</b></p>
+      <ol>
+        <li>Com esta página já aberta, toque no <b>menu ⋮</b>, os três pontinhos no canto de cima.</li>
+        <li>Toque em <b>“Instalar aplicativo”</b> ou em <b>“Adicionar à tela inicial”</b>.</li>
+        <li>Confirme em <b>“Instalar”</b> ou em <b>“Adicionar”</b>. Pronto! 🎉</li>
+      </ol>
+      <p class="muted" style="font-size:13px;margin:0">Abriu pelo WhatsApp e a opção não apareceu? Toque nos três pontinhos dentro do WhatsApp, abra a página no Safari (iPhone) ou no Chrome (Android) e repita os passos acima.</p>
+    </details>
   </div></div>`;
   $("#pickFelipe").onclick=()=>{loginProfile="felipe";renderLogin()};
   $("#pickJoice").onclick=()=>{loginProfile="joice";renderLogin()};
