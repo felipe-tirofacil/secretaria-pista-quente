@@ -287,9 +287,12 @@ function GuiaInstalar({ promptInstalar, instalado, aoInstalar }: {
         </div>
       </div>
       {instalado ? (
-        <p className="mt-4 flex items-center gap-2 rounded-2xl bg-emerald-50 p-4 text-sm font-bold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200">
-          <CheckCircle2 className="h-5 w-5 shrink-0" />Você já está usando o aplicativo instalado neste aparelho.
-        </p>
+        <>
+          <button type="button" disabled className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-white">
+            <CheckCircle2 className="h-6 w-6 shrink-0" />✅ Já instalado neste aparelho
+          </button>
+          <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">Abra pelo ícone <strong>Atleta</strong> na tela inicial do celular.</p>
+        </>
       ) : (
         <>
           <button type="button" className="mt-4 flex min-h-14 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-4 font-[family-name:var(--font-display)] text-lg font-extrabold text-[var(--on-accent)]" onClick={aoInstalar}>
