@@ -236,3 +236,30 @@ describe("GT layout real numerado (fotos do Felipe)", () => {
     expect(r.incertos).toEqual([]);
   });
 });
+
+describe("CR antigo escaneado (foto/OCR)", () => {
+  test("Nº e validade nas caixas, nome e expedição por extenso no rodapé", () => {
+    const celulas = [
+      cel("Certificado", 300, 760), cel("de", 430, 760), cel("Registro", 460, 760),
+      cel("Nº:", 90, 700), cel("123456", 140, 700),
+      cel("VALIDADE:", 620, 700), cel("27/05/2030", 730, 700),
+      cel("NOME:", 90, 650), cel("FULANO", 170, 650), cel("DE", 270, 650), cel("TAL", 310, 650),
+      cel("CPF:", 90, 600), cel("000.000.000-00", 160, 600),
+      cel("AMPARO:", 90, 300), cel("art.46", 190, 300), cel("da", 260, 300), cel("portaria", 290, 300),
+      cel("nº", 390, 300), cel("56", 420, 300), cel("de", 450, 300), cel("5", 480, 300),
+      cel("de", 500, 300), cel("Junho", 530, 300), cel("de", 610, 300), cel("2017", 640, 300),
+      cel("Rio", 620, 180), cel("de", 670, 180), cel("Janeiro", 700, 180), cel("-", 800, 180),
+      cel("RJ,", 820, 180), cel("01", 870, 180), cel("de", 900, 180), cel("junho", 930, 180),
+      cel("de", 1010, 180), cel("2020", 1040, 180),
+    ];
+    const r = interpretarCelulasDocumento(celulas, "cr", "ocr");
+    expect(r.dados.numero).toBe("123456");
+    expect(r.dados.titular).toContain("FULANO");
+    expect(r.dados.validade).toBe("2030-05-27");
+    expect(r.dados.dataExpedicao).toBe("2020-06-01");
+    expect(r.incertos).toContain("numero");
+    expect(r.incertos).toContain("titular");
+    expect(r.incertos).toContain("validade");
+    expect(r.incertos).toContain("dataExpedicao");
+  });
+});

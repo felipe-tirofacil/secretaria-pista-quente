@@ -294,7 +294,7 @@ export async function celulasDoPdf(arquivo: File): Promise<{
     for (let n = 1; n <= Math.min(doc.numPages, 4); n++) {
       try {
         const page = await doc.getPage(n);
-        const viewport = page.getViewport({ scale: 2.2 });
+        const viewport = page.getViewport({ scale: 3.2 });
         const canvas = document.createElement("canvas");
         canvas.width = Math.ceil(viewport.width);
         canvas.height = Math.ceil(viewport.height);
@@ -311,8 +311,69 @@ export async function celulasDoPdf(arquivo: File): Promise<{
   return { celulas, texto: agruparCelulas(celulas).map((c) => c.texto).join("\n"), renderizar };
 }
 
+// Pré-processamento da foto para OCR (28/12/2026, CR antigo
+// escaneado): escala para largura legível, fundo branco, cinza e
+// contraste. Se a leitura vem fraca, tenta limiar (preto/branco),
+// recorte central com contraste forte e rotações de 90/270 graus,
+// ficando com a variante de melhor pontuação (rótulos + datas).
+async function canvasDaImagem(imagem: File | HTMLCanvasElement): Promise<HTMLCanvasElement> {
+  if (imagem instanceof HTMLCanvasElement) return imagem;
+  const bitmap = await createImageBitmap(imagem);
+  const canvas = document.createElement("canvas");
+  canvas.width = bitmap.width; canvas.height = bitmap.height;
+  canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+  return canvas;
+}
+function varianteCanvas(origem: HTMLCanvasElement, op: {
+  recorte?: number; contraste?: number; limiar?: number; girar?: number;
+}): HTMLCanvasElement {
+  const rec = op.recorte ?? 0;
+  const sx = origem.width * rec, sy = origem.height * rec;
+  const sw = origem.width * (1 - rec * 2), sh = origem.height * (1 - rec * 2);
+  const escala = Math.min(2800 / Math.max(sw, 1), Math.max(1, 2000 / Math.max(sw, 1)));
+  const girar = op.girar ?? 0;
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round((girar ? sh : sw) * escala);
+  canvas.height = Math.round((girar ? sw : sh) * escala);
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return origem;
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, canvas.width, canvas.height);
+  ctx.filter = `grayscale(1) contrast(${op.contraste ?? 1.25}) brightness(1.03)`;
+  ctx.imageSmoothingEnabled = true;
+  if (girar) {
+    ctx.translate(canvas.width / 2, canvas.height / 2);
+    ctx.rotate((girar * Math.PI) / 180);
+    ctx.drawImage(origem, sx, sy, sw, sh, -canvas.height / 2, -canvas.width / 2, canvas.height, canvas.width);
+  } else {
+    ctx.drawImage(origem, sx, sy, sw, sh, 0, 0, canvas.width, canvas.height);
+  }
+  ctx.filter = "none";
+  if (op.limiar) {
+    const img = ctx.getImageData(0, 0, canvas.width, canvas.height);
+    const d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const v = d[i] > op.limiar ? 255 : 0;
+      d[i] = d[i + 1] = d[i + 2] = v;
+    }
+    ctx.putImageData(img, 0, 0);
+  }
+  return canvas;
+}
+const pontuarOcr = (texto: string) => {
+  const t = normRotulo(texto);
+  const rotulos = ["VALIDADE", "NOME", "NUMERO", "EXPEDICAO", "CERTIFICADO", "GUIA", "MARCA", "MODELO", "CALIBRE", "SERIE", "TITULAR", "REGISTRO", "DESTINO", "ORIGEM"]
+    .filter((r) => t.includes(r)).length;
+  const datas = (texto.match(/\d{1,2}[\/.\-]\d{1,2}[\/.\-]\d{4}/g) ?? []).length;
+  const numeroLongo = /\b\d{5,}\b/.test(texto) ? 3 : 0;
+  const extenso = /\d{1,2}\s+de\s+(janeiro|fevereiro|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+\d{4}/i.test(semAcento(texto)) ? 3 : 0;
+  return rotulos * 2 + datas * 3 + numeroLongo + extenso + Math.min(4, texto.trim().split(/\s+/).length / 40);
+};
+
 // OCR com caixas das palavras -> células com coordenadas (y invertido
-// para o mesmo sentido do PDF).
+// para o mesmo sentido do PDF). Tesseract.js v7 só devolve blocos/
+// palavras quando pedidos em `output`; sem isso as células vinham
+// vazias e nenhum campo era preenchido pela foto.
 export async function ocrCelulas(
   imagens: (File | HTMLCanvasElement)[], progresso?: (msg: string) => void,
 ): Promise<{ celulas: Celula[]; texto: string }> {
@@ -323,15 +384,41 @@ export async function ocrCelulas(
     langPath: "/ocr/lang",
     gzip: true,
   });
+  type Palavra = { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } };
+  const reconhecer = async (canvas: HTMLCanvasElement) => {
+    const { data } = await worker.recognize(canvas as never, {}, { text: true, blocks: true } as never);
+    const palavras: Palavra[] = [];
+    const blocos = (data as { blocks?: { paragraphs?: { lines?: { words?: Palavra[] }[] }[] }[] }).blocks ?? [];
+    for (const b of blocos) for (const par of b.paragraphs ?? [])
+      for (const linha of par.lines ?? []) palavras.push(...(linha.words ?? []));
+    if (!palavras.length)
+      palavras.push(...(((data as { words?: Palavra[] }).words) ?? []));
+    return { texto: data.text ?? "", palavras };
+  };
   try {
     await worker.setParameters({ preserve_interword_spaces: "1" });
     const celulas: Celula[] = [];
     const textos: string[] = [];
     for (let p = 0; p < imagens.length; p++) {
-      const { data } = await worker.recognize(imagens[p] as never);
-      textos.push(data.text);
-      const palavras = (data as { words?: { text: string; bbox: { x0: number; y0: number; x1: number; y1: number } }[] }).words ?? [];
-      for (const w of palavras) {
+      const origem = await canvasDaImagem(imagens[p]);
+      let melhor = await reconhecer(varianteCanvas(origem, {}));
+      let melhorNota = pontuarOcr(melhor.texto);
+      if (melhorNota < 10) {
+        progresso?.("A foto está difícil de ler: tentando contraste, recorte e rotação…");
+        for (const op of [
+          { contraste: 1.7 },
+          { contraste: 1.4, limiar: 165 },
+          { recorte: 0.04, contraste: 1.6 },
+          { girar: 90 }, { girar: 270 },
+        ]) {
+          const tentativa = await reconhecer(varianteCanvas(origem, op));
+          const nota = pontuarOcr(tentativa.texto);
+          if (nota > melhorNota) { melhor = tentativa; melhorNota = nota; }
+          if (melhorNota >= 14) break;
+        }
+      }
+      textos.push(melhor.texto);
+      for (const w of melhor.palavras) {
         if (!w.text?.trim()) continue;
         celulas.push({
           texto: w.text, x: w.bbox.x0, y: -w.bbox.y1,

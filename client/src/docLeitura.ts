@@ -59,7 +59,7 @@ export type LeituraDocumento = {
 const ROTULOS_CR: RotuloCampo[] = [
   { campo: "validade", rotulos: ["VALIDADE", "VALIDADE DO CR", "VALIDO ATE", "DATA DE VALIDADE", "VENCIMENTO", "DATA DE VENCIMENTO"] },
   { campo: "dataExpedicao", rotulos: ["DATA DE EXPEDICAO", "EXPEDICAO", "DATA DE EMISSAO", "EMISSAO", "EXPEDIDO EM"] },
-  { campo: "numero", rotulos: ["NO DO CR", "NUMERO DO CR", "NO CR", "CR NO", "REGISTRO NO", "NO REGISTRO", "NO DO REGISTRO", "NUMERO DO REGISTRO", "REGISTRO", "CERTIFICADO NO"] },
+  { campo: "numero", rotulos: ["NO DO CR", "NUMERO DO CR", "NO CR", "CR NO", "REGISTRO NO", "NO REGISTRO", "NO DO REGISTRO", "NUMERO DO REGISTRO", "REGISTRO", "CERTIFICADO NO", "NUMERO", "NO"] },
   { campo: "titular", rotulos: ["NOME", "TITULAR", "NOME DO TITULAR", "REGISTRADO", "PROPRIETARIO"] },
 ];
 
@@ -381,6 +381,27 @@ function montar(
     dados.validade = datasDoTrecho(valores.validade ?? "").sort().at(-1)
       ?? dataIsoDoc(valores.validade ?? "");
   }
+  if (tipo === "cr") {
+    // CR antigo: número limpo (sem o resto da linha da validade);
+    // se vier truncado, reserva pela linha do "Nº:".
+    dados.numero = limpar(dados.numero.split(/VALIDADE/i)[0]).split(/\s+/)[0] ?? "";
+    if (!/^\d{4,}$/.test(dados.numero)) {
+      const m = /N[º°o#]?\s*[:.]\s*(\d{4,})/i.exec(texto)
+        ?? /\b(\d{5,})\b/.exec(texto.split(/NOME|CPF/i)[0]);
+      if (m) dados.numero = m[1];
+    }
+  }
+  if (tipo === "cr" && !dados.dataExpedicao) {
+    // CR antigo: expedição por extenso no rodapé ("Cidade - UF, 01 de
+    // junho de 2020"), fora das datas de portaria/amparo.
+    const meses: Record<string, string> = { janeiro: "01", fevereiro: "02", marco: "03", abril: "04", maio: "05", junho: "06", julho: "07", agosto: "08", setembro: "09", outubro: "10", novembro: "11", dezembro: "12" };
+    const achados = [...texto.matchAll(/(\d{1,2})\s+de\s+(janeiro|fevereiro|mar[cç]o|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro)\s+de\s+(\d{4})/gi)]
+      .filter((m) => !/portaria|colog|amparo/i.test(texto.slice(Math.max(0, (m.index ?? 0) - 35), m.index ?? 0)));
+    const comCidade = achados.filter((m) => /-\s*[A-Z]{2}\s*,?\s*$/i.test(texto.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0).trimEnd() + " ") ||
+      /-\s*[A-Z]{2}[,\s]/i.test(texto.slice(Math.max(0, (m.index ?? 0) - 40), m.index ?? 0)));
+    const m = (comCidade.length ? comCidade : achados).at(-1);
+    if (m) dados.dataExpedicao = `${m[3]}-${meses[semAcento(m[2]).toLowerCase()]}-${m[1].padStart(2, "0")}`;
+  }
   const obrigatorios: (keyof DadosDocumento)[] = tipo === "cr"
     ? ["numero", "titular", "validade"]
     : ["validade", "origem", "destino"];
@@ -396,7 +417,7 @@ function montar(
       incertos.add("origem");
   }
   if (fonte === "ocr")
-    for (const campo of ["numero", "numeroSerie", "validade", "dataExpedicao", "origem", "destino"] as const)
+    for (const campo of ["numero", "titular", "numeroSerie", "validade", "dataExpedicao", "origem", "destino"] as const)
       if (dados[campo]) incertos.add(campo);
   return { dados, incertos: [...incertos], fonte, texto };
 }
@@ -410,7 +431,7 @@ export function interpretarCelulasDocumento(celulas: Celula[], tipo: TipoDocumen
 }
 
 const essenciaisFaltando = (l: LeituraDocumento, tipo: TipoDocumentoAtleta) => {
-  if (tipo === "cr") return !l.dados.numero || !l.dados.validade;
+  if (tipo === "cr") return !l.dados.numero || !l.dados.titular || !l.dados.validade || !l.dados.dataExpedicao;
   const validadeSuspeita = !l.dados.validade ||
     (!!l.dados.dataExpedicao && l.dados.validade <= l.dados.dataExpedicao);
   const enderecoIncompleto = !l.dados.origem || !l.dados.destino ||
@@ -426,6 +447,7 @@ function mesclar(pdf: LeituraDocumento, ocr: LeituraDocumento, tipo: TipoDocumen
     if (!v) continue;
     const atual = valores[campo] ?? "";
     if (!atual) { valores[campo] = v; continue; }
+    if ((campo === "numero" || campo === "titular") && atual.length > v.length) continue;
     if (tipo === "guia_transito" && (campo === "origem" || campo === "destino")) {
       if (v.length > atual.length) valores[campo] = v;
       continue;
