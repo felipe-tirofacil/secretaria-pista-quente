@@ -528,14 +528,15 @@ function LoginScreen({ onDone }: { onDone: (email: string) => void }) {
         >
           <div>
             <label htmlFor="login-email" className="text-sm font-medium">
-              E-mail
+              E-mail ou usuário
             </label>
             <input
               id="login-email"
               {...FIELDS.login.email}
-              type="email"
+              type="text"
+              inputMode="email"
               placeholder="O mesmo e-mail da compra"
-              autoComplete="email"
+              autoComplete="username"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
               className={loginInputCls}
@@ -18023,6 +18024,11 @@ function PublicResidenciaView({ token, preview = false, previewDespachante, prev
 // botão de Ajuda no mesmo pacote, com resposta detalhada de cada item
 // para o assinante tirar a dúvida sozinho, sem precisar do SAC.
 const AJUDA_GUIAS: { guia: string; comoUsar: string }[] = [
+  {
+    guia: "Entrar na Secretaria",
+    comoUsar:
+      "Entre com o mesmo e-mail da compra e a senha que você criou no primeiro acesso.\n\nA conta do dono da plataforma também aceita o usuário felipecruz no lugar do e-mail, com a mesma senha da conta. Esse usuário só vale para a conta do dono: os demais assinantes entram sempre com o e-mail da compra.",
+  },
   {
     guia: "Como navegar (Instrutor, Clube de Tiro, Despachante e Policial)",
     comoUsar:

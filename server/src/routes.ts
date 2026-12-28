@@ -26,6 +26,7 @@ import {
   isAccessActive,
   isAdminToken,
   normalizeEmail,
+  resolveLoginEmail,
   randomToken,
   sessionCookieHeader,
   type SubscriberRow,
@@ -313,7 +314,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // --- Login ---------------------------------------------------------------
   if (path === "/api/login" && req.method === "POST") {
     const b = await bodyJson(req);
-    const email = normalizeEmail(String(b.email ?? ""));
+    const email = resolveLoginEmail(String(b.email ?? ""));
     const password = String(b.password ?? "");
     const ip = clientIp(req);
     const emailKey = loginAttemptKeyEmail(email);
@@ -422,7 +423,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // --- Login com 2FA: confirma o codigo enviado ao e-mail ------------------
   if (path === "/api/login/verify-2fa" && req.method === "POST") {
     const b = await bodyJson(req);
-    const email = normalizeEmail(String(b.email ?? ""));
+    const email = resolveLoginEmail(String(b.email ?? ""));
     const code = String(b.code ?? "").trim();
     const emailKey = loginAttemptKeyEmail(email);
     const lock = await checkLoginAllowed(emailKey);
@@ -494,7 +495,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // --- Login com 2FA: reenvia o codigo (so apos senha certa) ---------------
   if (path === "/api/login/resend-2fa" && req.method === "POST") {
     const b = await bodyJson(req);
-    const email = normalizeEmail(String(b.email ?? ""));
+    const email = resolveLoginEmail(String(b.email ?? ""));
     const db = getDb();
     const rows = await db.select().from(schema.subscribers).where(eq(schema.subscribers.email, email)).limit(1);
     const sub = rows[0];
@@ -928,7 +929,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
   // nada e desconectado. Depois e so tocar em Entrar de novo.
   if (path === "/api/login/liberar-vaga" && req.method === "POST") {
     const b = await bodyJson(req);
-    const email = normalizeEmail(String(b.email ?? ""));
+    const email = resolveLoginEmail(String(b.email ?? ""));
     const password = String(b.password ?? "");
     const deviceRowId = Number(b.deviceId);
     if (!Number.isFinite(deviceRowId)) {

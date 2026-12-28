@@ -16,6 +16,20 @@ export function normalizeEmail(raw: string): string {
   return raw.trim().toLowerCase();
 }
 
+// Alias de login do dono (pedido do Felipe, 27/12/2026): o cofre guarda
+// um unico login para tirofacil.com.br, usuario "felipecruz" (painel
+// MAGO). A Secretaria aceita esse usuario como entrada da conta de dono
+// dele, resolvendo para o e-mail da conta antes da conferencia de senha.
+// So vale para esta conta: nenhum outro assinante ganha alias, e a senha
+// conferida continua sendo a da conta de dono.
+export const OWNER_LOGIN_ALIAS = "felipecruz";
+export const OWNER_EMAIL = "iatfelipecruz@gmail.com";
+
+export function resolveLoginEmail(raw: string): string {
+  const email = normalizeEmail(raw);
+  return email === OWNER_LOGIN_ALIAS ? OWNER_EMAIL : email;
+}
+
 export function randomToken(bytes = 32): string {
   return randomBytes(bytes).toString("hex");
 }
