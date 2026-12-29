@@ -159,7 +159,7 @@ import {
   verificarRegistroPasskey, type AthleteSessionRow,
 } from "./atletaSeguranca";
 import {
-  assinaturasDoAtleta, contagemPushClube, notificarNovaCompeticao, notificarRankingPublicado,
+  contagemPushClube, estadoPushAtleta, notificarNovaCompeticao, notificarRankingPublicado,
   notificarTeste, pushPublicKey, removerAssinaturaPush, salvarAssinaturaPush,
 } from "./atletaPush";
 import {
@@ -3283,31 +3283,44 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     const { athlete, session: athleteSession } = ctx;
     const seguranca = await handleAtletaSeguranca(req, url, path, athlete, athleteSession);
     if (seguranca) return seguranca;
+    // Notificações ficam antes da trava: a ressincronização da
+    // assinatura (abertura do aplicativo e pushsubscriptionchange)
+    // precisa funcionar mesmo com a trava bloqueada, senão o
+    // servidor fica sem a assinatura e a tela dizia "ativado".
+    // Sessão autenticada continua obrigatória; nenhum dado sai.
+    if (path === "/api/atleta/notificacoes" && req.method === "GET") {
+      const estado = await estadoPushAtleta(athlete.id);
+      return json({ ok: true, publicKey: await pushPublicKey(), conta: athlete.nome, ...estado });
+    }
+    if (path === "/api/atleta/notificacoes/ativar" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const sub = await salvarAssinaturaPush(athlete.id, b.subscription, req.headers.get("user-agent") ?? "");
+      if (!sub) return json({ ok: false, message: "Não foi possível ativar as notificações neste aparelho." }, 400);
+      const estado = await estadoPushAtleta(athlete.id);
+      console.log("[atleta-push] assinatura salva atleta", athlete.id, "aparelhos", estado.aparelhos, "clubes", estado.clubes.length);
+      return json({ ok: true, conta: athlete.nome, ...estado });
+    }
+    if (path === "/api/atleta/notificacoes/desativar" && req.method === "POST") {
+      const b = await bodyJson(req);
+      await removerAssinaturaPush(athlete.id, String(b.endpoint ?? ""));
+      const estado = await estadoPushAtleta(athlete.id);
+      console.log("[atleta-push] assinatura removida atleta", athlete.id, "aparelhos", estado.aparelhos);
+      return json({ ok: true, conta: athlete.nome, ...estado });
+    }
     const estadoTrava = await estadoTravaSessao(athleteSession);
     if (estadoTrava.locked)
       return json({ ok: false, locked: true, message: "Desbloqueie o aplicativo do atleta primeiro.", security: publicSecurity(estadoTrava.dev, true, athleteSession) }, 423);
     await tocarSessao(athleteSession);
     const db = getDb();
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
-    // Notificações Web Push (opt-in por aparelho, 29/12/2026).
-    if (path === "/api/atleta/notificacoes" && req.method === "GET") {
-      const subs = await assinaturasDoAtleta(athlete.id);
-      return json({ ok: true, publicKey: await pushPublicKey(), aparelhos: subs.length, endpoints: subs.map((s) => s.endpoint) });
-    }
-    if (path === "/api/atleta/notificacoes/ativar" && req.method === "POST") {
-      const b = await bodyJson(req);
-      const sub = await salvarAssinaturaPush(athlete.id, b.subscription, req.headers.get("user-agent") ?? "");
-      if (!sub) return json({ ok: false, message: "Não foi possível ativar as notificações neste aparelho." }, 400);
-      return json({ ok: true });
-    }
-    if (path === "/api/atleta/notificacoes/desativar" && req.method === "POST") {
-      const b = await bodyJson(req);
-      await removerAssinaturaPush(athlete.id, String(b.endpoint ?? ""));
-      return json({ ok: true });
-    }
+    // Teste de notificação: só diz que funcionou se o serviço de
+    // push aceitou para pelo menos um aparelho da conta.
     if (path === "/api/atleta/notificacoes/teste" && req.method === "POST") {
       const r = await notificarTeste(athlete.id);
-      return json({ ok: true, enviados: r.enviados });
+      console.log("[atleta-push] teste atleta", athlete.id, "aparelhos", r.aparelhos, "enviados", r.enviados, "falhas", r.falhas);
+      if (!r.enviados)
+        return json({ ok: false, enviados: 0, aparelhos: r.aparelhos, message: "O servidor não conseguiu entregar o teste para este aparelho. Toque em Reativar neste aparelho." });
+      return json({ ok: true, enviados: r.enviados, aparelhos: r.aparelhos });
     }
     // Adicionar outro clube à conta única, só depois da confirmação
     // do atleta no aplicativo (link aberto já logado).

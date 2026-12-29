@@ -141,7 +141,7 @@ function useAtletaPwa(inviteToken: string) {
 
     const ehStandalone = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
     setInstalado(ehStandalone);
-    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/atleta-sw.js").catch(() => {});
+    if ("serviceWorker" in navigator) navigator.serviceWorker.register("/atleta-sw.js", { scope: "/atleta" }).catch(() => {});
 
     const aoPrompt = (e: Event) => { e.preventDefault(); promptRef.current = e; setPromptInstalar(true); };
     const aoInstalar = () => { setInstalado(true); setPromptInstalar(false); promptRef.current = null; };
@@ -284,96 +284,191 @@ function Campo({ rotulo, incerto, children }: { rotulo: string; incerto?: boolea
 // Botão de opt-in: competição nova do clube e ranking publicado,
 // com posição para 1º, 2º e 3º. No iPhone, só funciona com o
 // aplicativo instalado na tela inicial e aberto pelo ícone.
+// A tela mostra o estado REAL do servidor (conta, clubes e se este
+// aparelho está confirmado lá): permissão local sozinha não é
+// "ativado" — foi assim que o Felipe ativou e não recebeu.
+type EstadoServidorPush = { conta: string; aparelhos: number; clubes: string[]; confirmado: boolean };
 function CartaoNotificacoes() {
-  const [estado, setEstado] = useState<"carregando" | "ativar" | "ativado" | "negado" | "sem-suporte">("carregando");
+  const [estado, setEstado] = useState<"carregando" | "ativar" | "ativado" | "reativar" | "negado" | "sem-suporte">("carregando");
+  const [servidor, setServidor] = useState<EstadoServidorPush | null>(null);
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState("");
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
   const instalado = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+  const suporte = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
 
-  async function assinaturaAtual() {
-    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return null;
-    const reg = await navigator.serviceWorker.register("/atleta-sw.js");
+  // Escopo /atleta, igual ao manifesto do aplicativo instalado.
+  // Antes o registro era na raiz (/), fora do escopo do aplicativo
+  // Atleta no iPhone: a assinatura existia no aparelho, mas o aviso
+  // não chegava ao aplicativo. Assinatura antiga da raiz é migrada.
+  async function registroAtleta() {
+    const reg = await navigator.serviceWorker.register("/atleta-sw.js", { scope: "/atleta" });
     await navigator.serviceWorker.ready;
-    return { reg, sub: await reg.pushManager.getSubscription() };
+    return reg;
   }
+  async function assinaturaAntigaRaiz() {
+    const regs = await navigator.serviceWorker.getRegistrations().catch(() => []);
+    for (const r of regs) {
+      const escopo = new URL(r.scope).pathname;
+      const script = r.active?.scriptURL ?? r.installing?.scriptURL ?? r.waiting?.scriptURL ?? "";
+      if (escopo === "/" && script.endsWith("/atleta-sw.js")) {
+        const sub = await r.pushManager.getSubscription().catch(() => null);
+        if (sub) return sub;
+      }
+    }
+    return null;
+  }
+  async function conferirServidor(endpoint: string | null): Promise<EstadoServidorPush | null> {
+    const { data } = await req("/api/atleta/notificacoes");
+    if (!data?.ok) return null;
+    const info: EstadoServidorPush = {
+      conta: String(data.conta ?? ""), aparelhos: Number(data.aparelhos ?? 0),
+      clubes: Array.isArray(data.clubes) ? data.clubes : [],
+      confirmado: Boolean(endpoint && (data.endpoints ?? []).includes(endpoint)),
+    };
+    setServidor(info);
+    return info;
+  }
+  function chaveConfere(sub: PushSubscription, publicKey: string) {
+    const atual = sub.options?.applicationServerKey;
+    if (!atual) return true;
+    const a = new Uint8Array(atual as ArrayBuffer);
+    const b = b64urlParaBytes(publicKey);
+    return a.length === b.length && a.every((v, i) => v === b[i]);
+  }
+
+  // Assina (ou reassina) neste aparelho, salva no servidor e só
+  // considera ativado depois de o servidor confirmar o endpoint.
+  async function assinarESalvar(forcar: boolean) {
+    const { data } = await req("/api/atleta/notificacoes");
+    if (!data?.ok) throw new Error(data?.message || "Não foi possível ativar agora.");
+    const reg = await registroAtleta();
+    let sub = await reg.pushManager.getSubscription();
+    if (sub && (forcar || !chaveConfere(sub, data.publicKey))) {
+      await sub.unsubscribe().catch(() => false);
+      sub = null;
+    }
+    if (!sub) {
+      sub = await reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64urlParaBytes(data.publicKey),
+      });
+    }
+    const salvo = await req("/api/atleta/notificacoes/ativar", {
+      method: "POST", body: JSON.stringify({ subscription: sub.toJSON() }),
+    });
+    if (!salvo.data?.ok) throw new Error(salvo.data?.message || "Não foi possível salvar neste aparelho.");
+    const info = await conferirServidor(sub.endpoint);
+    if (!info?.confirmado) throw new Error("O servidor não confirmou este aparelho. Toque em Reativar neste aparelho.");
+    // Migração: cancela a assinatura antiga do escopo raiz.
+    const antiga = await assinaturaAntigaRaiz();
+    if (antiga && antiga.endpoint !== sub.endpoint) {
+      await req("/api/atleta/notificacoes/desativar", {
+        method: "POST", body: JSON.stringify({ endpoint: antiga.endpoint }),
+      }).catch(() => null);
+      await antiga.unsubscribe().catch(() => false);
+      await conferirServidor(sub.endpoint);
+    }
+    return sub;
+  }
+  async function enviarTeste(): Promise<boolean> {
+    const { data } = await req("/api/atleta/notificacoes/teste", { method: "POST", body: "{}" });
+    return Boolean(data?.ok && Number(data.enviados ?? 0) > 0);
+  }
+
   useEffect(() => {
     void (async () => {
       try {
-        if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setEstado("sem-suporte"); return; }
+        if (!suporte) { setEstado("sem-suporte"); return; }
         if (Notification.permission === "denied") { setEstado("negado"); return; }
-        const atual = await assinaturaAtual();
-        if (atual?.sub && Notification.permission === "granted") {
-          // Autorreparo: se o servidor não tem esta assinatura
-          // (apagada, ou o mesmo aparelho ativou para outro atleta),
-          // salva de novo para este atleta. Sem isso a tela dizia
-          // "ativado" e nenhuma notificação chegava.
+        const reg = await registroAtleta();
+        const sub = await reg.pushManager.getSubscription();
+        const antiga = sub ? null : await assinaturaAntigaRaiz();
+        if (Notification.permission === "granted" && (sub || antiga)) {
+          const info = await conferirServidor(sub?.endpoint ?? null);
+          if (info?.confirmado) { setEstado("ativado"); return; }
+          // Autorreparo conferido: ressincroniza e confirma no
+          // servidor; se não confirmar, mostra Reativar em vez de
+          // fingir "ativado".
           try {
-            const { data } = await req("/api/atleta/notificacoes");
-            const endpoints: string[] = data?.endpoints ?? [];
-            if (data?.ok && !endpoints.includes(atual.sub.endpoint)) {
-              await req("/api/atleta/notificacoes/ativar", {
-                method: "POST", body: JSON.stringify({ subscription: atual.sub.toJSON() }),
-              });
-            }
-          } catch { /* tenta de novo na próxima abertura */ }
-          setEstado("ativado");
-        } else setEstado("ativar");
+            await assinarESalvar(false);
+            setEstado("ativado");
+            setAviso("Assinatura deste aparelho ressincronizada e confirmada no servidor.");
+          } catch {
+            setEstado("reativar");
+            setAviso("Este aparelho tinha permissão, mas o servidor não confirmou a assinatura. Toque em Reativar neste aparelho.");
+          }
+          return;
+        }
+        await conferirServidor(sub?.endpoint ?? null).catch(() => null);
+        setEstado("ativar");
       } catch { setEstado("ativar"); }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  async function ativar() {
+  async function ativar(forcar = false) {
     setOcupado(true); setAviso("");
     try {
       const permissao = await Notification.requestPermission();
       if (permissao !== "granted") { setEstado(permissao === "denied" ? "negado" : "ativar"); return; }
-      const { data } = await req("/api/atleta/notificacoes");
-      if (!data.ok) throw new Error(data.message || "Não foi possível ativar agora.");
-      const atual = await assinaturaAtual();
-      if (!atual) throw new Error("Este aparelho não oferece notificações aqui.");
-      let sub = atual.sub;
-      if (!sub) {
-        try {
-          sub = await atual.reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: b64urlParaBytes(data.publicKey),
-          });
-        } catch {
-          // Assinatura antiga com outra chave: cancela e assina de novo.
-          const antiga = await atual.reg.pushManager.getSubscription();
-          if (antiga) await antiga.unsubscribe().catch(() => false);
-          sub = await atual.reg.pushManager.subscribe({
-            userVisibleOnly: true,
-            applicationServerKey: b64urlParaBytes(data.publicKey),
-          });
-        }
+      await assinarESalvar(forcar);
+      if (await enviarTeste()) {
+        setEstado("ativado");
+        setAviso("Pronto! Servidor confirmou este aparelho e enviamos uma notificação de teste.");
+      } else {
+        setEstado("reativar");
+        setAviso("A assinatura foi salva, mas o teste não foi entregue para este aparelho. Toque em Reativar neste aparelho.");
       }
-      const salvo = await req("/api/atleta/notificacoes/ativar", {
-        method: "POST", body: JSON.stringify({ subscription: sub.toJSON() }),
-      });
-      if (!salvo.data.ok) throw new Error(salvo.data.message || "Não foi possível salvar neste aparelho.");
-      setEstado("ativado");
-      await req("/api/atleta/notificacoes/teste", { method: "POST", body: "{}" }).catch(() => null);
-      setAviso("Pronto! Enviamos uma notificação de teste para este aparelho.");
     } catch (e) {
-      setAviso(e instanceof Error ? e.message : "Não foi possível ativar agora. Toque de novo para tentar.");
+      setEstado("reativar");
+      setAviso(e instanceof Error ? e.message : "Não foi possível ativar agora. Toque em Reativar neste aparelho.");
+    } finally { setOcupado(false); }
+  }
+  async function testar() {
+    setOcupado(true); setAviso("");
+    try {
+      const reg = await registroAtleta();
+      const sub = await reg.pushManager.getSubscription();
+      const info = await conferirServidor(sub?.endpoint ?? null);
+      if (!info?.confirmado) {
+        setEstado("reativar");
+        setAviso("O servidor não tem este aparelho confirmado. Toque em Reativar neste aparelho.");
+        return;
+      }
+      if (await enviarTeste()) setAviso("Teste enviado pelo servidor para este aparelho. Confira a notificação.");
+      else {
+        setEstado("reativar");
+        setAviso("O servidor não conseguiu entregar o teste. Toque em Reativar neste aparelho.");
+      }
     } finally { setOcupado(false); }
   }
   async function desativar() {
     setOcupado(true); setAviso("");
     try {
-      const atual = await assinaturaAtual();
-      if (atual?.sub) {
+      const reg = await registroAtleta();
+      const sub = await reg.pushManager.getSubscription();
+      if (sub) {
         await req("/api/atleta/notificacoes/desativar", {
-          method: "POST", body: JSON.stringify({ endpoint: atual.sub.endpoint }),
+          method: "POST", body: JSON.stringify({ endpoint: sub.endpoint }),
         }).catch(() => null);
-        await atual.sub.unsubscribe().catch(() => false);
+        await sub.unsubscribe().catch(() => false);
       }
+      await conferirServidor(null).catch(() => null);
       setEstado("ativar");
       setAviso("Notificações desativadas neste aparelho.");
     } finally { setOcupado(false); }
   }
+
+  const linhaServidor = servidor && (
+    <p className="mt-3 rounded-2xl bg-[var(--bg)] p-3 text-sm font-semibold leading-relaxed">
+      Servidor: conta <strong>{servidor.conta || "do atleta"}</strong>
+      {servidor.clubes.length ? <> · clube(s): <strong>{servidor.clubes.join(", ")}</strong></> : <> · <strong>sem clube vinculado</strong></>}
+      {" "}· {servidor.aparelhos} aparelho(s) salvo(s)
+      {estado === "ativado" && servidor.confirmado ? " · este aparelho confirmado ✓" : ""}
+      {servidor.clubes.length === 0 ? ". Sem clube vinculado, o aviso de competição não sai: abra o link do clube para vincular." : ""}
+    </p>
+  );
 
   return (
     <section className={cardCls}>
@@ -384,8 +479,23 @@ function CartaoNotificacoes() {
           <button type="button" disabled className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-white">
             <CheckCircle2 className="h-6 w-6 shrink-0" />🔔 Notificações ativadas neste aparelho
           </button>
-          <button type="button" disabled={ocupado} onClick={() => void desativar()} className={`${btnGhostCls} mt-2 w-full disabled:opacity-60`}>
+          {linhaServidor}
+          <button type="button" disabled={ocupado} onClick={() => void testar()} className={`${btnGhostCls} mt-2 w-full justify-center disabled:opacity-60`}>
+            {ocupado ? "Enviando…" : "Enviar notificação de teste"}
+          </button>
+          <button type="button" disabled={ocupado} onClick={() => void ativar(true)} className={`${btnGhostCls} mt-2 w-full justify-center disabled:opacity-60`}>
+            Reativar neste aparelho
+          </button>
+          <button type="button" disabled={ocupado} onClick={() => void desativar()} className={`${btnGhostCls} mt-2 w-full justify-center disabled:opacity-60`}>
             Desativar neste aparelho
+          </button>
+        </>
+      ) : estado === "reativar" ? (
+        <>
+          {linhaServidor}
+          <button type="button" disabled={ocupado} onClick={() => void ativar(true)}
+            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60">
+            <BellRing className="h-6 w-6 shrink-0" />{ocupado ? "Reativando…" : "Reativar notificações neste aparelho"}
           </button>
         </>
       ) : estado === "negado" ? (
@@ -399,10 +509,13 @@ function CartaoNotificacoes() {
             : "Este navegador não oferece notificações. Abra pelo aplicativo instalado na tela inicial."}
         </p>
       ) : (
-        <button type="button" disabled={ocupado || estado === "carregando"} onClick={() => void ativar()}
-          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60">
-          <BellRing className="h-6 w-6 shrink-0" />{ocupado ? "Ativando…" : "Ativar notificações"}
-        </button>
+        <>
+          {linhaServidor}
+          <button type="button" disabled={ocupado || estado === "carregando"} onClick={() => void ativar()}
+            className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60">
+            <BellRing className="h-6 w-6 shrink-0" />{ocupado ? "Ativando…" : "Ativar notificações"}
+          </button>
+        </>
       )}
       {ios && !instalado && estado !== "sem-suporte" && (
         <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">

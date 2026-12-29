@@ -99,11 +99,11 @@ async function enviarParaAssinaturas(
   subs: (typeof schema.athletePushSubscriptions.$inferSelect)[],
   payload: PushPayload,
 ) {
-  if (!subs.length) return { enviados: 0, removidos: 0 };
+  if (!subs.length) return { enviados: 0, removidos: 0, falhas: 0, aparelhos: 0 };
   const keys = await vapidKeys();
   webpush.setVapidDetails("mailto:suporte@tirofacil.com.br", keys.publicKey, keys.privateKey);
   const db = getDb();
-  let enviados = 0, removidos = 0;
+  let enviados = 0, removidos = 0, falhas = 0;
   await Promise.all(subs.map(async (sub) => {
     try {
       await webpush.sendNotification(
@@ -113,8 +113,9 @@ async function enviarParaAssinaturas(
       );
       enviados++;
     } catch (e: any) {
+      falhas++;
       const status = Number(e?.statusCode ?? 0);
-      console.error("[atleta-push] envio falhou", status || e?.message || "erro");
+      console.error("[atleta-push] envio falhou atleta", sub.athleteId, "status", status || e?.message || "erro");
       if (status === 404 || status === 410) {
         removidos++;
         await db.delete(schema.athletePushSubscriptions)
@@ -122,7 +123,7 @@ async function enviarParaAssinaturas(
       }
     }
   }));
-  return { enviados, removidos };
+  return { enviados, removidos, falhas, aparelhos: subs.length };
 }
 
 // Envia payloads diferentes por atleta (ex.: posição no pódio),
@@ -140,9 +141,14 @@ export async function notificarAtletas(
   // Sem nenhum aparelho com opt-in, NÃO reivindica o evento: se os
   // atletas ativarem depois, o clube ainda consegue avisar (botão
   // Avisar atletas). Reivindicar aqui queimava o aviso para sempre.
-  if (!subs.length) return { enviados: 0, duplicado: false, atletasComPush: 0, aparelhos: 0 };
-  if (!(await reivindicarEventoPush(dedupeKey)))
+  if (!subs.length) {
+    console.log("[atleta-push]", dedupeKey, "sem nenhum aparelho com opt-in; evento nao queimado");
+    return { enviados: 0, duplicado: false, atletasComPush: 0, aparelhos: 0 };
+  }
+  if (!(await reivindicarEventoPush(dedupeKey))) {
+    console.log("[atleta-push]", dedupeKey, "duplicado; aparelhos", subs.length);
     return { enviados: 0, duplicado: true, atletasComPush, aparelhos: subs.length };
+  }
   let enviados = 0;
   for (const [athleteId, payload] of mensagens) {
     const r = await enviarParaAssinaturas(subs.filter((s) => s.athleteId === athleteId), payload);
@@ -168,6 +174,23 @@ export async function contagemPushClube(subscriberEmail: string) {
     comNotificacoes: new Set(subs.map((s) => s.athleteId)).size,
     aparelhos: subs.length,
   };
+}
+
+// Estado real no servidor para a tela mostrar a verdade: quantos
+// aparelhos a conta tem salvos e a quais clubes o atleta esta
+// vinculado (aviso de competicao so sai para vinculado ao clube).
+export async function estadoPushAtleta(athleteId: number) {
+  const db = getDb();
+  const subs = await assinaturasDoAtleta(athleteId);
+  const members = await db.select().from(schema.athleteClubMemberships)
+    .where(eq(schema.athleteClubMemberships.athleteId, athleteId));
+  const clubes: string[] = [];
+  for (const m of members) {
+    const rows = await db.select().from(schema.clubSettings)
+      .where(eq(schema.clubSettings.subscriberEmail, m.subscriberEmail)).limit(1);
+    clubes.push(rows[0]?.clubeNome || "Clube de Tiro");
+  }
+  return { aparelhos: subs.length, endpoints: subs.map((x) => x.endpoint), clubes };
 }
 
 export async function notificarTeste(athleteId: number) {
@@ -203,8 +226,10 @@ export async function notificarNovaCompeticao(
     const db = getDb();
     const members = await db.select().from(schema.athleteClubMemberships)
       .where(eq(schema.athleteClubMemberships.subscriberEmail, comp.subscriberEmail));
-    if (!members.length)
+    if (!members.length) {
+      console.log("[atleta-push] nova-competicao", comp.id, "sem atletas vinculados ao clube");
       return { atletasVinculados: 0, comNotificacoes: 0, enviados: 0, duplicado: false };
+    }
     const clube = await nomeDoClube(comp.subscriberEmail);
     const quando = fmtDataPush(comp.data, comp.hora);
     const payload: PushPayload = {
@@ -220,6 +245,8 @@ export async function notificarNovaCompeticao(
       ? `nova-competicao-manual:${comp.id}:${Math.floor(Date.now() / 600000)}`
       : `nova-competicao:${comp.id}`;
     const r = await notificarAtletas(chave, new Map(members.map((m) => [m.athleteId, payload])));
+    console.log("[atleta-push] nova-competicao", comp.id, "vinculados", members.length,
+      "comPush", r.atletasComPush, "aparelhos", r.aparelhos, "enviados", r.enviados, "duplicado", r.duplicado);
     return {
       atletasVinculados: members.length,
       comNotificacoes: r.atletasComPush,

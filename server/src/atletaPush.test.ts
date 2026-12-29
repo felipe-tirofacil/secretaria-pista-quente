@@ -67,6 +67,29 @@ describe("push do atleta", () => {
     expect(depois.atletasComPush).toBe(1);
   });
 
+  test("estado do servidor mostra aparelhos e clubes vinculados", async () => {
+    const db = getDb();
+    const [atleta] = await db.insert(schema.athletes).values({
+      email: "push3@exemplo.com", nome: "Atleta Estado", whatsapp: "22999990002", senhaHash: "x",
+    }).returning();
+    await db.insert(schema.clubSettings).values({
+      subscriberEmail: "clube@exemplo.com", clubeNome: "Clube Exemplo", atletaInviteToken: "token-estado-teste",
+    }).onConflictDoNothing();
+    await db.insert(schema.athleteClubMemberships).values({
+      athleteId: atleta!.id, subscriberEmail: "clube@exemplo.com",
+    });
+    let estado = await push.estadoPushAtleta(atleta!.id);
+    expect(estado.aparelhos).toBe(0);
+    expect(estado.clubes).toEqual(["Clube Exemplo"]);
+    await push.salvarAssinaturaPush(atleta!.id, assinaturaFalsa("https://127.0.0.1:9/push-teste-3"), "teste");
+    estado = await push.estadoPushAtleta(atleta!.id);
+    expect(estado.aparelhos).toBe(1);
+    expect(estado.endpoints).toEqual(["https://127.0.0.1:9/push-teste-3"]);
+    const teste = await push.notificarTeste(atleta!.id);
+    expect(teste.aparelhos).toBe(1);
+    expect(teste.enviados).toBe(0);
+  });
+
   test("chave pública VAPID é gerada e estável", async () => {
     const a = await push.pushPublicKey();
     const b = await push.pushPublicKey();

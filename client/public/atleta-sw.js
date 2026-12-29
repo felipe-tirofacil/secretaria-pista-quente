@@ -2,7 +2,7 @@
 // na tela inicial (Android/Chrome) e abre rápido. Nunca guarda dados da
 // conta: /api/ sempre vai à rede; só a casca e os arquivos de leitura
 // do CRAF (/ocr/) ficam em cache.
-const CACHE = "atleta-v3-notificacoes";
+const CACHE = "atleta-v4-notificacoes-escopo";
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
@@ -59,4 +59,33 @@ self.addEventListener("notificationclick", (event) => {
       return self.clients.openWindow(destino);
     }),
   );
+});
+
+// Se o aparelho trocar a assinatura de push (ex.: iPhone renovou o
+// endpoint), reassina com a mesma chave e salva no servidor na hora,
+// sem depender de o atleta abrir o aplicativo. A rota aceita a
+// sessão mesmo com a trava bloqueada.
+self.addEventListener("pushsubscriptionchange", (event) => {
+  const antiga = event.oldSubscription;
+  const chave = antiga && antiga.options ? antiga.options.applicationServerKey : null;
+  event.waitUntil((async () => {
+    try {
+      const nova = event.newSubscription || await self.registration.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: chave,
+      });
+      await fetch("/api/atleta/notificacoes/ativar", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ subscription: nova.toJSON() }),
+      });
+      if (antiga && antiga.endpoint !== nova.endpoint) {
+        await fetch("/api/atleta/notificacoes/desativar", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ endpoint: antiga.endpoint }),
+        });
+      }
+    } catch { /* o cartão de notificações ressincroniza ao abrir */ }
+  })());
 });
