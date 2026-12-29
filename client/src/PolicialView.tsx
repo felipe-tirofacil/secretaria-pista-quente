@@ -979,6 +979,16 @@ const QUESTOES_ARMAS: Questao[] = [
     certa: 1,
     explicacao: "A mesma faixa de multa vale para a transportadora que faz, promove, facilita ou permite transporte de arma ou munição sem autorização ou sem observar as normas de segurança, e para a empresa de armamentos que faz publicidade estimulando o uso indiscriminado, fora de publicação especializada.",
     fonte: "Lei 10.826/2003, art. 33 — questão própria" },
+  { pergunta: "Show em local fechado com aglomeração superior a 1000 pessoas. Pela Lei 10.826/2003, os promotores do evento:",
+    opcoes: ["Não têm nenhuma obrigação quanto a pessoas armadas", "Adotarão, sob pena de responsabilidade, as providências necessárias para evitar o ingresso de pessoas armadas, ressalvados os eventos garantidos pelo inciso VI do art. 5º da Constituição", "Devem armar a equipe de segurança do evento"],
+    certa: 1,
+    explicacao: "Evento fechado com mais de 1000 pessoas exige providência do promotor para evitar ingresso de pessoa armada, sob pena de responsabilidade. A ressalva é o evento garantido pelo inciso VI do art. 5º da Constituição, o de reunião pacífica.",
+    fonte: "Lei 10.826/2003, art. 34 — questão própria" },
+  { pergunta: "Pela Lei 10.826/2003, sobre o Banco Nacional de Perfis Balísticos:",
+    opcoes: ["Os dados são públicos e podem ser vendidos a empresas interessadas", "Os dados têm caráter sigiloso, é vedada a comercialização total ou parcial da base, e quem permitir ou promover uso diverso do previsto na lei ou em decisão judicial responde civil, penal e administrativamente", "Ele guarda apenas o nome dos proprietários de armas registradas"],
+    certa: 1,
+    explicacao: "O banco guarda registros balísticos de elementos de munição ligados a crimes, para subsidiar apurações, com gestão da unidade oficial de perícia criminal. Sigilo e vedação de comercialização protegem essa base.",
+    fonte: "Lei 10.826/2003, art. 34-A, §§ 2º a 5º — questão própria" },
 
 ];
 
@@ -1238,6 +1248,16 @@ const QUESTOES_RJ: Questao[] = [
     certa: 1,
     explicacao: "O primeiro caso listado para a transferência ex-officio é completar 60 anos de idade. Os demais casos envolvem permanência no posto, quota compulsória e outras hipóteses do artigo.",
     fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 96, I — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, a quota compulsória é destinada a assegurar:",
+    opcoes: ["A renovação, o equilíbrio, a regularidade de acesso e a adequação dos efetivos da Corporação", "A promoção automática de todos os oficiais mais antigos", "O preenchimento de cargos civis por oficiais da reserva"],
+    certa: 0,
+    explicacao: "A quota compulsória existe para renovar os quadros e manter equilíbrio, regularidade de acesso e adequação dos efetivos. Ela se liga às vagas de promoção, não a promoção automática nem a cargo civil.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 97 — questão própria" },
+  { pergunta: "Pelo Estatuto da PMERJ, as quotas compulsórias só serão aplicadas quando:",
+    opcoes: ["O Comandante Geral quiser reduzir o efetivo", "Houver, no posto imediatamente abaixo, oficiais que satisfaçam as condições de acesso", "Todos os oficiais do posto pedirem a inclusão"],
+    certa: 1,
+    explicacao: "Sem oficial no posto imediatamente abaixo em condições de acesso, a quota compulsória não é aplicada. A regra amarra a quota à existência de quem possa ocupar a vaga de promoção.",
+    fonte: "Lei estadual RJ 443/1981 (Estatuto da PMERJ), art. 98, § 4º — questão própria" },
 
 ];
 
@@ -1443,6 +1463,16 @@ const QUESTOES_SP: Questao[] = [
     certa: 1,
     explicacao: "A esfera disciplinar não espera a penal: o Conselho pode começar sem inquérito, sem processo criminal e sem sentença definitiva. Se surgirem indícios de crime, o presidente remete cópia dos autos à autoridade competente.",
     fonte: "Lei Complementar SP 893/2001 (RDPM), art. 79 — questão própria" },
+  { pergunta: "No RDPM de São Paulo, se surgirem, depois da portaria do Conselho de Disciplina, elementos de autoria e materialidade de infração disciplinar conexa, em continuidade ou em concurso:",
+    opcoes: ["A portaria poderá ser aditada, abrindo-se novos prazos para a defesa", "O processo é arquivado e nada mais pode ser apurado", "A nova infração entra sem qualquer prazo novo para a defesa"],
+    certa: 0,
+    explicacao: "Fato conexo descoberto depois não fica de fora nem entra de surpresa: a portaria pode ser aditada e novos prazos de defesa são abertos. Havendo concurso ou continuidade, todos os atos censuráveis formam o libelo acusatório.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 80, §§ 2º e 3º — questão própria" },
+  { pergunta: "No RDPM de São Paulo, a decisão da autoridade instauradora no Conselho de Disciplina:",
+    opcoes: ["É verbal e sem fundamentação", "Será devidamente fundamentada e aposta nos autos, após a apreciação do Conselho, de toda a prova produzida, das razões de defesa e do relatório, no prazo de 15 dias do recebimento", "Cabe ao próprio acusado, em 45 dias"],
+    certa: 1,
+    explicacao: "Quem instaurou decide de forma fundamentada em 15 dias, depois de apreciar o Conselho, a prova, a defesa e o relatório. Os 45 dias são o prazo do Comandante Geral para a decisão final, no artigo seguinte.",
+    fonte: "Lei Complementar SP 893/2001 (RDPM), art. 81 — questão própria" },
 
 ];
 
@@ -1735,6 +1765,21 @@ const QUESTOES_DH: Questao[] = [
     certa: 0,
     explicacao: "A defesa do consumidor é dever do Estado na forma da lei, e é dessa previsão que nasce a legislação de proteção ao consumidor aplicada também no atendimento ao público.",
     fonte: "Constituição Federal, art. 5º, XXXII — questão própria" },
+  { pergunta: "Pela Constituição, quanto a informações de órgãos públicos:",
+    opcoes: ["Ninguém tem direito a informação de órgão público", "Todos têm direito a receber dos órgãos públicos informações de seu interesse particular, ou de interesse coletivo ou geral, prestadas no prazo da lei, sob pena de responsabilidade, ressalvadas as de sigilo imprescindível à segurança da sociedade e do Estado", "Informação pública só é entregue mediante pagamento de taxa alta"],
+    certa: 1,
+    explicacao: "O direito de informação alcança o interesse particular e o coletivo ou geral, com prazo legal e responsabilidade pela recusa indevida. A exceção é o sigilo imprescindível à segurança da sociedade e do Estado.",
+    fonte: "Constituição Federal, art. 5º, XXXIII — questão própria" },
+  { pergunta: "Pela Constituição, são assegurados a todos, independentemente do pagamento de taxas:",
+    opcoes: ["O direito de petição aos Poderes Públicos em defesa de direitos ou contra ilegalidade ou abuso de poder, e a obtenção de certidões em repartições públicas, para defesa de direitos e esclarecimento de situações de interesse pessoal", "Apenas o direito de petição, sempre com taxa", "Somente certidões para quem comprovar renda"],
+    certa: 0,
+    explicacao: "Petição contra ilegalidade ou abuso de poder e certidão para defesa de direitos e esclarecimento pessoal são gratuitas por garantia constitucional. Cobrar taxa por esses dois pedidos fere o inciso.",
+    fonte: "Constituição Federal, art. 5º, XXXIV — questão própria" },
+  { pergunta: "Pela Constituição, sobre lesão ou ameaça a direito:",
+    opcoes: ["A lei pode excluir da apreciação do Poder Judiciário qualquer lesão a direito", "A lei não excluirá da apreciação do Poder Judiciário lesão ou ameaça a direito", "Só lesão já consumada pode ir ao Poder Judiciário, ameaça nunca"],
+    certa: 1,
+    explicacao: "É a garantia de acesso ao Judiciário: lesão e também ameaça a direito podem ser levadas ao juiz, e lei nenhuma pode fechar essa porta. Por isso ato administrativo ilegal pode ser questionado em juízo.",
+    fonte: "Constituição Federal, art. 5º, XXXV — questão própria" },
 
 ];
 
@@ -1946,6 +1991,21 @@ const QUESTOES_RELATORIO: Questao[] = [
     certa: 1,
     explicacao: "A remessa ao juiz vem acompanhada de ofício ao instituto de identificação, com o juízo da distribuição e os dados da infração e do indiciado. Conferir esses dados no relatório evita divergência entre os autos e o cadastro.",
     fonte: "CPP, art. 23 — questão própria" },
+  { pergunta: "Pelo CPP, nos crimes de ação pública, a ação penal:",
+    opcoes: ["É promovida por denúncia do Ministério Público, dependendo, quando a lei exigir, de requisição do Ministro da Justiça ou de representação do ofendido ou de quem tiver qualidade para representá-lo", "É promovida pela autoridade policial, por portaria", "Depende sempre de queixa do ofendido"],
+    certa: 0,
+    explicacao: "Ação pública é do Ministério Público, por denúncia. Em alguns crimes a lei exige antes a representação do ofendido ou a requisição do Ministro da Justiça, e registrar essa representação no procedimento é o que destrava a denúncia.",
+    fonte: "CPP, art. 24 — questão própria" },
+  { pergunta: "Ofendido representou e o Ministério Público já ofereceu a denúncia. Depois disso, pelo CPP, a representação:",
+    opcoes: ["Pode ser retirada a qualquer tempo, encerrando o processo", "É irretratável depois de oferecida a denúncia", "Só vale se o ofendido confirmar de novo em juízo"],
+    certa: 1,
+    explicacao: "Antes da denúncia a representação pode ser retratada; oferecida a denúncia, ela se torna irretratável e o processo segue. Por isso a data da representação e a do oferecimento da denúncia importam no registro.",
+    fonte: "CPP, art. 25 — questão própria" },
+  { pergunta: "Pelo CPP, qualquer pessoa do povo que souber de crime de ação pública:",
+    opcoes: ["Não pode fazer nada, porque só a vítima provoca o Ministério Público", "Poderá provocar a iniciativa do Ministério Público, fornecendo-lhe, por escrito, informações sobre o fato e a autoria e indicando o tempo, o lugar e os elementos de convicção", "Deve oferecer ela mesma a denúncia ao juiz"],
+    certa: 1,
+    explicacao: "Qualquer pessoa pode levar o fato ao Ministério Público por escrito, com fato, autoria, tempo, lugar e elementos de convicção. Quem oferece a denúncia continua sendo o Ministério Público.",
+    fonte: "CPP, art. 27 — questão própria" },
 
 ];
 
@@ -2142,6 +2202,16 @@ const QUESTOES_TRANSITO: Questao[] = [
     certa: 0,
     explicacao: "Agrupamento de pessoas, como préstito, passeata ou desfile, gera infração gravíssima. Agrupamento de veículos, como cortejo ou formação militar, gera infração grave. Nos dois casos, a penalidade é multa.",
     fonte: "CTB (Lei 9.503/1997), art. 213 — questão própria" },
+  { pergunta: "Deixar de dar preferência de passagem a pedestre que se encontre na faixa a ele destinada, ou a criança, idoso, gestante ou pessoa com deficiência, é infração:",
+    opcoes: ["Média, com multa", "Grave, com multa", "Gravíssima, com multa"],
+    certa: 2,
+    explicacao: "Pedestre na faixa, que não concluiu a travessia mesmo com sinal verde para o veículo, e pedestre com deficiência, criança, idoso ou gestante têm preferência reforçada: não dar passagem é infração gravíssima. Nos demais casos do mesmo artigo, a infração é grave.",
+    fonte: "CTB (Lei 9.503/1997), art. 214, I a III — questão própria" },
+  { pergunta: "Deixar de dar preferência de passagem, em interseção não sinalizada, a veículo que vier da direita, ou nas interseções com sinalização de Dê a Preferência, é infração:",
+    opcoes: ["Leve, com multa", "Grave, com multa", "Gravíssima, com suspensão do direito de dirigir"],
+    certa: 1,
+    explicacao: "Em cruzamento sem sinalização, a preferência é de quem circula por rodovia ou rotatória e, nos demais casos, de quem vem da direita. Desrespeitar essa preferência, ou a placa de Dê a Preferência, é infração grave com multa.",
+    fonte: "CTB (Lei 9.503/1997), art. 215 — questão própria" },
 
 ];
 
@@ -2328,6 +2398,21 @@ const QUESTOES_PENAL: Questao[] = [
     certa: 0,
     explicacao: "Invadir dispositivo informático de uso alheio, conectado ou não à rede, para obter, adulterar ou destruir dados sem autorização, ou instalar vulnerabilidades para vantagem ilícita, é o art. 154-A. Se houver prejuízo econômico, a pena aumenta.",
     fonte: "Código Penal, art. 154-A — questão própria" },
+  { pergunta: "Pessoa faz ligação clandestina e desvia energia elétrica da rede para a própria casa, sem pagar. Pelo Código Penal:",
+    opcoes: ["Não é furto, porque energia não é coisa móvel", "É furto, porque a energia elétrica, ou qualquer outra que tenha valor econômico, é equiparada à coisa móvel", "É apenas infração administrativa da concessionária"],
+    certa: 1,
+    explicacao: "O Código Penal equipara à coisa móvel a energia elétrica e qualquer outra com valor econômico. Desviar energia para si é subtrair coisa alheia, e o registro da ligação clandestina e do consumo desviado ajuda a provar o fato.",
+    fonte: "Código Penal, art. 155, § 3º — questão própria" },
+  { pergunta: "Sócio subtrai, para si, bem comum da sociedade que estava legitimamente com o outro sócio. O crime é:",
+    opcoes: ["Furto de coisa comum, que só se procede mediante representação", "Roubo, mesmo sem violência ou grave ameaça", "Nenhum crime, porque sócio pode pegar bem da sociedade quando quiser"],
+    certa: 0,
+    explicacao: "Condômino, co-herdeiro ou sócio que subtrai a coisa comum de quem legitimamente a detém comete furto de coisa comum, e o procedimento depende de representação. Não é punível a subtração de coisa comum fungível de valor que não exceda a quota do agente.",
+    fonte: "Código Penal, art. 156 — questão própria" },
+  { pergunta: "Pessoa subtrai a bolsa da vítima sem violência, mas logo depois emprega violência contra ela para assegurar a detenção da bolsa e fugir. O crime é:",
+    opcoes: ["Furto simples, porque a subtração foi sem violência", "Roubo, porque incorre na mesma pena quem, logo depois de subtraída a coisa, emprega violência ou grave ameaça para assegurar a impunidade ou a detenção da coisa", "Apenas lesão corporal, sem crime contra o patrimônio"],
+    certa: 1,
+    explicacao: "É o roubo impróprio: a violência ou grave ameaça vem logo depois da subtração, para garantir a impunidade ou ficar com a coisa. No relatório, registrar a ordem dos fatos, subtração primeiro e violência em seguida, é o que mostra esse enquadramento.",
+    fonte: "Código Penal, art. 157, § 1º — questão própria" },
 
 ];
 
