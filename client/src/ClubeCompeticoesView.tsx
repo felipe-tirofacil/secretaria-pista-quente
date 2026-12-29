@@ -3,6 +3,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Trophy } from "lucide-react";
 import QRCode from "qrcode";
 import { api } from "./api";
+import { gerarPdfRankingChaFraldas, nomeArquivoRankingCompeticao } from "./rankingChaFraldasPdf";
 
 const cardCls = "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm";
 const inputCls = "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-base outline-none focus:border-[var(--brand-orange)]";
@@ -39,6 +40,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [walkCat, setWalkCat] = useState("pistola"); const [walkOrigem, setWalkOrigem] = useState("clube");
   const [walkArma, setWalkArma] = useState("");
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
+  const [gerandoPdf, setGerandoPdf] = useState(false);
 
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
   const atletasQ = useQuery({ queryKey: ["clube-atletas"], queryFn: () => api.listClubeAtletas(), enabled: !!open });
@@ -99,6 +101,33 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     onSuccess: (r: any) => tratar(r, "Inscrição atualizada e histórico do atleta atualizado."),
   });
 
+  async function gerarRankingPdf(compartilhar = false) {
+    const rows = comp?.ranking ?? [];
+    if (!rows.length) { setErro("Lance pelo menos um resultado antes de gerar o PDF do ranking."); return; }
+    setGerandoPdf(true); setErro("");
+    try {
+      const agora = new Date();
+      const bytes = await gerarPdfRankingChaFraldas(rows.map((r: any) => ({ nome: r.nome, categoria: r.categoria, tempo: String(r.tempo ?? ""), pontuacao: Number(r.pontuacao ?? 0), penalidade: Number(r.penalidade ?? 0), pontuacaoFinal: Number(r.pontuacaoFinal ?? 0) })), agora, "Geral", [], {
+        titulo: comp.nome,
+        subtitulo: "Ranking final",
+        abrangencia: [comp.data ? new Date(`${comp.data}T12:00:00`).toLocaleDateString("pt-BR") : "", comp.local].filter(Boolean).join(" · ") || "Competição do clube",
+        categorias: comp.categorias,
+      });
+      const nomeArquivo = nomeArquivoRankingCompeticao(comp.nome, agora);
+      const arquivo = new File([bytes as BlobPart], nomeArquivo, { type: "application/pdf" });
+      if (compartilhar && navigator.canShare?.({ files: [arquivo] })) {
+        await navigator.share({ files: [arquivo], title: `Ranking — ${comp.nome}`, text: `🏆 Ranking final — ${comp.nome}` });
+        setMsg("PDF do ranking pronto para enviar no grupo de Filiados.");
+      } else {
+        const url = URL.createObjectURL(arquivo);
+        const a = document.createElement("a"); a.href = url; a.download = nomeArquivo; a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 4000);
+        setMsg(compartilhar ? "PDF baixado. Anexe o arquivo no grupo de Filiados do WhatsApp." : "PDF do ranking gerado.");
+      }
+    } catch (e: any) {
+      if (e?.name !== "AbortError") setErro("Não foi possível gerar o PDF do ranking.");
+    } finally { setGerandoPdf(false); }
+  }
   if (!open) return null;
   return (
     <section className={`${cardCls} mt-6`} aria-label="Competições e aplicativo do atleta">
@@ -239,6 +268,11 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         {CATS.map(([cat, label]) => { const rows = (comp.ranking ?? []).filter((r: any) => r.categoria === cat); return rows.length ? (
           <div key={cat} className="mt-3"><p className="font-bold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="text-sm">{i + 1}º {r.nome} — {r.pontuacaoFinal} pts — {r.tempo}</p>)}</div>) : null; })}
         {(comp.ranking ?? []).length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">{comp.escopo === "interclubes" ? "Nenhum resultado finalizado com foto do alvo ainda." : "Nenhum resultado lançado ainda."}</p>}
+        {(comp.ranking ?? []).length > 0 && <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <button className={btnCls} disabled={gerandoPdf} onClick={() => gerarRankingPdf(false)}>{gerandoPdf ? "Gerando PDF…" : "Gerar PDF do ranking"}</button>
+          <button className="flex w-full items-center justify-center rounded-xl bg-[#25d366] px-4 py-3 text-sm font-bold text-[#06351b] disabled:opacity-60" disabled={gerandoPdf} onClick={() => gerarRankingPdf(true)}>Compartilhar PDF no WhatsApp</button>
+          <p className="text-xs text-[var(--dim)] sm:col-span-2">PDF por categoria, com pontos, penalidade, pontuação final e tempo. Sem CR e sem WhatsApp dos atletas.</p>
+        </div>}
       </div>}
     </section>
   );

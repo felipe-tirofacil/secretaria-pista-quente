@@ -30,6 +30,14 @@ const ROTULOS_CATEGORIA: Record<string, string> = {
   pistola: "Pistola",
   revolver: "Revólver",
   "carabina-fuzil": "Carabina/Fuzil",
+  espingarda: "Espingarda",
+};
+
+export type RankingPdfOpcoes = {
+  titulo?: string;
+  subtitulo?: string;
+  abrangencia?: string;
+  categorias?: string[];
 };
 
 export async function gerarPdfRankingChaFraldas(
@@ -37,12 +45,16 @@ export async function gerarPdfRankingChaFraldas(
   geradoEm = new Date(),
   filtroRotulo = "Geral",
   organizacao: RankingPdfLinha[] = [],
+  opcoes: RankingPdfOpcoes = {},
 ): Promise<Uint8Array> {
+  const titulo = opcoes.titulo ?? "Prova Interna Chá de Fraldas";
+  const subtitulo = opcoes.subtitulo ?? `Ranking ${filtroRotulo}`;
+  const abrangencia = opcoes.abrangencia ?? "Abrangência: Estadual";
   const { PDFDocument, StandardFonts, rgb } = await import("pdf-lib");
   const doc = await PDFDocument.create();
-  doc.setTitle(`Prova Interna Chá de Fraldas — Ranking ${filtroRotulo}`);
+  doc.setTitle(`${titulo} — ${subtitulo}`);
   doc.setAuthor("Secretaria Pista Quente — tirofacil.com.br");
-  doc.setSubject(`Ranking ${filtroRotulo} da Prova Interna Chá de Fraldas. Abrangência: Estadual.`);
+  doc.setSubject(`${subtitulo} — ${titulo}. ${abrangencia}.`);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
 
@@ -104,9 +116,9 @@ export async function gerarPdfRankingChaFraldas(
     pagina.drawRectangle({ x: 0, y: altura - 126, width: largura, height: 126, color: marinho });
     pagina.drawRectangle({ x: 0, y: altura - 132, width: largura, height: 6, color: laranja });
     textoCentrado("TIRO FÁCIL", largura / 2, altura - 38, 10, bold, laranja);
-    textoCentrado("Prova Interna Chá de Fraldas", largura / 2, altura - 68, 22, bold, branco);
-    textoCentrado(`Ranking ${filtroRotulo}`, largura / 2, altura - 91, 13, bold, branco);
-    textoCentrado("Abrangência: Estadual", largura / 2, altura - 111, 10.5, regular, branco);
+    textoCentrado(textoSeguro(titulo).slice(0, 58), largura / 2, altura - 68, titulo.length > 38 ? 17 : 22, bold, branco);
+    textoCentrado(textoSeguro(subtitulo), largura / 2, altura - 91, 13, bold, branco);
+    textoCentrado(textoSeguro(abrangencia), largura / 2, altura - 111, 10.5, regular, branco);
 
     y = altura - 158;
     pagina.drawText(`Gerado em ${data}`, { x: margem, y, size: 9, font: regular, color: cinza });
@@ -215,7 +227,9 @@ export async function gerarPdfRankingChaFraldas(
 
   novaPagina(true, false);
   if (filtroRotulo === "Geral") {
-    for (const [categoria, rotulo] of Object.entries(ROTULOS_CATEGORIA)) {
+    const categorias = opcoes.categorias?.length ? opcoes.categorias : Object.keys(ROTULOS_CATEGORIA);
+    for (const categoria of categorias) {
+      const rotulo = ROTULOS_CATEGORIA[categoria] ?? categoria;
       desenharSecao(
         rotulo,
         linhas.filter((linha) => (linha.categoria || "pistola") === categoria),
@@ -260,4 +274,10 @@ export function nomeArquivoRankingChaFraldas(geradoEm = new Date(), filtro = "ge
     day: "2-digit",
   }).format(geradoEm);
   return `ranking-prova-interna-cha-de-fraldas-${filtro}-estadual-${partes}.pdf`;
+}
+
+export function nomeArquivoRankingCompeticao(nome: string, geradoEm = new Date()): string {
+  const slug = textoSeguro(nome).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 60) || "competicao";
+  const partes = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(geradoEm);
+  return `ranking-${slug}-${partes}.pdf`;
 }
