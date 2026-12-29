@@ -42,13 +42,16 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [walkArma, setWalkArma] = useState("");
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
   const [gerandoPdf, setGerandoPdf] = useState(false);
+  const [mostrarExecutadas, setMostrarExecutadas] = useState(false);
 
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
   const clubeQ = useQuery({ queryKey: ["club-settings"], queryFn: () => api.getClubSettings(), enabled: !!open });
   const atletasQ = useQuery({ queryKey: ["clube-atletas"], queryFn: () => api.listClubeAtletas(), enabled: !!open });
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
-  const comp = useMemo(() => competicoes.find((c) => c.id === selected) ?? competicoes[0], [competicoes, selected]);
+  const ativas = competicoes.filter((c) => c.status !== "encerrada");
+  const executadas = competicoes.filter((c) => c.status === "encerrada");
+  const comp = useMemo(() => competicoes.find((c) => c.id === selected) ?? ativas[0], [competicoes, selected]);
   useEffect(() => { if (comp?.categorias?.length && !comp.categorias.includes(walkCat)) setWalkCat(comp.categorias[0]); }, [comp?.id, comp?.categorias?.join(","), walkCat]);
   const inviteUrl = linkQ.data?.path ? `${window.location.origin}${linkQ.data.path}` : "";
   const [qrDataUrl, setQrDataUrl] = useState("");
@@ -202,10 +205,22 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         <h3 className="font-extrabold">Competições cadastradas</h3>
         {compsQ.isLoading && <p className="mt-2 text-sm text-[var(--dim)]">Carregando…</p>}
         {!compsQ.isLoading && competicoes.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição nova cadastrada. A campanha mensal e o Chá de Fraldas continuam nas ferramentas próprias.</p>}
-        <div className="mt-3 space-y-2">{competicoes.map((c) => (
+        {!compsQ.isLoading && competicoes.length > 0 && ativas.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhuma competição ativa. As já realizadas ficam em Competições executadas.</p>}
+        <div className="mt-3 space-y-2">{ativas.map((c) => (
           <button key={c.id} onClick={() => setSelected(c.id)} className={`w-full rounded-2xl border p-4 text-left ${comp?.id === c.id ? "border-[var(--brand-orange)]" : "border-[var(--border)]"}`}>
             <span className="font-bold">{c.nome}</span><span className="block text-xs text-[var(--dim)]">{c.data || "Sem data"} {c.hora} · {c.status} · {c.categorias.map(labelCat).join(", ")} · {c.inscricoes?.length ?? 0} inscrito(s){c.escopo === "interclubes" ? ` · entre clubes: ${c.grupoInterclube}` : ""}</span>
           </button>))}</div>
+        {executadas.length > 0 && <div className="mt-4">
+          <button type="button" aria-expanded={mostrarExecutadas} onClick={() => setMostrarExecutadas((v) => !v)} className={btnSecCls}>
+            <span className="flex-1 text-left">Competições executadas ({executadas.length})</span>
+            <ChevronDown className={`h-5 w-5 transition-transform ${mostrarExecutadas ? "rotate-180" : ""}`} />
+          </button>
+          {mostrarExecutadas && <div className="mt-2 space-y-2">{executadas.map((c) => (
+            <button key={c.id} onClick={() => setSelected(c.id)} className={`w-full rounded-2xl border p-3 text-left ${comp?.id === c.id ? "border-[var(--brand-orange)]" : "border-[var(--border)]"}`}>
+              <span className="text-sm font-bold">{c.nome}</span>
+              <span className="block text-xs text-[var(--dim)]">{c.data || "Sem data"} {c.hora} · encerrada · {c.categorias.map(labelCat).join(", ")} · {c.inscricoes?.length ?? 0} inscrito(s) — toque para ver ranking, resultados e PDF</span>
+            </button>))}</div>}
+        </div>}
       </div>
 
       {comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
