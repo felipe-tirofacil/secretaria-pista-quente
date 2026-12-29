@@ -1,6 +1,6 @@
 // Nosso Cantinho — aplicativo privado do Felipe e da Joice.
 // Servidor Bun sem dependências. Estado e fotos em DATA_DIR.
-import { createHash, createHmac, createPublicKey, randomBytes, scryptSync, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
+import { createCipheriv, createECDH, createPrivateKey, createHash, createHmac, createPublicKey, generateKeyPairSync, hkdfSync, randomBytes, scryptSync, sign as cryptoSign, timingSafeEqual, verify as cryptoVerify } from "node:crypto";
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync, statSync, createReadStream, createWriteStream, readdirSync, rmSync } from "node:fs";
 import { spawn } from "node:child_process";
 import { pipeline } from "node:stream/promises";
@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-album-form-compacto-20261228";
+const VERSION = "nosso-cantinho-notificacoes-20261229";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -201,6 +201,67 @@ function loadState(): any {
   return structuredClone(DEFAULT_STATE);
 }
 let state = loadState();
+
+// Notificações Web Push (recadinhos e fotos novas), sem dependências.
+// Chaves VAPID e inscrições ficam só no servidor, em DATA_DIR/push.json.
+const PUSH_FILE = join(DATA_DIR, "push.json");
+function loadPush(): any {
+  if (existsSync(PUSH_FILE)) { try { const p=JSON.parse(readFileSync(PUSH_FILE,"utf8")); if(p?.vapid?.publicKey&&p?.vapid?.privateJwk) return p; } catch {} }
+  const { publicKey, privateKey } = generateKeyPairSync("ec", { namedCurve: "P-256" });
+  const pubJwk:any = publicKey.export({ format:"jwk" });
+  const raw = Buffer.concat([Buffer.from([4]), b64urlToBuffer(pubJwk.x), b64urlToBuffer(pubJwk.y)]);
+  const p:any = { vapid:{ publicKey:raw.toString("base64url"), privateJwk:privateKey.export({format:"jwk"}) }, subscriptions:{ felipe:[], joice:[] } };
+  writeFileSync(PUSH_FILE, JSON.stringify(p)); return p;
+}
+let pushData = loadPush();
+function savePush(){ const tmp=PUSH_FILE+".tmp"; writeFileSync(tmp,JSON.stringify(pushData)); renameSync(tmp,PUSH_FILE); }
+function hkdfExpand(prk:Buffer, info:Buffer, len:number){
+  const out:Buffer[]=[]; let prev=Buffer.alloc(0);
+  for(let i=1; Buffer.concat(out).length<len; i++){ prev=createHmac("sha256",prk).update(Buffer.concat([prev,info,Buffer.from([i])])).digest(); out.push(prev); }
+  return Buffer.concat(out).subarray(0,len);
+}
+function encryptPush(sub:any, payload:string){
+  const uaPublic=b64urlToBuffer(sub.keys.p256dh), auth=b64urlToBuffer(sub.keys.auth);
+  const ecdh=createECDH("prime256v1"); const asPublic=ecdh.generateKeys();
+  const secret=ecdh.computeSecret(uaPublic);
+  const prkKey=createHmac("sha256",auth).update(secret).digest();
+  const ikm=hkdfExpand(prkKey, Buffer.concat([Buffer.from("WebPush: info\0"),uaPublic,asPublic]),32);
+  const salt=randomBytes(16);
+  const prk=createHmac("sha256",salt).update(ikm).digest();
+  const cek=hkdfExpand(prk,Buffer.from("Content-Encoding: aes128gcm\0"),16);
+  const nonce=hkdfExpand(prk,Buffer.from("Content-Encoding: nonce\0"),12);
+  const cipher=createCipheriv("aes-128-gcm",cek,nonce);
+  const encrypted=Buffer.concat([cipher.update(Buffer.concat([Buffer.from(payload),Buffer.from([2])])),cipher.final(),cipher.getAuthTag()]);
+  const rs=Buffer.alloc(4); rs.writeUInt32BE(4096);
+  return Buffer.concat([salt,rs,Buffer.from([asPublic.length]),asPublic,encrypted]);
+}
+function vapidAuth(endpoint:string){
+  const aud=new URL(endpoint).origin;
+  const header=Buffer.from(JSON.stringify({typ:"JWT",alg:"ES256"})).toString("base64url");
+  const body=Buffer.from(JSON.stringify({aud,exp:Math.floor(Date.now()/1000)+12*3600,sub:"mailto:suporte@tirofacil.com.br"})).toString("base64url");
+  const unsigned=header+"."+body;
+  const sig=cryptoSign("sha256",Buffer.from(unsigned),{key:createPrivateKey({key:pushData.vapid.privateJwk,format:"jwk"}),dsaEncoding:"ieee-p1363"});
+  return `vapid t=${unsigned}.${sig.toString("base64url")}, k=${pushData.vapid.publicKey}`;
+}
+async function notifyProfile(profile:Profile,title:string,body:string,url="/"){
+  const subs=Array.isArray(pushData.subscriptions?.[profile])?pushData.subscriptions[profile]:[];
+  if(!subs.length) return;
+  const payload=JSON.stringify({title,body,url,icon:"/icon-192.png",badge:"/favicon-32.png"});
+  let changed=false;
+  await Promise.all(subs.map(async(sub:any)=>{
+    try{
+      const resp=await fetch(sub.endpoint,{method:"POST",headers:{Authorization:vapidAuth(sub.endpoint),"Content-Encoding":"aes128gcm","Content-Type":"application/octet-stream",TTL:"86400",Urgency:"high"},body:encryptPush(sub,payload),signal:AbortSignal.timeout(10000)});
+      if(resp.status===404||resp.status===410){ sub.dead=true; changed=true; }
+      else if(!resp.ok) console.warn(`[push] ${profile} status=${resp.status}`);
+    }catch(e){ console.warn(`[push] ${profile} falhou`,String(e).slice(0,160)); }
+  }));
+  if(changed){ pushData.subscriptions[profile]=subs.filter((x:any)=>!x.dead); savePush(); }
+}
+function notifyOther(from:Profile,title:string,body:string,url="/"){
+  const other:Profile=from==="felipe"?"joice":"felipe";
+  void notifyProfile(other,title,body,url);
+}
+
 function saveState() {
   const tmp = STATE_FILE + ".tmp";
   writeFileSync(tmp, JSON.stringify(state));
@@ -441,6 +502,7 @@ async function finishVideoUpload(meta: any) {
       item = { id: processed.id, kind: "video", posterId: processed.posterId, duration: processed.duration, ...cleanAlbumMetadata(meta.metadata), from: meta.profile };
       state.album.unshift(item);
       saveState();
+      notifyOther(meta.profile,"🎬 Vídeo novo no Nosso Cantinho",`${state.settings?.names?.[meta.profile]||meta.profile} guardou um vídeo novo no álbum.`,"/");
     }
     meta.status = "done"; meta.itemId = processed.id; meta.posterId = processed.posterId;
     meta.duration = processed.duration; meta.converted = processed.converted; meta.finalSize = processed.size; meta.error = "";
@@ -943,6 +1005,27 @@ const server = Bun.serve({
       }
 
       if (path === "/api/state" && req.method === "GET") return json({ me, state: publicState(me) });
+
+      if (path === "/api/push/public-key" && req.method === "GET") return json({ ok:true, publicKey:pushData.vapid.publicKey });
+      if (path === "/api/push/subscribe" && req.method === "POST") {
+        const body=await req.json().catch(()=>({})); const sub=body.subscription||body;
+        if(!sub?.endpoint||!sub?.keys?.p256dh||!sub?.keys?.auth) return json({error:"Notificação inválida neste aparelho."},400);
+        try{ const u=new URL(sub.endpoint); if(u.protocol!=="https:") throw new Error(); }catch{ return json({error:"Notificação inválida neste aparelho."},400); }
+        if(!pushData.subscriptions) pushData.subscriptions={felipe:[],joice:[]};
+        const list=Array.isArray(pushData.subscriptions[me])?pushData.subscriptions[me]:[];
+        pushData.subscriptions[me]=[...list.filter((x:any)=>x.endpoint!==sub.endpoint),{endpoint:String(sub.endpoint),keys:{p256dh:String(sub.keys.p256dh),auth:String(sub.keys.auth)},createdAt:new Date().toISOString()}].slice(-10);
+        savePush(); return json({ok:true,subscribed:true});
+      }
+      if (path === "/api/push/subscribe" && req.method === "DELETE") {
+        const body=await req.json().catch(()=>({})); const endpoint=String(body.endpoint||"");
+        if(pushData.subscriptions?.[me]) pushData.subscriptions[me]=pushData.subscriptions[me].filter((x:any)=>x.endpoint!==endpoint);
+        savePush(); return json({ok:true,subscribed:false});
+      }
+      if (path === "/api/push/test" && req.method === "POST") {
+        await notifyProfile(me,"💕 Nosso Cantinho","Notificações ativadas neste aparelho. Recadinhos e fotos novas vão avisar aqui.","/");
+        return json({ok:true});
+      }
+
       if (path === "/api/state" && req.method === "POST") {
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
@@ -954,10 +1037,16 @@ const server = Bun.serve({
         const countdownEvents = ensureCountdownEvents();
         const countdownSeeded = state.countdownSeeded;
         const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
+        const oldNotes = new Set((Array.isArray(state.notes)?state.notes:[]).map((n:any)=>`${n.from}|${n.createdAt||n.when}|${n.text}`));
+        const oldAlbum = new Set((Array.isArray(state.album)?state.album:[]).map((a:any)=>a.id));
         if (Array.isArray(rest.album)) rest.album = mergeAlbumFromClient(rest.album);
         state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds };
         if (settings) state.settings = { ...state.settings, ...settings };
         saveState();
+        const newNotes=(Array.isArray(state.notes)?state.notes:[]).filter((n:any)=>n.from===me&&!oldNotes.has(`${n.from}|${n.createdAt||n.when}|${n.text}`));
+        if(newNotes.length) notifyOther(me,"💌 Recadinho novo no Nosso Cantinho",`${state.settings?.names?.[me]||me} deixou um recadinho para você.`,"/");
+        const newAlbum=(Array.isArray(state.album)?state.album:[]).filter((a:any)=>a.from===me&&!oldAlbum.has(a.id));
+        if(newAlbum.length) notifyOther(me,newAlbum.some((a:any)=>a.kind==="video")?"🎬 Vídeo novo no Nosso Cantinho":"📸 Foto nova no Nosso Cantinho",`${state.settings?.names?.[me]||me} guardou ${newAlbum.length>1?newAlbum.length+" lembranças novas":"uma lembrança nova"} no álbum.`,"/");
         return json({ ok: true, state: publicState(me) });
       }
 

@@ -383,7 +383,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-album-form-compacto-20261228';
+var APP_VERSION='nosso-cantinho-notificacoes-20261229';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -985,6 +985,39 @@ function checkBonus(){
     setTimeout(()=>{sound("win");toast(`Vocês completaram juntos! Bônus de corações e um cupom: ${c[1]} 🎟️`)},350);
   }
 }
+
+let pushState="unknown";
+function urlBase64ToUint8Array(s){const pad="=".repeat((4-s.length%4)%4);const b=(s+pad).replace(/-/g,"+").replace(/_/g,"/");const raw=atob(b);return Uint8Array.from([...raw].map(c=>c.charCodeAt(0)))}
+async function refreshPushState(){
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){pushState="unsupported";return}
+    const reg=await navigator.serviceWorker.ready;
+    const sub=await reg.pushManager.getSubscription();
+    pushState=sub&&Notification.permission==="granted"?"on":Notification.permission;
+  }catch(e){pushState="unknown"}
+}
+async function enablePush(){
+  try{
+    if(!("serviceWorker" in navigator)||!("PushManager" in window)||!("Notification" in window)){
+      toast("Neste aparelho, instale o Nosso Cantinho na tela inicial e abra pelo ícone para ativar notificações 💕");return;
+    }
+    const permission=await Notification.requestPermission();
+    if(permission!=="granted"){toast("Permissão de notificação não foi liberada neste aparelho.");await refreshPushState();render();return}
+    const reg=await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription();
+    if(!sub){
+      const key=await api("/api/push/public-key");
+      sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:urlBase64ToUint8Array(key.publicKey)});
+    }
+    await api("/api/push/subscribe",{method:"POST",body:JSON.stringify({subscription:sub.toJSON()})});
+    await api("/api/push/test",{method:"POST",body:"{}"});
+    pushState="on";toast("Notificações ativadas neste aparelho 💕");render();
+  }catch(e){toast(e.message||"Não consegui ativar notificações neste aparelho.")}
+}
+function pushCardHtml(){
+  const on=pushState==="on";
+  return `<div class="card" style="margin-top:14px"><h3>🔔 Notificações</h3><p class="muted">${on?"Ativadas neste aparelho: recadinhos e fotos novas avisam aqui.":"Ative neste aparelho para saber quando chegar recadinho ou foto nova. No iPhone, abra pelo ícone instalado na tela inicial."}</p><button class="bigbtn ${on?"soft":""}" id="enablePush">${on?"🔔 Notificações ativadas":"🔔 Ativar notificações"}</button></div>`;
+}
 function viewInicio(){
   const days=daysTogether(),st=missionState();
   const doneCount=st.done[me].length+st.done[other()].length;
@@ -1014,8 +1047,10 @@ function viewInicio(){
     <textarea id="noteText" rows="2" placeholder="Escreva algo carinhoso..."></textarea>
     <button class="bigbtn" id="sendNote">Enviar recadinho 💌</button>
     ${S.notes.slice(0,3).map(n=>`<div class="note">${esc(n.text)}<br><small>${esc(S.settings.names[n.from])} · ${esc(noteWhen(n))}</small></div>`).join("")}
-  </div>`);
+  </div>${pushCardHtml()}`);
   bindMissions();bindCustomMissions();bindCountdownCard();
+  const pushBtn=$("#enablePush");if(pushBtn)pushBtn.onclick=enablePush;
+  refreshPushState().then(()=>{const b=$("#enablePush");if(b&&pushState==="on"){b.textContent="🔔 Notificações ativadas";b.classList.add("soft")}});
   document.querySelectorAll("[data-go]").forEach(b=>b.onclick=()=>{view=b.dataset.go;render()});
   $("#sendNote").onclick=()=>{
     const t=$("#noteText").value.trim();if(!t)return toast("Escreva o recadinho primeiro 💌");

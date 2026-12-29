@@ -1,4 +1,4 @@
-/* Nosso Cantinho nosso-cantinho-album-form-compacto-20261228
+/* Nosso Cantinho nosso-cantinho-notificacoes-20261229
    Service worker sem cache: nunca guarda pagina nem API, para o
    iPhone/PWA nao prender uma versao velha. Tudo vem da rede. */
 self.addEventListener("install", function (e) { self.skipWaiting(); });
@@ -24,4 +24,29 @@ self.addEventListener("fetch", function (e) {
       throw err;
     })
   );
+});
+
+self.addEventListener("push", function (e) {
+  var data = {};
+  try { data = e.data ? e.data.json() : {}; } catch (err) { data = { body: e.data ? e.data.text() : "" }; }
+  var title = data.title || "💕 Nosso Cantinho";
+  e.waitUntil(self.registration.showNotification(title, {
+    body: data.body || "Tem novidade esperando por você.",
+    icon: data.icon || "/icon-192.png",
+    badge: data.badge || "/favicon-32.png",
+    tag: "nosso-cantinho",
+    renotify: true,
+    data: { url: data.url || "/" }
+  }));
+});
+self.addEventListener("notificationclick", function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || "/";
+  e.waitUntil((async function () {
+    var list = await self.clients.matchAll({ type: "window", includeUncontrolled: true });
+    for (var i = 0; i < list.length; i++) {
+      if ("focus" in list[i]) { await list[i].focus(); if ("navigate" in list[i]) await list[i].navigate(url); return; }
+    }
+    await self.clients.openWindow(url);
+  })());
 });
