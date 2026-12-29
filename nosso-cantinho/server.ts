@@ -13,7 +13,7 @@ const STATE_FILE = join(DATA_DIR, "state.json");
 const AUTH_FILE = join(DATA_DIR, "auth.json");
 const SECRET = process.env.SESSION_SECRET || "nosso-cantinho-segredo-local";
 const INDEX_FILE = join(import.meta.dir, "public", "index.html");
-const VERSION = "nosso-cantinho-notificacoes-20261229";
+const VERSION = "nosso-cantinho-album-novo-20261229";
 
 const UPLOAD_DIR = join(DATA_DIR, "video-uploads");
 const MAX_VIDEO_BYTES = 500 * 1024 * 1024;
@@ -177,6 +177,8 @@ const DEFAULT_STATE: any = {
   customMissionDone: {} as Record<string, any>,
   notes: [] as any[],
   album: [] as any[],
+  albumSeen: { felipe: [] as string[], joice: [] as string[] },
+  albumSeenReady: false,
   deletedAlbumPhotoIds: [] as string[],
   coupons: [] as any[],
   customCoupons: [] as any[],
@@ -201,6 +203,32 @@ function loadState(): any {
   return structuredClone(DEFAULT_STATE);
 }
 let state = loadState();
+ensureAlbumSeen();
+saveState();
+
+
+// Selo NOVO do álbum: visto por perfil, guardado no servidor.
+// Na estreia, tudo que já estava no álbum conta como visto pelos dois,
+// para só o que for postado daqui em diante nascer com selo para o outro.
+function ensureAlbumSeen() {
+  if (!state.albumSeen || typeof state.albumSeen !== "object") state.albumSeen = { felipe: [], joice: [] };
+  for (const profile of ["felipe", "joice"] as Profile[]) {
+    if (!Array.isArray(state.albumSeen[profile])) state.albumSeen[profile] = [];
+    state.albumSeen[profile] = [...new Set(state.albumSeen[profile].filter((id: any) => typeof id === "string" && id))].slice(-2000);
+  }
+  if (!state.albumSeenReady) {
+    const ids = (Array.isArray(state.album) ? state.album : []).map((a: any) => a?.id).filter((id: any) => typeof id === "string" && id);
+    state.albumSeen.felipe = [...new Set([...state.albumSeen.felipe, ...ids])];
+    state.albumSeen.joice = [...new Set([...state.albumSeen.joice, ...ids])];
+    state.albumSeenReady = true;
+  }
+  return state.albumSeen;
+}
+function markAlbumSeen(profile: Profile, id: string) {
+  const seen = ensureAlbumSeen();
+  if (id && !seen[profile].includes(id)) seen[profile] = [...seen[profile], id].slice(-2000);
+}
+function albumDeepLink(id: string) { return "/?album=" + encodeURIComponent(id); }
 
 // Notificações Web Push (recadinhos e fotos novas), sem dependências.
 // Chaves VAPID e inscrições ficam só no servidor, em DATA_DIR/push.json.
@@ -243,10 +271,10 @@ function vapidAuth(endpoint:string){
   const sig=cryptoSign("sha256",Buffer.from(unsigned),{key:createPrivateKey({key:pushData.vapid.privateJwk,format:"jwk"}),dsaEncoding:"ieee-p1363"});
   return `vapid t=${unsigned}.${sig.toString("base64url")}, k=${pushData.vapid.publicKey}`;
 }
-async function notifyProfile(profile:Profile,title:string,body:string,url="/"){
+async function notifyProfile(profile:Profile,title:string,body:string,url="/",tag="nosso-cantinho"){
   const subs=Array.isArray(pushData.subscriptions?.[profile])?pushData.subscriptions[profile]:[];
   if(!subs.length) return;
-  const payload=JSON.stringify({title,body,url,icon:"/icon-192.png",badge:"/favicon-32.png"});
+  const payload=JSON.stringify({title,body,url,tag,icon:"/icon-192.png",badge:"/favicon-32.png"});
   let changed=false;
   await Promise.all(subs.map(async(sub:any)=>{
     try{
@@ -257,9 +285,9 @@ async function notifyProfile(profile:Profile,title:string,body:string,url="/"){
   }));
   if(changed){ pushData.subscriptions[profile]=subs.filter((x:any)=>!x.dead); savePush(); }
 }
-function notifyOther(from:Profile,title:string,body:string,url="/"){
+function notifyOther(from:Profile,title:string,body:string,url="/",tag="nosso-cantinho"){
   const other:Profile=from==="felipe"?"joice":"felipe";
-  void notifyProfile(other,title,body,url);
+  void notifyProfile(other,title,body,url,tag);
 }
 
 function saveState() {
@@ -501,8 +529,9 @@ async function finishVideoUpload(meta: any) {
     if (!item) {
       item = { id: processed.id, kind: "video", posterId: processed.posterId, duration: processed.duration, ...cleanAlbumMetadata(meta.metadata), from: meta.profile };
       state.album.unshift(item);
+      markAlbumSeen(meta.profile, item.id);
       saveState();
-      notifyOther(meta.profile,"🎬 Vídeo novo no Nosso Cantinho",`${state.settings?.names?.[meta.profile]||meta.profile} guardou um vídeo novo no álbum.`,"/");
+      notifyOther(meta.profile,"🎬 Vídeo novo no Nosso Cantinho",`${state.settings?.names?.[meta.profile]||meta.profile} guardou um vídeo novo no álbum. Toque para ver.`,albumDeepLink(item.id),"album-"+item.id);
     }
     meta.status = "done"; meta.itemId = processed.id; meta.posterId = processed.posterId;
     meta.duration = processed.duration; meta.converted = processed.converted; meta.finalSize = processed.size; meta.error = "";
@@ -722,6 +751,7 @@ function mergeAlbumFromClient(incoming: any) {
   return merged;
 }
 function publicState(me: Profile) {
+  ensureAlbumSeen();
   const clean = structuredClone(state);
   const deleted = new Set(ensureDeletedAlbumPhotoIds());
   if (Array.isArray(clean.album)) clean.album = clean.album.filter((photo: any) => !deleted.has(photo?.id));
@@ -1030,23 +1060,27 @@ const server = Bun.serve({
         const body = await req.json().catch(() => null);
         if (!body || typeof body !== "object") return json({ error: "Dados inválidos." }, 400);
         // O casal compartilha o mesmo estado; configurações pelo painel dos dois.
-        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, countdownEvents: _contagemIgnorada, countdownSeeded: _contagemSeedIgnorada, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, ...rest } = body;
+        const { settings, cinemaNights: _cinemaIgnorado, customDates: _encontrosIgnorados, customDatesSeeded: _encontrosSeedIgnorado, countdownEvents: _contagemIgnorada, countdownSeeded: _contagemSeedIgnorada, deletedAlbumPhotoIds: _fotosApagadasIgnoradas, albumSeen: _albumVistoIgnorado, albumSeenReady: _albumVistoProntoIgnorado, ...rest } = body;
         const cinemaNights = ensureCinema();
         const customDates = ensureCustomDates();
         const customDatesSeeded = state.customDatesSeeded;
         const countdownEvents = ensureCountdownEvents();
         const countdownSeeded = state.countdownSeeded;
         const deletedAlbumPhotoIds = ensureDeletedAlbumPhotoIds();
+        const albumSeen = ensureAlbumSeen();
+        const albumSeenReady = state.albumSeenReady;
         const oldNotes = new Set((Array.isArray(state.notes)?state.notes:[]).map((n:any)=>`${n.from}|${n.createdAt||n.when}|${n.text}`));
         const oldAlbum = new Set((Array.isArray(state.album)?state.album:[]).map((a:any)=>a.id));
         if (Array.isArray(rest.album)) rest.album = mergeAlbumFromClient(rest.album);
-        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds };
+        state = { ...state, ...rest, cinemaNights, customDates, customDatesSeeded, countdownEvents, countdownSeeded, deletedAlbumPhotoIds, albumSeen, albumSeenReady };
         if (settings) state.settings = { ...state.settings, ...settings };
         saveState();
         const newNotes=(Array.isArray(state.notes)?state.notes:[]).filter((n:any)=>n.from===me&&!oldNotes.has(`${n.from}|${n.createdAt||n.when}|${n.text}`));
         if(newNotes.length) notifyOther(me,"💌 Recadinho novo no Nosso Cantinho",`${state.settings?.names?.[me]||me} deixou um recadinho para você.`,"/");
-        const newAlbum=(Array.isArray(state.album)?state.album:[]).filter((a:any)=>a.from===me&&!oldAlbum.has(a.id));
-        if(newAlbum.length) notifyOther(me,newAlbum.some((a:any)=>a.kind==="video")?"🎬 Vídeo novo no Nosso Cantinho":"📸 Foto nova no Nosso Cantinho",`${state.settings?.names?.[me]||me} guardou ${newAlbum.length>1?newAlbum.length+" lembranças novas":"uma lembrança nova"} no álbum.`,"/");
+        const newAlbum=(Array.isArray(state.album)?state.album:[]).filter((a:any)=>!oldAlbum.has(a.id));
+        for (const item of newAlbum) markAlbumSeen(me, item.id);
+        if (newAlbum.length) saveState();
+        if(newAlbum.length) notifyOther(me,newAlbum.some((a:any)=>a.kind==="video")?"🎬 Vídeo novo no Nosso Cantinho":"📸 Foto nova no Nosso Cantinho",`${state.settings?.names?.[me]||me} guardou ${newAlbum.length>1?newAlbum.length+" lembranças novas":"uma lembrança nova"} no álbum. Toque para ver.`,albumDeepLink(newAlbum[0].id),"album-"+newAlbum[0].id);
         return json({ ok: true, state: publicState(me) });
       }
 
@@ -1268,6 +1302,14 @@ const server = Bun.serve({
       if (path === "/api/album/reprocess" && req.method === "POST") {
         const report = await backfillAlbumMetadata(true);
         return json({ ok: true, report, state: publicState(me) });
+      }
+      if (path.startsWith("/api/album/") && path.endsWith("/seen") && req.method === "POST") {
+        const id = decodeURIComponent(path.slice("/api/album/".length, -"/seen".length));
+        const exists = Array.isArray(state.album) && state.album.some((item: any) => item?.id === id) && !ensureDeletedAlbumPhotoIds().includes(id);
+        if (!exists) return json({ error: "Foto não encontrada no álbum." }, 404);
+        markAlbumSeen(me, id);
+        saveState();
+        return json({ ok: true, albumSeen: ensureAlbumSeen() });
       }
       if (path.startsWith("/api/album/") && (req.method === "PATCH" || req.method === "PUT")) {
         const id = decodeURIComponent(path.slice("/api/album/".length));

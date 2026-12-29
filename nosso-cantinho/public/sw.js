@@ -1,4 +1,4 @@
-/* Nosso Cantinho nosso-cantinho-notificacoes-20261229
+/* Nosso Cantinho nosso-cantinho-album-novo-20261229
    Service worker sem cache: nunca guarda pagina nem API, para o
    iPhone/PWA nao prender uma versao velha. Tudo vem da rede. */
 self.addEventListener("install", function (e) { self.skipWaiting(); });
@@ -34,7 +34,7 @@ self.addEventListener("push", function (e) {
     body: data.body || "Tem novidade esperando por você.",
     icon: data.icon || "/icon-192.png",
     badge: data.badge || "/favicon-32.png",
-    tag: "nosso-cantinho",
+    tag: data.tag || "nosso-cantinho",
     renotify: true,
     data: { url: data.url || "/" }
   }));

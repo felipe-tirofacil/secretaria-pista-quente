@@ -76,7 +76,7 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .olho-senha svg{width:22px;height:22px}
 .olho-senha:focus-visible{outline:3px solid rgba(232,67,111,.45);outline-offset:1px}
 .nav{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(10px + env(safe-area-inset-bottom));width:min(520px,calc(100% - 16px));background:rgba(255,255,255,.96);border-radius:24px;display:flex;padding:7px;box-shadow:0 12px 34px rgba(43,16,32,.45);z-index:5}
-.nav button{flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
+.nav button{position:relative;flex:1;border:0;background:none;font-family:inherit;font-size:11px;font-weight:800;color:var(--muted);padding:6px 0;border-radius:17px;cursor:pointer}
 .nav button .emo{display:block;font-size:21px}
 .nav button.on{background:linear-gradient(135deg,var(--rose2),var(--rose));color:#fff}
 .album-order{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:18px;text-align:left}
@@ -112,6 +112,8 @@ label{font-size:13px;font-weight:800;color:var(--muted);display:block;text-align
 .lightbox-video.hidden{display:none!important}
 video.photo-preview{max-height:340px;background:#000}
 .album-open:focus-visible{outline:3px solid var(--rose);outline-offset:-3px}
+.album-new-badge{position:absolute;top:9px;left:9px;z-index:2;background:linear-gradient(135deg,#ff2e63,#c21847);color:#fff;font-size:11px;font-weight:900;letter-spacing:.08em;padding:5px 9px;border-radius:999px;box-shadow:0 6px 16px rgba(194,24,71,.45);border:1.5px solid rgba(255,255,255,.85);pointer-events:none}
+.nav-new-badge{position:absolute;top:1px;right:calc(50% - 24px);display:inline-flex;align-items:center;justify-content:center;min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:#e8436f;color:#fff;font-size:11px;font-weight:900;border:1.5px solid #fff;box-shadow:0 3px 9px rgba(232,67,111,.45)}
 .upload-progress{display:none;margin-top:12px;text-align:left;background:#fff7fa;border:2px solid #ffd3df;border-radius:16px;padding:12px}.upload-progress.show{display:block}.upload-progress b{display:block;color:#8f2446;font-size:14px}.upload-progress span{display:block;color:var(--muted);font-size:13px;font-weight:700;margin-top:3px}.upload-track{height:12px;background:#ffe0e9;border-radius:999px;overflow:hidden;margin-top:9px}.upload-bar{height:100%;width:0;background:linear-gradient(90deg,var(--rose2),var(--rose));border-radius:999px;transition:width .25s ease}
 .album-actions{display:flex;justify-content:flex-end;gap:8px;margin:auto 10px 10px;padding-top:8px}
 .album-edit,.album-delete,.lightbox-edit,.lightbox-delete{width:42px;height:42px;min-width:42px;padding:0;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;transition:transform .16s ease,background .16s ease,box-shadow .16s ease}
@@ -383,7 +385,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-notificacoes-20261229';
+var APP_VERSION='nosso-cantinho-album-novo-20261229';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -667,6 +669,37 @@ function todayKey(d=new Date()){return d.getFullYear()+"-"+String(d.getMonth()+1
 function daySeed(){const t=todayKey();let h=0;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h}
 function dailyMissions(){const s=daySeed();return [0,1,2].map(i=>MISSIONS[(s+i*7)%MISSIONS.length])}
 function dailyQuiz(){const s=daySeed();return [0,1,2].map(i=>QUIZ[(s+i*3)%QUIZ.length])}
+function albumSeenIds(){return new Set((S&&S.albumSeen&&Array.isArray(S.albumSeen[me]))?S.albumSeen[me]:[])}
+function albumIsNew(a){return Boolean(a&&me&&a.from&&a.from!==me&&!albumSeenIds().has(a.id))}
+function albumNewCount(){return (S&&Array.isArray(S.album))?S.album.filter(albumIsNew).length:0}
+function markAlbumItemSeen(a){
+  if(!a||!me)return;
+  if(!S.albumSeen||typeof S.albumSeen!=="object")S.albumSeen={felipe:[],joice:[]};
+  if(!Array.isArray(S.albumSeen[me]))S.albumSeen[me]=[];
+  if(S.albumSeen[me].includes(a.id))return;
+  S.albumSeen[me].push(a.id);
+  api("/api/album/"+encodeURIComponent(a.id)+"/seen",{method:"POST",body:"{}"}).catch(()=>{});
+  document.querySelectorAll('[data-new-badge="'+CSS.escape(a.id)+'"]').forEach(el=>el.remove());
+  const navBadge=document.querySelector(".nav-new-badge");const left=albumNewCount();
+  if(navBadge){if(left>0)navBadge.textContent=left;else navBadge.remove()}
+}
+let pendingAlbumId="";
+try{
+  const q=new URLSearchParams(location.search).get("album")||"";
+  if(q){pendingAlbumId=q;sessionStorage.setItem("cantinho-pending-album",q);history.replaceState(null,"",location.pathname)}
+  else pendingAlbumId=sessionStorage.getItem("cantinho-pending-album")||"";
+}catch(e){}
+function openPendingAlbum(){
+  if(!pendingAlbumId||!S||!Array.isArray(S.album))return false;
+  const id=pendingAlbumId;pendingAlbumId="";
+  try{sessionStorage.removeItem("cantinho-pending-album")}catch(e){}
+  S.album=sortAlbumItems(S.album||[],albumOrder);
+  const index=S.album.findIndex(a=>a.id===id);
+  view="album";render();
+  if(index>=0){openLightbox(index);return true}
+  toast("Essa lembrança não está mais no álbum.");
+  return true;
+}
 function other(){return me==="felipe"?"joice":"felipe"}
 function myName(){return S.settings.names[me]}
 function otherName(){return S.settings.names[other()]}
@@ -704,7 +737,7 @@ async function load(){
       securityStatus=await api("/api/security/lock",{method:"POST",body:JSON.stringify({deviceId:deviceId()})});
     }
     if(securityStatus.locked){S=null;renderLock();return}
-    const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();
+    const d=await api("/api/state");me=d.me;S=d.state;markSeen();render();openPendingAlbum();
   }catch(e){
     if(e.status===423){lockProfile=e.data?.profile||lockProfile;S=null;renderLock(e.message)}
     else renderLogin();
@@ -906,7 +939,7 @@ function renderLogin(msg=""){
 function nav(){
   const items=[["inicio","🏠","Início"],["missoes","💌","Missões"],["jogos","🎲","Jogos"],["album","📸","Álbum"],["cupons","🎟️","Cupons"],["encontros","🌹","Encontros"]];
   items.push(["painel","⚙️","Painel"]);
-  return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}</button>`).join("")}</nav>`;
+  const newCount=albumNewCount();return `<nav class="nav">${items.map(([v,e,l])=>`<button data-view="${v}" class="${view===v||(view.startsWith("jogo")&&v==="jogos")?"on":""}"><span class="emo">${e}</span>${l}${v==="album"&&newCount?`<span class="nav-new-badge" aria-label="${newCount} lembrança(s) nova(s) sem ver">${newCount}</span>`:""}</button>`).join("")}</nav>`;
 }
 function shell(inner){
   heartsBg();
@@ -2268,6 +2301,7 @@ function applyLightboxTransform(){
 }
 function updateLightbox(){
   const a=S.album[lightboxIndex];if(!a)return closeLightbox();
+  markAlbumItemSeen(a);
   const img=$("#lightboxImg");
   lightboxScale=1;lightboxX=0;lightboxY=0;lightboxPointers.clear();lightboxGesture=null;
   img.classList.remove("animate");img.style.transform="translate(0,0) scale(1)";
@@ -2373,7 +2407,7 @@ function viewAlbum(){
   ${pendingPhotoFile?`<div class="upload-progress" id="uploadProgress" aria-live="polite"><b id="uploadProgressTitle">Preparando envio...</b><span id="uploadProgressDetail"></span><div class="upload-track"><div class="upload-bar" id="uploadProgressBar"></div></div></div><button class="bigbtn" id="savePhoto">Guardar ${albumDraft?.kind==="video"?"vídeo":"foto"} no álbum 💕</button><button class="bigbtn soft" id="cancelPhoto">Trocar ${albumDraft?.kind==="video"?"vídeo":"foto"}</button>`:`<button class="bigbtn" id="addPhoto">Escolher foto ou vídeo 📸</button>`}
   <p class="album-help">Vídeo até <b>500 MB</b> · data e local automáticos quando o arquivo tiver.</p></div>
   ${S.album.length?`<div class="album-order"><b>Organizado por data</b><div class="album-order-buttons" role="group" aria-label="Ordem do álbum"><button type="button" data-album-order="recentes" class="${albumOrder==="recentes"?"on":""}" aria-pressed="${albumOrder==="recentes"}">Mais recentes</button><button type="button" data-album-order="antigas" class="${albumOrder==="antigas"?"on":""}" aria-pressed="${albumOrder==="antigas"}">Mais antigas</button></div></div>`:""}
-  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure class="${a.from==="felipe"?"album-from-felipe":a.from==="joice"?"album-from-joice":""}"><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}: ${esc(a.caption||"Momento de vocês")}"><img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption><span class="album-caption">${esc(a.caption||"Momento de vocês")}</span><span class="album-meta">${esc(albumMetaText(a))}</span></figcaption><div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição, data, hora e localização: ${esc(a.caption||"Momento de vocês")}" title="Editar">${ICON_EDIT}</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Excluir ${a.kind==="video"?"vídeo":"foto"}: ${esc(a.caption||"Momento de vocês")}" title="Excluir">${ICON_DELETE}</button></div></figure>`).join("")}</div>
+  <div class="album-grid">${S.album.map((a,i)=>`${groupStarts[i]?`<div class="album-month"><span>${esc(groupStarts[i].label)}</span><small>${groupStarts[i].count} ${groupStarts[i].count===1?"lembrança":"lembranças"}</small></div>`:""}<figure class="${a.from==="felipe"?"album-from-felipe":a.from==="joice"?"album-from-joice":""}"><button type="button" class="album-open" data-photo-index="${i}" aria-label="Abrir ${a.kind==="video"?"vídeo":"foto grande"}${albumIsNew(a)?" nova, ainda sem ver":""}: ${esc(a.caption||"Momento de vocês")}">${albumIsNew(a)?`<span class="album-new-badge" data-new-badge="${esc(a.id)}">NOVO</span>`:""}<img src="/api/photo/${esc(a.kind==="video"?(a.posterId||a.id):a.id)}" alt="${esc(a.caption||"Momento de vocês")}">${a.kind==="video"?`<span class="video-badge">▶</span>${a.duration?`<span class="video-duration">${esc(formatDuration(a.duration))}</span>`:""}`:""}</button><figcaption><span class="album-caption">${esc(a.caption||"Momento de vocês")}</span><span class="album-meta">${esc(albumMetaText(a))}</span></figcaption><div class="album-actions"><button type="button" class="album-edit" data-edit-caption="${esc(a.id)}" aria-label="Editar descrição, data, hora e localização: ${esc(a.caption||"Momento de vocês")}" title="Editar">${ICON_EDIT}</button><button type="button" class="album-delete" data-delete-photo="${esc(a.id)}" aria-label="Excluir ${a.kind==="video"?"vídeo":"foto"}: ${esc(a.caption||"Momento de vocês")}" title="Excluir">${ICON_DELETE}</button></div></figure>`).join("")}</div>
   ${S.album.length?"":'<p class="muted">Nenhuma foto ou vídeo ainda. Enviem a primeira lembrança de vocês 💕</p>'}
   </div>
   <div class="card"><h3>💬 Recadinhos guardados</h3>
