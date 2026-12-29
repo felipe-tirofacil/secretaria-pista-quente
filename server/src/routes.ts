@@ -159,6 +159,10 @@ import {
   verificarRegistroPasskey, type AthleteSessionRow,
 } from "./atletaSeguranca";
 import {
+  assinaturasDoAtleta, notificarNovaCompeticao, notificarRankingPublicado,
+  notificarTeste, pushPublicKey, removerAssinaturaPush, salvarAssinaturaPush,
+} from "./atletaPush";
+import {
   acknowledgeUpdateCheck,
   listUpdateChecks,
   runDailyUpdates,
@@ -3285,6 +3289,26 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     await tocarSessao(athleteSession);
     const db = getDb();
     if (path === "/api/atleta/me" && req.method === "GET") return json({ ok: true, ...(await athleteDashboard(athlete)) });
+    // Notificações Web Push (opt-in por aparelho, 29/12/2026).
+    if (path === "/api/atleta/notificacoes" && req.method === "GET") {
+      const subs = await assinaturasDoAtleta(athlete.id);
+      return json({ ok: true, publicKey: await pushPublicKey(), aparelhos: subs.length, endpoints: subs.map((s) => s.endpoint) });
+    }
+    if (path === "/api/atleta/notificacoes/ativar" && req.method === "POST") {
+      const b = await bodyJson(req);
+      const sub = await salvarAssinaturaPush(athlete.id, b.subscription, req.headers.get("user-agent") ?? "");
+      if (!sub) return json({ ok: false, message: "Não foi possível ativar as notificações neste aparelho." }, 400);
+      return json({ ok: true });
+    }
+    if (path === "/api/atleta/notificacoes/desativar" && req.method === "POST") {
+      const b = await bodyJson(req);
+      await removerAssinaturaPush(athlete.id, String(b.endpoint ?? ""));
+      return json({ ok: true });
+    }
+    if (path === "/api/atleta/notificacoes/teste" && req.method === "POST") {
+      const r = await notificarTeste(athlete.id);
+      return json({ ok: true, enviados: r.enviados });
+    }
     // Adicionar outro clube à conta única, só depois da confirmação
     // do atleta no aplicativo (link aberto já logado).
     if (path === "/api/atleta/clubes/adicionar" && req.method === "POST") {
@@ -3500,6 +3524,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelPortaria: inter.iatResponsavelPortaria,
         valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
       }).returning();
+      if (row!.status === "publicada") void notificarNovaCompeticao(row!);
       return json({ ok: true, competicao: publicCompetition(row!) });
     }
     const compInter = path.match(/^\/api\/clube\/competicoes\/(\d+)\/interclubes$/);
@@ -3545,6 +3570,11 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           if (erro) return json({ ok: false, message: erro }, 400);
         }
         await db.update(schema.clubCompetitions).set({ status: action === "publicar" ? "publicada" : "encerrada", updatedAt: new Date() }).where(eq(schema.clubCompetitions.id, id));
+        // Push do atleta: publicar avisa competição nova; encerrar
+        // publica o ranking (pódio com posição). Chave única no
+        // servidor evita duplicar se tocar de novo.
+        if (action === "publicar" && comp.status !== "publicada") void notificarNovaCompeticao({ ...comp, status: "publicada" });
+        if (action === "encerrar") void notificarRankingPublicado({ ...comp, status: "encerrada" });
         return json({ ok: true });
       }
       const b = await bodyJson(req);

@@ -1,0 +1,245 @@
+// Notificações Web Push do aplicativo do atleta (29/12/2026).
+// Opt-in por aparelho: só recebe quem tocou em "Ativar notificações"
+// e permitiu no celular. Avisos: competição nova publicada pelo
+// clube vinculado e ranking publicado ao encerrar a prova, com
+// mensagem personalizada de posição para 1º, 2º e 3º de cada
+// categoria. Cada aviso tem chave única gravada antes do envio,
+// então publicar/encerrar de novo não duplica a notificação.
+import * as webpush from "web-push";
+import { createHash } from "node:crypto";
+import { and, eq, inArray } from "drizzle-orm";
+import { getDb } from "./db";
+import * as schema from "./schema";
+import { ROTULO_CATEGORIA, fmtTempoMs, ordenarResultados, publicRegistration } from "./atletas";
+
+export type PushPayload = { title: string; body: string; url: string; tag: string };
+
+let vapidCache: { publicKey: string; privateKey: string } | null = null;
+
+export async function vapidKeys() {
+  if (vapidCache) return vapidCache;
+  const envPub = process.env.VAPID_PUBLIC_KEY?.trim();
+  const envPriv = process.env.VAPID_PRIVATE_KEY?.trim();
+  if (envPub && envPriv) {
+    vapidCache = { publicKey: envPub, privateKey: envPriv };
+    return vapidCache;
+  }
+  const db = getDb();
+  const rows = await db.select().from(schema.athletePushConfig);
+  const pub = rows.find((r) => r.key === "vapid_public")?.value;
+  const priv = rows.find((r) => r.key === "vapid_private")?.value;
+  if (pub && priv) {
+    vapidCache = { publicKey: pub, privateKey: priv };
+    return vapidCache;
+  }
+  const generated = webpush.generateVAPIDKeys();
+  await db.insert(schema.athletePushConfig).values([
+    { key: "vapid_public", value: generated.publicKey },
+    { key: "vapid_private", value: generated.privateKey },
+  ]).onConflictDoNothing();
+  const again = await db.select().from(schema.athletePushConfig);
+  vapidCache = {
+    publicKey: again.find((r) => r.key === "vapid_public")?.value ?? generated.publicKey,
+    privateKey: again.find((r) => r.key === "vapid_private")?.value ?? generated.privateKey,
+  };
+  return vapidCache;
+}
+
+export async function pushPublicKey() {
+  return (await vapidKeys()).publicKey;
+}
+
+export function subscriptionValida(raw: any): { endpoint: string; p256dh: string; auth: string } | null {
+  const endpoint = String(raw?.endpoint ?? "");
+  const p256dh = String(raw?.keys?.p256dh ?? "");
+  const auth = String(raw?.keys?.auth ?? "");
+  if (!endpoint.startsWith("https://") || endpoint.length > 2000) return null;
+  if (p256dh.length < 20 || p256dh.length > 300 || auth.length < 8 || auth.length > 100) return null;
+  return { endpoint, p256dh, auth };
+}
+
+export async function salvarAssinaturaPush(athleteId: number, raw: any, userAgent = "") {
+  const sub = subscriptionValida(raw);
+  if (!sub) return null;
+  const db = getDb();
+  await db.insert(schema.athletePushSubscriptions).values({
+    athleteId, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth,
+    userAgent: userAgent.slice(0, 300),
+  }).onConflictDoUpdate({
+    target: schema.athletePushSubscriptions.endpoint,
+    set: { athleteId, p256dh: sub.p256dh, auth: sub.auth, userAgent: userAgent.slice(0, 300), updatedAt: new Date() },
+  });
+  return sub;
+}
+
+export async function removerAssinaturaPush(athleteId: number, endpoint: string) {
+  const db = getDb();
+  await db.delete(schema.athletePushSubscriptions).where(and(
+    eq(schema.athletePushSubscriptions.athleteId, athleteId),
+    eq(schema.athletePushSubscriptions.endpoint, endpoint),
+  ));
+}
+
+export async function assinaturasDoAtleta(athleteId: number) {
+  const db = getDb();
+  return db.select().from(schema.athletePushSubscriptions)
+    .where(eq(schema.athletePushSubscriptions.athleteId, athleteId));
+}
+
+// Grava a chave do evento antes de enviar: se já existia, o aviso
+// já foi disparado e nada é enviado de novo.
+export async function reivindicarEventoPush(dedupeKey: string): Promise<boolean> {
+  const db = getDb();
+  const inserted = await db.insert(schema.athletePushEvents)
+    .values({ dedupeKey }).onConflictDoNothing().returning();
+  return inserted.length > 0;
+}
+
+async function enviarParaAssinaturas(
+  subs: (typeof schema.athletePushSubscriptions.$inferSelect)[],
+  payload: PushPayload,
+) {
+  if (!subs.length) return { enviados: 0, removidos: 0 };
+  const keys = await vapidKeys();
+  webpush.setVapidDetails("mailto:suporte@tirofacil.com.br", keys.publicKey, keys.privateKey);
+  const db = getDb();
+  let enviados = 0, removidos = 0;
+  await Promise.all(subs.map(async (sub) => {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify(payload),
+        { TTL: 60 * 60 * 24, urgency: "high" },
+      );
+      enviados++;
+    } catch (e: any) {
+      const status = Number(e?.statusCode ?? 0);
+      if (status === 404 || status === 410) {
+        removidos++;
+        await db.delete(schema.athletePushSubscriptions)
+          .where(eq(schema.athletePushSubscriptions.id, sub.id)).catch(() => {});
+      }
+    }
+  }));
+  return { enviados, removidos };
+}
+
+// Envia payloads diferentes por atleta (ex.: posição no pódio),
+// respeitando opt-in e sem duplicar o evento.
+export async function notificarAtletas(
+  dedupeKey: string,
+  mensagens: Map<number, PushPayload>,
+) {
+  if (!mensagens.size) return { enviados: 0, duplicado: false };
+  if (!(await reivindicarEventoPush(dedupeKey))) return { enviados: 0, duplicado: true };
+  const db = getDb();
+  const ids = [...mensagens.keys()];
+  const subs = await db.select().from(schema.athletePushSubscriptions)
+    .where(inArray(schema.athletePushSubscriptions.athleteId, ids));
+  let enviados = 0;
+  for (const [athleteId, payload] of mensagens) {
+    const r = await enviarParaAssinaturas(subs.filter((s) => s.athleteId === athleteId), payload);
+    enviados += r.enviados;
+  }
+  return { enviados, duplicado: false };
+}
+
+export async function notificarTeste(athleteId: number) {
+  const subs = await assinaturasDoAtleta(athleteId);
+  return enviarParaAssinaturas(subs, {
+    title: "🔔 Notificações ativadas",
+    body: "Você será avisado de competições novas e do ranking publicado.",
+    url: "/atleta",
+    tag: "atleta-teste",
+  });
+}
+
+function fmtDataPush(data: string, hora: string) {
+  const m = data.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+  const dia = m ? `${m[3]}/${m[2]}` : data;
+  return [dia, hora].filter(Boolean).join(" às ");
+}
+
+async function nomeDoClube(subscriberEmail: string) {
+  const db = getDb();
+  const rows = await db.select().from(schema.clubSettings)
+    .where(eq(schema.clubSettings.subscriberEmail, subscriberEmail)).limit(1);
+  return rows[0]?.clubeNome || "Seu clube";
+}
+
+// Competição nova publicada: avisa todos os atletas vinculados ao
+// clube que ativaram notificações.
+export async function notificarNovaCompeticao(comp: typeof schema.clubCompetitions.$inferSelect) {
+  try {
+    const db = getDb();
+    const members = await db.select().from(schema.athleteClubMemberships)
+      .where(eq(schema.athleteClubMemberships.subscriberEmail, comp.subscriberEmail));
+    if (!members.length) return;
+    const clube = await nomeDoClube(comp.subscriberEmail);
+    const quando = fmtDataPush(comp.data, comp.hora);
+    const payload: PushPayload = {
+      title: "🏆 Nova competição",
+      body: `${comp.nome} · ${clube}${quando ? ` · ${quando}` : ""}. Toque para se inscrever.`,
+      url: "/atleta",
+      tag: `competicao-${comp.id}`,
+    };
+    await notificarAtletas(
+      `nova-competicao:${comp.id}`,
+      new Map(members.map((m) => [m.athleteId, payload])),
+    );
+  } catch { /* aviso nunca derruba a publicação da prova */ }
+}
+
+const MEDALHA = ["🥇", "🥈", "🥉"];
+const ORDINAL = ["1º", "2º", "3º"];
+
+// Ranking publicado ao encerrar: 1º, 2º e 3º de cada categoria
+// recebem a própria posição e pontos; os demais inscritos com
+// resultado recebem que o ranking saiu. A chave inclui a impressão
+// digital dos resultados: encerrar de novo sem mudar nada não
+// duplica; corrigir resultado e encerrar de novo avisa outra vez.
+export async function notificarRankingPublicado(comp: typeof schema.clubCompetitions.$inferSelect) {
+  try {
+    const db = getDb();
+    const regs = await db.select().from(schema.clubCompetitionRegistrations)
+      .where(eq(schema.clubCompetitionRegistrations.competitionId, comp.id));
+    const comResultado = regs.filter((r) => r.status !== "cancelado" && r.pontuacao !== null && r.athleteId);
+    if (!comResultado.length) return;
+    const fingerprint = createHash("sha256")
+      .update(comResultado.map((r) => `${r.id}:${r.categoria}:${r.pontuacao}:${r.penalidade}:${r.tempoMs}`).sort().join("|"))
+      .digest("hex").slice(0, 16);
+    const mensagens = new Map<number, PushPayload>();
+    const categorias = [...new Set(comResultado.map((r) => r.categoria))];
+    for (const categoria of categorias) {
+      const ranking = ordenarResultados(
+        comResultado.filter((r) => r.categoria === categoria).map(publicRegistration),
+        comp.escopo === "interclubes",
+      );
+      ranking.forEach((r, i) => {
+        if (!r.athleteId) return;
+        const rotulo = ROTULO_CATEGORIA[categoria] ?? categoria;
+        const pontos = `${r.pontuacaoFinal} pts${r.tempoMs ? ` · ${fmtTempoMs(r.tempoMs)}` : ""}`;
+        const payload: PushPayload = i < 3
+          ? {
+              title: `${MEDALHA[i]} Você ficou em ${ORDINAL[i]} lugar!`,
+              body: `${comp.nome} · ${rotulo}: ${pontos}. Toque para ver o ranking.`,
+              url: "/atleta",
+              tag: `ranking-${comp.id}`,
+            }
+          : {
+              title: "🏆 Ranking publicado",
+              body: `${comp.nome} · ${rotulo}: você fez ${pontos}. Toque para ver sua posição.`,
+              url: "/atleta",
+              tag: `ranking-${comp.id}`,
+            };
+        // Atleta em duas categorias: fica a melhor posição (pódio
+        // vence aviso comum) para não receber duas notificações.
+        const anterior = mensagens.get(r.athleteId);
+        if (!anterior || (i < 3 && !anterior.title.includes("lugar"))) {
+          mensagens.set(r.athleteId, payload);
+        }
+      });
+    }
+    await notificarAtletas(`ranking:${comp.id}:${fingerprint}`, mensagens);
+  } catch { /* aviso nunca derruba o encerramento da prova */ }
+}

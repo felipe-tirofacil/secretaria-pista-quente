@@ -388,6 +388,17 @@ CREATE TABLE IF NOT EXISTS club_competition_registrations (
 CREATE INDEX IF NOT EXISTS club_registrations_competition_idx ON club_competition_registrations (competition_id);
 CREATE INDEX IF NOT EXISTS club_registrations_athlete_idx ON club_competition_registrations (athlete_id);
 CREATE INDEX IF NOT EXISTS club_registrations_subscriber_idx ON club_competition_registrations (subscriber_email);
+CREATE TABLE IF NOT EXISTS athlete_push_subscriptions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
+  endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
+  user_agent TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athlete_push_endpoint_unique ON athlete_push_subscriptions (endpoint);
+CREATE INDEX IF NOT EXISTS athlete_push_athlete_idx ON athlete_push_subscriptions (athlete_id);
+CREATE TABLE IF NOT EXISTS athlete_push_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT, dedupe_key TEXT NOT NULL UNIQUE, created_at INTEGER NOT NULL);
+CREATE UNIQUE INDEX IF NOT EXISTS athlete_push_event_unique ON athlete_push_events (dedupe_key);
+CREATE TABLE IF NOT EXISTS athlete_push_config (
+  key TEXT PRIMARY KEY, value TEXT NOT NULL);
 CREATE TABLE IF NOT EXISTS joice_pacientes (
   id INTEGER PRIMARY KEY AUTOINCREMENT, nome TEXT NOT NULL,
   cpf TEXT NOT NULL DEFAULT '', whatsapp TEXT NOT NULL DEFAULT '',

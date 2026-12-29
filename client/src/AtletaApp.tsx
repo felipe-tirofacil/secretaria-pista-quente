@@ -280,6 +280,112 @@ function Campo({ rotulo, incerto, children }: { rotulo: string; incerto?: boolea
   );
 }
 
+// --- Notificações do atleta (29/12/2026) ------------------------------
+// Botão de opt-in: competição nova do clube e ranking publicado,
+// com posição para 1º, 2º e 3º. No iPhone, só funciona com o
+// aplicativo instalado na tela inicial e aberto pelo ícone.
+function CartaoNotificacoes() {
+  const [estado, setEstado] = useState<"carregando" | "ativar" | "ativado" | "negado" | "sem-suporte">("carregando");
+  const [ocupado, setOcupado] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);
+  const instalado = window.matchMedia("(display-mode: standalone)").matches || (navigator as any).standalone === true;
+
+  async function assinaturaAtual() {
+    if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) return null;
+    const reg = await navigator.serviceWorker.register("/atleta-sw.js");
+    await navigator.serviceWorker.ready;
+    return { reg, sub: await reg.pushManager.getSubscription() };
+  }
+  useEffect(() => {
+    void (async () => {
+      try {
+        if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setEstado("sem-suporte"); return; }
+        if (Notification.permission === "denied") { setEstado("negado"); return; }
+        const atual = await assinaturaAtual();
+        setEstado(atual?.sub && Notification.permission === "granted" ? "ativado" : "ativar");
+      } catch { setEstado("ativar"); }
+    })();
+  }, []);
+
+  async function ativar() {
+    setOcupado(true); setAviso("");
+    try {
+      const permissao = await Notification.requestPermission();
+      if (permissao !== "granted") { setEstado(permissao === "denied" ? "negado" : "ativar"); return; }
+      const { data } = await req("/api/atleta/notificacoes");
+      if (!data.ok) throw new Error(data.message || "Não foi possível ativar agora.");
+      const atual = await assinaturaAtual();
+      if (!atual) throw new Error("Este aparelho não oferece notificações aqui.");
+      const sub = atual.sub ?? await atual.reg.pushManager.subscribe({
+        userVisibleOnly: true,
+        applicationServerKey: b64urlParaBytes(data.publicKey),
+      });
+      const salvo = await req("/api/atleta/notificacoes/ativar", {
+        method: "POST", body: JSON.stringify({ subscription: sub.toJSON() }),
+      });
+      if (!salvo.data.ok) throw new Error(salvo.data.message || "Não foi possível salvar neste aparelho.");
+      setEstado("ativado");
+      await req("/api/atleta/notificacoes/teste", { method: "POST", body: "{}" }).catch(() => null);
+      setAviso("Pronto! Enviamos uma notificação de teste para este aparelho.");
+    } catch (e) {
+      setAviso(e instanceof Error ? e.message : "Não foi possível ativar agora. Toque de novo para tentar.");
+    } finally { setOcupado(false); }
+  }
+  async function desativar() {
+    setOcupado(true); setAviso("");
+    try {
+      const atual = await assinaturaAtual();
+      if (atual?.sub) {
+        await req("/api/atleta/notificacoes/desativar", {
+          method: "POST", body: JSON.stringify({ endpoint: atual.sub.endpoint }),
+        }).catch(() => null);
+        await atual.sub.unsubscribe().catch(() => false);
+      }
+      setEstado("ativar");
+      setAviso("Notificações desativadas neste aparelho.");
+    } finally { setOcupado(false); }
+  }
+
+  return (
+    <section className={cardCls}>
+      <TituloSecao icone={<BellRing className="h-5 w-5" />} titulo="Notificações"
+        texto="Aviso de competição nova do seu clube e do ranking publicado. Se você ficar em 1º, 2º ou 3º, a notificação mostra a sua posição." />
+      {estado === "ativado" ? (
+        <>
+          <button type="button" disabled className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-emerald-600 px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-white">
+            <CheckCircle2 className="h-6 w-6 shrink-0" />🔔 Notificações ativadas neste aparelho
+          </button>
+          <button type="button" disabled={ocupado} onClick={() => void desativar()} className={`${btnGhostCls} mt-2 w-full disabled:opacity-60`}>
+            Desativar neste aparelho
+          </button>
+        </>
+      ) : estado === "negado" ? (
+        <p className="mt-4 rounded-2xl bg-amber-50 p-4 text-sm font-semibold leading-relaxed text-amber-900 dark:bg-amber-950/40 dark:text-amber-100">
+          As notificações estão bloqueadas para este aplicativo. Libere nos Ajustes do celular, em Notificações, e volte aqui.
+        </p>
+      ) : estado === "sem-suporte" ? (
+        <p className="mt-4 rounded-2xl bg-[var(--bg)] p-4 text-sm font-semibold leading-relaxed text-[var(--dim)]">
+          {ios && !instalado
+            ? "No iPhone, primeiro instale o aplicativo na tela inicial e abra pelo ícone Atleta. Depois o botão de notificações aparece aqui."
+            : "Este navegador não oferece notificações. Abra pelo aplicativo instalado na tela inicial."}
+        </p>
+      ) : (
+        <button type="button" disabled={ocupado || estado === "carregando"} onClick={() => void ativar()}
+          className="mt-4 flex min-h-12 w-full items-center justify-center gap-2 rounded-xl bg-[var(--accent)] px-4 py-3 font-[family-name:var(--font-display)] text-base font-extrabold text-[var(--on-accent)] disabled:opacity-60">
+          <BellRing className="h-6 w-6 shrink-0" />{ocupado ? "Ativando…" : "Ativar notificações"}
+        </button>
+      )}
+      {ios && !instalado && estado !== "sem-suporte" && (
+        <p className="mt-2 text-center text-sm leading-relaxed text-[var(--dim)]">
+          No iPhone, instale o aplicativo e abra pelo ícone <strong>Atleta</strong> para receber os avisos.
+        </p>
+      )}
+      {aviso && <p className="mt-3 text-sm font-semibold leading-relaxed">{aviso}</p>}
+    </section>
+  );
+}
+
 // --- Guia de instalação na tela inicial -------------------------------
 function GuiaInstalar({ instalado, aoInstalar }: {
   instalado: boolean; aoInstalar: () => Promise<string>;
@@ -1281,6 +1387,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             </button>
           ))}
         </div>
+        <CartaoNotificacoes />
         <button type="button" onClick={() => setTab("seguranca")} className="tf-card flex w-full items-center gap-3 rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 text-left">
           <Icone tom={security?.enabled ? "verde" : "ambar"}><Lock className="h-5 w-5" /></Icone>
           <span className="min-w-0 flex-1">
@@ -1532,6 +1639,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
       </section>}
 
       {tab === "competicoes" && <section className="mt-4 space-y-4">
+        <CartaoNotificacoes />
         <p className="px-1 text-sm font-bold text-[var(--dim)]">Competições de {clubeAtual?.nome ?? "seu clube"} · troque no seletor do topo</p>
         {competitions.map((c: any) => {
           const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };

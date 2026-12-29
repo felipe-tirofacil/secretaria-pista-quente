@@ -1227,3 +1227,32 @@ export const clubCompetitionRegistrations = sqliteTable("club_competition_regist
   index("club_registrations_athlete_idx").on(t.athleteId),
   index("club_registrations_subscriber_idx").on(t.subscriberEmail),
 ]);
+
+// Notificações Web Push do aplicativo do atleta (29/12/2026, pedido
+// de Felipe): opt-in por aparelho, aviso de competição nova do clube
+// vinculado e de ranking publicado, com posição personalizada para
+// 1º, 2º e 3º de cada categoria. Eventos com chave única evitam
+// envio duplicado do mesmo aviso.
+export const athletePushSubscriptions = sqliteTable("athlete_push_subscriptions", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  athleteId: integer("athlete_id").notNull(),
+  endpoint: text("endpoint").notNull().unique(),
+  p256dh: text("p256dh").notNull(),
+  auth: text("auth").notNull(),
+  userAgent: text("user_agent").notNull().default(""),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+  updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athlete_push_endpoint_unique").on(t.endpoint), index("athlete_push_athlete_idx").on(t.athleteId)]);
+
+export const athletePushEvents = sqliteTable("athlete_push_events", {
+  id: integer("id").primaryKey({ autoIncrement: true }),
+  dedupeKey: text("dedupe_key").notNull().unique(),
+  createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
+}, (t) => [uniqueIndex("athlete_push_event_unique").on(t.dedupeKey)]);
+
+// Chaves VAPID geradas uma vez e guardadas no banco do servidor
+// (volume de dados), ou vindas de VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY.
+export const athletePushConfig = sqliteTable("athlete_push_config", {
+  key: text("key").primaryKey(),
+  value: text("value").notNull(),
+});

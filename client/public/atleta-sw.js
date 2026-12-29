@@ -2,7 +2,7 @@
 // na tela inicial (Android/Chrome) e abre rápido. Nunca guarda dados da
 // conta: /api/ sempre vai à rede; só a casca e os arquivos de leitura
 // do CRAF (/ocr/) ficam em cache.
-const CACHE = "atleta-v2";
+const CACHE = "atleta-v3-notificacoes";
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
@@ -32,4 +32,31 @@ self.addEventListener("fetch", (event) => {
       })),
     );
   }
+});
+
+// Notificações do atleta (29/12/2026): competição nova e ranking,
+// com posição para 1º, 2º e 3º. Toque abre o aplicativo do atleta.
+self.addEventListener("push", (event) => {
+  let dados = {};
+  try { dados = event.data ? event.data.json() : {}; } catch { dados = {}; }
+  const titulo = dados.title || "Atleta Tiro Fácil";
+  event.waitUntil(self.registration.showNotification(titulo, {
+    body: dados.body || "Toque para abrir o aplicativo do atleta.",
+    icon: "/atleta-icon-192.png",
+    badge: "/atleta-icon-192.png",
+    tag: dados.tag || "atleta",
+    data: { url: dados.url || "/atleta" },
+  }));
+});
+self.addEventListener("notificationclick", (event) => {
+  event.notification.close();
+  const destino = (event.notification.data && event.notification.data.url) || "/atleta";
+  event.waitUntil(
+    self.clients.matchAll({ type: "window", includeUncontrolled: true }).then((janelas) => {
+      for (const janela of janelas) {
+        if (new URL(janela.url).pathname.startsWith("/atleta") && "focus" in janela) return janela.focus();
+      }
+      return self.clients.openWindow(destino);
+    }),
+  );
 });
