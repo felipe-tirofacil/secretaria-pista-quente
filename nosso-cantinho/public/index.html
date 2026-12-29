@@ -193,7 +193,7 @@ video.photo-preview{max-height:340px;background:#000}
 .album-editor-sheet label{font-size:12px;letter-spacing:.02em;text-transform:uppercase;color:#a12a50;margin-top:13px}
 .album-editor-sheet textarea,.album-editor-sheet input{margin-top:6px;background:#fff;border:1.5px solid #ffd3df;border-radius:15px;padding:12px 13px;font-size:16px;box-shadow:inset 0 1px 0 rgba(143,36,70,.03)}
 .album-editor-sheet textarea{min-height:82px;resize:vertical}
-.album-editor-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.album-editor-grid{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:10px}.album-editor-grid>div{min-width:0}.album-editor-sheet input[type="date"],.album-editor-sheet input[type="time"]{-webkit-appearance:auto;appearance:auto;width:100%;min-width:0;min-height:54px;cursor:pointer;touch-action:manipulation}@media(max-width:430px){.album-editor-grid{grid-template-columns:1fr}.album-editor-sheet{padding:16px}}
 .album-editor-actions{display:grid;grid-template-columns:1fr 1.35fr;gap:10px;margin-top:18px}
 .album-editor-actions button{min-height:50px;border-radius:16px;font-family:inherit;font-size:15px;font-weight:900;cursor:pointer}
 .album-editor-cancel{border:1.5px solid #ffd3df;background:#fff;color:#b02a52}
@@ -385,7 +385,7 @@ document.addEventListener('DOMContentLoaded',function(){
 /* Auto-atualizacao (2026-12-28): cliente velho detecta versao nova no
    servidor e se atualiza sozinho, sem perder login (cookie) nem dados
    (ficam no servidor). Nunca recarrega no meio de um envio de video. */
-var APP_VERSION='nosso-cantinho-album-novo-20261229';
+var APP_VERSION='nosso-cantinho-editar-data-20261229';
 window.__cantinhoUploading=false;
 window.__cantinhoAtualizandoManual=false;
 /* Atualizar uma vez: a flag gravada antes do reload e consumida aqui,
@@ -2174,6 +2174,7 @@ function ensureAlbumEditor(){
   box.addEventListener("pointerdown",e=>{if(e.target===box)closeAlbumEditor()});
   $("#albumEditorClose").onclick=closeAlbumEditor;
   $("#albumEditorCancel").onclick=closeAlbumEditor;
+  ["#albumEditorDate","#albumEditorTime"].forEach(sel=>{const el=$(sel);el.addEventListener("click",()=>{try{el.showPicker&&el.showPicker()}catch(e){}})});
   $("#albumEditorSave").onclick=()=>saveAlbumPhoto(albumEditorPhoto,{caption:$("#albumEditorCaption").value,date:$("#albumEditorDate").value,time:$("#albumEditorTime").value,location:$("#albumEditorLocation").value},albumEditorFromLightbox);
   document.addEventListener("keydown",e=>{if(e.key==="Escape"&&!box.classList.contains("hidden")){e.stopPropagation();closeAlbumEditor()}},true);
   return box;
@@ -2183,7 +2184,7 @@ function openAlbumEditor(photo,fromLightbox=false){
   $("#albumEditorThumb").src="/api/photo/"+encodeURIComponent(photo.kind==="video"?(photo.posterId||photo.id):photo.id);
   $("#albumEditorCaption").value=photo.caption||"";$("#albumEditorDate").value=photo.date||"";$("#albumEditorTime").value=photo.time||"";$("#albumEditorLocation").value=photo.location||"";
   $("#albumEditor").classList.remove("hidden");document.body.style.overflow="hidden";
-  setTimeout(()=>{const input=$("#albumEditorCaption");input?.focus();input?.setSelectionRange(input.value.length,input.value.length)},40);
+
 }
 function closeAlbumEditor(){
   const box=$("#albumEditor");if(box)box.classList.add("hidden");albumEditorPhoto=null;albumEditorFromLightbox=false;
