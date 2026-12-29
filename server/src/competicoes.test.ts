@@ -58,17 +58,31 @@ describe("competição do clube — fluxo completo", () => {
     expect(cadastro.status).toBe(200);
     cookieAtleta = cadastro.setCookie.split(";")[0];
 
+    // Arma cedida sem modelo/calibre não fecha a inscrição.
+    const semArma = await call(`/api/atleta/competicoes/${compId}/inscrever`, cookieAtleta, {
+      origemArma: "clube", categoria: "pistola",
+    });
+    expect(semArma.status).toBe(400);
+    expect(semArma.data.message).toContain("modelo da arma cedida");
+    const semCalibre = await call(`/api/atleta/competicoes/${compId}/inscrever`, cookieAtleta, {
+      origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92",
+    });
+    expect(semCalibre.status).toBe(400);
+    expect(semCalibre.data.message).toContain("calibre da arma cedida");
+
     const inscricao = await call(`/api/atleta/competicoes/${compId}/inscrever`, cookieAtleta, {
-      origemArma: "clube", categoria: "pistola", armaEspecificacao: "Pistola do clube",
+      origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
     expect(inscricao.status).toBe(200);
     const minha = inscricao.data.registrations.find((r: any) => r.competitionId === compId);
-    expect(minha.armaEspecificacao).toBe("Pistola do clube");
+    expect(minha.armaModelo).toBe("Taurus PT92");
+    expect(minha.armaCalibre).toBe("9mm");
+    expect(minha.armaDescricao).toBe("Taurus PT92 · 9mm");
     expect(minha.whatsapp).toContain("98888");
     expect(minha.createdAt).toBeTruthy();
 
     const duplicada = await call(`/api/atleta/competicoes/${compId}/inscrever`, cookieAtleta, {
-      origemArma: "clube", categoria: "pistola",
+      origemArma: "clube", categoria: "pistola", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
     expect(duplicada.status).toBe(409);
   });
@@ -76,20 +90,25 @@ describe("competição do clube — fluxo completo", () => {
   test("clube insere competidores novos, recusa duplicado e arma própria sem especificação", async () => {
     const ana = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
       nome: "Ana Teste", whatsapp: "(22) 97777-0002", categoria: "pistola",
-      origemArma: "propria", armaEspecificacao: "Taurus PT92 9mm",
+      origemArma: "propria", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
     expect(ana.status).toBe(200);
     const bruno = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
       nome: "Bruno Teste", whatsapp: "(22) 96666-0003", categoria: "revolver", origemArma: "clube",
     });
-    expect(bruno.status).toBe(200);
+    expect(bruno.status).toBe(400);
+    const brunoOk = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
+      nome: "Bruno Teste", whatsapp: "(22) 96666-0003", categoria: "revolver", origemArma: "clube",
+      armaModelo: "Taurus RT66", armaCalibre: ".357 Magnum",
+    });
+    expect(brunoOk.status).toBe(200);
 
     const duplicado = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
-      nome: "Ana Teste", categoria: "pistola", origemArma: "clube",
+      nome: "Ana Teste", categoria: "pistola", origemArma: "clube", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
     expect(duplicado.status).toBe(409);
     const semSpec = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
-      nome: "Caio Teste", categoria: "pistola", origemArma: "propria", armaEspecificacao: "",
+      nome: "Caio Teste", categoria: "pistola", origemArma: "propria", armaModelo: "", armaCalibre: "",
     });
     expect(semSpec.status).toBe(400);
   });
@@ -120,6 +139,8 @@ describe("competição do clube — fluxo completo", () => {
     expect(ranking.filter((r: any) => r.categoria === "pistola").map((r: any) => r.nome))
       .toEqual(["Ana Teste", "Felipe Teste"]);
     expect(ranking.find((r: any) => r.nome === "Felipe Teste").pontuacaoFinal).toBe(90);
+    expect(ranking.find((r: any) => r.nome === "Felipe Teste").armaDescricao).toBe("Taurus PT92 · 9mm");
+    expect(ranking.find((r: any) => r.nome === "Ana Teste").armaDescricao).toBe("Taurus PT92 · 9mm");
 
     const me = await call("/api/atleta/me", cookieAtleta);
     const historico = me.data.registrations.find((r: any) => r.competitionId === compId);
@@ -134,10 +155,26 @@ describe("competição do clube — fluxo completo", () => {
     expect((await call(`/api/clube/competicoes/inscricoes/${bruno.id}/checkin`, cookieClube, {})).status).toBe(409);
   });
 
+  test("inscrição antiga com arma cedida completa modelo e calibre no check-in", async () => {
+    const [legada] = await getDb().insert(schema.clubCompetitionRegistrations).values({
+      competitionId: compId, subscriberEmail: CLUBE, nome: "Legado Teste", categoria: "pistola",
+      origemArma: "clube", armaEspecificacao: "Arma cedida pelo clube",
+    }).returning();
+    const semCompletar = await call(`/api/clube/competicoes/inscricoes/${legada.id}/checkin`, cookieClube, {});
+    expect(semCompletar.status).toBe(400);
+    const completando = await call(`/api/clube/competicoes/inscricoes/${legada.id}/checkin`, cookieClube,
+      { armaModelo: "IWI Masada", armaCalibre: "9mm" });
+    expect(completando.status).toBe(200);
+    const lista = await call("/api/clube/competicoes", cookieClube);
+    const reg = lista.data.competicoes.find((c: any) => c.id === compId).inscricoes.find((r: any) => r.id === legada.id);
+    expect(reg.armaDescricao).toBe("IWI Masada · 9mm");
+    expect(reg.status).toBe("checkin");
+  });
+
   test("prova encerrada não aceita inscrição na hora", async () => {
     expect((await call(`/api/clube/competicoes/${compId}/encerrar`, cookieClube, {})).status).toBe(200);
     const tarde = await call(`/api/clube/competicoes/${compId}/inscrever-na-hora`, cookieClube, {
-      nome: "Duda Teste", categoria: "pistola", origemArma: "clube",
+      nome: "Duda Teste", categoria: "pistola", origemArma: "clube", armaModelo: "Taurus PT92", armaCalibre: "9mm",
     });
     expect(tarde.status).toBe(409);
   });

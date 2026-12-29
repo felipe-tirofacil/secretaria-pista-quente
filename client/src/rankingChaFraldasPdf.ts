@@ -4,6 +4,9 @@
 export type RankingPdfLinha = {
   nome: string;
   categoria?: string;
+  armaModelo?: string;
+  armaCalibre?: string;
+  armaDescricao?: string;
   tempo: string;
   pontuacao: number;
   penalidade?: number;
@@ -142,14 +145,18 @@ export async function gerarPdfRankingChaFraldas(
     minute: "2-digit",
   }).format(geradoEm);
 
+  // Modelo e calibre pequenos e organizados (29/12/2026): a
+  // categoria já é o título da seção, então a coluna dela vira a
+  // coluna da arma sem apertar pontos/tempo.
+  const temArma = [...linhas, ...organizacao].some((l) => l.armaModelo || l.armaCalibre || l.armaDescricao);
   const colunas = [
-    { titulo: "Posição", x: margem, largura: 48, alinhamento: "centro" },
-    { titulo: "Nome do inscrito", x: margem + 48, largura: 150, alinhamento: "esquerda" },
-    { titulo: "Categoria", x: margem + 198, largura: 88, alinhamento: "centro" },
-    { titulo: "Pontuação", x: margem + 286, largura: 58, alinhamento: "centro" },
-    { titulo: "Penalidade", x: margem + 344, largura: 58, alinhamento: "centro" },
-    { titulo: "Final", x: margem + 402, largura: 58, alinhamento: "centro" },
-    { titulo: "Tempo", x: margem + 460, largura: larguraUtil - 460, alinhamento: "centro" },
+    { titulo: "Posição", x: margem, largura: 42, alinhamento: "centro" },
+    { titulo: "Nome do inscrito", x: margem + 42, largura: 132, alinhamento: "esquerda" },
+    { titulo: temArma ? "Modelo e calibre" : "Categoria", x: margem + 174, largura: 142, alinhamento: temArma ? "esquerda" : "centro" },
+    { titulo: "Pontuação", x: margem + 316, largura: 50, alinhamento: "centro" },
+    { titulo: "Penalidade", x: margem + 366, largura: 52, alinhamento: "centro" },
+    { titulo: "Final", x: margem + 418, largura: 46, alinhamento: "centro" },
+    { titulo: "Tempo", x: margem + 464, largura: larguraUtil - 464, alinhamento: "centro" },
   ] as const;
 
   let pagina: any;
@@ -165,8 +172,8 @@ export async function gerarPdfRankingChaFraldas(
     pagina.drawRectangle({ x: margem, y: y - 28, width: larguraUtil, height: 28, color: cor });
     for (const coluna of colunas) {
       const centro = coluna.x + coluna.largura / 2;
-      const x = coluna.alinhamento === "esquerda" ? coluna.x + 8 : centro - bold.widthOfTextAtSize(coluna.titulo, 8.5) / 2;
-      pagina.drawText(coluna.titulo, { x, y: y - 18, size: 8.5, font: bold, color: branco });
+      const x = coluna.alinhamento === "esquerda" ? coluna.x + 8 : centro - bold.widthOfTextAtSize(coluna.titulo, 8) / 2;
+      pagina.drawText(coluna.titulo, { x, y: y - 18, size: 8, font: bold, color: branco });
     }
     y -= 28;
   };
@@ -234,25 +241,28 @@ export async function gerarPdfRankingChaFraldas(
     });
   };
 
-  const quebrarNome = (nome: string): string[] => {
-    const palavras = textoSeguro(nome).split(" ").filter(Boolean);
-    const linhasNome: string[] = [];
+  const quebrarTexto = (texto: string, tamanho: number, larguraMax: number): string[] => {
+    const palavras = textoSeguro(texto).split(" ").filter(Boolean);
+    const linhasTexto: string[] = [];
     let atual = "";
     for (const palavra of palavras) {
       const teste = atual ? `${atual} ${palavra}` : palavra;
-      if (regular.widthOfTextAtSize(teste, 10) <= 132 || !atual) atual = teste;
+      if (regular.widthOfTextAtSize(teste, tamanho) <= larguraMax || !atual) atual = teste;
       else {
-        linhasNome.push(atual);
+        linhasTexto.push(atual);
         atual = palavra;
       }
     }
-    if (atual) linhasNome.push(atual);
-    return linhasNome.slice(0, 2);
+    if (atual) linhasTexto.push(atual);
+    return linhasTexto.slice(0, 2);
   };
+  const quebrarNome = (nome: string) => quebrarTexto(nome, 10, 116);
 
   const desenharLinha = (linha: RankingPdfLinha, indice: number, daOrganizacao = false) => {
     const nomeLinhas = quebrarNome(linha.nome);
-    const alturaLinha = Math.max(30, 18 + nomeLinhas.length * 12);
+    const armaTexto = [linha.armaModelo, linha.armaCalibre].filter(Boolean).join(" · ") || linha.armaDescricao || "";
+    const armaLinhas = armaTexto ? quebrarTexto(armaTexto, 7.5, 126) : [];
+    const alturaLinha = Math.max(30, 18 + Math.max(nomeLinhas.length * 12, armaLinhas.length * 10));
     if (y - alturaLinha < 58) novaPagina();
 
     if (daOrganizacao || indice < 3 || indice % 2 === 1) {
@@ -277,7 +287,14 @@ export async function gerarPdfRankingChaFraldas(
     nomeLinhas.forEach((parte, i) => {
       pagina.drawText(parte, { x: colunas[1].x + 8, y: inicioNomeY - i * 12, size: 10, font: daOrganizacao || indice < 3 ? bold : regular, color: daOrganizacao ? vermelho : marinho });
     });
-    textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Pistola", colunas[2].x + colunas[2].largura / 2, centroY, 9, regular, marinho);
+    if (temArma) {
+      const inicioArmaY = y - (alturaLinha - armaLinhas.length * 10) / 2 - 8;
+      armaLinhas.forEach((parte, i) => {
+        pagina.drawText(parte, { x: colunas[2].x + 8, y: inicioArmaY - i * 10, size: 7.5, font: regular, color: cinza });
+      });
+    } else {
+      textoCentrado(ROTULOS_CATEGORIA[linha.categoria ?? ""] ?? "Pistola", colunas[2].x + colunas[2].largura / 2, centroY, 9, regular, marinho);
+    }
     textoCentrado(fmtPontos(linha.pontuacao), colunas[3].x + colunas[3].largura / 2, centroY, 10, regular, marinho);
     textoCentrado(fmtPontos(linha.penalidade ?? 0), colunas[4].x + colunas[4].largura / 2, centroY, 10, regular, marinho);
     textoCentrado(fmtPontos(linha.pontuacaoFinal ?? linha.pontuacao - (linha.penalidade ?? 0)), colunas[5].x + colunas[5].largura / 2, centroY, 10.5, bold, daOrganizacao ? vermelho : marinho);

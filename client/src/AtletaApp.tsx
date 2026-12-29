@@ -33,6 +33,17 @@ const btnCls = "flex min-h-12 w-full items-center justify-center gap-2 rounded-x
 const btnGhostCls = "flex min-h-11 items-center justify-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-2.5 text-sm font-bold text-[var(--text)]";
 const cardCls = "tf-card rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5";
 
+// Selo da prova (29/12/2026): publicada = em andamento (ranking
+// parcial), encerrada = ranking final.
+function SeloProva({ status }: { status?: string }) {
+  const encerrada = status === "encerrada";
+  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide ${encerrada ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"}`}>
+    <span className={`h-2 w-2 rounded-full ${encerrada ? "bg-slate-500" : "bg-emerald-500"}`} />
+    {encerrada ? "Prova encerrada" : "Prova em andamento"}
+  </span>;
+}
+const descricaoArma = (r: any) => r?.armaDescricao || [r?.armaModelo, r?.armaCalibre].filter(Boolean).join(" · ") || r?.armaEspecificacao || "";
+
 function aparelhoId() {
   let id = localStorage.getItem("atleta-aparelho-id") ?? "";
   if (!/^[a-zA-Z0-9-]{16,80}$/.test(id)) {
@@ -1195,7 +1206,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
   const [mode, setMode] = useState<"cadastro" | "login">(inviteToken ? "cadastro" : "login");
   const [form, setForm] = useState({ nome: "", whatsapp: "", email: "", password: "" });
   const [erro, setErro] = useState(""); const [msg, setMsg] = useState(""); const [loading, setLoading] = useState(true);
-  const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string; armaEspecificacao?: string }>>({});
+  const [choices, setChoices] = useState<Record<number, { origemArma: string; categoria: string; weaponId: string; armaModelo?: string; armaCalibre?: string }>>({});
   const [ranking, setRanking] = useState<any>(null);
   const [editandoArma, setEditandoArma] = useState<number | null>(null);
   const [armaAberta, setArmaAberta] = useState<number | null>(null);
@@ -1790,7 +1801,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               <div className="flex items-start gap-3">
                 <Icone><Trophy className="h-5 w-5" /></Icone>
                 <div className="min-w-0">
-                  <h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{c.nome}</h2>
+                  <div className="flex flex-wrap items-center gap-2"><h2 className="font-[family-name:var(--font-display)] text-lg font-extrabold leading-tight">{c.nome}</h2><SeloProva status={c.status} /></div>
                   <p className="mt-1 flex items-start gap-1.5 text-sm text-[var(--dim)]"><CalendarDays className="mt-0.5 h-4 w-4 shrink-0" />{fmtData(c.data)} {c.hora} · {c.local || c.clubeNome} · {c.categorias.map(labelCat).join(", ")}{c.escopo === "interclubes" ? " · entre clubes" : ""}</p>
                 </div>
               </div>
@@ -1800,7 +1811,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 {c.iatResponsavelNome && <p className="mt-1">IAT: <strong>{c.iatResponsavelNome}</strong>{c.iatResponsavelPortaria ? ` · Portaria: ${c.iatResponsavelPortaria}` : ""}</p>}
                 <p className="mt-1 text-[var(--dim)]">No ranking entre clubes, só entra resultado finalizado com foto do alvo.</p>
               </div>}
-              {mine.map((r: any) => <p key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />Inscrito em {r.categoriaLabel} · {r.armaEspecificacao} · código de check-in {r.id}</p>)}
+              {mine.map((r: any) => <p key={r.id} className="mt-3 flex items-start gap-2 rounded-2xl bg-emerald-50 p-3.5 text-sm font-semibold text-emerald-800 dark:bg-emerald-950/40 dark:text-emerald-200"><CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0" />Inscrito em {r.categoriaLabel} · {descricaoArma(r)} · código de check-in {r.id}</p>)}
               {c.status === "publicada" && <div className="mt-4 space-y-3">
                 <Campo rotulo="Arma">
                   <select className={inputCls} value={choice.origemArma} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, origemArma: e.target.value } })}>
@@ -1809,16 +1820,36 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 </Campo>
                 {choice.origemArma === "clube"
                   ? <><Campo rotulo="Categoria"><select className={inputCls} value={choice.categoria} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, categoria: e.target.value } })}>{c.categorias.map((cat: string) => <option key={cat} value={cat}>{labelCat(cat)}</option>)}</select></Campo>
-                    <Campo rotulo="Arma do clube (modelo, se souber)"><input className={inputCls} value={choice.armaEspecificacao ?? ""} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, armaEspecificacao: e.target.value } })} placeholder="Ex.: pistola do clube" /></Campo></>
+                    <div className="grid grid-cols-[1fr_110px] gap-2">
+                      <Campo rotulo="Modelo da arma cedida *"><input required className={inputCls} value={choice.armaModelo ?? ""} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, armaModelo: e.target.value } })} placeholder="Ex.: Taurus PT92" /></Campo>
+                      <Campo rotulo="Calibre *"><input required className={inputCls} value={choice.armaCalibre ?? ""} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, armaCalibre: e.target.value } })} placeholder="9mm" /></Campo>
+                    </div>
+                    <p className="text-xs text-[var(--dim)]">Modelo e calibre da arma cedida são obrigatórios e aparecem no ranking. O calibre não muda a categoria da prova.</p></>
                   : <Campo rotulo="Minha arma"><select className={inputCls} value={choice.weaponId} onChange={(e) => setChoices({ ...choices, [c.id]: { ...choice, weaponId: e.target.value } })}><option value="">Selecione</option>{dash.weapons.filter((w: any) => c.categorias.includes(w.categoria)).map((w: any) => <option key={w.id} value={w.id}>{w.categoriaLabel} — {w.especificacao} {w.calibre}</option>)}</select></Campo>}
-                <button className={btnCls} onClick={() => void mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null, armaEspecificacao: choice.armaEspecificacao ?? "" }, "Inscrição feita.")}>
+                <button className={btnCls} onClick={() => {
+                  if (choice.origemArma === "clube" && (choice.armaModelo ?? "").trim().length < 2) return setErro("Informe o modelo da arma cedida pelo clube.");
+                  if (choice.origemArma === "clube" && !(choice.armaCalibre ?? "").trim()) return setErro("Informe o calibre da arma cedida pelo clube.");
+                  void mutate(`/api/atleta/competicoes/${c.id}/inscrever`, { origemArma: choice.origemArma, categoria: choice.categoria, weaponId: choice.weaponId ? Number(choice.weaponId) : null, armaModelo: choice.armaModelo ?? "", armaCalibre: choice.armaCalibre ?? "" }, "Inscrição feita.");
+                }}>
                   <Trophy className="h-5 w-5" />Inscrever-se
                 </button>
               </div>}
               <button className={`${btnGhostCls} mt-3 w-full`} onClick={async () => { const { data } = await req(`/api/atleta/competicoes/${c.id}/ranking`); if (data.ok) setRanking(data); else setErro(data.message); }}>
                 <Eye className="h-5 w-5" />Ver ranking
               </button>
-              {ranking?.competition?.id === c.id && <div className="mt-3">{CATS.map(([cat, label]) => { const rows = ranking.ranking.filter((r: any) => r.categoria === cat); return rows.length ? <div key={cat} className="mt-3"><p className="font-[family-name:var(--font-display)] font-extrabold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="mt-1 flex items-center gap-2 text-sm"><span className="flex h-7 w-7 items-center justify-center rounded-full bg-[#0b2239] text-xs font-extrabold text-amber-300">{i + 1}º</span>{r.nome} — {r.pontuacaoFinal} pts — {r.tempo}{r.fotoAlvoUrl ? <> · <a className="font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">foto do alvo</a></> : ""}</p>)}</div> : null; })}</div>}
+              {ranking?.competition?.id === c.id && <div className="mt-3">
+                <div className="flex flex-wrap items-center gap-2"><p className="font-[family-name:var(--font-display)] font-extrabold">Ranking</p><SeloProva status={ranking.competition.status ?? c.status} /></div>
+                {CATS.map(([cat, label]) => { const rows = ranking.ranking.filter((r: any) => r.categoria === cat); return rows.length ? <div key={cat} className="mt-3"><p className="font-[family-name:var(--font-display)] font-extrabold">{label}</p>{rows.map((r: any, i: number) => (
+                  <div key={r.id} className="mt-1.5 flex items-start gap-2 text-sm">
+                    <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#0b2239] text-xs font-extrabold text-amber-300">{i + 1}º</span>
+                    <span className="min-w-0 flex-1"><span className="font-semibold">{r.nome}</span>
+                      {descricaoArma(r) && <span className="block text-xs leading-tight text-[var(--dim)]">{descricaoArma(r)}</span>}
+                    </span>
+                    <span className="shrink-0 text-right font-semibold">{r.pontuacaoFinal} pts<span className="block text-xs font-normal text-[var(--dim)]">{r.tempo}</span></span>
+                    {r.fotoAlvoUrl ? <a className="shrink-0 text-xs font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">alvo</a> : null}
+                  </div>))}</div> : null; })}
+                {ranking.ranking.length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">Nenhum resultado lançado ainda.</p>}
+              </div>}
             </article>
           );
         })}
@@ -1835,7 +1866,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
                 <Icone tom="verde"><History className="h-5 w-5" /></Icone>
                 <div className="min-w-0">
                   <p className="font-[family-name:var(--font-display)] font-extrabold">{r.competicaoNome ?? c?.nome ?? "Competição"}</p>
-                  <p className="text-sm text-[var(--dim)]">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel} · {r.armaEspecificacao}</p>
+                  <p className="text-sm text-[var(--dim)]">{fmtData(r.competicaoData || c?.data || "")} · {r.categoriaLabel} · {descricaoArma(r)}</p>
                   <p className="mt-2 text-sm font-semibold">{r.pontuacaoFinal !== null ? `${r.pontuacaoFinal} pts finais · tempo ${r.tempo} · penalidade ${r.penalidade}${r.finalizado ? " · finalizado" : ""}` : r.status === "cancelado" ? "Inscrição cancelada" : r.status === "checkin" ? "Check-in feito, aguardando resultado" : r.status === "finalizado" ? "Resultado finalizado" : "Inscrito, aguardando check-in"}</p>
                   {r.fotoAlvoUrl && <a className="mt-1 block text-sm font-bold underline" href={r.fotoAlvoUrl} target="_blank" rel="noreferrer">Ver foto do alvo</a>}
                 </div>

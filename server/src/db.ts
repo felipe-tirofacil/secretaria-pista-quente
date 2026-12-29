@@ -382,7 +382,7 @@ CREATE TABLE IF NOT EXISTS club_competition_registrations (
   subscriber_email TEXT NOT NULL, athlete_id INTEGER, nome TEXT NOT NULL,
   whatsapp TEXT NOT NULL DEFAULT '', categoria TEXT NOT NULL,
   origem_arma TEXT NOT NULL DEFAULT 'clube', weapon_id INTEGER,
-  arma_especificacao TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'inscrito',
+  arma_especificacao TEXT NOT NULL DEFAULT '', arma_modelo TEXT NOT NULL DEFAULT '', arma_calibre TEXT NOT NULL DEFAULT '', status TEXT NOT NULL DEFAULT 'inscrito',
   checkin_at INTEGER, tempo_ms INTEGER, pontuacao REAL, penalidade REAL NOT NULL DEFAULT 0,
   resultado_at INTEGER, foto_alvo_path TEXT NOT NULL DEFAULT '', foto_alvo_nome TEXT NOT NULL DEFAULT '', foto_alvo_tipo TEXT NOT NULL DEFAULT '', resultado_finalizado_at INTEGER, created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE INDEX IF NOT EXISTS club_registrations_competition_idx ON club_competition_registrations (competition_id);
@@ -658,7 +658,7 @@ function migrate(sqliteDb: Database) {
   const regCols = sqliteDb.query("PRAGMA table_info(club_competition_registrations)").all() as { name: string }[];
   const regNames = new Set(regCols.map((c) => c.name));
   if (regNames.size > 0) {
-    for (const col of ["foto_alvo_path", "foto_alvo_nome", "foto_alvo_tipo"])
+    for (const col of ["foto_alvo_path", "foto_alvo_nome", "foto_alvo_tipo", "arma_modelo", "arma_calibre"])
       if (!regNames.has(col)) sqliteDb.exec(`ALTER TABLE club_competition_registrations ADD COLUMN ${col} TEXT NOT NULL DEFAULT '';`);
     if (!regNames.has("resultado_finalizado_at"))
       sqliteDb.exec("ALTER TABLE club_competition_registrations ADD COLUMN resultado_finalizado_at INTEGER;");

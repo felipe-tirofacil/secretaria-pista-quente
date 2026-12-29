@@ -15,6 +15,14 @@ const CATS = [
 ] as const;
 const labelCat = (c: string) => CATS.find(([v]) => v === c)?.[1] ?? c;
 const labelStatus = (s: string) => ({ inscrito: "Inscrito", checkin: "Check-in feito", cancelado: "Cancelado", finalizado: "Resultado finalizado" } as Record<string, string>)[s] ?? s;
+const descricaoArma = (r: any) => r?.armaDescricao || [r?.armaModelo, r?.armaCalibre].filter(Boolean).join(" · ") || r?.armaEspecificacao || "";
+function SeloProva({ status }: { status?: string }) {
+  const encerrada = status === "encerrada";
+  return <span className={`inline-flex shrink-0 items-center gap-1.5 rounded-full px-2.5 py-1 text-[11px] font-extrabold uppercase tracking-wide ${encerrada ? "bg-slate-200 text-slate-700 dark:bg-slate-700 dark:text-slate-100" : "bg-emerald-100 text-emerald-800 dark:bg-emerald-950 dark:text-emerald-200"}`}>
+    <span className={`h-2 w-2 rounded-full ${encerrada ? "bg-slate-500" : "bg-emerald-500"}`} />
+    {encerrada ? "Prova encerrada" : "Prova em andamento"}
+  </span>;
+}
 const fmtQuando = (iso?: string | null) => iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "";
 async function fileBase64(file: File | null): Promise<{ dataBase64: string; nome: string } | null> {
   if (!file) return null;
@@ -39,7 +47,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [selected, setSelected] = useState<number | null>(null);
   const [walkNome, setWalkNome] = useState(""); const [walkWhatsapp, setWalkWhatsapp] = useState(""); const [walkAthlete, setWalkAthlete] = useState("");
   const [walkCat, setWalkCat] = useState("pistola"); const [walkOrigem, setWalkOrigem] = useState("clube");
-  const [walkArma, setWalkArma] = useState("");
+  const [walkArmaModelo, setWalkArmaModelo] = useState(""); const [walkArmaCalibre, setWalkArmaCalibre] = useState("");
+  const [armaDrafts, setArmaDrafts] = useState<Record<number, { armaModelo: string; armaCalibre: string }>>({});
   const [resultados, setResultados] = useState<Record<number, { tempo: string; pontuacao: string; penalidade: string }>>({});
   const [gerandoPdf, setGerandoPdf] = useState(false);
   const [mostrarExecutadas, setMostrarExecutadas] = useState(false);
@@ -98,8 +107,8 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "publicar" ? "Competição publicada." : "Competição atualizada.")
     + (r?.aviso?.duplicado ? " Já avisado há pouco, não duplicado." : textoAviso(r?.aviso))) });
   const inscreverHora = useMutation({
-    mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, whatsapp: walkWhatsapp, categoria: walkCat, origemArma: walkOrigem, armaEspecificacao: walkArma }),
-    onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) { setWalkNome(""); setWalkWhatsapp(""); setWalkArma(""); } },
+    mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, whatsapp: walkWhatsapp, categoria: walkCat, origemArma: walkOrigem, armaModelo: walkArmaModelo, armaCalibre: walkArmaCalibre }),
+    onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) { setWalkNome(""); setWalkWhatsapp(""); setWalkArmaModelo(""); setWalkArmaCalibre(""); } },
   });
   const acaoReg = useMutation({
     mutationFn: async ({ id, acao, body }: any) => {
@@ -119,9 +128,9 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     setGerandoPdf(true); setErro("");
     try {
       const agora = new Date();
-      const bytes = await gerarPdfRankingChaFraldas(rows.map((r: any) => ({ nome: r.nome, categoria: r.categoria, tempo: String(r.tempo ?? ""), pontuacao: Number(r.pontuacao ?? 0), penalidade: Number(r.penalidade ?? 0), pontuacaoFinal: Number(r.pontuacaoFinal ?? 0) })), agora, "Geral", [], {
+      const bytes = await gerarPdfRankingChaFraldas(rows.map((r: any) => ({ nome: r.nome, categoria: r.categoria, armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "", armaDescricao: descricaoArma(r), tempo: String(r.tempo ?? ""), pontuacao: Number(r.pontuacao ?? 0), penalidade: Number(r.penalidade ?? 0), pontuacaoFinal: Number(r.pontuacaoFinal ?? 0) })), agora, "Geral", [], {
         titulo: comp.nome,
-        subtitulo: "Ranking final",
+        subtitulo: comp.status === "encerrada" ? "Ranking final · Prova encerrada" : "Ranking parcial · Prova em andamento",
         abrangencia: comp.data ? new Date(`${comp.data}T12:00:00`).toLocaleDateString("pt-BR") : "Competição do clube",
         categorias: comp.categorias,
         clubeNome: clubeQ.data?.clube || comp.local || "",
@@ -132,7 +141,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       const nomeArquivo = nomeArquivoRankingCompeticao(comp.nome, agora);
       const arquivo = new File([bytes as BlobPart], nomeArquivo, { type: "application/pdf" });
       if (compartilhar && navigator.canShare?.({ files: [arquivo] })) {
-        await navigator.share({ files: [arquivo], title: `Ranking — ${comp.nome}`, text: `🏆 Ranking final — ${comp.nome}` });
+        await navigator.share({ files: [arquivo], title: `Ranking — ${comp.nome}`, text: `🏆 Ranking ${comp.status === "encerrada" ? "final" : "parcial"} — ${comp.nome}` });
         setMsg("PDF do ranking pronto para enviar no grupo de Filiados.");
       } else {
         const url = URL.createObjectURL(arquivo);
@@ -231,7 +240,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       </div>
 
       {comp && <div className="mt-6 rounded-2xl border border-[var(--border)] p-4">
-        <h3 className="font-extrabold">{comp.nome}</h3>
+        <div className="flex flex-wrap items-center gap-2"><h3 className="font-extrabold">{comp.nome}</h3><SeloProva status={comp.status} /></div>
         {comp.escopo === "interclubes" && (() => { const d = editInter[comp.id] ?? { grupo: comp.grupoInterclube ?? "", regrasVideoUrl: comp.temRegrasVideoUpload ? "" : (comp.regrasVideoUrl ?? ""), iatNome: comp.iatResponsavelNome ?? "", iatPortaria: comp.iatResponsavelPortaria ?? "", file: null };
           const setD = (patch: any) => setEditInter({ ...editInter, [comp.id]: { ...d, ...patch } });
           return <div className="mt-3 space-y-3 rounded-2xl border border-[var(--brand-orange)] p-3">
@@ -268,15 +277,32 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
           <label className="text-sm font-semibold">Categoria<select className={inputCls} value={walkCat} onChange={(e) => setWalkCat(e.target.value)}>{comp.categorias.map((c: string) => <option key={c} value={c}>{labelCat(c)}</option>)}</select></label>
           <label className="text-sm font-semibold">Arma<select className={inputCls} value={walkOrigem} onChange={(e) => setWalkOrigem(e.target.value)}><option value="clube">Cedida pelo clube</option><option value="propria">Própria</option></select></label>
         </div>
-        <label className="mt-2 block text-sm font-semibold">Especificação da arma<input className={inputCls} value={walkArma} onChange={(e) => setWalkArma(e.target.value)} placeholder={walkOrigem === "clube" ? "Modelo da arma do clube (se souber)" : "Modelo e calibre"} /></label>
-        <button className={`${btnCls} mt-3`} disabled={inscreverHora.isPending} onClick={() => inscreverHora.mutate()}>Inscrever e fazer check-in</button>
+        <div className="mt-2 grid grid-cols-[1fr_110px] gap-2">
+          <label className="block text-sm font-semibold">Modelo da arma *<input required className={inputCls} value={walkArmaModelo} onChange={(e) => setWalkArmaModelo(e.target.value)} placeholder={walkOrigem === "clube" ? "Ex.: Taurus PT92" : "Ex.: Rossi Puma"} /></label>
+          <label className="block text-sm font-semibold">Calibre *<input required className={inputCls} value={walkArmaCalibre} onChange={(e) => setWalkArmaCalibre(e.target.value)} placeholder="9mm" /></label>
+        </div>
+        <p className="mt-1 text-xs text-[var(--dim)]">Modelo e calibre são obrigatórios{walkOrigem === "clube" ? " na arma cedida pelo clube" : ""} e aparecem no ranking e no PDF. O calibre não muda a categoria.</p>
+        <button className={`${btnCls} mt-3`} disabled={inscreverHora.isPending} onClick={() => {
+          if (walkArmaModelo.trim().length < 2) return setErro(walkOrigem === "clube" ? "Informe o modelo da arma cedida pelo clube." : "Informe o modelo da arma própria.");
+          if (!walkArmaCalibre.trim()) return setErro(walkOrigem === "clube" ? "Informe o calibre da arma cedida pelo clube." : "Informe o calibre da arma própria.");
+          setErro(""); inscreverHora.mutate();
+        }}>Inscrever e fazer check-in</button>
 
         <h4 className="mt-6 font-bold">Inscritos, check-in e resultados</h4>
         <div className="mt-2 space-y-3">{(comp.inscricoes ?? []).map((r: any) => {
           const draft = resultados[r.id] ?? { tempo: r.tempo || "", pontuacao: r.pontuacao ?? "", penalidade: r.penalidade ?? 0 };
+          const armaDraft = armaDrafts[r.id] ?? { armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "" };
+          const faltaArmaCedida = r.origemArma === "clube" && (!armaDraft.armaModelo.trim() || !armaDraft.armaCalibre.trim());
           return <div key={r.id} className="rounded-2xl bg-[var(--bg)] p-3">
             <p className="font-bold">{r.nome}</p>
-            <p className="mt-1 text-sm text-[var(--dim)]">{r.categoriaLabel} · {r.origemArma === "propria" ? "arma própria" : "arma cedida pelo clube"}{r.armaEspecificacao && r.armaEspecificacao !== "Arma cedida pelo clube" ? ` · ${r.armaEspecificacao}` : ""}</p>
+            <p className="mt-1 text-sm text-[var(--dim)]">{r.categoriaLabel} · {r.origemArma === "propria" ? "arma própria" : "arma cedida pelo clube"}{descricaoArma(r) && descricaoArma(r) !== "Arma cedida pelo clube" ? ` · ${descricaoArma(r)}` : ""}</p>
+            {r.origemArma === "clube" && <div className="mt-2">
+              <div className="grid grid-cols-[1fr_110px] gap-2">
+                <label className="block text-xs font-bold">Modelo da arma cedida *<input aria-label="Modelo da arma cedida" className={inputCls} value={armaDraft.armaModelo} onChange={(e) => setArmaDrafts({ ...armaDrafts, [r.id]: { ...armaDraft, armaModelo: e.target.value } })} placeholder="Ex.: Taurus PT92" /></label>
+                <label className="block text-xs font-bold">Calibre *<input aria-label="Calibre da arma cedida" className={inputCls} value={armaDraft.armaCalibre} onChange={(e) => setArmaDrafts({ ...armaDrafts, [r.id]: { ...armaDraft, armaCalibre: e.target.value } })} placeholder="9mm" /></label>
+              </div>
+              {faltaArmaCedida && <p className="mt-1 text-xs font-semibold text-amber-700 dark:text-amber-300">Complete modelo e calibre para fazer o check-in e não perder a informação no ranking.</p>}
+            </div>}
             <p className="mt-1 text-xs font-semibold text-[var(--dim)]">{labelStatus(r.status)} · código de check-in {r.id}{r.createdAt ? ` · inscrito em ${fmtQuando(r.createdAt)}` : ""}{r.checkinAt ? ` · check-in em ${fmtQuando(r.checkinAt)}` : ""}</p>
             {r.whatsapp && <p className="mt-1 text-xs text-[var(--dim)]">WhatsApp: <a className="font-bold underline" target="_blank" rel="noreferrer" href={`https://wa.me/55${String(r.whatsapp).replace(/\D/g, "").replace(/^55/, "")}`}>{r.whatsapp}</a>{r.athleteId ? " · pelo aplicativo do atleta" : " · inscrito na hora"}</p>}
             {r.pontuacaoFinal !== null && <p className="mt-2 rounded-xl bg-[var(--surface)] p-2 text-sm font-bold">Resultado: {r.pontuacao} pts − penalidade {r.penalidade} = {r.pontuacaoFinal} pts finais · tempo {r.tempo}</p>}
@@ -291,20 +317,31 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
               <p className="mt-1 text-xs text-[var(--dim)]">{r.finalizado ? "Resultado finalizado e contado no ranking entre clubes." : "Sem foto do alvo, o resultado não finaliza nem entra no ranking conjunto."}</p>
             </div>}
             <div className="mt-3 grid grid-cols-2 gap-2">
-              <button className={`${btnSecCls} px-1 text-[13px] leading-tight`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => acaoReg.mutate({ id: r.id, acao: "checkin", body: {} })}>{r.checkinAt ? "Check-in feito" : "Fazer check-in"}</button>
+              <button className={`${btnSecCls} px-1 text-[13px] leading-tight`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => {
+                if (faltaArmaCedida) return setErro("Informe modelo e calibre da arma cedida pelo clube para fazer o check-in.");
+                setErro(""); acaoReg.mutate({ id: r.id, acao: "checkin", body: r.origemArma === "clube" ? armaDraft : {} });
+              }}>{r.checkinAt ? "Check-in feito · salvar arma" : "Fazer check-in"}</button>
               <button className={`${btnSecCls} px-1 text-[13px] leading-tight`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => { if (window.confirm(`Cancelar a inscrição de ${r.nome}?`)) acaoReg.mutate({ id: r.id, acao: "cancelar", body: {} }); }}>Cancelar inscrição</button>
-              <button className={`${btnCls} col-span-2 whitespace-nowrap`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => acaoReg.mutate({ id: r.id, acao: "resultado", body: draft })}>{comp.escopo === "interclubes" ? "Finalizar resultado" : r.pontuacaoFinal !== null ? "Atualizar resultado" : "Lançar resultado"}</button>
+              <button className={`${btnCls} col-span-2 whitespace-nowrap`} disabled={r.status === "cancelado" || acaoReg.isPending} onClick={() => {
+                if (faltaArmaCedida) return setErro("Informe modelo e calibre da arma cedida pelo clube antes de lançar o resultado.");
+                setErro(""); acaoReg.mutate({ id: r.id, acao: "resultado", body: { ...draft, ...(r.origemArma === "clube" ? armaDraft : {}) } });
+              }}>{comp.escopo === "interclubes" ? "Finalizar resultado" : r.pontuacaoFinal !== null ? "Atualizar resultado" : "Lançar resultado"}</button>
             </div>
           </div>;
         })}</div>
-        <h4 className="mt-6 font-bold">Ranking</h4>
+        <div className="mt-6 flex flex-wrap items-center gap-2"><h4 className="font-bold">Ranking</h4><SeloProva status={comp.status} /></div>
         {CATS.map(([cat, label]) => { const rows = (comp.ranking ?? []).filter((r: any) => r.categoria === cat); return rows.length ? (
-          <div key={cat} className="mt-3"><p className="font-bold">{label}</p>{rows.map((r: any, i: number) => <p key={r.id} className="text-sm">{i + 1}º {r.nome} — {r.pontuacaoFinal} pts — {r.tempo}</p>)}</div>) : null; })}
+          <div key={cat} className="mt-3"><p className="font-bold">{label}</p>{rows.map((r: any, i: number) => (
+            <div key={r.id} className="mt-1.5 flex items-start gap-2 text-sm">
+              <span className="mt-0.5 flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-[#0b2239] text-[11px] font-extrabold text-amber-300">{i + 1}º</span>
+              <span className="min-w-0 flex-1"><span className="font-semibold">{r.nome}</span>{descricaoArma(r) && <span className="block text-xs leading-tight text-[var(--dim)]">{descricaoArma(r)}</span>}</span>
+              <span className="shrink-0 text-right font-semibold">{r.pontuacaoFinal} pts<span className="block text-xs font-normal text-[var(--dim)]">{r.tempo}</span></span>
+            </div>))}</div>) : null; })}
         {(comp.ranking ?? []).length === 0 && <p className="mt-2 text-sm text-[var(--dim)]">{comp.escopo === "interclubes" ? "Nenhum resultado finalizado com foto do alvo ainda." : "Nenhum resultado lançado ainda."}</p>}
         {(comp.ranking ?? []).length > 0 && <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button className={btnCls} disabled={gerandoPdf} onClick={() => gerarRankingPdf(false)}>{gerandoPdf ? "Gerando PDF…" : "Gerar PDF do ranking"}</button>
           <button className="flex w-full items-center justify-center rounded-xl bg-[#25d366] px-4 py-3 text-sm font-bold text-[#06351b] disabled:opacity-60" disabled={gerandoPdf} onClick={() => gerarRankingPdf(true)}>Compartilhar PDF no WhatsApp</button>
-          <p className="text-xs text-[var(--dim)] sm:col-span-2">PDF por categoria, com nome completo e CNPJ do clube e as logos do clube e da Tiro Fácil no cabeçalho. Sem CR e sem WhatsApp dos atletas.</p>
+          <p className="text-xs text-[var(--dim)] sm:col-span-2">PDF por categoria, com modelo e calibre da arma de cada atleta, nome completo e CNPJ do clube e as logos do clube e da Tiro Fácil. Sem CR e sem WhatsApp dos atletas.</p>
         </div>}
       </div>}
     </section>

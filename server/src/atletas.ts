@@ -239,9 +239,33 @@ export function fmtTempoMs(ms: number | null) {
   const totalCent = Math.round(ms / 10); const cent = totalCent % 100; const sec = Math.floor(totalCent / 100) % 60; const min = Math.floor(totalCent / 6000);
   return min ? `${min}:${String(sec).padStart(2, "0")},${String(cent).padStart(2, "0")}` : `${sec},${String(cent).padStart(2, "0")}`;
 }
+// Modelo + calibre da arma da inscrição (29/12/2026, pedido do
+// Felipe): aparecem pequenos e organizados no ranking do aplicativo
+// e no PDF. Arma cedida pelo clube exige os dois — sem eles a
+// inscrição/check-in não fecha, para a informação não se perder.
+// O calibre NÃO altera a categoria da prova.
+export function normalizarArmaInscricao(modeloRaw: unknown, calibreRaw: unknown) {
+  const limpar = (v: unknown, max: number) => String(v ?? "").replace(/\s+/g, " ").trim().slice(0, max);
+  return { armaModelo: limpar(modeloRaw, 100), armaCalibre: limpar(calibreRaw, 40) };
+}
+export function erroArmaCedidaSemModeloCalibre(origemArma: string, armaModelo: string, armaCalibre: string): string | null {
+  if (origemArma !== "clube") return null;
+  if (armaModelo.trim().length < 2) return "Informe o modelo da arma cedida pelo clube.";
+  if (!armaCalibre.trim()) return "Informe o calibre da arma cedida pelo clube.";
+  return null;
+}
+export function descricaoArmaInscricao(r: { armaModelo?: string | null; armaCalibre?: string | null; armaEspecificacao?: string | null; origemArma?: string | null }): string {
+  const modelo = String(r.armaModelo ?? "").trim();
+  const calibre = String(r.armaCalibre ?? "").trim();
+  if (modelo || calibre) return [modelo, calibre].filter(Boolean).join(" · ");
+  const legada = String(r.armaEspecificacao ?? "").trim();
+  if (legada && legada !== "Arma cedida pelo clube") return legada;
+  return r.origemArma === "clube" ? "Arma cedida pelo clube" : legada;
+}
 export function publicRegistration(r: typeof schema.clubCompetitionRegistrations.$inferSelect) {
   const final = r.pontuacao === null ? null : r.pontuacao - r.penalidade;
-  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: r.armaEspecificacao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null, createdAt: r.createdAt?.toISOString() ?? null, checkinAt: r.checkinAt?.toISOString() ?? null, updatedAt: r.updatedAt?.toISOString() ?? null };
+  const armaDescricao = descricaoArmaInscricao(r);
+  return { id: r.id, competitionId: r.competitionId, subscriberEmail: r.subscriberEmail, athleteId: r.athleteId, nome: r.nome, whatsapp: r.whatsapp, categoria: r.categoria, categoriaLabel: ROTULO_CATEGORIA[r.categoria] ?? r.categoria, origemArma: r.origemArma, weaponId: r.weaponId, armaEspecificacao: armaDescricao, armaModelo: r.armaModelo ?? "", armaCalibre: r.armaCalibre ?? "", armaDescricao, status: r.status, tempoMs: r.tempoMs, tempo: fmtTempoMs(r.tempoMs), pontuacao: r.pontuacao, penalidade: r.penalidade, pontuacaoFinal: final, resultadoAt: r.resultadoAt?.toISOString() ?? null, finalizado: r.status === "finalizado", fotoAlvoUrl: r.fotoAlvoPath ? `/api/competicoes/inscricoes/${r.id}/foto-alvo` : "", fotoAlvoNome: r.fotoAlvoNome, resultadoFinalizadoAt: r.resultadoFinalizadoAt?.toISOString() ?? null, createdAt: r.createdAt?.toISOString() ?? null, checkinAt: r.checkinAt?.toISOString() ?? null, updatedAt: r.updatedAt?.toISOString() ?? null };
 }
 export function ordenarResultados<T extends { pontuacaoFinal: number | null; tempoMs: number | null; nome: string; finalizado?: boolean }>(rows: T[], somenteFinalizados = false) {
   return [...rows].filter((r) => r.pontuacaoFinal !== null && (!somenteFinalizados || r.finalizado)).sort((a, b) => (b.pontuacaoFinal! - a.pontuacaoFinal!) || ((a.tempoMs ?? Infinity) - (b.tempoMs ?? Infinity)) || a.nome.localeCompare(b.nome, "pt-BR"));

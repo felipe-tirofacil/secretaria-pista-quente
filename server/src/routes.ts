@@ -150,7 +150,7 @@ import {
   isCategoria, joinClub, loginAthlete, ordenarResultados, parseCategorias,
   normalizarDadosArmaCraf, parseNumero, parseTempoMs, publicAthlete, publicCompetition,
   publicRegistration, registerAthlete, sanitizarDadosDocumento, resultadoInterclubeFinalizavel, validarDadosArmaCraf,
-  validarInterclubes,
+  validarInterclubes, normalizarArmaInscricao, erroArmaCedidaSemModeloCalibre, descricaoArmaInscricao,
 } from "./atletas";
 import {
   bloquearSessao, conferirPin, criarChallenge, desbloquearSessao, deviceIdValido,
@@ -3449,12 +3449,22 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (!member[0]) return json({ ok: false, message: "Você ainda não está vinculado a este clube." }, 403);
       const origemArma = b.origemArma === "propria" ? "propria" : "clube";
       let categoria = String(b.categoria ?? ""); let weaponId: number | null = null; let especificacao = "";
+      let { armaModelo, armaCalibre } = normalizarArmaInscricao(b.armaModelo, b.armaCalibre);
       if (origemArma === "propria") {
         weaponId = Number(b.weaponId);
         const weapons = await db.select().from(schema.athleteWeapons).where(and(eq(schema.athleteWeapons.id, weaponId), eq(schema.athleteWeapons.athleteId, athlete.id))).limit(1);
         if (!weapons[0]) return json({ ok: false, message: "Selecione uma arma cadastrada sua." }, 400);
-        categoria = weapons[0].categoria; especificacao = [weapons[0].especificacao, weapons[0].calibre].filter(Boolean).join(" · ");
-      } else especificacao = String(b.armaEspecificacao ?? "").replace(/\s+/g, " ").trim().slice(0, 120) || "Arma cedida pelo clube";
+        categoria = weapons[0].categoria;
+        // Congela modelo e calibre da arma cadastrada na inscrição:
+        // ranking/PDF não dependem de edição futura no cadastro.
+        armaModelo = [weapons[0].marca, weapons[0].modelo].filter(Boolean).join(" ").trim() || weapons[0].especificacao;
+        armaCalibre = weapons[0].calibre ?? "";
+        especificacao = descricaoArmaInscricao({ armaModelo, armaCalibre, origemArma });
+      } else {
+        const erroArma = erroArmaCedidaSemModeloCalibre(origemArma, armaModelo, armaCalibre);
+        if (erroArma) return json({ ok: false, message: erroArma }, 400);
+        especificacao = descricaoArmaInscricao({ armaModelo, armaCalibre, origemArma });
+      }
       if (!isCategoria(categoria) || !parseCategorias(comp.categorias).includes(categoria)) return json({ ok: false, message: "Categoria não disponível nesta competição." }, 400);
       const existing = await db.select().from(schema.clubCompetitionRegistrations).where(and(eq(schema.clubCompetitionRegistrations.competitionId, competitionId), eq(schema.clubCompetitionRegistrations.athleteId, athlete.id), eq(schema.clubCompetitionRegistrations.categoria, categoria))).limit(1);
       if (existing[0] && existing[0].status !== "cancelado") return json({ ok: false, message: "Você já está inscrito nesta categoria." }, 409);
@@ -3462,7 +3472,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         const all = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.competitionId, competitionId));
         if (all.filter((r) => r.status !== "cancelado").length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
       }
-      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome, whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao });
+      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId, subscriberEmail: comp.subscriberEmail, athleteId: athlete.id, nome: athlete.nome, whatsapp: athlete.whatsapp, categoria, origemArma, weaponId, armaEspecificacao: especificacao, armaModelo, armaCalibre });
       return json({ ok: true, message: "Inscrição feita. No dia, apresente seu nome ou QR Code para check-in.", ...(await athleteDashboard(athlete)) });
     }
     const ranking = path.match(/^\/api\/atleta\/competicoes\/(\d+)\/ranking$/);
@@ -3609,14 +3619,18 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (comp.status === "encerrada") return json({ ok: false, message: "Esta competição já foi encerrada." }, 409);
       if (nome.length < 2 || !isCategoria(b.categoria) || !parseCategorias(comp.categorias).includes(b.categoria)) return json({ ok: false, message: "Informe nome e categoria disponível." }, 400);
       const origemArma = b.origemArma === "propria" ? "propria" : "clube";
-      const armaEspecificacao = String(b.armaEspecificacao ?? "").replace(/\s+/g, " ").trim().slice(0, 120);
-      if (origemArma === "propria" && armaEspecificacao.length < 2) return json({ ok: false, message: "Informe a especificação da arma própria." }, 400);
+      const { armaModelo, armaCalibre } = normalizarArmaInscricao(b.armaModelo, b.armaCalibre);
+      const erroArma = erroArmaCedidaSemModeloCalibre(origemArma, armaModelo, armaCalibre);
+      if (erroArma) return json({ ok: false, message: erroArma }, 400);
+      if (origemArma === "propria" && armaModelo.length < 2) return json({ ok: false, message: "Informe o modelo da arma própria." }, 400);
+      if (origemArma === "propria" && !armaCalibre) return json({ ok: false, message: "Informe o calibre da arma própria." }, 400);
+      const armaEspecificacao = descricaoArmaInscricao({ armaModelo, armaCalibre, origemArma });
       const existentes = await db.select().from(schema.clubCompetitionRegistrations).where(eq(schema.clubCompetitionRegistrations.competitionId, id));
       const ativos = existentes.filter((r) => r.status !== "cancelado");
       if (comp.vagas > 0 && ativos.length >= comp.vagas) return json({ ok: false, message: "As vagas desta competição acabaram." }, 409);
       const duplicado = ativos.some((r) => r.categoria === b.categoria && ((athleteId && r.athleteId === athleteId) || (!athleteId && !r.athleteId && r.nome.trim().toLowerCase() === nome.toLowerCase())));
       if (duplicado) return json({ ok: false, message: "Este competidor já está inscrito nesta categoria." }, 409);
-      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao: armaEspecificacao || "Arma cedida pelo clube", status: "checkin", checkinAt: new Date() });
+      await db.insert(schema.clubCompetitionRegistrations).values({ competitionId: id, subscriberEmail: auth.email, athleteId, nome, whatsapp, categoria: b.categoria, origemArma, armaEspecificacao, armaModelo, armaCalibre, status: "checkin", checkinAt: new Date() });
       return json({ ok: true });
     }
     const regAction = path.match(/^\/api\/clube\/competicoes\/inscricoes\/(\d+)\/(checkin|resultado|cancelar)$/);
@@ -3625,7 +3639,19 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       const regs = await db.select().from(schema.clubCompetitionRegistrations).where(and(eq(schema.clubCompetitionRegistrations.id, id), eq(schema.clubCompetitionRegistrations.subscriberEmail, auth.email))).limit(1);
       if (!regs[0]) return json({ ok: false, message: "Inscrição não encontrada neste clube." }, 404);
       if (regs[0].status === "cancelado" && action !== "cancelar") return json({ ok: false, message: "Inscrição cancelada não recebe check-in nem resultado. Inscreva o competidor de novo." }, 409);
-      if (action === "checkin") await db.update(schema.clubCompetitionRegistrations).set({ status: regs[0].status === "finalizado" ? "finalizado" : "checkin", checkinAt: regs[0].checkinAt ?? new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
+      // Inscrição antiga com arma cedida sem modelo/calibre: completa
+      // no check-in (ou ao lançar resultado) antes de fechar.
+      const armaInformada = normalizarArmaInscricao(b.armaModelo, b.armaCalibre);
+      const armaModeloFinal = armaInformada.armaModelo || regs[0].armaModelo || "";
+      const armaCalibreFinal = armaInformada.armaCalibre || regs[0].armaCalibre || "";
+      if (action !== "cancelar") {
+        const erroArma = erroArmaCedidaSemModeloCalibre(regs[0].origemArma, armaModeloFinal, armaCalibreFinal);
+        if (erroArma) return json({ ok: false, message: `${erroArma} Complete no cartão do inscrito para fazer o check-in.` }, 400);
+      }
+      const armaPatch = (armaInformada.armaModelo || armaInformada.armaCalibre)
+        ? { armaModelo: armaModeloFinal, armaCalibre: armaCalibreFinal, armaEspecificacao: descricaoArmaInscricao({ armaModelo: armaModeloFinal, armaCalibre: armaCalibreFinal, origemArma: regs[0].origemArma }) }
+        : {};
+      if (action === "checkin") await db.update(schema.clubCompetitionRegistrations).set({ ...armaPatch, status: regs[0].status === "finalizado" ? "finalizado" : "checkin", checkinAt: regs[0].checkinAt ?? new Date(), updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
       else if (action === "cancelar") await db.update(schema.clubCompetitionRegistrations).set({ status: "cancelado", updatedAt: new Date() }).where(eq(schema.clubCompetitionRegistrations.id, id));
       else {
         const tempoMs = parseTempoMs(String(b.tempo ?? "")); const pontuacao = parseNumero(b.pontuacao); const penalidade = parseNumero(b.penalidade ?? 0);
@@ -3652,6 +3678,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           }
         }
         await db.update(schema.clubCompetitionRegistrations).set({
+          ...armaPatch,
           status: interclubes ? "finalizado" : "checkin", checkinAt: regs[0].checkinAt ?? new Date(),
           tempoMs, pontuacao, penalidade, resultadoAt: new Date(), fotoAlvoPath, fotoAlvoNome, fotoAlvoTipo,
           resultadoFinalizadoAt: interclubes ? new Date() : regs[0].resultadoFinalizadoAt, updatedAt: new Date(),

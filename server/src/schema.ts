@@ -1210,6 +1210,10 @@ export const clubCompetitionRegistrations = sqliteTable("club_competition_regist
   origemArma: text("origem_arma", { enum: ["propria", "clube"] }).notNull().default("clube"),
   weaponId: integer("weapon_id"),
   armaEspecificacao: text("arma_especificacao").notNull().default(""),
+  // Modelo e calibre separados (29/12/2026): ranking/PDF mostram os
+  // dois; arma cedida pelo clube exige os dois na inscrição/check-in.
+  armaModelo: text("arma_modelo").notNull().default(""),
+  armaCalibre: text("arma_calibre").notNull().default(""),
   status: text("status", { enum: ["inscrito", "checkin", "cancelado", "finalizado"] }).notNull().default("inscrito"),
   checkinAt: integer("checkin_at", { mode: "timestamp_ms" }),
   tempoMs: integer("tempo_ms"),
