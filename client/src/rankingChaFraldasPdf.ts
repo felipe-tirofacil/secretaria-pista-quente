@@ -38,7 +38,34 @@ export type RankingPdfOpcoes = {
   subtitulo?: string;
   abrangencia?: string;
   categorias?: string[];
+  clubeNome?: string;
+  clubeCnpj?: string;
+  clubeLogoUrl?: string | null;
+  tiroFacilLogoUrl?: string | null;
 };
+
+function formatarCnpj(valor?: string): string {
+  const d = String(valor ?? "").replace(/\D/g, "");
+  return d.length === 14 ? `${d.slice(0,2)}.${d.slice(2,5)}.${d.slice(5,8)}/${d.slice(8,12)}-${d.slice(12)}` : String(valor ?? "").trim();
+}
+
+async function bytesImagemPdf(url?: string | null): Promise<{ bytes: Uint8Array; tipo: "png" | "jpg" } | null> {
+  if (!url) return null;
+  try {
+    const resp = await fetch(url);
+    if (!resp.ok) return null;
+    const bytes = new Uint8Array(await resp.arrayBuffer());
+    if (bytes[0] === 0x89 && bytes[1] === 0x50) return { bytes, tipo: "png" };
+    if (bytes[0] === 0xff && bytes[1] === 0xd8) return { bytes, tipo: "jpg" };
+    // WebP/outros: converte no navegador para PNG, sem distorcer.
+    const bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));
+    const canvas = document.createElement("canvas");
+    canvas.width = bitmap.width; canvas.height = bitmap.height;
+    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
+    return blob ? { bytes: new Uint8Array(await blob.arrayBuffer()), tipo: "png" } : null;
+  } catch { return null; }
+}
 
 export async function gerarPdfRankingChaFraldas(
   linhas: RankingPdfLinha[],
@@ -57,6 +84,14 @@ export async function gerarPdfRankingChaFraldas(
   doc.setSubject(`${subtitulo} — ${titulo}. ${abrangencia}.`);
   const regular = await doc.embedFont(StandardFonts.Helvetica);
   const bold = await doc.embedFont(StandardFonts.HelveticaBold);
+  const embutirLogo = async (url?: string | null) => {
+    const img = await bytesImagemPdf(url);
+    if (!img) return null;
+    try { return img.tipo === "png" ? await doc.embedPng(img.bytes) : await doc.embedJpg(img.bytes); } catch { return null; }
+  };
+  const [logoClube, logoTiroFacil] = await Promise.all([embutirLogo(opcoes.clubeLogoUrl), embutirLogo(opcoes.tiroFacilLogoUrl)]);
+  const clubeNome = textoSeguro(opcoes.clubeNome ?? "");
+  const clubeCnpj = formatarCnpj(opcoes.clubeCnpj);
 
   const largura = 595.28; // A4
   const altura = 841.89;
@@ -113,14 +148,30 @@ export async function gerarPdfRankingChaFraldas(
     pagina = doc.addPage([largura, altura]);
     numeroPagina += 1;
 
-    pagina.drawRectangle({ x: 0, y: altura - 126, width: largura, height: 126, color: marinho });
-    pagina.drawRectangle({ x: 0, y: altura - 132, width: largura, height: 6, color: laranja });
-    textoCentrado("TIRO FÁCIL", largura / 2, altura - 38, 10, bold, laranja);
-    textoCentrado(textoSeguro(titulo).slice(0, 58), largura / 2, altura - 68, titulo.length > 38 ? 17 : 22, bold, branco);
-    textoCentrado(textoSeguro(subtitulo), largura / 2, altura - 91, 13, bold, branco);
-    textoCentrado(textoSeguro(abrangencia), largura / 2, altura - 111, 10.5, regular, branco);
+    const alturaCabecalho = clubeNome || clubeCnpj ? 158 : 138;
+    pagina.drawRectangle({ x: 0, y: altura - alturaCabecalho, width: largura, height: alturaCabecalho, color: marinho });
+    pagina.drawRectangle({ x: 0, y: altura - alturaCabecalho - 6, width: largura, height: 6, color: laranja });
+    const desenharLogo = (logo: any, centroX: number) => {
+      if (!logo) return;
+      const caixa = 92;
+      const escala = Math.min(caixa / logo.width, caixa / logo.height);
+      const w = logo.width * escala, h = logo.height * escala;
+      pagina.drawRectangle({ x: centroX - 52, y: altura - alturaCabecalho / 2 - 52, width: 104, height: 104, color: branco });
+      pagina.drawImage(logo, { x: centroX - w / 2, y: altura - alturaCabecalho / 2 - h / 2, width: w, height: h });
+    };
+    desenharLogo(logoClube, 76);
+    desenharLogo(logoTiroFacil, largura - 76);
+    if (logoTiroFacil) textoCentrado("TIRO FÁCIL", largura - 76, altura - alturaCabecalho / 2 - 66, 8.5, bold, laranja);
+    if (!logoTiroFacil) textoCentrado("TIRO FÁCIL", largura / 2, altura - 34, 10, bold, laranja);
+    const tituloY = logoTiroFacil || logoClube ? altura - 48 : altura - 64;
+    textoCentrado(textoSeguro(titulo).slice(0, 42), largura / 2, tituloY, titulo.length > 30 ? 16 : 21, bold, branco);
+    textoCentrado(textoSeguro(subtitulo), largura / 2, tituloY - 24, 13, bold, branco);
+    let linhaY = tituloY - 44;
+    if (clubeNome) { textoCentrado(clubeNome.slice(0, 52), largura / 2, linhaY, clubeNome.length > 38 ? 10 : 11.5, bold, branco); linhaY -= 16; }
+    if (clubeCnpj) { textoCentrado(`CNPJ ${clubeCnpj}`, largura / 2, linhaY, 10, regular, branco); linhaY -= 16; }
+    textoCentrado(textoSeguro(abrangencia), largura / 2, linhaY, 10, regular, branco);
 
-    y = altura - 158;
+    y = altura - alturaCabecalho - 32;
     pagina.drawText(`Gerado em ${data}`, { x: margem, y, size: 9, font: regular, color: cinza });
     const totalInscritos = linhas.length + organizacao.length;
     const total = `${totalInscritos} ${totalInscritos === 1 ? "inscrito" : "inscritos"}`;

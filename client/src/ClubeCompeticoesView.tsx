@@ -4,6 +4,7 @@ import { ChevronDown, Trophy } from "lucide-react";
 import QRCode from "qrcode";
 import { api } from "./api";
 import { gerarPdfRankingChaFraldas, nomeArquivoRankingCompeticao } from "./rankingChaFraldasPdf";
+import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 
 const cardCls = "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm";
 const inputCls = "mt-1 w-full rounded-xl border border-[var(--border)] bg-[var(--surface)] px-4 py-3 text-base outline-none focus:border-[var(--brand-orange)]";
@@ -43,6 +44,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const [gerandoPdf, setGerandoPdf] = useState(false);
 
   const linkQ = useQuery({ queryKey: ["clube-atletas-link"], queryFn: () => api.getClubeAtletasLink(), enabled: !!open });
+  const clubeQ = useQuery({ queryKey: ["club-settings"], queryFn: () => api.getClubSettings(), enabled: !!open });
   const atletasQ = useQuery({ queryKey: ["clube-atletas"], queryFn: () => api.listClubeAtletas(), enabled: !!open });
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
@@ -110,8 +112,12 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       const bytes = await gerarPdfRankingChaFraldas(rows.map((r: any) => ({ nome: r.nome, categoria: r.categoria, tempo: String(r.tempo ?? ""), pontuacao: Number(r.pontuacao ?? 0), penalidade: Number(r.penalidade ?? 0), pontuacaoFinal: Number(r.pontuacaoFinal ?? 0) })), agora, "Geral", [], {
         titulo: comp.nome,
         subtitulo: "Ranking final",
-        abrangencia: [comp.data ? new Date(`${comp.data}T12:00:00`).toLocaleDateString("pt-BR") : "", comp.local].filter(Boolean).join(" · ") || "Competição do clube",
+        abrangencia: comp.data ? new Date(`${comp.data}T12:00:00`).toLocaleDateString("pt-BR") : "Competição do clube",
         categorias: comp.categorias,
+        clubeNome: clubeQ.data?.clube || comp.local || "",
+        clubeCnpj: clubeQ.data?.cnpj || "",
+        clubeLogoUrl: clubeQ.data?.logoUrl || null,
+        tiroFacilLogoUrl,
       });
       const nomeArquivo = nomeArquivoRankingCompeticao(comp.nome, agora);
       const arquivo = new File([bytes as BlobPart], nomeArquivo, { type: "application/pdf" });
@@ -271,7 +277,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
         {(comp.ranking ?? []).length > 0 && <div className="mt-4 grid grid-cols-1 gap-2 sm:grid-cols-2">
           <button className={btnCls} disabled={gerandoPdf} onClick={() => gerarRankingPdf(false)}>{gerandoPdf ? "Gerando PDF…" : "Gerar PDF do ranking"}</button>
           <button className="flex w-full items-center justify-center rounded-xl bg-[#25d366] px-4 py-3 text-sm font-bold text-[#06351b] disabled:opacity-60" disabled={gerandoPdf} onClick={() => gerarRankingPdf(true)}>Compartilhar PDF no WhatsApp</button>
-          <p className="text-xs text-[var(--dim)] sm:col-span-2">PDF por categoria, com pontos, penalidade, pontuação final e tempo. Sem CR e sem WhatsApp dos atletas.</p>
+          <p className="text-xs text-[var(--dim)] sm:col-span-2">PDF por categoria, com nome completo e CNPJ do clube e as logos do clube e da Tiro Fácil no cabeçalho. Sem CR e sem WhatsApp dos atletas.</p>
         </div>}
       </div>}
     </section>

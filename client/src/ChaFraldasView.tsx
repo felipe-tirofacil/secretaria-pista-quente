@@ -9,6 +9,7 @@ import { ChevronDown, FileDown, Pencil, Trash2, Trophy } from "lucide-react";
 import { api } from "./api";
 import { baixarArquivo } from "./icpSign";
 import { gerarPdfRankingChaFraldas, nomeArquivoRankingChaFraldas } from "./rankingChaFraldasPdf";
+import tiroFacilLogoUrl from "./assets/tiro-facil-logo.png";
 
 const cardCls =
   "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-[0_1px_2px_rgba(11,34,57,0.05),0_12px_28px_-18px_rgba(11,34,57,0.35)]";
@@ -221,7 +222,7 @@ export function ChaFraldasView({
     setErro("");
     try {
       const agora = new Date();
-      const bytes = await gerarPdfRankingChaFraldas(linhas, agora, rotuloFiltro(filtro), organizacao);
+      const bytes = await gerarPdfRankingChaFraldas(linhas, agora, rotuloFiltro(filtro), organizacao, { tiroFacilLogoUrl });
       baixarArquivo(bytes, nomeArquivoRankingChaFraldas(agora, filtro), "application/pdf");
       setAviso(`PDF do ranking ${rotuloFiltro(filtro)} gerado com abrangência estadual.`);
     } catch {
