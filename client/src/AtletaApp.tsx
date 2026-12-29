@@ -303,7 +303,22 @@ function CartaoNotificacoes() {
         if (!("serviceWorker" in navigator) || !("PushManager" in window) || !("Notification" in window)) { setEstado("sem-suporte"); return; }
         if (Notification.permission === "denied") { setEstado("negado"); return; }
         const atual = await assinaturaAtual();
-        setEstado(atual?.sub && Notification.permission === "granted" ? "ativado" : "ativar");
+        if (atual?.sub && Notification.permission === "granted") {
+          // Autorreparo: se o servidor não tem esta assinatura
+          // (apagada, ou o mesmo aparelho ativou para outro atleta),
+          // salva de novo para este atleta. Sem isso a tela dizia
+          // "ativado" e nenhuma notificação chegava.
+          try {
+            const { data } = await req("/api/atleta/notificacoes");
+            const endpoints: string[] = data?.endpoints ?? [];
+            if (data?.ok && !endpoints.includes(atual.sub.endpoint)) {
+              await req("/api/atleta/notificacoes/ativar", {
+                method: "POST", body: JSON.stringify({ subscription: atual.sub.toJSON() }),
+              });
+            }
+          } catch { /* tenta de novo na próxima abertura */ }
+          setEstado("ativado");
+        } else setEstado("ativar");
       } catch { setEstado("ativar"); }
     })();
   }, []);
@@ -317,10 +332,23 @@ function CartaoNotificacoes() {
       if (!data.ok) throw new Error(data.message || "Não foi possível ativar agora.");
       const atual = await assinaturaAtual();
       if (!atual) throw new Error("Este aparelho não oferece notificações aqui.");
-      const sub = atual.sub ?? await atual.reg.pushManager.subscribe({
-        userVisibleOnly: true,
-        applicationServerKey: b64urlParaBytes(data.publicKey),
-      });
+      let sub = atual.sub;
+      if (!sub) {
+        try {
+          sub = await atual.reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: b64urlParaBytes(data.publicKey),
+          });
+        } catch {
+          // Assinatura antiga com outra chave: cancela e assina de novo.
+          const antiga = await atual.reg.pushManager.getSubscription();
+          if (antiga) await antiga.unsubscribe().catch(() => false);
+          sub = await atual.reg.pushManager.subscribe({
+            userVisibleOnly: true,
+            applicationServerKey: b64urlParaBytes(data.publicKey),
+          });
+        }
+      }
       const salvo = await req("/api/atleta/notificacoes/ativar", {
         method: "POST", body: JSON.stringify({ subscription: sub.toJSON() }),
       });
