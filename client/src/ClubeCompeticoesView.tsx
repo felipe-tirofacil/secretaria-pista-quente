@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { ChevronDown, Trophy } from "lucide-react";
+import QRCode from "qrcode";
 import { api } from "./api";
 
 const cardCls = "tf-card-sm rounded-[20px] border border-[var(--border)] bg-[var(--surface)] p-5 shadow-sm";
@@ -46,6 +47,22 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const comp = useMemo(() => competicoes.find((c) => c.id === selected) ?? competicoes[0], [competicoes, selected]);
   useEffect(() => { if (comp?.categorias?.length && !comp.categorias.includes(walkCat)) setWalkCat(comp.categorias[0]); }, [comp?.id, comp?.categorias?.join(","), walkCat]);
   const inviteUrl = linkQ.data?.path ? `${window.location.origin}${linkQ.data.path}` : "";
+  const [qrDataUrl, setQrDataUrl] = useState("");
+  useEffect(() => {
+    if (!inviteUrl) { setQrDataUrl(""); return; }
+    let vivo = true;
+    QRCode.toDataURL(inviteUrl, { width: 1024, margin: 2, errorCorrectionLevel: "M", color: { dark: "#0b2239", light: "#ffffff" } })
+      .then((url) => { if (vivo) setQrDataUrl(url); })
+      .catch(() => { if (vivo) setQrDataUrl(""); });
+    return () => { vivo = false; };
+  }, [inviteUrl]);
+  function imprimirQr() {
+    if (!qrDataUrl) return;
+    const w = window.open("", "_blank", "width=800,height=1000");
+    if (!w) { setErro("O navegador bloqueou a janela de impressão. Toque em Baixar QR Code e imprima a imagem."); return; }
+    w.document.write(`<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>QR Code — Cadastro de atletas</title><style>body{font-family:Arial,sans-serif;text-align:center;color:#0b2239;margin:40px}h1{font-size:34px;margin:0 0 8px}p{font-size:20px;margin:8px 0}img{width:520px;max-width:90vw;height:auto;margin:24px auto;display:block}.link{font-size:13px;word-break:break-all;color:#444}</style></head><body><h1>Cadastro de atletas</h1><p>Aponte a câmera do celular para o QR Code</p><p>e entre no aplicativo do atleta do clube.</p><img src="${qrDataUrl}" alt="QR Code de cadastro dos atletas"><p class="link">${inviteUrl}</p><script>window.onload=()=>setTimeout(()=>window.print(),250)</script></body></html>`);
+    w.document.close();
+  }
   function invalidar() { qc.invalidateQueries({ queryKey: ["clube-competicoes"] }); qc.invalidateQueries({ queryKey: ["clube-atletas"] }); }
   function tratar(res: any, okMsg: string) {
     if (!res?.ok) { setErro(res?.message || "Não foi possível concluir."); return; }
@@ -97,10 +114,22 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       <div className="mt-5 rounded-2xl bg-[#0b2239] p-4 text-white">
         <h3 className="font-extrabold">Link de cadastro dos atletas</h3>
         <p className="mt-1 text-sm text-white/80">Envie este link ou deixe o QR Code na recepção. O atleta se cadastra uma vez, cria o acesso dele e entra no aplicativo. Cadastro não é inscrição em competição.</p>
-        <input readOnly value={inviteUrl} className="mt-3 w-full rounded-xl bg-white px-3 py-3 text-sm text-[#0b2239]" />
-        <div className="mt-3 grid grid-cols-2 gap-2">
-          <button className="rounded-xl bg-[var(--brand-orange)] px-3 py-3 text-sm font-bold text-[#0b2239]" onClick={() => navigator.clipboard?.writeText(inviteUrl).then(() => setMsg("Link copiado."))}>Copiar link</button>
-          <a className="rounded-xl bg-[#25d366] px-3 py-3 text-center text-sm font-bold text-[#06351b]" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Cadastre-se no aplicativo do atleta do clube: ${inviteUrl}`)}`}>Enviar no WhatsApp</a>
+        <div className="mt-4 flex flex-col items-center gap-4 sm:flex-row sm:items-start">
+          <div className="shrink-0 rounded-2xl bg-white p-3 text-center">
+            {qrDataUrl
+              ? <img src={qrDataUrl} alt="QR Code de cadastro dos atletas deste clube" className="h-60 w-60 max-w-[78vw]" />
+              : <div className="flex h-60 w-60 max-w-[78vw] items-center justify-center text-sm font-bold text-[#0b2239]">Gerando QR Code…</div>}
+            <p className="mt-2 text-xs font-bold text-[#0b2239]">Aponte a câmera do celular</p>
+          </div>
+          <div className="w-full min-w-0 flex-1">
+            <input readOnly value={inviteUrl} aria-label="Link de cadastro dos atletas" className="w-full rounded-xl bg-white px-3 py-3 text-sm text-[#0b2239]" />
+            <div className="mt-3 grid grid-cols-1 gap-2 min-[480px]:grid-cols-2">
+              <button className="rounded-xl bg-[var(--brand-orange)] px-3 py-3 text-sm font-bold text-[#0b2239]" onClick={() => navigator.clipboard?.writeText(inviteUrl).then(() => setMsg("Link copiado."))}>Copiar link</button>
+              <a className="rounded-xl bg-[#25d366] px-3 py-3 text-center text-sm font-bold text-[#06351b]" target="_blank" rel="noreferrer" href={`https://wa.me/?text=${encodeURIComponent(`Cadastre-se no aplicativo do atleta do clube: ${inviteUrl}`)}`}>Enviar no WhatsApp</a>
+              <a className={`rounded-xl bg-white px-3 py-3 text-center text-sm font-bold text-[#0b2239] ${qrDataUrl ? "" : "pointer-events-none opacity-50"}`} href={qrDataUrl || undefined} download="qr-code-cadastro-atletas.png">Baixar QR Code</a>
+              <button className="rounded-xl border border-white/50 px-3 py-3 text-sm font-bold text-white disabled:opacity-50" disabled={!qrDataUrl} onClick={imprimirQr}>Imprimir para a recepção</button>
+            </div>
+          </div>
         </div>
         <p className="mt-2 text-xs text-white/70">{atletasQ.data?.atletas?.length ?? 0} atleta(s) vinculado(s) a este clube.</p>
       </div>
