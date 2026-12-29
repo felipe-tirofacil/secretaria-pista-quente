@@ -49,6 +49,11 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
   const atletasQ = useQuery({ queryKey: ["clube-atletas"], queryFn: () => api.listClubeAtletas(), enabled: !!open });
   const compsQ = useQuery({ queryKey: ["clube-competicoes"], queryFn: () => api.listClubeCompeticoes(), enabled: !!open });
   const competicoes: any[] = compsQ.data?.competicoes ?? [];
+  const notif = compsQ.data?.notificacoes as { atletasVinculados: number; comNotificacoes: number; aparelhos: number } | undefined;
+  const textoAviso = (aviso: any) => !aviso ? "" : aviso.comNotificacoes > 0
+    ? ` Aviso de competição nova enviado para ${aviso.comNotificacoes} atleta(s) com notificações ativadas.`
+    : ` Nenhum dos ${aviso.atletasVinculados} atleta(s) vinculado(s) ativou as notificações no aplicativo ainda, então ninguém recebeu o aviso: peça para tocarem em Ativar notificações no aplicativo do atleta e depois toque em Avisar atletas.`;
+
   const ativas = competicoes.filter((c) => c.status !== "encerrada");
   const executadas = competicoes.filter((c) => c.status === "encerrada");
   const comp = useMemo(() => competicoes.find((c) => c.id === selected) ?? ativas[0], [competicoes, selected]);
@@ -80,7 +85,7 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
       const video = interclubes ? await fileBase64(regrasVideoFile) : null;
       return api.createClubeCompeticao({ nome, data, hora, local, descricao, categorias: cats, publicar, escopo: interclubes ? "interclubes" : "clube", grupoInterclube: grupo, regrasVideoUrl, regrasVideoDataBase64: video?.dataBase64 ?? "", regrasVideoNome: video?.nome ?? "", iatResponsavelNome: iatNome, iatResponsavelPortaria: iatPortaria, valorCentavos: Math.round(Number(valor.replace(",", ".")) * 100) || 0, vagas: Number(vagas) || 0 });
     },
-    onSuccess: (res: any) => { tratar(res, publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho."); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); } },
+    onSuccess: (res: any) => { tratar(res, (publicar ? "Competição publicada no aplicativo dos atletas." : "Competição salva como rascunho.") + textoAviso(res?.aviso)); if (res?.ok) { setNome(""); setDescricao(""); setRegrasVideoFile(null); } },
   });
   const salvarInter = useMutation({
     mutationFn: async ({ id, draft }: any) => {
@@ -89,7 +94,9 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
     },
     onSuccess: (r: any) => tratar(r, "Dados entre clubes salvos: vídeo das regras e IAT."),
   });
-  const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any) => tratar(r, "Competição atualizada.") });
+  const acaoComp = useMutation({ mutationFn: ({ id, acao }: any) => api.clubeCompeticaoAcao(id, acao), onSuccess: (r: any, v: any) => tratar(r,
+    (v.acao === "avisar-atletas" ? "Aviso aos atletas:" : v.acao === "publicar" ? "Competição publicada." : "Competição atualizada.")
+    + (r?.aviso?.duplicado ? " Já avisado há pouco, não duplicado." : textoAviso(r?.aviso))) });
   const inscreverHora = useMutation({
     mutationFn: () => api.clubeCompeticaoInscreverNaHora(comp.id, { athleteId: walkAthlete ? Number(walkAthlete) : null, nome: walkNome, whatsapp: walkWhatsapp, categoria: walkCat, origemArma: walkOrigem, armaEspecificacao: walkArma }),
     onSuccess: (r: any) => { tratar(r, "Inscrito na hora, já com check-in feito."); if (r?.ok) { setWalkNome(""); setWalkWhatsapp(""); setWalkArma(""); } },
@@ -239,9 +246,14 @@ export function ClubeCompeticoesView({ open, onToggle }: { open?: boolean; onTog
             <button className={btnCls} disabled={salvarInter.isPending} onClick={() => salvarInter.mutate({ id: comp.id, draft: d })}>Salvar vídeo e IAT</button>
           </div>; })()}
         <div className="mt-3 grid grid-cols-2 gap-2">
-          {comp.status !== "publicada" && <button className={btnCls} onClick={() => acaoComp.mutate({ id: comp.id, acao: "publicar" })}>Publicar</button>}
+          {comp.status !== "publicada" && comp.status !== "encerrada" && <button className={btnCls} onClick={() => acaoComp.mutate({ id: comp.id, acao: "publicar" })}>Publicar</button>}
           {comp.status !== "encerrada" && <button className={btnSecCls} onClick={() => acaoComp.mutate({ id: comp.id, acao: "encerrar" })}>Encerrar</button>}
         </div>
+        {comp.status === "publicada" && <div className="mt-3 rounded-2xl bg-[var(--bg)] p-3">
+          <p className="text-sm font-semibold">🔔 Notificações: {notif ? `${notif.comNotificacoes} de ${notif.atletasVinculados} atleta(s) vinculado(s) ativaram no aplicativo` : "conferindo…"}</p>
+          <p className="mt-1 text-xs text-[var(--dim)]">Só recebe quem tocou em Ativar notificações no aplicativo do atleta (no iPhone, aberto pelo ícone instalado). Publicar avisa na hora; use o botão para avisar de novo quem ativou depois.</p>
+          <button className={`${btnCls} mt-2`} disabled={acaoComp.isPending} onClick={() => acaoComp.mutate({ id: comp.id, acao: "avisar-atletas" })}>Avisar atletas</button>
+        </div>}
         <h4 className="mt-5 font-bold">Inscrever na hora</h4>
         <label className="mt-2 block text-sm font-semibold">Atleta já cadastrado
           <select className={inputCls} value={walkAthlete} onChange={(e) => setWalkAthlete(e.target.value)}>

@@ -159,7 +159,7 @@ import {
   verificarRegistroPasskey, type AthleteSessionRow,
 } from "./atletaSeguranca";
 import {
-  assinaturasDoAtleta, notificarNovaCompeticao, notificarRankingPublicado,
+  assinaturasDoAtleta, contagemPushClube, notificarNovaCompeticao, notificarRankingPublicado,
   notificarTeste, pushPublicKey, removerAssinaturaPush, salvarAssinaturaPush,
 } from "./atletaPush";
 import {
@@ -3487,7 +3487,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     if (path === "/api/clube/competicoes" && req.method === "GET") {
       const comps = await db.select().from(schema.clubCompetitions).where(eq(schema.clubCompetitions.subscriberEmail, auth.email)).orderBy(desc(schema.clubCompetitions.data), desc(schema.clubCompetitions.createdAt));
       const regs = comps.length ? await db.select().from(schema.clubCompetitionRegistrations).where(inArray(schema.clubCompetitionRegistrations.competitionId, comps.map((c) => c.id))) : [];
-      return json({ ok: true, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
+      const notificacoes = await contagemPushClube(auth.email);
+      return json({ ok: true, notificacoes, competicoes: comps.map((c) => ({ ...publicCompetition(c), inscricoes: regs.filter((r) => r.competitionId === c.id).map(publicRegistration), ranking: ordenarResultados(regs.filter((r) => r.competitionId === c.id && r.status !== "cancelado").map(publicRegistration), c.escopo === "interclubes") })) });
     }
     if (path === "/api/clube/competicoes" && req.method === "POST") {
       const b = await bodyJson(req);
@@ -3524,8 +3525,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
         iatResponsavelNome: inter.iatResponsavelNome, iatResponsavelPortaria: inter.iatResponsavelPortaria,
         valorCentavos: Math.max(0, Math.round(Number(b.valorCentavos ?? 0))), vagas: Math.max(0, Math.round(Number(b.vagas ?? 0))),
       }).returning();
-      if (row!.status === "publicada") void notificarNovaCompeticao(row!);
-      return json({ ok: true, competicao: publicCompetition(row!) });
+      const aviso = row!.status === "publicada" ? await notificarNovaCompeticao(row!) : null;
+      return json({ ok: true, competicao: publicCompetition(row!), aviso });
     }
     const compInter = path.match(/^\/api\/clube\/competicoes\/(\d+)\/interclubes$/);
     if (compInter && req.method === "POST") {
@@ -3559,7 +3560,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
       if (novoVideoPath && comp.regrasVideoPath && comp.regrasVideoPath !== novoVideoPath) { try { unlinkSync(uploadPath(comp.regrasVideoPath)); } catch {} }
       return json({ ok: true });
     }
-    const compAction = path.match(/^\/api\/clube\/competicoes\/(\d+)\/(publicar|encerrar|inscrever-na-hora)$/);
+    const compAction = path.match(/^\/api\/clube\/competicoes\/(\d+)\/(publicar|encerrar|avisar-atletas|inscrever-na-hora)$/);
     if (compAction && req.method === "POST") {
       const id = Number(compAction[1]); const action = compAction[2];
       const comps = await db.select().from(schema.clubCompetitions).where(and(eq(schema.clubCompetitions.id, id), eq(schema.clubCompetitions.subscriberEmail, auth.email))).limit(1);
@@ -3569,13 +3570,19 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
           const erro = validarInterclubes({ ...comp, temRegrasVideoUpload: !!comp.regrasVideoPath });
           if (erro) return json({ ok: false, message: erro }, 400);
         }
+        if (action === "avisar-atletas") {
+          if (comp.status !== "publicada") return json({ ok: false, message: "Publique a competição antes de avisar os atletas." }, 409);
+          const aviso = await notificarNovaCompeticao(comp, true);
+          return json({ ok: true, aviso });
+        }
         await db.update(schema.clubCompetitions).set({ status: action === "publicar" ? "publicada" : "encerrada", updatedAt: new Date() }).where(eq(schema.clubCompetitions.id, id));
         // Push do atleta: publicar avisa competição nova; encerrar
         // publica o ranking (pódio com posição). Chave única no
         // servidor evita duplicar se tocar de novo.
-        if (action === "publicar" && comp.status !== "publicada") void notificarNovaCompeticao({ ...comp, status: "publicada" });
+        const aviso = action === "publicar" && comp.status !== "publicada"
+          ? await notificarNovaCompeticao({ ...comp, status: "publicada" }) : null;
         if (action === "encerrar") void notificarRankingPublicado({ ...comp, status: "encerrada" });
-        return json({ ok: true });
+        return json({ ok: true, aviso });
       }
       const b = await bodyJson(req);
       const athleteId = b.athleteId ? Number(b.athleteId) : null;

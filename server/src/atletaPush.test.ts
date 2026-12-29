@@ -52,6 +52,21 @@ describe("push do atleta", () => {
     expect((await push.assinaturasDoAtleta(atleta!.id)).length).toBe(0);
   });
 
+  test("sem opt-in o evento não queima: ativar depois ainda recebe", async () => {
+    const db = getDb();
+    const [atleta] = await db.insert(schema.athletes).values({
+      email: "push2@exemplo.com", nome: "Atleta Sem Push", whatsapp: "22999990001", senhaHash: "x",
+    }).returning();
+    const payload = { title: "🏆 Nova competição", body: "Prova", url: "/atleta", tag: "competicao-2" };
+    const semPush = await push.notificarAtletas("nova-competicao:1000", new Map([[atleta!.id, payload]]));
+    expect(semPush.atletasComPush).toBe(0);
+    expect(semPush.duplicado).toBe(false);
+    await push.salvarAssinaturaPush(atleta!.id, assinaturaFalsa("https://127.0.0.1:9/push-teste-2"), "teste");
+    const depois = await push.notificarAtletas("nova-competicao:1000", new Map([[atleta!.id, payload]]));
+    expect(depois.duplicado).toBe(false);
+    expect(depois.atletasComPush).toBe(1);
+  });
+
   test("chave pública VAPID é gerada e estável", async () => {
     const a = await push.pushPublicKey();
     const b = await push.pushPublicKey();

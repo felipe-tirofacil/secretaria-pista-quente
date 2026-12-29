@@ -114,6 +114,7 @@ async function enviarParaAssinaturas(
       enviados++;
     } catch (e: any) {
       const status = Number(e?.statusCode ?? 0);
+      console.error("[atleta-push] envio falhou", status || e?.message || "erro");
       if (status === 404 || status === 410) {
         removidos++;
         await db.delete(schema.athletePushSubscriptions)
@@ -130,18 +131,43 @@ export async function notificarAtletas(
   dedupeKey: string,
   mensagens: Map<number, PushPayload>,
 ) {
-  if (!mensagens.size) return { enviados: 0, duplicado: false };
-  if (!(await reivindicarEventoPush(dedupeKey))) return { enviados: 0, duplicado: true };
+  if (!mensagens.size) return { enviados: 0, duplicado: false, atletasComPush: 0, aparelhos: 0 };
   const db = getDb();
   const ids = [...mensagens.keys()];
   const subs = await db.select().from(schema.athletePushSubscriptions)
     .where(inArray(schema.athletePushSubscriptions.athleteId, ids));
+  const atletasComPush = new Set(subs.map((s) => s.athleteId)).size;
+  // Sem nenhum aparelho com opt-in, NÃO reivindica o evento: se os
+  // atletas ativarem depois, o clube ainda consegue avisar (botão
+  // Avisar atletas). Reivindicar aqui queimava o aviso para sempre.
+  if (!subs.length) return { enviados: 0, duplicado: false, atletasComPush: 0, aparelhos: 0 };
+  if (!(await reivindicarEventoPush(dedupeKey)))
+    return { enviados: 0, duplicado: true, atletasComPush, aparelhos: subs.length };
   let enviados = 0;
   for (const [athleteId, payload] of mensagens) {
     const r = await enviarParaAssinaturas(subs.filter((s) => s.athleteId === athleteId), payload);
     enviados += r.enviados;
   }
-  return { enviados, duplicado: false };
+  console.log("[atleta-push]", dedupeKey, "aparelhos", subs.length, "enviados", enviados);
+  return { enviados, duplicado: false, atletasComPush, aparelhos: subs.length };
+}
+
+// Contagem para o clube saber quantos atletas vão receber o aviso,
+// sem expor dado pessoal: vinculados, com opt-in e aparelhos.
+export async function contagemPushClube(subscriberEmail: string) {
+  const db = getDb();
+  const members = await db.select().from(schema.athleteClubMemberships)
+    .where(eq(schema.athleteClubMemberships.subscriberEmail, subscriberEmail));
+  const ids = members.map((m) => m.athleteId);
+  const subs = ids.length
+    ? await db.select().from(schema.athletePushSubscriptions)
+        .where(inArray(schema.athletePushSubscriptions.athleteId, ids))
+    : [];
+  return {
+    atletasVinculados: ids.length,
+    comNotificacoes: new Set(subs.map((s) => s.athleteId)).size,
+    aparelhos: subs.length,
+  };
 }
 
 export async function notificarTeste(athleteId: number) {
@@ -169,12 +195,16 @@ async function nomeDoClube(subscriberEmail: string) {
 
 // Competição nova publicada: avisa todos os atletas vinculados ao
 // clube que ativaram notificações.
-export async function notificarNovaCompeticao(comp: typeof schema.clubCompetitions.$inferSelect) {
+export async function notificarNovaCompeticao(
+  comp: typeof schema.clubCompetitions.$inferSelect,
+  manual = false,
+) {
   try {
     const db = getDb();
     const members = await db.select().from(schema.athleteClubMemberships)
       .where(eq(schema.athleteClubMemberships.subscriberEmail, comp.subscriberEmail));
-    if (!members.length) return;
+    if (!members.length)
+      return { atletasVinculados: 0, comNotificacoes: 0, enviados: 0, duplicado: false };
     const clube = await nomeDoClube(comp.subscriberEmail);
     const quando = fmtDataPush(comp.data, comp.hora);
     const payload: PushPayload = {
@@ -183,11 +213,23 @@ export async function notificarNovaCompeticao(comp: typeof schema.clubCompetitio
       url: "/atleta",
       tag: `competicao-${comp.id}`,
     };
-    await notificarAtletas(
-      `nova-competicao:${comp.id}`,
-      new Map(members.map((m) => [m.athleteId, payload])),
-    );
-  } catch { /* aviso nunca derruba a publicação da prova */ }
+    // Aviso automático: uma vez por competição. Aviso manual do
+    // clube (botão Avisar atletas): pode repetir, mas no máximo
+    // uma vez a cada 10 minutos para não virar spam.
+    const chave = manual
+      ? `nova-competicao-manual:${comp.id}:${Math.floor(Date.now() / 600000)}`
+      : `nova-competicao:${comp.id}`;
+    const r = await notificarAtletas(chave, new Map(members.map((m) => [m.athleteId, payload])));
+    return {
+      atletasVinculados: members.length,
+      comNotificacoes: r.atletasComPush,
+      enviados: r.enviados,
+      duplicado: r.duplicado,
+    };
+  } catch (e) {
+    console.error("[atleta-push] nova competicao falhou", e instanceof Error ? e.message : e);
+    return { atletasVinculados: 0, comNotificacoes: 0, enviados: 0, duplicado: false, erro: true };
+  }
 }
 
 const MEDALHA = ["🥇", "🥈", "🥉"];
