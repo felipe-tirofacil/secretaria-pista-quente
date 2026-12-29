@@ -55,13 +55,40 @@ async function bytesImagemPdf(url?: string | null): Promise<{ bytes: Uint8Array;
     const resp = await fetch(url);
     if (!resp.ok) return null;
     const bytes = new Uint8Array(await resp.arrayBuffer());
-    if (bytes[0] === 0x89 && bytes[1] === 0x50) return { bytes, tipo: "png" };
-    if (bytes[0] === 0xff && bytes[1] === 0xd8) return { bytes, tipo: "jpg" };
-    // WebP/outros: converte no navegador para PNG, sem distorcer.
+    // Recorta a moldura branca e torna o branco transparente: a logo
+    // entra integrada ao azul do cabeçalho, sem quadrado branco.
     const bitmap = await createImageBitmap(new Blob([bytes as BlobPart]));
+    const origem = document.createElement("canvas");
+    origem.width = bitmap.width; origem.height = bitmap.height;
+    const ctxOrigem = origem.getContext("2d");
+    if (!ctxOrigem) return null;
+    ctxOrigem.drawImage(bitmap, 0, 0);
+    const dados = ctxOrigem.getImageData(0, 0, origem.width, origem.height);
+    const px = dados.data;
+    let minX = origem.width, minY = origem.height, maxX = -1, maxY = -1;
+    for (let y = 0; y < origem.height; y++) {
+      for (let x = 0; x < origem.width; x++) {
+        const i = (y * origem.width + x) * 4;
+        const branco = Math.min(px[i], px[i + 1], px[i + 2]);
+        if (px[i + 3] > 12 && branco < 242) {
+          if (x < minX) minX = x;
+          if (y < minY) minY = y;
+          if (x > maxX) maxX = x;
+          if (y > maxY) maxY = y;
+        }
+        // Suaviza a borda: branco puro some, quase-branco fica translúcido.
+        if (branco > 242) px[i + 3] = 0;
+        else if (branco > 225) px[i + 3] = Math.min(px[i + 3], Math.round(((242 - branco) / 17) * 255));
+      }
+    }
+    if (maxX < 0) return null;
+    ctxOrigem.putImageData(dados, 0, 0);
+    const folga = 4;
+    minX = Math.max(0, minX - folga); minY = Math.max(0, minY - folga);
+    maxX = Math.min(origem.width - 1, maxX + folga); maxY = Math.min(origem.height - 1, maxY + folga);
     const canvas = document.createElement("canvas");
-    canvas.width = bitmap.width; canvas.height = bitmap.height;
-    canvas.getContext("2d")?.drawImage(bitmap, 0, 0);
+    canvas.width = maxX - minX + 1; canvas.height = maxY - minY + 1;
+    canvas.getContext("2d")?.drawImage(origem, minX, minY, canvas.width, canvas.height, 0, 0, canvas.width, canvas.height);
     const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, "image/png"));
     return blob ? { bytes: new Uint8Array(await blob.arrayBuffer()), tipo: "png" } : null;
   } catch { return null; }
@@ -151,19 +178,13 @@ export async function gerarPdfRankingChaFraldas(
     const alturaCabecalho = clubeNome || clubeCnpj ? 158 : 138;
     pagina.drawRectangle({ x: 0, y: altura - alturaCabecalho, width: largura, height: alturaCabecalho, color: marinho });
     pagina.drawRectangle({ x: 0, y: altura - alturaCabecalho - 6, width: largura, height: 6, color: laranja });
-    const desenharLogo = (logo: any, centroX: number) => {
-      if (!logo) return;
-      const caixa = 92;
-      const escala = Math.min(caixa / logo.width, caixa / logo.height);
-      const w = logo.width * escala, h = logo.height * escala;
-      pagina.drawRectangle({ x: centroX - 52, y: altura - alturaCabecalho / 2 - 52, width: 104, height: 104, color: branco });
-      pagina.drawImage(logo, { x: centroX - w / 2, y: altura - alturaCabecalho / 2 - h / 2, width: w, height: h });
-    };
-    desenharLogo(logoClube, 76);
-    desenharLogo(logoTiroFacil, largura - 76);
-    if (logoTiroFacil) textoCentrado("TIRO FÁCIL", largura - 76, altura - alturaCabecalho / 2 - 66, 8.5, bold, laranja);
-    if (!logoTiroFacil) textoCentrado("TIRO FÁCIL", largura / 2, altura - 34, 10, bold, laranja);
-    const tituloY = logoTiroFacil || logoClube ? altura - 48 : altura - 64;
+    // Logo do clube integrada à esquerda, sem fundo branco.
+    if (logoClube) {
+      const escala = Math.min(118 / logoClube.width, 82 / logoClube.height);
+      const w = logoClube.width * escala, h = logoClube.height * escala;
+      pagina.drawImage(logoClube, { x: 30, y: altura - alturaCabecalho / 2 - h / 2, width: w, height: h });
+    }
+    const tituloY = altura - 48;
     textoCentrado(textoSeguro(titulo).slice(0, 42), largura / 2, tituloY, titulo.length > 30 ? 16 : 21, bold, branco);
     textoCentrado(textoSeguro(subtitulo), largura / 2, tituloY - 24, 13, bold, branco);
     let linhaY = tituloY - 44;
@@ -195,7 +216,15 @@ export async function gerarPdfRankingChaFraldas(
       thickness: 0.7,
       color: rgb(0.82, 0.85, 0.88),
     });
-    textoCentrado("Secretaria Pista Quente  |  tirofacil.com.br", largura / 2, 29, 8, regular, cinza);
+    // Tiro Fácil só simbólica: selo pequeno no rodapé, sem competir
+    // com o clube nem com o título da competição.
+    if (logoTiroFacil) {
+      const escala = Math.min(26 / logoTiroFacil.width, 26 / logoTiroFacil.height);
+      const w = logoTiroFacil.width * escala, h = logoTiroFacil.height * escala;
+      pagina.drawImage(logoTiroFacil, { x: margem, y: 16, width: w, height: h });
+      pagina.drawText("TIRO FÁCIL", { x: margem + w + 6, y: 24, size: 7.5, font: bold, color: laranja });
+    }
+    textoCentrado("Secretaria Pista Quente  |  tirofacil.com.br", largura / 2 + 28, 29, 8, regular, cinza);
     pagina.drawText(`Página ${numeroPagina}`, {
       x: largura - margem - regular.widthOfTextAtSize(`Página ${numeroPagina}`, 8),
       y: 17,
