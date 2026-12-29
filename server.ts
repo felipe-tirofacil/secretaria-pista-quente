@@ -3517,7 +3517,7 @@ const server = Bun.serve({
     if (prefixoVitrine) {
       const resto = path.slice(prefixoVitrine.length);
       if (resto === "" || resto === "/") {
-        const versaoVitrine = "vitrine-instalar-agora-20261228";
+        const versaoVitrine = "vitrine-sem-instalar-20261229";
         if (url.searchParams.get("v") !== versaoVitrine) {
           const destino = new URL(url);
           destino.pathname = prefixoVitrine + "/";
