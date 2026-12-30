@@ -1639,7 +1639,7 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
               </button>))}
         </div>
         <div className={cardCls}>
-          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo={`Próximas competições${clubeAtual ? ` · ${clubeAtual.nome}` : ""}`} />
+          <TituloSecao icone={<Trophy className="h-5 w-5" />} titulo="Próximas competições" />
           {competitions.filter((c: any) => c.status === "publicada").slice(0, 3).map((c: any) => (
             <button key={c.id} type="button" onClick={() => setTab("competicoes")} className="mt-3 flex w-full items-center gap-3 rounded-2xl border border-[var(--border)] p-3.5 text-left">
               <Icone tom="ambar"><CalendarDays className="h-5 w-5" /></Icone>
@@ -1860,7 +1860,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
 
       {tab === "competicoes" && <section className="mt-4 space-y-2.5">
         <CartaoNotificacoes />
-        <p className="break-words px-1 text-[clamp(12px,3.4vw,13px)] font-bold leading-snug text-[var(--dim)]">Competições · {clubeAtual?.nome ?? "seu clube"}</p>
         {(() => { const renderProva = (c: any) => {
           const choice = choices[c.id] ?? { origemArma: "clube", categoria: c.categorias[0] ?? "pistola", weaponId: "" };
           const mine = registrations.filter((r: any) => r.competitionId === c.id && r.status !== "cancelado");
@@ -1975,7 +1974,6 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             ultima: rows[0] };
         }).filter(Boolean);
         return <section className="mt-4 space-y-3">
-        <p className="truncate whitespace-nowrap px-1 text-center text-[clamp(12px,3.6vw,14px)] font-bold text-[var(--dim)]">Histórico · {clubeAtual?.nome ?? "seu clube"}</p>
         {resumos.length > 0 && (() => {
           const x = resumos.find((r: any) => r.cat === catEvolucao) ?? resumos[0];
           const rows = x.cronologicas; const maxP = Math.max(...rows.map((r: any) => r.pontuacaoFinal), 1);
