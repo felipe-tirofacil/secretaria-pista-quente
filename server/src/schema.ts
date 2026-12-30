@@ -1244,6 +1244,7 @@ export const athletePushSubscriptions = sqliteTable("athlete_push_subscriptions"
   p256dh: text("p256dh").notNull(),
   auth: text("auth").notNull(),
   userAgent: text("user_agent").notNull().default(""),
+  deviceId: text("device_id").notNull().default(""),
   createdAt: integer("created_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
   updatedAt: integer("updated_at", { mode: "timestamp_ms" }).notNull().$defaultFn(() => new Date()),
 }, (t) => [uniqueIndex("athlete_push_endpoint_unique").on(t.endpoint), index("athlete_push_athlete_idx").on(t.athleteId)]);

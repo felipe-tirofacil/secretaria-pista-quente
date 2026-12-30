@@ -90,6 +90,32 @@ describe("push do atleta", () => {
     expect(teste.enviados).toBe(0);
   });
 
+  test("reativar no mesmo aparelho não vira aparelho novo", async () => {
+    const db = getDb();
+    const [atleta] = await db.insert(schema.athletes).values({
+      email: "push4@exemplo.com", nome: "Atleta Reativa", whatsapp: "22999990003", senhaHash: "x",
+    }).returning();
+    const ua = "Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X)";
+    const dev = "aparelho-teste-1234567890";
+    // Legado: ativações antigas sem device_id, mesmo navegador.
+    await push.salvarAssinaturaPush(atleta!.id, assinaturaFalsa("https://127.0.0.1:9/old1"), ua);
+    await push.salvarAssinaturaPush(atleta!.id, assinaturaFalsa("https://127.0.0.1:9/old2"), ua);
+    expect((await push.assinaturasDoAtleta(atleta!.id)).length).toBe(2);
+    await push.salvarAssinaturaPush(atleta!.id, assinaturaFalsa("https://127.0.0.1:9/new1"), ua, dev, "https://127.0.0.1:9/old2");
+    let subs = await push.assinaturasDoAtleta(atleta!.id);
+    expect(subs.length).toBe(1);
+    expect(subs[0]!.endpoint).toBe("https://127.0.0.1:9/new1");
+    // Reativar de novo: continua 1.
+    await push.salvarAssinaturaPush(atleta!.id, assinaturaFalsa("https://127.0.0.1:9/new2"), ua, dev, "https://127.0.0.1:9/new1");
+    subs = await push.assinaturasDoAtleta(atleta!.id);
+    expect(subs.length).toBe(1);
+    // Teste só para o endpoint atual.
+    const teste = await push.notificarTeste(atleta!.id, "https://127.0.0.1:9/new2");
+    expect(teste.aparelhos).toBe(1);
+    const testeErrado = await push.notificarTeste(atleta!.id, "https://127.0.0.1:9/nao-existe");
+    expect(testeErrado.aparelhos).toBe(0);
+  });
+
   test("chave pública VAPID é gerada e estável", async () => {
     const a = await push.pushPublicKey();
     const b = await push.pushPublicKey();

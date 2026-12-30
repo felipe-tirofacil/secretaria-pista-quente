@@ -391,7 +391,7 @@ CREATE INDEX IF NOT EXISTS club_registrations_subscriber_idx ON club_competition
 CREATE TABLE IF NOT EXISTS athlete_push_subscriptions (
   id INTEGER PRIMARY KEY AUTOINCREMENT, athlete_id INTEGER NOT NULL,
   endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL,
-  user_agent TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
+  user_agent TEXT NOT NULL DEFAULT '', device_id TEXT NOT NULL DEFAULT '', created_at INTEGER NOT NULL, updated_at INTEGER NOT NULL);
 CREATE UNIQUE INDEX IF NOT EXISTS athlete_push_endpoint_unique ON athlete_push_subscriptions (endpoint);
 CREATE INDEX IF NOT EXISTS athlete_push_athlete_idx ON athlete_push_subscriptions (athlete_id);
 CREATE TABLE IF NOT EXISTS athlete_push_events (
@@ -439,6 +439,9 @@ function migrate(sqliteDb: Database) {
   const clubAtletaCols = sqliteDb.query("PRAGMA table_info(club_settings)").all() as { name: string }[];
   if (clubAtletaCols.length > 0 && !clubAtletaCols.some((c) => c.name === "atleta_invite_token"))
     sqliteDb.exec("ALTER TABLE club_settings ADD COLUMN atleta_invite_token TEXT NOT NULL DEFAULT ''");
+  const pushCols = sqliteDb.query("PRAGMA table_info(athlete_push_subscriptions)").all() as { name: string }[];
+  if (pushCols.length > 0 && !pushCols.some((c) => c.name === "device_id"))
+    sqliteDb.exec("ALTER TABLE athlete_push_subscriptions ADD COLUMN device_id TEXT NOT NULL DEFAULT ''");
   const atletaDocCols = sqliteDb.query("PRAGMA table_info(athlete_documents)").all() as { name: string }[];
   if (atletaDocCols.length > 0 && !atletaDocCols.some((c) => c.name === "dados_json"))
     sqliteDb.exec("ALTER TABLE athlete_documents ADD COLUMN dados_json TEXT NOT NULL DEFAULT '{}'");

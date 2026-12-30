@@ -2,7 +2,7 @@
 // na tela inicial (Android/Chrome) e abre rápido. Nunca guarda dados da
 // conta: /api/ sempre vai à rede; só a casca e os arquivos de leitura
 // do CRAF (/ocr/) ficam em cache.
-const CACHE = "atleta-v4-notificacoes-escopo";
+const CACHE = "atleta-v5-notificacoes-teste";
 self.addEventListener("install", (event) => {
   event.waitUntil(self.skipWaiting());
 });
@@ -45,6 +45,9 @@ self.addEventListener("push", (event) => {
     icon: "/atleta-icon-192.png",
     badge: "/atleta-icon-192.png",
     tag: dados.tag || "atleta",
+    renotify: true,
+    silent: false,
+    timestamp: Date.now(),
     data: { url: dados.url || "/atleta" },
   }));
 });

@@ -355,6 +355,7 @@ function CartaoNotificacoes() {
     if (!data?.ok) throw new Error(data?.message || "Não foi possível ativar agora.");
     const reg = await registroAtleta();
     let sub = await reg.pushManager.getSubscription();
+    const endpointAnterior = sub?.endpoint ?? "";
     if (sub && (forcar || !chaveConfere(sub, data.publicKey))) {
       await sub.unsubscribe().catch(() => false);
       sub = null;
@@ -366,7 +367,7 @@ function CartaoNotificacoes() {
       });
     }
     const salvo = await req("/api/atleta/notificacoes/ativar", {
-      method: "POST", body: JSON.stringify({ subscription: sub.toJSON() }),
+      method: "POST", body: JSON.stringify({ subscription: sub.toJSON(), deviceId: aparelhoId(), previousEndpoint: endpointAnterior }),
     });
     if (!salvo.data?.ok) throw new Error(salvo.data?.message || "Não foi possível salvar neste aparelho.");
     const info = await conferirServidor(sub.endpoint);
@@ -383,7 +384,11 @@ function CartaoNotificacoes() {
     return sub;
   }
   async function enviarTeste(): Promise<boolean> {
-    const { data } = await req("/api/atleta/notificacoes/teste", { method: "POST", body: "{}" });
+    const reg = await registroAtleta();
+    const sub = await reg.pushManager.getSubscription().catch(() => null);
+    const { data } = await req("/api/atleta/notificacoes/teste", {
+      method: "POST", body: JSON.stringify({ endpoint: sub?.endpoint ?? "" }),
+    });
     return Boolean(data?.ok && Number(data.enviados ?? 0) > 0);
   }
 
@@ -426,7 +431,7 @@ function CartaoNotificacoes() {
       await assinarESalvar(forcar);
       if (await enviarTeste()) {
         setEstado("ativado");
-        setAviso("Pronto! Servidor confirmou este aparelho e enviamos uma notificação de teste.");
+        setAviso("Pronto! Este aparelho está confirmado e o teste foi aceito. Feche ou minimize o aplicativo e confira a notificação; com o aplicativo aberto, o iPhone pode guardar na Central sem mostrar a faixa.");
       } else {
         setEstado("reativar");
         setAviso("A assinatura foi salva, mas o teste não foi entregue para este aparelho. Toque em Reativar neste aparelho.");
@@ -447,7 +452,7 @@ function CartaoNotificacoes() {
         setAviso("O servidor não tem este aparelho confirmado. Toque em Reativar neste aparelho.");
         return;
       }
-      if (await enviarTeste()) setAviso("Teste enviado pelo servidor para este aparelho. Confira a notificação.");
+      if (await enviarTeste()) setAviso("Teste aceito para este aparelho. Feche ou minimize o aplicativo e confira a faixa ou a Central de Notificações.");
       else {
         setEstado("reativar");
         setAviso("O servidor não conseguiu entregar o teste. Toque em Reativar neste aparelho.");

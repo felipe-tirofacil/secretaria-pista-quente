@@ -7,7 +7,7 @@
 // então publicar/encerrar de novo não duplica a notificação.
 import * as webpush from "web-push";
 import { createHash } from "node:crypto";
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq, inArray, ne } from "drizzle-orm";
 import { getDb } from "./db";
 import * as schema from "./schema";
 import { ROTULO_CATEGORIA, fmtTempoMs, ordenarResultados, publicRegistration } from "./atletas";
@@ -58,17 +58,42 @@ export function subscriptionValida(raw: any): { endpoint: string; p256dh: string
   return { endpoint, p256dh, auth };
 }
 
-export async function salvarAssinaturaPush(athleteId: number, raw: any, userAgent = "") {
+export async function salvarAssinaturaPush(
+  athleteId: number, raw: any, userAgent = "", deviceId = "", previousEndpoint = "",
+) {
   const sub = subscriptionValida(raw);
   if (!sub) return null;
   const db = getDb();
+  const dev = /^[a-zA-Z0-9-]{16,80}$/.test(deviceId) ? deviceId : "";
+  const ua = userAgent.slice(0, 300);
   await db.insert(schema.athletePushSubscriptions).values({
     athleteId, endpoint: sub.endpoint, p256dh: sub.p256dh, auth: sub.auth,
-    userAgent: userAgent.slice(0, 300),
+    userAgent: ua, deviceId: dev,
   }).onConflictDoUpdate({
     target: schema.athletePushSubscriptions.endpoint,
-    set: { athleteId, p256dh: sub.p256dh, auth: sub.auth, userAgent: userAgent.slice(0, 300), updatedAt: new Date() },
+    set: { athleteId, p256dh: sub.p256dh, auth: sub.auth, userAgent: ua, deviceId: dev, updatedAt: new Date() },
   });
+  // Um registro por aparelho (29/12/2026, foto do Felipe: cada
+  // "Reativar" criava um endpoint novo e o servidor contava 3
+  // aparelhos para o mesmo iPhone, porque o endpoint antigo nunca
+  // era apagado). Apaga: o endpoint anterior informado, outros
+  // endpoints do mesmo aparelho e registros antigos sem device_id
+  // com o mesmo navegador (legado das ativações anteriores).
+  const antigos = await db.select().from(schema.athletePushSubscriptions)
+    .where(and(
+      eq(schema.athletePushSubscriptions.athleteId, athleteId),
+      ne(schema.athletePushSubscriptions.endpoint, sub.endpoint),
+    ));
+  const remover = antigos.filter((a) =>
+    (previousEndpoint && a.endpoint === previousEndpoint) ||
+    (dev && a.deviceId === dev) ||
+    (dev && !a.deviceId && ua && a.userAgent === ua));
+  for (const a of remover) {
+    await db.delete(schema.athletePushSubscriptions)
+      .where(eq(schema.athletePushSubscriptions.id, a.id)).catch(() => {});
+  }
+  if (remover.length)
+    console.log("[atleta-push] assinaturas antigas removidas atleta", athleteId, "removidas", remover.length);
   return sub;
 }
 
@@ -106,12 +131,18 @@ async function enviarParaAssinaturas(
   let enviados = 0, removidos = 0, falhas = 0;
   await Promise.all(subs.map(async (sub) => {
     try {
-      await webpush.sendNotification(
+      const resp: any = await webpush.sendNotification(
         { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
         JSON.stringify(payload),
-        { TTL: 60 * 60 * 24, urgency: "high" },
+        { TTL: 60 * 60 * 24, urgency: "high", topic: payload.tag.replace(/[^a-zA-Z0-9_-]/g, "").slice(0, 32) },
       );
       enviados++;
+      // Evidência do aceite (ex.: Apple responde 201): só o código
+      // e o serviço, nunca o endpoint. Aceite não é exibição: com o
+      // aplicativo aberto o iPhone pode guardar na Central sem faixa.
+      let servico = "";
+      try { servico = new URL(sub.endpoint).hostname; } catch {}
+      console.log("[atleta-push] aceito atleta", sub.athleteId, "servico", servico, "status", resp?.statusCode ?? "?");
     } catch (e: any) {
       falhas++;
       const status = Number(e?.statusCode ?? 0);
@@ -193,13 +224,20 @@ export async function estadoPushAtleta(athleteId: number) {
   return { aparelhos: subs.length, endpoints: subs.map((x) => x.endpoint), clubes };
 }
 
-export async function notificarTeste(athleteId: number) {
-  const subs = await assinaturasDoAtleta(athleteId);
+export async function notificarTeste(athleteId: number, endpointAtual = "") {
+  const todas = await assinaturasDoAtleta(athleteId);
+  // Teste é só para ESTE aparelho: antes ia para todos os endpoints
+  // salvos e "enviados" contava aceite de aparelho antigo.
+  const subs = endpointAtual ? todas.filter((s) => s.endpoint === endpointAtual) : todas;
   return enviarParaAssinaturas(subs, {
     title: "🔔 Notificações ativadas",
     body: "Você será avisado de competições novas e do ranking publicado.",
     url: "/atleta",
-    tag: "atleta-teste",
+    // Etiqueta nova a cada teste: com a mesma etiqueta o iPhone
+    // substitui a notificação anterior em silêncio, sem faixa nem
+    // som, e parece que não chegou (logs 21:01-21:04 de 29/12:
+    // Apple aceitou todos, nenhum apareceu).
+    tag: `atleta-teste-${Date.now()}`,
   });
 }
 

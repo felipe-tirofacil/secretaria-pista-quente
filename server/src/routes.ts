@@ -3294,7 +3294,7 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     }
     if (path === "/api/atleta/notificacoes/ativar" && req.method === "POST") {
       const b = await bodyJson(req);
-      const sub = await salvarAssinaturaPush(athlete.id, b.subscription, req.headers.get("user-agent") ?? "");
+      const sub = await salvarAssinaturaPush(athlete.id, b.subscription, req.headers.get("user-agent") ?? "", String(b.deviceId ?? ""), String(b.previousEndpoint ?? ""));
       if (!sub) return json({ ok: false, message: "Não foi possível ativar as notificações neste aparelho." }, 400);
       const estado = await estadoPushAtleta(athlete.id);
       console.log("[atleta-push] assinatura salva atleta", athlete.id, "aparelhos", estado.aparelhos, "clubes", estado.clubes.length);
@@ -3316,7 +3316,8 @@ export async function handleApi(req: Request, url: URL): Promise<Response | null
     // Teste de notificação: só diz que funcionou se o serviço de
     // push aceitou para pelo menos um aparelho da conta.
     if (path === "/api/atleta/notificacoes/teste" && req.method === "POST") {
-      const r = await notificarTeste(athlete.id);
+      const b = await bodyJson(req).catch(() => ({} as any));
+      const r = await notificarTeste(athlete.id, String((b as any)?.endpoint ?? ""));
       console.log("[atleta-push] teste atleta", athlete.id, "aparelhos", r.aparelhos, "enviados", r.enviados, "falhas", r.falhas);
       if (!r.enviados)
         return json({ ok: false, enviados: 0, aparelhos: r.aparelhos, message: "O servidor não conseguiu entregar o teste para este aparelho. Toque em Reativar neste aparelho." });
