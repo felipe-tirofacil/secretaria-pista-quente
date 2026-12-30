@@ -605,14 +605,14 @@ function configured(): boolean {
 function sign(payload: string): string {
   return createHmac("sha256", SESSION_SECRET).update(payload).digest("base64url");
 }
-function makeSession(role: string): string {
-  const payload = Buffer.from(JSON.stringify({ role, exp: Date.now() + 7 * 24 * 3600 * 1000 })).toString("base64url");
+function makeSession(role: string, hours = 7 * 24): string {
+  const payload = Buffer.from(JSON.stringify({ role, exp: Date.now() + hours * 3600 * 1000 })).toString("base64url");
   return payload + "." + sign(payload);
 }
-function readSession(req: Request): string | null {
+function readSession(req: Request, cookieName = "sessao"): string | null {
   if (!SESSION_SECRET) return null;
   const cookie = req.headers.get("cookie") || "";
-  const m = cookie.match(/(?:^|;\s*)sessao=([^;]+)/);
+  const m = cookie.match(new RegExp("(?:^|;\\s*)" + cookieName + "=([^;]+)"));
   if (!m) return null;
   const [payload, sig] = decodeURIComponent(m[1]).split(".");
   if (!payload || !sig) return null;
@@ -648,10 +648,10 @@ const SECURITY_HEADERS: Record<string, string> = {
   "Referrer-Policy": "no-referrer",
   "Content-Security-Policy": "default-src 'self'; img-src 'self' data: blob:; style-src 'self' 'unsafe-inline'; script-src 'self' 'unsafe-inline'; connect-src 'self'; media-src 'self' blob:; base-uri 'none'; form-action 'self'",
 };
-function json(data: any, status = 200, extra: Record<string, string> = {}): Response {
-  return new Response(JSON.stringify(data), {
-    status, headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS, ...extra },
-  });
+function json(data: any, status = 200, extra: Record<string, string> | Headers = {}): Response {
+  const headers = new Headers({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS });
+  if (extra instanceof Headers) extra.forEach((v, k) => headers.append(k, v)); else Object.entries(extra).forEach(([k, v]) => headers.set(k, v));
+  return new Response(JSON.stringify(data), { status, headers });
 }
 const err = (msg: string, status = 400) => json({ error: msg }, status);
 
@@ -2050,6 +2050,7 @@ const server = Bun.serve({
     const path = url.pathname;
     const method = req.method;
     const role = readSession(req);
+    const parentPanel = role === "parent" || readSession(req, "painel") === "parent";
     const secure = req.headers.get("x-forwarded-proto") === "https" || url.protocol === "https:";
     const cookieAttrs = `HttpOnly; SameSite=Lax; Path=/; Max-Age=${7 * 24 * 3600}${secure ? "; Secure" : ""}`;
 
@@ -2059,7 +2060,7 @@ const server = Bun.serve({
     applyUnlockSchedule(); }
     setProfile("mirella");
 
-    if (path === "/health") return json({ ok: true, configured: configured(), versao: "dia-calendario-20261230", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
+    if (path === "/health") return json({ ok: true, configured: configured(), versao: "identidade-sessao-20261230", perfis: PROFILE_IDS, semanaRotina: states.mirella.routineWeek, rotinaHoje: states.mirella.routineDate });
     if (path === "/robots.txt") return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain", ...SECURITY_HEADERS } });
     if (path === "/" || path === "/index.html") {
       return new Response(Bun.file(INDEX_FILE), { headers: { "Content-Type": "text/html; charset=utf-8", "Cache-Control": "no-store", ...SECURITY_HEADERS } });
@@ -2133,10 +2134,23 @@ const server = Bun.serve({
         return err(wanted === "parent" ? "Senha incorreta." : "Código incorreto. Confira e tente de novo.", 401);
       }
       loginFails.delete(ip);
-      return json({ ok: true, role: wanted, profile: wanted === "parent" ? "mirella" : wanted.slice(6) }, 200, { "Set-Cookie": `sessao=${encodeURIComponent(makeSession(wanted))}; ${cookieAttrs}` });
+      if (body.panelOnly === true && wanted === "parent") {
+        if (!role) return err("Entre primeiro com o código da criança ou do pai/mãe.", 401);
+        return json({ ok: true, role, parentPanel: true }, 200, { "Set-Cookie": `painel=${encodeURIComponent(makeSession("parent", 2))}; ${cookieAttrs}` });
+      }
+      const headers = new Headers();
+      headers.append("Set-Cookie", `sessao=${encodeURIComponent(makeSession(wanted))}; ${cookieAttrs}`);
+      headers.append("Set-Cookie", wanted === "parent" ? `painel=${encodeURIComponent(makeSession("parent", 2))}; ${cookieAttrs}` : `painel=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
+      return json({ ok: true, role: wanted, profile: wanted === "parent" ? "mirella" : wanted.slice(6), parentPanel: wanted === "parent" }, 200, headers);
+    }
+    if (path === "/api/panel-logout" && method === "POST") {
+      return json({ ok: true, role }, 200, { "Set-Cookie": `painel=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}` });
     }
     if (path === "/api/logout" && method === "POST") {
-      return json({ ok: true }, 200, { "Set-Cookie": `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}` });
+      const headers = new Headers();
+      headers.append("Set-Cookie", `sessao=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
+      headers.append("Set-Cookie", `painel=; HttpOnly; SameSite=Lax; Path=/; Max-Age=0${secure ? "; Secure" : ""}`);
+      return json({ ok: true }, 200, headers);
     }
     if (path === "/api/tv/create" && method === "POST") {
       for (const [k, r] of tvRooms) if (Date.now() - r.createdAt > 6 * 3600 * 1000) tvRooms.delete(k);
@@ -2253,10 +2267,10 @@ const server = Bun.serve({
     // Criança fica presa ao próprio perfil; a mãe entra com ?perfil= ou body.perfil.
     const requestedProfile = url.searchParams.get("perfil") || body.perfil || req.headers.get("x-perfil") || "mirella";
     const profile = role === "parent" ? setProfile(String(requestedProfile)) : setProfile(role.slice(6));
-    if (path === "/api/me" && method === "GET") return json({ role, profile, profiles: PROFILE_IDS.map((id) => ({ id, ...PROFILES[id] })) });
-    if (path === "/api/state" && method === "GET") return json({ role, profile, profiles: PROFILE_IDS.map((id) => ({ id, ...PROFILES[id] })), state });
+    if (path === "/api/me" && method === "GET") return json({ role, parentPanel, profile, profiles: PROFILE_IDS.map((id) => ({ id, ...PROFILES[id] })) });
+    if (path === "/api/state" && method === "GET") return json({ role, parentPanel, profile, profiles: PROFILE_IDS.map((id) => ({ id, ...PROFILES[id] })), state });
     // Perfil bloqueado ao fim da Semana 4: criança só lê o estado e sai.
-    if (state.blocked && role !== "parent" && method !== "GET" && path !== "/api/logout")
+    if (state.blocked && !parentPanel && method !== "GET" && path !== "/api/logout")
       return err("As aventuras deste mês acabaram. Peça pro Papai e Mamãe liberar novas aventuras!", 403);
 
     // --- Salinha de jogos: com a Mamãe Lana ou sozinha contra o computador ---
@@ -2548,7 +2562,7 @@ const server = Bun.serve({
           ? "Os dois celulares estão logados como Mamãe Lana. Num deles, saia e entre com o código da Mirella."
           : "Os dois celulares estão logados como Mirella. Num deles, saia e entre como Mamãe Lana, pelo painel.", 409);
       if (path === "/api/kart/parent-avatar" && method === "POST") {
-        if (role !== "parent") return err("Só o pai ou a mãe monta o próprio avatar.", 403);
+        if (!parentPanel) return err("Só o pai ou a mãe monta o próprio avatar.", 403);
 
         const a = body.parentAvatar || {};
         const pick = (v: any, list: string[], dflt: string) => list.includes(String(v)) ? String(v) : dflt;
@@ -2822,7 +2836,7 @@ const server = Bun.serve({
       const idx = state.photos.findIndex((p: any) => p.id === photoMatch[1]);
       if (idx < 0) return err("Foto não encontrada.", 404);
       const photo = state.photos[idx];
-      if (role !== "parent" && photo.status !== "waiting") return err("Esta foto já foi avaliada.", 403);
+      if (!parentPanel && photo.status !== "waiting") return err("Esta foto já foi avaliada.", 403);
       // Se a missão apontava para esta foto, volta para pendente.
       const d = state.days[photo.day];
       if (photo.kind === "art" && d?.art.photoId === photo.id) { d.art = { status: "pending", photoId: null, awarded: d.art.awarded, at: null }; }
@@ -3170,7 +3184,7 @@ const server = Bun.serve({
 
     // --- Somente Mamãe Lana ---
     if (path.startsWith("/api/parent/")) {
-      if (role !== "parent") return err("Esta área é só da Mamãe Lana.", 403);
+      if (!parentPanel) return err("Esta área é só da Mamãe Lana.", 403);
 
       if (path === "/api/parent/tv-reset") {
         for (const room of tvRooms.values()) tvClearRoom(room, true);
