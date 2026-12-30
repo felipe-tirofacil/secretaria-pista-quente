@@ -16,6 +16,7 @@ import iconeAtletaUrl from "./assets/icone-atleta.png";
 import { CartaoInstalarIos, IconeCompartilharIos } from "./GuiaInstalarIos";
 import { atualizarUmaVez, useVeioDeAtualizar } from "./AtualizarUmaVez";
 import { CampoSenha } from "./CampoSenha";
+import { IconeArma, tipoIconeArma } from "./IconesArmas";
 import {
   DADOS_CRAF_VAZIOS, arquivoCrafParaGuardar, lerCraf,
   type DadosCraf, type LeituraCraf,
@@ -1803,7 +1804,10 @@ export function AtletaApp({ inviteToken }: { inviteToken: string }) {
             <article key={w.id} className={`tf-card min-w-0 max-w-full overflow-hidden rounded-[18px] border bg-[var(--surface)] p-3.5 ${aberta ? "border-amber-400 sm:col-span-2" : "border-[var(--border)]"}`}>
               <button type="button" className="flex w-full min-w-0 items-start gap-3 text-left"
                 onClick={() => setArmaAberta(aberta && editandoArma !== w.id ? null : w.id)}>
-                <Icone><Crosshair className="h-5 w-5" /></Icone>
+                {/* Ícone da arma pelo tipo do CRAF (30/12/2026, Felipe):
+                    pistola, revólver, carabina/fuzil ou espingarda em
+                    linha dourada; alvo só como reserva sem tipo lido. */}
+                <Icone>{(() => { const t = tipoIconeArma(w.categoria, w.tipoArma); return t ? <IconeArma tipo={t} /> : <Crosshair className="h-5 w-5" />; })()}</Icone>
                 <span className="min-w-0 flex-1">
                   <strong className="block break-words font-[family-name:var(--font-display)] leading-tight [overflow-wrap:anywhere]">
                     {w.categoriaLabel} — {w.especificacao}
