@@ -484,7 +484,9 @@ function CartaoNotificacoes({ aberto = true, onToggle }: { aberto?: boolean; onT
       }
     } catch (e) {
       setEstado("reativar");
-      setAviso(e instanceof Error ? e.message : "Não foi possível ativar agora. Toque em Reativar neste aparelho.");
+      setAviso(e instanceof SyntaxError
+        ? "Este aparelho ainda está com a versão antiga das notificações. Toque em Atualizar no topo e depois em Reativar neste aparelho."
+        : e instanceof Error ? e.message : "Não foi possível ativar agora. Toque em Reativar neste aparelho.");
     } finally { setOcupado(false); }
   }
   async function testar() {
