@@ -49,7 +49,7 @@ self.addEventListener("notificationclick", function(event){
   var destino = (event.notification.data && event.notification.data.url) || "/painel/";
   event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(janelas){
     for (var i = 0; i < janelas.length; i++) {
-      if (new URL(janelas[i].url).pathname.indexOf("/painel") === 0 && "focus" in janelas[i]) return janelas[i].focus();
+      if (new URL(janelas[i].url).pathname.indexOf(destino) === 0 && "focus" in janelas[i]) return janelas[i].focus();
     }
     return self.clients.openWindow(destino);
   }));
@@ -61,10 +61,14 @@ self.addEventListener("pushsubscriptionchange", function(event){
       var nova = event.newSubscription || await self.registration.pushManager.subscribe(
         antiga ? { userVisibleOnly: true, applicationServerKey: antiga.options.applicationServerKey } : { userVisibleOnly: true }
       );
-      await fetch("/api/painel/notificacoes", {
+      var corpo = JSON.stringify({ acao: "assinar", subscription: nova.toJSON() });
+      var r = await fetch("/api/aluno/notificacoes", {
         method: "POST", credentials: "same-origin",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ acao: "assinar", subscription: nova.toJSON() })
+        headers: { "Content-Type": "application/json" }, body: corpo
+      });
+      if (!r.ok) await fetch("/api/painel/notificacoes", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" }, body: corpo
       });
     } catch(e) {}
   })());
@@ -188,15 +192,15 @@ const ALUNAS: Record<
 // (endpoint), evento com chave única para não duplicar e assinatura
 // morta (404/410) removida na hora.
 type PushSub = { endpoint: string; p256dh: string; auth: string; ua: string; criadoEm: string; atualizadoEm: string };
-type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; eventos: string[] };
+type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; alunoSubs: Record<string, PushSub[]>; eventos: string[] };
 function loadPush(): PushStore {
   try {
     if (existsSync(PUSH_FILE)) {
       const raw = JSON.parse(readFileSync(PUSH_FILE, "utf8"));
-      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], eventos: Array.isArray(raw.eventos) ? raw.eventos : [] };
+      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], alunoSubs: raw.alunoSubs && typeof raw.alunoSubs === "object" ? raw.alunoSubs : {}, eventos: Array.isArray(raw.eventos) ? raw.eventos : [] };
     }
   } catch {}
-  return { subs: [], eventos: [] };
+  return { subs: [], alunoSubs: {}, eventos: [] };
 }
 function savePush(store: PushStore) {
   mkdirSync(DATA_DIR, { recursive: true });
@@ -218,9 +222,9 @@ function subscriptionValida(raw: any): { endpoint: string; p256dh: string; auth:
   if (p256dh.length < 20 || p256dh.length > 300 || auth.length < 8 || auth.length > 100) return null;
   return { endpoint, p256dh, auth };
 }
-async function enviarPushMago(payload: { title: string; body: string; url: string; tag: string }, soEndpoint?: string) {
+async function enviarPushMago(payload: { title: string; body: string; url: string; tag: string }, soEndpoint?: string, subsAlvo?: PushSub[]) {
   const store = loadPush();
-  const subs = soEndpoint ? store.subs.filter((x) => x.endpoint === soEndpoint) : store.subs;
+  const subs = subsAlvo ?? (soEndpoint ? store.subs.filter((x) => x.endpoint === soEndpoint) : store.subs);
   if (!subs.length) return { enviados: 0, removidos: 0, aparelhos: 0 };
   const keys = vapidMago();
   webpush.setVapidDetails("mailto:suporte@tirofacil.com.br", keys.publicKey, keys.privateKey);
@@ -243,6 +247,8 @@ async function enviarPushMago(payload: { title: string; body: string; url: strin
   if (mortos.length) {
     const atual = loadPush();
     atual.subs = atual.subs.filter((x) => !mortos.includes(x.endpoint));
+    for (const u of Object.keys(atual.alunoSubs))
+      atual.alunoSubs[u] = atual.alunoSubs[u].filter((x) => !mortos.includes(x.endpoint));
     savePush(atual);
   }
   console.log("[mago-push]", payload.tag, "enviados", enviados, "de", subs.length);
@@ -250,6 +256,46 @@ async function enviarPushMago(payload: { title: string; body: string; url: strin
 }
 // Aviso de ação do aluno: chave única gravada antes do envio, então
 // repetir a ação não duplica. Nunca derruba a ação do aluno.
+
+// Treino esquecido aberto (30/12/2026, pedido de Felipe): se o treino
+// passar de 4 horas em andamento, o aluno recebe UMA notificação no
+// aparelho dele lembrando de encerrar. Chave única por treino gravada
+// antes do envio: verificação repetida, reinício do servidor ou outro
+// aparelho nunca duplicam. Sem assinatura ativa do aluno, não marca
+// como avisado: se ele ativar depois, ainda recebe o aviso.
+const TREINO_ESQUECIDO_MS = 4 * 60 * 60 * 1000;
+async function avisaTreinosEsquecidos(): Promise<void> {
+  try {
+    const agora = Date.now();
+    const todos = loadTreinos();
+    for (const usuario of Object.keys(todos)) {
+      if (!(usuario in ALUNAS)) continue;
+      for (const registro of todos[usuario]) {
+        if (registro.status !== "em_andamento") continue;
+        const inicio = Date.parse(registro.inicio);
+        if (!Number.isFinite(inicio) || agora - inicio < TREINO_ESQUECIDO_MS) continue;
+        const store = loadPush();
+        const subs = store.alunoSubs[usuario] ?? [];
+        if (!subs.length) continue;
+        const chave = `treino-esquecido:${registro.id}`;
+        if (store.eventos.includes(chave)) continue;
+        store.eventos = [...store.eventos.slice(-499), chave];
+        savePush(store);
+        await enviarPushMago({
+          title: "Treino ainda aberto",
+          body: `Seu Treino ${registro.treino} está aberto há mais de 4 horas. Esqueceu de encerrar? Toque para finalizar.`,
+          url: `/${usuario}/`,
+          tag: `mago-treino-esquecido-${registro.id}`,
+        }, undefined, subs);
+      }
+    }
+  } catch (e) {
+    console.log("[mago-push] treino esquecido falhou", e);
+  }
+}
+setInterval(() => { void avisaTreinosEsquecidos(); }, 5 * 60 * 1000);
+setTimeout(() => { void avisaTreinosEsquecidos(); }, 20 * 1000);
+
 function notificarFelipe(dedupeKey: string, payload: { title: string; body: string; url: string; tag: string }): boolean {
   try {
     const store = loadPush();
@@ -2596,7 +2642,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-frequencia-share-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-treino-esquecido-20261230", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2888,6 +2934,51 @@ const server = Bun.serve({
       return new Response(MAGO_SW, {
         headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store", "Service-Worker-Allowed": "/", ...SEGURANCA },
       });
+    }
+
+
+    if (path === "/api/aluno/notificacoes") {
+      const usuario = usuarioDaSessao(req);
+      if (!usuario || !(usuario in ALUNAS))
+        return json({ ok: false, message: "Entre de novo para ativar as notificações." }, 401);
+      if (req.method === "GET") {
+        const store = loadPush();
+        return json({ ok: true, publicKey: vapidMago().publicKey, aparelhos: (store.alunoSubs[usuario] ?? []).length });
+      }
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as { acao?: string; subscription?: any; endpoint?: string };
+        const store = loadPush();
+        const lista = store.alunoSubs[usuario] ?? [];
+        if (body.acao === "assinar") {
+          const sub = subscriptionValida(body.subscription);
+          if (!sub) return json({ ok: false, message: "Assinatura de notificação não reconhecida neste aparelho." }, 400);
+          const agora = new Date().toISOString();
+          const existente = lista.find((x) => x.endpoint === sub.endpoint);
+          if (existente) {
+            existente.p256dh = sub.p256dh; existente.auth = sub.auth;
+            existente.ua = String(req.headers.get("user-agent") ?? "").slice(0, 300);
+            existente.atualizadoEm = agora;
+          } else {
+            lista.push({ ...sub, ua: String(req.headers.get("user-agent") ?? "").slice(0, 300), criadoEm: agora, atualizadoEm: agora });
+          }
+          store.alunoSubs[usuario] = lista;
+          savePush(store);
+          const teste = await enviarPushMago({
+            title: "Notificações ativadas",
+            body: "Se você esquecer um treino aberto por mais de 4 horas, eu te aviso aqui.",
+            url: `/${usuario}/`, tag: "mago-aluno-teste",
+          }, undefined, lista.filter((x) => x.endpoint === sub.endpoint));
+          return json({ ok: true, aparelhos: lista.length, testeEnviado: teste.enviados > 0 });
+        }
+        if (body.acao === "desativar") {
+          const endpoint = String(body.endpoint ?? "");
+          store.alunoSubs[usuario] = lista.filter((x) => x.endpoint !== endpoint);
+          savePush(store);
+          return json({ ok: true, aparelhos: store.alunoSubs[usuario].length });
+        }
+        return json({ ok: false, message: "Ação não reconhecida." }, 400);
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
     }
 
     if (path === "/api/treinos") {
