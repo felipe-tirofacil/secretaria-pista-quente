@@ -7,10 +7,21 @@
 // nós: no primeiro acesso ela (ou o Felipe) usa o código de primeiro
 // acesso definido na variável MAGO_SETUP_CODE_HASH e escolhe a senha.
 // A senha fica guardada só como hash scrypt no volume de dados.
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHash, createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
 import * as webpush from "web-push";
+import {
+  acessoStudioNegado,
+  buscarAlunoStudio,
+  buscarCortesiaStudio,
+  garantirSeedStudio,
+  handleStudio,
+  mutarAlunoStudio,
+  registrarEntradaStudio,
+  type AlunoStudio,
+  type StudioContext,
+} from "./studio-backend.ts";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ROOT = import.meta.dir;
@@ -27,6 +38,7 @@ const CAPAS_DIR = join(DATA_DIR, "capas-alunos");
 const GESTAO_FILE = join(DATA_DIR, "mago-gestao-personal.json");
 const PUSH_FILE = join(DATA_DIR, "mago-push.json");
 const ACESSOS_GUIAS_FILE = join(DATA_DIR, "mago-acessos-guias.json");
+const ACESSO_OVERRIDES_FILE = join(DATA_DIR, "mago-acesso-overrides.json");
 const ADMIN_USUARIO = "felipecruz";
 
 const MAGO_SW = `// Service worker MAGO (29/12/2026): só notificações do painel do
@@ -272,7 +284,7 @@ async function avisaTreinosEsquecidos(): Promise<void> {
     const agora = Date.now();
     const todos = loadTreinos();
     for (const usuario of Object.keys(todos)) {
-      if (!(usuario in ALUNAS)) continue;
+      if (!usuarioEhAluno(usuario)) continue;
       for (const registro of todos[usuario]) {
         if (registro.status !== "em_andamento") continue;
         const inicio = Date.parse(registro.inicio);
@@ -280,7 +292,7 @@ async function avisaTreinosEsquecidos(): Promise<void> {
         // Aviso principal: Felipe, no painel do treinador.
         notificarFelipe(`treino-esquecido-felipe:${registro.id}`, {
           title: "⏰ Treino aberto há mais de 4 horas",
-          body: `${ALUNAS[usuario].nome} · Treino ${registro.treino} aberto há mais de 4 horas. Provavelmente esqueceu de encerrar.`,
+          body: `${nomeDoAluno(usuario)} · Treino ${registro.treino} aberto há mais de 4 horas. Provavelmente esqueceu de encerrar.`,
           url: "/painel/",
           tag: `mago-treino-esquecido-felipe-${registro.id}`,
         });
@@ -1794,9 +1806,24 @@ function destinoDoUsuario(usuario: string): string {
 function acessoVencido(usuario: string): boolean {
   // A conta do Felipe/painel nunca vence nem bloqueia por vencimento.
   if (usuario === ADMIN_USUARIO) return false;
-  const validoAte = ACESSO_VALIDO_ATE[usuario];
-  // Aluno sem vencimento definido (ou data inválida) não bloqueia.
-  return Number.isFinite(validoAte) && Date.now() > validoAte;
+  if (usuario in ALUNAS) {
+    // Bloqueio/vencimento definidos na dashboard nova (MAGO Studio)
+    // valem de verdade para os alunos atuais; sem override, vale
+    // exatamente a regra de sempre.
+    const override = loadAcessoOverrides()[usuario];
+    if (override?.bloqueado) return true;
+    if (override && "vencimento" in override) {
+      if (!override.vencimento) return false;
+      const ate = Date.parse(`${override.vencimento}T23:59:59-03:00`);
+      return Number.isFinite(ate) && Date.now() > ate;
+    }
+    const validoAte = ACESSO_VALIDO_ATE[usuario];
+    // Aluno sem vencimento definido (ou data inválida) não bloqueia.
+    return Number.isFinite(validoAte) && Date.now() > validoAte;
+  }
+  const alunoStudio = alunoStudioNovo(usuario);
+  if (alunoStudio) return acessoStudioNegado(alunoStudio) !== null;
+  return false;
 }
 function paginaAcessoVencido(): Response {
   return new Response(
@@ -1817,9 +1844,14 @@ function confereHash(valor: string, guardado: string | undefined): boolean {
   const esperado = Buffer.from(hash, "hex");
   return calculado.length === esperado.length && timingSafeEqual(calculado, esperado);
 }
+function versaoSessaoUsuario(usuario: string): number {
+  if (usuario in ALUNAS || usuario === ADMIN_USUARIO)
+    return loadUsers()[usuario]?.sessaoVersao ?? 0;
+  return alunoStudioNovo(usuario)?.acesso.sessaoVersao ?? 0;
+}
 function assina(usuario: string): string {
   const exp = Date.now() + 30 * 24 * 60 * 60 * 1000;
-  const versao = loadUsers()[usuario]?.sessaoVersao ?? 0;
+  const versao = versaoSessaoUsuario(usuario);
   const payload = `${usuario}.${exp}.${versao}`;
   const sig = createHmac("sha256", SECRET).update(payload).digest("hex");
   return `${payload}.${sig}`;
@@ -1836,7 +1868,9 @@ function usuarioDaSessao(req: Request): string | null {
   if (!usuario || !exp || !sig || Number(exp) < Date.now()) return null;
   // Quando Felipe redefine a senha de um aluno, a versão sobe e as
   // sessões antigas daquele aluno deixam de valer.
-  if ((usuario in ALUNAS || usuario === ADMIN_USUARIO) && Number(versao) !== (loadUsers()[usuario]?.sessaoVersao ?? 0)) return null;
+  if (Number(versao) !== versaoSessaoUsuario(usuario)) return null;
+  // Sessão só vale para admin, aluno atual ou aluno novo do Studio.
+  if (!(usuario in ALUNAS) && usuario !== ADMIN_USUARIO && !alunoStudioNovo(usuario)) return null;
   const payload = temVersao ? `${usuario}.${exp}.${versao}` : `${usuario}.${exp}`;
   const esperado = createHmac("sha256", SECRET).update(payload).digest("hex");
   const a = Buffer.from(sig);
@@ -1849,6 +1883,148 @@ function json(data: unknown, status = 200, headers: Record<string, string> = {})
     status,
     headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store", ...headers },
   });
+}
+
+
+// ---------------------------------------------------------------------------
+// MAGO Studio (30/12/2026): dashboard nova em /painel/ (painel antigo em
+// /painel/antigo/), rotas /api/studio/* e aluno novo criado na dashboard
+// com login/página pelo studio.json. Os 11 alunos atuais seguem no fluxo
+// de sempre (pasta, login, notificações): o Studio só espelha
+// bloqueio/vencimento/senha quando Felipe altera na dashboard nova.
+// Service worker, VAPID e rotas push existentes não mudam.
+// ---------------------------------------------------------------------------
+type AcessoOverride = { bloqueado?: boolean; vencimento?: string | null; atualizadoEm?: string };
+function loadAcessoOverrides(): Record<string, AcessoOverride> {
+  try {
+    if (existsSync(ACESSO_OVERRIDES_FILE)) {
+      const bruto = JSON.parse(readFileSync(ACESSO_OVERRIDES_FILE, "utf8"));
+      if (bruto && typeof bruto === "object") return bruto as Record<string, AcessoOverride>;
+    }
+  } catch {}
+  return {};
+}
+function aplicarAcessoAlunoAtual(
+  login: string,
+  mudanca: { bloqueado?: boolean; vencimento?: string | null; senhaHash?: string },
+): void {
+  // Aluno novo do Studio: o studio.json já é a fonte; nada a espelhar
+  // (e nunca criar usuário dele no arquivo de login dos atuais).
+  if (!(login in ALUNAS)) return;
+  if (mudanca.bloqueado !== undefined || mudanca.vencimento !== undefined) {
+    const overrides = loadAcessoOverrides();
+    overrides[login] = {
+      ...overrides[login],
+      ...(mudanca.bloqueado !== undefined ? { bloqueado: mudanca.bloqueado } : {}),
+      ...(mudanca.vencimento !== undefined ? { vencimento: mudanca.vencimento } : {}),
+      atualizadoEm: new Date().toISOString(),
+    };
+    mkdirSync(DATA_DIR, { recursive: true });
+    writeFileSync(ACESSO_OVERRIDES_FILE, JSON.stringify(overrides, null, 2), { mode: 0o600 });
+  }
+  if (mudanca.senhaHash) {
+    const users = loadUsers();
+    const atual = users[login] ?? {};
+    users[login] = {
+      senhaHash: mudanca.senhaHash,
+      setupUsado: true,
+      atualizadoEm: new Date().toISOString(),
+      sessaoVersao: (atual.sessaoVersao ?? 0) + 1,
+    };
+    saveUsers(users);
+  }
+}
+function studioCtx(): StudioContext {
+  return {
+    dataDir: DATA_DIR,
+    root: ROOT,
+    usuarioSessao: usuarioDaSessao,
+    adminUsuario: ADMIN_USUARIO,
+    hashSenha,
+    enviarPushTreinador: (payload) =>
+      enviarPushMago({ title: payload.title, body: payload.body, url: payload.url ?? "/painel/", tag: payload.tag ?? "mago-studio" }),
+    enviarPushAluno: (usuario, payload) =>
+      enviarPushMago(
+        { title: payload.title, body: payload.body, url: payload.url ?? `/${usuario}/`, tag: payload.tag ?? "mago-studio" },
+        undefined,
+        loadPush().alunoSubs[usuario] ?? [],
+      ),
+    aoAlterarAcesso: aplicarAcessoAlunoAtual,
+  };
+}
+// Leitura do studio.json com cache por mtime/tamanho: login, sessão e
+// página do aluno novo consultam sem reler o arquivo inteiro toda vez.
+let studioCacheStamp = "";
+const studioCacheAlunos = new Map<string, AlunoStudio | null>();
+const studioCacheCortesias = new Map<string, ReturnType<typeof buscarCortesiaStudio>>();
+function studioStamp(): string {
+  try {
+    const st = statSync(join(DATA_DIR, "studio.json"));
+    return `${st.mtimeMs}:${st.size}`;
+  } catch {
+    return "";
+  }
+}
+function conferirStudioCache(): void {
+  const stamp = studioStamp();
+  if (stamp !== studioCacheStamp) {
+    studioCacheStamp = stamp;
+    studioCacheAlunos.clear();
+    studioCacheCortesias.clear();
+  }
+}
+function alunoStudioNovo(login: string): AlunoStudio | null {
+  if (!login || login in ALUNAS || login === ADMIN_USUARIO) return null;
+  conferirStudioCache();
+  if (!studioCacheAlunos.has(login)) {
+    let aluno: AlunoStudio | null = null;
+    try {
+      aluno = buscarAlunoStudio(studioCtx(), login);
+    } catch {
+      aluno = null; // studio.json ilegível nunca derruba login/página atual
+    }
+    studioCacheAlunos.set(login, aluno);
+  }
+  return studioCacheAlunos.get(login) ?? null;
+}
+function cortesiaStudio(slug: string, email: string): ReturnType<typeof buscarCortesiaStudio> {
+  conferirStudioCache();
+  const chave = `${slug}|${email}`;
+  if (!studioCacheCortesias.has(chave)) {
+    let cortesia: ReturnType<typeof buscarCortesiaStudio> = null;
+    try {
+      cortesia = buscarCortesiaStudio(studioCtx(), slug, email);
+    } catch {
+      cortesia = null;
+    }
+    studioCacheCortesias.set(chave, cortesia);
+  }
+  return studioCacheCortesias.get(chave) ?? null;
+}
+function usuarioEhAluno(usuario: string | null): usuario is string {
+  return !!usuario && (usuario in ALUNAS || !!alunoStudioNovo(usuario));
+}
+function nomeDoAluno(usuario: string): string {
+  return ALUNAS[usuario]?.nome ?? alunoStudioNovo(usuario)?.nome ?? usuario;
+}
+function letrasDoAluno(usuario: string): string[] {
+  if (usuario in ALUNAS) return ALUNAS[usuario].treinos;
+  const aluno = alunoStudioNovo(usuario);
+  if (!aluno) return [];
+  const atual = [...aluno.meses].reverse().find((m) => m.liberado) ?? aluno.meses[0];
+  return (atual?.divisoes ?? []).map((d) => d.letra.toUpperCase());
+}
+async function registrarEntradaStudioSeguro(req: Request, usuario: string, avisar: boolean): Promise<void> {
+  try {
+    const ip = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || req.headers.get("x-real-ip")?.trim() || "sem-ip";
+    await registrarEntradaStudio(studioCtx(), usuario, {
+      aparelho: nomeAparelho(req),
+      navegador: String(req.headers.get("user-agent") ?? "").slice(0, 120),
+      ip,
+      avisar,
+    });
+    studioCacheStamp = ""; // força reler na próxima consulta
+  } catch {}
 }
 
 const MIME: Record<string, string> = {
@@ -2078,7 +2254,23 @@ function compraAprovadaGuia(slug: string, email: string): CompraGuia | null {
   // Só compra vigente: reembolso revoga e, passados 6 meses da
   // compra, o acesso encerra mesmo com cookie antigo. Compra nova
   // do mesmo guia/e-mail (renovação) volta a liberar.
-  return loadComprasGuias().find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c)) ?? null;
+  const compra = loadComprasGuias().find((c) => c.slug === slug && c.email === email && compraGuiaVigente(c));
+  if (compra) return compra;
+  // Cortesia liberada na dashboard nova (MAGO Studio): mesma trava
+  // e-mail+código, com validade e revogação conferidas a cada abertura.
+  // A cortesia atual da Thamyres continua na lista de compras acima.
+  const cortesia = cortesiaStudio(slug, email);
+  if (cortesia && cortesia.status === "ativa" && Date.parse(cortesia.expiraEm) > Date.now()) {
+    return {
+      pagamentoId: `studio-cortesia:${cortesia.id}`,
+      slug, email, nome: cortesia.nome,
+      codigoHash: cortesia.codigoHash, status: "aprovada",
+      criadoEm: cortesia.criadoEm, atualizadoEm: cortesia.criadoEm,
+      expiraEm: cortesia.expiraEm,
+      emailVencimentoEnviadoEm: cortesia.criadoEm,
+    };
+  }
+  return null;
 }
 function compraEncerradaGuia(slug: string, email: string): CompraGuia | null {
   if (compraAprovadaGuia(slug, email)) return null;
@@ -2784,15 +2976,27 @@ function muitasTentativasGuia(chave: string): boolean {
   return lista.length > 12;
 }
 
+try {
+  const seedStudio = garantirSeedStudio(studioCtx());
+  console.log("[mago-studio] seed conferido:", seedStudio);
+} catch (e) {
+  console.error("[mago-studio] seed não aplicado; páginas e login atuais seguem no ar.", e);
+}
+
 const server = Bun.serve({
   port: PORT,
   async fetch(req) {
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-notificacao-topo-aluno-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-dashboard-studio-20261230", campanhaFrequencia: loadPush().campanhas?.[CAMPANHA_FREQUENCIA] ?? null, limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
+
+    // MAGO Studio: dashboard nova e aluno novo. A trava de admin e a
+    // rota pública do próprio aluno ficam no studio-backend.ts.
+    if (path === "/api/studio" || path.startsWith("/api/studio/"))
+      return handleStudio(req, studioCtx());
 
 
     // Comprar guia: cria Checkout só Pix + cartão de crédito (sem
@@ -2950,7 +3154,22 @@ const server = Bun.serve({
       if (muitasTentativasGuia(ip + ":" + slug))
         return json({ ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }, 429);
       const comprasLogin = loadComprasGuias().filter((c) => c.slug === slug && c.email === email && c.status === "aprovada" && codigoGuiaConfere(c, codigo));
-      const compra = comprasLogin.find((c) => compraGuiaVigente(c));
+      let compra = comprasLogin.find((c) => compraGuiaVigente(c));
+      if (!compra) {
+        // Cortesia do MAGO Studio: código guardado só como hash scrypt,
+        // conferido com a mesma comparação segura da senha.
+        const cortesia = cortesiaStudio(slug, email);
+        const codigoLimpo = codigo.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (cortesia && confereHash(codigoLimpo, cortesia.codigoHash)) {
+          if (cortesia.status === "ativa" && Date.parse(cortesia.expiraEm) > Date.now()) {
+            compra = compraAprovadaGuia(slug, email) ?? undefined;
+          } else {
+            return json({ ok: false, encerrado: true, message: "Seu acesso de cortesia foi encerrado. Fale com o Felipe para liberar de novo." }, 403, {
+              "Set-Cookie": cookieGuiaNome(slug) + "=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Lax",
+            });
+          }
+        }
+      }
       if (!compra) {
         if (comprasLogin.length > 0) {
           void avisaComprasVencidasGuias();
@@ -3095,7 +3314,7 @@ const server = Bun.serve({
 
     if (path === "/api/aluno/notificacoes") {
       const usuario = usuarioDaSessao(req);
-      if (!usuario || !(usuario in ALUNAS))
+      if (!usuarioEhAluno(usuario))
         return json({ ok: false, message: "Entre de novo para ativar as notificações." }, 401);
       if (req.method === "GET") {
         const store = loadPush();
@@ -3139,7 +3358,7 @@ const server = Bun.serve({
 
     if (path === "/api/treinos") {
       const usuario = usuarioDaSessao(req);
-      if (!usuario || !(usuario in ALUNAS))
+      if (!usuarioEhAluno(usuario))
         return json({ ok: false, message: "Entre de novo para marcar o seu treino." }, 401);
       if (acessoVencido(usuario))
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
@@ -3159,7 +3378,7 @@ const server = Bun.serve({
         };
         if (body.acao === "iniciar") {
           const treino = String(body.treino ?? "").trim().toUpperCase();
-          if (!ALUNAS[usuario].treinos.includes(treino))
+          if (!letrasDoAluno(usuario).includes(treino))
             return json({ ok: false, message: "Escolha um treino válido antes de iniciar." }, 400);
           const ativo = registros.find((r) => r.status === "em_andamento");
           if (ativo) return json({ ok: true, ativo, jaEstavaEmAndamento: true });
@@ -3174,7 +3393,7 @@ const server = Bun.serve({
           saveTreinos(todos);
           notificarFelipe(`treino-iniciado:${novo.id}`, {
             title: "🏋️ Treino iniciado",
-            body: `${ALUNAS[usuario].nome} começou o Treino ${treino}.`,
+            body: `${nomeDoAluno(usuario)} começou o Treino ${treino}.`,
             url: "/painel/", tag: `mago-treino-${usuario}`,
           });
           return json({ ok: true, ativo: novo });
@@ -3218,7 +3437,7 @@ const server = Bun.serve({
           }
           notificarFelipe(`treino-finalizado:${registro.id}`, {
             title: "✅ Treino finalizado",
-            body: `${ALUNAS[usuario].nome} finalizou o Treino ${registro.treino}${registro.duracaoSegundos ? " em " + fmtDuracaoPush(registro.duracaoSegundos) : ""} · ${series.length} série(s) marcada(s).${observacao ? " Observação: " + observacao.slice(0, 180) : ""}`,
+            body: `${nomeDoAluno(usuario)} finalizou o Treino ${registro.treino}${registro.duracaoSegundos ? " em " + fmtDuracaoPush(registro.duracaoSegundos) : ""} · ${series.length} série(s) marcada(s).${observacao ? " Observação: " + observacao.slice(0, 180) : ""}`,
             url: "/painel/", tag: `mago-treino-${usuario}`,
           });
           return json({ ok: true, registro });
@@ -3230,7 +3449,7 @@ const server = Bun.serve({
 
     if (path === "/api/pesos") {
       const usuario = usuarioDaSessao(req);
-      if (!usuario || !(usuario in ALUNAS))
+      if (!usuarioEhAluno(usuario))
         return json({ ok: false, message: "Entre de novo para anotar o peso." }, 401);
       if (acessoVencido(usuario))
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
@@ -3248,7 +3467,7 @@ const server = Bun.serve({
         const treino = String(body.treino ?? "").trim().toUpperCase();
         const exercicio = String(body.exercicio ?? "").trim().slice(0, 160);
         const peso = String(body.peso ?? "").trim().replace(/\s+/g, " ").slice(0, 30);
-        if (!ALUNAS[usuario].treinos.includes(treino))
+        if (!letrasDoAluno(usuario).includes(treino))
           return json({ ok: false, message: "Treino não reconhecido para anotar o peso." }, 400);
         if (!exercicio)
           return json({ ok: false, message: "Exercício não reconhecido para anotar o peso." }, 400);
@@ -3271,7 +3490,7 @@ const server = Bun.serve({
         // Carga: no máximo 1 aviso a cada 10 minutos por aluno.
         notificarFelipe(`carga:${usuario}:${Math.floor(Date.now() / 600000)}`, {
           title: "🏋️ Carga registrada",
-          body: `${ALUNAS[usuario].nome} · Treino ${treino} · ${exercicio}: ${peso}.`,
+          body: `${nomeDoAluno(usuario)} · Treino ${treino} · ${exercicio}: ${peso}.`,
           url: "/painel/", tag: `mago-carga-${usuario}`,
         });
         return json({ ok: true, registro: novo });
@@ -3281,7 +3500,7 @@ const server = Bun.serve({
 
     if (path === "/api/alimentacao-suplementos") {
       const usuario = usuarioDaSessao(req);
-      if (!usuario || !(usuario in ALUNAS))
+      if (!usuarioEhAluno(usuario))
         return json({ ok: false, message: "Entre de novo para ver sua alimentação e seus suplementos." }, 401);
       if (acessoVencido(usuario))
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
@@ -3551,7 +3770,7 @@ const server = Bun.serve({
 
     if (path === "/api/ajustes" || path === "/api/ajustes/capa-foto") {
       const usuario = usuarioDaSessao(req);
-      if (!usuario || !(usuario in ALUNAS))
+      if (!usuarioEhAluno(usuario))
         return json({ ok: false, message: "Entre de novo para ajustar sua página." }, 401);
       if (acessoVencido(usuario))
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
@@ -3627,7 +3846,7 @@ const server = Bun.serve({
 
     if (path === "/api/observacoes") {
       const usuario = usuarioDaSessao(req);
-      if (!usuario || !(usuario in ALUNAS))
+      if (!usuarioEhAluno(usuario))
         return json({ ok: false, message: "Entre de novo para ver suas observações." }, 401);
       if (acessoVencido(usuario))
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
@@ -3639,7 +3858,7 @@ const server = Bun.serve({
         const texto = String(body.texto ?? "").trim().slice(0, 2000);
         if (!texto) return json({ ok: false, message: "Escreva uma observação antes de salvar." }, 400);
         const treinoPedido = String(body.treino ?? "").trim().toUpperCase();
-        const treino = ALUNAS[usuario].treinos.includes(treinoPedido) ? treinoPedido : "";
+        const treino = letrasDoAluno(usuario).includes(treinoPedido) ? treinoPedido : "";
         // "Salvar observação" só guarda; "Enviar para o Felipe" guarda e
         // faz o texto aparecer na notificação do treinador (30/12/2026,
         // pedido de Felipe: nada de abrir o WhatsApp do aluno).
@@ -3655,7 +3874,7 @@ const server = Bun.serve({
         saveObservacoes(todas);
         const notificado = enviar
           ? notificarFelipe(`observacao:${usuario}:${nova.criadoEm}`, {
-              title: `💬 ${ALUNAS[usuario].nome}${treino ? " · Treino " + treino : ""}`,
+              title: `💬 ${nomeDoAluno(usuario)}${treino ? " · Treino " + treino : ""}`,
               body: texto.slice(0, 180),
               url: "/painel/", tag: `mago-obs-${usuario}`,
             })
@@ -3669,6 +3888,27 @@ const server = Bun.serve({
       const body = (await req.json().catch(() => ({}))) as { usuario?: string; senha?: string };
       const usuario = String(body.usuario ?? "").trim().toLowerCase();
       const senha = String(body.senha ?? "");
+      // Aluno novo criado na dashboard (MAGO Studio): login pelo studio.json.
+      // Admin e os 11 alunos atuais seguem no fluxo de sempre, abaixo.
+      if (!(usuario in ALUNAS) && usuario !== ADMIN_USUARIO) {
+        const alunoStudio = alunoStudioNovo(usuario);
+        if (!alunoStudio?.acesso.senhaHash)
+          return json({ ok: false, message: "Este acesso ainda não foi ativado. Use o primeiro acesso com o código que o treinador te passou." }, 401);
+        const ipStudio = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
+        if (muitasTentativasGuia(`studio-login:${ipStudio}:${usuario}`))
+          return json({ ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }, 429);
+        if (!confereHash(senha, alunoStudio.acesso.senhaHash))
+          return json({ ok: false, message: "Usuário ou senha não conferem. Confira e tente de novo." }, 401);
+        const negadoStudio = acessoStudioNegado(alunoStudio);
+        if (negadoStudio) return json({ ok: false, message: negadoStudio }, 403);
+        registrarAparelho(req, usuario);
+        await registrarEntradaStudioSeguro(req, usuario, true);
+        return json(
+          { ok: true, destino: destinoDoUsuario(usuario) },
+          200,
+          { "Set-Cookie": `mago_sessao=${encodeURIComponent(assina(usuario))}; Path=/; Max-Age=${30 * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Lax` },
+        );
+      }
       const user = loadUsers()[usuario];
       if (!user?.senhaHash)
         return json({ ok: false, message: "Este acesso ainda não foi ativado. Use o primeiro acesso com o código que o treinador te passou." }, 401);
@@ -3679,6 +3919,7 @@ const server = Bun.serve({
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
       }
       registrarAparelho(req, usuario);
+      if (usuario in ALUNAS) await registrarEntradaStudioSeguro(req, usuario, false);
       return json(
         { ok: true, destino: destinoDoUsuario(usuario) },
         200,
@@ -3691,8 +3932,38 @@ const server = Bun.serve({
       const usuario = String(body.usuario ?? "").trim().toLowerCase();
       const codigo = String(body.codigo ?? "").trim();
       const senha = String(body.senha ?? "");
-      if (!(usuario in SETUP_CODE_HASH))
-        return json({ ok: false, message: "Usuário não encontrado. Confira o nome de acesso que o treinador te passou." }, 404);
+      if (!(usuario in SETUP_CODE_HASH)) {
+        // Primeiro acesso do aluno novo do MAGO Studio: o código gerado
+        // na dashboard (guardado só como hash) permite criar a senha.
+        const alunoStudio = alunoStudioNovo(usuario);
+        if (!alunoStudio)
+          return json({ ok: false, message: "Usuário não encontrado. Confira o nome de acesso que o treinador te passou." }, 404);
+        const negadoStudio = acessoStudioNegado(alunoStudio);
+        if (negadoStudio) return json({ ok: false, message: negadoStudio }, 403);
+        if (senha.length < 6)
+          return json({ ok: false, message: "Escolha uma senha com pelo menos 6 caracteres." }, 400);
+        if (!alunoStudio.acesso.codigoHash)
+          return json({ ok: false, message: "Este acesso já foi ativado. Entre com a sua senha ou fale com o treinador." }, 409);
+        const ipStudio = req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "sem-ip";
+        if (muitasTentativasGuia(`studio-codigo:${ipStudio}:${usuario}`))
+          return json({ ok: false, message: "Muitas tentativas. Aguarde alguns minutos e tente de novo." }, 429);
+        const codigoLimpo = codigo.toUpperCase().replace(/[^A-Z0-9]/g, "");
+        if (!confereHash(codigoLimpo, alunoStudio.acesso.codigoHash))
+          return json({ ok: false, message: "Código de primeiro acesso não confere. Confira o código que o treinador te passou." }, 401);
+        await mutarAlunoStudio(studioCtx(), usuario, (aluno) => {
+          aluno.acesso.senhaHash = hashSenha(senha);
+          delete aluno.acesso.codigoHash;
+          aluno.acesso.sessaoVersao++;
+        });
+        studioCacheStamp = "";
+        registrarAparelho(req, usuario);
+        await registrarEntradaStudioSeguro(req, usuario, true);
+        return json(
+          { ok: true, destino: destinoDoUsuario(usuario) },
+          200,
+          { "Set-Cookie": `mago_sessao=${encodeURIComponent(assina(usuario))}; Path=/; Max-Age=${30 * 24 * 60 * 60}; HttpOnly; Secure; SameSite=Lax` },
+        );
+      }
       if (acessoVencido(usuario))
         return json({ ok: false, message: "Seu acesso venceu. Fale com o treinador para renovar seu acesso ao treino." }, 403);
       if (senha.length < 6)
@@ -3740,14 +4011,22 @@ const server = Bun.serve({
       if (login) return login;
     }
 
-    // Painel do Felipe: relatório de treinos das alunas.
-    if (path === "/painel" || path === "/painel/") {
+    // Painel do Felipe: dashboard nova (MAGO Studio) em /painel/ e o
+    // painel antigo preservado em /painel/antigo/.
+    if (path === "/painel" || path === "/painel/" || path === "/painel/antigo" || path === "/painel/antigo/") {
       if (usuarioDaSessao(req) !== ADMIN_USUARIO)
         return new Response(null, { status: 302, headers: { Location: "/" } });
       if (path === "/painel")
         return new Response(null, { status: 302, headers: { Location: "/painel/" } });
-      const painel = serveHtmlComAtualizar(join(ROOT, "painel.html"), "no-store");
-      if (painel) return painel;
+      if (path === "/painel/antigo")
+        return new Response(null, { status: 302, headers: { Location: "/painel/antigo/" } });
+      if (path === "/painel/antigo/") {
+        const painelAntigo = serveHtmlComAtualizar(join(ROOT, "painel.html"), "no-store");
+        if (painelAntigo) return painelAntigo;
+      } else {
+        const studio = serveArquivo(join(ROOT, "studio.html"), "no-store");
+        if (studio) return studio;
+      }
     }
 
     // Guias MAGO pagos: só abre com compra aprovada (e-mail + código)
@@ -4172,7 +4451,7 @@ const server = Bun.serve({
       // de volta nela, não na raiz/login. O escopo continua a raiz para o
       // login e o sair abrirem dentro do aplicativo instalado.
       const ALUNOS_MANIFESTO = ["anacecilia", "anarangel", "claudiobergami", "douglasfreitas", "eduardoalves", "leandrobarriga", "leonardoteixeira", "talitaramos", "thamyresbaumgratz", "thamyresmotta", "vitoriagomes"];
-      if (resto === "/manifest.webmanifest" && ALUNOS_MANIFESTO.includes(usuario)) {
+      if (resto === "/manifest.webmanifest" && (ALUNOS_MANIFESTO.includes(usuario) || !!alunoStudioNovo(usuario))) {
         return new Response(JSON.stringify({
           name: "MAGO",
           short_name: "MAGO",
@@ -4192,6 +4471,19 @@ const server = Bun.serve({
         }), { headers: { "Content-Type": "application/manifest+json; charset=utf-8", "Cache-Control": "public, max-age=86400", ...SEGURANCA } });
       }
       const logada = usuarioDaSessao(req);
+      // Aluno novo do Studio: mesma URL /<login>/, página pelo modelo
+      // único. Aluno atual: prioridade total ao fluxo de sempre abaixo.
+      if (!(usuario in ALUNAS) && alunoStudioNovo(usuario)) {
+        if (logada !== usuario && logada !== ADMIN_USUARIO)
+          return new Response(null, { status: 302, headers: { Location: "/" } });
+        if (logada !== ADMIN_USUARIO && acessoVencido(usuario)) return paginaAcessoVencido();
+        if (resto === "") return new Response(null, { status: 302, headers: { Location: `/${usuario}/` } });
+        if (resto === "/") {
+          const template = serveArquivo(join(ROOT, "studio-aluno-template.html"), "no-store");
+          if (template) return template;
+        }
+        return new Response("Página não encontrada.", { status: 404, headers: SEGURANCA });
+      }
       if (logada !== usuario) return new Response(null, { status: 302, headers: { Location: "/" } });
       if (acessoVencido(usuario)) return paginaAcessoVencido();
       if (resto === "") return new Response(null, { status: 302, headers: { Location: `/${usuario}/` } });

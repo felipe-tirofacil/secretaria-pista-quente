@@ -1,0 +1,1689 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta http-equiv="Cache-Control" content="no-store, no-cache, must-revalidate">
+<meta name="mago-versao" content="studio-aluno-template-20261230">
+<script>window.addEventListener('pageshow',function(e){if(e.persisted)location.reload();});</script>
+<link rel="icon" type="image/png" href="/assets/icon-192.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/assets/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="MAGO">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#111111">
+<title>Treino — TEAM MAGO</title>
+<!--
+  MAGO Studio · modelo único da página do aluno (30/12/2026).
+  Arquivo novo: não substitui nenhuma página atual. Quem serve este modelo
+  é o server.ts (outra frente), na mesma URL de sempre: /<login>/.
+  Sem login no caminho, aceita ?login=<login> para conferência.
+
+  Dados do aluno: GET /api/studio/aluno/:login/publico (sessão do próprio
+  aluno). Contrato esperado (campos opcionais têm padrão seguro):
+  {
+    ok: true,
+    aluno: {
+      login, nome, primeiroNome?, objetivo, mesAtual, nivel?,
+      idade?, altura?, peso?, frequenciaSemana, sexo?: "feminino"|"masculino",
+      capaUrl?, logoUrl?, fundoUrl?, tema?, whatsapp?,
+      heroTexto?, regras?: [{titulo, texto}], cuidados?: [{titulo, texto}|string],
+      meses?: [{titulo, descricao?, liberado: boolean}],
+      financeiro?: {status?, vencimento?, diasRestantes?, rotina?, aviso?},
+      treinos: [{letra, nome?, nota?, exercicios: [{
+        nome, alias?, img?|gif?, sets?|series?, dose?: string[]|string,
+        forwhat?, steps?: string[], breath?, care?, adapt?
+      }]}]
+      // também aceita o formato do treinos-painel.json:
+      // atual: {titulo, nota?, divisoes: [{letra, nome, exercicios:[{nome,dose}]}]}
+      // futuros: [{titulo, descricao?}]  (só título: mês bloqueado NÃO
+      // expõe exercício nenhum neste modelo)
+    }
+  }
+  img/gif pode ser nome de arquivo (resolve em /<login>/assets/), caminho
+  "assets/..." ou URL completa. sets ausente é lido da dose ("3 séries").
+
+  Rotas já existentes reutilizadas, sem mudar nada nelas (sessão decide o
+  aluno, por isso link e notificações continuam os mesmos):
+    GET/POST /api/treinos                  marcador iniciar/finalizar
+    GET/POST /api/pesos                    peso por exercício
+    GET/POST /api/observacoes              "Deixe uma mensagem para o MAGO"
+                                           (POST {texto, treino, enviar:true})
+    GET/POST /api/alimentacao-suplementos  cardápio e suplementos
+    GET/POST /api/ajustes                  tema e capa (+ /capa-foto)
+    GET/POST /api/aluno/notificacoes       ativar notificações neste aparelho
+    POST     /api/login                    só no cartão de entrada (401)
+-->
+<style>
+:root{
+  --bg:#f2f5f8;--card:#fff;--card2:#f7fafc;--ink:#1d2f42;--muted:#63758a;
+  --plum:#21394f;--plum-soft:#e3edf6;--terra:#1f8fe8;--terra-soft:#e1f0fd;
+  --sage:#527a5b;--sage-soft:#e7f0e8;--line:#dde6ee;--ouro:#b98a1e;
+  --shadow:0 6px 20px rgba(30,52,72,.08);--radius:18px;
+}
+@media(prefers-color-scheme:dark){:root{--bg:#101c28;--card:#1a2a3a;--card2:#203447;
+  --ink:#eef4fa;--muted:#a9bccd;--plum:#cfe3f5;--plum-soft:#27425c;--terra:#5db4f5;
+  --terra-soft:#1d3a52;--sage:#a8c8ad;--sage-soft:#2c3d2f;--line:#2e465e;
+  --shadow:0 6px 20px rgba(0,0,0,.3)}}
+html[data-tema="preto-dourado"]{--bg:#0d0d0d;--card:#171717;--card2:#1f1f1f;--ink:#f5ead2;
+  --muted:#c9b98f;--plum:#e8c766;--plum-soft:#2a2110;--terra:#c9a227;--terra-soft:#2a2110;
+  --sage:#a8c8ad;--sage-soft:#1e2a1e;--line:#3a2f14;--shadow:0 6px 20px rgba(0,0,0,.5)}
+html[data-tema="verde"]{--terra:#2e9e5b;--terra-soft:#e2f3e8}
+html[data-tema="rosa"]{--terra:#e5488c;--terra-soft:#fde7f1}
+html[data-tema="roxo"]{--terra:#7c4dff;--terra-soft:#ece5ff}
+html[data-tema="vermelho"]{--terra:#d93a3a;--terra-soft:#fbe7e7}
+html[data-tema="laranja"]{--terra:#e8720c;--terra-soft:#fdeedd}
+html[data-tema="azul-marinho"]{--terra:#1d4e89;--terra-soft:#e1ebf6}
+html[data-tema="turquesa"]{--terra:#0a9494;--terra-soft:#dcf2f2}
+html[data-tema="vinho"]{--terra:#8e2a4a;--terra-soft:#f6e3ea}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",sans-serif;
+  font-size:16px;line-height:1.5;padding-bottom:max(env(safe-area-inset-bottom,0px),0px)}
+button{font:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;touch-action:manipulation}
+button:focus-visible,a:focus-visible,input:focus-visible,textarea:focus-visible,select:focus-visible{
+  outline:2px solid var(--terra);outline-offset:2px}
+svg{display:block}
+.wrap{max-width:980px;margin:0 auto;padding:0 16px 128px}
+.hidden{display:none!important}
+.capa-wrap{position:relative;line-height:0;background:linear-gradient(135deg,#182739,#1f8fe8)}
+.capa-aluna{display:block;width:100%;height:auto;aspect-ratio:1920/900;object-fit:cover}
+.logo-mago{position:absolute;left:14px;bottom:14px;width:52px;height:52px;border-radius:50%;
+  border:2px solid rgba(255,255,255,.9);box-shadow:0 6px 18px rgba(0,0,0,.35);background:#111}
+.logo-texto{position:absolute;left:14px;bottom:14px;width:52px;height:52px;border-radius:50%;
+  display:grid;place-items:center;background:#111;color:#e8c766;font-weight:900;font-size:.62rem;
+  letter-spacing:.06em;border:2px solid #c9a227;line-height:1}
+.capa-acoes{position:absolute;top:12px;right:12px;z-index:5;display:flex;gap:8px}
+.btn-sair{display:inline-flex;align-items:center;gap:6px;padding:8px 14px;border-radius:999px;
+  background:rgba(0,0,0,.55);color:#fff;font-size:.85rem;font-weight:700;line-height:1;
+  text-decoration:none;border:1px solid rgba(255,255,255,.35)}
+.btn-sair svg{width:16px;height:16px}
+.btn-atualizar{display:inline-flex;align-items:center;justify-content:center;width:34px;height:34px;
+  padding:0;border-radius:50%;background:rgba(0,0,0,.55);color:#fff;
+  border:1px solid rgba(255,255,255,.35)}
+.btn-atualizar svg{width:16px;height:16px}
+.btn-atualizar.girando svg{animation:girar .8s linear infinite}
+@keyframes girar{to{transform:rotate(360deg)}}
+.topo{padding:16px 16px 4px;text-align:center}
+.topo-ola{font-size:1.35rem;font-weight:800;margin:0;line-height:1.2}
+.topo-validade{color:var(--muted);font-size:.78rem;margin:5px 0 0;font-weight:600}
+.freq{max-width:980px;margin:10px auto 2px;background:var(--card);border:1px solid var(--line);
+  border-radius:14px;box-shadow:var(--shadow);padding:8px 14px 7px;display:flex;
+  align-items:center;gap:12px;text-align:left}
+.freq-rotulo{flex:0 0 auto;line-height:1.15}
+.freq-rotulo strong{display:block;font-size:.72rem;font-weight:800;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--plum)}
+.freq-rotulo span{display:block;font-size:.72rem;font-weight:700;color:var(--muted);margin-top:1px;white-space:nowrap}
+.freq-dias{flex:1;display:flex;justify-content:space-between;max-width:340px;margin-left:auto}
+.freq-dia{display:flex;flex-direction:column;align-items:center;gap:2px}
+.freq-circulo{width:24px;height:24px;border-radius:50%;border:1.5px solid var(--terra);
+  display:grid;place-items:center;color:transparent}
+.freq-circulo svg{width:13px;height:13px}
+.freq-dia.feito .freq-circulo{background:var(--terra);color:#fff}
+.freq-dia.andamento .freq-circulo{border-color:#c9a227;background:rgba(201,162,39,.18)}
+.freq-dia.hoje .freq-letra{color:var(--terra);font-weight:800}
+.freq-letra{font-size:.66rem;font-weight:700;color:var(--muted);line-height:1}
+.guias{position:sticky;top:0;z-index:40;background:var(--bg);padding:10px 16px 4px}
+.guias-inner,.guias-mais{max-width:980px;margin:0 auto;display:grid;gap:4px;background:var(--card);
+  border:1px solid var(--line);border-radius:16px;padding:4px;box-shadow:var(--shadow)}
+.guias-inner{grid-template-columns:repeat(4,1fr)}
+.guias-mais{grid-template-columns:repeat(3,1fr);margin-top:8px}
+.guias-mais[hidden]{display:none}
+.guia-btn{border:0;background:transparent;color:var(--muted);border-radius:12px;min-height:52px;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;
+  font-weight:700;font-size:.72rem;padding:6px 1px;min-width:0;white-space:nowrap}
+.guia-btn svg{width:20px;height:20px}
+.guia-btn[aria-selected="true"]{background:var(--terra);color:#fff}
+section{margin-top:26px}
+h1,h2,h3{margin:0;text-align:center;color:var(--plum);line-height:1.2}
+h1{font-size:1.75rem;font-weight:800}h2{font-size:1.45rem;font-weight:800}
+h3{font-size:1.08rem;font-weight:800}
+.sec-intro{color:var(--muted);text-align:center;max-width:640px;margin:8px auto 16px}
+.btn{display:block;width:100%;border-radius:14px;padding:14px 16px;font-weight:800;font-size:1rem;
+  text-align:center;text-decoration:none;min-height:52px;border:0}
+.btn-primary{background:var(--terra);color:#fff}
+.btn-ouro{background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200}
+.btn-ghost{border:1.5px solid var(--line);background:var(--card);color:var(--ink)}
+.btn-stack{display:grid;gap:10px;margin-top:18px}
+.card-base{background:var(--card);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);padding:24px 20px}
+.hero-card{text-align:center}
+.avatar{width:72px;height:72px;border-radius:50%;margin:0 auto 14px;display:grid;place-items:center;
+  background:var(--plum-soft);color:var(--plum);font-weight:800;font-size:1.35rem}
+.hero-sub{color:var(--terra);font-weight:800;margin:6px 0 0}
+.lead{color:var(--muted);max-width:600px;margin:12px auto 0}
+.profile-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:20px}
+@media(min-width:700px){.profile-grid{grid-template-columns:repeat(4,1fr)}}
+.profile-item{background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:12px 8px}
+.profile-item strong{display:block;font-size:1.1rem;color:var(--plum);line-height:1.15}
+.profile-item span{display:block;color:var(--muted);font-size:.85rem;font-weight:700;margin-top:3px}
+.aviso{min-height:1.3em;text-align:center;color:var(--muted);font-weight:700;font-size:.9rem;margin-top:10px}
+.rules{display:grid;gap:10px}
+.rule{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:16px;box-shadow:var(--shadow)}
+.rule p{margin:6px 0 0;color:var(--muted)}
+.freq-share-acoes{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0 4px}
+.freq-share-btn{border:0;border-radius:999px;padding:14px 10px;font-weight:800;min-height:52px;
+  background:var(--terra);color:#fff}
+.freq-share-btn.secundario{background:var(--card);color:var(--terra);border:1.5px solid var(--terra)}
+.freq-ano{display:grid;gap:14px;margin-top:14px}
+@media(min-width:700px){.freq-ano{grid-template-columns:repeat(3,1fr)}}
+.freq-mes{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;box-shadow:var(--shadow)}
+.freq-mes h3{font-size:.95rem;margin-bottom:8px}
+.freq-dias-grade{display:grid;grid-template-columns:repeat(7,1fr);gap:3px}
+.freq-dia-num{aspect-ratio:1;display:grid;place-items:center;font-size:.68rem;font-weight:700;
+  border-radius:50%;color:var(--muted);background:var(--terra-soft)}
+.freq-dia-num.feito{background:var(--terra);color:#fff}
+.freq-dia-num.vazio{background:transparent}
+.freq-total{margin:8px 0 0;text-align:center;font-size:.78rem;font-weight:800;color:var(--terra)}
+.tabs{display:grid;gap:6px;margin:6px 0 14px}
+.tab{border:1.5px solid var(--line);background:var(--card);color:var(--muted);border-radius:12px;
+  min-height:48px;font-weight:900;font-size:1.05rem}
+.tab[aria-selected="true"]{background:var(--terra);border-color:var(--terra);color:#fff}
+.tab:disabled{opacity:.45;cursor:not-allowed}
+.workout-title{margin-bottom:14px}
+.workout-title span{color:var(--terra)}
+.marcador-card{background:var(--card);border:1px solid var(--line);border-radius:22px;
+  box-shadow:var(--shadow);padding:22px 20px;text-align:center;margin-bottom:16px}
+.marcador-card.ativo{border-color:#c9a227}
+.marcador-tempo{font-size:2.2rem;font-weight:900;color:var(--plum);margin:10px 0 2px;
+  font-variant-numeric:tabular-nums}
+.marcador-info{color:var(--muted);font-weight:700}
+.marcador-btn{width:100%;min-height:56px;border:0;border-radius:999px;margin-top:16px;
+  background:var(--terra);color:#fff;font-weight:900;font-size:1.05rem}
+.marcador-btn.finalizar{background:linear-gradient(180deg,#e8c766,#b98a1e);color:#1a1200}
+.card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+  padding:18px;margin-bottom:16px}
+.ex-head{display:flex;gap:10px;align-items:flex-start;text-align:left}
+.ex-head .num{flex:none;width:34px;height:34px;border-radius:50%;background:var(--terra-soft);
+  color:var(--terra);font-weight:900;display:grid;place-items:center}
+.ex-head h3{text-align:left}
+.alias{margin:2px 0 0;color:var(--muted);font-size:.9rem;font-weight:600}
+.gifbox{position:relative;margin-top:14px;border-radius:16px;overflow:hidden;background:#fff;
+  border:1px solid var(--line);min-height:180px;display:grid;place-items:center}
+.gifbox img{display:block;width:100%;height:auto}
+.gif-tag{position:absolute;top:10px;left:10px;background:rgba(0,0,0,.6);color:#fff;font-size:.7rem;
+  font-weight:800;padding:4px 10px;border-radius:999px;z-index:2}
+.gif-vazio{color:#63758a;font-weight:700;padding:48px 16px;text-align:center}
+.sets{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.set-btn{flex:1 1 30%;min-height:52px;border-radius:14px;border:1.5px solid var(--line);
+  background:var(--card2);color:var(--ink);font-weight:800;padding:8px 4px}
+.set-btn small{display:block;color:var(--muted);font-weight:700}
+.set-btn.done{background:var(--terra);border-color:var(--terra);color:#fff}
+.set-btn.done small{color:#fff}
+.ex-feito-btn{width:100%;min-height:52px;margin-top:10px;border-radius:999px;font-weight:900;
+  border:1.5px solid var(--terra);background:var(--card);color:var(--terra)}
+.ex-feito-btn[aria-pressed="true"]{background:var(--terra);color:#fff}
+.peso-box{margin-top:14px;background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px}
+.peso-box strong{display:block;margin-bottom:8px;color:var(--plum)}
+.peso-linha{display:flex;gap:8px}
+.peso-input{flex:1;min-width:0;min-height:50px;border:1.5px solid var(--line);border-radius:12px;
+  padding:10px 12px;font:inherit;background:var(--card);color:var(--ink)}
+.peso-salvar{min-height:50px;padding:0 20px;border:0;border-radius:12px;background:var(--terra);
+  color:#fff;font-weight:900}
+.peso-info{margin:8px 0 0;color:var(--muted);font-weight:600;font-size:.9rem}
+.detalhes-btn{width:100%;min-height:48px;margin-top:12px;border:0;background:transparent;
+  color:var(--terra);font-weight:900}
+.detalhes{color:var(--muted)}
+.dose{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0}
+.dose span{background:var(--terra-soft);color:var(--plum);font-weight:700;font-size:.85rem;
+  padding:5px 10px;border-radius:999px}
+.steps{padding-left:20px}
+.mini{display:grid;gap:8px}
+.obs-card{background:var(--card);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);
+  padding:22px 20px;margin-top:16px}
+.obs-campo{width:100%;min-height:110px;border:1.5px solid var(--line);border-radius:14px;
+  padding:12px;font:inherit;background:var(--card2);color:var(--ink);resize:vertical}
+.obs-salvar{width:100%;min-height:52px;border:0;border-radius:999px;background:var(--terra);
+  color:#fff;font-weight:900;margin-top:12px}
+.obs-item{border-top:1px solid var(--line);padding:10px 0}
+.obs-item time{color:var(--muted);font-size:.8rem;font-weight:700}
+.obs-item p{margin:3px 0 0;white-space:pre-wrap}
+.month-grid{display:grid;gap:12px}
+@media(min-width:700px){.month-grid{grid-template-columns:repeat(2,1fr)}}
+.month-card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:20px;text-align:center}
+.month-card.locked{opacity:.72}
+.month-badge{display:inline-block;margin-top:8px;padding:4px 12px;border-radius:999px;
+  background:var(--sage-soft);color:var(--sage);font-weight:900;font-size:.8rem}
+.month-badge.locked-badge{background:var(--card2);color:var(--muted)}
+.month-card p{color:var(--muted)}
+.check-list{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:20px 20px 20px 40px}
+.check-list li{margin:8px 0}
+.alim-item{display:block;width:100%;text-align:left;background:var(--card2);border:1px solid var(--line);
+  border-radius:16px;padding:14px;margin-bottom:10px;color:var(--ink)}
+.alim-item-topo{display:flex;justify-content:space-between;gap:10px}
+.alim-editar{color:var(--terra);font-weight:900;font-size:.85rem}
+.alim-item p{margin:5px 0 0;color:var(--muted);white-space:pre-wrap}
+.alim-vazia{color:var(--muted);text-align:center;padding:18px 8px;font-weight:600}
+.campo{margin-top:12px}
+.campo label{display:block;font-weight:800;color:var(--plum);margin-bottom:5px}
+.campo input,.campo textarea,.campo select{width:100%;min-height:50px;border:1.5px solid var(--line);
+  border-radius:12px;padding:10px 12px;font:inherit;background:var(--card2);color:var(--ink)}
+.acoes{display:grid;gap:10px;margin-top:14px}
+.fin-status{display:inline-block;background:var(--sage-soft);color:var(--sage);border:1px solid var(--sage);
+  border-radius:999px;padding:7px 18px;font-weight:800;margin-top:14px}
+.ajustes-card{background:var(--card);border:1px solid var(--line);border-radius:18px;
+  box-shadow:var(--shadow);padding:20px;margin-bottom:14px;text-align:center}
+.ajustes-card p{color:var(--muted)}
+.ajustes-previa{display:block;width:100%;height:auto;aspect-ratio:1920/900;object-fit:cover;
+  border-radius:14px;margin:12px 0;background:var(--card2)}
+.ajustes-opcao{width:100%;min-height:50px;border-radius:999px;border:1.5px solid var(--line);
+  background:var(--card);color:var(--ink);font-weight:800;margin-top:10px;padding:10px}
+.ajustes-opcao[aria-pressed="true"]{border-color:var(--terra);color:var(--terra)}
+.ajustes-cores{display:grid;grid-template-columns:repeat(2,1fr);gap:10px;margin-top:12px}
+.ajustes-cor{min-height:52px;border-radius:14px;border:1.5px solid var(--line);background:var(--card);
+  color:var(--ink);font-weight:800;display:flex;align-items:center;gap:10px;padding:10px 12px;text-align:left}
+.ajustes-cor[aria-pressed="true"]{border-color:var(--terra)}
+.amostra{flex:none;width:26px;height:26px;border-radius:50%;border:1px solid var(--line)}
+.instalar-passos{text-align:left;padding-left:22px;color:var(--muted)}
+.instalar-passos li{margin:8px 0}
+.story-preview{display:block;width:100%;max-width:360px;margin:16px auto;border-radius:18px;
+  border:1px solid var(--line)}
+.timer-fab{position:fixed;right:14px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:60;
+  border:0;border-radius:999px;background:#111;color:#fff;padding:12px 18px;font-weight:900;
+  box-shadow:0 10px 26px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
+.timer-fab strong{color:#e8c766;font-variant-numeric:tabular-nums}
+.timer-panel{position:fixed;right:14px;bottom:calc(76px + env(safe-area-inset-bottom,0px));z-index:60;
+  width:min(330px,calc(100vw - 28px));background:var(--card);color:var(--ink);border:1px solid var(--line);
+  border-radius:22px;box-shadow:0 18px 44px rgba(0,0,0,.35);padding:20px;text-align:center}
+.timer-time{font-size:2.6rem;font-weight:900;color:var(--plum);font-variant-numeric:tabular-nums}
+.timer-presets{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:14px 0}
+.preset{min-height:50px;border-radius:12px;border:1.5px solid var(--line);background:var(--card2);
+  color:var(--ink);font-weight:900}
+.preset[aria-pressed="true"]{background:var(--terra);border-color:var(--terra);color:#fff}
+.login-card{max-width:430px;margin:36px auto}
+.senha-linha{display:flex;gap:8px}
+.senha-linha input{flex:1;min-width:0}
+.olho{flex:none;width:52px;min-height:50px;border:1.5px solid var(--line);border-radius:12px;
+  background:var(--card);color:var(--terra);display:grid;place-items:center}
+.olho svg{width:22px;height:22px}
+.carregando{text-align:center;color:var(--muted);font-weight:700;padding:48px 16px}
+footer{text-align:center;color:var(--muted);font-size:.85rem;padding:8px 16px 40px}
+</style>
+</head>
+<body>
+<div id="app"><p class="carregando">Carregando a sua página...</p></div>
+<script>
+'use strict';
+/* ---------- utilidades ---------- */
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){
+  return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];});}
+function $(sel,raiz){return (raiz||document).querySelector(sel);}
+function $$(sel,raiz){return Array.prototype.slice.call((raiz||document).querySelectorAll(sel));}
+function pedir(url,corpo){
+  var op={credentials:'same-origin'};
+  if(corpo!==undefined){op.method='POST';op.headers={'Content-Type':'application/json'};
+    op.body=JSON.stringify(corpo);}
+  return fetch(url,op).then(function(r){
+    return r.json().catch(function(){return {};}).then(function(d){
+      return {ok:r.ok,status:r.status,d:d};});});
+}
+function fmtDur(seg){seg=Math.max(0,Math.floor(seg||0));
+  var h=Math.floor(seg/3600),m=Math.floor(seg%3600/60),s=seg%60;
+  return String(h).padStart(2,'0')+':'+String(m).padStart(2,'0')+':'+String(s).padStart(2,'0');}
+function fmtMin(seg){seg=Math.max(0,Math.ceil(seg||0));
+  return Math.floor(seg/60)+':'+String(seg%60).padStart(2,'0');}
+function chaveDia(data){return data.getFullYear()+'-'+String(data.getMonth()+1).padStart(2,'0')+
+  '-'+String(data.getDate()).padStart(2,'0');}
+var MESES=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto',
+  'Setembro','Outubro','Novembro','Dezembro'];
+
+/* ---------- quem é o aluno ---------- */
+var params=new URLSearchParams(location.search);
+var segmentos=location.pathname.split('/').filter(Boolean);
+var login=(params.get('login')||params.get('aluno')||params.get('slug')||'').trim().toLowerCase();
+if(!login&&segmentos.length&&['studio','studio-aluno-template.html','painel'].indexOf(segmentos[0])<0)
+  login=segmentos[0].toLowerCase();
+var DADOS=null,REGISTROS=[],ATIVO=null,PESOS=[],OBS=[],ALIM=[],AJUSTES={tema:'padrao',capa:'propria'};
+var treinoAtual='A',promptInstalar=null;
+
+function urlAsset(valor,padrao){
+  var v=String(valor||'').trim();
+  if(!v)return padrao||'';
+  if(/^(https?:|data:|\/)/.test(v))return v;
+  if(v.indexOf('assets/')===0)return '/'+login+'/'+v;
+  return '/'+login+'/assets/'+v;
+}
+function primeiroNome(nome){return String(nome||'Aluno').trim().split(/\s+/)[0]||'Aluno';}
+function iniciais(nome){var p=String(nome||'M').trim().split(/\s+/);
+  return ((p[0]||'M')[0]+(p.length>1?p[p.length-1][0]:'')).toUpperCase();}
+
+/* ---------- normaliza o contrato (aceita treinos[] e atual/divisoes) ---------- */
+function normalizar(bruto){
+  var a=(bruto&&(bruto.aluno||bruto.dados))||bruto||{};
+  var treinos=[];
+  function exercicio(e){
+    e=e||{};
+    /* formato do studio-backend: subtitulo, series, repeticoes, carga,
+       descanso, tecnica, observacoes, gifUrl, doseOriginal */
+    var dose=Array.isArray(e.dose)?e.dose:(e.dose?[String(e.dose)]:[]);
+    if(!dose.length&&e.doseOriginal)dose=[String(e.doseOriginal)];
+    if(!dose.length){
+      if(e.series)dose.push(e.series+' séries válidas');
+      if(e.repeticoes)dose.push(String(e.repeticoes));
+      if(e.carga)dose.push('Carga: '+e.carga);
+      if(e.descanso)dose.push('Descanse '+e.descanso);
+      if(e.tecnica)dose.push(String(e.tecnica));
+    }
+    var sets=Number(e.sets||e.series||0);
+    if(!sets){var m=dose.join(' ').match(/(\d+)\s*s[ée]ries/i);sets=m?Number(m[1]):3;}
+    return {nome:e.nome||e.name||'Exercício',alias:e.alias||e.subtitulo||'',
+      img:e.img||e.gif||e.gifUrl||e.imagem||'',
+      sets:Math.min(10,Math.max(1,sets)),dose:dose,forwhat:e.forwhat||e.paraQue||'',
+      steps:Array.isArray(e.steps)?e.steps:(Array.isArray(e.passos)?e.passos:[]),
+      breath:e.breath||e.respiracao||'',care:e.care||e.cuidado||e.observacoes||'',
+      adapt:e.adapt||e.adaptacao||''};
+  }
+  function divisao(t){
+    return {letra:String(t.letra||'A').toUpperCase(),nome:t.nome||t.titulo||'',
+      nota:t.nota||'',exercicios:(t.exercicios||[]).map(exercicio)};}
+  if(Array.isArray(a.treinos))treinos=a.treinos.map(divisao);
+  else if(a.treinos&&typeof a.treinos==='object')
+    treinos=Object.keys(a.treinos).sort().map(function(letra){
+      var t=a.treinos[letra];
+      return divisao({letra:letra,nome:(t&&t.nome)||'',
+        exercicios:((t&&t.exercicios)||t||[])});});
+  else if(a.atual&&Array.isArray(a.atual.divisoes))
+    treinos=a.atual.divisoes.map(divisao);
+  /* modelo do studio-backend: meses[] com divisoes[]; só o mês liberado
+     vira treino na tela, mês bloqueado nunca expõe exercício */
+  var mesesBackend=Array.isArray(a.meses)?a.meses:[];
+  if(!treinos.length&&mesesBackend.length){
+    var liberado=mesesBackend.filter(function(m){return m.liberado;})[0]||
+      mesesBackend[0];
+    if(liberado&&Array.isArray(liberado.divisoes))
+      treinos=liberado.divisoes.map(divisao);
+  }
+  var meses=mesesBackend.map(function(m){
+      return {titulo:m.titulo||'Mês',descricao:m.descricao||m.nota||'',
+        liberado:!!m.liberado};});
+  if(!meses.length&&(a.atual||a.mesAtual)){
+    meses.push({titulo:(a.atual&&a.atual.titulo)||a.mesAtual||'Treino atual',
+      descricao:(a.atual&&a.atual.nota)||'',liberado:true});
+    (Array.isArray(a.futuros)?a.futuros:[]).forEach(function(m){
+      meses.push({titulo:(m&&m.titulo)||String(m||'Próximo mês'),
+        descricao:(m&&m.descricao)||'',liberado:false});});
+  }
+  var aparencia=a.aparencia||{},config=a.treinoConfig||{},plano=a.plano||{};
+  function textos(valor){
+    if(Array.isArray(valor))return valor;
+    if(typeof valor==='string'&&valor.trim())
+      return valor.split(/\n{2,}/).map(function(p){
+        return {titulo:'',texto:p.trim()};}).filter(function(p){return p.texto;});
+    return null;
+  }
+  var mesLiberado=meses.filter(function(m){return m.liberado;})[0];
+  return {
+    login:a.login||login,nome:a.nomeExibicao||a.nome||a.name||'Aluno TEAM MAGO',
+    primeiroNome:a.primeiroNome||primeiroNome(a.nomeExibicao||a.nome||a.name),
+    objetivo:a.objetivo||'',
+    mesAtual:a.mesAtual||(a.atual&&a.atual.titulo)||
+      (mesLiberado&&mesLiberado.titulo)||'Treino atual',
+    nivel:a.nivel||'',idade:a.idade||'',altura:a.altura||'',peso:a.peso||'',
+    frequenciaSemana:Number(a.frequenciaSemana||treinos.length||0),
+    sexo:a.sexo||a.genero||
+      (aparencia.papelParede==='feminino'||aparencia.papelParede==='gestacao'?
+        'feminino':aparencia.papelParede==='masculino'?'masculino':''),
+    capaUrl:a.capaUrl||a.capa||
+      (Array.isArray(aparencia.capaFotos)?aparencia.capaFotos[0]:'')||'',
+    logoUrl:a.logoUrl||a.logo||'',
+    fundoUrl:a.fundoUrl||aparencia.papelParedeUrl||'',
+    tema:a.tema||aparencia.tema||'',whatsapp:a.whatsapp||'',
+    heroTexto:a.heroTexto||'',regras:textos(a.regras||config.regras),
+    cuidados:textos(a.cuidados||config.cuidados),
+    financeiro:(a.financeiro&&!Array.isArray(a.financeiro))?a.financeiro:{
+      status:plano.tipo==='a-definir'?'A definir com o Felipe':'',
+      vencimento:plano.vencimento||(a.acesso&&a.acesso.vencimento)||'',
+      rotina:mesLiberado?mesLiberado.titulo:''},
+    frequenciaImportada:Array.isArray(a.frequencia)?a.frequencia:[],
+    meses:meses,treinos:treinos
+  };
+}
+
+/* ---------- desenho da página (modelo único) ---------- */
+var ICONES={
+  inicio:'<path d="m3 10 9-7 9 7"/><path d="M5 9v11h14V9"/><path d="M10 20v-6h4v6"/>',
+  treino:'<path d="m6.5 6.5 11 11"/><path d="m21 21-1-1"/><path d="m3 3 1 1"/><path d="m18 22 4-4"/><path d="m2 6 4-4"/><path d="m3 10 7-7"/><path d="m14 21 7-7"/>',
+  story:'<path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/>',
+  mais:'<path d="M12 5v14"/><path d="M5 12h14"/>',
+  meses:'<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18"/><path d="M8 3v4"/><path d="M16 3v4"/>',
+  cuidados:'<path d="M12 20.5C7 16.5 3.5 13.3 3.5 9.6 3.5 7 5.5 5 8 5c1.7 0 3.2.9 4 2.3C12.8 5.9 14.3 5 16 5c2.5 0 4.5 2 4.5 4.6 0 3.7-3.5 6.9-8.5 10.9z"/>',
+  alimentacao:'<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3Zm0 0v7"/>',
+  suplementos:'<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7Z"/><path d="m8.5 8.5 7 7"/>',
+  financeiro:'<rect x="2" y="6" width="20" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/><path d="M6 12h.01M18 12h.01"/>',
+  ajustes:'<path d="M4 21v-7"/><path d="M4 10V3"/><path d="M12 21v-9"/><path d="M12 8V3"/><path d="M20 21v-5"/><path d="M20 12V3"/><path d="M1 14h6"/><path d="M9 8h6"/><path d="M17 16h6"/>',
+  instalar:'<rect x="7" y="2" width="10" height="20" rx="2"/><path d="M12 18h.01"/>',
+  olho:'<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>'
+};
+function icone(nome){return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" '+
+  'stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+  (ICONES[nome]||'')+'</svg>';}
+function botaoGuia(id,rotulo){return '<button class="guia-btn" role="tab" aria-selected="false" '+
+  'data-guia="'+id+'">'+icone(id)+esc(rotulo)+'</button>';}
+
+function regrasPadrao(){return [
+  {titulo:'Marcar o exercício inteiro',texto:'Fez o exercício todo e não quer marcar série por série? Toque em Marcar exercício como feito, logo abaixo das séries, que eu marco todas de uma vez. Tocou sem querer? Toque de novo para desmarcar.'},
+  {titulo:'Aquecimento leve primeiro',texto:'Onde está escrito, comece com 1 ou 2 séries bem leves, só para preparar o músculo e a articulação. Aquecimento não conta como série válida.'},
+  {titulo:'Série válida é pesada',texto:'Use peso que não te permita passar das repetições escritas. Se sobrou força para fazer bem mais, a carga está leve: suba na próxima série.'},
+  {titulo:'Progressão de carga',texto:'Quando fechar todas as repetições de todas as séries válidas com execução perfeita, suba um pouco a carga no próximo treino e anote o peso no cartão do exercício.'},
+  {titulo:'Execução manda na carga',texto:'Não precisa tanta carga se conseguir executar perfeitamente. Se a execução quebrar, reduza o peso e faça do jeito certo.'},
+  {titulo:'Descanso entre séries',texto:'Descanse de 1 minuto e meio a 2 minutos nas séries pesadas. Use o botão Cronômetro no canto da tela.'}
+];}
+function cuidadosPadrao(){return [
+  {titulo:'Dor na articulação não é treino.',texto:'Dor muscular é uma coisa. Fisgada, dormência ou dor na articulação é outra: pare o exercício e me avise.'},
+  {titulo:'Anote as cargas.',texto:'Escreva o peso usado em cada exercício. É assim que a progressão acontece.'},
+  {titulo:'Não pule o aquecimento',texto:'Onde ele está escrito, mesmo com pressa.'},
+  {titulo:'Durma e coma para recuperar.',texto:'Músculo cresce no descanso. Cardápio você resolve comigo.'}
+];}
+
+function desenharPagina(){
+  var a=DADOS;
+  document.title='Treino de '+a.primeiroNome+' — TEAM MAGO';
+  var manifesto=document.createElement('link');
+  manifesto.rel='manifest';manifesto.href='/'+login+'/manifest.webmanifest';
+  document.head.appendChild(manifesto);
+  if(a.fundoUrl)document.body.style.backgroundImage='url("'+urlAsset(a.fundoUrl)+'")';
+  var perfil=[['idade',a.idade],['na semana',a.frequenciaSemana?a.frequenciaSemana+' treinos':''],
+    ['nível',a.nivel],['altura',a.altura],['peso',a.peso],['TEAM MAGO','Sem fofismo']]
+    .filter(function(p){return p[1];}).slice(0,4);
+  var regras=a.regras&&a.regras.length?a.regras:regrasPadrao();
+  var cuidados=a.cuidados&&a.cuidados.length?a.cuidados:cuidadosPadrao();
+  var fin=a.financeiro||{};
+  var letras=a.treinos.map(function(t){return t.letra;});
+  treinoAtual=letras[0]||'A';
+
+  $('#app').innerHTML=
+  '<div class="capa-wrap">'+
+    '<img class="capa-aluna" id="capaImg" alt="'+esc(a.nome)+'" width="1920" height="900">'+
+    '<img class="logo-mago" id="logoImg" alt="Logo MAGO" width="52" height="52">'+
+    '<span class="logo-texto hidden" id="logoTexto">MAGO</span>'+
+    '<div class="capa-acoes">'+
+      '<button type="button" class="btn-atualizar" id="btnAtualizar" aria-label="Atualizar a página" title="Atualizar a página">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12a9 9 0 0 1 15-6.7L21 8"/><path d="M21 3v5h-5"/><path d="M21 12a9 9 0 0 1-15 6.7L3 16"/><path d="M3 21v-5h5"/></svg></button>'+
+      '<a class="btn-sair" href="/sair" aria-label="Sair da página de treino">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="m16 17 5-5-5-5"/><path d="M21 12H9"/></svg>Sair</a>'+
+    '</div></div>'+
+  '<header class="topo"><p class="topo-ola">Olá, '+esc(a.primeiroNome)+'</p>'+
+    (a.mesAtual?'<p class="topo-validade">'+esc(a.mesAtual)+'</p>':'')+
+    '<div class="freq" aria-label="Frequência de treinos da semana">'+
+      '<div class="freq-rotulo"><strong>Frequência</strong><span id="freqResumo">esta semana</span></div>'+
+      '<div class="freq-dias" id="freqDias"></div></div></header>'+
+  '<nav class="guias" aria-label="Guias da página"><div class="guias-inner" role="tablist" aria-label="Setores">'+
+    botaoGuia('inicio','Início')+botaoGuia('treino','Treino')+botaoGuia('story','Story')+
+    '<button class="guia-btn" type="button" id="guiaMaisBtn" aria-haspopup="true" aria-expanded="false" '+
+    'aria-controls="guiasMais" aria-label="Mais abas">'+icone('mais')+'Mais</button></div>'+
+    '<div class="guias-mais" id="guiasMais" role="tablist" aria-label="Mais setores" hidden>'+
+    botaoGuia('meses','Meses')+botaoGuia('cuidados','Cuidados')+
+    botaoGuia('alimentacao','Minha Alimentação')+botaoGuia('suplementos','Meus Suplementos')+
+    botaoGuia('financeiro','Financeiro')+botaoGuia('ajustes','Ajustes')+
+    botaoGuia('instalar','Aplicativo')+'</div></nav>'+
+  '<main class="wrap">'+
+
+  '<div class="guia-panel" data-panel="inicio"><section>'+
+    '<div class="card-base hero-card"><div class="avatar">'+esc(iniciais(a.nome))+'</div>'+
+    '<h1>Seu treino deste mês</h1><p class="hero-sub">'+esc(a.nome)+'</p>'+
+    '<p class="lead">'+esc(a.heroTexto||('Objetivo: '+a.objetivo+'. Você está em '+
+      a.mesAtual.toLowerCase()+', no meu método: séries válidas pesadas, progressão de carga '+
+      'e execução perfeita antes de subir o peso.'))+'</p>'+
+    '<div class="profile-grid">'+perfil.map(function(p){
+      return '<div class="profile-item"><strong>'+esc(p[1])+'</strong><span>'+esc(p[0])+'</span></div>';
+    }).join('')+'</div>'+
+    '<div class="btn-stack"><button type="button" class="btn btn-primary" data-goto="treino">Ver o treino de hoje</button>'+
+    '<button type="button" class="btn btn-ghost" data-goto="meses">Ver os meses do treino</button></div></div></section>'+
+
+    '<section><div class="card-base" style="text-align:center"><h2>Notificações</h2>'+
+    '<p class="sec-intro">Ative para eu te avisar neste aparelho se um treino ficar aberto '+
+    'por mais de 4 horas e quando eu liberar o seu próximo mês.</p>'+
+    '<button type="button" class="btn btn-ouro" id="btnNotificacoes">Ativar notificações</button>'+
+    '<div class="aviso" id="notifAviso" role="status" aria-live="polite"></div></div></section>'+
+
+    '<section><h2>Minha frequência</h2>'+
+    '<p class="sec-intro">Seus dias treinados ficam guardados aqui. '+
+    '<strong id="freqAnoTotal">Carregando seus dias...</strong></p>'+
+    '<div class="freq-share-acoes">'+
+    '<button type="button" class="freq-share-btn" data-freq-share="mes">Compartilhar o mês</button>'+
+    '<button type="button" class="freq-share-btn secundario" data-freq-share="ano">Compartilhar o ano</button></div>'+
+    '<div class="aviso" id="freqShareAviso" role="status" aria-live="polite"></div>'+
+    '<div class="freq-ano" id="freqAno"></div></section>'+
+
+    '<section><h2>Regras do método</h2>'+
+    '<p class="sec-intro">É assim que eu monto o seu esforço. Leia antes do primeiro treino.</p>'+
+    '<div class="rules">'+regras.map(function(r){
+      return '<article class="rule"><strong>'+esc(r.titulo||r)+'</strong><p>'+
+        esc(r.texto||'')+'</p></article>';}).join('')+'</div></section></div>'+
+
+  '<div class="guia-panel hidden" data-panel="treino"><section aria-label="Treino">'+
+    '<div class="tabs" role="tablist" aria-label="Escolher o treino do dia" '+
+    'style="grid-template-columns:repeat('+Math.max(1,letras.length)+',1fr)">'+
+    letras.map(function(l){return '<button type="button" class="tab" role="tab" '+
+      'aria-selected="false" data-tab="'+esc(l)+'">'+esc(l)+'</button>';}).join('')+'</div>'+
+    '<h3 class="workout-title" id="workoutTitle" aria-live="polite"></h3>'+
+    '<div class="marcador-card" id="marcadorCard"><h3>Marque seu treino</h3>'+
+    '<p id="marcadorTexto">Para liberar os exercícios, toque em <strong>Iniciar treino</strong>. '+
+    'O dia, o horário e o tempo ficam registrados para eu acompanhar você. Quando terminar, '+
+    'toque em <strong>Finalizar treino</strong> aqui no marcador.</p>'+
+    '<div class="marcador-tempo hidden" id="marcadorTempo">00:00:00</div>'+
+    '<div class="marcador-info hidden" id="marcadorInfo"></div>'+
+    '<button type="button" class="marcador-btn" id="marcadorBtn">Iniciar treino</button>'+
+    '<div class="aviso" id="marcadorAviso" role="status" aria-live="polite"></div></div>'+
+    '<div id="exercicios"></div>'+
+    '<div class="obs-card"><h3>Deixe uma mensagem para o MAGO</h3>'+
+    '<p>Conte se sentiu dor, cansaço ou facilidade. Sua mensagem aparece na notificação '+
+    'do Felipe e fica guardada aqui, com a data.</p>'+
+    '<label class="hidden" for="obsTexto">Observação sobre o treino</label>'+
+    '<textarea class="obs-campo" id="obsTexto" maxlength="2000" '+
+    'placeholder="Ex.: terminei bem, só senti um pouco de cansaço nas pernas..."></textarea>'+
+    '<button type="button" class="obs-salvar" id="obsSalvar">Salvar mensagem</button>'+
+    '<div class="aviso" id="obsAviso" role="status" aria-live="polite"></div>'+
+    '<div id="obsLista"></div></div></section></div>'+
+
+  '<div class="guia-panel hidden" data-panel="story"><section><h2>Story do treino</h2>'+
+    '<div class="card-base" style="text-align:center;margin-top:16px">'+
+    '<p class="sec-intro" id="storyResumo">Tire uma foto e poste no seu story me marcando.</p>'+
+    '<div class="btn-stack">'+
+    '<button type="button" class="btn btn-primary" id="storyCameraBtn">Tirar foto para o story</button>'+
+    '<button type="button" class="btn btn-ghost" id="storyGaleriaBtn">Escolher foto da galeria</button></div>'+
+    '<input class="hidden" id="storyCameraInput" type="file" accept="image/*" capture="environment">'+
+    '<input class="hidden" id="storyGaleriaInput" type="file" accept="image/*">'+
+    '<div class="campo" style="text-align:left"><label for="storyFrasePack">Frase na moldura</label>'+
+    '<select id="storyFrasePack" aria-label="Escolher a frase da moldura"></select></div>'+
+    '<img class="story-preview hidden" id="storyPreview" alt="Prévia da moldura MAGO para o story">'+
+    '<button type="button" class="btn btn-ouro hidden" id="storyPostarBtn">Postar no Instagram</button>'+
+    '<p>Ao postar, me marque: <strong>@felipecruzoficial</strong></p>'+
+    '<div class="aviso" id="storyAviso" role="status" aria-live="polite"></div>'+
+    '</div></section></div>'+
+
+  '<div class="guia-panel hidden" data-panel="meses"><section><h2>Meses do treino</h2>'+
+    '<p class="sec-intro">Um mês de cada vez. Eu libero o próximo quando chegar a hora dele, '+
+    'e cada mês fica mais desafiador que o anterior.</p><div class="month-grid">'+
+    a.meses.map(function(m){
+      return '<article class="month-card'+(m.liberado?'':' locked')+'"><h3>'+esc(m.titulo)+'</h3>'+
+        '<span class="month-badge'+(m.liberado?'':' locked-badge')+'">'+
+        (m.liberado?'Liberado':'Bloqueado')+'</span>'+
+        (m.descricao?'<p>'+esc(m.descricao)+'</p>':'')+
+        (m.liberado?'<button type="button" class="btn btn-primary" data-goto="treino" '+
+          'style="margin-top:12px">Ver o treino de agora</button>':'')+'</article>';}).join('')+
+    '</div></section></div>'+
+
+  '<div class="guia-panel hidden" data-panel="cuidados"><section><h2>Cuidados</h2>'+
+    '<p class="sec-intro">Dor muscular do treino é uma coisa. Dor na articulação, fisgada ou '+
+    'dormência é outra: pare o exercício e me avise.</p><ul class="check-list">'+
+    cuidados.map(function(c){
+      return '<li><strong>'+esc(c.titulo||c)+'</strong> '+esc(c.texto||'')+'</li>';}).join('')+
+    '</ul></section></div>'+
+
+  painelAlim('alimentacao','Minha Alimentação',
+    'Aqui você coloca como está sua alimentação no dia a dia, para eu acompanhar junto com o seu treino.',
+    'Um cartão para cada refeição. Toque em um cartão para editar. Eu consigo ver e ajustar pelo meu painel.',
+    '+ Adicionar refeição',
+    [['horario','Horário ou refeição','Ex.: 07:30 ou Café da manhã'],
+     ['descricao','O que você come','Ex.: 3 ovos, 1 pão francês e café sem açúcar']])+
+  painelAlim('suplementos','Meus Suplementos',
+    'Aqui você coloca seus suplementos, remédios e qualquer outra coisa que você toma, para eu acompanhar junto com o seu treino.',
+    'Um cartão para cada suplemento ou remédio. Toque em um cartão para editar. Eu consigo ver e ajustar pelo meu painel.',
+    '+ Adicionar suplemento ou remédio',
+    [['nome','Nome','Ex.: Creatina'],['dose','Dose','Ex.: 5 g'],
+     ['quando','Dias e horário','Ex.: todo dia, depois do treino']])+
+
+  '<div class="guia-panel hidden" data-panel="financeiro"><section><h2>Financeiro</h2>'+
+    '<p class="sec-intro">Aqui você acompanha o pagamento do seu treino e o vencimento do seu acesso.</p>'+
+    '<div class="card-base" style="text-align:center"><h3>Situação do seu acesso</h3>'+
+    '<span class="fin-status">'+esc(fin.status||'A definir com o Felipe')+'</span>'+
+    '<div class="profile-grid">'+
+    '<div class="profile-item"><strong>'+esc(fin.vencimento||'A definir')+'</strong><span>vencimento</span></div>'+
+    '<div class="profile-item"><strong>'+esc(fin.diasRestantes||'—')+'</strong><span>dias restantes</span></div>'+
+    '<div class="profile-item"><strong>'+esc(fin.rotina||a.mesAtual)+'</strong><span>sua rotina atual</span></div>'+
+    '<div class="profile-item"><strong>TEAM MAGO</strong><span>consultoria</span></div></div>'+
+    '<p class="lead">'+esc(fin.aviso||'Qualquer dúvida sobre pagamento, fale comigo no WhatsApp.')+'</p>'+
+    (a.whatsapp?'<a class="btn btn-primary" style="margin-top:14px" target="_blank" rel="noopener" '+
+      'href="https://wa.me/'+esc(String(a.whatsapp).replace(/\D/g,''))+
+      '?text='+encodeURIComponent('Oi, Felipe! Sou '+a.nome+'. Quero falar sobre o pagamento do meu treino.')+
+      '">Falar com o Felipe</a>':'')+
+    '</div></section></div>'+
+
+  '<div class="guia-panel hidden" data-panel="ajustes"><section><h2>Ajustes</h2>'+
+    '<p class="sec-intro">Deixe a página do seu jeito: troque a foto de capa e escolha a cor '+
+    'principal. Fica salvo para você.</p>'+
+    '<div class="ajustes-card"><h3>Foto de capa</h3>'+
+    '<p>Envie uma foto sua ou use a capa padrão do TEAM MAGO. A logo fica sempre sobre a capa.</p>'+
+    '<img class="ajustes-previa" id="ajustesPrevia" alt="Prévia da foto de capa" width="1920" height="900">'+
+    '<label class="btn btn-primary" for="ajustesFoto" style="cursor:pointer">Enviar foto da capa</label>'+
+    '<input type="file" id="ajustesFoto" accept="image/*" hidden>'+
+    '<button type="button" class="ajustes-opcao" data-capa-opcao="padrao" aria-pressed="false">Usar capa padrão MAGO</button>'+
+    '<button type="button" class="ajustes-opcao" data-capa-opcao="propria" aria-pressed="false">Voltar para a capa original</button>'+
+    '<div class="aviso" id="capaAviso" role="status" aria-live="polite"></div></div>'+
+    '<div class="ajustes-card"><h3>Cor da página</h3>'+
+    '<p>Toque em uma cor para aplicar na hora, em toda a página.</p>'+
+    '<div class="ajustes-cores" id="ajustesCores"></div>'+
+    '<div class="aviso" id="temaAviso" role="status" aria-live="polite"></div></div>'+
+    '<div class="ajustes-card"><h3>Voltar ao padrão</h3>'+
+    '<p>Restaura a capa original e a cor azul padrão de uma vez, apagando os ajustes salvos.</p>'+
+    '<button type="button" class="btn btn-ghost" id="ajustesVoltarPadrao">Voltar ao padrão</button>'+
+    '<div class="aviso" id="padraoAviso" role="status" aria-live="polite"></div></div>'+
+    '</section></div>'+
+
+  '<div class="guia-panel hidden" data-panel="instalar"><section><h2>Instalar Aplicativo</h2>'+
+    '<p class="sec-intro">Instale a sua página na tela inicial do celular e abra como aplicativo, '+
+    'sem caçar o link toda vez que for treinar. O ícone se chama <strong>MAGO</strong> e abre '+
+    'direto na sua página.</p>'+
+    '<div class="ajustes-card"><h3>No iPhone — Safari</h3><ol class="instalar-passos">'+
+    '<li>Toque no botão grande <strong>“Instalar agora”</strong> aqui embaixo: ele mostra onde '+
+    'tocar, no <strong>≡</strong> à esquerda do endereço, na barra de baixo do Safari, e depois '+
+    'em <strong>Compartilhar</strong>.</li>'+
+    '<li>Role a lista e toque em <strong>“Adicionar à Tela de Início”</strong>.</li>'+
+    '<li>Confira o ícone e o nome <strong>MAGO</strong> e toque em <strong>“Adicionar”</strong>.</li>'+
+    '</ol></div>'+
+    '<div class="ajustes-card"><h3>No Android — Chrome</h3><ol class="instalar-passos">'+
+    '<li>Toque no botão grande <strong>“Instalar agora”</strong> aqui embaixo e confirme. Se não '+
+    'abrir nada, toque nos <strong>três pontinhos</strong> do Chrome.</li>'+
+    '<li>Toque em <strong>“Instalar aplicativo”</strong> ou <strong>“Adicionar à tela inicial”</strong>.</li>'+
+    '<li>Confira o ícone e o nome <strong>MAGO</strong> e confirme.</li></ol>'+
+    '<button type="button" class="btn btn-ouro" id="btnInstalar" style="margin-top:12px">Instalar agora</button>'+
+    '<div class="aviso" id="instalarAviso" role="status" aria-live="polite"></div></div>'+
+    '<div class="ajustes-card"><h3>Abriu pelo WhatsApp ou pelo Instagram?</h3>'+
+    '<p>Toque nos três pontinhos dentro desse aplicativo, escolha abrir no Safari ou no '+
+    'navegador, entre na sua página e repita os passos acima.</p></div>'+
+    '</section></div>'+
+  '</main><footer>TEAM MAGO · Felipe Cruz, treinador</footer>'+
+
+  '<section class="timer-panel hidden" id="timerPanel" aria-label="Cronômetro de descanso">'+
+    '<h3>Cronômetro de descanso</h3><div class="timer-time" id="timerTime">1:30</div>'+
+    '<div class="aviso" id="timerStatus" role="status" aria-live="polite">Pronto para descansar</div>'+
+    '<div class="timer-presets" role="group" aria-label="Escolher o tempo de descanso">'+
+    '<button type="button" class="preset" data-preset="60" aria-pressed="false">1:00</button>'+
+    '<button type="button" class="preset" data-preset="90" aria-pressed="true">1:30</button>'+
+    '<button type="button" class="preset" data-preset="120" aria-pressed="false">2:00</button></div>'+
+    '<div class="acoes"><button type="button" class="btn btn-primary" id="timerMain">Iniciar descanso</button>'+
+    '<button type="button" class="btn btn-ghost" id="timerReset">Zerar</button>'+
+    '<button type="button" class="btn btn-ghost" id="timerClose">Fechar</button></div>'+
+    '<p class="aviso">Pode fechar e rolar a página: o tempo continua no botão do canto.</p></section>'+
+  '<button type="button" class="timer-fab" id="fabBtn" aria-expanded="false" '+
+    'aria-controls="timerPanel" aria-label="Abrir o cronômetro de descanso">'+
+    '<span>Cronômetro</span><strong id="fabTime">1:30</strong></button>';
+
+  aplicarCapaELogo();
+  ligarGuias();ligarAtualizar();ligarTreino();ligarMensagem();
+  ligarAlimentacao();ligarAjustes();ligarInstalar();ligarNotificacoes();
+  ligarStory();ligarCronometro();ligarFrequenciaShare();
+  abrirTreino(treinoAtual);
+  var inicial=(location.hash||'').replace('#','');
+  abrirGuia(inicial||'inicio',true);
+}
+
+function painelAlim(tipo,titulo,intro,texto,adicionar,campos){
+  return '<div class="guia-panel hidden" data-panel="'+tipo+'"><section><h2>'+esc(titulo)+'</h2>'+
+  '<p class="sec-intro">'+esc(intro)+'</p><div class="card-base"><p>'+esc(texto)+'</p>'+
+  '<div id="'+tipo+'Lista"></div>'+
+  '<button type="button" class="btn btn-primary" data-alim-adicionar="'+tipo+'">'+esc(adicionar)+'</button>'+
+  '<form id="'+tipo+'Editor" hidden><h3 id="'+tipo+'EditorTitulo" style="margin-top:18px"></h3>'+
+  campos.map(function(c){
+    var grande=c[0]==='descricao';
+    return '<div class="campo"><label for="'+tipo+'-'+c[0]+'">'+esc(c[1])+'</label>'+
+      (grande?'<textarea id="'+tipo+'-'+c[0]+'" data-campo="'+c[0]+'" maxlength="1000" placeholder="'+esc(c[2])+'"></textarea>'
+             :'<input id="'+tipo+'-'+c[0]+'" data-campo="'+c[0]+'" maxlength="240" placeholder="'+esc(c[2])+'">')+
+      '</div>';}).join('')+
+  '<div class="acoes"><button type="submit" class="btn btn-primary">Salvar cartão</button>'+
+  '<button type="button" class="btn btn-ghost" data-alim-cancelar="'+tipo+'">Cancelar</button>'+
+  '<button type="button" class="btn btn-ghost hidden" data-alim-excluir="'+tipo+'">Excluir cartão</button></div>'+
+  '</form><div class="aviso" id="'+tipo+'Aviso" role="status" aria-live="polite"></div>'+
+  '</div></section></div>';
+}
+
+/* capa com logo sempre: tenta a capa dos dados, depois os nomes usados nas
+   páginas atuais, e por último fica o degradê azul. Logo igual: arquivo do
+   aluno, logo pública, ou selo MAGO desenhado. Nunca some. */
+function aplicarCapaELogo(){
+  var capa=$('#capaImg'),logo=$('#logoImg');
+  var capas=[urlAsset(DADOS.capaUrl),
+    '/'+login+'/assets/capa-3-fotos-v2.jpg','/'+login+'/assets/capa-3-fotos.jpg',
+    '/'+login+'/assets/capa-vitoria-3-fotos.jpg',
+    '/'+login+'/assets/capa-leandro-barriga-v2.jpg',
+    '/'+login+'/assets/capa-padrao-logo-circulo-dourado.jpg'].filter(Boolean);
+  var i=0;
+  capa.onerror=function(){i++;if(i<capas.length)capa.src=capas[i];else capa.remove();};
+  capa.src=capas[0];
+  var logos=[urlAsset(DADOS.logoUrl),'/'+login+'/assets/logo-mago.png','/assets/logo-mago.png']
+    .filter(Boolean);
+  var j=0;
+  logo.onerror=function(){j++;if(j<logos.length)logo.src=logos[j];
+    else{logo.remove();$('#logoTexto').classList.remove('hidden');}};
+  logo.src=logos[0];
+  var previa=$('#ajustesPrevia');
+  if(previa)previa.src=capas[0];
+}
+
+/* ---------- guias Início/Treino/Story/+ ---------- */
+var GUIAS=['inicio','treino','story','meses','cuidados','alimentacao','suplementos',
+  'financeiro','ajustes','instalar'];
+function abrirGuia(nome,manterRolagem){
+  if(GUIAS.indexOf(nome)<0)nome='inicio';
+  $$('.guia-btn[data-guia]').forEach(function(b){
+    b.setAttribute('aria-selected',b.dataset.guia===nome?'true':'false');});
+  var mais=$('#guiaMaisBtn');
+  if(mais)mais.setAttribute('aria-selected',
+    ['meses','cuidados','alimentacao','suplementos','financeiro','ajustes','instalar']
+      .indexOf(nome)>=0?'true':'false');
+  $$('.guia-panel').forEach(function(p){
+    p.classList.toggle('hidden',p.dataset.panel!==nome);});
+  var caixa=$('#guiasMais');if(caixa)caixa.hidden=true;
+  if(mais)mais.setAttribute('aria-expanded','false');
+  try{if(location.hash!=='#'+nome)history.replaceState(null,'','#'+nome);}catch(e){}
+  if(!manterRolagem)window.scrollTo({top:0,behavior:'smooth'});
+}
+function ligarGuias(){
+  $$('.guia-btn[data-guia]').forEach(function(b){
+    b.addEventListener('click',function(){abrirGuia(b.dataset.guia);});});
+  var mais=$('#guiaMaisBtn'),caixa=$('#guiasMais');
+  mais.addEventListener('click',function(ev){
+    ev.stopPropagation();caixa.hidden=!caixa.hidden;
+    mais.setAttribute('aria-expanded',caixa.hidden?'false':'true');});
+  document.addEventListener('click',function(ev){
+    if(!caixa.hidden&&!caixa.contains(ev.target)){caixa.hidden=true;
+      mais.setAttribute('aria-expanded','false');}});
+  $$('[data-goto]').forEach(function(b){
+    b.addEventListener('click',function(){abrirGuia(b.dataset.goto);});});
+  window.addEventListener('hashchange',function(){
+    abrirGuia((location.hash||'').replace('#',''),true);});
+}
+
+/* Atualizar: gira uma vez só (2,5 segundos) e recarrega sem cache,
+   mantendo login e guia. */
+function ligarAtualizar(){
+  $('#btnAtualizar').addEventListener('click',function(){
+    var btn=this;if(btn.classList.contains('girando'))return;
+    btn.classList.add('girando');btn.disabled=true;
+    setTimeout(function(){
+      var url=new URL(location.href);
+      url.searchParams.set('atualizar',String(Date.now()));
+      location.replace(url.toString());
+    },2500);
+  });
+}
+
+/* ---------- treino: cartão, GIF, séries clicáveis, peso, feito em 1 toque ---------- */
+function repsTexto(e){
+  for(var i=0;i<e.dose.length;i++){
+    var d=String(e.dose[i]);
+    if(/máximo/i.test(d))return 'máx.';
+    var m=d.match(/(\d+(?:\s*a\s*\d+)?)\s*(repetições|vezes|passos)/i);
+    if(m)return m[1].replace(/\s+/g,' ')+(m[2].toLowerCase()==='passos'?' passos':' reps')+
+      (/cada lado/i.test(d)?' /lado':'');
+  }
+  return '';
+}
+function pesoAtual(treino,exercicio){
+  for(var i=PESOS.length-1;i>=0;i--)
+    if(PESOS[i].treino===treino&&PESOS[i].exercicio===exercicio)return PESOS[i];
+  return null;
+}
+function cartaoExercicio(e,i,letra){
+  var reps=repsTexto(e),botoes='';
+  for(var s=1;s<=e.sets;s++)
+    botoes+='<button type="button" class="set-btn" aria-pressed="false" '+
+      'data-label="Série '+s+(reps?' · '+esc(reps):'')+'">Série '+s+
+      (reps?'<small>'+esc(reps)+'</small>':'')+'</button>';
+  var reg=pesoAtual(letra,e.nome);
+  var detalhes=(e.forwhat||e.dose.length||e.steps.length||e.breath||e.care||e.adapt)?
+    '<button type="button" class="detalhes-btn" aria-expanded="false">Ver detalhes do exercício</button>'+
+    '<div class="detalhes" hidden>'+
+    (e.forwhat?'<p>'+esc(e.forwhat)+'</p>':'')+
+    (e.dose.length?'<div class="dose">'+e.dose.map(function(d){
+      return '<span>'+esc(d)+'</span>';}).join('')+'</div>':'')+
+    (e.steps.length?'<ol class="steps">'+e.steps.map(function(p){
+      return '<li>'+esc(p)+'</li>';}).join('')+'</ol>':'')+
+    '<div class="mini">'+
+    (e.breath?'<div><strong>Respire assim:</strong> '+esc(e.breath)+'</div>':'')+
+    (e.care?'<div><strong>Cuidado principal:</strong> '+esc(e.care)+'</div>':'')+
+    (e.adapt?'<div><strong>Se estiver difícil:</strong> '+esc(e.adapt)+'</div>':'')+
+    '</div></div>':'';
+  return '<article class="card" data-exercicio="'+esc(e.nome)+'">'+
+    '<div class="ex-head"><span class="num">'+(i+1)+'</span><div><h3>'+esc(e.nome)+'</h3>'+
+    (e.alias?'<p class="alias">'+esc(e.alias)+'</p>':'')+'</div></div>'+
+    '<div class="gifbox"><span class="gif-tag">GIF animado</span>'+
+    (e.img?'<img src="'+esc(urlAsset(e.img))+'" loading="lazy" '+
+      'alt="GIF animado demonstrando: '+esc(e.nome)+'" '+
+      'onerror="this.outerHTML=\'<div class=&quot;gif-vazio&quot;>GIF deste exercício em preparação.</div>\'">'
+      :'<div class="gif-vazio">GIF deste exercício em preparação.</div>')+'</div>'+
+    '<div class="sets">'+botoes+'</div>'+
+    '<button type="button" class="ex-feito-btn" aria-pressed="false">Marcar exercício como feito</button>'+
+    '<div class="peso-box"><strong>Peso usado</strong><div class="peso-linha">'+
+    '<input class="peso-input" type="text" inputmode="decimal" autocomplete="off" '+
+    'placeholder="Ex.: 20 kg" aria-label="Peso usado em '+esc(e.nome)+'" '+
+    'value="'+esc(reg?reg.peso:'')+'">'+
+    '<button type="button" class="peso-salvar">Salvar</button></div>'+
+    '<p class="peso-info">'+(reg?'Último peso: <b>'+esc(reg.peso)+'</b>':'Anote o peso para eu acompanhar a sua progressão.')+'</p></div>'+
+    detalhes+'</article>';
+}
+function abrirTreino(letra){
+  var t=DADOS.treinos.filter(function(x){return x.letra===letra;})[0]||DADOS.treinos[0];
+  if(!t)return;
+  treinoAtual=t.letra;
+  $$('.tab').forEach(function(b){
+    b.setAttribute('aria-selected',b.dataset.tab===t.letra?'true':'false');});
+  $('#workoutTitle').innerHTML='Treino '+esc(t.letra)+
+    (t.nome?' · <span>'+esc(t.nome)+'</span>':'');
+  $('#exercicios').innerHTML=
+    (t.nota?'<p class="sec-intro">'+esc(t.nota)+'</p>':'')+
+    t.exercicios.map(function(e,i){return cartaoExercicio(e,i,t.letra);}).join('');
+  $$('#exercicios .set-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      b.classList.toggle('done');
+      b.setAttribute('aria-pressed',b.classList.contains('done')?'true':'false');
+      sincronizarFeito(b.closest('.card'));
+    });});
+  $$('#exercicios .ex-feito-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      var card=b.closest('.card');
+      var marcar=b.getAttribute('aria-pressed')!=='true';
+      $$('.set-btn',card).forEach(function(s){
+        s.classList.toggle('done',marcar);
+        s.setAttribute('aria-pressed',marcar?'true':'false');});
+      sincronizarFeito(card);
+    });});
+  $$('#exercicios .detalhes-btn').forEach(function(b){
+    b.addEventListener('click',function(){
+      var caixa=b.nextElementSibling,abrir=caixa.hidden;
+      caixa.hidden=!abrir;b.setAttribute('aria-expanded',abrir?'true':'false');
+      b.textContent=abrir?'Fechar detalhes':'Ver detalhes do exercício';
+    });});
+  $$('#exercicios .peso-salvar').forEach(function(b){
+    b.addEventListener('click',function(){salvarPeso(b);});});
+  $$('#exercicios .peso-input').forEach(function(input){
+    input.addEventListener('keydown',function(ev){
+      if(ev.key==='Enter'){ev.preventDefault();
+        salvarPeso(input.closest('.peso-box').querySelector('.peso-salvar'));}});});
+}
+function sincronizarFeito(card){
+  if(!card)return;
+  var series=$$('.set-btn',card),feito=series.length&&
+    series.every(function(s){return s.classList.contains('done');});
+  var btn=$('.ex-feito-btn',card);
+  btn.setAttribute('aria-pressed',feito?'true':'false');
+  btn.textContent=feito?'Exercício feito ✓ (toque para desmarcar)':'Marcar exercício como feito';
+}
+function salvarPeso(btn){
+  var card=btn.closest('.card'),box=btn.closest('.peso-box');
+  var input=$('.peso-input',box),info=$('.peso-info',box);
+  var peso=input.value.trim();
+  if(!peso||!/\d/.test(peso)){info.textContent='Escreva o peso usado, por exemplo 20 kg.';
+    input.focus();return;}
+  btn.disabled=true;btn.textContent='Salvando...';
+  pedir('/api/pesos',{treino:treinoAtual,exercicio:card.dataset.exercicio,peso:peso})
+    .then(function(res){
+      if(!res.ok)throw new Error(res.d.message||'Não consegui salvar o peso.');
+      if(res.d.registro)PESOS.push(res.d.registro);
+      info.innerHTML='Peso salvo: <b>'+esc(peso)+'</b>';
+      btn.textContent='Salvo ✓';
+    })
+    .catch(function(e){info.textContent=e.message;btn.textContent='Salvar';})
+    .finally(function(){setTimeout(function(){btn.disabled=false;
+      if(btn.textContent==='Salvo ✓')btn.textContent='Salvar';},1600);});
+}
+
+/* ---------- marcador: iniciar/finalizar na rota que já existe ---------- */
+var marcadorTimer=null;
+function ligarTreino(){
+  $$('.tab').forEach(function(b){
+    b.addEventListener('click',function(){if(!ATIVO)abrirTreino(b.dataset.tab);});});
+  $('#marcadorBtn').addEventListener('click',function(){
+    var btn=this,aviso=$('#marcadorAviso');aviso.textContent='';btn.disabled=true;
+    if(!ATIVO){
+      pedir('/api/treinos',{acao:'iniciar',treino:treinoAtual}).then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui iniciar agora.');
+        ATIVO=res.d.ativo;
+        if(ATIVO.treino!==treinoAtual)abrirTreino(ATIVO.treino);
+        mostrarAtivo();aviso.textContent='Treino iniciado. Bom treino!';
+        desenharFrequencia();
+      }).catch(function(e){aviso.textContent=e.message;})
+        .finally(function(){btn.disabled=false;});
+      return;
+    }
+    var series=$$('#exercicios .set-btn.done').map(function(b){
+      return {exercicio:b.closest('.card').dataset.exercicio,
+        serie:b.dataset.label||b.textContent.trim()};});
+    if(!series.length&&!window.confirm(
+      'Você não marcou nenhuma série. Quer finalizar o treino mesmo assim?')){
+      btn.disabled=false;return;}
+    var campo=$('#obsTexto'),obs=campo?campo.value.trim():'';
+    pedir('/api/treinos',{acao:'finalizar',id:ATIVO.id,seriesMarcadas:series,observacao:obs})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui finalizar agora.');
+        var registro=res.d.registro||{};
+        if(obs&&campo){campo.value='';carregarObservacoes();}
+        REGISTROS.unshift(registro);
+        var dur=registro.duracaoSegundos,letra=registro.treino||treinoAtual;
+        mostrarParado('Treino finalizado e registrado'+(dur?' em '+fmtDur(dur):'')+'. Parabéns!');
+        desenharFrequencia();
+        prepararStory({treino:letra,duracaoSegundos:dur||0,data:new Date().toISOString()});
+        abrirGuia('story');
+      }).catch(function(e){aviso.textContent=e.message;})
+        .finally(function(){btn.disabled=false;});
+  });
+}
+function mostrarAtivo(){
+  if(!ATIVO)return;
+  var inicio=new Date(ATIVO.inicio);
+  $('#marcadorCard').classList.add('ativo');
+  $('#marcadorTexto').textContent='Treino em andamento. Marque as séries conforme fizer e, '+
+    'quando terminar, toque em Finalizar treino aqui no marcador.';
+  $('#marcadorTempo').classList.remove('hidden');
+  $('#marcadorInfo').classList.remove('hidden');
+  $('#marcadorInfo').textContent='Treino '+ATIVO.treino+' · começou às '+
+    inicio.toLocaleTimeString('pt-BR',{hour:'2-digit',minute:'2-digit'});
+  var btn=$('#marcadorBtn');
+  btn.textContent='Finalizar treino';btn.classList.add('finalizar');
+  $$('.tab').forEach(function(t){t.disabled=true;});
+  clearInterval(marcadorTimer);
+  function tick(){$('#marcadorTempo').textContent=fmtDur((Date.now()-inicio.getTime())/1000);}
+  tick();marcadorTimer=setInterval(tick,1000);
+}
+function mostrarParado(mensagem){
+  ATIVO=null;clearInterval(marcadorTimer);
+  $('#marcadorCard').classList.remove('ativo');
+  $('#marcadorTempo').classList.add('hidden');
+  $('#marcadorInfo').classList.add('hidden');
+  $('#marcadorTexto').innerHTML='Para liberar os exercícios, toque em <strong>Iniciar treino</strong>. '+
+    'O dia, o horário e o tempo ficam registrados para eu acompanhar você.';
+  var btn=$('#marcadorBtn');
+  btn.textContent='Iniciar treino';btn.classList.remove('finalizar');
+  $$('.tab').forEach(function(t){t.disabled=false;});
+  if(mensagem)$('#marcadorAviso').textContent=mensagem;
+}
+
+/* ---------- cronômetro de descanso simplificado e funcional ---------- */
+var crono={total:90,restante:90,rodando:false,fim:0,timer:null};
+function ligarCronometro(){
+  var painel=$('#timerPanel'),fab=$('#fabBtn');
+  fab.addEventListener('click',function(){
+    painel.classList.toggle('hidden');
+    fab.setAttribute('aria-expanded',painel.classList.contains('hidden')?'false':'true');});
+  $('#timerClose').addEventListener('click',function(){
+    painel.classList.add('hidden');fab.setAttribute('aria-expanded','false');});
+  $$('.preset').forEach(function(b){
+    b.addEventListener('click',function(){
+      crono.total=crono.restante=Number(b.dataset.preset);
+      pararCrono();
+      $$('.preset').forEach(function(x){
+        x.setAttribute('aria-pressed',x===b?'true':'false');});
+      pintarCrono('Pronto para descansar');
+    });});
+  $('#timerMain').addEventListener('click',function(){
+    if(crono.rodando){crono.restante=Math.max(0,(crono.fim-Date.now())/1000);
+      pararCrono();pintarCrono('Pausado');this.textContent='Continuar descanso';return;}
+    if(crono.restante<=0)crono.restante=crono.total;
+    crono.fim=Date.now()+crono.restante*1000;crono.rodando=true;
+    this.textContent='Pausar';
+    crono.timer=setInterval(function(){
+      crono.restante=(crono.fim-Date.now())/1000;
+      if(crono.restante<=0){crono.restante=0;pararCrono();pintarCrono('Descanso terminado. Próxima série!');
+        $('#timerMain').textContent='Iniciar descanso';apitar();return;}
+      pintarCrono('Descansando...');
+    },250);
+    pintarCrono('Descansando...');
+  });
+  $('#timerReset').addEventListener('click',function(){
+    pararCrono();crono.restante=crono.total;
+    $('#timerMain').textContent='Iniciar descanso';pintarCrono('Pronto para descansar');});
+  pintarCrono('Pronto para descansar');
+}
+function pararCrono(){crono.rodando=false;clearInterval(crono.timer);}
+function pintarCrono(status){
+  $('#timerTime').textContent=fmtMin(crono.restante);
+  $('#fabTime').textContent=fmtMin(crono.restante);
+  if(status)$('#timerStatus').textContent=status;
+}
+function apitar(){
+  try{
+    var ctx=new (window.AudioContext||window.webkitAudioContext)();
+    [0,250,500].forEach(function(atraso){
+      var o=ctx.createOscillator(),g=ctx.createGain();
+      o.type='sine';o.frequency.value=880;o.connect(g);g.connect(ctx.destination);
+      g.gain.setValueAtTime(.25,ctx.currentTime+atraso/1000);
+      o.start(ctx.currentTime+atraso/1000);o.stop(ctx.currentTime+atraso/1000+.18);});
+  }catch(e){}
+  if(navigator.vibrate)navigator.vibrate([200,100,200,100,300]);
+}
+
+/* ---------- Deixe uma mensagem para o MAGO: POST /api/observacoes ---------- */
+function ligarMensagem(){
+  $('#obsSalvar').addEventListener('click',function(){
+    var campo=$('#obsTexto'),aviso=$('#obsAviso'),btn=this;
+    var texto=campo.value.trim();
+    if(!texto){aviso.textContent='Escreva uma mensagem antes de salvar.';campo.focus();return;}
+    btn.disabled=true;aviso.textContent='Salvando...';
+    pedir('/api/observacoes',{texto:texto,treino:treinoAtual,enviar:true})
+      .then(function(res){
+        if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
+        OBS=res.d.observacoes||OBS;pintarObservacoes();campo.value='';
+        aviso.textContent=res.d.notificado?
+          'Mensagem salva. Ela aparece na notificação do Felipe.':
+          'Mensagem salva. O Felipe ainda não ativou as notificações.';
+      }).catch(function(e){aviso.textContent=e.message;})
+      .finally(function(){btn.disabled=false;});
+  });
+}
+function carregarObservacoes(){
+  return pedir('/api/observacoes').then(function(res){
+    if(res.ok){OBS=res.d.observacoes||[];pintarObservacoes();}});
+}
+function pintarObservacoes(){
+  var lista=$('#obsLista');if(!lista)return;
+  if(!OBS.length){lista.innerHTML='<p class="alim-vazia">Nenhuma mensagem salva ainda.</p>';return;}
+  lista.innerHTML=OBS.slice().reverse().map(function(o){
+    var d=new Date(o.criadoEm);
+    var quando=isNaN(d)?'':d.toLocaleString('pt-BR',
+      {day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});
+    return '<div class="obs-item"><time>'+esc(quando)+
+      (o.treino?' · Treino '+esc(o.treino):'')+'</time><p>'+esc(o.texto)+'</p></div>';
+  }).join('');
+}
+
+/* ---------- frequência: semana, ano e arte clean aprovada ---------- */
+function diasTreinados(){
+  var dias={};
+  REGISTROS.forEach(function(r){
+    if(!r||r.status==='em_andamento')return;
+    var d=new Date(r.fim||r.inicio||r.criadoEm||r.data||'');
+    if(!isNaN(d))dias[chaveDia(d)]=true;
+  });
+  return dias;
+}
+function desenharFrequencia(){
+  var dias=diasTreinados(),hoje=new Date();
+  var segunda=new Date(hoje);segunda.setHours(0,0,0,0);
+  segunda.setDate(hoje.getDate()-((hoje.getDay()+6)%7));
+  var letras=['S','T','Q','Q','S','S','D'],feitos=0,html='';
+  for(var i=0;i<7;i++){
+    var d=new Date(segunda);d.setDate(segunda.getDate()+i);
+    var feito=!!dias[chaveDia(d)];
+    var andamento=!!ATIVO&&chaveDia(new Date(ATIVO.inicio))===chaveDia(d);
+    if(feito)feitos++;
+    html+='<div class="freq-dia'+(feito?' feito':'')+(andamento&&!feito?' andamento':'')+
+      (chaveDia(d)===chaveDia(hoje)?' hoje':'')+'"><span class="freq-circulo">'+
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" '+
+      'stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+
+      '<path d="M20 6 9 17l-5-5"/></svg></span>'+
+      '<span class="freq-letra">'+letras[i]+'</span></div>';
+  }
+  $('#freqDias').innerHTML=html;
+  $('#freqResumo').textContent=feitos+(feitos===1?' dia':' dias')+' esta semana';
+  var ano=hoje.getFullYear(),total=0,anoHtml='';
+  for(var m=0;m<12;m++){
+    var primeiro=new Date(ano,m,1),diasNoMes=new Date(ano,m+1,0).getDate();
+    var desloc=(primeiro.getDay()+6)%7,cels='',totalMes=0;
+    for(var v=0;v<desloc;v++)cels+='<span class="freq-dia-num vazio"></span>';
+    for(var dia=1;dia<=diasNoMes;dia++){
+      var feitoMes=!!dias[chaveDia(new Date(ano,m,dia))];
+      if(feitoMes){totalMes++;total++;}
+      cels+='<span class="freq-dia-num'+(feitoMes?' feito':'')+'">'+dia+'</span>';
+    }
+    anoHtml+='<div class="freq-mes"><h3>'+MESES[m]+'</h3><div class="freq-dias-grade">'+
+      cels+'</div><p class="freq-total">'+totalMes+
+      (totalMes===1?' dia treinado':' dias treinados')+'</p></div>';
+  }
+  $('#freqAno').innerHTML=anoHtml;
+  $('#freqAnoTotal').textContent='Você treinou '+total+(total===1?' dia':' dias')+' em '+ano+'.';
+}
+function maiorSequencia(dias,inicio,fim){
+  var maior=0,atual=0,d=new Date(inicio);
+  while(d<=fim){
+    if(dias[chaveDia(d)]){atual++;maior=Math.max(maior,atual);}else atual=0;
+    d.setDate(d.getDate()+1);
+  }
+  return maior;
+}
+function ligarFrequenciaShare(){
+  $$('[data-freq-share]').forEach(function(b){
+    b.addEventListener('click',function(){compartilharFrequencia(b.dataset.freqShare,b);});});
+}
+function compartilharFrequencia(modo,btn){
+  var aviso=$('#freqShareAviso');btn.disabled=true;aviso.textContent='Montando a arte...';
+  var dias=diasTreinados(),hoje=new Date(),ano=hoje.getFullYear(),mes=hoje.getMonth();
+  var inicio=modo==='mes'?new Date(ano,mes,1):new Date(ano,0,1);
+  var fim=modo==='mes'?new Date(ano,mes+1,0):new Date(ano,11,31);
+  var total=0,d=new Date(inicio);
+  while(d<=fim){if(dias[chaveDia(d)])total++;d.setDate(d.getDate()+1);}
+  var seq=maiorSequencia(dias,inicio,fim);
+  var c=document.createElement('canvas');c.width=1080;c.height=1920;
+  var ctx=c.getContext('2d');
+  var NAVY='#182739',MUTED='#707c8c',FAINT='#aeb8c6',BLUE='#2f74be',GOLD='#b8975b';
+  var SANS='-apple-system, "Segoe UI", Roboto, Arial, sans-serif';
+  var g=ctx.createLinearGradient(0,0,0,1920);
+  g.addColorStop(0,'#ffffff');g.addColorStop(1,'#eef4fa');
+  ctx.fillStyle=g;ctx.fillRect(0,0,1080,1920);
+  function texto(t,x,y,fonte,cor,align,spacing){
+    ctx.font=fonte;ctx.fillStyle=cor;ctx.textBaseline='top';
+    ctx.textAlign=align||'center';
+    try{ctx.letterSpacing=(spacing||0)+'px';}catch(e){}
+    ctx.fillText(t,x,y);try{ctx.letterSpacing='0px';}catch(e){}
+  }
+  function desenhar(logo){
+    if(logo){ctx.save();ctx.beginPath();ctx.arc(540,150,58,0,Math.PI*2);ctx.clip();
+      ctx.drawImage(logo,482,92,116,116);ctx.restore();
+      ctx.beginPath();ctx.arc(540,150,58,0,Math.PI*2);
+      ctx.strokeStyle=GOLD;ctx.lineWidth=3;ctx.stroke();}
+    texto('TEAM MAGO',540,278,'500 25px '+SANS,GOLD,'center',7);
+    texto('Minha frequência',540,330,'300 72px '+SANS,NAVY);
+    texto(modo==='mes'?MESES[mes]+' de '+ano:'Ano de '+ano,540,425,'400 34px '+SANS,BLUE);
+    var tam=34;ctx.font='300 '+tam+'px '+SANS;
+    while(ctx.measureText(DADOS.nome).width>820&&tam>20){tam--;ctx.font='300 '+tam+'px '+SANS;}
+    texto(DADOS.nome,540,482,'300 '+tam+'px '+SANS,MUTED);
+    if(modo==='mes'){
+      var letras=['S','T','Q','Q','S','S','D'];
+      letras.forEach(function(l,i){texto(l,215+i*130,585,'500 22px '+SANS,FAINT);});
+      var desloc=(inicio.getDay()+6)%7,diasNoMes=fim.getDate();
+      for(var dia=1;dia<=diasNoMes;dia++){
+        var pos=desloc+dia-1,x=215+(pos%7)*130,y=675+Math.floor(pos/7)*118;
+        var feito=!!dias[chaveDia(new Date(ano,mes,dia))];
+        ctx.beginPath();ctx.arc(x,y,44,0,Math.PI*2);
+        ctx.fillStyle=feito?BLUE:'#e8eef5';ctx.fill();
+        texto(String(dia),x,y-19,'500 31px '+SANS,feito?'#ffffff':FAINT);
+      }
+    }else{
+      var curtas=['Jan','Fev','Mar','Abr','Mai','Jun','Jul','Ago','Set','Out','Nov','Dez'];
+      for(var m=0;m<12;m++){
+        var y0=590+m*72,tm=0,diasM=new Date(ano,m+1,0).getDate();
+        texto(curtas[m],120,y0,'500 23px '+SANS,NAVY,'left');
+        for(var dia2=1;dia2<=diasM;dia2++){
+          var feito2=!!dias[chaveDia(new Date(ano,m,dia2))];
+          if(feito2)tm++;
+          ctx.beginPath();ctx.arc(250+(dia2-1)*24,y0+13,feito2?6:4,0,Math.PI*2);
+          ctx.fillStyle=feito2?BLUE:'#cdd6e2';ctx.fill();
+        }
+        texto(String(tm),1000,y0,'300 23px '+SANS,MUTED,'right');
+      }
+    }
+    texto(String(total),270,1483,'300 88px '+SANS,NAVY);
+    texto(String(seq),810,1483,'300 88px '+SANS,NAVY);
+    texto(modo==='mes'?(total===1?'dia treinado':'dias treinados'):
+      (total===1?'dia treinado no ano':'dias treinados no ano'),270,1595,'400 25px '+SANS,MUTED);
+    texto(modo==='mes'?(seq===1?'dia de sequência':'dias de sequência'):'maior sequência',
+      810,1595,'400 25px '+SANS,MUTED);
+    texto('Constância vence talento.',540,1685,
+      'italic 400 36px Georgia, "Times New Roman", serif','#495b70');
+    texto('FELIPE CRUZ · TREINADOR MAGO',540,1790,'500 24px '+SANS,NAVY,'center',3);
+    c.toBlob(function(blob){
+      btn.disabled=false;
+      if(!blob){aviso.textContent='Não consegui montar a arte agora.';return;}
+      var arquivo=new File([blob],'frequencia-mago-'+modo+'.png',{type:'image/png'});
+      if(navigator.canShare&&navigator.canShare({files:[arquivo]})&&navigator.share){
+        navigator.share({files:[arquivo],title:'Minha frequência — TEAM MAGO'})
+          .then(function(){aviso.textContent='Arte pronta para postar.';})
+          .catch(function(){aviso.textContent='';});
+      }else{
+        var a=document.createElement('a');
+        a.href=URL.createObjectURL(blob);a.download=arquivo.name;a.click();
+        setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+        aviso.textContent='Arte baixada. Poste no seu story ou status.';
+      }
+    },'image/png');
+  }
+  var logo=new Image();
+  logo.onload=function(){desenhar(logo);};
+  logo.onerror=function(){desenhar(null);};
+  logo.src='/'+login+'/assets/logo-mago.png';
+}
+
+/* ---------- story: moldura modelo 3 (canto discreto) + frases aprovadas ---------- */
+var FRASES_PACK=[
+  ['treino feito','suada &','feliz'],['treino feito','cansada &','orgulhosa'],
+  ['hoje foi','na raça &','no foco'],['sem desculpa','só','disciplina'],
+  ['corpo cansado','mente','leve'],['mais um dia','mais um','pago'],
+  ['não foi fácil','foi','feito'],['perna tremendo','missão','cumprida'],
+  ['treino feito','endorfinada &','feliz'],['suor de hoje','shape de','amanhã'],
+  ['treino feito','disciplina &','resultado'],['treinei','por','mim'],
+  ['um dia','de cada','vez'],['sem pressa','sem','pausa'],
+  ['cansada','mas não','vencida'],['minha','melhor','versão']
+];
+var storyFoto=null,storyArquivo=null,storyUltimo=null,fraseAtual=0;
+function fraseAdaptada(f){
+  var feminino=/fem|mulher/i.test(DADOS.sexo||'')||
+    ['vitoriagomes','thamyresbaumgratz','thamyresmotta','talitaramos','anacecilia','anarangel']
+      .indexOf(login)>=0;
+  if(feminino)return f;
+  var mapa={suada:'suado',cansada:'cansado',endorfinada:'endorfinado',
+    orgulhosa:'orgulhoso',vencida:'vencido'};
+  return f.map(function(p){return p.replace(/suada|cansada|endorfinada|orgulhosa|vencida/g,
+    function(m){return mapa[m];});});
+}
+function prepararStory(dados){
+  storyUltimo=dados||storyUltimo;
+  try{localStorage.setItem('magoStoryUltimo:'+login,JSON.stringify(storyUltimo));}catch(e){}
+  var resumo=$('#storyResumo');
+  if(resumo&&storyUltimo)
+    resumo.textContent='Treino '+(storyUltimo.treino||'')+' concluído'+
+      (storyUltimo.duracaoSegundos?' em '+fmtDur(storyUltimo.duracaoSegundos):'')+
+      '. Tire uma foto e poste no seu story me marcando.';
+  gerarStory();
+}
+function ligarStory(){
+  var select=$('#storyFrasePack');
+  try{var salvo=parseInt(localStorage.getItem('magoFrasePack:'+login)||'0',10);
+    if(salvo>=-1&&salvo<FRASES_PACK.length)fraseAtual=salvo;}catch(e){}
+  select.innerHTML='<option value="-1">Sem frase</option>'+FRASES_PACK.map(function(f,i){
+    return '<option value="'+i+'">'+esc(fraseAdaptada(f).join(' '))+'</option>';}).join('');
+  select.value=String(fraseAtual);
+  select.addEventListener('change',function(){
+    fraseAtual=Number(select.value);
+    try{localStorage.setItem('magoFrasePack:'+login,String(fraseAtual));}catch(e){}
+    gerarStory();});
+  $('#storyCameraBtn').addEventListener('click',function(){$('#storyCameraInput').click();});
+  $('#storyGaleriaBtn').addEventListener('click',function(){$('#storyGaleriaInput').click();});
+  [$('#storyCameraInput'),$('#storyGaleriaInput')].forEach(function(input){
+    input.addEventListener('change',function(){
+      var arquivo=input.files&&input.files[0];if(!arquivo)return;
+      var img=new Image();
+      img.onload=function(){storyFoto=img;gerarStory();};
+      img.src=URL.createObjectURL(arquivo);
+    });});
+  $('#storyPostarBtn').addEventListener('click',function(){
+    if(!storyArquivo)return;
+    var dados={files:[storyArquivo],title:'TEAM MAGO',text:'Treino do dia! @felipecruzoficial'};
+    if(navigator.canShare&&navigator.canShare(dados)&&navigator.share)
+      navigator.share(dados).catch(function(){});
+    else{
+      var a=document.createElement('a');
+      a.href=URL.createObjectURL(storyArquivo);a.download=storyArquivo.name;a.click();
+      setTimeout(function(){URL.revokeObjectURL(a.href);},4000);
+      $('#storyAviso').textContent='Foto baixada com a moldura. Poste no Instagram e me marque.';
+    }
+  });
+  try{storyUltimo=JSON.parse(localStorage.getItem('magoStoryUltimo:'+login)||'null');}catch(e){}
+  if(storyUltimo)prepararStory(storyUltimo);else gerarStory();
+}
+function gerarStory(){
+  var c=document.createElement('canvas');c.width=1080;c.height=1920;
+  var ctx=c.getContext('2d');
+  if(storyFoto){
+    var escala=Math.max(1080/storyFoto.width,1920/storyFoto.height);
+    var w=storyFoto.width*escala,h=storyFoto.height*escala;
+    ctx.drawImage(storyFoto,(1080-w)/2,(1920-h)/2,w,h);
+  }else{
+    var bg=ctx.createLinearGradient(0,0,0,1920);
+    bg.addColorStop(0,'#182739');bg.addColorStop(1,'#0d0d0d');
+    ctx.fillStyle=bg;ctx.fillRect(0,0,1080,1920);
+  }
+  var grad=ctx.createLinearGradient(0,1200,0,1920);
+  grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,0,0,.78)');
+  ctx.fillStyle=grad;ctx.fillRect(0,0,1080,1920);
+  function esquerda(t,x,y,fonte,cor,spacing){
+    ctx.font=fonte;ctx.fillStyle=cor;ctx.textAlign='left';ctx.textBaseline='top';
+    try{ctx.letterSpacing=(spacing||0)+'px';}catch(e){}
+    ctx.fillText(t,x,y);try{ctx.letterSpacing='0px';}catch(e){}
+  }
+  esquerda('TEAM MAGO',92,92,'300 32px Arial, sans-serif','#ffffff',13);
+  /* frase menor à direita, no meio da altura (pack aprovado) */
+  if(fraseAtual>=0&&FRASES_PACK[fraseAtual]){
+    var f=fraseAdaptada(FRASES_PACK[fraseAtual]);
+    ctx.textAlign='right';ctx.textBaseline='top';
+    ctx.font='300 30px Arial, sans-serif';ctx.fillStyle='rgba(255,255,255,.92)';
+    try{ctx.letterSpacing='6px';}catch(e){}
+    ctx.fillText(f[0].toUpperCase(),996,820);
+    try{ctx.letterSpacing='0px';}catch(e){}
+    var tam=92;ctx.font='800 '+tam+'px Arial, sans-serif';
+    while(ctx.measureText(f[1]).width>560&&tam>40){tam-=4;ctx.font='800 '+tam+'px Arial, sans-serif';}
+    ctx.fillStyle='#ffffff';ctx.fillText(f[1],996,862);
+    ctx.font='italic 700 '+Math.round(tam*.82)+'px Georgia, serif';
+    ctx.fillStyle='#e8c766';ctx.fillText(f[2],996,862+tam+8);
+  }
+  var titulo=storyUltimo?'TREINO CONCLUÍDO':'TREINO DO DIA';
+  esquerda(titulo,92,1560,'300 40px Arial, sans-serif','#ffffff',9);
+  ctx.fillStyle='#c9a227';ctx.fillRect(92,1624,180,4);
+  esquerda(DADOS.nome,92,1652,'700 46px Arial, sans-serif','#e8c766');
+  var dados=[];
+  if(storyUltimo&&storyUltimo.treino)dados.push('Treino '+storyUltimo.treino);
+  if(storyUltimo&&storyUltimo.duracaoSegundos)dados.push(fmtDur(storyUltimo.duracaoSegundos));
+  dados.push(new Date().toLocaleDateString('pt-BR'));
+  esquerda(dados.join(' · '),92,1722,'400 34px Arial, sans-serif','rgba(255,255,255,.92)');
+  function terminar(){
+    c.toBlob(function(blob){
+      if(!blob)return;
+      storyArquivo=new File([blob],'story-mago.png',{type:'image/png'});
+      var previa=$('#storyPreview');
+      previa.src=URL.createObjectURL(blob);previa.classList.remove('hidden');
+      $('#storyPostarBtn').classList.remove('hidden');
+    },'image/png');
+  }
+  var logo=new Image();
+  logo.onload=function(){
+    ctx.save();ctx.beginPath();ctx.arc(150,1810,46,0,Math.PI*2);ctx.clip();
+    ctx.drawImage(logo,104,1764,92,92);ctx.restore();
+    ctx.beginPath();ctx.arc(150,1810,46,0,Math.PI*2);
+    ctx.strokeStyle='#c9a227';ctx.lineWidth=3;ctx.stroke();
+    terminar();
+  };
+  logo.onerror=terminar;
+  logo.src='/'+login+'/assets/logo-mago.png';
+}
+
+/* ---------- cardápio e suplementos: mesma rota, cartões editáveis ---------- */
+var editando={alimentacao:null,suplementos:null};
+function itensAlim(tipo){
+  var lista=ALIM.filter(function(r){return r.tipo===tipo;});
+  return lista.length&&Array.isArray(lista[0].itens)?lista[0].itens:[];
+}
+function ligarAlimentacao(){
+  ['alimentacao','suplementos'].forEach(function(tipo){
+    $('[data-alim-adicionar="'+tipo+'"]').addEventListener('click',function(){
+      abrirEditorAlim(tipo,null);});
+    $('[data-alim-cancelar="'+tipo+'"]').addEventListener('click',function(){
+      fecharEditorAlim(tipo);});
+    $('[data-alim-excluir="'+tipo+'"]').addEventListener('click',function(){
+      if(!editando[tipo])return;
+      if(!window.confirm('Excluir este cartão?'))return;
+      salvarItensAlim(tipo,itensAlim(tipo).filter(function(i){
+        return i.id!==editando[tipo];})).then(function(){fecharEditorAlim(tipo);});
+    });
+    $('#'+tipo+'Editor').addEventListener('submit',function(ev){
+      ev.preventDefault();
+      var dados={id:editando[tipo]||('item-'+Date.now().toString(36)+
+        Math.random().toString(36).slice(2,8))};
+      $$('#'+tipo+'Editor [data-campo]').forEach(function(campo){
+        dados[campo.dataset.campo]=campo.value.trim();});
+      var itens=itensAlim(tipo).slice();
+      var pos=itens.findIndex(function(i){return i.id===dados.id;});
+      if(pos>=0)itens[pos]=dados;else itens.push(dados);
+      salvarItensAlim(tipo,itens).then(function(){fecharEditorAlim(tipo);});
+    });
+  });
+  pintarAlimentacao();
+}
+function pintarAlimentacao(){
+  ['alimentacao','suplementos'].forEach(function(tipo){
+    var lista=$('#'+tipo+'Lista');if(!lista)return;
+    var itens=itensAlim(tipo);
+    lista.innerHTML=itens.length?itens.map(function(item){
+      var titulo=tipo==='alimentacao'?(item.horario||'Refeição'):(item.nome||'Item');
+      var corpo=tipo==='alimentacao'?item.descricao:
+        [item.dose,item.quando].filter(Boolean).join(' · ');
+      return '<button type="button" class="alim-item" data-id="'+esc(item.id)+'">'+
+        '<span class="alim-item-topo"><strong>'+esc(titulo)+'</strong>'+
+        '<span class="alim-editar">Editar</span></span>'+
+        (corpo?'<p>'+esc(corpo)+'</p>':'')+'</button>';
+    }).join(''):'<div class="alim-vazia">'+(tipo==='alimentacao'?
+      'Nenhuma refeição anotada ainda. Toque em Adicionar refeição para começar.':
+      'Nenhum suplemento ou remédio anotado ainda. Toque em Adicionar para começar.')+'</div>';
+    $$('.alim-item',lista).forEach(function(b){
+      b.addEventListener('click',function(){abrirEditorAlim(tipo,b.dataset.id);});});
+  });
+}
+function abrirEditorAlim(tipo,id){
+  var editor=$('#'+tipo+'Editor');
+  var item=id?itensAlim(tipo).filter(function(i){return i.id===id;})[0]:null;
+  editando[tipo]=item?item.id:null;
+  $('#'+tipo+'EditorTitulo').textContent=item?
+    (tipo==='alimentacao'?'Editar refeição':'Editar item'):
+    (tipo==='alimentacao'?'Nova refeição':'Novo suplemento ou remédio');
+  $$('#'+tipo+'Editor [data-campo]').forEach(function(campo){
+    campo.value=item?(item[campo.dataset.campo]||''):'';});
+  $('[data-alim-excluir="'+tipo+'"]').classList.toggle('hidden',!item);
+  editor.hidden=false;
+  var primeiro=$('#'+tipo+'Editor [data-campo]');if(primeiro)primeiro.focus();
+}
+function fecharEditorAlim(tipo){
+  var editor=$('#'+tipo+'Editor');editor.hidden=true;editor.reset();editando[tipo]=null;
+}
+function salvarItensAlim(tipo,itens){
+  var aviso=$('#'+tipo+'Aviso');aviso.textContent='Salvando...';
+  return pedir('/api/alimentacao-suplementos',{tipo:tipo,itens:itens})
+    .then(function(res){
+      if(!res.ok)throw new Error(res.d.message||'Não consegui salvar agora.');
+      ALIM=res.d.registros||ALIM;pintarAlimentacao();
+      aviso.textContent='Cartão salvo.';
+    }).catch(function(e){aviso.textContent=e.message;throw e;});
+}
+
+/* ---------- ajustes: tema, capa e voltar ao padrão ---------- */
+var TEMAS=[['padrao','Azul padrão','#1f8fe8'],
+  ['preto-dourado','Preto e dourado','linear-gradient(135deg,#111 55%,#d4af37 55%)'],
+  ['verde','Verde','#2e9e5b'],['rosa','Rosa','#e5488c'],['roxo','Roxo','#7c4dff'],
+  ['vermelho','Vermelho','#d93a3a'],['laranja','Laranja','#e8720c'],
+  ['azul-marinho','Azul-marinho','#1d4e89'],['turquesa','Turquesa','#0a9494'],
+  ['vinho','Vinho','#8e2a4a']];
+function aplicarTema(tema){
+  if(tema&&tema!=='padrao')document.documentElement.dataset.tema=tema;
+  else delete document.documentElement.dataset.tema;
+  $$('#ajustesCores .ajustes-cor').forEach(function(b){
+    b.setAttribute('aria-pressed',b.dataset.temaOpcao===(tema||'padrao')?'true':'false');});
+  $$('[data-capa-opcao]').forEach(function(b){
+    b.setAttribute('aria-pressed',b.dataset.capaOpcao===AJUSTES.capa?'true':'false');});
+}
+function ligarAjustes(){
+  $('#ajustesCores').innerHTML=TEMAS.map(function(t){
+    return '<button type="button" class="ajustes-cor" data-tema-opcao="'+t[0]+'" '+
+      'aria-pressed="false"><span class="amostra" style="background:'+t[2]+'"></span>'+
+      esc(t[1])+'</button>';}).join('');
+  $$('#ajustesCores .ajustes-cor').forEach(function(b){
+    b.addEventListener('click',function(){
+      var tema=b.dataset.temaOpcao;AJUSTES.tema=tema;aplicarTema(tema);
+      pedir('/api/ajustes',{tema:tema}).then(function(res){
+        $('#temaAviso').textContent=res.ok?'Cor salva.':
+          (res.d.message||'Não consegui salvar a cor agora.');});
+    });});
+  $$('[data-capa-opcao]').forEach(function(b){
+    b.addEventListener('click',function(){
+      pedir('/api/ajustes',{capa:b.dataset.capaOpcao}).then(function(res){
+        if(!res.ok){$('#capaAviso').textContent=res.d.message||'Não consegui trocar a capa.';
+          return;}
+        AJUSTES=res.d.ajustes||AJUSTES;aplicarTema(AJUSTES.tema);
+        $('#capaAviso').textContent='Capa atualizada. Atualizando a página...';
+        setTimeout(function(){location.reload();},700);
+      });});
+  });
+  $('#ajustesFoto').addEventListener('change',function(){
+    var arquivo=this.files&&this.files[0];if(!arquivo)return;
+    var aviso=$('#capaAviso');aviso.textContent='Enviando a foto...';
+    var img=new Image();
+    img.onload=function(){
+      var escala=Math.min(1,1920/img.width);
+      var c=document.createElement('canvas');
+      c.width=Math.round(img.width*escala);c.height=Math.round(img.height*escala);
+      c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+      pedir('/api/ajustes/capa-foto',{imagem:c.toDataURL('image/jpeg',.85)})
+        .then(function(res){
+          if(!res.ok)throw new Error(res.d.message||'Não consegui enviar a foto.');
+          aviso.textContent='Foto de capa salva. Atualizando a página...';
+          setTimeout(function(){location.reload();},700);
+        }).catch(function(e){aviso.textContent=e.message;});
+    };
+    img.onerror=function(){aviso.textContent='Não consegui ler essa foto. Tente outra.';};
+    img.src=URL.createObjectURL(arquivo);
+  });
+  $('#ajustesVoltarPadrao').addEventListener('click',function(){
+    if(!window.confirm('Voltar ao padrão? A capa original e a cor azul padrão serão '+
+      'restauradas e os ajustes salvos serão apagados.'))return;
+    pedir('/api/ajustes',{acao:'voltar-padrao'}).then(function(res){
+      if(!res.ok){$('#padraoAviso').textContent=res.d.message||'Não consegui voltar ao padrão.';
+        return;}
+      AJUSTES={tema:'padrao',capa:'propria'};aplicarTema('padrao');
+      $('#padraoAviso').textContent='Padrão restaurado. Atualizando a página...';
+      setTimeout(function(){location.reload();},700);
+    });});
+  aplicarTema(AJUSTES.tema||DADOS.tema||'padrao');
+}
+
+/* ---------- instalar aplicativo ---------- */
+function ligarInstalar(){
+  var btn=$('#btnInstalar'),aviso=$('#instalarAviso');
+  var instalado=(window.matchMedia&&
+    window.matchMedia('(display-mode: standalone)').matches)||window.navigator.standalone;
+  function marcarInstalado(){instalado=true;btn.textContent='✓ Já instalado neste aparelho';
+    btn.disabled=true;aviso.textContent='Você já está usando o aplicativo instalado neste aparelho.';}
+  if(instalado)marcarInstalado();
+  window.addEventListener('beforeinstallprompt',function(ev){
+    ev.preventDefault();promptInstalar=ev;});
+  window.addEventListener('appinstalled',marcarInstalado);
+  btn.addEventListener('click',function(){
+    if(instalado)return;
+    if(promptInstalar){
+      promptInstalar.prompt();
+      promptInstalar.userChoice.then(function(escolha){
+        if(escolha&&escolha.outcome==='accepted')marcarInstalado();
+        promptInstalar=null;});
+      return;
+    }
+    if(/iphone|ipad|ipod/i.test(navigator.userAgent))
+      aviso.textContent='Toque no ≡ à esquerda do endereço, na barra de baixo do Safari, '+
+        'depois em Compartilhar, em “Adicionar à Tela de Início” e em “Adicionar”.';
+    else
+      aviso.textContent='Toque nos três pontinhos do navegador e em “Instalar aplicativo” '+
+        'ou “Adicionar à tela inicial”.';
+  });
+}
+
+/* ---------- notificações: mesma rota e mesmo service worker de hoje ---------- */
+function chaveVapid(base64){
+  var resto='='.repeat((4-base64.length%4)%4);
+  var bruto=atob((base64+resto).replace(/-/g,'+').replace(/_/g,'/'));
+  var saida=new Uint8Array(bruto.length);
+  for(var i=0;i<bruto.length;i++)saida[i]=bruto.charCodeAt(i);
+  return saida;
+}
+function ligarNotificacoes(){
+  var btn=$('#btnNotificacoes'),aviso=$('#notifAviso');
+  var suportado='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+  if(!suportado){btn.disabled=true;
+    aviso.textContent='Este navegador não aceita notificações. Instale o aplicativo e tente de novo.';
+    return;}
+  function registro(){return navigator.serviceWorker.register('/mago-sw.js',{scope:'/'});}
+  registro().then(function(reg){return reg.pushManager.getSubscription();})
+    .then(function(sub){
+      if(sub&&Notification.permission==='granted'){
+        btn.textContent='Notificações ativadas neste aparelho';
+        pedir('/api/aluno/notificacoes',{acao:'assinar',subscription:sub.toJSON()})
+          .catch(function(){});
+      }else if(Notification.permission==='denied')
+        aviso.textContent='As notificações estão bloqueadas neste aparelho. Libere nas configurações e volte aqui.';
+    }).catch(function(){});
+  btn.addEventListener('click',function(){
+    btn.disabled=true;aviso.textContent='Ativando...';
+    Notification.requestPermission().then(function(permissao){
+      if(permissao!=='granted')throw new Error(
+        'Permissão negada. Libere as notificações nas configurações e volte aqui.');
+      return pedir('/api/aluno/notificacoes');
+    }).then(function(res){
+      if(!res.ok||!res.d.publicKey)throw new Error(
+        res.d.message||'Entre de novo para ativar as notificações.');
+      return registro().then(function(reg){
+        return reg.pushManager.getSubscription().then(function(existente){
+          return existente||reg.pushManager.subscribe({userVisibleOnly:true,
+            applicationServerKey:chaveVapid(res.d.publicKey)});});
+      });
+    }).then(function(sub){
+      return pedir('/api/aluno/notificacoes',{acao:'assinar',subscription:sub.toJSON()});
+    }).then(function(res){
+      if(!res.ok)throw new Error(res.d.message||'Não consegui ativar agora.');
+      btn.textContent='Notificações ativadas neste aparelho';
+      aviso.textContent=res.d.testeEnviado?
+        'Pronto! Mandei uma notificação de teste para este aparelho.':
+        'Pronto! Notificações ativadas neste aparelho.';
+    }).catch(function(e){aviso.textContent=e.message;})
+      .finally(function(){btn.disabled=false;});
+  });
+}
+
+/* ---------- entrada com olho na senha (só quando falta sessão/login) ---------- */
+function desenharLogin(mensagem){
+  $('#app').innerHTML='<main class="wrap"><section class="card-base login-card">'+
+    '<div class="avatar">M</div><h1>TEAM MAGO</h1>'+
+    '<p class="sec-intro">Digite o seu usuário e a sua senha para abrir a sua página de treino.</p>'+
+    '<form id="formLogin"><div class="campo"><label for="loginUsuario">Usuário</label>'+
+    '<input id="loginUsuario" autocomplete="username" value="'+esc(login)+'" required></div>'+
+    '<div class="campo"><label for="loginSenha">Senha</label><div class="senha-linha">'+
+    '<input id="loginSenha" type="password" autocomplete="current-password" required>'+
+    '<button type="button" class="olho" id="olhoSenha" aria-label="Mostrar a senha" '+
+    'aria-pressed="false">'+icone('olho')+'</button></div></div>'+
+    '<div class="acoes"><button type="submit" class="btn btn-primary">Entrar</button></div>'+
+    '<div class="aviso" id="loginAviso" role="status" aria-live="polite">'+esc(mensagem||'')+'</div>'+
+    '</form></section></main>';
+  var senha=$('#loginSenha'),olho=$('#olhoSenha');
+  olho.addEventListener('click',function(){
+    var mostrar=senha.type==='password';
+    senha.type=mostrar?'text':'password';
+    olho.setAttribute('aria-pressed',mostrar?'true':'false');
+    olho.setAttribute('aria-label',mostrar?'Ocultar a senha':'Mostrar a senha');
+    senha.focus();
+  });
+  $('#formLogin').addEventListener('submit',function(ev){
+    ev.preventDefault();
+    var usuario=$('#loginUsuario').value.trim().toLowerCase();
+    $('#loginAviso').textContent='Entrando...';
+    pedir('/api/login',{usuario:usuario,senha:senha.value}).then(function(res){
+      if(!res.ok)throw new Error(res.d.message||'Usuário ou senha não conferem.');
+      location.href=res.d.destino||('/'+usuario+'/');
+    }).catch(function(e){$('#loginAviso').textContent=e.message;});
+  });
+}
+
+/* ---------- partida: dados do Studio + rotas que já existem ---------- */
+function carregar(){
+  if(!login){desenharLogin('');return;}
+  pedir('/api/studio/aluno/'+encodeURIComponent(login)+'/publico')
+    .then(function(res){
+      if(res.status===404)
+        return pedir('/api/studio/aluno/publico?login='+encodeURIComponent(login));
+      return res;
+    })
+    .then(function(res){
+      if(res.status===401||res.status===403){
+        desenharLogin(res.d.message||'Entre de novo para abrir a sua página.');return null;}
+      if(!res.ok)throw new Error(res.d.message||
+        'Não consegui carregar a sua página agora. Toque em Atualizar e tente de novo.');
+      DADOS=normalizar(res.d);
+      if(!DADOS.treinos.length)throw new Error(
+        'Seu treino ainda está sendo montado. Fale com o Felipe.');
+      return Promise.all([
+        pedir('/api/treinos').catch(function(){return {ok:false,d:{}};}),
+        pedir('/api/pesos').catch(function(){return {ok:false,d:{}};}),
+        pedir('/api/observacoes').catch(function(){return {ok:false,d:{}};}),
+        pedir('/api/alimentacao-suplementos').catch(function(){return {ok:false,d:{}};}),
+        pedir('/api/ajustes').catch(function(){return {ok:false,d:{}};})
+      ]);
+    })
+    .then(function(resultados){
+      if(!resultados)return;
+      var treinos=resultados[0],pesos=resultados[1],obs=resultados[2],
+        alim=resultados[3],ajustes=resultados[4];
+      if(treinos.ok){REGISTROS=treinos.d.registros||[];ATIVO=treinos.d.ativo||null;}
+      /* dias importados pelo Studio entram na frequência junto dos
+         registros reais do marcador */
+      (DADOS.frequenciaImportada||[]).forEach(function(f){
+        if(f&&f.data)REGISTROS.push({inicio:f.data,fim:f.data,
+          treino:f.treino||'',status:'finalizado'});});
+      if(pesos.ok)PESOS=pesos.d.registros||[];
+      if(obs.ok)OBS=obs.d.observacoes||[];
+      if(alim.ok)ALIM=alim.d.registros||[];
+      if(ajustes.ok&&ajustes.d.ajustes)AJUSTES=ajustes.d.ajustes;
+      desenharPagina();
+      if(ATIVO){
+        if(ATIVO.treino!==treinoAtual)abrirTreino(ATIVO.treino);
+        mostrarAtivo();
+      }
+      desenharFrequencia();
+      pintarObservacoes();
+      pintarAlimentacao();
+      /* capa ajustada pelo aluno vence a capa dos dados */
+      var capaAjustada=AJUSTES.capa==='foto'?
+        '/api/ajustes/capa-foto?v='+encodeURIComponent(AJUSTES.atualizadoEm||'1'):
+        AJUSTES.capa==='padrao'?
+        '/'+login+'/assets/capa-padrao-logo-circulo-dourado.jpg':'';
+      if(capaAjustada){
+        if($('#capaImg'))$('#capaImg').src=capaAjustada;
+        if($('#ajustesPrevia'))$('#ajustesPrevia').src=capaAjustada;
+      }
+      aplicarTema(AJUSTES.tema||DADOS.tema||'padrao');
+    })
+    .catch(function(e){
+      $('#app').innerHTML='<main class="wrap"><section class="card-base login-card">'+
+        '<h1>TEAM MAGO</h1><p class="sec-intro">'+esc(e.message)+'</p>'+
+        '<button type="button" class="btn btn-primary" onclick="location.reload()">Atualizar</button>'+
+        '</section></main>';
+    });
+}
+carregar();
+</script>
+</body>
+</html>
