@@ -10,6 +10,7 @@
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from "node:crypto";
+import * as webpush from "web-push";
 
 const PORT = Number(process.env.PORT ?? 3000);
 const ROOT = import.meta.dir;
@@ -24,7 +25,52 @@ const PERFIS_FILE = join(DATA_DIR, "mago-perfis-alunos.json");
 const AJUSTES_FILE = join(DATA_DIR, "mago-ajustes-pagina.json");
 const CAPAS_DIR = join(DATA_DIR, "capas-alunos");
 const GESTAO_FILE = join(DATA_DIR, "mago-gestao-personal.json");
+const PUSH_FILE = join(DATA_DIR, "mago-push.json");
 const ADMIN_USUARIO = "felipecruz";
+
+const MAGO_SW = `// Service worker MAGO (29/12/2026): só notificações do painel do
+// treinador. Sem cache e sem interceptar página: aluno e vitrine
+// não são afetados.
+self.addEventListener("install", function(event){ event.waitUntil(self.skipWaiting()); });
+self.addEventListener("activate", function(event){ event.waitUntil(self.clients.claim()); });
+self.addEventListener("push", function(event){
+  var dados = {};
+  try { dados = event.data ? event.data.json() : {}; } catch(e) { dados = {}; }
+  event.waitUntil(self.registration.showNotification(dados.title || "MAGO", {
+    body: dados.body || "Toque para abrir o painel MAGO.",
+    icon: "/assets/icon-192.png",
+    badge: "/assets/icon-192.png",
+    tag: dados.tag || "mago",
+    data: { url: dados.url || "/painel/" }
+  }));
+});
+self.addEventListener("notificationclick", function(event){
+  event.notification.close();
+  var destino = (event.notification.data && event.notification.data.url) || "/painel/";
+  event.waitUntil(self.clients.matchAll({ type: "window", includeUncontrolled: true }).then(function(janelas){
+    for (var i = 0; i < janelas.length; i++) {
+      if (new URL(janelas[i].url).pathname.indexOf("/painel") === 0 && "focus" in janelas[i]) return janelas[i].focus();
+    }
+    return self.clients.openWindow(destino);
+  }));
+});
+self.addEventListener("pushsubscriptionchange", function(event){
+  event.waitUntil((async function(){
+    try {
+      var antiga = event.oldSubscription;
+      var nova = event.newSubscription || await self.registration.pushManager.subscribe(
+        antiga ? { userVisibleOnly: true, applicationServerKey: antiga.options.applicationServerKey } : { userVisibleOnly: true }
+      );
+      await fetch("/api/painel/notificacoes", {
+        method: "POST", credentials: "same-origin",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ acao: "assinar", subscription: nova.toJSON() })
+      });
+    } catch(e) {}
+  })());
+});
+`;
+
 // Treinos montados para o Felipe conferir no painel: mês atual de cada
 // aluno e meses futuros ainda bloqueados na página do aluno. Este arquivo
 // só sai na rota do painel, restrita ao administrador.
@@ -130,6 +176,95 @@ const ALUNAS: Record<
     peso: "120 kg",
   },
 };
+
+
+// Notificações Web Push do painel do treinador (29/12/2026, pedido de
+// Felipe): ele ativa no aparelho dele (botão no painel, aplicativo
+// instalado na tela inicial no iPhone) e recebe aviso quando aluno
+// inicia/finaliza treino, registra carga (no máximo 1 aviso a cada
+// 10 minutos por aluno, para não virar spam) e manda observação.
+// Mesmo padrão do aplicativo do atleta: VAPID gerado uma vez e
+// guardado no volume de dados, assinatura única por aparelho
+// (endpoint), evento com chave única para não duplicar e assinatura
+// morta (404/410) removida na hora.
+type PushSub = { endpoint: string; p256dh: string; auth: string; ua: string; criadoEm: string; atualizadoEm: string };
+type PushStore = { vapid?: { publicKey: string; privateKey: string }; subs: PushSub[]; eventos: string[] };
+function loadPush(): PushStore {
+  try {
+    if (existsSync(PUSH_FILE)) {
+      const raw = JSON.parse(readFileSync(PUSH_FILE, "utf8"));
+      return { vapid: raw.vapid, subs: Array.isArray(raw.subs) ? raw.subs : [], eventos: Array.isArray(raw.eventos) ? raw.eventos : [] };
+    }
+  } catch {}
+  return { subs: [], eventos: [] };
+}
+function savePush(store: PushStore) {
+  mkdirSync(DATA_DIR, { recursive: true });
+  writeFileSync(PUSH_FILE, JSON.stringify(store, null, 2));
+}
+function vapidMago() {
+  const store = loadPush();
+  if (!store.vapid?.publicKey || !store.vapid?.privateKey) {
+    store.vapid = webpush.generateVAPIDKeys();
+    savePush(store);
+  }
+  return store.vapid;
+}
+function subscriptionValida(raw: any): { endpoint: string; p256dh: string; auth: string } | null {
+  const endpoint = String(raw?.endpoint ?? "");
+  const p256dh = String(raw?.keys?.p256dh ?? "");
+  const auth = String(raw?.keys?.auth ?? "");
+  if (!endpoint.startsWith("https://") || endpoint.length > 2000) return null;
+  if (p256dh.length < 20 || p256dh.length > 300 || auth.length < 8 || auth.length > 100) return null;
+  return { endpoint, p256dh, auth };
+}
+async function enviarPushMago(payload: { title: string; body: string; url: string; tag: string }, soEndpoint?: string) {
+  const store = loadPush();
+  const subs = soEndpoint ? store.subs.filter((x) => x.endpoint === soEndpoint) : store.subs;
+  if (!subs.length) return { enviados: 0, removidos: 0, aparelhos: 0 };
+  const keys = vapidMago();
+  webpush.setVapidDetails("mailto:suporte@tirofacil.com.br", keys.publicKey, keys.privateKey);
+  let enviados = 0, removidos = 0;
+  const mortos: string[] = [];
+  await Promise.all(subs.map(async (sub) => {
+    try {
+      await webpush.sendNotification(
+        { endpoint: sub.endpoint, keys: { p256dh: sub.p256dh, auth: sub.auth } },
+        JSON.stringify(payload),
+        { TTL: 60 * 60 * 24, urgency: "high" },
+      );
+      enviados++;
+    } catch (e: any) {
+      const status = Number(e?.statusCode ?? 0);
+      console.log("[mago-push] falha", status, payload.tag);
+      if (status === 404 || status === 410) { removidos++; mortos.push(sub.endpoint); }
+    }
+  }));
+  if (mortos.length) {
+    const atual = loadPush();
+    atual.subs = atual.subs.filter((x) => !mortos.includes(x.endpoint));
+    savePush(atual);
+  }
+  console.log("[mago-push]", payload.tag, "enviados", enviados, "de", subs.length);
+  return { enviados, removidos, aparelhos: subs.length };
+}
+// Aviso de ação do aluno: chave única gravada antes do envio, então
+// repetir a ação não duplica. Nunca derruba a ação do aluno.
+function notificarFelipe(dedupeKey: string, payload: { title: string; body: string; url: string; tag: string }) {
+  try {
+    const store = loadPush();
+    if (!store.subs.length) return;
+    if (store.eventos.includes(dedupeKey)) return;
+    store.eventos = [...store.eventos.slice(-499), dedupeKey];
+    savePush(store);
+    void enviarPushMago(payload).catch(() => {});
+  } catch {}
+}
+function fmtDuracaoPush(segundos: number) {
+  if (!segundos) return "";
+  const h = Math.floor(segundos / 3600), m = Math.round((segundos % 3600) / 60);
+  return h ? `${h}h${String(m).padStart(2, "0")}` : `${Math.max(1, m)} min`;
+}
 
 type User = { senhaHash?: string; setupUsado?: boolean; atualizadoEm?: string; sessaoVersao?: number };
 type Users = Record<string, User>;
@@ -2458,7 +2593,7 @@ const server = Bun.serve({
     const url = new URL(req.url);
     const path = url.pathname;
 
-    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "peptideos-foto-logo-padrao-20261226", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
+    if (path === "/healthz") return json({ ok: true, service: "mago", versao: "mago-notificacoes-alunos-20261229", limpezaTesteVitoria: LIMPEZA_VITORIA_TESTE, limpezaHistoricoClaudio: LIMPEZA_CLAUDIO, dietaClaudio: DIETA_CLAUDIO, dietaDouglas: DIETA_DOUGLAS, cadastroTalita: CADASTRO_TALITA, cadastroDouglas: CADASTRO_DOUGLAS, cadastroAnaCecilia: CADASTRO_ANA_CECILIA, cadastroThamyresMotta: CADASTRO_THAMYRES_MOTTA, correcaoIdadeThamyresMotta: CORRECAO_IDADE_THAMYRES_MOTTA, cadastroEduardoAlves: CADASTRO_EDUARDO_ALVES, cadastroAnaRangel: CADASTRO_ANA_RANGEL, cadastroLeonardoTeixeira: CADASTRO_LEONARDO_TEIXEIRA, whatsappLeonardoTeixeira: WHATSAPP_LEONARDO_TEIXEIRA, cadastroLeandroBarriga: CADASTRO_LEANDRO_BARRIGA, whatsappLeandroBarriga: WHATSAPP_LEANDRO_BARRIGA, remocaoLeonardoTeixeira: REMOCAO_LEONARDO });
     if (path === "/robots.txt")
       return new Response("User-agent: *\nDisallow: /\n", { headers: { "Content-Type": "text/plain; charset=utf-8" } });
 
@@ -2694,6 +2829,64 @@ const server = Bun.serve({
       });
     }
 
+
+    if (path === "/api/painel/notificacoes") {
+      if (usuarioDaSessao(req) !== ADMIN_USUARIO)
+        return json({ ok: false, message: "Painel restrito ao treinador." }, 401);
+      if (req.method === "GET") {
+        const store = loadPush();
+        return json({ ok: true, publicKey: vapidMago().publicKey, aparelhos: store.subs.length });
+      }
+      if (req.method === "POST") {
+        const body = (await req.json().catch(() => ({}))) as { acao?: string; subscription?: any; endpoint?: string };
+        if (body.acao === "assinar") {
+          const sub = subscriptionValida(body.subscription);
+          if (!sub) return json({ ok: false, message: "Assinatura de notificação não reconhecida neste aparelho." }, 400);
+          const store = loadPush();
+          const agora = new Date().toISOString();
+          const existente = store.subs.find((x) => x.endpoint === sub.endpoint);
+          if (existente) {
+            existente.p256dh = sub.p256dh; existente.auth = sub.auth;
+            existente.ua = String(req.headers.get("user-agent") ?? "").slice(0, 300);
+            existente.atualizadoEm = agora;
+          } else {
+            store.subs.push({ ...sub, ua: String(req.headers.get("user-agent") ?? "").slice(0, 300), criadoEm: agora, atualizadoEm: agora });
+          }
+          savePush(store);
+          const teste = await enviarPushMago({
+            title: "🔔 Notificações ativadas",
+            body: "Você será avisado quando aluno iniciar e finalizar treino, registrar carga e mandar observação.",
+            url: "/painel/", tag: "mago-teste",
+          }, sub.endpoint);
+          return json({ ok: true, aparelhos: store.subs.length, testeEnviado: teste.enviados > 0 });
+        }
+        if (body.acao === "teste") {
+          const endpoint = String(body.endpoint ?? "");
+          const r = await enviarPushMago({
+            title: "🔔 Teste MAGO",
+            body: "Notificação de teste do painel. Está funcionando neste aparelho.",
+            url: "/painel/", tag: "mago-teste",
+          }, endpoint || undefined);
+          return json({ ok: true, ...r });
+        }
+        if (body.acao === "desativar") {
+          const endpoint = String(body.endpoint ?? "");
+          const store = loadPush();
+          store.subs = store.subs.filter((x) => x.endpoint !== endpoint);
+          savePush(store);
+          return json({ ok: true, aparelhos: store.subs.length });
+        }
+        return json({ ok: false, message: "Ação não reconhecida." }, 400);
+      }
+      return json({ ok: false, message: "Método não permitido." }, 405);
+    }
+
+    if (path === "/mago-sw.js") {
+      return new Response(MAGO_SW, {
+        headers: { "Content-Type": "text/javascript; charset=utf-8", "Cache-Control": "no-store", "Service-Worker-Allowed": "/", ...SEGURANCA },
+      });
+    }
+
     if (path === "/api/treinos") {
       const usuario = usuarioDaSessao(req);
       if (!usuario || !(usuario in ALUNAS))
@@ -2729,6 +2922,11 @@ const server = Bun.serve({
           };
           todos[usuario] = [...registros, novo];
           saveTreinos(todos);
+          notificarFelipe(`treino-iniciado:${novo.id}`, {
+            title: "🏋️ Treino iniciado",
+            body: `${ALUNAS[usuario].nome} começou o Treino ${treino}.`,
+            url: "/painel/", tag: `mago-treino-${usuario}`,
+          });
           return json({ ok: true, ativo: novo });
         }
         if (body.acao === "finalizar") {
@@ -2768,6 +2966,11 @@ const server = Bun.serve({
             ];
             saveObservacoes(todasObs);
           }
+          notificarFelipe(`treino-finalizado:${registro.id}`, {
+            title: "✅ Treino finalizado",
+            body: `${ALUNAS[usuario].nome} finalizou o Treino ${registro.treino}${registro.duracaoSegundos ? " em " + fmtDuracaoPush(registro.duracaoSegundos) : ""} · ${series.length} série(s) marcada(s).${observacao ? " Deixou observação." : ""}`,
+            url: "/painel/", tag: `mago-treino-${usuario}`,
+          });
           return json({ ok: true, registro });
         }
         return json({ ok: false, message: "Ação não reconhecida." }, 400);
@@ -2815,6 +3018,12 @@ const server = Bun.serve({
         };
         todos[usuario] = [...registros, novo];
         savePesos(todos);
+        // Carga: no máximo 1 aviso a cada 10 minutos por aluno.
+        notificarFelipe(`carga:${usuario}:${Math.floor(Date.now() / 600000)}`, {
+          title: "🏋️ Carga registrada",
+          body: `${ALUNAS[usuario].nome} · Treino ${treino} · ${exercicio}: ${peso}.`,
+          url: "/painel/", tag: `mago-carga-${usuario}`,
+        });
         return json({ ok: true, registro: novo });
       }
       return json({ ok: false, message: "Método não permitido." }, 405);
@@ -3183,6 +3392,11 @@ const server = Bun.serve({
         const nova: Observacao = { texto, criadoEm: new Date().toISOString() };
         todas[usuario] = [...(todas[usuario] ?? []), nova];
         saveObservacoes(todas);
+        notificarFelipe(`observacao:${usuario}:${nova.criadoEm}`, {
+          title: "💬 Observação do aluno",
+          body: `${ALUNAS[usuario].nome}: ${texto.slice(0, 140)}`,
+          url: "/painel/", tag: `mago-obs-${usuario}`,
+        });
         return json({ ok: true, observacao: nova, observacoes: todas[usuario] });
       }
       return json({ ok: false, message: "Método não permitido." }, 405);

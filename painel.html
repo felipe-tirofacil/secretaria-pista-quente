@@ -110,6 +110,15 @@ button,input,textarea{font:inherit}button{-webkit-tap-highlight-color:transparen
     <a class="sair" href="/sair">Sair</a>
   </header>
   <section class="hero"><div class="filete"></div><h2>Olá, Felipe</h2><p>Veja quem treinou, quem precisa de atenção e abra a ficha de cada aluno.</p></section>
+  <section class="alertas" id="notificacoes-mago" aria-label="Notificações dos alunos">
+    <div class="alertas-topo"><div class="alertas-icone"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8M10.3 21a2 2 0 0 0 3.4 0"/></svg></div><h2>Notificações dos alunos</h2></div>
+    <p class="sem-alerta" id="notif-status">Aviso no seu celular quando aluno iniciar e finalizar treino, registrar carga e mandar observação.</p>
+    <div class="g-botoes">
+      <button type="button" class="g-btn ok" id="notif-ativar">🔔 Ativar notificações</button>
+      <button type="button" class="g-btn" id="notif-teste" hidden>Enviar notificação de teste</button>
+      <button type="button" class="g-btn perigo" id="notif-desativar" hidden>Desativar neste aparelho</button>
+    </div>
+  </section>
   <section class="totais" id="resumo-geral" aria-label="Resumo dos alunos"></section>
   <section class="alertas" id="alertas" aria-label="Alertas"></section>
   <div id="gestao-geral"></div>
@@ -791,7 +800,79 @@ document.addEventListener('click',function(ev){
     '<style>body{font-family:Georgia,serif;color:#211d15;max-width:720px;margin:40px auto;padding:0 24px}h1{font-size:24px;border-bottom:2px solid #b98a3e;padding-bottom:10px}.info-grade{display:grid;grid-template-columns:1fr 1fr;gap:12px}.info-item{border:1px solid #e7e0d2;border-radius:10px;padding:10px 12px}.info-item span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:#716a5b}.assinatura{margin-top:70px;border-top:1px solid #211d15;width:280px;padding-top:8px}</style></head><body>'+
     '<h1>TEAM MAGO — Relatório do aluno</h1>'+(caixa?caixa.innerHTML:'')+
     '<div class="assinatura">'+esc(gestao?gestao.ajustes.nomeProfissional:'Felipe Cruz')+'<br>Treinador Desportivo</div>'+
-    '<script>document.querySelectorAll("button").forEach(function(b){b.remove();});window.onload=function(){window.print();};<\/script></body></html>');
+    '<script>document.querySelectorAll("button").forEach(function(b){b.remove();});window.onload=function(){window.print();};<\/script>
+<script>
+(function(){
+var statusEl=document.getElementById('notif-status'),btnAtivar=document.getElementById('notif-ativar'),btnTeste=document.getElementById('notif-teste'),btnDes=document.getElementById('notif-desativar');
+if(!statusEl)return;
+function dizer(t){statusEl.textContent=t;}
+function b64ParaBytes(b64){var pad='='.repeat((4-b64.length%4)%4);var base=(b64+pad).replace(/-/g,'+').replace(/_/g,'/');var raw=atob(base);var arr=new Uint8Array(raw.length);for(var i=0;i<raw.length;i++)arr[i]=raw.charCodeAt(i);return arr;}
+async function registroSW(){
+  if(!('serviceWorker' in navigator)||!('PushManager' in window)||!('Notification' in window))return null;
+  return navigator.serviceWorker.register('/mago-sw.js',{scope:'/'});
+}
+async function assinaturaAtual(){
+  var reg=await registroSW();if(!reg)return null;
+  return reg.pushManager.getSubscription();
+}
+async function conferir(){
+  try{
+    if(!('serviceWorker' in navigator)||!('PushManager' in window)){
+      dizer('Este navegador não mostra notificação. No iPhone, abra o MAGO pelo ícone instalado na tela inicial e ative aqui.');
+      btnAtivar.disabled=true;return;
+    }
+    var sub=await assinaturaAtual();
+    if(sub&&Notification.permission==='granted'){
+      // ressincroniza o mesmo aparelho no servidor, sem duplicar
+      await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'assinar',subscription:sub.toJSON()})}).catch(function(){});
+      dizer('✅ Notificações ativadas neste aparelho. Você será avisado das ações dos alunos.');
+      btnAtivar.hidden=true;btnTeste.hidden=false;btnDes.hidden=false;
+    }else if(Notification.permission==='denied'){
+      dizer('Notificação bloqueada neste aparelho. Libere nas configurações do celular e toque em Ativar de novo.');
+    }
+  }catch(e){}
+}
+btnAtivar.addEventListener('click',async function(){
+  btnAtivar.disabled=true;dizer('Ativando… permita a notificação quando o celular perguntar.');
+  try{
+    var reg=await registroSW();
+    if(!reg){dizer('Este navegador não mostra notificação. No iPhone, abra pelo ícone instalado na tela inicial.');btnAtivar.disabled=false;return;}
+    var permissao=await Notification.requestPermission();
+    if(permissao!=='granted'){dizer('Permissão não concedida. Toque em Ativar e permita a notificação.');btnAtivar.disabled=false;return;}
+    var info=await (await fetch('/api/painel/notificacoes',{credentials:'same-origin'})).json();
+    if(!info.ok||!info.publicKey)throw new Error('servidor');
+    var sub=await reg.pushManager.getSubscription();
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:b64ParaBytes(info.publicKey)});
+    var r=await (await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'assinar',subscription:sub.toJSON()})})).json();
+    if(!r.ok)throw new Error('assinar');
+    dizer(r.testeEnviado?'✅ Notificações ativadas neste aparelho. Enviamos uma de teste agora.':'✅ Ativado neste aparelho, mas o teste não confirmou entrega. Toque em Enviar teste.');
+    btnAtivar.hidden=true;btnTeste.hidden=false;btnDes.hidden=false;
+  }catch(e){dizer('Não consegui ativar agora. Confira se abriu pelo ícone instalado e tente de novo.');btnAtivar.disabled=false;}
+});
+btnTeste.addEventListener('click',async function(){
+  btnTeste.disabled=true;
+  try{
+    var sub=await assinaturaAtual();
+    var r=await (await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'teste',endpoint:sub?sub.endpoint:''})})).json();
+    dizer(r.enviados?'✅ Teste enviado para este aparelho.':'Teste não confirmou entrega neste aparelho. Toque em Ativar de novo.');
+  }catch(e){dizer('Teste não saiu agora. Tente de novo.');}
+  btnTeste.disabled=false;
+});
+btnDes.addEventListener('click',async function(){
+  try{
+    var sub=await assinaturaAtual();
+    if(sub){
+      await fetch('/api/painel/notificacoes',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({acao:'desativar',endpoint:sub.endpoint})}).catch(function(){});
+      await sub.unsubscribe().catch(function(){});
+    }
+  }catch(e){}
+  dizer('Notificações desativadas neste aparelho.');
+  btnAtivar.hidden=false;btnAtivar.disabled=false;btnTeste.hidden=true;btnDes.hidden=true;
+});
+conferir();
+})();
+</script>
+</body></html>');
     janela.document.close();
   }
 });

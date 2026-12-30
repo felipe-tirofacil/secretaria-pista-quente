@@ -1,1 +1,1 @@
-{"engines":{"bun":">=1.0","node":"22"},"name":"mago-treinador","private":true,"scripts":{"start":"bun server.ts"},"type":"module"}
+{"engines": {"bun": ">=1.0", "node": "22"}, "name": "mago-treinador", "private": true, "scripts": {"start": "bun server.ts"}, "type": "module", "dependencies": {"web-push": "^4.0.0"}}
